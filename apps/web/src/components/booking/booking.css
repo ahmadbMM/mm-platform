@@ -695,6 +695,10 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-go .tk-btn { min-width: 0; height: auto; min-height: 48px; padding: 6px 10px; white-space: normal; line-height: 1.2; text-align: center; }
 .tk-go .tk-share { flex: 0 0 48px; width: 48px; padding: 0; }
 .tk-go .tk-map { flex: 1 0 100%; }
+/* on a phone, Add to calendar and Get directions put the icon above a one-line label, so a label never breaks in two */
+@media (max-width: 520px) {
+  .tk-go :is(.tk-cal, .tk-dir) { flex-direction: column; gap: 4px; padding: 8px 6px; white-space: nowrap; }
+}
 /* the iPhone's choice of maps (TicketDir): a centred dialog, two whole-width buttons; its own colours, whatever the ticket's */
 .tk-dlg { width: min(360px, calc(100vw - 32px)); max-width: calc(100vw - 32px); margin: auto; padding: 0; border: 1px solid rgba(26, 25, 25, .16); border-radius: 18px;
   background: #fff; color: #1a1919; box-shadow: 0 30px 90px rgba(10, 13, 9, .3); font-size: 14px; text-align: start; }
@@ -1002,6 +1006,8 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .sc-time { font-size: 12px; color: #6f6d63; }
 .sc-dw { color: #077a4b; font-weight: 700; }
 .sc-meta { font-size: 12px; color: #6f6d63; }
+/* the line every card of a list would say ("Collect bikes from X · from <price>"), said once above them (2026-11-30) */
+.sc-common { margin: 0 0 10px; font-size: 13px; color: #6f6d63; }
 /* Full, no waitlist (the booking app's .sess-card-fbk, 2026-11-13; lib/rides.ts fbkOf): a date staff closed as fully booked
    stays on the list at full strength, never greyed as a date not open yet is, so nobody takes it for called off. It is no
    choice (no pointer, no hover glow), says Fully booked in the full red where its places would be said (.sc-spots.full),

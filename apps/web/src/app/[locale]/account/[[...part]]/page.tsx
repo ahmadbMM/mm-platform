@@ -103,7 +103,7 @@ const titlesOf = (locale: string): PageTitles => {
   const n = notifyWords(locale);
   return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title };
 };
-const TECH_SHOWN = "+(966) 57 954 3997";
+const TECH_SHOWN = "+966 57 954 3997";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; part?: string[] }> }): Promise<Metadata> {
   const { locale, part } = await params;
@@ -368,7 +368,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const H = page ? "h1" : "h2";
     return (
       <div className={`acm-split${page ? " acm-has-pg" : ""}`}>
-        <AccMenu label={w.account} tiles={tiles} groups={groups} current={page && (parentOf(page) ?? page)} logOut={w.logOut} del={delRow} />
+        <AccMenu label={w.account} tiles={tiles} groups={groups} current={page && (parentOf(page) ?? page)} logOut={w.logOut} del={delRow} add={w.add} />
         <section className="acm-pane" aria-labelledby="acm-pg-h">
           {page && <Link href={accHref(up ?? "account")} className={`acm-back${up ? " acm-back-up" : ""}`}><AccIcon name="back" size={18} />{up ? pageTitle(up, w, titles) : w.back}</Link>}
           <H className="acm-pg-h" id="acm-pg-h" tabIndex={-1}>{title}</H>

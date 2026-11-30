@@ -526,7 +526,13 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const s = id ? list.find((x) => x.id === id) : undefined;
     if (s && acctNow && !gateFor(s, acctNow)) pick(s);
   };
-  const card = (s: BookSession, stop: boolean) => {
+  // a card's "Collect bikes from X · from <price>" line, as a key: when every card that has one would say the same, it is
+  // said once above the cards instead (the booking app, 2026-11-30)
+  const metaKey = (s: BookSession) => {
+    const p = s.handoff ? null : fromPrice(s, prices);
+    return [s.collect ?? "", !p ? "" : p.kind === "free" ? "free" : `${p.kind}:${p.n}:${s.kind === "paint" ? 1 : 0}`].join("|");
+  };
+  const card = (s: BookSession, stop: boolean, oneMeta = false) => {
     const named = s.kind !== "jcc";
     const sg = chip(s);
     const kicker = named || sg ? (
@@ -577,7 +583,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           <span className={`sc-spots${rej ? " rej" : full ? " full" : low || fewOn ? " low" : mfMark ? " mf" : ""}`}>{rej ? t.rejCard : full ? t.waitlist : low ? fill(s.left === 1 ? t.left1 : t.leftN, s.left!) : fewOn ? t.few : mfMark ? <><Ic name="people" size={13} />{s.mf?.label}</> : t.available}</span>
         </span>
         <span className="sc-time"><bdi>{s.time}</bdi></span>
-        {meta.length > 0 && <span className="sc-meta">{meta.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</span>}
+        {!oneMeta && meta.length > 0 && <span className="sc-meta">{meta.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</span>}
         {s.kind === "event" && s.description && <span className="sc-desc">{s.description}</span>}
       </>
     );
@@ -592,16 +598,16 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // The promo code behind a link that opens it in place, open while a code is applied, typed or answered. None on a free
   // ride (no pay controls on a free ride, the owner, 2026-10-06).
   const promoShown = promoOpen || !!promo || !!promoIn || !!promoMsg;
-  const promoBox = (slot: string) => (free || priceOnly ? null : !promoShown ? (
+  const promoBox = () => (free || priceOnly ? null : !promoShown ? (
     <div className="bk-promo">
       <button type="button" className="bk-link" aria-expanded={false}
-        onClick={() => { setPromoOpen(true); requestAnimationFrame(() => document.getElementById(`bk-promo-${slot}`)?.focus()); }}>{t.promo}</button>
+        onClick={() => { setPromoOpen(true); requestAnimationFrame(() => document.getElementById("bk-promo-in")?.focus()); }}>{t.promo}</button>
     </div>
   ) : (
     <div className="bk-promo">
-      <label htmlFor={`bk-promo-${slot}`}>{t.promo}</label>
+      <label htmlFor="bk-promo-in">{t.promo}</label>
       <div className="bk-promo-row">
-        <input id={`bk-promo-${slot}`} type="text" value={promo ? promo.code : promoIn} disabled={!!promo} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={40} dir="ltr"
+        <input id="bk-promo-in" type="text" value={promo ? promo.code : promoIn} disabled={!!promo} autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={40} dir="ltr"
           onChange={(e) => setPromoIn(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyPromo(); } }} />
         {promo
           ? <button type="button" className="bk-btn2" onClick={removePromo}>{t.promoRemove}</button>
@@ -691,6 +697,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   } else if (step === 1 || !sel) {
     const stop = cardStop(ev.sessions);
     const live1 = datesLive(ev.sessions);
+    const metaRows = ev.sessions.filter((s) => !s.fbk && !s.opens && (s.collect || (!s.handoff && fromPrice(s, prices))));
+    const oneMeta = metaRows.length > 1 && metaRows.length === ev.sessions.filter((s) => !s.fbk && !s.opens).length && metaRows.every((s) => metaKey(s) === metaKey(metaRows[0]));
+    const shared = oneMeta ? [metaRows[0].collect, metaRows[0].handoff ? null : fromLine(metaRows[0])].filter((x) => !!x) : [];
     body = (
       <section aria-labelledby="bk-ride-h">
         {head(text.dateTitle || t.rideTitle, "bk-ride-h")}
@@ -699,9 +708,12 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         {ev.sessions.length === 0 ? (
           <div className="xs-empty"><p>{text.noDates || t.noRides}</p></div>
         ) : (
-          <div className="sc-list" role="radiogroup" aria-labelledby="bk-ride-h" onKeyDown={(e) => cardKeys(e, ev.sessions)}>
-            {ev.sessions.map((s, n) => card(s, n === stop))}
-          </div>
+          <>
+            {oneMeta && <p className="sc-common">{shared.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</p>}
+            <div className="sc-list" role="radiogroup" aria-labelledby="bk-ride-h" onKeyDown={(e) => cardKeys(e, ev.sessions)}>
+              {ev.sessions.map((s, n) => card(s, n === stop, oneMeta))}
+            </div>
+          </>
         )}
         {sel?.community && isFull(sel) && <p className="bk-note bk-full"><span className="bk-full-dot" aria-hidden="true" />{t.fullNote}</p>}
         {ev.sessions.some((s) => s.members) && text.membersNote && <p className="xs-note">{text.membersNote}{links.club && <> <a href={links.club}>{text.clubLink}</a></>}</p>}
@@ -843,7 +855,6 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
               </div>
             );
           })}
-          {promoBox("riders")}
         </div>
         {bar(2, (
           <>
@@ -955,9 +966,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
               ))}
             </>
           )}
-          {promoBox("review")}
-        </div>
-        <div className="bk-card">
+          {promoBox()}
+          {/* the total at the foot of the booking's own card, not a card of its own (the booking app, 2026-11-30) */}
+          <div className="bk-rv-sum">
           {addonTotal > 0 && (
             <>
               <p className="bk-sum-row"><span>{t.rental}</span>{rental}</p>
@@ -966,6 +977,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             </>
           )}
           <p className={`bk-sum-tot${addonTotal > 0 ? " sep" : ""}`}><span>{t.total}</span>{grand}</p>
+          </div>
         </div>
         {wvAsk && (
           <div className="bk-card sx6-wv" id="bk-waiver">

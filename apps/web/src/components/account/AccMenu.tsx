@@ -12,14 +12,18 @@ export type MenuRow = { id: string; label: string; icon: AccIconName; href: stri
 export type MenuGroup = { id: string; title?: string; rows: MenuRow[] };
 export type MenuTile = { id: string; label: string; icon: AccIconName; href: string; value: string; ltr?: boolean; node?: React.ReactNode };
 
-function Row({ r, current }: { r: MenuRow; current: string | null }) {
+function Row({ r, current, add }: { r: MenuRow; current: string | null; add: string }) {
   const on = current === r.id;
+  // something missing says a plain "Add" in amber, the whole "Add country of residence" its title and what a screen reader
+  // hears, never a long phrase cut off with an ellipsis (the booking app, 2026-11-30); Delete's amber "Requested" is a state
+  const short = !!r.value?.add && !r.red && !r.value.node;
   const body = (
     <>
       <span className="acm-row-ic"><AccIcon name={r.icon} /></span>
       <span className="acm-row-t">{r.label}</span>
       {r.value && (r.value.text || r.value.node) ? (
-        <span className={`acm-row-v${r.value.add ? " is-add" : ""}`}>{r.value.node ?? (r.value.ltr ? <bdi dir="ltr">{r.value.text}</bdi> : <bdi>{r.value.text}</bdi>)}</span>
+        short ? <span className="acm-row-v is-add" title={r.value.text}><span aria-hidden="true">{add}</span><span className="acm-sr">{r.value.text}</span></span>
+          : <span className={`acm-row-v${r.value.add ? " is-add" : ""}`}>{r.value.node ?? (r.value.ltr ? <bdi dir="ltr">{r.value.text}</bdi> : <bdi>{r.value.text}</bdi>)}</span>
       ) : null}
       <AccIcon name="go" size={16} className="acm-row-go" />
     </>
@@ -32,8 +36,8 @@ function Row({ r, current }: { r: MenuRow; current: string | null }) {
   return <Link className={cls} href={r.href} aria-current={on ? "page" : undefined} data-row={r.id}>{body}</Link>;
 }
 
-export default function AccMenu({ label, tiles, groups, current, logOut, del }: {
-  label: string; tiles: MenuTile[]; groups: MenuGroup[]; current: string | null; logOut: string; del: MenuRow | null;
+export default function AccMenu({ label, tiles, groups, current, logOut, del, add }: {
+  label: string; tiles: MenuTile[]; groups: MenuGroup[]; current: string | null; logOut: string; del: MenuRow | null; add: string;
 }) {
   return (
     <nav className="acm-menu" aria-label={label}>
@@ -51,14 +55,14 @@ export default function AccMenu({ label, tiles, groups, current, logOut, del }: 
         <div key={g.id} className="acm-grp">
           {g.title && <h2 className="acm-grp-h" id={`acm-g-${g.id}`}>{g.title}</h2>}
           <ul className="acm-list" aria-labelledby={g.title ? `acm-g-${g.id}` : undefined}>
-            {g.rows.map((r) => <li key={r.id}><Row r={r} current={current} /></li>)}
+            {g.rows.map((r) => <li key={r.id}><Row r={r} current={current} add={add} /></li>)}
           </ul>
         </div>
       ))}
       <div className="acm-grp">
         <ul className="acm-list">
           <li><AccLogOut label={logOut} /></li>
-          {del && <li><Row r={del} current={current} /></li>}
+          {del && <li><Row r={del} current={current} add={add} /></li>}
         </ul>
       </div>
     </nav>

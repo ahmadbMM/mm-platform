@@ -469,6 +469,12 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   const calMany = !!ev && calOffered(ev.sessions);
   const plan = calMany && view === "cal" ? calPlan(rows, calDay, sess?.id ?? null) : null;
   const shown = plan ? plan.list : listed;
+  // When every plain date card would say the same "Collect bikes from X · from <price>" line, it is said once above the
+  // cards instead (the booking app, 2026-11-30); the branded cards (yoga, paint, KAUST Triathlon, Farm House, Defe) and a
+  // date closed as fully booked draw their own lines and are left out of the count.
+  const plainRows = shown.filter((s) => !s.fbk && !s.yoga && !s.paint && !s.ktri && !s.farm && !s.defe);
+  const metaKey = (s: StepSession) => (s.meta ?? []).join(" · ");
+  const commonMeta = plainRows.length > 1 && metaKey(plainRows[0]) && plainRows.every((s) => metaKey(s) === metaKey(plainRows[0])) ? plainRows[0].meta! : null;
   const ticking = (step === 2 && !!ev?.sessions.some((s) => s.opensAt != null || s.mf)) || (step === 1 && feats.some((f) => f.s.opensAt != null || f.s.mf));
   useEffect(() => {
     if (!ticking) return;
@@ -893,6 +899,8 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
           ) : (
             // One date is chosen among them (the research's row 11): a radio group with one tab stop and the arrow keys,
             // which move the choice with the focus (nothing else happens until a date is tapped or Enter or Space pressed)
+            <>
+            {commonMeta && <p className="sc-common">{commonMeta.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</p>}
             <div className="sc-list" role="radiogroup" aria-labelledby="xs-h2"
               onKeyDown={(e) => { const id = radioKey(e, rtl)?.dataset.id; const s = id ? shown.find((x) => x.id === id) : undefined; if (s) setSess(s); }}>
               {shown.map((s, n) => {
@@ -1048,7 +1056,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       {s.when && <span className="sc-time">{when(s)}</span>}
                       {/* members book first (2026-11-18): when everyone may, under the time, to a visitor it holds */}
                       {mfOn(s)?.held && !winOf(s) && <span className="sc-meta sc-mf-l"><ClockIcon size={13} /><bdi>{mfOn(s)?.everyone}</bdi></span>}
-                      {s.meta && s.meta.length > 0 && <span className="sc-meta">{s.meta.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</span>}
+                      {!commonMeta && s.meta && s.meta.length > 0 && <span className="sc-meta">{s.meta.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</span>}
                       {s.route && <span className="sc-time">{t.route}: {s.route}</span>}
                       {s.breakfast && <span className="sc-meta">{breakfastAt(s.breakfast)}</span>}
                       {s.reveal && <span className="sc-meta">{s.reveal}</span>}
@@ -1062,6 +1070,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                 );
               })}
             </div>
+            </>
           )}
           {ev.sessions.some(clubOnly) && <p className="xs-note">{ev.sessions.some((s) => clubOnly(s) && noBike(s)) ? t.membersNoteNb : t.membersNote}{clubHref && <> <a href={clubHref}>{t.clubLink} {arrow}</a></>}</p>}
         </section>

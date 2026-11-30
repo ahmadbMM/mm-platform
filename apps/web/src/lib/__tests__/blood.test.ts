@@ -323,7 +323,7 @@ describe("on Experiences, once a session exists", () => {
     expect(rules.length).toBeGreaterThan(0);
     // the picture's room at the bottom, and the link's white backing, which its margin cancels, move nothing that lines up
     for (const r of rules) expect(r.replace(/padding-inline-end: 48%;|padding-inline: 4px; margin-inline-start: -4px;|padding: 0;/g, "")).not.toMatch(/padding|inset|(^|[\s;])bottom:|min-height|(^|[\s;])height:/);
-    expect(css).not.toMatch(/\.xs-events\s*\{[^}]*grid-auto-rows/); // each card at its own height: a forced row stretched every card to the tallest
+    expect(css).toMatch(/\.xs-events\s*\{[^}]*grid-auto-rows: 1fr/); // every event card one height (the booking app, 2026-11-30)
   });
   it("lets its cause line take the text column on a wide screen, and the summary's the whole width", () => {
     const css = readFileSync(join(SRC, "components/experiences/experiences.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
