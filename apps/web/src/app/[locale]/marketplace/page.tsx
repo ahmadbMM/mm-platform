@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import AlsoIn from "@/components/site/AlsoIn";
 import MkFrame, { marketSite } from "@/components/market/MkFrame";
 import { T } from "@/components/market/Market.text";
 import SellLink from "@/components/market/SellLink";
@@ -48,6 +49,8 @@ export default async function MarketplacePage({ params, searchParams }: { params
   const named = (c: { slug: string; name_en: string; name_ar: string }) => ({ slug: c.slug, name: mkCatName(c, locale) });
   return (
     <MkFrame locale={locale} at={at}>
+      {/* B09-A (staging): "Also N results in the Store" for the same words */}
+      <AlsoIn locale={locale} q={filters.q} where="store" />
       <Browse
         locale={locale}
         base={MK_HOME}

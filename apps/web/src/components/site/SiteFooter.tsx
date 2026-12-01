@@ -1,4 +1,5 @@
 import ToTop from "@/components/site/ToTop";
+import FootShopOnly from "@/components/site/FootShopOnly";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
 import { PAY_MARKS } from "@/components/pay/PayMarks";
 import { T as W1 } from "@/components/store/w1.text";
@@ -78,10 +79,13 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
   const legalLine = legalParts(legal, { unified: c.legal.unified, address: c.legal.address }, { cr: tx("CR", "س.ت"), ecr: t.ecr, vat: tx("VAT No.", "الرقم الضريبي"), unified: tx("Unified No.", "الرقم الموحد") });
   return (
     <footer className="mm-foot" dir={localeInfo(locale).dir}>
+      {/* staging (G01): the payment marks, the trust line and the returns line are left out on a Marketplace page */}
       {!slim && (
-        <div className="mm-foot-pay">
-          <div>{PAY_MARKS.map((m) => <img key={m.id} src={m.src} alt={m.name} width={m.w} height={m.h} className={`pay-${m.id}`} />)}</div>
-        </div>
+        <FootShopOnly>
+          <div className="mm-foot-pay">
+            <div>{PAY_MARKS.map((m) => <img key={m.id} src={m.src} alt={m.name} width={m.w} height={m.h} className={`pay-${m.id}`} />)}</div>
+          </div>
+        </FootShopOnly>
       )}
       <div className="mm-foot-main">
         <div className="mm-foot-grid">
@@ -122,8 +126,10 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
                 <img src="/site/sbc.svg" alt="" width={200} height={39} />
               </a>
             )}
-            {trust.map((x, i) => <span key={i}>{shield}{x}</span>)}
-            <p className="mm-foot-returns"><Link href="/returns">{serverLocalize(POLICY, locale).returnSentence}</Link></p>
+            <FootShopOnly>
+              {trust.map((x, i) => <span key={i}>{shield}{x}</span>)}
+              <p className="mm-foot-returns"><Link href="/returns">{serverLocalize(POLICY, locale).returnSentence}</Link></p>
+            </FootShopOnly>
           </div>
         )}
         <div className="mm-foot-bottom">

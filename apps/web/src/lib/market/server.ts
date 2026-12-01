@@ -81,6 +81,14 @@ export async function mkBrowse(q: MkBrowseQuery = {}): Promise<MkResult<MkBrowse
   const r = await call<unknown>("market_browse", { p: q });
   return r.ok ? { ok: true, data: mkBrowseOf(r.data) } : r;
 }
+// placeholder: replaced by WM (B09-A; the Marketplace builder's real count takes this one's place at integration)
+/** How many live listings a search's words find, for the Store's "Also N results in the Marketplace" line. */
+export async function mkSearchCount(q: string): Promise<number> {
+  const words = q.trim();
+  if (words.length < 2) return 0;
+  const r = await mkBrowse({ q: words.slice(0, 80) });
+  return r.ok ? r.data.items.length : 0;
+}
 /** market_listing_get: a listing's page, for a visitor (`s` null) or the signed-in account; null when nobody may see it. */
 export const mkListingGet = (id: number, s: Session | null) =>
   call<MkListing | null>("market_listing_get", { p_listing: id, p_id: s?.id ?? null, p_token: s?.token ?? null }, { shape: orNull(mkHasId) });

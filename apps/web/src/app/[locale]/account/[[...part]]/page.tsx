@@ -44,7 +44,9 @@ import { spName, spOf, spOptionsOf } from "@/lib/sport";
 import { emAbsent, emState } from "@/lib/emergency";
 import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
-import { MK_INBOX, MK_MINE, MK_MY_SHOP } from "@/lib/market/core";
+import { MK_INBOX, MK_MINE, MK_MY_SHOP, MK_SHOP_APPLY } from "@/lib/market/core";
+import { storeOpen } from "@/lib/store-core";
+import { T as SHOP } from "@/components/site/shop.text";
 import { mkShopMine } from "@/lib/market/server";
 import { w4State } from "@/lib/market/w4";
 import { T as MARKET } from "@/components/market/Market.text";
@@ -271,6 +273,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const market = serverLocalize(MARKET, locale);
     const marketShop = serverLocalize(MARKET_SHOP, locale);
     const myShop = shopR && shopR.ok ? shopR.data.shop ?? null : null;
+    const shopOn = storeOpen(content);
+    const sh = serverLocalize(SHOP, locale);
+    const purchRow = row("purchases", "doc", purch?.rows.length ? { text: String(purch.total), add: false, node: <Sar n={purch.total} word={sar} /> } : null);
     const groups: MenuGroup[] = [
       { id: "details", title: w.grpDetails, rows: [
         row("personal", "person", v(dv.personal)), row("contact", "phone", v(dv.contact)), row("residence", "pin", v(cityVal)),
@@ -282,15 +287,16 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       { id: "activity", title: w.grpActivity, rows: [
         ...(amb ? [row("ambassador", "flag", { text: amb.code, add: false, ltr: true })] : []),
         ...(volunteerCardShows(volunteer) ? [row("volunteer", "clock", Number(volunteer.hours) > 0 ? { text: hoursText(Math.round(Number(volunteer.hours) * 100) / 100, locale), add: false } : null)] : []),
-        ...(purch || orders.length ? [row("purchases", "doc", purch?.rows.length ? { text: String(purch.total), add: false, node: <Sar n={purch.total} word={sar} /> } : null)] : []),
+        // staging: with the site's own store open, Purchases is Orders under Shopping (below)
+        ...(!shopOn && (purch || orders.length) ? [purchRow] : []),
         // the Workshop row only while the Workshop page is on, or for a rider who has an appointment (staff switch it off)
         ...(!hidden.includes("workshop") || jobs.length ? [row("workshop", "wrench", jobsUp[0]?.date ? { text: shortDay(jobsUp[0].date, intlOf(locale)), add: false } : null)] : []),
         ...(cochOn ? [row("company", "briefcase", cochRows.length ? { text: cochRows.map((r) => r.company).join(" · "), add: false } : null)] : []),
         ...(!hidden.includes("club") ? [{ id: "club", label: w.clubCard, icon: "card" as const, href: localHref("/club#card", locale), out: true }] : []),
         ...(!hidden.includes("testimonials") ? [{ id: "testimonial", label: w.testimonial, icon: "star" as const, href: localHref("/testimonials/write", locale), out: true }] : []),
         // the Marketplace (2026-11-20), while its launch switch is on: the account's own listings, and its inbox with
-        // the unread number (components/market/UnreadBadge.tsx)
-        ...(!hidden.includes("marketplace") ? [
+        // the unread number (components/market/UnreadBadge.tsx); on staging with the store open, under Selling (below)
+        ...(!shopOn && !hidden.includes("marketplace") ? [
           { id: "mk-listings", label: market.myListings, icon: "tag" as const, href: localHref(MK_MINE, locale), out: true },
           { id: "mk-inbox", label: market.inbox, icon: "chat" as const, href: localHref(MK_INBOX, locale), out: true, value: { text: "", add: false, node: <UnreadBadge where="account" /> } },
           // an account with a shop, or an application for one: its page, with the application's state
@@ -298,6 +304,24 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         ] : []),
         ...(learnOn ? [row("learn", "bike")] : []),
       ] },
+      // staging (B08-A, the owner's pick 2026-12-01): with the site's own store open, two groups of their own. SHOPPING:
+      // Orders (the Purchases page: the store's orders with the rest), Saved (the Saved page: the store's hearts, saved
+      // Marketplace listings and saved searches) and Gift cards. SELLING, only while the Marketplace's switch is on: My
+      // listings, Messages (its inbox, with the unread number) and Shop profile (My shop, else Open a shop).
+      ...(shopOn ? [
+        { id: "shopping", title: sh.grpShopping, rows: [
+          { ...purchRow, label: sh.orders },
+          { id: "saved", label: sh.saved, icon: "heart" as const, href: localHref("/saved", locale), out: true },
+          { id: "gift-cards", label: sh.giftCards, icon: "gift" as const, href: localHref("/store/gift-card", locale), out: true },
+        ] },
+        ...(!hidden.includes("marketplace") ? [{ id: "selling", title: sh.grpSelling, rows: [
+          { id: "mk-listings", label: sh.myListings, icon: "tag" as const, href: localHref(MK_MINE, locale), out: true },
+          { id: "mk-inbox", label: sh.messages, icon: "chat" as const, href: localHref(MK_INBOX, locale), out: true, value: { text: "", add: false, node: <UnreadBadge where="account" /> } },
+          myShop && w4State(myShop) !== "none"
+            ? { id: "mk-shop", label: sh.myShop, icon: "briefcase" as const, href: localHref(MK_MY_SHOP, locale), out: true, value: { text: marketShop.chip[myShop.status] ?? "", add: false } }
+            : { id: "mk-shop", label: sh.openShop, icon: "briefcase" as const, href: localHref(MK_SHOP_APPLY, locale), out: true },
+        ] }] : []),
+      ] : []),
       { id: "settings", title: w.grpSettings, rows: [
         // Notifications: the unread updates' count, else ride news On or Off; shown once either has answered (on staging its
         // page also holds push notifications and Add to Home Screen)
