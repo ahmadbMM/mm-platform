@@ -5,14 +5,13 @@ import { Link } from "@/i18n/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
 import {
   MK_DECLARATIONS, MK_DESC_MAX, MK_FAULTS_MAX, MK_FOR_WHOM, MK_MINE, MK_SERIAL_MAX, MK_TITLE_MAX, MK_WHEEL_SIZES, SA_CITIES,
-  conditionKeys, listingHref, mkCatName, mkCategoryOf, mkCityName, mkPhotoSrc, mkPick, mkSports, mkTypesOf, sellHref,
+  conditionKeys, listingHref, mkCatName, mkCategoryOf, mkCityName, mkPick, mkSports, mkTypesOf, sellHref,
   type MkCategory, type MkFactKey, type MkListingMine, type MkMe, type MkNameMode,
 } from "@/lib/market/core";
 import {
   W2_CONDITIONS, W2_FACT_MAX, W2_HARD_ONLY, w2Changes, w2Fields, w2HasChanges, w2Issues, w2KeptOld, w2KeptRead, w2KeptValue, w2Place, w2SaveWhat,
-  w2StartStep, w2SerialText, w2StepFrom, w2Steps, w2Stored, w2Whole, type W2Ctx, type W2Fields, type W2Form, type W2Issue, type W2Kept, type W2Step,
+  w2StartStep, w2StepFrom, w2Steps, w2Stored, type W2Ctx, type W2Fields, type W2Form, type W2Issue, type W2Kept, type W2Step,
 } from "@/lib/market/w2";
-import MkAmt from "../MkAmt";
 import MkIcon from "../MkIcon";
 import MkSignIn from "../MkSignIn";
 import { T as M } from "../Market.text";
@@ -23,18 +22,16 @@ import ShareButton from "./ShareButton";
 import { w2Get, w2Post, type W2Refused } from "./api";
 import { W2_BIRTH_HREF, w2IssueText, w2RefusalText } from "./say";
 
-// The selling form: one listing, filled in short steps and published from one review screen.
-//   1 Photos and category   the photos first (PhotoGrid), then the sport and the product type
-//   2 Details               the facts the category asks for, the condition (its definition inside each option), known faults
-//   3 Title and description
-//   4 Price and city        the price with its Negotiable tick, the city
-//   5 Final details         the frame or serial number and the declarations where the category asks for them, how the
-//                           seller is named (first name and last initial, or no name) and the consent tick
-//   6 Review                everything on one screen, each part with its own Edit, then Publish
+// The selling form: one listing, in three steps with Next and Back (round 2, K05-B), published from the third.
+//   1 Photos           the photos first (PhotoGrid), then the sport and the product type
+//   2 Details          the facts the category asks for, the condition (the six, each with its meaning, and the tip
+//                      "If unsure, pick the lower one": K14-A), known faults, the title and the description
+//   3 Price and place  the price with its Negotiable tick, the city, "Can ship within KSA" (K19), and where they apply
+//                      the frame or serial number and the declarations; for a draft how the seller is named and the ticks
 // A draft is the account's from its first photo: it is saved as the seller goes (on every step, and a moment after
 // they stop typing), so it can be carried on from any device, and the page's address becomes the draft's own. A
-// listing already on sale is edited in the same steps and saved in one go from the review, because the database holds
-// a listing on sale to every publish rule on each save.
+// listing already on sale is edited in the same steps and saved in one go (Save changes, on every step), because the
+// database holds a listing on sale to every publish rule on each save.
 // Nothing typed is ever lost: a refusal is said at its field and the form stays as it is; a save that got no answer
 // leaves the form as it is and says "Not saved"; and a draft's form is kept in this browser beside the page (for
 // twelve hours at most), so a reload (a phone that dropped the page to open its camera) opens it as it was.
@@ -44,8 +41,8 @@ type Saved = { ok: true; listing: MkListingMine | null } | W2Refused;
 
 // The controls each step shows, so a refusal about one of them is said beside it.
 const STEP_FIELDS: Record<W2Step, readonly string[]> = {
-  item: ["photos", "category"], details: ["facts", "condition", "faults"], words: ["title", "description"], price: ["price", "city"],
-  final: ["serial", "declarations", "name_mode", "consent", "terms"], review: [],
+  item: ["photos", "category"], details: ["facts", "condition", "faults", "title", "description"],
+  price: ["price", "city", "ships", "serial", "declarations", "name_mode", "consent", "terms"],
 };
 
 /* ------------------------------------------------------------------ the form kept in this browser */
@@ -139,7 +136,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
     if (!first) return "item";
     return w2StartStep(isDraft, list, w2Issues(start.form, c, { ...W2_HARD_ONLY, draft: isDraft, shop: false, consent: false, priceMax: me.limits.price_max }));
   });
-  const at: W2Step = steps.includes(step) ? step : "review";
+  const at: W2Step = steps.includes(step) ? step : steps[0];
 
   // The latest values, for what runs after a wait (a save in the queue, a photo that finished sending).
   const formRef = useRef(start.form);
@@ -319,8 +316,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
   const bad = (f: string) => (err?.field === f ? true : undefined);
   const said = (f: string) => <Said err={err} f={f} add={m.addBirth} />;
   const stepNo = steps.indexOf(at) + 1;
-  const asked = w2Whole(form.price);
-  const last = at === "review";
+  const last = at === steps[steps.length - 1];
   const prev = w2StepFrom(steps, at, -1);
   const elsewhere = err && !STEP_FIELDS[at].includes(err.field) && !(at === "details" && err.field.startsWith("fact_"));
   const fact = (k: MkFactKey) => {
@@ -356,7 +352,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
             ? <button type="button" className="mk-w2-save mk-w2-save-bad" onClick={() => void save()}><MkIcon name="again" size={14} />{m.notSaved}</button>
             : <span className="mk-w2-save" role="status">{draft && listing ? (saveState === "saving" ? m.saving : saveState === "saved" ? m.saved : "") : ""}</span>}
         </div>
-        <h1 ref={head} tabIndex={-1}>{!draft && last ? m.editTitle : m.steps[at]}</h1>
+        <h1 ref={head} tabIndex={-1}>{m.steps[at]}</h1>
       </div>
 
       {at === "item" && (
@@ -389,6 +385,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
           {said("facts")}
           <fieldset className="mk-set mk-w2-fs" data-f="condition">
             <legend>{m.condition}</legend>
+            <p className="mk-w2-tip">{t.condTip}</p>
             <div className="mk-w2-opts">
               {W2_CONDITIONS.map((c) => {
                 const k = conditionKeys(c);
@@ -406,11 +403,6 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
           <Field id={idOf("faults")} label={m.faults} f="faults" err={err} add={m.addBirth}>
             <textarea id={idOf("faults")} className="mk-w2-short" value={form.faults} onChange={(e) => update({ faults: e.target.value })} maxLength={MK_FAULTS_MAX} dir="auto" rows={3} aria-invalid={bad("faults")} />
           </Field>
-        </>
-      )}
-
-      {at === "words" && (
-        <>
           <Field id={idOf("title")} label={m.title} f="title" err={err} add={m.addBirth}>
             <input id={idOf("title")} type="text" value={form.title} onChange={(e) => update({ title: e.target.value })} maxLength={MK_TITLE_MAX} dir="auto" autoComplete="off" enterKeyHint="next" aria-invalid={bad("title")} />
           </Field>
@@ -438,11 +430,10 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
               {SA_CITIES.map((c) => <option key={c.key} value={c.key}>{mkCityName(c.key, locale)}</option>)}
             </select>
           </Field>
-        </>
-      )}
-
-      {at === "final" && (
-        <>
+          <label className="mk-check" data-f="ships">
+            <input type="checkbox" checked={form.ships} onChange={(e) => update({ ships: e.target.checked })} />
+            <span>{m.ships}</span>
+          </label>
           {cat?.needs_serial && (
             <Field id={idOf("serial")} label={m.serial} f="serial" err={err} add={m.addBirth}>
               <input id={idOf("serial")} type="text" value={form.serial} onChange={(e) => update({ serial: e.target.value })} maxLength={MK_SERIAL_MAX} dir="ltr" autoComplete="off" autoCapitalize="characters"
@@ -503,65 +494,6 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
         </>
       )}
 
-      {at === "review" && (
-        <div className="mk-w2-sum">
-          <section>
-            <header><h2>{m.steps.item}</h2><button type="button" className="mk-link" onClick={() => go("item")} aria-label={`${m.edit}: ${m.steps.item}`}>{m.edit}</button></header>
-            {form.photos.length > 0 && (
-              <ul className="mk-w2-strip">
-                {form.photos.map((p, i) => <li key={p}><img src={mkPhotoSrc(p, true) ?? undefined} alt={m.photoN(i + 1)} loading="lazy" /></li>)}
-              </ul>
-            )}
-            {cat && <p className="mk-w2-val">{[mkCategoryOf(cats, cat.parent), cat].filter((c): c is MkCategory => !!c).map((c) => mkCatName(c, locale)).join(" · ")}</p>}
-          </section>
-          <section>
-            <header><h2>{m.steps.details}</h2><button type="button" className="mk-link" onClick={() => go("details")} aria-label={`${m.edit}: ${m.steps.details}`}>{m.edit}</button></header>
-            <dl>
-              {form.condition && <div><dt>{m.condition}</dt><dd>{t[conditionKeys(form.condition).label]}</dd></div>}
-              {cat?.facts.map((k) => {
-                const v = form.facts[k].trim();
-                if (!v) return null;
-                const shown = k === "for_whom" ? m.forWhom[v as keyof typeof m.forWhom] ?? v : k === "wheel_size" && v === "other" ? m.wheelOther : v;
-                // a year and a size are read left to right on an Arabic page too; a brand or a model in its own direction
-                return <div key={k}><dt>{m.facts[k]}</dt><dd><bdi dir={k === "year" || k === "frame_size" || (k === "wheel_size" && v !== "other") ? "ltr" : "auto"}>{shown}</bdi></dd></div>;
-              })}
-              {form.faults.trim() && <div><dt>{m.faults}</dt><dd><bdi dir="auto">{form.faults}</bdi></dd></div>}
-            </dl>
-          </section>
-          <section>
-            <header><h2>{m.steps.words}</h2><button type="button" className="mk-link" onClick={() => go("words")} aria-label={`${m.edit}: ${m.steps.words}`}>{m.edit}</button></header>
-            {form.title.trim() && <p className="mk-w2-val mk-w2-val-title"><bdi dir="auto">{form.title}</bdi></p>}
-            {form.description.trim() && <p className="mk-w2-val mk-user" dir="auto">{form.description}</p>}
-          </section>
-          <section>
-            <header><h2>{m.steps.price}</h2><button type="button" className="mk-link" onClick={() => go("price")} aria-label={`${m.edit}: ${m.steps.price}`}>{m.edit}</button></header>
-            <dl>
-              {asked !== null && <div><dt>{m.price}</dt><dd><MkAmt n={asked} word={t.sar} />{form.negotiable && <span className="mk-tag mk-w2-neg">{t.negotiable}</span>}</dd></div>}
-              {form.city && <div><dt>{m.city}</dt><dd>{mkCityName(form.city, locale)}</dd></div>}
-            </dl>
-          </section>
-          {steps.includes("final") && (
-            <section>
-              <header><h2>{m.steps.final}</h2><button type="button" className="mk-link" onClick={() => go("final")} aria-label={`${m.edit}: ${m.steps.final}`}>{m.edit}</button></header>
-              <dl>
-                {cat?.needs_serial && form.serial.trim() && <div><dt>{m.serial}</dt><dd><bdi dir="ltr">{w2SerialText(form.serial)}</bdi></dd></div>}
-                {draft && (
-                  <div>
-                    <dt>{m.nameQ}</dt>
-                    <dd><bdi dir="auto">{shop && acct.shop ? mkPick(locale, acct.shop.name_en, acct.shop.name_ar) : nameMode === "short" && acct.names.short ? acct.names.short : nameMode === "none" ? t.seller_private : ""}</bdi></dd>
-                  </div>
-                )}
-              </dl>
-              {cat?.tier === "declare" && (
-                <ul className="mk-w2-ticks">
-                  {MK_DECLARATIONS.filter((k) => form.declarations[k]).map((k) => <li key={k}><MkIcon name="tick" size={16} />{m.declare[k]}</li>)}
-                </ul>
-              )}
-            </section>
-          )}
-        </div>
-      )}
-
       {elsewhere && err && (
         <div className="mk-w2-said" role="alert" ref={lost}>
           <p className="mk-err">{err.text}</p>
@@ -571,6 +503,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
 
       <div className="mk-w2-nav">
         {prev && <button type="button" className="mk-btn2" onClick={back} disabled={busy}><MkIcon name="back" size={18} flip />{t.back}</button>}
+        {!draft && !last && <button type="button" className="mk-btn2" onClick={() => void publish()} disabled={busy || pending > 0} aria-busy={busy || undefined}>{m.saveChanges}</button>}
         {last
           ? <button type="button" className="mk-btn" onClick={() => void publish()} disabled={busy || pending > 0} aria-busy={busy || undefined}>{draft ? m.publish : m.saveChanges}</button>
           : <button type="button" className="mk-btn" onClick={() => void next()} disabled={busy || pending > 0} aria-busy={busy || undefined}>{m.next}<MkIcon name="next" size={18} flip /></button>}

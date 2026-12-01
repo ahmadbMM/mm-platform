@@ -19,19 +19,27 @@
 .mk-w1-search input:focus-visible { outline: none; border-color: var(--mk-green); box-shadow: 0 0 0 3px var(--mk-green-soft); }
 .mk-w1-search .mk-btn2 { flex: none; padding-inline: 18px; }
 
-/* ── The sport chips, and who is selling (one choice of four, in a well) ── */
+/* ── The browse page's top (round 2, G07): a smaller heading, the search, ONE row (City pill, Filters, Sort, the
+   view), then the sport chips scrolling sideways, so the listings start about a third of the way down a phone ── */
+.mk .mk-w1-top h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -1px; }
+.mk-w1-top { margin-block-end: 12px; }
+.mk-w1-top .mk-btn { min-height: 44px; padding-inline: 16px; }
 .mk-w1-sports { margin-block-end: 12px; }
-.mk-w1-bar { display: flex; flex-direction: column; gap: 10px; margin-block-end: 20px; }
-.mk-chips.mk-w1-seg { align-self: flex-start; box-sizing: border-box; max-width: 100%; margin-inline: 0; padding: 4px; gap: 2px; flex-wrap: nowrap; overflow-x: auto; background: var(--mk-well); border-radius: 999px; }
-.mk-w1-seg .mk-chip { justify-content: center; min-width: 44px; padding-inline: 12px; border-color: transparent; background: none; color: var(--mk-ink-2) !important; }
-.mk-w1-seg .mk-chip:hover { background: none; color: var(--mk-ink) !important; }
-.mk-w1-seg .mk-chip[aria-current="true"] { background: #fff; border-color: var(--mk-line); color: var(--mk-ink) !important; box-shadow: var(--mk-sh-1); }
-/* the city, the order, Filters and "Clear all": two to a row on a phone, one row beside the sellers from 900px */
-.mk-w1-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
-.mk-w1-picks .mk-field :is(select) { min-height: 44px; padding-block: 8px; border-radius: 999px; font-size: 15px; font-weight: 600; }
-.mk-w1-fbtn { min-height: 44px; padding-inline: 18px; }
+.mk-w1-bar { display: flex; align-items: center; gap: 8px; margin-block-end: 12px; }
+.mk-w1-bar .mk-field { flex-direction: row; }
+.mk-w1-bar .mk-field select { min-height: 44px; padding-block: 8px; padding-inline: 14px 30px; border-radius: 999px; font-size: 14px; font-weight: 600; background-position: right 12px center; }
+[dir="rtl"] .mk-w1-bar .mk-field select { background-position: left 12px center; }
+/* the city pill: at the start (top right in Arabic), its pin inside it */
+.mk-w1-city { position: relative; flex: 1 1 auto; min-width: 116px; }
+.mk-w1-city > .mk-ic { position: absolute; inset-inline-start: 12px; inset-block-start: 14px; color: var(--mk-ink-3); pointer-events: none; }
+.mk-w1-bar .mk-w1-city select { padding-inline-start: 32px; }
+.mk-w1-sort { flex: 0 1 112px; min-width: 0; }
+.mk-w1-fbtn { flex: none; min-height: 44px; padding-inline: 12px; gap: 6px; }
 .mk-w1-fbtn[aria-expanded="true"] { border-color: var(--mk-ink); }
-.mk-w1-clear { justify-self: start; padding-inline: 6px; }
+.mk-w1-clear { padding-inline: 6px; }
+/* under a narrowed search: "Save this search" and "Clear all" */
+.mk-w1-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-block-end: 14px; }
+.mk-w1-alsoin { margin-block: -6px 12px; }
 
 /* ── The grid, and the Filters panel beside it on a wide screen ── */
 .mk-w1-layout { display: block; }
@@ -51,8 +59,17 @@
 
 /* ── A listing's card ── */
 .mk-w1-card { transition: box-shadow .25s ease, transform .25s var(--mk-ease); }
-.mk-w1-card-a { flex: 1; display: flex; flex-direction: column; border-radius: inherit; color: var(--mk-ink) !important; text-decoration: none; }
-.mk-w1-card-a:focus-visible { outline: 2px solid var(--mk-green); outline-offset: 2px; }
+/* the title is the card's link, stretched over the whole card; the heart and Message sit above it */
+.mk-w1-card-a { color: var(--mk-ink) !important; text-decoration: none; }
+.mk-w1-card-a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.mk-w1-card-a:focus-visible { outline: none; }
+.mk-w1-card:has(.mk-w1-card-a:focus-visible) { outline: 2px solid var(--mk-green); outline-offset: 2px; }
+.mk-w1-card-heart { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; z-index: 2; }
+.mk-w1-card-shopchip { position: absolute; inset-block-end: 10px; inset-inline-start: 10px; box-shadow: var(--mk-sh-1); }
+.mk-w1-card-fits { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; }
+.mk-w1-card-msg { position: relative; z-index: 2; margin-block-start: auto; min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.mk-w1-card-checked { position: relative; }
+.mk-w1-card-who { font-size: 12px; }
 @media (hover: hover) { .mk-w1-card:hover { box-shadow: var(--mk-sh-2); transform: translateY(-2px); } }
 .mk-w1-card-pic { position: relative; display: block; }
 .mk-w1-card-state { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; box-shadow: var(--mk-sh-1); }
@@ -69,10 +86,17 @@
 .mk-w1-meta .mk-ic { vertical-align: -2px; }
 /* a short text someone wrote (a title, a shop's name, a fact) reads in its own direction but starts on the page's
    own side, in line with everything around it; a long one (a description) starts on its own side */
-[dir="ltr"] :is(.mk-w1-card-title, .mk-w1-card-shop, .mk-w1-sum h1, .mk-w1-shop-id h1, .mk-w1-facts dd, .mk-w1-seller-name) { text-align: left; }
-[dir="rtl"] :is(.mk-w1-card-title, .mk-w1-card-shop, .mk-w1-sum h1, .mk-w1-shop-id h1, .mk-w1-facts dd, .mk-w1-seller-name) { text-align: right; }
-.mk-w1-card .mk-tags { margin-block-start: auto; padding-block-start: 4px; }
-.mk-w1-card-shop { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 700; color: var(--mk-ink-2); }
+[dir="ltr"] :is(.mk-w1-card-title, .mk-w1-card-shop, .mk-w1-intro h1, .mk-w1-shop-id h1, .mk-w1-facts dd, .mk-w1-seller-name) { text-align: left; }
+[dir="rtl"] :is(.mk-w1-card-title, .mk-w1-card-shop, .mk-w1-intro h1, .mk-w1-shop-id h1, .mk-w1-facts dd, .mk-w1-seller-name) { text-align: right; }
+.mk-w1-card-shop { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22ch; font-weight: 700; color: var(--mk-ink-2); }
+/* rows (K01): the photo at the start, the details beside it */
+.mk-w1-rows { grid-template-columns: minmax(0, 1fr) !important; }
+.mk-w1-rows .mk-w1-card { flex-direction: row; }
+.mk-w1-rows .mk-w1-card-pic { flex: none; width: clamp(120px, 34%, 220px); }
+.mk-w1-rows .mk-w1-card-pic .mk-photo { height: 100%; }
+.mk-w1-rows .mk-w1-card-body { min-width: 0; }
+.mk-w1-rows .mk-w1-card-heart { inset-inline-end: auto; inset-inline-start: calc(clamp(120px, 34%, 220px) - 52px); }
+.mk-w1-rows .mk-w1-card-msg { align-self: flex-start; }
 
 /* ── The further filters: one form, in the pop-up on a phone and in the side panel on a wide screen ── */
 .mk-w1-form { display: flex; flex-direction: column; gap: 18px; }
@@ -102,15 +126,32 @@
 /* ── A listing's page ── */
 .mk-w1-cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .mk-w1-pics, .mk-w1-aside, .mk-w1-main { min-width: 0; }
-.mk-w1-aside-in { display: flex; flex-direction: column; gap: 20px; }
-.mk-w1-sum { display: flex; flex-direction: column; gap: 12px; }
-.mk-w1-sum > * { margin-block: 0; }
-.mk .mk-w1-sum h1 { margin: 0; font-size: clamp(24px, 3.2vw, 34px); line-height: 1.15; letter-spacing: -.6px; }
+.mk-w1-pics, .mk-w1-intro { min-width: 0; }
+.mk-w1-aside-in { display: flex; flex-direction: column; gap: 16px; }
+.mk-w1-intro { display: flex; flex-direction: column; gap: 12px; }
+.mk-w1-intro > * { margin-block: 0; }
+.mk .mk-w1-intro h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.15; letter-spacing: -.6px; }
+.mk-w1-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* the box: price, the one line, Message and Make offer */
+.mk-w1-buy { gap: 12px; padding: 20px; border-radius: var(--mk-r-card); }
+.mk-w1-buy > p { margin: 0; }
+.mk-w1-direct { font-size: 13px; line-height: 1.45; color: var(--mk-ink-2); }
+.mk-w1-buy > :empty { display: none; }
+/* the seller card (K09) */
+.mk-w1-seller-id { display: flex; align-items: center; gap: 12px; margin: 0; }
+.mk-w1-seller-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: var(--mk-green); }
+.mk-w1-signals { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--mk-ink-2); }
+/* a done workshop check's list (B06) */
+.mk-w1-check ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.mk-w1-check li { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; line-height: 1.45; }
+.mk-w1-check li.is-ok .mk-ic { color: var(--mk-green); margin-block-start: 2px; }
+.mk-w1-check li.is-no .mk-ic { color: var(--mk-red); margin-block-start: 2px; }
+.mk-w1-check-on { font-weight: 600; color: var(--mk-ink-3); }
+.mk-w1-shop-ids { font-size: 13px !important; }
 .mk-w1-state { display: flex; }
 .mk-w1-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: clamp(26px, 3.4vw, 34px); font-weight: 800; letter-spacing: -.6px; line-height: 1.1; }
 .mk-w1-price .mk-w1-neg { font-size: 14px; }
-.mk-w1-sum .mk-w1-meta { font-size: 15px; color: var(--mk-ink-2); }
-.mk-w1-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
+.mk-w1-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
 /* who is selling */
 .mk-w1-seller { gap: 12px; padding: 18px 20px; border-radius: var(--mk-r-card); }
 .mk .mk-w1-seller h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0; color: var(--mk-ink-3); }
@@ -146,10 +187,6 @@
 .mk-w1-decl ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .mk-w1-decl li { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; line-height: 1.45; }
 .mk-w1-decl .mk-ic { margin-block-start: 2px; color: var(--mk-green); }
-/* the way to reach the seller once more, at the end of the page (in the page: never pinned) */
-.mk-w1-again { display: flex; }
-.mk-w1-again:empty { display: none; }
-.mk-w1-again > * { flex: 1; }
 
 /* ── A listing's photos ── */
 .mk-w1-gal { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
@@ -217,16 +254,15 @@
   .mk-w1-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
   .mk-w1-card-body { padding: 14px 16px 16px; }
   .mk-w1-card-title { font-size: 15px; }
-  .mk-w1-again > * { flex: 0 1 320px; }
-  .mk-w1-seg .mk-chip { padding-inline: 16px; }
 }
 @media (min-width: 900px) {
-  .mk-w1-bar { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
-  .mk-w1-picks { display: flex; flex-wrap: wrap; justify-content: flex-end; }
-  .mk-w1-picks .mk-field { width: 184px; }
-  /* a listing: the photos and the details on the reading side, the price column beside them, in view as the page scrolls */
-  .mk-w1-cols { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); grid-template-areas: "pics aside" "main aside"; gap: 32px 40px; align-items: start; }
+  .mk-w1-city { flex: 0 1 240px; }
+  .mk-w1-sort { flex: 0 1 220px; }
+  /* a listing: the photos, title and details on the reading side, the box and the seller beside them, in view as the
+     page scrolls; from 1200px three columns (K04-A): photos | title, chips, details | box */
+  .mk-w1-cols { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); grid-template-rows: auto auto 1fr; grid-template-areas: "pics aside" "head aside" "main aside"; gap: 24px 40px; align-items: start; }
   .mk-w1-pics { grid-area: pics; }
+  .mk-w1-intro { grid-area: head; }
   .mk-w1-aside { grid-area: aside; align-self: stretch; }
   .mk-w1-main { grid-area: main; }
   .mk-w1-aside-in { position: sticky; inset-block-start: 76px; }
@@ -250,6 +286,9 @@
   .mk-w1-shop-contact > * > :is(a, button) { flex: 0 0 auto; min-width: 132px; }
   .mk-w1-shop-cols { grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); gap: 40px; align-items: start; }
   .mk-w1-shop-cols > :only-child { grid-column: 1 / -1; max-width: 640px; }
+}
+@media (min-width: 1200px) {
+  .mk-w1-cols { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 340px; grid-template-rows: auto 1fr; grid-template-areas: "pics head aside" "pics main aside"; gap: 24px 32px; }
 }
 @media (min-width: 1000px) {
   .mk-w1-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }

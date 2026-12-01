@@ -1,7 +1,9 @@
 "use server";
 
+import { mkSettings } from "@/lib/market/core";
 import { loadMarketCategories, mkBrowse } from "@/lib/market/server";
-import { W1_NONE, w1FiltersFrom, w1QueryOf, type W1More } from "@/lib/market/w1";
+import { W1_NONE, w1FiltersFrom, w1QueryOf, w1Visible, type W1More } from "@/lib/market/w1";
+import { loadSiteContent } from "@/lib/site";
 
 // "Show more" on a grid of listings (components/market/w1/Results.tsx): the next page of the same search, asked for
 // by the cursor the page before answered with (market_browse's `next`). A server action, like the site's search
@@ -18,7 +20,9 @@ export async function moreListings(input: unknown): Promise<W1More> {
   const after = typeof o.after === "string" && o.after.length > 0 && o.after.length <= 400 ? o.after : null;
   if (!after) return { ok: false, error: "invalid", detail: "" };
   const shop = typeof o.shop === "string" && o.shop.length >= 3 && o.shop.length <= 40 && SLUG.test(o.shop) ? o.shop : null;
-  const f = w1FiltersFrom(o.filters, await loadMarketCategories());
+  const [cats, content] = await Promise.all([loadMarketCategories(), loadSiteContent()]);
+  const f = w1FiltersFrom(o.filters, cats);
   const r = await mkBrowse(w1QueryOf(shop ? { ...W1_NONE, sport: f.sport } : f, { shop: shop ?? undefined, after }));
-  return r.ok ? { ok: true, items: r.data.items, next: r.data.next } : { ok: false, error: r.error, detail: r.detail };
+  // (MicroMobility's own listings are the Store's while staff keep them off: round 2, G02)
+  return r.ok ? { ok: true, items: w1Visible(r.data.items, mkSettings(content).companyOn), next: r.data.next } : { ok: false, error: r.error, detail: r.detail };
 }

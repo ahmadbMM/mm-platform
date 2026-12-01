@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useSyncExternalStore } from "react";
+import { mkGet, mkPost } from "@/lib/market/w3-client";
+import { W1_FIT_KEY, w1Height } from "@/lib/market/w1-fit";
+
+// What the Marketplace's pages share in the browser (round 2): the hearts (K02/K12: the listings this account saved,
+// read once per page from /api/market/saved and changed in place by each heart), the height "Fits my height" keeps
+// (K15) and the grid or rows view (K01) - the last two kept in this browser only. Each is a small store read with
+// useSyncExternalStore, so a server-drawn page shows the plain state first (no heart filled, no "Fits you", the grid)
+// and the browser's own after it starts.
+
+/* ------------------------------------------------------------------ the hearts */
+
+export type MkSavedState = { ready: boolean; signedIn: boolean; ids: ReadonlySet<number> };
+const NONE: MkSavedState = { ready: false, signedIn: false, ids: new Set() };
+let saved: MkSavedState = NONE;
+const savedSubs = new Set<() => void>();
+let asked = false;
+const setSaved = (next: MkSavedState) => { saved = next; for (const f of savedSubs) f(); };
+const onSaved = (f: () => void) => { savedSubs.add(f); return () => { savedSubs.delete(f); }; };
+
+/** Read the account's saved listings once for the page (a visitor reads signedIn false, with no database call). */
+export function loadSaved(force = false): void {
+  if (asked && !force) return;
+  asked = true;
+  void mkGet<{ signedIn?: boolean; ids?: unknown }>("/api/market/saved?ids=1").then((r) => {
+    const ids = r.ok && Array.isArray(r.ids) ? r.ids.filter((x): x is number => typeof x === "number" && Number.isSafeInteger(x)) : [];
+    setSaved({ ready: true, signedIn: r.ok ? r.signedIn === true : r.error !== "signin" && saved.signedIn, ids: new Set(ids) });
+  });
+}
+/** The hearts' state; it asks for the account's saved listings the first time a page uses it. */
+export function useMkSaved(): MkSavedState {
+  const s = useSyncExternalStore(onSaved, () => saved, () => NONE);
+  useEffect(() => { loadSaved(); }, []);
+  return s;
+}
+/** A heart tapped: shown at once, then sent; put back as it was when the route refused. Answers the refusal's id, or
+ *  null when it went through. */
+export async function toggleSaved(id: number, on: boolean): Promise<string | null> {
+  const before = saved;
+  const ids = new Set(saved.ids);
+  if (on) ids.add(id); else ids.delete(id);
+  setSaved({ ...saved, ids });
+  const r = await mkPost<{ saved: boolean }>("/api/market/saved", { listing: id, on });
+  if (r.ok) return null;
+  setSaved(r.error === "signin" ? { ...before, signedIn: false } : before);
+  return r.error;
+}
+
+/* ------------------------------------------------------------------ kept in this browser: the height and the view */
+
+const localSubs = new Set<() => void>();
+const onLocal = (f: () => void) => {
+  localSubs.add(f);
+  const storage = (e: StorageEvent) => { if (e.key === W1_FIT_KEY || e.key === MK_VIEW_KEY) f(); };
+  window.addEventListener("storage", storage);
+  return () => { localSubs.delete(f); window.removeEventListener("storage", storage); };
+};
+const readLocal = (k: string): string | null => { try { return window.localStorage.getItem(k); } catch { return null; } };
+const writeLocal = (k: string, v: string | null) => {
+  try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, v); } catch { /* no storage: it lasts the page */ }
+  for (const f of localSubs) f();
+};
+
+/** The height this browser keeps (cm), or null. */
+export const useMkHeight = (): number | null => useSyncExternalStore(onLocal, () => w1Height(readLocal(W1_FIT_KEY)), () => null);
+export const setMkHeight = (h: number | null): void => writeLocal(W1_FIT_KEY, h === null ? null : String(h));
+/** The height kept, read once (outside a component's drawing). */
+export const keptHeight = (): number | null => w1Height(readLocal(W1_FIT_KEY));
+
+export const MK_VIEW_KEY = "mk-view";
+export type MkView = "grid" | "rows";
+/** The browse grid's view, per browser: the grid (the default) or rows. */
+export const useMkView = (): MkView => useSyncExternalStore(onLocal, () => (readLocal(MK_VIEW_KEY) === "rows" ? "rows" : "grid"), () => "grid");
+export const setMkView = (v: MkView): void => writeLocal(MK_VIEW_KEY, v === "rows" ? "rows" : null);

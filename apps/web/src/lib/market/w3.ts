@@ -5,8 +5,9 @@
 // a file of their own that imports nothing: the site's header shows the number on every page.)
 import { SIGNIN_PATH, withNext } from "../signup";
 import {
-  MK_MESSAGE_MAX, MK_REPORT_REASONS, inboxHref, isMkError, listingHref, mkClean, mkHasLink, mkHasPhone, mkPick, mkWaHref,
-  type MkError, type MkMe, type MkMessage, type MkOther, type MkReportReason, type MkReportTarget, type MkSellerKind, type MkStatus, type MkThreadListing,
+  MK_MESSAGE_MAX, MK_PRICE_MAX, MK_PRICE_MIN, MK_REPORT_REASONS, inboxHref, isMkError, isMkNameMode, isMkOfferAction, listingHref, mkClean, mkHasLink, mkHasPhone, mkPick, mkWaHref,
+  type MkError, type MkMe, type MkMessage, type MkNameMode, type MkOfferAction, type MkOfferStatus, type MkOther, type MkReportReason, type MkReportTarget,
+  type MkSellerKind, type MkStatus, type MkThreadListing,
 } from "./core";
 
 /* ------------------------------------------------------------------ a route's answer, read in the browser */
@@ -94,10 +95,56 @@ export function aroundWords(say: (text: string) => string): [string, string] {
 /** The pre-written messages a person can tap (keys of w3.text.ts): a buyer's questions, a seller's answers, and on a
  *  Jeddah listing "Can we meet at the MicroMobility hub?" for either. A tap puts the text in the box; nothing is sent
  *  until Send. */
-export type QuickKey = "q_available" | "q_see" | "q_price" | "q_yes" | "q_when" | "q_sold" | "q_hub";
+export type QuickKey = "q_available" | "q_see" | "q_price" | "q_yes" | "q_when" | "q_sold" | "q_hub" | "q_meet";
+/** Round 2 (K08-A): "Is this still available?" and "Where can we meet?" lead a buyer's; a seller's answer and ask
+ *  where to meet too. */
 export function quickReplies(role: "buyer" | "seller", hub: boolean): QuickKey[] {
-  const own: QuickKey[] = role === "buyer" ? ["q_available", "q_see", "q_price"] : ["q_yes", "q_when", "q_sold"];
+  const own: QuickKey[] = role === "buyer" ? ["q_available", "q_meet", "q_price"] : ["q_yes", "q_meet", "q_when", "q_sold"];
   return hub ? [...own, "q_hub"] : own;
+}
+
+/* ------------------------------------------------------------------ offers (round 2, K07) */
+
+/** Whether a message is an offer card. */
+export const isOffer = (m: Pick<MkMessage, "kind">): boolean => m.kind === "offer";
+/** Where an offer stands as the reader sees it: an open one past its time is "expired" (the database says so too). */
+export function offerStatus(m: Pick<MkMessage, "offer_status" | "offer_expires">, now: number = Date.now()): MkOfferStatus {
+  const s = m.offer_status ?? "open";
+  if (s !== "open") return s;
+  const t = m.offer_expires ? Date.parse(m.offer_expires) : NaN;
+  return Number.isFinite(t) && t <= now ? "expired" : "open";
+}
+/** Whole hours left on an open offer (at least 1), or null when it has none left or no end. */
+export function offerHoursLeft(expires: string | null | undefined, now: number = Date.now()): number | null {
+  const t = expires ? Date.parse(expires) : NaN;
+  if (!Number.isFinite(t) || t <= now) return null;
+  return Math.max(1, Math.ceil((t - now) / 3_600_000));
+}
+/** Whether the reader may answer this offer: the other side made it and it is still open. */
+export const canAnswerOffer = (m: Pick<MkMessage, "kind" | "offer_mine" | "offer_status" | "offer_expires">, now: number = Date.now()): boolean =>
+  isOffer(m) && m.offer_mine !== true && offerStatus(m, now) === "open";
+/** An offer's amount as typed: whole riyals 1..500,000 (Arabic digits, spaces and thousands commas allowed); null
+ *  for anything else. */
+export function offerAmount(text: string): number | null {
+  const s = text.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0)).replace(/[\s,٬،]/g, "");
+  if (!/^\d{1,6}$/.test(s)) return null;
+  const n = Number(s);
+  return n >= MK_PRICE_MIN && n <= MK_PRICE_MAX ? n : null;
+}
+/** POST /api/market/offer's body, checked; null for anything else. */
+export function offerBody(b: Record<string, unknown>): { listing: number; amount: number; nameMode: MkNameMode } | null {
+  const l = b.listing, a = b.amount;
+  if (!(typeof l === "number" && Number.isSafeInteger(l) && l > 0)) return null;
+  if (!(typeof a === "number" && Number.isInteger(a) && a >= MK_PRICE_MIN && a <= MK_PRICE_MAX)) return null;
+  const nameMode = b.nameMode === undefined ? "none" : b.nameMode;
+  return isMkNameMode(nameMode) ? { listing: l, amount: a, nameMode } : null;
+}
+/** POST /api/market/offer/answer's body, checked: a counter carries its amount, accept and decline none. */
+export function offerAnswerBody(b: Record<string, unknown>): { message: number; action: MkOfferAction; amount: number | null } | null {
+  const m = b.message, a = b.amount;
+  if (!(typeof m === "number" && Number.isSafeInteger(m) && m > 0) || !isMkOfferAction(b.action)) return null;
+  if (b.action !== "counter") return a === undefined || a === null ? { message: m, action: b.action, amount: null } : null;
+  return typeof a === "number" && Number.isInteger(a) && a >= MK_PRICE_MIN && a <= MK_PRICE_MAX ? { message: m, action: "counter", amount: a } : null;
 }
 
 /* ------------------------------------------------------------------ a message before it is sent */

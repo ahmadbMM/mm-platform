@@ -10,7 +10,9 @@ import type { W1Words } from "../w1.text";
 import Crumbs from "./Crumbs";
 import Results from "./Results";
 
-// An approved shop's page, as market_shop_get answered it: the shop's logo, trade name and city, the contact buttons
+// An approved shop's page, as market_shop_get answered it, kept simple (round 2, K16-A): the logo, the trade name and
+// city, one line with its CR and VAT numbers, the WhatsApp / Call buttons, then the shop's items; what it says about
+// itself and its details as a business follow under them. In detail: the shop's logo, trade name and city, the contact buttons
 // (components/market/ShopContact.tsx: the phone and WhatsApp are asked for on a tap by a signed-in visitor; the map
 // link, which anyone may open, is one of them), what the shop says about itself, its details as a business - the
 // commercial registration number and activity, the VAT number, the address, what it sells - its return terms, and
@@ -38,13 +40,45 @@ export default function ShopView({ shop, cats, filters, list, fail, locale, t, w
         <div className="mk-w1-shop-id">
           <h1 className="mk-user" dir="auto">{name}</h1>
           {shop.city && <p className="mk-w1-meta"><span><MkIcon name="pin" size={14} /> {mkCityName(shop.city, locale)}</span></p>}
+          <p className="mk-w1-meta mk-w1-shop-ids">
+            <span><MkIcon name="shield" size={14} /> {w.verifiedShop}</span>
+            {shop.cr_no && <bdi dir="ltr">{w.crShort(shop.cr_no)}</bdi>}
+            {shop.vat_no && <bdi dir="ltr">{w.vatShort(shop.vat_no)}</bdi>}
+          </p>
         </div>
         <div className="mk-w1-shop-contact">
           <ShopContact slug={shop.slug} name={name} signedIn={signedIn} mapUrl={w1MapUrl(shop.map_url)} />
         </div>
       </header>
 
-      <div className="mk-w1-shop-cols">
+      <section className="mk-w1-shop-items" aria-label={w.shopItems}>
+        <div className="mk-head">
+          <h2>{w.shopItems}</h2>
+          <SellLink t={t} variant="link" />
+        </div>
+        {sports.length > 1 && (
+          <nav className="mk-chips mk-w1-sports" aria-label={w.sports}>
+            <Link href={base} scroll={false} className="mk-chip" aria-current={!filters.sport ? "true" : undefined}>{w.all}</Link>
+            {sports.map((s) => (
+              <Link key={s.slug} href={w1Href(base, { ...W1_NONE, sport: s.slug })} scroll={false} className="mk-chip" aria-current={filters.sport === s.slug ? "true" : undefined}>{mkCatName(s, locale)}</Link>
+            ))}
+          </nav>
+        )}
+        {!list ? (
+          <div className="mk-empty" role="alert">
+            <p>{fail && (fail.error === "absent" || fail.error === "busy") ? mkErrorText(t, mkErrorKey(fail.error, fail.detail)) : w.loadError}</p>
+            <a className="mk-btn2" href={w1Href(base, filters)}>{t.retry}</a>
+          </div>
+        ) : items.length > 0 ? (
+          <Results key={w1Key(filters)} items={items} next={list.next} filters={filters} shop={shop.slug} locale={locale} />
+        ) : (
+          <div className="mk-empty">
+            <p>{filters.sport ? w.none : w.shopEmpty}</p>
+            {filters.sport && <Link className="mk-btn2" href={base} scroll={false}>{w.allListings}</Link>}
+          </div>
+        )}
+      </section>
+      <div className="mk-w1-shop-cols mk-w1-shop-after">
         {(about || returns) && (
           <div className="mk-w1-shop-text">
             {about && (
@@ -74,33 +108,6 @@ export default function ShopView({ shop, cats, filters, list, fail, locale, t, w
         </section>
       </div>
 
-      <section className="mk-w1-shop-items" aria-label={w.shopItems}>
-        <div className="mk-head">
-          <h2>{w.shopItems}</h2>
-          <SellLink t={t} variant="link" />
-        </div>
-        {sports.length > 1 && (
-          <nav className="mk-chips mk-w1-sports" aria-label={w.sports}>
-            <Link href={base} scroll={false} className="mk-chip" aria-current={!filters.sport ? "true" : undefined}>{w.all}</Link>
-            {sports.map((s) => (
-              <Link key={s.slug} href={w1Href(base, { ...W1_NONE, sport: s.slug })} scroll={false} className="mk-chip" aria-current={filters.sport === s.slug ? "true" : undefined}>{mkCatName(s, locale)}</Link>
-            ))}
-          </nav>
-        )}
-        {!list ? (
-          <div className="mk-empty" role="alert">
-            <p>{fail && (fail.error === "absent" || fail.error === "busy") ? mkErrorText(t, mkErrorKey(fail.error, fail.detail)) : w.loadError}</p>
-            <a className="mk-btn2" href={w1Href(base, filters)}>{t.retry}</a>
-          </div>
-        ) : items.length > 0 ? (
-          <Results key={w1Key(filters)} items={items} next={list.next} filters={filters} shop={shop.slug} locale={locale} />
-        ) : (
-          <div className="mk-empty">
-            <p>{filters.sport ? w.none : w.shopEmpty}</p>
-            {filters.sport && <Link className="mk-btn2" href={base} scroll={false}>{w.allListings}</Link>}
-          </div>
-        )}
-      </section>
     </div>
   );
 }

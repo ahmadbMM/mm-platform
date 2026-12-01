@@ -3,30 +3,34 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
-import { MK_SELLER_KINDS, MK_SORTS, SA_CITIES, isMkCity, isMkSort, mkCityName, mkErrorKey, type MkCard, type MkShopRow } from "@/lib/market/core";
+import { MK_SELL, MK_SORTS, SA_CITIES, isMkCity, isMkSort, mkCityName, mkErrorKey, type MkCard, type MkShopRow } from "@/lib/market/core";
 import { W1_NONE, w1Further, w1Href, w1Key, w1Narrowed, w1Q, type W1Filters } from "@/lib/market/w1";
 import MkIcon from "../MkIcon";
 import MkModal from "../MkModal";
 import { T, mkErrorText } from "../Market.text";
+import SaveSearch from "../r2/SaveSearch";
+import ViewToggle from "../r2/ViewToggle";
+import { useMkView } from "../r2/store";
 import { T as W } from "../w1.text";
 import Filters from "./Filters";
 import ListingCard from "./ListingCard";
 import Results from "./Results";
 import ShopsStrip from "./ShopsStrip";
 
-// The Marketplace's browse page (micromobility.sa/marketplace), under the page's heading: the keyword search, the
-// sport chips (only the sports with something on sale), who is selling (All / Private / Shops / MicroMobility), the
-// city and the order, the Filters button, and the grid. Every choice is in the page's address (lib/market/w1.ts), so
-// a search can be shared, opened in a new tab and walked back through; the chips are real links, and the page is drawn
+// The Marketplace's browse page (micromobility.sa/marketplace), as round 2 laid it out for a phone first (G07 +
+// K03-A): the heading with "Sell an item", the search bar, ONE row with the City pill, Filters and Sort (and the grid
+// or rows switch beside Sort: K01), the sport chips scrolling sideways, then the listings, which begin about a third of
+// the way down a phone's screen. Who is selling moved into Filters with the product type, the condition, the price
+// range, "Fits my height" and "Ships to my city". Every choice is in the page's address (lib/market/w1.ts), so a
+// search can be shared, opened in a new tab and walked back through; the chips are real links, and the page is drawn
 // on the server for whatever its address asks. Here only the moving parts live:
 //   - a choice goes to its address without leaving the page, and while the new results are on their way the grid says
 //     so (aria-busy, dimmed) instead of jumping;
-//   - Filters opens the further filters (product type, condition, price range): a centred pop-up on a phone
-//     (MkModal: the keyboard kept inside it, Escape and a tap outside close it), a panel beside the grid from 1000px
-//     wide, which stays open while the visitor tries one filter after another;
-//   - the list grows by its "Show more" button (./Results.tsx), never by scrolling.
-// What it is handed is already decided on the server (app/[locale]/marketplace/page.tsx): the chips and types that
-// have something to show, the first page, or why there is none.
+//   - Filters opens a centred pop-up on a phone (MkModal) and a panel beside the grid from 1000px wide;
+//   - a narrowed search can be saved ("Save this search": K12), for an account;
+//   - the list grows by its "Show more" button (./Results.tsx), never by scrolling;
+//   - a search narrowed to a city that finds nothing says so in one line with "Sell yours" and shows the same search
+//     in other cities (K20), so a filter never looks dead.
 type Named = { slug: string; name: string };
 export type BrowseProps = {
   locale: string;
@@ -43,10 +47,16 @@ export type BrowseProps = {
   /** For a search that found nothing: where to look next (a sport's name, or null for everything), and the newest listings. */
   near: { key: string; name: string | null; filters: W1Filters }[];
   newest: MkCard[];
+  /** For a search in one city that found nothing (K20): the same search's listings in other cities, and the name of
+   *  what was looked for (the type's or the sport's, else null). */
+  elsewhere: MkCard[];
+  what: string | null;
   /** The approved shops, by name: listed under the grid of the plain page (nothing picked). */
   shops: MkShopRow[];
   /** The "Sell an item" button, drawn on the server. */
   sell: ReactNode;
+  /** Drawn under the search bar: the shell's "Also N results in the Store" line (round 2, B09), when there is one. */
+  alsoSlot?: ReactNode;
 };
 
 const WIDE = "(min-width: 1000px)";
@@ -56,11 +66,12 @@ const watchWide = (cb: () => void) => {
   return () => m.removeEventListener("change", cb);
 };
 
-export default function Browse({ locale, base, filters, sports, types, result, fail, near, newest, shops, sell }: BrowseProps) {
+export default function Browse({ locale, base, filters, sports, types, result, fail, near, newest, elsewhere, what, shops, sell, alsoSlot }: BrowseProps) {
   const t = useLocalize(T);
   const w = useLocalize(W);
   const router = useRouter();
   const id = useId();
+  const view = useMkView();
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
   const wide = useSyncExternalStore(watchWide, () => window.matchMedia(WIDE).matches, () => false);
@@ -91,10 +102,12 @@ export default function Browse({ locale, base, filters, sports, types, result, f
   const further = w1Further(filters);
   const narrowed = w1Narrowed(filters);
   const items = result?.items ?? [];
+  const grid = `mk-w1-grid${view === "rows" ? " mk-w1-rows" : ""}`;
+  const names = (slug: string) => sports.find((s) => s.slug === slug)?.name ?? types.find((s) => s.slug === slug)?.name ?? null;
 
   return (
     <div className="mk-w1-browse">
-      <header className="mk-head">
+      <header className="mk-head mk-w1-top">
         <h1>{t.name}</h1>
         {sell}
       </header>
@@ -112,9 +125,36 @@ export default function Browse({ locale, base, filters, sports, types, result, f
         {filters.condition && <input type="hidden" name="condition" value={filters.condition} />}
         {filters.min !== null && <input type="hidden" name="min" value={filters.min} />}
         {filters.max !== null && <input type="hidden" name="max" value={filters.max} />}
+        {filters.fit !== null && <input type="hidden" name="fit" value={filters.fit} />}
+        {filters.ships && <input type="hidden" name="ships" value="1" />}
         {filters.sort !== "new" && <input type="hidden" name="sort" value={filters.sort} />}
         <button type="submit" className="mk-btn2">{w.search}</button>
       </form>
+      {alsoSlot ? <div className="mk-w1-alsoin">{alsoSlot}</div> : null}
+
+      {/* ONE row: the city, Filters, the order and the view */}
+      <div className="mk-w1-bar">
+        <div className="mk-field mk-w1-city">
+          <label htmlFor={`${id}-city`} className="mm-sr">{w.city}</label>
+          <MkIcon name="pin" size={16} />
+          <select id={`${id}-city`} value={filters.city ?? ""} onChange={(e) => go({ ...filters, city: isMkCity(e.target.value) ? e.target.value : null })}>
+            <option value="">{w.allCities}</option>
+            {SA_CITIES.map((c) => <option key={c.key} value={c.key}>{mkCityName(c.key, locale)}</option>)}
+          </select>
+        </div>
+        <button ref={button} type="button" className="mk-btn2 mk-w1-fbtn" aria-expanded={open} aria-controls={panel ? `${id}-side` : undefined}
+          aria-label={further ? w.filtersOn(further) : undefined} onClick={() => setOpen((o) => !o)}>
+          <MkIcon name="filter" size={18} />{w.filters}
+          {further > 0 && <span className="mk-n" aria-hidden="true">{further}</span>}
+        </button>
+        <div className="mk-field mk-w1-sort">
+          <label htmlFor={`${id}-sort`} className="mm-sr">{w.sort}</label>
+          <select id={`${id}-sort`} value={filters.sort} onChange={(e) => go({ ...filters, sort: isMkSort(e.target.value) ? e.target.value : "new" })}>
+            {MK_SORTS.map((s) => <option key={s} value={s}>{w.sorts[s]}</option>)}
+          </select>
+        </div>
+        <ViewToggle />
+      </div>
 
       {sports.length > 0 && (
         <nav className="mk-chips mk-w1-sports" aria-label={w.sports}>
@@ -123,33 +163,12 @@ export default function Browse({ locale, base, filters, sports, types, result, f
         </nav>
       )}
 
-      <div className="mk-w1-bar">
-        <div className="mk-chips mk-w1-seg" role="group" aria-label={w.seller}>
-          {chip(w.all, { ...filters, seller: null }, !filters.seller, "all")}
-          {MK_SELLER_KINDS.map((k) => chip(w.sellers[k], { ...filters, seller: k }, filters.seller === k, k))}
+      {narrowed && (
+        <div className="mk-w1-found">
+          <SaveSearch filters={filters} names={names} />
+          <Link href={base} scroll={false} className="mk-link mk-w1-clear" onClick={tap(W1_NONE)}>{w.clearAll}</Link>
         </div>
-        <div className="mk-w1-picks">
-          <div className="mk-field">
-            <label htmlFor={`${id}-city`} className="mm-sr">{w.city}</label>
-            <select id={`${id}-city`} value={filters.city ?? ""} onChange={(e) => go({ ...filters, city: isMkCity(e.target.value) ? e.target.value : null })}>
-              <option value="">{w.allCities}</option>
-              {SA_CITIES.map((c) => <option key={c.key} value={c.key}>{mkCityName(c.key, locale)}</option>)}
-            </select>
-          </div>
-          <div className="mk-field">
-            <label htmlFor={`${id}-sort`} className="mm-sr">{w.sort}</label>
-            <select id={`${id}-sort`} value={filters.sort} onChange={(e) => go({ ...filters, sort: isMkSort(e.target.value) ? e.target.value : "new" })}>
-              {MK_SORTS.map((s) => <option key={s} value={s}>{w.sorts[s]}</option>)}
-            </select>
-          </div>
-          <button ref={button} type="button" className="mk-btn2 mk-w1-fbtn" aria-expanded={open} aria-controls={panel ? `${id}-side` : undefined}
-            aria-label={further ? w.filtersOn(further) : undefined} onClick={() => setOpen((o) => !o)}>
-            <MkIcon name="filter" size={18} />{w.filters}
-            {further > 0 && <span className="mk-n" aria-hidden="true">{further}</span>}
-          </button>
-          {narrowed && <Link href={base} scroll={false} className="mk-link mk-w1-clear" onClick={tap(W1_NONE)}>{w.clearAll}</Link>}
-        </div>
-      </div>
+      )}
 
       <div className={`mk-w1-layout${panel ? " mk-w1-layout-side" : ""}`}>
         {panel && (
@@ -176,6 +195,21 @@ export default function Browse({ locale, base, filters, sports, types, result, f
               <p>{w.empty}</p>
               {sell}
             </div>
+          ) : filters.city ? (
+            <>
+              <div className="mk-empty mk-w1-none">
+                <p>{w.emptyIn(what ?? w.things, mkCityName(filters.city, locale))}</p>
+                <Link className="mk-btn" href={MK_SELL}><MkIcon name="plus" size={18} />{w.sellYours}</Link>
+              </div>
+              {elsewhere.length > 0 && (
+                <div className="mk-w1-also">
+                  <h2>{w.otherCities}</h2>
+                  <ul className={grid} role="list">
+                    {elsewhere.map((c) => <li key={c.id}><ListingCard c={c} t={t} w={w} locale={locale} /></li>)}
+                  </ul>
+                </div>
+              )}
+            </>
           ) : (
             <>
               <div className="mk-empty">
@@ -188,7 +222,7 @@ export default function Browse({ locale, base, filters, sports, types, result, f
               {newest.length > 0 && (
                 <div className="mk-w1-also">
                   <h2>{w.newest}</h2>
-                  <ul className="mk-w1-grid" role="list">
+                  <ul className={grid} role="list">
                     {newest.map((c) => <li key={c.id}><ListingCard c={c} t={t} w={w} locale={locale} /></li>)}
                   </ul>
                 </div>

@@ -191,13 +191,17 @@ describe("a listing's card", () => {
     expect(html).toContain('href="/marketplace/12"');
     expect(html).toContain("/mkt/l12/0123456789abcdef0123456789abcdef.jpg?w=480");
     for (const text of ["Trek Domane SL 5", "9,500", "Negotiable", "Good", "Jeddah", "Private seller", "Checked by our team"]) expect(html).toContain(text);
-    expect(html).toContain('Size <bdi dir="ltr">54</bdi>');
+    expect(html).toContain('<bdi dir="ltr">54</bdi>');
     expect(html).toContain('dir="auto"');
+    // round 2 (B02/K02): the heart, Message, and when it went up
+    expect(html).toContain("mk-r2-heart");
+    expect(html).toContain('href="/marketplace/12#mk-contact"');
+    expect(html).toContain(">Message<");
   });
   it("names the shop on a shop's card, and never a person", () => {
     const html = draw(card({ seller_kind: "shop", shop: { slug: "wheel-house", name_en: "Wheel House Cycles", name_ar: "بيت العجلات", logo: null } }));
     expect(html).toContain("Wheel House Cycles");
-    expect(html).toContain("Sold by a shop");
+    expect(html).toContain(">Shop<");
     expect(draw(card({ seller_kind: "shop", shop: { slug: "wheel-house", name_en: "Wheel House Cycles", name_ar: "بيت العجلات", logo: null } }), "ar")).toContain("بيت العجلات");
     // a private seller's card has no name to show, whatever the answer carried
     const leaked = draw({ ...card(), seller: { name: "Sara A." }, display_name: "Sara A." } as unknown as MkCard);
@@ -210,7 +214,7 @@ describe("a listing's card", () => {
     const html = draw(card({ title: "<img src=x onerror=alert(1)>", size: null }));
     expect(html).not.toContain("<img src=x");
     expect(html).toContain("&lt;img src=x");
-    expect(html).not.toContain("Size");
+    expect(html).not.toContain('<bdi dir="ltr">54</bdi>');
   });
 });
 
@@ -226,26 +230,36 @@ describe("a listing's page", () => {
   it("says who is selling: the label, the chosen name or none, a shop's name linking to its page, and the check's date", () => {
     const none = view(listing());
     expect(none).toContain("Private seller");
-    expect(none).not.toContain("mk-w1-seller-name");
+    expect(none).not.toContain("Sara");
     const named = view(listing({ seller: { kind: "private", name: "Sara A.", shop: null }, checked_at: "2026-11-18T09:00:00+00:00" }));
     expect(named).toContain("Sara A.");
     expect(named).toContain("Checked by our team on 18 Nov 2026");
     const shop = view(listing({ seller: { kind: "shop", name: null, shop: { slug: "wheel-house", name_en: "Wheel House Cycles", name_ar: null, logo: null } } }));
     expect(shop).toContain('href="/marketplace/shop/wheel-house"');
-    expect(shop).toContain("Sold by a shop");
+    expect(shop).toContain("Verified shop");
     expect(view(listing({ seller: { kind: "company", name: null, shop: null } }))).toContain("Sold by MicroMobility");
+    // round 2 (K09): the seller's signals, and never "phone verified"
+    const sig = view(listing({ seller: { kind: "private", name: "Sara A.", shop: null, since: "2025", sold: 3, reply_hours: 2 } }));
+    for (const x of ["Member since 2025", "Replies in about 2 h", "3 sold", ">S<"]) expect(sig, x).toContain(x);
+    expect(view(listing({ seller: { kind: "private", name: null, shop: null, since: "2025", sold: 0, reply_hours: null } }))).not.toMatch(/Replies in|0 sold/);
+    expect(sig).not.toMatch(/phone verified/i);
+    const cr = view(listing({ seller: { kind: "shop", name: null, shop: { slug: "wheel-house", name_en: "Wheel House Cycles", name_ar: null, logo: null }, cr_no: "4030123456" } }));
+    expect(cr).toContain("CR 4030123456");
   });
-  it("offers the way to reach the seller twice at most, in the page, and never once it is sold", () => {
+  it("offers the way to reach the seller once (round 2, G08), with Make offer and the pay-directly line, and never once it is sold", () => {
     // the contact side's own button (W3's ContactButton): a visitor with no account is sent to sign in by it
     const html = view(listing());
-    expect(count(html, "Contact seller</a>")).toBe(2);
-    expect(count(view(listing({ status: "reserved" })), "Contact seller</a>")).toBe(2);
+    expect(count(html, "Contact seller</a>")).toBe(1);
+    expect(html).toContain("You pay the seller directly. MicroMobility only shows this ad.");
+    expect(html).toContain("Make offer</a>");
+    expect(html.indexOf("You pay the seller directly")).toBeLessThan(html.indexOf("Contact seller</a>"));
+    expect(count(view(listing({ status: "reserved" })), "Contact seller</a>")).toBe(1);
     expect(view(listing({ status: "reserved" }))).toContain("Reserved");
     const sold = view(listing({ status: "sold", can_message: false, sold_at: "2026-11-19T09:00:00+00:00" }));
     expect(sold).toContain("Sold");
     expect(count(sold, "Contact seller</a>")).toBe(0);
     // MicroMobility's own listing: its WhatsApp button, twice, for anyone; once sold it goes too
-    expect(count(view(listing({ seller: { kind: "company", name: null, shop: null } })), "Ask on WhatsApp</a>")).toBe(2);
+    expect(count(view(listing({ seller: { kind: "company", name: null, shop: null } })), "Ask on WhatsApp</a>")).toBe(1);
     expect(count(view(listing({ status: "sold", can_message: false, seller: { kind: "company", name: null, shop: null } })), "Ask on WhatsApp</a>")).toBe(0);
   });
   it("leads to the rules' safety section beside Share and Report", () => {
@@ -347,8 +361,7 @@ describe("the house rules, read from the files", () => {
     }
   });
   it("every tap target the styles size is 44px or more", () => {
-    // a short word is still 44px wide to a finger: the seller choice's chips, and the trail's links
-    expect(rules).toMatch(/\.mk-w1-seg \.mk-chip\s*\{[^}]*min-width:\s*44px/);
+    // a short word is still 44px wide to a finger: the trail's links (the seller choice moved into Filters, round 2)
     expect(rules).toMatch(/\.mk-w1-crumbs a::after\s*\{[^}]*position:\s*absolute;\s*inset-block:\s*0;\s*inset-inline:\s*-9px/);
     for (const m of rules.matchAll(/min-height:\s*(\d+)px/g)) if (Number(m[1]) > 8) expect(Number(m[1])).toBeGreaterThanOrEqual(44);
     expect(rules).toMatch(/\.mk-w1-gal-arrow\s*\{[^}]*width:\s*44px;\s*height:\s*44px/);

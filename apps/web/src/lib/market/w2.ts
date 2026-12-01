@@ -28,6 +28,8 @@ export type W2Form = {
   city: string;
   serial: string;
   declarations: Record<MkDeclaration, boolean>;
+  /** "Can ship within KSA" (round 2, K19): information only, the seller and the buyer arrange it. */
+  ships: boolean;
 };
 /** Every key market_listing_save takes, each with a value (null: nothing). */
 export type W2Fields = Required<MkListingFields>;
@@ -36,7 +38,7 @@ const noFacts = (): Record<MkFactKey, string> => ({ brand: "", model: "", year: 
 const noTicks = (): Record<MkDeclaration, boolean> => ({ complete: false, unmodified: false, speed_25: false, charger: false });
 export const w2Empty = (): W2Form => ({
   photos: [], category: "", facts: noFacts(), condition: "", faults: "", title: "", description: "", price: "", negotiable: false, city: "", serial: "",
-  declarations: noTicks(),
+  declarations: noTicks(), ships: false,
 });
 
 /** The form for one of the seller's own listings (a draft to carry on with, a listing to edit), or the empty one. */
@@ -50,7 +52,7 @@ export function w2FormOf(l: MkListingMine | null | undefined): W2Form {
     photos: Array.isArray(l.photos) ? l.photos.filter((p): p is string => typeof p === "string") : [],
     category: l.category ?? "", condition: isMkCondition(l.condition) ? l.condition : "", faults: l.faults ?? "", title: l.title ?? "",
     description: l.description ?? "", price: typeof l.price === "number" ? String(l.price) : "", negotiable: l.negotiable === true,
-    city: l.city ?? "", serial: l.serial ?? "",
+    city: l.city ?? "", serial: l.serial ?? "", ships: l.ships === true,
   };
 }
 
@@ -70,6 +72,7 @@ export function w2FormRead(raw: unknown, fallback: W2Form): W2Form {
   out.description = text(raw.description, out.description, MK_DESC_MAX * 2);
   out.price = text(raw.price, out.price, 20);
   if (typeof raw.negotiable === "boolean") out.negotiable = raw.negotiable;
+  if (typeof raw.ships === "boolean") out.ships = raw.ships;
   out.city = text(raw.city, out.city, 40);
   out.serial = text(raw.serial, out.serial, MK_SERIAL_MAX * 2);
   if (mkIsObj(raw.declarations)) for (const k of MK_DECLARATIONS) if (typeof raw.declarations[k] === "boolean") out.declarations[k] = raw.declarations[k] as boolean;
@@ -132,6 +135,7 @@ export function w2Fields(form: W2Form, cat: MkCategory | null, now: number = Dat
     facts,
     serial: cat?.needs_serial ? w2SerialText(form.serial) || null : null,
     declarations: cat?.tier === "declare" ? trueOnly(form.declarations) : {},
+    ships: form.ships,
   };
 }
 
@@ -142,7 +146,7 @@ export function w2Stored(l: MkListingMine | null | undefined): W2Fields {
   return {
     photos: Array.isArray(l?.photos) ? [...l.photos] : [], category: l?.category ?? null, title: l?.title ?? null, description: l?.description ?? null,
     condition: l?.condition ?? null, faults: l?.faults ?? null, price: l?.price ?? null, negotiable: l?.negotiable === true, city: l?.city ?? null,
-    facts, serial: l?.serial ?? null, declarations: trueOnly(l?.declarations),
+    facts, serial: l?.serial ?? null, declarations: trueOnly(l?.declarations), ships: l?.ships === true,
   };
 }
 
@@ -158,8 +162,10 @@ export const w2HasChanges = (c: MkListingFields): boolean => Object.keys(c).leng
 
 /* ------------------------------------------------------------------ the steps, and what each still needs */
 
-/** The form's steps, in order. "final" holds the serial number, the declarations, the name and the consent tick. */
-export const W2_STEPS = ["item", "details", "words", "price", "final", "review"] as const;
+/** The form's three steps (round 2, K05-B): 1 Photos (and the category), 2 Details (the facts, the condition, known
+ *  faults, the title and the description), 3 Price and place (the price, the city, "Can ship within KSA", and for a
+ *  draft the serial number, the declarations, the name and the ticks), published from its own button. */
+export const W2_STEPS = ["item", "details", "price"] as const;
 export type W2Step = (typeof W2_STEPS)[number];
 export const isW2Step = (v: unknown): v is W2Step => typeof v === "string" && (W2_STEPS as readonly string[]).includes(v);
 
@@ -167,11 +173,11 @@ export const isW2Step = (v: unknown): v is W2Step => typeof v === "string" && (W
 export const W2_EDITABLE: readonly MkStatus[] = ["draft", "live", "reserved", "expired"];
 export const w2Editable = (s: MkStatus): boolean => W2_EDITABLE.includes(s);
 
-/** The steps this listing's form has. A draft has them all (it is published at the end, with its name and tick). A
- *  listing already published keeps the name it was published with, so its "final" step is there only when the
- *  category asks for a serial number or the declarations. */
+/** The steps this listing's form has: the three, whatever the listing (a listing already published keeps the name it
+ *  was published with, so its third step simply asks for no name). The arguments are kept for the callers. */
 export function w2Steps(draft: boolean, cat: MkCategory | null): W2Step[] {
-  return W2_STEPS.filter((s) => s !== "final" || draft || !!cat?.needs_serial || cat?.tier === "declare");
+  void draft; void cat;
+  return [...W2_STEPS];
 }
 /** The step after (+1) or before (-1) one, among the steps this form has; null at either end. */
 export function w2StepFrom(steps: readonly W2Step[], at: W2Step, by: 1 | -1): W2Step | null {
@@ -179,11 +185,12 @@ export function w2StepFrom(steps: readonly W2Step[], at: W2Step, by: 1 | -1): W2
   return i < 0 ? steps[0] ?? null : steps[i + by] ?? null;
 }
 
-/** Where a form opens. A listing already published opens on its review, where each part has its own Edit. A draft
- *  opens on the first step that still needs something, so a seller carries on where they stopped. */
+/** Where a form opens. A listing already published opens on its first step (every step has Save changes). A draft
+ *  opens on the first step that still needs something, so a seller carries on where they stopped; with nothing
+ *  missing, on the last, where Publish is. */
 export function w2StartStep(draft: boolean, steps: readonly W2Step[], issues: readonly Pick<W2Issue, "step">[]): W2Step {
-  if (!draft) return "review";
-  return steps.find((s) => issues.some((i) => i.step === s)) ?? "review";
+  if (!draft) return steps[0] ?? "item";
+  return steps.find((s) => issues.some((i) => i.step === s)) ?? steps[steps.length - 1] ?? "price";
 }
 
 /** One thing the form still needs. `field` is the control it is about; `key` chooses its words (components/market/w2/
@@ -246,14 +253,14 @@ export function w2Issues(form: W2Form, cat: MkCategory | null, ctx: W2Ctx): W2Is
   else add(textIssue("details", "faults", faults));
 
   // the title and the description
-  const title = mkClean(form.title), titleBad = textIssue("words", "title", title);
-  if (title.length > MK_TITLE_MAX) out.push({ step: "words", field: "title", key: "title", hard: true });
+  const title = mkClean(form.title), titleBad = textIssue("details", "title", title);
+  if (title.length > MK_TITLE_MAX) out.push({ step: "details", field: "title", key: "title", hard: true });
   else if (titleBad) out.push(titleBad);
-  else if (title.length < MK_TITLE_MIN) out.push({ step: "words", field: "title", key: "title", hard: false });
-  const desc = mkClean(form.description), descBad = textIssue("words", "description", desc);
-  if (desc.length > MK_DESC_MAX) out.push({ step: "words", field: "description", key: "description", hard: true });
+  else if (title.length < MK_TITLE_MIN) out.push({ step: "details", field: "title", key: "title", hard: false });
+  const desc = mkClean(form.description), descBad = textIssue("details", "description", desc);
+  if (desc.length > MK_DESC_MAX) out.push({ step: "details", field: "description", key: "description", hard: true });
   else if (descBad) out.push(descBad);
-  else if (desc.length < MK_DESC_MIN) out.push({ step: "words", field: "description", key: "description", hard: false });
+  else if (desc.length < MK_DESC_MIN) out.push({ step: "details", field: "description", key: "description", hard: false });
 
   // the price and the city
   const price = w2Whole(form.price);
@@ -265,14 +272,14 @@ export function w2Issues(form: W2Form, cat: MkCategory | null, ctx: W2Ctx): W2Is
   // the serial number, the declarations, the name and the ticks
   if (cat?.needs_serial) {
     const s = w2SerialText(form.serial);
-    if (!s) out.push({ step: "final", field: "serial", key: "serial", hard: false });
-    else if (!mkSerial(s)) out.push({ step: "final", field: "serial", key: "serial", hard: true });
+    if (!s) out.push({ step: "price", field: "serial", key: "serial", hard: false });
+    else if (!mkSerial(s)) out.push({ step: "price", field: "serial", key: "serial", hard: true });
   }
-  if (cat?.tier === "declare" && !MK_DECLARATIONS.every((k) => form.declarations[k])) out.push({ step: "final", field: "declarations", key: "declare", hard: false });
+  if (cat?.tier === "declare" && !MK_DECLARATIONS.every((k) => form.declarations[k])) out.push({ step: "price", field: "declarations", key: "declare", hard: false });
   if (ctx.draft) {
-    if (!ctx.shop && (ctx.nameMode === "" || (ctx.nameMode === "short" && !ctx.shortName))) out.push({ step: "final", field: "name_mode", key: "name_mode", hard: false });
-    if (!ctx.consent) out.push({ step: "final", field: "consent", key: "consent", hard: false });
-    if (ctx.termsNeeded && !ctx.termsTick) out.push({ step: "final", field: "terms", key: "terms", hard: false });
+    if (!ctx.shop && (ctx.nameMode === "" || (ctx.nameMode === "short" && !ctx.shortName))) out.push({ step: "price", field: "name_mode", key: "name_mode", hard: false });
+    if (!ctx.consent) out.push({ step: "price", field: "consent", key: "consent", hard: false });
+    if (ctx.termsNeeded && !ctx.termsTick) out.push({ step: "price", field: "terms", key: "terms", hard: false });
   }
   return out;
 }
@@ -280,7 +287,7 @@ export function w2Issues(form: W2Form, cat: MkCategory | null, ctx: W2Ctx): W2Is
 /** Which of a listing's keys a control's value goes into. */
 function keyOfField(field: string): keyof W2Fields | null {
   if (field.startsWith("fact_")) return "facts";
-  return (["photos", "category", "title", "description", "condition", "faults", "price", "city", "serial", "declarations"] as const).find((k) => k === field) ?? null;
+  return (["photos", "category", "title", "description", "condition", "faults", "price", "city", "serial", "declarations", "ships"] as const).find((k) => k === field) ?? null;
 }
 /** What a draft's save may send of its changes: everything but the keys whose value the database would refuse (a
  *  link in the title, a year that is not one). Those stay in the form, said at their field, until they are put right. */
@@ -315,9 +322,10 @@ export function w2Place(error: string, detail: string): { step: W2Step; field: s
   const byKey: Record<string, { step: W2Step; field: string }> = {
     photos: { step: "item", field: "photos" }, category: { step: "item", field: "category" },
     condition: { step: "details", field: "condition" }, faults: { step: "details", field: "faults" }, facts: { step: "details", field: "facts" },
-    title: { step: "words", field: "title" }, description: { step: "words", field: "description" },
+    title: { step: "details", field: "title" }, description: { step: "details", field: "description" },
     price: { step: "price", field: "price" }, negotiable: { step: "price", field: "price" }, city: { step: "price", field: "city" },
-    serial: { step: "final", field: "serial" }, declarations: { step: "final", field: "declarations" }, name_mode: { step: "final", field: "name_mode" },
+    serial: { step: "price", field: "serial" }, declarations: { step: "price", field: "declarations" }, name_mode: { step: "price", field: "name_mode" },
+    ships: { step: "price", field: "ships" },
   };
   if (error === "input" || error === "link" || error === "phone") return byKey[detail] ?? null;
   if (error === "photos") return byKey.photos;
@@ -325,8 +333,8 @@ export function w2Place(error: string, detail: string): { step: W2Step; field: s
   if (error === "declare") return byKey.declarations;
   if (error === "new_only") return byKey.condition;
   if (error === "price") return byKey.price;
-  if (error === "consent") return { step: "final", field: "consent" };
-  if (error === "terms") return { step: "final", field: "terms" };
+  if (error === "consent") return { step: "price", field: "consent" };
+  if (error === "terms") return { step: "price", field: "terms" };
   return null;
 }
 
@@ -391,13 +399,22 @@ export function w2Move<T>(list: readonly T[], from: number, to: number): T[] {
 
 /** What a seller can do with one of their listings, in the order its buttons are drawn. A held or a hidden listing
  *  offers nothing: it says what happened and no more. */
-export type W2Act = "continue" | "view" | "edit" | "reserve" | "unreserve" | "sold" | "unsold" | "renew" | "repost" | "share" | "delete";
-export function w2Acts(l: Pick<MkListingMine, "status" | "renewable" | "commission_received" | "expires_at" | "sold_at">, now: number = Date.now()): W2Act[] {
+export type W2Act = "continue" | "view" | "edit" | "reserve" | "unreserve" | "sold" | "unsold" | "renew" | "repost" | "share" | "delete" | "bump";
+/** Whether "Refresh to top" may be used now (round 2, K11): a listing on sale or reserved whose bump_next_at is null
+ *  (never refreshed, or a database that does not say) or already past. The database counts the 7 days itself. */
+export function w2CanBump(l: Pick<MkListingMine, "status" | "bump_next_at">, now: number = Date.now()): boolean {
+  if (l.status !== "live" && l.status !== "reserved") return false;
+  if (l.bump_next_at === undefined) return false; // a database before round 2: no such action
+  const t = l.bump_next_at ? Date.parse(l.bump_next_at) : NaN;
+  return l.bump_next_at === null || !Number.isFinite(t) || t <= now;
+}
+export function w2Acts(l: Pick<MkListingMine, "status" | "renewable" | "commission_received" | "expires_at" | "sold_at"> & Partial<Pick<MkListingMine, "bump_next_at">>, now: number = Date.now()): W2Act[] {
   const renew: W2Act[] = l.renewable ? ["renew"] : [];
+  const bump: W2Act[] = !l.renewable && w2CanBump({ status: l.status, bump_next_at: l.bump_next_at }, now) ? ["bump"] : [];
   switch (l.status) {
     case "draft": return ["continue", "delete"];
-    case "live": return [...renew, "view", "sold", "reserve", "edit", "share", "delete"];
-    case "reserved": return [...renew, "view", "sold", "unreserve", "edit", "share", "delete"];
+    case "live": return [...renew, "view", "sold", "reserve", ...bump, "edit", "share", "delete"];
+    case "reserved": return [...renew, "view", "sold", "unreserve", ...bump, "edit", "share", "delete"];
     case "sold": {
       // back on sale while the sale can still fall through: the commission not ticked received, the listing not past its time
       const t = l.expires_at ? Date.parse(l.expires_at) : NaN;
@@ -409,7 +426,7 @@ export function w2Acts(l: Pick<MkListingMine, "status" | "renewable" | "commissi
   }
 }
 /** The action market_listing_state is asked for by each button that changes a listing's state. */
-export const W2_STATE_OF: Partial<Record<W2Act, MkAction>> = { reserve: "reserved", unreserve: "live", unsold: "live", sold: "sold", renew: "renew", repost: "renew", delete: "deleted" };
+export const W2_STATE_OF: Partial<Record<W2Act, MkAction>> = { reserve: "reserved", unreserve: "live", unsold: "live", sold: "sold", renew: "renew", repost: "renew", delete: "deleted", bump: "bump" };
 
 /** The groups My listings can be narrowed to, and the states each holds. */
 export const W2_GROUPS = ["live", "draft", "sold", "ended"] as const;
@@ -423,7 +440,7 @@ export const w2GroupsIn = (items: readonly Pick<MkListingMine, "status">[]): W2G
 /* ------------------------------------------------------------------ what the routes take */
 
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const FIELD_KEYS = ["category", "title", "description", "condition", "faults", "price", "negotiable", "city", "facts", "serial", "declarations", "photos"] as const;
+const FIELD_KEYS = ["category", "title", "description", "condition", "faults", "price", "negotiable", "city", "facts", "serial", "declarations", "photos", "ships"] as const;
 const str = (v: unknown, max: number): v is string => typeof v === "string" && v.length <= max;
 
 /** POST /api/market/listing/save's `fields`, checked: only the keys market_listing_save takes, each of its shape (a
@@ -443,7 +460,7 @@ export function w2BodyFields(raw: unknown): MkListingFields | null {
       case "condition": if (v !== null && !isMkCondition(v)) return null; break;
       case "city": if (v !== null && !isMkCity(v)) return null; break;
       case "price": if (v !== null && !(typeof v === "number" && Number.isInteger(v) && v >= MK_PRICE_MIN && v <= MK_PRICE_MAX)) return null; break;
-      case "negotiable": if (typeof v !== "boolean") return null; break;
+      case "negotiable": case "ships": if (typeof v !== "boolean") return null; break;
       case "facts":
         if (!mkIsObj(v)) return null;
         for (const [fk, fv] of Object.entries(v)) {
@@ -475,14 +492,17 @@ export function w2BodyPublish(b: Record<string, unknown>): { id: number; nameMod
   return { id, nameMode: b.nameMode, consent: b.consent, terms };
 }
 
-/** POST /api/market/listing/state's body, checked: "sold" carries the price it sold for, nothing else carries one. */
-export function w2BodyState(b: Record<string, unknown>): { id: number; action: MkAction; price: number | null } | null {
+/** POST /api/market/listing/state's body, checked: "sold" carries the price it sold for and (round 2, K13) the thread
+ *  of the buyer it went to, or none for "Someone else"; nothing else carries either. */
+export function w2BodyState(b: Record<string, unknown>): { id: number; action: MkAction; price: number | null; thread: number | null } | null {
   const id = b.id;
   if (!(typeof id === "number" && Number.isSafeInteger(id) && id > 0) || !isMkAction(b.action)) return null;
-  if (b.action !== "sold") return b.price === undefined || b.price === null ? { id, action: b.action, price: null } : null;
-  const p = b.price;
-  return typeof p === "number" && Number.isInteger(p) && p >= MK_PRICE_MIN && p <= MK_PRICE_MAX ? { id, action: "sold", price: p } : null;
+  const none = (v: unknown) => v === undefined || v === null;
+  if (b.action !== "sold") return none(b.price) && none(b.thread) ? { id, action: b.action, price: null, thread: null } : null;
+  const p = b.price, th = b.thread;
+  if (!(none(th) || (typeof th === "number" && Number.isSafeInteger(th) && th > 0))) return null;
+  return typeof p === "number" && Number.isInteger(p) && p >= MK_PRICE_MIN && p <= MK_PRICE_MAX ? { id, action: "sold", price: p, thread: none(th) ? null : (th as number) } : null;
 }
 
-/** The conditions a category's picker offers, in order (all five; a "new only" category refuses the others in words). */
+/** The conditions a category's picker offers, in order (all six; a "new only" category refuses the others in words). */
 export const W2_CONDITIONS = MK_CONDITIONS;

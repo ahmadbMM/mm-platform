@@ -145,8 +145,8 @@ describe("a person's words inside the page's own", () => {
 
 describe("quick replies", () => {
   it("gives a buyer questions and a seller answers", () => {
-    expect(quickReplies("buyer", false)).toEqual(["q_available", "q_see", "q_price"]);
-    expect(quickReplies("seller", false)).toEqual(["q_yes", "q_when", "q_sold"]);
+    expect(quickReplies("buyer", false)).toEqual(["q_available", "q_meet", "q_price"]);
+    expect(quickReplies("seller", false)).toEqual(["q_yes", "q_meet", "q_when", "q_sold"]);
   });
   it("offers the MicroMobility hub on a Jeddah listing only", () => {
     expect(quickReplies("buyer", true)).toContain("q_hub");

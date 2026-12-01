@@ -21,7 +21,10 @@ const f = (patch: Partial<W1Filters> = {}): W1Filters => ({ ...W1_NONE, ...patch
 describe("the browse page's address", () => {
   it("reads each filter, checked, and leaves out what is not of its shape", () => {
     expect(w1FiltersOf({ sport: "cycling", seller: "shop", city: "jeddah", condition: "good", min: "100", max: "900", q: "  trek   domane ", sort: "price_asc" }, CATS))
-      .toEqual({ sport: "cycling", type: null, seller: "shop", city: "jeddah", condition: "good", min: 100, max: 900, q: "trek domane", sort: "price_asc" });
+      .toEqual({ sport: "cycling", type: null, seller: "shop", city: "jeddah", condition: "good", min: 100, max: 900, q: "trek domane", sort: "price_asc", fit: null, ships: false });
+    // round 2: a height of 100..250 cm, shipping as 1, and never MicroMobility as a seller (G02)
+    expect(w1FiltersOf({ fit: "175", ships: "1", seller: "company" }, CATS)).toEqual(f({ fit: 175, ships: true }));
+    expect(w1FiltersOf({ fit: "99", ships: "true" }, CATS)).toEqual(W1_NONE);
     expect(w1FiltersOf({ sport: "chess", seller: "staff", city: "paris", condition: "mint", min: "0", max: "9999999", sort: "random", q: ["a", "b"] }, CATS))
       .toEqual(f({ q: "a" }));
     expect(w1FiltersOf(undefined, CATS)).toEqual(W1_NONE);
@@ -62,7 +65,10 @@ describe("the browse page's address", () => {
     expect(w1Key(f({ sport: "cycling", sort: "new" }))).toBe(w1Key(f({ sport: "cycling" })));
   });
   it("checks what Show more is sent exactly as it checks its own address", () => {
-    expect(w1FiltersFrom({ sport: "cycling", min: 100, max: "50", seller: "company", q: "x", extra: { a: 1 } }, CATS)).toEqual(f({ sport: "cycling", min: 50, max: 100, seller: "company", q: "x" }));
+    expect(w1FiltersFrom({ sport: "cycling", min: 100, max: "50", seller: "company", q: "x", extra: { a: 1 } }, CATS)).toEqual(f({ sport: "cycling", min: 50, max: 100, seller: null, q: "x" }));
+    // round 2: the height and shipping come back the same way
+    expect(w1FiltersFrom({ fit: 175, ships: true, seller: "shop" }, CATS)).toEqual(f({ fit: 175, ships: true, seller: "shop" }));
+    expect(w1FiltersFrom({ fit: "99", ships: "yes" }, CATS)).toEqual(W1_NONE);
     for (const v of [null, "sport=cycling", ["cycling"], 7]) expect(w1FiltersFrom(v, CATS)).toEqual(W1_NONE);
     expect(w1FiltersFrom({ sport: { $ne: null }, city: ["jeddah"], sort: 1 }, CATS)).toEqual(W1_NONE);
   });
@@ -82,8 +88,12 @@ describe("what is asked of market_browse", () => {
     expect(w1QueryOf(W1_NONE, { limit: 9 })).toEqual({ limit: 9 });
   });
   it("is newest first unless the visitor picked a price order: no seller kind is put ahead", () => {
-    expect(w1QueryOf(f({ seller: "company" }))).toEqual({ kind: "company" });
-    expect("sort" in w1QueryOf(f({ seller: "company" }))).toBe(false);
+    expect(w1QueryOf(f({ seller: "shop" }))).toEqual({ kind: "shop" });
+    expect("sort" in w1QueryOf(f({ seller: "shop" }))).toBe(false);
+    // round 2: shipping, and the height as the sizes that fit it (none for a kids' height: no filter at all)
+    expect(w1QueryOf(f({ city: "jeddah", ships: true }))).toEqual({ city: "jeddah", ships: true });
+    expect(w1QueryOf(f({ fit: 175 })).sizes).toEqual(["m", "54", "55", "56", "17", "18"]);
+    expect("sizes" in w1QueryOf(f({ fit: 130 }))).toBe(false);
   });
   it("is kept a minute only for the first page of the common searches", () => {
     expect(w1KeptKey({})).toBe("|||");
@@ -127,7 +137,10 @@ describe("what the pickers offer", () => {
   });
   it("counts the filters behind the Filters button, and knows a narrowed list from the whole one", () => {
     expect(w1Further(f({ type: "cycling-helmets", condition: "new", min: 5, max: 9 }))).toBe(3);
-    expect(w1Further(f({ sport: "cycling", seller: "shop", city: "jeddah", q: "x" }))).toBe(0);
+    // round 2 (G07): who is selling is behind Filters now, with the height and shipping
+    expect(w1Further(f({ sport: "cycling", seller: "shop", city: "jeddah", q: "x" }))).toBe(1);
+    expect(w1Further(f({ fit: 170, ships: true }))).toBe(2);
+    expect(w1Narrowed(f({ fit: 170 }))).toBe(true);
     expect(w1Narrowed(f({ sort: "price_asc" }))).toBe(false);
     expect(w1Narrowed(f({ q: "x" }))).toBe(true);
     expect(w1Narrowed(f({ max: 10 }))).toBe(true);

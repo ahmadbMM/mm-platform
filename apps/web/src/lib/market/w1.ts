@@ -1,9 +1,10 @@
 import { intlOf } from "@/i18n/locales";
+import { w1BrowseSizes, w1Height } from "./w1-fit";
 import {
-  MK_FACT_KEYS, MK_HOME, MK_PAGE, MK_PRICE_MAX, MK_PRICE_MIN, MK_RULES, isMkCity, isMkCondition, isMkSellerKind, isMkSort, listingHref,
+  MK_FACT_KEYS, MK_HOME, MK_PAGE, MK_PRICE_MAX, MK_PRICE_MIN, MK_RULES, isMkCity, isMkCondition, isMkSort, listingHref,
   mkClean, mkPick, mkSports, mkTypesOf, shopHref,
   type MkBrowse, type MkBrowseQuery, type MkCard, type MkCategory, type MkCity, type MkCondition, type MkFactKey, type MkFacts, type MkIndex,
-  type MkSearchItem, type MkSellerKind, type MkSort, type MkStatus,
+  type MkSearchItem, type MkSort, type MkStatus,
 } from "./core";
 
 // Browsing the Marketplace (W1): the plain rules of the browse page, the listing page and the shop page, kept apart
@@ -14,28 +15,39 @@ import {
 // The browse page's address carries the filters under this file's own names (the contract leaves them to W1):
 //   q          the keyword search (80 characters at most, cleaned as the database cleans text)
 //   sport      a sport's slug                       type       a product type's slug (it implies its sport)
-//   seller     private | shop | company            city       a city key
-//   condition  new | excellent | good | fair | parts
+//   seller     private | shop (round 2: MicroMobility's own listings are sold in the Store, not here)
+//   city       a city key                           condition  new | excellent | very_good | good | fair | parts
 //   min, max   the price range, whole riyals       sort       price_asc | price_desc (newest first is the default)
+//   fit        a height in cm: only bikes in that size (round 2, K15, lib/market/w1-fit.ts)
+//   ships      1: only listings that ship, or that are in the city picked (round 2, K19 "Ships to my city")
 // A value that is not of its shape is left out, as market_browse itself ignores it. Paging is never in the address:
 // more results are asked for by the "Show more" button (components/market/w1/more.ts) with the cursor of the page
 // before.
 
 /* ------------------------------------------------------------------ the filters */
 
+/** The sellers the filter offers (round 2, G02: never MicroMobility). */
+export const W1_SELLERS = ["private", "shop"] as const;
+export type W1Seller = (typeof W1_SELLERS)[number];
+const isW1Seller = (v: unknown): v is W1Seller => v === "private" || v === "shop";
+
 export type W1Filters = {
   sport: string | null;
   /** A product type's slug (market_browse's `category`). */
   type: string | null;
-  seller: MkSellerKind | null;
+  seller: W1Seller | null;
   city: MkCity | null;
   condition: MkCondition | null;
   min: number | null;
   max: number | null;
   q: string;
   sort: MkSort;
+  /** Only bikes that fit this height (cm); null: any size. */
+  fit: number | null;
+  /** Only listings that ship (or are in the city picked). */
+  ships: boolean;
 };
-export const W1_NONE: W1Filters = { sport: null, type: null, seller: null, city: null, condition: null, min: null, max: null, q: "", sort: "new" };
+export const W1_NONE: W1Filters = { sport: null, type: null, seller: null, city: null, condition: null, min: null, max: null, q: "", sort: "new", fit: null, ships: false };
 export const W1_Q_MAX = 80;
 /** A page's query as Next hands it over. */
 export type W1Search = Record<string, string | string[] | undefined>;
@@ -72,8 +84,9 @@ export function w1FiltersOf(sp: W1Search | null | undefined, cats: readonly MkCa
   let min = w1Price(one(s.min)), max = w1Price(one(s.max));
   if (min !== null && max !== null && min > max) [min, max] = [max, min];
   return {
-    sport, type, seller: isMkSellerKind(seller) ? seller : null, city: isMkCity(city) ? city : null,
+    sport, type, seller: isW1Seller(seller) ? seller : null, city: isMkCity(city) ? city : null,
     condition: isMkCondition(condition) ? condition : null, min, max, q: w1Q(one(s.q)), sort: isMkSort(sort) ? sort : "new",
+    fit: w1Height(one(s.fit)), ships: one(s.ships) === "1",
   };
 }
 /** A shop's page takes one of them only: the sport. */
@@ -85,7 +98,8 @@ export function w1ShopFiltersOf(sp: W1Search | null | undefined, cats: readonly 
 export function w1FiltersFrom(v: unknown, cats: readonly MkCategory[]): W1Filters {
   const o = v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
   const str = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : typeof o[k] === "number" ? String(o[k]) : undefined);
-  return w1FiltersOf({ sport: str("sport"), type: str("type"), seller: str("seller"), city: str("city"), condition: str("condition"), min: str("min"), max: str("max"), q: str("q"), sort: str("sort") }, cats);
+  const ships = o.ships === true || o.ships === "1" ? "1" : undefined;
+  return w1FiltersOf({ sport: str("sport"), type: str("type"), seller: str("seller"), city: str("city"), condition: str("condition"), min: str("min"), max: str("max"), q: str("q"), sort: str("sort"), fit: str("fit"), ships }, cats);
 }
 
 /** market_browse's `p` for these filters. A type goes with its sport, so the answer's `categories` (the product types
@@ -101,6 +115,8 @@ export function w1QueryOf(f: W1Filters, extra: { shop?: string; after?: string |
   if (f.max !== null) q.price_max = f.max;
   if (f.q) q.q = f.q;
   if (f.sort !== "new") q.sort = f.sort;
+  if (f.ships) q.ships = true;
+  if (f.fit !== null) { const sizes = w1BrowseSizes(f.fit); if (sizes.length) q.sizes = sizes; }
   if (extra.shop) q.shop = extra.shop;
   if (extra.after) q.after = extra.after;
   if (extra.limit && extra.limit !== MK_PAGE) q.limit = extra.limit;
@@ -118,6 +134,8 @@ export function w1Href(base: string, f: W1Filters): string {
   if (f.condition) p.set("condition", f.condition);
   if (f.min !== null) p.set("min", String(f.min));
   if (f.max !== null) p.set("max", String(f.max));
+  if (f.fit !== null) p.set("fit", String(f.fit));
+  if (f.ships) p.set("ships", "1");
   if (f.sort !== "new") p.set("sort", f.sort);
   const s = p.toString();
   return s ? `${base}?${s}` : base;
@@ -135,10 +153,12 @@ export function w1With(f: W1Filters, patch: Partial<W1Filters>, cats: readonly M
   if (next.min !== null && next.max !== null && next.min > next.max) [next.min, next.max] = [next.max, next.min];
   return next;
 }
-/** How many of the filters behind the Filters button are set: the product type, the condition, the price range. */
-export const w1Further = (f: W1Filters): number => (f.type ? 1 : 0) + (f.condition ? 1 : 0) + (f.min !== null || f.max !== null ? 1 : 0);
+/** How many of the filters behind the Filters button are set: the seller, the product type, the condition, the price
+ *  range, the height, shipping. */
+export const w1Further = (f: W1Filters): number =>
+  (f.seller ? 1 : 0) + (f.type ? 1 : 0) + (f.condition ? 1 : 0) + (f.min !== null || f.max !== null ? 1 : 0) + (f.fit !== null ? 1 : 0) + (f.ships ? 1 : 0);
 /** Whether anything narrows the list (the order does not). */
-export const w1Narrowed = (f: W1Filters): boolean => !!(f.sport || f.type || f.seller || f.city || f.condition || f.min !== null || f.max !== null || f.q);
+export const w1Narrowed = (f: W1Filters): boolean => !!(f.sport || f.type || f.seller || f.city || f.condition || f.min !== null || f.max !== null || f.q || f.fit !== null || f.ships);
 
 /* ------------------------------------------------------------------ what the pickers offer */
 
@@ -161,7 +181,7 @@ export function w1Nearby(cats: readonly MkCategory[], f: W1Filters, withListings
   const out: W1Near[] = [];
   const sports = mkSports(cats).filter((s) => withListings.includes(s.slug));
   const own = f.sport ? sports.find((s) => s.slug === f.sport) : undefined;
-  const more = !!(f.type || f.seller || f.city || f.condition || f.min !== null || f.max !== null || f.q);
+  const more = !!(f.type || f.seller || f.city || f.condition || f.min !== null || f.max !== null || f.q || f.fit !== null || f.ships);
   if (own && more) out.push({ key: `s:${own.slug}`, sport: own, filters: { ...W1_NONE, sport: own.slug } });
   for (const s of sports.filter((x) => x.slug !== f.sport).slice(0, 6)) out.push({ key: `s:${s.slug}`, sport: s, filters: { ...W1_NONE, sport: s.slug } });
   if (w1Narrowed(f) && withListings.length > 0) out.push({ key: "all", sport: null, filters: W1_NONE });
@@ -318,3 +338,55 @@ export const W1_EMPTY: MkBrowse = { items: [], next: null, sports: [], categorie
 
 /** What "Show more" answers (components/market/w1/more.ts): the next cards and the cursor after them, or why not. */
 export type W1More = { ok: true; items: MkCard[]; next: string | null } | { ok: false; error: string; detail: string };
+
+/* ------------------------------------------------------------------ round 2 */
+
+/** The cards a page may show: MicroMobility's own listings only while staff show them (marketplace.company_on; the
+ *  database leaves them out too). Round 2, G02. */
+export const w1Visible = <T extends { seller_kind?: string }>(items: readonly T[], companyOn: boolean): T[] =>
+  companyOn ? [...items] : items.filter((c) => c.seller_kind !== "company");
+
+/** How long ago a moment was, in the shortest words the cards use: minutes, hours, days, weeks (the numbers and the
+ *  unit; the words are the page's). null for no moment. */
+export type W1Ago = { n: number; unit: "m" | "h" | "d" | "w" };
+export function w1Ago(iso: string | null | undefined, now: number = Date.now()): W1Ago | null {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return null;
+  const min = Math.max(0, Math.floor((now - t) / 60_000));
+  if (min < 60) return { n: Math.max(1, min), unit: "m" };
+  const h = Math.floor(min / 60);
+  if (h < 24) return { n: h, unit: "h" };
+  const d = Math.floor(h / 24);
+  return d < 14 ? { n: d, unit: "d" } : { n: Math.floor(d / 7), unit: "w" };
+}
+
+/** The browse page's filters as a saved search keeps them (market_search_save's `p`, the market_browse query of
+ *  that search, without its page or its order), and back: a saved search opens the browse page at that address. */
+export const w1SearchQuery = (f: W1Filters): MkBrowseQuery => w1QueryOf({ ...f, sort: "new" });
+export function w1FiltersOfQuery(q: unknown, cats: readonly MkCategory[] = []): W1Filters {
+  const o = q && typeof q === "object" && !Array.isArray(q) ? (q as Record<string, unknown>) : {};
+  const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ? String(v) : undefined);
+  const cat = str(o.category);
+  const f = w1FiltersOf({
+    sport: str(o.sport), type: cat, seller: str(o.kind), city: str(o.city), condition: str(o.condition),
+    min: str(o.price_min), max: str(o.price_max), q: str(o.q), ships: o.ships === true ? "1" : undefined,
+  }, cats);
+  // a height is not kept (only its sizes are): the saved search opens with the height this browser holds
+  return f;
+}
+/** A saved search's name, made from what it narrows: the words, the sport or type, the city, the price range. */
+export function w1SearchLabel(f: W1Filters, names: { cat: (slug: string) => string | null; city: (key: string) => string; upTo: (amount: string) => string; from: (amount: string) => string; all: string }): string {
+  const parts: string[] = [];
+  if (f.q) parts.push(`"${f.q}"`);
+  const c = f.type ?? f.sport;
+  const cn = c ? names.cat(c) : null;
+  if (cn) parts.push(cn);
+  if (f.city) parts.push(names.city(f.city));
+  if (f.max !== null) parts.push(names.upTo(String(f.max).replace(/\B(?=(\d{3})+(?!\d))/g, ",")));
+  else if (f.min !== null) parts.push(names.from(String(f.min).replace(/\B(?=(\d{3})+(?!\d))/g, ",")));
+  return (parts.join(" · ") || names.all).slice(0, 80);
+}
+
+/** K20: the empty state of a search narrowed to a city: the same search without the city, for the listings from
+ *  other cities shown under "No <sport> in <city> yet". null when no city was picked. */
+export const w1WithoutCity = (f: W1Filters): W1Filters | null => (f.city ? { ...f, city: null, ships: false } : null);

@@ -1,0 +1,70 @@
+/* The Marketplace, round 2 (owner's picks 2026-12-01): the pieces several pages share - the heart, the small chips,
+   "Fits you", the grid or rows switch, "Save this search", the offer card, the thread's menu, the Saved lists and the
+   signed-out selling page. Classes prefixed mk-r2-; tokens (--mk-*) from market.css; logical properties throughout. */
+
+/* the heart: a round white button over a photo */
+.mk-r2-heart { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .94); color: var(--mk-ink); box-shadow: var(--mk-sh-1); cursor: pointer; text-decoration: none; }
+.mk-r2-heart:hover:not(:disabled) { color: var(--mk-red); }
+.mk-r2-heart.is-on { color: var(--mk-red); }
+.mk-r2-heart:disabled { cursor: default; }
+.mk-r2-heart:focus-visible { outline: 2px solid var(--mk-green); outline-offset: 2px; }
+.mk-w1-heart-inline { box-shadow: 0 0 0 1px var(--mk-ctl); }
+
+/* a small chip: condition, size, city, "Shop" */
+.mk-r2-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 3px 10px; border-radius: 999px; background: var(--mk-well); color: var(--mk-ink-2); font-size: 12px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.mk-w1-card-pic .mk-r2-chip { background: #fff; color: var(--mk-ink); }
+.mk-r2-fits { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 10px; border-radius: 999px; background: var(--mk-green); color: var(--mk-paper); font-size: 12px; font-weight: 700; line-height: 1.3; }
+.mk-r2-chip.mk-r2-fits { background: var(--mk-green-soft); color: var(--mk-green); }
+
+/* the grid or rows switch */
+.mk-r2-view { flex: none; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--mk-well); }
+.mk-r2-view button { width: 44px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--mk-ink-3); cursor: pointer; }
+.mk-r2-view button[aria-pressed="true"] { background: #fff; color: var(--mk-ink); box-shadow: var(--mk-sh-1); }
+@media (max-width: 420px) { .mk-r2-view { display: none; } }
+
+/* "Save this search" */
+.mk-r2-savesearch-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mk-r2-savesearch { min-height: 44px; padding-inline: 14px; font-size: 14px; }
+
+/* an offer in a conversation (K07) */
+.mk-r2-offer { box-sizing: border-box; width: min(100%, 300px); padding: 14px 16px; border: 1px solid var(--mk-line-2); border-radius: var(--mk-r-card); background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.is-mine > .mk-r2-offer { border-color: rgba(7, 122, 75, .3); background: var(--mk-green-soft); }
+.mk-r2-offer p { margin: 0; }
+.mk-r2-offer-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; font-weight: 700; color: var(--mk-ink-2); }
+.mk-r2-offer-amt { font-size: 22px; font-weight: 800; color: var(--mk-ink); }
+.mk-r2-offer-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.mk-r2-offer-acts > * { flex: 1 1 auto; min-height: 44px; padding-inline: 12px; font-size: 14px; }
+.mk-r2-offer-state { font-size: 12px; font-weight: 700; color: var(--mk-ink-3); }
+.mk-r2-offer.is-accepted .mk-r2-offer-state { color: var(--mk-green); }
+.mk-r2-offer.is-declined .mk-r2-offer-state { color: var(--mk-red); }
+
+/* the thread's menu (K08) */
+.mk-r2-more { margin-inline-start: auto; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mk-ink-2); cursor: pointer; }
+.mk-r2-more:hover { background: var(--mk-well); color: var(--mk-ink); }
+.mk-r2-menu { display: flex; flex-direction: column; gap: 8px; }
+.mk-r2-menu > * { justify-content: flex-start; }
+
+/* the seller card's initial */
+.mk-r2-initial { flex: none; width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--mk-green-soft); color: var(--mk-green); font-size: 18px; font-weight: 800; }
+
+/* the sold pop-up's sentence */
+.mk-pop .mk-r2-soldhelp { color: var(--mk-ink); font-weight: 600; }
+
+/* Saved (B08/K12) */
+.mk-r2-saved { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; color: var(--mk-ink); display: flex; flex-direction: column; gap: 14px; }
+html:is([lang="ar"], [lang="ur"]) .mk-r2-saved { font-family: "MM Riyal", var(--cs-font-ar), var(--cs-font-en), sans-serif; }
+.mk-r2-saved-h { margin: 0; font-size: 20px; }
+.mk-r2-saved-none { margin: 0; color: var(--mk-ink-2); }
+.mk-r2-searches { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mk-r2-search { flex-direction: row; align-items: center; gap: 8px; padding-inline-end: 10px; }
+.mk-r2-search-a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding-inline: 16px; color: var(--mk-ink) !important; text-decoration: none; font-weight: 700; }
+.mk-r2-search-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-r2-search-new { font-size: 12px; color: var(--mk-green); white-space: nowrap; }
+.mk-r2-dot { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--mk-green); }
+
+/* the selling page, signed out (G09): three short lines beside the sign-in box */
+.mk-r2-sellgate { display: grid; gap: 20px; max-width: 980px; margin-inline: auto; }
+.mk-r2-why { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; align-content: start; }
+.mk-r2-why li { display: flex; align-items: flex-start; gap: 10px; font-size: 18px; font-weight: 700; line-height: 1.35; }
+.mk-r2-why .mk-ic { color: var(--mk-green); margin-block-start: 2px; }
+@media (min-width: 900px) { .mk-r2-sellgate { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; gap: 40px; padding-block-start: 24px; } }
