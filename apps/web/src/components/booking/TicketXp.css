@@ -1,0 +1,60 @@
+/* My Bookings under the rebuilt Experiences (the owner's picks of 2026-12-01). Every rule here starts xpt- or sits under
+   .xpt-on, the class the page wears only while the switch is on (lib/xp/switch.ts): with it off nothing here applies and
+   the page is as it was. Values are the site's: ink #1a1919 on white, the one action green #077a4b. Logical properties
+   throughout, so Arabic and Urdu mirror with no rule of their own. */
+
+/* ── XA02-B: a later booking as a row that opens its ticket in place (TicketFold.tsx) ── */
+.xpt-fold { min-width: 0; }
+.xpt-row { display: block; list-style: none; cursor: pointer; border-radius: 14px; background: #fff; border: 1.5px solid rgba(26, 25, 25, .12); color: #1a1919;
+  transition: border-color .15s ease; -webkit-tap-highlight-color: transparent; }
+.xpt-row::-webkit-details-marker { display: none; }
+.xpt-row::marker { content: ""; }
+.xpt-row:hover { border-color: rgba(26, 25, 25, .32); }
+.xpt-row:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+.xpt-row-in { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; box-sizing: border-box; }
+/* the day as a tile: short weekday, day number, short month */
+.xpt-tile { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 48px; min-height: 52px; padding: 4px 2px; box-sizing: border-box; border-radius: 10px;
+  background: #eef4f0; color: #06603b; line-height: 1.1; text-align: center; }
+.xpt-tile-wd, .xpt-tile-mo { font-size: 12px; font-weight: 700; }
+.xpt-tile-dn { font-size: 19px; font-weight: 700; color: #1a1919; font-variant-numeric: tabular-nums; }
+.xpt-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.xpt-row-name { font-size: 15px; font-weight: 700; letter-spacing: -.2px; line-height: 1.25; overflow-wrap: anywhere; }
+html:is([lang="ar"], [lang="ur"]) .xpt-row-name { letter-spacing: 0; line-height: 1.5; }
+.xpt-row-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; font-size: 13px; line-height: 1.35; color: #57605a; }
+.xpt-row-time { white-space: nowrap; }
+.xpt-row-end { flex: none; display: flex; align-items: center; gap: 6px; color: #57605a; }
+/* "In 3 days" (XF15) */
+.xpt-soon { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 999px; background: #eef4f0; color: #06603b; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.xpt-chev { flex: none; transition: transform .15s ease; }
+.xpt-fold[open] > .xpt-row .xpt-chev { transform: rotate(180deg); }
+.xpt-fold[open] > .xpt-row { border-color: rgba(26, 25, 25, .32); }
+.xpt-fold-body { margin-top: 10px; }
+@media (max-width: 359px) {
+  .xpt-row-in { gap: 10px; padding: 10px; }
+  .xpt-tile { width: 44px; }
+  .xpt-soon { padding: 0 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .xpt-row, .xpt-chev { transition: none; } }
+
+/* ── XF09: a finished session's recap (TicketRecap.tsx) ── */
+.xpt-recap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.xpt-recap .xpt-recap-n { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; color: #06603b; }
+.xpt-recap-n svg { flex: none; }
+.xpt-recap a.xpt-recap-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border-radius: 999px; background: #077a4b; color: #fff;
+  font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.xpt-recap a.xpt-recap-go:hover { background: #06603b; color: #fff; }
+.xpt-recap a.xpt-recap-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+/* on tonight's finished ticket: a block of its own above the ticket's foot */
+.tk-card > .xpt-recap { padding: 14px 18px 16px; }
+/* under a row of Past rides: the row wraps and the recap takes a line of its own */
+.bk-past > li.xpt-past { flex-wrap: wrap; }
+.bk-past > li.xpt-past > .xpt-recap { flex: 1 0 100%; }
+
+/* ── XG17: every control on a ticket at least 44 px to the touch (they were 32 to 40) ── */
+.xpt-on :is(.tk-lk-x, .tk-kt-chg, .tk-kt-btn, .tk-kt-leg, .vt-b, .vt-cp, .vt-link, .tk-ig) { min-height: 44px; }
+.xpt-on :is(.tk-dlg-x, .vt-x) { width: 44px; height: 44px; }
+/* in the pop-ups a ticket's changes open: a rider's remove, the pills that choose who an add-on is for */
+.xpt-on :is(.mg-sm, .mg-who-o) { min-height: 44px; }
+.xpt-on .tk-card :is(a.tk-rt-a, button.tk-rt-open) { display: inline-flex; align-items: center; min-height: 44px; padding-block: 0; }
+/* the appointments' own button beside them */
+.xpt-on .bk-appt .acm-btn-sm { min-height: 44px; }

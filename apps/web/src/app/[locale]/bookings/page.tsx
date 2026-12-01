@@ -5,7 +5,13 @@ import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";
 import "../account/handoff.css";
+import "@/components/xp/xp.css";
+import "@/components/booking/TicketXp.css";
 import TicketCard, { TicketCancelled } from "@/components/booking/TicketCard";
+import TicketFold from "@/components/booking/TicketFold";
+import TicketRecap, { type Recap } from "@/components/booking/TicketRecap";
+import { bookDay, countLine, inDays, soonText, soonWords } from "@/components/booking/Soon.words";
+import { xpWords } from "@/components/xp/xp.words";
 import { TicketWake } from "@/components/booking/TicketParts";
 import RateRide from "@/components/account/RateRide";
 import Qr from "@/components/booking/Qr";
@@ -34,8 +40,14 @@ import { RATE_FROM, formOf, pendingRating, ratingNoBike, rideWord, unratedRides 
 import { tmAboutOfKind } from "@/lib/testimonials";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadAddonItems } from "@/lib/ticket-addons";
-import { BOOTH_DIR, bfFor, bloodDone, breakfastFor, cancelledGroups, doneToday, fmtClock, fmtDayDate, lockersOf, lockerStart, lockerText, ownLockersOf, placeLink, shareLink, ticketRow,
-  type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode } from "@/lib/tickets";
+import { BOOTH_DIR, bfFor, bloodDone, breakfastFor, cancelledGroups, countNoun, doneToday, fmtClock, fmtDayDate, fmtDayShort, fmtDayTile, lockersOf, lockerStart, lockerText, ownCounts, ownLockersOf, placeLink, rowTime,
+  shareLink, soonOf, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
+import { heldState } from "@/lib/held";
+import { stillComing } from "@/lib/still-coming";
+import { xpSlug } from "@/lib/xp/kinds";
+import { loadXp } from "@/lib/xp/load";
+import { xpNext, type XpHeld } from "@/lib/xp/session";
+import { xpOn } from "@/lib/xp/switch-server";
 import { anyoneAhead, loadTicketSessions } from "@/lib/tickets-data";
 import { bikeReport } from "@/lib/bike-report";
 import { bikeName } from "@/lib/ride-record-data";
@@ -58,13 +70,21 @@ import type { VolunteerMe } from "@/components/account/VolunteerCard";
 // problem, help on the ride, the wallet; changing one opens the booking app), the workshop appointments, the lockers
 // taken without a booking, the volunteer shifts and the learn-to-ride lessons - then the cancelled ones, the rides to
 // rate, and the rides done. Moved here from My Account (/account), which is the booking app's profile menu now.
+// Under the rebuilt Experiences (the owner's picks of 2026-12-01; lib/xp/switch.ts, and exactly as before while the
+// switch is off): the soonest ticket and today's stay whole and every later one is a row that opens its ticket in place
+// (XA02-B, TicketFold); "In 3 days" stands beside each of those dates (XF15); the latest finished session of each kind,
+// once rated, says which of the rider's own it was and offers the kind's next date (XF09, TicketRecap); and the desk is
+// "the booth" (XQ03).
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const TYPE_NAME: Record<string, { en: string; ar: string }> = {
   Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق كربون"),
   Kids: phrase("Kids", "أطفال"), Gravel: phrase("Gravel", "حصى"), Any: phrase("Any bike", "أي دراجة"), Own: phrase("Own bike", "دراجتي الخاصة"),
 };
 /** One booking among those ahead, for the soonest-first order: its day and time (HH:MM, "" when not known). */
-type Ahead = { key: string; date: string; time: string; node: React.ReactNode };
+type Ahead = { key: string; date: string; time: string; node: React.ReactNode;
+  /** A ride or session ticket, as its row says it when it is not the one drawn whole (XA02-B). */
+  row?: { sessionId: string; name: string; time: string; held: XpHeld; soon: string; open: boolean } };
+const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist", rsv: "reserved" };
 const byWhen = (a: Ahead, b: Ahead) => a.date.localeCompare(b.date) || (a.time || "99").localeCompare(b.time || "99") || a.key.localeCompare(b.key);
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -82,6 +102,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const acct = read === "unread" ? null : read;
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(accountSchema, content, L);
+  const v2 = await xpOn(content); // the rebuilt Experiences, for this request
   const app = navFrom(site).booking; // the booking app as staff set it
   const book = bookingLink(app, locale);
   const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
@@ -119,11 +140,18 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     for (const r of rows.map(ticketRow)) if (r && r.status === "done" && r.date < today && !seen.has(r.sessionId)) seen.set(r.sessionId, { sessionId: r.sessionId, date: r.date, entryId: r.id });
     return [...seen.values()].sort((x, y) => y.date.localeCompare(x.date)).slice(0, 20);
   })();
+  // XF09: the rider's own count needs each finished session's kind, which only the session tells for a circuit night, a
+  // Saturday ride and the pool. Their ids ride along on the one sessions read below, newest first, as far as it takes
+  // them: no read of its own. A finished session that is not rated yet says nothing (the rating comes first).
+  const unrated = new Set(v2 ? unratedRides(rows, today).map((r) => r.sessionId) : []);
+  const doneIds = v2 ? [...new Map(rows.map(ticketRow).filter((r): r is TicketRow => !!r && r.status === "done" && r.date <= today).map((r) => [r.sessionId, r.date])).entries()]
+    .sort((x, y) => y[1].localeCompare(x[1])).map((x) => x[0]) : [];
+  const recapMay = v2 && [...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)].some((id) => !unrated.has(id));
   // every booked session, whatever its state now (a Petromin night, one staff closed since), read with the account's token
   // so a private ride (one its tag holders alone may see) keeps its name
-  const [sessions, walletRead, lockersRaw, wsR, volR, learnR] = await Promise.all([
+  const [sessions, walletRead, lockersRaw, wsR, volR, learnR, xp] = await Promise.all([
     loadTicketSessions([...groups.map((g) => g.sessionId), ...doneTonight.map((g) => g.sessionId), ...donorEarlier.map((g) => g.sessionId), ...toRate.map((r) => r.sessionId),
-      ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)], acct),
+      ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
     // the wallet (rentals 20261102210000): no pay button while the database has none or cannot be read
     rpcServer<unknown>("customer_wallet", a).then((r) => (r.status === 200 ? walletOf(r.data) : null)),
     // the lockers (rentals 20261109120000): the period and number on a ticket's locker line, and the ones taken alone
@@ -134,6 +162,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     rpcServer<VolunteerMe & { mine?: unknown[] }>("volunteer_me", a),
     // the learn-to-ride lessons (learn_ladder, rentals 20261114082100): an account whose sign-up has a lesson
     rpcServer<{ ok?: boolean; learners?: unknown[] }>("learn_ladder", a),
+    // XF09's button: the dates this visitor is listed, as the rebuilt Experiences read them (lib/xp/load.ts), asked only
+    // when a finished session may show its recap
+    recapMay ? loadXp(locale) : null,
   ]);
   // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone.
   if ([...sessions.values()].some((x) => x.bfMembers)) {
@@ -200,6 +231,19 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   };
   const manage = appLink({ tab: "bookings" });
   const myBookings = (() => { try { return new URL("/my-bookings", app).toString(); } catch { return null; } })();
+  // ── The rebuilt Experiences' words and each finished session's recap (XF09) ──
+  const sw = soonWords(locale), xw = xpWords(locale);
+  // the latest finished session of each kind, where the page shows it and its rating is in: which of the rider's own it
+  // was, and the kind's next date with places that they do not hold already. Never the Blood Donation event, whose
+  // people are donors (content/blood-words.ts).
+  const bookable = xp && !hidden.includes("experiences") ? xp.sessions.filter((x) => !x.held) : [];
+  const onPage = new Set([...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)]);
+  const recaps = new Map<string, Recap>(!v2 ? [] : [...ownCounts(rows, today, (id) => sessions.get(id)?.kind)]
+    .filter(([id, n]) => n.kind !== "blood" && onPage.has(id) && !unrated.has(id))
+    .map(([id, n]) => {
+      const next = xpNext(bookable, xpSlug(n.kind));
+      return [id, { line: n.n ? countLine(locale, countNoun(n.kind), n.n) : null, book: next ? { href: localHref(next.href, locale), label: bookDay(locale, fmtDayShort(next.date, locale)) } : null }] as const;
+    }));
 
   // ── What is ahead, soonest first ──
   const items: Ahead[] = groups.map((g, i) => {
@@ -208,9 +252,16 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     // a ride staff approve and Run for Her meet at the point staff set, Arena Heros and the Blood Donation event are at
     // their venue's map, a ride at another named place is searched by its name, the rest at the booth (BOOTH_DIR)
     const place = placeLink(s, BOOTH_DIR);
-    return { key: `t-${g.key}`, date: g.date, time: s?.times?.[0] ?? "", node: (
+    const soon = v2 ? soonOf(g.date, today) : null;
+    const name = rideName(s, g.sessionId);
+    const asks = v2 ? stillComing(g.rows, s, drawn, false) : null;
+    return { key: `t-${g.key}`, date: g.date, time: s?.times?.[0] ?? "",
+      // its row (XA02-B): how the booking stands is the ticket's own rule (lib/held.ts); drawn open while it asks "Still coming?" and has no answer
+      ...(v2 ? { row: { sessionId: g.sessionId, name, time: rowTime(s, (x) => fmtClock(x, locale)), held: HELD[heldState(g.rows, s ?? {}) ?? "ok"],
+        soon: soonText(locale, soon, ticketText), open: !!asks && asks.ask && !asks.ok } } : {}),
+      node: (
       <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s}
-        name={rideName(s, g.sessionId)}
+        name={name} xp={v2 ? { soon: soon?.key === "days" ? inDays(locale, soon.n) : undefined, note: sw.noteBooth } : null}
         cue={ticketCue(g.rows, s, ahead[i])} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
         links={{ edit: ev ? appLink({ ev, session: g.sessionId }) : null, manage, place,
           // the live map follows the ride leader: a bike session's only (2026-10-18)
@@ -231,12 +282,12 @@ export default async function BookingsPage({ params, searchParams }: { params: P
           {ls.map((l) => (
             <li key={l.id}>
               {[lockerText("", { period: l.period, code: null, status: l.status }, locale), l.name && l.name.trim() !== acct.name.trim() ? l.name : "",
-                l.paid ? tx("Paid from your wallet", "مدفوعة من محفظتك") : l.pay === "desk" ? tx("Pay at the desk", "الدفع في المكتب") : ""]
+                l.paid ? tx("Paid from your wallet", "مدفوعة من محفظتك") : l.pay === "desk" ? (v2 ? sw.payBooth : tx("Pay at the desk", "الدفع في المكتب")) : ""]
                 .filter(Boolean).map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}
             </li>
           ))}
         </ul>
-        {due && <div className="bk-appt-qr"><Qr payload={`https://micromobility.sa/lockers/r/${due.id}`} label={tx("Show this at the desk", "اعرض هذا في المكتب")} /></div>}
+        {due && <div className="bk-appt-qr"><Qr payload={`https://micromobility.sa/lockers/r/${due.id}`} label={v2 ? sw.showBooth : tx("Show this at the desk", "اعرض هذا في المكتب")} /></div>}
       </Appointment>
     ) });
   }
@@ -275,6 +326,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     ) });
   }
   items.sort(byWhen);
+  // XA02-B: the soonest ticket and today's whole, each later one a row; every ticket whole while the switch is off
+  const whole = v2 ? wholeTickets(items.filter((x) => x.row), today) : null;
+  const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
     <p className="ac-empty" role="alert">
       {tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")} <a href={again}>{tryAgain} <ArrowIcon size={15} /></a>
@@ -282,7 +336,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   );
 
   return shell(
-    <div className="ac ac-in acm bk">
+    <div className={`ac ac-in acm bk${v2 ? " xpt-on" : ""}`}>
       {notice}
       <header className="bk-head">
         <h1>{w.bookings}</h1>
@@ -301,7 +355,11 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         )) : null}
         {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (
           <div className="tk-grid bk-grid">
-            {items.map((x) => x.node)}
+            {items.map((x) => (!x.row || !whole || whole.has(x.key) ? x.node : (
+              <TicketFold key={x.key} sessionId={x.row.sessionId} date={x.date} tile={fmtDayTile(x.date, locale)} name={x.row.name} time={x.row.time} held={x.row.held} soon={x.row.soon} words={xw} open={x.row.open}>
+                {x.node}
+              </TicketFold>
+            )))}
             {/* the bookings cancelled, after the bookings ahead: one quiet row each, until their day has gone */}
             {cancelled.length > 0 && (
               <ul className="tk-cx-list">
@@ -313,9 +371,11 @@ export default async function BookingsPage({ params, searchParams }: { params: P
             )}
             {past.map((g) => {
               const s = sessions.get(g.sessionId);
+              const recap = shown.has(g.sessionId) ? null : recaps.get(g.sessionId) ?? null;
+              shown.add(g.sessionId);
               return (
                 <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s}
-                  name={rideName(s, g.sessionId)}
+                  name={rideName(s, g.sessionId)} xp={v2 ? { note: sw.noteBooth, recap } : null}
                   cue={null} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
                   links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} />
               );
@@ -345,11 +405,13 @@ export default async function BookingsPage({ params, searchParams }: { params: P
             {doneBefore.map((x) => {
               const s = sessions.get(x.sessionId);
               const sfy = sfyLink([{ id: x.entryId, status: "done" }], s);
+              const recap = recaps.get(x.sessionId);
               return (
-                <li key={x.sessionId}>
+                <li key={x.sessionId} className={recap ? "xpt-past" : undefined} data-session={recap ? x.sessionId : undefined}>
                   <span className="acm-line-main"><b><bdi>{rideName(s, x.sessionId)}</bdi></b><small><bdi>{fmtDayDate(x.date, locale)}</bdi></small></span>
                   {sfy && <a className="bk-sfy" href={sfy}>{safetyWords(locale).btn}</a>}
                   <span className="acm-line-end"><AccIcon name="tick" size={18} className="bk-done" /></span>
+                  <TicketRecap recap={recap} />
                 </li>
               );
             })}

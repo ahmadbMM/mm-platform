@@ -48,6 +48,7 @@ import TicketLockers from "./TicketLockers";
 import { manageWords } from "./Manage.words";
 import { routePageWords } from "./RoutePage.words";
 import { gpxFileName, type RoutePage } from "@/lib/route-track";
+import TicketRecap, { type Recap } from "./TicketRecap";
 
 // The booking app's ticket (renderBookingTicket), for My Account: the same card, the same rules.
 // Its actions are the booking app's own, made here on the website since 2026-11-19 (the user: "make sure all customers
@@ -171,6 +172,11 @@ type Props = {
   /** The site's ride price for each bike type (ride_prices), which a KAUST Triathlon member's rented bike is paid at the
    *  Sharafeyah branch; absent or missing a type: its price is not said. */
   typePrices?: Record<string, number> | null;
+  /** My Bookings under the rebuilt Experiences (the owner's picks of 2026-12-01; absent, the ticket is exactly as it was):
+   *  `soon` is what stands before a date further off than tomorrow ("In 3 days", XF15); `note` the label over the rider's
+   *  own note ("Note for the booth", XQ03); `recap` a finished session's place in the rider's own count and the button
+   *  to the kind's next date (XF09, on a past card). */
+  xp?: { soon?: string; note?: string; recap?: Recap | null } | null;
 };
 
 const Bike = () => (
@@ -247,7 +253,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -259,6 +265,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const look = past ? "past" : ticketLook(rows, s); // dark when a place is held, paper otherwise (the booking app's tk-live)
   const onDay = primary.date === today;
   const dw = past ? null : dayWord(primary.date, today);
+  // how far off the day is, in the place Today and Tomorrow are said (XF15): further days only where the page gives them
+  const near = dw ? (dw === "today" ? t.today : t.tomorrow) : !past && xp?.soon ? xp.soon : "";
   // a Saturday ride or Run for Her whose breakfast spot is told later says when (spotHeld); held without its
   // meeting point's link, it still meets at a point, never the circuit (meetHeld); Run for Her at the Jeddah Yacht Club
   const held = !past && spotHeld(s, now);
@@ -413,7 +421,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           they were six right-aligned lines beside the code. A segment breaks only at its dot. */}
       <div className="tk-when">
         <p className="tk-when-d">
-          {dw && <><strong className="tk-dw">{dw === "today" ? t.today : t.tomorrow}</strong><span className="tk-sep" aria-hidden="true">·</span></>}
+          {near && <><strong className="tk-dw">{near}</strong><span className="tk-sep" aria-hidden="true">·</span></>}
           <bdi className="tk-seg">{day}</bdi>
           {when && <><span className="tk-sep" aria-hidden="true">·</span><bdi>{when}</bdi></>}
         </p>
@@ -557,7 +565,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
               </div>
             )}
             {/* what the rider wrote for our team with the booking (2026-11-19): read here, changed in the booking app's Edit */}
-            {deskNote && <div className="tk-dnt"><p className="tk-rt-k">{deskNoteWord(locale)}</p><p className="tk-dnt-n"><bdi>{deskNote}</bdi></p></div>}
+            {deskNote && <div className="tk-dnt"><p className="tk-rt-k">{xp?.note ?? deskNoteWord(locale)}</p><p className="tk-dnt-n"><bdi>{deskNote}</bdi></p></div>}
             {addonRows(looked, t.addons)}
           </TicketMore>
         )}
@@ -710,6 +718,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {!allWl && !past && bikes && <p className="tk-line">{s?.approval ? t.helmetFree : t.helmetLine}</p>}
       </div>
 
+      {/* a finished session: its place in the rider's own count, and the kind's next date (XF09) */}
+      {past && <TicketRecap recap={xp?.recap} />}
       {/* Calendar and Directions side by side, Share a 48px square at the end of their row, the Live map on its own row */}
       {!past && <div className="tk-actions tk-go">
         {ics && !allWl && <a className="tk-btn tk-cal" href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`} download={`micromobility-${primary.date.replace(/-/g, "")}.ics`}><Cal />{t.calendar}</a>}
