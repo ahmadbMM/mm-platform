@@ -4,11 +4,11 @@ import { ACCOUNT_COOKIE, decodeSession, type Session } from "../account-core";
 import { forVisitor, rpcServer } from "../account";
 import { edgeScope, edgeStore, memo } from "../memo";
 import {
-  mkBrowseOf, mkCategory, mkErrorOf, mkHasId, mkIsObj, mkSmallName, isMkPhotoName,
+  MK_PAGE, mkBrowseOf, mkCategory, mkClean, mkSettings, mkErrorOf, mkHasId, mkIsObj, mkSmallName, isMkPhotoName,
   type MkAction, type MkBrowse, type MkBrowseQuery, type MkCategory, type MkCommission, type MkError, type MkIndex,
   type MkLimits, type MkListing, type MkListingFields, type MkListingMine, type MkMe, type MkMessage, type MkNameMode,
   type MkReportReason, type MkReportTarget, type MkShop, type MkShopContact, type MkShopFields, type MkShopMine,
-  type MkShopRow, type MkThreadGet, type MkThreadRow,
+  type MkShopRow, type MkThreadGet, type MkThreadRow, type MkCheck, type MkSaved, type MkSavedSearch, type MkOfferAction,
 } from "./core";
 
 // The Marketplace on the server (lib/market/core.ts has the shapes and the plain rules; this file is never sent to a
@@ -17,6 +17,7 @@ import {
 // anything the browser sends - and the database checks them itself. A refusal comes back as the site's error id, the
 // detail after the code's colon and the HTTP status a route answers (core.ts mkErrorOf). A database without the
 // marketplace yet (the migration is not applied) answers "absent", never an error page.
+import { loadSiteContent, marketplaceOn } from "../site";
 export { marketplaceOn, MARKET_TEST_ON } from "../site";
 export { mkSettings } from "./core";
 
@@ -108,11 +109,43 @@ export const mkPhotoSlot = (s: Session, target: "listing" | "shop", ref: number 
 /** market_listing_publish: a draft goes on sale at once (or is held for staff to look at: its `status` says which). */
 export const mkListingPublish = (s: Session, id: number, nameMode: MkNameMode, consent: boolean, terms: string | null, req?: Request) =>
   call<{ listing: MkListingMine }>("market_listing_publish", { ...who(s), p_listing: id, p_name_mode: nameMode, p_consent: consent, p_terms: terms }, { req, shape: (v) => obj(v) && mkHasId(v.listing) });
-/** market_listing_state: reserved, back on sale, sold (with the price it sold for), deleted, or renewed. */
-export const mkListingState = (s: Session, id: number, action: MkAction, price: number | null, req?: Request) =>
-  call<{ listing: MkListingMine; commission: MkCommission | null; purge: number }>("market_listing_state", { ...who(s), p_listing: id, p_action: action, p_price: price }, { req, shape: (v) => obj(v) && mkHasId(v.listing) });
+/** market_listing_state: reserved, back on sale, sold (with the price it sold for and, round 2, the thread of the
+ *  buyer it went to, or null for "Someone else"), deleted, renewed, or (round 2) refreshed to the top ("bump"). */
+export const mkListingState = (s: Session, id: number, action: MkAction, price: number | null, req?: Request, thread: number | null = null) =>
+  call<{ listing: MkListingMine; commission: MkCommission | null; purge: number }>("market_listing_state", { ...who(s), p_listing: id, p_action: action, p_price: price, p_thread: thread }, { req, shape: (v) => obj(v) && mkHasId(v.listing) });
 /** market_my_listings: every listing of the account but the deleted ones, and its limits. */
 export const mkMyListings = (s: Session, req?: Request) => call<{ items: MkListingMine[]; limits: MkLimits }>("market_my_listings", who(s), { req, shape: hasList("items") });
+
+/** market_check_request (round 2, B06): a workshop check for one of the account's own listings on sale, on the day it
+ *  would like (YYYY-MM-DD) and with a note; one open request per listing. Paid at the workshop. */
+export const mkCheckRequest = (s: Session, listing: number, date: string, note: string | null, req?: Request) =>
+  call<{ request: MkCheck }>("market_check_request", { ...who(s), p_listing: listing, p_date: date, p_note: note }, { req, shape: (v) => obj(v) && mkHasId(v.request) });
+
+/* ------------------------------------------------------------------ saved listings and searches (round 2) */
+
+/** market_save: a listing saved (the heart on) or no longer saved. */
+export const mkSave = (s: Session, listing: number, on: boolean, req?: Request) =>
+  call<{ saved: boolean }>("market_save", { ...who(s), p_listing: listing, p_on: on }, { req, shape: (v) => obj(v) && typeof v.saved === "boolean" });
+/** market_saved: the account's saved listings as cards, and the numbers of all it saved that can still be seen. */
+export const mkSaved = (s: Session, req?: Request) =>
+  call<MkSaved>("market_saved", who(s), { req, shape: (v) => obj(v) && Array.isArray(v.items) && Array.isArray(v.ids) });
+/** market_search_save: the browse page's search kept under a name (20 at most per account). */
+export const mkSearchSave = (s: Session, query: MkBrowseQuery, label: string, req?: Request) =>
+  call<{ search: MkSavedSearch }>("market_search_save", { ...who(s), p: query, p_label: label }, { req, shape: (v) => obj(v) && mkHasId(v.search) });
+/** market_searches_list: the account's saved searches, each with how many new listings match it. */
+export const mkSearches = (s: Session, req?: Request) =>
+  call<{ items: MkSavedSearch[] }>("market_searches_list", who(s), { req, shape: hasList("items") });
+/** The total of new listings over the account's saved searches (round 2, K12): what the account's Saved row shows a
+ *  dot for. 0 when there are none, or the database did not answer. */
+export async function mkSearchesNew(s: Session): Promise<number> {
+  const r = await mkSearches(s);
+  if (!r.ok) return 0;
+  return r.data.items.reduce((n, x) => n + (typeof x?.new_count === "number" && x.new_count > 0 ? x.new_count : 0), 0);
+}
+/** market_search_seen: a saved search opened, so its count starts again. */
+export const mkSearchSeen = (s: Session, search: number, req?: Request) => call<unknown>("market_search_seen", { ...who(s), p_search: search }, { req });
+/** market_search_delete: a saved search let go. */
+export const mkSearchDelete = (s: Session, search: number, req?: Request) => call<unknown>("market_search_delete", { ...who(s), p_search: search }, { req });
 
 /* ------------------------------------------------------------------ shops */
 
@@ -136,6 +169,13 @@ export const mkThreads = (s: Session, req?: Request) => call<{ items: MkThreadRo
 /** market_thread_get: one thread and its messages (the latest hundred, or those before message `before`); it is marked read. */
 export const mkThreadGet = (s: Session, thread: number, before: number | null, req?: Request) =>
   call<MkThreadGet>("market_thread_get", { ...who(s), p_thread: thread, p_before: before }, { req, shape: (v) => obj(v) && mkHasId(v.thread) && Array.isArray(v.messages) });
+/** market_offer_make (round 2, K07): a buyer's offer on a listing, as a card in the thread (opening the thread when
+ *  there is none yet). Not binding: nothing is reserved or sold by it. */
+export const mkOfferMake = (s: Session, listing: number, amount: number, nameMode: MkNameMode, req?: Request) =>
+  call<{ thread_id: number; message: MkMessage }>("market_offer_make", { ...who(s), p_listing: listing, p_amount: amount, p_name_mode: nameMode }, { req, shape: (v) => obj(v) && typeof v.thread_id === "number" });
+/** market_offer_answer: the other side accepts, declines, or counters with an amount of its own. */
+export const mkOfferAnswer = (s: Session, message: number, action: MkOfferAction, amount: number | null, req?: Request) =>
+  call<{ message: MkMessage }>("market_offer_answer", { ...who(s), p_message: message, p_action: action, p_amount: amount }, { req, shape: (v) => obj(v) && mkHasId(v.message) });
 /** market_share_whatsapp: the account shows its WhatsApp number to the other person in this one thread. */
 export const mkShareWhatsapp = (s: Session, thread: number, req?: Request) => call<{ shared: true }>("market_share_whatsapp", { ...who(s), p_thread: thread }, { req, shape: obj });
 /** market_unread: how many of the account's threads hold something unread. */
@@ -207,3 +247,21 @@ export async function purgeMarketPhotos(max = 100): Promise<number> {
 }
 /** The same, behind the answer: a route calls it after a save or a state change that answered `purge` above 0. */
 export const purgeLater = (max = 100): void => later(purgeMarketPhotos(max));
+
+/* ------------------------------------------------------------------ the other part's search line (round 2, B09) */
+
+/** The most mkSearchCount counts: the first page of market_browse. At this number the line may say "24+". */
+export const MK_SEARCH_COUNT_MAX = MK_PAGE;
+/** How many Marketplace listings match these search words: the first page's count (0..MK_SEARCH_COUNT_MAX), for the
+ *  Store's "Also N results in the Marketplace" line. 0 while the launch switch is off, for no words, and when the
+ *  database does not answer (the line is then simply not shown). A search people type is never kept. */
+export async function mkSearchCount(q: string): Promise<number> {
+  const words = mkClean(q).slice(0, 80).trim();
+  if (!words) return 0;
+  const content = await loadSiteContent();
+  if (!marketplaceOn(content)) return 0;
+  const r = await mkBrowse({ q: words });
+  if (!r.ok) return 0;
+  const shown = mkSettings(content).companyOn ? r.data.items : r.data.items.filter((c) => c.seller_kind !== "company");
+  return Math.min(shown.length, MK_SEARCH_COUNT_MAX);
+}

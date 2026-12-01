@@ -5,9 +5,9 @@ import { T as W } from "@/components/market/w1.text";
 import "@/components/market/w1.css";
 import { serverLocalize } from "@/i18n/dicts";
 import { Link } from "@/i18n/navigation";
-import { MK_HOME, mkCatName } from "@/lib/market/core";
+import { MK_HOME, mkCatName, mkSettings } from "@/lib/market/core";
 import { loadMarketCategories } from "@/lib/market/server";
-import { W1_NONE, w1Href, w1SportChips } from "@/lib/market/w1";
+import { W1_NONE, w1Href, w1SportChips, w1Visible } from "@/lib/market/w1";
 import { browseKept } from "@/lib/market/w1-server";
 import { stagingTitle } from "@/lib/staging";
 import ListingCard from "./ListingCard";
@@ -22,7 +22,7 @@ export default async function Gone() {
   const t = serverLocalize(T, locale), w = serverLocalize(W, locale);
   const data = newest.ok ? newest.data : null;
   const sports = w1SportChips(cats, data?.sports ?? [], null);
-  const items = (data?.items ?? []).slice(0, 8);
+  const items = w1Visible(data?.items ?? [], mkSettings(at.content).companyOn).slice(0, 8);
   return (
     <MkFrame locale={locale} at={at}>
       <title>{stagingTitle(`${w.goneTitle} · MicroMobility`)}</title>

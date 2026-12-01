@@ -6,9 +6,9 @@ import Browse from "@/components/market/w1/Browse";
 import { T as W } from "@/components/market/w1.text";
 import "@/components/market/w1.css";
 import { serverLocalize } from "@/i18n/dicts";
-import { MK_HOME, mkCatName } from "@/lib/market/core";
+import { MK_HOME, mkCatName, mkCategoryOf, mkSettings } from "@/lib/market/core";
 import { loadMarketCategories } from "@/lib/market/server";
-import { w1FiltersOf, w1Narrowed, w1Nearby, w1QueryOf, w1SportChips, w1TypeOptions, type W1Search } from "@/lib/market/w1";
+import { w1FiltersOf, w1Narrowed, w1Nearby, w1QueryOf, w1SportChips, w1TypeOptions, w1Visible, w1WithoutCity, type W1Search } from "@/lib/market/w1";
 import { browseKept, shopsKept } from "@/lib/market/w1-server";
 import { pageMeta } from "@/lib/seo";
 import { isComingSoon, loadSiteContent, marketplaceOn, siteCanOpen } from "@/lib/site";
@@ -41,10 +41,18 @@ export default async function MarketplacePage({ params, searchParams }: { params
   const filters = w1FiltersOf(sp, cats);
   // with no categories to check the address against, its sport and type are as written: asked for, never kept
   const r = await browseKept(w1QueryOf(filters), cats.length > 0);
-  const data = r.ok ? r.data : null;
-  // a search that found nothing: where to look next, and the newest listings to go on from
+  // MicroMobility's own listings are the Store's (round 2, G02): never on this page while staff keep them off
+  const companyOn = mkSettings(at.content).companyOn;
+  const data = r.ok ? { ...r.data, items: w1Visible(r.data.items, companyOn) } : null;
+  // a search that found nothing: where to look next, and the newest listings to go on from; in one city, the same
+  // search in the other cities (K20)
   const nothing = data !== null && data.items.length === 0 && w1Narrowed(filters);
-  const newest = nothing ? await browseKept({}) : null;
+  const away = nothing ? w1WithoutCity(filters) : null;
+  const [newest, elsewhere] = await Promise.all([
+    nothing && !away ? browseKept({}) : null,
+    away ? browseKept(w1QueryOf(away), cats.length > 0) : null,
+  ]);
+  const whatCat = mkCategoryOf(cats, filters.type ?? filters.sport);
   const named = (c: { slug: string; name_en: string; name_ar: string }) => ({ slug: c.slug, name: mkCatName(c, locale) });
   return (
     <MkFrame locale={locale} at={at}>
@@ -57,7 +65,9 @@ export default async function MarketplacePage({ params, searchParams }: { params
         result={data ? { items: data.items, next: data.next } : null}
         fail={r.ok ? null : { error: r.error, detail: r.detail }}
         near={nothing ? w1Nearby(cats, filters, data.sports).map((n) => ({ key: n.key, name: n.sport ? mkCatName(n.sport, locale) : null, filters: n.filters })) : []}
-        newest={newest?.ok ? newest.data.items.slice(0, 8) : []}
+        newest={newest?.ok ? w1Visible(newest.data.items, companyOn).slice(0, 8) : []}
+        elsewhere={elsewhere?.ok ? w1Visible(elsewhere.data.items, companyOn).slice(0, 8) : []}
+        what={whatCat ? mkCatName(whatCat, locale).toLowerCase() : null}
         shops={shops}
         sell={<SellLink t={t} />}
       />

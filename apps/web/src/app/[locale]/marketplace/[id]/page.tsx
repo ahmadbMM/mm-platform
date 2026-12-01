@@ -8,9 +8,9 @@ import { T as W } from "@/components/market/w1.text";
 import "@/components/market/w1.css";
 import JsonLd from "@/components/site/JsonLd";
 import { serverLocalize } from "@/i18n/dicts";
-import { MK_HOME, listingHref, listingIdOf, mkCatName, mkCategoryOf, mkPhotoSrc, mkWaDigits } from "@/lib/market/core";
+import { MK_HOME, listingHref, listingIdOf, mkCatName, mkCategoryOf, mkPhotoSrc, mkSettings, mkWaDigits } from "@/lib/market/core";
 import { loadMarketCategories, mkListingGet, mkSession } from "@/lib/market/server";
-import { W1_NONE, w1Cut, w1Href, w1Indexable, w1Others, w1QueryOf, w1Stage } from "@/lib/market/w1";
+import { W1_NONE, w1Cut, w1Href, w1Indexable, w1Others, w1QueryOf, w1Stage, w1Visible } from "@/lib/market/w1";
 import { w1ProductData } from "@/lib/market/w1-seo";
 import { browseKept } from "@/lib/market/w1-server";
 import { pageMeta } from "@/lib/seo";
@@ -61,6 +61,9 @@ export default async function ListingPage({ params }: { params: Params }) {
   }
   const l = r.data;
   if (l === null) notFound();
+  // MicroMobility's own listings are the Store's while staff keep them off (round 2, G02; the database hides them too)
+  const companyOn = mkSettings(at.content).companyOn;
+  if (l.seller?.kind === "company" && !companyOn && !l.mine) notFound();
   const t = serverLocalize(T, locale), w = serverLocalize(W, locale);
   const type = mkCategoryOf(cats, l.category), sport = mkCategoryOf(cats, l.sport);
   // the same product type's other listings, for everyone who can see this one
@@ -78,7 +81,7 @@ export default async function ListingPage({ params }: { params: Params }) {
     <MkFrame locale={locale} at={at}>
       {product && <JsonLd data={[product, breadcrumbData(trail, locale)]} />}
       <ListingView l={l} cats={cats} locale={locale} t={t} w={w} signedIn={session !== null} companyWa={mkWaDigits(at.site.social.whatsapp)}
-        similar={others?.ok ? w1Others(others.data.items, l.id, 8) : []} />
+        similar={others?.ok ? w1Others(w1Visible(others.data.items, companyOn), l.id, 8) : []} />
     </MkFrame>
   );
 }

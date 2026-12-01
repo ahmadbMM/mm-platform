@@ -6,6 +6,7 @@ import { mkErrorKey, type MkCard } from "@/lib/market/core";
 import { w1Append, type W1Filters } from "@/lib/market/w1";
 import { T, mkErrorText } from "../Market.text";
 import { T as W } from "../w1.text";
+import { useMkView } from "../r2/store";
 import ListingCard from "./ListingCard";
 import { moreListings } from "./more";
 
@@ -25,6 +26,7 @@ export default function Results({ items, next, filters, shop = null, locale }: {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const arrived = useRef<number | null>(null);
+  const view = useMkView();
 
   useEffect(() => {
     const id = arrived.current;
@@ -56,7 +58,7 @@ export default function Results({ items, next, filters, shop = null, locale }: {
 
   return (
     <>
-      <ul className="mk-w1-grid" role="list">
+      <ul className={`mk-w1-grid${view === "rows" ? " mk-w1-rows" : ""}`} role="list">
         {list.map((c, i) => (
           <li key={c.id}><ListingCard c={c} t={t} w={w} locale={locale} eager={i < 4} anchor={`mk-w1-c${c.id}`} /></li>
         ))}

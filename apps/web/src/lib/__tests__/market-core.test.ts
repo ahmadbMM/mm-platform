@@ -174,7 +174,10 @@ describe("the shared words", () => {
       expect(t.safety.trim()).toBeTruthy();
     }
     expect(conditionKeys("parts")).toEqual({ label: "cond_parts", def: "cond_parts_def" });
-    expect(T.en.cond_parts).toBe("For parts or not working");
+    expect(T.en.cond_parts).toBe("For parts");
+    // round 2 (K14-A): six conditions, the tip beside them
+    expect(MK_CONDITIONS).toEqual(["new", "excellent", "very_good", "good", "fair", "parts"]);
+    expect(T.en.condTip).toBe("If unsure, pick the lower one.");
     expect([T.en.seller_private, T.en.seller_company]).toEqual(["Private seller", "Sold by MicroMobility"]);
   });
   it("say every refusal a route can answer, in English and Arabic, with the same keys", () => {
@@ -467,7 +470,7 @@ describe("the database calls", () => {
     const r = await mkListingState(s, 9, "renew", null);
     expect(r).toEqual({ ok: false, error: "limit", detail: "live", status: 429 });
     expect(calls[0].url).toBe("https://example.supabase.co/rest/v1/rpc/market_listing_state");
-    expect(calls[0].body).toEqual({ p_id: "c1", p_token: "a".repeat(32), p_listing: 9, p_action: "renew", p_price: null });
+    expect(calls[0].body).toEqual({ p_id: "c1", p_token: "a".repeat(32), p_listing: 9, p_action: "renew", p_price: null, p_thread: null });
   });
   it("read a page of the grid, leaving out what is not a card", async () => {
     stub(() => json({ items: [{ id: 3, title: "Road bike", price: 2500 }, { id: "x" }, null], next: "c_3", sports: ["cycling", 5], categories: ["cycling-bike-road"] }));

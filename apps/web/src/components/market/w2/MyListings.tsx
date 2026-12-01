@@ -4,10 +4,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
 import {
-  MK_INBOX, MK_PRICE_MAX, MK_PRICE_MIN, listingHref, mkAmtText, mkCityName, mkDaysLeft, mkErrorKey, mkPick, sellHref, statusKey,
+  MK_INBOX, listingHref, mkAmtText, mkCityName, mkDaysLeft, mkErrorKey, mkPick, sellHref, statusKey,
   type MkAction, type MkCommission, type MkListingMine,
 } from "@/lib/market/core";
-import { W2_STATE_OF, w2Acts, w2GroupOf, w2GroupsIn, w2Whole, type W2Act, type W2Group } from "@/lib/market/w2";
+import { canBookCheck, checkOpen } from "@/lib/market/r2";
+import { w1Date } from "@/lib/market/w1";
+import { W2_STATE_OF, w2Acts, w2GroupOf, w2GroupsIn, type W2Act, type W2Group } from "@/lib/market/w2";
 import MkAmt from "../MkAmt";
 import MkIcon from "../MkIcon";
 import MkModal from "../MkModal";
@@ -16,6 +18,8 @@ import MkSignIn from "../MkSignIn";
 import { T as M, mkErrorText } from "../Market.text";
 import { T } from "../w2.text";
 import RulesLink from "../w4/RulesLink";
+import CheckBook from "../r2/CheckBook";
+import SoldFlow from "../r2/SoldFlow";
 import ConfirmDelete from "./ConfirmDelete";
 import ShareButton from "./ShareButton";
 import { w2Get, w2Post } from "./api";
@@ -27,9 +31,12 @@ import { w2RefusalText } from "./say";
 // sold one can go back on sale while the sale can still fall through; an expired one is reposted in one tap. A listing
 // our team is checking, or one our team removed, says so on its chip (a held one that buyers cannot see it, a removed
 // one the reason staff wrote) and offers nothing.
-// Marking a listing sold asks what it sold for, and then - when the honour commission is above 0 - a centred pop-up
-// shows the commission on that price and the way staff ask for it to be paid. Nothing is enforced and nothing is
+// Marking a listing sold asks who bought it (one of its conversations, or "Someone else") and what it sold for, and
+// then - when the honour commission is above 0 - a centred pop-up: "Sold! If the Marketplace helped, you can pay 1%"
+// with the way staff ask for it to be paid (round 2, K13: ../r2/SoldFlow.tsx). Nothing is enforced and nothing is
 // collected here: the sale was between the two people.
+// Round 2 also adds "Refresh to top" once every 7 days (K11: editing never moves a listing) and, for a private seller
+// while staff have set its price, "Book a workshop check · SAR N" (B06: ../r2/CheckBook.tsx), paid at the workshop.
 export type MyListingsProps = {
   locale: string;
   items: MkListingMine[] | null;
@@ -39,15 +46,18 @@ export type MyListingsProps = {
   how: { en: string; ar: string };
   /** The moment the page was drawn on the server, so the browser draws the same days left as the server did. */
   now: number;
+  /** The workshop check's price (site_content marketplace.check_price); null hides the button. */
+  checkPrice?: number | null;
 };
 
 type Pop =
   | { kind: "sold"; l: MkListingMine }
   | { kind: "commission"; price: number; c: MkCommission }
-  | { kind: "delete"; l: MkListingMine };
+  | { kind: "delete"; l: MkListingMine }
+  | { kind: "check"; l: MkListingMine };
 type StateAnswer = { listing: MkListingMine; commission: MkCommission | null };
 
-export default function MyListings({ locale, items, error, how, now }: MyListingsProps) {
+export default function MyListings({ locale, items, error, how, now, checkPrice = null }: MyListingsProps) {
   const t = useLocalize(M);
   const m = useLocalize(T);
   const uid = useId();
@@ -60,7 +70,6 @@ export default function MyListings({ locale, items, error, how, now }: MyListing
   const [pop, setPop] = useState<Pop | null>(null);
   const [popBusy, setPopBusy] = useState(false);
   const [popErr, setPopErr] = useState<string | null>(null);
-  const [price, setPrice] = useState("");
 
   // Where the keyboard goes when a pop-up closes and what opened it is no longer on the page (a listing just marked
   // sold has no "Mark as sold"; a deleted one has no card): to that listing's card, else to the list. The pop-up
@@ -100,18 +109,6 @@ export default function MyListings({ locale, items, error, how, now }: MyListing
     setRowErr({ id: l.id, text: w2RefusalText(t, m, r.error, r.detail) });
   }
   const open = (p: Pop) => { setPopErr(null); setPopBusy(false); setPop(p); };
-  async function sell(l: MkListingMine) {
-    const n = w2Whole(price);
-    if (n === null || n < MK_PRICE_MIN || n > MK_PRICE_MAX) { setPopErr(m.need.price); return; }
-    setPopBusy(true);
-    setPopErr(null);
-    const r = await ask(l, "sold", n);
-    setPopBusy(false);
-    if (!r.ok) { if (r.error === "signin") return signedOut(); setPopErr(w2RefusalText(t, m, r.error, r.detail)); return; }
-    put(r.listing);
-    if (r.commission && r.commission.pct > 0) setPop({ kind: "commission", price: n, c: r.commission });
-    else setPop(null);
-  }
   async function remove(l: MkListingMine) {
     setPopBusy(true);
     setPopErr(null);
@@ -147,7 +144,8 @@ export default function MyListings({ locale, items, error, how, now }: MyListing
     switch (a) {
       case "continue": return <Link key={a} className="mk-btn mk-w2-act" href={sellHref(l.id)}>{m.act.continue}</Link>;
       case "edit": return <Link key={a} className="mk-btn2 mk-w2-act" href={sellHref(l.id)}>{m.act.edit}</Link>;
-      case "sold": return <button key={a} type="button" className="mk-btn2 mk-w2-act" disabled={off} onClick={() => { setPrice(l.price ? String(l.price) : ""); open({ kind: "sold", l }); }}>{m.act.sold}</button>;
+      case "sold": return <button key={a} type="button" className="mk-btn2 mk-w2-act" disabled={off} onClick={() => open({ kind: "sold", l })}>{m.act.sold}</button>;
+      case "bump": return <button key={a} type="button" className="mk-btn2 mk-w2-act" disabled={off} aria-busy={busyId === l.id || undefined} onClick={() => void tap(l, "bump")}><MkIcon name="again" size={16} />{m.act.bump}</button>;
       case "reserve": case "unreserve": case "unsold":
         return <button key={a} type="button" className="mk-btn2 mk-w2-act" disabled={off} aria-busy={busyId === l.id || undefined} onClick={() => void tap(l, W2_STATE_OF[a] ?? "live")}>{m.act[a]}</button>;
       case "repost": return <button key={a} type="button" className="mk-btn mk-w2-act" disabled={off} aria-busy={busyId === l.id || undefined} onClick={() => void tap(l, "renew")}><MkIcon name="again" size={18} />{m.act.repost}</button>;
@@ -211,6 +209,12 @@ export default function MyListings({ locale, items, error, how, now }: MyListing
                   <button type="button" className="mk-btn mk-w2-act" disabled={busyId !== null} aria-busy={busyId === l.id || undefined} onClick={() => void tap(l, "renew")}>{m.act.renew}</button>
                 </div>
               )}
+              {checkOpen(l.check) && (
+                <p className="mk-w2-check"><MkIcon name="shield" size={16} />{l.check.status === "booked" && l.check.booked_for ? m.checkFor(w1Date(l.check.booked_for, locale) ?? l.check.booked_for) : m.checkState[l.check.status]}</p>
+              )}
+              {canBookCheck(l, checkPrice) && checkPrice !== null && (
+                <button type="button" className="mk-link mk-w2-checkbtn" disabled={busyId !== null} onClick={() => open({ kind: "check", l })}><MkIcon name="shield" size={16} />{m.checkBook(mkAmtText(checkPrice))}</button>
+              )}
               {acts.some((a) => a !== "view" && a !== "renew") && <div className="mk-w2-item-acts">{acts.map((a) => button(l, a))}</div>}
               {rowErr?.id === l.id && <p className="mk-err" role="alert">{rowErr.text}</p>}
             </li>
@@ -218,25 +222,8 @@ export default function MyListings({ locale, items, error, how, now }: MyListing
         })}
       </ul>
 
-      {pop?.kind === "sold" && (
-        <MkModal title={m.soldTitle} onClose={() => setPop(null)} busy={popBusy}>
-          <form className="mk-w2-soldform" onSubmit={(e) => { e.preventDefault(); if (!popBusy) void sell(pop.l); }} noValidate>
-            <p className="mk-w2-about"><bdi dir="auto">{pop.l.title?.trim() || m.untitled}</bdi></p>
-            <div className="mk-field">
-              <label htmlFor={`${uid}-sold`}>{m.soldPrice}</label>
-              <span className="mk-w2-money">
-                <span className="mk-amt" aria-hidden="true">{"⃁"}</span>
-                <input id={`${uid}-sold`} type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={12} value={price} onChange={(e) => { setPrice(e.target.value); setPopErr(null); }} aria-invalid={popErr ? true : undefined} />
-              </span>
-            </div>
-            {popErr && <p className="mk-err mk-w2-poperr" role="alert">{popErr}</p>}
-            <div className="mk-pop-acts">
-              <button type="button" className="mk-btn2" onClick={() => setPop(null)} disabled={popBusy}>{t.cancel}</button>
-              <button type="submit" className="mk-btn" disabled={popBusy} aria-busy={popBusy || undefined}>{m.act.sold}</button>
-            </div>
-          </form>
-        </MkModal>
-      )}
+      {pop?.kind === "sold" && <SoldFlow listing={pop.l} onSold={put} onClose={() => setPop(null)} />}
+      {pop?.kind === "check" && checkPrice !== null && <CheckBook listing={pop.l} price={checkPrice} onBooked={put} onClose={() => setPop(null)} />}
       {pop?.kind === "commission" && (
         <MkModal title={m.commission} onClose={() => setPop(null)}>
           <p className="mk-w2-due"><MkAmt n={pop.c.due} word={t.sar} /></p>

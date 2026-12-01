@@ -85,6 +85,14 @@ export const T = {
     map: "Map",
     noNumber: "This shop has not added a number.",
     shopHello: (name: string) => `Hello, I found ${name} on the MicroMobility Marketplace.`,
+    // round 2: quick reply, offers (K07), the thread's menu (K08)
+    q_meet: "Where can we meet?",
+    offer: "Offer", offerTitle: "Make offer", offerAmount: "Your offer", offerSend: "Send offer",
+    accept: "Accept", counter: "Counter", decline: "Decline", counterTitle: "Counter offer", counterSend: "Send counter offer",
+    endsIn: (h: number) => `ends in ${h} h`,
+    offerState: { open: "Open", accepted: "Accepted", declined: "Declined", countered: "Countered", expired: "Expired" } as Record<string, string>,
+    yourOffer: "Your offer", theirOffer: "Their offer",
+    more: "More", options: "Options", markSoldTo: "Mark sold to this buyer",
   },
   ar: {
     openChat: "افتح المحادثة",
@@ -156,6 +164,13 @@ export const T = {
     map: "الخريطة",
     noNumber: "لم يضف هذا المتجر رقماً.",
     shopHello: (name: string) => `مرحباً، وجدت ${name} في سوق MicroMobility.`,
+    q_meet: "أين يمكن أن نلتقي؟",
+    offer: "عرض", offerTitle: "قدّم عرضاً", offerAmount: "عرضك", offerSend: "أرسل العرض",
+    accept: "قبول", counter: "عرض مقابل", decline: "رفض", counterTitle: "عرض مقابل", counterSend: "أرسل العرض المقابل",
+    endsIn: (h: number) => `ينتهي خلال ${h} س`,
+    offerState: { open: "مفتوح", accepted: "مقبول", declined: "مرفوض", countered: "قُدّم عرض مقابل", expired: "انتهى" } as Record<string, string>,
+    yourOffer: "عرضك", theirOffer: "عرضه",
+    more: "المزيد", options: "خيارات", markSoldTo: "تم البيع لهذا المشتري",
   },
 };
 /** This builder's words in one language: what useLocalize(T) and serverLocalize(T, locale) answer. */

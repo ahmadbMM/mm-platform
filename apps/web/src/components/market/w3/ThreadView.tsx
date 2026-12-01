@@ -8,7 +8,8 @@ import {
   MK_INBOX, MK_MESSAGE_MAX, mkCityName, mkClean, mkErrorKey, mkHasId, mkWaHref, type MkMessage, type MkThread, type MkThreadGet,
 } from "@/lib/market/core";
 import {
-  bodyProblem, dayStarts, isToday, lastId, lastTheirs, listingMark, mergeMessages, otherName, pollDelay, quickReplies, sendOutcome, threadListingHref,
+  bodyProblem, canAnswerOffer, dayStarts, isOffer, isToday, lastId, lastTheirs, listingMark, mergeMessages, offerAmount, offerHoursLeft, offerStatus, onSale,
+  otherName, pollDelay, quickReplies, sendOutcome, threadListingHref,
   type MkPending,
 } from "@/lib/market/w3";
 import { mkGet, mkPost } from "@/lib/market/w3-client";
@@ -16,12 +17,13 @@ import MkAmt from "../MkAmt";
 import MkIcon from "../MkIcon";
 import MkModal from "../MkModal";
 import MkPhoto from "../MkPhoto";
-import ReportButton from "../ReportButton";
 import SellerTag from "../SellerTag";
+import SoldFlow from "../r2/SoldFlow";
 import RulesLink from "../w4/RulesLink";
 import { T as S, mkErrorText } from "../Market.text";
 import { T } from "../w3.text";
 import { useFocusAfter } from "./focus";
+import ReportPop from "./ReportPop";
 import type { InboxFmt } from "./Inbox";
 import { refreshUnread } from "./unread";
 import "../w3.css";
@@ -39,6 +41,11 @@ import "../w3.css";
 //   the thread (the contract's market_share_whatsapp has no way back), which the sharer is told in one line.
 //   Block is confirmed in a centred pop-up; only the one who blocked is told there is a block, and may lift it.
 //   Report opens the report pop-up for this conversation.
+// Round 2: the listing's mini-card with its state stays at the top (K08-A); "Is this still available?" and "Where can
+// we meet?" lead the quick replies; Share my WhatsApp, Mark sold to this buyer (the seller, while it is on sale: K13),
+// Report and Block are in one menu (a centred pop-up, like every pop-up here). An offer is a card in the conversation
+// (K07-A): "Offer 2,900 · Accept / Counter / Decline · ends in 24 h" for the side that did not make it; not binding,
+// and accepting reserves or sells nothing.
 export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt: InboxFmt }) {
   const s = useLocalize(S);
   const w = useLocalize(T);
@@ -50,9 +57,13 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
   const [pending, setPending] = useState<MkPending[]>([]);
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
-  const [pop, setPop] = useState<"" | "share" | "block" | "phone">("");
+  const [pop, setPop] = useState<"" | "share" | "block" | "phone" | "menu" | "report" | "sold" | "counter">("");
+  const [reportSent, setReportSent] = useState(initial.thread.reported);
+  const [answering, setAnswering] = useState<number | null>(null);
+  const [counterOf, setCounterOf] = useState<MkMessage | null>(null);
+  const [counter, setCounter] = useState("");
   const [popErr, setPopErr] = useState("");
-  const [busy, setBusy] = useState<"" | "older" | "share" | "block">("");
+  const [busy, setBusy] = useState<"" | "older" | "share" | "block" | "offer">("");
   const chat = useRef<HTMLElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -184,6 +195,22 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
     void refresh();
   }
 
+  /* ---- offers (round 2, K07) ---- */
+  async function answer(m: MkMessage, action: "accept" | "decline" | "counter", amount: number | null = null) {
+    setBusy("offer");
+    setAnswering(m.id);
+    setErr("");
+    setPopErr("");
+    const r = await mkPost<{ message: MkMessage }>("/api/market/offer/answer", { message: m.id, action, ...(amount !== null ? { amount } : {}) });
+    setBusy("");
+    setAnswering(null);
+    if (!r.ok) { const key = mkErrorKey(r.error, r.detail); if (action === "counter") setPopErr(key); else setErr(key); return; }
+    if (mkHasId(r.message)) { const got = r.message; setMessages((have) => mergeMessages(have, [got])); }
+    if (action === "counter") { setPop(""); setCounterOf(null); }
+    stick.current = true;
+    void refresh();
+  }
+
   /* ---- block ---- */
   async function block(on: boolean) {
     setBusy("block");
@@ -206,6 +233,28 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
   const waHref = thread.other_wa ? mkWaHref(thread.other_wa, w.waHello(l.title)) : null;
   const days = dayStarts(messages);
   const canShare = thread.can_share_wa && !thread.my_wa_shared;
+  const canSell = thread.role === "seller" && onSale(l.status);
+  const offerCard = (m: MkMessage) => {
+    const st = offerStatus(m);
+    const left = st === "open" ? offerHoursLeft(m.offer_expires) : null;
+    const mayAnswer = canAnswerOffer(m) && thread.can_send;
+    return (
+      <div className={`mk-r2-offer is-${st}`}>
+        <p className="mk-r2-offer-head">
+          <span>{m.offer_mine ? w.yourOffer : w.theirOffer}</span>
+          <MkAmt n={typeof m.amount === "number" ? m.amount : 0} word={s.sar} className="mk-r2-offer-amt" />
+        </p>
+        {mayAnswer ? (
+          <div className="mk-r2-offer-acts">
+            <button type="button" className="mk-btn" disabled={busy === "offer"} aria-busy={answering === m.id || undefined} onClick={() => void answer(m, "accept")}>{w.accept}</button>
+            <button type="button" className="mk-btn2" disabled={busy === "offer"} onClick={() => { setCounterOf(m); setCounter(typeof m.amount === "number" ? String(m.amount) : ""); setPopErr(""); setPop("counter"); }}>{w.counter}</button>
+            <button type="button" className="mk-btn2" disabled={busy === "offer"} onClick={() => void answer(m, "decline")}>{w.decline}</button>
+          </div>
+        ) : null}
+        <p className="mk-r2-offer-state">{st === "open" ? (left !== null ? w.endsIn(left) : w.offerState.open) : w.offerState[st]}</p>
+      </div>
+    );
+  };
   const item = (
     <>
       <MkPhoto name={l.photo} alt="" small noPhoto={s.noPhoto} className="mk-w3-item-ph" />
@@ -224,6 +273,9 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
       <div className="mk-w3-who">
         <h1 className="mk-w3-h mk-user" dir="auto">{name}</h1>
         {(thread.other.kind === "shop" || (thread.other.kind === "private" && !!thread.other.name?.trim())) && <SellerTag kind={thread.other.kind} t={s} />}
+        <button type="button" className="mk-r2-more" aria-label={w.more} title={w.more} aria-haspopup="dialog" onClick={() => { setPopErr(""); setPop("menu"); }}>
+          <svg viewBox="0 0 24 24" width={22} height={22} fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="18.5" cy="12" r="1.8" /></svg>
+        </button>
       </div>
       {href ? <Link className="mk-card mk-w3-item" href={href}>{item}</Link> : <div className="mk-card mk-w3-item">{item}</div>}
 
@@ -241,7 +293,7 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
             <div key={m.id} className="mk-w3-turn">
               {days.has(m.id) && <p className="mk-w3-day" suppressHydrationWarning>{isToday(m.at) ? w.today : fmtPattern(fmt.day, m.at)}</p>}
               <div className={`mk-w3-msg${m.mine ? " is-mine" : ""}`}>
-                <p className="mk-w3-bubble"><span className="mk-user" dir="auto">{m.body}</span></p>
+                {isOffer(m) ? offerCard(m) : <p className="mk-w3-bubble"><span className="mk-user" dir="auto">{m.body}</span></p>}
                 <time className="mk-w3-when" dateTime={m.at}>{fmtPattern(fmt.time, m.at)}</time>
               </div>
             </div>
@@ -297,12 +349,45 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
         </p>
       )}
       <div className="mk-w3-acts">
-        {thread.blocked_by_me
-          ? <button type="button" className="mk-link" onClick={() => void block(false)} disabled={busy === "block"}><MkIcon name="block" size={16} />{w.unblock}</button>
-          : <button type="button" className="mk-link" onClick={() => { setPopErr(""); setPop("block"); }} aria-haspopup="dialog"><MkIcon name="block" size={16} />{w.block}</button>}
-        <ReportButton target="thread" refId={id} signedIn reported={thread.reported} />
+        {thread.blocked_by_me && <button type="button" className="mk-link" onClick={() => void block(false)} disabled={busy === "block"}><MkIcon name="block" size={16} />{w.unblock}</button>}
         <RulesLink t={s} anchor="safety" />
       </div>
+
+      {pop === "menu" && (
+        <MkModal title={w.options} onClose={() => setPop("")}>
+          <div className="mk-r2-menu">
+            {canShare && <button type="button" className="mk-btn2" onClick={() => { setPopErr(""); setPop("share"); }}><MkIcon name="whatsapp" size={18} />{w.shareWa}</button>}
+            {canSell && <button type="button" className="mk-btn2" onClick={() => setPop("sold")}><MkIcon name="tick" size={18} />{w.markSoldTo}</button>}
+            {reportSent
+              ? <span className="mk-w3-reported"><MkIcon name="tick" size={16} />{w.reported}</span>
+              : <button type="button" className="mk-btn2" onClick={() => setPop("report")}><MkIcon name="flag" size={18} />{s.report}</button>}
+            {!thread.blocked_by_me && <button type="button" className="mk-btn2 mk-btn-red" onClick={() => { setPopErr(""); setPop("block"); }}><MkIcon name="block" size={18} />{w.block}</button>}
+          </div>
+        </MkModal>
+      )}
+      {pop === "report" && <ReportPop target="thread" refId={id} onClose={() => setPop("")} onSent={() => setReportSent(true)} />}
+      {pop === "sold" && (
+        <SoldFlow listing={{ id: l.id, title: l.title, price: l.price }} thread={id}
+          onSold={() => setThread((x) => ({ ...x, listing: { ...x.listing, status: "sold" } }))} onClose={() => { setPop(""); void refresh(); }} />
+      )}
+      {pop === "counter" && counterOf && (
+        <MkModal title={w.counterTitle} onClose={() => setPop("")} busy={busy === "offer"}>
+          <form onSubmit={(e) => { e.preventDefault(); const n = offerAmount(counter); if (n === null) { setPopErr("input"); return; } void answer(counterOf, "counter", n); }} noValidate>
+            <div className="mk-field">
+              <label htmlFor={`${errId}-c`}>{w.offerAmount}</label>
+              <span className="mk-w2-money">
+                <span className="mk-amt" aria-hidden="true">{"⃁"}</span>
+                <input id={`${errId}-c`} type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={9} value={counter} onChange={(e) => { setCounter(e.target.value); setPopErr(""); }} />
+              </span>
+            </div>
+            {popErr && <p className="mk-err" role="alert">{mkErrorText(s, popErr)}</p>}
+            <div className="mk-pop-acts">
+              <button type="button" className="mk-btn2" onClick={() => setPop("")} disabled={busy === "offer"}>{s.cancel}</button>
+              <button type="submit" className="mk-btn" disabled={busy === "offer"} aria-busy={busy === "offer" || undefined}>{w.counterSend}</button>
+            </div>
+          </form>
+        </MkModal>
+      )}
 
       {pop === "phone" && (
         <MkModal title={w.phoneTitle} onClose={() => setPop("")}>

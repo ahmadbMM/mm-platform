@@ -42,7 +42,8 @@ export function listingIdOf(v: unknown): number | null {
 
 /* ------------------------------------------------------------------ the fixed lists (the database's own values) */
 
-export const MK_CONDITIONS = ["new", "excellent", "good", "fair", "parts"] as const;
+/** The six conditions, best first (round 2, K14-A: "Very good" between Excellent and Good). */
+export const MK_CONDITIONS = ["new", "excellent", "very_good", "good", "fair", "parts"] as const;
 export type MkCondition = (typeof MK_CONDITIONS)[number];
 export const MK_STATUSES = ["draft", "live", "held", "reserved", "sold", "expired", "hidden", "deleted"] as const;
 export type MkStatus = (typeof MK_STATUSES)[number];
@@ -58,7 +59,8 @@ export type MkHoldReason = (typeof MK_HOLD_REASONS)[number];
 export const MK_SHOP_STATUSES = ["pending", "approved", "rejected", "suspended"] as const;
 export type MkShopStatus = (typeof MK_SHOP_STATUSES)[number];
 /** What a seller does to their own listing (market_listing_state). */
-export const MK_ACTIONS = ["reserved", "live", "sold", "deleted", "renew"] as const;
+/** "bump": "Refresh to top", once every 7 days (round 2, K11). */
+export const MK_ACTIONS = ["reserved", "live", "sold", "deleted", "renew", "bump"] as const;
 export type MkAction = (typeof MK_ACTIONS)[number];
 export const MK_SORTS = ["new", "price_asc", "price_desc"] as const;
 export type MkSort = (typeof MK_SORTS)[number];
@@ -112,6 +114,17 @@ export const MK_SMALL_BYTES = 200_000;
 export const MK_SOLD_SHOWN_DAYS = 14;
 /** The renew card shows in a listing's last days. */
 export const MK_RENEW_DAYS = 7;
+/** "Refresh to top" may be used once in this many days per listing (market_listing_state 'bump'). */
+export const MK_BUMP_DAYS = 7;
+/** An offer in a thread stays open this long (market_offer_make). */
+export const MK_OFFER_HOURS = 24;
+/** Saved searches an account may keep (market_search_save). */
+export const MK_SEARCHES_MAX = 20;
+export const MK_SEARCH_LABEL_MAX = 80;
+/** The new matches a saved search counts at most (market_searches_list new_count). */
+export const MK_SEARCH_NEW_CAP = 99;
+/** The sizes "Fits my height" sends market_browse at most (p.sizes). */
+export const MK_SIZES_MAX = 10;
 
 /* ------------------------------------------------------------------ settings (site_content, read for the pages) */
 
@@ -144,6 +157,12 @@ export type MkSettings = {
   listingDays: number;
   autoHoldReports: number;
   termsVersion: string;
+  /** The price of a workshop check (site_content marketplace.check_price, whole riyals); null while staff have set
+   *  none, which hides "Book a workshop check" (round 2, B06). */
+  checkPrice: number | null;
+  /** MicroMobility's own listings shown in the Marketplace (marketplace.company_on); false (the default) hides them
+   *  everywhere: ex-rental bikes are sold in the Store (round 2, G02). */
+  companyOn: boolean;
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -177,7 +196,16 @@ export function mkSettings(content: Content): MkSettings {
     listingDays: numIn(c["marketplace.listing_days"], 7, 180, MK_LISTING_DAYS_DEFAULT),
     autoHoldReports: numIn(c["marketplace.auto_hold_reports"], 2, 20, MK_AUTO_HOLD_DEFAULT),
     termsVersion: typeof version === "string" && /^[A-Za-z0-9._-]{1,20}$/.test(version) ? version : MK_TERMS_VERSION_DEFAULT,
+    checkPrice: mkCheckPrice(c["marketplace.check_price"]),
+    companyOn: c["marketplace.company_on"] === true,
   };
+}
+
+/** The workshop check's price as staff set it: a whole number of riyals 1..100,000 (a number, or digits as text);
+ *  null for anything else, which keeps the button hidden. */
+export function mkCheckPrice(v: unknown): number | null {
+  const n = typeof v === "number" ? v : typeof v === "string" && /^\d{1,6}$/.test(v.trim()) ? Number(v.trim()) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= 100_000 ? n : null;
 }
 
 /* ------------------------------------------------------------------ cities */
@@ -268,13 +296,22 @@ export type MkDeclarations = Partial<Record<MkDeclaration, boolean>>;
 export type MkShopRef = { slug: string; name_en: string; name_ar: string | null; logo: string | null };
 /** Everything another person is told about a seller: the kind, the name the seller chose for this listing (null:
  *  "Private seller"), and for a shop its trade name. Never an id, a phone, an email, a photo or a date. */
-export type MkSellerView = { kind: MkSellerKind; name: string | null; shop: MkShopRef | null };
+export type MkSellerView = {
+  kind: MkSellerKind; name: string | null; shop: MkShopRef | null;
+  /** Round 2 (K09): the year the account was made ("2025"), how many of its listings sold (all time), the rounded
+   *  median hours to its first reply over the last 90 days (null with fewer than 3 replied threads), and a shop's CR
+   *  number. Nothing else about the person. Absent on a database before round 2. */
+  since?: string | null; sold?: number | null; reply_hours?: number | null; cr_no?: string | null;
+};
 
 /** A listing on the browse grid (market_browse). */
 export type MkCard = {
   id: number; title: string; price: number; negotiable: boolean; condition: MkCondition; city: string;
   category: string; sport: string; size: string | null; photo: string | null; status: "live" | "reserved";
   seller_kind: MkSellerKind; shop: MkShopRef | null; checked: boolean; published_at: string;
+  /** Round 2: the seller can ship within the Kingdom (K19); when it last went to the top (published, renewed or
+   *  refreshed: K11), which "2 h" is counted from; the wheel size, where the card carries it. */
+  ships?: boolean; sort_at?: string | null; wheel_size?: string | null;
 };
 /** market_browse's answer. `next`: the cursor of the next page (pass it back as `after` with the same filters), or
  *  null on the last one. `sports` and `categories`: the slugs that have something to show, for the chips. */
@@ -284,6 +321,9 @@ export const MK_BROWSE_EMPTY: MkBrowse = { items: [], next: null, sports: [], ca
 export type MkBrowseQuery = {
   sport?: string; category?: string; kind?: MkSellerKind; city?: string; condition?: MkCondition;
   price_min?: number; price_max?: number; q?: string; sort?: MkSort; after?: string; shop?: string; limit?: number;
+  /** Round 2: only listings that ship (K19 "Ships to my city" sends it with the city: ships or that city), and only
+   *  these frame sizes, lower case (K15 "Fits my height", MK_SIZES_MAX at most). */
+  ships?: boolean; sizes?: string[];
 };
 
 /** One of the seller's own listings (market_my_listings; what save, publish and a state change answer). A draft may
@@ -298,7 +338,16 @@ export type MkListingMine = {
   published_at: string | null; expires_at: string | null; sold_at: string | null; sold_price: number | null;
   commission_pct: number | null; commission_due: number | null; commission_received: boolean;
   checked_at: string | null; renewable: boolean; threads: number; unread: number; created_at: string; updated_at: string;
+  /** Round 2: ships within the Kingdom (K19); when "Refresh to top" may be used next (null: now; K11); the thread the
+   *  seller marked it sold to (K13); its workshop check (B06; null: none asked for). */
+  ships?: boolean; bump_next_at?: string | null; sold_thread_id?: number | null; check?: MkCheck | null;
 };
+/** A listing's workshop check, as My listings sees it (round 2, B06). */
+export const MK_CHECK_STATUSES = ["requested", "booked", "done", "cancelled"] as const;
+export type MkCheckStatus = (typeof MK_CHECK_STATUSES)[number];
+export type MkCheck = { id: number; status: MkCheckStatus; price: number; preferred_date: string | null; booked_for: string | null };
+/** One line of a done check's list, as the listing page shows it. */
+export type MkCheckItem = { item: string; ok: boolean };
 /** A listing's page (market_listing_get). To everyone: live, reserved, or sold in the last 14 days. To its seller: any
  *  state but a draft or a deleted one, with `mine` true and `own` filled. */
 export type MkListing = {
@@ -306,6 +355,8 @@ export type MkListing = {
   price: number; negotiable: boolean; city: string; category: string; sport: string;
   facts: MkFacts; serial_masked: string | null; declarations: MkDeclarations; photos: string[];
   seller: MkSellerView; checked_at: string | null; published_at: string; sold_at: string | null;
+  /** Round 2: ships within the Kingdom (K19); the list of the workshop check that set checked_at (B06). */
+  ships?: boolean; checklist?: MkCheckItem[] | null;
   /** The reader is its seller. */
   mine: boolean; own: MkListingMine | null;
   /** The reader's own thread on it, their report of it, and whether a message can be sent (false for the seller, for a
@@ -318,6 +369,7 @@ export type MkListingFields = Partial<{
   category: string | null; title: string | null; description: string | null; condition: MkCondition | null;
   faults: string | null; price: number | null; negotiable: boolean; city: string | null;
   facts: MkFacts; serial: string | null; declarations: MkDeclarations; photos: string[];
+  ships: boolean;
 }>;
 /** The honour commission as the "sold" pop-up shows it; null when the percentage is 0. */
 export type MkCommission = { pct: number; due: number; how_en: string; how_ar: string };
@@ -343,6 +395,8 @@ export type MkMe = {
   unread: number;
   commission_pct: number;
   listing_days: number;
+  /** Round 2: MicroMobility's own listings are shown (marketplace.company_on). */
+  company_on?: boolean;
 };
 
 /** An approved shop's page (market_shop_get). Its phone and WhatsApp are not here: market_shop_contact, signed in. */
@@ -376,7 +430,19 @@ export type MkThreadRow = {
   id: number; role: "buyer" | "seller"; listing: MkThreadListing; other: MkOther;
   last_at: string; last_body: string; last_mine: boolean; unread: number; blocked_by_me: boolean;
 };
-export type MkMessage = { id: number; mine: boolean; body: string; at: string };
+export type MkMessage = {
+  id: number; mine: boolean; body: string; at: string;
+  /** Round 2 (K07): an offer is a message of its own kind, with its amount and where it stands ("expired": open past
+   *  its 24 hours), and whether the reader made it. A plain message has kind "text" (or none, before round 2). */
+  kind?: MkMessageKind; amount?: number | null; offer_status?: MkOfferStatus | null; offer_expires?: string | null; offer_mine?: boolean;
+};
+export const MK_OFFER_STATUSES = ["open", "accepted", "declined", "countered", "expired"] as const;
+export type MkOfferStatus = (typeof MK_OFFER_STATUSES)[number];
+export type MkMessageKind = "text" | "offer";
+/** How an offer is answered (market_offer_answer). */
+export const MK_OFFER_ACTIONS = ["accept", "decline", "counter"] as const;
+export type MkOfferAction = (typeof MK_OFFER_ACTIONS)[number];
+export const isMkOfferAction = (v: unknown): v is MkOfferAction => typeof v === "string" && (MK_OFFER_ACTIONS as readonly string[]).includes(v);
 /** One thread, open (market_thread_get). `other_wa`: the other person's WhatsApp number (digits, country code first),
  *  only once they shared it in this thread. `hub`: the listing is in Jeddah. */
 export type MkThread = {
@@ -387,6 +453,13 @@ export type MkThread = {
 export type MkThreadGet = { thread: MkThread; messages: MkMessage[]; more: boolean };
 
 /** market_index: what the sitemap and the site's search list. */
+/** A saved search (market_searches_list): what the browse address carried, its name, and how many listings came
+ *  since it was last opened (99 at most). */
+export type MkSavedSearch = { id: number; label: string; query: Record<string, unknown>; new_count: number };
+/** market_saved: the saved listings still to be shown (live, reserved, or sold in the last 14 days) as cards, and
+ *  the numbers of every saved listing still visible (what the hearts read). */
+export type MkSaved = { items: MkCard[]; ids: number[] };
+
 export type MkIndex = { listings: { id: number; title: string }[]; shops: { slug: string; name_en: string; name_ar: string | null }[] };
 /** What the site's search holds for one result (app/[locale]/search-index.ts SearchItem). */
 export type MkSearchItem = { title: string; text: string; href: string; words?: string };
@@ -588,7 +661,7 @@ export type MkError = (typeof MK_REFUSALS)[MkCode]["error"] | (typeof MK_SITE_ER
 export const MK_ERRORS: readonly MkError[] = [...new Set<MkError>([...Object.values(MK_REFUSALS).map((r) => r.error), ...MK_SITE_ERRORS])];
 export const isMkError = (v: unknown): v is MkError => typeof v === "string" && (MK_ERRORS as readonly string[]).includes(v);
 /** What MKT_LIMIT names after its colon. */
-export const MK_LIMIT_DETAILS = ["live", "drafts", "threads", "messages", "wait", "whatsapp", "reports", "photos", "contacts", "shop"] as const;
+export const MK_LIMIT_DETAILS = ["live", "drafts", "threads", "messages", "wait", "whatsapp", "reports", "photos", "contacts", "shop", "bump", "saves", "searches", "checks"] as const;
 export type MkLimitDetail = (typeof MK_LIMIT_DETAILS)[number];
 
 /** A raised message as the database wrote it, taken apart: "MKT_LIMIT: live" is { code: "MKT_LIMIT", detail: "live" };

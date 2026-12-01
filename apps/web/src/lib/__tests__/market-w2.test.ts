@@ -125,17 +125,17 @@ describe("the form and the listing it saves", () => {
   });
   it("keeps beside the page only what the database has not taken, and opens a listing with it", () => {
     const l = mine();
-    const clean = w2KeptValue(l, w2FormOf(l), false, "words", "short", NOW);
-    expect(clean).toEqual({ at: l.updated_at, saved: NOW, dirty: false, step: "words", nameMode: "short" });
+    const clean = w2KeptValue(l, w2FormOf(l), false, "details", "short", NOW);
+    expect(clean).toEqual({ at: l.updated_at, saved: NOW, dirty: false, step: "details", nameMode: "short" });
     expect(JSON.stringify(clean)).not.toContain("WSBC"); // a saved form is not kept twice, its serial number least of all
-    const dirty: unknown = JSON.parse(JSON.stringify(w2KeptValue(l, full({ title: "Typed and not saved", photos: [hex(3), hex(1)] }), true, "words", "none", NOW)));
+    const dirty: unknown = JSON.parse(JSON.stringify(w2KeptValue(l, full({ title: "Typed and not saved", photos: [hex(3), hex(1)] }), true, "details", "none", NOW)));
     // the same state of the listing: the form as it was typed, on its step
-    expect(w2KeptRead(dirty, l, NOW + 60_000)).toMatchObject({ step: "words", nameMode: "none", form: { title: "Typed and not saved", photos: [hex(3), hex(1)] } });
+    expect(w2KeptRead(dirty, l, NOW + 60_000)).toMatchObject({ step: "details", nameMode: "none", form: { title: "Typed and not saved", photos: [hex(3), hex(1)] } });
     // the listing changed since: the typed words stay, the photos are the database's
     const moved = mine({ updated_at: "2026-11-20T10:00:00+00:00", photos: [hex(1)] });
     expect(w2KeptRead(dirty, moved, NOW + 60_000).form).toMatchObject({ title: "Typed and not saved", photos: [hex(1)] });
     // a saved form: the listing as the database has it, on the step it was left at
-    expect(w2KeptRead(clean, l, NOW + 60_000)).toEqual({ form: w2FormOf(l), step: "words", nameMode: "short" });
+    expect(w2KeptRead(clean, l, NOW + 60_000)).toEqual({ form: w2FormOf(l), step: "details", nameMode: "short" });
     // past its twelve hours, not ours to read, or nothing kept: the listing as it is
     expect(w2KeptOld(dirty, NOW + W2_KEPT_MS - 1)).toBe(false);
     expect(w2KeptOld(dirty, NOW + W2_KEPT_MS)).toBe(true);
@@ -161,7 +161,7 @@ describe("what the form still needs", () => {
   });
   it("photos first: the category's own minimum, then the category", () => {
     expect(keys(w2Issues(w2Empty(), null, ctx({ nameMode: "", consent: false })))).toEqual([
-      "item:photos", "item:category", "details:condition", "words:title", "words:description", "price:price", "price:city", "final:name_mode", "final:consent",
+      "item:photos", "item:category", "details:condition", "details:title", "details:description", "price:price", "price:city", "price:name_mode", "price:consent",
     ]);
     const two = w2Issues(full({ photos: [hex(1), hex(2)] }), cat(), ctx());
     expect(two).toEqual([{ step: "item", field: "photos", key: "photos", n: 3, hard: false }]);
@@ -171,8 +171,8 @@ describe("what the form still needs", () => {
     expect(keys(w2Issues(full(), cat({ slug: "cycling", parent: null, needs_serial: false, min_photos: 1, facts: [] }), ctx()))).toEqual(["item:category"]);
   });
   it("the title and the description by their cleaned length, and no link or phone number in any text", () => {
-    expect(keys(w2Issues(full({ title: "Ab", description: "Too short" }), cat(), ctx()))).toEqual(["words:title", "words:description"]);
-    expect(keys(w2Issues(full({ title: "x".repeat(81) }), cat(), ctx()))).toEqual(["words:title"]);
+    expect(keys(w2Issues(full({ title: "Ab", description: "Too short" }), cat(), ctx()))).toEqual(["details:title", "details:description"]);
+    expect(keys(w2Issues(full({ title: "x".repeat(81) }), cat(), ctx()))).toEqual(["details:title"]);
     const text = w2Issues(full({ title: "Bike at www.example.com", description: "Call ٠٥٥١٢٣٤٥٦٧ after five", faults: "ask on 966551234567", facts: { ...w2Empty().facts, brand: "site.com brand" } }), cat(), ctx());
     expect(text.map((i) => `${i.field}:${i.key}:${i.hard}`)).toEqual(["fact_brand:link:true", "faults:phone:true", "title:link:true", "description:phone:true"]);
   });
@@ -186,18 +186,18 @@ describe("what the form still needs", () => {
     expect(w2Issues(full({ facts: { ...w2Empty().facts, year: "2027" } }), cat(), ctx())).toEqual([]);
   });
   it("a serial number where the category needs one, and all four declarations for an e-bike or e-scooter", () => {
-    expect(keys(w2Issues(full({ serial: "" }), cat(), ctx()))).toEqual(["final:serial"]);
-    expect(w2Issues(full({ serial: "ab" }), cat(), ctx())).toEqual([{ step: "final", field: "serial", key: "serial", hard: true }]);
+    expect(keys(w2Issues(full({ serial: "" }), cat(), ctx()))).toEqual(["price:serial"]);
+    expect(w2Issues(full({ serial: "ab" }), cat(), ctx())).toEqual([{ step: "price", field: "serial", key: "serial", hard: true }]);
     expect(w2Issues(full({ serial: "" , category: "running-shoes" }), SHOES, ctx())).toEqual([]);
     const three = { complete: true, unmodified: true, speed_25: true, charger: false };
-    expect(keys(w2Issues(full({ declarations: three }), EBIKE, ctx()))).toEqual(["final:declare"]);
+    expect(keys(w2Issues(full({ declarations: three }), EBIKE, ctx()))).toEqual(["price:declare"]);
     expect(w2Issues(full({ declarations: { ...three, charger: true } }), EBIKE, ctx())).toEqual([]);
   });
   it("a name chosen and the ticks made before a draft is published, and none of them for a listing already on sale", () => {
-    expect(keys(w2Issues(full(), cat(), ctx({ nameMode: "" })))).toEqual(["final:name_mode"]);
-    expect(keys(w2Issues(full(), cat(), ctx({ nameMode: "short", shortName: null })))).toEqual(["final:name_mode"]);
+    expect(keys(w2Issues(full(), cat(), ctx({ nameMode: "" })))).toEqual(["price:name_mode"]);
+    expect(keys(w2Issues(full(), cat(), ctx({ nameMode: "short", shortName: null })))).toEqual(["price:name_mode"]);
     expect(w2Issues(full(), cat(), ctx({ nameMode: "none", shortName: null }))).toEqual([]);
-    expect(keys(w2Issues(full(), cat(), ctx({ consent: false, termsNeeded: true })))).toEqual(["final:consent", "final:terms"]);
+    expect(keys(w2Issues(full(), cat(), ctx({ consent: false, termsNeeded: true })))).toEqual(["price:consent", "price:terms"]);
     expect(w2Issues(full(), cat(), ctx({ termsNeeded: true, termsTick: true }))).toEqual([]);
     // an approved shop lists under its own name: no name is chosen
     expect(w2Issues(full(), cat(), ctx({ shop: true, nameMode: "" }))).toEqual([]);
@@ -206,25 +206,33 @@ describe("what the form still needs", () => {
 });
 
 describe("the steps", () => {
-  it("are six for a draft; a listing on sale has the last checks only where its category asks for them", () => {
+  it("are three for every listing (round 2, K05-B): Photos, Details, Price and place", () => {
+    expect([...W2_STEPS]).toEqual(["item", "details", "price"]);
     expect(w2Steps(true, null)).toEqual([...W2_STEPS]);
-    expect(w2Steps(false, cat())).toEqual([...W2_STEPS]);
-    expect(w2Steps(false, EBIKE)).toContain("final");
-    expect(w2Steps(false, SHOES)).toEqual(["item", "details", "words", "price", "review"]);
+    expect(w2Steps(false, EBIKE)).toEqual([...W2_STEPS]);
+    expect(w2Steps(false, SHOES)).toEqual([...W2_STEPS]);
   });
   it("go forward and back among the steps there are", () => {
     const steps = w2Steps(false, SHOES);
-    expect(w2StepFrom(steps, "price", 1)).toBe("review");
-    expect(w2StepFrom(steps, "review", 1)).toBeNull();
+    expect(w2StepFrom(steps, "details", 1)).toBe("price");
+    expect(w2StepFrom(steps, "price", 1)).toBeNull();
     expect(w2StepFrom(steps, "item", -1)).toBeNull();
-    expect(w2StepFrom(steps, "review", -1)).toBe("price");
+    expect(w2StepFrom(steps, "price", -1)).toBe("details");
   });
-  it("open a draft where it stopped and a published listing on its review", () => {
+  it("open a draft where it stopped, and a published listing on its first step", () => {
     const steps = w2Steps(true, cat());
-    expect(w2StartStep(true, steps, w2Issues(full({ title: "" }), cat(), ctx({ consent: false })))).toBe("words");
-    expect(w2StartStep(true, steps, w2Issues(full(), cat(), ctx({ consent: false })))).toBe("final");
-    expect(w2StartStep(true, steps, [])).toBe("review");
-    expect(w2StartStep(false, steps, w2Issues(w2Empty(), null, ctx()))).toBe("review");
+    expect(w2StartStep(true, steps, w2Issues(full({ title: "" }), cat(), ctx({ consent: false })))).toBe("details");
+    expect(w2StartStep(true, steps, w2Issues(full(), cat(), ctx({ consent: false })))).toBe("price");
+    expect(w2StartStep(true, steps, [])).toBe("price");
+    expect(w2StartStep(false, steps, w2Issues(w2Empty(), null, ctx()))).toBe("item");
+  });
+  it("carry Can ship within KSA from the form to the listing and back (K19)", () => {
+    expect(w2Empty().ships).toBe(false);
+    expect(w2Fields(full({ ships: true }), cat()).ships).toBe(true);
+    expect(w2FormOf({ ...mine(), ships: true }).ships).toBe(true);
+    expect(w2Changes(w2Stored(mine()), w2Fields(full({ ships: true }), cat()))).toMatchObject({ ships: true });
+    expect(w2BodyFields({ ships: true })).toEqual({ ships: true });
+    expect(w2BodyFields({ ships: "yes" })).toBeNull();
   });
   it("can be edited only in the states the database edits in", () => {
     expect(MK_STATUSES.filter(w2Editable)).toEqual(["draft", "live", "reserved", "expired"]);
@@ -288,17 +296,17 @@ describe("what a refusal says", () => {
     expect(w2IssueText(M.ar, T.ar, { key: "price_max", n: 3000 })).toContain("3,000");
   });
   it("is put at the control it is about", () => {
-    expect(w2Place("input", "title")).toEqual({ step: "words", field: "title" });
-    expect(w2Place("link", "description")).toEqual({ step: "words", field: "description" });
+    expect(w2Place("input", "title")).toEqual({ step: "details", field: "title" });
+    expect(w2Place("link", "description")).toEqual({ step: "details", field: "description" });
     expect(w2Place("phone", "faults")).toEqual({ step: "details", field: "faults" });
     expect(w2Place("link", "facts")).toEqual({ step: "details", field: "facts" });
     expect(w2Place("photos", "")).toEqual({ step: "item", field: "photos" });
-    expect(w2Place("serial", "")).toEqual({ step: "final", field: "serial" });
-    expect(w2Place("declare", "")).toEqual({ step: "final", field: "declarations" });
+    expect(w2Place("serial", "")).toEqual({ step: "price", field: "serial" });
+    expect(w2Place("declare", "")).toEqual({ step: "price", field: "declarations" });
     expect(w2Place("new_only", "")).toEqual({ step: "details", field: "condition" });
     expect(w2Place("price", "")).toEqual({ step: "price", field: "price" });
-    expect(w2Place("consent", "")).toEqual({ step: "final", field: "consent" });
-    expect(w2Place("terms", "")).toEqual({ step: "final", field: "terms" });
+    expect(w2Place("consent", "")).toEqual({ step: "price", field: "consent" });
+    expect(w2Place("terms", "")).toEqual({ step: "price", field: "terms" });
     for (const e of ["limit", "birth", "adult", "suspended", "busy", "generic", "gone", "state"]) expect(w2Place(e, "live"), e).toBeNull();
   });
 });
@@ -350,7 +358,16 @@ describe("My listings", () => {
     expect(w2Acts({ ...live, status: "deleted" }, NOW)).toEqual([]);
   });
   it("asks the database for the right move", () => {
-    expect(W2_STATE_OF).toEqual({ reserve: "reserved", unreserve: "live", unsold: "live", sold: "sold", renew: "renew", repost: "renew", delete: "deleted" });
+    expect(W2_STATE_OF).toEqual({ reserve: "reserved", unreserve: "live", unsold: "live", sold: "sold", renew: "renew", repost: "renew", delete: "deleted", bump: "bump" });
+  });
+  it("offers Refresh to top once every 7 days on a listing on sale or reserved (K11), never with the renew card", () => {
+    expect(w2Acts({ ...live, bump_next_at: null }, NOW)).toContain("bump");
+    expect(w2Acts({ ...live, bump_next_at: new Date(NOW + 86_400_000).toISOString() }, NOW)).not.toContain("bump");
+    expect(w2Acts({ ...live, bump_next_at: new Date(NOW - 1000).toISOString() }, NOW)).toContain("bump");
+    expect(w2Acts({ ...live, bump_next_at: null, renewable: true }, NOW)).not.toContain("bump");
+    expect(w2Acts({ ...live, status: "reserved", bump_next_at: null }, NOW)).toContain("bump");
+    // a database before round 2 does not say: no button
+    expect(w2Acts(live, NOW)).not.toContain("bump");
   });
   it("groups the states for the chips, showing only the groups there are", () => {
     expect(MK_STATUSES.map(w2GroupOf)).toEqual(["draft", "live", "live", "live", "sold", "ended", "ended", "ended"]);
@@ -496,10 +513,12 @@ describe("what a route takes", () => {
     for (const b of [{ id: "7", nameMode: "short", consent: true }, { id: 7, nameMode: "full", consent: true }, { id: 7, nameMode: "short", consent: "yes" }, { id: 7, nameMode: "short", consent: true, terms: "a b" }, { id: 0, nameMode: "short", consent: true }]) {
       expect(w2BodyPublish(b), JSON.stringify(b)).toBeNull();
     }
-    expect(w2BodyState({ id: 7, action: "sold", price: 2400 })).toEqual({ id: 7, action: "sold", price: 2400 });
-    expect(w2BodyState({ id: 7, action: "renew" })).toEqual({ id: 7, action: "renew", price: null });
-    expect(w2BodyState({ id: 7, action: "deleted", price: null })).toEqual({ id: 7, action: "deleted", price: null });
-    for (const b of [{ id: 7, action: "sold" }, { id: 7, action: "sold", price: 0 }, { id: 7, action: "sold", price: "2400" }, { id: 7, action: "reserved", price: 5 }, { id: 7, action: "hide" }, { id: -1, action: "live" }]) {
+    expect(w2BodyState({ id: 7, action: "sold", price: 2400 })).toEqual({ id: 7, action: "sold", price: 2400, thread: null });
+    expect(w2BodyState({ id: 7, action: "sold", price: 2400, thread: 31 })).toEqual({ id: 7, action: "sold", price: 2400, thread: 31 });
+    expect(w2BodyState({ id: 7, action: "renew" })).toEqual({ id: 7, action: "renew", price: null, thread: null });
+    expect(w2BodyState({ id: 7, action: "bump" })).toEqual({ id: 7, action: "bump", price: null, thread: null });
+    expect(w2BodyState({ id: 7, action: "deleted", price: null })).toEqual({ id: 7, action: "deleted", price: null, thread: null });
+    for (const b of [{ id: 7, action: "sold", price: 2400, thread: "31" }, { id: 7, action: "sold", price: 2400, thread: 0 }, { id: 7, action: "bump", thread: 3 }, { id: 7, action: "sold" }, { id: 7, action: "sold", price: 0 }, { id: 7, action: "sold", price: "2400" }, { id: 7, action: "reserved", price: 5 }, { id: 7, action: "hide" }, { id: -1, action: "live" }]) {
       expect(w2BodyState(b), JSON.stringify(b)).toBeNull();
     }
   });
@@ -610,10 +629,10 @@ describe("the selling routes", () => {
     stub(() => json({ listing: mine({ status: "sold", sold_price: 2400, commission_pct: 1, commission_due: 24 }), commission, purge: 0 }));
     const res = await statePost(post("listing/state", { id: 7, action: "sold", price: 2400 }));
     expect(await res.json()).toMatchObject({ ok: true, listing: { status: "sold", sold_price: 2400 }, commission });
-    expect(calls[0].body).toEqual({ ...WHO, p_listing: 7, p_action: "sold", p_price: 2400 });
+    expect(calls[0].body).toEqual({ ...WHO, p_listing: 7, p_action: "sold", p_price: 2400, p_thread: null });
     stub(() => json({ listing: mine({ status: "reserved" }), commission: null, purge: 0 }));
     expect(await (await statePost(post("listing/state", { id: 7, action: "reserved" }))).json()).toMatchObject({ ok: true, commission: null });
-    expect(calls[0].body).toEqual({ ...WHO, p_listing: 7, p_action: "reserved", p_price: null });
+    expect(calls[0].body).toEqual({ ...WHO, p_listing: 7, p_action: "reserved", p_price: null, p_thread: null });
     stub(() => json({}));
     for (const body of [{ id: 7, action: "sold" }, { id: 7, action: "sold", price: 0 }, { id: 7, action: "live", price: 10 }, { id: 7, action: "approve" }]) {
       expect((await statePost(post("listing/state", body))).status, JSON.stringify(body)).toBe(400);
