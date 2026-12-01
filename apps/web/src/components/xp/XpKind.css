@@ -1,0 +1,205 @@
+/* A kind's page of the rebuilt Experiences (the owner's picks of 2026-12-01: XD01-C, XD02-A, XD03-B, XD04-B). Every
+   class here starts xpk-; the shared pieces keep xp- (xp.css). Values are the site's: ink #1a1919 on paper #fbf9f4, the
+   one action green #077a4b, and the kind's own colour (--xpk-c, lib/xp/kinds.ts) on a tint of itself. Logical
+   properties throughout, so Arabic and Urdu mirror with no rule of their own; the few marks that point a way are
+   turned at the end of this file. Nothing here is fixed to the screen: on a computer the dates card stays in view by
+   sticking under the header inside its own column (XD04-B), never at the foot. */
+
+.xpk-col { max-width: 1120px; margin: 0 auto; padding: 20px 16px 72px; }
+.xpk { --xpk-c: #077a4b; display: block; color: #1a1919; }
+.xpk-main, .xpk-rest { min-width: 0; }
+.xpk-side { margin: 20px 0 0; min-width: 0; }
+.xpk :is(a, button, summary, .xpk-strip):focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+
+/* Two columns from 900 px: what the kind is on the left, its dates on the right, kept in view under the header. The
+   card's second showing is then left out: the first never leaves the screen. Never inside the list's pane. */
+@media (min-width: 900px) {
+  .xpk-col { padding-top: 32px; }
+  .xpk:not(.pane) { display: grid; grid-template-columns: minmax(0, 1fr) 372px; column-gap: 44px; align-items: start; }
+  .xpk:not(.pane) > .xpk-main { grid-column: 1; grid-row: 1; }
+  .xpk:not(.pane) > .xpk-side { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 84px; margin: 0; max-height: calc(100vh - 104px); overflow-y: auto; overscroll-behavior: contain; }
+  .xpk:not(.pane) > .xpk-rest { grid-column: 1; grid-row: 2; }
+  .xpk:not(.pane) .xpk-dates.again { display: none; }
+  .xpk:not(.pane) .xpk-facts.more { margin-top: 0; border-top: 0; }
+}
+
+/* On a phone the first screen is short: the page starts close under the header and the facts sit tight, so the dates
+   card's first Book is in view without a scroll even under a photo, a pitch, the proof line and the weather (XD03-B). */
+@media (max-width: 899px) {
+  .xpk-col { padding-top: 12px; }
+  .xpk-head { margin-top: 12px; }
+  .xpk-main .xpk-facts { margin-top: 12px; }
+  .xpk-main .xpk-fact { padding: 7px 0; }
+  .xpk-chips { margin-top: 8px; }
+  .xpk-chip { min-height: 28px; }
+  .xpk-side { margin-top: 14px; }
+}
+
+/* The cover: the kind's drawn mark on a tint of its colour, until staff upload a photo (XB06-C). */
+.xpk-cover { position: relative; height: 112px; border-radius: 16px; overflow: hidden; color: var(--xpk-c); background-color: #eef2ee;
+  background-color: color-mix(in srgb, var(--xpk-c) 13%, #fff);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .5) 0 2px, transparent 2px 26px); }
+.xpk-cover-big { position: absolute; inset-inline-end: 6px; bottom: -34px; opacity: .2; line-height: 0; }
+.xpk-cover-mk { position: absolute; inset-inline-start: 16px; bottom: 14px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 13px; background: #fff; }
+@media (min-width: 900px) { .xpk:not(.pane) .xpk-cover { height: 196px; } .xpk:not(.pane) .xpk-cover-big { transform: scale(1.5); transform-origin: bottom; inset-inline-end: 56px; } }
+
+/* Staff's photos: one strip at 4:3, swiped or stepped, never moving by itself. */
+.xpk-photos { position: relative; border-radius: 16px; overflow: hidden; background: #eceae4; }
+.xpk-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.xpk-strip::-webkit-scrollbar { display: none; }
+.xpk-photo { flex: 0 0 100%; margin: 0; aspect-ratio: 4 / 3; scroll-snap-align: start; }
+.xpk-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.xpk-photo-nav { position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .94); color: #1a1919; cursor: pointer; }
+.xpk-photo-nav.prev { inset-inline-start: 10px; }
+.xpk-photo-nav.next { inset-inline-end: 10px; }
+.xpk-photo-nav:disabled { opacity: .45; cursor: default; }
+.xpk-photo-count { position: absolute; bottom: 10px; inset-inline-end: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(26, 25, 25, .74); color: #fff;
+  font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* A dead address' line, above the title (XG04). */
+.xpk-gone { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: #fdf1ef; color: #8a2f24; font-size: 14.5px; font-weight: 700; line-height: 1.4; }
+
+/* The title, its one line, the proof line and the weather. */
+.xpk-head { margin: 16px 0 0; }
+.xpk-title { margin: 0; font-size: clamp(26px, 5vw, 38px); letter-spacing: -1px; line-height: 1.1; overflow-wrap: anywhere; }
+html:is([lang="ar"], [lang="ur"]) .xpk-title { letter-spacing: 0; line-height: 1.4; }
+.xpk.pane .xpk-title { font-size: 26px; }
+.xpk-pitch { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: #3d423e; }
+.xpk-proof { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; color: #57605a; }
+.xpk-proof > * { display: inline-flex; align-items: center; gap: 4px; }
+.xpk-proof > * + *::before { content: "·"; margin-inline-end: 4px; color: #8b918c; }
+.xpk .xpk-proof a { color: #06603b; font-weight: 700; text-decoration: none; }
+.xpk .xpk-proof a:hover { text-decoration: underline; }
+.xpk-proof-own { color: #1a1919; font-weight: 700; }
+.xpk-proof svg { color: #b7791f; }
+.xpk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.xpk-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 999px; background: #fff; border: 1px solid rgba(26, 25, 25, .14);
+  font-size: 13px; font-weight: 600; }
+
+/* The facts: a label and its value a row; a list one thing a line. */
+.xpk-facts { margin: 16px 0 0; padding: 0; border-top: 1px solid rgba(26, 25, 25, .12); }
+.xpk-facts:is(.more, .terms) { margin-top: 24px; }
+.xpk-fact { display: grid; grid-template-columns: minmax(96px, 30%) minmax(0, 1fr); column-gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(26, 25, 25, .12);
+  font-size: 15px; line-height: 1.4; }
+.xpk-fact dt { color: #57605a; font-weight: 500; }
+.xpk-fact dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.xpk-fact dd ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.xpk-fact .xp-price { white-space: normal; }
+
+/* The dates card: each date a row with its own action. */
+.xpk-dates { padding: 14px 14px 6px; background: #fff; border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 16px; }
+.xpk-dates.again { margin: 32px 0 0; }
+.xpk-dates-h { margin: 0 2px 4px; font-size: 13px; font-weight: 700; line-height: 1.4; color: #57605a; }
+.xpk-dates-none { margin: 4px 2px 10px; font-size: 15px; line-height: 1.4; }
+.xpk-dates-list { margin: 0; padding: 0; list-style: none; }
+.xpk-date { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 10px 2px; border-top: 1px solid rgba(26, 25, 25, .1); }
+.xpk-dates-list > .xpk-date:first-child { border-top-color: transparent; }
+.xpk-date.is-picked { margin: 0 -6px 2px; padding-inline: 8px; border-radius: 12px; border-top-color: transparent; background: #f1f8f4; box-shadow: inset 0 0 0 1.5px #077a4b; }
+.xpk-date.is-picked + .xpk-date { border-top-color: transparent; }
+.xpk-date-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.xpk-date-when { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 0; color: inherit; text-decoration: none; font-size: 15px; line-height: 1.35; border-radius: 4px; }
+.xpk-date-day { font-weight: 700; }
+.xpk-date-time { color: #3d423e; white-space: nowrap; }
+a.xpk-date-when:hover .xpk-date-day { text-decoration: underline; }
+.xpk-date-sub { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; font-size: 13px; line-height: 1.35; color: #57605a; }
+.xpk-date-sub:empty { display: none; }
+.xpk-date-sub .xp-price:not(.free) { font-weight: 700; color: #1a1919; }
+.xpk-date-sub .xp-price.free { font-weight: 700; }
+.xpk-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: #3d423e; }
+.xpk-tag.picked { color: #06603b; }
+.xpk-date-act { flex: none; max-width: 48%; display: flex; }
+/* (the site's own `.mm-site a { color: inherit }` outweighs a one-class rule, so a link's colour is set two classes deep) */
+.xpk .xpk-book { min-height: 44px; padding: 0 18px; gap: 6px; color: #fbf9f4; font-size: 14.5px; line-height: 1.2; text-align: center; }
+.xpk .xpk-book.wl { background: #fff; color: #06603b; box-shadow: inset 0 0 0 1.5px #077a4b; }
+.xpk .xpk-book.wl:hover { background: #f1f8f4; }
+.xpk-more > summary { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-top: 1px solid rgba(26, 25, 25, .1); list-style: none;
+  font-size: 14px; font-weight: 700; color: #06603b; cursor: pointer; border-radius: 0 0 12px 12px; }
+.xpk-more > summary::-webkit-details-marker { display: none; }
+.xpk-more[open] > summary { display: none; }
+.xpk-more[open] > .xpk-dates-list > .xpk-date:first-child { border-top-color: rgba(26, 25, 25, .1); }
+
+/* The second button: Directions, Join the Community, the calendar. */
+.xpk .xpk-btn2, .xpk-dlg .xpk-btn2 { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 16px; box-sizing: border-box; border-radius: 999px;
+  border: 1.5px solid rgba(26, 25, 25, .22); background: #fff; color: #1a1919; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; text-align: center;
+  text-decoration: none; cursor: pointer; }
+.xpk .xpk-btn2:hover, .xpk-dlg .xpk-btn2:hover { border-color: rgba(26, 25, 25, .5); }
+
+/* The sections under the dates. */
+.xpk-rest { margin: 8px 0 0; }
+.xpk-sec { margin: 28px 0 0; }
+.xpk-h { margin: 0 0 10px; font-size: 18px; letter-spacing: -.3px; line-height: 1.25; }
+html:is([lang="ar"], [lang="ur"]) .xpk-h { letter-spacing: 0; line-height: 1.5; }
+
+/* The meeting point: the site's own drawn map card, the place and Directions. */
+.xpk-meet-card { overflow: hidden; background: #fff; border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 16px; }
+.xpk-map { position: relative; height: 132px; overflow: hidden; }
+.xpk-map-ground { display: block; width: 100%; height: 100%; }
+.xpk-map-land { fill: #eef0ea; }
+.xpk-map-block { fill: #e2e7dd; }
+.xpk-map-road { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+.xpk-map-road.wide { stroke-width: 9; }
+.xpk-map-mark { position: absolute; left: 50%; top: 50%; margin: -40px 0 0 -20px; }
+.xpk-map-shade { fill: rgba(26, 25, 25, .18); }
+.xpk-map-pin { fill: var(--xpk-c); }
+.xpk-map-dot { fill: #fff; }
+.xpk-meet-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; padding: 12px 14px; }
+.xpk-meet-name { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 700; line-height: 1.35; color: #1a1919; }
+.xpk-meet-name svg { color: var(--xpk-c); }
+
+/* Apple Maps or Google Maps: a small pop-up in the middle of the screen at every width, never a sheet at its foot. */
+.xpk-dlg { inset: 0; margin: auto; padding: 0; border: 0; border-radius: 16px; width: min(340px, calc(100vw - 32px)); background: #fff; color: #1a1919;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+.xpk-dlg::backdrop { background: rgba(26, 25, 25, .5); }
+.xpk-dlg-in { position: relative; padding: 20px 18px 18px; }
+.xpk-dlg-t { margin: 0 0 14px; margin-inline-end: 40px; font-size: 17px; line-height: 1.3; }
+.xpk-dlg-x { position: absolute; top: 8px; inset-inline-end: 8px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: #1a1919; cursor: pointer; }
+.xpk-dlg-acts { display: grid; gap: 10px; }
+
+/* The route: its distance in words, and the Saturday ride's two routes drawn (components/experiences/KindArt.tsx
+   SatRoute; its lines take this page's colour for the kind). */
+.xpk-route-line { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+.xpk-route-line svg { color: var(--xpk-c); }
+.xpk-route .sr-route { display: block; width: 100%; max-width: 520px; height: auto; margin: 14px 0 2px; overflow: visible; }
+.xpk-route .sr-ln { fill: none; stroke: var(--xpk-c); stroke-width: 3; stroke-linecap: round; }
+.xpk-route .sr-back { fill: none; stroke: var(--xpk-c); stroke-width: 1.4; stroke-dasharray: 2 5; stroke-linecap: round; opacity: .55; }
+.xpk-route .sr-st { fill: #fff; stroke: var(--xpk-c); stroke-width: 2.4; }
+.xpk-route :is(.sr-tn, .sr-pill rect) { fill: var(--xpk-c); }
+.xpk-route .sr-pill text { fill: #fff; font-size: 10px; font-weight: 600; }
+.xpk-route .sr-lb { fill: #4a4843; font-size: 10px; font-weight: 500; }
+
+/* About, What you'll do, Questions, riders' words. */
+.xpk-about p { margin: 0 0 10px; font-size: 15.5px; line-height: 1.6; color: #2b2f2c; white-space: pre-line; }
+.xpk-about p:last-child { margin-bottom: 0; }
+.xpk-steps ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.xpk-steps li { display: flex; align-items: flex-start; gap: 12px; font-size: 15.5px; line-height: 1.5; }
+.xpk-step-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -2px; border-radius: 50%; color: var(--xpk-c); background: #eef2ee;
+  background: color-mix(in srgb, var(--xpk-c) 13%, #fff); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.xpk-faq details { border-bottom: 1px solid rgba(26, 25, 25, .12); }
+.xpk-faq details:first-of-type { border-top: 1px solid rgba(26, 25, 25, .12); }
+.xpk-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; box-sizing: border-box; list-style: none;
+  font-size: 15.5px; font-weight: 700; line-height: 1.4; cursor: pointer; }
+.xpk-faq summary::-webkit-details-marker { display: none; }
+.xpk-faq summary svg { flex: none; color: #57605a; transition: transform .15s ease; }
+.xpk-faq details[open] > summary svg { transform: rotate(180deg); }
+.xpk-faq details > p { margin: 0 0 14px; font-size: 15px; line-height: 1.6; color: #2b2f2c; white-space: pre-line; }
+.xpk-quotes { display: grid; gap: 12px; margin: 28px 0 0; }
+.xpk-quote { margin: 0; padding: 14px 16px; background: #fff; border-radius: 12px; border-inline-start: 3px solid var(--xpk-c); }
+.xpk-quote blockquote { margin: 0; font-size: 15.5px; line-height: 1.55; }
+.xpk-quote figcaption { margin: 6px 0 0; font-size: 13px; color: #57605a; }
+
+/* The page's end: the kind's calendar and the way back. */
+.xpk-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 28px 0 0; }
+.xpk .xpk-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #06603b; font-size: 14.5px; font-weight: 700; text-decoration: none; }
+.xpk .xpk-back:hover { text-decoration: underline; }
+
+/* The marks that point a way: "previous" points back, and both turn round where the page reads right to left. */
+.xpk-photo-nav.prev svg { transform: scaleX(-1); }
+[dir="rtl"] .xpk-photo-nav.prev svg { transform: none; }
+[dir="rtl"] .xpk-photo-nav.next svg { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .xpk-faq summary svg { transition: none; }
+  .xpk-strip { scroll-behavior: auto; }
+}
