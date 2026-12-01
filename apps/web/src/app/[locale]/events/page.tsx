@@ -32,6 +32,8 @@ import { ArrowIcon, CalendarIcon } from "@/components/site/Icons";
 import OpensIn from "@/components/site/OpensIn";
 import { mfAt } from "@/lib/members-first";
 import { membersFirstWords } from "@/components/experiences/MembersFirst.words";
+import { loadXp } from "@/lib/xp/load";
+import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 
 // micromobility.sa/events - every upcoming session in the booking system, month by month, each
 // booked in the booking app; sessions are named the way /experiences names them. A session for men only
@@ -61,15 +63,25 @@ const N = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
 const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#c2410c", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", arena: "#c81e27", blood: "#0b1f16", yoga: "#b4532f", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#077a4b" };
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+type Search = Promise<Record<string, string | string[] | undefined>>;
+
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }): Promise<Metadata> {
   const { locale } = await params;
+  // the rebuilt Experiences (lib/xp/switch.ts): this address is their list's calendar view, with that view's own title
+  const rebuilt = await loadXp(locale);
+  if (rebuilt) return xpListMeta(rebuilt, (await searchParams) ?? {}, "/events");
   const { content, closed } = await pageState("events");
   const c = resolvePage(eventsSchema, content, asLocale(locale));
   return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · Micromobility`, description: S(c.hero.text), closed });
 }
 
-export default async function EventsPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function EventsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }) {
   const { locale } = await params;
+  // The rebuilt Experiences (the owner's pick XB05-B, 2026-12-01): while their switch is on for this request, this
+  // address is the calendar view of the one list of sessions (components/xp/XpListPage.tsx), booked on this site like
+  // every other date there. Off (null), the page is as it was, with its own list and its Event data.
+  const rebuilt = await loadXp(locale);
+  if (rebuilt) return <XpListPage xp={rebuilt} query={(await searchParams) ?? {}} home="/events" />;
   const L = asLocale(locale);
   const tx = serverL(locale);
   const [{ content, previewing, hidden }, rides, gv] = await Promise.all([pageState("events"), loadRides(), genderViewer()]);

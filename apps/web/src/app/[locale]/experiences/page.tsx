@@ -54,7 +54,7 @@ import { bookingAddonItems, typesFull } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
 import { fmtDayDate } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
-import XpListPage from "@/components/xp/XpListPage";
+import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 
 // micromobility.sa/experiences - booking in steps (ExperienceSteps): the event, a date, then the
 // ride with its prices and rules, handed to the booking app on that event and date. The events,
@@ -158,8 +158,11 @@ async function saturdayLinkOnly(): Promise<boolean> {
   return r.data === true;
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }): Promise<Metadata> {
   const { locale } = await params;
+  // the rebuilt Experiences name their own title, description and canonical address (the list, or its calendar view)
+  const xp = await loadXp(locale);
+  if (xp) return xpListMeta(xp, (await searchParams) ?? {});
   const { content, closed } = await pageState("experiences");
   const c = resolvePage(experiencesSchema, content, asLocale(locale));
   return pageMeta({ path: "/experiences", locale, title: `${serverL(locale)("Experiences", "التجارب")} · Micromobility`, description: S(c.hero.text), closed });

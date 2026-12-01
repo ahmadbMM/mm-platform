@@ -3,8 +3,9 @@ import { XP_V1, XP_V2 } from "../xp-state";
 
 // The rebuilt Experiences' ground (the owner's picks of 2026-12-01; apps/web/src/lib/xp): the switch, the addresses and
 // the shared row, walked end to end against the stub database (stub-booking-db.mjs: a circuit night in 3 days, a
-// Saturday Social Ride in 2, a men-only pool session in 4, yoga in 5 and a Farm House Night in 6; one rider, Sara
-// Khalid, a Community member). With the switch on: the list, a date's own address, its booking address, an old address
+// Saturday Social Ride in 2, a men-only pool session in 4, yoga in 5, a Farm House Night in 6, and a ticketed event in 8,
+// fully booked, and in 9; one rider, Sara Khalid, a Community member). The list itself is tests-booking/xp-list.spec.ts's:
+// here its rows are read inside it (.xpl-list), since a computer also draws the open session's page beside it. With the switch on: the list, a date's own address, its booking address, an old address
 // sent on, a dead date said so, a members' kind kept from anyone else. With it off: the page as visitors have it today,
 // and no page at the new addresses. Nothing real is read or written.
 const STUB = `http://127.0.0.1:${process.env.STUB_PORT || 8796}`;
@@ -34,31 +35,31 @@ test.describe("with the switch on", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await scene(page);
     await page.goto("/experiences?lang=en");
-    await expect(page.locator("h1")).toHaveText("Experiences");
-    // the list in place of the old picker: every session a visitor is listed, under its day, soonest first
+    await expect(page.locator(".xpl-top h1")).toHaveText("Experiences");
+    // the list in place of the old picker: every session a visitor is listed, under its day, the featured ones first
+    // and each part soonest first
     await expect(page.locator(".xp-hero, .xs")).toHaveCount(0);
-    const rows = page.locator("a.xp-row");
-    await expect(rows).toHaveCount(4);
-    expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-session")))).toEqual(["t-sat", "t-jcc", "t-swim", "t-yg"]);
-    await expect(page.locator(".xp-day-h")).toHaveCount(4);
+    const rows = page.locator(".xpl-list a.xp-row");
+    await expect(rows).toHaveCount(6);
+    expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-session")))).toEqual(["t-yg", "t-ev2", "t-sat", "t-jcc", "t-swim", "t-ev1"]);
+    await expect(page.locator(".xpl-list .xp-day-h")).toHaveCount(6);
     // a row: the name, the time from start to end, the price and its unit at the end; an open date says no status
-    const jcc = page.locator('a.xp-row[data-session="t-jcc"]');
+    const jcc = page.locator('.xpl-list a.xp-row[data-session="t-jcc"]');
     await expect(jcc).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}`);
     await expect(jcc.locator(".xp-row-name")).toHaveText("Open Sports Day");
     await expect(jcc.locator(".xp-row-time")).toHaveText("8 PM – 10 PM");
     await expect(jcc.locator(".xp-row-end")).toContainText("57.50 per bike");
     await expect(jcc.locator(".xp-row-end")).toContainText("from");
     await expect(jcc.locator(".xp-status")).toHaveCount(0);
-    await expect(page.locator('a.xp-row[data-session="t-yg"] .xp-row-end')).toHaveText("Free");
+    await expect(page.locator('.xpl-list a.xp-row[data-session="t-yg"] .xp-row-end')).toHaveText("Free");
     // never a count of places, and no bar fixed to the screen's foot
     await expect(page.locator(".xp-col")).not.toContainText(/\d+\s+(spots?|places?|seats?)\b/i);
     // each row is one link, at least 44 px to the touch, and the page never scrolls sideways
     for (const box of await rows.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
     expect(await noSideScroll(page)).toBe(true);
 
-    // the date's own address, with its own title
-    await page.locator('a.xp-row[data-session="t-yg"]').click();
-    await expect(page).toHaveURL(new RegExp(`/experiences/yoga/${day(5)}$`));
+    // the date's own address, with its own title (where a row itself goes is the list's: xp-list.spec.ts)
+    await page.goto(`/experiences/yoga/${day(5)}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Hatha Yoga for Cyclists");
     await expect(page).toHaveTitle(/Hatha Yoga for Cyclists · .*· Micromobility/);
     await expect(page.locator(".xp-picked")).toContainText("5 PM – 6 PM");
@@ -100,7 +101,7 @@ test.describe("with the switch on", () => {
     // an address that names nothing listed: the list, as it always answered
     await page.goto("/experiences?ev=community&session=nothing-here");
     await expect(page).toHaveURL(/\/experiences\?ev=community&session=nothing-here$/);
-    await expect(page.locator("a.xp-row")).toHaveCount(4);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
 
     for (const dead of ["2020-01-01", `${day(5)}-2`, "not-a-date"]) {
       const res = await page.goto(`/experiences/yoga/${dead}?lang=en`);
@@ -132,16 +133,16 @@ test.describe("with the switch on", () => {
     // old addresses of it lead nowhere that names it either
     await page.goto("/experiences?ev=community&session=t-fh");
     await expect(page.locator('a.xp-row[data-session="t-fh"]')).toHaveCount(0);
-    await expect(page.locator("a.xp-row")).toHaveCount(4);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
   });
 
   test("a Community member is listed it, at its own address", async ({ page }) => {
     await scene(page, true);
     await page.goto("/experiences?lang=en");
-    const fh = page.locator('a.xp-row[data-session="t-fh"]');
+    const fh = page.locator('.xpl-list a.xp-row[data-session="t-fh"]');
     await expect(fh).toHaveAttribute("href", `/experiences/farm-night/${day(6)}`);
     await expect(fh.locator(".xp-row-name")).toHaveText("Farm House Night");
-    await expect(page.locator("a.xp-row")).toHaveCount(5);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(7);
     expect((await page.goto(`/experiences/farm-night/${day(6)}?lang=en`))?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Farm House Night");
   });
@@ -150,11 +151,11 @@ test.describe("with the switch on", () => {
     await scene(page);
     await page.goto("/experiences?lang=ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.locator("h1")).toHaveText("التجارب");
-    const jcc = page.locator('a.xp-row[data-session="t-jcc"]');
+    await expect(page.locator(".xpl-top h1")).toHaveText("التجارب");
+    const jcc = page.locator('.xpl-list a.xp-row[data-session="t-jcc"]');
     await expect(jcc.locator(".xp-row-end")).toContainText("للدراجة");
     await expect(jcc.locator(".xp-row-end")).toContainText("57.50");
-    await expect(page.locator('a.xp-row[data-session="t-yg"] .xp-row-end')).toHaveText("مجاناً");
+    await expect(page.locator('.xpl-list a.xp-row[data-session="t-yg"] .xp-row-end')).toHaveText("مجاناً");
     expect(await page.locator(".xp-col").innerText()).not.toMatch(/[٠-٩]/);
     // the mark leads on the right, the price ends on the left
     const [mark, end] = await jcc.evaluate((el) => [el.querySelector(".xp-row-mark")!.getBoundingClientRect().left, el.querySelector(".xp-row-end")!.getBoundingClientRect().left]);

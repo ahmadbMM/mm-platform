@@ -1,33 +1,170 @@
+import type { CSSProperties } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { Ic } from "@/components/experiences/BookIcons";
+import { KindIcon } from "@/components/experiences/KindArt";
+import { kindThemeWords } from "@/components/experiences/KindTheme.words";
+import LearnTeaser, { learnTeaser } from "@/components/learn/LearnTeaser";
+import { ArrowIcon } from "@/components/site/Icons";
 import PageShell from "@/components/site/PageShell";
 import { experiencesSchema } from "@/content/pages/experiences";
-import { resolvePage } from "@/lib/content";
-import type { XpPage } from "@/lib/xp/load";
-import { xpOldAddress } from "@/lib/xp/session";
 import { serverL } from "@/i18n/dicts";
+import { Link } from "@/i18n/navigation";
+import { fill } from "@/i18n/tx";
+import { resolvePage } from "@/lib/content";
+import { kindNames } from "@/lib/rides";
+import { pageMeta } from "@/lib/seo";
+import { fmtClock } from "@/lib/tickets";
+import { xpChips, xpHeroOf, xpListHref, xpListQuery, xpNextBooking, xpOfChip, xpPaneOf, xpWhatsApp, type XpHome } from "@/lib/xp-list";
+import type { XpPage } from "@/lib/xp/load";
+import { xpDayLabel, xpOldAddress } from "@/lib/xp/session";
+import XpCalendar from "./XpCalendar";
+import XpHero from "./XpHero";
 import XpList from "./XpList";
+import XpListNav from "./XpListNav";
+import XpPane from "./XpPane";
 import "./xp.css";
+import "./XpList.css";
+import { xpListWords, xpPrivateMessage } from "./XpList.words";
 import { xpWords } from "./xp.words";
 
 // /experiences while the rebuilt Experiences are on (app/[locale]/experiences/page.tsx hands over to this before it
-// draws anything of the old page): the list's builder owns this file. Here: the plumbing every draft of it keeps - an
-// old address (/experiences?ev=<card>&session=<id>, in links already shared and on tickets) goes to that date's own
-// address (lib/xp/session.ts xpOldAddress), and one that names nothing the visitor is listed shows the list, as it
-// always did - around a plain first draft: every session under its day (XpList).
+// draws anything of the old page), and /events, which is the same page in its calendar view (XB05-B). The owner's picks
+// of 2026-12-01, top to bottom:
+//   the title, and for a signed-in visitor with a booking ahead one row, "Your next booking", to /bookings (XF06);
+//   the soonest session they can book as one large card (XL01-D, XpHero) - on a phone; on a computer that session
+//     opens beside the list instead (XL10-C, XpPane), so the card is not drawn twice. With nothing scheduled the title
+//     and one line stand alone, a short band;
+//   the kind chips, All and one per kind listed, by short names, in a row that scrolls sideways under a fading end
+//     (XL09-A), and the List / Calendar switch on a line of its own. No chip for a day or a time, ever;
+//   the list: Featured first, then every other date under its day (XL05-A, XL02-B, XpList), or the month (XpCalendar);
+//   the Learn to ride question, Good to know, and at the foot one row for a group or a company asking for a session of
+//     their own, to the site's own WhatsApp with the chosen kind written in (XF13).
+// Every choice is a link and lives in the address (lib/xp-list.ts), so the page works without a script; its one small
+// script (XpListNav) only keeps the visitor where they stand. Nothing this file imports is of the booking steps
+// (XG20): those load at a date's /book address alone.
+// The plumbing every draft keeps: an old address (/experiences?ev=<card>&session=<id>, in links already shared and on
+// tickets) goes to that date's own address (lib/xp/session.ts xpOldAddress), and one that names nothing the visitor is
+// listed shows the list, as it always did.
+type Query = Record<string, string | string[] | undefined>;
 const ID = (v: string | string[] | undefined) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
+const S = (v: unknown) => (typeof v === "string" ? v : "");
+const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
 
-export default function XpListPage({ xp, query }: { xp: XpPage; query: Record<string, string | string[] | undefined> }) {
-  const ev = ID(query.ev), session = ID(query.session);
-  const old = ev || session ? xpOldAddress(xp.sessions, ev, session, xp.viewer) : null;
-  if (old) redirect(old);
+/** The list's title, description and canonical address: /experiences, or /experiences?view=calendar for the calendar
+ *  (also at /events). A chip, a month, a day or an open session narrows the same page, so each names that page as its
+ *  canonical one. */
+export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experiences"): Metadata {
   const tx = serverL(xp.locale);
+  const calendar = xpListQuery(query, xp.sessions, home).view === "calendar";
+  const name = tx("Experiences", "التجارب");
+  return pageMeta({
+    path: calendar ? "/experiences?view=calendar" : "/experiences", locale: xp.locale, closed: xp.closed,
+    title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · Micromobility` : `${name} · Micromobility`,
+    description: S(resolvePage(experiencesSchema, xp.content, xp.locale).hero.text),
+  });
+}
+
+export default function XpListPage({ xp, query, home = "/experiences" }: { xp: XpPage; query: Query; home?: XpHome }) {
+  const ev = ID(query.ev), session = ID(query.session);
+  const old = home === "/experiences" && (ev || session) ? xpOldAddress(xp.sessions, ev, session, xp.viewer) : null;
+  if (old) redirect(old);
+  const { locale } = xp;
+  const tx = serverL(locale);
+  const words = xpWords(locale), own = xpListWords(locale), kw = kindThemeWords(locale);
+  const c = resolvePage(experiencesSchema, xp.content, locale);
+  const q = xpListQuery(query, xp.sessions, home);
+  const shown = xpOfChip(xp.sessions, q.kind);
+  const chips = xpChips(xp.sessions);
+  const hero = xpHeroOf(shown, xp.viewer);
+  const picked = xpPaneOf(xp.sessions, q.s);
+  // beside the list on a computer: the session the address names, else the one that leads the page, else the first listed
+  const pane = picked ?? hero ?? shown[0] ?? null;
+  const mine = xpNextBooking(xp.sessions);
+  const rows = { all: xp.sessions, locale, today: xp.today, words, own, q, current: pane?.id ?? null, picked: !!picked };
+  const manyDays = new Set(xp.sessions.map((s) => s.date)).size > 1;
+
+  const good = list(c.good.items).filter((g) => S(g.title));
+  const learn = learnTeaser(c.learn);
+  // a group's or a company's own session (XF13): the site's WhatsApp, the chosen kind named in English or Arabic
+  const general = xp.facts.general;
+  const chosen = q.kind ? chips.find((k) => k.slug === q.kind) : undefined;
+  const chosenName = chosen ? (locale === "ar" ? "" : S(kindNames(resolvePage(experiencesSchema, xp.content, "en").dates)[chosen.kind])) || xp.names[chosen.kind] : null;
+  const phone = S(xp.site.contact.phone).replace(/\D/g, "");
+  const whatsapp = general.privateOn && general.privateText
+    ? xpWhatsApp(S(xp.site.social.whatsapp) || (phone ? `https://wa.me/${phone}` : ""), xpPrivateMessage(locale, chosenName)) : "";
+
   return (
-    <PageShell locale={xp.locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
-      <div className="xp-page">
-        <div className="xp-col">
-          <h1>{tx("Experiences", "التجارب")}</h1>
-          <XpList sessions={xp.sessions} locale={xp.locale} today={xp.today} words={xpWords(xp.locale)} empty={resolvePage(experiencesSchema, xp.content, xp.locale).steps.noDates} />
-        </div>
+    <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
+      <div className="xp-page xpl-page">
+        <XpListNav picked={picked ? picked.href : null}>
+          <div className="xp-col xpl-col">
+            <header className="xpl-top">
+              <h1>{tx("Experiences", "التجارب")}</h1>
+              {mine && (
+                <Link className="xpl-mine" href="/bookings" data-session={mine.id}>
+                  <Ic name="ticket" size={18} />
+                  <span className="xpl-mine-main">
+                    <span className="xpl-mine-k">{own.yourNext}</span>
+                    <span className="xpl-mine-v">{mine.start ? fill(own.dayTime, xpDayLabel(mine.date, locale, xp.today, words.day), fmtClock(mine.gather ?? mine.start, locale)) : xpDayLabel(mine.date, locale, xp.today, words.day)}</span>
+                  </span>
+                  <Ic name="go" size={16} className="xpl-go" />
+                </Link>
+              )}
+            </header>
+
+            {xp.sessions.length === 0 ? (
+              <p className="xp-line quiet xpl-empty">{S(c.steps.noDates)}</p>
+            ) : (
+              <div className="xpl-split">
+                <div className="xpl-main">
+                  {q.view === "list" && <XpHero session={hero} locale={locale} today={xp.today} words={words} />}
+                  {chips.length > 1 && (
+                    <nav className="xpl-chips" aria-label={kw.show}>
+                      <div className="xpl-chips-row">
+                        <a className="xpl-chip" href={xpListHref({ ...q, kind: null, s: null })} aria-current={q.kind ? undefined : "true"} data-xpl-soft="">{kw.all}</a>
+                        {chips.map((k) => (
+                          <a key={k.slug} className="xpl-chip" href={xpListHref({ ...q, kind: k.slug, s: null })} aria-current={q.kind === k.slug ? "true" : undefined}
+                            data-kind={k.slug} data-xpl-soft="" style={{ "--xp-k": k.color } as CSSProperties}>
+                            <KindIcon kind={k.kind} size={16} /><span>{own.short[k.kind] ?? xp.names[k.kind]}</span>
+                          </a>
+                        ))}
+                      </div>
+                    </nav>
+                  )}
+                  {(manyDays || q.view === "calendar") && (
+                    <div className="xpl-view" role="group" aria-label={kw.cal.view}>
+                      <a href={xpListHref({ ...q, view: "list", month: null, day: null })} aria-current={q.view === "list" ? "true" : undefined} data-view="list" data-xpl-soft="">{kw.cal.list}</a>
+                      <a href={xpListHref({ ...q, view: "calendar" })} aria-current={q.view === "calendar" ? "true" : undefined} data-view="calendar" data-xpl-soft="">{kw.cal.cal}</a>
+                    </div>
+                  )}
+                  {q.view === "calendar"
+                    ? <XpCalendar {...rows} sessions={shown} empty={S(c.steps.noDates)} labels={{ prev: kw.cal.prev, next: kw.cal.next, booked: words.held.booked, today: words.day.today }} />
+                    : <XpList {...rows} sessions={shown} empty={S(c.steps.noDates)} titles={{ featured: tx("Featured", "مميّزة"), upcoming: tx("Upcoming", "المواعيد القادمة") }} />}
+                </div>
+                <XpPane xp={xp} session={pane} />
+              </div>
+            )}
+
+            <div className="xpl-after">
+              {learn && <LearnTeaser locale={locale} t={learn} place="experiences" />}
+              {good.length > 0 && (
+                <section className="xpl-good" aria-labelledby="xpl-good-h">
+                  <h2 id="xpl-good-h">{S(c.good.title)}</h2>
+                  <div className="xpl-good-items">
+                    {good.map((g, i) => <div key={i}><strong>{S(g.title)}</strong>{S(g.text) && <p>{S(g.text)}</p>}</div>)}
+                  </div>
+                </section>
+              )}
+              {whatsapp && (
+                <a className="xpl-private" href={whatsapp} target="_blank" rel="noopener noreferrer">
+                  <span>{general.privateText}</span>
+                  <span className="xpl-private-go">{tx("WhatsApp", "واتساب")}<ArrowIcon size={15} /></span>
+                </a>
+              )}
+            </div>
+          </div>
+        </XpListNav>
       </div>
     </PageShell>
   );

@@ -6,7 +6,6 @@ import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import Price, { priceTemplate } from "@/components/xp/Price";
 import SessionRow from "@/components/xp/SessionRow";
 import StatusWord, { statusText } from "@/components/xp/StatusWord";
-import XpList from "@/components/xp/XpList";
 import { XP_WORDS, xpWords } from "@/components/xp/xp.words";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { toSession, type RideKind, type RidePrice, type RideSession } from "../rides";
@@ -398,7 +397,8 @@ describe("the rest of the record", () => {
     expect(one(sess({ id: "j", date: "2026-12-08", gender_only: "male" })).gender).toBe("male");
     expect(one(sess({ id: "y", date: "2026-12-05", kind: "yoga" })).featured).toBe(true); // a special event, featured as it is made
     expect(one(sess({ id: "y", date: "2026-12-05", kind: "yoga", slots: { _feat: 0 } })).featured).toBe(false);
-    expect(one(sess({ id: "j", date: "2026-12-08", slots: { _feat: 1 } })).featured).toBe(false); // today's rule: never a circuit night
+    expect(one(sess({ id: "j", date: "2026-12-08" })).featured).toBe(false); // a circuit night, as it is made
+    expect(one(sess({ id: "j", date: "2026-12-08", slots: { _feat: 1 } })).featured).toBe(true); // once staff feature it (XF12)
     // the KAUST Triathlon: a member books a place in the group, anyone else enters on the race's own site
     const kt = sess({ id: "k", date: "2026-12-04", kind: "ktri", time: "06:00 - 11:00", open_to_all: false });
     expect(one(kt).out).toMatch(/^https:\/\//);
@@ -442,14 +442,6 @@ describe("a row (SessionRow)", () => {
     expect(html).not.toMatch(/[٠-٩]/);
     expect(html).toContain("57.50");
     expect(html).not.toMatch(/per bike|Few spots/);
-  });
-  it("sits in the list under its day; an empty list says the page's own line", () => {
-    const xs = buildXpSessions(input([sess({ id: "a", date: "2026-12-01", time: "21:00 - 23:00" }), sess({ id: "b", date: "2026-12-05", kind: "yoga" })]));
-    const html = renderToStaticMarkup(createElement(XpList, { sessions: xs, locale: "en", today: "2026-12-01", words: xpWords("en"), empty: "No dates." }));
-    expect(html.match(/<h2 /g)?.length).toBe(2);
-    expect(text(html)).toMatch(/^Today · Tuesday · 1 Dec name:jcc .* Saturday · 5 Dec name:yoga/);
-    expect(html.match(/class="xp-row"/g)?.length).toBe(2);
-    expect(text(renderToStaticMarkup(createElement(XpList, { sessions: [], locale: "en", today: "2026-12-01", words: xpWords("en"), empty: "No dates." })))).toBe("No dates.");
   });
 });
 
