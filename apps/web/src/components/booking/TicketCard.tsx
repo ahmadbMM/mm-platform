@@ -2,6 +2,7 @@ import Qr from "./Qr";
 import Countdown from "./Countdown";
 import RaceRegQuestion from "./RaceRegQuestion";
 import KtriKnow from "./KtriKnow";
+import type { KtriTeamText } from "./KtriTeam";
 import WalletPay from "./WalletPay";
 import { walletWords } from "@/components/account/Wallet.words";
 import { walletDue } from "@/lib/wallet";
@@ -22,7 +23,7 @@ import { isNonBike } from "@/lib/bike-kinds";
 import { YOGA_MARK, YOGA_MARK_SIZE, yogaKnow } from "@/lib/yoga";
 import { PAINT_MARK, PAINT_MARK_SIZE, paintKnow } from "@/lib/paint";
 import { FARM_MARK, FARM_MARK_SIZE } from "@/lib/farm";
-import { KTRI_MARK, KTRI_MARK_SIZE, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceOpts } from "@/lib/ktri";
+import { KTRI_MARK, KTRI_MARK_SIZE, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceOpts, type TriTeam } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
 import { genderChip } from "@/lib/session-gender";
@@ -96,7 +97,9 @@ import { gpxFileName, type RoutePage } from "@/lib/route-track";
 // distances and Change, or "Pick your race" with the five (KtriKnow, through customer_set_tri_race), the gate pass for
 // anyone not living at KAUST, then "Have you registered through the KAUST Triathlon registration website?" as the DEFE
 // run's ticket keeps it (No shows the race's registration website, no code). Free, no price of 0 for the participant;
-// cancel only, as one place per account with no bike; its wallet pass is offered as yoga's is.
+// cancel only, as one place per account with no bike; its wallet pass is offered as yoga's is. A visitor's ticket (2026-12-01,
+// tri_race 'visitor') says when to report, "Coming as: Coming to watch and cheer" and the gate pass, no race, no bike and no
+// race question; a relay racer's adds the team box (KtriTeam: the code, who does which leg, start, join, change, leave).
 // A Tee Painting Workshop ticket (2026-11-23; lib/paint.ts) wears its "Paint Splash" look: a white canvas in every state with
 // drops of the palette along its foot, the mark as its logo, the palette's indigo where the night ticket is neon; it says
 // what it is while it is ahead, Red Mug Caffe with its own map for Directions and in its calendar entry, and its price for
@@ -148,6 +151,9 @@ type Props = {
   /** Victory Lap (and Arena Heros): each team booking's partner by first name, by booking id (customer_vl_teams);
    *  a booking without one has no partner named. */
   vlPartners?: Map<string, string> | null;
+  /** The KAUST Triathlon's relay teams (customer_tri_teams, 2026-12-01): each booking's team code, the rider's legs and each
+   *  teammate's first name and legs, by booking id; a booking not in it shows its own code and legs, no teammates yet. */
+  ktTeams?: Map<string, TriTeam> | null;
   /** The rider's wallet balance when it was read, else null: no wallet line on the ticket (2026-11-02). */
   balance?: number | null;
   /** The Blood Donation event: its words (content/blood-words.ts), and each booking's free ride by booking id
@@ -185,6 +191,15 @@ const Live = () => (
 // An amount as riders read it in the booking app (_sar), as text inside a sentence; on its own it is <Sar> (./Sar.tsx),
 // whose sign a screen reader reads as a word.
 const sar = sarText;
+
+/** The relay team box's words (KtriTeam) from the ticket's (the booking app's ktTeam*, ktLeg*, ktErr*, ktYou, ktMate). */
+const ktTeamText = (t: TicketText): KtriTeamText => ({
+  teamK: t.ktTeamK, share: t.ktTeamShare, copy: t.ktTeamCopy, copied: t.ktTeamCopied, you: t.ktYou, mate: t.ktMate, need: t.ktTeamNeed, allDone: t.ktTeamDone,
+  legsEdit: t.ktTeamLegsEdit, leave: t.ktTeamLeave, left: t.ktTeamLeft, saved: t.ktTeamSaved, made: t.ktTeamMade, joined: t.ktTeamJoined, none: t.ktTeamNone, set: t.ktTeamSet, cancel: t.vtBack,
+  q: t.ktTeamQ, newT: t.ktTeamNew, newD: t.ktTeamNewD, joinT: t.ktTeamJoin, joinD: t.ktTeamJoinD, codeL: t.ktTeamCodeL, legsQ: t.ktLegsQ, legsNote: t.ktLegsNote,
+  swim: t.ktLegSwim, bike: t.ktLegBike, run: t.ktLegRun, raceSet: t.ktTeamRaceSet,
+  errTeam: t.ktErrTeam, errCode: t.ktErrCode, errLegs: t.ktErrLegs, errLegs2: t.ktErrLegs2, errNoTeam: t.ktErrNoTeam, errFull: t.ktErrFull, errLeg: t.ktErrLeg, errBusy: t.ktErrBusy, failed: t.rrFailed,
+});
 
 // The Jeddah Corniche Circuit, drawn from OpenStreetMap (© OpenStreetMap contributors, ODbL): the
 // Formula 1 ways chained into one loop, simplified, north up, the start marked (the booking app's JCC_TRACK).
@@ -232,7 +247,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -640,10 +655,12 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           // when to report, the race (picked or changed here) and the gate pass, then the race question (the booking app's
           // _ktKnowHtml, _ktRegNoHtml)
           <>
-            <KtriKnow entryId={primary.id} race={primary.triRace} done={primary.status === "done"}
-              races={ktriRaceOpts(t, clock, sar)} rent={ktriBike(primary.type) === "rent"}
-              yours={ktriBikeText(primary.type, primary.size, { typeName, pay: t.ktBikePay, own: t.ktOwnBike, price: typePrices?.[primary.type] != null ? sar(typePrices[primary.type]) : null })}
-              t={{ reportK: t.ktReportK, report: `${clock(KTRI_REPORT)} · ${t.ktReportV}`, bikeK: t.ktBikeK, bike: t.ktBikeV, yourK: t.ktBikeYourK, raceK: t.ktRaceK, gateK: t.ktGateK, gateV: t.ktGateV, pick: t.ktPick, saved: t.ktRaceSaved, change: t.change, failed: t.rrFailed }} />
+            <KtriKnow entryId={primary.id} race={primary.triVisitor ? null : primary.triRace} done={primary.status === "done"} visitor={!!primary.triVisitor}
+              races={ktriRaceOpts(t, clock, sar)} rent={!primary.triVisitor && ktriBike(primary.type) === "rent"}
+              yours={primary.triVisitor ? "" : ktriBikeText(primary.type, primary.size, { typeName, pay: t.ktBikePay, own: t.ktOwnBike, price: typePrices?.[primary.type] != null ? sar(typePrices[primary.type]) : null })}
+              team={ktTeams?.get(primary.id) ?? (primary.triTeam ? { team: primary.triTeam, legs: primary.triLegs ?? [], mates: [] } : null)}
+              t={{ reportK: t.ktReportK, report: `${clock(KTRI_REPORT)} · ${t.ktReportV}`, bikeK: t.ktBikeK, bike: t.ktBikeV, yourK: t.ktBikeYourK, raceK: t.ktRaceK, gateK: t.ktGateK, gateV: t.ktGateV, pick: t.ktPick, saved: t.ktRaceSaved, change: t.change, failed: t.rrFailed,
+                comeK: t.ktComeK, visV: t.ktVisV, team: ktTeamText(t) }} />
             {raceRegAsked(primary, s, today) && (
               <RaceRegQuestion entryId={primary.id} initial={primary.raceReg ?? null} url={KTRI_REG_URL}
                 t={{ q: t.ktRegQ, sub: t.ktRegSub, noNote: t.ktRegNoNote, code: "", must: t.ktRegMust, link: t.ktRegLink, yesNote: t.ktRegYesNote, yes: t.yes, no: t.no, change: t.change, failed: t.rrFailed }} />

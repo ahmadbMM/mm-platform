@@ -490,6 +490,27 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-kt-bike { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; } /* a rental's price: the riyal sign */
 .tk-kt-must { font-size: 13px; font-weight: 700; line-height: 1.45; color: var(--kt-navy); }
 .tk-kt-ok { font-size: 13px; font-weight: 700; color: var(--kt-blue-dk); }
+/* the relay team (2026-12-01; the booking app's kt-team): the code to share, who does which leg, what is still needed */
+.tk-kt-team { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px; background: #fff; border: 1px solid rgba(21, 101, 180, .25); border-radius: 12px; color: var(--kt-navy); font-size: 13px; line-height: 1.4; }
+.tk-kt-team p { min-width: 0; }
+.tk-kt-team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tk-kt-code { font-size: 16px; font-weight: 800; letter-spacing: 1px; color: var(--kt-blue); unicode-bidi: isolate; }
+.tk-kt-note { font-size: 12.5px; color: var(--kt-ink-2); }
+.tk-kt-mates { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tk-kt-mates li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; background: var(--kt-sky-2); border-radius: 8px; min-width: 0; }
+.tk-kt-mates li span:first-child { font-weight: 700; overflow-wrap: anywhere; }
+.tk-kt-need { font-weight: 700; color: #9a5b00; }
+.tk-kt-need.ok { color: var(--kt-sea); }
+.tk-kt-acts, .tk-kt-legs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-kt-btn, .tk-kt-leg { min-height: 40px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: #fff; color: var(--kt-blue-dk); border: 1px solid rgba(21, 101, 180, .4); }
+.tk-kt-btn:hover, .tk-kt-leg:hover { border-color: var(--kt-blue); }
+.tk-kt-btn:disabled, .tk-kt-leg:disabled { opacity: .6; cursor: default; }
+.tk-kt-btn.tk-kt-main, .tk-kt-leg.on { background: var(--kt-blue); border-color: var(--kt-blue); color: #fff; }
+.tk-kt-leg { flex: 1 1 0; min-width: 72px; }
+.tk-kt-code-g { display: grid; gap: 4px; }
+.tk-kt-code-g label { font-weight: 800; color: var(--kt-blue-dk); }
+.tk-kt-code-g input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(15, 37, 64, .25); font: inherit; font-size: 16px; letter-spacing: 1px; text-transform: uppercase; color: var(--kt-navy); background: #fff; }
+.tk-kt-code-g input:focus-visible, .tk-kt-btn:focus-visible, .tk-kt-leg:focus-visible { outline: 2px solid var(--kt-blue); outline-offset: 2px; }
 /* the race question on its ticket, in its blue (the booking app's .th-ktri .defe-reg) */
 .tk-card.ev-ktri .tk-rr { border-color: var(--kt-blue); color: var(--kt-navy); }
 .tk-card.ev-ktri .tk-rr-q { color: var(--kt-blue-dk); }

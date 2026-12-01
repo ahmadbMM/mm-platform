@@ -11,7 +11,7 @@ import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
 import { AH_VENUE, ahConfig, ahEntry, ahHold, isArenaId, type AhConfig, type AhEntry } from "./arena";
 import { isBloodId } from "./blood";
 import { igOf } from "./instagram";
-import { KTRI_VENUE, triRaceOf, type TriRace } from "./ktri";
+import { KTRI_VENUE, triLegsOf, triRaceOf, triTeamOf, type TriLeg, type TriRace } from "./ktri";
 import { PAINT_VENUE } from "./paint";
 import { wedMeetUrl } from "./wed";
 import { sessionGender, type SessionGender } from "./session-gender";
@@ -56,6 +56,13 @@ export type TicketRow = {
   /** The KAUST Triathlon (2026-11-22, rentals 20261122150000; lib/ktri.ts): which race the member is doing
    *  (queue_entries.tri_race), null before they pick one; absent from a read without the column. */
   triRace?: TriRace | null;
+  /** A KAUST Triathlon visitor (tri_race 'visitor', rentals 20261201170000): a member coming to watch and cheer, with no race
+   *  and no bike; never asked whether the race was entered. Absent on every other booking. */
+  triVisitor?: boolean;
+  /** A relay racer's team code (queue_entries.tri_team, 'KT-XXXX') and the legs they do (tri_legs), null and none while not in
+   *  a team; absent from a read without the columns. */
+  triTeam?: string | null;
+  triLegs?: TriLeg[];
   /** Victory Lap (2026-10-23, rentals 20261023160000; lib/vl-ticket.ts): whether the athlete already has a
    *  ticket ('have') or buys one by bank transfer ('buy'), null before they answer; undefined when the
    *  database has no such column yet (the question then steps aside). */
@@ -193,7 +200,9 @@ export function ticketRow(r: Row): TicketRow | null {
     ...(ah !== undefined ? { ah } : {}),
     raceReg: r.race_reg === "yes" || r.race_reg === "no" ? r.race_reg : null,
     // the KAUST Triathlon's race (2026-11-22), only from a read that carries the column
-    ...("tri_race" in r ? { triRace: triRaceOf(r.tri_race) } : {}),
+    ...("tri_race" in r ? { triRace: triRaceOf(r.tri_race), ...(r.tri_race === "visitor" ? { triVisitor: true } : {}) } : {}),
+    // a relay racer's team and legs (2026-12-01), only from a read that carries the columns
+    ...("tri_team" in r ? { triTeam: triTeamOf(r.tri_team), triLegs: triLegsOf(r.tri_legs) } : {}),
     ...("vl_ticket" in r ? { vlTicket: r.vl_ticket === "have" || r.vl_ticket === "buy" ? r.vl_ticket : null, vlReceiptAt: S(r.vl_receipt_at) || null } : {}),
     // the codes it was booked with (2026-11-08): letters, digits and dashes as the database keeps them, else none
     promoCode: /^[A-Za-z0-9_-]{1,40}$/.test(S(r.promo_code)) ? S(r.promo_code) : null,
@@ -663,8 +672,8 @@ export const isRaceRegKind = (s: Pick<TicketSession, "kind"> | undefined): boole
 /** Whether a booked Defe (or KAUST Triathlon) place still asks "Have you registered for the race?": a live row (waiting,
  *  on the waitlist or checked in, never done; cancelled and no-show rows are never on a ticket) whose day has not passed
  *  (Riyadh). The place is booked whatever the answer. */
-export const raceRegAsked = (r: Pick<TicketRow, "status" | "date"> | undefined, s: Pick<TicketSession, "kind"> | undefined, today: string): boolean =>
-  !!r && isRaceRegKind(s) && r.status !== "done" && r.date >= today;
+export const raceRegAsked = (r: Pick<TicketRow, "status" | "date" | "triVisitor"> | undefined, s: Pick<TicketSession, "kind"> | undefined, today: string): boolean =>
+  !!r && !r.triVisitor && isRaceRegKind(s) && r.status !== "done" && r.date >= today; // a KAUST Triathlon visitor enters no race (2026-12-01)
 
 // ── The ride night on the ticket (the booking app's 2026-10-01 round, 91816da) ─────────────
 
