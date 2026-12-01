@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EVENT_CARDS, EVENT_OF, rentsBikes } from "../event-info";
 import { MEMBERS_EYES } from "../farm";
 import { rideKind, toSession, type RideKind } from "../rides";
-import { XP_KINDS, XP_SLUGS, xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, xpSlug } from "../xp/kinds";
+import { XP_KINDS, XP_SLUGS, xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, xpSlug, XP_HOLD, xpHeld } from "../xp/kinds";
 
 // The kind registry of the rebuilt Experiences (lib/xp/kinds.ts): every kind the booking system makes has exactly one
 // slug, and what each entry says is today's rule.
@@ -69,6 +69,13 @@ describe("the kinds", () => {
   it("go straight to the review where there is nothing to choose (XL08-C)", () => {
     // the DEFE 5KM Run is not one of them: its runner step asks the runner's details, as the booking app's does (XB02-A)
     expect(XP_KINDS.filter((k) => !k.riders).map((k) => k.kind).sort()).toEqual(["paint", "swim", "workshop", "yoga"]);
+  });
+  it("hold a kind back to the booking app until its day: the KAUST Triathlon through its registration week", () => {
+    expect(XP_HOLD).toEqual({ ktri: "2026-12-05" });
+    expect(xpHeld("ktri", "2026-12-01")).toBe(true);
+    expect(xpHeld("ktri", "2026-12-04")).toBe(true);
+    expect(xpHeld("ktri", "2026-12-05")).toBe(false);
+    expect(xpHeld("defe5k", "2026-12-01")).toBe(false);
   });
   it("book on the website every kind the old page booked, and each kind XB02-A has brought here", () => {
     expect(XP_KINDS.filter((k) => k.here).map((k) => k.kind).sort()).toEqual(["defe5k", "event", "farm", "jcc", "ktri", "paint", "petromin", "runher", "saturday", "snd96", "swim", "wed", "workshop", "yoga"]);

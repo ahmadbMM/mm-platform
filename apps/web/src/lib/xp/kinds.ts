@@ -76,6 +76,14 @@ const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "pa
  *  holders' own, which books through the riders step as it is. */
 const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher", "ktri", "petromin"]);
 
+/** A kind built to book here that still hands over to the booking app until a day (YYYY-MM-DD, Riyadh), on the live
+ *  site only: the KAUST Triathlon of 4 Dec 2026 keeps the booking app's flow through its last days of registration
+ *  (it closes on 2 Dec) rather than change flows in its final week. From the day named, the website books it. */
+export const XP_HOLD: Partial<Record<RideKind, string>> = { ktri: "2026-12-05" };
+export const xpHeld = (kind: RideKind, today: string): boolean => { const until = XP_HOLD[kind]; return !!until && today < until; };
+const LIVE = process.env.NODE_ENV === "production" && process.env.MM_TEST_SITE_OPEN !== "1";
+const todayRiyadh = (): string => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+
 const seenOf = (kind: RideKind): XpSeen => (kind === "petromin" ? "petromin" : MEMBERS_EYES.has(kind) ? "members" : "all");
 
 const entry = (kind: RideKind): XpKind => ({
@@ -86,7 +94,7 @@ const entry = (kind: RideKind): XpKind => ({
   riders: !STRAIGHT.has(kind),
   seen: seenOf(kind),
   public: seenOf(kind) === "all",
-  here: HERE.has(kind),
+  here: HERE.has(kind) && !(LIVE && xpHeld(kind, todayRiyadh())),
   nameKey: NAME_KEY[kind],
   color: COLOR[kind],
 });
