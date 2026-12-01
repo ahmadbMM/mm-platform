@@ -116,6 +116,8 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   const shopRows: { key: string; href: string; label: string; icon: ShopIconName; out?: boolean; badge?: boolean }[] = shop ? [
     { key: "store", href: "/store", label: labels.store || sw.store, icon: "bag" },
     { key: "preowned", href: PRE_OWNED_HREF, label: sw.preowned, icon: "badge" },
+    // the custom bike designer (staging, 2026-12-01): a DA54 in the customer's own paint, sent for a quote
+    { key: "custom", href: "/custom-bike", label: sw.customBike, icon: "brush" },
     ...(mkOn ? [
       { key: "marketplace", href: "/marketplace", label: labels.marketplace || sw.marketplace, icon: "people" as const, badge: true },
       { key: "sell", href: MK_SELL, label: sw.sell, icon: "tag" as const },
@@ -123,7 +125,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     ...(trade ? [{ key: "trade", href: trade, label: sw.tradeIn, icon: "swap" as const, out: true }] : []),
   ] : [];
   const header = shop ? HEADER.filter((k) => k !== "marketplace").map((k) => (k === "store" ? "shop" : k)) : HEADER;
-  const inShop = path === "/store" || path.startsWith("/store/") || path === "/marketplace" || path.startsWith("/marketplace/");
+  const inShop = path === "/store" || path.startsWith("/store/") || path === "/marketplace" || path.startsWith("/marketplace/") || path === "/custom-bike";
   const shopRow = (r: (typeof shopRows)[number], onClick: () => void, where: "header" | "sheet", tail?: React.ReactNode) => {
     const body = <><span className="mm-shop-ic" aria-hidden="true"><ShopIcon name={r.icon} /></span><span className="mm-shop-t">{r.label}</span>{r.badge && <UnreadBadge where={where} />}{tail}</>;
     if (r.out) return <a key={r.key} href={r.href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{body}</a>;
@@ -294,12 +296,13 @@ function CartLink() {
   );
 }
 
-// The Shop panel's drawn marks (no emoji): a bag, a ribbon badge, two people, a price tag, two arrows turning.
-type ShopIconName = "bag" | "badge" | "people" | "tag" | "swap";
+// The Shop panel's drawn marks (no emoji): a bag, a ribbon badge, a paint brush, two people, a price tag, two arrows turning.
+type ShopIconName = "bag" | "badge" | "brush" | "people" | "tag" | "swap";
 function ShopIcon({ name }: { name: ShopIconName }) {
   const d: Record<ShopIconName, React.ReactNode> = {
     bag: <><path d="M5.5 8.5h13L17.4 20a1.5 1.5 0 0 1-1.5 1.3H8.1A1.5 1.5 0 0 1 6.6 20L5.5 8.5z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></>,
     badge: <><circle cx="12" cy="9" r="5.5" /><path d="M9.6 9.2l1.6 1.6 3.2-3.3" /><path d="M8.6 13.6L7.5 21l4.5-2.4 4.5 2.4-1.1-7.4" /></>,
+    brush: <><path d="M14.2 4.2l5.6 5.6-7.4 7.4-5.6-5.6z" /><path d="M6.8 11.6l-2.6 2.6a2 2 0 0 0 0 2.8l2.8 2.8a2 2 0 0 0 2.8 0l2.6-2.6" /><path d="M17 7l2.4-2.4" /></>,
     people: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.9-3.3 3.1-5 5.5-5s4.6 1.7 5.5 5" /><circle cx="16.8" cy="9.2" r="2.6" /><path d="M16.4 14.3c2 .1 3.6 1.6 4.2 4.4" /></>,
     tag: <><path d="M3.5 12.2V4.8a1.3 1.3 0 0 1 1.3-1.3h7.4l8.3 8.3a1.3 1.3 0 0 1 0 1.8l-7.4 7.4a1.3 1.3 0 0 1-1.8 0z" /><circle cx="8.2" cy="8.2" r="1.5" /></>,
     swap: <><path d="M4 9h13.5M14 5.5L17.5 9 14 12.5" /><path d="M20 15H6.5M10 11.5L6.5 15l3.5 3.5" /></>,
