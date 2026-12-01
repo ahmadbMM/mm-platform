@@ -31,7 +31,7 @@ export const free = (o: Partial<XpSession> & { id: string; date: string; kind: R
 
 export const FACTS: XpKindFacts = { pitch: "", about: "", minutes: 0, placeName: "", pin: "", route: "", host: "", included: [], bring: [], steps: [], faq: [], photos: [] };
 export const GENERAL: XpGeneral = {
-  googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "Riding in Jeddah since 2016", quotesOn: false, privateOn: true, privateText: "",
+  googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "Riding in Jeddah since 2016", quotesOn: false, ridersOn: false, privateOn: true, privateText: "",
   payRow: "At the booth, on arrival", cancelRow: "Free, any time before the start", weatherDays: 5, ratingMin: 20,
 };
 

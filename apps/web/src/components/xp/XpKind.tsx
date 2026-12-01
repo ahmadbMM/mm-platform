@@ -47,7 +47,7 @@ export type XpKindProps = {
 const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena"]);
 
 /** The shared lines when the request's Experiences cannot be read: nothing is said. */
-const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
+const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, ridersOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
 
 async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   const xp = await loadXp(locale);

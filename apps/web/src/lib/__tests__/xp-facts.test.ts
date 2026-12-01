@@ -22,7 +22,7 @@ describe("the facts' schema", () => {
   });
   it("has the general fields, then one section a kind with the same fields each", () => {
     expect(xpSchema.sections[0].id).toBe("general");
-    expect(xpSchema.sections[0].fields.map((f) => f.id)).toEqual(["googleRating", "googleCount", "googleUrl", "sinceLine", "quotesOn", "privateOn", "privateText", "payRow", "cancelRow", "weatherDays", "ratingMin"]);
+    expect(xpSchema.sections[0].fields.map((f) => f.id)).toEqual(["googleRating", "googleCount", "googleUrl", "sinceLine", "quotesOn", "ridersOn", "privateOn", "privateText", "payRow", "cancelRow", "weatherDays", "ratingMin"]);
     const kinds = xpSchema.sections.slice(1);
     expect(kinds.map((s) => s.id)).toEqual(XP_FACT_KINDS.map((k) => k[0]));
     for (const s of kinds) expect(s.fields.map((f) => f.id), s.id).toEqual(["pitch", "about", "minutes", "placeName", "pin", "route", "host", "included", "bring", "steps", "faq", "photos"]);
@@ -70,7 +70,7 @@ describe("the facts a kind starts with", () => {
     expect(JSON.stringify(xpFacts(null, "en"))).not.toMatch(/Farm House|Nawar|Blood Donation/);
   });
   it("the general lines: the booth and the free cancellation as the owner picked them, no rating until staff fill one", () => {
-    expect(en.general).toEqual({ googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "Riding in Jeddah since 2016", quotesOn: false, privateOn: true,
+    expect(en.general).toEqual({ googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "Riding in Jeddah since 2016", quotesOn: false, ridersOn: false, privateOn: true,
       privateText: "A group or a company? Ask for your own session", payRow: "At the booth, on arrival", cancelRow: "Free, any time before the start", weatherDays: 5, ratingMin: 20 });
     expect(ar.general.payRow).toBe("عند الكشك، لدى الوصول");
   });

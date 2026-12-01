@@ -1,6 +1,7 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { makeBooking, readInput, rpcCall } from "@/lib/booking-server";
 import { noteOf, saveRidersOf } from "@/lib/booking-xp";
+import { savedRidersOn } from "@/lib/xp/riders-on";
 import { cookieValue } from "@/lib/live";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { bfFor, ticketRoute, ticketRow, type TicketRow } from "@/lib/tickets";
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
     noteSaved = !n.error && n.data?.ok === true;
     if (noteSaved) tickets = tickets.map((x) => (x.id === first ? { ...x, riderNote: note } : x));
   }
-  for (const rider of saveRidersOf(more.saveRiders)) await rpcCall("customer_rider_save", { p_id: acct.id, p_token: acct.token, p_rider: rider });
+  if (await savedRidersOn()) for (const rider of saveRidersOf(more.saveRiders)) await rpcCall("customer_rider_save", { p_id: acct.id, p_token: acct.token, p_rider: rider });
   // read with the account's token (list_sessions), as My Account's tickets are: a private ride keeps its name
   const sessions = await loadTicketSessions([input.sessionId], acct);
   // A breakfast spot for community members only (bike_slots._bfm, 2026-11-13; lib/tickets.ts bfFor) is told on the

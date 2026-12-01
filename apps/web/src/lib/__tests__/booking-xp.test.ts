@@ -215,7 +215,7 @@ const req = (method: string, path: string, body?: unknown, headers: Record<strin
   new Request(`https://micromobility.sa${path}`, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 describe("api/booking/riders", () => {
-  beforeEach(() => { vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); });
+  beforeEach(() => { vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); vi.stubEnv("MM_TEST_SITE_OPEN", "1"); /* saved riders are on in test mode (lib/xp/riders-on.ts) */ });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
   it("lists the account's riders with the cookie's id and token", async () => {
@@ -249,7 +249,7 @@ describe("api/booking/riders", () => {
 });
 
 describe("api/booking, with what the rebuilt steps add", () => {
-  beforeEach(() => { vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); });
+  beforeEach(() => { vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); vi.stubEnv("MM_TEST_SITE_OPEN", "1"); /* saved riders are on in test mode (lib/xp/riders-on.ts) */ });
   afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
   const body = { sessionId: future, riders: [{ name: "", height: "168", type: "Road" }], group: null, addons: [], promo: null, waiver: true, seatOnly: false };
 

@@ -93,6 +93,8 @@ export const xpSchema = {
         txt("sinceLine", 60, "Line beside the rating", "السطر بجانب التقييم", bi("Riding in Jeddah since 2016", "نركب الدراجات في جدة منذ 2016")),
         { id: "quotesOn", type: "toggle" as const, label: bi("Show riders' quotes", "إظهار اقتباسات الركاب"),
           hint: bi("Unnamed, as \"Rider · November 2026\".", "بلا أسماء، بصيغة «راكب · نوفمبر 2026»."), def: false },
+        { id: "ridersOn", type: "toggle" as const, label: bi("Saved riders", "الركاب المحفوظون"),
+          hint: bi("An account keeps the people it books for (name, height, usual bike). Switch on once the Privacy Notice says so.", "يحتفظ الحساب بمن يحجز لهم (الاسم والطول والدراجة المعتادة). فعّله بعد ذكر ذلك في إشعار الخصوصية."), def: false },
         { id: "privateOn", type: "toggle" as const, label: bi("Private group requests", "طلبات المجموعات الخاصة"),
           hint: bi("A row that opens WhatsApp to the business number.", "سطر يفتح واتساب على رقم الأعمال."), def: true },
         txt("privateText", 90, "Private group row", "سطر المجموعات الخاصة", bi("A group or a company? Ask for your own session", "مجموعة أو شركة؟ اطلبوا جلسة خاصة بكم")),

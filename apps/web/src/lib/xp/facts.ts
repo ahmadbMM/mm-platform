@@ -43,6 +43,8 @@ export type XpGeneral = {
   googleRating: number; googleCount: number; googleUrl: string;
   sinceLine: string;
   quotesOn: boolean;
+  /** Saved riders (lib/xp/riders-on.ts reads the same key for the booking routes). */
+  ridersOn: boolean;
   privateOn: boolean; privateText: string;
   /** The review's two rows (XK04-B). */
   payRow: string; cancelRow: string;
@@ -107,7 +109,7 @@ export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { m
   return {
     general: {
       googleRating: N(g.googleRating), googleCount: Math.round(N(g.googleCount)), googleUrl: S(g.googleUrl), sinceLine: S(g.sinceLine),
-      quotesOn: g.quotesOn === true, privateOn: g.privateOn === true, privateText: S(g.privateText),
+      quotesOn: g.quotesOn === true, ridersOn: g.ridersOn === true, privateOn: g.privateOn === true, privateText: S(g.privateText),
       payRow: S(g.payRow), cancelRow: S(g.cancelRow), weatherDays: Math.round(N(g.weatherDays)), ratingMin: Math.round(N(g.ratingMin)) || 20,
     },
     kinds,
