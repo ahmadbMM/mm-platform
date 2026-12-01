@@ -72,8 +72,8 @@ const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "pa
 /** The kinds with nothing to choose before the review (XL08-C). */
 const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint"]);
 /** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the
- *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run. */
-const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k"]);
+ *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run and Run for Her. */
+const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher"]);
 
 const seenOf = (kind: RideKind): XpSeen => (kind === "petromin" ? "petromin" : MEMBERS_EYES.has(kind) ? "members" : "all");
 

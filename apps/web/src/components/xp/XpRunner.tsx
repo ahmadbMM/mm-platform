@@ -11,7 +11,7 @@ import { T as TICKET } from "@/components/booking/tickets.text";
 import { T as BOOK } from "@/components/experiences/Booking.text";
 import { nameTyped } from "@/lib/account-profile";
 import type { BookSession } from "@/lib/booking";
-import { RUN_KMS, isDefe, kindStep, runNameParts, runShows, runnerCheck, type RunKm, type RunnerAccount, type RunnerField, type RunnerForm } from "@/lib/booking-kinds";
+import { RUN_KMS, RUN_MIN_AGE, isDefe, kindStep, runAgeOn, runNameParts, runShows, runnerCheck, type RunKm, type RunnerAccount, type RunnerField, type RunnerForm } from "@/lib/booking-kinds";
 import { EM_EMPTY, EM_RELS, emRead, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
 import { radioKey } from "@/lib/radio-keys";
 import { DobPick, KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
@@ -65,6 +65,9 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
         if (!b?.ok || !b.signedIn || !b.runner) { setLoad({ state: "error" }); return; }
         const a = b.runner, nm = runNameParts(a.name);
         setLoad({ state: "ready", acct: a });
+        // Run for Her: an account whose birth date says under 18 on the day is told at once, as the booking app tells it
+        // at the date's card (_runUnder18)
+        if (sel && !isDefe(sel)) { const age = runAgeOn(a.birth, sel.date); if (age != null && age < RUN_MIN_AGE) setPop({ kind: "age" }); }
         // the boxes start from the account (the DEFE run shows it all; Run for Her only what is missing, so its email
         // and birth date start empty); what the runner already typed stays
         setForm((f) => ({ ...f, first: f.first || nm.first, last: f.last || nm.last, email: f.email || (sel && isDefe(sel) ? a.email : ""), dob: f.dob || (sel && isDefe(sel) ? a.birth : ""), em: a.em ? f.em : f.em ?? { ...BLANK } }));

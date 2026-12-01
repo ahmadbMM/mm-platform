@@ -110,7 +110,7 @@ const refusal = (code) => ({
   PLACE_GONE: { code: "P0001", message: "PLACE_GONE", details: "" },
 }[code] ?? { code: "P0001", message: code, details: "" });
 // The rules the database's own triggers hold for the kinds with questions of their own, as their migrations write them
-// (rentals 20261018150000 _defe_run_guard): the refusal, or null.
+// (rentals 20261018150000 _defe_run_guard, 20261005230000 _run_entry_guard): the refusal, or null.
 const P0001 = (message, details) => ({ code: "P0001", message, details });
 const words = (v) => String(v ?? "").trim().split(/\s+/).filter(Boolean).length;
 function guard(s, e) {
@@ -122,12 +122,24 @@ function guard(s, e) {
     if (words(p.name) < 2 || !String(p.email ?? "").trim() || !em.emergency_name || !em.emergency_phone || !em.emergency_relation) return P0001("Runner details are missing.", "RUN_DETAILS");
     if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
   }
+  // Run for Her (rentals 20261005230000 _run_entry_guard, 20261006180000): a distance, 18 or over on the day, the
+  // details, the agreement to share them, one place
+  if (s.ride_kind === "runher") {
+    const p = st.profile, em = READS.customer_emergency()[0];
+    if (e.run_km !== 3 && e.run_km !== 5) return P0001("Pick 3 km or 5 km.", "RUN_KM");
+    const b = /^\d{4}-\d{2}-\d{2}$/.test(String(p.birth_date ?? "")) ? p.birth_date : null;
+    if (!b || `${Number(b.slice(0, 4)) + 18}${b.slice(4)}` > s.session_date) return P0001("Runners must be 18 or over.", "RUN_AGE");
+    if (words(p.name) < 2 || !String(p.email ?? "").trim() || !em.emergency_name || !em.emergency_phone || !em.emergency_relation) return P0001("Runner details are missing.", "RUN_DETAILS");
+    if (e.share_ok !== true) return P0001("Agree to share your details for the race.", "RUN_SHARE");
+    if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
+  }
   return null;
 }
 /** The columns the database sets or keeps on a kind's row: a DEFE run is 5 km whoever writes it, and its race question
- *  starts unanswered. */
+ *  starts unanswered; a Run for Her row is stamped when its runner agreed to share their details. */
 function kindCols(s, e) {
   if (s && s.ride_kind === "defe5k") return { run_km: 5, race_reg: null, session_date: s.session_date };
+  if (s && s.ride_kind === "runher") return { data_share_at: e.share_ok === true ? new Date().toISOString() : null };
   return {};
 }
 const WRITES = {

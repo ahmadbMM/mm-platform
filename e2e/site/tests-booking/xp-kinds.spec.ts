@@ -14,6 +14,7 @@ const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, cont
 const SARA = { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
   country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null };
 const DEFE = () => `/experiences/defe-run/${day(11)}/book`;
+const RUNHER = () => `/experiences/run-for-her/${day(12)}/book`;
 
 /** The stub's scene and a signed-in browser. `asks`: the layout's pop-ups that the test wants for real (the race
  *  question after a DEFE booking); every other one is answered as already done. */
@@ -197,6 +198,122 @@ test.describe("the DEFE 5KM Run", () => {
     });
     expect(await r.json()).toMatchObject({ ok: false, error: "already" });
     expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+  });
+});
+
+// ── Run for Her ─────────────────────────────────────────────────────────────────────────────────
+test.describe("Run for Her", () => {
+  test("a member books: the distance, the agreement to share her details, review, booked", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await scene(page);
+    await page.goto(`${RUNHER()}?lang=en`);
+    await expect(page.locator("h1")).toHaveText("Runner details");
+    await expect(page.locator(".xpb-sess strong")).toHaveText("Run for Her");
+    await expect(page.locator(".xpb-k > .xpb-kfacts [data-row=age]")).toHaveText("Age18 and over on race day");
+    // the account lacks nothing, so only the distance is asked; the emergency contact is a fact with Change
+    await expect(page.locator("#xpb-run-first-in, #xpb-run-email-in, [data-dob]")).toHaveCount(0);
+    await expect(page.locator("#xpb-run-em")).toContainText("Ali Saleh");
+    const kms = page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio");
+    await expect(kms).toHaveText(["3 km", "5 km"]);
+    expect(await stepText(page)).not.toMatch(CYCLING);
+    expect(await sizes(page)).toEqual({ small: [], tiny: [] });
+    if (phone()) expect(await barFixed(page)).toBe(false); // no distance yet: nothing to continue
+    // Continue without a distance says so at the distance
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-run-km [role=alert]")).toHaveText("Pick 3 km or 5 km.");
+    await kms.nth(1).click();
+    await expect(kms.nth(1)).toHaveAttribute("aria-checked", "true");
+    if (phone()) expect(await barFixed(page)).toBe(true);
+    await shot(page, "runher-runner-en");
+    // the agreement: a centred pop-up that lists what goes to the race's hosts; Back keeps the step
+    await page.getByRole("button", { name: "Review booking" }).click();
+    const pop = page.getByRole("dialog");
+    await expect(pop).toContainText("Sharing your details for the race");
+    await expect(pop.locator(".xpb-k-list li")).toHaveText(["Full name", "Email address", "Birth date", "Distance chosen · 5 km", "Emergency contact"]);
+    const centred = await pop.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 2 && r.bottom < innerHeight - 8; });
+    expect(centred).toBe(true);
+    const agree = pop.getByRole("button", { name: "Agree and continue" });
+    await expect(agree).toBeDisabled();
+    await shot(page, "runher-share-en");
+    await pop.getByRole("button", { name: "Back" }).click();
+    await expect(page.locator("h1")).toHaveText("Runner details");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await page.getByRole("dialog").getByRole("checkbox").check();
+    await page.getByRole("dialog").getByRole("button", { name: "Agree and continue" }).click();
+    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator(".xpb-kfacts [data-row=km]")).toHaveText("Distance5 km");
+    await expect(page.locator(".xpb-facts [data-row=pay]")).toHaveCount(0);
+    expect(await stepText(page)).not.toMatch(CYCLING);
+    await shot(page, "runher-review-en");
+    await page.locator("#bk-wv-cb").check();
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+    const e = await entries(page);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toMatchObject({ session_id: "t-rh", name: "Sara Khalid", type_preference: "None", height: null, run_km: 5, share_ok: true, status: "waiting", waiver_version: "activity-2026-11-v4" });
+    expect(await wrote(page, "customer_update_profile")).toHaveLength(0); // nothing was missing, so nothing was saved
+    await expect(page.locator(".tk-card")).toHaveCount(1);
+    await expect(page.locator(".tk-card")).toContainText("5 km");
+    await expect(page.locator(".rr-gate")).toHaveCount(0); // no race question on this run
+    await shot(page, "runher-booked-en");
+    expect(errors).toEqual([]);
+  });
+
+  test("under 18 on the day: told at once and at Continue, and the server refuses", async ({ page }) => {
+    await scene(page, { profile: { ...SARA, birth_date: "2010-05-01" } });
+    await page.goto(`${RUNHER()}?lang=en`);
+    const pop = page.getByRole("dialog");
+    await expect(pop).toContainText("For runners 18 and over");
+    await expect(pop).toContainText("The birth date on your account says you are under 18.");
+    await shot(page, "runher-age-en");
+    await pop.getByRole("button", { name: "Got it" }).click();
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio").first().click();
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.getByRole("dialog")).toContainText("For runners 18 and over");
+    await expect(page.locator("h1")).toHaveText("Runner details");
+    const base = test.info().project.use.baseURL as string;
+    const r = await page.request.post("/api/booking", {
+      headers: { origin: base, "content-type": "application/json" },
+      data: { sessionId: "t-rh", riders: [{ name: "", height: "", type: "" }], group: null, addons: [], promo: null, waiver: true, seatOnly: true, lang: "en", kind: { runKm: 3, share: true } },
+    });
+    expect(await r.json()).toMatchObject({ ok: false, error: "run_age" });
+    expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+  });
+
+  test("an account without a birth date or an email is asked for both, saved on the account; no agreement, no distance: refused", async ({ page }) => {
+    await scene(page, { profile: { ...SARA, birth_date: null, email: "" } });
+    await page.goto(`${RUNHER()}?lang=en`);
+    await expect(page.locator("#xpb-run-email-in")).toHaveValue("");
+    await expect(page.locator("[data-dob]")).toBeVisible();
+    await expect(page.locator("#xpb-run-first-in")).toHaveCount(0); // the name is on file
+    await page.getByRole("radiogroup", { name: "Distance" }).getByRole("radio").first().click();
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-run-email [role=alert]")).toBeVisible();
+    await page.locator("#xpb-run-email-in").fill("sara@example.com");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-run-dob [role=alert]")).toBeVisible();
+    const dob = page.locator("[data-dob] select");
+    await dob.nth(2).selectOption("1994"); await dob.nth(1).selectOption("03"); await dob.nth(0).selectOption("02");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.getByRole("dialog")).toContainText("Sharing your details for the race");
+    expect((await wrote(page, "customer_update_profile"))[0]).toMatchObject({ p_name: "Sara Khalid", p_email: "sara@example.com", p_birth_date: "1994-03-02" });
+    // the server's own checks, whatever a page sends: no distance, then no agreement
+    const base = test.info().project.use.baseURL as string;
+    const post = (kind: unknown) => page.request.post("/api/booking", {
+      headers: { origin: base, "content-type": "application/json" },
+      data: { sessionId: "t-rh", riders: [{ name: "", height: "", type: "" }], group: null, addons: [], promo: null, waiver: true, seatOnly: true, lang: "en", kind },
+    });
+    expect(await (await post({ runKm: 4, share: true })).json()).toMatchObject({ ok: false, error: "run_km" });
+    expect(await (await post({ runKm: 3 })).json()).toMatchObject({ ok: false, error: "share" });
+    expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+  });
+
+  test("not a Community member: the members' pop-up, and no step", async ({ page }) => {
+    await scene(page, { member: false });
+    await page.goto(`${RUNHER()}?lang=en`);
+    await expect(page.getByRole("dialog")).toContainText("Community members only");
+    await expect(page.locator("[data-kind-step]")).toHaveCount(0);
   });
 });
 
