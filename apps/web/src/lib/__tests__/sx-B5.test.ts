@@ -3,7 +3,7 @@ import { isValidElement, type ReactElement } from "react";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
-  NO_FILTER, XP_EVENT_OF, XP_HERE, addDays, chipHas, dayGroups, dirLink, factLines, filterFromQuery, filterQuery, icsFeed, kindsOf, lenText, mapEmbed,
+  NO_FILTER, XP_EVENT_OF, XP_HERE, addDays, bikeTypeOf, withBikeType, chipHas, dayGroups, dirLink, factLines, filterFromQuery, filterQuery, icsFeed, kindsOf, lenText, mapEmbed,
   minutesBetween, paceChips, pinFromUrl, pinOf, ratingsOf, seriesPlan, tempAt, thisWeek, thisWeekend, timesOf, waLink, waNumber, weekday, whenText, xpFilter,
   type XpItem,
 } from "../sx-B5";
@@ -37,7 +37,7 @@ function findAll(n: unknown, type: unknown, out: ReactElement[] = []): ReactElem
 const item = (o: Partial<XpItem>): XpItem => ({
   id: "x", date: "2099-11-21", kind: "saturday", ev: "community", name: "Saturday Social Ride", near: null, day: "Saturday · 21 Nov", tile: { wd: "Sat", dn: "21", mo: "Nov" },
   start: "6:30 AM", gather: "6 AM", end: null, hm: "06:00", len: null, place: null, price: { k: "free" }, status: null, act: { k: "none" }, featured: false, gender: null,
-  kids: false, members: true, sunrise: null, temp: null, pace: [], lang: null, facts: [], route: null, desc: null, ...o,
+  kids: false, types: [], members: true, sunrise: null, temp: null, pace: [], lang: null, facts: [], route: null, desc: null, ...o,
 });
 
 describe("days as Saudi calendars count them", () => {
@@ -200,6 +200,36 @@ const ctx = (o: Partial<XpCtx> = {}): XpCtx => ({
   appBase: "https://experiences.micromobility.sa", bookBase: "/experiences", facts: xpSettings(null, "en").facts, ...o,
 });
 const items = (rows: Record<string, unknown>[], o: Partial<XpCtx> = {}) => xpItems(rows.map((r) => toSession(r as never, false, true)!).filter(Boolean), ctx(o));
+
+// The Store's "Try it on a ride" (ST11, 2026-12-01): /experiences?bike_type=Road lists only the rides that rent a Road bike,
+// under a removable chip, and a booking started from it has that bike picked (BookingFlow start.type).
+describe("a bike type from the Store (?bike_type=)", () => {
+  it("is read from the address in any case, kept there, and ignored when unknown", () => {
+    expect(filterFromQuery(new URLSearchParams("bike_type=road"))).toEqual({ ...NO_FILTER, type: "Road" });
+    expect(filterFromQuery({ bike_type: "road-carbon" }).type).toBe("Road Carbon");
+    expect(filterFromQuery({ bike_type: "Unicycle" })).toEqual(NO_FILTER);
+    expect(filterFromQuery({ bike_type: "Own" })).toEqual(NO_FILTER);
+    expect(bikeTypeOf(undefined)).toBeNull();
+    expect(filterQuery({ ...NO_FILTER, type: "Road Carbon" })).toBe("?bike_type=Road+Carbon");
+  });
+  it("lists only the rides that rent that type: one with it closed, and one without bikes, drop out", () => {
+    const [sat, jcc, pool, jccNoRoad] = items([SAT, JCC, POOL, { ...JCC, id: "2099-11-24", session_date: "2099-11-24", closed_types: ["Road"] }]);
+    expect(jcc.types).toContain("Road");
+    expect(jcc.types).not.toContain("Own");
+    expect(pool.types).toEqual([]);
+    expect(jccNoRoad.types).not.toContain("Road");
+    const ids = (type: string | null) => xpFilter([sat, jcc, pool, jccNoRoad], { ...NO_FILTER, type }, "2099-11-18").map((s) => s.id);
+    expect(ids("Road")).toEqual(expect.arrayContaining([jcc.id]));
+    expect(ids("Road")).not.toContain(jccNoRoad.id);
+    expect(ids("Road")).not.toContain(pool.id);
+    expect(ids(null)).toHaveLength(4);
+  });
+  it("carries the type on a booking link, before its #book", () => {
+    expect(withBikeType("/experiences?ev=jcc&session=2099-11-20#book", "Road Carbon")).toBe("/experiences?ev=jcc&session=2099-11-20&bike_type=Road%20Carbon#book");
+    expect(withBikeType("/experiences/s/2099-11-20", "Road")).toBe("/experiences/s/2099-11-20?bike_type=Road");
+    expect(withBikeType("/x#book", null)).toBe("/x#book");
+  });
+});
 
 describe("a session as its row and page say it", () => {
   it("books here what the site has steps for, hands the rest over, and never books a date that is fully booked", () => {

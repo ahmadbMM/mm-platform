@@ -173,7 +173,8 @@ export function xpItems(sessions: readonly RideSession[], ctx: XpCtx): XpItem[] 
 
     const kmWord = tx("{0} km", "{0} كم");
     const sr = s.kind === "saturday" ? sunriseHhmm(s.date) : null;
-    const kids = needsBike(s) && typeOptions({ community: bookLike.community, kind: s.kind, closedTypes: s.closedTypes ?? [] }).includes("Kids");
+    const types: string[] = needsBike(s) ? typeOptions({ community: bookLike.community, kind: s.kind, closedTypes: s.closedTypes ?? [] }).filter((t) => t !== "Own") : [];
+    const kids = types.includes("Kids");
     return {
       id: s.id, date: s.date, kind, ev,
       name: s.kind === "jcc" ? jccName : kind === "testride" ? s.title || tx("Test ride", "تجربة دراجة") : sessionName(s, names, enNames, L !== "en", L === "ar"),
@@ -181,7 +182,7 @@ export function xpItems(sessions: readonly RideSession[], ctx: XpCtx): XpItem[] 
       day: fmtDayNoYear(s.date, ctx.locale, today), tile: fmtDayTile(s.date, ctx.locale),
       start: clock(tm.start), gather: clock(tm.gather), end: clock(tm.end), hm: tm.gather ?? tm.start, len: tm.len,
       place, price, status, act,
-      featured: !!s.featured, gender: s.gender ?? null, kids, members: s.members,
+      featured: !!s.featured, gender: s.gender ?? null, kids, types, members: s.members,
       sunrise: sr ? fill(kw.sunriseAt, fmtClock(sr, ctx.locale)) : null, temp: null,
       pace: paceChips(f.pace), lang: f.lang || null,
       facts,

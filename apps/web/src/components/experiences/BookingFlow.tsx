@@ -9,7 +9,7 @@ import TicketCard from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
   EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasRideGroups, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, pgDue, prevStep, promoDiscount,
-  refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderPrices, RIDE_GROUPS, sessionAddons, typeOptions, validateRiders, waiverKind,
+  isRiderType, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderPrices, RIDE_GROUPS, sessionAddons, typeOptions, validateRiders, waiverKind,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step,
 } from "@/lib/booking";
 import type { Block } from "@/lib/journal";
@@ -76,7 +76,8 @@ type Props = {
   seatMax?: number;
   acct: BookAccount | null;
   items: AddonItem[];
-  start: { ev: string | null; session: string | null };
+  /** type: a bike type to preselect for rider 1 (?bike_type=, the Store's "Try it on a ride"), where the ride offers it. */
+  start: { ev: string | null; session: string | null; type?: string | null };
   text: FlowText;
   links: FlowLinks;
   today: string;
@@ -149,7 +150,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const [selId, setSelId] = useState<string | null>(() => (resume && !resume.gate ? resume.s.id : null));
   const sel = all.find((s) => s.id === selId) ?? null;
   const [step, setStep] = useState<Step>(1);
-  const [riders, setRiders] = useState<PartyRider[]>([{ name: "", height: acct?.height ? String(acct.height) : "", type: "" }]);
+  // a type the link asked for starts picked; a date picked later drops it where that ride does not offer it (pick)
+  const startType = ((ty) => (ty && isRiderType(ty) && ty !== "Own" && (!resume || typeOptions(resume.s, acct?.hidden).includes(ty)) ? ty : ""))(start.type);
+  const [riders, setRiders] = useState<PartyRider[]>([{ name: "", height: acct?.height ? String(acct.height) : "", type: startType }]);
   // EM07-B: one rider's answers open at a time in a party (the others fold to a row saying who and which bike); rider
   // 1's height from the account shows as a row with Change until changed; the add-ons fold behind their arrow
   const [openRider, setOpenRider] = useState(0);

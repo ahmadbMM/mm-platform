@@ -20,6 +20,7 @@ const P = {
   bike: <><circle cx="5.9" cy="15.6" r="3.9" /><circle cx="18.1" cy="15.6" r="3.9" /><path d="M5.9 15.6L9.4 8.7l2.3 6.9zM9.4 8.7h6.4l-4.1 6.9M15.8 8.7l2.3 6.9M9.4 8.7L8.9 6.6M7.5 6.6h3M15.8 8.7l-.7-2.5h2.7" /></>,
   cup: <path d="M5.5 9h11v4.5a5.5 5.5 0 0 1-11 0zM16.5 10.5h1.2a2.3 2.3 0 0 1 0 4.6h-1.6M8.5 3.8v2.4M11 3.8v2.4M13.5 3.8v2.4" />,
   terms: <><path d="M7 3.8h7.2L18 7.6v12.6H7z" /><path d="M14 3.8v4h4M9.6 12h5.8M9.6 15.4h5.8" /></>,
+  x: <path d="M7 7l10 10M17 7 7 17" />,
   pace: <><path d="M4.6 16.8a7.6 7.6 0 1 1 14.8 0" /><path d="M12 15.4l3.6-4.6" /></>,
 } as const;
 export type XpIconName = keyof typeof P;

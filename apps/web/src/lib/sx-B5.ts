@@ -59,6 +59,9 @@ export type XpItem = {
   gender: "male" | "female" | null;
   /** A child can come: a ride whose bikes include the Kids bike (EF26's Kids). */
   kids: boolean;
+  /** The bike types a rider may book on it (lib/booking.ts typeOptions, less their own bike); none on a ride without
+   *  bikes. The Store's "Try it on a ride" (/experiences?bike_type=Road) narrows the list to the rides that rent it. */
+  types: string[];
   members: boolean;
   /** "Sunrise 6:38 AM" on the Saturday ride (EF25), ready to show; the temperature at the start, °C (EF24). */
   sunrise: string | null; temp: number | null;
@@ -95,22 +98,40 @@ export function thisWeekend(today: string): [string, string] {
 // ── The filters (EF26) ──────────────────────────────────────────────────────────────────────
 
 export type XpWhen = "today" | "week" | "weekend";
-/** The chips that narrow the list: one kind (or every kind), one stretch of days, women only, kids. */
-export type XpFilter = { kind: string | null; when: XpWhen | null; women: boolean; kids: boolean };
+/** The chips that narrow the list: one kind (or every kind), one stretch of days, women only, kids, and a bike type the
+ *  Store's "Try it on a ride" asked for (?bike_type=, ST11; shown as its own removable chip). */
+export type XpFilter = { kind: string | null; when: XpWhen | null; women: boolean; kids: boolean; type?: string | null };
 export const NO_FILTER: XpFilter = { kind: null, when: null, women: false, kids: false };
-export const filterOn = (f: XpFilter): boolean => !!(f.kind || f.when || f.women || f.kids);
+export const filterOn = (f: XpFilter): boolean => !!(f.kind || f.when || f.women || f.kids || f.type);
+
+/** The bike types ?bike_type= may name (the booking's rider types without the rider's own bike). */
+export const XP_BIKE_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon"] as const;
+/** ?bike_type= as one of XP_BIKE_TYPES, matched without regard to case, spaces or dashes ("road-carbon"); else null. */
+export function bikeTypeOf(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const k = v.toLowerCase().replace(/[^a-z]/g, "");
+  return XP_BIKE_TYPES.find((t) => t.toLowerCase().replace(/[^a-z]/g, "") === k) ?? null;
+}
+/** A booking link (?ev=&session=#book) carrying the bike type to preselect (BookingFlow's start.type). */
+export function withBikeType(href: string, type: string | null | undefined): string {
+  if (!type) return href;
+  const at = href.indexOf("#");
+  const [base, hash] = at < 0 ? [href, ""] : [href.slice(0, at), href.slice(at)];
+  return `${base}${base.includes("?") ? "&" : "?"}bike_type=${encodeURIComponent(type)}${hash}`;
+}
 
 /** The sessions the chips leave, in the order given. */
-export function xpFilter<T extends Pick<XpItem, "date" | "kind" | "gender" | "kids">>(items: readonly T[], f: XpFilter, today: string): T[] {
+export function xpFilter<T extends Pick<XpItem, "date" | "kind" | "gender" | "kids"> & { types?: readonly string[] }>(items: readonly T[], f: XpFilter, today: string): T[] {
   const span = f.when === "today" ? [today, today] : f.when === "week" ? thisWeek(today) : f.when === "weekend" ? thisWeekend(today) : null;
   return items.filter((s) => (!f.kind || s.kind === f.kind)
     && (!span || (s.date >= span[0] && s.date <= span[1]))
     && (!f.women || s.gender === "female")
-    && (!f.kids || s.kids));
+    && (!f.kids || s.kids)
+    && (!f.type || (s.types ?? []).includes(f.type)));
 }
 
 /** Whether a chip would leave anything (a chip that leaves nothing is not offered). */
-export const chipHas = <T extends Pick<XpItem, "date" | "kind" | "gender" | "kids">>(items: readonly T[], f: XpFilter, today: string): boolean => xpFilter(items, f, today).length > 0;
+export const chipHas = <T extends Pick<XpItem, "date" | "kind" | "gender" | "kids"> & { types?: readonly string[] }>(items: readonly T[], f: XpFilter, today: string): boolean => xpFilter(items, f, today).length > 0;
 
 /** The kinds among the sessions, each once, in the order given (the page passes them in its kind order). */
 export function kindsOf(items: readonly { kind: string }[], order: readonly string[]): string[] {
@@ -125,11 +146,12 @@ export function filterFromQuery(q: URLSearchParams | Record<string, string | str
     const v = q instanceof URLSearchParams ? q.get(k) : q[k];
     return typeof v === "string" ? v : null;
   };
-  const kind = get("k"), when = get("w");
+  const kind = get("k"), when = get("w"), type = bikeTypeOf(get("bike_type"));
   return {
     kind: kind && /^[a-z0-9]{2,20}$/.test(kind) ? kind : null,
     when: when === "today" || when === "week" || when === "weekend" ? when : null,
     women: get("women") === "1", kids: get("kids") === "1",
+    ...(type ? { type } : {}), // an unknown type narrows nothing
   };
 }
 export function filterQuery(f: XpFilter): string {
@@ -138,6 +160,7 @@ export function filterQuery(f: XpFilter): string {
   if (f.when) p.set("w", f.when);
   if (f.women) p.set("women", "1");
   if (f.kids) p.set("kids", "1");
+  if (f.type) p.set("bike_type", f.type);
   const s = p.toString();
   return s ? `?${s}` : "";
 }

@@ -36,7 +36,7 @@ import { mfAt } from "@/lib/members-first";
 import { membersFirstWords } from "@/components/experiences/MembersFirst.words";
 import XpList from "@/components/experiences/XpList";
 import { sized, srcSet } from "@/lib/img";
-import { filterFromQuery, waNumber } from "@/lib/sx-B5";
+import { bikeTypeOf, filterFromQuery, waNumber } from "@/lib/sx-B5";
 import { withWeather, xpExtras, xpItems, xpRatings, xpSettings } from "@/lib/sx-B5-server";
 import { sxFlow } from "@/lib/sx-b6-server";
 
@@ -257,7 +257,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const flowBox = (
     <BookingFlow locale={locale} events={events} prices={prices} maxPrices={maxPrices} jccCap={jccCap} seatMax={biz.eventSeatMax} acct={acct} items={items}
       pay={paying ? { mode: ps.bookings, holdMinutes: ps.holdMinutes, refundDays: ps.refundDays, wallet, terms: cancelTerms } : undefined} sx={sx}
-      start={{ ev: one(q.ev), session: one(q.session) }}
+      start={{ ev: one(q.ev), session: one(q.session), type: bikeTypeOf(q.bike_type) }}
       text={{ eventTitle: S(c.steps.eventTitle), dateTitle: S(c.steps.dateTitle), noDates: S(c.steps.noDates), membersNote: S(d.membersNote), clubLink: S(d.clubLink), gather: S(d.gather), start: S(d.start) }}
       links={{
         apply: localHref("/community/registration", locale), account: localHref("/account", locale), club: hidden.includes("club") ? "" : localHref("/club", locale),
@@ -290,7 +290,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
             <div className="xq-wrap">
               <section id="book" aria-labelledby="xq-h">
                 <h2 id="xq-h" className="mm-sr">{S(c.steps.dateTitle) || S(c.hero.title)}</h2>
-                <XpList locale={locale} items={xpRows} order={xpX.order} x={xpX.x} today={today} start={filterFromQuery(q)} pageBase={`${localHref("/experiences", locale)}/s/`} empty={S(d.empty)} />
+                <XpList locale={locale} items={xpRows} order={xpX.order} x={xpX.x} today={today} start={filterFromQuery(q)} pageBase={`${localHref("/experiences", locale)}/s/`} empty={S(d.empty)}
+                  typeNames={Object.fromEntries(Object.entries(TYPE_NAME).map(([k, v]) => [k, tx(v.en, v.ar)]))} />
               </section>
             </div>
           </>

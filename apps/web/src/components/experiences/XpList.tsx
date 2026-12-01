@@ -11,7 +11,7 @@ import { XIc } from "./sx-B5-icons";
 import XpDetail, { PriceText, statusText, statusTone, type XpExtras } from "./XpDetail";
 import "./sx-B5.css";
 import { calDayLabel, calKey, calMonth, calMonths, calMove, calOffered, calPlan, calTitle, calWeekdays } from "@/lib/reserve-calendar";
-import { NO_FILTER, chipHas, dayGroups, filterOn, filterQuery, kindsOf, lenText, seriesPlan, xpFilter, type XpFilter, type XpItem, type XpSeries, type XpWhen } from "@/lib/sx-B5";
+import { NO_FILTER, chipHas, dayGroups, filterOn, filterQuery, kindsOf, lenText, seriesPlan, withBikeType, xpFilter, type XpFilter, type XpItem, type XpSeries, type XpWhen } from "@/lib/sx-B5";
 
 // Every session ahead in one list (EM01-B, EM03-B): chips for each kind and for Today, This week, This weekend, Women
 // only and Kids, the one on filled (EF26); absolute day headings with Today or Tomorrow beside them (EF07); a kind with
@@ -34,11 +34,13 @@ type Props = {
   pageBase: string;
   /** What the page says when nothing is ahead at all (Experiences > Dates: empty). */
   empty: string;
+  /** The bike types by name in the page's language, for the Store's ?bike_type= chip. */
+  typeNames?: Record<string, string>;
 };
 
 const WIDE = "(min-width: 768px)";
 
-export default function XpList({ locale, items, order, x, today, start, pageBase, empty }: Props) {
+export default function XpList({ locale, items, order, x, today, start, pageBase, empty, typeNames = {} }: Props) {
   const t = useLocalize(T);
   const b = useLocalize(BOOK);
   const rtl = isRtl(locale);
@@ -59,13 +61,18 @@ export default function XpList({ locale, items, order, x, today, start, pageBase
     const all = [...new Set([...rows.map((d) => d.date), ...at.keys()])].sort();
     return all.map((date) => ({ date, series: at.get(date) ?? [], rows: rows.find((d) => d.date === date)?.items ?? [] }));
   }, [plan]);
-  const sel = shown.find((s) => s.id === selId) ?? shown.find((s) => s.act.k !== "none") ?? shown[0] ?? null;
+  const sel0 = shown.find((s) => s.id === selId) ?? shown.find((s) => s.act.k !== "none") ?? shown[0] ?? null;
+  // The Store's "Try it on a ride" (?bike_type=, ST11): while its chip is on, a ride booked here starts with that bike
+  // picked, from the pane's Book and from a session's own page (which reads the type from its address)
+  const typeFor = (s: XpItem) => (f.type && s.types.includes(f.type) ? f.type : null);
+  const sel = sel0 && sel0.act.k === "book" && typeFor(sel0) ? { ...sel0, act: { k: "book" as const, href: withBikeType(sel0.act.href, typeFor(sel0)) } } : sel0;
+  const pageHref = (s: XpItem) => withBikeType(`${pageBase}${encodeURIComponent(s.id)}`, typeFor(s));
 
   // the chips are kept in the address, so a narrowed list can be shared and Back returns to it
   useEffect(() => {
     try {
       const u = new URL(window.location.href);
-      for (const k of ["k", "w", "women", "kids"]) u.searchParams.delete(k);
+      for (const k of ["k", "w", "women", "kids", "bike_type"]) u.searchParams.delete(k);
       new URLSearchParams(filterQuery(f).slice(1)).forEach((v, k) => u.searchParams.set(k, v));
       if (u.toString() !== window.location.href) window.history.replaceState(window.history.state, "", u.toString());
     } catch { /* the chips still narrow the list */ }
@@ -89,7 +96,7 @@ export default function XpList({ locale, items, order, x, today, start, pageBase
     const on = sel?.id === s.id;
     return (
       <li key={s.id}>
-        <a className={`xq-row ev-${s.kind}${on ? " sel" : ""}${s.status?.k === "fbk" ? " fbk" : ""}`} href={`${pageBase}${encodeURIComponent(s.id)}`}
+        <a className={`xq-row ev-${s.kind}${on ? " sel" : ""}${s.status?.k === "fbk" ? " fbk" : ""}`} href={pageHref(s)}
           onClick={(e) => open(e, s.id)} aria-current={on ? "true" : undefined}>
           <span className="xq-row-t">
             <bdi className="xq-row-start">{s.start ?? ""}</bdi>
@@ -120,7 +127,7 @@ export default function XpList({ locale, items, order, x, today, start, pageBase
           const st = statusText(s.status, b);
           return (
             <li key={s.id}>
-              <a className={`xq-sdate${sel?.id === s.id ? " sel" : ""}`} href={`${pageBase}${encodeURIComponent(s.id)}`} onClick={(e) => open(e, s.id)}>
+              <a className={`xq-sdate${sel?.id === s.id ? " sel" : ""}`} href={pageHref(s)} onClick={(e) => open(e, s.id)}>
                 <span className="xq-sdate-d">{s.near ?? `${s.tile.wd} ${s.tile.dn} ${s.tile.mo}`}{s.start && <> · <bdi>{s.start}</bdi></>}</span>
                 <span className={`xq-sdate-p${s.status ? ` ${statusTone(s.status)}` : ""}`}>{st ?? <PriceText s={s} b={b} />}</span>
               </a>
@@ -197,6 +204,13 @@ export default function XpList({ locale, items, order, x, today, start, pageBase
     <div className="xq-split">
       <div className="xq-list">
         <div className="xq-filters" role="group" aria-label={t.show}>
+          {f.type && (
+            <div className="xq-chiprow">
+              <button type="button" className="xq-chip on xq-chip-x" aria-label={`${fill(t.bikeType, typeNames[f.type] ?? f.type)}. ${t.bikeTypeOff}`} onClick={() => setF({ ...f, type: null })}>
+                {fill(t.bikeType, typeNames[f.type] ?? f.type)}<XIc name="x" size={14} />
+              </button>
+            </div>
+          )}
           {kinds.length > 1 && (
             <div className="xq-chiprow">
               {chip(!f.kind, t.all, () => setF({ ...f, kind: null }), "all")}
@@ -236,7 +250,7 @@ export default function XpList({ locale, items, order, x, today, start, pageBase
       </div>
       {sel && (
         <div className="xq-pane">
-          <XpDetail key={sel.id} s={sel} x={x} locale={locale} mode="pane" pageHref={`${pageBase}${encodeURIComponent(sel.id)}`} />
+          <XpDetail key={sel.id} s={sel} x={x} locale={locale} mode="pane" pageHref={pageHref(sel)} />
         </div>
       )}
     </div>

@@ -8,7 +8,7 @@ import { serverL, serverLocalize } from "@/i18n/dicts";
 import { pageMeta } from "@/lib/seo";
 import { localHref } from "@/lib/links";
 import { isRtl } from "@/i18n/locales";
-import { whenText } from "@/lib/sx-B5";
+import { bikeTypeOf, whenText, withBikeType } from "@/lib/sx-B5";
 import { ogImageOf, xpSession } from "@/lib/sx-B5-server";
 import { XIc } from "@/components/experiences/sx-B5-icons";
 
@@ -36,9 +36,12 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   });
 }
 
-export default async function XpSessionPage({ params }: P) {
+export default async function XpSessionPage({ params, searchParams }: P & { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale, id } = await params;
   const m = await xpSession(locale, id);
+  // reached from the list while the Store's bike-type chip was on (?bike_type=, ST11): Book starts with that bike picked
+  const type = bikeTypeOf((await searchParams).bike_type);
+  const item = m.item && type && m.item.act.k === "book" && m.item.types.includes(type) ? { ...m.item, act: { k: "book" as const, href: withBikeType(m.item.act.href, type) } } : m.item;
   const t = serverLocalize(T, locale);
   const list = localHref("/experiences", locale);
   return (
@@ -46,8 +49,8 @@ export default async function XpSessionPage({ params }: P) {
       <div className="xp">
         <div className="xq-page">
           <a className="xq-back" href={list}><XIc name={isRtl(locale) ? "go" : "back"} size={16} />{t.back}</a>
-          {m.item && m.x
-            ? <XpDetail s={m.item} x={m.x} locale={locale} mode="page" />
+          {item && m.x
+            ? <XpDetail s={item} x={m.x} locale={locale} mode="page" />
             : <div className="xq-empty"><p>{t.gone}</p><a className="xq-btn2" href={list}>{t.back}</a></div>}
         </div>
       </div>
