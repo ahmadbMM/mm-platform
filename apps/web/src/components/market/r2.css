@@ -56,7 +56,7 @@ html:is([lang="ar"], [lang="ur"]) .mk-r2-saved { font-family: "MM Riyal", var(--
 .mk-r2-saved-h { margin: 0; font-size: 20px; }
 .mk-r2-saved-none { margin: 0; color: var(--mk-ink-2); }
 .mk-r2-searches { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.mk-r2-search { flex-direction: row; align-items: center; gap: 8px; padding-inline-end: 10px; }
+.mk-r2-searches .mk-r2-search { display: flex; flex-direction: row; align-items: center; gap: 8px; padding-inline-end: 10px; }
 .mk-r2-search-a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding-inline: 16px; color: var(--mk-ink) !important; text-decoration: none; font-weight: 700; }
 .mk-r2-search-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mk-r2-search-new { font-size: 12px; color: var(--mk-green); white-space: nowrap; }

@@ -86,6 +86,9 @@
 [dir="rtl"] .mk-w1-meta { clip-path: inset(0 16px 0 0); }
 .mk-w1-meta > * { position: relative; padding-inline-start: 16px; }
 .mk-w1-meta > *::before { content: "\00B7"; position: absolute; inset-inline-start: 0; inset-block-start: 0; width: 16px; text-align: center; color: var(--mk-ink-4); }
+/* a left-to-right part (size, wheel) in an Arabic line: its own start is the left, so its gap and dot go on its right */
+[dir="rtl"] .mk-w1-meta > [dir="ltr"] { padding-inline-start: 0; padding-inline-end: 16px; }
+[dir="rtl"] .mk-w1-meta > [dir="ltr"]::before { inset-inline-start: auto; inset-inline-end: 0; }
 .mk-w1-meta .mk-ic { vertical-align: -2px; }
 /* a short text someone wrote (a title, a shop's name, a fact) reads in its own direction but starts on the page's
    own side, in line with everything around it; a long one (a description) starts on its own side */

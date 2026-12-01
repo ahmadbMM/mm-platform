@@ -2,3 +2,6 @@
 .mm-saved-part { margin: 0 0 36px; }
 .mm-saved-part > .st-h2 { margin: 0 0 14px; }
 .mm-saved > .st-head { margin-bottom: 22px; }
+/* the Store's part sits in this page's own frame (no second frame's padding), and every part's heading reads alike */
+.mm-saved .st-r2-saved { max-width: none; padding: 0; }
+.mm-saved .mk-r2-saved-h { font-size: clamp(23px, 2.6vw, 30px); line-height: 1.15; letter-spacing: -.9px; }
