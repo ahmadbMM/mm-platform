@@ -27,13 +27,14 @@
 .mk-w1-sports { margin-block-end: 12px; }
 .mk-w1-bar { display: flex; align-items: center; gap: 8px; margin-block-end: 12px; }
 .mk-w1-bar .mk-field { flex-direction: row; }
-.mk-w1-bar .mk-field select { min-height: 44px; padding-block: 8px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.mk-w1-bar .mk-field select { min-height: 44px; padding-block: 8px; padding-inline: 14px 30px; border-radius: 999px; font-size: 14px; font-weight: 600; background-position: right 12px center; }
+[dir="rtl"] .mk-w1-bar .mk-field select { background-position: left 12px center; }
 /* the city pill: at the start (top right in Arabic), its pin inside it */
-.mk-w1-city { position: relative; flex: 1 1 0; min-width: 0; }
-.mk-w1-city > .mk-ic { position: absolute; inset-inline-start: 14px; inset-block-start: 14px; color: var(--mk-ink-3); pointer-events: none; }
-.mk-w1-bar .mk-w1-city select { padding-inline-start: 36px; }
-.mk-w1-sort { flex: 0 1 132px; min-width: 0; }
-.mk-w1-fbtn { flex: none; min-height: 44px; padding-inline: 14px; }
+.mk-w1-city { position: relative; flex: 1 1 auto; min-width: 116px; }
+.mk-w1-city > .mk-ic { position: absolute; inset-inline-start: 12px; inset-block-start: 14px; color: var(--mk-ink-3); pointer-events: none; }
+.mk-w1-bar .mk-w1-city select { padding-inline-start: 32px; }
+.mk-w1-sort { flex: 0 1 112px; min-width: 0; }
+.mk-w1-fbtn { flex: none; min-height: 44px; padding-inline: 12px; gap: 6px; }
 .mk-w1-fbtn[aria-expanded="true"] { border-color: var(--mk-ink); }
 .mk-w1-clear { padding-inline: 6px; }
 /* under a narrowed search: "Save this search" and "Clear all" */
@@ -87,7 +88,7 @@
    own side, in line with everything around it; a long one (a description) starts on its own side */
 [dir="ltr"] :is(.mk-w1-card-title, .mk-w1-card-shop, .mk-w1-intro h1, .mk-w1-shop-id h1, .mk-w1-facts dd, .mk-w1-seller-name) { text-align: left; }
 [dir="rtl"] :is(.mk-w1-card-title, .mk-w1-card-shop, .mk-w1-intro h1, .mk-w1-shop-id h1, .mk-w1-facts dd, .mk-w1-seller-name) { text-align: right; }
-.mk-w1-card-shop { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 14ch; font-weight: 700; color: var(--mk-ink-2); }
+.mk-w1-card-shop { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 22ch; font-weight: 700; color: var(--mk-ink-2); }
 /* rows (K01): the photo at the start, the details beside it */
 .mk-w1-rows { grid-template-columns: minmax(0, 1fr) !important; }
 .mk-w1-rows .mk-w1-card { flex-direction: row; }
