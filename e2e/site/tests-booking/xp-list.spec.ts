@@ -170,6 +170,11 @@ test.describe("the list, with the switch on", () => {
     await expect(page).toHaveURL(/\/experiences\?kind=events$/);
     await expect(page.locator('.xpl-chip[aria-current="true"]')).toHaveText("Events");
     expect(await ids(page, ".xpl-list a.xp-row")).toEqual(["t-ev2", "t-ev1"]);
+    // the chosen chip, the last of the row, is brought clear of the row's fading end
+    await expect.poll(() => page.locator(".xpl-chips-row").evaluate((row) => {
+      const c = row.querySelector('.xpl-chip[aria-current="true"]')!.getBoundingClientRect(), r = row.getBoundingClientRect();
+      return c.left >= r.left && c.right <= r.right - 40;
+    })).toBe(true);
     // XF13: the chosen kind is written into the message
     expect(new URL((await page.locator("a.xpl-private").getAttribute("href"))!).searchParams.get("text")).toBe("Hello, I would like to ask about a private group session: Event.");
     await page.locator(".xpl-chip", { hasText: "All" }).click();

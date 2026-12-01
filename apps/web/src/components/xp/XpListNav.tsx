@@ -11,20 +11,24 @@ import { useRouter } from "@/i18n/navigation";
 //   - a chip, the List / Calendar switch, a day or an arrow of the calendar (data-xpl-soft) changes the list where the
 //     visitor stands, without the page jumping back to its top;
 //   - a pane address opened on a phone, where there is no pane, goes on to the session's own page (`picked`);
-//   - the chosen chip is brought into view in its row.
+//   - the chosen chip (`chip`) is brought to the middle of its row.
 // A click with a modifier key, or with another button, is the browser's own: a new tab opens the link as written.
 
 const WIDE = "(min-width: 768px)";
 const DATE_PAGE = /^\/experiences\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2}(?:-\d{1,2})?)$/;
 
-export default function XpListNav({ picked, children }: { picked?: string | null; children: ReactNode }) {
+export default function XpListNav({ picked, chip, children }: { picked?: string | null; chip?: string | null; children: ReactNode }) {
   const router = useRouter();
   useEffect(() => {
     if (picked && !window.matchMedia(WIDE).matches) router.replace(picked);
   }, [picked, router]);
   useEffect(() => {
-    document.querySelector(".xpl-chip[aria-current]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, []);
+    // the chosen chip to the middle of its row, clear of the fading end (the row alone moves, never the page)
+    const on = document.querySelector<HTMLElement>(".xpl-chip[aria-current]"), row = on?.closest<HTMLElement>(".xpl-chips-row");
+    if (!on || !row) return;
+    const c = on.getBoundingClientRect(), r = row.getBoundingClientRect();
+    row.scrollLeft += c.left + c.width / 2 - (r.left + r.width / 2);
+  }, [chip]);
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");

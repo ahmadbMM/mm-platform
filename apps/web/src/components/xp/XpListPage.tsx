@@ -97,7 +97,7 @@ export default function XpListPage({ xp, query, home = "/experiences" }: { xp: X
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
       <div className="xp-page xpl-page">
-        <XpListNav picked={picked ? picked.href : null}>
+        <XpListNav picked={picked ? picked.href : null} chip={q.kind}>
           <div className="xp-col xpl-col">
             <header className="xpl-top">
               <h1>{tx("Experiences", "التجارب")}</h1>
