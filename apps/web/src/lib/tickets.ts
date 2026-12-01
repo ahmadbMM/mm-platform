@@ -891,3 +891,94 @@ export function icsFor(s: TicketSession, summary: string, place: string, now: Da
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
 }
+
+// ── My Bookings under the rebuilt Experiences (the owner's picks of 2026-12-01: XA02-B, XF15, XF09) ──
+// Plain rules, drawn only while the switch is on (lib/xp/switch.ts); the page and the card are
+// app/[locale]/bookings/page.tsx, components/booking/TicketCard.tsx and TicketFold.tsx.
+
+/** Whole days from `today` to `date`, both Riyadh days (YYYY-MM-DD): 0 today, 1 tomorrow, below 0 for a day gone; null
+ *  when either cannot be read. */
+export function daysUntil(date: string, today: string): number | null {
+  const ok = /^\d{4}-\d{2}-\d{2}$/;
+  if (!ok.test(date) || !ok.test(today)) return null;
+  const d = Date.parse(`${date}T00:00:00Z`), t = Date.parse(`${today}T00:00:00Z`);
+  return Number.isFinite(d) && Number.isFinite(t) ? Math.round((d - t) / 86400e3) : null;
+}
+
+/** What is said beside an upcoming booking's date (XF15): Today, Tomorrow, or in how many days from two on. Null for a
+ *  day gone (a rider still on the bike from last night) or a date that cannot be read. */
+export type Soon = { key: "today" } | { key: "tomorrow" } | { key: "days"; n: number };
+export function soonOf(date: string, today: string): Soon | null {
+  const n = daysUntil(date, today);
+  if (n === null || n < 0) return null;
+  return n === 0 ? { key: "today" } : n === 1 ? { key: "tomorrow" } : { key: "days", n };
+}
+
+/** A short day for a button, "Sat 12 Dec": weekday, day and month in the page's language (en-GB for English, never
+ *  a month-first form), Latin digits. A date that cannot be read is given as stored. */
+export function fmtDayShort(iso: string, locale: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { ...o, timeZone: "UTC" }).format(d);
+  return locale === "en" ? `${f({ weekday: "short" })} ${f({ day: "numeric", month: "short" })}` : f({ weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Which of the tickets ahead are drawn whole (XA02-B): the soonest one, and every one for today (or still running from
+ *  last night); each later one is a row that opens its ticket. `ahead` is the tickets soonest first, as the page orders
+ *  them (day, then time). */
+export function wholeTickets(ahead: readonly { key: string; date: string }[], today: string): Set<string> {
+  return new Set(ahead.filter((x, i) => i === 0 || x.date <= today).map((x) => x.key));
+}
+
+/** The time a row says for a booking ahead (XA02-B): when to be there on a ride that gathers, a lone time once, else the
+ *  start and the end; "" when the session has none. */
+export function rowTime(s: Pick<TicketSession, "times" | "gathers"> | undefined, clock: (hhmm: string) => string): string {
+  if (!s?.times) return "";
+  return s.gathers || oneTime(s.times) ? clock(s.times[0]) : `${clock(s.times[0])} – ${clock(s.times[1])}`;
+}
+
+/** The kind a session's id carries (the booking app's _sessIdSuffix: '<date>-kt' the KAUST Triathlon, '-pw' a Petromin
+ *  night, '-tw' the workshop, '-nd' the National Day ride, '-ev' an event, '-rh' Run for Her, '-vl' Victory Lap, '-ah'
+ *  Arena Heros, '-df' the DEFE 5KM Run, '-bd' the Blood Donation event, '-yg' yoga, '-fh' the Farm House Night, '-tp' the
+ *  Tee Painting Workshop, '-wc' the Wednesday Community Ride), or null: a circuit night, a Saturday ride and a pool
+ *  session carry none, and only the session itself tells them apart. */
+const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed" };
+const ID_MARK = /^\d{4}-\d\d-\d\d-([a-z]{2})(?:-|$)/;
+export function kindById(sessionId: string | null | undefined): RideKind | null {
+  return ID_KIND[ID_MARK.exec(sessionId ?? "")?.[1] ?? ""] ?? null;
+}
+/** The kinds whose ids carry no mark of their own. */
+const UNMARKED: ReadonlySet<RideKind> = new Set<RideKind>(["jcc", "saturday", "swim"]);
+
+/** The account's own running count on a kind (XF09): `n` is which of its finished sessions of that kind this one was
+ *  (1 the first), counted from the account's own rows alone, a night with several riders once. Null when the count
+ *  cannot be told for sure: an earlier finished session's kind is not known (it was not read, and its id carries no
+ *  mark), so it may or may not be of this kind; nothing is said then rather than a number too low. */
+export type OwnCount = { kind: RideKind; date: string; n: number | null };
+/** For the latest finished session of each kind, its place in the account's own count (by session id). `rows` are
+ *  my_bookings' rows; a finished session is one with a row done on a day up to `today` (Riyadh). `kindOf` tells a
+ *  session's kind when the page has read it; an id's own mark (kindById) answers for the rest. */
+export function ownCounts(rows: Row[], today: string, kindOf: (sessionId: string) => RideKind | null | undefined): Map<string, OwnCount> {
+  const done = new Map<string, string>();
+  for (const r of rows.map(ticketRow)) if (r && r.status === "done" && r.date <= today && !done.has(r.sessionId)) done.set(r.sessionId, r.date);
+  const order = [...done].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+  const seen = new Map<RideKind, number>();
+  const latest = new Map<RideKind, { id: string; date: string; n: number | null }>();
+  let unknown = false; // a finished session so far whose kind nobody can tell: it may be any of the unmarked kinds
+  for (const [id, date] of order) {
+    const kind = kindOf(id) ?? kindById(id);
+    if (!kind) { if (!ID_MARK.test(id)) unknown = true; continue; }
+    const n = (seen.get(kind) ?? 0) + 1;
+    seen.set(kind, n);
+    latest.set(kind, { id, date, n: unknown && UNMARKED.has(kind) ? null : n });
+  }
+  return new Map([...latest].map(([kind, x]) => [x.id, { kind, date: x.date, n: x.n }]));
+}
+
+/** What a finished session is called in its count (XF09): the Saturday ride, the Wednesday ride and the circuit's
+ *  evening by name, any other ride on a bike a ride, and every kind without a bike a session (never a cycling word
+ *  there: the owner, 2026-10-18). */
+export type CountNoun = "sat" | "wed" | "jcc" | "ride" | "session";
+export function countNoun(kind: RideKind): CountNoun {
+  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" ? "ride" : "session";
+}
