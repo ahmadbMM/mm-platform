@@ -104,7 +104,6 @@
   "Book a ride": "Fahrt buchen",
   "Book a test ride, service your bike or join a ride.": "Buche eine Probefahrt, bring dein Rad zum Service oder fahr bei einer Ausfahrt mit.",
   "Book an Experience": "Erlebnis buchen",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "Buche mit deinem Micromobility-Konto. Neu hier? Leg in der Buchungs-App eins an – das dauert nur eine Minute.",
   "Book your ride.": "Buche deine Fahrt.",
   "Book your service ahead of the queue; Legends get a priority lane.": "Buche deinen Service an der Warteschlange vorbei; Mitglieder der Stufe Legende kommen auf die Überholspur.",
   "Booked": "Gebucht",
@@ -256,7 +255,6 @@
   "Events & Activations": "Events & Aktivierungen",
   "Every Sat": "Samstags",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "Jedes Rad hier kannst du bei unseren Abendsessions am Jeddah Corniche Circuit leihen.",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "Alle offenen Fahrten und Community-Sessions, die nächsten zuerst. Jede davon buchst du in der Buchungs-App.",
   "Every paid ride": "Jede bezahlte Fahrt",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "Alles aus der Stufe Kapitän\nKostenloser jährlicher Service + Bikefitting\nEine Community-Ausfahrt, die du unter deinem Namen leitest\nProduktmuster zum Testen & Bewerten",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "Alles aus der Stufe Profi\nÜberholspur in der Werkstatt\nJährliches Profi-Bikefitting\nGästepässe für Gruppenausfahrten\nDein Name an der Wand im Store",
@@ -554,7 +552,6 @@
   "Pick a day.": "Wähle einen Tag.",
   "Pick a service and a day - the team confirms by phone.": "Wähle einen Service und einen Tag – das Team bestätigt telefonisch.",
   "Pick a service.": "Wähle einen Service.",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "Wähle ein Event, wähle einen Termin und buche in der Buchungs-App. Bezahlt wird am Stand an der Rennstrecke.",
   "Pick one and we'll suggest the right service.": "Wähle eins aus, und wir schlagen dir den passenden Service vor.",
   "Pick the frame": "Wähle den Rahmen",
   "Pick your event": "Wähle dein Event",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "Gruppe oder Firma? Frag nach einer eigenen Session",
   "At the booth, on arrival": "Am Stand, bei der Ankunft",
   "Free, any time before the start": "Kostenlos, jederzeit vor dem Start",
-  "Riding in Jeddah since 2016": "Seit 2016 in Dschidda auf dem Rad"
+  "Riding in Jeddah since 2016": "Seit 2016 in Dschidda auf dem Rad",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "Wähle ein Event, wähle einen Termin und buche direkt hier. Bezahlt wird am Stand.",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "Buche mit deinem Micromobility-Konto. Neu hier? Leg beim Buchen eins an – das dauert nur eine Minute.",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "Alle offenen Fahrten und Community-Sessions, die nächsten zuerst. Jede davon buchst du von dieser Seite aus."
 }

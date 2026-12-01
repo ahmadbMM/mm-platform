@@ -104,7 +104,6 @@
   "Book a ride": "রাইড বুক করুন",
   "Book a test ride, service your bike or join a ride.": "টেস্ট রাইড বুক করুন, সাইকেলের সার্ভিস করান অথবা কোনো রাইডে যোগ দিন।",
   "Book an Experience": "একটি এক্সপেরিয়েন্স বুক করুন",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "আপনার Micromobility অ্যাকাউন্ট দিয়ে বুক করুন। এখানে নতুন? বুকিং অ্যাপে একটি অ্যাকাউন্ট খুলুন — মাত্র এক মিনিট লাগে।",
   "Book your ride.": "আপনার রাইড বুক করুন।",
   "Book your service ahead of the queue; Legends get a priority lane.": "সারিতে অন্যদের আগে আপনার সার্ভিস বুক করুন; কিংবদন্তি স্তরের সদস্যরা অগ্রাধিকার লেন পান।",
   "Booked": "বুক করা হয়েছে",
@@ -256,7 +255,6 @@
   "Events & Activations": "ইভেন্ট ও অ্যাক্টিভেশন",
   "Every Sat": "প্রতি শনিবার",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "এখানের প্রতিটি সাইকেল আপনি জেদ্দা কর্নিশ সার্কিটে আমাদের সন্ধ্যার সেশনে ভাড়া নিতে পারেন।",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "সব খোলা রাইড ও কমিউনিটি সেশন, সবচেয়ে কাছের তারিখ আগে। যেকোনোটি বুকিং অ্যাপে বুক করুন।",
   "Every paid ride": "প্রতিটি পেইড রাইড",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "অধিনায়ক স্তরের সবকিছু\nফ্রি বার্ষিক সার্ভিস + ফিটিং\nআপনার নামে পরিচালিত একটি কমিউনিটি রাইড\nপরীক্ষা ও রিভিউয়ের জন্য পাঠানো পণ্য",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "দক্ষ স্তরের সবকিছু\nওয়ার্কশপে অগ্রাধিকার লেন\nবার্ষিক পেশাদার ফিটিং\nগ্রুপ রাইডের জন্য অতিথি পাস\nস্টোরের দেয়ালে আপনার নাম",
@@ -554,7 +552,6 @@
   "Pick a day.": "একটি দিন বেছে নিন।",
   "Pick a service and a day - the team confirms by phone.": "সার্ভিস ও দিন বেছে নিন — আমাদের টিম ফোনে নিশ্চিত করবে।",
   "Pick a service.": "একটি সার্ভিস বেছে নিন।",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "ইভেন্ট বেছে নিন, তারিখ বেছে নিন, তারপর বুকিং অ্যাপে বুক করুন। সার্কিটের বুথে পেমেন্ট করুন।",
   "Pick one and we'll suggest the right service.": "একটি বেছে নিন, আমরা উপযুক্ত সার্ভিসের পরামর্শ দেব।",
   "Pick the frame": "ফ্রেম বেছে নিন",
   "Pick your event": "আপনার ইভেন্ট বেছে নিন",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "গ্রুপ বা কোম্পানি? নিজেদের আলাদা সেশন চেয়ে নিন",
   "At the booth, on arrival": "বুথে, পৌঁছানোর পর",
   "Free, any time before the start": "ফ্রি, শুরুর আগে যেকোনো সময়",
-  "Riding in Jeddah since 2016": "2016 সাল থেকে জেদ্দায় সাইক্লিং"
+  "Riding in Jeddah since 2016": "2016 সাল থেকে জেদ্দায় সাইক্লিং",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "ইভেন্ট বেছে নিন, তারিখ বেছে নিন, তারপর এখানেই বুক করুন। বুথে পেমেন্ট করুন।",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "আপনার Micromobility অ্যাকাউন্ট দিয়ে বুক করুন। এখানে নতুন? বুক করার সময়ই একটি অ্যাকাউন্ট খুলুন — মাত্র এক মিনিট লাগে।",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "সব খোলা রাইড ও কমিউনিটি সেশন, সবচেয়ে কাছের তারিখ আগে। যেকোনোটি এই পাতা থেকেই বুক করুন।"
 }

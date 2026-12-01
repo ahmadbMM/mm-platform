@@ -104,7 +104,6 @@
   "Book a ride": "Mag-book ng ride",
   "Book a test ride, service your bike or join a ride.": "Mag-book ng test ride, ipa-service ang iyong bisikleta o sumali sa isang ride.",
   "Book an Experience": "Mag-book ng Karanasan",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "Mag-book gamit ang iyong Micromobility account. Bago ka rito? Gumawa ng account sa booking app — isang minuto lang.",
   "Book your ride.": "I-book ang iyong ride.",
   "Book your service ahead of the queue; Legends get a priority lane.": "I-book ang iyong service nang mauna sa pila; may priority lane ang mga Alamat.",
   "Booked": "Naka-book",
@@ -256,7 +255,6 @@
   "Events & Activations": "Mga Event at Activation",
   "Every Sat": "Tuwing Sabado",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "Bawat bisikleta dito ay maaari mong upahan sa aming mga panggabing sesyon sa Jeddah Corniche Circuit.",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "Lahat ng bukas na ride at sesyon ng komunidad, pinakamaaga ang nauuna. I-book ang alinman sa mga ito sa booking app.",
   "Every paid ride": "Bawat bayad na ride",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "Lahat ng nasa Kapitan\nLibreng taunang service + fitting\nIsang community ride na pangungunahan mo sa sarili mong pangalan\nMga produktong susubukan at ire-review",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "Lahat ng nasa Propesyonal\nPriority lane sa workshop\nTaunang pro fitting\nGuest pass para sa mga group ride\nAng iyong pangalan sa pader ng tindahan",
@@ -554,7 +552,6 @@
   "Pick a day.": "Pumili ng araw.",
   "Pick a service and a day - the team confirms by phone.": "Pumili ng service at araw — kukumpirmahin ng team sa telepono.",
   "Pick a service.": "Pumili ng service.",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "Pumili ng event, pumili ng petsa, at mag-book sa booking app. Magbayad sa booth sa circuit.",
   "Pick one and we'll suggest the right service.": "Pumili ng isa at imumungkahi namin ang tamang service.",
   "Pick the frame": "Piliin ang frame",
   "Pick your event": "Piliin ang iyong event",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "Grupo o kumpanya? Humiling ng sarili ninyong session",
   "At the booth, on arrival": "Sa booth, pagdating",
   "Free, any time before the start": "Libre, anumang oras bago magsimula",
-  "Riding in Jeddah since 2016": "Nagbibisikleta sa Jeddah mula pa 2016"
+  "Riding in Jeddah since 2016": "Nagbibisikleta sa Jeddah mula pa 2016",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "Pumili ng event, pumili ng petsa, at mag-book dito mismo. Magbayad sa booth.",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "Mag-book gamit ang iyong Micromobility account. Bago ka rito? Gumawa ng account habang nagbu-book — isang minuto lang.",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "Lahat ng bukas na ride at sesyon ng komunidad, pinakamaaga ang nauuna. I-book ang alinman sa mga ito mula sa pahinang ito."
 }

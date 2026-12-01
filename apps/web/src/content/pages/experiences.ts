@@ -21,7 +21,7 @@ export const experiencesSchema = {
       fields: [
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "Jeddah Corniche Circuit", "حلبة كورنيش جدة"),
         txt("title", 60, "Title", "العنوان", "Book your ride.", "احجز جولتك."),
-        long("text", 240, "Text", "النص", "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.", "اختر الفعالية ثم الموعد واحجز في تطبيق الحجز. الدفع عند الكشك في الحلبة."),
+        long("text", 240, "Text", "النص", "Pick an event, pick a date, and book it right here. Pay at the booth.", "اختر الفعالية ثم الموعد واحجز من هنا مباشرة. الدفع عند الكشك."),
         { id: "image", type: "image", label: bi("Photo", "الصورة"), def: "/site/experiences/hero.jpg" },
         txt("bookBtn", 30, "Button", "الزر", "Start booking", "ابدأ الحجز"),
         { id: "bookHref", type: "link", label: bi("Booking app link", "رابط تطبيق الحجز"), hint: bi("Where the last step sends riders, with the event and date they picked.", "وجهة الخطوة الأخيرة، مع الفعالية والموعد المختارين."), def: BOOKING_URL },
@@ -209,7 +209,7 @@ export const experiencesSchema = {
           id: "items", type: "list", maxItems: 8, label: bi("Points", "النقاط"),
           item: [txt("title", 60, "Title", "العنوان", "", ""), long("text", 240, "Text", "النص", "", "")],
           def: [
-            { title: bi("Your account", "حسابك"), text: bi("Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.", "احجز بحساب مايكروموبيليتي. جديد هنا؟ أنشئ حسابك في تطبيق الحجز خلال دقيقة.") },
+            { title: bi("Your account", "حسابك"), text: bi("Book with your Micromobility account. New here? Create one as you book - it takes a minute.", "احجز بحساب مايكروموبيليتي. جديد هنا؟ أنشئ حسابك أثناء الحجز خلال دقيقة.") },
             { title: bi("Pay at the booth", "الدفع عند الكشك"), text: bi("Payment is collected at the booth at the Corniche Circuit. Have your queue number ready when you arrive.", "الدفع يتم عند الكشك في حلبة الكورنيش. جهّز رقم طابورك عند وصولك.") },
             { title: bi("Your height, your size", "طولك يحدد مقاسك"), text: bi("Enter each rider's height when you book and the bike size is set for you. Kids' bikes too.", "أدخل طول كل راكب عند الحجز ويُحدَّد مقاس الدراجة تلقائياً. ودراجات الأطفال متوفرة أيضاً.") },
             { title: bi("Come early", "تعال مبكراً"), text: bi("Bikes are handed out first come, first served, so the earlier you arrive, the more likely you ride the type you chose.", "تُوزَّع الدراجات على أساس الأول فالأول، فكلما وصلت أبكر زادت فرصتك في نوع الدراجة الذي اخترته.") },

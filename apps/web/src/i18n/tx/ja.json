@@ -104,7 +104,6 @@
   "Book a ride": "ライドを予約",
   "Book a test ride, service your bike or join a ride.": "試乗の予約、自転車の整備、ライドへの参加はこちらへ。",
   "Book an Experience": "体験を予約",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "Micromobilityアカウントで予約します。初めての方は、予約アプリでアカウントを作成してください。1分で完了します。",
   "Book your ride.": "ライドを予約。",
   "Book your service ahead of the queue; Legends get a priority lane.": "ほかのお客様より先に整備を予約できます。「伝説」ランクの方には優先レーンがあります。",
   "Booked": "予約済み",
@@ -256,7 +255,6 @@
   "Events & Activations": "イベント＆アクティベーション",
   "Every Sat": "毎週土曜",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "ここにある自転車はすべて、ジェッダ・コーニッシュ・サーキットのイブニングセッションでレンタルできます。",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "受付中のすべてのライドとコミュニティセッションを、開催日が近い順に掲載しています。いずれも予約アプリで予約できます。",
   "Every paid ride": "有料ライドごとに",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "「隊長」ランクの特典すべて\n年1回の無料整備＋フィッティング\nあなたの名前を冠したコミュニティライドを先導\nテスト・レビュー用の製品提供",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "「達人」ランクの特典すべて\n工房の優先レーン\n年1回のプロフィッティング\nグループライドのゲストパス\nストアの壁にあなたの名前を掲示",
@@ -554,7 +552,6 @@
   "Pick a day.": "日にちを選んでください。",
   "Pick a service and a day - the team confirms by phone.": "整備メニューと日にちを選んでください。チームがお電話で確定します。",
   "Pick a service.": "整備メニューを選んでください。",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "イベントと日程を選んで、予約アプリでご予約ください。お支払いはサーキットのブースで。",
   "Pick one and we'll suggest the right service.": "1つ選ぶと、最適な整備をご提案します。",
   "Pick the frame": "フレームを選ぶ",
   "Pick your event": "イベントを選ぶ",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "グループや企業でのご利用ですか？専用セッションをご相談ください",
   "At the booth, on arrival": "ブースにて、到着時に",
   "Free, any time before the start": "無料、開始前ならいつでも",
-  "Riding in Jeddah since 2016": "2016年からジェッダで走り続けています"
+  "Riding in Jeddah since 2016": "2016年からジェッダで走り続けています",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "イベントと日程を選んで、このままご予約ください。お支払いはブースで。",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "Micromobilityアカウントで予約します。初めての方は、予約の途中でアカウントを作成できます。1分で完了します。",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "受付中のすべてのライドとコミュニティセッションを、開催日が近い順に掲載しています。いずれもこのページから予約できます。"
 }

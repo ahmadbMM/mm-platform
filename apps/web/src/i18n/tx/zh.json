@@ -104,7 +104,6 @@
   "Book a ride": "预订骑行",
   "Book a test ride, service your bike or join a ride.": "预约试骑、保养爱车，或加入一场骑行。",
   "Book an Experience": "预订体验",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "使用您的 Micromobility 账户预订。首次使用？在预订 App 中创建一个账户——只需一分钟。",
   "Book your ride.": "预订您的骑行。",
   "Book your service ahead of the queue; Legends get a priority lane.": "预约保养享优先排期；传奇级会员还享有优先通道。",
   "Booked": "已预订",
@@ -256,7 +255,6 @@
   "Events & Activations": "活动与品牌推广",
   "Every Sat": "每周六",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "这里的每一辆自行车，您都可以在吉达滨海赛道的夜骑场次租用。",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "所有开放报名的骑行与社区活动，按日期由近及远排列。均可在预订 App 中预订。",
   "Every paid ride": "每次付费骑行",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "包含队长级全部权益\n每年一次免费保养 + 骑姿调校\n一场由您冠名并领骑的社区骑行\n获赠产品试用并测评",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "包含高手级全部权益\n维修工坊优先通道\n每年一次专业骑姿调校\n团骑嘉宾通行证\n门店墙上留下您的名字",
@@ -554,7 +552,6 @@
   "Pick a day.": "请选择日期。",
   "Pick a service and a day - the team confirms by phone.": "选择服务项目和日期——团队会致电确认。",
   "Pick a service.": "请选择服务项目。",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "选择活动，选好日期，然后在预订 App 中完成预订。请在赛道服务台付款。",
   "Pick one and we'll suggest the right service.": "选一项，我们会为您推荐合适的服务。",
   "Pick the frame": "选择车架",
   "Pick your event": "选择活动",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "团体或公司？申请专属场次",
   "At the booth, on arrival": "到场后在服务台支付",
   "Free, any time before the start": "免费，开始前任何时间均可",
-  "Riding in Jeddah since 2016": "自 2016 年起在吉达骑行"
+  "Riding in Jeddah since 2016": "自 2016 年起在吉达骑行",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "选择活动，选好日期，直接在此完成预订。请在服务台付款。",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "使用您的 Micromobility 账户预订。首次使用？预订时即可创建账户——只需一分钟。",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "所有开放报名的骑行与社区活动，按日期由近及远排列。均可在本页直接预订。"
 }
