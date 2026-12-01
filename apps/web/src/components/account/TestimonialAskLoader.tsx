@@ -11,6 +11,7 @@ import { ConsentTick, NameChoice, firstChoice } from "@/components/testimonials/
 import type { TmMine, TmNameMode } from "@/lib/testimonials";
 import { tmAskWords } from "./TestimonialAsk.words";
 import { TM_ASK_QUIET, isQuiet } from "./quiet";
+import ResultsPopupLoader from "./ResultsPopupLoader";
 
 // The one-time ask about an old comment (the booking app's _tstAskCheck and rider-testimonial.js, dfbfba44, fbd39da1,
 // 294f2348): a rider who rated a done ride 9 or 10 before testimonials were switched on, and wrote 40 characters or more,
@@ -20,6 +21,7 @@ import { TM_ASK_QUIET, isQuiet } from "./quiet";
 // once nothing else waits: RatingGateLoader mounts this once no ride waits to be rated. As the app asks it: at most once
 // a day on this device, once a week when there was none; an answer, or one the database says is over, ends it here for
 // good; a No thanks that did not reach us is asked again another day. The tab asks the server at most once an hour.
+// With nothing to ask (or once answered), race results' pop-up may come next (ResultsPopupLoader).
 type Ask = { who: string; entry: string; body: string; meta: string; mine: TmMine };
 const QUIET_MS = 60 * 60_000;
 const DAY = 864e5;
@@ -32,29 +34,33 @@ const marked = (who: string): { at?: number; none?: number; done?: number } | nu
 export default function TestimonialAskLoader({ locale }: { locale: string }) {
   const path = usePathname();
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [clear, setClear] = useState(false); // asked, and nothing to ask: race results' pop-up may come now
   useEffect(() => {
-    if (ask || isQuiet(TM_ASK_QUIET)) return;
+    if (ask) return;
     let live = true;
     (async () => {
+      if (isQuiet(TM_ASK_QUIET)) { setClear(true); return; }
       type Got = { signedIn?: boolean; ok?: boolean; who?: string; on?: boolean; ask?: { entry: string; body: string; meta: string } | null; names?: TmMine["names"]; since?: TmMine["since"] };
       let b: Got | null = null;
       try {
         const r = await fetch(`/api/account/testimonial-ask?locale=${encodeURIComponent(locale)}`, { cache: "no-store", credentials: "same-origin" });
         b = r.ok || r.status === 401 ? ((await r.json()) as Got) : null;
       } catch { b = null; }
-      if (!live || !b || b.signedIn === false || !b.ok || !b.who) return; // signed out, or no answer: the next page asks again
+      if (!live) return;
+      if (!b || b.signedIn === false || !b.ok || !b.who) { setClear(true); return; } // signed out, or no answer: the next page asks again
       try { sessionStorage.setItem(TM_ASK_QUIET, String(Date.now() + QUIET_MS)); } catch { /* storage off */ }
       const m = marked(b.who);
-      if (m?.done || (m && Date.now() - (Number(m.at) || 0) < (m.none ? 7 * DAY : DAY))) return;
-      if (!b.on) return;
-      if (!b.ask) { mark(b.who, { none: 1 }); return; }
+      if (m?.done || (m && Date.now() - (Number(m.at) || 0) < (m.none ? 7 * DAY : DAY))) { setClear(true); return; }
+      if (!b.on) { setClear(true); return; }
+      if (!b.ask) { mark(b.who, { none: 1 }); setClear(true); return; }
       mark(b.who, {});
+      setClear(false);
       setAsk({ who: b.who, ...b.ask, mine: { on: true, names: b.names ?? { full: null, short: null }, since: b.since ?? null, items: [] } });
     })();
     return () => { live = false; };
   }, [path, locale, ask]);
-  if (!ask) return null;
-  return <TestimonialAsk key={ask.entry} ask={ask} onDone={(ended) => { if (ended) mark(ask.who, { done: 1 }); setAsk(null); }} />;
+  if (!ask) return clear ? <ResultsPopupLoader /> : null;
+  return <TestimonialAsk key={ask.entry} ask={ask} onDone={(ended) => { if (ended) mark(ask.who, { done: 1 }); setAsk(null); setClear(true); }} />;
 }
 
 function TestimonialAsk({ ask, onDone }: { ask: Ask; onDone: (ended: boolean) => void }) {

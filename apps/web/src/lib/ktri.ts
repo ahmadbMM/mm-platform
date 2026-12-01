@@ -104,3 +104,95 @@ export function ktriBikeText(type: string | null | undefined, size: string | nul
  *  everyone (the user, 2026-11-22: "allow everyone to be able to book it not only community"; open_to_all) sends nobody
  *  there: everyone books a place in the group, a visitor who is not signed in signing in in the booking app. */
 export const ktriOut = (s: { members: boolean }, member: boolean): boolean => s.members && !member;
+
+// ── Visitors and relay teams (the user, 2026-12-01: "add an option for people to book as visitors, add staff a way to join
+// relay team members and let anyone participating in a relay join his team members"; rentals migration 20261201170000; the
+// booking app's KT_LEGS, _ktVis, _ktLegsOf, _ktLegsToggle, _ktTeamTkHtml, _ktTeamCall, _ktTeamsLoad). A visitor is a community
+// member coming to watch and cheer (queue_entries.tri_race 'visitor'): free, no bike, no race, never asked whether the race
+// was entered. A relay racer (oly_team, spr_team) starts a team, whose code (KT-XXXX) teammates join with, as Victory Lap's
+// doubles; each teammate does one or two of swim, bike and run, each leg once in the team (tri_team, tri_legs). Teammates
+// see each other's first name and legs, nothing more (customer_tri_teams; the one exception to members seeing nobody).
+
+/** The three legs, in the race's order (the booking app's KT_LEGS). */
+export type TriLeg = "swim" | "bike" | "run";
+export const KT_LEGS: readonly TriLeg[] = ["swim", "bike", "run"];
+
+/** Whether a stored race is a visitor's place (the booking app's _ktVis). */
+export const isTriVisitor = (v: unknown): boolean => v === "visitor";
+/** Whether a race is a relay team's (the booking app's _ktIsTeam). */
+export const isTriRelay = (k: unknown): boolean => k === "oly_team" || k === "spr_team";
+
+/** Legs as stored ('bike,run') or as a list, read safely: the known ones, once each, in the race's order (_ktLegsOf). */
+export function triLegsOf(v: unknown): TriLeg[] {
+  const a = (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []).map((x) => (typeof x === "string" ? x.trim().toLowerCase() : ""));
+  return KT_LEGS.filter((l) => a.includes(l));
+}
+
+/** A team's code as the database keeps it (KT-XXXX), else null. */
+export const triTeamOf = (v: unknown): string | null => (typeof v === "string" && /^KT-[A-Z0-9]{2,12}$/.test(v) ? v : null);
+
+/** A leg ticked or unticked (_ktLegsToggle): two at most, so a third tick is refused (null), never swapped silently. */
+export function triLegsToggle(cur: readonly TriLeg[], l: TriLeg): TriLeg[] | null {
+  const a = triLegsOf(cur);
+  if (a.includes(l)) return a.filter((x) => x !== l);
+  return a.length >= 2 ? null : triLegsOf([...a, l]);
+}
+
+/** The legs nobody in the team does yet ("Still needed: …"); none left: "Every leg is covered." */
+export function triNeeded(mine: unknown, mates: readonly { legs?: unknown }[]): TriLeg[] {
+  const all = [mine, ...mates.map((m) => m?.legs)].flatMap((v) => triLegsOf(v));
+  return KT_LEGS.filter((l) => !all.includes(l));
+}
+
+/** A teammate as the rider sees them: their first name (null when the booking has none) and their legs. */
+export type TriMate = { first: string | null; legs: TriLeg[] };
+export type TriTeam = { team: string; legs: TriLeg[]; mates: TriMate[] };
+
+/** The teammates read from customer_tri_teams, read safely: each mate's first name (one word, at most 40 letters) and legs. */
+export function triMatesOf(v: unknown): TriMate[] {
+  return (Array.isArray(v) ? v : []).filter((m): m is Record<string, unknown> => !!m && typeof m === "object").slice(0, 3).map((m) => {
+    const f = typeof m.first === "string" ? m.first.trim().split(/\s+/)[0].slice(0, 40) : "";
+    return { first: f || null, legs: triLegsOf(m.legs) };
+  });
+}
+
+/** customer_tri_teams' rows, by booking: the team's code, the rider's legs and the teammates. */
+export function triTeamsOf(rows: unknown): Map<string, TriTeam> {
+  const out = new Map<string, TriTeam>();
+  for (const x of Array.isArray(rows) ? rows : []) {
+    if (!x || typeof x !== "object") continue;
+    const r = x as Record<string, unknown>, team = triTeamOf(r.team);
+    if (typeof r.entry_id !== "string" || !ENTRY_ID.test(r.entry_id) || !team) continue;
+    out.set(r.entry_id, { team, legs: triLegsOf(r.legs), mates: triMatesOf(r.mates) });
+  }
+  return out;
+}
+
+export type TriTeamOp = "new" | "join" | "legs" | "leave";
+/** What a ticket's team box posts, read safely (the booking app's _ktTkSave checks): the op; a join's code, as a teammate
+ *  types it ("kt-7qx4", "7QX4"), in capitals; one or two legs for every op but leave. Else null. */
+export function triTeamBody(body: unknown): { entryId: string; op: TriTeamOp; code: string | null; legs: TriLeg[] } | null {
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  if (!b || typeof b.entryId !== "string" || !ENTRY_ID.test(b.entryId)) return null;
+  const op = b.op === "new" || b.op === "join" || b.op === "legs" || b.op === "leave" ? b.op : null;
+  if (!op) return null;
+  if (op === "leave") return { entryId: b.entryId, op, code: null, legs: [] };
+  const raw = Array.isArray(b.legs) ? b.legs : typeof b.legs === "string" ? b.legs.split(",") : [];
+  if (raw.length > 2 || raw.some((x) => typeof x !== "string" || !(KT_LEGS as readonly string[]).includes(x.trim().toLowerCase()))) return null;
+  const legs = triLegsOf(raw);
+  if (!legs.length || legs.length !== raw.length) return null;
+  let code: string | null = null;
+  if (op === "join") {
+    code = typeof b.code === "string" ? b.code.trim().toUpperCase() : "";
+    if (!/^(KT-?)?[A-Z0-9]{2,12}$/.test(code)) return null;
+  }
+  return { entryId: b.entryId, op, code, legs };
+}
+
+/** A team call's refusal, by the database's word (the booking app's _ktTeamErrKey). */
+export type TriTeamErr = "noTeam" | "full" | "legTaken" | "notRelay" | "busy" | "signin" | "gone" | "generic";
+export function triTeamErr(message: string): TriTeamErr {
+  return /NO_TEAM/.test(message) ? "noTeam" : /TEAM_FULL/.test(message) ? "full" : /LEG_TAKEN/.test(message) ? "legTaken"
+    : /NOT_RELAY/.test(message) ? "notRelay" : /THROTTLED|RATE_LIMITED/.test(message) ? "busy" : /STALE_SESSION/.test(message) ? "signin"
+    : /NOT_FOUND/.test(message) ? "gone" : "generic";
+}

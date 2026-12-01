@@ -1,0 +1,45 @@
+import { forVisitor, rpcServer } from "@/lib/account";
+import { sameOrigin } from "@/lib/account-core";
+import { sessionOf } from "@/lib/ask-server";
+import { emAbsent } from "@/lib/emergency";
+import { withinLimit } from "@/lib/rate-limit";
+import { readPopup, refusalOf, seenId } from "@/lib/results";
+
+// Race results' pop-up (components/account/ResultsPopupLoader.tsx; the booking app's rider-results.js, rentals migration
+// 20261201130000): the newest post meant to pop up, published in the last 14 days, that the signed-in account has not
+// seen in the app or here.
+// GET  /api/account/results  {signedIn: false} | {signedIn: true, item: null | post}: results_popup, the post whole as the
+//      database gives it (its text, places and photo); {ok: false} (502) when the database did not answer.
+// POST /api/account/results {id}  marks the post seen for the account the moment it shows (result_seen): {ok: true} |
+//      {ok: false, error}.
+// The session stays on the server (the HttpOnly cookie). Only this site's pages may post; a connection asks 30 times a
+// minute at most, with the other pop-ups' checks.
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
+
+export async function GET(req: Request) {
+  const s = sessionOf(req);
+  if (!s) return json({ signedIn: false });
+  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
+  const r = await rpcServer<unknown>("results_popup", { p_id: s.id, p_token: s.token });
+  if (r.status >= 400 && emAbsent(r)) return json({ signedIn: true, item: null }); // a database without results yet
+  if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
+  const p = readPopup(r.data);
+  if (!p) return refusalOf(r.data) === "signin" ? json({ signedIn: false }) : json({ ok: false, error: "generic" }, 502);
+  // as the database wrote it (the browser reads it with the same readPost), once it is known to be a post
+  return json({ signedIn: true, item: p.item ? (r.data as { item: unknown }).item : null });
+}
+
+export async function POST(req: Request) {
+  if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
+  const s = sessionOf(req);
+  if (!s) return json({ ok: false, error: "signin" }, 401);
+  let body: unknown = null;
+  try { body = await req.json(); } catch { /* empty body */ }
+  const id = seenId(body);
+  if (id === null) return json({ ok: false, error: "invalid" }, 400);
+  const r = await rpcServer<unknown>("result_seen", forVisitor(req, { p_id: s.id, p_token: s.token, p_rid: id }));
+  if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
+  const ok = !!r.data && typeof r.data === "object" && (r.data as { ok?: unknown }).ok === true;
+  return ok ? json({ ok: true }) : json({ ok: false, error: refusalOf(r.data) }, refusalOf(r.data) === "signin" ? 401 : 409);
+}

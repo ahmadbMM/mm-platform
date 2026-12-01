@@ -42,6 +42,7 @@ export function raceRegCandidates(rows: Row[], today: string, customerId: string
   const out: PendingRaceRegRow[] = [];
   for (const r of rows) {
     if (!("race_reg" in r) || r.race_reg === "yes") continue;
+    if (r.tri_race === "visitor") continue; // a KAUST Triathlon visitor enters no race, so is never asked (2026-12-01)
     if (!LIVE.has(S(r.status)) || (typeof r.customer_id === "string" && r.customer_id !== customerId)) continue;
     const date = S(r.session_date).slice(0, 10), sid = S(r.session_id), id = S(r.id);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today || !SESSION_ID.test(sid) || !ENTRY_ID.test(id) || skip.includes(id)) continue;
