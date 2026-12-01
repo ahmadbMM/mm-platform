@@ -1,0 +1,107 @@
+/* The booking steps at /experiences/<kind>/<date>/book (the owner's picks of 2026-12-01: XK01-B, XK02-B, XK03-B, XK04-B,
+   XB04-C, XA01-B). Everything the steps already draw keeps its own styles (experiences/booking-flow.css, booking/booking.css,
+   account/signup.css); this file holds only what is new, every class starting xpb-. Values are the booking's own: paper
+   #fbf9f4, ink #1a1919 / #4a4843 / #6e6b63, the action green #077a4b, hairlines rgba(26,25,25,.12-.24). Every control is
+   44 px or taller and no text is under 12 px (XG17). Logical properties throughout, so Arabic and Urdu mirror with no
+   rule of their own. */
+
+/* The page's column: one column on a phone, the steps beside their summary from 900 px (booking-flow.css .bk-layout). */
+.xpb-col { max-width: 1040px; margin: 0 auto; padding: 28px 16px 72px; }
+.xpb { scroll-margin-top: 70px; }
+.xpb h1.bk-title { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.5px; line-height: 1.15; color: #1a1919; }
+html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { letter-spacing: 0; line-height: 1.35; }
+/* Your details and a gate's page read as one narrow column at every width */
+.xpb-narrow { max-width: 560px; margin-inline: auto; }
+
+/* The head (XK01-B, XG18): the session named on one line with Change, the steps by name alone, then the step's h1. */
+.xpb-sess { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin: 0 0 14px; padding-block: 2px; padding-inline: 14px 4px;
+  background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 12px; font-size: 13.5px; line-height: 1.4; color: #4a4843; }
+.xpb-sess-t { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 2px; min-width: 0; padding-block: 8px; }
+.xpb-sess-t strong { font-weight: 700; color: #1a1919; }
+.xpb-sess-t .bk-wl-chip { margin-inline-start: 0; }
+.xpb-change { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 13px; font-weight: 700; color: #05603b; text-decoration: underline; text-underline-offset: 3px; }
+.xpb-change:focus-visible, .xpb-have-b:focus-visible, .xpb-map:focus-visible, .xpb-rd-open:focus-visible, .xpb-rd-rm:focus-visible, .xpb-rd-add:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; border-radius: 8px; }
+.xpb-steps { display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; margin: 0 0 8px; padding: 0; list-style: none; font-size: 13px; font-weight: 600; color: #6e6b63; }
+.xpb-steps li + li::before { content: "·"; margin-inline-end: 6px; }
+.xpb-steps li[aria-current="step"] { color: #1a1919; font-weight: 700; }
+/* the review's Change beside the date is a link here (the kind's own page), in the button's look */
+.xpb a.bk-change { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Your details (XK02-B): "Have an account? Sign in" over the sign-up's own form (account/signup.css). */
+.xpb-have { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(26, 25, 25, .12); }
+.xpb-have-l { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; color: #2e352f; }
+.xpb-have-b { min-height: 44px; padding: 0 6px; border: 0; background: none; font: inherit; font-weight: 700; color: #05603b; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.xpb-signin { margin: 6px 0 4px; }
+.xpb-details .su-tick { align-items: center; min-height: 44px; }
+.xpb-details .su-tick + .su-tick, .xpb-details .su-ferr + .su-tick { margin-top: -10px; }
+.xpb-details .ac-pwd button { min-height: 44px; }
+
+/* Riders (XK03-B): one row a rider, ticked to bring them; a ticked row unfolds to its answers. */
+.xpb-rd-list { margin: 0; padding: 0; list-style: none; }
+.xpb-rd + .xpb-rd { border-top: 1px solid rgba(26, 25, 25, .12); }
+.xpb-rd-row { display: flex; align-items: center; gap: 8px; min-height: 60px; }
+.xpb-rd-tick { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; cursor: pointer; }
+.xpb-rd-tick input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: #077a4b; cursor: pointer; }
+.xpb-rd-tick:has(input:disabled) { cursor: default; color: #6e6b63; }
+.xpb-rd-tick input:disabled { cursor: default; }
+.xpb-rd-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.xpb-rd-n { font-size: 15px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.xpb-rd-m { font-size: 13px; line-height: 1.35; color: #4a4843; }
+.xpb-rd-tick:has(input:disabled) .xpb-rd-m { color: #6e6b63; }
+.xpb-rd-p { flex: none; font-size: 14px; font-weight: 700; color: #06603b; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.xpb-rd-open { flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: #4a4843; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.xpb-rd-body { padding: 6px 0 14px; }
+.xpb-rd-body .bk-field:last-of-type { margin-bottom: 12px; }
+.xpb-rd-rm { min-height: 44px; padding: 0 16px; border: 1px solid rgba(163, 59, 46, .4); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 700; color: #a33b2e; cursor: pointer; }
+.xpb-rd-add { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 18px; border: 1px dashed rgba(26, 25, 25, .32); border-radius: 12px;
+  background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: #05603b; cursor: pointer; }
+.xpb-rd-add:disabled { opacity: .45; cursor: default; }
+@media (hover: hover) {
+  .xpb-rd-open:hover, .xpb-rd-add:not(:disabled):hover, .xpb-rd-rm:hover { background: #f4f1ea; }
+}
+
+/* The review (XK04-B): where it is paid and how it is cancelled, two labelled rows at the foot of the booking's card; the
+   note for the booth behind its link. */
+.xpb-facts { display: grid; gap: 8px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid rgba(26, 25, 25, .12); }
+.xpb-facts > div { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; line-height: 1.45; }
+.xpb-facts dt { flex: none; font-weight: 600; color: #4a4843; }
+.xpb-facts dd { margin: 0; font-weight: 600; color: #1a1919; text-align: end; }
+.xpb-note textarea { display: block; min-height: 72px; }
+.bk-promo + .xpb-note { margin-top: 0; }
+.xpb-note:has(textarea) { margin-top: 12px; }
+
+/* The bar (XB04-C). In the page it is a plain row under the step. */
+.xpb-bar { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.xpb-bar .bk-foot { margin-top: 0; }
+.xpb-wv { margin-top: 0; background: #fff; }
+.xpb-bar-gap { display: none; }
+/* On a phone, and only while the step has something to continue (.fix), it is fixed to the bottom of the screen above the
+   phone's own edge; it steps aside for the keyboard (.kb); and a gap of its height keeps the page's last lines clear of it. */
+@media (max-width: 899px) {
+  .xpb-bar.fix { position: fixed; inset-inline: 0; bottom: 0; z-index: 50; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: #fbf9f4; border-top: 1px solid rgba(26, 25, 25, .14); box-shadow: 0 -8px 24px rgba(26, 25, 25, .08); }
+  .xpb-bar.fix.kb { display: none; }
+  .xpb-bar.fix ~ .xpb-bar-gap { display: block; margin-top: 18px; }
+  .xpb-bar.fix .bk-btn2 { padding: 0 14px; }
+  .xpb-bar.fix .bk-btn.grow { flex: 1 1 120px; }
+  .xpb-bar.fix .xpb-wv { padding: 8px 14px; }
+}
+/* the total rides in the bar on a phone; beside the steps it is the summary's (booking-flow.css .bk-side) */
+@media (min-width: 900px) {
+  .xpb .xpb-tot { display: none; }
+}
+
+/* The booked screen (XA01-B): what happens next as rows, the ticket's own three controls, then the ticket. */
+.xpb-booked { max-width: 760px; margin-inline: auto; }
+.xpb-next { display: grid; margin: 0 0 14px; padding: 4px 16px; background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 14px; }
+.xpb-next-r { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 12px 0; font-size: 15px; line-height: 1.4; }
+.xpb-next-r + .xpb-next-r { border-top: 1px solid rgba(26, 25, 25, .12); }
+.xpb-next dt { flex: none; font-size: 13px; font-weight: 600; color: #4a4843; }
+.xpb-next dd { margin: 0; font-weight: 700; color: #1a1919; text-align: end; overflow-wrap: anywhere; }
+.xpb-map { display: inline-flex; align-items: center; min-height: 44px; margin-block: -12px; padding: 0 6px; font-weight: 700; color: #05603b; text-decoration: underline; text-underline-offset: 3px; }
+.xpb-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+.xpb-acts .tk-btn { flex: 1 1 140px; }
+/* each control once: the ticket's own row of the same three is left out on this screen */
+.xpb-tickets .tk-actions.tk-go { display: none; }
+.xpb-end { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.xpb-end > * { flex: 1 1 160px; }
