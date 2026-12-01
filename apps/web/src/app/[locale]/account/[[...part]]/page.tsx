@@ -51,6 +51,7 @@ import { mkShopMine } from "@/lib/market/server";
 import { w4State } from "@/lib/market/w4";
 import { T as MARKET } from "@/components/market/Market.text";
 import { T as MARKET_SHOP } from "@/components/market/w4.text";
+import { MkSavedDot } from "@/components/market/saved";
 import UnreadBadge from "@/components/market/UnreadBadge";
 import { pageState } from "@/lib/page-state";
 import { kindNames, type RideKind } from "@/lib/rides";
@@ -311,7 +312,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       ...(shopOn ? [
         { id: "shopping", title: sh.grpShopping, rows: [
           { ...purchRow, label: sh.orders },
-          { id: "saved", label: sh.saved, icon: "heart" as const, href: localHref("/saved", locale), out: true },
+          // with the Marketplace on, a dot while any saved search has new listings (K12; MkSavedDot reads the account's searches)
+          { id: "saved", label: sh.saved, icon: "heart" as const, href: localHref("/saved", locale), out: true, ...(!hidden.includes("marketplace") ? { value: { text: "", add: false, node: <MkSavedDot /> } } : {}) },
           { id: "gift-cards", label: sh.giftCards, icon: "gift" as const, href: localHref("/store/gift-card", locale), out: true },
         ] },
         ...(!hidden.includes("marketplace") ? [{ id: "selling", title: sh.grpSelling, rows: [

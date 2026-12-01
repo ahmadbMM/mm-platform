@@ -33,7 +33,10 @@
 .mk-w1-city { position: relative; flex: 1 1 auto; min-width: 116px; }
 .mk-w1-city > .mk-ic { position: absolute; inset-inline-start: 12px; inset-block-start: 14px; color: var(--mk-ink-3); pointer-events: none; }
 .mk-w1-bar .mk-w1-city select { padding-inline-start: 32px; }
-.mk-w1-sort { flex: 0 1 112px; min-width: 0; }
+.mk-w1-sort { flex: 0 0 104px; min-width: 0; }
+/* the order pill keeps its width (the city pill gives way): "الأحدث" fitted whole at 390 px */
+.mk-w1-bar .mk-w1-sort select { width: 100%; padding-inline: 12px 28px; text-overflow: ellipsis; }
+[dir="rtl"] .mk-w1-bar .mk-w1-sort select { background-position: left 10px center; }
 .mk-w1-fbtn { flex: none; min-height: 44px; padding-inline: 12px; gap: 6px; }
 .mk-w1-fbtn[aria-expanded="true"] { border-color: var(--mk-ink); }
 .mk-w1-clear { padding-inline: 6px; }

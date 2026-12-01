@@ -23,11 +23,9 @@ export const T = {
     // the Saved page
     savedTitle: "Saved",
     savedStore: "From the Store",
-    savedListings: "Marketplace listings",
-    savedSearches: "Saved searches",
     // B09-A
-    alsoMarket: (n: number) => (n === 1 ? "Also 1 result in the Marketplace" : `Also ${n} results in the Marketplace`),
-    alsoStore: (n: number) => (n === 1 ? "Also 1 result in the Store" : `Also ${n} results in the Store`),
+    alsoMarket: (n: number | string) => (n === 1 ? "Also 1 result in the Marketplace" : `Also ${n} results in the Marketplace`),
+    alsoStore: (n: number | string) => (n === 1 ? "Also 1 result in the Store" : `Also ${n} results in the Store`),
   },
   ar: {
     shop: "تسوّق",
@@ -48,9 +46,7 @@ export const T = {
     openShop: "افتح متجراً",
     savedTitle: "المحفوظات",
     savedStore: "من المتجر",
-    savedListings: "إعلانات السوق",
-    savedSearches: "عمليات البحث المحفوظة",
-    alsoMarket: (n: number) => (n === 1 ? "ونتيجة واحدة أيضاً في السوق" : `نتائج أيضاً في السوق: ${n}`),
-    alsoStore: (n: number) => (n === 1 ? "ونتيجة واحدة أيضاً في المتجر" : `نتائج أيضاً في المتجر: ${n}`),
+    alsoMarket: (n: number | string) => (n === 1 ? "ونتيجة واحدة أيضاً في السوق" : `نتائج أيضاً في السوق: ${n}`),
+    alsoStore: (n: number | string) => (n === 1 ? "ونتيجة واحدة أيضاً في المتجر" : `نتائج أيضاً في المتجر: ${n}`),
   },
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alsoHref, alsoShown, inMarketplace } from "@/lib/shell-r2";
+import { alsoCount, alsoHref, alsoShown, inMarketplace } from "@/lib/shell-r2";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -50,5 +50,12 @@ describe("B08-A: My Account's Shopping and Selling groups", () => {
     expect(a).toContain('...(!hidden.includes("marketplace") ? [{ id: "selling", title: sh.grpSelling, rows: [');
     for (const id of ['"saved"', '"gift-cards"', '"mk-listings"', '"mk-inbox"', '"mk-shop"']) expect(a).toContain(`id: ${id}`);
     expect(a).toContain("localHref(MK_SHOP_APPLY, locale)");
+  });
+});
+
+describe("B09-A count", () => {
+  it("reads 24+ at the Marketplace's first-page cap, the number otherwise", () => {
+    expect(alsoCount(3, false)).toBe(3);
+    expect(alsoCount(24, true)).toBe("⁦24+⁩");
   });
 });

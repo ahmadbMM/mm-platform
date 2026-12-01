@@ -14,7 +14,7 @@ import { T as W1 } from "@/components/store/w1.text";
 import { findProducts, holds } from "@/lib/sx-B1-search";
 import AlsoLine from "@/components/site/AlsoLine";
 import { T as SHOP } from "@/components/site/shop.text";
-import { alsoShown } from "@/lib/shell-r2";
+import { alsoCount, alsoShown } from "@/lib/shell-r2";
 
 // The header's search (SiteNav.dc.html): finds this site's pages by their names - in English,
 // Arabic and the page's language - and by what they are about, and, below them, the answers and
@@ -94,14 +94,14 @@ export default function SiteSearch({ locale, hidden, onClose, back }: { locale: 
   // typing pauses; only while the Marketplace's switch is on and the site's own store lists products here
   const sh = useLocalize(SHOP);
   const mkOn = !hidden.includes("marketplace") && items.some(inStore);
-  const [also, setAlso] = useState<{ q: string; n: number } | null>(null);
+  const [also, setAlso] = useState<{ q: string; n: number; more: boolean } | null>(null);
   const typed = q.trim();
   useEffect(() => {
     if (!mkOn || typed.length < 2) return;
     let gone = false;
     const t = setTimeout(() => {
       fetch(`/api/also?q=${encodeURIComponent(typed)}`).then((r) => (r.ok ? r.json() : null))
-        .then((d: { market?: unknown } | null) => { if (!gone) setAlso({ q: typed, n: typeof d?.market === "number" ? d.market : 0 }); }).catch(() => {});
+        .then((d: { market?: unknown; more?: unknown } | null) => { if (!gone) setAlso({ q: typed, n: typeof d?.market === "number" ? d.market : 0, more: d?.more === true }); }).catch(() => {});
     }, 350);
     return () => { gone = true; clearTimeout(t); };
   }, [mkOn, typed]);
@@ -136,7 +136,7 @@ export default function SiteSearch({ locale, hidden, onClose, back }: { locale: 
               ))}
             </>
           )}
-          {mkOn && alsoShown(typed, alsoN) && <AlsoLine where="market" q={typed} label={sh.alsoMarket(alsoN)} onClick={onClose} />}
+          {mkOn && alsoShown(typed, alsoN) && <AlsoLine where="market" q={typed} label={sh.alsoMarket(alsoCount(alsoN, also?.more === true))} onClick={onClose} />}
           {answers.length > 0 && (
             <>
               <p className="mm-search-h">{tx("Answers and articles", "إجابات ومقالات")}</p>

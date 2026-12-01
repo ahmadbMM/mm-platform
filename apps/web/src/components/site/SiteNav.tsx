@@ -17,6 +17,7 @@ import UnreadBadge from "@/components/market/UnreadBadge";
 import { MK_SELL } from "@/lib/market/core";
 import { T as SHOP } from "@/components/site/shop.text";
 import { useLocalize } from "@/i18n/TxProvider";
+import { PRE_OWNED_HREF } from "@/lib/store-r2";
 import "./shop-menu.css";
 
 type NavProps = {
@@ -114,7 +115,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   const mkOn = !!byKey("marketplace");
   const shopRows: { key: string; href: string; label: string; icon: ShopIconName; out?: boolean; badge?: boolean }[] = shop ? [
     { key: "store", href: "/store", label: labels.store || sw.store, icon: "bag" },
-    { key: "preowned", href: "/store?condition=certified", label: sw.preowned, icon: "badge" },
+    { key: "preowned", href: PRE_OWNED_HREF, label: sw.preowned, icon: "badge" },
     ...(mkOn ? [
       { key: "marketplace", href: "/marketplace", label: labels.marketplace || sw.marketplace, icon: "people" as const, badge: true },
       { key: "sell", href: MK_SELL, label: sw.sell, icon: "tag" as const },

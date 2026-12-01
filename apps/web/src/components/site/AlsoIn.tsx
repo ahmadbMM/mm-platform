@@ -1,11 +1,11 @@
 import AlsoLine from "@/components/site/AlsoLine";
 import { T as SHOP } from "@/components/site/shop.text";
 import { serverLocalize } from "@/i18n/dicts";
-import { alsoShown } from "@/lib/shell-r2";
+import { alsoCount, alsoShown } from "@/lib/shell-r2";
 import { loadSiteContent } from "@/lib/site";
 import { storeOpen } from "@/lib/store-core";
 import { marketplaceOn } from "@/lib/site";
-import { mkSearchCount } from "@/lib/market/server";
+import { MK_SEARCH_COUNT_MAX, mkSearchCount } from "@/lib/market/server";
 import { storeSearchCount } from "@/lib/store-search-count";
 
 /** B09-A on a page: the line for a search's words when the other part matches. `where` is the part the line leads to:
@@ -18,5 +18,5 @@ export default async function AlsoIn({ locale, q, where }: { locale: string; q: 
   const n = await (where === "store" ? storeSearchCount(q) : mkSearchCount(q)).catch(() => null);
   if (!alsoShown(q, n)) return null;
   const t = serverLocalize(SHOP, locale);
-  return <AlsoLine where={where} q={q} label={where === "store" ? t.alsoStore(n) : t.alsoMarket(n)} />;
+  return <AlsoLine where={where} q={q} label={where === "store" ? t.alsoStore(n) : t.alsoMarket(alsoCount(n, n >= MK_SEARCH_COUNT_MAX))} />;
 }

@@ -16,3 +16,9 @@ export function alsoHref(where: "store" | "market", q: string): string {
 export function alsoShown(q: string, n: number | null | undefined): n is number {
   return q.trim().length >= 2 && typeof n === "number" && Number.isFinite(n) && n >= 1;
 }
+
+/** B09-A: the number the line shows. The Marketplace's count reads only its first page (lib/market/server.ts
+ *  mkSearchCount, at most MK_SEARCH_COUNT_MAX), so a count at that cap reads "24+" - kept left-to-right in Arabic. */
+export function alsoCount(n: number, more: boolean): number | string {
+  return more ? `\u2066${n}+\u2069` : n;
+}

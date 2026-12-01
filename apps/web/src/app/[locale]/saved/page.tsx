@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
 import { T as SHOP } from "@/components/site/shop.text";
-import { StoreSavedItems } from "@/components/store/StoreSavedItems";
+import StoreSavedItems from "@/components/store/StoreSavedItems";
 import { MkSavedListings, MkSavedSearches } from "@/components/market/saved";
 import { siteSchema } from "@/content/pages/site";
 import { serverLocalize } from "@/i18n/dicts";
@@ -49,14 +49,9 @@ export default async function SavedPage({ params }: Props) {
         )}
         {market && (
           <>
-            <section className="mm-saved-part" aria-labelledby="mm-saved-listings">
-              <h2 className="st-h2" id="mm-saved-listings">{t.savedListings}</h2>
-              <MkSavedListings locale={locale} />
-            </section>
-            <section className="mm-saved-part" aria-labelledby="mm-saved-searches">
-              <h2 className="st-h2" id="mm-saved-searches">{t.savedSearches}</h2>
-              <MkSavedSearches locale={locale} />
-            </section>
+            {/* the Marketplace's parts draw their own headings and draw nothing for a visitor without an account */}
+            <div className="mm-saved-part"><MkSavedListings heading="h2" /></div>
+            <div className="mm-saved-part"><MkSavedSearches heading="h2" /></div>
           </>
         )}
       </div>
