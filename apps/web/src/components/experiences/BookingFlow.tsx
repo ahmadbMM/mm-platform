@@ -276,6 +276,21 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       return undefined;
     }
   };
+  // v2: signed in, or an account made, inside the steps (XpDetails): the booking goes on where it stands, through the
+  // date's gates. The emergency contact is owed before a first booking (the owner, 2026-10-07), and the site's own
+  // check-up asks for it as a page loads (EmergencyGateLoader): so an account still without one - an older account, or
+  // a new one whose contact did not save - loads this page again, signed in, where that check-up asks before anything
+  // else; the address names the date, so the steps reopen on it, as they always did after a sign-in.
+  const signedInHere = async () => {
+    try {
+      const r = await fetch("/api/account/emergency", { cache: "no-store", credentials: "same-origin" });
+      const b = (r.ok ? await r.json().catch(() => null) : null) as { signedIn?: boolean; need?: boolean } | null;
+      if (b?.signedIn && b.need) { window.location.reload(); return; }
+    } catch { /* not answered: the booking's own gates and the database still stand */ }
+    const a = await loadAcct();
+    const s = start.session ? all.find((x) => x.id === start.session) : undefined;
+    if (a && s) pick(s, a, true);
+  };
   const startedRef = useRef(false);
   useEffect(() => {
     if (startedRef.current) return;
@@ -537,7 +552,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const refused = (e: Refusal | string, detail?: string) => {
     funnel(e === "place_gone" ? "place_gone" : "refused", fk(), e === "place_gone" ? undefined : e);
     if (e === "place_gone" && sel) { setGone((g) => (g.includes(sel.id) ? g : [...g, sel.id])); setModal({ kind: "gone" }); return; }
-    if (e === "signin") { setAcctNow(null); if (v2) { focusTop(); return; } keepRide(sel); setModal({ kind: "signin" }); return; }
+    // v2: Your details stands in the page again; whoever signs in next has their own saved riders
+    if (e === "signin") { setAcctNow(null); if (v2) { setSaved(undefined); focusTop(); return; } keepRide(sel); setModal({ kind: "signin" }); return; }
     if (e === "members") { setModal({ kind: "members" }); return; }
     if (e === "rejected" && sel) { setModal({ kind: "rejected", s: sel }); return; }
     if (e === "fix_first") { void loadAcct().then(() => setModal({ kind: "fix" })); return; }
@@ -648,7 +664,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const head = (title: string, id: string) => (v2 ? (
     <div className="bk-head xpb-head">
       <p className="xpb-sess">
-        <span className="xpb-sess-t"><strong>{v2.name}</strong><span>{v2.day}</span>{v2.time && <bdi>{v2.time}</bdi>}{sel && chip(sel)}{sel && isFull(sel) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
+        <span className="xpb-sess-t"><strong>{v2.name}</strong><span className="xpb-sess-w">{v2.day}{v2.time && <> · <bdi>{v2.time}</bdi></>}</span>{sel && chip(sel)}{sel && isFull(sel) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
         <a className="xpb-change" href={v2.kindHref}>{t.change}</a>
       </p>
       {xpList.length > 1 && (view === "details" || view === "riders" || view === "review") && (
@@ -898,7 +914,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       <section aria-labelledby="bk-details-h" className="xpb-narrow">
         {head(xw.details, "bk-details-h")}
         <div className="bk-card">
-          <XpDetails locale={locale} notice={v2.notice} go={t.cont} onDone={() => { void loadAcct().then((a) => { if (a && sel) pick(sel, a, true); }); }} />
+          <XpDetails locale={locale} notice={v2.notice} go={t.cont} onDone={() => void signedInHere()} />
         </div>
         <div className="bk-foot"><a className="bk-btn2" href={exit}><Ic name="back" flip /> {t.back}</a></div>
       </section>

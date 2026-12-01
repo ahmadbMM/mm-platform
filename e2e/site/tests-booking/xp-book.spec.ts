@@ -417,6 +417,27 @@ test("\"Sign in\" at the top of Your details unfolds the sign-in in place, and t
   expect((await state(page)).writes).toEqual([]);
 });
 
+test("an account still without an emergency contact that signs in inside the steps is asked for it before it books", async ({ page }) => {
+  await scene(page, {}, false);
+  // the site's own check-up (every page asks it as it loads): this account owes its emergency contact once signed in
+  let signed = false;
+  await page.route("**/api/account/emergency", (r) => json(r, { signedIn: signed, need: signed, two: true }));
+  await page.goto(`${JCC()}?lang=en`);
+  await expect(page.locator("h1")).toHaveText("Your details");
+  await mark(page);
+  await page.locator(".xpb-have-b").click();
+  const form = page.locator(".xpb-signin form");
+  await form.locator("input").first().fill("sara@example.com");
+  await form.locator('input[type="password"]').fill("ride-safe-2026");
+  signed = true;
+  await form.getByRole("button", { name: "Sign in" }).click();
+  // the page loads again on the same address, signed in, and the check-up's pop-up stands in front of everything
+  await expect.poll(() => stayed(page).catch(() => true)).toBe(false);
+  expect(new URL(page.url()).pathname).toBe(JCC());
+  await expect(page.locator("[data-em=\"1-name\"]")).toBeVisible();
+  expect((await state(page)).writes).toEqual([]);
+});
+
 test("a members' date says so at once to anyone who is not a member, before Your details, with Apply", async ({ page }) => {
   // not signed in: the pop-up over Your details
   await scene(page, {}, false);

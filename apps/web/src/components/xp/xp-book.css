@@ -16,9 +16,8 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { letter-spacing: 0; line-hei
 /* The head (XK01-B, XG18): the session named on one line with Change, the steps by name alone, then the step's h1. */
 .xpb-sess { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; margin: 0 0 14px; padding-block: 2px; padding-inline: 14px 4px;
   background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 12px; font-size: 13.5px; line-height: 1.4; color: #4a4843; }
-.xpb-sess-t { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; min-width: 0; padding-block: 8px; }
+.xpb-sess-t { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; row-gap: 2px; min-width: 0; padding-block: 8px; }
 .xpb-sess-t strong { font-weight: 700; color: #1a1919; }
-.xpb-sess-t > span:not([class])::before, .xpb-sess-t > bdi::before { content: "·"; margin-inline-end: 8px; color: #6e6b63; }
 .xpb-sess-t .bk-wl-chip { margin-inline-start: 0; }
 .xpb-change { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 13px; font-weight: 700; color: #05603b; text-decoration: underline; text-underline-offset: 3px; }
 .xpb-change:focus-visible, .xpb-have-b:focus-visible, .xpb-map:focus-visible, .xpb-rd-open:focus-visible, .xpb-rd-rm:focus-visible, .xpb-rd-add:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; border-radius: 8px; }
@@ -68,6 +67,8 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { letter-spacing: 0; line-hei
 .xpb-facts dt { flex: none; font-weight: 600; color: #4a4843; }
 .xpb-facts dd { margin: 0; font-weight: 600; color: #1a1919; text-align: end; }
 .xpb-note textarea { display: block; min-height: 72px; }
+.bk-promo + .xpb-note { margin-top: 0; }
+.xpb-note:has(textarea) { margin-top: 12px; }
 
 /* The bar (XB04-C). In the page it is a plain row under the step. */
 .xpb-bar { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
@@ -87,7 +88,7 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { letter-spacing: 0; line-hei
 }
 /* the total rides in the bar on a phone; beside the steps it is the summary's (booking-flow.css .bk-side) */
 @media (min-width: 900px) {
-  .xpb-tot { display: none; }
+  .xpb .xpb-tot { display: none; }
 }
 
 /* The booked screen (XA01-B): what happens next as rows, the ticket's own three controls, then the ticket. */

@@ -68,10 +68,12 @@ test.describe("with the switch on", () => {
     // and its booking address
     await page.locator(".xp-picked a.xp-go").click();
     await expect(page).toHaveURL(new RegExp(`/experiences/yoga/${day(5)}/book$`));
-    await expect(page.locator(".xp-book h1")).toHaveText("Hatha Yoga for Cyclists");
+    // the booking steps (tests-booking/xp-book.spec.ts walks them): the session named on one line, and for a visitor who
+    // is not signed in the first step, Your details, as the page's one heading
+    await expect(page.locator(".xp-book h1")).toHaveText("Your details");
     await expect(page.locator(".xp-book")).toHaveAttribute("data-session", "t-yg");
-    await expect(page.locator(".xp-book")).toContainText("5 PM – 6 PM");
-    await expect(page.locator(".xp-book")).toContainText("Free");
+    await expect(page.locator(".xp-book .xpb-sess")).toContainText("Hatha Yoga for Cyclists");
+    await expect(page.locator(".xp-book .xpb-sess")).toContainText("5 PM – 6 PM");
     expect(errors).toEqual([]);
   });
 
