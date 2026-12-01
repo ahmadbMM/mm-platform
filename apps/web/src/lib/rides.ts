@@ -206,6 +206,10 @@ export type RideSession = {
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
+  /** Who leads this date (bike_slots._host, beside _feat and _few: no column; the Experiences rebuild's XF11, 2026-12-01;
+   *  hostOf): the name as staff wrote it, said "with <name>" on its row and page. Set only when the session carries one;
+   *  a kind's usual host is the Website editor's (content/pages/xp.ts). */
+  host?: string;
 };
 export type RideData = { prices: RidePrice[]; sessions: RideSession[] };
 
@@ -374,6 +378,15 @@ function placeOf(r: Row): Pick<RideSession, "location" | "meetUrl"> {
   return { location: typeof r.location === "string" && r.location.trim() ? r.location.trim() : null, meetUrl: wedMeetUrl(rideKind(r), /^https:\/\//i.test(meet) ? meet : null) };
 }
 
+/** Who leads a date, from its settings (bike_slots._host, stored as JSON text or an object): a name of 1 to 60 characters
+ *  as staff wrote it, with no control characters, else null. */
+export function hostOf(slots: unknown): string | null {
+  const h = slotsOf(slots)._host;
+  if (typeof h !== "string") return null;
+  const name = h.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trimEnd();
+  return name || null;
+}
+
 const slotsOf = (slots: unknown): Record<string, unknown> => {
   let o: unknown = slots;
   if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
@@ -509,6 +522,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     // a capped waitlist (bike_slots._wl), counted on the places as the booking app counts them; absent for none
     ...((c) => (c != null ? { wlCap: c } : {}))(waitlistCap(r.bike_slots, (community && r.needs_approval !== false ? num(r.spots) || seats || 0 : seats || 0) || 12)),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
+    ...((h) => (h ? { host: h } : {}))(hostOf(r.bike_slots)),
     ...revealOf(r),
     ...publicAtOf(r),
     ...outOf(r),

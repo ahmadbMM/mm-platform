@@ -1,0 +1,95 @@
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { BLOOD_NAME, bloodName } from "@/content/blood-words";
+import { FARM_NAME, farmName } from "@/content/farm-words";
+import { experiencesSchema } from "@/content/pages/experiences";
+import { siteSchema } from "@/content/pages/site";
+import { accountBookings, communityMember, rpcServer } from "@/lib/account";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
+import { siteBookingWindow } from "@/lib/booking-window";
+import { asLocale, resolvePage, type Locale } from "@/lib/content";
+import { heldRows } from "@/lib/held";
+import { pageState } from "@/lib/page-state";
+import { kindNames, loadRides, type RideKind } from "@/lib/rides";
+import type { SiteContent } from "@/lib/site";
+import { riyadhClock } from "@/lib/workshop-days";
+import { serverL } from "@/i18n/dicts";
+import { xpFacts, type XpFacts } from "./facts";
+import { buildXpSessions, type XpSession, type XpViewer } from "./session";
+import { xpOn } from "./switch-server";
+
+// Everything a page of the rebuilt Experiences starts from, read once for the request: the switch, the staff content,
+// who is looking, what staff say of each kind, and the session records the visitor is listed (lib/xp/session.ts). Every
+// read is one the old page already makes, through the same readers: the sessions and prices (loadRides, kept a minute
+// for everyone), the staff content (pageState), and for a signed-in visitor alone their membership, their tags and
+// their bookings. No second path to the database.
+
+export type XpPage = {
+  locale: Locale;
+  content: SiteContent | null;
+  /** The site's own content (the header, the footer, the circuit's map link), for PageShell. */
+  site: ReturnType<typeof resolvePage<typeof siteSchema>>;
+  /** As lib/page-state.ts gives them: the page closed to visitors, a staff member previewing it, the pages left out of
+   *  the menus. */
+  closed: boolean;
+  previewing: boolean;
+  hidden: string[];
+  /** The moment the page is drawn: Riyadh's "YYYY-MM-DDTHH:MM", its day, and epoch ms. */
+  now: string;
+  today: string;
+  nowMs: number;
+  viewer: XpViewer & { signedIn: boolean };
+  facts: XpFacts;
+  /** Each kind's name in the page's language. A page says one only for a kind this visitor is shown
+   *  (lib/xp/session.ts xpKindShown): the Farm House Night's and the Blood Donation event's are in here too. */
+  names: Record<RideKind, string>;
+  /** The sessions this visitor is listed, soonest first. */
+  sessions: XpSession[];
+};
+
+// The visitor's tags and bookings, each the booking app's own answer for the account's cookie (as the old page asks
+// them, app/[locale]/experiences/page.tsx): any failure, or a database without the function, reads as no.
+async function flag(fn: string): Promise<boolean> {
+  const s = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  if (!s) return false;
+  return (await rpcServer<boolean>(fn, { p_id: s.id, p_token: s.token })).data === true;
+}
+async function heldDates(): Promise<XpViewer["held"]> {
+  const s = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  return s ? heldRows(await accountBookings(s)) : new Map();
+}
+
+async function read(locale: string): Promise<XpPage | null> {
+  const state = await pageState("experiences");
+  if (!(await xpOn(state.content))) return null;
+  const L = asLocale(locale);
+  const tx = serverL(locale);
+  const [rides, member, petromin, held] = await Promise.all([loadRides(), communityMember(), flag("petromin_member"), heldDates()]);
+  const all = rides?.sessions ?? [];
+  // asked only while such a date is on the books, as the old page does
+  const [vlap, satLink] = await Promise.all([
+    all.some((s) => s.kind === "vlap") ? flag("vlap_member") : false,
+    all.some((s) => s.kind === "saturday") ? rpcServer<boolean>("saturday_link_only", {}).then((r) => r.data === true) : false,
+  ]);
+  const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  const { content } = state;
+  const site = resolvePage(siteSchema, content, L);
+  const facts = xpFacts(content, L, { member });
+  // each kind's name, the three the public schema does not hold added here (the old page's kindName and enName)
+  const names: Record<RideKind, string> = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx) };
+  const enNames: Record<RideKind, string> = L === "en" ? names : { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME };
+  const drawn = new Date();
+  const now = riyadhClock(drawn);
+  const viewer = { member, petromin, vlap, held, signedIn };
+  const sessions = buildXpSessions({
+    sessions: all, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
+    venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية") },
+    circuitMap: site.contact.jccHref,
+  });
+  return { locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions };
+}
+
+/** The rebuilt Experiences for this request, or null while the switch is off for it (lib/xp/switch.ts): the caller
+ *  then answers as the site does today (not found, or the old page). Read once a request, however many parts of the
+ *  page ask (its metadata and its body). */
+export const loadXp: (locale: string) => Promise<XpPage | null> = cache(read);
