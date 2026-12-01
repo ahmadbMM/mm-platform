@@ -1,0 +1,112 @@
+import { EVENT_OF, rentsBikes } from "@/lib/event-info";
+import { MEMBERS_EYES } from "@/lib/farm";
+import type { RideKind } from "@/lib/rides";
+
+// The kinds of session the rebuilt Experiences know (the owner's picks of 2026-12-01, XB03-B and XF20): one entry for each
+// kind the booking system makes (lib/rides.ts RideKind), under the fixed English word its addresses carry
+// (/experiences/<slug>, /experiences/<slug>/<date>). Every kind has exactly one slug and every slug one kind, so a
+// session always has one address. What each entry says is today's rule, read from the code that already decides it,
+// never a second opinion:
+//   card     the event card it is listed under today (lib/event-info.ts EVENT_OF; a Petromin night under Petromin Days,
+//            eventCards), which the old addresses name (/experiences?ev=<card>&session=<id>);
+//   unit     what its price is said per (XL07-B): a bike where bikes are rented (rentsBikes), a person where the session
+//            carries its own price per place (a ticketed event's seat, Victory Lap's and Arena Heros' athlete, the Tee
+//            Painting Workshop's place), and null for a kind that never says a price (lib/event-info.ts infoPrice);
+//   riders   whether booking it asks who is coming (XK01-B: the Riders step) or goes straight to the review (XL08-C:
+//            the pool, yoga, the T100 day and the Tee Painting Workshop have nothing to choose, as today's steps have
+//            no second step for them; nor the DEFE 5KM Run, where everyone runs 5 km);
+//   seen     who the kind is listed to, as today's page decides (app/[locale]/experiences/page.tsx): "all" every
+//            visitor; "members" a signed-in Community member alone (lib/farm.ts MEMBERS_EYES: the Farm House Night, the
+//            Tee Painting Workshop, the Wednesday Community Ride); "petromin" a Petromin tag holder alone (lib/event-info.ts
+//            eventCards). A date marked for members inside a kind everyone sees stays listed and is gated at booking,
+//            as today (XpSession.members);
+//   public   whether a date of it may carry a share preview and schema.org Event data (XF01): only a kind every
+//            visitor sees, and then only its dates open to everyone (lib/xp/session.ts xpPublic);
+//   here     whether today's website books it itself (the page's HERE set) or hands it to the booking app; XB02-A moves
+//            the rest here, and the booking steps' builder flips each as its steps arrive;
+//   nameKey  the field of Experiences > Next dates that names it (content/pages/experiences.ts), null for the three
+//            whose names are the server's words (Petromin, the Blood Donation event, the Farm House Night: never the
+//            public schema, lib/xp/load.ts adds them);
+//   color    its colour, the booking cards' own (components/booking/booking.css .ev-<kind>), 4.5:1 or more on white.
+// Its mark is the booking app's drawn glyph by ride kind (components/experiences/KindArt.tsx KindIcon).
+
+export const XP_SLUGS = [
+  "open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "defe-run",
+  "petromin", "run-for-her", "victory-lap", "arena-heros", "blood-donation", "t100", "national-day", "events",
+] as const;
+export type XpSlug = (typeof XP_SLUGS)[number];
+
+export type XpUnit = "bike" | "person";
+export type XpSeen = "all" | "members" | "petromin";
+export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName";
+
+export type XpKind = {
+  slug: XpSlug;
+  kind: RideKind;
+  card: string;
+  unit: XpUnit | null;
+  riders: boolean;
+  seen: XpSeen;
+  public: boolean;
+  here: boolean;
+  nameKey: XpNameKey | null;
+  color: string;
+};
+
+const SLUG_OF: Record<RideKind, XpSlug> = {
+  jcc: "open-sports-day", saturday: "saturday-ride", wed: "wednesday-ride", swim: "pool", yoga: "yoga", paint: "tee-painting", farm: "farm-night",
+  ktri: "kaust-triathlon", defe5k: "defe-run", petromin: "petromin", runher: "run-for-her", vlap: "victory-lap", arena: "arena-heros",
+  blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events",
+};
+const NAME_KEY: Record<RideKind, XpNameKey | null> = {
+  jcc: "jccName", saturday: "satName", wed: "wedName", swim: "swimName", yoga: "yogaName", paint: "paintName", farm: null, ktri: "ktriName", defe5k: "defeName",
+  petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName",
+};
+const COLOR: Record<RideKind, string> = {
+  jcc: "#2f63ad", saturday: "#077a4b", wed: "#077a4b", swim: "#0d7d8f", yoga: "#b4532f", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63",
+  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#c2410c", snd96: "#00894a", event: "#6d28d9",
+};
+/** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
+const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);
+/** The kinds with nothing to choose before the review (XL08-C). */
+const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint", "defe5k"]);
+/** The kinds today's website books itself (app/[locale]/experiences/page.tsx HERE). */
+const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed"]);
+
+const seenOf = (kind: RideKind): XpSeen => (kind === "petromin" ? "petromin" : MEMBERS_EYES.has(kind) ? "members" : "all");
+
+const entry = (kind: RideKind): XpKind => ({
+  slug: SLUG_OF[kind],
+  kind,
+  card: kind === "petromin" ? "petromin" : EVENT_OF[kind],
+  unit: rentsBikes(kind) ? "bike" : PER_PERSON.has(kind) ? "person" : null,
+  riders: !STRAIGHT.has(kind),
+  seen: seenOf(kind),
+  public: seenOf(kind) === "all",
+  here: HERE.has(kind),
+  nameKey: NAME_KEY[kind],
+  color: COLOR[kind],
+});
+
+/** Every kind, in the order the slugs are listed (XP_SLUGS). */
+export const XP_KINDS: readonly XpKind[] = XP_SLUGS.map((slug) => entry((Object.keys(SLUG_OF) as RideKind[]).find((k) => SLUG_OF[k] === slug)!));
+
+const BY_SLUG = new Map<string, XpKind>(XP_KINDS.map((k) => [k.slug, k]));
+const BY_KIND = new Map<string, XpKind>(XP_KINDS.map((k) => [k.kind, k]));
+
+/** The kind an address names, or null for a word that is no kind's slug. */
+export const xpKindOf = (slug: string | null | undefined): XpKind | null => (slug ? BY_SLUG.get(slug) ?? null : null);
+
+/** A ride kind's entry. A kind this list does not know reads as the Saturday ride, as lib/rides.ts rideKind does. */
+export const xpKindFor = (kind: RideKind | string): XpKind => BY_KIND.get(kind) ?? BY_KIND.get("saturday")!;
+
+/** The slug of a ride kind. */
+export const xpSlug = (kind: RideKind | string): XpSlug => xpKindFor(kind).slug;
+
+/** The kinds booked under an event card (the old addresses' ?ev=): one for a card of its own, several for the community
+ *  card, none for a word that is no card. */
+export const xpKindsOfCard = (card: string | null | undefined): XpKind[] => XP_KINDS.filter((k) => k.card === card);
+
+/** Whether a visitor is listed a kind (XpKind.seen): everyone, a Community member, or a Petromin tag holder. */
+export const xpSeenBy = (k: Pick<XpKind, "seen">, v: { member: boolean; petromin: boolean }): boolean =>
+  k.seen === "all" || (k.seen === "members" ? v.member : v.petromin);
