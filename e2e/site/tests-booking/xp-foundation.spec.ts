@@ -80,11 +80,12 @@ test.describe("with the switch on", () => {
     const res = await page.goto("/experiences/open-sports-day?lang=en");
     expect(res?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Open Sports Day");
-    await expect(page.locator('a.xp-row[data-session="t-jcc"]')).toHaveCount(1);
+    // its dates card (components/xp/XpDates.tsx), no date picked for the visitor
+    await expect(page.locator('.xpk-dates[data-card="top"] .xpk-date[data-session="t-jcc"]')).toHaveCount(1);
     await expect(page.locator(".xp-picked")).toHaveCount(0);
     // a kind with no date ahead keeps its page
     expect((await page.goto("/experiences/t100?lang=en"))?.status()).toBe(200);
-    await expect(page.locator("a.xp-row")).toHaveCount(0);
+    await expect(page.locator(".xpk-date")).toHaveCount(0);
     await page.goto("/experiences/learn?lang=en");
     await expect(page.locator(".ln-grid h1")).toBeVisible();
     await expect(page.locator(".xp-kind-page")).toHaveCount(0);
@@ -107,7 +108,7 @@ test.describe("with the switch on", () => {
       expect(res?.status(), dead).toBe(200);
       await expect(page.locator("[data-gone]")).toHaveText("This date is no longer open.");
       await expect(page.locator(".xp-picked")).toHaveCount(0);
-      await expect(page.locator('a.xp-row[data-session="t-yg"]')).toHaveCount(1); // its next date
+      await expect(page.locator('.xpk-dates[data-card="top"] .xpk-date[data-session="t-yg"]')).toHaveCount(1); // its next date
     }
     // booking a dead date goes back to the date's address, which says so
     await page.goto("/experiences/yoga/2020-01-01/book");
