@@ -38,7 +38,7 @@ const SESSIONS = () => [
   // alone, so listed to nobody else), the DEFE 5KM Run and Run for Her (members, free), the KAUST Triathlon (members; a
   // place in the group is free), Victory Lap (150 an athlete) and Arena Heros (140 an athlete, open to everyone). The Blood
   // Donation event has no date here: with none, its kind is not found, which xp-foundation.spec.ts checks
-  { ...base, id: "t-pm", session_date: day(10), day: wd(day(10)), status: "open", ride_kind: "petromin", event_kind: "community", bike_slots: JSON.stringify({ _time: "20:00-22:00", _feat: 0, Road: 10, Hybrid: 10, "Road Carbon": 2 }), open_to_all: false, paid_ride: true, capacity: 40, needs_approval: false },
+  { ...base, id: "t-pm", session_date: day(10), day: wd(day(10)), status: "open", ride_kind: "petromin", event_kind: "community", bike_slots: JSON.stringify({ _time: "20:00-22:00", _feat: 0, Road: 10, Hybrid: 10, "Road Carbon": 2, _inv: "https://stubdb.supabase.co/storage/v1/object/public/photos/p/pminv-test.jpg" }), open_to_all: false, paid_ride: true, capacity: 40, needs_approval: false },
   { ...base, id: "t-df", session_date: day(11), day: wd(day(11)), status: "open", ride_kind: "defe5k", event_kind: "community", bike_slots: JSON.stringify({ _time: "19:00-20:00", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 100, needs_approval: false },
   { ...base, id: "t-rh", session_date: day(12), day: wd(day(12)), status: "open", ride_kind: "runher", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 80, needs_approval: false, location: "JYC" },
   { ...base, id: "t-kt", session_date: day(13), day: wd(day(13)), status: "open", ride_kind: "ktri", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-10:00", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 50, needs_approval: false },
@@ -56,7 +56,7 @@ function fresh() {
   return {
     profile: { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
       country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null },
-    member: true, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
+    member: true, petromin: false, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
     riders: [], ridersOff: false, emergency: null, consents: null,
     // KAUST Triathlon relay teams of the date, by code: { race, taken: "swim,run", n, mates: [{ first, legs }] }
     teams: {},
@@ -75,7 +75,7 @@ const READS = {
   customer_seen: () => null,
   my_bookings: () => st.bookings,
   community_member: () => st.member,
-  petromin_member: () => false,
+  petromin_member: () => st.petromin,
   vlap_member: () => false,
   saturday_link_only: () => false,
   customer_fix_fields: () => st.fix,
@@ -112,6 +112,7 @@ const refusal = (code) => ({
   MEMBERS_FIRST: { code: "P0001", message: "MEMBERS_FIRST", details: new Date(Date.now() + 2 * 86400e3).toISOString() },
   WAITLIST_FULL: { code: "P0001", message: "WAITLIST_FULL", details: "" },
   PLACE_GONE: { code: "P0001", message: "PLACE_GONE", details: "" },
+  GROUP_CAP: { code: "P0001", message: "Up to 2 riders per booking on this ride.", details: "GROUP_CAP" },
 }[code] ?? { code: "P0001", message: code, details: "" });
 // The rules the database's own triggers hold for the kinds with questions of their own, as their migrations write them
 // (rentals 20261018150000 _defe_run_guard, 20261005230000 _run_entry_guard): the refusal, or null.
@@ -120,7 +121,10 @@ const words = (v) => String(v ?? "").trim().split(/\s+/).filter(Boolean).length;
 function guard(s, e) {
   if (!s) return null;
   const live = st.bookings.filter((b) => b.session_id === s.id && !["cancelled", "removed", "noshow"].includes(b.status));
-  if (s.event_kind === "community" && s.open_to_all === false && !st.member) return P0001("This session is for community members only.", "MEMBERS_ONLY");
+  // members only, but a Petromin night is its tag holders' too (_community_booking_gate, rentals 20261012180000)
+  if (s.event_kind === "community" && s.open_to_all === false && !st.member && !(s.ride_kind === "petromin" && st.petromin)) return P0001("This session is for community members only.", "MEMBERS_ONLY");
+  // a Petromin night's party: the account and one guest (_group_ride_cap)
+  if (s.ride_kind === "petromin" && live.length >= 2) return P0001("Up to 2 riders per booking on this ride.", "GROUP_CAP");
   if (s.ride_kind === "defe5k") {
     const p = st.profile, em = READS.customer_emergency()[0];
     if (words(p.name) < 2 || !String(p.email ?? "").trim() || !em.emergency_name || !em.emergency_phone || !em.emergency_relation) return P0001("Runner details are missing.", "RUN_DETAILS");
@@ -164,7 +168,7 @@ const WRITES = {
       if (no) return { status: 400, body: no };
       const id = `b-${st.seq++}`;
       const status = s && s.status === "full" ? "waitlist" : "waiting";
-      const price = s && s.event_kind === "community" && !s.paid_ride ? 0 : e.type_preference === "Road" ? 75 : e.type_preference === "Own" ? 0 : 57.5;
+      const price = s && s.event_kind === "community" && !s.paid_ride ? 0 : e.type_preference === "Road" ? 75 : e.type_preference === "Road Carbon" ? 250 : e.type_preference === "Own" ? 0 : 57.5;
       const row = { ...e, ...kindCols(s, e), id, customer_id: "c-test", status, queue_num: status === "waitlist" ? 0 : 10 + st.seq, waitlist_num: status === "waitlist" ? st.seq : null, price, paid: false };
       st.bookings.push(row);
       out.push({ id, queue_num: row.queue_num, status, waitlist_num: row.waitlist_num, price });

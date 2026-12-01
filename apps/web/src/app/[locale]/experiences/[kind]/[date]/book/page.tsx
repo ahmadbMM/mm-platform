@@ -88,7 +88,7 @@ export default async function XpBookPage({ params }: Params) {
       <title>{`${s.name} · Micromobility`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
-          <BookingFlow locale={locale} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
+          <BookingFlow locale={locale} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
             items={items} start={{ ev: at.kind.card, session: s.id }}
             text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
             links={{ apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
@@ -99,6 +99,7 @@ export default async function XpBookPage({ params }: Params) {
               collect: s.collect ? clock(s.collect) : null, gather: s.gather ? clock(s.gather) : null, ...(fw ? { gatherWord: fw.arrive } : {}),
               place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
               notice: NOTICE,
+              petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
             }} />
         </div>
       </div>

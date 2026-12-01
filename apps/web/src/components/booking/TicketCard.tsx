@@ -1,6 +1,7 @@
 import Qr from "./Qr";
 import Countdown from "./Countdown";
 import RaceRegQuestion from "./RaceRegQuestion";
+import { xpKindsWords } from "@/components/xp/XpKinds.words";
 import KtriKnow from "./KtriKnow";
 import type { KtriTeamText } from "./KtriTeam";
 import WalletPay from "./WalletPay";
@@ -431,6 +432,13 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             {!past && <span className="tk-venue">{venueText(venue, t)}</span>}
             {!past && green && <><span className="tk-sep" aria-hidden="true">·</span><span className="go tk-seg">{green}</span></>}
             {sg && <span className={`sg-chip sg-${sg.cls}`}>{sg.label}</span>}
+          </p>
+        )}
+        {/* a Petromin night's invitation into the circuit, to show at the gate (the booking app's _pmInvTkHtml, 2026-10-23) */}
+        {!past && s?.invite && s.kind === "petromin" && (
+          <p className="tk-ig-row tk-pminv" data-pminv>
+            <span className="tk-pminv-t">{xpKindsWords(locale).pmInvTitle}</span>
+            <a className="tk-ig" href={s.invite} target="_blank" rel="noopener noreferrer">{xpKindsWords(locale).pmInvOpen}</a>
           </p>
         )}
         {/* the venue's Instagram under its place, while the night is ahead (the booking app's tk-ig, 2026-11-13) */}

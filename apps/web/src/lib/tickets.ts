@@ -5,7 +5,7 @@
 import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
 import { fill as fillNamed } from "./fill";
-import { bfMembersOf, collectTime, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
+import { bfMembersOf, collectTime, inviteOf, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
 import { riyadhClock } from "./workshop-days";
 import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
 import { AH_VENUE, ahConfig, ahEntry, ahHold, isArenaId, type AhConfig, type AhEntry } from "./arena";
@@ -147,6 +147,8 @@ export type TicketSession = {
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
+  /** A Petromin night's invitation picture (bike_slots._inv; lib/rides.ts inviteOf): on its ticket, to show at the gate. */
+  invite?: string;
   /** Victory Lap's settings (sessions.vl, lib/vlap.ts: the races open, how to pay, what goes to Kamin
    *  Sports); null on every other kind. A read without the column has every race open and no words of
    *  staff's own. */
@@ -426,6 +428,7 @@ export function ticketSession(r: Row): TicketSession | null {
     revealAt: Number.isFinite(Date.parse(S(r.reveal_at))) ? S(r.reveal_at) : null,
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
+    ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
     vl: kind === "vlap" ? vlConfig(r.vl) : null,
     ah: kind === "arena" ? ahConfig(r.vl) : null,
     price: N(r.price),

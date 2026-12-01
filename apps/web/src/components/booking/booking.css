@@ -1195,3 +1195,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-lk-x { min-height: 32px; padding: 2px 12px; border-radius: 999px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .tk-live .tk-lk-x { background: transparent; color: #fbf9f4; border-color: rgba(251, 249, 244, .3); }
 .tk-live .tk-lk-x:hover { border-color: rgba(251, 249, 244, .66); }
+
+/* A Petromin night's invitation on its ticket (the booking app's pminv-tk): its name and the way to open it. */
+.tk-pminv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.tk-pminv-t { font-size: 13px; font-weight: 700; }

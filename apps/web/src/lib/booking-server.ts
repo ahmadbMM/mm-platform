@@ -3,7 +3,7 @@
 // app's own token-checked functions with the id and token from the account cookie only.
 import type { Session } from "./account-core";
 import {
-  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
+  EVENT_SEAT_MAX, GROUP_RIDE_MAX, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
@@ -167,7 +167,7 @@ export function liveSession(r: Row, today: string): LiveSession | null {
     // an event's seat, and the Tee Painting Workshop's place (2026-11-23), at the session's own price
     seat: kind === "event" || kind === "paint" ? (free ? 0 : Number.isFinite(price) && price > 0 ? price : 0) : null,
     capacity: places, wlCap: waitlistCap(r.bike_slots, places), addons: addonIds(r.addons),
-    full: r.status === "full", open: (r.status === "open" || r.status === "full") && S(r.session_date) >= today && kind !== "petromin", day: S(r.day),
+    full: r.status === "full", open: (r.status === "open" || r.status === "full") && S(r.session_date) >= today, day: S(r.day),
     gender: sessionGender(r.gender_only), // men only, women only or mixed (null; the owner, 2026-10-27)
     // the bike types staff closed on it (2026-11-03): read fresh, so a type closed since the page was drawn is refused here
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
@@ -179,7 +179,7 @@ export type Checked = { ok: true; riders: Rider[] } | { ok: false; error: Refusa
  *  is still on, it is for the account's gender (a session for men only or women only, the owner,
  *  2026-10-27), the party fits, each rider is complete, the waiver is ticked, the account holds
  *  nothing on this ride yet and was not turned down for it. */
-export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAccount, "name" | "live" | "rejected" | "gender">, cap: number = JCC_ACCOUNT_CAP, seatMax: number = EVENT_SEAT_MAX): Checked {
+export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAccount, "name" | "live" | "rejected" | "gender">, cap: number = JCC_ACCOUNT_CAP, seatMax: number = EVENT_SEAT_MAX, groupMax: number = GROUP_RIDE_MAX): Checked {
   if (!s.open) return { ok: false, error: "closed" };
   const sg = genderRefused(s, acct.gender);
   if (sg) return { ok: false, error: sg };
@@ -190,7 +190,7 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
   // one place per member: never a party, but for a party ride (_partyRide: a ticketed event's seats, the Farm House Night's
   // family, a Petromin night's guest), up to its cap, as the booking app and the database's _group_ride_cap allow
   if (s.community && !partyRide(s)) riders = riders.slice(0, 1);
-  if (riders.length > maxRiders(s, booked, cap, seatMax)) return { ok: false, error: "cap" };
+  if (riders.length > maxRiders(s, booked, cap, seatMax, groupMax)) return { ok: false, error: s.kind === "petromin" ? "group_cap" : "cap" };
   if (needsBike(s)) {
     if (hasRideGroups(s) && !rgOk(input.group)) return { ok: false, error: "invalid" };
     for (const [i, r] of riders.entries()) {
@@ -332,18 +332,22 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   const a = accountFrom(acct.name, profile, rowsNow, false, []);
   // the riders per account admins set in the booking app (Settings > Business), as _group_ride_cap reads it
   const biz = bizOf(await loadSiteContent());
-  const checked = checkBooking(input, s, a, biz.jccAccountCap, biz.eventSeatMax);
+  const checked = checkBooking(input, s, a, biz.jccAccountCap, biz.eventSeatMax, biz.groupRideMax);
   if (!checked.ok) return checked;
   const riders = checked.riders;
-  const need = needsBike(s) ? riders.filter((r) => r.type !== "Own").length : riders.length;
+  // on a Petromin night a rider on their own bike needs a place like anyone else (the booking app's _ownTakesPlace)
+  const need = needsBike(s) && s.kind !== "petromin" ? riders.filter((r) => r.type !== "Own").length : riders.length;
   // a place asked for on a session staff have marked full since the page was read: gone, and the rider chooses. A party
   // all on their own bikes takes no place (the database books it as on a session that is not full; bug hunt 2026-11-18)
   if (input.seatOnly && s.full && need > 0) return { ok: false, error: "place_gone" };
   let member = false;
   if (s.members) {
     const m = await rpcCall<boolean>("community_member", args, fetchImpl);
-    if (m.data !== true) return { ok: false, error: m.status === 0 ? "generic" : "members" };
-    member = true;
+    // a Petromin night is its tag holders' too (petromin_member; the database's _community_booking_gate lets a holder
+    // onto a ride whose kind is petromin, and nowhere else members-only)
+    const holder = m.data !== true && s.kind === "petromin" ? (await rpcCall<boolean>("petromin_member", args, fetchImpl)).data === true : false;
+    if (m.data !== true && !holder) return { ok: false, error: m.status === 0 ? "generic" : "members" };
+    member = m.data === true;
   }
   // A kind with questions of its own (lib/booking-kinds.ts) is checked here as the booking app checks its step, against
   // the account as the database holds it now - never against what the browser says it saved.

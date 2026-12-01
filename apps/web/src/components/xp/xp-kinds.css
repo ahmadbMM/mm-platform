@@ -57,3 +57,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
 .xpb-k > .bk-field:has(+ .xpb-kfacts:last-child) { margin-bottom: 14px; }
 .xpb-k .xpb-kfacts > div { align-items: baseline; }
 .xpb-k .xpb-kfacts dd { max-width: 70%; }
+
+/* A Petromin night's invitation, in its pop-up before the booking: the picture whole, never taller than the screen allows. */
+.xpb-inv-img { display: block; max-width: 100%; max-height: min(52vh, 460px); margin: 0 auto 12px; border-radius: 10px; object-fit: contain; }
+.xpb-inv-save { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-bottom: 12px; text-decoration: none; }

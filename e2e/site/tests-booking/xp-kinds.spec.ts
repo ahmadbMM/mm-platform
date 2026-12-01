@@ -15,6 +15,7 @@ const SARA = { id: "c-test", name: "Sara Khalid", email: "sara@example.com", pho
   country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null };
 const DEFE = () => `/experiences/defe-run/${day(11)}/book`;
 const KTRI = () => `/experiences/kaust-triathlon/${day(13)}/book`;
+const PETROMIN = () => `/experiences/petromin/${day(10)}/book`;
 const RUNHER = () => `/experiences/run-for-her/${day(12)}/book`;
 
 /** The stub's scene and a signed-in browser. `asks`: the layout's pop-ups that the test wants for real (the race
@@ -512,6 +513,97 @@ test.describe("the KAUST Triathlon", () => {
     await expect(page.locator("[data-fact=who]")).toContainText("Community members book a place in our group.");
     // its Book is the site's own steps
     await expect(page.locator(`a[href*="/experiences/kaust-triathlon/${day(13)}/book"]`).first()).toBeVisible();
+  });
+});
+
+// ── A Petromin night ────────────────────────────────────────────────────────────────────────────
+test.describe("a Petromin night", () => {
+  const HOLDER = { member: false, petromin: true };
+  const INVITE = /stubdb\.supabase\.co\/storage\/v1\/object\/public\/photos\/p\/pminv-test\.jpg/;
+  const PIXEL = Buffer.from("/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=", "base64");
+  const post = (page: Page, riders: unknown[]) => page.request.post("/api/booking", {
+    headers: { origin: test.info().project.use.baseURL as string, "content-type": "application/json" },
+    data: { sessionId: "t-pm", riders, group: null, addons: [], promo: null, waiver: true, seatOnly: true, lang: "en" },
+  });
+
+  test("a tag holder books for two: a guest on their own bike, Road Carbon offered, the invitation before the booking, paid at the booth", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await scene(page, HOLDER);
+    await page.route(INVITE, (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: PIXEL }));
+    await page.goto(`${PETROMIN()}?lang=en`);
+    await expect(page.locator("h1")).toHaveText("Riders");
+    await expect(page.locator(".xpb-sess strong")).toHaveText("Petromin");
+    await expect(page.locator(".xs.bk")).not.toHaveAttribute("data-view", "blocked"); // a holder is not asked to join the Community
+    // Road Carbon is offered on a Petromin night, and so is the rider's own bike
+    const you = page.locator('.xpb-rd[data-rider="you"]');
+    await expect(you.locator('.bk-pill[data-ty="Road Carbon"] .bk-pill-p')).toContainText("250");
+    await you.locator('.bk-pill[data-ty="Road Carbon"]').click();
+    // the account and one guest: the party stops at two
+    const add = page.getByRole("button", { name: "Add rider" });
+    await add.click();
+    await page.locator("#bk-name-in-1").fill("Omar Khalid");
+    await page.locator("#bk-h-1").fill("180");
+    await page.locator('#bk-rb-1 .bk-pill[data-ty="Own"]').click();
+    await expect(add).toBeDisabled();
+    expect(await noSideScroll(page)).toBe(true);
+    await shot(page, "petromin-riders-en");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator(".xpb-facts [data-row=pay]")).toHaveText("PayAt the booth, on arrival");
+    await expect(page.locator(".bk-sum-tot")).toContainText("250");
+    await shot(page, "petromin-review-en");
+    await page.locator("#bk-wv-cb").check();
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    // Petromin's invitation into the circuit, centred, before anything is sent; Continue books
+    const pop = page.getByRole("dialog");
+    await expect(pop).toContainText("Your Petromin invitation");
+    await expect(pop.locator("img.xpb-inv-img")).toBeVisible();
+    await expect(pop.getByRole("link", { name: "Save the invitation" })).toHaveAttribute("href", INVITE);
+    expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+    const centred = await pop.evaluate((el) => { const r = el.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - innerWidth / 2) < 2 && r.bottom < innerHeight - 8; });
+    expect(centred).toBe(true);
+    await shot(page, "petromin-invite-en");
+    await pop.getByRole("button", { name: "Continue" }).click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+    const e = await entries(page);
+    expect(e.map((x) => [x.name, x.type_preference, x.height, x.session_id, x.waiver_version])).toEqual([
+      ["Sara Khalid", "Road Carbon", 168, "t-pm", "2026-11-v4"], ["Omar Khalid", "Own", 180, "t-pm", "2026-11-v4"],
+    ]);
+    expect(e[0]).not.toHaveProperty("approval");
+    // what is paid at the booth is the rented bike; the invitation stays within reach; a ticket each
+    await expect(page.locator(".xpb-next [data-row=pay]")).toContainText("250");
+    await expect(page.locator(".xpb-next [data-row=invite] a")).toHaveAttribute("href", INVITE);
+    await expect(page.locator(".tk-card")).toHaveCount(2);
+    await expect(page.locator(".tk-card [data-pminv] a").first()).toHaveAttribute("href", INVITE);
+    await shot(page, "petromin-booked-en");
+    expect(errors).toEqual([]);
+  });
+
+  test("not a tag holder: no page, and the server takes no booking; a party past the night's cap is refused", async ({ page }) => {
+    await scene(page, { member: false, petromin: false });
+    for (const url of [`/experiences/petromin/${day(10)}`, PETROMIN()]) expect((await page.goto(url))?.status(), url).toBe(404);
+    const one = [{ name: "", height: "168", type: "Road" }];
+    expect(await (await post(page, one)).json()).toMatchObject({ ok: false, error: "members" });
+    await scene(page, HOLDER);
+    const three = [...one, { name: "Omar Khalid", height: "180", type: "Road" }, { name: "Noor Ali", height: "170", type: "Hybrid" }];
+    const r = await post(page, three);
+    expect(await r.json()).toMatchObject({ ok: false, error: "group_cap" });
+    expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+    // the database's own cap, worded as the booking app words it
+    // (on a database without saved riders the party is counted and typed, as it always was: a party of two at most)
+    await scene(page, { ...HOLDER, refuse: "GROUP_CAP", ridersOff: true });
+    await page.goto(`${PETROMIN()}?lang=en`);
+    const more = page.locator(".sx6-party-row").first().getByRole("button", { name: "One adult more" });
+    await more.click();
+    await expect(more).toBeDisabled();
+    await page.locator(".sx6-party-row").first().getByRole("button", { name: "One adult fewer" }).click();
+    await page.locator('.bk-pill[data-ty="Road"]').first().click();
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await page.locator("#bk-wv-cb").check();
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Skip" }).click(); // either button of the invitation books
+    await expect(page.locator(".bk-err")).toHaveText("Up to 2 riders per booking on this ride.");
   });
 });
 

@@ -35,6 +35,7 @@ import XpDetails from "@/components/xp/XpDetails";
 import XpRiders from "@/components/xp/XpRiders";
 import { xpBookWords } from "@/components/xp/XpBook.words";
 import { KindFacts } from "@/components/xp/XpKindParts";
+import { xpKindsWords } from "@/components/xp/XpKinds.words";
 import XpRaceAsk from "@/components/xp/XpRaceAsk";
 import { useXpKind } from "@/components/xp/useXpKind";
 import { isRaceRegKind } from "@/lib/tickets";
@@ -85,6 +86,8 @@ type Props = {
   jccCap?: number;
   /** Seats per account on a ticketed event: Settings > Business (event_seat_max). */
   seatMax?: number;
+  /** Riders per account on a Petromin night: Settings > Business (group_ride_max). */
+  groupMax?: number;
   items: AddonItem[];
   start: { ev: string | null; session: string | null };
   text: FlowText;
@@ -118,6 +121,12 @@ export type FlowV2 = {
   gatherWord?: string;
   /** The Privacy Notice's dialog on the page, by its id (the sign-up's link opens it). */
   notice: string;
+  /** The visitor holds the Petromin tag (petromin_member): a Petromin night is theirs to book as it is a Community
+   *  member's (the database's _community_booking_gate). */
+  petromin?: boolean;
+  /** A Petromin night's invitation into the circuit (lib/rides.ts inviteOf): shown once before the night is booked, as
+   *  the booking app shows it (showPmInvite), and on the booked screen. */
+  invite?: string | null;
 };
 
 type Modal =
@@ -127,7 +136,9 @@ type Modal =
   | { kind: "profile"; community: boolean; ask: PgField[]; next: string | null }
   | { kind: "bike"; type: BikeType; slot: number } | { kind: "group"; g: RideGroup } | { kind: "waiver" }
   /** v2: a saved rider is taken off the account, once the rider says so. */
-  | { kind: "rmrider"; rider: SavedRider } | null;
+  | { kind: "rmrider"; rider: SavedRider }
+  /** v2: a Petromin night's invitation, before the booking is sent (`wl`: the booking joins the waitlist). */
+  | { kind: "invite"; wl: boolean } | null;
 /** `booked`: the rows the database stored (the route's), so a ticket my_bookings did not return in time is still counted. */
 type Done = { tickets: TicketRow[]; booked: { id: string; status: string }[]; session: TicketSession | null; addonsSaved: boolean; route: TicketRoute | null;
   /** The locker picked on the review, once reserved: said when the database held another door, or could not hold one. */
@@ -158,9 +169,10 @@ const imgOf = (name: string) => `/site/experiences/bikes/${name}.webp`;
 
 type AcctState = "loading" | "ready" | "error";
 
-export default function BookingFlow({ locale, events, prices, maxPrices, jccCap = JCC_ACCOUNT_CAP, seatMax = EVENT_SEAT_MAX, items, start, text, links, today, now, typeNames, routes, exit, v2 }: Props) {
+export default function BookingFlow({ locale, events, prices, maxPrices, jccCap = JCC_ACCOUNT_CAP, seatMax = EVENT_SEAT_MAX, groupMax, items, start, text, links, today, now, typeNames, routes, exit, v2 }: Props) {
   const t = useLocalize(T);
   const xw = xpBookWords(locale);
+  const kw = xpKindsWords(locale);
   const tk = useLocalize(TICKET);
   const m = bookMoreWords(locale);
   const mw = manageWords(locale);
@@ -208,6 +220,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const [already, setAlready] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
   const [done, setDone] = useState<Done | null>(null);
+  // v2: the Petromin tag's holder, and the night whose invitation was shown (once before it is booked)
+  const holder = !!v2?.petromin;
+  const invSeen = useRef<string | null>(null);
   // A "Change" on the review: the step it opened goes straight back to the review once all is still in order.
   const [ret, setRet] = useState(false);
   // Sessions whose last place went to another device while this rider was booking (PLACE_GONE): read as full from then on.
@@ -257,13 +272,13 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       setModal({ kind: "signin" });
       return;
     }
-    const gate = gateFor(s, a);
+    const gate = gateFor(s, a, holder);
     if (gate) { setModal(gate); return; }
     if (selId !== s.id) { setAddons([]); setPromo(null); setPromoIn(""); setPromoMsg(""); setAlready(false); setErr(""); setLk(NO_LOCKER); }
     setSelId(s.id);
     funnel("pick", evKey ?? s.kind);
     // a party carried over from another night may be past this night's allowance
-    const cap = maxRiders(s, a.live[s.id] ?? 0, jccCap, seatMax);
+    const cap = maxRiders(s, a.live[s.id] ?? 0, jccCap, seatMax, groupMax);
     const rs = (riders.length > cap ? riders.slice(0, cap) : riders).map((r, i) => ({
       ...r,
       // "my own bike" and carbon are not on every ride; a pick carried over is made again
@@ -345,7 +360,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // ── v2: which screen stands (one set of steps, XK01-B) ─────────────────────────────────────
   // The gate in front of the date for the signed-in account, as long as it stands: its pop-up opens at once (pick), and
   // the page under it says the same in place of the step, so closing the pop-up never leaves a step that cannot go on.
-  const gateNow = v2 && sel && acctNow ? gateFor(sel, acctNow) : null;
+  const gateNow = v2 && sel && acctNow ? gateFor(sel, acctNow, holder) : null;
   const view: XpStep | "booked" | "blocked" | "wait" | null = !v2 ? null
     : done ? "booked"
     : !sel || acctState !== "ready" ? "wait"
@@ -387,7 +402,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // the Tee Painting Workshop (2026-11-23): its price alone, how to pay announced later, so no code and no locker
   const priceOnly = sel?.kind === "paint";
   const booked = sel && acctNow ? acctNow.live[sel.id] ?? 0 : 0;
-  const cap = sel ? maxRiders(sel, booked, jccCap, seatMax) : jccCap;
+  const cap = sel ? maxRiders(sel, booked, jccCap, seatMax, groupMax) : jccCap;
   const qty = riders.length;
   const typeName = (ty: string) => typeNames[ty] ?? ty;
   const pillName = (ty: string) => t.types[ty] ?? ty;
@@ -595,6 +610,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     // a session for the other gender is refused here, before anything is sent (the server and the database refuse it too)
     const sg = genderRefused(sel, acctNow.gender);
     if (sg) { setErr(t.err[sg]); return; }
+    // a Petromin night's invitation into the circuit, once before the night is booked: either of its buttons books
+    if (v2?.invite && sel.kind === "petromin" && invSeen.current !== sel.id) { setModal({ kind: "invite", wl: waitlist }); return; }
     funnel("confirm", fk());
     setBusy(true); setErr("");
     try {
@@ -707,7 +724,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const cardKeys = (e: React.KeyboardEvent<HTMLElement>, list: BookSession[]) => {
     const id = radioKey(e, rtl)?.dataset.id;
     const s = id ? list.find((x) => x.id === id) : undefined;
-    if (s && acctNow && !gateFor(s, acctNow)) pick(s);
+    if (s && acctNow && !gateFor(s, acctNow, holder)) pick(s);
   };
   // a card's "Collect bikes from X · from <price>" line, as a key: when every card that has one would say the same, it is
   // said once above the cards instead (the booking app, 2026-11-30)
@@ -847,6 +864,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (v2.gather) rows.push({ key: "gather", label: v2.gatherWord || xw.gather, value: <bdi>{v2.gather}</bdi> });
     // a relay team started or joined with the booking: its code, to share (the ticket's own box changes it)
     if (done.tri?.team) rows.push({ key: "team", label: tk.ktTeamK, value: <bdi dir="ltr">{done.tri.team}</bdi> });
+    // a Petromin night's invitation, to show at the gate
+    if (v2.invite && ds?.kind === "petromin") rows.push({ key: "invite", label: kw.pmInvTitle, value: <a className="xpb-map" href={v2.invite} target="_blank" rel="noopener noreferrer">{kw.pmInvOpen}</a> });
     if (v2.place?.name) rows.push({ key: "where", label: xw.where, value: <>{v2.place.name}{v2.place.map && <> <a className="xpb-map" href={v2.place.map} target="_blank" rel="noopener">{xw.map}</a></>}</> });
     let ics = "";
     if (ds && !doneWl) {
@@ -990,7 +1009,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
                 <span className="bk-foot-v"><bdi>{sel.time}</bdi>{isFull(sel) && wlChip}</span>
               </span>
             )}
-            {live1 && <button type="button" className="bk-btn grow" disabled={!sel} onClick={() => { if (sel) { if (!acctNow || gateFor(sel, acctNow)) { pick(sel); return; } go(ret && reviewReady() ? 3 : nextStep(sel, 1)); } }}>{t.cont}</button>}
+            {live1 && <button type="button" className="bk-btn grow" disabled={!sel} onClick={() => { if (sel) { if (!acctNow || gateFor(sel, acctNow, holder)) { pick(sel); return; } go(ret && reviewReady() ? 3 : nextStep(sel, 1)); } }}>{t.cont}</button>}
           </>
         ))}
       </section>
@@ -1130,7 +1149,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
               onYou={tickYou} onSaved={tickSaved} onAdd={addRider} onDrop={dropRider} onRemove={(sr) => { setRmErr(false); setModal({ kind: "rmrider", rider: sr }); }} />
           ) : (<>
           {/* the party: adults and children 5+, at the account's allowance the + rests; one place on a community ride */}
-          {!sel.community && cap > 1 && <PartyStepper adults={pty.adults} kids={pty.kids} cap={cap} kidsOk={kidsOn(sel)} onChange={setPartyN} />}
+          {(!sel.community || partyRide(sel)) && cap > 1 && <PartyStepper adults={pty.adults} kids={pty.kids} cap={cap} kidsOk={kidsOn(sel)} onChange={setPartyN} />}
           {riders.map((r, i) => {
             const open = qty === 1 || openRider === i;
             const kidsIn = riders.some((x) => x.child);
@@ -1358,7 +1377,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           if (s && a) pick(s, a, step === 1);
         }} pillName={pillName}
         onAgree={sel ? () => { setWaiverOk(sel.id); funnel("waiver", fk()); setModal(null); } : undefined}
-        rm={v2 ? { ask: xw.removeAsk, keep: xw.keep, busy: rmBusy, failed: rmErr, go: (r) => void removeSaved(r) } : undefined} />}
+        rm={v2 ? { ask: xw.removeAsk, keep: xw.keep, busy: rmBusy, failed: rmErr, go: (r) => void removeSaved(r) } : undefined}
+        inv={v2?.invite && modal.kind === "invite" ? { src: v2.invite, title: kw.pmInvTitle, sub: kw.pmInvSub, save: kw.pmInvSave, skip: kw.pmInvSkip, go: kw.pmInvGo,
+          onGo: () => { const wl = modal.wl; invSeen.current = sel?.id ?? null; setModal(null); void submit(wl); } } : undefined} />}
       {!modal && kind?.pop}
     </div>
   );
@@ -1394,13 +1415,14 @@ function errWords(e: string, detail: string | undefined, t: BookingText, m: Book
 
 /** The gate in front of a date for a signed-in rider (selectSessCard): the details staff asked for, the profile page, a
  *  session for the other gender, a ride they were turned down for, a members' ride. Null: book on. */
-function gateFor(s: BookSession, a: BookAccount): Modal {
+function gateFor(s: BookSession, a: BookAccount, holder = false): Modal {
   if (a.asks.length) return { kind: "fix" };
   if (a.profileGate !== "none") return { kind: "profile", community: a.profileGate === "community", ask: a.pgAsk.length ? a.pgAsk : ["birth", "nat"], next: s.id };
   const sg = genderRefused(s, a.gender);
   if (sg) return { kind: "gender", s, refusal: sg };
   if (a.rejected.includes(s.id)) return { kind: "rejected", s };
-  if (s.members && !a.member) return { kind: "members" };
+  // a Petromin night is its tag holders' as it is a Community member's
+  if (s.members && !a.member && !(s.kind === "petromin" && holder)) return { kind: "members" };
   return null;
 }
 
@@ -1414,8 +1436,10 @@ type PopProps = {
   onAgree?: () => void;
   /** v2: the confirm before a saved rider leaves the account - its question ({0} the rider's name), its "no", and the removal. */
   rm?: { ask: string; keep: string; busy: boolean; failed: boolean; go: (r: SavedRider) => void };
+  /** v2: a Petromin night's invitation, shown before the booking is sent; Skip and Continue both send it. */
+  inv?: { src: string; title: string; sub: string; save: string; skip: string; go: string; onGo: () => void };
 };
-function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, pillName, onAgree, rm }: PopProps) {
+function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, pillName, onAgree, rm, inv }: PopProps) {
   const have = signupWords(locale); // "Already have an account?" and "Sign in", as Your details says them
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1454,6 +1478,19 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
         <div className="bk-pop-foot">
           <button type="button" className="bk-btn2" onClick={close}>{rm.keep}</button>
           <button type="button" className="bk-btn" disabled={rm.busy} aria-busy={rm.busy} onClick={() => rm.go(modal.rider)}>{t.promoRemove}</button>
+        </div>
+      </div>
+    );
+  } else if (modal.kind === "invite" && inv) {
+    inner = (
+      <div className="bk-pop-body xpb-inv">
+        <div className="bk-pop-head"><h2 id={label} className="bk-pop-title">{inv.title}</h2>{x}</div>
+        <p className="bk-pop-msg">{inv.sub}</p>
+        <img className="xpb-inv-img" src={inv.src} alt={inv.title} decoding="async" />
+        <a className="bk-btn2 wide xpb-inv-save" href={inv.src} download="petromin-invitation" target="_blank" rel="noopener noreferrer">{inv.save}</a>
+        <div className="bk-pop-foot">
+          <button type="button" className="bk-btn2" onClick={inv.onGo}>{inv.skip}</button>
+          <button type="button" className="bk-btn" onClick={inv.onGo}>{inv.go}</button>
         </div>
       </div>
     );

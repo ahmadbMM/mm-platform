@@ -210,6 +210,9 @@ export type RideSession = {
    *  hostOf): the name as staff wrote it, said "with <name>" on its row and page. Set only when the session carries one;
    *  a kind's usual host is the Website editor's (content/pages/xp.ts). */
   host?: string;
+  /** A Petromin night's invitation into the circuit, a picture staff upload for the night (bike_slots._inv, the booking
+   *  app's _pmInvImg, 2026-10-23; inviteOf): shown before the night is booked and on its ticket, to show at the gate. */
+  invite?: string;
 };
 export type RideData = { prices: RidePrice[]; sessions: RideSession[] };
 
@@ -388,6 +391,13 @@ export function hostOf(slots: unknown): string | null {
   return name || null;
 }
 
+/** A Petromin night's invitation picture (bike_slots._inv), when it is one the booking app's own rule takes
+ *  (_pmInvImg: a public picture in the booking database's storage, named pminv-…), else null. */
+export function inviteOf(slots: unknown): string | null {
+  const u = slotsOf(slots)._inv;
+  return typeof u === "string" && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\/p\/pminv-[A-Za-z0-9_-]{1,58}\.(jpg|jpeg|png|webp)$/.test(u) ? u : null;
+}
+
 const slotsOf = (slots: unknown): Record<string, unknown> => {
   let o: unknown = slots;
   if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
@@ -524,6 +534,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     ...((c) => (c != null ? { wlCap: c } : {}))(waitlistCap(r.bike_slots, (community && r.needs_approval !== false ? num(r.spots) || seats || 0 : seats || 0) || 12)),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
     ...((h) => (h ? { host: h } : {}))(hostOf(r.bike_slots)),
+    ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
     ...revealOf(r),
     ...publicAtOf(r),
     ...outOf(r),

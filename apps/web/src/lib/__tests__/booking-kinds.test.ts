@@ -4,7 +4,9 @@ import { XP_KINDS_WORDS } from "@/components/xp/XpKinds.words";
 import { NO_KIND, TRI_EMPTY, kindStep, readKind, readTri, runAgeOn, runEntry, runNameParts, runNeeds, runRefusal, runShows, runnerAccountOf, runnerCheck, triAfter, triBikeAsk, triBikeOf, triCheck, triCodeOk, triCodeTyped, triEntry, triRefusal,
   type RunnerAccount, type RunnerForm, type TriForm } from "../booking-kinds";
 import { hasDetailsStep, needsBike, noCarbon, waiverKind } from "../booking";
-import { bookingEntries, readInput, type LiveSession } from "../booking-server";
+import { bookingEntries, checkBooking, liveSession, readInput, type LiveSession } from "../booking-server";
+import { inviteOf } from "../rides";
+import { maxRiders, partyRide, typeOptions } from "../booking";
 
 // The kinds with questions of their own (the owner's pick XB02-A, 2026-12-01): the rules their steps and the booking
 // route share, against the booking app's own (_runNeeds, _runNext) and the database's guards (_defe_run_guard,
@@ -184,6 +186,39 @@ describe("the KAUST Triathlon's race step", () => {
     const s: LiveSession = { id: "t-kt", date: "2026-12-14", kind: "ktri", community: true, members: true, free: true, approval: false, seat: null, capacity: 50, wlCap: null, addons: [], full: false, open: true, day: "Monday", gender: null, closedTypes: [] };
     const input = readInput({ sessionId: "t-kt", riders: [{ name: "", height: "", type: "" }], waiver: true, kind: { tri: { race: "spr", bike: "rent", type: "Road", height: "168", must: true } } })!;
     expect(bookingEntries(input, input.riders, s, { name: "Sara Khalid", house: null }, "activity-2026-11-v4")[0]).toMatchObject({ type_preference: "Road", height: 168, size: "S", tri_race: "spr", waiver_version: "activity-2026-11-v4" });
+  });
+});
+
+describe("a Petromin night", () => {
+  const PM: LiveSession = { id: "t-pm", date: "2026-12-11", kind: "petromin", community: true, members: true, free: false, approval: false, seat: null, capacity: 40, wlCap: null, addons: [], full: false, open: true, day: "Friday", gender: null, closedTypes: [] };
+  const acct = { name: "Sara Khalid", live: {}, rejected: [], gender: null };
+  const rider = (name: string, type: string, height = "170") => ({ name, height, type });
+  const input = (riders: unknown[]) => readInput({ sessionId: "t-pm", riders, waiver: true, seatOnly: true })!;
+  it("is open to book on the site, takes the account and one guest, with Road Carbon and the rider's own bike", () => {
+    expect(liveSession({ id: "t-pm", session_date: "2026-12-11", day: "Friday", status: "open", event_kind: "community", ride_kind: "petromin", paid_ride: true, open_to_all: false, needs_approval: false }, "2026-12-01"))
+      .toMatchObject({ kind: "petromin", open: true, members: true, free: false, approval: false });
+    expect(partyRide(PM)).toBe(true);
+    expect(maxRiders(PM, 0)).toBe(2);
+    expect(maxRiders(PM, 0, 3, 5, 4)).toBe(4); // the riders per account staff set (group_ride_max)
+    expect(typeOptions(PM)).toEqual(["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"]);
+  });
+  it("books a party of two as it is, and refuses a third in the booking app's words for it", () => {
+    const two = checkBooking(input([rider("", "Road Carbon", "168"), rider("Omar Khalid", "Own", "180")]), PM, acct);
+    expect(two).toMatchObject({ ok: true });
+    if (two.ok) expect(two.riders.map((r) => r.type)).toEqual(["Road Carbon", "Own"]); // carbon is kept on a Petromin night
+    expect(checkBooking(input([rider("", "Road"), rider("Omar Khalid", "Road"), rider("Noor Ali", "Hybrid")]), PM, acct)).toEqual({ ok: false, error: "group_cap" });
+    expect(checkBooking(input([rider("", "Road"), rider("", "Road")]), PM, acct)).toEqual({ ok: false, error: "invalid" }); // a guest has a name
+    expect(checkBooking(input([rider("", "Road")]), PM, { ...acct, live: { "t-pm": 1 } })).toEqual({ ok: false, error: "already" });
+    expect(checkBooking({ ...input([rider("", "Road")]), waiver: false }, PM, acct)).toEqual({ ok: false, error: "waiver" });
+  });
+  it("reads the night's invitation only when it is the booking database's own picture", () => {
+    const ok = "https://abcd1234.supabase.co/storage/v1/object/public/photos/p/pminv-2026-12-11.jpg";
+    expect(inviteOf(JSON.stringify({ _inv: ok }))).toBe(ok);
+    expect(inviteOf({ _inv: ok })).toBe(ok);
+    expect(inviteOf({ _inv: "https://evil.example/pminv-x.jpg" })).toBeNull();
+    expect(inviteOf({ _inv: "https://abcd1234.supabase.co/storage/v1/object/public/photos/p/other.jpg" })).toBeNull();
+    expect(inviteOf({})).toBeNull();
+    expect(inviteOf(null)).toBeNull();
   });
 });
 

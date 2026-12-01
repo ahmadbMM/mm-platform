@@ -246,7 +246,8 @@ describe("the server's checks", () => {
     expect(live).toMatchObject({ kind: "jcc", open: true, capacity: 40, approval: false, free: false });
     expect(liveSession(row, "2026-10-07")!.open).toBe(false);
     expect(liveSession({ ...row, status: "closed" }, "2026-10-03")!.open).toBe(false);
-    expect(liveSession({ ...row, event_kind: "community", ride_kind: "petromin" }, "2026-10-03")!.open).toBe(false);
+    // a Petromin night is booked on the site since XB02-A (the route asks petromin_member or community_member)
+    expect(liveSession({ ...row, event_kind: "community", ride_kind: "petromin" }, "2026-10-03")!.open).toBe(true);
     expect(liveSession({ ...row, event_kind: "community", ride_kind: "saturday", spots: 25 }, "2026-10-03")).toMatchObject({ approval: true, members: true, free: true, capacity: 25 });
     expect(liveSession({ ...row, event_kind: "community", ride_kind: "event", paid_ride: true, price: "40", open_to_all: true }, "2026-10-03")).toMatchObject({ seat: 40, members: false });
   });
