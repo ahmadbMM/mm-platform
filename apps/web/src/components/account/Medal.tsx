@@ -32,6 +32,9 @@ const RACE: Record<string, [string, [string, string, string], string, string, [s
   // The KAUST Triathlon (the booking app, 2026-11-22; staff give it to those who finished): the medal in the race poster's sky
   // blue, KAUST struck on it, on a ribbon in the sea's two blues
   kaust_triathlon: ["KAUST", ["#eaf4fc", "#5aa9e6", "#1d5fa8"], "#123f73", "#0d2f57", ["#0e959a", "#1565b4"]],
+  // Its visitors (the booking app, 2026-12-01: "one for participants who finish the race and one for visitors"; staff give it):
+  // the same medal in the Red Sea's teal on a ribbon in the beach's sand
+  kaust_tri_vis: ["KAUST", ["#e6faf8", "#3cc6bd", "#0e7f80"], "#0b5c5d", "#07403f", ["#e2bd7f", "#b98b45"]],
   // Longest Ride Gold, Silver and Bronze (the booking app, 2026-11-27, the distance leaderboards): the place struck on the
   // medal in gold, silver and bronze, on the brand green ribbon
   lr1: ["#1", ["#fff3b8", "#f3c431", "#b07c00"], "#7d5800", "#5c3f00", ["#03c46a", "#027a43"]],

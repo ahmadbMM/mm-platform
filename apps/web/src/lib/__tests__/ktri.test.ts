@@ -412,6 +412,20 @@ describe("the KAUST Triathlon Finisher badge", () => {
   });
 });
 
+describe("the KAUST Triathlon Visitor badge", () => {
+  it("is staff's to give, held only, the KAUST medal in teal on a sand ribbon", () => {
+    expect(BADGE_SYS.kaust_triathlon_visitor).toEqual(["kaust_tri_vis", "teal"]);
+    expect(HELD_ONLY.has("kaust_triathlon_visitor")).toBe(true);
+    const svg = renderToStaticMarkup(createElement(Medal, { icon: "kaust_tri_vis", color: "teal" }));
+    expect(svg).toContain("bdg-race");
+    expect(svg).toMatch(/>KAUST<\/text>/);
+    expect(svg).toContain('fill="#e2bd7f"');
+    expect(RECORD.en.names.kaust_triathlon_visitor[0]).toBe("KAUST Triathlon Visitor");
+    expect(RECORD.ar.names.kaust_triathlon_visitor[0]).toBe("زائر ترايثلون كاوست");
+    expect(serverLocalize(RECORD, "ja").names.kaust_triathlon_visitor[0]).toBe("KAUST Triathlon 応援");
+  });
+});
+
 describe("the KAUST Triathlon's look", () => {
   const css = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
   it("draws its card, Featured card, summary and ticket in the booking app's Red Sea Dawn tokens", () => {
