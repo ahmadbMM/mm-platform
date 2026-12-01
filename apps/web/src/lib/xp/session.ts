@@ -174,6 +174,9 @@ export function xpDateOf(dateSlug: string | null | undefined): { date: string; n
 export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "members" | "noCarbon" | "closedTypes">, prices: readonly RidePrice[], v: Pick<XpViewer, "member" | "vlap">): Pick<XpSession, "priceFrom" | "from" | "unit" | "free"> {
   const nothing = { from: false, unit: null, free: false };
   if (s.kind === "blood") return nothing; // never a price, not even the free word
+  // The KAUST Triathlon: the place in our group costs nothing, the race itself has an entry fee paid on the organiser's
+  // site (lib/ktri.ts KTRI_RACES), so a row that said "Free" would mislead. It says no price, as today's card does.
+  if (s.kind === "ktri") return nothing;
   if (s.free) return { ...nothing, free: true };
   const unit = xpKindFor(s.kind).unit;
   if (unit === "person") {

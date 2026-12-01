@@ -325,8 +325,10 @@ describe("a session's price and unit (XL07-B)", () => {
     const wed = sess({ id: "w", date: "2026-12-09", kind: "wed", time: "18:30 - 19:00", paid_ride: true });
     expect(xpPrice(wed, PRICES, v)).toEqual({ priceFrom: 57.5, from: true, unit: "bike", free: false });
   });
-  it("a free date says Free and nothing else; the Blood Donation event says nothing at all", () => {
-    for (const kind of ["saturday", "swim", "yoga", "farm", "ktri", "runher", "defe5k", "workshop"]) expect(xpPrice(sess({ id: "x", date: "2026-12-05", kind }), PRICES, v), kind).toEqual({ from: false, unit: null, free: true });
+  it("a free date says Free and nothing else; the Blood Donation event and the KAUST Triathlon say nothing at all", () => {
+    // the triathlon's place in our group is free, its race entry is not (lib/ktri.ts KTRI_RACES): no "Free" on its row
+    expect(xpPrice(sess({ id: "k", date: "2026-12-05", kind: "ktri" }), PRICES, v)).toEqual({ from: false, unit: null, free: false });
+    for (const kind of ["saturday", "swim", "yoga", "farm", "runher", "defe5k", "workshop"]) expect(xpPrice(sess({ id: "x", date: "2026-12-05", kind }), PRICES, v), kind).toEqual({ from: false, unit: null, free: true });
     expect(xpPrice(sess({ id: "b", date: "2026-12-05", kind: "blood" }), PRICES, v)).toEqual({ from: false, unit: null, free: false });
   });
   it("a place with its own price is per person; Victory Lap's and Arena Heros' only to those who may book them", () => {
