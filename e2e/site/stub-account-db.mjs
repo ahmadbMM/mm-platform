@@ -12,6 +12,11 @@
 // more open nights to move to, the add-ons the night sells, and the lockers; customer_booking_update, customer_create_booking,
 // customer_addon_stock and the customer_locker_* functions change it as the database would, in outline.
 // The distance leaderboards' functions (distance_board, customer_distances, customer_distance_claim / _withdraw) answer for tests-account/leaderboard.spec.ts.
+// POST /__reset {scene: "xp"} adds rows for Bookings under the rebuilt Experiences (tests-account/bookings-xp.spec.ts): a
+// third booking ahead (yoga in seven days) and two Saturday rides done and rated (16 and 9 days ago), with their sessions.
+// One more Saturday ride ahead (in eleven days) that Sara has not booked is in every scene, and the "xp" scene lists the
+// "manage" scene's two extra nights too: the site keeps the sessions ahead for a minute, so a session only one scene
+// had would come and go between tests.
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -81,8 +86,31 @@ const MANAGE_SESSIONS = () => [
   { id: "s-wl", session_date: day(6), day: wd(day(6)), title: null, ride_kind: null, event_kind: "regular", bike_slots: JSON.stringify({ _time: "20:00-22:00" }),
     needs_approval: false, hide_queue: true, meet_url: null, paid_ride: true, open_to_all: true, status: "full", location: null, breakfast_name: null, breakfast_url: null, price: null, capacity: 12 },
 ];
+// ── The rows the rebuilt Experiences' Bookings are tried on ──
+const SAT = { title: null, ride_kind: "saturday", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30" }), needs_approval: false, hide_queue: false, meet_url: null, paid_ride: false, open_to_all: true,
+  location: null, breakfast_name: null, breakfast_url: null, price: null };
+const XP_SESSIONS = () => [
+  { id: "s-yg", session_date: day(7), day: wd(day(7)), title: null, ride_kind: "yoga", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00-18:00" }),
+    needs_approval: false, hide_queue: true, meet_url: null, paid_ride: false, open_to_all: true, status: "open", location: null, breakfast_name: null, breakfast_url: null, price: null },
+  { ...SAT, id: "s-satp1", session_date: day(-16), day: wd(day(-16)), status: "closed" },
+  { ...SAT, id: "s-satp2", session_date: day(-9), day: wd(day(-9)), status: "closed" },
+];
+function xpScene() {
+  const s = fresh();
+  s.mscene = "xp";
+  s.bookings = [
+    ...s.bookings,
+    { id: "e-yg1", session_id: "s-yg", session_date: day(7), session_day: wd(day(7)), status: "waiting", queue_num: 2, price: 0, paid: false, name: "Sara Khalid", type_preference: "None" },
+    { id: "e-satp1", session_id: "s-satp1", session_date: day(-16), session_day: wd(day(-16)), status: "done", queue_num: 5, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid", rating_detail: {} },
+    { id: "e-satp2", session_id: "s-satp2", session_date: day(-9), session_day: wd(day(-9)), status: "done", queue_num: 8, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid", rating_detail: {} },
+  ];
+  return s;
+}
 const sessionsNow = () => {
   const list = SESSIONS();
+  // with the manage scene's two nights as well: the site keeps the sessions ahead for a minute, and the Reschedule test
+  // that follows (manage.spec.ts) must find its nights in a list first read here
+  if (st.mscene === "xp") return [...list, ...XP_SESSIONS(), ...MANAGE_SESSIONS()];
   if (st.mscene !== "manage") return list;
   return [...list.map((x) => (x.id === "s-jcc" ? { ...x, addons: ["gel1", "bar1"], capacity: 12, lockers: true } : x)), ...MANAGE_SESSIONS()];
 };
@@ -170,6 +198,9 @@ const SESSIONS = () => [
     needs_approval: false, hide_queue: true, meet_url: null, paid_ride: true, open_to_all: true, status: "closed", location: null, breakfast_name: null, breakfast_url: null, price: null },
   { id: "s-cx", session_date: day(9), day: wd(day(9)), title: null, ride_kind: null, event_kind: "regular", bike_slots: JSON.stringify({ _time: "20:00-22:00" }),
     needs_approval: false, hide_queue: true, meet_url: null, paid_ride: true, open_to_all: true, status: "open", location: null, breakfast_name: null, breakfast_url: null, price: null },
+  // a Saturday ride ahead that Sara has not booked (the rebuilt Experiences' "Book the next one")
+  { id: "s-sat2", session_date: day(11), day: wd(day(11)), title: null, ride_kind: "saturday", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30" }),
+    needs_approval: false, hide_queue: false, meet_url: null, paid_ride: false, open_to_all: true, status: "open", location: null, breakfast_name: null, breakfast_url: null, price: null },
 ];
 const BOOKINGS = () => [
   { id: "e-sat1", session_id: "s-sat", session_date: day(2), session_day: wd(day(2)), status: "waiting", queue_num: 4, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
@@ -322,7 +353,7 @@ createServer((req, res) => {
     if (url.pathname === "/__reset") {
       let scene = "";
       try { scene = raw ? JSON.parse(raw).scene ?? "" : ""; } catch { scene = ""; }
-      st = scene === "manage" ? manageScene() : fresh();
+      st = scene === "manage" ? manageScene() : scene === "xp" ? xpScene() : fresh();
       return send(res, 200, { ok: true });
     }
     if (url.pathname === "/__scene") { try { Object.assign(st.scene, JSON.parse(raw || "{}")); } catch { /* the scene as it was */ } return send(res, 200, st.scene); }
