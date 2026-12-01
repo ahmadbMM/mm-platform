@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { XP_V1 } from "./xp-state";
 
 // /club's members' area signed in, in a real browser (tests-club/): the site in development mode, pointed at
 // stub-club-db.mjs instead of a database - one Community member, her membership, the Community tab's read (hub_feed),
@@ -14,7 +15,8 @@ export default defineConfig({
   workers: 1, // one stub database, with state
   timeout: 90000,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: `http://localhost:${PORT}`, bypassCSP: true },
+  // every browser starts on the pages as visitors have them today (xp-state.ts); a spec for the rebuilt Experiences opts in
+  use: { baseURL: `http://localhost:${PORT}`, bypassCSP: true, storageState: XP_V1 },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
     { name: "phone", use: { ...devices["Pixel 7"] } },

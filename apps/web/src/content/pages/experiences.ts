@@ -251,5 +251,15 @@ export const experiencesSchema = {
         long("closedText", 240, "Not taking sign-ups: text", "التسجيل مغلق: النص", "We're currently not taking any new sign-ups for lessons. Please check back soon.", "لا نستقبل حالياً أي طلبات جديدة للتسجيل في الدروس. يُرجى العودة لاحقاً."),
       ],
     },
+    {
+      // The rebuilt Experiences (the owner's picks of 2026-12-01; lib/xp/switch.ts): off, every page is as it was before
+      // the rebuild; on, /experiences is the list of sessions and each kind and date has its own address. Staff
+      // previewing the site see it on whatever this says. Stored as site_content "experiences.v2.on".
+      id: "v2",
+      label: bi("New Experiences", "التجارب الجديدة"),
+      fields: [
+        { id: "on", type: "toggle", label: bi("Show the new Experiences to everyone", "إظهار التجارب الجديدة للجميع"), hint: bi("Off: visitors keep today's pages. Staff previewing the site always see the new ones.", "الإيقاف: يبقى الزوار على الصفحات الحالية. يرى الفريق عند المعاينة الصفحات الجديدة دائمًا."), def: false },
+      ],
+    },
   ],
 } as const satisfies PageSchema;
