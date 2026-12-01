@@ -113,7 +113,7 @@ export type BookAccount = {
 // ── What a session involves (KIND_TRAITS) ────────────────────────────────────────────────────
 /** The kinds with no bike to ride (the booking app's KIND_TRAITS bike:false): the pool, the workshop, an event, the runs,
  *  the races, the Blood Donation event, yoga and the Farm House Night. */
-const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm"];
+const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint"];
 export const needsBike = (s: Pick<BookSession, "kind">) => !NO_BIKE.includes(s.kind);
 /** A run (Run for Her, the DEFE 5KM Run: _isRun) and a race (Victory Lap, Arena Heros: _isRace). */
 export const isRun = (s: Pick<BookSession, "kind">) => s.kind === "runher" || s.kind === "defe5k";
@@ -155,8 +155,8 @@ export const prevStep = (s: Pick<BookSession, "kind">, cur: Step): Step => {
   const st = regSteps(s), i = st.indexOf(cur);
   return i > 0 ? st[i - 1] : 1;
 };
-/** A ride that gathers then sets off (the Saturday and National Day rides). */
-export const gathers = (s: Pick<BookSession, "kind">) => s.kind === "saturday" || s.kind === "snd96";
+/** A ride that gathers then sets off (the Saturday and National Day rides, and the Wednesday Community Ride, 2026-11-25). */
+export const gathers = (s: Pick<BookSession, "kind">) => s.kind === "saturday" || s.kind === "snd96" || s.kind === "wed";
 /** "I have my own bike" is offered on every community ride and the National Day ride (_ownOffered). */
 export const ownOffered = (s: Pick<BookSession, "community" | "kind">) => s.community || s.kind === "snd96";
 /** No Road Carbon on a community ride but Petromin (_noCarbon). */

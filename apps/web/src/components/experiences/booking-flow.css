@@ -102,13 +102,14 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 @media (min-width: 480px) { .bk-types { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .bk-types.one { grid-template-columns: 1fr; }
 .bk-pick { display: flex; min-width: 0; }
-.bk-pill { flex: 1 1 0; min-width: 0; min-height: 48px; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; padding: 6px 8px; font: inherit; font-size: 14px; font-weight: 600; color: #1a1919; background: #fff;
+.bk-pill { position: relative; flex: 1 1 0; min-width: 0; min-height: 56px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 14px; font: inherit; font-size: 14px; font-weight: 600; color: #1a1919; background: #fff;
   border: 1px solid rgba(26, 25, 25, .24); border-radius: 10px; cursor: pointer; text-align: center; transition: background .15s, border-color .15s; }
 .bk-pick:not(.solo) .bk-pill { border-start-end-radius: 0; border-end-end-radius: 0; }
 .bk-pill:hover { background: #f4f1ea; }
 /* chosen: the one selection mark of the booking pages, an ink ring and a filled dot, as the chosen date's card (row 17) */
 .bk-pill.on { background: #fff; border-color: #1a1919; box-shadow: inset 0 0 0 1px #1a1919; color: #1a1919; }
-.bk-pill.on::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #1a1919; }
+/* name on line one, price always on line two, so every button is the same height (2026-11-30); the dot in the corner */
+.bk-pill.on::before { content: ""; position: absolute; top: 8px; inset-inline-start: 8px; width: 8px; height: 8px; border-radius: 50%; background: #1a1919; }
 .bk-pill-n { overflow-wrap: anywhere; }
 .bk-pill-p { font-size: 13px; font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
 .bk-info { flex: 0 0 40px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; padding: 0; margin-inline-start: -1px; background: #fff; color: #4a4843;
@@ -169,6 +170,8 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-rv-price { flex: none; font-size: 14px; font-weight: 700; color: #06603b; white-space: nowrap; }
 .bk-sum-row { display: flex; justify-content: space-between; gap: 10px; margin: 0; padding: 3px 0; font-size: 14px; color: #4a4843; }
 .bk-sum-tot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; font-size: 15px; font-weight: 700; color: #4a4843; }
+/* the review's total at the foot of the booking's card (2026-11-30) */
+.bk-rv-sum { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(26, 25, 25, .12); }
 .bk-sum-tot.sep { border-top: 1px solid rgba(26, 25, 25, .12); margin-top: 6px; padding-top: 10px; }
 .bk-sum-tot .tk-amt { font-size: 22px; color: #1a1919; font-variant-numeric: tabular-nums; }
 .bk-already { margin-top: 16px; padding: 16px 18px; border-radius: 12px; background: #f4f1ea; border: 1px solid rgba(26, 25, 25, .12); }
@@ -196,7 +199,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-pop-head > div { min-width: 0; }
 .bk-pop-title { font-size: 20px; font-weight: 700; line-height: 1.25; margin: 0; flex: 1; }
 .bk-pop-kind { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--ev, #077a4b); }
-.bk-pop-kind.ev-saturday { --ev: #077a4b; }
+.bk-pop-kind:is(.ev-saturday, .ev-wed) { --ev: #077a4b; }
 .bk-pop-msg { font-size: 14.5px; line-height: 1.6; color: #2e352f; margin: 0 0 12px; }
 .bk-pop-for { font-size: 13.5px; line-height: 1.55; color: #4a4843; margin: 0 0 16px; }
 .bk-pop-for b { color: #1a1919; }

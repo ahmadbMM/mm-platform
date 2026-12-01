@@ -15,6 +15,7 @@ const SPECIAL: Record<string, [[string, string, string], string]> = {
   defe: [["#f6c3d6", "#d782a0", "#a22b63"], "#7a1d4a"], // Rode with Defe (2026-10-18)
   volunteer: [["#8fd0ff", "#1f7ae0", "#0b3b82"], "#0a3270"], // the Volunteer badge (2026-11-05)
   farm: [["#f3c7a9", "#c9502a", "#7e2034"], "#6e2c1c"], // Farmhouse Night, peach into the venue's rust and wine (2026-11-14)
+  paint: [["#f5b700", "#c7362b", "#1f2a44"], "#a12a21"], // Tee Painting Workshop, the booking app's Paint Splash: sun into red and ink, a deep red rim (2026-11-24)
 }; // BadgeGrid's special() lists the same colours, to frame their tiles and pop-ups to match
 // The T100 races in Jeddah (redrawn 2026-10-09 as the booking app's _bdgRace): a finisher's medal on a ribbon,
 // the race's name struck on it, gold / silver / bronze whatever the badge's colour. [text, [gradient], rim, ink]
@@ -28,6 +29,17 @@ const RACE: Record<string, [string, [string, string, string], string, string, [s
   // include the ironman logos with the total distance of the race besides it or under it")
   ironman_703: ["70.3", ["#fff", "#cfd5de", "#858f9e"], "#636b78", "#323946", ["#c8202f", "#8a141e"], 1],
   ironman_1406: ["140.6", ["#fff3b8", "#f3c431", "#b07c00"], "#7d5800", "#5c3f00", ["#c8202f", "#8a141e"], 1],
+  // The KAUST Triathlon (the booking app, 2026-11-22; staff give it to those who finished): the medal in the race poster's sky
+  // blue, KAUST struck on it, on a ribbon in the sea's two blues
+  kaust_triathlon: ["KAUST", ["#eaf4fc", "#5aa9e6", "#1d5fa8"], "#123f73", "#0d2f57", ["#0e959a", "#1565b4"]],
+  // Its visitors (the booking app, 2026-12-01: "one for participants who finish the race and one for visitors"; staff give it):
+  // the same medal in the Red Sea's teal on a ribbon in the beach's sand
+  kaust_tri_vis: ["KAUST", ["#e6faf8", "#3cc6bd", "#0e7f80"], "#0b5c5d", "#07403f", ["#e2bd7f", "#b98b45"]],
+  // Longest Ride Gold, Silver and Bronze (the booking app, 2026-11-27, the distance leaderboards): the place struck on the
+  // medal in gold, silver and bronze, on the brand green ribbon
+  lr1: ["#1", ["#fff3b8", "#f3c431", "#b07c00"], "#7d5800", "#5c3f00", ["#03c46a", "#027a43"]],
+  lr2: ["#2", ["#fff", "#cfd5de", "#858f9e"], "#636b78", "#323946", ["#03c46a", "#027a43"]],
+  lr3: ["#3", ["#ffd9b5", "#dc8d4c", "#93501d"], "#713b12", "#4d2408", ["#03c46a", "#027a43"]],
 };
 // The M-Dot (the booking app's BDG_MDOT): the IRONMAN mark's block M with the dot over it, centred on x 0, 35.4 wide and 49 tall
 const MDOT = "M-8.58 8.57a8.58 8.58 0 1 0 17.16 0a8.58 8.58 0 1 0-17.16 0zM-17.72 18.97H17.72V48.93H7.17V37.8L3.22 48.93H-3.22L-7.17 37.8V48.93H-17.72z";

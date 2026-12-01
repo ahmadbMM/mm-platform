@@ -52,8 +52,8 @@ export async function signedOutView(o: { tx: L; locale: string; expired: boolean
   }
   return (
     <div className="ac">
+      {/* the logo once, the header's, not again above Sign in (the booking app, 2026-11-30) */}
       <section className="ac-card">
-        <img src="/site/logo-dark.png" alt="Micromobility" className="ac-logo" />
         <p className="ac-eyebrow">{S(c.eyebrow)}</p>
         <h1>{S(c.title)}</h1>
         <p className="ac-text">{S(c.text)}</p>

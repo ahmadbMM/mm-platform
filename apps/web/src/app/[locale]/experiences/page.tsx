@@ -157,7 +157,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // events. HERE are the kinds this booking has steps for. Every other date (a run, a race, the donor, yoga or the farm,
   // and the Petromin nights) is listed under its card all the same and hands over to the booking app on that card and
   // date (?ev=&session=), which has their steps (the runner's, the athlete's, the donor's, the member's family).
-  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "petromin", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community" };
+  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "petromin", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", wed: "community", ktri: "", paint: "" }; // staging: the Wednesday ride is handed over on the community card; the KAUST Triathlon and the Tee Painting Workshop (main's Experiences features) are listed nowhere in this flow
   const HERE = new Set<RideKind>(["jcc", "saturday", "swim", "workshop", "snd96", "event"]);
   // The booking window (site_content booking.window): a date not open yet is shown greyed, never hidden.
   const window = siteBookingWindow(content);

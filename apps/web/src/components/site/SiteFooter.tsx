@@ -49,10 +49,10 @@ const SOCIAL_NAMES: Record<string, { en: string; ar: string }> = {
 };
 const SOCIAL_ORDER = ["instagram", "x", "snapchat", "tiktok", "youtube", "facebook", "whatsapp", "telegram"];
 
-/** "+966566668818" as the design writes it: "+(966) 56 666 8818". */
+/** "+966566668818" in international format: "+966 56 666 8818". */
 export function showPhone(p: string): string {
   const m = /^\+966(5\d)(\d{3})(\d{4})$/.exec(p.replace(/\s/g, ""));
-  return m ? `+(966) ${m[1]} ${m[2]} ${m[3]}` : p;
+  return m ? `+966 ${m[1]} ${m[2]} ${m[3]}` : p;
 }
 /** The site page a link opens ("/help#returns" -> "help"), or "" for anything else. */
 const Arrow = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>;

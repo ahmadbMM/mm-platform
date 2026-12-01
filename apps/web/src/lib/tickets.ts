@@ -11,6 +11,9 @@ import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
 import { AH_VENUE, ahConfig, ahEntry, ahHold, isArenaId, type AhConfig, type AhEntry } from "./arena";
 import { isBloodId } from "./blood";
 import { igOf } from "./instagram";
+import { KTRI_VENUE, triRaceOf, type TriRace } from "./ktri";
+import { PAINT_VENUE } from "./paint";
+import { wedMeetUrl } from "./wed";
 import { sessionGender, type SessionGender } from "./session-gender";
 
 export type TicketStatus = "waiting" | "waitlist" | "active" | "done";
@@ -24,6 +27,8 @@ export type TicketRow = {
   /** When staff marked the rider as the ride's lead (queue_entries.led_at, rentals 20261106130000), else none. */
   ledAt?: string;
   waitlistNum: number | null; approval: string | null; price: number; paid: boolean; name: string; type: string;
+  /** The bike size staff or the rider set (queue_entries.size), when the read carries one: a KAUST Triathlon rental says it. */
+  size?: string;
   /** How the desk or the wallet took it, and how much of it the wallet holds (rentals 20261103140000). */
   payMethod?: string | null; walletPaid?: number;
   /** Paid online (2026-11-10, rentals 20261110150000): how much the card paid, and until when the place is held
@@ -51,6 +56,9 @@ export type TicketRow = {
    *  (queue_entries.race_reg, rentals 20261018150000): 'yes', 'no', or null before they answer (and on
    *  every other booking, and on a database without the column). */
   raceReg?: "yes" | "no" | null;
+  /** The KAUST Triathlon (2026-11-22, rentals 20261122150000; lib/ktri.ts): which race the member is doing
+   *  (queue_entries.tri_race), null before they pick one; absent from a read without the column. */
+  triRace?: TriRace | null;
   /** Victory Lap (2026-10-23, rentals 20261023160000; lib/vl-ticket.ts): whether the athlete already has a
    *  ticket ('have') or buys one by bank transfer ('buy'), null before they answer; undefined when the
    *  database has no such column yet (the question then steps aside). */
@@ -176,6 +184,7 @@ export function ticketRow(r: Row): TicketRow | null {
     waitlistNum: N(r.waitlist_num), approval: S(r.approval) || null, price: N(r.price) ?? 0, paid: r.paid === true, payMethod: S(r.pay_method) || null, walletPaid: N(r.wallet_paid) ?? 0,
     cardAmount: N(r.card_amount), payHold: S(r.pay_hold_until) || null,
     name: S(r.name), type: S(r.type_preference),
+    ...(/^[A-Za-z0-9 .-]{1,12}$/.test(S(r.size).trim()) ? { size: S(r.size).trim() } : {}),
     // the Blood Donation event: a visitor, and the club or community they gave (rentals 20261105140000, 20261105150000)
     ...(r.blood_role === "visitor" ? { bloodVisitor: true } : {}), ...(S(r.blood_club) ? { bloodClub: S(r.blood_club) } : {}),
     ...(S(r.led_at) ? { ledAt: S(r.led_at) } : {}), // the ride's lead, as staff marked it on Bookings (2026-11-06)
@@ -187,6 +196,8 @@ export function ticketRow(r: Row): TicketRow | null {
     vl: ah === undefined ? vlEntry(r.vl) : null,
     ...(ah !== undefined ? { ah } : {}),
     raceReg: r.race_reg === "yes" || r.race_reg === "no" ? r.race_reg : null,
+    // the KAUST Triathlon's race (2026-11-22), only from a read that carries the column
+    ...("tri_race" in r ? { triRace: triRaceOf(r.tri_race) } : {}),
     ...("vl_ticket" in r ? { vlTicket: r.vl_ticket === "have" || r.vl_ticket === "buy" ? r.vl_ticket : null, vlReceiptAt: S(r.vl_receipt_at) || null } : {}),
     // the codes it was booked with (2026-11-08): letters, digits and dashes as the database keeps them, else none
     promoCode: /^[A-Za-z0-9_-]{1,40}$/.test(S(r.promo_code)) ? S(r.promo_code) : null,
@@ -387,14 +398,15 @@ export function ticketSession(r: Row): TicketSession | null {
     approval: community && r.needs_approval !== false,
     published: community && r.hide_queue === false,
     times: slotTimes(r.bike_slots),
-    // the Farm House Night gathers too (2026-11-13): its arrival, then dinner
-    gathers: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm",
+    // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
+    gathers: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed",
     collect,
     ...(wlCollect !== undefined ? { wlCollect } : {}),
-    meetUrl: /^https:\/\//i.test(meet) ? meet : null,
+    // the Wednesday Community Ride meets at the Saturday ride's start point when its row names no map (lib/wed.ts)
+    meetUrl: wedMeetUrl(kind, /^https:\/\//i.test(meet) ? meet : null),
     free: community && kind !== "snd96" && r.paid_ride !== true,
     freeRide: community && r.paid_ride !== true,
-    bikes: kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm",
+    bikes: kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint",
     routeSlug: routeSlugOf(r.route_slug),
     location: S(r.location).trim() || null,
     breakfast: S(r.breakfast_name).trim()
@@ -566,12 +578,14 @@ export function dayWord(date: string, today: string): "today" | "tomorrow" | nul
  *  named (SILKDEER); one with a map link and no place's name is at its meeting point, never the circuit (the booking
  *  app's _venueName). The Farm House Night (2026-11-13), a ride staff approve with its map link, is named by the place
  *  staff wrote (Little Farmhouse, Dhahban, which the booking app names by sessions.meet_name), never "Meeting point";
- *  one with no place written is at its meeting point. */
+ *  one with no place written is at its meeting point. The Wednesday Community Ride (2026-11-25), which nobody approves, meets
+ *  at the Saturday ride's start point as that ride does: its meeting point, unless staff named a place. */
 export type Venue = { kind: "meet" } | { kind: "circuit" } | { kind: "jyc" } | { kind: "gym" } | { kind: "text"; text: string };
 export function venueOf(s: (Pick<TicketSession, "approval" | "meetUrl" | "location"> & { kind?: string }) | undefined): Venue {
   if (s?.approval && s.meetUrl && !(s.kind === "farm" && s.location)) return { kind: "meet" };
+  if (s?.kind === "wed" && !s.location && s.meetUrl) return { kind: "meet" };
   if (s?.kind === "yoga" && !s.location && s.meetUrl) return { kind: "meet" };
-  const loc = s?.location || (s?.kind === "runher" ? "JYC" : s?.kind === "arena" ? AH_VENUE : s?.kind === "blood" ? "JCC" : "");
+  const loc = s?.location || (s?.kind === "runher" ? "JYC" : s?.kind === "arena" ? AH_VENUE : s?.kind === "blood" ? "JCC" : s?.kind === "ktri" ? KTRI_VENUE : s?.kind === "paint" ? PAINT_VENUE : "");
   return !loc || loc === "JCC" ? { kind: "circuit" } : loc === "JYC" ? { kind: "jyc" } : loc === AH_VENUE ? { kind: "gym" } : { kind: "text", text: loc };
 }
 
@@ -582,10 +596,11 @@ export function venueText(v: Venue, t: { meetingPoint: string; venueCircuit: str
 }
 
 /** A ride that meets at a point staff set (sessions.meet_url) rather than at the circuit (_meetsAt):
- *  the rides staff approve, and the runs (Run for Her, the DEFE 5KM Run: the booking app's _isRun). The
+ *  the rides staff approve, the runs (Run for Her, the DEFE 5KM Run: the booking app's _isRun) and the Wednesday Community
+ *  Ride, at the Saturday ride's start point (2026-11-25). The
  *  ticket's place button opens that point and says so ("Meeting point"), and the calendar file puts it
  *  as the place. */
-export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k");
+export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k" || s.kind === "wed");
 
 /** The map a ticket's place button opens (My Account): a ride that meets at a point (meetsAt) opens that point;
  *  Arena Heros (2026-10-28), at a venue of its own, opens the venue's map staff set (sessions.meet_url), or none
@@ -599,11 +614,11 @@ export function placeLink(s: (Pick<TicketSession, "approval" | "kind" | "meetUrl
   // Club, a ride with a place to that place, the DEFE 5K and a ride with none to the booth (bug hunt 2026-11-11: no button)
   if (s && meetsAt(s) && s.meetUrl) return s.meetUrl;
   if (s?.kind === "arena") return s.meetUrl;
-  if (s?.kind === "yoga" && s.meetUrl) return s.meetUrl;
+  if ((s?.kind === "yoga" || s?.kind === "ktri" || s?.kind === "paint") && s.meetUrl) return s.meetUrl; // the KAUST Triathlon's beach pin too (2026-11-22), Red Mug Caffe's (2026-11-23)
   if (s?.kind === "blood") return s.meetUrl ?? circuit;
   // Any other named place is searched by its name (the booking app's _dirBtnHtml, 2026-11-10): every booking away from
   // the circuit used to open the circuit's directions.
-  const loc = s?.location?.trim() || (s?.kind === "runher" ? "JYC" : "");
+  const loc = s?.location?.trim() || (s?.kind === "runher" ? "JYC" : s?.kind === "ktri" ? KTRI_VENUE : s?.kind === "paint" ? PAINT_VENUE : "");
   if (loc && loc !== "JCC") return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ICS_PLACES.get(loc) ?? loc)}`;
   return circuit;
 }
@@ -646,11 +661,14 @@ export const DEFE_RACE_URL = "https://in.njuko.com/defe5k?utm_id=97760_v0_s00_e0
 export const DEFE_RACE_CODE = "MICRO50";
 /** The DEFE 5KM Run, by the session's kind. */
 export const isDefe = (s: Pick<TicketSession, "kind"> | undefined): boolean => s?.kind === "defe5k";
-/** Whether a booked Defe place still asks "Have you registered for the race?": a live row (waiting, on the
- *  waitlist or checked in, never done; cancelled and no-show rows are never on a ticket) on the DEFE 5KM
- *  Run whose day has not passed (Riyadh). The place is booked whatever the answer. */
+/** The races whose places are asked whether the race itself was entered on the organiser's site (the booking app's
+ *  _isRaceRegSess): the DEFE 5KM Run, and the KAUST Triathlon since 2026-11-22. */
+export const isRaceRegKind = (s: Pick<TicketSession, "kind"> | undefined): boolean => s?.kind === "defe5k" || s?.kind === "ktri";
+/** Whether a booked Defe (or KAUST Triathlon) place still asks "Have you registered for the race?": a live row (waiting,
+ *  on the waitlist or checked in, never done; cancelled and no-show rows are never on a ticket) whose day has not passed
+ *  (Riyadh). The place is booked whatever the answer. */
 export const raceRegAsked = (r: Pick<TicketRow, "status" | "date"> | undefined, s: Pick<TicketSession, "kind"> | undefined, today: string): boolean =>
-  !!r && isDefe(s) && r.status !== "done" && r.date >= today;
+  !!r && isRaceRegKind(s) && r.status !== "done" && r.date >= today;
 
 // ── The ride night on the ticket (the booking app's 2026-10-01 round, 91816da) ─────────────
 
@@ -799,7 +817,7 @@ const ICS_PLACES = new Map([["JCC", "Jeddah Corniche Circuit"], ["Sharafeyah Bra
 export function icsPlace(s: TicketSession): string {
   if (meetsAt(s) && s.meetUrl) return s.meetUrl;
   if (s.kind === "yoga" && !s.location && s.meetUrl) return s.meetUrl; // a yoga date at its map, without a place's name: never the circuit
-  const loc = s.location || (s.kind === "runher" ? "JYC" : s.kind === "arena" ? AH_VENUE : s.kind === "blood" ? "JCC" : "");
+  const loc = s.location || (s.kind === "runher" ? "JYC" : s.kind === "arena" ? AH_VENUE : s.kind === "blood" ? "JCC" : s.kind === "ktri" ? KTRI_VENUE : s.kind === "paint" ? PAINT_VENUE : "");
   return loc ? ICS_PLACES.get(loc) ?? loc : "";
 }
 

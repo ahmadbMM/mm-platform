@@ -35,6 +35,7 @@ import "../handoff.css";
 import { accountSchema } from "@/content/pages/account";
 import { BLOOD_NAME, bloodName, bloodWords } from "@/content/blood-words";
 import { FARM_NAME, farmBadge, farmName } from "@/content/farm-words";
+import { paintBadge } from "@/content/paint-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -51,6 +52,7 @@ import { T as MARKET_SHOP } from "@/components/market/w4.text";
 import UnreadBadge from "@/components/market/UnreadBadge";
 import { pageState } from "@/lib/page-state";
 import { kindNames, type RideKind } from "@/lib/rides";
+import { MEMBERS_EYES } from "@/lib/farm";
 import { badgeList, ledRides, recordRows, rideMore, rideStats } from "@/lib/ride-record";
 import { loadBadgeData, loadBikeTypes, loadOpenKinds, loadRecordSessions } from "@/lib/ride-record-data";
 import { myRecords } from "@/lib/my-records";
@@ -129,7 +131,7 @@ const titlesOf = (locale: string): PageTitles => {
   const n = notifyWords(locale);
   return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title };
 };
-const TECH_SHOWN = "+(966) 57 954 3997";
+const TECH_SHOWN = "+966 57 954 3997";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; part?: string[] }> }): Promise<Metadata> {
   const { locale, part } = await params;
@@ -425,7 +427,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const H = page ? "h1" : "h2";
     return (
       <div className={`acm-split${page ? " acm-has-pg" : ""}`}>
-        <AccMenu label={w.account} tiles={tiles} groups={groups} current={page && (parentOf(page) ?? page)} logOut={w.logOut} del={delRow} />
+        <AccMenu label={w.account} tiles={tiles} groups={groups} current={page && (parentOf(page) ?? page)} logOut={w.logOut} del={delRow} add={w.add} />
         <section className="acm-pane" aria-labelledby="acm-pg-h">
           {page && <Link href={accHref(up ?? "account")} className={`acm-back${up ? " acm-back-up" : ""}`}><AccIcon name="back" size={18} />{up ? pageTitle(up, w, titles) : w.back}</Link>}
           <H className="acm-pg-h" id="acm-pg-h" tabIndex={-1}>{title}</H>
@@ -463,7 +465,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     // content/farm-words.ts), handed on only to one who holds them
     const recordText = { ...recordBase, names: { ...recordBase.names,
       ...(allBadges.some((x) => x.slug === "blood_visitor") ? { blood_visitor: bloodWords(tx).visitorBadge } : {}),
-      ...(allBadges.some((x) => x.slug === "farmhouse_night" && x.on) ? { farmhouse_night: farmBadge(tx) } : {}) } };
+      ...(allBadges.some((x) => x.slug === "farmhouse_night" && x.on) ? { farmhouse_night: farmBadge(tx) } : {}),
+      // the Tee Painting Workshop's too (content/paint-words.ts, 2026-11-24): for community members' eyes alone
+      ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}) } };
     const dur = { h: ticketText.durH, hm: ticketText.durHM, m: ticketText.durM };
     if (p === "badges") return (allBadges.length > 0 || helper) && (
       <section className="ac-sec" aria-label={recordText.badges}>
@@ -484,7 +488,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const streak = weekStreak(completed.map((r) => r.date), today);
     const next = ticketGroups(rows, today)[0];
     // a Farm House Night on offer is named to a community member alone (2026-11-13: "not to public")
-    if (openKinds?.has("farm") && (await rpcServer<boolean>("community_member", a)).data !== true) openKinds.delete("farm");
+    // and so is a Tee Painting Workshop (2026-11-23) and a Wednesday Community Ride (2026-11-25): lib/farm.ts MEMBERS_EYES
+    if (openKinds && [...MEMBERS_EYES].some((k) => openKinds.has(k as RideKind)) && (await rpcServer<boolean>("community_member", a)).data !== true) for (const k of MEMBERS_EYES) openKinds.delete(k as RideKind);
     const tried = openKinds ? triedKinds(more.byKind.map(([k]) => k), openKinds) : [];
     return (
       <>

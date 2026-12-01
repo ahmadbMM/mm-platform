@@ -81,6 +81,8 @@ html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: 13px; }
 .xs-back:hover { color: #077a4b; }
 /* The booking app's event cards (styles.css .landing-event-card.lec2): a poster - the mark in a band across the top, the name and line under it. */
 .xs-events { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+/* every card one height, except beside the Blood Donation card, which keeps its own height and leaves its neighbours alone (the booking app, 2026-12-01) */
+.xs-events:not(:has(.xs-event.ev-blood)) { grid-auto-rows: 1fr; }
 .xs-event { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 16px; text-align: start; background: #fff; border: 1px solid rgba(26, 25, 25, .14); border-radius: 12px; padding: 26px 28px; min-height: 132px; cursor: pointer; font: inherit; color: #1a1919; transition: border-color .2s ease, box-shadow .2s ease; }
 .xs-event:hover { border-color: rgba(26, 25, 25, .25); box-shadow: 0 1px 3px rgba(26, 25, 25, .06); }
 .xs-event:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
@@ -522,6 +524,38 @@ html[dir="rtl"] .bk-x { margin: -8px 0 0 -10px; }
 .xs-feat-fh .xs-feat-mi > span::before { background: rgba(243, 199, 169, .5); }
 .xs-feat-fh .xs-feat-with { font-weight: 700; color: var(--fh-peach-lt); }
 .xs-feat-fh .xs-feat-go { color: var(--fh-peach); }
+/* the KAUST Triathlon's card (the booking app's .feat-kt): the sky going pale to white, the sea along its foot, the day on
+   white under a blue band, KAUST in heavy blue, the rest in navy, what a tap does in deep blue */
+.xs-feat-card.xs-feat-kt { position: relative; overflow: hidden; isolation: isolate; color: var(--kt-navy); padding-bottom: 22px; border-color: rgba(21, 101, 180, .3);
+  background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 60%, #fff 100%); }
+.xs-feat-card.xs-feat-kt:hover { border-color: rgba(21, 101, 180, .6); box-shadow: 0 0 14px rgba(21, 101, 180, .12); }
+.xs-feat-card.xs-feat-kt:focus-visible { outline: 2px solid var(--kt-blue); }
+.xs-feat-kt .sc-kt-scene { height: 22px; }
+.xs-feat-kt .xs-feat-day { background: #fff; box-shadow: inset 0 0 0 1px rgba(21, 101, 180, .2); }
+.xs-feat-kt .xs-feat-day b { color: var(--kt-navy); }
+.xs-feat-kt .xs-feat-day span { color: var(--kt-ink-2); }
+.xs-feat-kt .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--kt-blue); }
+.xs-feat-kt .sc-dw { color: var(--kt-blue-dk); }
+.xs-feat-kt .xs-feat-name.sc-kt-title { font-size: 20px; }
+.xs-feat-kt .xs-feat-meta { font-weight: 600; color: var(--kt-ink-2); }
+.xs-feat-kt .xs-feat-mi > span::before { background: rgba(21, 101, 180, .35); }
+.xs-feat-kt .xs-feat-with { font-weight: 700; color: var(--kt-blue-dk); }
+.xs-feat-kt .xs-feat-go { color: var(--kt-blue); }
+/* the Tee Painting Workshop's card (2026-11-23, "Paint Splash"): the white canvas, the palette splashed from the far corner,
+   the day on the wash under an indigo band, the name in indigo ink, its price in deep indigo */
+.xs-feat-card.xs-feat-tp { position: relative; overflow: hidden; isolation: isolate; color: var(--tp-ink); background: var(--tp-canvas); border-color: rgba(61, 52, 165, .28); }
+.xs-feat-card.xs-feat-tp:hover { background: #fff; border-color: rgba(61, 52, 165, .6); box-shadow: 0 0 14px rgba(61, 52, 165, .12); }
+.xs-feat-card.xs-feat-tp:focus-visible { outline: 2px solid var(--tp-indigo); }
+.xs-feat-tp .xs-feat-day { background: var(--tp-wash); box-shadow: inset 0 0 0 1px rgba(61, 52, 165, .18); }
+.xs-feat-tp .xs-feat-day b { color: var(--tp-ink); }
+.xs-feat-tp .xs-feat-day span { color: var(--tp-ink-2); }
+.xs-feat-tp .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--tp-indigo); }
+.xs-feat-tp .sc-dw { color: var(--tp-indigo-dk); }
+.xs-feat-tp .xs-feat-name.sc-tp-title { font-size: 20px; }
+.xs-feat-tp .xs-feat-meta { font-weight: 600; color: var(--tp-ink-2); }
+.xs-feat-tp .xs-feat-mi > span::before { background: rgba(61, 52, 165, .35); }
+.xs-feat-tp .xs-feat-with { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-weight: 800; color: var(--tp-indigo-dk); }
+.xs-feat-tp .xs-feat-go { color: var(--tp-indigo); }
 @media (max-width: 767px) {
   .xs-feat { margin-bottom: 28px; }
   /* a phone with two or more: one row that scrolls sideways out to the screen's edges (.xp-wrap's 20px), the next card
@@ -536,6 +570,8 @@ html[dir="rtl"] .bk-x { margin: -8px 0 0 -10px; }
   .xs-feat-day b { font-size: 20px; }
   .xs-feat-yg .xs-feat-name.sc-yg-title { font-size: 18px; }
   .xs-feat-fh .xs-feat-name.sc-fh-title { font-size: 17px; }
+  .xs-feat-kt .xs-feat-name.sc-kt-title { font-size: 18px; }
+  .xs-feat-tp .xs-feat-name.sc-tp-title { font-size: 18px; }
 }
 
 /* A phone names only the step it is on; the others keep their names for screen readers. */
@@ -589,6 +625,33 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs-info.ev-yoga .xs-info-go { background: var(--yg-clay); border-color: var(--yg-clay); color: #fff; }
 .xs-info.ev-yoga .xs-info-go:hover { background: var(--yg-clay-dk); border-color: var(--yg-clay-dk); }
 .xs-info.ev-yoga .xs-info-btns button:focus-visible { outline-color: rgba(180, 83, 47, .45); }
+/* The KAUST Triathlon (2026-11-22, the booking app's flow head .kt-flow-*): its summary's head is the sky plate with the sea
+   along its foot, the mark, its name as the poster sets it and SWIM · BIKE · RUN; when to report and where under it; for a
+   member the blue hand-over with the race step's line, for anyone else why and the race's registration website */
+.xs-kt-head { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 16px 26px; border-radius: 12px;
+  background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 60%, #fff 100%); border: 1px solid rgba(21, 101, 180, .26); border-inline-start: 3px solid var(--kt-blue); color: var(--kt-navy); }
+.xs-kt-mark { height: 40px; width: auto; flex: none; display: block; }
+.xs-kt-copy { min-width: 0; flex: 1 1 auto; display: grid; gap: 4px; }
+.xs-kt-head .xs-kt-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: 20px; font-weight: 800; line-height: 1.15; color: var(--kt-navy); overflow-wrap: anywhere; }
+.xs-kt-meta { margin: 0; font-size: 13px; font-weight: 600; color: var(--kt-ink-2); }
+.xs-kt-out { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--kt-navy); }
+.xs .xs-go.ev-ktri { background: var(--kt-blue); color: #fff; }
+.xs .xs-go.ev-ktri:hover { background: var(--kt-blue-dk); }
+.xs .xs-info.ev-ktri .xs-info-facts a { color: var(--kt-blue-dk); }
+.xs-info.ev-ktri .xs-info-go { background: var(--kt-blue); border-color: var(--kt-blue); color: #fff; }
+.xs-info.ev-ktri .xs-info-go:hover { background: var(--kt-blue-dk); border-color: var(--kt-blue-dk); }
+.xs-info.ev-ktri .xs-info-btns button:focus-visible { outline-color: rgba(21, 101, 180, .45); }
+@media (max-width: 400px) { .xs-kt-mark { height: 34px; } }
+/* The Tee Painting Workshop (2026-11-23): its summary wears the mark and the name in indigo ink; its button and its Details'
+   link and button indigo */
+.xs-logo.xs-paint-logo img { height: 36px; width: auto; }
+.xs-summary .xs-tp-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-weight: 800; color: var(--tp-indigo); }
+.xs .xs-go.ev-paint { background: var(--tp-indigo); color: #fff; }
+.xs .xs-go.ev-paint:hover { background: var(--tp-indigo-dk); }
+.xs .xs-info.ev-paint .xs-info-facts a { color: var(--tp-indigo-dk); }
+.xs-info.ev-paint .xs-info-go { background: var(--tp-indigo); border-color: var(--tp-indigo); color: #fff; }
+.xs-info.ev-paint .xs-info-go:hover { background: var(--tp-indigo-dk); border-color: var(--tp-indigo-dk); }
+.xs-info.ev-paint .xs-info-btns button:focus-visible { outline-color: rgba(61, 52, 165, .45); }
 /* The Farm House Night (2026-11-13, the booking app's flow head .fh-flow-*): its summary's head is the venue's rust plate,
    the mark, its name in Rubik 800 peach, when in cream and who it is for under it; its button and its Details' link and
    button in rust */
@@ -677,6 +740,8 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sc-wrap:has(> .sc-farm) > .orm-btn { color: var(--fh-peach); }
 .sc-wrap:has(> .sc-farm) > .orm-btn:hover { background: rgba(255, 255, 255, .1); }
 .sc-wrap:has(> .sc-yoga) > .orm-btn { color: var(--yg-clay-dk); }
+.sc-wrap:has(> .sc-ktri) > .orm-btn { color: var(--kt-blue-dk); }
+.sc-wrap:has(> .sc-paint) > .orm-btn { color: var(--tp-indigo-dk); }
 .sc-wrap:has(> .sc-defe) > .orm-btn { color: #a22b63; }
 @media (max-width: 560px) {
   .sc-wrap > .orm-btn { inset-inline-start: 19px; }
@@ -704,6 +769,8 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
   --motif-pm: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8' viewBox='0 0 48 8'%3E%3Cpath d='M0 8l6-8h8l-6 8zM16 8l6-8h8l-6 8zM32 8l6-8h8l-6 8z' fill='%23A33B2E'/%3E%3C/svg%3E") right 14px bottom 0 / 48px 8px no-repeat;
 }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint: var(--k-sat-tint); --k-ink: var(--k-sat-ink); --k-art: var(--art-dawn); --k-motif: var(--motif-sat); }
+/* the Wednesday Community Ride (2026-11-25): the Saturday ride's colours, no drawing of its own (an evening ride, never the dawn) */
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-wed { --k-tint: var(--k-sat-tint); --k-ink: var(--k-sat-ink); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint: var(--k-pool-tint); --k-ink: var(--k-pool-ink); --k-art: var(--art-pool); --k-motif: var(--motif-pool); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint: var(--k-pm-tint); --k-ink: var(--k-pm-ink); --k-art: var(--art-pm); --k-motif: var(--motif-pm); }
 [dir="rtl"] .k-art { transform: scaleX(-1); }

@@ -34,7 +34,10 @@ test("the menu: the profile card above the switch, the two tiles, rows with thei
   await expect(sw.getByRole("tab")).toHaveCount(0);
   await expect(menu(page).locator(".acm-tile")).toHaveText([/Wallet\s*.*70/, /Invite friends\s*K7MQ2X/]);
   // what is missing is the row's value, in amber; what is there, its value
-  await expect(row(page, "personal").locator(".acm-row-v.is-add")).toHaveText("Add profile photo");
+  // a plain "Add" in amber, the whole phrase its title and what a screen reader hears
+  await expect(row(page, "personal").locator(".acm-row-v.is-add > [aria-hidden]")).toHaveText("Add");
+  await expect(row(page, "personal").locator(".acm-row-v.is-add")).toHaveAttribute("title", "Add profile photo");
+  await expect(row(page, "personal").locator(".acm-row-v.is-add .acm-sr")).toHaveText("Add profile photo");
   await expect(row(page, "contact")).toContainText("+966500000001");
   await expect(row(page, "emergency")).toContainText("Ali Saleh");
   await expect(row(page, "riding")).toContainText("Hybrid · 168 cm");
@@ -173,7 +176,10 @@ test("Arabic: the page mirrors and the rows speak Arabic", async ({ page }) => {
   await page.goto("/account");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(row(page, "personal")).toContainText("البيانات الشخصية");
-  await expect(row(page, "personal").locator(".acm-row-v.is-add")).toHaveText("أضف صورة الملف");
+  // a plain "Add" in amber, the whole phrase its title and what a screen reader hears
+  await expect(row(page, "personal").locator(".acm-row-v.is-add > [aria-hidden]")).toHaveText("أضف");
+  await expect(row(page, "personal").locator(".acm-row-v.is-add")).toHaveAttribute("title", "أضف صورة الملف");
+  await expect(row(page, "personal").locator(".acm-row-v.is-add .acm-sr")).toHaveText("أضف صورة الملف");
   await expect(menu(page).locator(".acm-grp-h")).toHaveText(["بياناتك", "النشاط", "الإعدادات"]);
   const box = await row(page, "personal").boundingBox(), ic = await row(page, "personal").locator(".acm-row-ic").boundingBox();
   expect(ic && box && ic.x > box.x + box.width / 2).toBe(true); // the icon on the right
