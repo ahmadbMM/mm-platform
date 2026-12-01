@@ -34,6 +34,10 @@ import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
 import XpDetails from "@/components/xp/XpDetails";
 import XpRiders from "@/components/xp/XpRiders";
 import { xpBookWords } from "@/components/xp/XpBook.words";
+import { KindFacts } from "@/components/xp/XpKindParts";
+import XpRaceAsk from "@/components/xp/XpRaceAsk";
+import { useXpKind } from "@/components/xp/useXpKind";
+import { isRaceRegKind } from "@/lib/tickets";
 import { signupWords } from "@/components/account/Signup.words";
 import "./booking-flow.css";
 
@@ -206,6 +210,12 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // Sessions whose last place went to another device while this rider was booking (PLACE_GONE): read as full from then on.
   const [gone, setGone] = useState<string[]>([]);
   const isFull = (s: BookSession) => s.full || gone.includes(s.id);
+  // v2: a kind with questions of its own (a run's runner details) asks them as its second step (XB02-A)
+  const kind = useXpKind({
+    on: !!v2 && !!acctNow && acctState === "ready", sel: v2 ? sel : null, locale, today,
+    sess: { name: v2?.name ?? "", day: v2?.day ?? "", time: v2?.time ?? "", place: v2?.place?.name ?? "" },
+    onName: (name) => setAcctNow((a) => (a ? { ...a, name } : a)),
+  });
   const fk = () => evKey ?? sel?.kind ?? "";
 
   const focusTop = useCallback(() => {
@@ -341,7 +351,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     : step === 2 && hasDetailsStep(sel) ? (ticksRiders(sel, jccCap, seatMax) && saved === undefined ? "wait" : "riders")
     : "review";
   const ridersWord = (s: BookSession) => (s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
-  const xpName = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (sel ? ridersWord(sel) : t.stepRiders) : xw.review);
+  const xpName = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (kind?.name ?? (sel ? ridersWord(sel) : t.stepRiders)) : xw.review);
   const gateTitle = (g: NonNullable<Modal>) => (g.kind === "members" ? t.membersTitle : g.kind === "gender" ? t.err[g.refusal as "men_only" | "women_only"] : g.kind === "rejected" ? t.rejTitle
     : g.kind === "fix" ? t.fixTitle : g.kind === "profile" ? (g.community && g.ask.length !== 1 ? t.pgCommTitle : g.ask.length === 1 ? t.pgTitleOne : t.pgTitle) : "");
   const doneRows: { status: string }[] = done ? (done.tickets.length ? done.tickets : done.booked) : [];
@@ -560,6 +570,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (e === "fix_first") { void loadAcct().then(() => setModal({ kind: "fix" })); return; }
     if (e === "already" || e === "one_per_session") { setAlready(true); return; }
     // a type closed or full since this page was read, or none picked: back to the riders, that rider's type to choose again
+    // a kind's own step words what it asked for, or puts it right
+    if (kind?.refused(e, () => go(2))) return;
     if ((e === "pick_type" || e === "type_closed" || e === "type_full" || e === "member_bikes_full") && sel && needsBike(sel)) { go(2); setFieldErr({ key: "type-0", msg: errText(e) }); return; }
     // the waiver is ticked on the review: its row is brought into view, the tick cleared
     if (e === "waiver" && sel) { setWaiverOk(null); if (step !== 3) go(3); requestAnimationFrame(() => document.getElementById("bk-waiver")?.scrollIntoView({ behavior: "smooth", block: "center" })); return; }
@@ -574,6 +586,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (!acctNow) { if (v2) return; keepRide(sel); setModal({ kind: "signin" }); return; }
     const re = riderErr();
     if (re) { if (hasDetailsStep(sel)) go(2); showRiderErr(re); return; }
+    if (kind && !kind.ready) { go(2); return; }
     if (needsWaiver(sel) && waiverOk !== sel.id) { document.getElementById("bk-waiver")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     // a session for the other gender is refused here, before anything is sent (the server and the database refuse it too)
     const sg = genderRefused(sel, acctNow.gender);
@@ -595,6 +608,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           lang: locale,
           // v2: the note for the booth, and the riders added in place, kept on the account once the booking stands
           ...(v2 ? { note: note.trim(), saveRiders: ticks ? ridersToSave(riders) : [] } : {}),
+          ...(kind ? { kind: kind.payload } : {}),
         }),
       });
       const b = (await res.json().catch(() => ({}))) as {
@@ -806,7 +820,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // The bar under each step: Back and the step's button, in the page (never fixed to the bottom of the screen). v2
   // (XB04-C): the same row inside the booking's one bar, fixed to a phone's bottom only while the step has something to
   // continue - every rider answered, or the Review - with `top` (the waiver's tick) right above the buttons.
-  const ridersReady = !!sel && riders.length > 0 && !riderErr();
+  const ridersReady = kind ? kind.ready : !!sel && riders.length > 0 && !riderErr();
   const bar = (from: Step, children: React.ReactNode, top?: React.ReactNode) => {
     const row = (
       <div className="bk-foot">
@@ -850,6 +864,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             links={{ edit: null, manage: links.account, place: null }}
             route={done.route ?? routes[r.sessionId] ?? null} now={now} wallet={null} addonItems={ticketItems} />
         ))}
+        {/* a race entered on its organiser's own site: asked the moment the place is booked, as the booking app asks */}
+        {ds && isRaceRegKind(ds) && <XpRaceAsk locale={locale} ids={done.tickets.map((r) => r.id)} />}
       </XpBooked>
     );
   } else if (done) {
@@ -968,6 +984,15 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             {live1 && <button type="button" className="bk-btn grow" disabled={!sel} onClick={() => { if (sel) { if (!acctNow || gateFor(sel, acctNow)) { pick(sel); return; } go(ret && reviewReady() ? 3 : nextStep(sel, 1)); } }}>{t.cont}</button>}
           </>
         ))}
+      </section>
+    );
+  } else if (step === 2 && kind) {
+    // a kind's own questions (XB02-A): one group, in the booking's card, with the steps' own bar
+    body = (
+      <section aria-labelledby="bk-kind-h">
+        {head(kind.name, "bk-kind-h")}
+        <div className="bk-card">{kind.panel}</div>
+        {bar(2, <button type="button" className="bk-btn grow" disabled={kind.busy} aria-busy={kind.busy} onClick={() => kind.next(() => go(3))}>{kind.busy ? <span className="bk-spin" aria-hidden="true" /> : null}{t.toReview}</button>)}
       </section>
     );
   } else if (step === 2 && !needsBike(sel)) {
@@ -1266,6 +1291,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           )}
           <p className={`bk-sum-tot${addonTotal > 0 ? " sep" : ""}`}><span>{t.total}</span>{grand}</p>
           </div>
+          {/* a kind's own answers, as labelled rows */}
+          {kind && <KindFacts rows={kind.rows} />}
           {v2 && (payRow || !!v2.cancelRow) && (
             <dl className="xpb-facts">
               {payRow && <div data-row="pay"><dt>{xw.pay}</dt><dd>{v2.payRow}</dd></div>}
@@ -1322,6 +1349,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         }} pillName={pillName}
         onAgree={sel ? () => { setWaiverOk(sel.id); funnel("waiver", fk()); setModal(null); } : undefined}
         rm={v2 ? { ask: xw.removeAsk, keep: xw.keep, busy: rmBusy, failed: rmErr, go: (r) => void removeSaved(r) } : undefined} />}
+      {!modal && kind?.pop}
     </div>
   );
 }

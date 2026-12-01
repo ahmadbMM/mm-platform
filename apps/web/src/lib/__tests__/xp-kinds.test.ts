@@ -67,7 +67,11 @@ describe("the kinds", () => {
     expect(XP_KINDS.filter((k) => k.unit === "bike").map((k) => k.kind).sort()).toEqual(["jcc", "petromin", "saturday", "snd96", "wed"]);
   });
   it("go straight to the review where there is nothing to choose (XL08-C)", () => {
-    expect(XP_KINDS.filter((k) => !k.riders).map((k) => k.kind).sort()).toEqual(["defe5k", "paint", "swim", "workshop", "yoga"]);
+    // the DEFE 5KM Run is not one of them: its runner step asks the runner's details, as the booking app's does (XB02-A)
+    expect(XP_KINDS.filter((k) => !k.riders).map((k) => k.kind).sort()).toEqual(["paint", "swim", "workshop", "yoga"]);
+  });
+  it("book on the website every kind the old page booked, and each kind XB02-A has brought here", () => {
+    expect(XP_KINDS.filter((k) => k.here).map((k) => k.kind).sort()).toEqual(["defe5k", "event", "farm", "jcc", "paint", "saturday", "snd96", "swim", "wed", "workshop", "yoga"]);
   });
   it("hide the members' kinds and the Petromin nights as today's page does, and keep them out of anything public", () => {
     for (const k of XP_KINDS) {

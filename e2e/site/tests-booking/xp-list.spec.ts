@@ -57,11 +57,11 @@ test.describe("the list, with the switch on", () => {
 
     // XL05-A: the featured dates lead (yoga as made, the event by staff's switch), then the rest, each soonest first
     expect(await ids(page, ".xpl-featured a.xp-row")).toEqual(["t-yg", "t-ev2"]);
-    expect(await ids(page, ".xpl-list a.xp-row")).toEqual(["t-yg", "t-ev2", "t-sat", "t-jcc", "t-swim", "t-ev1"]);
+    expect(await ids(page, ".xpl-list a.xp-row")).toEqual(["t-yg", "t-ev2", "t-sat", "t-jcc", "t-swim", "t-ev1", "t-df", "t-rh", "t-kt", "t-vl", `${day(15)}-ah`]);
     await expect(page.locator(".xpl-sec-h")).toHaveText(["Featured", "Upcoming"]);
     // XL02-B: a heading per day, with the weekday and no year
     const days = await page.locator(".xpl-list .xp-day-h").allTextContents();
-    expect(days).toHaveLength(6);
+    expect(days).toHaveLength(11);
     for (const d of days) expect(d).toMatch(/^(?:(?:Today|Tomorrow) · )?[A-Z][a-z]+day · \d{1,2} [A-Z][a-z]{2}$/);
 
     // a row: name, time, then price and unit, or Free
@@ -150,7 +150,7 @@ test.describe("the list, with the switch on", () => {
     if (phone()) await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/experiences?lang=en");
     const chips = page.locator(".xpl-chips a.xpl-chip");
-    await expect(chips).toHaveText(["All", "Sports Day", "Saturday", "Pool", "Yoga", "Events"]);
+    await expect(chips).toHaveText(["All", "Sports Day", "Saturday", "Pool", "Yoga", "Triathlon", "DEFE 5K", "Run for Her", "Victory Lap", "Arena Heros", "Events"]);
     await expect(page.locator('.xpl-chip[aria-current="true"]')).toHaveText("All");
     for (const h of await chips.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) expect(h).toBeGreaterThanOrEqual(44);
     // one line, wider than the screen on a phone, and the page itself never scrolls sideways
@@ -179,11 +179,11 @@ test.describe("the list, with the switch on", () => {
     expect(new URL((await page.locator("a.xpl-private").getAttribute("href"))!).searchParams.get("text")).toBe("Hello, I would like to ask about a private group session: Event.");
     await page.locator(".xpl-chip", { hasText: "All" }).click();
     await expect(page).toHaveURL(/\/experiences$/);
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(11);
     // a kind with no date listed, or a word that is no kind, reads as All
     await page.goto("/experiences?kind=t100&lang=en");
     await expect(page.locator('.xpl-chip[aria-current="true"]')).toHaveText("All");
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(11);
   });
 
   test("the chips, the calendar and the rows work without JavaScript", async ({ browser }) => {
@@ -285,7 +285,7 @@ test.describe("the list, with the switch on", () => {
     await expect(row("t-yg")).toHaveAttribute("aria-current", "true");
     await expect(page.locator(".xpl-list a.xp-row[aria-current]")).toHaveCount(1);
     // the list is still there, and the chip keeps the open session out of its own address
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(11);
     // a full date's next one opens beside the list too
     await page.locator("a.xpl-next").click();
     await expect(page).toHaveURL(new RegExp(`/experiences\\?s=events/${day(9)}$`), { timeout: 20000 }); // the first drawing of this kind's page in development mode can take longer than the default five seconds
@@ -334,7 +334,7 @@ test.describe("the list, with the switch on", () => {
     await page.goto("/experiences?lang=ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator(".xpl-top h1")).toHaveText("التجارب");
-    await expect(page.locator(".xpl-chips a.xpl-chip")).toHaveText(["الكل", "يوم الرياضة", "السبت", "المسبح", "يوغا", "الفعاليات"]);
+    await expect(page.locator(".xpl-chips a.xpl-chip")).toHaveText(["الكل", "يوم الرياضة", "السبت", "المسبح", "يوغا", "الترايثلون", "دفء 5 كم", "نركض لأجلها", "فيكتوري لاب", "أرينا هيروز", "الفعاليات"]);
     await expect(page.locator(".xpl-sec-h")).toHaveText(["مميّزة", "المواعيد القادمة"]);
     await expect(page.locator('li:has(a.xp-row[data-session="t-sat"]) .xpl-for')).toHaveText("أعضاء المجتمع");
     await expect(page.locator("a.xpl-next")).toContainText("الموعد التالي المتاح:");

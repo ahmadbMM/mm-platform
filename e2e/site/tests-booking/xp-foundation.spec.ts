@@ -40,9 +40,9 @@ test.describe("with the switch on", () => {
     // and each part soonest first
     await expect(page.locator(".xp-hero, .xs")).toHaveCount(0);
     const rows = page.locator(".xpl-list a.xp-row");
-    await expect(rows).toHaveCount(6);
-    expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-session")))).toEqual(["t-yg", "t-ev2", "t-sat", "t-jcc", "t-swim", "t-ev1"]);
-    await expect(page.locator(".xpl-list .xp-day-h")).toHaveCount(6);
+    await expect(rows).toHaveCount(11);
+    expect(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-session")))).toEqual(["t-yg", "t-ev2", "t-sat", "t-jcc", "t-swim", "t-ev1", "t-df", "t-rh", "t-kt", "t-vl", `${day(15)}-ah`]);
+    await expect(page.locator(".xpl-list .xp-day-h")).toHaveCount(11);
     // a row: the name, the time from start to end, the price and its unit at the end; an open date says no status
     const jcc = page.locator('.xpl-list a.xp-row[data-session="t-jcc"]');
     await expect(jcc).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}`);
@@ -104,7 +104,7 @@ test.describe("with the switch on", () => {
     // an address that names nothing listed: the list, as it always answered
     await page.goto("/experiences?ev=community&session=nothing-here");
     await expect(page).toHaveURL(/\/experiences\?ev=community&session=nothing-here$/);
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(11);
 
     for (const dead of ["2020-01-01", `${day(5)}-2`, "not-a-date"]) {
       const res = await page.goto(`/experiences/yoga/${dead}?lang=en`);
@@ -136,7 +136,7 @@ test.describe("with the switch on", () => {
     // old addresses of it lead nowhere that names it either
     await page.goto("/experiences?ev=community&session=t-fh");
     await expect(page.locator('a.xp-row[data-session="t-fh"]')).toHaveCount(0);
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(11);
   });
 
   test("a Community member is listed it, at its own address", async ({ page }) => {
@@ -145,7 +145,7 @@ test.describe("with the switch on", () => {
     const fh = page.locator('.xpl-list a.xp-row[data-session="t-fh"]');
     await expect(fh).toHaveAttribute("href", `/experiences/farm-night/${day(6)}`);
     await expect(fh.locator(".xp-row-name")).toHaveText("Farm House Night");
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(7);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(12);
     expect((await page.goto(`/experiences/farm-night/${day(6)}?lang=en`))?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Farm House Night");
   });

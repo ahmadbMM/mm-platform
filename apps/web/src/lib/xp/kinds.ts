@@ -14,7 +14,8 @@ import type { RideKind } from "@/lib/rides";
 //            Painting Workshop's place), and null for a kind that never says a price (lib/event-info.ts infoPrice);
 //   riders   whether booking it asks who is coming (XK01-B: the Riders step) or goes straight to the review (XL08-C:
 //            the pool, yoga, the T100 day and the Tee Painting Workshop have nothing to choose, as today's steps have
-//            no second step for them; nor the DEFE 5KM Run, where everyone runs 5 km);
+//            no second step for them). The DEFE 5KM Run asks its runner's details, as the booking app's runner step
+//            does (lib/booking-kinds.ts), so it has a step although everyone runs 5 km;
 //   seen     who the kind is listed to, as today's page decides (app/[locale]/experiences/page.tsx): "all" every
 //            visitor; "members" a signed-in Community member alone (lib/farm.ts MEMBERS_EYES: the Farm House Night, the
 //            Tee Painting Workshop, the Wednesday Community Ride); "petromin" a Petromin tag holder alone (lib/event-info.ts
@@ -69,9 +70,10 @@ const COLOR: Record<RideKind, string> = {
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
 const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);
 /** The kinds with nothing to choose before the review (XL08-C). */
-const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint", "defe5k"]);
-/** The kinds today's website books itself (app/[locale]/experiences/page.tsx HERE). */
-const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed"]);
+const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint"]);
+/** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the
+ *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run. */
+const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k"]);
 
 const seenOf = (kind: RideKind): XpSeen => (kind === "petromin" ? "petromin" : MEMBERS_EYES.has(kind) ? "members" : "all");
 

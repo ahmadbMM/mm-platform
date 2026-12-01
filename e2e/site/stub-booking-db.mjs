@@ -33,6 +33,17 @@ const SESSIONS = () => [
   // a ticketed event twice (the rebuilt Experiences' list, tests-booking/xp-list.spec.ts): the first closed as fully booked,
   // the next with places, paid per person and featured by staff's switch
   { ...base, id: "t-ev1", session_date: day(8), day: wd(day(8)), status: "closed", ride_kind: "event", event_kind: "community", title: "Community Supper", title_ar: "عشاء المجتمع", bike_slots: JSON.stringify({ _time: "19:00-21:00", _fbk: 1 }), open_to_all: true, paid_ride: true, price: 130, capacity: 30, needs_approval: false },
+  // the kinds with questions of their own (tests-booking/xp-kinds.spec.ts), each on its own day after every date above so
+  // the lists the other specs read keep their order, and none featured (_feat 0): a Petromin night (its tag holders'
+  // alone, so listed to nobody else), the DEFE 5KM Run and Run for Her (members, free), the KAUST Triathlon (members; a
+  // place in the group is free), Victory Lap (150 an athlete) and Arena Heros (140 an athlete, open to everyone). The Blood
+  // Donation event has no date here: with none, its kind is not found, which xp-foundation.spec.ts checks
+  { ...base, id: "t-pm", session_date: day(10), day: wd(day(10)), status: "open", ride_kind: "petromin", event_kind: "community", bike_slots: JSON.stringify({ _time: "20:00-22:00", _feat: 0, Road: 10, Hybrid: 10, "Road Carbon": 2 }), open_to_all: false, paid_ride: true, capacity: 40, needs_approval: false },
+  { ...base, id: "t-df", session_date: day(11), day: wd(day(11)), status: "open", ride_kind: "defe5k", event_kind: "community", bike_slots: JSON.stringify({ _time: "19:00-20:00", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 100, needs_approval: false },
+  { ...base, id: "t-rh", session_date: day(12), day: wd(day(12)), status: "open", ride_kind: "runher", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 80, needs_approval: false, location: "JYC" },
+  { ...base, id: "t-kt", session_date: day(13), day: wd(day(13)), status: "open", ride_kind: "ktri", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-10:00", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 50, needs_approval: false },
+  { ...base, id: "t-vl", session_date: day(14), day: wd(day(14)), status: "open", ride_kind: "vlap", event_kind: "community", bike_slots: JSON.stringify({ _time: "16:00-22:00", _feat: 0 }), open_to_all: false, paid_ride: true, price: 150, capacity: 500, needs_approval: false },
+  { ...base, id: `${day(15)}-ah`, session_date: day(15), day: wd(day(15)), status: "open", ride_kind: "arena", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-20:00", _feat: 0 }), open_to_all: true, paid_ride: true, price: 140, capacity: 200, needs_approval: false, location: "Gymnation, Tahlia Street", vl: { pair: false } },
   { ...base, id: "t-ev2", session_date: day(9), day: wd(day(9)), status: "open", ride_kind: "event", event_kind: "community", title: "Community Supper", title_ar: "عشاء المجتمع", bike_slots: JSON.stringify({ _time: "19:00-21:00", _feat: 1 }), open_to_all: true, paid_ride: true, price: 130, capacity: 30, needs_approval: false },
 ];
 const PRICES = [{ type: "Road", price: 75 }, { type: "Hybrid", price: 57.5 }, { type: "Mountain", price: 57.5 }, { type: "Kids", price: 57.5 }, { type: "Any", price: 57.5 }, { type: "Road Carbon", price: 250 }];
@@ -66,7 +77,10 @@ const READS = {
   vlap_member: () => false,
   saturday_link_only: () => false,
   customer_fix_fields: () => st.fix,
-  customer_emergency: () => [{ emergency_name: "Ali Saleh", emergency_phone: "+966500000002", emergency_relation: "sibling" }],
+  customer_emergency: () => [st.emergency
+    ? { emergency_name: st.emergency.name, emergency_phone: st.emergency.phone, emergency_relation: st.emergency.relation }
+    : { emergency_name: "Ali Saleh", emergency_phone: "+966500000002", emergency_relation: "sibling" }],
+  customer_about: () => [{ profession: null, workplace: null, heard_from: null, sign_in: "password" }],
   customer_sport: () => [{ competes: false, federations: [], other: null, asked: true }],
   customer_vl_teams: () => [],
   customer_blood_rewards: () => [],
@@ -95,16 +109,39 @@ const refusal = (code) => ({
   WAITLIST_FULL: { code: "P0001", message: "WAITLIST_FULL", details: "" },
   PLACE_GONE: { code: "P0001", message: "PLACE_GONE", details: "" },
 }[code] ?? { code: "P0001", message: code, details: "" });
+// The rules the database's own triggers hold for the kinds with questions of their own, as their migrations write them
+// (rentals 20261018150000 _defe_run_guard): the refusal, or null.
+const P0001 = (message, details) => ({ code: "P0001", message, details });
+const words = (v) => String(v ?? "").trim().split(/\s+/).filter(Boolean).length;
+function guard(s, e) {
+  if (!s) return null;
+  const live = st.bookings.filter((b) => b.session_id === s.id && !["cancelled", "removed", "noshow"].includes(b.status));
+  if (s.event_kind === "community" && s.open_to_all === false && !st.member) return P0001("This session is for community members only.", "MEMBERS_ONLY");
+  if (s.ride_kind === "defe5k") {
+    const p = st.profile, em = READS.customer_emergency()[0];
+    if (words(p.name) < 2 || !String(p.email ?? "").trim() || !em.emergency_name || !em.emergency_phone || !em.emergency_relation) return P0001("Runner details are missing.", "RUN_DETAILS");
+    if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
+  }
+  return null;
+}
+/** The columns the database sets or keeps on a kind's row: a DEFE run is 5 km whoever writes it, and its race question
+ *  starts unanswered. */
+function kindCols(s, e) {
+  if (s && s.ride_kind === "defe5k") return { run_km: 5, race_reg: null, session_date: s.session_date };
+  return {};
+}
 const WRITES = {
   customer_create_booking: (a) => {
     if (st.refuse) return { status: 400, body: refusal(st.refuse) };
     const out = [];
     for (const e of a.p_entries ?? []) {
       const s = sessions().find((x) => x.id === e.session_id);
+      const no = guard(s, e);
+      if (no) return { status: 400, body: no };
       const id = `b-${st.seq++}`;
       const status = s && s.status === "full" ? "waitlist" : "waiting";
       const price = s && s.event_kind === "community" && !s.paid_ride ? 0 : e.type_preference === "Road" ? 75 : e.type_preference === "Own" ? 0 : 57.5;
-      const row = { ...e, id, customer_id: "c-test", status, queue_num: status === "waitlist" ? 0 : 10 + st.seq, waitlist_num: status === "waitlist" ? st.seq : null, price, paid: false };
+      const row = { ...e, ...kindCols(s, e), id, customer_id: "c-test", status, queue_num: status === "waitlist" ? 0 : 10 + st.seq, waitlist_num: status === "waitlist" ? st.seq : null, price, paid: false };
       st.bookings.push(row);
       out.push({ id, queue_num: row.queue_num, status, waitlist_num: row.waitlist_num, price });
     }
@@ -165,6 +202,18 @@ const WRITES = {
   customer_consents: (a) => { st.consents = { privacy: a.p_privacy, news: a.p_ride_news }; return { status: 200, body: true }; },
   customer_set_emergency: (a) => { st.emergency = { name: a.p_name, phone: a.p_phone, relation: a.p_relation }; return { status: 200, body: true }; },
   customer_set_emergency2: () => ({ status: 200, body: true }),
+  // the account's own details (the runner step saves what changed, through /api/account/profile)
+  customer_update_profile: (a) => {
+    Object.assign(st.profile, { name: a.p_name, email: a.p_email, phone: a.p_phone, height: a.p_height, type_preference: a.p_type_preference, birth_date: a.p_birth_date, country: a.p_country, city: a.p_city, nationality: a.p_nationality });
+    return { status: 200, body: true };
+  },
+  // "Have you registered for the race?" on a DEFE run place (rentals 20261018150000)
+  customer_set_race_reg: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_entry_id);
+    if (!b || !["yes", "no"].includes(a.p_answer)) return { status: 200, body: false };
+    b.race_reg = a.p_answer;
+    return { status: 200, body: true };
+  },
   customer_set_height: (a) => { st.profile.height = a.p_height; return { status: 200, body: true }; },
   customer_set_birth_nat: (a) => { st.profile.birth_date = a.p_birth_date; st.profile.nationality = a.p_nationality; return { status: 200, body: true }; },
 };

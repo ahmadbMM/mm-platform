@@ -1,0 +1,214 @@
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { XP_V2 } from "../xp-state";
+
+// The kinds with questions of their own, booked on the website (the owner's pick XB02-A, 2026-12-01: "every kind books
+// on the website"), walked end to end against the stub database (stub-booking-db.mjs): each kind's own step inside the
+// rebuilt booking steps at /experiences/<kind>/<date>/book, its review, its booked screen and ticket, its refusals, and
+// what reached the database. One rider, Sara Khalid, a Community member, female, born 1994, with an emergency contact.
+// Nothing real is read or written. XP_SHOTS=<folder> saves phone screenshots of each step (made-up names only).
+const STUB = `http://127.0.0.1:${process.env.STUB_PORT || 8796}`;
+const pad = (n: number) => String(n).padStart(2, "0");
+/** The day `n` days from today in Riyadh, as the stub counts it. */
+const day = (n: number) => { const d = new Date(Date.now() + 3 * 3600e3); d.setUTCDate(d.getUTCDate() + n); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
+const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+const SARA = { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
+  country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null };
+const DEFE = () => `/experiences/defe-run/${day(11)}/book`;
+
+/** The stub's scene and a signed-in browser. `asks`: the layout's pop-ups that the test wants for real (the race
+ *  question after a DEFE booking); every other one is answered as already done. */
+async function scene(page: Page, s: Record<string, unknown> = {}, o: { signedIn?: boolean; asks?: string[] } = {}) {
+  const signedIn = o.signedIn !== false;
+  await page.request.post(`${STUB}/__reset`);
+  if (Object.keys(s).length) await page.request.post(`${STUB}/__scene`, { data: s });
+  const base = test.info().project.use.baseURL as string;
+  if (signedIn) await page.context().addCookies([{ name: "mm_acct", value: "c-test~a1b2c3d4e5f6a7b8c9d0", url: base }]);
+  await page.route(/cloudflareinsights\.com|challenges\.cloudflare\.com|google\.com\/maps|gstatic\.com|googleapis\.com/, (r) => r.abort());
+  // the emergency check-up is answered as done; a contact changed on a step is saved for real
+  await page.route("**/api/account/emergency", (r) => (r.request().method() === "GET" ? json(r, { signedIn, need: false, two: true }) : r.continue()));
+  await page.route("**/api/account/sport", (r) => json(r, { signedIn, need: false }));
+  await page.route("**/api/account/birthday", (r) => json(r, { signedIn, on: false }));
+  for (const p of ["pending-waiver", "pending-share", "pending-race-reg", "pending-club", "pending-rating"]) {
+    if (!o.asks?.includes(p)) await page.route(`**/api/account/${p}*`, (r) => json(r, { signedIn, pending: null }));
+  }
+  await page.route("**/api/google-wallet**", (r) => json(r, { ok: false }, 501));
+}
+type Write = { fn: string; a: Record<string, unknown> };
+type Stub = { bookings: Record<string, unknown>[]; writes: Write[]; profile: Record<string, unknown>; emergency: Record<string, unknown> | null };
+const state = async (page: Page) => (await (await page.request.get(`${STUB}/__state`)).json()) as Stub;
+const wrote = async (page: Page, fn: string) => (await state(page)).writes.filter((w) => w.fn === fn).map((w) => w.a);
+const entries = async (page: Page) => (await wrote(page, "customer_create_booking"))[0].p_entries as Record<string, unknown>[];
+const phone = () => test.info().project.name === "phone";
+const barFixed = (page: Page) => page.evaluate(() => { const el = document.querySelector(".xpb-bar"); return !!el && getComputedStyle(el).position === "fixed"; });
+const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+/** A phone screenshot of the step on screen, when XP_SHOTS names a folder. */
+async function shot(page: Page, name: string) {
+  if (!process.env.XP_SHOTS || !phone()) return;
+  await page.waitForTimeout(250);
+  // the steps themselves, whole, without the site's footer; a pop-up is caught as the screen shows it
+  if (await page.locator(".bk-backdrop, .rr-gate").count()) await page.screenshot({ path: `${process.env.XP_SHOTS}/kinds-${name}.jpg`, type: "jpeg", quality: 72 });
+  else await page.locator(".xp-book").screenshot({ path: `${process.env.XP_SHOTS}/kinds-${name}.jpg`, type: "jpeg", quality: 72 });
+}
+/** Every control on the screen is 44 px or taller to the touch, and no text is under 12 px (XG17). */
+async function sizes(page: Page) {
+  return page.evaluate(() => {
+    const seen = (el: Element) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
+    const small: string[] = [];
+    for (const el of document.querySelectorAll(".xs.bk :is(button, a[href], input:not([type=checkbox]), select, textarea)")) {
+      if (!seen(el)) continue;
+      const box = (el.closest(".bk-agree, label.xpb-k-tick") ?? el).getBoundingClientRect();
+      if (box.height < 43.5) small.push(`${el.tagName}.${el.className} ${Math.round(box.height)}px`);
+    }
+    const tiny: string[] = [];
+    const walk = document.createTreeWalker(document.querySelector(".xs.bk")!, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const el = n.parentElement!;
+      if (!n.textContent?.trim() || !seen(el) || el.closest(".mm-sr, .tk-card")) continue;
+      if (parseFloat(getComputedStyle(el).fontSize) < 12) tiny.push(`${el.className}: ${n.textContent.trim().slice(0, 20)}`);
+    }
+    return { small, tiny };
+  });
+}
+/** The words of the booking steps on screen, for the rule that a session without bikes never says ride, rider or bike. */
+const stepText = (page: Page) => page.locator(".xs.bk").innerText();
+const CYCLING = /\b(ride|rides|rider|riders|bike|bikes|cycling)\b/i;
+
+test.use({ storageState: XP_V2 });
+
+// ── The DEFE 5KM Run ────────────────────────────────────────────────────────────────────────────
+test.describe("the DEFE 5KM Run", () => {
+  test("a member books: runner details from the account, changed in place, review, booked, the race question", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await scene(page, {}, { asks: ["pending-race-reg"] });
+    await page.goto(`${DEFE()}?lang=en`);
+    await expect(page.locator("h1")).toHaveText("Runner details");
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator(".xpb-steps li")).toHaveText(["Runner details", "Review"]);
+    await expect(page.locator(".xpb-sess strong")).toHaveText("DEFE 5KM Run");
+    // the facts are labelled rows: everyone runs 5 km, when the kits go out, when the race starts
+    const facts = page.locator(".xpb-k > .xpb-kfacts");
+    await expect(facts.locator("[data-row=km]")).toHaveText("Distance5 km");
+    await expect(facts.locator("[data-row=kit] dt")).toHaveText("Kit collection");
+    await expect(facts.locator("[data-row=race] dt")).toHaveText("Race");
+    // every detail the account holds is shown, filled in
+    await expect(page.locator("#xpb-run-first-in")).toHaveValue("Sara");
+    await expect(page.locator("#xpb-run-last-in")).toHaveValue("Khalid");
+    await expect(page.locator("#xpb-run-email-in")).toHaveValue("sara@example.com");
+    await expect(page.locator("[data-dob] select").nth(2)).toHaveValue("1994");
+    await expect(page.locator("#xpb-run-em")).toContainText("Ali Saleh");
+    await expect(page.locator("#xpb-run-em")).toContainText("+966500000002");
+    expect(await stepText(page)).not.toMatch(CYCLING);
+    expect(await noSideScroll(page)).toBe(true);
+    expect(await sizes(page)).toEqual({ small: [], tiny: [] });
+    if (phone()) expect(await barFixed(page)).toBe(true); // every answer is in: there is something to continue
+    await shot(page, "defe-runner-en");
+    // a wrong email is said at its box, and nothing is saved
+    await page.locator("#xpb-run-email-in").fill("sara@");
+    if (phone()) expect(await barFixed(page)).toBe(false);
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-run-email [role=alert]")).toHaveText("That email address doesn’t look right.");
+    expect(await wrote(page, "customer_update_profile")).toHaveLength(0);
+    // the email and the family name changed, and the emergency contact's number
+    await page.locator("#xpb-run-email-in").fill("sara.k@example.com");
+    await page.locator("#xpb-run-last-in").fill("Khalid Omar");
+    await page.locator("#xpb-run-em").getByRole("button", { name: /Change/ }).click();
+    await expect(page.locator("[data-em='1-name']")).toHaveValue("Ali Saleh");
+    await page.locator("[data-em='1-phone']").fill("0555000111");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("h1")).toHaveText("Review");
+    const saved = await wrote(page, "customer_update_profile");
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ p_name: "Sara Khalid Omar", p_email: "sara.k@example.com", p_birth_date: "1994-03-02", p_phone: "+966500000001", p_height: 168 });
+    expect((await wrote(page, "customer_set_emergency"))[0]).toMatchObject({ p_name: "Ali Saleh", p_phone: "+966555000111", p_relation: "sibling" });
+    // the review: the runner, the distance, how it is cancelled; free, so no Pay row and no price
+    await expect(page.locator(".bk-rv-name").first()).toContainText("Sara Khalid Omar");
+    await expect(page.locator(".xpb-kfacts [data-row=km]")).toHaveText("Distance5 km");
+    await expect(page.locator(".xpb-facts [data-row=pay]")).toHaveCount(0);
+    await expect(page.locator(".xpb-facts [data-row=cancel]")).toBeVisible();
+    expect(await stepText(page)).not.toMatch(CYCLING);
+    const book = page.getByRole("button", { name: "Book", exact: true });
+    await expect(book).toBeDisabled(); // the waiver first
+    await shot(page, "defe-review-en");
+    await page.locator("#bk-wv-cb").check();
+    await book.click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+    // what reached the database: one place, no bike, 5 km, the activity waiver
+    const e = await entries(page);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toMatchObject({ session_id: "t-df", name: "Sara Khalid Omar", type_preference: "None", size: "", height: null, run_km: 5, status: "waiting", waiver_version: "activity-2026-11-v4" });
+    expect(e[0]).not.toHaveProperty("share_ok");
+    expect(e[0]).not.toHaveProperty("approval");
+    // the ticket, and the race question the moment the place is booked
+    await expect(page.locator(".tk-card")).toHaveCount(1);
+    const ask = page.locator(".rr-gate");
+    await expect(ask).toBeVisible();
+    await expect(ask).toContainText("Have you registered for the race?");
+    await shot(page, "defe-race-ask-en");
+    await ask.getByRole("button", { name: "Yes" }).click();
+    await expect(ask).toHaveCount(0);
+    expect((await wrote(page, "customer_set_race_reg"))[0]).toMatchObject({ p_answer: "yes" });
+    expect(await stepText(page)).not.toMatch(/\b(rider|riders|bike|bikes)\b/i);
+    await shot(page, "defe-booked-en");
+    expect(errors).toEqual([]);
+  });
+
+  test("an account without an email is asked for it, and the server refuses a booking that skips the step", async ({ page }) => {
+    await scene(page, { profile: { ...SARA, email: "" } });
+    await page.goto(`${DEFE()}?lang=en`);
+    await expect(page.locator("h1")).toHaveText("Runner details");
+    await expect(page.locator("#xpb-run-email-in")).toHaveValue("");
+    if (phone()) expect(await barFixed(page)).toBe(false); // an answer is missing: nothing to continue yet
+    // straight to the booking route, as a page that skipped the step would: the server reads the account itself
+    const base = test.info().project.use.baseURL as string;
+    const r = await page.request.post("/api/booking", {
+      headers: { origin: base, "content-type": "application/json" },
+      data: { sessionId: "t-df", riders: [{ name: "", height: "", type: "" }], group: null, addons: [], promo: null, waiver: true, seatOnly: true, lang: "en" },
+    });
+    expect(r.status()).toBe(409);
+    expect(await r.json()).toMatchObject({ ok: false, error: "run_details" });
+    expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-run-email [role=alert]")).toBeVisible();
+    await expect(page.locator("h1")).toHaveText("Runner details");
+  });
+
+  test("not a Community member: the members' pop-up, and no step", async ({ page }) => {
+    await scene(page, { member: false });
+    await page.goto(`${DEFE()}?lang=en`);
+    const pop = page.getByRole("dialog");
+    await expect(pop).toContainText("Community members only");
+    await expect(pop.getByRole("link", { name: /Apply/ })).toBeVisible();
+    await expect(page.locator("[data-kind-step]")).toHaveCount(0);
+    await expect(page.locator(".xs.bk")).toHaveAttribute("data-view", "blocked");
+  });
+
+  test("one place per account: an account that holds a place is told so, and the server refuses a second", async ({ page }) => {
+    await scene(page, { bookings: [{ id: "b-0", session_id: "t-df", session_date: day(11), session_day: "", status: "waiting", customer_id: "c-test", name: "Sara Khalid", type_preference: "None", price: 0, paid: false, queue_num: 4, run_km: 5, race_reg: "yes" }] });
+    await page.goto(`${DEFE()}?lang=en`);
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator(".bk-already")).toContainText("You already have a booking for this session.");
+    await expect(page.getByRole("button", { name: "Book", exact: true })).toHaveCount(0);
+    const base = test.info().project.use.baseURL as string;
+    const r = await page.request.post("/api/booking", {
+      headers: { origin: base, "content-type": "application/json" },
+      data: { sessionId: "t-df", riders: [{ name: "", height: "", type: "" }], group: null, addons: [], promo: null, waiver: true, seatOnly: true, lang: "en" },
+    });
+    expect(await r.json()).toMatchObject({ ok: false, error: "already" });
+    expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+  });
+});
+
+test("Arabic: the DEFE run's step mirrors, in Arabic words with Western digits", async ({ page }) => {
+  await scene(page);
+  await page.goto(`${DEFE()}?lang=ar`);
+  await expect(page.locator("h1")).toHaveText("بيانات العدّاء");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator(".xpb-k > .xpb-kfacts [data-row=km]")).toHaveText("المسافة5 كم");
+  const text = await stepText(page);
+  expect(text).not.toMatch(/[٠-٩]/); // Western digits
+  expect(text).not.toMatch(/Runner details|Distance|First Name|Emergency contact/);
+  expect(await noSideScroll(page)).toBe(true);
+  await shot(page, "defe-runner-ar");
+});

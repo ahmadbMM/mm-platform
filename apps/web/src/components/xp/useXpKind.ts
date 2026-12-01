@@ -1,0 +1,22 @@
+"use client";
+
+import type { BookSession } from "@/lib/booking";
+import type { XpKindApi } from "./XpKindParts";
+import { useRunner } from "./XpRunner";
+
+// The step a kind with questions of its own adds to the booking (the owner's pick XB02-A, 2026-12-01), or null for a
+// kind that asks none (lib/booking-kinds.ts kindStep). One hook, so the booking steps wire a kind's step once: its
+// name, its panel, whether it is answered, its Continue, what the booking carries, the review's rows and its pop-ups.
+export type XpKindOpts = {
+  /** The steps stand on this date with a signed-in account: a kind's step may read what it needs. */
+  on: boolean; sel: BookSession | null; locale: string; today: string;
+  /** How the page says the date: its name, its day, its time and its place. */
+  sess: { name: string; day: string; time: string; place: string };
+  /** The account's name changed on a kind's step. */
+  onName: (name: string) => void;
+};
+
+export function useXpKind(o: XpKindOpts): XpKindApi | null {
+  const runner = useRunner(o);
+  return runner;
+}

@@ -1,0 +1,30 @@
+/* The kinds' own steps of the booking (the owner's pick XB02-A, 2026-12-01: every kind books on the website). Everything
+   the steps already draw keeps its own styles (experiences/booking-flow.css, xp/xp-book.css, account/signup.css); this
+   file holds only what the kinds' steps add, every class starting xpb-k. The booking's own values: ink #1a1919 / #4a4843,
+   hairlines rgba(26,25,25,.12-.24), the action green #077a4b. Every control is 44 px or taller and no text is under
+   12 px. Logical properties throughout, so Arabic and Urdu mirror with no rule of their own. */
+
+/* a step's facts sit at its head, closed by a hairline (the review's own rows open with one) */
+.xpb-k > .xpb-kfacts { margin: 0 0 18px; padding: 0 0 14px; border-top: 0; border-bottom: 1px solid rgba(26, 25, 25, .12); }
+.xpb-kfacts dd { overflow-wrap: anywhere; }
+.xpb-k > .bk-field:last-child { margin-bottom: 0; }
+.xpb-k-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.xpb-k-row2 { display: grid; column-gap: 12px; }
+@media (min-width: 480px) { .xpb-k-row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a box that is not plain text (an email) wears the booking's own box */
+.bk-field input.xpb-k-in { width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(26, 25, 25, .24); border-radius: 10px; background: #fff; color: #1a1919; font: inherit; font-size: 16px; }
+html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
+.xpb-k .bk-dob select[aria-invalid="true"] { border-color: #a33b2e; }
+
+/* the emergency contact: a fact with Change, or its three boxes in place */
+.xpb-k-emfact { align-items: flex-start; padding-block: 4px; }
+.xpb-k-emfact .sx6-fact-k { flex: none; padding-top: 2px; }
+.xpb-k-emv { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.xpb-k-emv > span + span { font-size: 13px; font-weight: 600; color: #4a4843; }
+.xpb-k-em { display: flex; flex-direction: column; gap: 14px; }
+
+/* a pop-up's list of what is shared, and its tick */
+.xpb-k-list { margin: 0 0 12px; padding-inline-start: 20px; font-size: 14.5px; line-height: 1.6; color: #1a1919; font-weight: 600; }
+.xpb-k-agree { align-items: flex-start; margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+.xpb-k-agree input { margin-top: 2px; width: 22px; height: 22px; }
+.xpb-kpop .bk-pop-kind { margin: -6px 0 10px; }

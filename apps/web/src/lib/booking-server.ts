@@ -7,6 +7,7 @@ import {
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
+import { NO_KIND, kindStep, readKind, runEntry, runRefusal, runnerAccountOf, type KindInput } from "./booking-kinds";
 import { cleanName } from "./rpc-client";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
@@ -111,6 +112,9 @@ export type BookInput = {
   /** The rider is booking a place, not knowingly joining a full session's waitlist (rentals 20261111030000): a place
    *  another device took first is refused (PLACE_GONE) rather than turned into a waitlist place, and the rider chooses. */
   seatOnly: boolean;
+  /** A kind's own answers (lib/booking-kinds.ts: a run's distance and its runner's agreement), all unanswered for a kind
+   *  that asks none. */
+  kind?: KindInput;
 };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -143,7 +147,7 @@ export function readInput(b: unknown): BookInput | null {
     const code = S(p.code).trim();
     if (/^[A-Za-z0-9_-]{1,40}$/.test(code)) promo = { code, appliesTo: isRiderType(p.appliesTo) ? p.appliesTo : null };
   }
-  return { sessionId, riders, group, addons, promo, waiver: o.waiver === true, payNow: o.payNow === true, wallet: o.wallet === true, seatOnly: o.seatOnly === true };
+  return { sessionId, riders, group, addons, promo, waiver: o.waiver === true, payNow: o.payNow === true, wallet: o.wallet === true, seatOnly: o.seatOnly === true, ...(o.kind && typeof o.kind === "object" ? { kind: readKind(o.kind) } : {}) };
 }
 
 /** The session the booking is for, read fresh (never the page's cached copy). */
@@ -234,6 +238,8 @@ export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession
     if (input.seatOnly && !s.full) row.seat_only = true;
     if (waiverVersion) row.waiver_version = waiverVersion;
     if (i === 0 && hasRideGroups(s) && rgOk(input.group)) row.ride_group = input.group;
+    // a kind's own answers on its row (lib/booking-kinds.ts): a run's distance, its runner's agreement
+    Object.assign(row, runEntry(s, input.kind ?? NO_KIND));
     return row;
   });
 }
@@ -333,6 +339,14 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   if (s.members) {
     const m = await rpcCall<boolean>("community_member", args, fetchImpl);
     if (m.data !== true) return { ok: false, error: m.status === 0 ? "generic" : "members" };
+  }
+  // A kind with questions of its own (lib/booking-kinds.ts) is checked here as the booking app checks its step, against
+  // the account as the database holds it now - never against what the browser says it saved.
+  if (kindStep(s) === "runner") {
+    const em = await rpcCall<Row[]>("customer_emergency", args, fetchImpl);
+    if (!Array.isArray(em.data)) return { ok: false, error: "generic" };
+    const no = runRefusal(s, runnerAccountOf(profile, em.data[0]), input.kind ?? NO_KIND);
+    if (no) return { ok: false, error: no };
   }
   if (s.wlCap != null) {
     const c = await counts(s.id, fetchImpl);
