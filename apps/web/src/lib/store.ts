@@ -43,6 +43,10 @@ const NEW_COLS = "kind,condition,warranty_months,key_specs,box,fit,faq,sizes,ima
 const PRODUCT_COLS = `${BASE_COLS},${NEW_COLS}`;
 const SPM_COLS = "published,preview,publish_at,unpublish_at,tags,badge,badge_en,badge_ar,badge_until,seo_title_en,seo_title_ar,seo_desc_en,seo_desc_ar,max_per_order,preorder,ships_on";
 const ALL_COLS = `${PRODUCT_COLS},${SPM_COLS}`;
+/** Store + Marketplace round 2 (2026-12-01, SPEC contract item 13): the pre-owned record, the bike type it is rented as
+ *  and the kit mark. Read first; a database without them yet is read again with ALL_COLS (each reads as absent). */
+const R2_COLS = "ex_rental,grade,rentals_count,serviced_on,checklist,rental_type,kit";
+const ROUND2_COLS = `${ALL_COLS},${R2_COLS}`;
 const CAT_COLS = "slug,parent,name_en,name_ar,blurb_en,blurb_ar,image,sort,seo_title_en,seo_title_ar,seo_desc_en,seo_desc_ar,filters";
 const COLL_COLS = "slug,name_en,name_ar,blurb_en,blurb_ar,image,sort,on_store,starts_on,ends_on,kind,days,max_items,seo_title_en,seo_title_ar,seo_desc_en,seo_desc_ar";
 /** The most best sellers a collection's page lists (store_bestsellers' p_limit; a section shows its own max_items). */
@@ -100,8 +104,9 @@ async function readStore(fetchImpl: typeof fetch): Promise<Store | null> {
   const products = (q: string, which: string) => readRows("store_products", `select=${q}&${which}&order=sort.asc,name_en.asc,id.asc`, fetchImpl);
   // the staging site asks for the products staff mark Preview as well (row security lets the public read them); the live
   // site never asks for them
+  const which = isStaging() ? "or=(published.is.true,preview.is.true)" : "published=is.true";
   const [full, variants] = await Promise.all([
-    products(ALL_COLS, isStaging() ? "or=(published.is.true,preview.is.true)" : "published=is.true"),
+    products(ROUND2_COLS, which),
     readRows("store_variants", `select=${VARIANT_COLS}&active=is.true&order=sort.asc,id.asc`, fetchImpl),
   ]);
   if (!("rows" in variants)) return null;
@@ -109,6 +114,7 @@ async function readStore(fetchImpl: typeof fetch): Promise<Store | null> {
   // otherwise keeps the last good copy (memo), rather than a store without the conditions, warranties, sale dates
   // and bundles being kept and written to the edge's copy (bug hunt 2026-11-18)
   let rows: Read | null = full;
+  if (columnMissing(rows)) rows = await products(ALL_COLS, which);
   if (columnMissing(rows)) rows = await products(PRODUCT_COLS, "published=is.true");
   if (columnMissing(rows)) rows = await products(BASE_COLS, "published=is.true");
   return rows && "rows" in rows ? storeOf(rows.rows, variants.rows) : null;
@@ -166,8 +172,9 @@ async function readReviews(fetchImpl: typeof fetch): Promise<{ reviews: StoreRev
 export async function loadStore(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<Store | null> {
   const [raw, cats] = await Promise.all([
     // the edge's copy under a name of its own since the product-management build: a copy kept before it has no publish
-    // window, Preview or limit, and must never be read as products without them
-    memo<Store>(KEY, { ttl: TTL_MS, now, read: () => readStore(fetchImpl), keep: edgeStore("store-2") }),
+    // window, Preview or limit, and must never be read as products without them (round 2: "store-3", a copy without the
+    // pre-owned record, the rental type and the kit mark)
+    memo<Store>(KEY, { ttl: TTL_MS, now, read: () => readStore(fetchImpl), keep: edgeStore("store-3") }),
     loadCats(fetchImpl, now),
   ]);
   return raw ? { products: inShownCat(cats, visibleProducts(raw.products, now, isStaging())).map((p) => ({ ...p, top: topOf(cats, p.category) })) } : null;

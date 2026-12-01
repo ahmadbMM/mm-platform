@@ -29,11 +29,14 @@ import { PreorderLine, SpmIc } from "./spm-parts";
 // its button says Pre-order; a Preview (the staging site only) shows its mark and nothing to buy it with.
 type Line = { variant: string; price: number; product: StoreProduct };
 
-export default function BuyBox({ locale, rtl, bike, name, v, unit, qty, max, stock, preorder = null, preview = false, extras, est, canAdd, added, need, applePay, askHref, videoHref, ways, facts, onQty, onAdd, onBuy, onNotify }: {
+//   Round 2 (2026-12-01, B04): "Rent it first" under Buy now on a product staff gave a rental type, opening the booking
+// app's rental of that type, with its one line under it.
+export default function BuyBox({ locale, rtl, bike, name, v, unit, qty, max, stock, preorder = null, preview = false, extras, est, canAdd, added, need, applePay, askHref, videoHref, ways, facts, rent = null, onQty, onAdd, onBuy, onNotify }: {
   locale: string; rtl: boolean; bike: boolean; name: string; v: StoreVariant | null; unit: number | null; qty: number; max: number; stock: StockState;
   preorder?: { ships: string | null } | null; preview?: boolean;
   extras: Line[]; est: Estimate; canAdd: boolean; added: boolean; need: string; applePay: boolean; askHref: string; videoHref: string;
   ways: ReactNode; facts: ReactNode;
+  rent?: { href: string; label: string; line: string } | null;
   onQty: (q: number) => void; onAdd: () => void; onBuy: () => void; onNotify: () => void;
 }) {
   const t = useLocalize(T);
@@ -90,6 +93,12 @@ export default function BuyBox({ locale, rtl, bike, name, v, unit, qty, max, sto
         </>
       ) : (
         <button type="button" className="bk-btn2 wide st-buynow" aria-haspopup="dialog" onClick={onNotify}>{w.notifyAny}</button>
+      )}
+      {rent && (
+        <>
+          <a className="bk-btn2 wide st-r2-rent" href={rent.href} target="_blank" rel="noopener">{rent.label}</a>
+          <p className="st-r2-rentline">{rent.line}</p>
+        </>
       )}
       <ul className="st-b2-facts">{facts}</ul>
       {(askHref || videoHref) && (

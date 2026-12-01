@@ -29,6 +29,9 @@ import { afterParts } from "@/components/store/after/AfterParts";
 import { orderExtrasOf, sxSettings } from "@/lib/sx-b3";
 import { serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
+import { checkupWeeks } from "@/lib/sx-B2";
+import { pickupCode, warrantyUntil } from "@/lib/store-r2";
+import { orderNo } from "@/lib/store-order";
 import "@/components/experiences/experiences.css";
 import "@/components/store/store.css";
 
@@ -97,6 +100,17 @@ export default async function OrderPage({ params, searchParams }: Props) {
   // the build of 2026-11-18 (B3): a company's standard tax invoice (N34), the handover slot, session and pin (N13, N15,
   // N07), and the lessons for a bike bought by someone still learning (N17), from the order's own JSON (absent on a
   // database without them)
+  // round 2 (ST15-A): the pickup code staff scan, each bike's warranty to its day and the free check-up (each only where
+  // the after-the-sale parts above do not already say it)
+  const dayOf = (iso: string) => fmtRange({ from: iso, to: iso }, intl);
+  const bikeRows = after.claim ? [] : o.items.filter((i) => !i.gift_card && i.product_id && products.get(i.product_id) && isBike(products.get(i.product_id)!))
+    .map((i) => ({ name: i.name, until: warrantyUntil(products.get(i.product_id!)!, o.delivered_at) }))
+    .filter((b): b is { name: string; until: string } => !!b.until);
+  const r2 = {
+    pickup: o.fulfil === "pickup" && ["paid", "preparing", "ready"].includes(o.status) ? pickupCode(o.no, o.key) : null,
+    bikes: bikeRows.map((b) => ({ name: b.name, until: dayOf(b.until) })),
+    checkup: bikeRows.length > 0 && !after.noService && !s.hidden.includes("workshop") && checkupWeeks(s.content) !== null ? `/workshop?checkup=${encodeURIComponent(orderNo(o.no))}` : null,
+  };
   const ex = orderExtrasOf(r?.data);
   const sx = serverLocalize(SX, locale);
   const learn = ex.learning && sxSettings(s.content).learning && learnOpen(s, locale) && !["cancelled", "refunded", "pending"].includes(o.status);
@@ -117,6 +131,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         policy={serverLocalize(POLICY, locale).returnSentence}
         hidden={s.hidden}
         after={after}
+        r2={r2}
         sx={{
           buyer: ex.buyer, x: sx, bx: ar ? SX.en : SX.ar,
           wayName: ex.session ? sx.atSession : undefined,

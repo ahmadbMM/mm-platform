@@ -9,7 +9,9 @@ import { minOrderLeft } from "@/lib/store-rules";
 import { sized } from "@/lib/img";
 import type { PaySettings } from "@/lib/pay/settings";
 import { linePhoto, pick, priceRange, productHref, sar, variantLabel, vatIn, type StoreProduct } from "@/lib/store-core";
-import { deliveryOptions, freeProgress, type Fulfil } from "@/lib/store-delivery";
+import { deliveryOptions, type Fulfil } from "@/lib/store-delivery";
+import { freeDeliveryLeft } from "@/lib/store-r2";
+import { T as R2 } from "./r2.text";
 import { checkoutMoney, dayLabel, digitalOnly, goesWithCart, hasBike, onlyChoice, type Way } from "@/lib/store-checkout";
 import { T, type StoreText } from "./Store.text";
 import { T as W, type W4Text } from "./w4.text";
@@ -41,13 +43,18 @@ import "./sx-B3.css";
 // under the store's smallest order (store.minOrder) Checkout waits, one line saying how much more it needs.
 export type Whens = Record<string, string | null>;
 
-export default function CartView({ locale, products, settings, whens, licence, applePay, reserve, minOrder = null }: {
+//   Round 2 (2026-12-01, ST09): "Add SAR N for free delivery" with its bar only while staff promise free delivery
+// (store.delivery.freeOver, `freeOver`: lib/store-r2.ts freeDeliveryOver) and the cart is under it.
+export default function CartView({ locale, products, settings, whens, licence, applePay, reserve, minOrder = null, freeOver = null }: {
   locale: string; products: StoreProduct[]; settings: PaySettings; whens: Whens; licence: string | null; applePay: boolean;
   /** the box's height until the cart is read: narrow (under 900 px) and wide, in px */
   reserve: { narrow: number; wide: number };
   /** store.minOrder: the smallest subtotal an order may have, null for none */
   minOrder?: number | null;
+  /** round 2: the free delivery staff promise (ST09), null for none */
+  freeOver?: number | null;
 }) {
+  const r = useLocalize(R2);
   const t = useLocalize(T);
   const w = useLocalize(W);
   const x = useLocalize(X);
@@ -107,7 +114,8 @@ export default function CartView({ locale, products, settings, whens, licence, a
   const way: Way = digital ? "digital" : (options.find((o) => o.id === keptWay) ?? options[0])?.id ?? "pickup";
   const money = checkoutMoney({ lines, settings, way, licence, code: promo.hit?.discount });
   const giftValue = lines.filter((l) => l.product?.kind === "gift_card").reduce((n, l) => n + l.total, 0);
-  const free = digital ? null : freeProgress(settings, before.subtotal - before.discount);
+  const goods = before.subtotal - before.discount;
+  const freeLeft = digital ? null : freeDeliveryLeft(freeOver, goods);
   const short = minOrderLeft(minOrder, money.subtotal);
   const blocked = lines.some((l) => l.issue) || short > 0;
   const pickWay = (id: Fulfil) => { setPicked(id); saveFulfil(id); };
@@ -153,10 +161,10 @@ export default function CartView({ locale, products, settings, whens, licence, a
             ))}
           </fieldset>
         )}
-        {free && way !== "pickup" && (
+        {freeLeft !== null && freeOver !== null && (
           <div className="st-free">
-            <p>{free.left > 0 ? t.toFree(sar(free.left)) : t.gotFree}</p>
-            <span className="st-free-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={free.pct} aria-label={t.freeOver(sar(free.over))}><i style={{ width: `${free.pct}%` }} /></span>
+            <p>{r.toFree(sar(freeLeft))}</p>
+            <span className="st-free-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={freePct(goods, freeOver)} aria-label={t.freeOver(sar(freeOver))}><i style={{ width: `${freePct(goods, freeOver)}%` }} /></span>
           </div>
         )}
         <p className="bk-sum-tot sep"><span>{t.total}</span><Amt>{sar(money.total)}</Amt></p>
@@ -170,6 +178,9 @@ export default function CartView({ locale, products, settings, whens, licence, a
     </div>
   );
 }
+
+/** How far the goods are toward free delivery, in whole percent. */
+const freePct = (goods: number, over: number) => Math.min(100, Math.max(0, Math.round((goods / over) * 100)));
 
 /** The box drawn until the browser's cart is read: the height the cart had when last drawn (P10). */
 export function ReserveBox({ reserve }: { reserve: { narrow: number; wide: number } }) {

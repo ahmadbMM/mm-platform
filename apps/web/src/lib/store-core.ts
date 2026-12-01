@@ -132,7 +132,26 @@ export type StoreProduct = {
   /** The first-level category it sits in: its own, or the one above its sub-category (lib/store.ts loadStore sets it from
    *  staff's categories). Unset: its own category. */
   top?: string;
+  // ── Store + Marketplace round 2 (2026-12-01, SPEC contract item 13): read as absent (the feature hidden) while the
+  // database has no such columns ──
+  /** The workshop's grade of a pre-owned (ex-rental) product (G02); null: none said. */
+  grade: PreOwnedGrade | null;
+  /** How many times it was rented before it was sold (G02); null: not said. */
+  rentals_count: number | null;
+  /** YYYY-MM-DD: when the workshop last serviced it (G02); null: not said. */
+  serviced_on: string | null;
+  /** The workshop's checklist of a pre-owned product, each line in English and Arabic (G02). */
+  checklist: StoreBi[];
+  /** The booking app's bike type this product is rented as ("Road", "Hybrid"): "Rent it first" (B04) and "Try it on a
+   *  ride" (ST11) show only with it. */
+  rental_type: string | null;
+  /** A ride-ready kit (ST13): listed in the store page's Kits row with its "Kit" badge. */
+  kit: boolean;
 };
+
+/** The workshop's grades of a pre-owned product (G02), best first. */
+export const PRE_OWNED_GRADES = ["excellent", "good", "fair"] as const;
+export type PreOwnedGrade = (typeof PRE_OWNED_GRADES)[number];
 
 export type Store = { products: StoreProduct[] };
 
@@ -253,7 +272,9 @@ export function storeOf(products: Record<string, unknown>[], variants: Record<st
     if (!id || !slug || !name || !isCat(p.category) || !(price > 0)) continue;
     const compare = p.compare_at == null ? null : num(p.compare_at);
     const images = (Array.isArray(p.images) ? p.images : []).filter((u): u is string => typeof u === "string" && /^(\/(site|media)\/|https:\/\/)/.test(u));
-    const condition: ProductCondition = p.condition === "certified" ? "certified" : "new";
+    // an ex-rental product (round 2's ex_rental) is the store's certified pre-owned one, as the condition says (G02)
+    const condition: ProductCondition = p.condition === "certified" || p.ex_rental === true ? "certified" : "new";
+    const rentals = num(p.rentals_count);
     const wm = num(p.warranty_months);
     const day = dayOf;
     out.push({
@@ -289,6 +310,12 @@ export function storeOf(products: Record<string, unknown>[], variants: Record<st
       preview: p.preview === true,
       publish_at: isoOf(p.publish_at),
       unpublish_at: isoOf(p.unpublish_at),
+      grade: (PRE_OWNED_GRADES as readonly string[]).includes(String(p.grade)) ? (p.grade as PreOwnedGrade) : null,
+      rentals_count: Number.isInteger(rentals) && rentals >= 0 && rentals <= 100000 ? rentals : null,
+      serviced_on: day(p.serviced_on),
+      checklist: keep(list(p.checklist, 30).map((x) => biOf(x, 120))),
+      rental_type: txt(p.rental_type, 40),
+      kit: p.kit === true,
     });
   }
   return { products: out };

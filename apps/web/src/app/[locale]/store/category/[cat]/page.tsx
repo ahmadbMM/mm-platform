@@ -27,7 +27,7 @@ type Props = { params: Promise<{ locale: string; cat: string }>; searchParams: P
 
 const categoryOf = (s: StoreState, cat: string): StoreCat | null => {
   const c = catOf(s.cats, cat);
-  return c && catProducts(s.cats, s.store.products, c.slug).length ? c : null;
+  return c && catProducts(s.cats, s.shelf.products, c.slug).length ? c : null;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -48,11 +48,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const c = categoryOf(s, cat);
   if (!c) notFound();
   const { t, store, cats } = s;
+  // round 2 (G04): the lists show the products with a photo (s.shelf); Recently viewed keeps every one
+  const shelf = s.shelf.products;
   const name = (slug: string) => catName(cats, slug, locale, t.cats);
   const top = topOf(cats, c.slug);
-  const subs = subsWithProducts(cats, store.products, top);
+  const subs = subsWithProducts(cats, shelf, top);
   const blurb = catBlurb(c, locale);
-  const list = listProps(s, locale, catProducts(cats, store.products, c.slug), c);
+  const list = listProps(s, locale, catProducts(cats, shelf, c.slug), c);
   return (
     <PageShell locale={locale} site={s.site} preview={s.previewing} hidden={s.hidden}>
       <div className="st">
@@ -69,7 +71,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <h1><bdi>{name(c.slug)}</bdi></h1>
           {blurb && <p className="st-lead" dir="auto">{blurb}</p>}
         </header>
-        <CategoryChips cats={catChips(cats, topsWithProducts(cats, store.products), locale, t.cats)} at={top} t={t} />
+        <CategoryChips cats={catChips(cats, topsWithProducts(cats, shelf), locale, t.cats)} at={top} t={t} />
         {subs.length > 0 && (
           <CategoryChips cats={catChips(cats, subs, locale, t.cats)} at={c.slug === top ? null : c.slug} t={t} all={categoryHref(top)} label={name(top)} sub />
         )}

@@ -211,7 +211,7 @@ describe("N01 on the saved page", () => {
   it("shares the saved list as a link that opens it for a friend, their own list untouched", () => {
     const page = src("../../app/[locale]/store/saved/page.tsx");
     expect(page).toContain("sharedSlugs((await searchParams).list, MAX_SAVED)");
-    expect(page).toContain("<SavedList locale={locale} {...listProps(s, locale)} shared={shared} />");
+    expect(page).toContain("<SavedList locale={locale} {...listProps(s, locale, s.store.products)} shared={shared} />");
     expect(src("../../components/store/sx-B2-saved.tsx")).toContain("/store/saved?list=");
     expect(src("../../components/store/SavedList.tsx")).toContain("const slugs = shared ?? own;");
   });

@@ -47,7 +47,8 @@ export default async function SavedPage({ params, searchParams }: Props) {
           <h1>{shared ? serverLocalize(B, locale).sharedList : w.saved}</h1>
           {!shared && <SavedShare title={w.saved} />}
         </header>
-        <SavedList locale={locale} {...listProps(s, locale)} shared={shared} />
+        {/* what was saved, photo or not (round 2's shelf rule is the lists') */}
+        <SavedList locale={locale} {...listProps(s, locale, s.store.products)} shared={shared} />
         <RecentRow items={recentItems(s.store.products, locale)} locale={locale} />
       </div>
     </PageShell>

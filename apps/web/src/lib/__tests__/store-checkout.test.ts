@@ -56,10 +56,10 @@ const at = (x: Partial<CheckoutState> = {}): CheckoutState => ({
 });
 
 describe("checkout's steps (O12-C)", () => {
-  it("leave out the delivery step for gift cards alone and the address for pickup", () => {
+  it("leave out the delivery step for gift cards alone; the address is filled in the delivery step (round 2, ST08-A)", () => {
     expect(stepsFor("digital")).toEqual(["contact", "review"]);
     expect(stepsFor("pickup")).toEqual(["contact", "delivery", "review"]);
-    expect(stepsFor("jeddah")).toEqual(["contact", "delivery", "address", "review"]);
+    expect(stepsFor("jeddah")).toEqual(["contact", "delivery", "review"]);
     expect(digitalOnly(lines([[5, 1], [6, 2]]))).toBe(true);
     expect(digitalOnly(lines([[5, 1], [3, 1]]))).toBe(false);
     expect(hasGiftCard(lines([[5, 1], [3, 1]]))).toBe(true);
@@ -71,13 +71,13 @@ describe("checkout's steps (O12-C)", () => {
     expect(p.slice(0, 2)).toEqual(["name", "phone"]);
     expect(firstOpen(stepsFor("jeddah"), p)).toBe("contact");
     const signedIn = checkoutProblems(at({ way: "jeddah" }));
-    expect(firstOpen(stepsFor("jeddah"), signedIn)).toBe("address"); // nothing to fix in contact or delivery
+    expect(firstOpen(stepsFor("jeddah"), signedIn)).toBe("delivery"); // nothing to fix in contact; the address is the delivery step's
     expect(firstOpen(stepsFor("pickup"), checkoutProblems(at()))).toBe("review");
     const steps = stepsFor("jeddah");
     expect(nextStep(steps, "contact", ["contact"], signedIn)).toBe("delivery");
-    // editing the contact again, with delivery done: on to the address, which still needs fixing
-    expect(nextStep(steps, "contact", ["contact", "delivery"], signedIn)).toBe("address");
-    expect(nextStep(steps, "address", ["contact", "delivery", "address"], [])).toBe("review");
+    // editing the contact again, with delivery seen: back to it, its address still needs fixing
+    expect(nextStep(steps, "contact", ["contact", "delivery"], signedIn)).toBe("delivery");
+    expect(nextStep(steps, "delivery", ["contact", "delivery"], [])).toBe("review");
     // contact left with a mistake through Edit: it is not drawn done, and Continue on a later step goes back to it
     const noName = checkoutProblems(at({ way: "jeddah", contact: { ...contact, name: "" }, address: { ...EMPTY_ADDRESS, district: "Al Rawdah", street: "Main St" } }));
     expect(stepState("contact", "delivery", ["contact"], noName)).toBe("todo");
@@ -86,7 +86,7 @@ describe("checkout's steps (O12-C)", () => {
     expect(stepState("address", "delivery", [], [])).toBe("todo");
     expect(nextStep(steps, "delivery", ["contact", "delivery"], noName)).toBe("contact");
     expect(stepOfField("slot")).toBe("delivery");
-    expect(stepOfField("district_unserved")).toBe("address");
+    expect(stepOfField("district_unserved")).toBe("delivery");
     expect(stepOfField("giftCard")).toBe("review");
   });
   it("need a scheduled day and time for Jeddah while staff schedule them (F78), listed with the delivery step", () => {

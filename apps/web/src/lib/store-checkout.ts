@@ -25,17 +25,19 @@ export const hasGiftCard = (lines: readonly CartLine[]) => lines.some((l) => isG
 /** A bike in the order: its ways take a bike's names (F27, "Collect fully built"). */
 export const hasBike = (lines: readonly CartLine[]) => lines.some((l) => !!l.product && isBike(l.product));
 
-/** The steps checkout goes through for this way: no delivery step for gift cards alone, no address for pickup. */
+/** The steps checkout goes through for this way (round 2, ST08-A: one page, three steps): Contact, Pickup or delivery
+ *  (the way with its date and price, and the address when it is delivered), then Pay ("review"); gift cards alone have no
+ *  delivery step. "address" stays a StepId only for an old draft's view. */
 export function stepsFor(way: Way): StepId[] {
   if (way === "digital") return ["contact", "review"];
-  if (way === "pickup") return ["contact", "delivery", "review"];
-  return ["contact", "delivery", "address", "review"];
+  return ["contact", "delivery", "review"];
 }
 
 const FIELD_STEP: Record<string, StepId> = {
   name: "contact", phone: "contact", email: "contact",
   fulfil: "delivery", slot: "delivery",
-  city: "address", district: "address", district_unserved: "address", street: "address", building: "address", postal: "address", extra: "address", short: "address", address: "address",
+  // the address is filled in the Pickup or delivery step (ST08-A)
+  city: "delivery", district: "delivery", district_unserved: "delivery", street: "delivery", building: "delivery", postal: "delivery", extra: "delivery", short: "delivery", address: "delivery",
 };
 /** The step a field (or a refusal placed on it) belongs to; anything else is the review's. */
 export const stepOfField = (field: string): StepId => FIELD_STEP[field] ?? "review";

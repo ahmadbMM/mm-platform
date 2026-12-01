@@ -38,17 +38,7 @@ html:is([lang="ar"], [lang="ur"]) .st .st-head .st-lead, html:is([lang="ar"], [l
 /* a card's status slot: "Only N left" or a certified bike's warranty, one line, kept when empty (SM04-B) */
 .st-card-status { display: flex; align-items: center; min-height: 17px; min-width: 0; white-space: nowrap; overflow: hidden; }
 
-/* a bike's card (SM03-B): the grid gives it the whole row on a phone, half of it on a tablet and two of four columns on a
-   computer (store.css .st-grid); its photo box is wider in step (--st-ratio), so the photos of a row stand as tall */
+/* a bike's card (SM03-B, round 2's G06): one cell on a phone and a tablet like every card; two of four columns on a
+   computer, where the bikes stand in their own block (StoreGrid), its photo box wider in step (--st-ratio) */
 .st-card.is-wide { grid-column: span var(--st-wide, 2); }
 .st-card.is-wide .st-card-img { aspect-ratio: var(--st-ratio, 4 / 3); }
-/* alone in its row on a phone: the price beside the brand and the name, so it is in the first screen; a slot with nothing
-   in it takes no room (no other card stands beside it to line up with) */
-@media (max-width: 699px) {
-  .st-card.is-wide .st-card-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 3px; align-content: start; }
-  .st-card.is-wide .st-card-body > * { grid-column: 1 / -1; }
-  .st-card.is-wide .st-card-body > .st-brand { grid-column: 1; grid-row: 1; }
-  .st-card.is-wide .st-card-body > .st-card-name { grid-column: 1; grid-row: 2; min-height: 0; -webkit-line-clamp: 1; }
-  .st-card.is-wide .st-card-body > .st-card-price { grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-content: flex-end; min-height: 0; margin: 0; padding: 0; font-size: 18px; }
-  .st-card.is-wide .st-card-body > :empty { display: none; }
-}

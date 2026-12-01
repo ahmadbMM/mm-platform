@@ -6,7 +6,7 @@ import { isRtl } from "@/i18n/locales";
 import { ADDED_MS, MAX_QTY, productInCart, roomFor } from "@/lib/cart";
 import type { PaySettings } from "@/lib/pay/settings";
 import {
-  isBike, optionOpen, optionsOf, photosFor, pick, pickVariant, priceRange, productStock, sar, sizeForHeight, variantLabel, variantPrice, variantStock,
+  isBike, linePhoto, optionOpen, optionsOf, photosFor, pick, pickVariant, priceRange, productStock, sar, sizeForHeight, variantLabel, variantPrice, variantStock,
   wasPriceAt, type StoreProduct, type StoreVariant,
 } from "@/lib/store-core";
 import { warrantyMonths } from "@/lib/store-policy";
@@ -34,6 +34,12 @@ import WayStep from "./sx-B2-ways";
 import HandoverPick from "./sx-B2-handover";
 import { T as SPM } from "./spm.text";
 import { ProductMarks } from "./spm-parts";
+import { T as R2 } from "./r2.text";
+import AddedPop, { type AddedItem } from "./r2-added";
+import type { AddedCtx } from "./list-data";
+import { preOwnedRecord, tabbyLineFor } from "@/lib/store-r2";
+import { Link } from "@/i18n/navigation";
+import "./r2.css";
 
 // The top of a product's page (store build 2026-11-15, chain w3a): its photos, its name and price, the choices, the buy
 // box and the delivery and returns box, as one piece because they share what is picked.
@@ -77,6 +83,9 @@ export type TopProps = {
   b2?: B2Top;
   /** A pre-order's day it ships by, written for this language; null for none. */
   ships?: string | null;
+  /** Round 2 (2026-12-01): "Rent it first" (B04) and "Try it on a ride" (ST11), each null without the product's rental
+   *  type; the Added pop-up's facts (ST07, ST09); a pre-owned product's service day, written (G02). */
+  r2?: { rent: string | null; ride: string | null; added: AddedCtx; serviced: string | null };
 };
 
 type Need = "" | "size" | "colour" | "full" | "most";
@@ -91,7 +100,9 @@ function useApplePayHere(on: boolean): boolean {
 }
 
 export default function ProductTop(props: TopProps) {
-  const { p, locale, licence, today, related, settings, whens, showroom, policy, whatsapp, tabby, applePay, href, b2, ships = null } = props;
+  const { p, locale, licence, today, related, settings, whens, showroom, policy, whatsapp, tabby, applePay, href, b2, ships = null, r2 } = props;
+  const r = useLocalize(R2);
+  const [pop, setPop] = useState<AddedItem | null>(null);
   const t = useLocalize(T);
   const x = useLocalize(SPM);
   const w = useLocalize(W);
@@ -191,6 +202,8 @@ export default function ProductTop(props: TopProps) {
     }
     setNeed(short);
     setAdded(true);
+    // round 2 (ST07-A): the centred Added pop-up, with the cart's total and the free-delivery line
+    if (r2) setPop({ name, label: variantLabel(got0, locale), price: variantPrice(p, got0) * got, photo: linePhoto(p, got0) });
     window.clearTimeout(addedTimer.current);
     addedTimer.current = window.setTimeout(() => setAdded(false), ADDED_MS);
   }
@@ -205,6 +218,7 @@ export default function ProductTop(props: TopProps) {
   const here = ready ? window.location.href.split("#")[0] : href;
   const askHref = waHref(whatsapp, w.askMsg(ask0, here));
   const keys = p.key_specs;
+  const preRec = preOwnedRecord(p, r, () => r2?.serviced ?? "");
   // the link shared and the video call's message carry the size and colour picked (N01, N24)
   const linkNow = () => shareHref(window.location.origin, p.slug, { size, colour });
   const videoHref = bike ? waHref(whatsapp, b.videoMsg(ask0, ready ? linkNow() : href)) : "";
@@ -232,7 +246,15 @@ export default function ProductTop(props: TopProps) {
         </p>
         <p className="st-vat">{t.vatIncl}{was !== null && licence ? ` · ${t.licence(licence)}` : ""}</p>
         {tagline && <p className="st-tagline"><Bidi text={tagline} rtl={rtl} /></p>}
-        {tabby && (
+        {/* G02: a pre-owned product's grade and record ("Rented 14 times · serviced Thu 12 Nov") */}
+        {p.condition === "certified" && (p.grade || preRec) && (
+          <p className="st-r2-pre">
+            <span className="st-mark st-r2-grade">{p.grade ? r.gradeOf(r.grade[p.grade]) : r.preOwned}</span>
+            {preRec && <span className="st-r2-pre-rec">{preRec}</span>}
+          </p>
+        )}
+        {/* ST06: under a bike's price, while Tabby and staff's line are on and the price is in Tabby's range */}
+        {tabbyLineFor(p, tabby, unit ?? lo) && (
           <p className="st-tabby">
             <span>{w.tabby(sar(tabbyPart(unit ?? lo)))}</span>
             {/* Tabby's own mark, as Tabby draws it (owner: payment marks keep their original artwork) */}
@@ -251,6 +273,8 @@ export default function ProductTop(props: TopProps) {
           extras={extras} ticks={ticks} choice={choice}
           onTick={(id, on) => { setTicks((x) => ({ ...x, [id]: on })); setAdded(false); }}
           onChoice={(id, vid) => { setChoice((x) => ({ ...x, [id]: vid })); setTicks((x) => ({ ...x, [id]: true })); setAdded(false); }} />
+        {/* ST11: Experiences on the rides that use this bike's type (only a bike staff gave a rental type) */}
+        {r2?.ride && <Link href={r2.ride} className="st-r2-ride"><StIcon name="bike" size={20} />{r.tryRide}</Link>}
       </div>
 
       <div className="st-pdp-buy">
@@ -263,6 +287,7 @@ export default function ProductTop(props: TopProps) {
             {b2?.checkup ? <li className="st-b2-fact"><StIcon name="spanner" size={20} /><span>{b.checkup(b2.checkup)}</span></li> : null}
             {b2?.facts}
           </>}
+          rent={r2?.rent ? { href: r2.rent, label: r.rentFirst, line: r.rentLine } : null}
           onQty={(q) => { setQty(q); setAdded(false); }} onAdd={add} onBuy={buyNow} onNotify={() => soldOut(null, null)} />
         <DeliveryInfo onPolicy={() => setPolicyOpen(true)} warranty={warrantyMonths(p)} />
       </div>
@@ -273,6 +298,7 @@ export default function ProductTop(props: TopProps) {
       )}
       {/* drawn here, outside the sticky buy column, so nothing on the page paints over it (DeliveryInfo) */}
       {policyOpen && <ReturnsPop policy={policy} onClose={() => setPolicyOpen(false)} />}
+      {pop && r2 && <AddedPop item={pop} prices={r2.added.prices} freeOver={r2.added.freeOver} onClose={() => setPop(null)} />}
       {ask && <StockAsk variant={ask} label={requestLabel(ask) ? variantLabel(ask, locale) : ""} locale={locale} onClose={() => setAsk(null)} />}
     </article>
   );

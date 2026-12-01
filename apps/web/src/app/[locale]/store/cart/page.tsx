@@ -33,7 +33,7 @@ export default async function CartPage({ params }: Props) {
         <StoreBannerLine banner={s.banner} locale={locale} />
         <h1 className="st-title">{s.t.cart}</h1>
         <CartView locale={locale} products={cartProducts(s.store)} settings={s.settings} whens={allWhens(s, locale)} licence={s.licence}
-          applePay={s.settings.enabled && payReady() && !!payEnv().APPLE_PAY_DOMAIN_FILE} reserve={reserve} minOrder={s.rules.minOrder} />
+          applePay={s.settings.enabled && payReady() && !!payEnv().APPLE_PAY_DOMAIN_FILE} reserve={reserve} minOrder={s.rules.minOrder} freeOver={s.freeOver} />
       </div>
     </PageShell>
   );

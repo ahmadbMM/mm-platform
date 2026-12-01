@@ -351,9 +351,12 @@ describe("the product page", () => {
     const src = readFileSync(fileURLToPath(new URL("../../app/[locale]/store/[slug]/page.tsx", import.meta.url)), "utf8");
     const block = src.slice(src.indexOf("{/* w3b sections */}"), src.indexOf("{/* end w3b */}"));
     expect(src.split("{/* w3b sections */}")).toHaveLength(2);
-    for (const c of ["FitPanel", "InTheBox", "CompleteRide", "StarterBundle", "CompareBikes", "TradeIn", "ProductReviews", "ProductFaq", "ProductJsonLd"]) expect(block, c).toContain(`<${c} `);
-    expect(src.indexOf('id="st-spec-h"')).toBeLessThan(src.indexOf("{/* w3b sections */}"));
-    expect(src).toContain("<SpecTable groups={specs} locale={locale} />");
+    for (const c of ["CompleteRide", "StarterBundle", "CompareBikes", "TradeIn", "ProductFaq", "ProductJsonLd"]) expect(block, c).toContain(`<${c} `);
+    // round 2 (ST05-A): the description, specifications, fit, box, warranty and reviews are folding rows above them
+    expect(src.indexOf("<FoldRows ")).toBeLessThan(src.indexOf("{/* w3b sections */}"));
+    const rows = readFileSync(fileURLToPath(new URL("../../components/store/r2-pdp.tsx", import.meta.url)), "utf8");
+    for (const c of ["FitPanel", "InTheBox", "ReviewList"]) expect(rows, c).toContain(`<${c} `);
+    expect(rows).toContain("<SpecTable groups={specs} locale={locale} />");
     expect(src).not.toContain('className="st-specs"');
   });
 });
