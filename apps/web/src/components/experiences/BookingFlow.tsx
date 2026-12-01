@@ -34,6 +34,7 @@ import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
 import XpDetails from "@/components/xp/XpDetails";
 import XpRiders from "@/components/xp/XpRiders";
 import { xpBookWords } from "@/components/xp/XpBook.words";
+import { signupWords } from "@/components/account/Signup.words";
 import "./booking-flow.css";
 
 // Booking on micromobility.sa itself (the owner, 2026-10-03: "full booking on the website"; the user, 2026-11-19: "make
@@ -1377,6 +1378,7 @@ type PopProps = {
   rm?: { ask: string; keep: string; busy: boolean; failed: boolean; go: (r: SavedRider) => void };
 };
 function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, pillName, onAgree, rm }: PopProps) {
+  const have = signupWords(locale); // "Already have an account?" and "Sign in", as Your details says them
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -1435,6 +1437,8 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
         <div className="bk-pop-head"><span className="bk-lock"><Ic name="lock" size={16} /></span><h2 id={label} className="bk-pop-title">{t.membersTitle}</h2>{x}</div>
         <p className="bk-pop-msg">{t.membersMsg}</p>
         <a className="bk-btn wide" href={links.apply}>{t.membersApply}</a>
+        {/* a member who is not signed in yet: the sign-in is the first line of Your details, behind this pop-up */}
+        {!acct && <button type="button" className="bk-btn2 wide xpb-pop-signin" onClick={close}>{have.have} {have.signIn}</button>}
       </div>
     );
   } else if (modal.kind === "rejected") {

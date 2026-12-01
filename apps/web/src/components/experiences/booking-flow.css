@@ -65,6 +65,8 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-btn:hover { background: #06603b; }
 .bk-btn:disabled { opacity: .45; cursor: default; }
 .bk-btn.wide { width: 100%; }
+.bk-btn2.wide { width: 100%; }
+.xpb-pop-signin { margin-top: 10px; }
 .bk-btn.grow { flex: 1 1 200px; }
 .bk-btn2 { border: 1px solid rgba(26, 25, 25, .24); border-radius: 999px; background: #fff; color: #1a1919 !important; font-weight: 600; min-height: 48px; }
 .bk-btn2:hover { background: #f4f1ea; }
