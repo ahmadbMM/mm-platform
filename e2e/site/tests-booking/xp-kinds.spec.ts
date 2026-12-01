@@ -14,6 +14,7 @@ const json = (r: Route, body: unknown, status = 200) => r.fulfill({ status, cont
 const SARA = { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
   country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null };
 const DEFE = () => `/experiences/defe-run/${day(11)}/book`;
+const KTRI = () => `/experiences/kaust-triathlon/${day(13)}/book`;
 const RUNHER = () => `/experiences/run-for-her/${day(12)}/book`;
 
 /** The stub's scene and a signed-in browser. `asks`: the layout's pop-ups that the test wants for real (the race
@@ -72,6 +73,13 @@ async function sizes(page: Page) {
 }
 /** The words of the booking steps on screen, for the rule that a session without bikes never says ride, rider or bike. */
 const stepText = (page: Page) => page.locator(".xs.bk").innerText();
+/** What a part of the page says, less the row that says how a booking is cancelled (staff's words, "Free, any time
+ *  before the start", on every kind): the rest must never call the KAUST Triathlon's place Free. */
+const priceWords = (page: Page, root: string) => page.locator(root).evaluate((el) => {
+  const c = el.cloneNode(true) as HTMLElement;
+  c.querySelectorAll("[data-row=cancel], [data-fact=cancel]").forEach((x) => x.remove());
+  return c.textContent ?? "";
+});
 const CYCLING = /\b(ride|rides|rider|riders|bike|bikes|cycling)\b/i;
 
 test.use({ storageState: XP_V2 });
@@ -314,6 +322,196 @@ test.describe("Run for Her", () => {
     await page.goto(`${RUNHER()}?lang=en`);
     await expect(page.getByRole("dialog")).toContainText("Community members only");
     await expect(page.locator("[data-kind-step]")).toHaveCount(0);
+  });
+});
+
+// ── The KAUST Triathlon ─────────────────────────────────────────────────────────────────────────
+test.describe("the KAUST Triathlon", () => {
+  const post = (page: Page, kind: unknown) => page.request.post("/api/booking", {
+    headers: { origin: test.info().project.use.baseURL as string, "content-type": "application/json" },
+    data: { sessionId: "t-kt", riders: [{ name: "", height: "", type: "" }], group: null, addons: [], promo: null, waiver: true, seatOnly: true, lang: "en", ...(kind ? { kind } : {}) },
+  });
+  const race = (page: Page) => page.getByRole("radiogroup", { name: "Pick your race" });
+
+  test("a member books the Sprint with a rented bike: the race, the bike, the promise, review, booked, the race question; never Free", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await scene(page, {}, { asks: ["pending-race-reg"] });
+    await page.goto(`${KTRI()}?lang=en`);
+    await expect(page.locator("h1")).toHaveText("Your race");
+    await expect(page.locator(".xpb-steps li")).toHaveText(["Your race", "Review"]);
+    // the five races, each with its distances, start and entry fee on the organiser's site, and a visitor's place for a member
+    await expect(race(page).getByRole("radio")).toHaveCount(6);
+    await expect(race(page).locator("[data-opt=oly_team]")).toContainText("Olympic relay team");
+    await expect(race(page).locator("[data-opt=spr]")).toContainText("400 m swim · 20 km bike · 5 km run");
+    await expect(race(page).locator("[data-opt=spr]")).toContainText("Starts 7:30 AM");
+    await expect(race(page).locator("[data-opt=spr] .xpb-k-meta")).toContainText(/Race entry .*250/);
+    await expect(race(page).locator("[data-opt=visitor]")).toContainText("Visitor");
+    if (phone()) expect(await barFixed(page)).toBe(false);
+    // Continue with nothing picked says so at the races
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-tri-race [role=alert]")).toHaveText("Pick your race.");
+    await race(page).locator("[data-opt=spr]").click();
+    // a race with a bike leg asks about the bike; renting asks the type and the height, which starts from the account's
+    const bike = page.getByRole("radiogroup", { name: "Your bike for the race" });
+    await bike.getByRole("radio", { name: "Rent a MicroMobility bike" }).click();
+    await expect(page.locator("#xpb-tri-h")).toHaveValue("168");
+    const types = page.getByRole("radiogroup", { name: "Bike type" }).getByRole("radio");
+    await expect(types).toHaveCount(5);
+    await types.filter({ hasText: "Road Carbon" }).click();
+    const pop = page.getByRole("dialog");
+    await expect(pop).toContainText("Subject to availability");
+    await pop.getByRole("button", { name: "Got it" }).click();
+    await types.filter({ hasText: /^Road/ }).first().click();
+    await expect(page.locator(".xpb-kfacts [data-row=collect]")).toContainText("Sharafeyah branch");
+    await expect(page.locator(".xpb-kfacts [data-row=report]")).toContainText("6 AM · KAUST Urban Beach");
+    await expect(page.locator(".xpb-kfacts [data-row=closes] dt")).toHaveText("Registration closes");
+    // the promise to enter the race itself is the last thing asked
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-tri-must [role=alert]")).toHaveText("Tick that you will register and pay on the KAUST Triathlon website.");
+    await page.locator("#xpb-tri-must input").check();
+    expect(await priceWords(page, ".xs.bk")).not.toMatch(/\bFree\b/);
+    expect(await noSideScroll(page)).toBe(true);
+    expect(await sizes(page)).toEqual({ small: [], tiny: [] });
+    if (phone()) expect(await barFixed(page)).toBe(true);
+    await shot(page, "ktri-race-en");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator(".xpb-kfacts [data-row=race]")).toHaveText("Your raceSprint");
+    await expect(page.locator(".xpb-kfacts [data-row=bike]")).toContainText(/Road · 168 cm · .*75.*paid at the Sharafeyah branch/);
+    // the place in the group never says a price, nor Free: the race entry is the organiser's
+    expect(await priceWords(page, ".xs.bk")).not.toMatch(/\bFree\b/);
+    await expect(page.locator(".bk-sum-tot, .xpb-facts [data-row=pay]")).toHaveCount(0);
+    await shot(page, "ktri-review-en");
+    await page.locator("#bk-wv-cb").check();
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+    const e = await entries(page);
+    expect(e).toHaveLength(1);
+    expect(e[0]).toMatchObject({ session_id: "t-kt", name: "Sara Khalid", type_preference: "Road", height: 168, size: "S", tri_race: "spr", status: "waiting", waiver_version: "activity-2026-11-v4" });
+    expect((await wrote(page, "customer_set_tri_race"))[0]).toMatchObject({ p_race: "spr" });
+    expect(await wrote(page, "customer_tri_team")).toHaveLength(0);
+    // the ticket knows the race, and the race's own registration is asked about at once
+    const ask = page.locator(".rr-gate");
+    await expect(ask).toContainText("Have you registered through the KAUST Triathlon registration website?");
+    await ask.getByRole("button", { name: "Yes" }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(page.locator(".tk-card")).toContainText("Sprint");
+    await shot(page, "ktri-booked-en");
+    expect(errors).toEqual([]);
+  });
+
+  test("a relay: a teammate's code is read first (wrong code, a leg already taken, the team's own race), two legs at most, and the team is joined with the booking", async ({ page }) => {
+    await scene(page, { teams: { "KT-AB12": { race: "spr_team", taken: "swim", n: 1, mates: [{ first: "Noor", legs: "swim" }] } } });
+    await page.goto(`${KTRI()}?lang=en`);
+    await race(page).locator("[data-opt=oly_team]").click();
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-tri-team [role=alert]")).toHaveText("Start a new team or join one.");
+    await page.getByRole("radiogroup", { name: "Your relay team" }).getByRole("radio", { name: "Join a team" }).click();
+    await page.locator("#xpb-tri-code").fill("kt-zz99");
+    await expect(page.locator("#xpb-tri-code")).toHaveValue("KT-ZZ99");
+    const legs = page.getByRole("group", { name: "Your legs" });
+    await legs.getByRole("button", { name: "Swim" }).click();
+    await page.locator("#xpb-tri-must input").check();
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-tri-team [role=alert]")).toHaveText("No team with that code on this date.");
+    await page.locator("#xpb-tri-code").fill("ab12");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-tri-legs [role=alert]")).toHaveText("A teammate already does that leg.");
+    // two legs at most: a third is refused and said, never swapped
+    await legs.getByRole("button", { name: "Swim" }).click();
+    await legs.getByRole("button", { name: "Bike" }).click();
+    await legs.getByRole("button", { name: "Run" }).click();
+    await legs.getByRole("button", { name: "Swim" }).click();
+    await expect(page.locator("#xpb-tri-legs [role=alert]")).toHaveText("Two legs at most. Untick one first.");
+    await expect(legs.locator("[aria-pressed=true]")).toHaveText(["Bike", "Run"]);
+    // the bike leg is this teammate's, so the bike is asked
+    await page.getByRole("radiogroup", { name: "Your bike for the race" }).getByRole("radio", { name: "I have my own bike" }).click();
+    await shot(page, "ktri-relay-en");
+    // the team races the Sprint: the race follows it, said once, and Continue then goes on
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("#xpb-tri-team [role=status]")).toHaveText("This team races the Sprint relay team. Your race is set to it.");
+    await expect(race(page).locator("[data-opt=spr_team]")).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator(".xpb-kfacts [data-row=race]")).toHaveText("Your raceSprint relay team");
+    await expect(page.locator(".xpb-kfacts [data-row=team]")).toHaveText("Relay teamKT-AB12");
+    await expect(page.locator(".xpb-kfacts [data-row=legs]")).toHaveText("Your legsBike · Run");
+    await expect(page.locator(".xpb-kfacts [data-row=bike]")).toHaveText("Your bikeOwn bike");
+    await page.locator("#bk-wv-cb").check();
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+    expect((await entries(page))[0]).toMatchObject({ tri_race: "spr_team", type_preference: "Own", height: null, size: "" });
+    expect((await wrote(page, "customer_tri_team"))[0]).toMatchObject({ p_op: "join", p_code: "KT-AB12", p_legs: "bike,run" });
+    await expect(page.locator(".xpb-next [data-row=team]")).toHaveText("Relay teamKT-AB12");
+    // a teammate is a first name and their legs on the ticket, nothing more
+    await expect(page.locator(".tk-card")).toContainText("Noor");
+    expect(await priceWords(page, ".xs.bk")).not.toMatch(/\bFree\b/);
+  });
+
+  test("a relay racer starts a new team: no bike asked without the bike leg, and the code comes with the booking", async ({ page }) => {
+    await scene(page);
+    await page.goto(`${KTRI()}?lang=en`);
+    await race(page).locator("[data-opt=oly_team]").click();
+    await page.getByRole("radiogroup", { name: "Your relay team" }).getByRole("radio", { name: "Start a new team" }).click();
+    await page.getByRole("group", { name: "Your legs" }).getByRole("button", { name: "Run" }).click();
+    await expect(page.locator("#xpb-tri-bike")).toHaveCount(0);
+    await page.locator("#xpb-tri-must input").check();
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator("h1")).toHaveText("Review");
+    await page.locator("#bk-wv-cb").check();
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+    expect((await entries(page))[0]).toMatchObject({ tri_race: "oly_team", type_preference: "None", height: null });
+    expect((await wrote(page, "customer_tri_team"))[0]).toMatchObject({ p_op: "new", p_code: null, p_legs: "run" });
+    await expect(page.locator(".xpb-next [data-row=team]")).toHaveText("Relay teamKT-7QX4");
+  });
+
+  test("a member comes as a visitor: no bike, no promise, no race question", async ({ page }) => {
+    await scene(page, {}, { asks: ["pending-race-reg"] });
+    await page.goto(`${KTRI()}?lang=en`);
+    await race(page).locator("[data-opt=visitor]").click();
+    await expect(page.locator("#xpb-tri-bike, #xpb-tri-must, #xpb-tri-team")).toHaveCount(0);
+    await expect(page.locator(".xpb-kfacts [data-row=closes]")).toHaveCount(0);
+    await shot(page, "ktri-visitor-en");
+    await page.getByRole("button", { name: "Review booking" }).click();
+    await expect(page.locator(".xpb-kfacts [data-row=race]")).toHaveText("Coming asComing to watch and cheer");
+    await page.locator("#bk-wv-cb").check();
+    await page.getByRole("button", { name: "Book", exact: true }).click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+    expect((await entries(page))[0]).toMatchObject({ tri_race: "visitor", type_preference: "Own", height: null, size: "" });
+    expect(await wrote(page, "customer_set_tri_race")).toHaveLength(0);
+    await expect(page.locator(".tk-card")).toContainText("Coming to watch and cheer");
+    await page.waitForTimeout(600);
+    await expect(page.locator(".rr-gate")).toHaveCount(0);
+  });
+
+  test("anyone but a member is sent to the race's own registration, and the server takes no booking that skips the step", async ({ page }) => {
+    await scene(page, { member: false });
+    const r = await page.request.get(`${KTRI()}?lang=en`, { maxRedirects: 0 });
+    expect(r.status()).toBe(307);
+    expect(r.headers().location).toBe("https://rec.coastline-fm.com/events/kaust-triathlon-2026/register");
+    expect(await (await post(page, { tri: { race: "spr", bike: "own", must: true } })).json()).toMatchObject({ ok: false, error: "members" });
+    await scene(page);
+    // a member's request without the step's answers, with a rental no height sizes, or without the promise
+    expect(await (await post(page, null)).json()).toMatchObject({ ok: false, error: "invalid" });
+    expect(await (await post(page, { tri: { race: "spr", bike: "rent", type: "Road", height: "40", must: true } })).json()).toMatchObject({ ok: false, error: "invalid" });
+    expect(await (await post(page, { tri: { race: "oly", bike: "own", must: false } })).json()).toMatchObject({ ok: false, error: "invalid" });
+    expect(await (await post(page, { tri: { race: "oly_team", team: "join", code: "!!", legs: ["run"], must: true } })).json()).toMatchObject({ ok: false, error: "invalid" });
+    expect(await wrote(page, "customer_create_booking")).toHaveLength(0);
+  });
+
+  test("its page says the race entry fees and never the word Free", async ({ page }) => {
+    await scene(page);
+    await page.goto(`/experiences/kaust-triathlon/${day(13)}?lang=en`);
+    await expect(page.locator("[data-fact=fees]")).toContainText(/Individual SAR 250 · Relay team SAR 600 · Future Champs SAR 30/);
+    await expect(page.locator("[data-fact=races]")).toContainText("Olympic 6:30 AM");
+    expect(await priceWords(page, ".xpk")).not.toMatch(/\bFree\b/);
+    await expect(page.locator("[data-fact=price]")).toHaveCount(0);
+    // who it is for is said in the booking app's own words, never "Everyone" on a members' date
+    await expect(page.locator("[data-fact=who]")).toContainText("Community members book a place in our group.");
+    // its Book is the site's own steps
+    await expect(page.locator(`a[href*="/experiences/kaust-triathlon/${day(13)}/book"]`).first()).toBeVisible();
   });
 });
 

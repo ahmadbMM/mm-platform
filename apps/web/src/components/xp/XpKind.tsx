@@ -1,13 +1,18 @@
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
 import { experiencesSchema } from "@/content/pages/experiences";
-import { serverL } from "@/i18n/dicts";
+import { serverL, serverLocalize } from "@/i18n/dicts";
 import { fill } from "@/i18n/tx";
 import { resolvePage } from "@/lib/content";
 import { bookingAt, infoWho } from "@/lib/event-info";
 import { RIDE_GROUP_KM } from "@/lib/kind-theme";
 import { BOOKING_URL, bookingLink } from "@/lib/links";
 import { loadRides, type RideKind } from "@/lib/rides";
-import { kmText } from "@/lib/tickets";
+import { T as TICKET } from "@/components/booking/tickets.text";
+import { fmtSar } from "@/lib/fill";
+import { RUN_KMS } from "@/lib/booking-kinds";
+import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
+import { fmtClock, kmText } from "@/lib/tickets";
+import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import { xpKindRating, xpQuotes } from "@/lib/xp/kind-proof";
 import { loadXp } from "@/lib/xp/load";
@@ -44,7 +49,7 @@ export type XpKindProps = {
 
 /** The kinds whose "Who" is more than members or everyone, in the words today's Details say (lib/event-info.ts infoWho;
  *  every text here is one the site's dictionaries already hold). */
-const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena"]);
+const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena", "ktri"]);
 
 /** The shared lines when the request's Experiences cannot be read: nothing is said. */
 const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, ridersOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
@@ -68,6 +73,8 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     vlap: tx("Community members and Victory Lap athletes, 16 and over", "أعضاء المجتمع ورياضيو فيكتوري لاب، من 16 عامًا فأكثر"),
     arena: tx("Community members, in teams of two", "أعضاء المجتمع، في فرق من شخصين"),
     arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."),
+    // the KAUST Triathlon (the booking app's ktWho): a members' date is listed to everyone, and says who books what
+    ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."),
   }) : undefined;
   const [rating, quotes, weather, km] = await Promise.all([
     xpKindRating(kind),
@@ -91,7 +98,34 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     } : null,
     // a calendar to follow only for a kind every visitor sees and the public texts name
     calHref: at.kind.public && at.kind.nameKey ? `/api/xp/cal/${at.kind.slug}${locale === "en" ? "" : `?lang=${locale}`}` : null,
+    own: ownFacts(kind, locale),
   };
+}
+
+/** A kind's own facts, in the words its Details and its ticket already say (the booking app's _infoFacts): the KAUST
+ *  Triathlon's report time, bike collection, races with their starts, race entry fees (paid on the organiser's site: the
+ *  place in the group never says a price), when entries close and the gate pass; the DEFE run's distance, kit collection
+ *  and race; Run for Her's distances. */
+function ownFacts(kind: RideKind, locale: string): { k: string; label: string; value: string }[] {
+  const tx = serverL(locale);
+  if (kind === "ktri") {
+    const clock = (v: string) => fmtClock(v, locale), sar = (n: number) => fmtSar(n, locale);
+    return [
+      { k: "report", label: tx("Report", "الحضور"), value: clock(KTRI_REPORT) },
+      { k: "bikes", label: tx("Bike collection", "استلام الدراجة"), value: tx("Sharafeyah branch · Thursday 3 Dec, during working hours", "فرع الشرفية · الخميس 3 ديسمبر، خلال ساعات العمل") },
+      { k: "races", label: tx("Races", "السباقات"), value: fill(tx("Olympic {0} · Sprint {1} · Future Champs {2}", "الأولمبي {0} · السريع {1} · أبطال المستقبل {2}"), clock(KTRI_RACES[0].start), clock(KTRI_RACES[1].start), clock(KTRI_RACES[4].start)) },
+      { k: "fees", label: tx("Race entry", "رسوم السباق"), value: fill(tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"), sar(KTRI_RACES[0].fee), sar(KTRI_RACES[2].fee), sar(KTRI_RACES[4].fee)) },
+      { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م") },
+      { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "لا تسكن في كاوست؟ بعد التسجيل، قدّم على تصريح الدخول عبر الرابط الذي يرسله المنظمون. بدونه لا يمكنك دخول كاوست.") },
+    ];
+  }
+  if (kind === "defe5k" || kind === "runher") {
+    const t = serverLocalize(TICKET, locale), w = xpKindsWords(locale);
+    return kind === "defe5k"
+      ? [{ k: "distance", label: w.distance, value: t.rtKm("5") }, { k: "kit", label: t.defeKitLabel, value: t.defeKitTxt }, { k: "race", label: t.defeRaceLabel, value: t.defeRaceTxt }]
+      : [{ k: "distance", label: w.distance, value: RUN_KMS.map((k) => t.rtKm(String(k))).join(" · ") }];
+  }
+  return [];
 }
 
 export default async function XpKind({ at, name, facts, locale, words, inPane = false }: XpKindProps) {

@@ -38,6 +38,7 @@ import { KindFacts } from "@/components/xp/XpKindParts";
 import XpRaceAsk from "@/components/xp/XpRaceAsk";
 import { useXpKind } from "@/components/xp/useXpKind";
 import { isRaceRegKind } from "@/lib/tickets";
+import type { TriTeam } from "@/lib/ktri";
 import { signupWords } from "@/components/account/Signup.words";
 import "./booking-flow.css";
 
@@ -132,7 +133,9 @@ type Done = { tickets: TicketRow[]; booked: { id: string; status: string }[]; se
   /** The locker picked on the review, once reserved: said when the database held another door, or could not hold one. */
   locker?: string;
   /** v2: what is paid at the booth (lib/booking-xp.ts payDue), null when there is nothing to say; the note that did not save. */
-  due?: number | null; noteLost?: boolean };
+  due?: number | null; noteLost?: boolean;
+  /** v2, a KAUST Triathlon relay: the team started or joined with the booking, or why it was not (lib/booking-server.ts). */
+  tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: Map<string, TriTeam> };
 
 /** An amount as the booking app writes it (_sar): the riyal sign left of the number, isolated left to right, two decimals
  *  only when it has a fraction (57.50); a range "lo – hi" when a type's fare may rise. The sign is drawn for the eye alone
@@ -215,6 +218,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     on: !!v2 && !!acctNow && acctState === "ready", sel: v2 ? sel : null, locale, today,
     sess: { name: v2?.name ?? "", day: v2?.day ?? "", time: v2?.time ?? "", place: v2?.place?.name ?? "" },
     onName: (name) => setAcctNow((a) => (a ? { ...a, name } : a)),
+    member: !!acctNow?.member, height: acctNow?.height ?? null, prices,
   });
   const fk = () => evKey ?? sel?.kind ?? "";
 
@@ -613,7 +617,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       });
       const b = (await res.json().catch(() => ({}))) as {
         ok?: boolean; error?: string; detail?: string; tickets?: TicketRow[]; booked?: { id: string; status: string; price?: number | null }[]; session?: TicketSession | null; addonsSaved?: boolean; route?: TicketRoute | null;
-        noteSaved?: boolean;
+        noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
       };
       if (b.ok && Array.isArray(b.tickets)) {
         const bookedRows = Array.isArray(b.booked) ? b.booked.filter((x) => x && typeof x.id === "string") : [];
@@ -631,7 +635,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         }
         setDone({
           tickets: b.tickets, booked: bookedRows, session: b.session ?? null, addonsSaved: b.addonsSaved !== false, route: b.route ?? null, locker: lockerLine,
-          ...(v2 ? { due: payDue({ free, booked: bookedRows.map((x) => ({ status: x.status, price: x.price ?? null })), addons: b.addonsSaved !== false ? addonOnly : 0, locker: lockerPaid }), noteLost: b.noteSaved === false } : {}),
+          ...(v2 ? { due: payDue({ free, booked: bookedRows.map((x) => ({ status: x.status, price: x.price ?? null })), addons: b.addonsSaved !== false ? addonOnly : 0, locker: lockerPaid }), noteLost: b.noteSaved === false, ...(b.tri ? { tri: b.tri } : {}),
+            ...(Array.isArray(b.triTeams) ? { triTeams: new Map(b.triTeams.map((x) => [x.entryId, { team: x.team, legs: x.legs, mates: x.mates }])) } : {}) } : {}),
         });
         setAcctNow((a) => {
           if (!a) return a;
@@ -840,6 +845,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (done.due != null) rows.push({ key: "pay", label: xw.pay, value: fillNode(xw.payAt, <Money n={done.due} word={word} />) });
     if (v2.collect && !doneWl) rows.push({ key: "collect", label: xw.collect, value: <bdi>{v2.collect}</bdi> });
     if (v2.gather) rows.push({ key: "gather", label: v2.gatherWord || xw.gather, value: <bdi>{v2.gather}</bdi> });
+    // a relay team started or joined with the booking: its code, to share (the ticket's own box changes it)
+    if (done.tri?.team) rows.push({ key: "team", label: tk.ktTeamK, value: <bdi dir="ltr">{done.tri.team}</bdi> });
     if (v2.place?.name) rows.push({ key: "where", label: xw.where, value: <>{v2.place.name}{v2.place.map && <> <a className="xpb-map" href={v2.place.map} target="_blank" rel="noopener">{xw.map}</a></>}</> });
     let ics = "";
     if (ds && !doneWl) {
@@ -851,7 +858,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;
     // a pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, as the ticket's own
     const pass = !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["defe5k", "arena", "paint", "blood"].includes(ds?.kind ?? "");
-    const warns = [!done.addonsSaved ? t.addonsNotSaved : "", done.locker ?? "", done.noteLost ? xw.noteNotSaved : ""].filter(Boolean);
+    const triErr = done.tri?.error;
+    const warns = [!done.addonsSaved ? t.addonsNotSaved : "", done.locker ?? "", done.noteLost ? xw.noteNotSaved : "",
+      triErr ? (triErr === "noTeam" ? tk.ktErrNoTeam : triErr === "full" ? tk.ktErrFull : triErr === "legTaken" ? tk.ktErrLeg : triErr === "busy" ? tk.ktErrBusy : tk.ktTeamNone) : ""].filter(Boolean);
     body = (
       <XpBooked title={doneTitle} tick={!doneWl && !doneAppr} warns={warns} sub={done.tickets.length < done.booked.length ? t.doneInAccount : null} rows={rows}
         calendar={ics ? { href: `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`, file: `micromobility-${(ds?.date ?? "").replace(/-/g, "")}.ics`, label: tk.calendar } : null}
@@ -862,7 +871,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           <TicketCard key={r.id} locale={locale} today={today} rows={[r]} session={ds ?? undefined} name={v2.name}
             cue={ticketCue([r], ds ?? undefined, null)} t={tk} gather={text.gather} start={text.start} typeName={typeName}
             links={{ edit: null, manage: links.account, place: null }}
-            route={done.route ?? routes[r.sessionId] ?? null} now={now} wallet={null} addonItems={ticketItems} />
+            route={done.route ?? routes[r.sessionId] ?? null} now={now} wallet={null} addonItems={ticketItems} typePrices={prices} ktTeams={done.triTeams ?? null} />
         ))}
         {/* a race entered on its organiser's own site: asked the moment the place is booked, as the booking app asks */}
         {ds && isRaceRegKind(ds) && <XpRaceAsk locale={locale} ids={done.tickets.map((r) => r.id)} />}
@@ -1281,7 +1290,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             </div>
           ))}
           {/* the total at the foot of the booking's own card, not a card of its own (the booking app, 2026-11-30) */}
-          <div className="bk-rv-sum">
+          {/* the KAUST Triathlon says no price: its place in the group is free, its race entry is the organiser's */}
+          {sel.kind !== "ktri" && <div className="bk-rv-sum">
           {addonTotal > 0 && (
             <>
               <p className="bk-sum-row"><span>{t.rental}</span>{rental}</p>
@@ -1290,7 +1300,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             </>
           )}
           <p className={`bk-sum-tot${addonTotal > 0 ? " sep" : ""}`}><span>{t.total}</span>{grand}</p>
-          </div>
+          </div>}
           {/* a kind's own answers, as labelled rows */}
           {kind && <KindFacts rows={kind.rows} />}
           {v2 && (payRow || !!v2.cancelRow) && (

@@ -57,7 +57,9 @@ export default async function XpBookPage({ params }: Params) {
   if (!s) redirect(`/experiences/${at.kind.slug}/${encodeURIComponent(date)}`);
   if (s.byCode) redirect(s.bookHref);
   const c = resolvePage(experiencesSchema, xp.content, xp.locale);
-  if (!at.kind.here) redirect(s.out || bookingAt(bookingLink(S(c.hero.bookHref), locale), at.kind.card, s.id));
+  // the KAUST Triathlon for anyone but a member of a members' date: the race's own registration, never these steps
+  if (s.out) redirect(s.out);
+  if (!at.kind.here) redirect(bookingAt(bookingLink(S(c.hero.bookHref), locale), at.kind.card, s.id));
   if (!s.bookable) redirect(s.href);
   const rides = await loadRides();
   const ride = rides?.sessions.find((x) => x.id === s.id);

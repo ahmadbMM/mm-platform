@@ -52,6 +52,9 @@ export type XpKindExtra = {
   satRoute: RouteWords | null;
   /** The kind's calendar feed on this site (/api/xp/cal/<kind>), or null for a kind that has none. */
   calHref: string | null;
+  /** The kind's own facts, as labelled rows (a triathlon's races and entry fees, a run's distance): the booking app's
+   *  Details say the same (_infoFacts). */
+  own?: readonly { k: string; label: string; value: string }[];
 };
 
 export type XpKindViewProps = {
@@ -123,6 +126,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       <aside className="xpk-side">{dates(false)}</aside>
       <div className="xpk-rest">
         <XpFacts rows={more} className="more" />
+        {x.own && x.own.length > 0 && <XpFacts rows={x.own} className="more own" />}
         <XpMeet place={place} title={kw.meet} words={kw} />
         {(facts.route || x.satRoute) && (
           <section className="xpk-sec xpk-route">

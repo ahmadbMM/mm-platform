@@ -58,6 +58,8 @@ function fresh() {
       country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null },
     member: true, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
     riders: [], ridersOff: false, emergency: null, consents: null,
+    // KAUST Triathlon relay teams of the date, by code: { race, taken: "swim,run", n, mates: [{ first, legs }] }
+    teams: {},
     bookings: [],
     writes: [],
     seq: 1,
@@ -83,6 +85,8 @@ const READS = {
   customer_about: () => [{ profession: null, workplace: null, heard_from: null, sign_in: "password" }],
   customer_sport: () => [{ competes: false, federations: [], other: null, asked: true }],
   customer_vl_teams: () => [],
+  // a relay racer's teams (rentals 20261201170000): the code, their legs, and each teammate's first name and legs
+  customer_tri_teams: () => st.bookings.filter((b) => b.tri_team).map((b) => ({ entry_id: b.id, team: b.tri_team, legs: b.tri_legs, mates: st.teams[b.tri_team]?.mates ?? [] })),
   customer_blood_rewards: () => [],
   // lockers on the circuit night (the review's picker, components/booking/LockerPick.tsx): 6-8 PM, 9-11 PM or both
   customer_locker_offer: (a) => (a.p_session === "t-jcc"
@@ -133,12 +137,20 @@ function guard(s, e) {
     if (e.share_ok !== true) return P0001("Agree to share your details for the race.", "RUN_SHARE");
     if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
   }
+  // the KAUST Triathlon (rentals 20261201170000 _ktri_entry_guard): a visitor is a member, with no bike; one place
+  if (s.ride_kind === "ktri") {
+    if (e.tri_race === "visitor" && !st.member) return P0001("Visitor places are for community members.", "NOT_MEMBER");
+    if (e.tri_race === "visitor" && e.type_preference !== "Own") return P0001("A visitor books no bike.", "VISITOR_NO_BIKE");
+    if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
+  }
   return null;
 }
 /** The columns the database sets or keeps on a kind's row: a DEFE run is 5 km whoever writes it, and its race question
  *  starts unanswered; a Run for Her row is stamped when its runner agreed to share their details. */
 function kindCols(s, e) {
   if (s && s.ride_kind === "defe5k") return { run_km: 5, race_reg: null, session_date: s.session_date };
+  // a KAUST Triathlon row keeps its race; a team is never set with the booking, and the race question starts unanswered
+  if (s && s.ride_kind === "ktri") return { tri_race: e.tri_race ?? null, tri_team: null, tri_legs: null, race_reg: null };
   if (s && s.ride_kind === "runher") return { data_share_at: e.share_ok === true ? new Date().toISOString() : null };
   return {};
 }
@@ -226,6 +238,29 @@ const WRITES = {
     b.race_reg = a.p_answer;
     return { status: 200, body: true };
   },
+  // the KAUST Triathlon's race on a booked row, and a relay racer's team (rentals 20261122150000, 20261201170000)
+  customer_set_tri_race: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_entry_id);
+    if (!b || b.tri_race === "visitor") return { status: 200, body: false };
+    if (!["oly", "spr", "oly_team", "spr_team", "champs"].includes(a.p_race)) return { status: 400, body: { code: "22023", message: "BAD_INPUT", details: "tri_race" } };
+    b.tri_race = a.p_race;
+    return { status: 200, body: true };
+  },
+  customer_tri_team: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_entry_id);
+    if (!b) return { status: 400, body: P0001("NOT_FOUND", "") };
+    if (!["oly_team", "spr_team"].includes(b.tri_race)) return { status: 400, body: P0001("NOT_RELAY", "") };
+    const legs = String(a.p_legs ?? "").split(",").filter(Boolean);
+    if (a.p_op === "new") { b.tri_team = "KT-7QX4"; b.tri_legs = legs.join(","); st.teams[b.tri_team] = { race: b.tri_race, taken: b.tri_legs, n: 1, mates: [] }; }
+    else if (a.p_op === "join") {
+      const code = /^KT-/.test(a.p_code ?? "") ? a.p_code : `KT-${a.p_code}`, team = st.teams[code];
+      if (!team) return { status: 400, body: P0001("NO_TEAM", "") };
+      if (team.n >= 3) return { status: 400, body: P0001("TEAM_FULL", "") };
+      if (legs.some((l) => String(team.taken).split(",").includes(l))) return { status: 400, body: P0001("LEG_TAKEN", "") };
+      b.tri_team = code; b.tri_legs = legs.join(","); b.tri_race = team.race;
+    }
+    return { status: 200, body: { team: b.tri_team, legs: b.tri_legs, race: b.tri_race } };
+  },
   customer_set_height: (a) => { st.profile.height = a.p_height; return { status: 200, body: true }; },
   customer_set_birth_nat: (a) => { st.profile.birth_date = a.p_birth_date; st.profile.nationality = a.p_nationality; return { status: 200, body: true }; },
 };
@@ -235,6 +270,11 @@ const GONE = (fn) => ({ status: 404, body: { code: "PGRST202", message: `Could n
 // reads that may be refused (never counted among the writes)
 const ASKS = {
   customer_riders_list: () => (st.ridersOff ? GONE("customer_riders_list") : { status: 200, body: st.riders }),
+  // a relay team's code read before the booking (rentals 20261201170000 tri_team_peek): one row, or none
+  tri_team_peek: (a) => {
+    const code = /^KT-/.test(a.p_code ?? "") ? a.p_code : `KT-${a.p_code}`, team = st.teams[code];
+    return { status: 200, body: team && a.p_session_id === "t-kt" ? [{ team: code, race: team.race, taken: team.taken, n: team.n, is_full: team.n >= 3 }] : [] };
+  },
 };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,HEAD,OPTIONS,PATCH", "Access-Control-Expose-Headers": "content-range" };

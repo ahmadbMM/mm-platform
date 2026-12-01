@@ -1,6 +1,7 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { makeBooking, readInput, rpcCall } from "@/lib/booking-server";
 import { noteOf, saveRidersOf } from "@/lib/booking-xp";
+import { triTeamsOf } from "@/lib/ktri";
 import { savedRidersOn } from "@/lib/xp/riders-on";
 import { cookieValue } from "@/lib/live";
 import { loadTicketSessions } from "@/lib/tickets-data";
@@ -57,6 +58,11 @@ export async function POST(req: Request) {
     if (noteSaved) tickets = tickets.map((x) => (x.id === first ? { ...x, riderNote: note } : x));
   }
   if (await savedRidersOn()) for (const rider of saveRidersOf(more.saveRiders)) await rpcCall("customer_rider_save", { p_id: acct.id, p_token: acct.token, p_rider: rider });
+  // a relay team just started or joined: the ticket shows each teammate's first name and legs, nothing more
+  // (customer_tri_teams, as My Bookings reads them); a read that fails names nobody yet
+  const triTeams = r.tri && "team" in r.tri
+    ? [...triTeamsOf((await rpcCall<unknown>("customer_tri_teams", { p_id: acct.id, p_token: acct.token })).data)].filter(([id]) => r.booked.some((b) => b.id === id)).map(([entryId, t]) => ({ entryId, ...t }))
+    : null;
   // read with the account's token (list_sessions), as My Account's tickets are: a private ride keeps its name
   const sessions = await loadTicketSessions([input.sessionId], acct);
   // A breakfast spot for community members only (bike_slots._bfm, 2026-11-13; lib/tickets.ts bfFor) is told on the
@@ -78,5 +84,8 @@ export async function POST(req: Request) {
     addonsSaved: r.addonsSaved,
     ...(r.lockerSay ? { locker: r.lockerSay } : {}),
     ...(noteSaved === undefined ? {} : { noteSaved }),
+    // a KAUST Triathlon relay: the team started or joined with the booking, or why it was not (the ticket asks again)
+    ...(r.tri ? { tri: r.tri } : {}),
+    ...(triTeams ? { triTeams } : {}),
   });
 }

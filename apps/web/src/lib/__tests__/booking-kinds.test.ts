@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "@/i18n/locales";
 import { XP_KINDS_WORDS } from "@/components/xp/XpKinds.words";
-import { NO_KIND, kindStep, readKind, runAgeOn, runEntry, runNameParts, runNeeds, runRefusal, runShows, runnerAccountOf, runnerCheck, type RunnerAccount, type RunnerForm } from "../booking-kinds";
+import { NO_KIND, TRI_EMPTY, kindStep, readKind, readTri, runAgeOn, runEntry, runNameParts, runNeeds, runRefusal, runShows, runnerAccountOf, runnerCheck, triAfter, triBikeAsk, triBikeOf, triCheck, triCodeOk, triCodeTyped, triEntry, triRefusal,
+  type RunnerAccount, type RunnerForm, type TriForm } from "../booking-kinds";
+import { hasDetailsStep, needsBike, noCarbon, waiverKind } from "../booking";
 import { bookingEntries, readInput, type LiveSession } from "../booking-server";
 
 // The kinds with questions of their own (the owner's pick XB02-A, 2026-12-01): the rules their steps and the booking
@@ -17,7 +19,15 @@ describe("which kinds ask their own questions", () => {
   it("a run has a runner step; a ride, the pool and yoga have none", () => {
     expect(kindStep({ kind: "defe5k" })).toBe("runner");
     expect(kindStep({ kind: "runher" })).toBe("runner");
+    expect(kindStep({ kind: "ktri" })).toBe("tri");
     for (const kind of ["jcc", "saturday", "swim", "yoga", "event", "farm", "paint"] as const) expect(kindStep({ kind })).toBeNull();
+  });
+  it("the KAUST Triathlon is a place without a bike of its own, under the activity waiver, with a step, and rents Road Carbon", () => {
+    expect(needsBike({ kind: "ktri" })).toBe(false);
+    expect(waiverKind({ kind: "ktri" })).toBe("activity");
+    expect(hasDetailsStep({ kind: "ktri" })).toBe(true);
+    expect(noCarbon({ community: true, kind: "ktri" })).toBe(false);
+    expect(noCarbon({ community: true, kind: "saturday" })).toBe(true);
   });
 });
 
@@ -102,6 +112,78 @@ describe("the server's own check of a run", () => {
     expect(runnerAccountOf({ name: "Sara Khalid", email: "s@x.sa", birth_date: "1994-03-02", phone: "+9665" }, { emergency_name: "Ali", emergency_phone: "+9665", emergency_relation: "sibling" }))
       .toEqual({ name: "Sara Khalid", email: "s@x.sa", birth: "1994-03-02", phone: "+9665", em: { name: "Ali", phone: "+9665", rel: "sibling" } });
     expect(runnerAccountOf({ name: null, birth_date: "soon" }, { emergency_name: "Ali", emergency_phone: "", emergency_relation: null })).toEqual({ name: "", email: "", birth: "", phone: "", em: null });
+  });
+});
+
+describe("the KAUST Triathlon's race step", () => {
+  const tri = (p: Partial<TriForm>): TriForm => ({ ...TRI_EMPTY, ...p });
+  it("asks in the booking app's order: the race, the team, the legs, the bike, the promise", () => {
+    expect(triCheck(tri({}), true)).toEqual({ at: "race", error: "race" });
+    expect(triCheck(tri({ race: "visitor" }), false)).toEqual({ at: "race", error: "race" });
+    expect(triCheck(tri({ race: "visitor" }), true)).toBeNull(); // no bike, no promise
+    expect(triCheck(tri({ race: "oly_team" }), true)).toEqual({ at: "team", error: "team" });
+    expect(triCheck(tri({ race: "oly_team", team: "join", code: "K" }), true)).toEqual({ at: "team", error: "code" });
+    expect(triCheck(tri({ race: "oly_team", team: "join", code: "KT-7QX4" }), true)).toEqual({ at: "legs", error: "legs" });
+    expect(triCheck(tri({ race: "oly_team", team: "new", legs: ["swim", "bike", "run"] }), true)).toEqual({ at: "legs", error: "legs" });
+    expect(triCheck(tri({ race: "oly_team", team: "new", legs: ["run"] }), true)).toEqual({ at: "must", error: "must" }); // no bike leg, no bike asked
+    expect(triCheck(tri({ race: "oly_team", team: "new", legs: ["bike"] }), true)).toEqual({ at: "bike", error: "bike" });
+    expect(triCheck(tri({ race: "spr" }), true)).toEqual({ at: "bike", error: "bike" });
+    expect(triCheck(tri({ race: "spr", bike: "rent" }), true)).toEqual({ at: "bike", error: "bike" });
+    expect(triCheck(tri({ race: "spr", bike: "rent", type: "Road", height: "99" }), true)).toEqual({ at: "bike", error: "height" });
+    expect(triCheck(tri({ race: "spr", bike: "rent", type: "Road", height: "168" }), true)).toEqual({ at: "must", error: "must" });
+    expect(triCheck(tri({ race: "spr", bike: "own", must: true }), true)).toBeNull();
+    expect(triCheck(tri({ race: "champs", must: true }), false)).toBeNull(); // a run: no bike
+  });
+  it("asks about a bike only where the member rides one", () => {
+    expect(triBikeAsk({ race: "oly", legs: [] })).toBe(true);
+    expect(triBikeAsk({ race: "champs", legs: [] })).toBe(false);
+    expect(triBikeAsk({ race: "visitor", legs: [] })).toBe(false);
+    expect(triBikeAsk({ race: "spr_team", legs: ["swim"] })).toBe(false);
+    expect(triBikeAsk({ race: "spr_team", legs: ["bike", "run"] })).toBe(true);
+    expect(triBikeAsk({ race: null, legs: [] })).toBe(false);
+  });
+  it("writes the bike as the booking app does: a rental's type, height and size; Own; None; a visitor Own", () => {
+    expect(triBikeOf(tri({ race: "spr", bike: "rent", type: "Road", height: "168" }))).toEqual({ type: "Road", height: 168, size: "S" });
+    expect(triBikeOf(tri({ race: "spr", bike: "rent", type: "Road Carbon", height: "181" }))).toEqual({ type: "Road Carbon", height: 181, size: "L" });
+    expect(triBikeOf(tri({ race: "spr", bike: "own" }))).toEqual({ type: "Own", height: null, size: "" });
+    expect(triBikeOf(tri({ race: "champs" }))).toEqual({ type: "None", height: null, size: "" });
+    expect(triBikeOf(tri({ race: "oly_team", legs: ["run"], bike: "rent", type: "Road", height: "168" }))).toEqual({ type: "None", height: null, size: "" });
+    expect(triBikeOf(tri({ race: "visitor", bike: "rent", type: "Road", height: "168" }))).toEqual({ type: "Own", height: null, size: "" });
+  });
+  it("reads a team's code as it is typed", () => {
+    expect(triCodeTyped("kt-7qx4 !")).toBe("KT-7QX4");
+    expect(triCodeOk("KT-7QX4")).toBe(true);
+    expect(triCodeOk("7QX4")).toBe(true);
+    expect(triCodeOk("K")).toBe(false);
+    expect(triCodeOk("")).toBe(false);
+  });
+  it("cleans the request and refuses what the step would", () => {
+    expect(readTri(null)).toBeNull();
+    expect(readTri({ race: "marathon", team: "mine", code: 7, legs: ["swim", "fly"], bike: "borrow", type: "Own", height: "1688", must: "yes" }))
+      .toEqual({ race: null, team: null, code: "", legs: [], bike: null, type: "", height: "168", must: false });
+    expect(readTri({ race: "spr_team", team: "join", code: "kt-ab12", legs: ["run", "bike"], bike: "own", must: true }))
+      .toEqual({ race: "spr_team", team: "join", code: "KT-AB12", legs: ["bike", "run"], bike: "own", type: "", height: "", must: true });
+    const KT = { kind: "ktri" as const };
+    expect(triRefusal(KT, NO_KIND, true)).toBe("invalid");
+    expect(triRefusal(KT, readKind({ tri: { race: "visitor" } }), false)).toBe("members");
+    expect(triRefusal(KT, readKind({ tri: { race: "visitor" } }), true)).toBeNull();
+    expect(triRefusal(KT, readKind({ tri: { race: "spr", bike: "own" } }), true)).toBe("invalid"); // no promise
+    expect(triRefusal(KT, readKind({ tri: { race: "spr", bike: "own", must: true } }), true)).toBeNull();
+    expect(triRefusal({ kind: "yoga" }, NO_KIND, false)).toBeNull();
+  });
+  it("carries the race and the bike on the row, and the race and the team after it", () => {
+    const k = readKind({ tri: { race: "spr_team", team: "join", code: "ab12", legs: ["run", "bike"], bike: "rent", type: "Hybrid", height: "190", must: true } });
+    expect(triEntry({ kind: "ktri" }, k)).toEqual({ type_preference: "Hybrid", height: 190, size: "L", tri_race: "spr_team" });
+    expect(triAfter(k)).toEqual({ race: "spr_team", team: { op: "join", code: "AB12", legs: "bike,run" } });
+    expect(triAfter(readKind({ tri: { race: "oly_team", team: "new", legs: ["swim"], must: true } }))).toEqual({ race: "oly_team", team: { op: "new", code: null, legs: "swim" } });
+    expect(triAfter(readKind({ tri: { race: "spr", bike: "own", must: true } }))).toEqual({ race: "spr", team: null });
+    const v = readKind({ tri: { race: "visitor" } });
+    expect(triEntry({ kind: "ktri" }, v)).toEqual({ type_preference: "Own", height: null, size: "", tri_race: "visitor" });
+    expect(triAfter(v)).toEqual({ race: null, team: null }); // a visitor is one from the booking itself
+    expect(triEntry({ kind: "yoga" }, k)).toEqual({});
+    const s: LiveSession = { id: "t-kt", date: "2026-12-14", kind: "ktri", community: true, members: true, free: true, approval: false, seat: null, capacity: 50, wlCap: null, addons: [], full: false, open: true, day: "Monday", gender: null, closedTypes: [] };
+    const input = readInput({ sessionId: "t-kt", riders: [{ name: "", height: "", type: "" }], waiver: true, kind: { tri: { race: "spr", bike: "rent", type: "Road", height: "168", must: true } } })!;
+    expect(bookingEntries(input, input.riders, s, { name: "Sara Khalid", house: null }, "activity-2026-11-v4")[0]).toMatchObject({ type_preference: "Road", height: 168, size: "S", tri_race: "spr", waiver_version: "activity-2026-11-v4" });
   });
 });
 

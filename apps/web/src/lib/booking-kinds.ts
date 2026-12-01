@@ -1,16 +1,17 @@
 // The kinds of session whose booking asks its own questions before the review (the owner's pick XB02-A, 2026-12-01:
 // "every kind books on the website"), as the booking app asks them on its second step: a run's runner details
-// (_runPanelHtml, _runNext: the DEFE 5KM Run and Run for Her). The plain rules, shared by the steps
-// (components/xp/XpRunner.tsx) and the booking route (lib/booking-server.ts), so both answer every question the same
+// (_runPanelHtml, _runNext: the DEFE 5KM Run and Run for Her) and the KAUST Triathlon's race (_ktPanelHtml, _ktStepErr,
+// _ktBikeOf). The plain rules, shared by the steps (components/xp/XpRunner.tsx, XpTri.tsx) and the booking route (lib/booking-server.ts), so both answer every question the same
 // way and so they can be tested. The database stays the authority (_defe_run_guard, _run_entry_guard): nothing here
 // lets a booking through that it would refuse.
 import { dobError, emailOk, joinName3, nameClean, nameError, type DobError, type NameError } from "./account-profile";
-import { isRun, type BookSession, type Refusal } from "./booking";
+import { heightOk, heightToSize, isRun, type BikeType, type BookSession, type Refusal } from "./booking";
+import { KT_LEGS, isTriRelay, triLegsOf, triRaceOf, type TriLeg, type TriRace } from "./ktri";
 import type { EmFields } from "./emergency";
 
 /** Which questions a kind's own step asks, or null for a kind with none (its riders, its seats, or nothing). */
-export type KindStep = "runner";
-export const kindStep = (s: Pick<BookSession, "kind">): KindStep | null => (isRun(s) ? "runner" : null);
+export type KindStep = "runner" | "tri";
+export const kindStep = (s: Pick<BookSession, "kind">): KindStep | null => (isRun(s) ? "runner" : s.kind === "ktri" ? "tri" : null);
 
 // ── A run: the DEFE 5KM Run and Run for Her ─────────────────────────────────────────────────────
 /** The distances Run for Her offers (the booking app's RUN_KMS); the DEFE run is 5 km for everyone. */
@@ -112,12 +113,12 @@ export function runnerCheck(s: Pick<BookSession, "kind" | "date">, a: RunnerAcco
 // ── What a kind's step sends with the booking, and the server's own check of it ──────────────────
 /** A kind's answers as the booking carries them. A run: the distance (Run for Her's; the DEFE run's is always 5) and
  *  the runner's agreement that their details go to the race's hosts (Run for Her alone). */
-export type KindInput = { runKm: RunKm | null; share: boolean };
+export type KindInput = { runKm: RunKm | null; share: boolean; tri?: TriForm | null };
 export const NO_KIND: KindInput = { runKm: null, share: false };
 /** The request's `kind`, cleaned: anything malformed reads as not answered. */
 export function readKind(v: unknown): KindInput {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  return { runKm: runKmOk(o.runKm) ? o.runKm : null, share: o.share === true };
+  return { runKm: runKmOk(o.runKm) ? o.runKm : null, share: o.share === true, ...(o.tri !== undefined ? { tri: readTri(o.tri) } : {}) };
 }
 
 /** The server's check of a run before it books (the booking app's _runNext, the database's _defe_run_guard and
@@ -151,4 +152,94 @@ export function runnerAccountOf(profile: Record<string, unknown> | null | undefi
     name: S(profile?.name), email: S(profile?.email), birth: /^\d{4}-\d{2}-\d{2}$/.test(S(profile?.birth_date)) ? S(profile?.birth_date) : "", phone: S(profile?.phone),
     em: c && c.name && c.phone && c.rel ? c : null,
   };
+}
+
+// ── The KAUST Triathlon: the race, a relay team, the bike, and the promise to enter the race itself ──────────────────
+/** What the race step asks (the booking app's S.regTriRace, regKtTeam, regKtCode, regKtLegs, regKtBike, regKtType, regKtH,
+ *  regKtMust): the race, or a visitor's place (a member coming to watch); on a relay, a new team or a teammate's code
+ *  and one or two legs; for a race with a bike leg, a MicroMobility bike to rent (its type and the height that sizes
+ *  it) or the member's own; and the tick that they will register and pay on the race's own website. */
+export type TriPick = TriRace | "visitor";
+export type TriForm = {
+  race: TriPick | null; team: "new" | "join" | null; code: string; legs: TriLeg[];
+  bike: "rent" | "own" | null; type: BikeType | ""; height: string; must: boolean;
+};
+export const TRI_EMPTY: TriForm = { race: null, team: null, code: "", legs: [], bike: null, type: "", height: "", must: false };
+/** The bikes a member rents for the race (_ktTypes: the booking app's types but Any and Own, Road Carbon among them). */
+export const KT_TYPES: readonly BikeType[] = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon"];
+/** A team's code as a teammate types it ("kt-7qx4", "7QX4"), in capitals (_ktCodeSet). */
+export const triCodeTyped = (v: string) => v.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+export const triCodeOk = (v: string) => /^(KT-?)?[A-Z0-9]{2,12}$/.test(v);
+/** Whether the race has a bike to ask about (_ktBikeAsk): not Future Champs (a run) nor a visitor, and on a relay only
+ *  for the teammate who does the bike leg. */
+export const triBikeAsk = (f: Pick<TriForm, "race" | "legs">): boolean =>
+  !!f.race && f.race !== "champs" && f.race !== "visitor" && (!isTriRelay(f.race) || triLegsOf(f.legs).includes("bike"));
+
+export type TriProblem = { at: "race" | "team" | "legs" | "bike" | "must"; error: "race" | "team" | "code" | "legs" | "bike" | "height" | "must" };
+/** Everything the race step asks, in the booking app's order (_ktStepErr): the first thing missing, or null. `member`:
+ *  a visitor's place is a Community member's alone. */
+export function triCheck(f: TriForm, member: boolean): TriProblem | null {
+  if (!f.race || (f.race === "visitor" && !member)) return { at: "race", error: "race" };
+  if (f.race === "visitor") return null; // no bike, no race entry to promise
+  if (isTriRelay(f.race)) {
+    if (f.team !== "new" && f.team !== "join") return { at: "team", error: "team" };
+    if (f.team === "join" && !triCodeOk(f.code)) return { at: "team", error: "code" };
+    const n = triLegsOf(f.legs).length;
+    if (n < 1 || n > 2) return { at: "legs", error: "legs" };
+  }
+  if (triBikeAsk(f)) {
+    if (f.bike !== "rent" && f.bike !== "own") return { at: "bike", error: "bike" };
+    if (f.bike === "rent" && !(KT_TYPES as readonly string[]).includes(f.type)) return { at: "bike", error: "bike" };
+    if (f.bike === "rent" && !heightOk(f.height)) return { at: "bike", error: "height" };
+  }
+  if (!f.must) return { at: "must", error: "must" };
+  return null;
+}
+/** What the booking's row carries for the bike (_ktBikeOf): a visitor 'Own' (a place that counts against no racer's,
+ *  rentals 20261201170000), no bike leg 'None', a rental its type with the height and the size it makes, else 'Own'. */
+export function triBikeOf(f: TriForm): { type: string; height: number | null; size: string } {
+  if (f.race === "visitor") return { type: "Own", height: null, size: "" };
+  if (!triBikeAsk(f)) return { type: "None", height: null, size: "" };
+  if (f.bike === "rent" && (KT_TYPES as readonly string[]).includes(f.type) && heightOk(f.height)) {
+    const h = parseInt(f.height, 10);
+    return { type: f.type, height: h, size: heightToSize(h, f.type) };
+  }
+  return { type: "Own", height: null, size: "" };
+}
+/** The request's `kind.tri`, cleaned: anything malformed reads as not answered, never as an answer. */
+export function readTri(v: unknown): TriForm | null {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  const race: TriPick | null = o.race === "visitor" ? "visitor" : triRaceOf(o.race);
+  const legsIn = Array.isArray(o.legs) ? o.legs : [];
+  const legs = legsIn.length <= 3 && legsIn.every((x) => typeof x === "string" && (KT_LEGS as readonly string[]).includes(x)) ? triLegsOf(legsIn) : [];
+  return {
+    race, team: o.team === "new" || o.team === "join" ? o.team : null,
+    code: typeof o.code === "string" ? triCodeTyped(o.code) : "", legs,
+    bike: o.bike === "rent" || o.bike === "own" ? o.bike : null,
+    type: typeof o.type === "string" && (KT_TYPES as readonly string[]).includes(o.type) ? (o.type as BikeType) : "",
+    height: typeof o.height === "string" || typeof o.height === "number" ? String(o.height).trim().slice(0, 3) : "",
+    must: o.must === true,
+  };
+}
+/** The server's check of a KAUST Triathlon booking: the step's own, against what the request carries. */
+export function triRefusal(s: Pick<BookSession, "kind">, k: KindInput, member: boolean): Refusal | null {
+  if (s.kind !== "ktri") return null;
+  if (!k.tri) return "invalid";
+  if (k.tri.race === "visitor" && !member) return "members";
+  return triCheck(k.tri, member) ? "invalid" : null;
+}
+/** What a KAUST Triathlon row carries (submitReg, _createBookings): the bike, and the race, stored with the booking. */
+export function triEntry(s: Pick<BookSession, "kind">, k: KindInput): Record<string, unknown> {
+  if (s.kind !== "ktri" || !k.tri?.race) return {};
+  const b = triBikeOf(k.tri);
+  return { type_preference: b.type, height: b.height, size: b.size, tri_race: k.tri.race };
+}
+/** What follows the booking (_ktSaveRace, _ktTeamAfter): the race written on the row (never for a visitor, who is one
+ *  from the booking itself), and on a relay the team started or joined, with the legs. */
+export function triAfter(k: KindInput): { race: TriRace | null; team: { op: "new" | "join"; code: string | null; legs: string } | null } {
+  const f = k.tri;
+  if (!f || !f.race || f.race === "visitor") return { race: null, team: null };
+  const team = isTriRelay(f.race) && (f.team === "new" || f.team === "join") ? { op: f.team, code: f.team === "join" ? f.code : null, legs: triLegsOf(f.legs).join(",") } : null;
+  return { race: f.race, team };
 }
