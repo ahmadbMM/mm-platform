@@ -23,6 +23,10 @@ import InvoiceQr from "./InvoiceQr";
 import { CopyNo, PrintButton, PutBack } from "./OrderActions";
 import { GiftActs, GiftCode, GiftReveal, ReturnStart, ReviewAsk } from "./OrderAfter";
 import type { AfterNodes } from "./after/AfterParts";
+import { serverLocalize } from "@/i18n/dicts";
+import { stepDays } from "@/lib/store-r2";
+import { T as R2 } from "./r2.text";
+import "./r2.css";
 
 // An order's page: confirmation, tracking and the invoice in one, to keep or print. The number to copy, where
 // the order is (paid, preparing, ready or on its way, out for delivery today, then collected or delivered), when it is
@@ -53,7 +57,7 @@ const PRE_DATED: readonly string[] = ["pending", "paid", "preparing"];
  *  an Arabic line never shows it as "10-WELCOME" (the same isolates sar() puts round an amount). */
 const ltr = (s: string) => `\u2066${s}\u2069`;
 
-export default function OrderView({ o, t, w, beside, locale, seller, now, today, whatsapp, showroom, expected, slot, signup, returnsHref, policy, hidden, after = null, sx, x = SPM.en, notSold }: {
+export default function OrderView({ o, t, w, beside, locale, seller, now, today, whatsapp, showroom, expected, slot, signup, returnsHref, policy, hidden, after = null, sx, x = SPM.en, notSold, r2 }: {
   o: Order; t: StoreText; w: W5Text; beside: Beside; locale: string; seller: Seller; now: number; today: string; whatsapp: string; showroom: string;
   expected: string | null; slot: string | null; signup: string | null; returnsHref: string; policy: string; hidden: readonly string[];
   /** After the sale (builder B4, components/store/after/AfterParts.tsx): its parts in their places, and Hijri dates. */
@@ -64,7 +68,11 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
   x?: SpmText;
   /** The variants (lower case) of products the store does not sell (a Preview): never put back in the cart. */
   notSold?: ReadonlySet<string>;
+  /** Round 2 (ST15-A): the pickup code staff scan (a pickup order still to collect), each bike's warranty to its day
+   *  (written), and the free check-up's booking; each null or empty when the page has nothing true to say. */
+  r2?: { pickup: string | null; bikes: { name: string; until: string }[]; checkup: string | null };
 }) {
+  const r = serverLocalize(R2, locale);
   const hj = after?.hijri;
   const no = orderNo(o.no);
   const intl = intlOf(locale);
@@ -79,6 +87,8 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
   const words: Record<string, string> = { ...t.status, ...w.events, out: w.statusOut, outToday: w.statusOutToday, giftReady: w.giftReady };
   const word = (key: string) => words[key] ?? key;
   const { steps, at } = orderSteps(o);
+  // round 2 (ST15-A): the day each step was reached, under it
+  const reached = stepDays(o.events, steps);
   const card = paidWith(o.payment);
   const parts = paidParts(o);
   const way = sx?.wayName ? sx.wayName : o.fulfil === "pickup" ? t.pickup : o.fulfil === "jeddah" ? t.jeddah : o.fulfil === "ksa" ? t.ksa : w.wayDigital;
@@ -145,7 +155,7 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
           {steps.map((st, i) => (
             <li key={st} className={i <= at ? "done" : undefined} aria-current={i === at ? "step" : undefined}>
               <span className="st-step-dot">{i <= at && <Ic name="tick" size={14} />}</span>
-              <span>{word(statusKey(o, st, today))}</span>
+              <span>{word(statusKey(o, st, today))}{i <= (at ?? -1) && reached[st] && <small className="st-r2-stepday">{day(reached[st])}</small>}</span>
             </li>
           ))}
         </ol>
@@ -165,7 +175,24 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
         )}
         {after?.way}
         {sx?.way}
+        {r2?.pickup && (
+          <div className="st-r2-pickup">
+            <InvoiceQr text={r2.pickup} label={r.pickupCode} size={104} />
+            <span><b>{r.pickupCode}</b><small><bdi dir="ltr">{orderNo(o.no)}</bdi></small></span>
+          </div>
+        )}
       </section>
+      {r2 && (r2.bikes.length > 0 || r2.checkup) && (
+        <ul className="st-r2-bikes-after">
+          {r2.bikes.map((b, i) => (
+            <li key={i}>
+              <span><bdi>{b.name}</bdi></span>
+              <p><StIcon name="shield" size={18} />{r.warrantyUntil(b.until)}</p>
+            </li>
+          ))}
+          {r2.checkup && <li><Link className="bk-btn2" href={r2.checkup}><StIcon name="spanner" size={18} />{r.bookCheckup}</Link></li>}
+        </ul>
+      )}
       {after?.build}
       {sx?.after}
 

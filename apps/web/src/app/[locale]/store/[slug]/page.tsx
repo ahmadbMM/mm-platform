@@ -15,7 +15,13 @@ import { previewText } from "@/lib/sx-B2";
 import { b2Top } from "@/components/store/sx-B2-top";
 import { StIcon } from "@/components/store/icons";
 import { specTable } from "@/lib/store-sections";
-import { CompareBikes, CompleteRide, FitPanel, InTheBox, ProductFaq, ProductJsonLd, ProductReviews, SpecTable, StarterBundle, TradeIn } from "@/components/store/pdp";
+import { CompareBikes, CompleteRide, ProductFaq, ProductJsonLd, StarterBundle, TradeIn } from "@/components/store/pdp";
+import { FoldRows, MarketFact } from "@/components/store/r2-pdp";
+import { loadReviews } from "@/lib/store";
+import { marketOn } from "@/lib/store-r2";
+import { dayLabel } from "@/lib/store-checkout";
+import { intlOf } from "@/i18n/locales";
+import { Suspense } from "react";
 import "@/components/experiences/experiences.css";
 import "@/components/store/store.css";
 import "@/components/store/sx-B2.css";
@@ -23,6 +29,8 @@ import "@/components/store/sx-B2.css";
 // micromobility.sa/store/<product>: its photos, the choices and Add to cart, delivery and returns before
 // the cart (components/store/ProductTop.tsx: three columns on a desktop, steps on a phone), then its description and
 // specifications. A gift card's page is the gift card page (/store/gift-card).
+//   Round 2 (2026-12-01): the lower half as folding rows (ST05-A: Details, Size and geometry, In the box and assembly,
+// Warranty and service, Reviews), and the Marketplace's used ones as a fact under Buy now (B05-C).
 //   The product-management build (2026-11-19): the store's banner on top, the trail through staff's category (and the one
 // above it), and staff's own title and description for search engines when they wrote them.
 type Props = { params: Promise<{ locale: string; slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -57,6 +65,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const catOfP = (slug: string) => catName(s.cats, slug, locale, t.cats);
   const desc = paragraphs(pick(locale, p.description_en, p.description_ar));
   const specs = specTable(p, locale);
+  const reviews = (await loadReviews()).get(p.id.toLowerCase()) ?? [];
+  const b2 = b2Top(s, p, locale, q);
+  // round 2 (B05-C): the Marketplace's used ones, one fact row streamed in under Buy now
+  const facts = <>{b2.facts}<Suspense fallback={null}><MarketFact p={p} locale={locale} on={marketOn(s.content)} /></Suspense></>;
   return (
     <PageShell locale={locale} site={s.site} preview={s.previewing} hidden={s.hidden}>
       <div className="st st-b2-pdp">
@@ -70,34 +82,16 @@ export default async function ProductPage({ params, searchParams }: Props) {
             <li aria-current="page"><bdi>{name}</bdi></li>
           </ol>
         </nav>
-        <ProductTop {...topProps(s, p, locale)} b2={b2Top(s, p, locale, q)} />
+        <ProductTop {...topProps(s, p, locale)} b2={{ ...b2, facts }} />
         <RecordView slug={p.slug} />
-        {(desc.length > 0 || specs.length > 0) && (
-          <div className="st-more">
-            {desc.length > 0 && (
-              <section aria-labelledby="st-desc-h">
-                <h2 id="st-desc-h">{t.details}</h2>
-                {desc.map((d, i) => <p key={i}>{d}</p>)}
-              </section>
-            )}
-            {specs.length > 0 && (
-              <section aria-labelledby="st-spec-h">
-                <h2 id="st-spec-h">{t.specs}</h2>
-                <SpecTable groups={specs} locale={locale} />
-              </section>
-            )}
-          </div>
-        )}
+        {/* round 2 (ST05-A): the lower half as folding rows; what sells with it, Trade in and the questions under them */}
+        <FoldRows p={p} locale={locale} desc={desc} specs={specs} reviews={reviews} checkup={b2.checkup}
+          serviced={p.serviced_on ? dayLabel(p.serviced_on, intlOf(locale)) : null} />
         {/* w3b sections */}
-        <div className="st-pd-pair">
-          <FitPanel p={p} locale={locale} />
-          <InTheBox p={p} locale={locale} />
-        </div>
         <CompleteRide store={s.store} p={p} locale={locale} />
         <StarterBundle store={s.store} p={p} locale={locale} licence={s.licence} />
         <CompareBikes store={s.store} p={p} locale={locale} />
         <TradeIn p={p} locale={locale} site={s.site} />
-        <ProductReviews p={p} locale={locale} />
         <ProductFaq p={p} locale={locale} />
         <ProductJsonLd p={p} locale={locale} />
         {/* end w3b */}

@@ -6,15 +6,15 @@ import { FILTER_KEYS, type Facet, type FacetOption, type FilterKey, type ListFil
 // brand said once (P22) and which of a list's photos load first (SM12-B). Pure, so the server's first drawing and the
 // browser's agree and the rules are unit-tested (src/lib/__tests__/sx-B1.test.ts).
 
-/** A bike takes a whole row on a phone, half a row on a tablet and two of four columns on a computer (SM03-B, which
- *  reopens D02-A at the owner's "do all"); everything else keeps one cell. A gift card is never a bike. */
+/** A bike takes two of four columns on a computer, in the bikes' own block (SM03-B; round 2, 2026-12-01: G03, G06: one
+ *  cell like any other on a phone and a tablet); everything else keeps one cell. A gift card is never a bike. */
 export const isWideCard = (p: Pick<StoreProduct, "category" | "kind" | "top">): boolean => p.kind === "item" && isBike(p);
 
-/** The `sizes` of a card's photos, for the grid store.css draws (SM03-B, SM08-B): two cells a row on a phone (a bike the
- *  whole row), six columns on a tablet (a cell two, a bike three), four beside the 212px filter panel on a computer (a
+/** The `sizes` of a card's photos, for the grid store.css draws (SM03-B, SM08-B; round 2's G06): two cells a row on a
+ *  phone, six columns on a tablet (a cell two, a bike too), four beside the 212px filter panel on a computer (a
  *  bike two) and four across a list without the panel (Saved). Never more than a 1,320px page holds. */
 export const cardSizes = (wide: boolean): string => wide
-  ? "(max-width: 699px) calc(100vw - 32px), (max-width: 999px) 50vw, (max-width: 1179px) 46vw, 680px"
+  ? "(max-width: 699px) 50vw, (max-width: 999px) 33vw, (max-width: 1179px) 46vw, 680px"
   : "(max-width: 699px) 50vw, (max-width: 999px) 33vw, (max-width: 1179px) 30vw, 330px";
 
 /** How a list's photo loads (SM12-B): the first card's first photo at once and before anything else, every other photo

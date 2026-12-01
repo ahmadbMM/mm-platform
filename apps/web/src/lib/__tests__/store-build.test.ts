@@ -206,8 +206,9 @@ describe("reading the store", () => {
     }) as unknown as typeof fetch;
     const s = await loadStore(f, 1);
     expect(s?.products.map((p) => p.slug)).toEqual(["da54"]);
-    // with the product-management build's columns, then the store build's, then the first ones
-    expect(urls.filter((u) => u.includes("store_products"))).toHaveLength(3);
+    // with round 2's columns, then the product-management build's, then the store build's, then the first ones
+    expect(urls.filter((u) => u.includes("store_products"))).toHaveLength(4);
+    expect(urls[0]).toContain("rental_type");
     expect(urls[0]).toContain("image_meta");
     await memoSettled();
   });

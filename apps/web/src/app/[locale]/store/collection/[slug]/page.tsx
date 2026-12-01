@@ -45,7 +45,8 @@ export default async function CollectionPage({ params, searchParams }: Props) {
   if (!c) notFound();
   const { t, store } = s;
   const x = serverLocalize(SPM, locale);
-  const products = inCollOrder(collProducts(c, store.products, await collCtx(s)));
+  // round 2 (G04): the products with a photo
+  const products = inCollOrder(collProducts(c, s.shelf.products, await collCtx(s)));
   const blurb = pick(locale, c.blurb_en, c.blurb_ar);
   const list = listProps(s, locale, products);
   return (

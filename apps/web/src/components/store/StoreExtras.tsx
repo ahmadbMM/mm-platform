@@ -19,8 +19,10 @@ import "./sx-B1.css";
  *  (All is the heading there). */
 //   Since the product-management build (2026-11-19) the categories are staff's (lib/store-cats.ts catTiles: the first
 // level, each named in the page's language, with staff's photo or its first product's).
+//   Round 2 (G05): a tile for every category with a product on the shelf (one alone too), each with a photo (staff's, else
+// its first product's: every product on the shelf has one), on a phone as well (r2.css).
 export function CategoryTiles({ tiles, t }: { tiles: CatTile[]; t: StoreText }) {
-  if (tiles.length < 2) return null;
+  if (!tiles.length) return null;
   return (
     <nav className="st-tiles" aria-label={t.catsLabel}>
       <ul>

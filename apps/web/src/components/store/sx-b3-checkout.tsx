@@ -8,6 +8,7 @@ import type { CartItem } from "@/lib/cart";
 import { storeEnv } from "@/lib/store-api";
 import { deliverySlots, servedDistricts, storeSwitches } from "@/lib/store-settings";
 import { walletOf } from "@/lib/wallet";
+import { tabbyKeys } from "@/lib/pay/tabby";
 import { intlOf } from "@/i18n/locales";
 
 // Checkout's form as /store/checkout draws it, and a quote's link (/store/q/<token>, N23, 2026-11-18) with the quote's
@@ -40,6 +41,7 @@ export async function CheckoutView({ s, locale, acct, buy, quote = null }: {
       buy={buy.length ? buy : null}
       sx={sx}
       minOrder={s.rules.minOrder}
+      tabby={storeSwitches(s.content).tabby && tabbyKeys(storeEnv())}
     />
   );
 }

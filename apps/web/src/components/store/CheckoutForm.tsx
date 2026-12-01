@@ -37,6 +37,8 @@ import { minOrderLeft } from "@/lib/store-rules";
 import { T as SPM } from "./spm.text";
 import { PreorderLine } from "./spm-parts";
 import "./sx-B3.css";
+import { T as R2 } from "./r2.text";
+import "./r2.css";
 
 // micromobility.sa/store/checkout (store build 2026-11-15, O12-C): steps that close into a summary when done - Contact
 // (filled in from the account when signed in; a guest orders with a name and a mobile), Delivery (the way, and a
@@ -64,6 +66,8 @@ type Props = {
   sx: SxCheckout;
   /** store.minOrder: the smallest subtotal an order may have, null for none. */
   minOrder?: number | null;
+  /** Round 2 (ST08-A): Tabby is on (its switch and keys), so the Pay step shows its mark among the others. */
+  tabby?: boolean;
 };
 /** `who`: the account the draft was typed under ("" a guest), so another account never takes it over. `x`: the build of
  *  2026-11-18's parts (lib/sx-b3.ts SxDraft). */
@@ -136,8 +140,9 @@ export default function CheckoutForm(props: Props) {
 }
 
 function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => void }) {
-  const { locale, intl, products, settings, whens, showroom, account, balance, links, licence, today, slots, districts, lookup, cart, onPlaced, sx, minOrder = null } = props;
+  const { locale, intl, products, settings, whens, showroom, account, balance, links, licence, today, slots, districts, lookup, cart, onPlaced, sx, minOrder = null, tabby = false } = props;
   const t = useLocalize(T);
+  const r2 = useLocalize(R2);
   const sp = useLocalize(SPM);
   const w = useLocalize(W);
   const x = useLocalize(X);
@@ -267,7 +272,7 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
   /** Continue: the step's own fields checked; done, the next step that needs anything opens. */
   function go(st: StepId) {
     const mine = problems.filter((f) => stepOfField(f) === st);
-    if (st === "address" && mine.length === 1 && mine[0] === "district_unserved" && unservedSwitch()) return;
+    if (st === "delivery" && mine.length === 1 && mine[0] === "district_unserved" && unservedSwitch()) return;
     if (mine.length) {
       setErrs((e) => ({ ...e, ...Object.fromEntries(mine.map((f) => [f, problemOf(f)])) }));
       focusField(mine[0]);
@@ -348,7 +353,7 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
       const sxf = sxPlace(code);
       if (sxf) {
         setErrs((e) => ({ ...e, [sxf]: x.checks[code] ?? t.errs.fix }));
-        setView((v) => ({ ...v, open: sxf === "pin" ? "address" : sxf === "coVat" ? "review" : "delivery" }));
+        setView((v) => ({ ...v, open: sxf === "coVat" ? "review" : "delivery" }));
       }
       const field = place.field === "district" ? "district_unserved" : place.field;
       if (field && field !== "promo" && field !== "giftCard") {
@@ -382,15 +387,28 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
   };
   const stateOf = (st: StepId): StepState => stepState(st, open, view.seen, problems);
   const delivered = way === "jeddah" || way === "ksa";
-  const title: Record<StepId, string> = { contact: t.contact, delivery: t.how, address: t.address, review: w.review };
+  // round 2 (ST08-A): Contact, Pickup or delivery (the address inside it when delivered), Pay
+  const title: Record<StepId, string> = { contact: t.contact, delivery: r2.stepWay, address: t.address, review: r2.stepPay };
   const a = draft.address;
+  const addressLine = [a.district, a.street, a.building, way === "ksa" ? a.city : t.jeddahCity, a.short].map((x) => x.trim()).filter(Boolean).join(", ");
   const summaries: Record<StepId, string> = {
     contact: [draft.contact.name, draft.contact.phone, draft.contact.email].map((x) => x.trim()).filter(Boolean).join(" · "),
-    delivery: [wayName(way), wayLine(way)].filter(Boolean).join(" · "),
+    delivery: [wayName(way), wayLine(way), delivered ? addressLine : ""].filter(Boolean).join(" · "),
     address: [a.district, a.street, a.building, way === "ksa" ? a.city : t.jeddahCity, a.short].map((x) => x.trim()).filter(Boolean).join(", "),
     review: "",
   };
 
+  // the address, in the Pickup or delivery step under the ways when the order is delivered (ST08-A)
+  const addressFields = (
+      <>
+        {errs.address && <p className="bk-ferr" role="alert">{errs.address}</p>}
+        <AddressFields t={t} way={way} a={draft.address} set={setAddress} errs={errs} check={check} requiredLabel={w.required}
+          districts={districts && way === "jeddah" ? districts.map((d) => pick(locale, d.en, d.ar)) : null}
+          lookup={lookup ? { label: w.find, busy: w.finding, busyNow: finding, find: () => void find() } : null} />
+        {way === "jeddah" && sx.settings.pin && <PinBox pin={xd.pin} set={setX} err={errs.pin} x={x} t={t} />}
+        <p className="mm-sr" role="status">{foundMsg}</p>
+      </>
+  );
   const sections: Record<StepId, React.ReactNode> = {
     contact: (
       <>
@@ -442,20 +460,20 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
               onPick={(tm) => { setDraft((x) => ({ ...x, slot: { day: x.slot?.day ?? "", time: tm } })); clear(["slot"]); }} error={errs.slot} />
           </div>
         )}
+        {delivered && <div className="st-r2-coaddr">{addressFields}</div>}
       </>
     ),
-    address: (
-      <>
-        {errs.address && <p className="bk-ferr" role="alert">{errs.address}</p>}
-        <AddressFields t={t} way={way} a={draft.address} set={setAddress} errs={errs} check={check} requiredLabel={w.required}
-          districts={districts && way === "jeddah" ? districts.map((d) => pick(locale, d.en, d.ar)) : null}
-          lookup={lookup ? { label: w.find, busy: w.finding, busyNow: finding, find: () => void find() } : null} />
-        {way === "jeddah" && sx.settings.pin && <PinBox pin={xd.pin} set={setX} err={errs.pin} x={x} t={t} />}
-        <p className="mm-sr" role="status">{foundMsg}</p>
-      </>
-    ),
+    address: null,
     review: (
       <>
+        {/* Pay: the ways the payment page takes (mada first, as the schemes ask, Apple Pay, cards, and Tabby while it is on), their own artwork */}
+        <div className="st-r2-paymarks" aria-hidden="true">
+          <img src="/site/payments/mada-color.svg" alt="" width={100} height={34} />
+          <img src="/site/payments/applepay.svg" alt="" width={166} height={106} />
+          <img src="/site/payments/visa-color.svg" alt="" width={95} height={31} />
+          <img src="/site/payments/mastercard-color.svg" alt="" width={70} height={55} />
+          {tabby && <img src="/site/payments/tabby.svg" alt="" width={52} height={20} />}
+        </div>
         {sx.settings.company && <CompanyBox d={xd} set={setX} errs={errs} setErr={setErr} x={x} t={t} requiredLabel={w.required} />}
         {learnOn && <LearningTick on={xd.learning} set={setX} x={x} />}
         <div className="bk-field st-field">
@@ -491,6 +509,19 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
     <>
       <form className="st-co" onSubmit={submit} noValidate>
         <div className="st-co-main">
+          {/* ST08-A: on a phone and a tablet the order's summary on top, folded (the full one with the button is below) */}
+          <details className="st-r2-cosum">
+            <summary><span>{r2.orderSummary}</span><Amt>{sar(money.total)}</Amt></summary>
+            <ul>
+              {lines.map((l) => (
+                <li key={l.item.variant}>
+                  <span><bdi>{l.product ? pick(locale, l.product.name_en, l.product.name_ar) : t.unavailable}</bdi>{l.item.qty > 1 ? ` × ${l.item.qty}` : ""}</span>
+                  <Amt>{sar(l.unit * l.item.qty)}</Amt>
+                </li>
+              ))}
+              {!digital && <li><span>{wayName(way)}</span>{(money.fee ?? 0) === 0 ? <span>{t.free}</span> : <Amt>{sar(money.fee ?? 0)}</Amt>}</li>}
+            </ul>
+          </details>
           {account ? (
             <p className="st-who"><Ic name="user" size={18} />{t.signedAs(account.name)}</p>
           ) : (

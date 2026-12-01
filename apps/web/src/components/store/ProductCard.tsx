@@ -1,10 +1,12 @@
 import { Link } from "@/i18n/navigation";
-import { photoAlt, pick, productHref, productStock, sar, wasPriceAt, type StoreProduct } from "@/lib/store-core";
+import { linePhoto, photoAlt, pick, productHref, productStock, sar, variantLabel, wasPriceAt, type StoreProduct } from "@/lib/store-core";
 import { cardColours, cardPrice, quickVariant, warrantyText, type CardWhens, whenFor } from "@/lib/store-listing";
 import type { StoreText } from "./Store.text";
 import type { W2Text } from "./w2.text";
 import { Amt, Ic } from "./bits";
-import { CardStrip, QuickAdd, SaveHeart } from "./CardParts";
+import { CardStrip, ChooseAdd, QuickAdd, SaveHeart } from "./CardParts";
+import type { R2Text } from "./r2.text";
+import type { AddedCtx } from "./list-data";
 import BidiText from "./BidiText";
 import { StIcon } from "./icons";
 import { brandOnce, cardSizes, isWideCard } from "@/lib/sx-B1-list";
@@ -28,8 +30,12 @@ import "./sx-B1.css";
 //   The product-management build (2026-11-19): staff's mark (or the automatic New) and, on the staging site, Preview sit
 // over the photo with Sold out; a pre-order says so on the status line (never Sold out); quick add stops at the
 // product's limit per order, and a pre-order or a Preview opens its page instead.
-export default function ProductCard({ p, locale, t, w, x, licence, today, whens, eager }: {
-  p: StoreProduct; locale: string; t: StoreText; w: W2Text; x: SpmText; licence: boolean; today: string; whens: CardWhens; eager?: boolean;
+//   Round 2 (2026-12-01): every card ends in a green "Add" (B02-A): one-size gear goes in the cart at once and the
+// centred Added pop-up opens (ST07-A); anything with a choice (or a bike) leads to its page. A certified pre-owned
+// product's grade (G02) and a kit's "Kit" (ST13) sit over the photo with the other marks.
+export default function ProductCard({ p, locale, t, w, x, r, licence, today, whens, eager, added = null }: {
+  p: StoreProduct; locale: string; t: StoreText; w: W2Text; x: SpmText; r: R2Text; licence: boolean; today: string; whens: CardWhens; eager?: boolean;
+  added?: AddedCtx | null;
 }) {
   const name = pick(locale, p.name_en, p.name_ar);
   const href = productHref(p);
@@ -40,6 +46,8 @@ export default function ProductCard({ p, locale, t, w, x, licence, today, whens,
   const when = whenFor(p, whens);
   const quick = quickVariant(p);
   const wide = isWideCard(p);
+  const grade = p.condition === "certified" && p.grade ? r.grade[p.grade] : "";
+  const canBuy = stock.kind !== "out" && !p.preview;
   // one status line: a certified pre-owned bike's warranty (one of a kind, so always "Only 1 left"), else the live stock
   const status = p.preorder ? <PreorderLine ships={null} x={x} className="st-card-pre" />
     : p.condition === "certified"
@@ -49,15 +57,17 @@ export default function ProductCard({ p, locale, t, w, x, licence, today, whens,
     <div className={`st-card${wide ? " is-wide" : ""}${stock.kind === "out" ? " is-out" : ""}`}>
       <div className="st-card-img">
         <CardStrip photos={p.images} alts={p.images.map((src) => photoAlt(p, src, locale))} href={href} eager={eager} sizes={cardSizes(wide)} prev={w.prevPhoto} next={w.nextPhoto} />
-        {(stock.kind === "out" || p.badge || p.preview) && (
+        {(stock.kind === "out" || p.badge || p.preview || p.kit || grade) && (
           <span className="st-flags">
             {stock.kind === "out" && <span className="st-flag">{t.soldOut}</span>}
             <ProductMarks p={p} locale={locale} x={x} />
+            {p.kit && <span className="st-mark st-r2-kit">{r.kit}</span>}
+            {grade && <span className="st-mark st-r2-grade" title={r.gradeOf(grade)}>{grade}</span>}
           </span>
         )}
         <SaveHeart slug={p.slug} label={w.save(name)} />
       </div>
-      <div className={`st-card-body${quick ? " has-quick" : ""}`}>
+      <div className={`st-card-body${canBuy ? " has-quick" : ""}`}>
         <span className="st-brand" aria-hidden={p.brand ? undefined : true}>{p.brand}</span>
         <Link href={href} className="st-card-name" aria-label={name === brandOnce(name, p.brand) ? undefined : name}><BidiText text={brandOnce(name, p.brand)} locale={locale} /></Link>
         {colours.length > 0 ? (
@@ -73,7 +83,10 @@ export default function ProductCard({ p, locale, t, w, x, licence, today, whens,
           <Amt>{from ? t.from(sar(lo)) : sar(lo)}</Amt>
           {was !== null && <s className="st-was"><Amt>{sar(was)}</Amt></s>}
         </span>
-        {quick && <QuickAdd variant={quick.id} stock={quick.stock} limit={p.max_per_order} label={w.quickAdd(name)} added={w.added} cant={w.cantAdd} />}
+        {quick
+          ? <QuickAdd variant={quick.id} stock={quick.stock} limit={p.max_per_order} label={r.addName(name)} added={w.added} cant={w.cantAdd} word={r.add}
+              pop={added ? { item: { name, label: variantLabel(quick, locale), price: quick.price ?? p.price, photo: linePhoto(p, quick) }, prices: added.prices, freeOver: added.freeOver } : null} />
+          : canBuy && <ChooseAdd href={href} label={r.chooseName(name)} word={r.add} />}
       </div>
     </div>
   );

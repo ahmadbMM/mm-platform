@@ -11,6 +11,7 @@ import { deliveryOptions, deliveryRange, fmtRange, readyDay, riyadhToday, type D
 import { intlOf } from "@/i18n/locales";
 import { serverLocalize } from "@/i18n/dicts";
 import { T } from "./Store.text";
+import { freeDeliveryOver, onShelf } from "@/lib/store-r2";
 
 // What every store page needs: the page state, the site's settings, whether the store is open, the
 // products (empty when they cannot be read: the pages then say there is nothing yet), the payment and
@@ -29,6 +30,10 @@ export async function storeState(locale: string) {
     site: resolvePage(siteSchema, state.content, L),
     open: storeOpen(state.content),
     store: { products } as Store,
+    // round 2 (G04): what the store's lists show, the products with a photo; one without keeps its own page
+    shelf: { products: onShelf(products) } as Store,
+    // round 2 (ST01, ST09): "Free delivery over" from store.delivery.freeOver, what checkout charges by (lib/store-r2.ts)
+    freeOver: freeDeliveryOver(paySettings(state.content)),
     // while staff's categories could not be read, a product's own category still has its page (catsFor)
     cats: catsFor(cats, products),
     colls,

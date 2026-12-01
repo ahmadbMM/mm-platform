@@ -549,10 +549,13 @@ describe("reading what staff manage", () => {
     }) as unknown as typeof fetch;
     const s = await loadStore(f, NOW);
     const reads = urls.filter((u) => u.includes("store_products"));
-    expect(reads).toHaveLength(2);
+    // round 2's columns first (they carry the product-management build's), then the build's alone, then the store build's
+    expect(reads).toHaveLength(3);
     expect(reads[0]).toContain("published=is.true");
     expect(reads[0]).not.toContain("preview.is.true");
-    expect(reads[1]).toContain("key_specs");
+    expect(reads[0]).toContain("kit");
+    expect(reads[1]).not.toContain("preview.is.true");
+    expect(reads[2]).toContain("key_specs");
     expect(s?.products.map((p) => p.slug)).toEqual(["helmet"]);
     await memoSettled();
   });

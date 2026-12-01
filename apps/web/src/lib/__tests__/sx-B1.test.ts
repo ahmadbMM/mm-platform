@@ -31,7 +31,7 @@ describe("a card's size (SM03-B) and its photos (SM12-B)", () => {
     expect(isWideCard({ category: "bikes", kind: "gift_card" })).toBe(false);
   });
   it("asks for photos as wide as the card is drawn: a whole phone row for a bike, half for a cell", () => {
-    expect(cardSizes(true)).toMatch(/^\(max-width: 699px\) calc\(100vw - 32px\)/);
+    expect(cardSizes(true)).toMatch(/^\(max-width: 699px\) 50vw, \(max-width: 999px\) 33vw/); // round 2 (G06): one cell below a computer
     expect(cardSizes(false)).toMatch(/^\(max-width: 699px\) 50vw/);
     expect(cardSizes(true)).toMatch(/680px$/);
     expect(cardSizes(false)).toMatch(/330px$/);
@@ -89,9 +89,9 @@ describe("the list's look on every screen", () => {
     expect(store).toMatch(/\.st-tools \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
     expect(store).toMatch(/\.st-filter-btn \{[^}]*width: 100%/);
   });
-  it("gives a bike two of the phone's two columns, three of the tablet's six and two of the computer's four (SM03-B)", () => {
-    expect(store).toMatch(/\.st-grid \{ --st-cols: 2; --st-cell: 1; --st-wide: 2;/);
-    expect(store).toMatch(/\.st-grid \{ --st-cols: 6; --st-cell: 2; --st-wide: 3;/);
+  it("gives a bike one of the phone's two columns, two of the tablet's six (a cell, as any card) and two of the computer's four (SM03-B, round 2's G06)", () => {
+    expect(store).toMatch(/\.st-grid \{ --st-cols: 2; --st-cell: 1; --st-wide: 1;/);
+    expect(store).toMatch(/\.st-grid \{ --st-cols: 6; --st-cell: 2; --st-wide: 2;/);
     expect(store).toMatch(/\.st-grid \{ --st-cols: 4; --st-cell: 1; --st-wide: 2;/);
     expect(mine).toContain(".st-card.is-wide { grid-column: span var(--st-wide, 2); }");
   });

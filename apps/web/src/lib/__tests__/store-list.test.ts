@@ -199,8 +199,20 @@ describe("the lists as the server draws them", () => {
     expect(html).toContain("1-year warranty");
     expect(html.match(/class="st-quick"/g)?.length).toBe(2); // the helmet and the lights
     expect(html).toContain('aria-label="Add HELMET to cart"');
+    // round 2 (B02-A): every card that can be bought ends in the green Add; one with a choice (or a bike) leads to its page
+    expect(html).toMatch(/<a class="st-quick is-choose" aria-label="Choose options for DA54"[^>]*href="\/store\/da54"|<a class="st-quick is-choose"[^>]*aria-label="Choose options for DA54"/);
+    expect(html).toContain(">Add</span>");
+    // G03: the bikes in their own block
+    expect(html).toContain('class="st-grid st-r2-bikes"');
     expect(html).not.toContain("st-was"); // no former price without a licence
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+  it("keep only what /store?q= asks for, said as one chip (B09-A)", async () => {
+    const { default: StoreGrid } = await import("@/components/store/StoreGrid");
+    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products: listProducts(STORE.products), start: { sort: "featured", filters: noFilters() }, licence: false, today: "2026-11-16", whens, query: "helmet" })));
+    expect(html).toContain("“helmet”");
+    expect(html).toContain('aria-label="Add HELMET to cart"');
+    expect(html).not.toContain('aria-label="Save DA54"');
   });
   it("strike a former price only beside a licence and between its dates (F107)", async () => {
     expect(await grid("en", true)).toContain("st-was");
@@ -228,7 +240,9 @@ describe("the lists as the server draws them", () => {
     const tiles = render(wrap("en", createElement(CategoryTiles, { tiles: catTiles(BUILTIN_TREE, STORE.products, "en", t.cats), t })));
     expect(tiles).toContain('href="/store/category/bikes"');
     expect(tiles).toContain(">Accessories<");
-    expect(render(wrap("en", createElement(CategoryTiles, { tiles: [{ cat: "bikes", name: "Bikes", image: null }], t })))).toBe("");
+    // round 2 (G05): a tile for every category with a product, one alone too; none without any
+    expect(render(wrap("en", createElement(CategoryTiles, { tiles: [{ cat: "bikes", name: "Bikes", image: null }], t })))).toContain('href="/store/category/bikes"');
+    expect(render(wrap("en", createElement(CategoryTiles, { tiles: [], t })))).toBe("");
     const chips = render(wrap("en", createElement(CategoryChips, { cats: [{ cat: "bikes", name: "Bikes" }, { cat: "apparel", name: "Apparel" }], at: "apparel", t })));
     expect(chips).toMatch(/href="\/store\/category\/apparel" aria-current="page"|aria-current="page"[^>]*href="\/store\/category\/apparel"/);
     expect(chips).toContain('href="/store"');

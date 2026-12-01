@@ -304,8 +304,11 @@ describe("the top of a product's page as the server draws it", () => {
     expect(html).toContain('alt="Rider on the black DA54 MAX"');
     expect(html.indexOf("/media/store/b/2.webp?w=1280")).toBe(-1); // the red photo is not among the black ones
   });
-  it("shows Tabby's line under the price only while it is switched on, and a certified bike's 1-year warranty", async () => {
-    expect(await draw(P(HELMET), "en", { tabby: true })).toMatch(/or 4 payments of .*112\.5.* with<\/span><img src="\/site\/payments\/tabby\.svg" alt="tabby"/);
+  it("shows Tabby's line under a bike's price only while it is switched on and in Tabby's range (round 2, ST06), and a certified bike's 1-year warranty", async () => {
+    expect(await draw(P(OLD), "en", { tabby: true })).toMatch(/or 4 payments of .*750.* with<\/span><img src="\/site\/payments\/tabby\.svg" alt="tabby"/);
+    expect(await draw(P(HELMET), "en", { tabby: true })).not.toContain("tabby.svg"); // not a bike
+    expect(await draw(P(BIKE), "en", { tabby: true })).not.toContain("tabby.svg"); // 8,000: over Tabby's range
+    expect(await draw(P(OLD), "en")).not.toContain("tabby.svg");
     expect(await draw(P(OLD), "en")).toContain("Warranty</b><em>1 year</em>");
   });
   it("gives gear the plain pickers, and a jersey's sizes without a height", async () => {

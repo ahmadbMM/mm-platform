@@ -63,7 +63,9 @@ html:is([lang="ar"], [lang="ur"]) :is(.st, .mm-site .tk-amt) { font-family: "MM 
 .st-sort select:hover { border-color: rgba(26, 25, 25, .32); }
 .st-count { margin: 0 0 10px; font-size: 13px; font-weight: 500; color: #6e6b63; }
 /* the grid's columns, how many a card and a bike's card take (SM03-B) and the bike photo's box, so a row's photos stand as tall */
-.st-grid { --st-cols: 2; --st-cell: 1; --st-wide: 2; --st-ratio: 4 / 3; display: grid; grid-template-columns: repeat(var(--st-cols), minmax(0, 1fr)); gap: 10px; }
+/* round 2 (G06): a bike's card is one cell like any other on a phone and a tablet (two to a row on a phone); only a
+   computer gives it two columns, in the bikes' own block (G03, StoreGrid) */
+.st-grid { --st-cols: 2; --st-cell: 1; --st-wide: 1; --st-ratio: 1 / 1; display: grid; grid-template-columns: repeat(var(--st-cols), minmax(0, 1fr)); gap: 10px; }
 /* a card: white on the paper page, a faint edge and a soft shadow; on hover it lifts and its photo leans in */
 .st-card { position: relative; grid-column: span var(--st-cell, 1); display: flex; flex-direction: column; background: #fff; border: 1px solid var(--st-line); border-radius: var(--st-r-card); box-shadow: var(--st-sh-1); overflow: hidden; transition: box-shadow .35s var(--st-ease), transform .35s var(--st-ease); }
 @media (hover: hover) {
@@ -87,7 +89,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .st-bra
 .st-nophoto { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #f7f5f0, #efebe3); }
 .st-nophoto::before { content: ""; width: 26%; max-width: 72px; aspect-ratio: 192 / 180; background: rgba(26, 25, 25, .11); -webkit-mask: url(/site/logo-mark-dark.png) center / contain no-repeat; mask: url(/site/logo-mark-dark.png) center / contain no-repeat; }
 @media (min-width: 700px) {
-  .st-grid { --st-cols: 6; --st-cell: 2; --st-wide: 3; --st-ratio: 3 / 2; gap: 18px; }
+  .st-grid { --st-cols: 6; --st-cell: 2; --st-wide: 2; --st-ratio: 1 / 1; gap: 18px; }
   .st-chips { flex: 1 1 auto; margin: 0; padding: 2px 0; flex-wrap: wrap; }
   .st-card-img img { padding: 16px; }
   .st-card-body { padding: 4px 16px 16px; }
@@ -445,9 +447,10 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 /* every price row is the quick add's height, so the prices of a row line up with or without one (A02-A) */
 .st-card-body { padding-bottom: 12px; }
 .st-card-price { min-height: 44px; align-items: center; }
-.st-card-body.has-quick .st-card-price { padding-inline-end: 52px; }
-.st-quick { position: absolute; bottom: 12px; inset-inline-end: 12px; z-index: 1; min-width: 44px; height: 44px; padding: 0; border-radius: 999px; border: 0; background: #1a1919; color: #fbf9f4; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 6px rgba(26, 25, 25, .18); transition: background-color .2s ease, transform .16s var(--st-ease); }
-.st-quick:hover { background: #077a4b; }
+.st-card-body.has-quick .st-card-price { padding-inline-end: 72px; }
+/* round 2 (B02-A): every card's green "Add", the same on a quick add and on a card that leads to its page for a choice */
+.st-quick { position: absolute; bottom: 12px; inset-inline-end: 12px; z-index: 1; min-width: 44px; height: 44px; padding: 0 16px; box-sizing: border-box; border-radius: 999px; border: 0; background: #077a4b; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 700; text-decoration: none; cursor: pointer; box-shadow: 0 2px 6px rgba(7, 122, 75, .22); transition: background-color .2s ease, transform .16s var(--st-ease); }
+.st-quick:hover { background: #06603b; }
 .st-quick:active { transform: scale(.94); }
 .st-quick:is(.is-added, .is-cant) { inset-inline-start: 12px; padding: 0 12px; }
 .st-quick.is-added { background: #077a4b; color: #fbf9f4; }
