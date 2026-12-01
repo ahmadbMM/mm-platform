@@ -53,6 +53,8 @@ import { priceMap, type BookSession } from "@/lib/booking";
 import { bookingAddonItems, typesFull } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
 import { fmtDayDate } from "@/lib/tickets";
+import { loadXp } from "@/lib/xp/load";
+import XpListPage from "@/components/xp/XpListPage";
 
 // micromobility.sa/experiences - booking in steps (ExperienceSteps): the event, a date, then the
 // ride with its prices and rules, handed to the booking app on that event and date. The events,
@@ -175,6 +177,10 @@ const ID = (v: string | string[] | undefined) => (typeof v === "string" && /^[A-
 export default async function ExperiencesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale } = await params;
   const q = (await searchParams) ?? {};
+  // The rebuilt Experiences (the owner's picks of 2026-12-01; lib/xp/switch.ts): while their switch is on for this
+  // request, the list of sessions stands in place of everything below. Off (null), the page is as it was.
+  const xp = await loadXp(locale);
+  if (xp) return <XpListPage xp={xp} query={q} />;
   const L = asLocale(locale);
   const tx = serverL(locale);
   const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), loadRides(), communityMember(), petrominMember(), genderViewer(), heldDates()]);
