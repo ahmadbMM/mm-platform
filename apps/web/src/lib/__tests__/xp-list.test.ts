@@ -199,8 +199,11 @@ describe("where Book and a row go (XL08-C)", () => {
   it("Book: the booking steps of a kind booked here, the session's page for one still handed on", () => {
     expect(xpBookHref(by(all, "jcc"))).toBe("/experiences/open-sports-day/2026-12-04/book");
     expect(xpBookHref(by(all, "yoga"))).toBe("/experiences/yoga/2026-12-06/book");
+    // Run for Her is booked here since XB02-A; the Blood Donation event is still handed on
     const rh = build([sess({ id: "rh", date: "2026-12-04", kind: "runher", time: "05:30 - 06:00" })], { member: true })[0];
-    expect(xpBookHref(rh)).toBe(rh.href);
+    expect(xpBookHref(rh)).toBe(rh.bookHref);
+    const bd = build([sess({ id: "bd", date: "2026-12-04", kind: "blood", time: "16:00 - 21:00" })], { member: true })[0];
+    expect(xpBookHref(bd)).toBe(bd.href);
     expect(xpBookHref({ ...by(all, "jcc"), kind: "saturday", byCode: true, bookHref: "/saturday?lang=en" })).toBe("/saturday?lang=en");
   });
   it("a row: straight to the booking of a kind with nothing to choose, its own page for a kind with riders to name", () => {
@@ -215,7 +218,7 @@ describe("where Book and a row go (XL08-C)", () => {
     expect(xpRowHref({ ...y, bookable: false })).toBe(y.href);
     expect(xpRowHref({ ...y, held: "booked" })).toBe(y.href);
     expect(xpRowHref({ ...y, out: "https://race.example" })).toBe(y.href);
-    // the DEFE 5KM Run has nothing to choose either, but is still handed on from its page
+    // the DEFE 5KM Run asks its runner's details on a step of its own, so its row opens its page
     const defe = build([sess({ id: "d", date: "2026-12-04", kind: "defe5k", time: "06:00" })])[0];
     expect(xpRowHref(defe)).toBe(defe.href);
   });

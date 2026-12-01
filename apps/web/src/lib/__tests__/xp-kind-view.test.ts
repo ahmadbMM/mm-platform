@@ -144,8 +144,9 @@ describe("what a date's row offers (xpDateAct)", () => {
     expect(XP_JOIN_HREF).toBe("/community/registration");
   });
   it("a kind the booking app still books hands over to that date there; a Petromin night to its tag holder", () => {
-    const run = d({ kind: "runher" });
-    expect(xpDateAct(run, xpKindFor("runher"), NOBODY, app)).toEqual({ k: "book", href: "https://app.example/?ev=x&session=d1", out: false });
+    // XB02-A brings the kinds here one by one: a kind not yet brought is any entry with `here` false
+    const run = d({ kind: "arena" });
+    expect(xpDateAct(run, { ...xpKindFor("arena"), here: false }, NOBODY, app)).toEqual({ k: "book", href: "https://app.example/?ev=x&session=d1", out: false });
     const pm = d({ kind: "petromin", members: true });
     expect(xpDateAct(pm, xpKindFor("petromin"), { member: false, petromin: true }, app).k).toBe("book");
   });
@@ -234,7 +235,7 @@ describe("the dates card (XpDates)", () => {
     expect(card({ dates, picked: dates[1], next: null })).not.toContain("Next with places");
   });
   it("hands a kind the booking app still books over to that date there", () => {
-    const html = card({ dates: [xs({ id: "r1", date: "2026-12-05", kind: "runher" })], kind: xpKindFor("runher"), handoff: app });
+    const html = card({ dates: [xs({ id: "r1", date: "2026-12-05", kind: "arena" })], kind: { ...xpKindFor("arena"), here: false }, handoff: app });
     expect(html).toContain('href="https://app.example/?ev=x&amp;session=r1"');
   });
   it("says so when the kind has no date, with no row", () => {
@@ -322,9 +323,12 @@ describe("the page (XpKindView)", () => {
     expect(html).toMatch(/<ol><li><span class="xpk-step-n" aria-hidden="true">1<\/span><span>Collect your bike<\/span><\/li>/);
   });
   it("keeps the cancel and pay rows to the kinds this site books", () => {
-    const run = page({ at: at("runher", [xs({ id: "r1", date: "2026-12-06", kind: "runher" })], "r1") });
+    // the Blood Donation event is still handed to the booking app (XB02-A has not brought it here)
+    const run = page({ at: at("blood", [xs({ id: "r1", date: "2026-12-06", kind: "blood" })], "r1") });
     expect(run).not.toContain('data-fact="cancel"');
     expect(run).not.toContain('data-fact="pay"');
+    // Run for Her is booked here now, so its page says how a booking is cancelled
+    expect(page({ at: at("runher", [xs({ id: "r2", date: "2026-12-06", kind: "runher" })], "r2") })).toContain('data-fact="cancel"');
   });
   it("inside the list's pane is one column with a second-level title and no way back", () => {
     const html = page({ inPane: true });
