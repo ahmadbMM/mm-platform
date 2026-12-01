@@ -54,5 +54,7 @@ html:is([lang="ar"], [lang="ur"]) .xp-row-name { letter-spacing: 0; line-height:
 .xp-line.quiet { color: #57605a; }
 .xp-go { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; background: #077a4b; color: #fbf9f4;
   font-size: 15px; font-weight: 700; text-decoration: none; }
+/* The site styles every link in its page to inherit its colour (.mm-site a); the button keeps its own. */
+.mm-site .xp-go { color: #fbf9f4; }
 .xp-go:hover { background: #06603b; }
 .xp-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }

@@ -115,7 +115,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           <XpProof general={x.general} rating={x.rating} rides={rides} words={kw} />
           {picked && x.weather && picked.start && (
             // MET Norway's forecast, credited where the chip is, as its licence (CC BY 4.0) asks
-            <p className="xpk-chips"><span className="xpk-chip" data-weather={x.weather.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, x.weather.tempC, fmtClock(picked.start, locale))}</bdi><span className="mm-sr"> · {kw.wxCredit}</span></span></p>
+            <p className="xpk-chips"><span className="xpk-chip" data-weather={x.weather.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, x.weather.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
           )}
         </header>
         <XpFacts rows={top} />

@@ -135,7 +135,7 @@ test.describe("the list, with the switch on", () => {
       await expect(pane).toBeVisible();
       await expect(pane).toHaveAttribute("data-session", "t-jcc");
       await expect(pane).toContainText("Open Sports Day");
-      await expect(pane.locator("a.xp-go")).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}/book`);
+      await expect(pane.locator("a.xp-go").first()).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}/book`);
       const [list, side] = [(await page.locator(".xpl-main").boundingBox())!, (await pane.boundingBox())!];
       expect(side.x).toBeGreaterThanOrEqual(list.x + list.width);
       // the page uses the window's width: no narrow column with empty sides
@@ -281,14 +281,14 @@ test.describe("the list, with the switch on", () => {
     await expect(page).toHaveURL(new RegExp(`/experiences\\?s=yoga/${day(5)}$`));
     await expect(pane).toHaveAttribute("data-session", "t-yg");
     await expect(pane).toContainText("Hatha Yoga for Cyclists");
-    await expect(pane.locator("a.xp-go")).toHaveAttribute("href", `/experiences/yoga/${day(5)}/book`);
+    await expect(pane.locator("a.xp-go").first()).toHaveAttribute("href", `/experiences/yoga/${day(5)}/book`);
     await expect(row("t-yg")).toHaveAttribute("aria-current", "true");
     await expect(page.locator(".xpl-list a.xp-row[aria-current]")).toHaveCount(1);
     // the list is still there, and the chip keeps the open session out of its own address
     await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(6);
     // a full date's next one opens beside the list too
     await page.locator("a.xpl-next").click();
-    await expect(page).toHaveURL(new RegExp(`/experiences\\?s=events/${day(9)}$`));
+    await expect(page).toHaveURL(new RegExp(`/experiences\\?s=events/${day(9)}$`), { timeout: 20000 }); // the first drawing of this kind's page in development mode can take longer than the default five seconds
     await expect(pane).toHaveAttribute("data-session", "t-ev2");
     // Back returns to the session that was open
     await page.goBack();
