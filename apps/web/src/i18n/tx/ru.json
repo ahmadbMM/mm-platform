@@ -2031,5 +2031,15 @@
   "That team is full.": "Эта команда уже заполнена.",
   "A teammate already does that leg.": "Этот этап уже взял кто-то из команды.",
   "For coming to cheer at the KAUST Triathlon with the MicroMobility community. Earned when our team checks you in as a visitor, or given by our team.": "За то, что пришли поболеть на KAUST Triathlon вместе с сообществом MicroMobility. Выдаётся, когда наша команда отмечает ваш приход как зрителя, или вручается нашей командой.",
-  "Too many tries from this network. Wait a few minutes and try again.": "Слишком много попыток из этой сети. Подождите несколько минут и попробуйте снова."
+  "Too many tries from this network. Wait a few minutes and try again.": "Слишком много попыток из этой сети. Подождите несколько минут и попробуйте снова.",
+  "Results": "Результаты",
+  "Latest results": "Свежие результаты",
+  "All results": "Все результаты",
+  "Full results": "Полные результаты",
+  "Place": "Место",
+  "Category": "Категория",
+  "No results posted yet": "Результатов пока нет",
+  "This post is no longer available.": "Эта публикация больше недоступна.",
+  "The results could not be loaded.": "Не удалось загрузить результаты.",
+  "Race and competition results from MicroMobility's riders and community in Jeddah.": "Результаты гонок и соревнований велосипедистов и сообщества MicroMobility в Джидде."
 }

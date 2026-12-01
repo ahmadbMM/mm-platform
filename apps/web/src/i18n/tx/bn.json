@@ -2031,5 +2031,15 @@
   "That team is full.": "এই টিম পূর্ণ।",
   "A teammate already does that leg.": "একজন সতীর্থ ইতিমধ্যে সেই লেগ করছেন।",
   "For coming to cheer at the KAUST Triathlon with the MicroMobility community. Earned when our team checks you in as a visitor, or given by our team.": "MicroMobility কমিউনিটির সাথে KAUST ট্রায়াথলনে উৎসাহ দিতে আসার জন্য। আমাদের টিম আপনাকে দর্শক হিসেবে চেক-ইন করলে পাবেন, অথবা আমাদের টিম দেয়।",
-  "Too many tries from this network. Wait a few minutes and try again.": "এই নেটওয়ার্ক থেকে অনেক বেশি চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।"
+  "Too many tries from this network. Wait a few minutes and try again.": "এই নেটওয়ার্ক থেকে অনেক বেশি চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
+  "Results": "ফলাফল",
+  "Latest results": "সর্বশেষ ফলাফল",
+  "All results": "সব ফলাফল",
+  "Full results": "সম্পূর্ণ ফলাফল",
+  "Place": "স্থান",
+  "Category": "বিভাগ",
+  "No results posted yet": "এখনও কোনো ফলাফল প্রকাশিত হয়নি",
+  "This post is no longer available.": "এই পোস্টটি আর পাওয়া যাচ্ছে না।",
+  "The results could not be loaded.": "ফলাফল লোড করা যায়নি।",
+  "Race and competition results from MicroMobility's riders and community in Jeddah.": "জেদ্দায় MicroMobility-এর রাইডার ও কমিউনিটির রেস ও প্রতিযোগিতার ফলাফল।"
 }

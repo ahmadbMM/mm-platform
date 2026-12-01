@@ -79,6 +79,9 @@ const ASK_PAGE = /^(?:\/(?:en|ar))?\/ask(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/screen
 // may be shared before the switch is on, so they open the same way as the Ask pages, whatever the site's state: alone
 // while the site is Coming Soon (components/testimonials/TmFrame.tsx).
 const TESTIMONIALS_PAGE = /^(?:\/(?:en|ar))?\/testimonials(?:\/write)?\/?$/;
+// Race results (2026-12-01): micromobility.sa/results and one post (/results?id=7), which the pop-up and the booking app
+// link: open the same way, whatever the site's state (alone while it is Coming Soon, TmFrame).
+const RESULTS_PAGE = /^(?:\/(?:en|ar))?\/results\/?$/;
 /** An Ask address typed with capitals (a phone's keyboard writes micromobility.sa/Ask off the big screen) is the same
  *  address in lower case; null for any other address. Only the path changes: a screen's key (?k=) is kept as written. */
 export function askLower(pathname: string): string | null {
@@ -198,8 +201,8 @@ export default async function proxy(req: NextRequest) {
   // A fleet bike's tag page (/bikes/42: a rider tapping a sticker) opens whatever the site's
   // state - Coming Soon on, or the Bikes page not switched on. It is never a catalogue page: a
   // category's address starts with a letter (the database insists), so digits can only be a tag.
-  // The Learn to ride sign-up, the Privacy Notice, the Ask pages and the testimonials' open the same way (LEARN_PAGE,
-  // PRIVACY_PAGE, ASK_PAGE, TESTIMONIALS_PAGE).
+  // The Learn to ride sign-up, the Privacy Notice, the Ask pages, the testimonials' and race results open the same way
+  // (LEARN_PAGE, PRIVACY_PAGE, ASK_PAGE, TESTIMONIALS_PAGE, RESULTS_PAGE).
   // A form's page of the website (SITE_FORMS) carries the site's security headers from here: next.config.ts leaves its
   // address to the form's own page (?classic=1), which sends its own.
   if (form) {
@@ -207,7 +210,7 @@ export default async function proxy(req: NextRequest) {
     for (const { key, value } of SECURITY_HEADERS) res.headers.set(key, value);
     return res;
   }
-  if (FLEET_PAGE.test(pathname) || LEARN_PAGE.test(pathname) || PRIVACY_PAGE.test(pathname) || ASK_PAGE.test(pathname) || TESTIMONIALS_PAGE.test(pathname)) return keepLang(intl(req));
+  if (FLEET_PAGE.test(pathname) || LEARN_PAGE.test(pathname) || PRIVACY_PAGE.test(pathname) || ASK_PAGE.test(pathname) || TESTIMONIALS_PAGE.test(pathname) || RESULTS_PAGE.test(pathname)) return keepLang(intl(req));
   // While the site is Coming Soon, it is the only page: /login, /about and anything else go
   // back to it. /store forwards to the shop before this runs (above), and the old /b/42 tag
   // address is redirected to /bikes/42 before this runs (next.config redirects).

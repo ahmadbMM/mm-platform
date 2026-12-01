@@ -2031,5 +2031,15 @@
   "That team is full.": "该队伍已满。",
   "A teammate already does that leg.": "已有队友负责这一项。",
   "For coming to cheer at the KAUST Triathlon with the MicroMobility community. Earned when our team checks you in as a visitor, or given by our team.": "与 MicroMobility 社区一起到 KAUST 铁人三项现场加油。我们的团队为你办理观众签到时获得，或由我们的团队颁发。",
-  "Too many tries from this network. Wait a few minutes and try again.": "此网络尝试次数过多。请等几分钟后再试。"
+  "Too many tries from this network. Wait a few minutes and try again.": "此网络尝试次数过多。请等几分钟后再试。",
+  "Results": "成绩",
+  "Latest results": "最新成绩",
+  "All results": "全部成绩",
+  "Full results": "完整成绩",
+  "Place": "名次",
+  "Category": "组别",
+  "No results posted yet": "暂无已发布的成绩",
+  "This post is no longer available.": "该内容已不可用。",
+  "The results could not be loaded.": "无法加载成绩。",
+  "Race and competition results from MicroMobility's riders and community in Jeddah.": "MicroMobility 吉达骑行者与社区的比赛成绩。"
 }
