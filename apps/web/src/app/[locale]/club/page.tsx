@@ -9,7 +9,10 @@ import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum } from "@/lib/fill";
-import { bookingLink, bookingPage, localHref } from "@/lib/links";
+import { BOOKING_URL, bookingLink, bookingPage, localHref } from "@/lib/links";
+import { xpHere } from "@/lib/xp-list";
+import { XP_KINDS } from "@/lib/xp/kinds";
+import { xpOn } from "@/lib/xp/switch-server";
 import { pageState } from "@/lib/page-state";
 import { readAccount, rpcServer } from "@/lib/account";
 import { readAskList } from "@/lib/ask-server";
@@ -101,7 +104,13 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   const F = (v: unknown) => fill(S(v), shown);
   const tierNames: [string, string, string] = [S(c.tiers.t1Name), S(c.tiers.t2Name), S(c.tiers.t3Name)];
   const applyHref = localHref(S(c.hero.applyHref), locale);
-  const ridesHref = bookingLink(S(c.hero.ridesHref), locale);
+  // The rebuilt Experiences (the owner's pick XG03, 2026-12-01; lib/xp/switch.ts): while their switch is on for this
+  // request, "See the rides", "Book a ride" and each upcoming session stay on this site - the list at /experiences, a
+  // session at its own address - in place of the booking app. Off, every link is as it was.
+  const xp2 = await xpOn(content);
+  const apps = [navFrom(site).booking, BOOKING_URL];
+  const onSite = (href: string) => bookingLink(xp2 ? xpHere(href, apps) : href, locale);
+  const ridesHref = onSite(S(c.hero.ridesHref));
   // The members' rides are named as Experiences names them, and booked in the booking app on that ride
   // (the kind is the session's ride_kind: Run for Her, 'runher', opens on its own event, ev=runher, and
   // Victory Lap, 'vlap', on its own, ev=vlap, and Arena Heros, 'arena', on its own, ev=arena; the DEFE 5KM Run,
@@ -114,6 +123,8 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   const nameOf = (kind: string | null, title: string) => sessionName({ kind: asKind(kind), title: title || null }, kindName, enName, L !== "en");
   const bookAt = (id: string, kind: string | null) => {
     const ev = kind === "event" || kind === "workshop" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "arena" ? kind : "community";
+    // on this site the old address of a date, which the list sends on to the date's own (lib/xp/session.ts xpOldAddress)
+    if (xp2) return `/experiences?ev=${ev}&session=${encodeURIComponent(id)}`;
     try { const u = new URL(bookingLink(S(c.rides.allHref), locale)); u.searchParams.set("ev", ev); u.searchParams.set("session", id); return u.toString(); } catch { return ridesHref; }
   };
   const drawn = new Date();
@@ -237,9 +248,10 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
         <section className="club-rides">
           <div className="club-rides-head">
             <div><p>{S(c.rides.eyebrow)}</p><h2>{S(c.rides.title)}</h2></div>
-            <a href={bookingLink(S(c.rides.allHref), locale)}>{S(c.rides.allLabel)} <ArrowIcon size={15} /></a>
+            <a href={onSite(S(c.rides.allHref))}>{S(c.rides.allLabel)} <ArrowIcon size={15} /></a>
           </div>
-          <ClubRides locale={locale} href={bookingLink(S(c.rides.allHref), locale)} empty={S(c.rides.empty)} dayFmt={datePattern(locale, DATE_STYLES.rideDay)} />
+          <ClubRides locale={locale} href={onSite(S(c.rides.allHref))} empty={S(c.rides.empty)} dayFmt={datePattern(locale, DATE_STYLES.rideDay)}
+            dated={xp2 ? Object.fromEntries(XP_KINDS.filter((k) => k.seen === "all").map((k) => [k.kind, k.slug])) : undefined} />
         </section>
         <section className="club-sec">
           <h2 style={{ marginBottom: 22 }}>{S(c.faq.title)}</h2>

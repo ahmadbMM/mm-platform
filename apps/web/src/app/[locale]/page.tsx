@@ -20,6 +20,7 @@ import ClaimPage from "@/components/claim/ClaimPage";
 import { claimToken } from "@/lib/claim";
 import { testimonialsOn } from "@/lib/testimonials";
 import { readFeatured } from "@/lib/testimonials-server";
+import { xpOn } from "@/lib/xp/switch-server";
 
 // micromobility.sa. While the site is closed (Coming Soon on in the staff page, or Home not
 // released yet) visitors get the Coming Soon screen and staff previewing get the real Home.
@@ -95,7 +96,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <>
       <JsonLd data={companyData(site as Record<string, Record<string, unknown>>, locale)} />
-      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} />
+      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} xp={await xpOn(s.content)} />
     </>
   );
 }
