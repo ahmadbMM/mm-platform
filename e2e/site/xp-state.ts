@@ -4,8 +4,14 @@
 // playwright config), so they keep testing what is live until the switch is turned on for everyone. A spec for the
 // rebuilt pages starts without it: test.use({ storageState: XP_V2 }).
 const cookie = { name: "mm_xp", value: "v1", domain: "localhost", path: "/", expires: -1, httpOnly: false, secure: false, sameSite: "Lax" as const };
+// The MMC x KAUST pop-up on Home (apps/web/src/components/merch/MerchPop.tsx) shows once to every new browser while orders
+// are open; a suite that is not about it starts as a browser that has seen it, so it never covers the page under test.
+// A spec about it starts without (tests-account/merch.spec.ts: MERCH_POP).
+const merchSeen = { ...cookie, name: "mm_merch_pop", value: "1" };
 
 /** Today's pages: the old picker on /experiences, and no page at /experiences/<kind>. */
-export const XP_V1 = { cookies: [cookie], origins: [] };
+export const XP_V1 = { cookies: [cookie, merchSeen], origins: [] };
 /** The rebuilt Experiences. */
-export const XP_V2 = { cookies: [], origins: [] };
+export const XP_V2 = { cookies: [merchSeen], origins: [] };
+/** Today's pages, as a browser that has not seen the MMC x KAUST pop-up yet. */
+export const MERCH_POP = { cookies: [cookie], origins: [] };

@@ -1,0 +1,423 @@
+"use client";
+
+import "./merch.css";
+import { useRef, useState } from "react";
+import { Sar, riyalNum } from "@/components/booking/Sar";
+import { localeInfo } from "@/i18n/locales";
+import { readProof, type Proof } from "@/lib/proof-file";
+import {
+  COLORS, MERCH_PATH, MERCH_WA, MERCH_WA_SHOWN, PICKUPS, SIZES, addLine, cartTotal, colorLeft, ibanGroups, itemLeft, merchImg, priceOf,
+  setQty, soldOutLines, tierKind, asMerch, newRef, type CartLine, type Color, type Merch as MerchData, type MerchItem, type MerchOrder, type Pickup, type Size,
+} from "@/lib/merch";
+import { merchWords } from "./Merch.words";
+
+// micromobility.sa/merch, the MMC x KAUST collection (lib/merch.ts; the booking app's collection page): each item's
+// pictures (front and back, per colour), its colour and size (a sold-out size cannot be picked), the rider's own price
+// (the full price struck through when theirs is lower, with "Member price" or "Event price"), a size chart, the order of
+// several lines, where it is collected, the bank details with copy buttons, the receipt (required) and Send; then My
+// orders, each with its state and, while it waits, Cancel. Signed out: the full and the member price, and Sign in to
+// order. The returns policy, the seller, the contact and the VAT and CR numbers (the site's own, as the footer shows them) close it.
+// Nothing counts stock for the rider: a size is in stock or sold out.
+
+type Pick = { color: Color; size: Size | null; side: "front" | "back"; qty: number };
+const firstColor = (it: MerchItem): Color => COLORS.find((c) => colorLeft(it, c)) ?? "black";
+const sum = (n: number) => Math.round(n * 100) / 100;
+
+const Ic = ({ d, size = 18 }: { d: string; size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+);
+const PLUS = "M12 6.5v11M6.5 12h11", MINUS = "M6.5 12h11", COPY = "M9 9h9.5v11H9zM15 9V4.5H5.5V15H9", TICK = "M5 12.5l4.2 4.2L19 7",
+  BIN = "M5 7h14M10 7V4.6h4V7M7 7l.8 12.4h8.4L17 7", DOC = "M14 3.4H7.2a1.8 1.8 0 0 0-1.8 1.8v13.6a1.8 1.8 0 0 0 1.8 1.8h9.6a1.8 1.8 0 0 0 1.8-1.8V8zM14 3.4V8h4.6",
+  CHAT = "M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.6 18.6z";
+
+/** `legal`: the seller's legal name and its VAT and CR numbers from the site's settings (site.legal), as the footer shows them;
+ *  each line is left out while its setting is empty. */
+export default function Merch({ locale, merch, signedIn: signedIn0, legal = { name: "", vat: "", cr: "" } }: { locale: string; merch: MerchData | null; signedIn: boolean; legal?: { name: string; vat: string; cr: string } }) {
+  const w = merchWords(locale), intl = localeInfo(locale).intl, ar = locale === "ar";
+  const [m, setM] = useState<MerchData | null>(merch);
+  const [signedIn, setSignedIn] = useState(signedIn0);
+  const [picks, setPicks] = useState<Record<string, Pick>>(() =>
+    Object.fromEntries((merch?.items ?? []).map((it) => [it.id, { color: firstColor(it), size: null, side: "front", qty: 1 }])));
+  const [said, setSaid] = useState<Record<string, string>>({});
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [pickup, setPickup] = useState<Pickup | null>(null);
+  const [proof, setProof] = useState<Proof | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [sent, setSent] = useState<{ ref: string; total: number } | null>(null);
+  const [asking, setAsking] = useState<string | null>(null); // the order whose Cancel waits for its Yes
+  const [oErr, setOErr] = useState("");
+  const [copied, setCopied] = useState("");
+  const [reloading, setReloading] = useState(false);
+  const [ref, setRef] = useState(""); // the reference for the transfer note, made once the first item goes in
+  const orderBox = useRef<HTMLElement>(null);
+  const sentBox = useRef<HTMLDivElement>(null);
+
+  const itemName = (id: string) => (id === "tee" ? w.tee : id === "hoodie" ? w.hoodie : (() => {
+    const it = m?.items.find((x) => x.id === id);
+    return it ? (ar && it.nameAr ? it.nameAr : it.name) : id;
+  })());
+  const colorName = (c: Color) => w[c];
+  const pickupName = (p: Pickup) => (p === "ktri" ? w.pkKtri : p === "branch" ? w.pkBranch : w.pkJcc);
+  const day = (iso: string) => {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    try { return new Intl.DateTimeFormat(intl, { day: "numeric", month: "short", timeZone: "Asia/Riyadh", numberingSystem: "latn" }).format(d); } catch { return iso.slice(0, 10); }
+  };
+  const fill = (t: string, v: string) => { const i = t.indexOf("{0}"); return i < 0 ? [t, "", ""] : [t.slice(0, i), v, t.slice(i + 3)]; };
+
+  async function reload(): Promise<MerchData | null> {
+    try {
+      const r = await fetch("/api/account/merch", { cache: "no-store", credentials: "same-origin" });
+      const j = (await r.json().catch(() => null)) as { ok?: boolean; signedIn?: boolean; merch?: unknown } | null;
+      const n = j?.ok ? asMerch(j.merch) : null;
+      if (n) {
+        setM(n); setSignedIn(!!j?.signedIn);
+        setPicks((p) => Object.fromEntries(n.items.map((it) => [it.id, p[it.id] ?? { color: firstColor(it), size: null, side: "front", qty: 1 }])));
+      }
+      return n;
+    } catch { return null; }
+  }
+  const retry = async () => { setReloading(true); await reload(); setReloading(false); };
+
+  async function copy(key: string, v: string) {
+    try {
+      if (!navigator.clipboard) throw new Error("no clipboard");
+      await navigator.clipboard.writeText(v);
+      setCopied(key);
+      window.setTimeout(() => setCopied((c) => (c === key ? "" : c)), 2000);
+    } catch {
+      const el = document.getElementById(`mc-v-${key}`), sel = window.getSelection();
+      if (el && sel) { const r = document.createRange(); r.selectNodeContents(el); sel.removeAllRanges(); sel.addRange(r); }
+    }
+  }
+
+  if (!m) {
+    return (
+      <div className="mc-err" role="alert">
+        <span>{w.loadErr}</span>
+        <button type="button" className="mc-btn mc-ghost" disabled={reloading} onClick={() => void retry()}>{w.retry}</button>
+      </div>
+    );
+  }
+
+  const kind = signedIn ? tierKind(m.tier) : null;
+  const total = cartTotal(cart, m.items);
+  const ordering = signedIn && m.open;
+  const pickups = PICKUPS.filter((p) => p !== "ktri" || m.ktriOpen);
+  const place = pickup && pickups.includes(pickup) ? pickup : null;
+
+  const setPick = (id: string, p: Partial<Pick>) => setPicks((x) => ({ ...x, [id]: { ...x[id], ...p } }));
+  const add = (it: MerchItem) => {
+    const p = picks[it.id];
+    if (!p.size) { setSaid((s) => ({ ...s, [it.id]: w.pickSize })); return; }
+    setCart((c) => addLine(c, { item: it.id, color: p.color, size: p.size as Size, qty: p.qty }));
+    setRef((r) => r || newRef());
+    setPick(it.id, { qty: 1 });
+    setSaid((s) => ({ ...s, [it.id]: w.added }));
+    setErr(""); setSent(null);
+  };
+
+  const file = async (el: HTMLInputElement) => {
+    const f = el.files?.[0];
+    el.value = "";
+    if (!f) return;
+    const p = await readProof(f);
+    if (p) { setProof(p); setErr(""); } else setErr(w.eProof);
+  };
+
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy || !m) return;
+    if (!cart.length) { setErr(w.eEmpty); return; }
+    if (!place) { setErr(w.ePlace); return; }
+    if (!proof) { setErr(w.eProof); return; }
+    if (soldOutLines(cart, m.items).length) { setErr(w.eStock); return; }
+    setBusy(true); setErr("");
+    let res: { ok?: boolean; error?: string; ref?: string; total?: number } = {};
+    try {
+      const r = await fetch("/api/account/merch", {
+        method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "order", lines: cart, pickup: place, proof: proof.url, proofName: proof.name, ref: ref || null }),
+      });
+      res = await r.json().catch(() => ({}));
+    } catch { /* no connection: said below */ }
+    setBusy(false);
+    if (res.ok && res.ref) {
+      setSent({ ref: res.ref, total: Number(res.total) || total });
+      setCart([]); setProof(null); setPickup(null); setRef("");
+      void reload();
+      requestAnimationFrame(() => sentBox.current?.focus({ preventScroll: false }));
+      return;
+    }
+    const e2 = res.error;
+    if (e2 === "stock" || e2 === "closed" || e2 === "pickup") void reload();
+    setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "pickup" ? w.ePickup
+      : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : w.eNet);
+  }
+
+  async function cancel(o: MerchOrder) {
+    setOErr("");
+    let res: { ok?: boolean; error?: string } = {};
+    try {
+      const r = await fetch("/api/account/merch", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "cancel", ref: o.ref }) });
+      res = await r.json().catch(() => ({}));
+    } catch { /* said below */ }
+    setAsking(null);
+    if (!res.ok) setOErr(res.error === "gone" ? w.eGone : res.error === "signin" ? w.eSignin : w.eNet);
+    void reload();
+  }
+
+  const status = (s: MerchOrder["status"]) => (s === "approved" ? w.stOk : s === "handed" ? w.stHanded : s === "rejected" ? w.stNo : s === "cancelled" ? w.stCancelled : w.stWait);
+  const signInHref = `/account?next=${encodeURIComponent(MERCH_PATH)}`;
+
+  return (
+    <div className="mc">
+      {!m.open && <p className="mc-note mc-closed" role="status">{w.closed}</p>}
+      {kind && (
+        <p className={`mc-tier mc-tier-${kind}`}><Ic d={TICK} size={16} />{kind === "event" ? w.tierEvent : w.tierMember}</p>
+      )}
+
+      <div className="mc-items">
+        {m.items.map((it) => {
+          const p = picks[it.id] ?? { color: firstColor(it), size: null, side: "front" as const, qty: 1 };
+          const price = signedIn ? priceOf(it) : it.full;
+          const lower = signedIn && price < it.full;
+          const left = itemLeft(it);
+          const name = itemName(it.id);
+          return (
+            <article key={it.id} className="mc-item" aria-labelledby={`mc-h-${it.id}`}>
+              <div className="mc-pic">
+                <img src={merchImg(it.id, p.color, p.side)} alt={`${name} · ${colorName(p.color)} · ${p.side === "front" ? w.front : w.back}`}
+                  width={it.id === "hoodie" ? 676 : 900} height={900} loading="lazy" decoding="async" />
+                <div className="mc-sides" role="group" aria-label={name}>
+                  {(["front", "back"] as const).map((s) => (
+                    <button key={s} type="button" className={`mc-side${p.side === s ? " on" : ""}`} aria-pressed={p.side === s} onClick={() => setPick(it.id, { side: s })}>
+                      {s === "front" ? w.front : w.back}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mc-body">
+                <h2 id={`mc-h-${it.id}`} className="mc-name">{name}</h2>
+                <p className="mc-price">
+                  <Sar n={price} word="SAR" className="mc-amt mc-now" />
+                  {lower && <s className="mc-was"><span className="mm-sr">{w.fullWas}</span><Sar n={it.full} word="SAR" className="mc-amt" /></s>}
+                  <span className="mc-vat">{w.vat}</span>
+                </p>
+                {!signedIn && it.member < it.full && (() => { const [a, , z] = fill(w.memberLine, ""); return <p className="mc-member">{a}<Sar n={it.member} word="SAR" className="mc-amt" />{z}</p>; })()}
+                {!left ? <p className="mc-pill mc-out">{w.soldOut}</p> : (
+                  <>
+                    <fieldset className="mc-f">
+                      <legend>{w.colour}: <b>{colorName(p.color)}</b></legend>
+                      <div className="mc-swatches">
+                        {COLORS.map((c) => (
+                          <button key={c} type="button" className={`mc-sw mc-sw-${c}${p.color === c ? " on" : ""}`} aria-pressed={p.color === c}
+                            disabled={!colorLeft(it, c)} onClick={() => setPick(it.id, { color: c, size: p.size && it.sizes[c][p.size] ? p.size : null })}>
+                            <span className="mc-dot" aria-hidden="true" /><span>{colorName(c)}</span>
+                            {!colorLeft(it, c) && <span className="mm-sr"> · {w.soldOut}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+                    <fieldset className="mc-f">
+                      <legend>{w.size}</legend>
+                      <div className="mc-sizes">
+                        {SIZES.map((s) => {
+                          const ok = it.sizes[p.color][s];
+                          return (
+                            <button key={s} type="button" className={`mc-size${p.size === s ? " on" : ""}`} aria-pressed={p.size === s} disabled={!ok}
+                              onClick={() => { setPick(it.id, { size: s }); setSaid((x) => ({ ...x, [it.id]: "" })); }}>
+                              <span dir="ltr">{s}</span>{!ok && <span className="mm-sr"> · {w.soldOut}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                    {ordering && (
+                      <div className="mc-addrow">
+                        <div className="mc-step" role="group" aria-label={w.qty}>
+                          <button type="button" aria-label={w.less} disabled={p.qty <= 1} onClick={() => setPick(it.id, { qty: Math.max(1, p.qty - 1) })}><Ic d={MINUS} /></button>
+                          <output aria-live="polite" dir="ltr">{p.qty}</output>
+                          <button type="button" aria-label={w.more} disabled={p.qty >= 10} onClick={() => setPick(it.id, { qty: Math.min(10, p.qty + 1) })}><Ic d={PLUS} /></button>
+                        </div>
+                        <button type="button" className="mc-btn mc-go" onClick={() => add(it)}><Ic d={PLUS} />{w.add}</button>
+                      </div>
+                    )}
+                    <p className="mc-said" aria-live="polite">{said[it.id] ?? ""}</p>
+                  </>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <section className="mc-sec" aria-labelledby="mc-chart-h">
+        <h2 id="mc-chart-h" className="mc-h">{w.chart}</h2>
+        {m.chart ? (() => {
+          const ids = Object.keys(m.chart), rows = SIZES.filter((z) => ids.some((id) => m.chart?.[id]?.[z]));
+          return (
+            <div className="mc-tables">
+              <table className="mc-table">
+                <thead><tr><th scope="col">{w.size}</th>{ids.map((id) => <th key={id} scope="col">{itemName(id)}</th>)}</tr></thead>
+                <tbody>
+                  {rows.map((z) => (
+                    <tr key={z}><th scope="row" dir="ltr">{z}</th>{ids.map((id) => <td key={id}><bdi>{m.chart?.[id]?.[z] ?? ""}</bdi></td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })() : <p className="mc-note">{w.chartSoon}</p>}
+      </section>
+
+      {sent && (
+        <div ref={sentBox} className="mc-sent" role="status" tabIndex={-1}>
+          <p className="mc-sent-t"><Ic d={TICK} size={20} />{w.sentTitle}</p>
+          {(() => { const [a, , z] = fill(w.sent, ""); return <p>{a}<b className="mc-ref" dir="ltr">{sent.ref}</b>{z}</p>; })()}
+        </div>
+      )}
+
+      {!signedIn ? (
+        <section className="mc-sec mc-signin" aria-labelledby="mc-signin-h">
+          <h2 id="mc-signin-h" className="mc-h">{w.order}</h2>
+          <p>{w.signInWhy}</p>
+          <a className="mc-btn mc-go" href={signInHref}>{w.signIn}</a>
+        </section>
+      ) : ordering && (
+        <section ref={orderBox} className="mc-sec mc-order" aria-labelledby="mc-order-h">
+          <h2 id="mc-order-h" className="mc-h">{w.order}</h2>
+          {!cart.length ? <p className="mc-note">{w.empty}</p> : (
+            <ul className="mc-lines">
+              {cart.map((l, i) => {
+                const it = m.items.find((x) => x.id === l.item);
+                const out = !it || !it.sizes[l.color][l.size];
+                return (
+                  <li key={`${l.item}-${l.color}-${l.size}`} className={`mc-line${out ? " out" : ""}`}>
+                    <img src={merchImg(l.item, l.color, "front")} alt="" width={56} height={56} />
+                    <div className="mc-line-t">
+                      <b>{itemName(l.item)}</b>
+                      <span>{colorName(l.color)} · <bdi dir="ltr">{l.size}</bdi>{out && <> · <em>{w.soldOut}</em></>}</span>
+                    </div>
+                    <div className="mc-step mc-step-s" role="group" aria-label={`${w.qty} · ${itemName(l.item)} ${l.size}`}>
+                      <button type="button" aria-label={l.qty <= 1 ? w.remove : w.less} onClick={() => setCart((c) => setQty(c, i, l.qty - 1))}><Ic d={l.qty <= 1 ? BIN : MINUS} /></button>
+                      <output dir="ltr">{l.qty}</output>
+                      <button type="button" aria-label={w.more} disabled={l.qty >= 10} onClick={() => setCart((c) => setQty(c, i, l.qty + 1))}><Ic d={PLUS} /></button>
+                    </div>
+                    <Sar n={sum(priceOf(it ?? ({ full: 0, unit: null } as MerchItem)) * l.qty)} word="SAR" className="mc-amt mc-line-p" />
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {cart.length > 0 && (
+            <form className="mc-form" onSubmit={send} noValidate>
+              <p className="mc-total"><span>{w.total}</span><Sar n={total} word="SAR" className="mc-amt" /><small>{w.vat}</small></p>
+              <fieldset className="mc-f mc-places">
+                <legend>{w.pickup}</legend>
+                {pickups.map((p) => (
+                  <label key={p} className={`mc-place${place === p ? " on" : ""}`}>
+                    <input type="radio" name="mc-pickup" value={p} checked={place === p} disabled={busy} onChange={() => { setPickup(p); setErr(""); }} />
+                    <span>{pickupName(p)}</span>
+                  </label>
+                ))}
+              </fieldset>
+
+              <div className="mc-pay">
+                <h3 className="mc-h3">{w.pay}</h3>
+                <p className="mc-note">{w.payHow}</p>
+                {m.bank && (
+                  <dl className="mc-bank">
+                    <div><dt>{w.beneficiary}</dt><dd><bdi>{ar ? m.bank.beneficiaryAr || m.bank.beneficiary : m.bank.beneficiary}</bdi>{!ar && m.bank.beneficiaryAr && <bdi className="mc-sub" lang="ar" dir="rtl">{m.bank.beneficiaryAr}</bdi>}</dd></div>
+                    <div><dt>{w.bank}</dt><dd><bdi>{ar ? m.bank.bankAr || m.bank.bank : m.bank.bank}</bdi></dd></div>
+                    {([["iban", w.iban, ibanGroups(m.bank.iban), m.bank.iban], ["acct", w.accountNo, m.bank.accountNo, m.bank.accountNo], ["amount", w.amount, "", riyalNum(total)], ["ref", w.note, ref, ref]] as const)
+                      .filter(([, , , raw]) => raw)
+                      .map(([k, label, shown, raw]) => (
+                        <div key={k} className={`mc-copyrow${k === "ref" ? " mc-refrow" : ""}`}>
+                          <dt>{label}</dt>
+                          <dd>
+                            {k === "amount" ? <span id={`mc-v-${k}`}><Sar n={total} word="SAR" className="mc-amt" /></span> : <bdi id={`mc-v-${k}`} dir="ltr" className="mc-mono">{shown}</bdi>}
+                            <button type="button" className="mc-copy" onClick={() => void copy(k, raw)} aria-label={`${w.copy} · ${label}`}>
+                              <Ic d={copied === k ? TICK : COPY} size={16} /><span aria-live="polite">{copied === k ? w.copied : w.copy}</span>
+                            </button>
+                          </dd>
+                        </div>
+                      ))}
+                  </dl>
+                )}
+                <p className="mc-note">{w.refNote}</p>
+              </div>
+
+              <div className="mc-f mc-proof">
+                <span id="mc-proof-l" className="mc-label">{w.proof}</span>
+                {proof && (
+                  <div className="mc-file">
+                    {proof.kind === "image" ? <img className="mc-thumb" src={proof.url} alt="" /> : <span className="mc-doc"><Ic d={DOC} size={22} /></span>}
+                    <bdi className="mc-fname">{proof.name}</bdi>
+                  </div>
+                )}
+                <label className="mc-btn mc-ghost mc-up">
+                  <input type="file" accept="image/*,application/pdf,.pdf" className="mc-file-in" aria-labelledby="mc-proof-l" disabled={busy} onChange={(e) => void file(e.currentTarget)} />
+                  <Ic d={PLUS} />{proof ? w.change : w.pick}
+                </label>
+              </div>
+
+              {err && <p className="mc-errline" role="alert">{err}{err === w.eSignin && <> <a href={signInHref}>{w.signIn}</a></>}</p>}
+              <button type="submit" className="mc-btn mc-go mc-send" disabled={busy}>{busy ? w.sending : w.send}</button>
+            </form>
+          )}
+          {!cart.length && err && <p className="mc-errline" role="alert">{err}</p>}
+        </section>
+      )}
+
+      {signedIn && m.orders && m.orders.length > 0 && (
+        <section className="mc-sec" aria-labelledby="mc-mine-h">
+          <h2 id="mc-mine-h" className="mc-h">{w.mine}</h2>
+          {oErr && <p className="mc-errline" role="alert">{oErr}</p>}
+          <ul className="mc-orders">
+            {m.orders.map((o) => (
+              <li key={o.ref} className={`mc-o st-${o.status}`}>
+                <div className="mc-o-top">
+                  <span><span className="mc-o-k">{w.ref}</span> <b dir="ltr">{o.ref}</b></span>
+                  <span className="mc-pill">{status(o.status)}</span>
+                </div>
+                <ul className="mc-o-lines">
+                  {o.lines.map((l, i) => (
+                    <li key={i}><span>{itemName(l.item)} · {colorName(l.color)} · <bdi dir="ltr">{l.size}</bdi> <bdi dir="ltr">×{l.qty}</bdi></span></li>
+                  ))}
+                </ul>
+                <div className="mc-o-meta">
+                  <span>{day(o.at)}</span>
+                  <span>{pickupName(o.pickup)}</span>
+                  <Sar n={o.total} word="SAR" className="mc-amt" />
+                </div>
+                {o.reply && <p className="mc-reply"><bdi>{o.reply}</bdi></p>}
+                {o.status === "pending" && (asking === o.ref ? (
+                  <div className="mc-ask" role="group" aria-label={w.cancelQ}>
+                    <span>{w.cancelQ}</span>
+                    <button type="button" className="mc-btn mc-danger" onClick={() => void cancel(o)}>{w.cancelYes}</button>
+                    <button type="button" className="mc-btn mc-ghost" onClick={() => setAsking(null)}>{w.keep}</button>
+                  </div>
+                ) : <button type="button" className="mc-btn mc-ghost mc-small" onClick={() => setAsking(o.ref)}>{w.cancel}</button>)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mc-sec mc-info" aria-labelledby="mc-ret-h">
+        <h2 id="mc-ret-h" className="mc-h">{w.returns}</h2>
+        <ul className="mc-rules">{w.returnsTxt.split("\n").map((t, i) => <li key={i}>{t}</li>)}</ul>
+        <h2 className="mc-h">{w.about}</h2>
+        <dl className="mc-facts">
+          <div><dt>{w.seller}</dt><dd>MicroMobility{legal.name && <> · <bdi>{legal.name}</bdi></>}</dd></div>
+          <div><dt>{w.contact}</dt><dd><a href={`https://wa.me/${MERCH_WA}`} target="_blank" rel="noopener noreferrer"><Ic d={CHAT} size={16} /><bdi dir="ltr">{MERCH_WA_SHOWN}</bdi></a></dd></div>
+          {legal.vat && <div><dt>{w.vatNo}</dt><dd><bdi dir="ltr">{legal.vat}</bdi></dd></div>}
+          {legal.cr && <div><dt>{w.crNo}</dt><dd><bdi dir="ltr">{legal.cr}</bdi></dd></div>}
+        </dl>
+      </section>
+    </div>
+  );
+}
+

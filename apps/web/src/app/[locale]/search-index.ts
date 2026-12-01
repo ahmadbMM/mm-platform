@@ -12,6 +12,9 @@ import { fill } from "@/lib/fill";
 import { pageState } from "@/lib/page-state";
 import { boardWords } from "@/components/leaderboard/Leaderboard.words";
 import { BOARD_PATH } from "@/lib/distance-board";
+import { merchWords } from "@/components/merch/Merch.words";
+import { MERCH_PATH } from "@/lib/merch";
+import { merchHomeOn } from "@/lib/merch-server";
 
 // What the header's search looks through besides the pages' names (components/site/SiteSearch.tsx):
 // the Help answers, the About and Club questions (and the distance leaderboards with the Club), the Journal's articles and the Terms' clauses,
@@ -57,6 +60,11 @@ export async function searchIndex(locale: string): Promise<SearchItem[]> {
     // the distance leaderboards (2026-11-27), found by their boards' names in the visitor's language
     const w = boardWords(L);
     items.push({ title: w.title, text: [w.longest, w.month, w.lifetime, w.year].join(" · "), href: BOARD_PATH, words: `${w.lbT} leaderboard leaderboards distance km longest` });
+  }
+  // the MMC x KAUST collection (2026-12-02), while orders are open
+  if (await merchHomeOn()) {
+    const w = merchWords(L);
+    items.push({ title: w.title, text: w.hmText, href: MERCH_PATH, words: `${w.tee} ${w.hoodie} merch shirt tshirt t-shirt hoodie kaust mmc store shop تيشيرت هودي` });
   }
   if (on("experiences")) {
     const l = resolvePage(experiencesSchema, content, L).learn;

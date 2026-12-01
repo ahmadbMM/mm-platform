@@ -51,6 +51,8 @@ import { helperPathOf } from "@/lib/helper-path";
 import { shareDays } from "@/lib/share-days";
 import { firstNameOf } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
+import { MERCH_PATH } from "@/lib/merch";
+import { merchHomeOn } from "@/lib/merch-server";
 import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
@@ -217,6 +219,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const unread = updList ? 0 : unR.status === 200 ? unreadOf(unR.data) : null;
     const ladder = llR.status === 200 ? ladderOf(llR.data) : null;
     const learnOn = !!ladder && ladder.learners.length > 0;
+    const merchRow = await merchHomeOn(); // read once a minute (lib/merch-server.ts): no database call of its own most of the time
 
     // ── the menu ──
     const go = (p: AccPage) => localHref(accHref(p), locale);
@@ -247,6 +250,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         ...(!hidden.includes("club") ? [{ id: "club", label: w.clubCard, icon: "card" as const, href: localHref("/club#card", locale), out: true }] : []),
         ...(!hidden.includes("testimonials") ? [{ id: "testimonial", label: w.testimonial, icon: "star" as const, href: localHref("/testimonials/write", locale), out: true }] : []),
         ...(learnOn ? [row("learn", "bike")] : []),
+        // the MMC x KAUST collection and its My orders (the owner, 2026-12-02; app/[locale]/merch), while orders are open
+        ...(merchRow ? [{ id: "merch", label: "MMC x KAUST", icon: "shirt" as const, href: localHref(MERCH_PATH, locale), out: true }] : []),
       ] },
       { id: "settings", title: w.grpSettings, rows: [
         // Notifications: the unread updates' count, else ride news On or Off; shown once either has answered

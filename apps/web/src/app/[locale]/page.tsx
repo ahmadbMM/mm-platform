@@ -21,6 +21,9 @@ import { claimToken } from "@/lib/claim";
 import { testimonialsOn } from "@/lib/testimonials";
 import { readFeatured } from "@/lib/testimonials-server";
 import { xpOn } from "@/lib/xp/switch-server";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
+import { storeKey } from "@/lib/badge-cheer";
+import { merchHomeOn } from "@/lib/merch-server";
 
 // micromobility.sa. While the site is closed (Coming Soon on in the staff page, or Home not
 // released yet) visitors get the Coming Soon screen and staff previewing get the real Home.
@@ -93,10 +96,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // "What riders say" takes the featured testimonials too, once their launch switch is on (lib/testimonials.ts); while
   // it is off nothing is read and the strip is as before
   const featured = testimonialsOn(s.content) ? await readFeatured() : [];
+  // The MMC x KAUST collection (the owner, 2026-12-02): its card at the very top and its pop-up once, while orders are
+  // open; the pop-up is kept to once per account when signed in (the cookie's id, never checked here: it only names the mark)
+  const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  const merch = (await merchHomeOn()) ? { who: acct ? storeKey(acct.id) : null } : null;
   return (
     <>
       <JsonLd data={companyData(site as Record<string, Record<string, unknown>>, locale)} />
-      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} xp={await xpOn(s.content)} />
+      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} xp={await xpOn(s.content)} merch={merch} />
     </>
   );
 }
