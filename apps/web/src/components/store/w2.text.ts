@@ -34,7 +34,7 @@ export const T = {
     readyToday: "Ready today",
     readyTomorrow: "Ready tomorrow",
     ready: (d: string) => `Ready ${d}`,
-    certified: "Certified pre-owned",
+    certified: "Certified pre-loved",
     year1: "1-year warranty",
     year2: "2-year warranty",
     years: (n: string) => `${n}-year warranty`,

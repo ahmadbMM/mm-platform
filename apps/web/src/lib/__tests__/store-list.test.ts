@@ -195,7 +195,7 @@ describe("the lists as the server draws them", () => {
     expect(html).toContain("Ready tomorrow"); // a bike's chip (it is not shipped)
     expect(html).toContain("<legend>Price</legend>");
     expect(html).toContain("<legend>Brand</legend>");
-    expect(html).toContain("Certified pre-owned");
+    expect(html).toContain("Certified pre-loved"); // "Pre-loved" since 2026-12-01 (the user: "change pre owned to be named pre loved")
     expect(html).toContain("1-year warranty");
     expect(html.match(/class="st-quick"/g)?.length).toBe(2); // the helmet and the lights
     expect(html).toContain('aria-label="Add HELMET to cart"');

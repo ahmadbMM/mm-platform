@@ -5,7 +5,7 @@ export const T = {
   en: {
     shop: "Shop",
     store: "Store",
-    preowned: "Pre-owned",
+    preowned: "Pre-loved",
     customBike: "Custom bike",
     marketplace: "Marketplace",
     sell: "Sell an item",

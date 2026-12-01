@@ -18,7 +18,7 @@ export const T = {
     addName: (n: string) => `Add ${n} to cart`,
     chooseName: (n: string) => `Choose options for ${n}`,
     // G02
-    preOwned: "Certified pre-owned",
+    preOwned: "Certified pre-loved",
     grade: { excellent: "Excellent", good: "Good", fair: "Fair" } as Record<string, string>,
     gradeOf: (g: string) => `Grade: ${g}`,
     rented: (n: number) => (n === 0 ? "Never rented" : n === 1 ? "Rented once" : `Rented ${n} times`),
