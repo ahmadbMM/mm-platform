@@ -1,22 +1,52 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
-import Price from "@/components/xp/Price";
-import StatusWord from "@/components/xp/StatusWord";
 import "@/components/xp/xp.css";
+import "@/components/booking/booking.css";
+// "Your details" unfolds the account page's own sign-in (components/xp/XpDetails.tsx), so its styles come along.
+import "@/components/account/account.css";
+import "@/components/xp/xp-book.css";
+import BookingFlow, { type FlowEvent } from "@/components/experiences/BookingFlow";
+import NoticeDialog from "@/components/privacy/NoticeDialog";
 import { xpWords } from "@/components/xp/xp.words";
+import { farmWords } from "@/content/farm-words";
+import { experiencesSchema } from "@/content/pages/experiences";
+import { serverL } from "@/i18n/dicts";
+import { bizOf, faresOf } from "@/lib/biz";
+import { priceMap } from "@/lib/booking";
+import { bookingAddonItems, typesFull } from "@/lib/booking-server";
+import { bookSessionOf } from "@/lib/booking-xp";
+import { resolvePage } from "@/lib/content";
+import { bookingAt } from "@/lib/event-info";
+import { FIX_PAGES } from "@/lib/fix-pages";
+import { bookingLink, localHref } from "@/lib/links";
+import { loadRides, timesText } from "@/lib/rides";
+import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
-import { resolveXp, xpDayLabel, xpKindShown, xpTime } from "@/lib/xp/session";
+import { resolveXp, xpDayLabel, xpKindShown } from "@/lib/xp/session";
 
-// micromobility.sa/experiences/<kind>/<date>/book - the booking steps for one date (the owner's pick XK01-B,
-// 2026-12-01). The booking steps' builder owns this file. Here: the plumbing every draft of it keeps - the switch (not
-// found while it is off, as today), the kind and the date the address names (lib/xp/session.ts resolveXp), who may see
-// the kind (xpKindShown); a date that is no longer one goes back to its own address, which says so with the kind's next
-// date; a Saturday ride taken by ride code goes to /saturday - around a plain first draft that names the date, its
-// time, its status and its price. Never in search engines: a booking is nobody's landing page.
+// micromobility.sa/experiences/<kind>/<date>/book - the booking steps for one date (the owner's picks of 2026-12-01).
+// One set of steps (XK01-B): the date is this address', so there is no "Pick a date" step and no summary screen. A
+// visitor who is not signed in meets "Your details" first, in the page (XK02-B); then Riders where the kind asks who is
+// coming (a circuit night's are ticked from the riders the account keeps, XK03-B), or straight to the Review where
+// there is nothing to choose (XL08-C: the pool, yoga, the T100 day, the Tee Painting Workshop); then the Review, which
+// says where it is paid and how it is cancelled (XK04-B); then the booked screen (XA01-B). The steps themselves are the
+// site's own booking steps in their rebuilt form (components/experiences/BookingFlow.tsx, `v2`): every gate, price,
+// refusal and waiver is the one /experiences?ev=&session= has always had, and the booking goes through the same
+// /api/booking.
+// Here: the switch (not found while it is off, as today), the kind and the date the address names (lib/xp/session.ts
+// resolveXp), who may see the kind (xpKindShown), and where each address that is not a booking here goes instead - a
+// date that is no longer one, back to its own address, which says so with the kind's next date; a Saturday ride taken
+// by ride code, to /saturday; a kind still handed to the booking app (XB02-A is a later round: XpKind.here), to the
+// booking app on its card and date, exactly as today's page links it, and the KAUST Triathlon for anyone but a member
+// to the race's own registration; a date that cannot be booked now (fully booked, not open yet, members book first),
+// to its own address, which says which. Never in search engines: a booking is nobody's landing page.
 type Params = { params: Promise<{ locale: string; kind: string; date: string }> };
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
+
+const NOTICE = "xpb-notice";
+const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export default async function XpBookPage({ params }: Params) {
   const { locale, kind, date } = await params;
@@ -26,18 +56,51 @@ export default async function XpBookPage({ params }: Params) {
   const s = at.session;
   if (!s) redirect(`/experiences/${at.kind.slug}/${encodeURIComponent(date)}`);
   if (s.byCode) redirect(s.bookHref);
+  const c = resolvePage(experiencesSchema, xp.content, xp.locale);
+  if (!at.kind.here) redirect(s.out || bookingAt(bookingLink(S(c.hero.bookHref), locale), at.kind.card, s.id));
+  if (!s.bookable) redirect(s.href);
+  const rides = await loadRides();
+  const ride = rides?.sessions.find((x) => x.id === s.id);
+  if (!ride) redirect(s.href);
+
+  const tx = serverL(locale);
   const words = xpWords(locale);
+  const clock = (hhmm: string) => fmtClock(hhmm, locale);
+  // the words its two times are said with: the Farm House Night's are its own, the server's (content/farm-words.ts)
+  const fw = ride.kind === "farm" ? farmWords(tx) : null;
+  const said = { gather: fw ? fw.arrive : S(c.dates.gather), start: fw ? fw.dinner : S(c.dates.start) };
+  const day = xpDayLabel(s.date, locale, xp.today, words.day);
+  const time = timesText(ride.times, ride.gather, clock, said);
+  // the bike types whose own places are taken (the booking app's type Full; the database's TYPE_FULL refuses the rest),
+  // and the add-ons the date sells (none on a free one)
+  const [full, items] = await Promise.all([ride.typePlaces ? typesFull(ride) : [], ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
+  const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typesFull: full })] }];
+  const biz = bizOf(xp.content);
+  // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
+  const typeNames = {
+    Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق كربون"),
+    Kids: tx("Kids", "أطفال"), Gravel: tx("Gravel", "حصى"), Any: tx("No preference", "بلا تفضيل"),
+  };
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
       <title>{`${s.name} · Micromobility`}</title>
       <div className="xp-page">
-        <div className="xp-col xp-book" data-session={s.id}>
-          <h1>{s.name}</h1>
-          <p className="xp-line">{xpDayLabel(s.date, locale, xp.today, words.day)}</p>
-          <p className="xp-line">{xpTime(s, locale)}</p>
-          <p className="xp-line"><StatusWord s={s} words={words} /> <Price s={s} words={words} /></p>
+        <div className="xp-book xpb-col" data-session={s.id}>
+          <BookingFlow locale={locale} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
+            items={items} start={{ ev: at.kind.card, session: s.id }}
+            text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
+            links={{ apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
+            today={xp.today} now={xp.nowMs} typeNames={typeNames} routes={{}} exit={s.href}
+            v2={{
+              name: s.name, day, time, kindHref: `/experiences/${at.kind.slug}`, listHref: localHref("/experiences", locale),
+              payRow: xp.facts.general.payRow, cancelRow: xp.facts.general.cancelRow,
+              collect: s.collect ? clock(s.collect) : null, gather: s.gather ? clock(s.gather) : null, ...(fw ? { gatherWord: fw.arrive } : {}),
+              place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
+              notice: NOTICE,
+            }} />
         </div>
       </div>
+      <NoticeDialog id={NOTICE} locale={locale} />
     </PageShell>
   );
 }

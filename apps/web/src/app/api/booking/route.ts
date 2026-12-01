@@ -1,5 +1,6 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { makeBooking, readInput, rpcCall } from "@/lib/booking-server";
+import { noteOf, saveRidersOf } from "@/lib/booking-xp";
 import { cookieValue } from "@/lib/live";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { bfFor, ticketRoute, ticketRow, type TicketRow } from "@/lib/tickets";
@@ -40,7 +41,21 @@ export async function POST(req: Request) {
 
   // The tickets as My Account draws them: my_bookings' rows, and the session as the ticket reads it.
   const order = new Map(r.booked.map((b, i) => [b.id, i]));
-  const tickets = r.rows.map(ticketRow).filter((x): x is TicketRow => !!x).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  let tickets = r.rows.map(ticketRow).filter((x): x is TicketRow => !!x).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  // The steps at /experiences/<kind>/<date>/book (the owner's picks of 2026-12-01) send two things more, both saved once
+  // the booking stands and neither able to undo it: the rider's note for the booth, on the booking's first row
+  // (booking_note_set, as the booking app saves its own), and the riders added in place, kept on the account for the
+  // next booking (customer_rider_save, XK03-B; a database without it keeps none and nothing is said).
+  const more = (body ?? {}) as Record<string, unknown>;
+  const note = noteOf(more.note);
+  let noteSaved: boolean | undefined;
+  if (note) {
+    const first = r.booked[0].id;
+    const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { p_id: acct.id, p_token: acct.token, p_booking: first, p_note: note });
+    noteSaved = !n.error && n.data?.ok === true;
+    if (noteSaved) tickets = tickets.map((x) => (x.id === first ? { ...x, riderNote: note } : x));
+  }
+  for (const rider of saveRidersOf(more.saveRiders)) await rpcCall("customer_rider_save", { p_id: acct.id, p_token: acct.token, p_rider: rider });
   // read with the account's token (list_sessions), as My Account's tickets are: a private ride keeps its name
   const sessions = await loadTicketSessions([input.sessionId], acct);
   // A breakfast spot for community members only (bike_slots._bfm, 2026-11-13; lib/tickets.ts bfFor) is told on the
@@ -61,5 +76,6 @@ export async function POST(req: Request) {
     booked: r.booked,
     addonsSaved: r.addonsSaved,
     ...(r.lockerSay ? { locker: r.lockerSay } : {}),
+    ...(noteSaved === undefined ? {} : { noteSaved }),
   });
 }

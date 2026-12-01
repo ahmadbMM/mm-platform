@@ -6,7 +6,14 @@
 // "TYPE_FULL"}), and a bike type's own places all taken (POST /__scene {fullTypes: ["Road"]}). The browser's own calls (promo_lookup, reserve_funnel_add) are answered too, with CORS. Test-only routes
 // (POST /__reset, POST /__scene, GET /__state) set and read the scene; they are not part of any real API. Nothing here
 // reaches a real database.
+// For the rebuilt booking steps (tests-booking/xp-book.spec.ts): the riders an account keeps - customer_riders_list,
+// customer_rider_save and customer_rider_remove, as the database answers them (a list, one object, a boolean; a scene
+// may seed them with {riders: [...]} or take the three functions away with {ridersOff: true}, as on a database that
+// does not have them yet); the note for the booth (booking_note_set); and an account made or signed in from inside the
+// steps - customer_exists, customer_signup (the stub's one rider becomes the new account: no booking, not a member),
+// customer_consents, customer_set_emergency(2), and customer_login (any identifier with the password "ride-safe-2026").
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.STUB_PORT || 8796);
 const pad = (n) => String(n).padStart(2, "0");
@@ -35,6 +42,7 @@ function fresh() {
     profile: { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
       country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null },
     member: true, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
+    riders: [], ridersOff: false, emergency: null, consents: null,
     bookings: [],
     writes: [],
     seq: 1,
@@ -67,6 +75,8 @@ const READS = {
     taken: { e: ["3"], l: ["3"] },
   }),
   customer_lockers: () => st.lockers,
+  customer_exists: () => false,
+  customer_login: (a) => (a.p_pwd === "ride-safe-2026" ? [{ id: st.profile.id, name: st.profile.name, email: st.profile.email, session_token: "a1b2c3d4e5f6a7b8c9d0" }] : []),
   promo_lookup: (a) => (String(a.p_code).toUpperCase() === "SAVE10" ? { ok: true, code: "SAVE10", kind: "pct", value: 10, applies_to: null } : { ok: false, reason: "invalid" }),
   reserve_funnel_add: () => null,
   list_sessions: (_a, q) => {
@@ -112,8 +122,54 @@ const WRITES = {
     });
     return { status: 200, body: { ok: true, lockers, rows: [] } };
   },
+  // the riders an account keeps (rentals xp2-db): one object back, a rider of the same name changed rather than added twice
+  customer_rider_save: (a) => {
+    if (st.ridersOff) return GONE("customer_rider_save");
+    const r = a.p_rider ?? {};
+    const name = String(r.name ?? "").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+    if (name.length < 2 || name.length > 60) return { status: 400, body: { code: "22023", message: "BAD_INPUT", details: "name" } };
+    const h = r.height_cm == null || r.height_cm === "" ? null : Number(r.height_cm);
+    if (h !== null && !(Number.isInteger(h) && h >= 100 && h <= 250)) return { status: 400, body: { code: "22023", message: "BAD_INPUT", details: "height" } };
+    const same = st.riders.find((x) => (r.id ? x.id === r.id : x.name.toLowerCase() === name.toLowerCase()));
+    if (r.id && !same) return { status: 400, body: { code: "P0002", message: "NOT_FOUND", details: "" } };
+    if (!same && st.riders.length >= 12) return { status: 400, body: { code: "P0001", message: "RIDERS_FULL", details: "" } };
+    const row = same ?? { id: randomUUID() };
+    Object.assign(row, { name, height_cm: h, bike_type: r.bike_type || null });
+    if (!same) st.riders.push(row);
+    return { status: 200, body: row };
+  },
+  customer_rider_remove: (a) => {
+    if (st.ridersOff) return GONE("customer_rider_remove");
+    const n = st.riders.length;
+    st.riders = st.riders.filter((x) => x.id !== a.p_rider_id);
+    return { status: 200, body: st.riders.length < n };
+  },
+  // the rider's note for the booth, on the booking named (rentals 20261119600300)
+  booking_note_set: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_booking);
+    if (!b) return { status: 200, body: { ok: false, error: "none" } };
+    b.rider_note = String(a.p_note ?? "").trim() || null;
+    return { status: 200, body: { ok: true, note: b.rider_note } };
+  },
+  // an account made inside the booking steps: the stub's one rider becomes it, with no booking and no membership
+  customer_signup: (a) => {
+    st.profile = { id: a.p_id, name: a.p_name, email: a.p_email, phone: a.p_phone, height: a.p_height, type_preference: a.p_type_preference, birth_date: null,
+      country: null, city: null, nationality: null, gender: a.p_gender, hidden_types: null, default_pay: null };
+    st.member = false; st.bookings = []; st.riders = [];
+    return { status: 200, body: [{ id: a.p_id, session_token: "n1e2w3a4c5c6o7u8n9t0" }] };
+  },
+  customer_consents: (a) => { st.consents = { privacy: a.p_privacy, news: a.p_ride_news }; return { status: 200, body: true }; },
+  customer_set_emergency: (a) => { st.emergency = { name: a.p_name, phone: a.p_phone, relation: a.p_relation }; return { status: 200, body: true }; },
+  customer_set_emergency2: () => ({ status: 200, body: true }),
   customer_set_height: (a) => { st.profile.height = a.p_height; return { status: 200, body: true }; },
   customer_set_birth_nat: (a) => { st.profile.birth_date = a.p_birth_date; st.profile.nationality = a.p_nationality; return { status: 200, body: true }; },
+};
+
+// a function this database does not have, as PostgREST says it
+const GONE = (fn) => ({ status: 404, body: { code: "PGRST202", message: `Could not find the function public.${fn}` } });
+// reads that may be refused (never counted among the writes)
+const ASKS = {
+  customer_riders_list: () => (st.ridersOff ? GONE("customer_riders_list") : { status: 200, body: st.riders }),
 };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,HEAD,OPTIONS,PATCH", "Access-Control-Expose-Headers": "content-range" };
@@ -136,6 +192,7 @@ createServer((req, res) => {
     const m = /^\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url.pathname);
     if (m) {
       const fn = m[1];
+      if (fn in ASKS) { const r = ASKS[fn](a); return send(res, r.status, r.body); }
       if (fn in WRITES) { st.writes.push({ fn, a }); const r = WRITES[fn](a); return send(res, r.status, r.body); }
       if (fn in READS) return send(res, 200, READS[fn](a, url.search));
       return send(res, 404, { code: "PGRST202", message: `Could not find the function public.${fn}` });
