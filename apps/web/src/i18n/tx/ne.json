@@ -104,7 +104,6 @@
   "Book a ride": "राइड बुक गर्नुहोस्",
   "Book a test ride, service your bike or join a ride.": "टेस्ट राइड बुक गर्नुहोस्, साइकल सर्भिस गराउनुहोस् वा राइडमा सामेल हुनुहोस्।",
   "Book an Experience": "अनुभव बुक गर्नुहोस्",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "आफ्नो Micromobility खाताबाट बुक गर्नुहोस्। नयाँ हुनुहुन्छ? बुकिङ एपमा खाता बनाउनुहोस् — एक मिनेट मात्र लाग्छ।",
   "Book your ride.": "आफ्नो राइड बुक गर्नुहोस्।",
   "Book your service ahead of the queue; Legends get a priority lane.": "लाइनभन्दा अगाडि नै सर्भिस बुक गर्नुहोस्; दिग्गज तहका सदस्यहरूले प्राथमिकता लेन पाउँछन्।",
   "Booked": "बुक भएको",
@@ -256,7 +255,6 @@
   "Events & Activations": "कार्यक्रम र एक्टिभेसन",
   "Every Sat": "हरेक शनिबार",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "यहाँका हरेक साइकल तपाईं जेद्दा कोर्निश सर्किटमा हाम्रा साँझका सेसनहरूमा भाडामा लिन सक्नुहुन्छ।",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "सबै खुला राइड र कम्युनिटी सेसनहरू, नजिकको मिति पहिले। तीमध्ये जुनसुकै पनि बुकिङ एपमा बुक गर्नुहोस्।",
   "Every paid ride": "हरेक भुक्तानी गरिएको राइड",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "कप्तान तहका सबै सुविधा\nवार्षिक निःशुल्क सर्भिस + फिटिङ\nतपाईंकै नाममा, तपाईंकै नेतृत्वमा कम्युनिटी राइड\nपरीक्षण र समीक्षाका लागि नमुना उत्पादन",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "सिपालु तहका सबै सुविधा\nवर्कशपमा प्राथमिकता लेन\nवार्षिक प्रोफेसनल फिटिङ\nसमूह राइडका लागि अतिथि पास\nस्टोरको भित्तामा तपाईंको नाम",
@@ -554,7 +552,6 @@
   "Pick a day.": "दिन छान्नुहोस्।",
   "Pick a service and a day - the team confirms by phone.": "सर्भिस र दिन छान्नुहोस् — टोलीले फोनमार्फत पुष्टि गर्छ।",
   "Pick a service.": "सर्भिस छान्नुहोस्।",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "कार्यक्रम छान्नुहोस्, मिति छान्नुहोस्, र बुकिङ एपमा बुक गर्नुहोस्। भुक्तानी सर्किटको बुथमा गर्नुहोस्।",
   "Pick one and we'll suggest the right service.": "एउटा छान्नुहोस्, हामी उपयुक्त सर्भिस सुझाउँछौं।",
   "Pick the frame": "फ्रेम छान्नुहोस्",
   "Pick your event": "आफ्नो कार्यक्रम छान्नुहोस्",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "समूह वा कम्पनी? आफ्नै छुट्टै सेसन माग्नुहोस्",
   "At the booth, on arrival": "बुथमा, आइपुगेपछि",
   "Free, any time before the start": "निःशुल्क, सुरु हुनुअघि जुनसुकै बेला",
-  "Riding in Jeddah since 2016": "2016 देखि जेद्दामा साइक्लिङ"
+  "Riding in Jeddah since 2016": "2016 देखि जेद्दामा साइक्लिङ",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "कार्यक्रम छान्नुहोस्, मिति छान्नुहोस्, र यहीँ बुक गर्नुहोस्। भुक्तानी बुथमा गर्नुहोस्।",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "आफ्नो Micromobility खाताबाट बुक गर्नुहोस्। नयाँ हुनुहुन्छ? बुक गर्दा नै खाता बनाउनुहोस् — एक मिनेट मात्र लाग्छ।",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "सबै खुला राइड र कम्युनिटी सेसनहरू, नजिकको मिति पहिले। तीमध्ये जुनसुकै पनि यही पृष्ठबाट बुक गर्नुहोस्।"
 }

@@ -257,19 +257,20 @@ export function slotTimes(slots: unknown): [string, string] | null {
   return one ? [one[1].padStart(5, "0"), one[1].padStart(5, "0")] : null;
 }
 
-/** The kinds of date inside MicroMobility Experiences, the only ones that can be featured (the booking app's _featOk,
- *  its _evMatch(s, 'community')): never a circuit night, nor a kind with a card of its own (the T100 day, a ticketed
- *  event, Run for Her, Victory Lap, Arena Heros, the Blood Donation event, the National Day ride). The Wednesday Community Ride
- *  (2026-11-25) is one, on staff's switch alone. */
-export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "yoga", "farm", "ktri", "paint", "wed"];
+/** The kinds of date staff can feature (the booking app's _featOk). Until 2026-12-01 only a date inside MicroMobility
+ *  Experiences could be (its _evMatch(s, 'community'): the first nine here; the Wednesday Community Ride, 2026-11-25, on
+ *  staff's switch alone). The owner's pick XF12 of that day adds the rest, each on staff's switch alone (bike_slots._feat
+ *  1, never as made): a circuit night, and the kinds with a card of their own - the T100 day, a ticketed event, Run for
+ *  Her, Victory Lap, Arena Heros, the Blood Donation event, the National Day ride. So every kind can be now. */
+export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "yoga", "farm", "ktri", "paint", "wed", "jcc", "workshop", "event", "runher", "vlap", "arena", "blood", "snd96"];
 /** The special events, featured as they are made (the booking app's FEAT_KINDS; the Farm House Night since 2026-11-13, the
  *  KAUST Triathlon since 2026-11-22, the Tee Painting Workshop since 2026-11-23). Never the Wednesday Community Ride (the user,
  *  2026-11-25: "don't feature it"). */
 export const FEATURED_KINDS: readonly RideKind[] = ["yoga", "defe5k", "farm", "ktri", "paint"];
 
-/** Whether a date is featured (the booking app's _featured, 2026-11-13): one inside MicroMobility Experiences whose
- *  settings say so (bike_slots._feat, stored as JSON text or an object: staff's switch, 1 or 0); with no _feat at all
- *  its kind answers, so a special event is featured until staff switch it off (_feat 0). */
+/** Whether a date is featured (the booking app's _featured, 2026-11-13): one whose settings say so (bike_slots._feat,
+ *  stored as JSON text or an object: staff's switch, 1 or 0); with no _feat at all its kind answers, so a special event
+ *  (FEATURED_KINDS) is featured until staff switch it off (_feat 0) and any other kind is not until they switch it on. */
 export function featuredOf(kind: RideKind, slots: unknown): boolean {
   if (!FEATURE_OK.includes(kind)) return false;
   let o: unknown = slots;

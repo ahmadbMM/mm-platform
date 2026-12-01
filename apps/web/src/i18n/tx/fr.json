@@ -104,7 +104,6 @@
   "Book a ride": "Réserver une sortie",
   "Book a test ride, service your bike or join a ride.": "Réservez un essai, faites entretenir votre vélo ou rejoignez une sortie.",
   "Book an Experience": "Réserver une expérience",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "Réservez avec votre compte Micromobility. Première visite ? Créez-en un dans l’appli de réservation – cela ne prend qu’une minute.",
   "Book your ride.": "Réservez votre sortie.",
   "Book your service ahead of the queue; Legends get a priority lane.": "Réservez votre entretien avant les autres ; les membres Légende disposent d’une file prioritaire.",
   "Booked": "Réservé",
@@ -256,7 +255,6 @@
   "Events & Activations": "Événements et activations",
   "Every Sat": "Chaque samedi",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "Chaque vélo présenté ici se loue lors de nos sessions du soir au Circuit de la Corniche de Djeddah.",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "Toutes les sorties et sessions communautaires ouvertes, les plus proches en premier. Réservez celle de votre choix dans l’appli de réservation.",
   "Every paid ride": "Chaque sortie payante",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "Tous les avantages Capitaine\nEntretien annuel + étude posturale offerts\nUne sortie communautaire menée sous votre nom\nProduits offerts à tester et à évaluer",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "Tous les avantages Pro\nFile prioritaire à l’atelier\nÉtude posturale pro annuelle\nPass invités pour les sorties de groupe\nVotre nom sur le mur de la boutique",
@@ -554,7 +552,6 @@
   "Pick a day.": "Choisissez un jour.",
   "Pick a service and a day - the team confirms by phone.": "Choisissez une prestation et un jour – l’équipe confirme par téléphone.",
   "Pick a service.": "Choisissez une prestation.",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "Choisissez un événement et une date, puis réservez dans l’appli de réservation. Réglez au stand du circuit.",
   "Pick one and we'll suggest the right service.": "Choisissez-en un et nous vous suggérerons la bonne prestation.",
   "Pick the frame": "Choisir le cadre",
   "Pick your event": "Choisissez votre événement",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "Un groupe ou une entreprise ? Demandez votre propre session",
   "At the booth, on arrival": "Au stand, à l’arrivée",
   "Free, any time before the start": "Gratuit, à tout moment avant le début",
-  "Riding in Jeddah since 2016": "À vélo à Djeddah depuis 2016"
+  "Riding in Jeddah since 2016": "À vélo à Djeddah depuis 2016",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "Choisissez un événement et une date, puis réservez directement ici. Réglez au stand.",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "Réservez avec votre compte Micromobility. Première visite ? Créez-en un au moment de réserver – cela ne prend qu’une minute.",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "Toutes les sorties et sessions communautaires ouvertes, les plus proches en premier. Réservez celle de votre choix depuis cette page."
 }

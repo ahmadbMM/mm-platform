@@ -660,12 +660,15 @@ describe("yoga (ride_kind 'yoga', 2026-11-12)", () => {
 // settings blob as the session's times. No column and no migration.
 describe("featured (bike_slots._feat, 2026-11-13)", () => {
   const ALL = ["jcc", "saturday", "swim", "workshop", "petromin", "snd96", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "wed"] as const;
-  it("can be said of a date inside MicroMobility Experiences only: the Saturday ride, a Petromin night, the pool, the DEFE 5KM Run, yoga, the Farm House Night, the KAUST Triathlon, the Tee Painting Workshop and the Wednesday Community Ride", () => {
-    expect([...FEATURE_OK].sort()).toEqual(["defe5k", "farm", "ktri", "paint", "petromin", "saturday", "swim", "wed", "yoga"]);
-    for (const k of ALL) expect(featuredOf(k, '{"_feat":1}'), k).toBe(FEATURE_OK.includes(k));
-    // a kind with a card of its own, and a circuit night, never: whatever its settings say
+  it("can be said of any kind of date (XF12, 2026-12-01): a circuit night and the kinds with a card of their own too, on staff's switch alone", () => {
+    expect([...FEATURE_OK].sort()).toEqual([...ALL].sort());
+    for (const k of ALL) expect(featuredOf(k, '{"_feat":1}'), k).toBe(true);
+    // a circuit night, the T100 day, a ticketed event, Run for Her, Victory Lap, Arena Heros, the Blood Donation event and
+    // the National Day ride are never featured as made: only once staff switch it on
     for (const k of ["jcc", "workshop", "event", "runher", "vlap", "arena", "blood", "snd96"] as const) {
-      for (const v of ['{"_feat":1}', '{"_feat":true}', "{}", null]) expect(featuredOf(k, v), `${k} ${v}`).toBe(false);
+      for (const v of ['{"_time":"21:00 - 23:00"}', "{}", null, '{"_feat":0}', '{"_feat":null}']) expect(featuredOf(k, v), `${k} ${v}`).toBe(false);
+      for (const v of ['{"_time":"21:00 - 23:00","_feat":1}', '{"_feat":true}', { _feat: 1 }]) expect(featuredOf(k, v), `${k} ${JSON.stringify(v)}`).toBe(true);
+      expect(FEATURED_KINDS).not.toContain(k);
     }
   });
   it("is what staff switched on: _feat truthy, as text or as an object, beside the times", () => {
@@ -697,10 +700,12 @@ describe("featured (bike_slots._feat, 2026-11-13)", () => {
     expect(comm({ ride_kind: "saturday", bike_slots: '{"_time":"05:45 - 06:15","_feat":1}' })).toMatchObject({ kind: "saturday", featured: true, times: ["05:45", "06:15"] });
     expect(comm({ ride_kind: "swim", bike_slots: '{"_time":"07:00 - 08:00","_feat":1}' })).toMatchObject({ kind: "swim", featured: true });
     expect(comm({ ride_kind: "petromin", bike_slots: '{"_time":"19:00 - 21:00","_feat":1}' })).toMatchObject({ kind: "petromin", featured: true });
-    // never a circuit night, nor a kind with a card of its own
-    expect(toSession(row({ bike_slots: '{"_time":"21:00 - 23:00","_feat":1}' }))).toMatchObject({ kind: "jcc", featured: false });
-    expect(comm({ ride_kind: "runher", bike_slots: '{"_time":"05:30 - 06:00","_feat":1}' })).toMatchObject({ kind: "runher", featured: false });
-    expect(comm({ ride_kind: "event", bike_slots: '{"_time":"18:00 - 20:00","_feat":1}' })).toMatchObject({ kind: "event", featured: false });
+    // a circuit night and a kind with a card of its own, once staff switch it on (XF12, 2026-12-01), and not before
+    expect(toSession(row({ bike_slots: '{"_time":"21:00 - 23:00","_feat":1}' }))).toMatchObject({ kind: "jcc", featured: true });
+    expect(toSession(row({ bike_slots: '{"_time":"21:00 - 23:00"}' }))).toMatchObject({ kind: "jcc", featured: false });
+    expect(comm({ ride_kind: "runher", bike_slots: '{"_time":"05:30 - 06:00","_feat":1}' })).toMatchObject({ kind: "runher", featured: true });
+    expect(comm({ ride_kind: "event", bike_slots: '{"_time":"18:00 - 20:00","_feat":1}' })).toMatchObject({ kind: "event", featured: true });
+    expect(comm({ ride_kind: "event", bike_slots: '{"_time":"18:00 - 20:00"}' })).toMatchObject({ kind: "event", featured: false });
   });
   it("asks the database for nothing new: the settings the times come from", () => {
     expect(SESSION_COLS.split(",")).toContain("bike_slots");

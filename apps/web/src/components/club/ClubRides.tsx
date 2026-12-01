@@ -15,7 +15,9 @@ import { farmForMembers } from "@/lib/farm";
 // farmForMembers), and the members' area names it to a member; so are the Tee Painting Workshop and the Wednesday
 // Community Ride (2026-11-25).
 type Ride = { title: string; date: string; time: string | null; kind: string | null };
-type Props = { locale: string; href: string; empty: string; dayFmt: DatePattern };
+/** `dated`: the rebuilt Experiences are on (XG03, 2026-12-01) - each kind's word in a session's own address
+ *  (/experiences/<word>/<date>), so a ride opens its own page on this site; without it every ride opens `href`. */
+type Props = { locale: string; href: string; empty: string; dayFmt: DatePattern; dated?: Record<string, string> };
 const KIND: Record<string, { en: string; ar: string }> = {
   saturday: phrase("Saturday Social Ride", "ركبة السبت الاجتماعية"),
   swim: phrase("Triathlon Pool Session", "جلسة سباحة للترياثلون"),
@@ -61,7 +63,7 @@ export default function ClubRides(p: Props) {
       {rides.map((r, i) => {
         const name = nameOf(r), when = whenOf(r);
         return (
-          <a key={i} className="club-ride" href={p.href}>
+          <a key={i} className="club-ride" href={p.dated && r.kind && p.dated[r.kind] && /^\d{4}-\d{2}-\d{2}$/.test(r.date) ? `/experiences/${p.dated[r.kind]}/${r.date}` : p.href}>
             <span className="club-ride-when">{day(r.date)}{when ? <> · {when}</> : null}</span>
             <strong>{name}</strong>
           </a>

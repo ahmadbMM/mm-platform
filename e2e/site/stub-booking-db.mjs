@@ -1,6 +1,6 @@
 // A stand-in for the database the booking steps on /experiences talk to (tests-booking/, playwright.booking.config.ts), in
 // memory: the sessions ahead (a circuit night that sells add-ons, a Saturday Social Ride for members, a men-only pool session,
-// yoga, a Farm House Night, a ticketed event), the bike prices, two add-ons, and one signed-in rider, "Sara Khalid" (id
+// yoga, a Farm House Night, a ticketed event on two dates, the first closed as fully booked), the bike prices, two add-ons, and one signed-in rider, "Sara Khalid" (id
 // c-test, any token), with no booking yet. customer_create_booking keeps what it is given and answers as the database does:
 // a place on an open session, the waitlist on a full one, or the refusal the scene asks for (POST /__scene {refuse:
 // "TYPE_FULL"}), and a bike type's own places all taken (POST /__scene {fullTypes: ["Road"]}). The browser's own calls (promo_lookup, reserve_funnel_add) are answered too, with CORS. Test-only routes
@@ -23,6 +23,10 @@ const SESSIONS = () => [
   { ...base, id: "t-swim", session_date: day(4), day: wd(day(4)), status: "open", ride_kind: "swim", event_kind: "community", bike_slots: JSON.stringify({ _time: "19:00-20:00" }), open_to_all: true, paid_ride: false, capacity: 20, needs_approval: true, gender_only: "male" },
   { ...base, id: "t-yg", session_date: day(5), day: wd(day(5)), status: "open", ride_kind: "yoga", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00-18:00" }), open_to_all: true, paid_ride: false, capacity: 15, needs_approval: false },
   { ...base, id: "t-fh", session_date: day(6), day: wd(day(6)), status: "open", ride_kind: "farm", event_kind: "community", bike_slots: JSON.stringify({ _time: "18:00-19:00" }), open_to_all: false, paid_ride: false, capacity: 130, needs_approval: true },
+  // a ticketed event twice (the rebuilt Experiences' list, tests-booking/xp-list.spec.ts): the first closed as fully booked,
+  // the next with places, paid per person and featured by staff's switch
+  { ...base, id: "t-ev1", session_date: day(8), day: wd(day(8)), status: "closed", ride_kind: "event", event_kind: "community", title: "Community Supper", title_ar: "عشاء المجتمع", bike_slots: JSON.stringify({ _time: "19:00-21:00", _fbk: 1 }), open_to_all: true, paid_ride: true, price: 130, capacity: 30, needs_approval: false },
+  { ...base, id: "t-ev2", session_date: day(9), day: wd(day(9)), status: "open", ride_kind: "event", event_kind: "community", title: "Community Supper", title_ar: "عشاء المجتمع", bike_slots: JSON.stringify({ _time: "19:00-21:00", _feat: 1 }), open_to_all: true, paid_ride: true, price: 130, capacity: 30, needs_approval: false },
 ];
 const PRICES = [{ type: "Road", price: 75 }, { type: "Hybrid", price: 57.5 }, { type: "Mountain", price: 57.5 }, { type: "Kids", price: 57.5 }, { type: "Any", price: 57.5 }, { type: "Road Carbon", price: 250 }];
 const INVENTORY = [

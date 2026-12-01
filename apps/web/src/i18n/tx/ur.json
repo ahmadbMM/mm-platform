@@ -104,7 +104,6 @@
   "Book a ride": "رائیڈ بُک کریں",
   "Book a test ride, service your bike or join a ride.": "ٹیسٹ رائیڈ بُک کریں، اپنی سائیکل کی سروس کروائیں یا کسی رائیڈ میں شامل ہوں۔",
   "Book an Experience": "تجربہ بُک کریں",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "اپنے Micromobility اکاؤنٹ سے بُک کریں۔ پہلی بار آئے ہیں؟ بکنگ ایپ میں اکاؤنٹ بنائیں — بس ایک منٹ لگتا ہے۔",
   "Book your ride.": "اپنی رائیڈ بُک کریں۔",
   "Book your service ahead of the queue; Legends get a priority lane.": "اپنی سروس دوسروں سے پہلے بُک کریں؛ افسانوی درجے کے ممبران کو ترجیحی لین ملتی ہے۔",
   "Booked": "بُک شدہ",
@@ -256,7 +255,6 @@
   "Events & Activations": "ایونٹس اور ایکٹیویشنز",
   "Every Sat": "ہر ہفتے کے روز",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "یہاں کی ہر سائیکل آپ جدہ کورنیش سرکٹ پر ہمارے شام کے سیشنز میں کرائے پر لے سکتے ہیں۔",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "ہر کھلی رائیڈ اور کمیونٹی سیشن، سب سے قریبی تاریخ پہلے۔ ان میں سے کوئی بھی بکنگ ایپ میں بُک کریں۔",
   "Every paid ride": "ہر بامعاوضہ رائیڈ",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "کپتان درجے کی تمام مراعات\nسالانہ مفت سروس + فٹنگ\nآپ کے نام سے چلائی جانے والی ایک کمیونٹی رائیڈ\nآزمانے اور ریویو کے لیے فراہم کردہ پروڈکٹ",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "ماہر درجے کی تمام مراعات\nورکشاپ میں ترجیحی لین\nسالانہ پروفیشنل فٹنگ\nگروپ رائیڈز کے لیے مہمان پاس\nاسٹور کی دیوار پر آپ کا نام",
@@ -554,7 +552,6 @@
   "Pick a day.": "دن منتخب کریں۔",
   "Pick a service and a day - the team confirms by phone.": "سروس اور دن منتخب کریں — ٹیم فون پر تصدیق کرے گی۔",
   "Pick a service.": "سروس منتخب کریں۔",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "ایونٹ منتخب کریں، تاریخ منتخب کریں اور بکنگ ایپ میں بُک کریں۔ ادائیگی سرکٹ کے بوتھ پر کریں۔",
   "Pick one and we'll suggest the right service.": "ایک منتخب کریں، ہم مناسب سروس تجویز کریں گے۔",
   "Pick the frame": "فریم منتخب کریں",
   "Pick your event": "اپنا ایونٹ منتخب کریں",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "گروپ یا کمپنی؟ اپنا الگ سیشن طلب کریں",
   "At the booth, on arrival": "بوتھ پر، پہنچنے پر",
   "Free, any time before the start": "مفت، آغاز سے پہلے کسی بھی وقت",
-  "Riding in Jeddah since 2016": "2016 سے جدہ میں سائیکلنگ"
+  "Riding in Jeddah since 2016": "2016 سے جدہ میں سائیکلنگ",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "ایونٹ منتخب کریں، تاریخ منتخب کریں اور یہیں بُک کریں۔ ادائیگی بوتھ پر کریں۔",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "اپنے Micromobility اکاؤنٹ سے بُک کریں۔ پہلی بار آئے ہیں؟ بکنگ کے دوران اکاؤنٹ بنائیں — بس ایک منٹ لگتا ہے۔",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "ہر کھلی رائیڈ اور کمیونٹی سیشن، سب سے قریبی تاریخ پہلے۔ ان میں سے کوئی بھی اسی صفحے سے بُک کریں۔"
 }

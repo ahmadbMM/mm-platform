@@ -104,7 +104,6 @@
   "Book a ride": "Забронировать заезд",
   "Book a test ride, service your bike or join a ride.": "Запишитесь на тест-драйв, отдайте велосипед на обслуживание или присоединяйтесь к заезду.",
   "Book an Experience": "Забронировать впечатление",
-  "Book with your Micromobility account. New here? Create one in the booking app - it takes a minute.": "Бронируйте через аккаунт Micromobility. Впервые у нас? Создайте его в приложении для бронирования — это займёт минуту.",
   "Book your ride.": "Забронируйте заезд.",
   "Book your service ahead of the queue; Legends get a priority lane.": "Записывайтесь на обслуживание в обход общей очереди; для уровня «Легенда» — отдельная приоритетная очередь.",
   "Booked": "Забронировано",
@@ -256,7 +255,6 @@
   "Events & Activations": "Мероприятия и активации",
   "Every Sat": "По субботам",
   "Every bike here is one you can rent at our evening sessions on the Jeddah Corniche Circuit.": "Каждый велосипед здесь можно взять напрокат на наших вечерних сеансах на трассе Джидда-Корниш.",
-  "Every open ride and community session, soonest first. Book any of them in the booking app.": "Все открытые заезды и занятия сообщества — начиная с ближайших. Записывайтесь на любые из них в приложении для бронирования.",
   "Every paid ride": "Каждый платный заезд",
   "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review": "Всё из уровня «Капитан»\nБесплатное ежегодное обслуживание + байк-фиттинг\nЗаезд сообщества, который вы ведёте под своим именем\nПродукция для тестов и обзоров",
   "Everything in Pro\nPriority workshop lane\nAnnual pro fitting\nGuest passes for group rides\nYour name on the store wall": "Всё из уровня «Профи»\nПриоритетная очередь в мастерской\nЕжегодный профессиональный байк-фиттинг\nГостевые пропуска на групповые заезды\nВаше имя на стене магазина",
@@ -554,7 +552,6 @@
   "Pick a day.": "Выберите день.",
   "Pick a service and a day - the team confirms by phone.": "Выберите услугу и день — команда подтвердит запись по телефону.",
   "Pick a service.": "Выберите услугу.",
-  "Pick an event, pick a date, and book in the booking app. Pay at the circuit booth.": "Выберите мероприятие и дату, а затем оформите запись в приложении для бронирования. Оплата — на стойке у трассы.",
   "Pick one and we'll suggest the right service.": "Выберите вариант — и мы предложим подходящую услугу.",
   "Pick the frame": "Выберите раму",
   "Pick your event": "Выберите мероприятие",
@@ -2046,5 +2043,8 @@
   "A group or a company? Ask for your own session": "Группа или компания? Закажите отдельное занятие",
   "At the booth, on arrival": "На стойке, по прибытии",
   "Free, any time before the start": "Бесплатно, в любое время до начала",
-  "Riding in Jeddah since 2016": "Катаемся в Джидде с 2016 года"
+  "Riding in Jeddah since 2016": "Катаемся в Джидде с 2016 года",
+  "Pick an event, pick a date, and book it right here. Pay at the booth.": "Выберите мероприятие и дату и оформите запись прямо здесь. Оплата — на стойке.",
+  "Book with your Micromobility account. New here? Create one as you book - it takes a minute.": "Бронируйте через аккаунт Micromobility. Впервые у нас? Создайте его при бронировании — это займёт минуту.",
+  "Every open ride and community session, soonest first. Book any of them from this page.": "Все открытые заезды и занятия сообщества — начиная с ближайших. Записывайтесь на любые из них прямо с этой страницы."
 }
