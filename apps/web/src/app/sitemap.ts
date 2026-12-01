@@ -10,6 +10,10 @@ import { pageState } from "@/lib/page-state";
 import { tmSitemapPaths } from "@/lib/testimonials";
 import { BOARD_PATH } from "@/lib/distance-board";
 import { RESULTS_PATH } from "@/lib/results";
+import { loadRides } from "@/lib/rides";
+import { riyadhClock } from "@/lib/workshop-days";
+import { xpSitemapPaths } from "@/lib/xp/kind-sitemap";
+import { xpV2Set } from "@/lib/xp/switch";
 import { loadCatalog, modelPath, subtypesOf, topCategories } from "@/lib/catalog";
 
 // micromobility.sa/sitemap.xml: every page a visitor can open, in every language. Addresses carry
@@ -30,6 +34,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (closed) return [];
   const paths = ["/", "/privacy", ...SWITCHED_PAGES.filter((p) => !PRIVATE.has(p) && pageOn(content, p)).map((p) => `/${p}`)];
   if (pageOn(content, "experiences") && resolvePage(experiencesSchema, content, "en").learn.on) paths.push("/experiences/learn");
+  // the rebuilt Experiences' kinds, each on its own page, once staff have switched them on for everyone
+  // (lib/xp/kind-sitemap.ts); the sessions are read only then
+  if (pageOn(content, "experiences") && xpV2Set(content)) paths.push(...xpSitemapPaths(content, (await loadRides())?.sessions ?? [], riyadhClock(new Date())));
   // the distance leaderboards (anyone may open them; the Club's Leaderboard part links them), listed with the Club
   if (pageOn(content, "club")) paths.push(BOARD_PATH);
   // race results (anyone may open them; the header's Community links them)
