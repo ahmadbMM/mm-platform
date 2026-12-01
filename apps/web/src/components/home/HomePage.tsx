@@ -1,6 +1,6 @@
 import SiteNav from "@/components/site/SiteNav";
 import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
-import { footerFrom, navFrom } from "@/components/site/PageShell";
+import { footerFrom, navFrom, tradeHref } from "@/components/site/PageShell";
 import AnnouncementBar, { type Announcement } from "@/components/site/AnnouncementBar";
 import PreviewBar from "@/components/site/PreviewBar";
 import BuildStory, { type Step } from "@/components/home/BuildStory";
@@ -80,7 +80,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
 
   return (
     <div className="mm-site" dir={localeInfo(locale).dir}>
-      <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} shop={shop} />
+      <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} shop={shop} trade={shop ? tradeHref(site, locale) : ""} />
       <LazyBackgrounds />
       <main id="mm-main" style={{ paddingTop: 52 }}>
         <section className="hm-top" aria-labelledby="hm-top-title">

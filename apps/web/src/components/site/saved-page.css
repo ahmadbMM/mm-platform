@@ -1,0 +1,4 @@
+/* the Saved page (app/[locale]/saved): the store's, the Marketplace's listings and the saved searches, one under another */
+.mm-saved-part { margin: 0 0 36px; }
+.mm-saved-part > .st-h2 { margin: 0 0 14px; }
+.mm-saved > .st-head { margin-bottom: 22px; }

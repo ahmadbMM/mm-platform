@@ -14,6 +14,10 @@ import { fill } from "@/i18n/tx";
 import "./sx-B1-nav.css";
 import { bookingsWord } from "@/components/site/Bookings.words";
 import UnreadBadge from "@/components/market/UnreadBadge";
+import { MK_SELL } from "@/lib/market/core";
+import { T as SHOP } from "@/components/site/shop.text";
+import { useLocalize } from "@/i18n/TxProvider";
+import "./shop-menu.css";
 
 type NavProps = {
   locale: string;
@@ -27,6 +31,8 @@ type NavProps = {
   shop?: boolean;
   /** A registration form's page: no store cart (nothing is bought there). */
   noCart?: boolean;
+  /** staging: the Shop menu's Trade in row, a WhatsApp chat with the store (lib/store-sections.ts waNumber), "" for none. */
+  trade?: string;
 };
 
 // The header from SiteNav.dc.html: logo, the site's sections in the middle, and the design's
@@ -36,8 +42,9 @@ type NavProps = {
 // On every screen (the user, 2026-11-18: "do all", SM11-B, P12): each round icon is a 44px target; below 360px the globe
 // leaves the bar for the menu, so the rest keep theirs; a section is marked where its pages are (the Store on a category
 // page or a product too).
-export default function SiteNav({ locale, hidden = [], labels = {}, booking = BOOKING_URL, cart = STORE_CART_URL, shop = false, noCart = false }: NavProps) {
+export default function SiteNav({ locale, hidden = [], labels = {}, booking = BOOKING_URL, cart = STORE_CART_URL, shop = false, noCart = false, trade = "" }: NavProps) {
   const tx = useL();
+  const sw = useLocalize(SHOP);
   const name = (l: { key: string; en: string; ar: string }) => labels[l.key] || tx(l.en, l.ar);
   const arrow = <ArrowIcon size={18} />;
   const byKey = (k: string) => NAV_LINKS.find((l) => l.key === k && !hidden.includes(l.key));
@@ -49,13 +56,14 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState(false);
   // Which menu is open, and on which page: a menu opened on one page is shut on the next.
-  type Menu = "" | "community" | "lang";
+  type Menu = "" | "community" | "lang" | "shop";
   const [opened, setOpened] = useState<{ menu: Menu; at: string }>({ menu: "", at: "" });
   const menu: Menu = opened.at === path ? opened.menu : "";
   // Stable between renders (it changes only with the page), so the effect below can depend on it.
   const setMenu = useCallback((next: Menu | ((m: Menu) => Menu)) =>
     setOpened((o) => ({ menu: typeof next === "function" ? next(o.at === path ? o.menu : "") : next, at: path })), [path]);
   const bar = useRef<HTMLElement>(null);
+  const shopBtn = useRef<HTMLButtonElement>(null);
   const searchBtn = useRef<HTMLButtonElement>(null);
   // The address's query and hash, taken when the language menu opens: another language is the same
   // page (/live?session=… keeps its ride), less any ?lang=, which would pick the old language again.
@@ -85,7 +93,8 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   // A menu closes on Escape, on a click anywhere else, and when the page changes.
   useEffect(() => {
     if (!menu) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setMenu("");
+    // Escape hands the focus back to the button that opened the menu (the Shop panel sits apart from its button)
+    const esc = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (menu === "shop") shopBtn.current?.focus(); setMenu(""); };
     const away = (e: MouseEvent) => { if (bar.current && !bar.current.contains(e.target as Node)) setMenu(""); };
     document.addEventListener("keydown", esc);
     document.addEventListener("mousedown", away);
@@ -98,6 +107,28 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     : <Link key={l.key} href={l.href} onClick={onClick} aria-current={isAt(l.href) ? "page" : undefined}>{name(l)}{tail}</Link>;
   const inCommunity = community.some((l) => isAt(l.href));
   const here = localeInfo(locale);
+  // staging (B01-D, the owner's pick 2026-12-01): with the site's own store open, Store and the Marketplace are one Shop
+  // section opening a centred panel - Store, Pre-owned (the store's certified pre-owned products), Marketplace and Sell
+  // an item (only while the Marketplace's switch is on), Trade in (WhatsApp, where the site has a number). Each row keeps
+  // its own page. While the store is closed (it forwards to the Salla shop) the header keeps main's two links.
+  const mkOn = !!byKey("marketplace");
+  const shopRows: { key: string; href: string; label: string; icon: ShopIconName; out?: boolean; badge?: boolean }[] = shop ? [
+    { key: "store", href: "/store", label: labels.store || sw.store, icon: "bag" },
+    { key: "preowned", href: "/store?condition=certified", label: sw.preowned, icon: "badge" },
+    ...(mkOn ? [
+      { key: "marketplace", href: "/marketplace", label: labels.marketplace || sw.marketplace, icon: "people" as const, badge: true },
+      { key: "sell", href: MK_SELL, label: sw.sell, icon: "tag" as const },
+    ] : []),
+    ...(trade ? [{ key: "trade", href: trade, label: sw.tradeIn, icon: "swap" as const, out: true }] : []),
+  ] : [];
+  const header = shop ? HEADER.filter((k) => k !== "marketplace").map((k) => (k === "store" ? "shop" : k)) : HEADER;
+  const inShop = path === "/store" || path.startsWith("/store/") || path === "/marketplace" || path.startsWith("/marketplace/");
+  const shopRow = (r: (typeof shopRows)[number], onClick: () => void, where: "header" | "sheet", tail?: React.ReactNode) => {
+    const body = <><span className="mm-shop-ic" aria-hidden="true"><ShopIcon name={r.icon} /></span><span className="mm-shop-t">{r.label}</span>{r.badge && <UnreadBadge where={where} />}{tail}</>;
+    if (r.out) return <a key={r.key} href={r.href} target="_blank" rel="noopener noreferrer" onClick={onClick}>{body}</a>;
+    const at = r.key === "preowned" ? false : r.key === "store" ? path === "/store" || (path.startsWith("/store/") && !path.startsWith("/store/saved")) : isAt(r.href);
+    return <Link key={r.key} href={r.href} onClick={onClick} aria-current={at ? "page" : undefined}>{body}</Link>;
+  };
 
   return (
     <>
@@ -106,10 +137,24 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
         <Link href="/" className="mm-nav-logo" aria-label="Micromobility">
           <img src="/site/logo-mark-dark.png" alt="Micromobility" width={40} height={26} />
         </Link>
-        {/* staging: with the site's own store open the icons may be six (Saved beside the cart), so the eight sections get
-            room for one more icon (site.css .mm-nav-links-8s) */}
-        <nav className={`mm-nav-links${byKey("marketplace") ? ` mm-nav-links-8${shop && !noCart ? " mm-nav-links-8s" : ""}` : ""}`} aria-label={tx("Sections", "الأقسام")}>
-          {HEADER.map((k) => {
+        {/* staging: with the site's own store open, Store and the Marketplace are one Shop section (seven sections) */}
+        <nav className={`mm-nav-links${!shop && mkOn ? " mm-nav-links-8" : ""}`} aria-label={tx("Sections", "الأقسام")}>
+          {header.map((k) => {
+            if (k === "shop") {
+              const shopName = labels.shop || sw.shop;
+              return (
+                <div key={k} className={`mm-nav-drop mm-shop${menu === "shop" ? " open" : ""}`}>
+                  <button ref={shopBtn} type="button" aria-expanded={menu === "shop"} aria-controls="mm-nav-shop" aria-current={inShop ? "page" : undefined}
+                    onClick={() => setMenu((m) => (m === "shop" ? "" : "shop"))}>
+                    {shopName}
+                    <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  </button>
+                  <div id="mm-nav-shop" className="mm-shop-panel" role="group" aria-label={shopName}>
+                    {shopRows.map((r) => shopRow(r, () => setMenu(""), "header"))}
+                  </div>
+                </div>
+              );
+            }
             // the Marketplace's link carries its inbox's unread number (components/market/UnreadBadge.tsx)
             if (k !== COMMUNITY.key) { const l = byKey(k); return l ? item(l, undefined, k === "marketplace" ? <UnreadBadge where="header" /> : undefined) : null; }
             if (!community.length) return null;
@@ -182,9 +227,15 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
       {search && <SiteSearch locale={locale} hidden={hidden} onClose={() => setSearch(false)} back={searchBtn} />}
       {open && (
         <nav id="mm-nav-sheet" className="mm-nav-sheet" dir={here.dir} aria-label={tx("Sections", "الأقسام")}>
-          {HEADER.map((k) => {
+          {header.map((k) => {
             const close = () => setOpen(false);
             const tail = arrow;
+            if (k === "shop") return (
+              <div key={k} className="mm-nav-sheet-group mm-shop-sheet">
+                <p>{labels.shop || sw.shop}</p>
+                {shopRows.map((r) => shopRow(r, close, "sheet", tail))}
+              </div>
+            );
             if (k !== COMMUNITY.key) { const l = byKey(k); return l ? item(l, close, k === "marketplace" ? <><UnreadBadge where="sheet" />{tail}</> : tail) : null; }
             if (!community.length) return null;
             return (
@@ -240,4 +291,17 @@ function CartLink() {
       <span className="mm-sr" aria-live="polite">{said}</span>
     </>
   );
+}
+
+// The Shop panel's drawn marks (no emoji): a bag, a ribbon badge, two people, a price tag, two arrows turning.
+type ShopIconName = "bag" | "badge" | "people" | "tag" | "swap";
+function ShopIcon({ name }: { name: ShopIconName }) {
+  const d: Record<ShopIconName, React.ReactNode> = {
+    bag: <><path d="M5.5 8.5h13L17.4 20a1.5 1.5 0 0 1-1.5 1.3H8.1A1.5 1.5 0 0 1 6.6 20L5.5 8.5z" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" /></>,
+    badge: <><circle cx="12" cy="9" r="5.5" /><path d="M9.6 9.2l1.6 1.6 3.2-3.3" /><path d="M8.6 13.6L7.5 21l4.5-2.4 4.5 2.4-1.1-7.4" /></>,
+    people: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.9-3.3 3.1-5 5.5-5s4.6 1.7 5.5 5" /><circle cx="16.8" cy="9.2" r="2.6" /><path d="M16.4 14.3c2 .1 3.6 1.6 4.2 4.4" /></>,
+    tag: <><path d="M3.5 12.2V4.8a1.3 1.3 0 0 1 1.3-1.3h7.4l8.3 8.3a1.3 1.3 0 0 1 0 1.8l-7.4 7.4a1.3 1.3 0 0 1-1.8 0z" /><circle cx="8.2" cy="8.2" r="1.5" /></>,
+    swap: <><path d="M4 9h13.5M14 5.5L17.5 9 14 12.5" /><path d="M20 15H6.5M10 11.5L6.5 15l3.5 3.5" /></>,
+  };
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{d[name]}</svg>;
 }
