@@ -11,6 +11,8 @@ import { T as TICKET } from "@/components/booking/tickets.text";
 import { fmtSar } from "@/lib/fill";
 import { RUN_KMS } from "@/lib/booking-kinds";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
+import { KTB_OPTS, KTB_PRICE } from "@/lib/ktbus";
+import { ktbusWords } from "./Ktbus.words";
 import { fmtClock, kmText } from "@/lib/tickets";
 import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
@@ -117,6 +119,17 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "fees", label: tx("Race entry", "رسوم السباق"), value: fill(tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"), sar(KTRI_RACES[0].fee), sar(KTRI_RACES[2].fee), sar(KTRI_RACES[4].fee)) },
       { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م") },
       { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "لا تسكن في كاوست؟ بعد التسجيل، قدّم على تصريح الدخول عبر الرابط الذي يرسله المنظمون. بدونه لا يمكنك دخول كاوست.") },
+    ];
+  }
+  if (kind === "ktbus") {
+    // KAUST Triathlon Transport (2026-12-02): the three options with their prices, where it meets, the gathering time
+    // announced later, the round trip and how it is paid (its ticket says the time once staff set it)
+    const w = ktbusWords(locale), sar = (n: number) => fmtSar(n, locale);
+    return [
+      { k: "opts", label: w.optK, value: KTB_OPTS.map((o) => `${({ bus: w.bus, van: w.van, both: w.both })[o]} ${sar(KTB_PRICE[o])}`).join(" · ") },
+      { k: "meet", label: w.meetK, value: w.meetV },
+      { k: "trip", label: w.tripK, value: w.tripV },
+      { k: "pay", label: w.payK, value: w.payV },
     ];
   }
   if (kind === "defe5k" || kind === "runher") {

@@ -470,6 +470,30 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-kt-know p { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; line-height: 1.4; min-width: 0; }
 .tk-kt-k { font-weight: 800; color: var(--kt-blue-dk); min-width: 76px; }
 .tk-kt-v { min-width: 0; overflow-wrap: anywhere; }
+/* KAUST Triathlon Transport (2026-12-02; lib/ktbus.ts): its ticket wears the KAUST Triathlon's look (.ev-ktri beside .ev-ktbus),
+   the option in the triathlon's box with Change, and a pick of the three when the option did not save. "Need a ride to
+   KAUST?" is a card in the triathlon's sky, inside its booked screen and its ticket: never a pop-up or a bar. */
+.tk-ktb-know p { align-items: center; }
+.tk-ktb-pick { display: grid; gap: 8px; }
+.tk-ktb-q { font-size: 14px; font-weight: 800; color: var(--kt-navy); }
+.tk-ktb-opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; min-height: 44px; padding: 10px 12px; text-align: start; font: inherit; color: var(--kt-navy); background: #fff; border: 1.5px solid rgba(21, 101, 180, .25); border-radius: 10px; cursor: pointer; }
+.tk-ktb-opt.on { border-color: var(--kt-blue); box-shadow: 0 0 0 2px rgba(21, 101, 180, .16); }
+.tk-ktb-n { font-weight: 800; font-size: 14px; }
+.tk-ktb-d { grid-column: 1; font-size: 12px; color: var(--kt-ink-2); }
+.tk-ktb-opt .tk-amt { grid-column: 2; grid-row: 1 / span 2; font-weight: 800; }
+.tk-ktb-save { justify-self: start; }
+.tk-ktb-err { color: #b42318; font-size: 13px; }
+.ktb-offer { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; background: var(--kt-sky); color: var(--kt-navy); border: 1px solid rgba(21, 101, 180, .25); border-inline-start: 3px solid var(--kt-blue); border-radius: 12px; }
+.ktb-offer-ic { flex: none; color: var(--kt-blue); margin-top: 2px; }
+.ktb-offer-b { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.ktb-offer-t { font-size: 16px; font-weight: 800; color: var(--kt-navy); margin: 0; }
+.ktb-offer-s { font-size: 13px; line-height: 1.45; color: var(--kt-ink-2); margin: 0; }
+.ktb-offer-l { list-style: none; margin: 2px 0 4px; padding: 0; display: grid; gap: 4px; }
+.ktb-offer-l li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.ktb-offer-l .tk-amt { font-weight: 800; color: var(--kt-blue-dk); }
+.ktb-offer-go { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--kt-blue); color: #fff !important; font-weight: 800; font-size: 14px; text-decoration: none; }
+.ktb-offer-go:hover { background: var(--kt-blue-dk); }
+.ktb-offer-go:focus-visible { outline: 2px solid var(--kt-blue); outline-offset: 2px; }
 @media (max-width: 400px) { .tk-kt-k { min-width: 0; width: 100%; } }
 /* the race: its start and distances, Change, and the five to pick from (the booking app's .kt-know-race, .kt-race) */
 .tk-kt-race .tk-kt-d { display: block; font-size: 12.5px; color: var(--kt-ink-2); }

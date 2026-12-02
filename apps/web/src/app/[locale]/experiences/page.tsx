@@ -1,3 +1,4 @@
+import { KTB_PRICE } from "@/lib/ktbus";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { pageMeta } from "@/lib/seo";
@@ -260,7 +261,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // "About this event" and "Details" (the owner, 2026-10-05; lib/event-info.ts): what each date is
   // and its facts, in the booking app's words - Experiences' own texts, which the booking app reads too.
   const dateTexts: DateTexts = {
-    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed),
+    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus),
     sndAbout: S(e.sndAbout), evAbout: S(e.evAbout),
   };
   const whoWords = {
@@ -283,7 +284,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const athletePrice = (s: RideSession) => (s.kind === "vlap" && vlBook && s.price != null ? `${sar(s.price)} · ${tx("per athlete, VAT included", "لكل رياضي، شاملًا ضريبة القيمة المضافة")}`
     : s.kind === "arena" && (member || !s.members) && s.price != null ? `${sar(s.price)} · ${tx("per athlete, medals included", "لكل رياضي، شاملًا الميدالية")}`
     // the Tee Painting Workshop's per person (2026-11-23): the price alone, never how to pay (announced later)
-    : s.kind === "paint" && s.price != null ? `${sar(s.price)} · ${tx("per person", "للشخص")}` : null);
+    : s.kind === "paint" && s.price != null ? `${sar(s.price)} · ${tx("per person", "للشخص")}`
+    // KAUST Triathlon Transport's from its lowest option (2026-12-02; lib/ktbus.ts KTB_PRICE): the van, 50 SAR
+    : s.kind === "ktbus" ? fillAt(tx("from {0}", "من {0}"), sar(Math.min(...Object.values(KTB_PRICE)))) : null);
   // Arena Heros' facts (lib/arena.ts), in the booking app's words (arFormatTxt, arLvl_*, arGuide_*, arRulesLink): its
   // two races in Victory Lap's words, the organisers' two divisions (their names kept as the booking app keeps
   // Victory Lap's), each with its level and what it asks, the race's format, the prayer break under its window,
@@ -415,8 +418,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // Victory Lap's payment, as the booking app's review step says it under the price (2026-10-23); Arena Heros':
       // announced later (the owner, 2026-10-28), unless staff wrote how (sessions.vl.pay)
       // (none on the Tee Painting Workshop, whose payment is announced later: its price alone, 2026-11-23)
-      ...(athletePrice(s) && s.kind !== "paint" ? { payNote: s.kind === "arena"
-        ? ahPayLine(ahConfig(s.vl), locale, tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "ادفع بتحويل بنكي بعد الحجز وارفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع."))
+      ...(athletePrice(s) && s.kind !== "paint" ? { payNote: s.kind === "arena" || s.kind === "ktbus"
+        ? s.kind === "ktbus" ? tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "ادفع بتحويل بنكي بعد الحجز وارفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع.")
+        : ahPayLine(ahConfig(s.vl), locale, tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "ادفع بتحويل بنكي بعد الحجز وارفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع."))
         : vlPayLine(vlConfig(s.vl), locale, tx("Once booked, tell us whether you already have a ticket or buy one by bank transfer.", "بعد الحجز، أخبرنا إن كانت لديك تذكرة بالفعل أو اشترِ واحدة بتحويل بنكي.")) } : {}),
       route: routeNameOf(routes, s.routeSlug),
       routeKm: kmOf(s),

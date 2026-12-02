@@ -8,6 +8,7 @@
 // (content/farm-words.ts, content/blood-words.ts) and their chips say them in full.
 // Each short name follows the kind's own name in that language (Experiences > Next dates and its dictionary entries):
 // a race or an event named in Latin letters there stays so here.
+import { ktbusWords } from "./Ktbus.words";
 import type { Locale } from "@/i18n/locales";
 import type { RideKind } from "@/lib/rides";
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
@@ -58,7 +59,7 @@ export function xpListWords(locale: string): XpListWords {
   const w = OWN[locale as Locale] ?? OWN.en;
   const k = kindThemeWords(locale).kinds;
   return {
-    short: { jcc: w.jcc, saturday: k.saturday, wed: w.wed, swim: k.swim, yoga: w.yoga, paint: w.paint, ktri: w.ktri, defe5k: w.defe5k, petromin: k.petromin, runher: w.runher, vlap: w.vlap, arena: w.arena, workshop: w.workshop, snd96: w.snd96, event: w.event },
+    short: { jcc: w.jcc, saturday: k.saturday, wed: w.wed, swim: k.swim, yoga: w.yoga, paint: w.paint, ktri: w.ktri, ktbus: ktbusWords(locale).short, defe5k: w.defe5k, petromin: k.petromin, runher: w.runher, vlap: w.vlap, arena: w.arena, workshop: w.workshop, snd96: w.snd96, event: w.event },
     nextWith: w.nextWith,
     yourNext: w.yourNext,
     dayTime: w.dayTime,

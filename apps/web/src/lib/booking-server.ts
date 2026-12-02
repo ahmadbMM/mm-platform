@@ -7,7 +7,7 @@ import {
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
-import { NO_KIND, kindStep, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
+import { NO_KIND, kindStep, ktbusAfter, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
 import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
 import { cleanName } from "./rpc-client";
 import { bizOf } from "./biz";
@@ -294,7 +294,7 @@ export type Booked = { id: string; queue_num: number | null; status: string; wai
 /** A relay team started or joined with a KAUST Triathlon booking: its code, or why it could not be. */
 export type TriAfterResult = { op: "new" | "join"; team: string } | { op: "new" | "join"; error: TriTeamErr };
 export type BookResult =
-  | { ok: true; booked: Booked[]; rows: Row[]; addonsSaved: boolean; session: LiveSession; lockerSay?: string; tri?: TriAfterResult }
+  | { ok: true; booked: Booked[]; rows: Row[]; addonsSaved: boolean; session: LiveSession; lockerSay?: string; tri?: TriAfterResult; ktbusSet?: boolean }
   /** `detail`: the database's own detail where the words need it (MEMBERS_FIRST's time, GROUP_CAP's number). */
   | { ok: false; error: Refusal; detail?: string };
 
@@ -364,6 +364,10 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     const no = triRefusal(s, k, member);
     if (no) return { ok: false, error: no };
   }
+  if (kindStep(s) === "ktbus") {
+    const no = ktbusRefusal(s, input.kind ?? NO_KIND);
+    if (no) return { ok: false, error: no };
+  }
   if (s.wlCap != null) {
     const c = await counts(s.id, fetchImpl);
     if (waitlistRefused(s, need, c.taken, c.waitlisted)) return { ok: false, error: "waitlist_full" };
@@ -402,19 +406,27 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
       tri = code ? { op: next.team.op, team: code } : { op: next.team.op, error: r.status === 0 ? "generic" : triTeamErr(`${r.error?.message ?? ""} ${r.error?.details ?? ""}`) };
     }
   }
+  // KAUST Triathlon Transport (2026-12-02): the option on the row, which the database prices (100, 50 or 135 SAR). A write that
+  // fails undoes nothing: the ticket asks for the option again (a row without one is not finished).
+  let ktbusSet: boolean | undefined;
+  const opt = ktbusAfter(s, input.kind ?? NO_KIND);
+  if (opt) {
+    const r = await rpcCall<unknown>("customer_set_kt_trans", { ...args, p_entry: booked[0].id, p_opt: opt }, fetchImpl);
+    ktbusSet = !r.error && r.status >= 200 && r.status < 300;
+  }
   let after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
   // one more read when it failed: the confirmation draws a ticket for every row it returns (bug hunt 2026-11-10)
   if (!Array.isArray(after.data)) after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
   const ids = new Set(booked.map((b) => b.id));
   const rows = (Array.isArray(after.data) ? after.data : []).filter((r) => ids.has(S(r.id)));
-  return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}) };
+  return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}), ...(ktbusSet !== undefined ? { ktbusSet } : {}) };
 }
 
 /** Whether a booking on this ride is paid online (rentals 20261110150000 pay_booking_start): a paid ride that is
  *  not a race (the organiser's money, by transfer) nor a Petromin night (the company's bill or the desk), nor the Tee
  *  Painting Workshop, whose payment is announced later (2026-11-23), nor the Wednesday Community Ride, paid at the desk as a
  *  Petromin night is (2026-11-25). */
-export const payableOnline = (s: Pick<LiveSession, "free" | "kind">) => !s.free && !["vlap", "arena", "petromin", "paint", "wed"].includes(s.kind);
+export const payableOnline = (s: Pick<LiveSession, "free" | "kind">) => !s.free && !["vlap", "arena", "petromin", "paint", "wed", "ktbus"].includes(s.kind);
 
 /** The add-on items the listed sessions sell, read with the public key (the columns the booking app's customers read:
  *  never what the shop pays). Staging's page reads them the same way. */

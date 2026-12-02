@@ -67,6 +67,7 @@ export const XP_FACT_KINDS = [
   ["yoga", "Yoga", "اليوغا", { minutes: 90, host: bi("Jassim Alsaady", "جاسم الساعدي"), bring: [bi("Your yoga mat, and wear comfortable clothing", "سجادة اليوغا الخاصة بك، وارتدِ ملابس مريحة")] }],
   ["paint", "Tee Painting Workshop", "ورشة الرسم على التيشيرت", { pitch: bi("Paint and colour your own MicroMobility T-shirt", "ارسم ولوّن تيشيرت مايكروموبيليتي الخاص بك") }],
   ["ktri", "KAUST Triathlon", "ترايثلون كاوست", { pitch: bi("Swim · Bike · Run", "سباحة · دراجة · جري"), place: bi("KAUST Urban Beach", "الشاطئ الحضري في كاوست") }],
+  ["ktbus", "KAUST Triathlon Transport", "النقل إلى ترايثلون كاوست", { pitch: bi("To KAUST Urban Beach and back", "إلى شاطئ كاوست الحضري والعودة") }],
   ["defe5k", "DEFE 5KM Run", "سباق دفء 5 كم", { pitch: bi("Breast cancer awareness run", "جري للتوعية بسرطان الثدي") }],
   ["petromin", "Petromin nights", "ليالي بترومين", { included: [HELMET] }],
   ["runher", "Run for Her", "نركض لأجلها", {}],

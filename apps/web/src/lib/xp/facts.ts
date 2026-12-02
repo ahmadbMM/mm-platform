@@ -97,7 +97,7 @@ export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { m
   // what each kind's Details say today (lib/event-info.ts dateText's table)
   const details: Record<RideKind, string> = {
     jcc: d.aboutJcc, saturday: d.aboutSat, petromin: d.aboutPetro, swim: d.aboutSwim, workshop: d.aboutWs, runher: d.aboutRun, vlap: d.aboutVl, defe5k: d.aboutDefe,
-    arena: d.aboutAr, yoga: d.aboutYoga, ktri: d.aboutKtri, paint: d.aboutPaint, wed: d.aboutWed, snd96: e.sndAbout, event: e.evAbout,
+    arena: d.aboutAr, yoga: d.aboutYoga, ktri: d.aboutKtri, paint: d.aboutPaint, wed: d.aboutWed, ktbus: d.aboutKtbus, snd96: e.sndAbout, event: e.evAbout,
     farm: viewer.member ? farmWords(serverL(locale)).about : "", blood: "",
   };
   const kinds = Object.fromEntries((Object.keys(details) as RideKind[]).map((k) => [k, { ...EMPTY_KIND_FACTS, about: details[k] }])) as Record<RideKind, XpKindFacts>;

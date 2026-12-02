@@ -76,6 +76,9 @@ export default async function XpBookPage({ params }: Params) {
   // the bike types whose own places are taken (the booking app's type Full; the database's TYPE_FULL refuses the rest),
   // and the add-ons the date sells (none on a free one)
   const [full, items] = await Promise.all([ride.typePlaces ? typesFull(ride) : [], ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
+  // the KAUST Triathlon's booked screen offers the transport (2026-12-02: "Need a ride to KAUST?"), to a member while a
+  // transport date is open to book; its own address, as every date's
+  const bus = ride.kind === "ktri" && xp.viewer.member ? xp.sessions.find((x) => x.kind === "ktbus" && x.bookable) : undefined;
   const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typesFull: full })] }];
   const biz = bizOf(xp.content);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
@@ -100,6 +103,7 @@ export default async function XpBookPage({ params }: Params) {
               place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
               notice: NOTICE,
               petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
+              ...(bus ? { ktbus: localHref(bus.bookHref, locale) } : {}),
             }} />
         </div>
       </div>

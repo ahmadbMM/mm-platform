@@ -31,6 +31,8 @@ import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders,
 import { BOOTH_APPLE, BOOTH_DIR, codeReady, icsFor, icsPlace, meetHeld, meetsAt, placeLink } from "@/lib/tickets";
 import XpBookBar from "@/components/xp/XpBookBar";
 import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
+import KtbusOffer from "@/components/xp/KtbusOffer";
+import { ktbusWords } from "@/components/xp/Ktbus.words";
 import XpDetails from "@/components/xp/XpDetails";
 import XpRiders from "@/components/xp/XpRiders";
 import { xpBookWords } from "@/components/xp/XpBook.words";
@@ -127,6 +129,9 @@ export type FlowV2 = {
   /** A Petromin night's invitation into the circuit (lib/rides.ts inviteOf): shown once before the night is booked, as
    *  the booking app shows it (showPmInvite), and on the booked screen. */
   invite?: string | null;
+  /** The KAUST Triathlon's booked screen: where KAUST Triathlon Transport is booked (2026-12-02, "Need a ride to KAUST?"),
+   *  while a transport date is open to a member; absent otherwise. */
+  ktbus?: string;
 };
 
 type Modal =
@@ -400,7 +405,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   }, [stepName]);
   const free = !!sel?.free;
   // the Tee Painting Workshop (2026-11-23): its price alone, how to pay announced later, so no code and no locker
-  const priceOnly = sel?.kind === "paint";
+  // KAUST Triathlon Transport (2026-12-02): priced by its option on its own step, paid by bank transfer on the ticket - no
+  // code, no locker, no Wallet, and its own step's row says the amount
+  const priceOnly = sel?.kind === "paint" || sel?.kind === "ktbus";
   const booked = sel && acctNow ? acctNow.live[sel.id] ?? 0 : 0;
   const cap = sel ? maxRiders(sel, booked, jccCap, seatMax, groupMax) : jccCap;
   const qty = riders.length;
@@ -862,6 +869,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (done.due != null) rows.push({ key: "pay", label: xw.pay, value: fillNode(xw.payAt, <Money n={done.due} word={word} />) });
     if (v2.collect && !doneWl) rows.push({ key: "collect", label: xw.collect, value: <bdi>{v2.collect}</bdi> });
     if (v2.gather) rows.push({ key: "gather", label: v2.gatherWord || xw.gather, value: <bdi>{v2.gather}</bdi> });
+    // KAUST Triathlon Transport's gathering time is announced later (2026-12-02): said so until staff set it
+    else if (ds?.kind === "ktbus") rows.push({ key: "gather", label: xw.gather, value: ktbusWords(locale).tba });
     // a relay team started or joined with the booking: its code, to share (the ticket's own box changes it)
     if (done.tri?.team) rows.push({ key: "team", label: tk.ktTeamK, value: <bdi dir="ltr">{done.tri.team}</bdi> });
     // a Petromin night's invitation, to show at the gate
@@ -876,7 +885,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const dir = ds && !meetHeld(ds, now) ? placeLink(ds, BOOTH_DIR) : null;
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;
     // a pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, as the ticket's own
-    const pass = !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["defe5k", "arena", "paint", "blood"].includes(ds?.kind ?? "");
+    const pass = !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["defe5k", "arena", "paint", "blood", "ktbus"].includes(ds?.kind ?? "");
     const triErr = done.tri?.error;
     const warns = [!done.addonsSaved ? t.addonsNotSaved : "", done.locker ?? "", done.noteLost ? xw.noteNotSaved : "",
       triErr ? (triErr === "noTeam" ? tk.ktErrNoTeam : triErr === "full" ? tk.ktErrFull : triErr === "legTaken" ? tk.ktErrLeg : triErr === "busy" ? tk.ktErrBusy : tk.ktTeamNone) : ""].filter(Boolean);
@@ -894,6 +903,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         ))}
         {/* a race entered on its organiser's own site: asked the moment the place is booked, as the booking app asks */}
         {ds && isRaceRegKind(ds) && <XpRaceAsk locale={locale} ids={done.tickets.map((r) => r.id)} />}
+        {/* the KAUST Triathlon: "Need a ride to KAUST?", a card in the page, never a pop-up (2026-12-02) */}
+        {ds?.kind === "ktri" && v2.ktbus && <KtbusOffer locale={locale} href={v2.ktbus} />}
       </XpBooked>
     );
   } else if (done) {
@@ -1310,7 +1321,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           ))}
           {/* the total at the foot of the booking's own card, not a card of its own (the booking app, 2026-11-30) */}
           {/* the KAUST Triathlon says no price: its place in the group is free, its race entry is the organiser's */}
-          {sel.kind !== "ktri" && <div className="bk-rv-sum">
+          {sel.kind !== "ktri" && sel.kind !== "ktbus" && <div className="bk-rv-sum">
           {addonTotal > 0 && (
             <>
               <p className="bk-sum-row"><span>{t.rental}</span>{rental}</p>

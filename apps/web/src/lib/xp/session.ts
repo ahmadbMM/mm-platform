@@ -5,6 +5,7 @@ import { eventCards, fillTimes, infoPlace, rentsBikes } from "@/lib/event-info";
 import { farmForMembers } from "@/lib/farm";
 import { heldState } from "@/lib/held";
 import { KTRI_REG_URL, ktriOut } from "@/lib/ktri";
+import { KTB_PRICE } from "@/lib/ktbus";
 import { mfAt } from "@/lib/members-first";
 import { oneTime, sessionName, upcoming, type RideKind, type RidePrice, type RideSession } from "@/lib/rides";
 import { SG_KINDS } from "@/lib/session-gender";
@@ -177,6 +178,9 @@ export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "member
   // The KAUST Triathlon: the place in our group costs nothing, the race itself has an entry fee paid on the organiser's
   // site (lib/ktri.ts KTRI_RACES), so a row that said "Free" would mislead. It says no price, as today's card does.
   if (s.kind === "ktri") return nothing;
+  // KAUST Triathlon Transport (2026-12-02): priced by the option booked, never the session's own (lib/ktbus.ts KTB_PRICE),
+  // said from the lowest (the van, 50 SAR) to a member, who alone is shown the date
+  if (s.kind === "ktbus") return { priceFrom: Math.min(...Object.values(KTB_PRICE)), from: true, unit: null, free: false };
   if (s.free) return { ...nothing, free: true };
   const unit = xpKindFor(s.kind).unit;
   if (unit === "person") {
@@ -194,7 +198,7 @@ export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "member
 
 const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist", rsv: "reserved" };
 /** The kinds that never say how few places are left from a count (lib/event-info.ts infoPlaces). */
-const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed"]);
+const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus"]);
 
 /** A date's status for this visitor, and what goes with it (see the head of this file). Never a number of places. */
 export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | "fbk" | "few" | "left" | "approval" | "published" | "publicAt">, c: Pick<XpBuildInput, "now" | "nowMs" | "window" | "viewer">): Pick<XpSession, "status" | "held" | "opensAt" | "everyoneAt" | "early" | "bookable"> {

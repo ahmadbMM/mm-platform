@@ -32,14 +32,14 @@ import type { RideKind } from "@/lib/rides";
 // Its mark is the booking app's drawn glyph by ride kind (components/experiences/KindArt.tsx KindIcon).
 
 export const XP_SLUGS = [
-  "open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "defe-run",
+  "open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "kaust-transport", "defe-run",
   "petromin", "run-for-her", "victory-lap", "arena-heros", "blood-donation", "t100", "national-day", "events",
 ] as const;
 export type XpSlug = (typeof XP_SLUGS)[number];
 
 export type XpUnit = "bike" | "person";
 export type XpSeen = "all" | "members" | "petromin";
-export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName";
+export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName" | "ktbusName";
 
 export type XpKind = {
   slug: XpSlug;
@@ -57,15 +57,15 @@ export type XpKind = {
 const SLUG_OF: Record<RideKind, XpSlug> = {
   jcc: "open-sports-day", saturday: "saturday-ride", wed: "wednesday-ride", swim: "pool", yoga: "yoga", paint: "tee-painting", farm: "farm-night",
   ktri: "kaust-triathlon", defe5k: "defe-run", petromin: "petromin", runher: "run-for-her", vlap: "victory-lap", arena: "arena-heros",
-  blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events",
+  blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events", ktbus: "kaust-transport",
 };
 const NAME_KEY: Record<RideKind, XpNameKey | null> = {
   jcc: "jccName", saturday: "satName", wed: "wedName", swim: "swimName", yoga: "yogaName", paint: "paintName", farm: null, ktri: "ktriName", defe5k: "defeName",
-  petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName",
+  petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName",
 };
 const COLOR: Record<RideKind, string> = {
   jcc: "#2f63ad", saturday: "#077a4b", wed: "#077a4b", swim: "#0d7d8f", yoga: "#b4532f", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63",
-  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#c2410c", snd96: "#00894a", event: "#6d28d9",
+  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#c2410c", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4",
 };
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
 const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);
@@ -74,7 +74,7 @@ const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "pa
 /** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the
  *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run, Run for Her and the KAUST Triathlon; and a Petromin night, its tag
  *  holders' own, which books through the riders step as it is. */
-const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher", "ktri", "petromin"]);
+const HERE: ReadonlySet<RideKind> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "defe5k", "runher", "ktri", "petromin", "ktbus"]);
 
 /** A kind built to book here that still hands over to the booking app until a day (YYYY-MM-DD, Riyadh), on the live
  *  site only: the KAUST Triathlon of 4 Dec 2026 keeps the booking app's flow through its last days of registration

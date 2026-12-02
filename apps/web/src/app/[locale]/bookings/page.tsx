@@ -163,8 +163,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     // the learn-to-ride lessons (learn_ladder, rentals 20261114082100): an account whose sign-up has a lesson
     rpcServer<{ ok?: boolean; learners?: unknown[] }>("learn_ladder", a),
     // XF09's button: the dates this visitor is listed, as the rebuilt Experiences read them (lib/xp/load.ts), asked only
-    // when a finished session may show its recap
-    recapMay ? loadXp(locale) : null,
+    // when a finished session may show its recap; and when a KAUST Triathlon is ahead, for the transport's date ("Need a ride
+    // to KAUST?", 2026-12-02)
+    recapMay || groups.some((g) => /^\d{4}-\d\d-\d\d-kt(?:-|$)/.test(g.sessionId)) ? loadXp(locale) : null,
   ]);
   // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone.
   if ([...sessions.values()].some((x) => x.bfMembers)) {
@@ -224,7 +225,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const bikeNames = new Map(await Promise.all(brpBikes.map(async (id) => [id, await bikeName(id)] as const)));
   // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; Reschedule and
   // Cancel open its My Bookings. (Victory Lap's and Arena Heros' details change in My Bookings there.)
-  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community" };
+  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community" };
   const appLink = (params: Record<string, string>) => {
     try { const u = new URL(app); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return bookingLink(u.toString(), locale); }
     catch { return book; }
@@ -237,6 +238,12 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   // was, and the kind's next date with places that they do not hold already. Never the Blood Donation event, whose
   // people are donors (content/blood-words.ts).
   const bookable = xp && !hidden.includes("experiences") ? xp.sessions.filter((x) => !x.held) : [];
+  // "Need a ride to KAUST?" on a KAUST Triathlon ticket (2026-12-02; lib/ktbus.ts ktbOffer): a member's next open KAUST
+  // Triathlon Transport date that the account does not hold already (bookable leaves out the dates it holds), its own steps
+  // on the rebuilt Experiences, else the booking app on its card and date
+  const ktbusNext = xp?.viewer.member ? xp.sessions.find((x) => x.kind === "ktbus" && !x.held && x.bookable && (x.status === "open" || x.status === "few")) ?? null : null;
+  const ktbusLive = rows.some((r) => { const t = ticketRow(r); return !!t && t.status !== "done" && sessions.get(t.sessionId)?.kind === "ktbus"; });
+  const ktbusHref = ktbusNext && !ktbusLive ? (v2 ? localHref(ktbusNext.bookHref, locale) : appLink({ ev: "community", session: ktbusNext.id })) : null;
   const onPage = new Set([...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)]);
   const recaps = new Map<string, Recap>(!v2 ? [] : [...ownCounts(rows, today, (id) => sessions.get(id)?.kind)]
     .filter(([id, n]) => n.kind !== "blood" && onPage.has(id) && !unrated.has(id))
@@ -268,7 +275,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
           live: g.date === today && (s ? s.bikes : !isNonBike(null, g.sessionId)) ? localHref(`/live?session=${encodeURIComponent(g.sessionId)}`, locale) : null,
           share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
-        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices}/>
+        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null}/>
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an

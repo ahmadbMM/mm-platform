@@ -17,6 +17,8 @@ const CU = {
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   // a T-shirt with a brush stroke across it: the Tee Painting Workshop (2026-11-23)
   shirt: <path d="M8.6 3.8L3.6 6.6l1.9 3.9 2.1-1V20.2h8.8V9.5l2.1 1 1.9-3.9-5-2.8c-.5 1.5-1.8 2.4-3.4 2.4s-2.9-.9-3.4-2.4z M9.6 13.4c1.6-1 3.2.9 4.8-.2" />,
+  // a bus from the front: KAUST Triathlon Transport (2026-12-02)
+  bus: <path d="M5 17.5V6.2A2.2 2.2 0 0 1 7.2 4h9.6A2.2 2.2 0 0 1 19 6.2v11.3M5 17.5h14M5 11.5h14M8.5 4v7.5M15.5 4v7.5M7 17.5v2M17 17.5v2M8 14.6h.1M16 14.6h.1" />,
 };
 export type IconName = keyof typeof CU;
 
@@ -33,5 +35,6 @@ const KIND_IC: Record<string, IconName> = {
   saturday: "people", petromin: "people", event: "ticket", workshop: "clock", swim: "wave", snd96: "flag", jcc: "bike",
   runher: "people", defe5k: "people", vlap: "flag", arena: "flag", blood: "ticket", yoga: "people", farm: "people", ktri: "wave", paint: "shirt",
   wed: "people", // the Wednesday Community Ride (2026-11-25): the Saturday ride's
+  ktbus: "bus", // KAUST Triathlon Transport (2026-12-02)
 };
 export const KindIc = ({ kind }: { kind: string }) => <Ic name={KIND_IC[kind] ?? "bike"} size={14} />;

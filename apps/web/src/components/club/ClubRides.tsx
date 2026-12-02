@@ -31,6 +31,7 @@ const KIND: Record<string, { en: string; ar: string }> = {
   ktri: phrase("KAUST Triathlon", "ترايثلون كاوست"), // the KAUST Triathlon (2026-11-22): its window as it is, booked by members
   paint: phrase("Tee Painting Workshop", "ورشة الرسم على التيشيرت"), // the Tee Painting Workshop (2026-11-23): a start and an end, as yoga
   wed: phrase("Wednesday Community Ride", "جولة الأربعاء المجتمعية"), // the Wednesday Community Ride (2026-11-25): it gathers, as the Saturday ride
+  ktbus: phrase("KAUST Triathlon Transport", "النقل إلى ترايثلون كاوست"), // KAUST Triathlon Transport (2026-12-02): the bus and the bike van, there and back
 };
 
 export default function ClubRides(p: Props) {

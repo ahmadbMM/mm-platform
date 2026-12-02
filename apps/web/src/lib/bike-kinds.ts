@@ -11,7 +11,7 @@ import type { RideKind } from "./rides";
 /** The kinds ridden on a bike (the booking app's KIND_TRAITS). */
 export const BIKE_KINDS: ReadonlySet<RideKind> = new Set<RideKind>(["jcc", "saturday", "petromin", "snd96", "wed"]); // the Wednesday Community Ride (2026-11-25)
 /** The kinds without a bike (the same list as lib/rides.ts rideKind's, lib/event-info.ts rentsBikes). */
-export const NON_BIKE_KINDS: ReadonlySet<string> = new Set<RideKind>(["swim", "workshop", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint"]);
+export const NON_BIKE_KINDS: ReadonlySet<string> = new Set<RideKind>(["swim", "workshop", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "ktbus"]);
 /** A session id the booking app gives a kind without a bike (its _sessIdSuffix: '-tw' the workshop, '-ev' an
  *  event, '-rh' Run for Her; '-vl' Victory Lap, '-df' the DEFE 5KM Run, '-ah' Arena Heros, '-bd' the Blood Donation
  *  event, '-yg' yoga, '-fh' the Farm House Night, '-kt' the KAUST Triathlon, '-tp' the Tee Painting Workshop), which answers when the session itself did not load. The pool's sessions carry no suffix of their own:

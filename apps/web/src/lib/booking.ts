@@ -114,7 +114,7 @@ export type BookAccount = {
 /** The kinds with no bike to ride (the booking app's KIND_TRAITS bike:false): the pool, the workshop, an event, the runs,
  *  the races, the Blood Donation event, yoga, the Farm House Night, and the KAUST Triathlon (a place in the group; the
  *  bike a member rents or brings for the race is asked on its own step, lib/booking-kinds.ts). */
-const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint", "ktri"];
+const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint", "ktri", "ktbus"];
 export const needsBike = (s: Pick<BookSession, "kind">) => !NO_BIKE.includes(s.kind);
 /** A run (Run for Her, the DEFE 5KM Run: _isRun) and a race (Victory Lap, Arena Heros: _isRace). */
 export const isRun = (s: Pick<BookSession, "kind">) => s.kind === "runher" || s.kind === "defe5k";
@@ -131,7 +131,7 @@ export const needsWaiver = (s: Pick<BookSession, "kind">) => Boolean(waiverKind(
  *  family, a runner's or an athlete's details and the donor's; then the review, where the waiver is ticked right above
  *  the button (the booking app's review since 2026-10-10). 2.5 stays in the type for an older address only. */
 export type Step = 1 | 2 | 2.5 | 3;
-export const hasDetailsStep = (s: Pick<BookSession, "kind">) => needsBike(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || isRun(s) || isRace(s) || s.kind === "blood";
+export const hasDetailsStep = (s: Pick<BookSession, "kind">) => needsBike(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
 export function regSteps(s: Pick<BookSession, "kind">): Step[] {
   const st: Step[] = [1];
   if (hasDetailsStep(s)) st.push(2);
