@@ -17,6 +17,7 @@ import { NO_KIND, kindStep, ktbusRefusal, readKind } from "../booking-kinds";
 import { ktbBookedOf, ktbFull, ktbPairOf, payableOnline } from "../booking-server";
 import { refusalOf } from "../booking";
 import { codeReady, kindById, meetsAt, placeLink, ticketCue, ticketRow, ticketSession, venueOf, type TicketRow } from "../tickets";
+import { ktbDocsOf, ktbDocsShown } from "../ktbus";
 import { KTB_BANK, KTB_GATE_URL, KTB_OPTS, KTB_PRICE, isKtbus, ktbFullOf, ktbGateAsk, ktbGateBody, ktbGateOf, ktbHold, ktbLeavesAt, ktbOffer, ktbOfferDate, ktbOneEntry, ktbOptOf, ktbOptShut, ktbPairHidden, ktbRef, ktbTba, ktbVehOf } from "../ktbus";
 import KtbusGate from "@/components/booking/KtbusGate";
 import { ticketGroups } from "../tickets";
@@ -297,6 +298,33 @@ describe("Need a ride to KAUST?", () => {
     const base = { locale: "en", today: "2026-12-02", rows, session: kt, name: "KAUST Triathlon", cue: null, t: TICKET.en, gather: "Gathering", start: "Start", typeName: (x: string) => x, links: { edit: null, manage: "", place: null }, now: Date.parse("2026-12-02T09:00:00Z") };
     expect(renderToStaticMarkup(createElement(TicketCard, { ...base, ktbusHref: "/experiences/kaust-transport/2026-12-04/book" }))).toContain("Need a ride to KAUST?");
     expect(renderToStaticMarkup(createElement(TicketCard, base))).not.toContain("Need a ride to KAUST?");
+  });
+});
+
+describe("KAUST gate pass: the driver's and the bus's documents (2026-12-02 night)", () => {
+  // a 1x1 picture made here: no real document is ever in this public repository
+  const IMG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  it("are read safely from customer_kt_bus_docs: pictures alone, never anything else", () => {
+    expect(ktbDocsOf([{ label: "Bus registration", img: IMG }, { label: "x", img: "https://example.test/a.jpg" }, { img: "data:text/html;base64,AAAA" }, null])).toEqual([{ label: "Bus registration", img: IMG }]);
+    expect(ktbDocsOf(JSON.stringify([{ img: IMG }]))).toEqual([{ label: "", img: IMG }]);
+    expect(ktbDocsOf("nope")).toEqual([]);
+    expect(ktbDocsOf({})).toEqual([]);
+  });
+  it("are shown on a bus or bus + van place on the bus, never the van alone", () => {
+    expect(ktbDocsShown({ ktTrans: "bus" }, { veh: "bus" })).toBe(true);
+    expect(ktbDocsShown({ ktTrans: "both" }, { veh: "bus" })).toBe(true);
+    expect(ktbDocsShown({ ktTrans: "van" }, { veh: "van" })).toBe(false);
+    expect(ktbDocsShown({ ktTrans: "both" }, { veh: "van" })).toBe(false);
+  });
+  it("say on the ticket to apply through the hotel, and load the pictures when drawn", () => {
+    const s = ticketSession({ ...KB, bike_slots: '{"_time":"17:00","_veh":"bus"}' })!;
+    const row = (o: Record<string, unknown>) => ticketRow({ id: "6f1c2a8e-1111-4222-8333-944455556666", session_id: s.id, session_date: s.date, status: "waiting", queue_num: 7, price: 100, paid: false, type_preference: "None", name: "Sara Haddad", kt_trans: "bus", ...o })!;
+    const card = (r: TicketRow, ss = s) => renderToStaticMarkup(createElement(TicketCard, { locale: "en", today: "2026-12-02", rows: [r], session: ss, name: "KAUST Triathlon Bus", cue: null, t: TICKET.en, gather: "", start: "", typeName: (x: string) => x, links: { edit: null, manage: "", place: null }, now: Date.parse("2026-12-02T09:00:00Z") }));
+    expect(card(row({}))).toContain("You must apply for your KAUST gate pass through your hotel, with your own details and the driver");
+    expect(card(row({ kt_trans: "both", price: 120 }))).toContain("data-ktb-docs");
+    const van = ticketSession({ ...KB, id: "2026-12-04-kv", bike_slots: '{"_time":"17:00","_veh":"van"}' })!;
+    expect(card(row({ session_id: van.id, kt_trans: "van", price: 50 }), van)).not.toContain("data-ktb-docs");
+    expect(KTBUS_WORDS.ar.docsLine).toBe("لازم تقدم على قيت باس بمعلوماتك ومعلومات السواق عن طريق الفندق.");
   });
 });
 

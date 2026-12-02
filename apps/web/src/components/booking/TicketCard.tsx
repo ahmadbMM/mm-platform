@@ -10,9 +10,10 @@ import { walletDue } from "@/lib/wallet";
 import VlTicket from "./VlTicket";
 import KtbusKnow from "./KtbusKnow";
 import KtbusGate from "./KtbusGate";
+import KtbusDocs from "./KtbusDocs";
 import KtbusOffer from "@/components/xp/KtbusOffer";
 import { ktbusWords } from "@/components/xp/Ktbus.words";
-import { KTB_BANK, ktbGateAsk, ktbHold, ktbRef } from "@/lib/ktbus";
+import { KTB_BANK, ktbDocsShown, ktbGateAsk, ktbHold, ktbRef } from "@/lib/ktbus";
 import WalletButton from "@/components/account/WalletButton";
 import type { T } from "./tickets.text";
 import { codeWords } from "./Code.words";
@@ -703,6 +704,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             gather={s?.times ? `${clock(s.times[0])} · ${f({ weekday: "long" })} ${f({ day: "numeric", month: "short" })}` : ""} w={kbw} t={{ map: t.directions }} />
         )}
         {/* KAUST gate access, while answered No or not at all (2026-12-02): where to book it, and "I have it now" */}
+        {/* the bus's riders: KAUST gate pass through the hotel, with the driver's and the bus's documents (2026-12-02 night) */}
+        {ktbus && !past && kbw && primary.status !== "waitlist" && ktbDocsShown(primary, s) && <KtbusDocs w={kbw} failed={t.rrFailed} />}
         {ktbus && !past && kbw && ktbGateAsk(primary.ktGate) && <KtbusGate entryId={primary.id} w={kbw} failed={t.rrFailed} />}
         {ktbus && kbw && primary.ktTrans && vlTicketView(primary, past, true) !== "none" && (
           // the transfer to MicroMobility's own account, with the booking's reference, and the receipt's picture staff confirm

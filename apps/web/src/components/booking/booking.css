@@ -1226,3 +1226,13 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 /* A Petromin night's invitation on its ticket (the booking app's pminv-tk): its name and the way to open it. */
 .tk-pminv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .tk-pminv-t { font-size: 13px; font-weight: 700; }
+/* KAUST Triathlon Transport's gate pass box: the driver's and the bus's documents, and their centred viewer (2026-12-02 night) */
+.tk-ktb-docs-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.tk-ktb-doc { display: grid; gap: 4px; padding: 4px; min-height: 44px; background: #fff; border: 1px solid rgba(21, 101, 180, .25); border-radius: 10px; font: inherit; font-size: 12px; color: var(--kt-navy); cursor: zoom-in; text-align: center; }
+.tk-ktb-doc img { width: 100%; height: 96px; object-fit: cover; border-radius: 6px; }
+.tk-ktb-soon { color: var(--kt-ink-2); }
+.ktb-viewer { margin: auto; padding: 0; border: 0; border-radius: 12px; max-width: min(96vw, 1000px); max-height: 92vh; background: #fff; }
+.ktb-viewer::backdrop { background: rgba(0, 0, 0, .7); }
+.ktb-viewer-in { display: grid; gap: 8px; padding: 10px; }
+.ktb-viewer-in img { display: block; max-width: 100%; max-height: 80vh; margin: 0 auto; object-fit: contain; touch-action: pinch-zoom; }
+.ktb-viewer-x { justify-self: end; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(15, 37, 64, .25); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }

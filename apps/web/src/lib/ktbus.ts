@@ -66,6 +66,25 @@ export type KtbBike = "own" | "rented";
 export const ktbBikeOf = (v: unknown): KtbBike | null => (v === "own" || v === "rented" ? v : null);
 export const ktbBikeAsk = (o: KtbOpt | null | undefined): boolean => o === "van" || o === "both";
 
+/** The driver's and the bus's documents a bus rider is shown (the user, 2026-12-02 night; customer_kt_bus_docs): read safely,
+ *  each a label and a JPEG, PNG or WebP picture as a data: URL of 3 MB at most; anything else is left out. The pictures live
+ *  in the database alone (never in this repository: it is public). */
+export type KtbDoc = { label: string; img: string };
+export function ktbDocsOf(v: unknown): KtbDoc[] {
+  let a: unknown = v;
+  if (typeof a === "string") { try { a = JSON.parse(a); } catch { return []; } }
+  if (!Array.isArray(a)) return [];
+  return a.flatMap((x) => {
+    const o = x && typeof x === "object" ? (x as Record<string, unknown>) : null;
+    const img = typeof o?.img === "string" ? o.img : "";
+    if (!img || img.length > 3_000_000 || !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)) return [];
+    return [{ label: typeof o?.label === "string" ? o.label.trim().slice(0, 80) : "", img }];
+  }).slice(0, 8);
+}
+/** A ticket that shows them: a live place with a seat on the bus (the bus or both) on the bus session. */
+export const ktbDocsShown = (r: { ktTrans?: KtbOpt | null }, s: { veh?: KtbVeh } | undefined): boolean =>
+  (r.ktTrans === "bus" || r.ktTrans === "both") && (s?.veh ?? "bus") === "bus";
+
 /** The gate answer as stored (queue_entries.kt_gate): true, false, or null before one is given. */
 export const ktbGateOf = (v: unknown): boolean | null => (v === true || v === "true" ? true : v === false || v === "false" ? false : null);
 /** The ticket's gate box (KtbusGate): while the answer is No or none, on a database that has the column (`undefined` reads

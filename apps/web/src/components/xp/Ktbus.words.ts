@@ -15,7 +15,8 @@ export type KtbusWords = Record<
   | "tba" | "tripK" | "tripV" | "payK" | "payV" | "holdTitle" | "holdNote" | "buyTitle" | "buySub" | "needPay"
   | "refK" | "pickOpt" | "saveOpt" | "offerTitle" | "offerSub" | "offerBtn" | "short" | "errPaid" | "saved" | "full" | "busFull"
   | "gateK" | "gateQ" | "gateSub" | "gateNo" | "gateLink" | "gateHave" | "gateErr" | "yes" | "no" | "leavesK" | "vanFull" | "noChange"
-  | "bikeQ" | "bikeOwn" | "bikeRented" | "bikeErr" | "bikeK" | "bikeOwnS" | "bikeRentedS",
+  | "bikeQ" | "bikeOwn" | "bikeRented" | "bikeErr" | "bikeK" | "bikeOwnS" | "bikeRentedS"
+  | "docsT" | "docsLine" | "docsSoon" | "docsOpen" | "docsClose",
   string
 >;
 
@@ -42,6 +43,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Bus leaves",
     vanFull: "The bike van is full. You can still book a seat on the bus.", noChange: "To change, cancel and book again.",
     bikeQ: "Whose bike goes on the van?", bikeOwn: "My own bike", bikeRented: "A bike I rented from MicroMobility", bikeErr: "Answer: whose bike goes on the van?", bikeK: "Your bike", bikeOwnS: "Own bike", bikeRentedS: "Rented from MicroMobility",
+    docsT: "KAUST gate pass", docsLine: "You must apply for your KAUST gate pass through your hotel, with your own details and the driver's details below.", docsSoon: "The driver's details will appear here soon.", docsOpen: "Open picture", docsClose: "Close",
   },
   ar: {
     step: "وسيلة النقل", optQ: "اختر واحدًا. تذهب الحافلة والشاحنة إلى شاطئ كاوست الحضري وتعودان.",
@@ -65,6 +67,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "موعد انطلاق الحافلة",
     vanFull: "شاحنة الدراجات ممتلئة. ما زال بإمكانك حجز مقعد في الحافلة.", noChange: "للتغيير، ألغِ الحجز واحجز من جديد.",
     bikeQ: "دراجة من ستنقل الشاحنة؟", bikeOwn: "دراجتي الخاصة", bikeRented: "دراجة استأجرتها من MicroMobility", bikeErr: "أجب: دراجة من ستنقل الشاحنة؟", bikeK: "دراجتك", bikeOwnS: "دراجة خاصة", bikeRentedS: "مستأجرة من MicroMobility",
+    docsT: "تصريح دخول كاوست", docsLine: "لازم تقدم على قيت باس بمعلوماتك ومعلومات السواق عن طريق الفندق.", docsSoon: "ستظهر بيانات السائق هنا قريبًا.", docsOpen: "افتح الصورة", docsClose: "إغلاق",
   },
   id: {
     step: "Transportasi Anda", optQ: "Pilih satu. Bus dan van pergi ke KAUST Urban Beach lalu kembali.",
@@ -88,6 +91,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Bus berangkat",
     vanFull: "Van sudah penuh. Anda masih bisa memesan kursi di bus.", noChange: "Untuk mengubah, batalkan lalu pesan lagi.",
     bikeQ: "Sepeda siapa yang dibawa van?", bikeOwn: "Sepeda saya sendiri", bikeRented: "Sepeda yang saya sewa dari MicroMobility", bikeErr: "Beri tahu kami sepeda siapa yang dibawa van.", bikeK: "Sepeda Anda", bikeOwnS: "Milik sendiri", bikeRentedS: "Disewa dari MicroMobility",
+    docsT: "Izin gerbang KAUST", docsLine: "Anda wajib mengajukan izin gerbang KAUST melalui hotel Anda, dengan data Anda sendiri dan data sopir di bawah ini.", docsSoon: "Data sopir akan segera muncul di sini.", docsOpen: "Buka gambar", docsClose: "Tutup",
   },
   ms: {
     step: "Pengangkutan anda", optQ: "Pilih satu. Bas dan van pergi ke KAUST Urban Beach dan kembali.",
@@ -111,6 +115,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Bas bertolak",
     vanFull: "Van basikal sudah penuh. Anda masih boleh menempah tempat duduk dalam bas.", noChange: "Untuk menukar, batalkan dan tempah semula.",
     bikeQ: "Basikal siapa yang dibawa van?", bikeOwn: "Basikal saya sendiri", bikeRented: "Basikal yang saya sewa dari MicroMobility", bikeErr: "Jawab: basikal siapa yang dibawa van?", bikeK: "Basikal anda", bikeOwnS: "Basikal sendiri", bikeRentedS: "Disewa dari MicroMobility",
+    docsT: "Pas pintu masuk KAUST", docsLine: "Anda mesti memohon pas pintu masuk KAUST melalui hotel anda, dengan butiran anda sendiri dan butiran pemandu di bawah.", docsSoon: "Butiran pemandu akan dipaparkan di sini tidak lama lagi.", docsOpen: "Buka gambar", docsClose: "Tutup",
   },
   de: {
     step: "Deine Fahrt", optQ: "Wähle eine Option. Bus und Transporter fahren zum KAUST Urban Beach und zurück.",
@@ -134,6 +139,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Abfahrt des Busses",
     vanFull: "Der Transporter ist voll. Einen Platz im Bus kannst du noch buchen.", noChange: "Zum Ändern stornieren und neu buchen.",
     bikeQ: "Wessen Rad fährt im Transporter mit?", bikeOwn: "Mein eigenes Rad", bikeRented: "Ein bei MicroMobility gemietetes Rad", bikeErr: "Sag uns, wessen Rad im Transporter mitfährt.", bikeK: "Dein Rad", bikeOwnS: "Eigenes", bikeRentedS: "Gemietet bei MicroMobility",
+    docsT: "KAUST-Torpass", docsLine: "Beantrage deinen KAUST-Torpass über dein Hotel, mit deinen eigenen Angaben und den Angaben des Fahrers unten.", docsSoon: "Die Angaben des Fahrers erscheinen bald hier.", docsOpen: "Bild öffnen", docsClose: "Schließen",
   },
   es: {
     step: "Tu transporte", optQ: "Elige una opción. El autobús y la furgoneta van a KAUST Urban Beach y vuelven.",
@@ -157,6 +163,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Salida del autobús",
     vanFull: "La furgoneta de bicis está llena. Aún puedes reservar un asiento en el autobús.", noChange: "Para cambiar, cancela y vuelve a reservar.",
     bikeQ: "¿De quién es la bici que va en la furgoneta?", bikeOwn: "Mi propia bici", bikeRented: "Una bici que alquilé en MicroMobility", bikeErr: "Responde: ¿de quién es la bici que va en la furgoneta?", bikeK: "Tu bici", bikeOwnS: "Bici propia", bikeRentedS: "Alquilada en MicroMobility",
+    docsT: "Pase de acceso a KAUST", docsLine: "Debes solicitar tu pase de acceso a KAUST a través de tu hotel, con tus propios datos y los datos del conductor que aparecen abajo.", docsSoon: "Los datos del conductor aparecerán aquí pronto.", docsOpen: "Abrir imagen", docsClose: "Cerrar",
   },
   fr: {
     step: "Votre transport", optQ: "Choisissez une option. Le bus et la camionnette vont à KAUST Urban Beach et reviennent.",
@@ -180,6 +187,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Départ du bus",
     vanFull: "La camionnette à vélos est complète. Vous pouvez encore réserver une place dans le bus.", noChange: "Pour changer, annulez et réservez à nouveau.",
     bikeQ: "À qui est le vélo qui part dans la camionnette ?", bikeOwn: "Mon propre vélo", bikeRented: "Un vélo loué chez MicroMobility", bikeErr: "Répondez : à qui est le vélo qui part dans la camionnette ?", bikeK: "Votre vélo", bikeOwnS: "Vélo personnel", bikeRentedS: "Loué chez MicroMobility",
+    docsT: "Laissez-passer KAUST", docsLine: "Vous devez demander votre laissez-passer KAUST auprès de votre hôtel, avec vos propres informations et celles du chauffeur ci-dessous.", docsSoon: "Les informations du chauffeur apparaîtront bientôt ici.", docsOpen: "Ouvrir l’image", docsClose: "Fermer",
   },
   pt: {
     step: "Seu transporte", optQ: "Escolha uma opção. O ônibus e a van vão para KAUST Urban Beach e voltam.",
@@ -203,6 +211,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Saída do ônibus",
     vanFull: "A van de bicicletas está lotada. Você ainda pode reservar um lugar no ônibus.", noChange: "Para mudar, cancele e reserve de novo.",
     bikeQ: "De quem é a bicicleta que vai na van?", bikeOwn: "Minha própria bicicleta", bikeRented: "Uma bicicleta que aluguei na MicroMobility", bikeErr: "Responda: de quem é a bicicleta que vai na van?", bikeK: "Sua bicicleta", bikeOwnS: "Bicicleta própria", bikeRentedS: "Alugada na MicroMobility",
+    docsT: "Passe de acesso à KAUST", docsLine: "Você deve pedir seu passe de acesso à KAUST pelo seu hotel, com seus próprios dados e os dados do motorista abaixo.", docsSoon: "Os dados do motorista aparecerão aqui em breve.", docsOpen: "Abrir imagem", docsClose: "Fechar",
   },
   tl: {
     step: "Ang sakay mo", optQ: "Pumili ng isa. Ang bus at ang van ay papuntang KAUST Urban Beach at pabalik.",
@@ -226,6 +235,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Alis ng bus",
     vanFull: "Puno na ang van ng bisikleta. Maaari ka pa ring mag-book ng upuan sa bus.", noChange: "Para magbago, kanselahin at mag-book muli.",
     bikeQ: "Kaninong bisikleta ang isasakay sa van?", bikeOwn: "Sarili kong bisikleta", bikeRented: "Bisikletang inupahan ko sa MicroMobility", bikeErr: "Sumagot: kaninong bisikleta ang isasakay sa van?", bikeK: "Ang bisikleta mo", bikeOwnS: "Sariling bisikleta", bikeRentedS: "Inupahan sa MicroMobility",
+    docsT: "KAUST gate pass", docsLine: "Kailangan mong mag-apply ng KAUST gate pass sa hotel mo, gamit ang sarili mong detalye at ang detalye ng driver sa ibaba.", docsSoon: "Lalabas dito ang detalye ng driver sa lalong madaling panahon.", docsOpen: "Buksan ang larawan", docsClose: "Isara",
   },
   ru: {
     step: "Ваш трансфер", optQ: "Выберите один вариант. Автобус и фургон едут до KAUST Urban Beach и обратно.",
@@ -249,6 +259,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "Отправление автобуса",
     vanFull: "Фургон заполнен. Место в автобусе ещё можно забронировать.", noChange: "Чтобы изменить, отмените бронь и забронируйте заново.",
     bikeQ: "Чей велосипед едет в фургоне?", bikeOwn: "Мой собственный велосипед", bikeRented: "Велосипед, арендованный в MicroMobility", bikeErr: "Укажите, чей велосипед едет в фургоне.", bikeK: "Ваш велосипед", bikeOwnS: "Собственный", bikeRentedS: "Арендован в MicroMobility",
+    docsT: "Пропуск в KAUST", docsLine: "Оформите пропуск в KAUST через свой отель, указав свои данные и данные водителя ниже.", docsSoon: "Данные водителя скоро появятся здесь.", docsOpen: "Открыть изображение", docsClose: "Закрыть",
   },
   ur: {
     step: "آپ کی سواری", optQ: "ایک منتخب کریں۔ بس اور وین KAUST اربن بیچ جاتی ہیں اور واپس آتی ہیں۔",
@@ -272,6 +283,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "بس روانگی",
     vanFull: "سائیکل وین بھر گئی ہے۔ آپ اب بھی بس میں نشست بک کر سکتے ہیں۔", noChange: "تبدیلی کے لیے منسوخ کریں اور دوبارہ بک کریں۔",
     bikeQ: "وین میں کس کی سائیکل جائے گی؟", bikeOwn: "میری اپنی سائیکل", bikeRented: "MicroMobility سے کرائے پر لی گئی سائیکل", bikeErr: "جواب دیں: وین میں کس کی سائیکل جائے گی؟", bikeK: "آپ کی سائیکل", bikeOwnS: "اپنی سائیکل", bikeRentedS: "MicroMobility سے کرائے پر",
+    docsT: "کاوسٹ گیٹ پاس", docsLine: "آپ کو اپنے ہوٹل کے ذریعے اپنی معلومات اور نیچے دی گئی ڈرائیور کی معلومات کے ساتھ کاوسٹ گیٹ پاس کے لیے درخواست دینی ہوگی۔", docsSoon: "ڈرائیور کی معلومات جلد یہاں ظاہر ہوں گی۔", docsOpen: "تصویر کھولیں", docsClose: "بند کریں",
   },
   hi: {
     step: "आपका ट्रांसपोर्ट", optQ: "एक चुनें। बस और वैन KAUST अर्बन बीच जाती हैं और लौटती हैं।",
@@ -295,6 +307,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "बस रवाना",
     vanFull: "साइकिल वैन भर गई है। आप अब भी बस में सीट बुक कर सकते हैं।", noChange: "बदलने के लिए रद्द करें और फिर से बुक करें।",
     bikeQ: "वैन में किसकी साइकिल जाएगी?", bikeOwn: "मेरी अपनी साइकिल", bikeRented: "MicroMobility से किराए पर ली गई साइकिल", bikeErr: "जवाब दें: वैन में किसकी साइकिल जाएगी?", bikeK: "आपकी साइकिल", bikeOwnS: "अपनी साइकिल", bikeRentedS: "MicroMobility से किराए पर",
+    docsT: "KAUST गेट पास", docsLine: "आपको अपने होटल के ज़रिए, अपनी जानकारी और नीचे दी गई ड्राइवर की जानकारी के साथ KAUST गेट पास के लिए आवेदन करना होगा।", docsSoon: "ड्राइवर की जानकारी जल्द ही यहाँ दिखेगी।", docsOpen: "तस्वीर खोलें", docsClose: "बंद करें",
   },
   ne: {
     step: "तपाईंको यातायात", optQ: "एउटा छान्नुहोस्। बस र भ्यान KAUST अर्बन बिच जान्छन् र फर्किन्छन्।",
@@ -318,6 +331,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "बस छुट्ने समय",
     vanFull: "साइकल भ्यान भरिएको छ। तपाईं अझै बसमा सिट बुक गर्न सक्नुहुन्छ।", noChange: "परिवर्तन गर्न रद्द गरेर फेरि बुक गर्नुहोस्।",
     bikeQ: "भ्यानमा कसको साइकल जान्छ?", bikeOwn: "मेरो आफ्नै साइकल", bikeRented: "MicroMobility बाट भाडामा लिएको साइकल", bikeErr: "जवाफ दिनुहोस्: भ्यानमा कसको साइकल जान्छ?", bikeK: "तपाईंको साइकल", bikeOwnS: "आफ्नै साइकल", bikeRentedS: "MicroMobility बाट भाडामा",
+    docsT: "KAUST गेट पास", docsLine: "तपाईंले आफ्नो होटलमार्फत, आफ्नो विवरण र तलको चालकको विवरणसहित KAUST गेट पासका लागि आवेदन दिनुपर्छ।", docsSoon: "चालकको विवरण चाँडै यहाँ देखिनेछ।", docsOpen: "तस्बिर खोल्नुहोस्", docsClose: "बन्द गर्नुहोस्",
   },
   bn: {
     step: "আপনার পরিবহন", optQ: "একটি বেছে নিন। বাস ও ভ্যান KAUST আরবান বিচে যায় এবং ফিরে আসে।",
@@ -341,6 +355,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "বাস ছাড়বে",
     vanFull: "সাইকেল ভ্যান পূর্ণ। আপনি এখনও বাসে আসন বুক করতে পারেন।", noChange: "পরিবর্তন করতে বাতিল করে আবার বুক করুন।",
     bikeQ: "ভ্যানে কার সাইকেল যাবে?", bikeOwn: "আমার নিজের সাইকেল", bikeRented: "MicroMobility থেকে ভাড়া নেওয়া সাইকেল", bikeErr: "উত্তর দিন: ভ্যানে কার সাইকেল যাবে?", bikeK: "আপনার সাইকেল", bikeOwnS: "নিজের সাইকেল", bikeRentedS: "MicroMobility থেকে ভাড়া",
+    docsT: "KAUST গেট পাস", docsLine: "আপনার হোটেলের মাধ্যমে, নিজের তথ্য এবং নিচের চালকের তথ্য দিয়ে KAUST গেট পাসের জন্য আবেদন করতে হবে।", docsSoon: "চালকের তথ্য শিগগিরই এখানে দেখা যাবে।", docsOpen: "ছবি খুলুন", docsClose: "বন্ধ করুন",
   },
   zh: {
     step: "您的交通", optQ: "请选择一项。大巴和货车前往 KAUST Urban Beach 并返回。",
@@ -364,6 +379,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "大巴出发",
     vanFull: "货车已满。您仍可预订大巴座位。", noChange: "如需更改，请取消后重新预订。",
     bikeQ: "货车运送的是谁的自行车？", bikeOwn: "我自己的自行车", bikeRented: "我从 MicroMobility 租的自行车", bikeErr: "请告诉我们货车运送的是谁的自行车。", bikeK: "您的自行车", bikeOwnS: "自有", bikeRentedS: "租自 MicroMobility",
+    docsT: "KAUST 入门通行证", docsLine: "您必须通过酒店，用您本人的信息和下方司机的信息申请 KAUST 入门通行证。", docsSoon: "司机信息即将显示在这里。", docsOpen: "打开图片", docsClose: "关闭",
   },
   ja: {
     step: "移動手段", optQ: "1つ選んでください。バスとバンは KAUST Urban Beach まで往復します。",
@@ -387,6 +403,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     leavesK: "バス出発",
     vanFull: "バンは満員です。バスの座席はまだ予約できます。", noChange: "変更するには、キャンセルしてから予約し直してください。",
     bikeQ: "バンで運ぶのはどの自転車ですか？", bikeOwn: "自分の自転車", bikeRented: "MicroMobility でレンタルした自転車", bikeErr: "バンで運ぶ自転車を選んでください。", bikeK: "お客様の自転車", bikeOwnS: "自分のもの", bikeRentedS: "MicroMobility でレンタル",
+    docsT: "KAUST 入構パス", docsLine: "ご自身の情報と下記の運転手の情報を使い、ホテルを通じて KAUST 入構パスを申請してください。", docsSoon: "運転手の情報はまもなくここに表示されます。", docsOpen: "画像を開く", docsClose: "閉じる",
   },
 };
 
