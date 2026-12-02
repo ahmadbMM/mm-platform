@@ -67,6 +67,11 @@ test("signed out: the full price and the member price, sold-out sizes, and Sign 
   await expect(tee(page).getByRole("button", { name: "M", exact: true })).toBeEnabled();
   // the white T-shirt has nothing left
   await expect(tee(page).getByRole("button", { name: /White/ })).toBeDisabled();
+  // each item's own colours and sizes (2026-12-02): the T-shirt XS to 2XL, the hoodie S to 3XL in black only
+  await expect(tee(page).locator(".mc-size")).toHaveText(["XS", "S · Sold out", "M", "L", "XL", "2XL · Sold out"]);
+  const hoodie = page.locator("article.mc-item").filter({ has: page.getByRole("heading", { name: "Hoodie" }) });
+  await expect(hoodie.locator(".mc-sw")).toHaveText(["Black"]);
+  await expect(hoodie.locator(".mc-size")).toHaveText(["S · Sold out", "M · Sold out", "L", "XL · Sold out", "2XL · Sold out", "3XL"]);
   await expect(page.getByRole("button", { name: "Add to order" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Sign in to order" })).toHaveAttribute("href", "/account?next=%2Fmerch");
   // the returns policy and the seller

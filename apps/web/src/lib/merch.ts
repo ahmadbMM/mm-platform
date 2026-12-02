@@ -13,7 +13,9 @@ import { proofKind } from "./badge-request";
 
 export const MERCH_PATH = "/merch";
 export const COLORS = ["black", "white"] as const;
-export const SIZES = ["S", "M", "L", "XL", "2XL"] as const;
+/** Every size the collection may sell, in order; each item and colour offers the ones its stock lists (item.sizes keys):
+ *  the T-shirt XS to 2XL, the hoodie S to 3XL (the owner, 2026-12-02). */
+export const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"] as const;
 export const PICKUPS = ["ktri", "branch", "jcc"] as const;
 export type Color = (typeof COLORS)[number];
 export type Size = (typeof SIZES)[number];
@@ -33,8 +35,9 @@ export type MerchItem = {
   full: number; member: number;
   /** The signed-in rider's own price for it (their tier's), or null when signed out. */
   unit: number | null;
-  /** In stock (true) or sold out, per colour and size. */
-  sizes: Record<Color, Record<Size, boolean>>;
+  /** In stock (true) or sold out, per colour and size: only the colours and sizes the item comes in (the white hoodie
+   *  was dropped, 2026-12-02), so never index it without a guard - use colorsOf / sizesFor / inStockAt. */
+  sizes: Partial<Record<Color, Partial<Record<Size, boolean>>>>;
 };
 export type Bank = { bank: string; bankAr: string; beneficiary: string; beneficiaryAr: string; iban: string; accountNo: string };
 export type OrderLine = { item: string; color: Color; size: Size; qty: number; unit: number };
@@ -64,13 +67,15 @@ const STATUSES = new Set<OrderStatus>(["pending", "approved", "rejected", "hande
 /** A size's stock as the database says it: true / "in" / a number above 0 is in stock; anything else sold out. */
 const inStock = (v: unknown) => v === true || v === "in" || (typeof v === "number" && v > 0);
 
-function sizesOf(v: unknown): Record<Color, Record<Size, boolean>> {
+function sizesOf(v: unknown): MerchItem["sizes"] {
   const o = obj(v);
-  const out = {} as Record<Color, Record<Size, boolean>>;
+  const out: MerchItem["sizes"] = {};
   for (const c of COLORS) {
     const row = obj(o?.[c]);
-    out[c] = {} as Record<Size, boolean>;
-    for (const s of SIZES) out[c][s] = inStock(row?.[s]);
+    if (!row) continue;
+    const sizes: Partial<Record<Size, boolean>> = {};
+    for (const s of SIZES) if (s in row) sizes[s] = inStock(row[s]);
+    if (Object.keys(sizes).length) out[c] = sizes;
   }
   return out;
 }
@@ -158,9 +163,15 @@ export const hasLiveOrder = (m: Merch | null): boolean => !!m?.orders?.some((o) 
 export const merchOn = (m: Merch | null): boolean => !!m && m.open && m.items.length > 0;
 
 /** Whether a colour has any size left. */
-export const colorLeft = (it: MerchItem, c: Color) => SIZES.some((s) => it.sizes[c][s]);
+export const colorLeft = (it: MerchItem, c: Color) => SIZES.some((s) => inStockAt(it, c, s));
+/** The colours an item comes in, in order (black, white). */
+export const colorsOf = (it: MerchItem): Color[] => COLORS.filter((c) => !!it.sizes[c]);
+/** The sizes an item comes in for a colour, in order (XS to 3XL). */
+export const sizesFor = (it: MerchItem, c: Color): Size[] => SIZES.filter((s) => it.sizes[c]?.[s] !== undefined);
+/** Whether an item has a colour and size in stock (false for one it does not come in). */
+export const inStockAt = (it: MerchItem, c: Color, s: Size): boolean => it.sizes[c]?.[s] === true;
 /** Whether an item has anything left at all. */
-export const itemLeft = (it: MerchItem) => COLORS.some((c) => colorLeft(it, c));
+export const itemLeft = (it: MerchItem) => colorsOf(it).some((c) => colorLeft(it, c));
 
 /** The price a rider pays for an item: their tier's (from the database), else the full price. */
 export const priceOf = (it: MerchItem) => it.unit ?? it.full;
@@ -188,7 +199,7 @@ export function cartTotal(cart: CartLine[], items: MerchItem[]): number {
 }
 /** The cart's lines no longer in stock (a size that sold out since it was added). */
 export const soldOutLines = (cart: CartLine[], items: MerchItem[]) =>
-  cart.filter((l) => { const it = items.find((x) => x.id === l.item); return !it || !it.sizes[l.color][l.size]; });
+  cart.filter((l) => { const it = items.find((x) => x.id === l.item); return !it || !inStockAt(it, l.color, l.size); });
 
 // ── What the page posts, read safely on the server ──────────────────────────────────────────────────────────────────
 const NAME_MAX = 120;

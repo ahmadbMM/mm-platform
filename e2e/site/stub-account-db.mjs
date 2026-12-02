@@ -67,10 +67,13 @@ const MERCH_ITEMS = [{ id: "tee", name: "T-shirt", name_ar: "تيشيرت", pric
   { id: "hoodie", name: "Hoodie", name_ar: "هودي", price_full: 275, price_member: 220, price_event: 137.5, sort: 2 }];
 const MERCH_BANK = { bank_name: "Alinma Bank", bank_name_ar: "مصرف الإنماء", beneficiary: "Altnql Aldqyq Almhdwdt Company", beneficiary_ar: "شركة التنقل الدقيق المحدودة",
   iban: "SA8205000068206200175000", account_no: "68206200175000" };
+const TEE_SIZES = ["XS", "S", "M", "L", "XL", "2XL"], HOODIE_SIZES = ["S", "M", "L", "XL", "2XL", "3XL"];
+const MERCH_ROWS = [["tee", "black", TEE_SIZES], ["tee", "white", TEE_SIZES], ["hoodie", "black", HOODIE_SIZES]];
 function merchFresh() {
   const stock = {};
-  for (const it of ["tee", "hoodie"]) for (const c of ["black", "white"]) for (const z of ["S", "M", "L", "XL", "2XL"]) stock[`${it}|${c}|${z}`] = 0;
-  Object.assign(stock, { "tee|black|M": 3, "tee|black|L": 1, "tee|black|XL": 2, "hoodie|black|L": 2, "hoodie|white|M": 1 });
+  // as the stock is since 2026-12-02: the T-shirt XS to 2XL in black and white, the hoodie S to 3XL in black only
+  for (const [it, c, sizes] of MERCH_ROWS) for (const z of sizes) stock[`${it}|${c}|${z}`] = 0;
+  Object.assign(stock, { "tee|black|M": 3, "tee|black|L": 1, "tee|black|XL": 2, "tee|black|XS": 1, "hoodie|black|L": 2, "hoodie|black|3XL": 1 });
   return { open: true, ktri: true, tier: "member", stock, orders: [], shas: [], n: 4820 };
 }
 const merchPublic = () => {
@@ -78,7 +81,7 @@ const merchPublic = () => {
   return {
     open: m.open, ktri_open: m.ktri, ktri_until: "2026-12-04", vat_no: null, cr_no: null, size_chart: null,
     items: MERCH_ITEMS.map((it) => ({ id: it.id, name: it.name, name_ar: it.name_ar, price_full: it.price_full, price_member: it.price_member,
-      sizes: Object.fromEntries(["black", "white"].map((c) => [c, Object.fromEntries(["S", "M", "L", "XL", "2XL"].map((z) => [z, m.stock[`${it.id}|${c}|${z}`] > 0]))])) })),
+      sizes: Object.fromEntries(MERCH_ROWS.filter(([i]) => i === it.id).map(([, c, sizes]) => [c, Object.fromEntries(sizes.map((z) => [z, m.stock[`${it.id}|${c}|${z}`] > 0]))])) })),
   };
 };
 const merchUnit = (it) => (st.merch.tier === "attendee" || st.merch.tier === "participant" ? it.price_event : st.merch.tier === "member" ? it.price_member : it.price_full);

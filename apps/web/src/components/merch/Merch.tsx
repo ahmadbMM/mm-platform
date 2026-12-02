@@ -6,7 +6,7 @@ import { Sar, riyalNum } from "@/components/booking/Sar";
 import { localeInfo } from "@/i18n/locales";
 import { readProof, type Proof } from "@/lib/proof-file";
 import {
-  COLORS, MERCH_PATH, MERCH_WA, MERCH_WA_SHOWN, PICKUPS, SIZES, addLine, cartTotal, colorLeft, ibanGroups, itemLeft, merchImg, priceOf,
+  MERCH_PATH, MERCH_WA, MERCH_WA_SHOWN, PICKUPS, SIZES, addLine, cartTotal, colorLeft, colorsOf, ibanGroups, inStockAt, sizesFor, itemLeft, merchImg, priceOf,
   setQty, soldOutLines, tierKind, asMerch, newRef, type CartLine, type Color, type Merch as MerchData, type MerchItem, type MerchOrder, type Pickup, type Size,
 } from "@/lib/merch";
 import { merchWords } from "./Merch.words";
@@ -20,7 +20,8 @@ import { merchWords } from "./Merch.words";
 // Nothing counts stock for the rider: a size is in stock or sold out.
 
 type Pick = { color: Color; size: Size | null; side: "front" | "back"; qty: number };
-const firstColor = (it: MerchItem): Color => COLORS.find((c) => colorLeft(it, c)) ?? "black";
+// the first colour with something left, else the first the item comes in
+const firstColor = (it: MerchItem): Color => colorsOf(it).find((c) => colorLeft(it, c)) ?? colorsOf(it)[0] ?? "black";
 const sum = (n: number) => Math.round(n * 100) / 100;
 
 const Ic = ({ d, size = 18 }: { d: string; size?: number }) => (
@@ -180,7 +181,9 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
 
       <div className="mc-items">
         {m.items.map((it) => {
-          const p = picks[it.id] ?? { color: firstColor(it), size: null, side: "front" as const, qty: 1 };
+          const p0 = picks[it.id] ?? { color: firstColor(it), size: null, side: "front" as const, qty: 1 };
+          // a colour the item no longer comes in (the data changed under the page) falls back to one it does
+          const p = it.sizes[p0.color] ? p0 : { ...p0, color: firstColor(it), size: null };
           const price = signedIn ? priceOf(it) : it.full;
           const lower = signedIn && price < it.full;
           const left = itemLeft(it);
@@ -211,9 +214,9 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
                     <fieldset className="mc-f">
                       <legend>{w.colour}: <b>{colorName(p.color)}</b></legend>
                       <div className="mc-swatches">
-                        {COLORS.map((c) => (
+                        {colorsOf(it).map((c) => (
                           <button key={c} type="button" className={`mc-sw mc-sw-${c}${p.color === c ? " on" : ""}`} aria-pressed={p.color === c}
-                            disabled={!colorLeft(it, c)} onClick={() => setPick(it.id, { color: c, size: p.size && it.sizes[c][p.size] ? p.size : null })}>
+                            disabled={!colorLeft(it, c)} onClick={() => setPick(it.id, { color: c, size: p.size && inStockAt(it, c, p.size) ? p.size : null })}>
                             <span className="mc-dot" aria-hidden="true" /><span>{colorName(c)}</span>
                             {!colorLeft(it, c) && <span className="mm-sr"> · {w.soldOut}</span>}
                           </button>
@@ -223,8 +226,8 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
                     <fieldset className="mc-f">
                       <legend>{w.size}</legend>
                       <div className="mc-sizes">
-                        {SIZES.map((s) => {
-                          const ok = it.sizes[p.color][s];
+                        {sizesFor(it, p.color).map((s) => {
+                          const ok = inStockAt(it, p.color, s);
                           return (
                             <button key={s} type="button" className={`mc-size${p.size === s ? " on" : ""}`} aria-pressed={p.size === s} disabled={!ok}
                               onClick={() => { setPick(it.id, { size: s }); setSaid((x) => ({ ...x, [it.id]: "" })); }}>
@@ -292,7 +295,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
             <ul className="mc-lines">
               {cart.map((l, i) => {
                 const it = m.items.find((x) => x.id === l.item);
-                const out = !it || !it.sizes[l.color][l.size];
+                const out = !it || !inStockAt(it, l.color, l.size);
                 return (
                   <li key={`${l.item}-${l.color}-${l.size}`} className={`mc-line${out ? " out" : ""}`}>
                     <img src={merchImg(l.item, l.color, "front")} alt="" width={56} height={56} />

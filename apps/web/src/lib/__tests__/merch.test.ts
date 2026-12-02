@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addLine, asMerch, hasLiveOrder, cartTotal, newRef, proposedRef, colorLeft, ibanGroups, itemLeft, merchOn, merchRefusal, orderBody, popKey, readMerch, refOf, setQty, soldOutLines, stockLines, tierKind,
+  addLine, asMerch, hasLiveOrder, cartTotal, newRef, proposedRef, colorLeft, colorsOf, ibanGroups, inStockAt, itemLeft, sizesFor, merchOn, merchRefusal, orderBody, popKey, readMerch, refOf, setQty, soldOutLines, stockLines, tierKind,
   type CartLine,
 } from "../merch";
 import { MERCH_WORDS } from "@/components/merch/Merch.words";
@@ -24,7 +24,8 @@ describe("the collection's answers", () => {
     expect(m.ktriOpen).toBe(true);
     expect(m.items.map((x) => [x.id, x.full, x.member, x.unit])).toEqual([["tee", 165, 132, null], ["hoodie", 275, 220, null]]);
     expect(m.items[0].sizes.black).toEqual({ S: true, M: true, L: false, XL: true, "2XL": false });
-    expect(m.items[1].sizes.black).toEqual({ S: false, M: true, L: false, XL: false, "2XL": false }); // a count above 0 is "in stock"
+    expect(m.items[1].sizes.black).toEqual({ S: false, M: true }); // a count above 0 is "in stock"; only the sizes it lists
+    expect(colorsOf(m.items[1])).toEqual(["black"]); // an empty colour is not one the item comes in
     expect(colorLeft(m.items[0], "white")).toBe(false);
     expect(itemLeft(m.items[1])).toBe(true);
     expect(m.tier).toBeNull();
@@ -71,6 +72,33 @@ describe("the collection's answers", () => {
     expect(readMerch({ ...PUBLIC, tier: "member", items: [{ ...PUBLIC.items[0], unit: 132 }] })!.items[0].unit).toBe(132);
   });
 
+  it("takes each item's colours and sizes from its stock, in order, before and after the white hoodie and the new sizes (2026-12-02)", () => {
+    // after the migration: the T-shirt XS to 2XL in black and white, the hoodie S to 3XL in black only
+    const after = readMerch({ ...PUBLIC, items: [
+      { ...PUBLIC.items[0], sizes: { white: { "2XL": true, XS: false, S: true }, black: { XS: true, S: false, M: true, L: true, XL: true, "2XL": false } } },
+      { ...PUBLIC.items[1], sizes: { black: { "3XL": true, S: false, M: true, L: false, XL: false, "2XL": true } } },
+    ] })!;
+    const [tee, hoodie] = after.items;
+    expect(colorsOf(tee)).toEqual(["black", "white"]);
+    expect(sizesFor(tee, "black")).toEqual(["XS", "S", "M", "L", "XL", "2XL"]);
+    expect(sizesFor(tee, "white")).toEqual(["XS", "S", "2XL"]);
+    expect(colorsOf(hoodie)).toEqual(["black"]);
+    expect(sizesFor(hoodie, "black")).toEqual(["S", "M", "L", "XL", "2XL", "3XL"]);
+    expect(sizesFor(hoodie, "white")).toEqual([]);
+    // a colour or size it does not come in is never in stock, and nothing throws
+    expect(inStockAt(hoodie, "white", "M")).toBe(false);
+    expect(colorLeft(hoodie, "white")).toBe(false);
+    expect(inStockAt(hoodie, "black", "3XL")).toBe(true);
+    expect(inStockAt(tee, "black", "3XL")).toBe(false);
+    // a cart line for a white hoodie (added before the change) reads as sold out
+    expect(soldOutLines([{ item: "hoodie", color: "white", size: "M", qty: 1 }], after.items)).toHaveLength(1);
+    // before the migration: the white hoodie still listed, all at 0 - shown, sold out
+    const before = readMerch({ ...PUBLIC, items: [{ ...PUBLIC.items[1], sizes: { black: { S: 1 }, white: { S: 0, M: 0, L: 0, XL: 0, "2XL": 0 } } }] })!;
+    expect(colorsOf(before.items[0])).toEqual(["black", "white"]);
+    expect(colorLeft(before.items[0], "white")).toBe(false);
+    expect(readMerch({ ...PUBLIC, size_chart: { hoodie: { "3XL": "Chest 66 cm" }, tee: { XS: "Chest 46 cm" } } })!.chart).toEqual({ hoodie: { "3XL": "Chest 66 cm" }, tee: { XS: "Chest 46 cm" } });
+  });
+
   it("shows the IBAN in groups of four", () => {
     expect(ibanGroups("SA8205000068206200175000")).toBe("SA82 0500 0068 2062 0017 5000");
   });
@@ -109,7 +137,8 @@ describe("the route's checks", () => {
     expect(orderBody({ ...ok, lines: [] })).toBeNull();
     expect(orderBody({ ...ok, lines: [{ ...ok.lines[0], qty: 11 }] })).toBeNull();
     expect(orderBody({ ...ok, lines: [{ ...ok.lines[0], qty: 1.5 }] })).toBeNull();
-    expect(orderBody({ ...ok, lines: [{ ...ok.lines[0], size: "XS" }] })).toBeNull();
+    expect(orderBody({ ...ok, lines: [{ ...ok.lines[0], size: "4XL" }] })).toBeNull();
+    expect(orderBody({ ...ok, lines: [{ ...ok.lines[0], item: "hoodie", size: "3XL" }] })?.lines[0].size).toBe("3XL");
     expect(orderBody({ ...ok, lines: [{ ...ok.lines[0], color: "red" }] })).toBeNull();
     expect(orderBody({ ...ok, lines: Array.from({ length: 21 }, () => ok.lines[0]) })).toBeNull();
     expect(refOf(" mk-4821 ")).toBe("MK-4821");
