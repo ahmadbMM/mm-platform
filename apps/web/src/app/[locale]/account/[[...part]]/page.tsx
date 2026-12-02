@@ -52,7 +52,7 @@ import { shareDays } from "@/lib/share-days";
 import { firstNameOf } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
 import { MERCH_PATH } from "@/lib/merch";
-import { merchHomeOn } from "@/lib/merch-server";
+import { merchMenuRow } from "@/lib/merch-server";
 import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
@@ -219,7 +219,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const unread = updList ? 0 : unR.status === 200 ? unreadOf(unR.data) : null;
     const ladder = llR.status === 200 ? ladderOf(llR.data) : null;
     const learnOn = !!ladder && ladder.learners.length > 0;
-    const merchRow = await merchHomeOn(); // read once a minute (lib/merch-server.ts): no database call of its own most of the time
+    const merchRow = await merchMenuRow(acct); // open: read once a minute (lib/merch-server.ts); closed: only riders with an order waiting or reserved
 
     // ── the menu ──
     const go = (p: AccPage) => localHref(accHref(p), locale);

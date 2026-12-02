@@ -150,6 +150,10 @@ export function asMerch(v: unknown): Merch | null {
   return o && Array.isArray(o.items) && typeof o.open === "boolean" ? (o as unknown as Merch) : null;
 }
 
+/** Whether a rider still has an order on its way (waiting for the check, or reserved): the account menu keeps its row to
+ *  /merch for them after the shop closes (the owner's default, 2026-12-02). */
+export const hasLiveOrder = (m: Merch | null): boolean => !!m?.orders?.some((o) => o.status === "pending" || o.status === "approved");
+
 /** Whether the home card and pop-up show: orders are open and there is something to sell. */
 export const merchOn = (m: Merch | null): boolean => !!m && m.open && m.items.length > 0;
 
@@ -221,8 +225,9 @@ export function newRef(rand: (n: number) => number = (n) => { const a = new Uint
 export const proposedRef = (v: unknown): string | null => (typeof v === "string" && /^MK-[2-9A-HJ-NP-Z]{4}$/.test(v) ? v : null);
 export const refOf = (v: unknown): string | null => (typeof v === "string" && REF.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null);
 
-export type MerchRefusal = "signin" | "closed" | "stock" | "proof" | "reused" | "pickup" | "gone" | "generic";
-const REFUSALS: MerchRefusal[] = ["closed", "stock", "proof", "reused", "pickup"];
+/** "limit": three orders already wait for staff's check (the database refuses a fourth pending one per person). */
+export type MerchRefusal = "signin" | "closed" | "stock" | "proof" | "reused" | "pickup" | "limit" | "gone" | "generic";
+const REFUSALS: MerchRefusal[] = ["closed", "stock", "proof", "reused", "pickup", "limit"];
 
 /** The database's refusal, as the route says it: from an answer {ok: false, error} or from a raised message. */
 export function merchRefusal(v: unknown, message = ""): MerchRefusal {

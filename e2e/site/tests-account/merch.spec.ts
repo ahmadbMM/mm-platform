@@ -160,3 +160,17 @@ test("in Arabic: the page reads right to left, with the collab's name kept", asy
   await expect(page.locator(".mc-tier")).toHaveText("سعر الأعضاء");
   await expect(page.locator(".mc-rules li")).toHaveCount(3);
 });
+
+test("a fourth order while three wait for the check is refused in the page's words", async ({ page }) => {
+  const waiting = (ref: string) => ({ ref, lines: [{ item: "tee", color: "black", size: "M", qty: 1, unit: 132 }], total: 132, pickup: "branch", status: "pending", created_at: new Date().toISOString(), reply: null });
+  await start(page, { merch: { orders: [waiting("MK-AAA2"), waiting("MK-AAA3"), waiting("MK-AAA4")] } });
+  await page.goto("/merch");
+  const order = page.locator("section.mc-order");
+  await tee(page).getByRole("button", { name: "L", exact: true }).click();
+  await tee(page).getByRole("button", { name: "Add to order" }).click();
+  await order.getByRole("radio", { name: /branch/ }).check();
+  await order.locator("input[type=file]").setInputFiles({ name: "receipt.pdf", mimeType: "application/pdf", buffer: PDF });
+  await order.getByRole("button", { name: "Send order" }).click();
+  await expect(order.locator(".mc-errline")).toHaveText("You have 3 orders waiting for our check. Wait for our answer or cancel one to send another.");
+  expect((await merchState(page)).orders).toHaveLength(3);
+});

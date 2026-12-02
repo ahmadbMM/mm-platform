@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addLine, asMerch, cartTotal, newRef, proposedRef, colorLeft, ibanGroups, itemLeft, merchOn, merchRefusal, orderBody, popKey, readMerch, refOf, setQty, soldOutLines, stockLines, tierKind,
+  addLine, asMerch, hasLiveOrder, cartTotal, newRef, proposedRef, colorLeft, ibanGroups, itemLeft, merchOn, merchRefusal, orderBody, popKey, readMerch, refOf, setQty, soldOutLines, stockLines, tierKind,
   type CartLine,
 } from "../merch";
 import { MERCH_WORDS } from "@/components/merch/Merch.words";
@@ -57,6 +57,10 @@ describe("the collection's answers", () => {
     expect(m.bank).toEqual({ bank: "Alinma Bank", bankAr: "مصرف الإنماء", beneficiary: "Altnql Aldqyq Almhdwdt Company", beneficiaryAr: "شركة التنقل الدقيق المحدودة", iban: "SA8205000068206200175000", accountNo: "68206200175000" });
     expect(m.orders!.map((o) => [o.ref, o.status, o.total, o.lines.length])).toEqual([["MK-2222", "pending", 137.5, 1], ["MK-1111", "approved", 165, 1]]);
     expect(m.vatNo).toBe("300000000000003");
+    // the account menu keeps its row while an order waits or is reserved
+    expect(hasLiveOrder(m)).toBe(true);
+    expect(hasLiveOrder({ ...m, orders: m.orders!.map((o) => ({ ...o, status: "handed" as const })) })).toBe(false);
+    expect(hasLiveOrder(readMerch(PUBLIC))).toBe(false);
     // the size chart: staff's free text per size, none until they fill it in
     expect(readMerch({ ...PUBLIC, size_chart: { tee: { S: "Chest 50 cm", M: "" }, hoodie: null } })!.chart).toEqual({ tee: { S: "Chest 50 cm" } });
     // the route's answer, already read, is taken as it is
@@ -114,7 +118,7 @@ describe("the route's checks", () => {
 
   it("names the database's refusals, from an answer or a raised message", () => {
     expect(merchRefusal({ ok: false, error: "token" })).toBe("signin");
-    for (const e of ["closed", "stock", "proof", "reused", "pickup"]) expect(merchRefusal({ ok: false, error: e })).toBe(e);
+    for (const e of ["closed", "stock", "proof", "reused", "pickup", "limit"]) expect(merchRefusal({ ok: false, error: e })).toBe(e);
     expect(merchRefusal({ ok: false, error: "state" })).toBe("gone");
     expect(merchRefusal(null, "reused")).toBe("reused");
     expect(merchRefusal(null, "BAD_TOKEN")).toBe("signin");
@@ -138,6 +142,7 @@ describe("the collection's words", () => {
       expect(w.title, l).toContain("MMC x KAUST");
       expect(w.memberLine, l).toContain("{0}");
       expect(w.sent, l).toContain("{0}");
+      expect(w.eLimit, l).toMatch(/3/);
       expect(w.returnsTxt.split("\n"), l).toHaveLength(3);
       expect(w.returnsTxt, l).toMatch(/7/);
       expect(Object.values(w).join(" "), l).not.toMatch(/[٠-٩۰-۹०-९০-৯]/);

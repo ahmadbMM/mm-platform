@@ -93,6 +93,7 @@ const MERCH = {
     const m = st.merch;
     if (!m.open) return { ok: false, error: "closed" };
     if (a.p_pickup === "ktri" && !m.ktri) return { ok: false, error: "pickup" };
+    if (m.orders.filter((o) => o.status === "pending").length >= 3) return { ok: false, error: "limit" };
     if (typeof a.p_proof !== "string" || !/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(a.p_proof)) return { ok: false, error: "proof" };
     const sha = a.p_proof.length + ":" + a.p_proof.slice(-40);
     if (m.shas.includes(sha)) return { ok: false, error: "reused" };

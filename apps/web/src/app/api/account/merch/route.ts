@@ -16,7 +16,8 @@ import { withinLimit } from "@/lib/rate-limit";
 //        rider's tier), never the page's; the receipt (a picture the page made small, or a PDF of 2 MB at most, as a
 //        data: URL) is required. Answers {ok: true, ref, total}, or {ok: false, error, lines?}: "invalid" for a body it
 //        cannot read, "signin", "closed", "stock" (with the sold-out lines), "proof", "reused" (the same receipt on
-//        another order), "pickup" (the KAUST Triathlon's collection is over), "absent", "busy" or "generic".
+//        another order), "pickup" (the KAUST Triathlon's collection is over), "limit"
+//        (three orders already wait for the check), "absent", "busy" or "generic".
 //   POST {action: "cancel", ref}: customer_merch_cancel, while the order waits; "gone" once it no longer does.
 // Only this site's pages may post; a connection sends 30 a minute at most.
 const json = (body: unknown, status = 200) =>

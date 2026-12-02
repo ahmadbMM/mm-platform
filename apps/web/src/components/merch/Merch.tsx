@@ -152,7 +152,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
     }
     const e2 = res.error;
     if (e2 === "stock" || e2 === "closed" || e2 === "pickup") void reload();
-    setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "pickup" ? w.ePickup
+    setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "limit" ? w.eLimit : e2 === "pickup" ? w.ePickup
       : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : w.eNet);
   }
 

@@ -1,7 +1,7 @@
 import type { Session } from "./account-core";
 import { rpcServer } from "./account";
 import { memo } from "./memo";
-import { merchOn, readMerch, type Merch } from "./merch";
+import { hasLiveOrder, merchOn, readMerch, type Merch } from "./merch";
 
 // The MMC x KAUST collection's reads on the server (lib/merch.ts): the page's first answer, and whether Home shows the
 // card and the pop-up.
@@ -30,4 +30,12 @@ async function readPublic(): Promise<Merch | null> {
 export async function merchHomeOn(): Promise<boolean> {
   const v = await memo<{ on: boolean }>("merch:home", { ttl: 60_000, read: async () => ({ on: merchOn(await readPublic()) }) });
   return !!v?.on;
+}
+
+/** Whether My Account's menu shows the row to /merch: while orders are open, or - once the shop has closed - while the
+ *  rider has an order waiting or reserved (customer_merch, asked only then). */
+export async function merchMenuRow(acct: Session): Promise<boolean> {
+  if (await merchHomeOn()) return true;
+  const r = await rpcServer<unknown>("customer_merch", { p_id: acct.id, p_token: acct.token });
+  return r.status === 200 && hasLiveOrder(readMerch(r.data));
 }
