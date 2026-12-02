@@ -25,7 +25,7 @@ import { xpPrice } from "../xp/session";
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
 // KAUST Triathlon Transport (the user, 2026-12-02; lib/ktbus.ts): the bus and the bike van to the KAUST Triathlon and back,
-// for Community members, one option a booking (bus 100, van 50, both 135 SAR, the database's price), paid by bank transfer
+// for Community members, one option a booking (bus 100, van 50, both 120 SAR, the database's price), paid by bank transfer
 // with its receipt staff confirm, no QR code or number until then, meeting at the Saturday ride's start point at a time
 // announced later.
 const KB = { id: "2026-12-04-kb", session_date: "2026-12-04", status: "open", title: "KAUST Triathlon Transport", ride_kind: "ktbus", event_kind: "community", bike_slots: '{"_time":"05:00 - 05:30","_tba":true}', open_to_all: false, paid_ride: true, needs_approval: false, capacity: 500, location: null, meet_url: null };
@@ -85,9 +85,9 @@ describe("the kind", () => {
 });
 
 describe("the options", () => {
-  it("are bus 100, van 50 and both 135 SAR, read safely", () => {
+  it("are bus 100, van 50 and both 120 SAR, read safely", () => {
     expect([...KTB_OPTS]).toEqual(["bus", "van", "both"]);
-    expect(KTB_PRICE).toEqual({ bus: 100, van: 50, both: 135 });
+    expect(KTB_PRICE).toEqual({ bus: 100, van: 50, both: 120 });
     expect(ktbOptOf("van")).toBe("van");
     for (const v of ["Bus", "", null, 1, "all"]) expect(ktbOptOf(v)).toBeNull();
   });
@@ -146,7 +146,7 @@ describe("the payment", () => {
     expect(ktbHold([{ paid: true, price: 100, ktTrans: "bus" }])).toBe(false);
     expect(ktbHold([{ paid: false, price: 0, ktTrans: null }])).toBe(true);
     const s = ticketSession(KB)!;
-    const r = (o: Record<string, unknown>) => ticketRow({ id: "6f1c2a8e-1111-4222-8333-944455556666", session_id: s.id, session_date: s.date, status: "waiting", queue_num: 7, price: 135, type_preference: "None", name: "Sara Haddad", vl_ticket: null, vl_receipt_at: null, kt_trans: "both", ...o })!;
+    const r = (o: Record<string, unknown>) => ticketRow({ id: "6f1c2a8e-1111-4222-8333-944455556666", session_id: s.id, session_date: s.date, status: "waiting", queue_num: 7, price: 120, type_preference: "None", name: "Sara Haddad", vl_ticket: null, vl_receipt_at: null, kt_trans: "both", ...o })!;
     expect(r({}).ktTrans).toBe("both");
     expect(codeReady([r({ paid: false })], s)).toBe(false);
     expect(codeReady([r({ paid: true })], s)).toBe(true);
@@ -155,7 +155,7 @@ describe("the payment", () => {
 
 describe("a KAUST Triathlon Transport ticket", () => {
   const s = ticketSession(KB)!;
-  const row = (o: Record<string, unknown>): TicketRow => ticketRow({ id: "6f1c2a8e-1111-4222-8333-944455556666", session_id: s.id, session_date: s.date, session_day: "Friday", status: "waiting", queue_num: 7, price: 135, paid: false, type_preference: "None", name: "Sara Haddad", vl_ticket: null, vl_receipt_at: null, kt_trans: "both", ...o })!;
+  const row = (o: Record<string, unknown>): TicketRow => ticketRow({ id: "6f1c2a8e-1111-4222-8333-944455556666", session_id: s.id, session_date: s.date, session_day: "Friday", status: "waiting", queue_num: 7, price: 120, paid: false, type_preference: "None", name: "Sara Haddad", vl_ticket: null, vl_receipt_at: null, kt_trans: "both", ...o })!;
   const card = (rows: TicketRow[], session = s, ar = false) => renderToStaticMarkup(createElement(TicketCard, {
     locale: ar ? "ar" : "en", today: "2026-12-02", rows, session, name: ar ? "النقل إلى ترايثلون كاوست" : "KAUST Triathlon Transport", cue: ticketCue(rows, session, null), t: ar ? TICKET.ar : TICKET.en,
     gather: "Gathering", start: "Start", typeName: (x: string) => x,
@@ -206,7 +206,7 @@ describe("Need a ride to KAUST?", () => {
   it("is a card with the three prices and a link to the transport's steps", () => {
     const html = renderToStaticMarkup(createElement(KtbusOffer, { locale: "en", href: "/experiences/kaust-transport/2026-12-04/book" }));
     expect(html).toContain("Need a ride to KAUST?");
-    for (const n of ["100", "50", "135"]) expect(html).toContain(` ${n}</bdi>`);
+    for (const n of ["100", "50", "120"]) expect(html).toContain(` ${n}</bdi>`);
     expect(html).toContain('href="/experiences/kaust-transport/2026-12-04/book"');
     expect(html).not.toMatch(/dialog/);
   });
@@ -226,7 +226,7 @@ describe("the words", () => {
       expect(w, l.code).toBeTruthy();
       for (const [k, v] of Object.entries(w)) {
         expect(v.trim(), `${l.code} ${k}`).not.toBe("");
-        expect(v, `${l.code} ${k}`).not.toMatch(/\b(100|50|135)\b/);
+        expect(v, `${l.code} ${k}`).not.toMatch(/\b(100|50|120)\b/);
       }
     }
   });

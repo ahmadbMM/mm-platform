@@ -11,7 +11,7 @@ import { KindFacts, type XpKindApi } from "./XpKindParts";
 import { ktbusWords, type KtbusWords } from "./Ktbus.words";
 
 // KAUST Triathlon Transport's own step of the booking (2026-12-02; lib/ktbus.ts), as the booking app asks it: exactly one
-// option, required - a seat on the bus (100 SAR), the rider's own bike on the van (50 SAR), or both (135 SAR), each to
+// option, required - a seat on the bus (100 SAR), the rider's own bike on the van (50 SAR), or both (120 SAR), each to
 // KAUST and back - then the facts as labelled rows: where it meets (the Saturday ride's meeting point), when (the gathering
 // time, or "To be announced" until staff set it), the round trip, and how it is paid (a bank transfer, its receipt
 // uploaded on the ticket). The option goes with the booking, and the database prices it right after

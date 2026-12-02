@@ -9,7 +9,7 @@ import { ENTRY_ID } from "./rating";
 // made; for community members alone, and shown to them alone (lib/farm.ts MEMBERS_EYES, as the Tee Painting Workshop), one
 // place per account, first come first served, no place limit said and nobody approves it. Each booking takes exactly one
 // option (queue_entries.kt_trans): a seat on the bus to KAUST and back (100 SAR), the rider's own bike on the van to KAUST
-// and back (50 SAR; the rider travels on their own), or both (135 SAR). The database sets the price from the option
+// and back (50 SAR; the rider travels on their own), or both (120 SAR, the user 2026-12-02: "make both for 120 sar"). The database sets the price from the option
 // (customer_set_kt_trans); a row without one is not finished, and its ticket asks again. It meets at the Saturday ride's
 // start point (lib/wed.ts WED_MEET_URL when the row names no map) and goes to KAUST Urban Beach; the gathering time is
 // announced later (bike_slots._tba, "To be announced" until staff set the time). Paid by bank transfer to MicroMobility's Alinma account
@@ -21,7 +21,7 @@ import { ENTRY_ID } from "./rating";
 export const KTB_OPTS = ["bus", "van", "both"] as const;
 export type KtbOpt = (typeof KTB_OPTS)[number];
 /** Each option's price in SAR (the database's own, customer_set_kt_trans: never the browser's word). */
-export const KTB_PRICE: Record<KtbOpt, number> = { bus: 100, van: 50, both: 135 };
+export const KTB_PRICE: Record<KtbOpt, number> = { bus: 100, van: 50, both: 120 };
 /** The options with a seat on the bus (the bus alone and both): the bus has its seats (the user, 2026-12-02: "15 seats
  *  only"; bike_slots._bus, 15 when unset), the database's to count (kt_bus_full, BUS_FULL). The van has no cap. A rider is
  *  told Full, never how many seats are left. */
