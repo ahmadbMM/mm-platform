@@ -9,9 +9,10 @@ import { walletWords } from "@/components/account/Wallet.words";
 import { walletDue } from "@/lib/wallet";
 import VlTicket from "./VlTicket";
 import KtbusKnow from "./KtbusKnow";
+import KtbusGate from "./KtbusGate";
 import KtbusOffer from "@/components/xp/KtbusOffer";
 import { ktbusWords } from "@/components/xp/Ktbus.words";
-import { KTB_BANK, ktbHold, ktbRef } from "@/lib/ktbus";
+import { KTB_BANK, ktbGateAsk, ktbHold, ktbRef } from "@/lib/ktbus";
 import WalletButton from "@/components/account/WalletButton";
 import type { T } from "./tickets.text";
 import { codeWords } from "./Code.words";
@@ -696,11 +697,13 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           </>
         )}
         {ktbus && !past && kbw && (
-          // the option and its price (Change until a receipt is sent or it is paid, as the booking app locks it), the meeting point, the gathering time or "To be announced", the
+          // the option and its price (changed by cancelling and booking again, 2026-12-02 evening), the meeting point, the gathering time or "To be announced", the
           // round trip (2026-12-02)
-          <KtbusKnow entryId={primary.id} sessionId={primary.sessionId} opt={primary.ktTrans ?? null} paid={primary.paid || !!primary.vlReceiptAt} meetMap={s?.meetUrl ?? null}
-            gather={s?.times ? clock(s.times[0]) : ""} w={kbw} t={{ change: t.change, failed: t.rrFailed, map: t.directions }} />
+          <KtbusKnow opt={primary.ktTrans ?? null} open={canEdit && !active} meetMap={s?.meetUrl ?? null}
+            gather={s?.times ? `${clock(s.times[0])} · ${f({ weekday: "long" })} ${f({ day: "numeric", month: "short" })}` : ""} w={kbw} t={{ map: t.directions }} />
         )}
+        {/* KAUST gate access, while answered No or not at all (2026-12-02): where to book it, and "I have it now" */}
+        {ktbus && !past && kbw && ktbGateAsk(primary.ktGate) && <KtbusGate entryId={primary.id} w={kbw} failed={t.rrFailed} />}
         {ktbus && kbw && primary.ktTrans && vlTicketView(primary, past, true) !== "none" && (
           // the transfer to MicroMobility's own account, with the booking's reference, and the receipt's picture staff confirm
           // (customer_vl_ticket, as Arena Heros': no question, no "I have a ticket")

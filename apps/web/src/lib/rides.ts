@@ -5,7 +5,7 @@ import { sessionGender, type SessionGender } from "./session-gender";
 import { rideGroupKm } from "./kind-theme";
 import { igOf } from "./instagram";
 import { wedMeetUrl } from "./wed";
-import { ktbTimes } from "./ktbus";
+import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -219,6 +219,9 @@ export type RideSession = {
   /** A Petromin night's invitation into the circuit, a picture staff upload for the night (bike_slots._inv, the booking
    *  app's _pmInvImg, 2026-10-23; inviteOf): shown before the night is booked and on its ticket, to show at the gate. */
   invite?: string;
+  /** KAUST Triathlon Transport's vehicle (bike_slots._veh, 2026-12-02 evening: the bus and the van are two sessions;
+   *  lib/ktbus.ts). Set on a ktbus session alone. */
+  veh?: KtbVeh;
 };
 export type RideData = { prices: RidePrice[]; sessions: RideSession[] };
 
@@ -515,7 +518,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     // KAUST Triathlon Transport's gathering time is held back while it is to be announced (bike_slots._tba, 2026-12-02)
     times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)),
     // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
-    gather: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed" || kind === "ktbus",
+    gather: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed",
     noCarbon: community && kind !== "petromin" && kind !== "ktri", // Road Carbon goes out on a Petromin night, and is rented for the KAUST Triathlon (2026-11-25)
     description: typeof r.description === "string" && r.description.trim() ? r.description.trim().slice(0, 2000) : null,
     // the database charges an event's seat only when the event is a paid ride (_fare_now); Victory Lap's and
@@ -550,6 +553,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     gender: sessionGender(r.gender_only),
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
     featured: featuredOf(kind, r.bike_slots),
+    ...(kind === "ktbus" ? { veh: ktbVehOf(r.bike_slots) } : {}),
   };
 }
 
@@ -865,7 +869,8 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
     if (s.status === "fulfilled" && Array.isArray(s.value)) {
       // the Petromin nights too: Experiences shows them to Petromin tag holders, under Petromin Days
       // (2026-10-12), and the other pages leave them out (withoutPetromin)
-      sessions = await withPlacesLeft((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null), fetchImpl, url, key);
+      // KAUST Triathlon Transport's van is booked from the bus's entry: one entry for riders (lib/ktbus.ts ktbOneEntry)
+      sessions = await withPlacesLeft(ktbOneEntry((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null)), fetchImpl, url, key);
     }
   }
   return prices || sessions ? { prices: prices ?? [], sessions: sessions ?? [] } : null;

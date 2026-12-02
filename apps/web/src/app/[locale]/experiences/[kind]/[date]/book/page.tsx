@@ -23,6 +23,7 @@ import { bookingLink, localHref } from "@/lib/links";
 import { loadRides, timesText } from "@/lib/rides";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
+import { ktbOfferDate } from "@/lib/ktbus";
 import { resolveXp, xpDayLabel, xpKindShown } from "@/lib/xp/session";
 
 // micromobility.sa/experiences/<kind>/<date>/book - the booking steps for one date (the owner's picks of 2026-12-01).
@@ -78,7 +79,8 @@ export default async function XpBookPage({ params }: Params) {
   const [full, items] = await Promise.all([ride.typePlaces ? typesFull(ride) : [], ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
   // the KAUST Triathlon's booked screen offers the transport (2026-12-02: "Need a ride to KAUST?"), to a member while a
   // transport date is open to book; its own address, as every date's
-  const bus = ride.kind === "ktri" && xp.viewer.member ? xp.sessions.find((x) => x.kind === "ktbus" && x.bookable) : undefined;
+  // (lib/ktbus.ts ktbOfferDate: a member alone, the transport found by its kind, open, before the bus leaves)
+  const bus = ride.kind === "ktri" ? ktbOfferDate(xp.sessions, { member: xp.viewer.member }, xp.nowMs) : null;
   const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typesFull: full })] }];
   const biz = bizOf(xp.content);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)

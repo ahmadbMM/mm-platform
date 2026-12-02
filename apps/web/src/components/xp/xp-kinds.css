@@ -64,3 +64,8 @@ html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
 /* KAUST Triathlon Transport: the bus and both once the bus is full (2026-12-02), the van still open */
 .xpb-k-opt.full { opacity: .6; cursor: not-allowed; }
 .xpb-k-full { font-size: 12px; font-weight: 800; color: #8a5300; }
+/* KAUST Triathlon Transport's last question, KAUST gate access (2026-12-02): Yes / No, and where to book it on No */
+.xpb-k-yn { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.xpb-k-yn .bk-pill { min-width: 88px; min-height: 44px; }
+.xpb-ktb-gate-no { margin-top: 10px; font-size: 14px; line-height: 1.45; }
+.xpb-ktb-gate-no a { font-weight: 800; text-decoration: underline; }

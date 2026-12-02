@@ -25,6 +25,10 @@ export type XpKindApi = {
   rows: { key: string; label: string; value: ReactNode }[];
   /** The step's own pop-ups. */
   pop: ReactNode;
+  /** A question the kind asks last, on the review right before the booking is sent (KAUST Triathlon Transport's gate
+   *  access, 2026-12-02), and whether it is answered: until it is, Book rests. */
+  last?: ReactNode;
+  lastReady?: boolean;
   /** A refusal of the booking that this step words or puts right; true when it took it. `back` returns to the step. */
   refused: (error: string, back: () => void) => boolean;
 };

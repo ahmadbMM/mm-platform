@@ -8,7 +8,7 @@ import { dobError, emailOk, joinName3, nameClean, nameError, type DobError, type
 import { heightOk, heightToSize, isRun, type BikeType, type BookSession, type Refusal } from "./booking";
 import { KT_LEGS, isTriRelay, triLegsOf, triRaceOf, type TriLeg, type TriRace } from "./ktri";
 import type { EmFields } from "./emergency";
-import { ktbOptOf, type KtbOpt } from "./ktbus";
+import { ktbGateOf, ktbOptOf, type KtbOpt } from "./ktbus";
 
 /** Which questions a kind's own step asks, or null for a kind with none (its riders, its seats, or nothing). */
 export type KindStep = "runner" | "tri" | "ktbus";
@@ -114,12 +114,12 @@ export function runnerCheck(s: Pick<BookSession, "kind" | "date">, a: RunnerAcco
 // ── What a kind's step sends with the booking, and the server's own check of it ──────────────────
 /** A kind's answers as the booking carries them. A run: the distance (Run for Her's; the DEFE run's is always 5) and
  *  the runner's agreement that their details go to the race's hosts (Run for Her alone). */
-export type KindInput = { runKm: RunKm | null; share: boolean; tri?: TriForm | null; ktbus?: KtbOpt | null };
+export type KindInput = { runKm: RunKm | null; share: boolean; tri?: TriForm | null; ktbus?: KtbOpt | null; ktGate?: boolean | null };
 export const NO_KIND: KindInput = { runKm: null, share: false };
 /** The request's `kind`, cleaned: anything malformed reads as not answered. */
 export function readKind(v: unknown): KindInput {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  return { runKm: runKmOk(o.runKm) ? o.runKm : null, share: o.share === true, ...(o.tri !== undefined ? { tri: readTri(o.tri) } : {}), ...(o.ktbus !== undefined ? { ktbus: ktbOptOf(o.ktbus) } : {}) };
+  return { runKm: runKmOk(o.runKm) ? o.runKm : null, share: o.share === true, ...(o.tri !== undefined ? { tri: readTri(o.tri) } : {}), ...(o.ktbus !== undefined ? { ktbus: ktbOptOf(o.ktbus) } : {}), ...(o.ktGate !== undefined ? { ktGate: ktbGateOf(o.ktGate) } : {}) };
 }
 
 /** The server's check of a run before it books (the booking app's _runNext, the database's _defe_run_guard and
@@ -246,10 +246,9 @@ export function triAfter(k: KindInput): { race: TriRace | null; team: { op: "new
 }
 
 // ── KAUST Triathlon Transport: the option, set right after the booking (2026-12-02; lib/ktbus.ts) ──────────────────
-/** The server's check of a transport booking: one of the three options, picked on the step. */
+/** The server's check of a transport booking: one of the three options, picked on the step, and the gate question
+ *  answered Yes or No (the booking's last step, 2026-12-02; No still books). */
 export function ktbusRefusal(s: Pick<BookSession, "kind">, k: KindInput): Refusal | null {
   if (s.kind !== "ktbus") return null;
-  return k.ktbus ? null : "invalid";
+  return k.ktbus && typeof k.ktGate === "boolean" ? null : "invalid";
 }
-/** What follows the booking (the booking app's _ktbSaveOpt): the option, which the database prices (customer_set_kt_trans). */
-export const ktbusAfter = (s: Pick<BookSession, "kind">, k: KindInput): KtbOpt | null => (s.kind === "ktbus" ? k.ktbus ?? null : null);

@@ -1,3 +1,5 @@
+import { ktbOfferDate } from "@/lib/ktbus";
+import { kindById } from "@/lib/tickets";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
@@ -241,9 +243,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   // "Need a ride to KAUST?" on a KAUST Triathlon ticket (2026-12-02; lib/ktbus.ts ktbOffer): a member's next open KAUST
   // Triathlon Transport date that the account does not hold already (bookable leaves out the dates it holds), its own steps
   // on the rebuilt Experiences, else the booking app on its card and date
-  const ktbusNext = xp?.viewer.member ? xp.sessions.find((x) => x.kind === "ktbus" && !x.held && x.bookable && (x.status === "open" || x.status === "few")) ?? null : null;
-  const ktbusLive = rows.some((r) => { const t = ticketRow(r); return !!t && t.status !== "done" && sessions.get(t.sessionId)?.kind === "ktbus"; });
-  const ktbusHref = ktbusNext && !ktbusLive ? (v2 ? localHref(ktbusNext.bookHref, locale) : appLink({ ev: "community", session: ktbusNext.id })) : null;
+  const ktbusLive = rows.some((r) => { const t = ticketRow(r); return !!t && t.status !== "done" && (sessions.get(t.sessionId)?.kind ?? kindById(t.sessionId)) === "ktbus"; });
+  const ktbusNext = xp ? ktbOfferDate(xp.sessions, { member: xp.viewer.member, holds: ktbusLive }, drawn) : null;
+  const ktbusHref = ktbusNext ? (v2 ? localHref(ktbusNext.bookHref, locale) : appLink({ ev: "community", session: ktbusNext.id })) : null;
   const onPage = new Set([...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)]);
   const recaps = new Map<string, Recap>(!v2 ? [] : [...ownCounts(rows, today, (id) => sessions.get(id)?.kind)]
     .filter(([id, n]) => n.kind !== "blood" && onPage.has(id) && !unrated.has(id))

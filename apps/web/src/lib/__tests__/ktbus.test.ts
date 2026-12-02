@@ -13,11 +13,13 @@ import { FEATURED_KINDS, featuredOf, rideKind, toSession } from "../rides";
 import { MEMBERS_EYES, farmForMembers } from "../farm";
 import { NON_BIKE_KINDS } from "../bike-kinds";
 import { hasDetailsStep, needsBike, regSteps, waiverKind } from "../booking";
-import { NO_KIND, kindStep, ktbusAfter, ktbusRefusal, readKind } from "../booking-kinds";
-import { ktbBusFull, payableOnline } from "../booking-server";
+import { NO_KIND, kindStep, ktbusRefusal, readKind } from "../booking-kinds";
+import { ktbBookedOf, ktbFull, ktbPairOf, payableOnline } from "../booking-server";
 import { refusalOf } from "../booking";
 import { codeReady, kindById, meetsAt, placeLink, ticketCue, ticketRow, ticketSession, venueOf, type TicketRow } from "../tickets";
-import { KTB_BANK, KTB_BUS_CAP, KTB_OPTS, KTB_PRICE, isKtbus, ktbOnBus, ktbHold, ktbOffer, ktbOptBody, ktbOptOf, ktbRef, ktbTba } from "../ktbus";
+import { KTB_BANK, KTB_GATE_URL, KTB_OPTS, KTB_PRICE, isKtbus, ktbFullOf, ktbGateAsk, ktbGateBody, ktbGateOf, ktbHold, ktbLeavesAt, ktbOffer, ktbOfferDate, ktbOneEntry, ktbOptOf, ktbOptShut, ktbPairHidden, ktbRef, ktbTba, ktbVehOf } from "../ktbus";
+import KtbusGate from "@/components/booking/KtbusGate";
+import { ticketGroups } from "../tickets";
 import { WED_MEET_URL, wedMeetUrl } from "../wed";
 import { xpKindFor, xpKindOf } from "../xp/kinds";
 import { xpPrice } from "../xp/session";
@@ -58,7 +60,7 @@ describe("the kind", () => {
     expect(s.kind).toBe("ktbus");
     expect(s.meetUrl).toBe(WED_MEET_URL);
     expect(s.times).toBeNull();
-    expect(s.gather).toBe(true);
+    expect(s.gather).toBe(false); // a time to leave, never a gathering (2026-12-02: "the bus moves at 5 p.m.")
     expect(s.collect).toBeNull();
     expect(s.price).toBeNull();
     expect(wedMeetUrl("ktbus", "https://maps.example.test/x")).toBe("https://maps.example.test/x");
@@ -98,41 +100,89 @@ describe("the options", () => {
     expect(readKind({ ktbus: "both" }).ktbus).toBe("both");
     expect(readKind({ ktbus: "free" }).ktbus).toBeNull();
     expect(ktbusRefusal({ kind: "ktbus" }, NO_KIND)).toBe("invalid");
-    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "bus" }))).toBeNull();
+    // the gate question is answered too, Yes or No (2026-12-02: the booking's last step; No still books)
+    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "bus" }))).toBe("invalid");
+    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "bus", ktGate: true }))).toBeNull();
+    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "van", ktGate: false }))).toBeNull();
+    expect(readKind({ ktbus: "van", ktGate: "maybe" }).ktGate).toBeNull();
     expect(ktbusRefusal({ kind: "ktri" }, NO_KIND)).toBeNull();
-    expect(ktbusAfter({ kind: "ktbus" }, readKind({ ktbus: "van" }))).toBe("van");
-    expect(ktbusAfter({ kind: "wed" }, readKind({ ktbus: "van" }))).toBeNull();
-  });
-  it("go to the ticket's own route only as a booking id and one of the three", () => {
-    expect(ktbOptBody({ entryId: "6f1c2a8e-1111-4222-8333-944455556666", opt: "both" })).toEqual({ entryId: "6f1c2a8e-1111-4222-8333-944455556666", opt: "both" });
-    expect(ktbOptBody({ entryId: "6f1c2a8e-1111-4222-8333-944455556666", opt: "car" })).toBeNull();
-    expect(ktbOptBody({ entryId: "../x", opt: "bus" })).toBeNull();
-    expect(ktbOptBody(null)).toBeNull();
   });
 });
 
-describe("the bus's seats (the user, 2026-12-02: \"15 seats only\")", () => {
-  it("cap the bus and both, never the van, at 15 unless staff set another number", () => {
-    expect(KTB_BUS_CAP).toBe(15);
-    expect(ktbOnBus("bus")).toBe(true);
-    expect(ktbOnBus("both")).toBe(true);
-    expect(ktbOnBus("van")).toBe(false);
-    expect(ktbOnBus(null)).toBe(false);
+describe("two sessions, the bus and the van (2026-12-02 evening: 15 each)", () => {
+  const VAN = { ...KB, id: "2026-12-04-kv", title: "KAUST Triathlon Bike Van", bike_slots: '{"_time":"17:00","_tba":false,"_veh":"van"}' };
+  it("tell their vehicle by bike_slots._veh and their id", () => {
+    expect(ktbVehOf('{"_veh":"van"}')).toBe("van");
+    expect(ktbVehOf({ _veh: "bus" })).toBe("bus");
+    expect(ktbVehOf(null)).toBe("bus");
+    expect(toSession(VAN)!.veh).toBe("van");
+    expect(toSession(KB)!.veh).toBe("bus");
+    expect(toSession({ ...KB, ride_kind: "wed" })!.veh).toBeUndefined();
+    expect(kindById("2026-12-04-kv")).toBe("ktbus");
   });
-  it("are the database's to count: kt_bus_full answers full or not, a failed read says not full", async () => {
+  it("are ONE entry for riders: the van is booked from the bus's", () => {
+    const bus = toSession(KB)!, van = toSession(VAN)!, wed = toSession({ ...KB, id: "2026-12-02-wc", ride_kind: "wed" })!;
+    expect(ktbOneEntry([van, bus, wed]).map((x) => x.id)).toEqual([bus.id, wed.id]);
+    expect(ktbOneEntry([van, wed]).map((x) => x.id)).toEqual([van.id, wed.id]);
+  });
+  it("say Full per vehicle: the bus closes bus and both, the van closes van and both", () => {
+    expect(ktbFullOf({ bus: true, van: false })).toEqual({ bus: true, van: false });
+    expect(ktbFullOf("nope")).toEqual({ bus: false, van: false });
+    const shut = (f: { bus: boolean; van: boolean }) => KTB_OPTS.filter((o) => ktbOptShut(o, f));
+    expect(shut({ bus: true, van: false })).toEqual(["bus", "both"]);
+    expect(shut({ bus: false, van: true })).toEqual(["van", "both"]);
+    expect(shut({ bus: false, van: false })).toEqual([]);
+  });
+  it("are booked in one call, its rows read back, and its refusals worded", async () => {
+    expect(ktbBookedOf({ ok: true, entries: [{ id: "a1", session_id: "2026-12-04-kb", kt_trans: "both", price: 120 }, { id: "a2", session_id: "2026-12-04-kv", kt_trans: "both", price: 0 }] }))
+      .toEqual([{ id: "a1", queue_num: null, status: "waiting", waitlist_num: null, price: 120 }, { id: "a2", queue_num: null, status: "waiting", waitlist_num: null, price: 0 }]);
+    expect(ktbBookedOf(null)).toEqual([]);
+    expect(refusalOf({ message: "BUS_FULL" })).toBe("bus_full");
+    expect(refusalOf({ message: "VAN_FULL", details: "VAN_FULL" })).toBe("van_full");
     const env = { u: process.env.NEXT_PUBLIC_SUPABASE_URL, k: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY };
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.example.test"; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
     try {
       const seen: string[] = [];
-      const answer = (body: unknown, status = 200) => (async (url: string | URL | Request, init?: RequestInit) => { seen.push(`${String(url)} ${String(init?.body)}`); return new Response(JSON.stringify(body), { status }); }) as typeof fetch;
-      expect(await ktbBusFull("2026-12-04-kb", answer(true))).toBe(true);
-      expect(seen[0]).toBe('https://db.example.test/rest/v1/rpc/kt_bus_full {"p_session":"2026-12-04-kb"}');
-      expect(await ktbBusFull("2026-12-04-kb", answer(false))).toBe(false);
-      expect(await ktbBusFull("2026-12-04-kb", answer({ message: "function not found" }, 404))).toBe(false);
+      const answer = (body: unknown, status = 200) => (async (url: string | URL | Request, init?: RequestInit) => { seen.push(`${String(url)} ${String(init?.body ?? "")}`); return new Response(JSON.stringify(body), { status }); }) as typeof fetch;
+      expect(await ktbFull({ bus: "2026-12-04-kb", van: "2026-12-04-kv" }, answer({ bus: true, van: false }))).toEqual({ bus: true, van: false });
+      expect(seen[0]).toBe('https://db.example.test/rest/v1/rpc/kt_trans_full {"p_bus":"2026-12-04-kb","p_van":"2026-12-04-kv"}');
+      expect(await ktbFull({ bus: "x", van: "y" }, answer({ message: "missing" }, 404))).toEqual({ bus: false, van: false });
+      // the date's pair found by kind and vehicle, else the ids' own convention
+      expect(await ktbPairOf({ id: "2026-12-04-kb", date: "2026-12-04" }, undefined, answer([{ id: "2026-12-04-kb", bike_slots: '{"_veh":"bus"}' }, { id: "2026-12-04-vx", bike_slots: '{"_veh":"van"}' }]))).toEqual({ bus: "2026-12-04-kb", van: "2026-12-04-vx" });
+      expect(await ktbPairOf({ id: "2026-12-04-kb", date: "2026-12-04" }, undefined, answer([]))).toEqual({ bus: "2026-12-04-kb", van: "2026-12-04-kv" });
     } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = env.u; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = env.k; }
   });
-  it("refuse a booking or a change with BUS_FULL, read as bus_full", () => {
-    expect(refusalOf({ code: "P0001", message: "BUS_FULL", details: "BUS_FULL" })).toBe("bus_full");
+  it("show a 'both' booking as ONE ticket, its bus row's", () => {
+    const base = { status: "waiting", session_date: "2026-12-04", queue_num: 3, type_preference: "None", name: "Sara Haddad", kt_trans: "both" };
+    const rows = [{ ...base, id: "a1", session_id: "2026-12-04-kb", price: 120, kt_pair: "a2" }, { ...base, id: "a2", session_id: "2026-12-04-kv", price: 0, kt_pair: "a1" }];
+    expect(ticketGroups(rows, "2026-12-02").map((g) => g.sessionId)).toEqual(["2026-12-04-kb"]);
+    expect(ktbPairHidden({ ktTrans: "both", ktPair: "a1", sessionId: "2026-12-04-xx", price: 0 })).toBe(true);
+    expect(ktbPairHidden({ ktTrans: "van", ktPair: null, sessionId: "2026-12-04-kv", price: 50 })).toBe(false);
+  });
+});
+
+describe("KAUST gate access (the booking's last step, 2026-12-02)", () => {
+  it("links the one booking address for it", () => {
+    expect(KTB_GATE_URL).toBe("https://vms.kaust.edu.sa/Public/EventVisitors/VisitorsInformation?UniqueKey=hbEjIKUn1AcTFvUXKuUMevPkFJE767s1A");
+  });
+  it("is read as Yes, No or no answer, and asked on the ticket until Yes", () => {
+    expect(ktbGateOf(true)).toBe(true);
+    expect(ktbGateOf(false)).toBe(false);
+    expect(ktbGateOf(null)).toBeNull();
+    expect(ktbGateAsk(false)).toBe(true);
+    expect(ktbGateAsk(null)).toBe(true);
+    expect(ktbGateAsk(true)).toBe(false);
+    expect(ktbGateAsk(undefined)).toBe(false); // a database without the column asks nothing
+    expect(ktbGateBody({ entryId: "6f1c2a8e-1111-4222-8333-944455556666", yes: true })).toEqual({ entryId: "6f1c2a8e-1111-4222-8333-944455556666", yes: true });
+    expect(ktbGateBody({ entryId: "6f1c2a8e-1111-4222-8333-944455556666", yes: "yes" })).toBeNull();
+  });
+  it("says where to book it and takes I have it now", () => {
+    const html = renderToStaticMarkup(createElement(KtbusGate, { entryId: "6f1c2a8e-1111-4222-8333-944455556666", w: KTBUS_WORDS.en, failed: "x" }));
+    expect(html).toContain("You need it to enter KAUST. Book your gate access here:");
+    expect(html).toContain(`href="${KTB_GATE_URL.replace(/&/g, "&amp;")}"`);
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain("noopener");
+    expect(html).toContain("I have it now");
   });
 });
 
@@ -177,18 +227,26 @@ describe("a KAUST Triathlon Transport ticket", () => {
     expect(html).toContain("Transfer the amount and upload the receipt to confirm your place.");
     expect(html).not.toContain("Pay at the booth");
   });
-  it("says the gathering time once staff set it, and the number and code once paid", () => {
-    const timed = ticketSession({ ...KB, bike_slots: '{"_time":"05:15 - 05:45"}' })!;
+  it("says when the bus leaves once staff set it, and the number and code once paid", () => {
+    const timed = ticketSession({ ...KB, bike_slots: '{"_time":"17:00","_tba":false}' })!;
     const html = card([row({ paid: true, vl_receipt_at: "2026-12-02T08:00:00Z" })], timed);
-    expect(html).toContain("5:15");
+    expect(html).toContain("Bus leaves");
+    expect(html).toContain("5 PM · Friday 4 Dec");
     expect(html).not.toContain("To be announced");
+    expect(html).not.toContain("Gathering");
     expect(html).not.toContain("Payment needed");
     expect(html).toContain("#7");
   });
-  it("asks the option again when it did not save", () => {
-    const html = card([row({ kt_trans: null, price: 0 })]);
-    expect(html).toContain("Choose your transport");
-    expect(html).not.toContain("Transfer the amount and upload the receipt");
+  it("has no Change: it is changed by cancelling and booking again", () => {
+    const html = card([row({})]);
+    expect(html).toContain("To change, cancel and book again.");
+    expect(html).not.toContain("Choose your transport");
+  });
+  it("asks for KAUST gate access while the answer is No or none, and says nothing once Yes", () => {
+    expect(card([row({ kt_gate: false })])).toContain("I have it now");
+    expect(card([row({ kt_gate: null })])).toContain("Book KAUST gate access");
+    expect(card([row({ kt_gate: true })])).not.toContain("I have it now");
+    expect(card([row({})])).not.toContain("I have it now"); // a read without the column
   });
   it("speaks Arabic on the Arabic page", () => {
     const html = card([row({})], s, true);
@@ -202,6 +260,19 @@ describe("Need a ride to KAUST?", () => {
     expect(ktbOffer(false, true)).toBe(true);
     expect(ktbOffer(true, true)).toBe(false);
     expect(ktbOffer(false, false)).toBe(false);
+  });
+  it("is for Community members alone, finds the transport by its kind, and goes once the bus has left (Thu 3 Dec 17:00)", () => {
+    const bus = { kind: "ktbus", date: "2026-12-03", start: "17:00", bookable: true, status: "open" };
+    const before = Date.parse("2026-12-03T16:59:00+03:00"), after = Date.parse("2026-12-03T17:00:00+03:00");
+    expect(ktbOfferDate([bus], { member: true }, before)).toBe(bus);
+    expect(ktbOfferDate([bus], { member: false }, before)).toBeNull();
+    expect(ktbOfferDate([bus], { member: true, holds: true }, before)).toBeNull();
+    expect(ktbOfferDate([bus], { member: true }, after)).toBeNull();
+    expect(ktbOfferDate([{ ...bus, status: "full" }], { member: true }, before)).toBeNull();
+    expect(ktbOfferDate([{ ...bus, held: "booked" }], { member: true }, before)).toBeNull();
+    expect(ktbOfferDate([{ ...bus, kind: "ktri", date: "2026-12-04" }], { member: true }, before)).toBeNull();
+    expect(ktbLeavesAt("2026-12-03", "17:00")).toBe(after);
+    expect(ktbLeavesAt("2026-12-03", null)).toBe(Date.parse("2026-12-04T00:00:00+03:00"));
   });
   it("is a card with the three prices and a link to the transport's steps", () => {
     const html = renderToStaticMarkup(createElement(KtbusOffer, { locale: "en", href: "/experiences/kaust-transport/2026-12-04/book" }));

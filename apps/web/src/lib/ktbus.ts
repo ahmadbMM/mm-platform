@@ -22,6 +22,55 @@ export const KTB_OPTS = ["bus", "van", "both"] as const;
 export type KtbOpt = (typeof KTB_OPTS)[number];
 /** Each option's price in SAR (the database's own, customer_set_kt_trans: never the browser's word). */
 export const KTB_PRICE: Record<KtbOpt, number> = { bus: 100, van: 50, both: 120 };
+/** Where a rider books their KAUST gate access when they have none (the user, 2026-12-02: the booking's last step asks
+ *  whether they have it, from the race's registration or a KAUST hotel booking; if not, "give them this link"). One
+ *  constant, opened in a new tab. */
+export const KTB_GATE_URL = "https://vms.kaust.edu.sa/Public/EventVisitors/VisitorsInformation?UniqueKey=hbEjIKUn1AcTFvUXKuUMevPkFJE767s1A";
+// ── Two sessions (the user, 2026-12-02 evening: "the bus can hold 15 and van can hold 15, add them as sessions in the staff
+// panel"): the bus and the bike van are each a ktbus session, told apart by bike_slots._veh ('bus' | 'van'; '<date>-kb' the
+// bus, '<date>-kv' the van), each with its own places (capacity 15). Riders still see ONE entry (the bus's, or the van's
+// alone when there is no bus date: ktbOneEntry), pick bus / van / both there, and book in one call
+// (customer_book_kt_trans): bus one row on the bus, van one row on the van, both a bus row priced 120 and a van row at 0
+// linked by queue_entries.kt_pair, shown as ONE ticket (ktbPairHidden leaves the van row out). Full per vehicle
+// (kt_trans_full: {bus, van}, never a count). No change of option after booking: cancel and book again.
+export type KtbVeh = "bus" | "van";
+/** A transport session's vehicle (bike_slots._veh, JSON text or an object): 'van' only when it says so, else the bus. */
+export function ktbVehOf(slots: unknown): KtbVeh {
+  let o: unknown = slots;
+  if (typeof o === "string") { try { o = JSON.parse(o); } catch { return "bus"; } }
+  return o && typeof o === "object" && (o as Record<string, unknown>)._veh === "van" ? "van" : "bus";
+}
+/** The one transport entry riders are listed: every van session is left out while a bus session is there to book them
+ *  both on (the van is booked from the bus's entry). */
+export function ktbOneEntry<T extends { kind: string; veh?: KtbVeh }>(sessions: readonly T[]): T[] {
+  const bus = sessions.some((s) => s.kind === "ktbus" && s.veh !== "van");
+  return bus ? sessions.filter((s) => !(s.kind === "ktbus" && s.veh === "van")) : [...sessions];
+}
+/** The van row of a 'both' booking (the 0-price row on the van session, kt_pair set): the bus row's ticket says it, so it is
+ *  no ticket of its own. */
+export const ktbPairHidden = (r: { ktTrans?: KtbOpt | null; ktPair?: string | null; sessionId: string; price: number }): boolean =>
+  r.ktTrans === "both" && !!r.ktPair && (/^\d{4}-\d\d-\d\d-kv(?:-|$)/.test(r.sessionId) || r.price === 0);
+/** Which vehicles are full (kt_trans_full's {bus, van}), read safely: anything else reads as not full. */
+export const ktbFullOf = (v: unknown): { bus: boolean; van: boolean } => {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  return { bus: o.bus === true, van: o.van === true };
+};
+/** Whether an option can still be picked: the bus and both need a bus seat, the van and both a place on the van. */
+export const ktbOptShut = (o: KtbOpt, full: { bus: boolean; van: boolean }): boolean =>
+  (full.bus && (o === "bus" || o === "both")) || (full.van && (o === "van" || o === "both"));
+
+/** The gate answer as stored (queue_entries.kt_gate): true, false, or null before one is given. */
+export const ktbGateOf = (v: unknown): boolean | null => (v === true || v === "true" ? true : v === false || v === "false" ? false : null);
+/** The ticket's gate box (KtbusGate): while the answer is No or none, on a database that has the column (`undefined` reads
+ *  as a database without it, which asks nothing). */
+export const ktbGateAsk = (g: boolean | null | undefined): boolean => g !== undefined && g !== true;
+/** The answer a ticket posts ("I have it now"), read safely: {entryId, yes}; else null. */
+export function ktbGateBody(body: unknown): { entryId: string; yes: boolean } | null {
+  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
+  if (!b || typeof b.entryId !== "string" || !ENTRY_ID.test(b.entryId) || typeof b.yes !== "boolean") return null;
+  return { entryId: b.entryId, yes: b.yes };
+}
+
 /** The options with a seat on the bus (the bus alone and both): the bus has its seats (the user, 2026-12-02: "15 seats
  *  only"; bike_slots._bus, 15 when unset), the database's to count (kt_bus_full, BUS_FULL). The van has no cap. A rider is
  *  told Full, never how many seats are left. */
@@ -70,12 +119,23 @@ export const ktbHold = (rows: { paid: boolean; price: number; ktTrans?: KtbOpt |
  *  the bank app: KB- and the last six letters and digits of the booking's id, in capitals. */
 export const ktbRef = (entryId: string): string => `KB-${entryId.replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase()}`;
 
-/** The option a ticket posts, read safely: {entryId, opt}; else null. */
-export function ktbOptBody(body: unknown): { entryId: string; opt: KtbOpt } | null {
-  const b = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
-  if (!b || typeof b.entryId !== "string" || !ENTRY_ID.test(b.entryId)) return null;
-  const opt = ktbOptOf(b.opt);
-  return opt ? { entryId: b.entryId, opt } : null;
+
+/** When the bus leaves (epoch ms): its date at its time in Riyadh (17:00 on Thursday 3 December 2026, the user: "put that the
+ *  bus moves at 5 p.m. thursday 3 december"), or the end of its day while the time is to be announced. */
+export function ktbLeavesAt(date: string, time: string | null | undefined): number {
+  const m = time ? /^(\d{1,2}):(\d{2})$/.exec(time) : null;
+  const day = Date.parse(`${date}T00:00:00+03:00`);
+  return m ? day + (Number(m[1]) * 60 + Number(m[2])) * 6e4 : day + 24 * 3600e3;
+}
+/** The transport date "Need a ride to KAUST?" offers (the user, 2026-12-02: "the bus and van is only for community members"):
+ *  to a Community member alone, the soonest transport date found by its kind (never by the race's date) that is open to book,
+ *  not held by the account already, and whose bus has not left yet; null for anyone else, or when there is none. */
+export function ktbOfferDate<T extends { kind: string; date: string; start?: string | null; bookable?: boolean; held?: unknown; status?: string }>(
+  sessions: readonly T[], v: { member: boolean; holds?: boolean }, now: number,
+): T | null {
+  if (!v.member || v.holds) return null;
+  return [...sessions].filter((x) => x.kind === "ktbus" && x.bookable !== false && !x.held && (x.status === undefined || x.status === "open" || x.status === "few") && now < ktbLeavesAt(x.date, x.start))
+    .sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
 }
 
 /** The KAUST Triathlon booking's offer of the transport ("Need a ride to KAUST?"): shown after a KAUST Triathlon booking

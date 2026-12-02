@@ -613,6 +613,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const re = riderErr();
     if (re) { if (hasDetailsStep(sel)) go(2); showRiderErr(re); return; }
     if (kind && !kind.ready) { go(2); return; }
+    // a kind's last question, on the review (KAUST Triathlon Transport's gate access): answered before anything is sent
+    if (kind?.lastReady === false) { document.getElementById("xpb-last")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (needsWaiver(sel) && waiverOk !== sel.id) { document.getElementById("bk-waiver")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     // a session for the other gender is refused here, before anything is sent (the server and the database refuse it too)
     const sg = genderRefused(sel, acctNow.gender);
@@ -869,8 +871,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (done.due != null) rows.push({ key: "pay", label: xw.pay, value: fillNode(xw.payAt, <Money n={done.due} word={word} />) });
     if (v2.collect && !doneWl) rows.push({ key: "collect", label: xw.collect, value: <bdi>{v2.collect}</bdi> });
     if (v2.gather) rows.push({ key: "gather", label: v2.gatherWord || xw.gather, value: <bdi>{v2.gather}</bdi> });
-    // KAUST Triathlon Transport's gathering time is announced later (2026-12-02): said so until staff set it
-    else if (ds?.kind === "ktbus") rows.push({ key: "gather", label: xw.gather, value: ktbusWords(locale).tba });
+    // KAUST Triathlon Transport: when the bus leaves, its time and day, or "To be announced" while staff hold it back
+    if (ds?.kind === "ktbus") rows.push({ key: "leaves", label: ktbusWords(locale).leavesK, value: v2.time ? <bdi>{`${v2.time} · ${v2.day}`}</bdi> : ktbusWords(locale).tba });
     // a relay team started or joined with the booking: its code, to share (the ticket's own box changes it)
     if (done.tri?.team) rows.push({ key: "team", label: tk.ktTeamK, value: <bdi dir="ltr">{done.tri.team}</bdi> });
     // a Petromin night's invitation, to show at the gate
@@ -1340,6 +1342,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             </dl>
           )}
         </div>
+        {kind?.last && <div className="bk-card xpb-last" id="xpb-last">{kind.last}</div>}
         {wvAsk && !v2 && (
           <div className="bk-card sx6-wv" id="bk-waiver">
             <h3 className="bk-h3 sx6-fold-h">
@@ -1359,7 +1362,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             {err && <p className="bk-err" role="alert">{err}</p>}
             {/* the button says the outcome: Join waitlist on a full session, else Book; it rests until the waiver is ticked */}
             {v2 && !free && <span className="bk-foot-sum tot xpb-tot"><span className="bk-foot-k">{t.total}</span><span className="bk-foot-v">{grand}</span></span>}
-            <button type="button" className="bk-btn grow" disabled={busy || (wvAsk && !wvOk) || !lk.ready} aria-busy={busy} onClick={() => void submit(full)}>
+            <button type="button" className="bk-btn grow" disabled={busy || (wvAsk && !wvOk) || !lk.ready || kind?.lastReady === false} aria-busy={busy} onClick={() => void submit(full)}>
               {busy ? <span className="bk-spin" aria-hidden="true" /> : null}{full ? t.joinWl : t.book}
             </button>
           </>

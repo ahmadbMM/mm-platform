@@ -7,9 +7,9 @@ import {
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
-import { NO_KIND, kindStep, ktbusAfter, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
+import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
 import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
-import { ktbOnBus } from "./ktbus";
+import { ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
 import { cleanName } from "./rpc-client";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
@@ -295,7 +295,7 @@ export type Booked = { id: string; queue_num: number | null; status: string; wai
 /** A relay team started or joined with a KAUST Triathlon booking: its code, or why it could not be. */
 export type TriAfterResult = { op: "new" | "join"; team: string } | { op: "new" | "join"; error: TriTeamErr };
 export type BookResult =
-  | { ok: true; booked: Booked[]; rows: Row[]; addonsSaved: boolean; session: LiveSession; lockerSay?: string; tri?: TriAfterResult; ktbusSet?: boolean }
+  | { ok: true; booked: Booked[]; rows: Row[]; addonsSaved: boolean; session: LiveSession; lockerSay?: string; tri?: TriAfterResult }
   /** `detail`: the database's own detail where the words need it (MEMBERS_FIRST's time, GROUP_CAP's number). */
   | { ok: false; error: Refusal; detail?: string };
 
@@ -368,17 +368,27 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   if (kindStep(s) === "ktbus") {
     const no = ktbusRefusal(s, input.kind ?? NO_KIND);
     if (no) return { ok: false, error: no };
-    // the bus's seats taken since the step was drawn (2026-12-02, 15 seats): said before a place is made, the van still open
-    if (ktbOnBus(input.kind?.ktbus) && (await ktbBusFull(s.id, fetchImpl))) return { ok: false, error: "bus_full" };
   }
   if (s.wlCap != null) {
     const c = await counts(s.id, fetchImpl);
     if (waitlistRefused(s, need, c.taken, c.waitlisted)) return { ok: false, error: "waitlist_full" };
   }
-  const entries = bookingEntries(input, riders, s, a, waiverVersionFor(s));
-  const made = await rpcCall<Booked[]>("customer_create_booking", { ...args, p_entries: entries }, fetchImpl);
-  if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error), ...(made.error.details ? { detail: String(made.error.details).slice(0, 80) } : {}) };
-  const booked = Array.isArray(made.data) ? made.data : [];
+  let booked: Booked[];
+  if (kindStep(s) === "ktbus") {
+    // KAUST Triathlon Transport (2026-12-02 evening: the bus and the van are two sessions of 15 each): ONE call books it on
+    // the date's pair, the option and the gate answer with it (customer_book_kt_trans): a bus row, a van row, or both linked
+    // by kt_pair, each priced by the database; BUS_FULL / VAN_FULL / ONE_PER_SESSION / NOT_MEMBER are its refusals
+    const k = input.kind ?? NO_KIND;
+    const pair = await ktbPairOf(s, acct, fetchImpl);
+    const made = await rpcCall<{ entries?: unknown }>("customer_book_kt_trans", { ...args, p_bus: pair.bus, p_van: pair.van, p_opt: k.ktbus, p_gate: k.ktGate }, fetchImpl);
+    if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error) };
+    booked = ktbBookedOf(made.data);
+  } else {
+    const entries = bookingEntries(input, riders, s, a, waiverVersionFor(s));
+    const made = await rpcCall<Booked[]>("customer_create_booking", { ...args, p_entries: entries }, fetchImpl);
+    if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error), ...(made.error.details ? { detail: String(made.error.details).slice(0, 80) } : {}) };
+    booked = Array.isArray(made.data) ? made.data : [];
+  }
   if (!booked.length) return { ok: false, error: "generic" };
 
   // The add-ons ride on the account holder's row; a booking that landed on the waitlist reserves
@@ -409,28 +419,42 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
       tri = code ? { op: next.team.op, team: code } : { op: next.team.op, error: r.status === 0 ? "generic" : triTeamErr(`${r.error?.message ?? ""} ${r.error?.details ?? ""}`) };
     }
   }
-  // KAUST Triathlon Transport (2026-12-02): the option on the row, which the database prices (100, 50 or 135 SAR). A write that
-  // fails undoes nothing: the ticket asks for the option again (a row without one is not finished).
-  let ktbusSet: boolean | undefined;
-  const opt = ktbusAfter(s, input.kind ?? NO_KIND);
-  if (opt) {
-    const r = await rpcCall<unknown>("customer_set_kt_trans", { ...args, p_entry: booked[0].id, p_opt: opt }, fetchImpl);
-    ktbusSet = !r.error && r.status >= 200 && r.status < 300;
-  }
   let after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
   // one more read when it failed: the confirmation draws a ticket for every row it returns (bug hunt 2026-11-10)
   if (!Array.isArray(after.data)) after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
   const ids = new Set(booked.map((b) => b.id));
   const rows = (Array.isArray(after.data) ? after.data : []).filter((r) => ids.has(S(r.id)));
-  return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}), ...(ktbusSet !== undefined ? { ktbusSet } : {}) };
+  return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}) };
 }
 
-/** Whether KAUST Triathlon Transport's bus is full (kt_bus_full, rentals 20261202160000: its live bus and both places
- *  against bike_slots._bus, 15 when unset). Only true or false comes back, never a count; a read that fails, or a database
- *  without the function, says not full and leaves the refusal to customer_set_kt_trans (BUS_FULL). */
-export async function ktbBusFull(sessionId: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
-  const r = await rpcCall<unknown>("kt_bus_full", { p_session: sessionId }, fetchImpl);
-  return !r.error && r.data === true;
+/** KAUST Triathlon Transport's pair for a date (2026-12-02 evening): its bus session and its van session, both ride_kind
+ *  'ktbus' on the same day told apart by bike_slots._veh, read fresh; '<date>-kb' and '<date>-kv' when the read finds none. */
+export async function ktbPairOf(s: { id: string; date: string }, acct?: Session, fetchImpl: typeof fetch = fetch): Promise<{ bus: string; van: string }> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let rows: Row[] = [];
+  if (url && key && /^\d{4}-\d{2}-\d{2}$/.test(s.date)) {
+    try {
+      const got = await sessionRows(fetchImpl, url, key, `ride_kind=eq.ktbus&session_date=eq.${s.date}`, "id,session_date,status,ride_kind,event_kind,bike_slots", Date.now(), acct ? { account: acct } : {});
+      rows = Array.isArray(got) ? (got as Row[]) : [];
+    } catch { rows = []; }
+  }
+  const of = (v: KtbVeh) => rows.find((r) => ktbVehOf(r.bike_slots) === v && S(r.id))?.id as string | undefined;
+  const base = /-kv$/.test(s.id) ? s.id.replace(/-kv$/, "") : /-kb$/.test(s.id) ? s.id.replace(/-kb$/, "") : s.date;
+  return { bus: of("bus") ?? `${base}-kb`, van: of("van") ?? `${base}-kv` };
+}
+/** customer_book_kt_trans's {entries:[{id, session_id, kt_trans, price}]} as the booking route reads its rows. */
+export function ktbBookedOf(v: unknown): Booked[] {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const list = Array.isArray(o.entries) ? o.entries : [];
+  return list.filter((e): e is Record<string, unknown> => !!e && typeof e === "object" && typeof (e as Record<string, unknown>).id === "string")
+    .map((e) => ({ id: String(e.id), queue_num: null, status: "waiting", waitlist_num: null, price: Number.isFinite(Number(e.price)) ? Number(e.price) : null }));
+}
+
+/** Which of KAUST Triathlon Transport's vehicles are full (kt_trans_full(p_bus, p_van): {bus, van}, never a count). A read
+ *  that fails, or a database without the function, says neither: the booking's own refusal (BUS_FULL, VAN_FULL) still says it. */
+export async function ktbFull(pair: { bus: string; van: string }, fetchImpl: typeof fetch = fetch): Promise<{ bus: boolean; van: boolean }> {
+  const r = await rpcCall<unknown>("kt_trans_full", { p_bus: pair.bus, p_van: pair.van }, fetchImpl);
+  return r.error ? { bus: false, van: false } : ktbFullOf(r.data);
 }
 
 /** Whether a booking on this ride is paid online (rentals 20261110150000 pay_booking_start): a paid ride that is

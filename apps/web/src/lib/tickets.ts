@@ -11,7 +11,7 @@ import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
 import { AH_VENUE, ahConfig, ahEntry, ahHold, isArenaId, type AhConfig, type AhEntry } from "./arena";
 import { isBloodId } from "./blood";
 import { igOf } from "./instagram";
-import { ktbHold, ktbOptOf, ktbTimes, type KtbOpt } from "./ktbus";
+import { ktbGateOf, ktbHold, ktbOptOf, ktbPairHidden, ktbTimes, ktbVehOf, type KtbOpt, type KtbVeh } from "./ktbus";
 import { KTRI_VENUE, triLegsOf, triRaceOf, triTeamOf, type TriLeg, type TriRace } from "./ktri";
 import { PAINT_VENUE } from "./paint";
 import { wedMeetUrl } from "./wed";
@@ -73,6 +73,11 @@ export type TicketRow = {
   /** KAUST Triathlon Transport (2026-12-02, rentals 20261202160000; lib/ktbus.ts): the option booked (queue_entries.kt_trans:
    *  'bus', 'van' or 'both'), null before one is set; absent from a read without the column. */
   ktTrans?: KtbOpt | null;
+  /** KAUST Triathlon Transport's gate question (queue_entries.kt_gate, 2026-12-02): whether the rider has KAUST gate access,
+   *  null before an answer; absent from a read without the column. */
+  ktGate?: boolean | null;
+  /** The other row of a 'both' transport booking (queue_entries.kt_pair, 2026-12-02 evening), else null; absent without the column. */
+  ktPair?: string | null;
   /** The promo code the row was booked with (queue_entries.promo_code) and the Saturday ride code (ride_code, rentals
    *  20261108120000), else null: the ticket names each with its kind (codeKindOf; the booking app's _codeRowHtml, 2026-11-08). */
   promoCode?: string | null; rideCode?: string | null;
@@ -111,6 +116,8 @@ export function rowCodes(r: Pick<TicketRow, "promoCode" | "rideCode">): [CodeKin
 /** The distances a Run for Her runner picks from (the booking app's RUN_KMS). */
 export const RUN_KMS: readonly number[] = [3, 5];
 export type TicketSession = {
+  /** KAUST Triathlon Transport's vehicle (bike_slots._veh): set on a ktbus session alone. */
+  veh?: KtbVeh;
   id: string; date: string; kind: RideKind; title: string | null;
   /** A ride staff approve (community, needs_approval not false): no queue number, and no code until the list is out. */
   approval: boolean;
@@ -211,6 +218,8 @@ export function ticketRow(r: Row): TicketRow | null {
     ...("tri_team" in r ? { triTeam: triTeamOf(r.tri_team), triLegs: triLegsOf(r.tri_legs) } : {}),
     // KAUST Triathlon Transport's option (2026-12-02), only from a read that carries the column
     ...("kt_trans" in r ? { ktTrans: ktbOptOf(r.kt_trans) } : {}),
+    ...("kt_gate" in r ? { ktGate: ktbGateOf(r.kt_gate) } : {}),
+    ...("kt_pair" in r ? { ktPair: S(r.kt_pair) || null } : {}),
     ...("vl_ticket" in r ? { vlTicket: r.vl_ticket === "have" || r.vl_ticket === "buy" ? r.vl_ticket : null, vlReceiptAt: S(r.vl_receipt_at) || null } : {}),
     // the codes it was booked with (2026-11-08): letters, digits and dashes as the database keeps them, else none
     promoCode: /^[A-Za-z0-9_-]{1,40}$/.test(S(r.promo_code)) ? S(r.promo_code) : null,
@@ -324,7 +333,8 @@ type Group = { key: string; sessionId: string; date: string; rows: TicketRow[] }
 const groupKey = (r: Pick<TicketRow, "sessionId" | "vl">) => (r.vl ? `${r.sessionId}|${vlCat(r.vl)}` : r.sessionId);
 const grouped = (list: TicketRow[]): Group[] => {
   const by = new Map<string, Group>();
-  for (const r of list) {
+  // a 'both' transport booking is one ticket, its bus row's: the paired van row is none of its own (lib/ktbus.ts)
+  for (const r of list.filter((x) => !ktbPairHidden(x))) {
     const key = groupKey(r);
     const g = by.get(key) ?? { key, sessionId: r.sessionId, date: r.date, rows: [] };
     g.rows.push(r);
@@ -376,6 +386,7 @@ export function cancelledGroups(rows: Row[], today: string): CancelledGroup[] {
   for (const r of rows) {
     const date = S(r.session_date);
     if (r.status !== "cancelled" || r.approval === "rejected" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
+    if (ktbPairHidden({ ktTrans: ktbOptOf(r.kt_trans), ktPair: S(r.kt_pair) || null, sessionId: S(r.session_id), price: Number(r.price) || 0 })) continue;
     const sessionId = S(r.session_id) || date;
     // Victory Lap's Singles and Doubles are two tickets (groupKey); an Arena Heros place reads its own column
     const key = groupKey({ sessionId, vl: isArenaId(sessionId) ? null : vlEntry(r.vl) });
@@ -412,7 +423,7 @@ export function ticketSession(r: Row): TicketSession | null {
     published: community && r.hide_queue === false,
     times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)), // KAUST Triathlon Transport's: none while to be announced
     // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
-    gathers: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed" || kind === "ktbus",
+    gathers: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed",
     collect,
     ...(wlCollect !== undefined ? { wlCollect } : {}),
     // the Wednesday Community Ride meets at the Saturday ride's start point when its row names no map (lib/wed.ts)
@@ -439,6 +450,7 @@ export function ticketSession(r: Row): TicketSession | null {
     ah: kind === "arena" ? ahConfig(r.vl) : null,
     price: N(r.price),
     gender: sessionGender(r.gender_only),
+    ...(kind === "ktbus" ? { veh: ktbVehOf(r.bike_slots) } : {}),
     ...("cancelled_at" in r || "ride_status" in r ? { calledOff: r.cancelled_at != null || r.ride_status === "cancelled" } : {}),
   };
 }
@@ -952,7 +964,7 @@ export function rowTime(s: Pick<TicketSession, "times" | "gathers"> | undefined,
  *  Arena Heros, '-df' the DEFE 5KM Run, '-bd' the Blood Donation event, '-yg' yoga, '-fh' the Farm House Night, '-tp' the
  *  Tee Painting Workshop, '-wc' the Wednesday Community Ride), or null: a circuit night, a Saturday ride and a pool
  *  session carry none, and only the session itself tells them apart. */
-const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", kb: "ktbus" };
+const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", kb: "ktbus", kv: "ktbus" };
 const ID_MARK = /^\d{4}-\d\d-\d\d-([a-z]{2})(?:-|$)/;
 export function kindById(sessionId: string | null | undefined): RideKind | null {
   return ID_KIND[ID_MARK.exec(sessionId ?? "")?.[1] ?? ""] ?? null;

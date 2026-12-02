@@ -2,7 +2,7 @@ import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { runnerAccountOf, triCodeOk, triCodeTyped } from "@/lib/booking-kinds";
 import { isTriRelay, triLegsOf, triRaceOf, triTeamErr, triTeamOf } from "@/lib/ktri";
 import { withinLimit } from "@/lib/rate-limit";
-import { ktbBusFull, rpcCall } from "@/lib/booking-server";
+import { ktbFull, ktbPairOf, rpcCall } from "@/lib/booking-server";
 import { cookieValue } from "@/lib/live";
 
 // GET /api/booking/kind?for=runner: what a kind's own step of the booking reads about the signed-in account before it
@@ -12,8 +12,8 @@ import { cookieValue } from "@/lib/live";
 // when there is no session or the token is no longer the account's; a read that failed says so (502) and the step
 // offers Try again.
 //
-// GET /api/booking/kind?for=ktbus&session=<id>: whether KAUST Triathlon Transport's bus is full ({ok, busFull}), so its
-// step and its ticket say Full on the bus and both, the van still open (2026-12-02; kt_bus_full). Never a count.
+// GET /api/booking/kind?for=ktbus&session=<id>: which of KAUST Triathlon Transport's vehicles are full ({ok, full: {bus, van}}),
+// so its step says Full on the options that need one (2026-12-02 evening; kt_trans_full). Never a count.
 //
 // POST /api/booking/kind {peek: {sessionId, code}}: a KAUST Triathlon relay team's code read before the booking, as the
 // booking app reads it at Continue (_ktNext, tri_team_peek; rentals 20261201170000), so a wrong code, a full team or a
@@ -29,11 +29,14 @@ export async function GET(req: Request) {
   if (!s) return json({ ok: true, signedIn: false });
   const q = new URL(req.url).searchParams;
   const what = q.get("for");
-  // KAUST Triathlon Transport's step and ticket (2026-12-02): whether the bus is full, true or false alone (kt_bus_full)
+  // KAUST Triathlon Transport's step (2026-12-02 evening): which of its two vehicles are full, true or false alone
+  // (kt_trans_full on the date's bus and van sessions)
   if (what === "ktbus") {
     const id = q.get("session") ?? "";
-    if (!ID.test(id)) return json({ ok: false, error: "invalid" }, 400);
-    return json({ ok: true, signedIn: true, busFull: await ktbBusFull(id) });
+    const date = /^(\d{4}-\d{2}-\d{2})/.exec(id)?.[1] ?? "";
+    if (!ID.test(id) || !date) return json({ ok: false, error: "invalid" }, 400);
+    const full = await ktbFull(await ktbPairOf({ id, date }, s));
+    return json({ ok: true, signedIn: true, full });
   }
   if (what !== "runner") return json({ ok: false, error: "invalid" }, 400);
   const args = { p_id: s.id, p_token: s.token };
