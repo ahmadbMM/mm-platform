@@ -2,7 +2,7 @@
 // (MicromobilityRentalsSystem app.src.html). Do not edit here: change it in the booking app and
 // run the script again, so the two never disagree.
 export type NoticeBlock = { h?: string; p?: string; ul?: string[]; table?: { head: string[]; rows: string[][] } };
-export const PRIVACY_VERSION = "2026-12-01";
+export const PRIVACY_VERSION = "2026-12-02";
 // The last version riders must confirm: an account that confirmed it or any later one is not asked again.
 export const PRIVACY_ASK_FROM = "2026-10-02";
 export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
@@ -181,6 +181,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "Badge requests: the badge you ask for, your comment and the proof you attach (a picture or a PDF), and our team’s answer",
       "Always optional: only if you ask for a badge from your account page. Seen by you (except the proof, once sent) and our staff.",
       "Deciding whether to give you the badge. The proof is deleted as soon as our team answers."
+     ],
+     [
+      "MMC x KAUST collection orders: the items, sizes and colours you order, where you collect them, the payment proof you attach (a picture or a PDF of your bank transfer) and our team’s answer",
+      "Always optional: only if you order from the collection. Seen by you (except the proof, once sent) and our staff.",
+      "Checking your payment, reserving your items and handing them to you. The proof is deleted 30 days after our team decides on the order."
      ],
      [
       "Distance leaderboards: the distances of the bike sessions you finish, a distance our team enters for you, and a distance you add (one ride or a total over dates) with its proof (a picture or a PDF) and your comment",
@@ -419,6 +424,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>Technical error reports:</strong> deleted after 90 days.",
     "<strong>The proof you attach to a badge request:</strong> deleted as soon as our team answers the request.",
     "<strong>The proof you attach to a distance for the leaderboards:</strong> deleted as soon as our team answers; the distance itself is kept while you have an account.",
+    "<strong>The payment proof you attach to an MMC x KAUST collection order:</strong> deleted 30 days after our team approves or declines the order (or you cancel it); the order itself is kept as a payment record.",
     "<strong>Race and competition results:</strong> kept until our staff remove the post; which posts your account has seen is deleted with your account.",
     "<strong>Your Updates list:</strong> each message is deleted after 90 days.",
     "<strong>Booking reminders:</strong> kept until 30 days after we tell you, or after the reminder ends because the date can no longer be booked by you; deleted at once if you remove it, or when its date passes before booking opens.",
@@ -645,6 +651,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "طلبات الأوسمة: الوسام الذي تطلبه، وتعليقك، والإثبات الذي ترفقه (صورة أو ملف PDF)، وردّ فريقنا",
       "اختيارية دائمًا: فقط إذا طلبت وسامًا من صفحة حسابك. يراها أنت (عدا الإثبات بعد إرساله) وموظفونا.",
       "تحديد ما إذا كنا سنمنحك الوسام. ويُحذف الإثبات فور ردّ فريقنا."
+     ],
+     [
+      "طلبات مجموعة MMC x KAUST: القطع والمقاسات والألوان التي تطلبها، ومكان استلامها، وإثبات الدفع الذي ترفقه (صورة أو ملف PDF لتحويلك البنكي)، وردّ فريقنا",
+      "اختيارية دائمًا: فقط إذا طلبت من المجموعة. يراها أنت (عدا الإثبات بعد إرساله) وموظفونا.",
+      "التحقق من دفعتك، وحجز قطعك، وتسليمها لك. يُحذف الإثبات بعد 30 يومًا من قرار فريقنا بشأن الطلب."
      ],
      [
       "لوحات المتصدرين للمسافات: مسافات جلسات الدراجة التي تُكملها، والمسافة التي يُدخلها فريقنا لك، والمسافة التي تضيفها (رحلة واحدة أو مجموع خلال فترة) مع إثباتها (صورة أو ملف PDF) وتعليقك",
@@ -883,6 +894,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>تقارير الأخطاء التقنية:</strong> تُحذف بعد 90 يومًا.",
     "<strong>الإثبات الذي ترفقه بطلب وسام:</strong> يُحذف فور ردّ فريقنا على الطلب.",
     "<strong>الإثبات الذي ترفقه بمسافة للوحات المتصدرين:</strong> يُحذف فور ردّ فريقنا؛ وتُحفظ المسافة نفسها ما دام حسابك قائمًا.",
+    "<strong>إثبات الدفع الذي ترفقه بطلب من مجموعة MMC x KAUST:</strong> يُحذف بعد 30 يومًا من قبول فريقنا للطلب أو رفضه (أو إلغائك له)؛ ويُحفظ الطلب نفسه سجلًّا للدفع.",
     "<strong>نتائج السباقات والمنافسات:</strong> نحتفظ بها حتى يزيل موظفونا المنشور؛ وتُحذف سجلات المنشورات التي رآها حسابك مع حسابك.",
     "<strong>قائمة التحديثات:</strong> تُحذف كل رسالة بعد 90 يومًا.",
     "<strong>تذكيرات الحجز:</strong> تُحفظ حتى 30 يومًا بعد إخبارك، أو بعد انتهاء التذكير لأن الموعد لم يعد متاحًا لك؛ وتُحذف فورًا إن أزلتها، أو عند مرور الموعد قبل فتح الحجز.",
