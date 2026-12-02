@@ -380,7 +380,7 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     // by kt_pair, each priced by the database; BUS_FULL / VAN_FULL / ONE_PER_SESSION / NOT_MEMBER are its refusals
     const k = input.kind ?? NO_KIND;
     const pair = await ktbPairOf(s, acct, fetchImpl);
-    const made = await rpcCall<{ entries?: unknown }>("customer_book_kt_trans", { ...args, p_bus: pair.bus, p_van: pair.van, p_opt: k.ktbus, p_gate: k.ktGate, p_bike: ktbBikeAsk(k.ktbus) ? k.ktBike ?? null : null }, fetchImpl);
+    const made = await rpcCall<{ entries?: unknown }>("customer_book_kt_trans", { ...args, p_bus: pair.bus, p_van: pair.van, p_opt: k.ktbus, p_gate: k.ktGate, p_waiver: waiverVersionFor(s), p_bike: ktbBikeAsk(k.ktbus) ? k.ktBike ?? null : null }, fetchImpl);
     if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error) };
     booked = ktbBookedOf(made.data);
   } else {

@@ -244,7 +244,7 @@ describe("a KAUST Triathlon Transport ticket", () => {
   it("says whose bike goes on the van", () => {
     expect(card([row({ kt_bike: "rented" })])).toContain("Your bike");
     expect(card([row({ kt_bike: "rented" })])).toContain("Rented from MicroMobility");
-    expect(card([row({ kt_bike: "own" })])).toContain(">Own<");
+    expect(card([row({ kt_bike: "own" })])).toContain(">Own bike<");
     expect(card([row({ kt_trans: "bus", price: 100, kt_bike: null })])).not.toContain("Your bike");
   });
   it("has no Change: it is changed by cancelling and booking again", () => {
