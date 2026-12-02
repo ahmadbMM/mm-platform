@@ -483,6 +483,8 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-ktb-opt .tk-amt { grid-column: 2; grid-row: 1 / span 2; font-weight: 800; }
 .tk-ktb-save { justify-self: start; }
 .tk-ktb-err { color: #b42318; font-size: 13px; }
+.tk-ktb-opt.full { opacity: .6; cursor: not-allowed; }
+.tk-ktb-full { grid-column: 2; grid-row: 1 / span 2; font-size: 12px; font-weight: 800; color: #8a5300; }
 .ktb-offer { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; background: var(--kt-sky); color: var(--kt-navy); border: 1px solid rgba(21, 101, 180, .25); border-inline-start: 3px solid var(--kt-blue); border-radius: 12px; }
 .ktb-offer-ic { flex: none; color: var(--kt-blue); margin-top: 2px; }
 .ktb-offer-b { display: grid; gap: 6px; min-width: 0; flex: 1; }

@@ -13,7 +13,7 @@ import type { Locale } from "@/i18n/locales";
 export type KtbusWords = Record<
   | "step" | "optQ" | "bus" | "busD" | "van" | "vanD" | "both" | "bothD" | "errOpt" | "optK" | "meetK" | "meetV"
   | "gatherK" | "tba" | "tripK" | "tripV" | "payK" | "payV" | "holdTitle" | "holdNote" | "buyTitle" | "buySub" | "needPay"
-  | "refK" | "pickOpt" | "saveOpt" | "offerTitle" | "offerSub" | "offerBtn" | "short" | "errPaid" | "saved",
+  | "refK" | "pickOpt" | "saveOpt" | "offerTitle" | "offerSub" | "offerBtn" | "short" | "errPaid" | "saved" | "full" | "busFull",
   string
 >;
 
@@ -35,6 +35,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST bus",
     errPaid: "This booking is paid. Ask our team to change it.",
     saved: "Transport saved",
+    full: "Full", busFull: "The bus is full. You can still send your bike on the van.",
   },
   ar: {
     step: "وسيلة النقل", optQ: "اختر واحدًا. تذهب الحافلة والشاحنة إلى شاطئ كاوست الحضري وتعودان.",
@@ -53,6 +54,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "حافلة كاوست",
     errPaid: "هذا الحجز مدفوع. اطلب من فريقنا تغييره.",
     saved: "تم حفظ النقل",
+    full: "مكتمل", busFull: "الحافلة مكتملة. لا يزال بإمكانك إرسال دراجتك في الشاحنة.",
   },
   id: {
     step: "Transportasi Anda", optQ: "Pilih satu. Bus dan van pergi ke KAUST Urban Beach lalu kembali.",
@@ -71,6 +73,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "Bus KAUST",
     errPaid: "Pemesanan ini sudah dibayar. Minta tim kami untuk mengubahnya.",
     saved: "Transportasi disimpan",
+    full: "Penuh", busFull: "Bus sudah penuh. Anda masih bisa mengirim sepeda Anda dengan van.",
   },
   ms: {
     step: "Pengangkutan anda", optQ: "Pilih satu. Bas dan van pergi ke KAUST Urban Beach dan kembali.",
@@ -89,6 +92,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "Bas KAUST",
     errPaid: "Tempahan ini sudah dibayar. Minta pasukan kami untuk mengubahnya.",
     saved: "Pengangkutan disimpan",
+    full: "Penuh", busFull: "Bas sudah penuh. Anda masih boleh menghantar basikal anda dengan van.",
   },
   de: {
     step: "Deine Fahrt", optQ: "Wähle eine Option. Bus und Transporter fahren zum KAUST Urban Beach und zurück.",
@@ -107,6 +111,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST-Bus",
     errPaid: "Diese Buchung ist bezahlt. Bitte unser Team, sie zu ändern.",
     saved: "Fahrt gespeichert",
+    full: "Voll", busFull: "Der Bus ist voll. Du kannst dein Rad weiterhin im Transporter mitschicken.",
   },
   es: {
     step: "Tu transporte", optQ: "Elige una opción. El autobús y la furgoneta van a KAUST Urban Beach y vuelven.",
@@ -125,6 +130,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "Autobús KAUST",
     errPaid: "Esta reserva está pagada. Pide a nuestro equipo que la cambie.",
     saved: "Transporte guardado",
+    full: "Completo", busFull: "El autobús está completo. Aún puedes enviar tu bici en la furgoneta.",
   },
   fr: {
     step: "Votre transport", optQ: "Choisissez une option. Le bus et la camionnette vont à KAUST Urban Beach et reviennent.",
@@ -143,6 +149,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "Bus KAUST",
     errPaid: "Cette réservation est payée. Demandez à notre équipe de la modifier.",
     saved: "Transport enregistré",
+    full: "Complet", busFull: "Le bus est complet. Vous pouvez toujours envoyer votre vélo dans la camionnette.",
   },
   pt: {
     step: "Seu transporte", optQ: "Escolha uma opção. O ônibus e a van vão para KAUST Urban Beach e voltam.",
@@ -161,6 +168,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "Ônibus KAUST",
     errPaid: "Esta reserva está paga. Peça à nossa equipe para alterá-la.",
     saved: "Transporte salvo",
+    full: "Lotado", busFull: "O ônibus está lotado. Você ainda pode mandar sua bicicleta na van.",
   },
   tl: {
     step: "Ang sakay mo", optQ: "Pumili ng isa. Ang bus at ang van ay papuntang KAUST Urban Beach at pabalik.",
@@ -179,6 +187,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST bus",
     errPaid: "Bayad na ang booking na ito. Hilingin sa aming team na baguhin ito.",
     saved: "Na-save ang sakay",
+    full: "Puno na", busFull: "Puno na ang bus. Puwede mo pa ring ipadala ang bisikleta mo sa van.",
   },
   ru: {
     step: "Ваш трансфер", optQ: "Выберите один вариант. Автобус и фургон едут до KAUST Urban Beach и обратно.",
@@ -197,6 +206,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "Автобус KAUST",
     errPaid: "Это бронирование оплачено. Попросите нашу команду изменить его.",
     saved: "Трансфер сохранён",
+    full: "Мест нет", busFull: "Автобус заполнен. Вы всё ещё можете отправить велосипед в фургоне.",
   },
   ur: {
     step: "آپ کی سواری", optQ: "ایک منتخب کریں۔ بس اور وین KAUST اربن بیچ جاتی ہیں اور واپس آتی ہیں۔",
@@ -215,6 +225,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "کاؤسٹ بس",
     errPaid: "یہ بکنگ ادا ہو چکی ہے۔ تبدیلی کے لیے ہماری ٹیم سے کہیں۔",
     saved: "ٹرانسپورٹ محفوظ ہو گیا",
+    full: "بھر گئی", busFull: "بس بھر گئی ہے۔ آپ اب بھی اپنی سائیکل وین میں بھیج سکتے ہیں۔",
   },
   hi: {
     step: "आपका ट्रांसपोर्ट", optQ: "एक चुनें। बस और वैन KAUST अर्बन बीच जाती हैं और लौटती हैं।",
@@ -233,6 +244,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST बस",
     errPaid: "यह बुकिंग भुगतान हो चुकी है। बदलने के लिए हमारी टीम से कहें।",
     saved: "ट्रांसपोर्ट सहेजा गया",
+    full: "भर गई", busFull: "बस भर गई है। आप अब भी अपनी साइकिल वैन में भेज सकते हैं।",
   },
   ne: {
     step: "तपाईंको यातायात", optQ: "एउटा छान्नुहोस्। बस र भ्यान KAUST अर्बन बिच जान्छन् र फर्किन्छन्।",
@@ -251,6 +263,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST बस",
     errPaid: "यो बुकिङ भुक्तानी भइसकेको छ। परिवर्तनका लागि हाम्रो टोलीलाई भन्नुहोस्।",
     saved: "यातायात सुरक्षित भयो",
+    full: "भरियो", busFull: "बस भरिसक्यो। तपाईं अझै आफ्नो साइकल भ्यानमा पठाउन सक्नुहुन्छ।",
   },
   bn: {
     step: "আপনার পরিবহন", optQ: "একটি বেছে নিন। বাস ও ভ্যান KAUST আরবান বিচে যায় এবং ফিরে আসে।",
@@ -269,6 +282,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST বাস",
     errPaid: "এই বুকিং পরিশোধিত। পরিবর্তনের জন্য আমাদের দলকে বলুন।",
     saved: "পরিবহন সংরক্ষিত হয়েছে",
+    full: "পূর্ণ", busFull: "বাস পূর্ণ হয়ে গেছে। আপনি এখনও আপনার সাইকেল ভ্যানে পাঠাতে পারেন।",
   },
   zh: {
     step: "您的交通", optQ: "请选择一项。大巴和货车前往 KAUST Urban Beach 并返回。",
@@ -287,6 +301,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST 大巴",
     errPaid: "此预订已付款。请联系我们的团队更改。",
     saved: "交通已保存",
+    full: "已满", busFull: "大巴已满。您仍可以把自行车交由货车运送。",
   },
   ja: {
     step: "移動手段", optQ: "1つ選んでください。バスとバンは KAUST Urban Beach まで往復します。",
@@ -305,6 +320,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     short: "KAUST バス",
     errPaid: "この予約は支払い済みです。変更はチームにご依頼ください。",
     saved: "移動手段を保存しました",
+    full: "満席", busFull: "バスは満席です。自転車はバンで送ることができます。",
   },
 };
 

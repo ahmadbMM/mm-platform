@@ -11,7 +11,7 @@ import { withinLimit } from "@/lib/rate-limit";
 // rest and sets the price from the option (100, 50 or 135 SAR): the row is the account's own live transport booking, the
 // account a Community member (NOT_MEMBER), the option one of the three (BAD_OPT), and not once staff confirmed the payment
 // (PAID); a token that is no longer the account's is DENIED. Answers {ok: true}, or {ok: false, error}: "invalid" for a body it cannot read, "absent" when the database has no
-// such function yet, "signin" when the account is signed out, "paid" once staff confirmed the transfer, "refused" when the
+// such function yet, "signin" when the account is signed out, "paid" once staff confirmed the transfer, "bus_full" when the bus's seats are taken (BUS_FULL), "refused" when the
 // database would not change the row, "busy" or "generic". Only this site's pages may call it; a connection sends 30 a
 // minute at most.
 const json = (body: unknown, status = 200) =>
@@ -31,6 +31,8 @@ export async function POST(req: Request) {
   if (r.status >= 400) {
     if (emAbsent(r)) return json({ ok: false, error: "absent" }, 404);
     if (/\bPAID\b/.test(r.message)) return json({ ok: false, error: "paid" }, 409);
+    // the bus's seats are taken (2026-12-02, 15 seats): the van is still open
+    if (/BUS_FULL/.test(`${r.message} ${r.details ?? ""}`)) return json({ ok: false, error: "bus_full" }, 409);
     if (/STALE_SESSION|NOT_AUTH|DENIED/.test(r.message)) return json({ ok: false, error: "signin" }, 401);
     if (/NOT_MEMBER|NOT_KTBUS|BAD_OPT/.test(r.message)) return json({ ok: false, error: "refused" }, 409);
     return json({ ok: false, error: /RATE_LIMITED/.test(r.message) ? "busy" : "generic" }, /RATE_LIMITED/.test(r.message) ? 429 : 502);

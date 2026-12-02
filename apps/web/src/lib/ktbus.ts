@@ -22,6 +22,14 @@ export const KTB_OPTS = ["bus", "van", "both"] as const;
 export type KtbOpt = (typeof KTB_OPTS)[number];
 /** Each option's price in SAR (the database's own, customer_set_kt_trans: never the browser's word). */
 export const KTB_PRICE: Record<KtbOpt, number> = { bus: 100, van: 50, both: 135 };
+/** The options with a seat on the bus (the bus alone and both): the bus has its seats (the user, 2026-12-02: "15 seats
+ *  only"; bike_slots._bus, 15 when unset), the database's to count (kt_bus_full, BUS_FULL). The van has no cap. A rider is
+ *  told Full, never how many seats are left. */
+export const KTB_ON_BUS: readonly KtbOpt[] = ["bus", "both"];
+export const ktbOnBus = (o: KtbOpt | null | undefined): boolean => !!o && KTB_ON_BUS.includes(o);
+/** The bus's seats when staff set none (bike_slots._bus). */
+export const KTB_BUS_CAP = 15;
+
 /** An option as stored (queue_entries.kt_trans), read safely: one of the three, else null. */
 export const ktbOptOf = (v: unknown): KtbOpt | null => (typeof v === "string" && (KTB_OPTS as readonly string[]).includes(v) ? (v as KtbOpt) : null);
 

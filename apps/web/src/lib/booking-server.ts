@@ -9,6 +9,7 @@ import {
 import { typeOffered } from "./bike-kinds";
 import { NO_KIND, kindStep, ktbusAfter, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
 import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
+import { ktbOnBus } from "./ktbus";
 import { cleanName } from "./rpc-client";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
@@ -367,6 +368,8 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   if (kindStep(s) === "ktbus") {
     const no = ktbusRefusal(s, input.kind ?? NO_KIND);
     if (no) return { ok: false, error: no };
+    // the bus's seats taken since the step was drawn (2026-12-02, 15 seats): said before a place is made, the van still open
+    if (ktbOnBus(input.kind?.ktbus) && (await ktbBusFull(s.id, fetchImpl))) return { ok: false, error: "bus_full" };
   }
   if (s.wlCap != null) {
     const c = await counts(s.id, fetchImpl);
@@ -420,6 +423,14 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   const ids = new Set(booked.map((b) => b.id));
   const rows = (Array.isArray(after.data) ? after.data : []).filter((r) => ids.has(S(r.id)));
   return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}), ...(ktbusSet !== undefined ? { ktbusSet } : {}) };
+}
+
+/** Whether KAUST Triathlon Transport's bus is full (kt_bus_full, rentals 20261202160000: its live bus and both places
+ *  against bike_slots._bus, 15 when unset). Only true or false comes back, never a count; a read that fails, or a database
+ *  without the function, says not full and leaves the refusal to customer_set_kt_trans (BUS_FULL). */
+export async function ktbBusFull(sessionId: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+  const r = await rpcCall<unknown>("kt_bus_full", { p_session: sessionId }, fetchImpl);
+  return !r.error && r.data === true;
 }
 
 /** Whether a booking on this ride is paid online (rentals 20261110150000 pay_booking_start): a paid ride that is

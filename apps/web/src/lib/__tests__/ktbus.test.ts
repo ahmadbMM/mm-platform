@@ -14,9 +14,10 @@ import { MEMBERS_EYES, farmForMembers } from "../farm";
 import { NON_BIKE_KINDS } from "../bike-kinds";
 import { hasDetailsStep, needsBike, regSteps, waiverKind } from "../booking";
 import { NO_KIND, kindStep, ktbusAfter, ktbusRefusal, readKind } from "../booking-kinds";
-import { payableOnline } from "../booking-server";
+import { ktbBusFull, payableOnline } from "../booking-server";
+import { refusalOf } from "../booking";
 import { codeReady, kindById, meetsAt, placeLink, ticketCue, ticketRow, ticketSession, venueOf, type TicketRow } from "../tickets";
-import { KTB_BANK, KTB_OPTS, KTB_PRICE, isKtbus, ktbHold, ktbOffer, ktbOptBody, ktbOptOf, ktbRef, ktbTba } from "../ktbus";
+import { KTB_BANK, KTB_BUS_CAP, KTB_OPTS, KTB_PRICE, isKtbus, ktbOnBus, ktbHold, ktbOffer, ktbOptBody, ktbOptOf, ktbRef, ktbTba } from "../ktbus";
 import { WED_MEET_URL, wedMeetUrl } from "../wed";
 import { xpKindFor, xpKindOf } from "../xp/kinds";
 import { xpPrice } from "../xp/session";
@@ -107,6 +108,31 @@ describe("the options", () => {
     expect(ktbOptBody({ entryId: "6f1c2a8e-1111-4222-8333-944455556666", opt: "car" })).toBeNull();
     expect(ktbOptBody({ entryId: "../x", opt: "bus" })).toBeNull();
     expect(ktbOptBody(null)).toBeNull();
+  });
+});
+
+describe("the bus's seats (the user, 2026-12-02: \"15 seats only\")", () => {
+  it("cap the bus and both, never the van, at 15 unless staff set another number", () => {
+    expect(KTB_BUS_CAP).toBe(15);
+    expect(ktbOnBus("bus")).toBe(true);
+    expect(ktbOnBus("both")).toBe(true);
+    expect(ktbOnBus("van")).toBe(false);
+    expect(ktbOnBus(null)).toBe(false);
+  });
+  it("are the database's to count: kt_bus_full answers full or not, a failed read says not full", async () => {
+    const env = { u: process.env.NEXT_PUBLIC_SUPABASE_URL, k: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY };
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.example.test"; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+    try {
+      const seen: string[] = [];
+      const answer = (body: unknown, status = 200) => (async (url: string | URL | Request, init?: RequestInit) => { seen.push(`${String(url)} ${String(init?.body)}`); return new Response(JSON.stringify(body), { status }); }) as typeof fetch;
+      expect(await ktbBusFull("2026-12-04-kb", answer(true))).toBe(true);
+      expect(seen[0]).toBe('https://db.example.test/rest/v1/rpc/kt_bus_full {"p_session":"2026-12-04-kb"}');
+      expect(await ktbBusFull("2026-12-04-kb", answer(false))).toBe(false);
+      expect(await ktbBusFull("2026-12-04-kb", answer({ message: "function not found" }, 404))).toBe(false);
+    } finally { process.env.NEXT_PUBLIC_SUPABASE_URL = env.u; process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = env.k; }
+  });
+  it("refuse a booking or a change with BUS_FULL, read as bus_full", () => {
+    expect(refusalOf({ code: "P0001", message: "BUS_FULL", details: "BUS_FULL" })).toBe("bus_full");
   });
 });
 

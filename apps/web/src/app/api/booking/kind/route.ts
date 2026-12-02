@@ -2,7 +2,7 @@ import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { runnerAccountOf, triCodeOk, triCodeTyped } from "@/lib/booking-kinds";
 import { isTriRelay, triLegsOf, triRaceOf, triTeamErr, triTeamOf } from "@/lib/ktri";
 import { withinLimit } from "@/lib/rate-limit";
-import { rpcCall } from "@/lib/booking-server";
+import { ktbBusFull, rpcCall } from "@/lib/booking-server";
 import { cookieValue } from "@/lib/live";
 
 // GET /api/booking/kind?for=runner: what a kind's own step of the booking reads about the signed-in account before it
@@ -11,6 +11,9 @@ import { cookieValue } from "@/lib/live";
 // customer_emergency), read fresh with the id and token from the account cookie only, never kept. { signedIn: false }
 // when there is no session or the token is no longer the account's; a read that failed says so (502) and the step
 // offers Try again.
+//
+// GET /api/booking/kind?for=ktbus&session=<id>: whether KAUST Triathlon Transport's bus is full ({ok, busFull}), so its
+// step and its ticket say Full on the bus and both, the van still open (2026-12-02; kt_bus_full). Never a count.
 //
 // POST /api/booking/kind {peek: {sessionId, code}}: a KAUST Triathlon relay team's code read before the booking, as the
 // booking app reads it at Continue (_ktNext, tri_team_peek; rentals 20261201170000), so a wrong code, a full team or a
@@ -24,7 +27,14 @@ const json = (body: unknown, status = 200) =>
 export async function GET(req: Request) {
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: true, signedIn: false });
-  const what = new URL(req.url).searchParams.get("for");
+  const q = new URL(req.url).searchParams;
+  const what = q.get("for");
+  // KAUST Triathlon Transport's step and ticket (2026-12-02): whether the bus is full, true or false alone (kt_bus_full)
+  if (what === "ktbus") {
+    const id = q.get("session") ?? "";
+    if (!ID.test(id)) return json({ ok: false, error: "invalid" }, 400);
+    return json({ ok: true, signedIn: true, busFull: await ktbBusFull(id) });
+  }
   if (what !== "runner") return json({ ok: false, error: "invalid" }, 400);
   const args = { p_id: s.id, p_token: s.token };
   const [prof, em] = await Promise.all([

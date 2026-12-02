@@ -698,7 +698,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {ktbus && !past && kbw && (
           // the option and its price (Change until a receipt is sent or it is paid, as the booking app locks it), the meeting point, the gathering time or "To be announced", the
           // round trip (2026-12-02)
-          <KtbusKnow entryId={primary.id} opt={primary.ktTrans ?? null} paid={primary.paid || !!primary.vlReceiptAt} meetMap={s?.meetUrl ?? null}
+          <KtbusKnow entryId={primary.id} sessionId={primary.sessionId} opt={primary.ktTrans ?? null} paid={primary.paid || !!primary.vlReceiptAt} meetMap={s?.meetUrl ?? null}
             gather={s?.times ? clock(s.times[0]) : ""} w={kbw} t={{ change: t.change, failed: t.rrFailed, map: t.directions }} />
         )}
         {ktbus && kbw && primary.ktTrans && vlTicketView(primary, past, true) !== "none" && (

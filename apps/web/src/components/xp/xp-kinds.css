@@ -61,3 +61,6 @@ html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
 /* A Petromin night's invitation, in its pop-up before the booking: the picture whole, never taller than the screen allows. */
 .xpb-inv-img { display: block; max-width: 100%; max-height: min(52vh, 460px); margin: 0 auto 12px; border-radius: 10px; object-fit: contain; }
 .xpb-inv-save { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-bottom: 12px; text-decoration: none; }
+/* KAUST Triathlon Transport: the bus and both once the bus is full (2026-12-02), the van still open */
+.xpb-k-opt.full { opacity: .6; cursor: not-allowed; }
+.xpb-k-full { font-size: 12px; font-weight: 800; color: #8a5300; }

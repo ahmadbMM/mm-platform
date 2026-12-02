@@ -428,7 +428,7 @@ export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "
   "waitlist_full", "not_open", "waiver", "invalid", "generic", "offline", "origin", "slow", "men_only", "women_only",
   "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "place_gone", "saturday_link", "waiver_outdated",
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
-  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details"] as const;
+  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
 /** A session for one gender that this account may not book (lib/session-gender.ts genderOk; the booking app's _sgOk):
@@ -469,6 +469,7 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
   // a personal code where it does not pay (_ref_code_guard, _blood_code_guard): its detail names why
   const code = /\b(REF|BLOOD)_CODE_(CARBON|SESSION)\b/.exec(md);
   if (code) return `${code[1].toLowerCase()}_code_${code[2].toLowerCase()}` as Refusal;
+  if (/BUS_FULL/.test(md)) return "bus_full"; // KAUST Triathlon Transport's bus seats are taken (2026-12-02)
   if (/RUN_KM/.test(md)) return "run_km";
   if (/RUN_DETAILS/.test(md)) return "run_details";
   // Victory Lap's and Arena Heros' own codes (_vl_entry_guard)

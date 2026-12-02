@@ -1,11 +1,11 @@
 "use client";
 
 import "./xp-kinds.css";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { sarText } from "@/components/booking/Sar";
 import { kindStep } from "@/lib/booking-kinds";
 import type { BookSession } from "@/lib/booking";
-import { KTB_OPTS, KTB_PRICE, type KtbOpt } from "@/lib/ktbus";
+import { KTB_OPTS, KTB_PRICE, ktbOnBus, type KtbOpt } from "@/lib/ktbus";
 import { radioKey } from "@/lib/radio-keys";
 import { KindFacts, type XpKindApi } from "./XpKindParts";
 import { ktbusWords, type KtbusWords } from "./Ktbus.words";
@@ -15,7 +15,10 @@ import { ktbusWords, type KtbusWords } from "./Ktbus.words";
 // KAUST and back - then the facts as labelled rows: where it meets (the Saturday ride's meeting point), when (the gathering
 // time, or "To be announced" until staff set it), the round trip, and how it is paid (a bank transfer, its receipt
 // uploaded on the ticket). The option goes with the booking, and the database prices it right after
-// (lib/booking-server.ts, customer_set_kt_trans): the amount here is said, never sent.
+// (lib/booking-server.ts, customer_set_kt_trans): the amount here is said, never sent. The bus has its seats (15 unless
+// staff set another number): once they are taken (kt_bus_full, read through /api/booking/kind?for=ktbus) the bus and both
+// say Full and cannot be picked, the van still can; a refusal at the booking (BUS_FULL) says so here the same way. Never a
+// count of seats.
 
 /** An option's name and line in the page's words. */
 export const ktbOptWords = (w: KtbusWords): Record<KtbOpt, { name: string; line: string }> => ({
@@ -31,6 +34,16 @@ export function useKtbus({ on, sel, locale, sess }: {
   const mine = on && !!sel && kindStep(sel) === "ktbus";
   const [opt, setOpt] = useState<KtbOpt | null>(null);
   const [err, setErr] = useState("");
+  const [busFull, setBusFull] = useState(false);
+  const sid = mine && sel ? sel.id : "";
+  useEffect(() => {
+    if (!sid) return;
+    let live = true;
+    fetch(`/api/booking/kind?for=ktbus&session=${encodeURIComponent(sid)}`, { credentials: "same-origin" })
+      .then((r) => r.json()).then((b: { busFull?: boolean }) => { if (live && b?.busFull === true) setBusFull(true); })
+      .catch(() => { /* not known: the booking says so if it is */ });
+    return () => { live = false; };
+  }, [sid]);
   if (!mine || !sel) return null;
 
   const names = ktbOptWords(w);
@@ -57,14 +70,15 @@ export function useKtbus({ on, sel, locale, sess }: {
         <div className="xpb-k-opts" role="radiogroup" aria-labelledby="xpb-ktb-opt-l" onKeyDown={keys}>
           {KTB_OPTS.map((o, n) => {
             const on2 = opt === o;
+            const shut = busFull && ktbOnBus(o);
             return (
-              <button key={o} type="button" role="radio" aria-checked={on2} tabIndex={(opt ? on2 : n === 0) ? 0 : -1} data-opt={o} className={`xpb-k-opt${on2 ? " on" : ""}`}
-                onClick={() => { setOpt(o); setErr(""); }}>
+              <button key={o} type="button" role="radio" aria-checked={on2} tabIndex={(opt ? on2 : n === 0) ? 0 : -1} data-opt={o} className={`xpb-k-opt${on2 ? " on" : ""}${shut ? " full" : ""}`}
+                disabled={shut} onClick={() => { setOpt(o); setErr(""); }}>
                 <span className="xpb-k-dot" aria-hidden="true" />
                 <span className="xpb-k-copy">
                   <span className="xpb-k-name">{names[o].name}</span>
                   <span className="xpb-k-d">{names[o].line}</span>
-                  <span className="xpb-k-meta">{amount(o)}</span>
+                  <span className="xpb-k-meta">{shut ? <span className="xpb-k-full">{w.full}</span> : amount(o)}</span>
                 </span>
               </button>
             );
@@ -84,6 +98,14 @@ export function useKtbus({ on, sel, locale, sess }: {
     payload: { ktbus: opt },
     rows: opt ? [{ key: "ktbus", label: w.optK, value: <>{names[opt].name} · <span className="xpb-k-money">{amount(opt)}</span></> }] : [],
     pop: null,
-    refused: () => false,
+    // the bus's seats went while the rider was booking: said on the step, the bus and both closed, the van still open
+    refused: (error, back) => {
+      if (error !== "bus_full") return false;
+      setBusFull(true);
+      if (ktbOnBus(opt)) setOpt(null);
+      setErr(w.busFull);
+      back();
+      return true;
+    },
   };
 }
