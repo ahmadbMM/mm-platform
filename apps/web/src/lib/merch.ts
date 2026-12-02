@@ -272,5 +272,5 @@ export const popKey = (who: string | null) => (who ? `mm_merch_pop_${who}` : "mm
 export const POP_QUIET_COOKIE = "mm_merch_pop";
 
 /** The contact the page names (the tech support number the booking app and My Account give). */
-export const MERCH_WA = "966579543997";
-export const MERCH_WA_SHOWN = "+966 57 954 3997";
+export const MERCH_WA = "966566668818";
+export const MERCH_WA_SHOWN = "+966 56 666 8818";

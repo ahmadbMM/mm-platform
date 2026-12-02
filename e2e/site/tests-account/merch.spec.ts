@@ -76,7 +76,7 @@ test("signed out: the full price and the member price, sold-out sizes, and Sign 
   await expect(page.getByRole("link", { name: "Sign in to order" })).toHaveAttribute("href", "/account?next=%2Fmerch");
   // the returns policy and the seller
   await expect(page.locator(".mc-rules li")).toHaveCount(3);
-  await expect(page.locator(".mc-facts")).toContainText("+966 57 954 3997");
+  await expect(page.locator(".mc-facts")).toContainText("+966 56 666 8818");
   // the VAT and CR numbers are the site's own (Website > Whole site > Legal), the same as the footer's
   const vat = (await page.locator(".mc-facts div").filter({ hasText: "VAT number" }).locator("dd").textContent())!.trim();
   const cr = (await page.locator(".mc-facts div").filter({ hasText: "CR number" }).locator("dd").textContent())!.trim();
