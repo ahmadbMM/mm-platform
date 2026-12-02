@@ -1,5 +1,5 @@
 import { sarText } from "./Sar";
-import { KTB_PRICE, type KtbOpt } from "@/lib/ktbus";
+import { KTB_PRICE, ktbBikeAsk, type KtbBike, type KtbOpt } from "@/lib/ktbus";
 import type { KtbusWords } from "@/components/xp/Ktbus.words";
 
 // A KAUST Triathlon Transport ticket's facts (2026-12-02; lib/ktbus.ts), in the KAUST Triathlon's "Red Sea Dawn" box
@@ -8,6 +8,8 @@ import type { KtbusWords } from "@/components/xp/Ktbus.words";
 // together); the meeting point with its map; when the bus leaves, or "To be announced"; and the round trip.
 type Props = {
   opt: KtbOpt | null;
+  /** Whose bike goes on the van (the van or both): "Your bike: Own / Rented from MicroMobility". */
+  bike?: KtbBike | null;
   /** The meeting point's map, and when the bus leaves: its time and day in the page's words ("" while to be announced). */
   meetMap: string | null; gather: string;
   /** Still ahead and not checked in: the line on how to change it is said. */
@@ -16,7 +18,7 @@ type Props = {
   t: { map: string };
 };
 
-export default function KtbusKnow({ opt, meetMap, gather, open, w, t }: Props) {
+export default function KtbusKnow({ opt, bike = null, meetMap, gather, open, w, t }: Props) {
   const name: Record<KtbOpt, string> = { bus: w.bus, van: w.van, both: w.both };
   return (
     <div className="tk-kt-know tk-ktb-know" data-ktb-know>
@@ -26,6 +28,7 @@ export default function KtbusKnow({ opt, meetMap, gather, open, w, t }: Props) {
           <span className="tk-kt-v">{name[opt]} · <bdi className="tk-amt" dir="ltr">{sarText(KTB_PRICE[opt])}</bdi></span>
         </p>
       )}
+      {ktbBikeAsk(opt) && bike && <p><span className="tk-kt-k">{w.bikeK}</span><span className="tk-kt-v">{bike === "own" ? w.bikeOwnS : w.bikeRentedS}</span></p>}
       {opt && open && <p className="tk-ktb-nochg">{w.noChange}</p>}
       <p>
         <span className="tk-kt-k">{w.meetK}</span>

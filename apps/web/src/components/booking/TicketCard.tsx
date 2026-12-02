@@ -699,7 +699,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {ktbus && !past && kbw && (
           // the option and its price (changed by cancelling and booking again, 2026-12-02 evening), the meeting point, the gathering time or "To be announced", the
           // round trip (2026-12-02)
-          <KtbusKnow opt={primary.ktTrans ?? null} open={canEdit && !active} meetMap={s?.meetUrl ?? null}
+          <KtbusKnow opt={primary.ktTrans ?? null} bike={primary.ktBike ?? null} open={canEdit && !active} meetMap={s?.meetUrl ?? null}
             gather={s?.times ? `${clock(s.times[0])} · ${f({ weekday: "long" })} ${f({ day: "numeric", month: "short" })}` : ""} w={kbw} t={{ map: t.directions }} />
         )}
         {/* KAUST gate access, while answered No or not at all (2026-12-02): where to book it, and "I have it now" */}

@@ -103,8 +103,12 @@ describe("the options", () => {
     // the gate question is answered too, Yes or No (2026-12-02: the booking's last step; No still books)
     expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "bus" }))).toBe("invalid");
     expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "bus", ktGate: true }))).toBeNull();
-    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "van", ktGate: false }))).toBeNull();
+    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "van", ktGate: false, ktBike: "own" }))).toBeNull();
     expect(readKind({ ktbus: "van", ktGate: "maybe" }).ktGate).toBeNull();
+    // whose bike goes on the van: asked on the van and both, never on the bus alone (2026-12-02 evening)
+    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "both", ktGate: true }))).toBe("invalid");
+    expect(ktbusRefusal({ kind: "ktbus" }, readKind({ ktbus: "both", ktGate: true, ktBike: "rented" }))).toBeNull();
+    expect(readKind({ ktBike: "borrowed" }).ktBike).toBeNull();
     expect(ktbusRefusal({ kind: "ktri" }, NO_KIND)).toBeNull();
   });
 });
@@ -236,6 +240,12 @@ describe("a KAUST Triathlon Transport ticket", () => {
     expect(html).not.toContain("Gathering");
     expect(html).not.toContain("Payment needed");
     expect(html).toContain("#7");
+  });
+  it("says whose bike goes on the van", () => {
+    expect(card([row({ kt_bike: "rented" })])).toContain("Your bike");
+    expect(card([row({ kt_bike: "rented" })])).toContain("Rented from MicroMobility");
+    expect(card([row({ kt_bike: "own" })])).toContain(">Own<");
+    expect(card([row({ kt_trans: "bus", price: 100, kt_bike: null })])).not.toContain("Your bike");
   });
   it("has no Change: it is changed by cancelling and booking again", () => {
     const html = card([row({})]);

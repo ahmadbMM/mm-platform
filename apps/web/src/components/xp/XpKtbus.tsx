@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { sarText } from "@/components/booking/Sar";
 import { kindStep } from "@/lib/booking-kinds";
 import type { BookSession } from "@/lib/booking";
-import { KTB_GATE_URL, KTB_OPTS, KTB_PRICE, ktbOptShut, type KtbOpt } from "@/lib/ktbus";
+import { KTB_GATE_URL, KTB_OPTS, KTB_PRICE, ktbBikeAsk, ktbOptShut, type KtbBike, type KtbOpt } from "@/lib/ktbus";
 import { radioKey } from "@/lib/radio-keys";
 import { KindFacts, type XpKindApi } from "./XpKindParts";
 import { ktbusWords, type KtbusWords } from "./Ktbus.words";
@@ -39,6 +39,8 @@ export function useKtbus({ on, sel, locale, sess }: {
   // the last question, on the review (the user, 2026-12-02): KAUST gate access, Yes or No; No shows where to book it at once
   // and still books
   const [gate, setGate] = useState<boolean | null>(null);
+  // whose bike goes on the van, when the option is the van or both (2026-12-02 evening), right after the option
+  const [bike, setBike] = useState<KtbBike | null>(null);
   const sid = mine && sel ? sel.id : "";
   useEffect(() => {
     if (!sid) return;
@@ -51,10 +53,16 @@ export function useKtbus({ on, sel, locale, sess }: {
   if (!mine || !sel) return null;
 
   const names = ktbOptWords(w);
+  const askBike = ktbBikeAsk(opt);
   const next = (go: () => void) => {
     if (!opt) {
       setErr(w.errOpt);
       requestAnimationFrame(() => document.getElementById("xpb-ktb-opt")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      return;
+    }
+    if (askBike && !bike) {
+      setErr(w.bikeErr);
+      requestAnimationFrame(() => document.getElementById("xpb-ktb-bike")?.scrollIntoView({ behavior: "smooth", block: "center" }));
       return;
     }
     go();
@@ -89,8 +97,23 @@ export function useKtbus({ on, sel, locale, sess }: {
             );
           })}
         </div>
-        {err && <p className="bk-ferr" role="alert">{err}</p>}
+        {err && err !== w.bikeErr && <p className="bk-ferr" role="alert">{err}</p>}
       </div>
+      {askBike && (
+        <div className="bk-field" id="xpb-ktb-bike">
+          <span className="bk-label" id="xpb-ktb-bike-l">{w.bikeQ}</span>
+          <div className="xpb-k-opts" role="radiogroup" aria-labelledby="xpb-ktb-bike-l" onKeyDown={keys}>
+            {(["own", "rented"] as const).map((b, n) => (
+              <button key={b} type="button" role="radio" aria-checked={bike === b} tabIndex={(bike ? bike === b : n === 0) ? 0 : -1} data-bike={b} className={`xpb-k-opt${bike === b ? " on" : ""}`}
+                onClick={() => { setBike(b); setErr(""); }}>
+                <span className="xpb-k-dot" aria-hidden="true" />
+                <span className="xpb-k-copy"><span className="xpb-k-name">{b === "own" ? w.bikeOwn : w.bikeRented}</span></span>
+              </button>
+            ))}
+          </div>
+          {err === w.bikeErr && <p className="bk-ferr" role="alert">{err}</p>}
+        </div>
+      )}
       <KindFacts rows={facts} />
     </div>
   );
@@ -115,11 +138,14 @@ export function useKtbus({ on, sel, locale, sess }: {
     last,
     lastReady: gate !== null,
     panel,
-    ready: !!opt,
+    ready: !!opt && (!askBike || !!bike),
     busy: false,
     next,
-    payload: { ktbus: opt, ktGate: gate },
-    rows: opt ? [{ key: "ktbus", label: w.optK, value: <>{names[opt].name} · <span className="xpb-k-money">{amount(opt)}</span></> }] : [],
+    payload: { ktbus: opt, ktGate: gate, ktBike: askBike ? bike : null },
+    rows: opt ? [
+      { key: "ktbus", label: w.optK, value: <>{names[opt].name} · <span className="xpb-k-money">{amount(opt)}</span></> },
+      ...(askBike && bike ? [{ key: "bike", label: w.bikeK, value: bike === "own" ? w.bikeOwnS : w.bikeRentedS }] : []),
+    ] : [],
     pop: null,
     // the bus's seats went while the rider was booking: said on the step, the bus and both closed, the van still open
     // a vehicle filled while the rider was booking: said on the step, its options closed, the other still open

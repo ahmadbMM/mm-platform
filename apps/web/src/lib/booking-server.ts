@@ -9,7 +9,7 @@ import {
 import { typeOffered } from "./bike-kinds";
 import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
 import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
-import { ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
+import { ktbBikeAsk, ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
 import { cleanName } from "./rpc-client";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
@@ -380,7 +380,7 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     // by kt_pair, each priced by the database; BUS_FULL / VAN_FULL / ONE_PER_SESSION / NOT_MEMBER are its refusals
     const k = input.kind ?? NO_KIND;
     const pair = await ktbPairOf(s, acct, fetchImpl);
-    const made = await rpcCall<{ entries?: unknown }>("customer_book_kt_trans", { ...args, p_bus: pair.bus, p_van: pair.van, p_opt: k.ktbus, p_gate: k.ktGate }, fetchImpl);
+    const made = await rpcCall<{ entries?: unknown }>("customer_book_kt_trans", { ...args, p_bus: pair.bus, p_van: pair.van, p_opt: k.ktbus, p_gate: k.ktGate, p_bike: ktbBikeAsk(k.ktbus) ? k.ktBike ?? null : null }, fetchImpl);
     if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error) };
     booked = ktbBookedOf(made.data);
   } else {

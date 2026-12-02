@@ -59,6 +59,13 @@ export const ktbFullOf = (v: unknown): { bus: boolean; van: boolean } => {
 export const ktbOptShut = (o: KtbOpt, full: { bus: boolean; van: boolean }): boolean =>
   (full.bus && (o === "bus" || o === "both")) || (full.van && (o === "van" || o === "both"));
 
+/** Whose bike goes on the van (the user, 2026-12-02 evening: "when choosing the van make sure to ask the customer if he owns
+ *  a bike or was it rented from micromobility"): queue_entries.kt_bike 'own' | 'rented', asked when the option is the van or
+ *  both (ktbBikeAsk), never on the bus alone. */
+export type KtbBike = "own" | "rented";
+export const ktbBikeOf = (v: unknown): KtbBike | null => (v === "own" || v === "rented" ? v : null);
+export const ktbBikeAsk = (o: KtbOpt | null | undefined): boolean => o === "van" || o === "both";
+
 /** The gate answer as stored (queue_entries.kt_gate): true, false, or null before one is given. */
 export const ktbGateOf = (v: unknown): boolean | null => (v === true || v === "true" ? true : v === false || v === "false" ? false : null);
 /** The ticket's gate box (KtbusGate): while the answer is No or none, on a database that has the column (`undefined` reads

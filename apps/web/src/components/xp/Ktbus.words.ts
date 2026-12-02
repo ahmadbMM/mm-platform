@@ -14,7 +14,8 @@ export type KtbusWords = Record<
   | "step" | "optQ" | "bus" | "busD" | "van" | "vanD" | "both" | "bothD" | "errOpt" | "optK" | "meetK" | "meetV"
   | "gatherK" | "tba" | "tripK" | "tripV" | "payK" | "payV" | "holdTitle" | "holdNote" | "buyTitle" | "buySub" | "needPay"
   | "refK" | "pickOpt" | "saveOpt" | "offerTitle" | "offerSub" | "offerBtn" | "short" | "errPaid" | "saved" | "full" | "busFull"
-  | "gateK" | "gateQ" | "gateSub" | "gateNo" | "gateLink" | "gateHave" | "gateErr" | "yes" | "no" | "leavesK" | "vanFull" | "noChange",
+  | "gateK" | "gateQ" | "gateSub" | "gateNo" | "gateLink" | "gateHave" | "gateErr" | "yes" | "no" | "leavesK" | "vanFull" | "noChange"
+  | "bikeQ" | "bikeOwn" | "bikeRented" | "bikeErr" | "bikeK" | "bikeOwnS" | "bikeRentedS",
   string
 >;
 
@@ -40,6 +41,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "KAUST gate access", gateQ: "Do you have KAUST gate access?", gateSub: "You get it from the link when you register for the triathlon race, or when you book your hotel at KAUST.", gateNo: "You need it to enter KAUST. Book your gate access here:", gateLink: "Book KAUST gate access", gateHave: "I have it now", gateErr: "Answer: do you have KAUST gate access?", yes: "Yes", no: "No",
     leavesK: "Bus leaves",
     vanFull: "The van is full. You can still take a seat on the bus.", noChange: "To change, cancel and book again.",
+    bikeQ: "Whose bike goes on the van?", bikeOwn: "My own bike", bikeRented: "A bike I rented from MicroMobility", bikeErr: "Tell us whose bike goes on the van.", bikeK: "Your bike", bikeOwnS: "Own", bikeRentedS: "Rented from MicroMobility",
   },
   ar: {
     step: "وسيلة النقل", optQ: "اختر واحدًا. تذهب الحافلة والشاحنة إلى شاطئ كاوست الحضري وتعودان.",
@@ -62,6 +64,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "تصريح دخول كاوست", gateQ: "هل لديك تصريح دخول بوابة كاوست؟", gateSub: "تحصل عليه من الرابط عند التسجيل في سباق الترايثلون، أو عند حجز فندقك في كاوست.", gateNo: "تحتاجه لدخول كاوست. احجز تصريح الدخول من هنا:", gateLink: "احجز تصريح دخول كاوست", gateHave: "أصبح لدي الآن", gateErr: "أجب: هل لديك تصريح دخول بوابة كاوست؟", yes: "نعم", no: "لا",
     leavesK: "موعد انطلاق الحافلة",
     vanFull: "الشاحنة ممتلئة. ما زال بإمكانك حجز مقعد في الحافلة.", noChange: "للتغيير، ألغِ الحجز واحجز من جديد.",
+    bikeQ: "دراجة من ستنقل الشاحنة؟", bikeOwn: "دراجتي الخاصة", bikeRented: "دراجة استأجرتها من MicroMobility", bikeErr: "أخبرنا دراجة من ستنقلها الشاحنة.", bikeK: "دراجتك", bikeOwnS: "خاصة", bikeRentedS: "مستأجرة من MicroMobility",
   },
   id: {
     step: "Transportasi Anda", optQ: "Pilih satu. Bus dan van pergi ke KAUST Urban Beach lalu kembali.",
@@ -84,6 +87,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "Akses gerbang KAUST", gateQ: "Apakah Anda punya akses gerbang KAUST?", gateSub: "Anda mendapatkannya dari tautan saat mendaftar lomba triathlon, atau saat memesan hotel di KAUST.", gateNo: "Anda memerlukannya untuk masuk ke KAUST. Pesan akses gerbang Anda di sini:", gateLink: "Pesan akses gerbang KAUST", gateHave: "Sekarang saya sudah punya", gateErr: "Jawab Ya atau Tidak.", yes: "Ya", no: "Tidak",
     leavesK: "Bus berangkat",
     vanFull: "Van sudah penuh. Anda masih bisa memesan kursi di bus.", noChange: "Untuk mengubah, batalkan lalu pesan lagi.",
+    bikeQ: "Sepeda siapa yang dibawa van?", bikeOwn: "Sepeda saya sendiri", bikeRented: "Sepeda yang saya sewa dari MicroMobility", bikeErr: "Beri tahu kami sepeda siapa yang dibawa van.", bikeK: "Sepeda Anda", bikeOwnS: "Milik sendiri", bikeRentedS: "Disewa dari MicroMobility",
   },
   ms: {
     step: "Pengangkutan anda", optQ: "Pilih satu. Bas dan van pergi ke KAUST Urban Beach dan kembali.",
@@ -106,6 +110,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "Akses pintu masuk KAUST", gateQ: "Adakah anda mempunyai akses pintu masuk KAUST?", gateSub: "Anda mendapatkannya melalui pautan semasa mendaftar untuk perlumbaan triatlon, atau semasa menempah hotel di KAUST.", gateNo: "Anda memerlukannya untuk masuk ke KAUST. Tempah akses pintu masuk di sini:", gateLink: "Tempah akses pintu masuk KAUST", gateHave: "Saya sudah ada", gateErr: "Jawab: adakah anda mempunyai akses pintu masuk KAUST?", yes: "Ya", no: "Tidak",
     leavesK: "Bas bertolak",
     vanFull: "Van sudah penuh. Anda masih boleh menempah tempat duduk dalam bas.", noChange: "Untuk menukar, batalkan dan tempah semula.",
+    bikeQ: "Basikal siapa yang dibawa van?", bikeOwn: "Basikal saya sendiri", bikeRented: "Basikal yang saya sewa daripada MicroMobility", bikeErr: "Beritahu kami basikal siapa yang dibawa van.", bikeK: "Basikal anda", bikeOwnS: "Milik sendiri", bikeRentedS: "Disewa daripada MicroMobility",
   },
   de: {
     step: "Deine Fahrt", optQ: "Wähle eine Option. Bus und Transporter fahren zum KAUST Urban Beach und zurück.",
@@ -128,6 +133,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "KAUST-Zugang", gateQ: "Hast du einen Zugang für das KAUST-Tor?", gateSub: "Du bekommst ihn über den Link bei der Anmeldung zum Triathlon oder bei der Buchung deines Hotels in der KAUST.", gateNo: "Ohne ihn kommst du nicht in die KAUST. Buche deinen Zugang hier:", gateLink: "KAUST-Zugang buchen", gateHave: "Jetzt habe ich ihn", gateErr: "Antworte mit Ja oder Nein.", yes: "Ja", no: "Nein",
     leavesK: "Abfahrt des Busses",
     vanFull: "Der Transporter ist voll. Einen Platz im Bus kannst du noch buchen.", noChange: "Zum Ändern stornieren und neu buchen.",
+    bikeQ: "Wessen Rad fährt im Transporter mit?", bikeOwn: "Mein eigenes Rad", bikeRented: "Ein bei MicroMobility gemietetes Rad", bikeErr: "Sag uns, wessen Rad im Transporter mitfährt.", bikeK: "Dein Rad", bikeOwnS: "Eigenes", bikeRentedS: "Gemietet bei MicroMobility",
   },
   es: {
     step: "Tu transporte", optQ: "Elige una opción. El autobús y la furgoneta van a KAUST Urban Beach y vuelven.",
@@ -150,6 +156,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "Acceso a KAUST", gateQ: "¿Tienes acceso a la puerta de KAUST?", gateSub: "Lo obtienes con el enlace al inscribirte en la carrera de triatlón, o al reservar tu hotel en KAUST.", gateNo: "Lo necesitas para entrar en KAUST. Reserva tu acceso aquí:", gateLink: "Reservar acceso a KAUST", gateHave: "Ya lo tengo", gateErr: "Responde: ¿tienes acceso a la puerta de KAUST?", yes: "Sí", no: "No",
     leavesK: "Salida del autobús",
     vanFull: "La furgoneta está llena. Aún puedes reservar una plaza en el autobús.", noChange: "Para cambiarlo, cancela y vuelve a reservar.",
+    bikeQ: "¿De quién es la bici que va en la furgoneta?", bikeOwn: "Mi propia bici", bikeRented: "Una bici que alquilé a MicroMobility", bikeErr: "Dinos de quién es la bici que va en la furgoneta.", bikeK: "Tu bici", bikeOwnS: "Propia", bikeRentedS: "Alquilada a MicroMobility",
   },
   fr: {
     step: "Votre transport", optQ: "Choisissez une option. Le bus et la camionnette vont à KAUST Urban Beach et reviennent.",
@@ -172,6 +179,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "Accès à KAUST", gateQ: "Avez-vous un accès au portail de KAUST ?", gateSub: "Vous l’obtenez par le lien lors de votre inscription à la course de triathlon, ou lors de la réservation de votre hôtel à KAUST.", gateNo: "Il vous faut pour entrer à KAUST. Réservez votre accès ici :", gateLink: "Réserver l’accès à KAUST", gateHave: "Je l’ai maintenant", gateErr: "Répondez : avez-vous un accès au portail de KAUST ?", yes: "Oui", no: "Non",
     leavesK: "Départ du bus",
     vanFull: "La camionnette est complète. Vous pouvez encore réserver une place dans le bus.", noChange: "Pour modifier, annulez puis réservez à nouveau.",
+    bikeQ: "À qui est le vélo qui va dans la camionnette ?", bikeOwn: "Mon propre vélo", bikeRented: "Un vélo loué chez MicroMobility", bikeErr: "Dites-nous à qui est le vélo qui va dans la camionnette.", bikeK: "Votre vélo", bikeOwnS: "Personnel", bikeRentedS: "Loué chez MicroMobility",
   },
   pt: {
     step: "Seu transporte", optQ: "Escolha uma opção. O ônibus e a van vão para KAUST Urban Beach e voltam.",
@@ -194,6 +202,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "Acesso à KAUST", gateQ: "Você tem acesso ao portão da KAUST?", gateSub: "Você o recebe pelo link ao se inscrever na prova de triatlo, ou ao reservar seu hotel na KAUST.", gateNo: "Você precisa dele para entrar na KAUST. Reserve seu acesso aqui:", gateLink: "Reservar acesso à KAUST", gateHave: "Já tenho", gateErr: "Responda: você tem acesso ao portão da KAUST?", yes: "Sim", no: "Não",
     leavesK: "Saída do ônibus",
     vanFull: "A van está lotada. Você ainda pode reservar um lugar no ônibus.", noChange: "Para mudar, cancele e reserve de novo.",
+    bikeQ: "De quem é a bicicleta que vai na van?", bikeOwn: "Minha própria bicicleta", bikeRented: "Uma bicicleta que aluguei da MicroMobility", bikeErr: "Diga de quem é a bicicleta que vai na van.", bikeK: "Sua bicicleta", bikeOwnS: "Própria", bikeRentedS: "Alugada da MicroMobility",
   },
   tl: {
     step: "Ang sakay mo", optQ: "Pumili ng isa. Ang bus at ang van ay papuntang KAUST Urban Beach at pabalik.",
@@ -216,6 +225,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "Gate access sa KAUST", gateQ: "Mayroon ka bang gate access sa KAUST?", gateSub: "Makukuha mo ito sa link kapag nagparehistro ka sa triathlon race, o kapag nag-book ka ng hotel sa KAUST.", gateNo: "Kailangan mo ito para makapasok sa KAUST. I-book ang gate access mo rito:", gateLink: "Mag-book ng KAUST gate access", gateHave: "Mayroon na ako", gateErr: "Sumagot: mayroon ka bang gate access sa KAUST?", yes: "Oo", no: "Hindi",
     leavesK: "Alis ng bus",
     vanFull: "Puno na ang van. Puwede ka pa ring mag-book ng upuan sa bus.", noChange: "Para magpalit, i-cancel at mag-book ulit.",
+    bikeQ: "Kaninong bisikleta ang isasakay sa van?", bikeOwn: "Sarili kong bisikleta", bikeRented: "Bisikletang inupahan ko sa MicroMobility", bikeErr: "Sabihin sa amin kung kaninong bisikleta ang isasakay sa van.", bikeK: "Ang bisikleta mo", bikeOwnS: "Sarili", bikeRentedS: "Inupahan sa MicroMobility",
   },
   ru: {
     step: "Ваш трансфер", optQ: "Выберите один вариант. Автобус и фургон едут до KAUST Urban Beach и обратно.",
@@ -238,6 +248,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "Пропуск в KAUST", gateQ: "У вас есть пропуск на въезд в KAUST?", gateSub: "Вы получаете его по ссылке при регистрации на триатлон или при бронировании отеля в KAUST.", gateNo: "Без него нельзя попасть в KAUST. Оформите пропуск здесь:", gateLink: "Оформить пропуск в KAUST", gateHave: "Теперь он у меня есть", gateErr: "Ответьте «Да» или «Нет».", yes: "Да", no: "Нет",
     leavesK: "Отправление автобуса",
     vanFull: "Фургон заполнен. Место в автобусе ещё можно забронировать.", noChange: "Чтобы изменить, отмените бронь и забронируйте заново.",
+    bikeQ: "Чей велосипед едет в фургоне?", bikeOwn: "Мой собственный велосипед", bikeRented: "Велосипед, арендованный в MicroMobility", bikeErr: "Укажите, чей велосипед едет в фургоне.", bikeK: "Ваш велосипед", bikeOwnS: "Собственный", bikeRentedS: "Арендован в MicroMobility",
   },
   ur: {
     step: "آپ کی سواری", optQ: "ایک منتخب کریں۔ بس اور وین KAUST اربن بیچ جاتی ہیں اور واپس آتی ہیں۔",
@@ -260,6 +271,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "کاوسٹ گیٹ رسائی", gateQ: "کیا آپ کے پاس KAUST گیٹ میں داخلے کی اجازت ہے؟", gateSub: "یہ آپ کو ٹرائتھلون ریس میں رجسٹریشن کے لنک سے، یا KAUST میں ہوٹل بک کرتے وقت ملتی ہے۔", gateNo: "KAUST میں داخلے کے لیے اس کی ضرورت ہے۔ یہاں داخلے کی اجازت بک کریں:", gateLink: "KAUST داخلہ بک کریں", gateHave: "اب میرے پاس ہے", gateErr: "جواب دیں: کیا آپ کے پاس KAUST گیٹ میں داخلے کی اجازت ہے؟", yes: "ہاں", no: "نہیں",
     leavesK: "بس کی روانگی",
     vanFull: "وین بھر گئی ہے۔ آپ اب بھی بس میں سیٹ بک کر سکتے ہیں۔", noChange: "تبدیلی کے لیے بکنگ منسوخ کر کے دوبارہ بک کریں۔",
+    bikeQ: "وین میں کس کی سائیکل جائے گی؟", bikeOwn: "میری اپنی سائیکل", bikeRented: "MicroMobility سے کرائے پر لی گئی سائیکل", bikeErr: "ہمیں بتائیں کہ وین میں کس کی سائیکل جائے گی۔", bikeK: "آپ کی سائیکل", bikeOwnS: "اپنی", bikeRentedS: "MicroMobility سے کرائے پر",
   },
   hi: {
     step: "आपका ट्रांसपोर्ट", optQ: "एक चुनें। बस और वैन KAUST अर्बन बीच जाती हैं और लौटती हैं।",
@@ -282,6 +294,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "KAUST गेट एक्सेस", gateQ: "क्या आपके पास KAUST गेट प्रवेश है?", gateSub: "यह आपको ट्रायथलॉन रेस में पंजीकरण के लिंक से, या KAUST में होटल बुक करते समय मिलता है।", gateNo: "KAUST में प्रवेश के लिए इसकी ज़रूरत है। यहाँ गेट प्रवेश बुक करें:", gateLink: "KAUST गेट प्रवेश बुक करें", gateHave: "अब मेरे पास है", gateErr: "जवाब दें: क्या आपके पास KAUST गेट प्रवेश है?", yes: "हाँ", no: "नहीं",
     leavesK: "बस रवाना होगी",
     vanFull: "वैन भर गई है। आप अब भी बस में सीट बुक कर सकते हैं।", noChange: "बदलने के लिए बुकिंग रद्द करें और फिर से बुक करें।",
+    bikeQ: "वैन में किसकी साइकिल जाएगी?", bikeOwn: "मेरी अपनी साइकिल", bikeRented: "MicroMobility से किराए पर ली गई साइकिल", bikeErr: "बताइए कि वैन में किसकी साइकिल जाएगी।", bikeK: "आपकी साइकिल", bikeOwnS: "अपनी", bikeRentedS: "MicroMobility से किराए पर",
   },
   ne: {
     step: "तपाईंको यातायात", optQ: "एउटा छान्नुहोस्। बस र भ्यान KAUST अर्बन बिच जान्छन् र फर्किन्छन्।",
@@ -304,6 +317,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "KAUST गेट पहुँच", gateQ: "के तपाईंसँग KAUST गेट प्रवेश अनुमति छ?", gateSub: "ट्रायथलन दौडमा दर्ता गर्दा पाइने लिङ्कबाट, वा KAUST मा होटल बुक गर्दा यो पाइन्छ।", gateNo: "KAUST भित्र जान यो चाहिन्छ। यहाँ गेट प्रवेश बुक गर्नुहोस्:", gateLink: "KAUST गेट प्रवेश बुक गर्नुहोस्", gateHave: "अब मसँग छ", gateErr: "जवाफ दिनुहोस्: के तपाईंसँग KAUST गेट प्रवेश अनुमति छ?", yes: "छ", no: "छैन",
     leavesK: "बस छुट्ने समय",
     vanFull: "भ्यान भरिएको छ। तपाईं अझै बसमा सिट बुक गर्न सक्नुहुन्छ।", noChange: "परिवर्तन गर्न रद्द गरेर फेरि बुक गर्नुहोस्।",
+    bikeQ: "भ्यानमा कसको साइकल जान्छ?", bikeOwn: "मेरो आफ्नै साइकल", bikeRented: "MicroMobility बाट भाडामा लिएको साइकल", bikeErr: "भ्यानमा कसको साइकल जान्छ भन्नुहोस्।", bikeK: "तपाईंको साइकल", bikeOwnS: "आफ्नै", bikeRentedS: "MicroMobility बाट भाडामा",
   },
   bn: {
     step: "আপনার পরিবহন", optQ: "একটি বেছে নিন। বাস ও ভ্যান KAUST আরবান বিচে যায় এবং ফিরে আসে।",
@@ -326,6 +340,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "KAUST গেট অ্যাক্সেস", gateQ: "আপনার কি KAUST গেটে প্রবেশের অনুমতি আছে?", gateSub: "ট্রায়াথলন রেসে নিবন্ধনের লিঙ্ক থেকে, বা KAUST এ হোটেল বুক করার সময় আপনি এটি পাবেন।", gateNo: "KAUST এ ঢুকতে এটি লাগবে। এখানে গেট প্রবেশ বুক করুন:", gateLink: "KAUST গেট প্রবেশ বুক করুন", gateHave: "এখন আমার আছে", gateErr: "উত্তর দিন: আপনার কি KAUST গেটে প্রবেশের অনুমতি আছে?", yes: "হ্যাঁ", no: "না",
     leavesK: "বাস ছাড়বে",
     vanFull: "ভ্যান পূর্ণ। আপনি এখনও বাসে সিট বুক করতে পারেন।", noChange: "পরিবর্তন করতে বাতিল করে আবার বুক করুন।",
+    bikeQ: "ভ্যানে কার সাইকেল যাবে?", bikeOwn: "আমার নিজের সাইকেল", bikeRented: "MicroMobility থেকে ভাড়া নেওয়া সাইকেল", bikeErr: "ভ্যানে কার সাইকেল যাবে জানান।", bikeK: "আপনার সাইকেল", bikeOwnS: "নিজের", bikeRentedS: "MicroMobility থেকে ভাড়া",
   },
   zh: {
     step: "您的交通", optQ: "请选择一项。大巴和货车前往 KAUST Urban Beach 并返回。",
@@ -348,6 +363,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "KAUST 入门许可", gateQ: "您有 KAUST 入门许可吗？", gateSub: "报名铁人三项比赛时通过链接获得，或在 KAUST 预订酒店时获得。", gateNo: "进入 KAUST 需要此许可。请在此预订入门许可：", gateLink: "预订 KAUST 入门许可", gateHave: "我现在有了", gateErr: "请回答“是”或“否”。", yes: "是", no: "否",
     leavesK: "大巴出发",
     vanFull: "货车已满。您仍可预订大巴座位。", noChange: "如需更改，请取消后重新预订。",
+    bikeQ: "货车运送的是谁的自行车？", bikeOwn: "我自己的自行车", bikeRented: "我从 MicroMobility 租的自行车", bikeErr: "请告诉我们货车运送的是谁的自行车。", bikeK: "您的自行车", bikeOwnS: "自有", bikeRentedS: "租自 MicroMobility",
   },
   ja: {
     step: "移動手段", optQ: "1つ選んでください。バスとバンは KAUST Urban Beach まで往復します。",
@@ -370,6 +386,7 @@ export const KTBUS_WORDS: Record<Locale, KtbusWords> = {
     gateK: "KAUST 入構許可", gateQ: "KAUST の入構許可をお持ちですか？", gateSub: "トライアスロンの参加登録時のリンク、または KAUST のホテル予約時に取得できます。", gateNo: "KAUST に入るには入構許可が必要です。こちらから申請してください：", gateLink: "KAUST 入構許可を申請", gateHave: "今は持っています", gateErr: "「はい」か「いいえ」で答えてください。", yes: "はい", no: "いいえ",
     leavesK: "バス出発",
     vanFull: "バンは満員です。バスの座席はまだ予約できます。", noChange: "変更するには、キャンセルしてから予約し直してください。",
+    bikeQ: "バンで運ぶのはどの自転車ですか？", bikeOwn: "自分の自転車", bikeRented: "MicroMobility でレンタルした自転車", bikeErr: "バンで運ぶ自転車を選んでください。", bikeK: "お客様の自転車", bikeOwnS: "自分のもの", bikeRentedS: "MicroMobility でレンタル",
   },
 };
 

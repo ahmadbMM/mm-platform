@@ -11,7 +11,7 @@ import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
 import { AH_VENUE, ahConfig, ahEntry, ahHold, isArenaId, type AhConfig, type AhEntry } from "./arena";
 import { isBloodId } from "./blood";
 import { igOf } from "./instagram";
-import { ktbGateOf, ktbHold, ktbOptOf, ktbPairHidden, ktbTimes, ktbVehOf, type KtbOpt, type KtbVeh } from "./ktbus";
+import { ktbBikeOf, ktbGateOf, ktbHold, type KtbBike, ktbOptOf, ktbPairHidden, ktbTimes, ktbVehOf, type KtbOpt, type KtbVeh } from "./ktbus";
 import { KTRI_VENUE, triLegsOf, triRaceOf, triTeamOf, type TriLeg, type TriRace } from "./ktri";
 import { PAINT_VENUE } from "./paint";
 import { wedMeetUrl } from "./wed";
@@ -78,6 +78,8 @@ export type TicketRow = {
   ktGate?: boolean | null;
   /** The other row of a 'both' transport booking (queue_entries.kt_pair, 2026-12-02 evening), else null; absent without the column. */
   ktPair?: string | null;
+  /** Whose bike goes on the van (queue_entries.kt_bike: 'own' | 'rented'), null when not said; absent without the column. */
+  ktBike?: KtbBike | null;
   /** The promo code the row was booked with (queue_entries.promo_code) and the Saturday ride code (ride_code, rentals
    *  20261108120000), else null: the ticket names each with its kind (codeKindOf; the booking app's _codeRowHtml, 2026-11-08). */
   promoCode?: string | null; rideCode?: string | null;
@@ -220,6 +222,7 @@ export function ticketRow(r: Row): TicketRow | null {
     ...("kt_trans" in r ? { ktTrans: ktbOptOf(r.kt_trans) } : {}),
     ...("kt_gate" in r ? { ktGate: ktbGateOf(r.kt_gate) } : {}),
     ...("kt_pair" in r ? { ktPair: S(r.kt_pair) || null } : {}),
+    ...("kt_bike" in r ? { ktBike: ktbBikeOf(r.kt_bike) } : {}),
     ...("vl_ticket" in r ? { vlTicket: r.vl_ticket === "have" || r.vl_ticket === "buy" ? r.vl_ticket : null, vlReceiptAt: S(r.vl_receipt_at) || null } : {}),
     // the codes it was booked with (2026-11-08): letters, digits and dashes as the database keeps them, else none
     promoCode: /^[A-Za-z0-9_-]{1,40}$/.test(S(r.promo_code)) ? S(r.promo_code) : null,
