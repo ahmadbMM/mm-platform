@@ -4,7 +4,7 @@ import "@/components/account/rating.css";
 import "./merch.css";
 import { useEffect, useRef, useState } from "react";
 import { merchWords } from "./Merch.words";
-import { MERCH_ART, MERCH_PATH, POP_QUIET_COOKIE, popKey } from "@/lib/merch";
+import { MERCH_ART, MERCH_PATH, NO_LOOK, POP_QUIET_COOKIE, accentStyle, lookText, popKey, type MerchLook } from "@/lib/merch";
 
 // The MMC x KAUST pop-up on Home (the owner, 2026-12-02): centred, once per person - per device before sign-in, per
 // account after (this browser's storage, lib/merch.ts popKey) - with the collection's picture, its line, "Shop the
@@ -14,7 +14,7 @@ import { MERCH_ART, MERCH_PATH, POP_QUIET_COOKIE, popKey } from "@/lib/merch";
 // carries the cookie POP_QUIET_COOKIE (e2e/site/xp-state.ts).
 const SHOWN = "1";
 
-export default function MerchPop({ locale, who }: { locale: string; who: string | null }) {
+export default function MerchPop({ locale, who, look = NO_LOOK }: { locale: string; who: string | null; look?: MerchLook }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const key = popKey(who);
@@ -33,11 +33,12 @@ export default function MerchPop({ locale, who }: { locale: string; who: string 
     return () => window.clearInterval(t);
   }, [who]);
   if (!open) return null;
-  return <Pop locale={locale} onClose={() => setOpen(false)} />;
+  return <Pop locale={locale} look={look} onClose={() => setOpen(false)} />;
 }
 
-function Pop({ locale, onClose }: { locale: string; onClose: () => void }) {
+function Pop({ locale, look, onClose }: { locale: string; look: MerchLook; onClose: () => void }) {
   const w = merchWords(locale);
+  const title = lookText(look.text.popup_title, locale);
   const box = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
@@ -65,15 +66,15 @@ function Pop({ locale, onClose }: { locale: string; onClose: () => void }) {
   }, []);
   return (
     <div className="rg-gate" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={box} className="rg-box mch-pop mch-pop-box" role="dialog" aria-modal="true" aria-labelledby="mch-pop-h" aria-describedby="mch-pop-s" tabIndex={-1}>
+      <div ref={box} className={`rg-box mch-pop mch-pop-box${look.accent ? " mch-ac" : ""}`} style={accentStyle(look.accent)} role="dialog" aria-modal="true" aria-labelledby="mch-pop-h" aria-describedby="mch-pop-s" tabIndex={-1}>
         <img className="mch-pop-art" src={MERCH_ART} alt="" width={823} height={600} />
         <button type="button" className="mch-x" aria-label={w.close} onClick={onClose}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
         <div className="mch-pop-in">
-          <p className="rg-kicker">{w.hmKicker}</p>
-          <h2 id="mch-pop-h" className="rg-title"><bdi dir="ltr">MMC x KAUST</bdi></h2>
-          <p id="mch-pop-s">{w.hmText}</p>
+          <p className="rg-kicker">{lookText(look.text.badge, locale) ?? w.hmKicker}</p>
+          <h2 id="mch-pop-h" className="rg-title">{title ? <bdi>{title}</bdi> : <bdi dir="ltr">MMC x KAUST</bdi>}</h2>
+          <p id="mch-pop-s">{lookText(look.text.popup_text, locale) ?? w.hmText}</p>
           <div className="mch-pop-acts">
             <a className="rr-send mch-pop-go fx-gate-go" href={MERCH_PATH}>{w.hmGo}</a>
             <button type="button" className="rg-out" onClick={onClose}>{w.notNow}</button>

@@ -38,6 +38,8 @@ export type MerchItem = {
   /** In stock (true) or sold out, per colour and size: only the colours and sizes the item comes in (the white hoodie
    *  was dropped, 2026-12-02), so never index it without a guard - use colorsOf / sizesFor / inStockAt. */
   sizes: Partial<Record<Color, Partial<Record<Size, boolean>>>>;
+  /** Staff's look for the item (merch_items.look): its words, pictures and colour names; empty = today's. */
+  look: ItemLook;
 };
 export type Bank = { bank: string; bankAr: string; beneficiary: string; beneficiaryAr: string; iban: string; accountNo: string };
 export type OrderLine = { item: string; color: Color; size: Size; qty: number; unit: number };
@@ -49,6 +51,8 @@ export type Merch = {
   /** Signed in only: the rider's tier, the bank details and their own orders. */
   tier: Tier | null; bank: Bank | null; orders: MerchOrder[] | null;
   chart: SizeChart | null;
+  /** Staff's look for the page (merch_settings.look); empty = today's page exactly. */
+  look: MerchLook;
 };
 
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
@@ -128,7 +132,7 @@ function chartOf(v: unknown): SizeChart | null {
 }
 
 /** merch_public's or customer_merch's answer; null for anything else (customer_merch answers null for a bad token). */
-export function readMerch(v: unknown): Merch | null {
+export function readMerch(v: unknown, store?: string): Merch | null {
   const o = obj(v);
   if (!o || !Array.isArray(o.items)) return null;
   // the rider's own price: on the item (unit), or in a map by item id (unit / units)
@@ -139,20 +143,141 @@ export function readMerch(v: unknown): Merch | null {
     const full = num(i.price_full), member = num(i.price_member);
     if (full == null || member == null) return [];
     const unit = num(i.unit) ?? num(units?.[i.id]);
-    return [{ id: i.id, name: str(i.name) || i.id, nameAr: str(i.name_ar), full, member, unit, sizes: sizesOf(i.sizes) }];
+    return [{ id: i.id, name: str(i.name) || i.id, nameAr: str(i.name_ar), full, member, unit, sizes: sizesOf(i.sizes), look: readItemLook(i.look, store) }];
   });
   const tier = TIERS.has(o.tier as Tier) ? (o.tier as Tier) : null;
   return {
     open: o.open === true, items, ktriOpen: o.ktri_open === true, vatNo: str(o.vat_no), crNo: str(o.cr_no),
     tier, bank: bankOf(o.bank), orders: tier || "orders" in o ? ordersOf(o.orders) : null,
-    chart: chartOf(o.size_chart),
+    chart: chartOf(o.size_chart), look: readLook(o.look, store),
   };
 }
+
+// ── Staff's look (the user, 2026-12-03: "include customizationn as much as possible ... in the merch page too") ──────
+// merch_settings.look and merch_items.look (rentals migration 20261203120000_merch_look), as the booking app's page reads
+// them: a text staff wrote, per language, in the visitor's language, else English, else the page's own word; switches
+// that are on unless staff turned them off; an accent colour; a banner; the collection places staff do not offer; and
+// per item a name, a description, a badge, pictures per colour and colour names. A picture is taken only from the
+// booking app's photo store or from the MicroMobility sites (okImg); anything else is dropped. Missing = today's page.
+export type LangText = Record<string, string>;
+export const LOOK_TEXTS = ["title", "intro", "card_title", "card_text", "popup_title", "popup_text", "returns", "collect_note", "badge"] as const;
+export type LookText = (typeof LOOK_TEXTS)[number];
+export const LOOK_SHOWS = ["home_card", "popup", "size_chart", "returns", "vat", "seller"] as const;
+export type LookShow = (typeof LOOK_SHOWS)[number];
+export const ACCENTS = ["green", "black", "orange", "blue", "red", "purple"] as const;
+export type Accent = (typeof ACCENTS)[number];
+export type MerchLook = {
+  text: Partial<Record<LookText, LangText>>;
+  show: Record<LookShow, boolean>;
+  accent: Accent | null;
+  hero: string | null;
+  /** false: staff do not offer the place to riders. */
+  pickups: Record<Pickup, boolean>;
+  pickupText: Partial<Record<Pickup, LangText>>;
+};
+export type ItemLook = {
+  name: LangText | null; desc: LangText | null; badge: LangText | null;
+  photos: Partial<Record<Color, string[]>>;
+  colors: Partial<Record<Color, LangText>>;
+};
+export const NO_LOOK: MerchLook = {
+  text: {}, show: { home_card: true, popup: true, size_chart: true, returns: true, vat: true, seller: true },
+  accent: null, hero: null, pickups: { ktri: true, branch: true, jcc: true }, pickupText: {},
+};
+export const NO_ITEM_LOOK: ItemLook = { name: null, desc: null, badge: null, photos: {}, colors: {} };
+
+const LANG = /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/;
+const TEXT_MAX = 2000;
+const PHOTOS_MAX = 8;
+/** A text in several languages: only language codes with a non-empty text; null when there is none. */
+function langText(v: unknown): LangText | null {
+  const o = obj(v);
+  if (!o) return null;
+  const out: LangText = {};
+  for (const [k, t] of Object.entries(o)) {
+    const s = typeof t === "string" ? t.replace(/\r\n?/g, "\n").trim().slice(0, TEXT_MAX) : "";
+    if (s && LANG.test(k)) out[k] = s;
+  }
+  return Object.keys(out).length ? out : null;
+}
+/** A text in the visitor's language, else English; null when staff wrote neither (the page's own word then). */
+export const lookText = (t: LangText | null | undefined, locale: string): string | null => (t ? t[locale] || t.en || null : null);
+
+/** Whether a picture may be shown: https only, from the booking app's photo store (the `photos` bucket, on the site's
+ *  database or on a supabase.co project, as the booking app takes them) or from micromobility.sa /
+ *  experiences.micromobility.sa. */
+export function okImg(v: unknown, store: string | undefined = process.env.NEXT_PUBLIC_SUPABASE_URL): v is string {
+  if (typeof v !== "string" || v.length > 1000) return false;
+  let u: URL;
+  try { u = new URL(v); } catch { return false; }
+  if (u.protocol !== "https:" || u.username || u.password || u.port) return false;
+  if (u.hostname === "micromobility.sa" || u.hostname === "experiences.micromobility.sa") return true;
+  if (!u.pathname.startsWith("/storage/v1/object/public/photos/") || u.pathname.length <= 33) return false;
+  if (/^[a-z0-9]+\.supabase\.co$/.test(u.hostname)) return true;
+  let base: URL;
+  try { base = new URL(store || ""); } catch { return false; }
+  return base.protocol === "https:" && u.host === base.host;
+}
+
+function textsOf<K extends string>(v: unknown, keys: readonly K[]): Partial<Record<K, LangText>> {
+  const o = obj(v);
+  const out: Partial<Record<K, LangText>> = {};
+  for (const k of keys) { const t = langText(o?.[k]); if (t) out[k] = t; }
+  return out;
+}
+
+/** merch_settings.look, read: anything staff did not set is today's. */
+export function readLook(v: unknown, store?: string): MerchLook {
+  const o = obj(v);
+  if (!o) return NO_LOOK;
+  const show = obj(o.show), pk = obj(o.pickups);
+  return {
+    text: textsOf(o.text, LOOK_TEXTS),
+    show: Object.fromEntries(LOOK_SHOWS.map((k) => [k, show?.[k] !== false])) as MerchLook["show"],
+    accent: (ACCENTS as readonly unknown[]).includes(o.accent) ? (o.accent as Accent) : null,
+    hero: okImg(o.hero, store) ? o.hero : null,
+    pickups: Object.fromEntries(PICKUPS.map((p) => [p, pk?.[p] !== false])) as MerchLook["pickups"],
+    pickupText: textsOf(o.pickup_text, PICKUPS),
+  };
+}
+
+/** merch_items.look, read: its words, its pictures per colour (allowed ones only, 8 at most) and its colour names. */
+export function readItemLook(v: unknown, store?: string): ItemLook {
+  const o = obj(v);
+  if (!o) return NO_ITEM_LOOK;
+  const t = obj(o.text), ph = obj(o.photos);
+  const photos: ItemLook["photos"] = {};
+  for (const c of COLORS) {
+    const a = Array.isArray(ph?.[c]) ? (ph[c] as unknown[]).filter((u): u is string => okImg(u, store)).slice(0, PHOTOS_MAX) : [];
+    if (a.length) photos[c] = a;
+  }
+  return { name: langText(t?.name), desc: langText(t?.desc), badge: langText(t?.badge), photos, colors: textsOf(o.colors, COLORS) };
+}
+
+/** The collection places offered to a rider: the KAUST Triathlon's only while it is open, and none staff turned off. */
+export const pickupsFor = (m: Pick<Merch, "ktriOpen" | "look">): Pickup[] =>
+  PICKUPS.filter((p) => (p !== "ktri" || m.ktriOpen) && m.look.pickups[p]);
+
+/** An item's pictures in a colour: staff's (look.photos), else the built-in front and back. */
+export const photosOf = (it: MerchItem, c: Color): string[] => it.look.photos[c] ?? [merchImg(it.id, c, "front"), merchImg(it.id, c, "back")];
+
+/** The accent's colour on the page's light ground (the booking app's own) and on the dark Home card. */
+export const ACCENT_HEX: Record<Accent, { on: string; dark: string }> = {
+  green: { on: "#16a34a", dark: "#03ff89" }, black: { on: "#111827", dark: "#fbf9f4" }, orange: { on: "#ea580c", dark: "#ff9a3c" },
+  blue: { on: "#2563eb", dark: "#6cb6ff" }, red: { on: "#dc2626", dark: "#ff6b6b" }, purple: { on: "#7c3aed", dark: "#c9a2ff" },
+};
+/** The style that carries an accent (merch.css .mc-ac / .mch-ac); nothing without one. */
+export const accentStyle = (a: Accent | null) =>
+  a ? ({ "--mc-ac": ACCENT_HEX[a].on, "--mc-ac-dk": ACCENT_HEX[a].dark } as Record<string, string>) : undefined;
 
 /** The route's answer, which is already read (readMerch) on the server: checked for its shape, not read again. */
 export function asMerch(v: unknown): Merch | null {
   const o = obj(v);
-  return o && Array.isArray(o.items) && typeof o.open === "boolean" ? (o as unknown as Merch) : null;
+  if (!o || !Array.isArray(o.items) || typeof o.open !== "boolean") return null;
+  const m = o as unknown as Merch;
+  // an answer from before the look (a page still open across a deploy) reads as today's page
+  if (m.look && m.items.every((i) => i.look)) return m;
+  return { ...m, look: m.look ?? NO_LOOK, items: m.items.map((i) => (i.look ? i : { ...i, look: NO_ITEM_LOOK })) };
 }
 
 /** Whether a rider still has an order on its way (waiting for the check, or reserved): the account menu keeps its row to

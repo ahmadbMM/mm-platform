@@ -8,8 +8,8 @@ import "@/components/account/account.css";
 import { siteSchema } from "@/content/pages/site";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { asLocale, resolvePage } from "@/lib/content";
-import { MERCH_ART, MERCH_PATH } from "@/lib/merch";
-import { readMerchFor } from "@/lib/merch-server";
+import { MERCH_ART, MERCH_PATH, NO_LOOK, accentStyle, lookText } from "@/lib/merch";
+import { merchLook, readMerchFor } from "@/lib/merch-server";
 import { pageState } from "@/lib/page-state";
 
 // micromobility.sa/merch - the MMC x KAUST collection (the owner, 2026-12-02; lib/merch.ts, rentals migration
@@ -20,8 +20,10 @@ import { pageState } from "@/lib/page-state";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const { closed } = await pageState();
-  const w = merchWords(locale);
-  return pageMeta({ path: MERCH_PATH, locale, title: `${w.title} · Micromobility`, description: w.hmText, image: MERCH_ART, closed });
+  const w = merchWords(locale), look = await merchLook();
+  // staff's title and card line (merch_settings.look) when they wrote them, read once a minute
+  const title = lookText(look.text.title, locale) ?? w.title, text = lookText(look.text.card_text, locale) ?? w.hmText;
+  return pageMeta({ path: MERCH_PATH, locale, title: `${title} · Micromobility`, description: text, image: MERCH_ART, closed });
 }
 
 // The seller's name and its VAT and CR numbers, from the site's own settings (Website > Whole site > Legal), as the footer
@@ -37,14 +39,16 @@ export default async function MerchPage({ params }: { params: Promise<{ locale: 
   const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const [{ content, previewing, hidden }, { merch, signedIn }] = await Promise.all([pageState(), readMerchFor(acct)]);
   const site = resolvePage(siteSchema, content, L);
-  const w = merchWords(locale);
+  const w = merchWords(locale), look = merch?.look ?? NO_LOOK;
+  // staff's words (merch_settings.look) in the visitor's language, else English, else the page's own; their accent colour
+  const T = (k: "title" | "intro", own: string) => lookText(look.text[k], locale) ?? own;
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <div className="ac ac-in">
-        <div className="mc-page">
+        <div className={`mc-page${look.accent ? " mc-ac" : ""}`} style={accentStyle(look.accent)}>
           <p className="mc-kicker">{w.kicker}</p>
-          <h1>{w.title}</h1>
-          <p className="mc-lead">{w.lead}</p>
+          <h1>{T("title", w.title)}</h1>
+          <p className="mc-lead">{T("intro", w.lead)}</p>
           <Merch locale={locale} merch={merch} signedIn={signedIn} legal={legalOf(site.legal)} />
         </div>
       </div>

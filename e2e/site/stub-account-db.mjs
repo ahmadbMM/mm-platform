@@ -14,7 +14,8 @@
 // The distance leaderboards' functions (distance_board, customer_distances, customer_distance_claim / _withdraw) answer for tests-account/leaderboard.spec.ts.
 // The MMC x KAUST collection's functions (merch_public, customer_merch, customer_merch_order / _cancel; rentals migration
 // 2026120212xxxx_merch_kaust) answer for tests-account/merch.spec.ts: a T-shirt and a hoodie with a few sizes in stock (the
-// white T-shirt sold out), Sara at the member price; POST /__merch {tier, open, ktri, orders} changes the scene.
+// white T-shirt sold out), Sara at the member price; POST /__merch {tier, open, ktri, orders, look, looks} changes the scene
+// (look / looks: staff's look for the page and per item id, tests-account/merch-look.spec.ts).
 // POST /__reset {scene: "xp"} adds rows for Bookings under the rebuilt Experiences (tests-account/bookings-xp.spec.ts): a
 // third booking ahead (yoga in seven days) and two Saturday rides done and rated (16 and 9 days ago), with their sessions.
 // One more Saturday ride ahead (in eleven days) that Sara has not booked is in every scene, and the "xp" scene lists the
@@ -74,13 +75,14 @@ function merchFresh() {
   // as the stock is since 2026-12-02: the T-shirt XS to 2XL in black and white, the hoodie S to 3XL in black only
   for (const [it, c, sizes] of MERCH_ROWS) for (const z of sizes) stock[`${it}|${c}|${z}`] = 0;
   Object.assign(stock, { "tee|black|M": 3, "tee|black|L": 1, "tee|black|XL": 2, "tee|black|XS": 1, "hoodie|black|L": 2, "hoodie|black|3XL": 1 });
-  return { open: true, ktri: true, tier: "member", stock, orders: [], shas: [], n: 4820 };
+  // look / looks: staff's look for the page and per item (rentals 20261203120000_merch_look), none until a spec sets one
+  return { open: true, ktri: true, tier: "member", stock, orders: [], shas: [], n: 4820, look: {}, looks: {} };
 }
 const merchPublic = () => {
   const m = st.merch;
   return {
-    open: m.open, ktri_open: m.ktri, ktri_until: "2026-12-04", vat_no: null, cr_no: null, size_chart: null,
-    items: MERCH_ITEMS.map((it) => ({ id: it.id, name: it.name, name_ar: it.name_ar, price_full: it.price_full, price_member: it.price_member,
+    open: m.open, ktri_open: m.ktri, ktri_until: "2026-12-04", vat_no: null, cr_no: null, size_chart: null, look: m.look,
+    items: MERCH_ITEMS.map((it) => ({ id: it.id, name: it.name, name_ar: it.name_ar, price_full: it.price_full, price_member: it.price_member, look: m.looks[it.id] ?? {},
       sizes: Object.fromEntries(MERCH_ROWS.filter(([i]) => i === it.id).map(([, c, sizes]) => [c, Object.fromEntries(sizes.map((z) => [z, m.stock[`${it.id}|${c}|${z}`] > 0]))])) })),
   };
 };
@@ -95,7 +97,7 @@ const MERCH = {
   customer_merch_order: (a) => {
     const m = st.merch;
     if (!m.open) return { ok: false, error: "closed" };
-    if (a.p_pickup === "ktri" && !m.ktri) return { ok: false, error: "pickup" };
+    if ((a.p_pickup === "ktri" && !m.ktri) || m.look?.pickups?.[a.p_pickup] === false) return { ok: false, error: "pickup" };
     if (m.orders.filter((o) => o.status === "pending").length >= 3) return { ok: false, error: "limit" };
     if (typeof a.p_proof !== "string" || !/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(a.p_proof)) return { ok: false, error: "proof" };
     const sha = a.p_proof.length + ":" + a.p_proof.slice(-40);
@@ -427,6 +429,8 @@ createServer((req, res) => {
         if ("open" in o) st.merch.open = o.open;
         if ("ktri" in o) st.merch.ktri = o.ktri;
         if (Array.isArray(o.orders)) st.merch.orders = o.orders;
+        if (o.look && typeof o.look === "object") st.merch.look = o.look;
+        if (o.looks && typeof o.looks === "object") st.merch.looks = o.looks;
       } catch { /* the scene as it was */ }
       return send(res, 200, st.merch);
     }

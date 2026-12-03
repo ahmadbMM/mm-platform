@@ -13,6 +13,7 @@ import LazyBackgrounds from "@/components/site/LazyBackgrounds";
 import { ArrowIcon, StarIcon } from "@/components/site/Icons";
 import LearnTeaser, { type LearnTeaserText } from "@/components/learn/LearnTeaser";
 import MerchHome from "@/components/merch/MerchHome";
+import type { MerchLook } from "@/lib/merch";
 import "@/components/site/site.css";
 import "@/components/home/home.css";
 import "@/components/testimonials/testimonials.css";
@@ -42,7 +43,7 @@ const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
  *  booking app (Book a ride) stays on this site, at /experiences. */
 /** `merch`: the MMC x KAUST collection's card pinned at the top and its once-only pop-up (components/merch/MerchHome.tsx),
  *  while orders are open (the owner, 2026-12-02); `who` is the signed-in account's key in this browser, else null. */
-export default function HomePage({ locale, home, site, preview, hidden = [], learn = null, featured = [], xp = false, merch = null }: { locale: string; home: Record<string, Sec>; site: Record<string, Sec>; preview: boolean; hidden?: string[]; learn?: LearnTeaserText | null; featured?: TmCard[]; xp?: boolean; merch?: { who: string | null } | null }) {
+export default function HomePage({ locale, home, site, preview, hidden = [], learn = null, featured = [], xp = false, merch = null }: { locale: string; home: Record<string, Sec>; site: Record<string, Sec>; preview: boolean; hidden?: string[]; learn?: LearnTeaserText | null; featured?: TmCard[]; xp?: boolean; merch?: { who: string | null; look: MerchLook } | null }) {
   const tx = serverL(locale);
   // A button to a page staff have switched off would only reload Home (the proxy sends it back
   // here): a ride page opens the booking app instead, and any other button is left out - it used to
@@ -89,7 +90,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
       <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} />
       <LazyBackgrounds />
       <main id="mm-main" style={{ paddingTop: 52 }}>
-        {merch && <MerchHome locale={locale} who={merch.who} />}
+        {merch && <MerchHome locale={locale} who={merch.who} look={merch.look} />}
         <section className="hm-top" aria-labelledby="hm-top-title">
           {topImg && (
             <img className="hm-top-img" src={sized(topImg, 1280)} srcSet={srcSet(topImg)} sizes="100vw" alt="" width={2000} height={1333}

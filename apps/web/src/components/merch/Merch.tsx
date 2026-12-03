@@ -6,7 +6,7 @@ import { Sar, riyalNum } from "@/components/booking/Sar";
 import { localeInfo } from "@/i18n/locales";
 import { readProof, type Proof } from "@/lib/proof-file";
 import {
-  MERCH_PATH, MERCH_WA, MERCH_WA_SHOWN, PICKUPS, SIZES, addLine, cartTotal, colorLeft, colorsOf, ibanGroups, inStockAt, sizesFor, itemLeft, merchImg, priceOf,
+  MERCH_PATH, MERCH_WA, MERCH_WA_SHOWN, SIZES, addLine, cartTotal, colorLeft, colorsOf, ibanGroups, inStockAt, sizesFor, itemLeft, lookText, merchImg, photosOf, pickupsFor, priceOf,
   setQty, soldOutLines, tierKind, asMerch, newRef, type CartLine, type Color, type Merch as MerchData, type MerchItem, type MerchOrder, type Pickup, type Size,
 } from "@/lib/merch";
 import { merchWords } from "./Merch.words";
@@ -18,8 +18,12 @@ import { merchWords } from "./Merch.words";
 // orders, each with its state and, while it waits, Cancel. Signed out: the full and the member price, and Sign in to
 // order. The returns policy, the seller, the contact and the VAT and CR numbers (the site's own, as the footer shows them) close it.
 // Nothing counts stock for the rider: a size is in stock or sold out.
+// Staff's look (merch_settings.look / merch_items.look, lib/merch.ts readLook; the user, 2026-12-03) changes its words in
+// the visitor's language (else English, else the page's own), its banner, each item's name, description, badge, pictures
+// and colour names, the places offered and their names, a note under them, and hides the size chart, the returns, the
+// VAT and CR numbers or the seller when switched off; the accent colour is page.tsx's. Without one the page is as before.
 
-type Pick = { color: Color; size: Size | null; side: "front" | "back"; qty: number };
+type Pick = { color: Color; size: Size | null; shot: number; qty: number };
 // the first colour with something left, else the first the item comes in
 const firstColor = (it: MerchItem): Color => colorsOf(it).find((c) => colorLeft(it, c)) ?? colorsOf(it)[0] ?? "black";
 const sum = (n: number) => Math.round(n * 100) / 100;
@@ -38,7 +42,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
   const [m, setM] = useState<MerchData | null>(merch);
   const [signedIn, setSignedIn] = useState(signedIn0);
   const [picks, setPicks] = useState<Record<string, Pick>>(() =>
-    Object.fromEntries((merch?.items ?? []).map((it) => [it.id, { color: firstColor(it), size: null, side: "front", qty: 1 }])));
+    Object.fromEntries((merch?.items ?? []).map((it) => [it.id, { color: firstColor(it), size: null, shot: 0, qty: 1 }])));
   const [said, setSaid] = useState<Record<string, string>>({});
   const [cart, setCart] = useState<CartLine[]>([]);
   const [pickup, setPickup] = useState<Pickup | null>(null);
@@ -54,12 +58,13 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
   const orderBox = useRef<HTMLElement>(null);
   const sentBox = useRef<HTMLDivElement>(null);
 
-  const itemName = (id: string) => (id === "tee" ? w.tee : id === "hoodie" ? w.hoodie : (() => {
+  const own = (t: Parameters<typeof lookText>[0]) => lookText(t, locale);
+  const itemName = (id: string) => {
     const it = m?.items.find((x) => x.id === id);
-    return it ? (ar && it.nameAr ? it.nameAr : it.name) : id;
-  })());
-  const colorName = (c: Color) => w[c];
-  const pickupName = (p: Pickup) => (p === "ktri" ? w.pkKtri : p === "branch" ? w.pkBranch : w.pkJcc);
+    return own(it?.look.name) ?? (id === "tee" ? w.tee : id === "hoodie" ? w.hoodie : it ? (ar && it.nameAr ? it.nameAr : it.name) : id);
+  };
+  const colorName = (c: Color, id?: string) => own(m?.items.find((x) => x.id === id)?.look.colors[c]) ?? w[c];
+  const pickupName = (p: Pickup) => own(m?.look.pickupText[p]) ?? (p === "ktri" ? w.pkKtri : p === "branch" ? w.pkBranch : w.pkJcc);
   const day = (iso: string) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
@@ -74,7 +79,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
       const n = j?.ok ? asMerch(j.merch) : null;
       if (n) {
         setM(n); setSignedIn(!!j?.signedIn);
-        setPicks((p) => Object.fromEntries(n.items.map((it) => [it.id, p[it.id] ?? { color: firstColor(it), size: null, side: "front", qty: 1 }])));
+        setPicks((p) => Object.fromEntries(n.items.map((it) => [it.id, p[it.id] ?? { color: firstColor(it), size: null, shot: 0, qty: 1 }])));
       }
       return n;
     } catch { return null; }
@@ -105,7 +110,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
   const kind = signedIn ? tierKind(m.tier) : null;
   const total = cartTotal(cart, m.items);
   const ordering = signedIn && m.open;
-  const pickups = PICKUPS.filter((p) => p !== "ktri" || m.ktriOpen);
+  const pickups = pickupsFor(m), look = m.look;
   const place = pickup && pickups.includes(pickup) ? pickup : null;
 
   const setPick = (id: string, p: Partial<Pick>) => setPicks((x) => ({ ...x, [id]: { ...x[id], ...p } }));
@@ -153,7 +158,8 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
     }
     const e2 = res.error;
     if (e2 === "stock" || e2 === "closed" || e2 === "pickup") void reload();
-    setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "limit" ? w.eLimit : e2 === "pickup" ? w.ePickup
+    // a place refused that is not the KAUST Triathlon's: staff stopped offering it (look.pickups), so pick another
+    setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "limit" ? w.eLimit : e2 === "pickup" ? (place === "ktri" ? w.ePickup : w.ePlace)
       : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : w.eNet);
   }
 
@@ -179,11 +185,17 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
         <p className={`mc-tier mc-tier-${kind}`}><Ic d={TICK} size={16} />{kind === "event" ? w.tierEvent : w.tierMember}</p>
       )}
 
+      {look.hero && <img className="mc-hero" src={look.hero} alt="" width={1200} height={400} decoding="async" />}
+
       <div className="mc-items">
         {m.items.map((it) => {
-          const p0 = picks[it.id] ?? { color: firstColor(it), size: null, side: "front" as const, qty: 1 };
+          const p0 = picks[it.id] ?? { color: firstColor(it), size: null, shot: 0, qty: 1 };
           // a colour the item no longer comes in (the data changed under the page) falls back to one it does
-          const p = it.sizes[p0.color] ? p0 : { ...p0, color: firstColor(it), size: null };
+          const p = it.sizes[p0.color] ? p0 : { ...p0, color: firstColor(it), size: null, shot: 0 };
+          // staff's pictures for the colour, numbered, else the built-in front and back
+          const shots = photosOf(it, p.color), mine = !!it.look.photos[p.color], shot = Math.min(p.shot, shots.length - 1);
+          const shotName = (i: number) => (mine ? String(i + 1) : i === 0 ? w.front : w.back);
+          const desc = own(it.look.desc), badge = own(it.look.badge);
           const price = signedIn ? priceOf(it) : it.full;
           const lower = signedIn && price < it.full;
           const left = itemLeft(it);
@@ -191,15 +203,18 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
           return (
             <article key={it.id} className="mc-item" aria-labelledby={`mc-h-${it.id}`}>
               <div className="mc-pic">
-                <img src={merchImg(it.id, p.color, p.side)} alt={`${name} · ${colorName(p.color)} · ${p.side === "front" ? w.front : w.back}`}
-                  width={it.id === "hoodie" ? 676 : 900} height={900} loading="lazy" decoding="async" />
-                <div className="mc-sides" role="group" aria-label={name}>
-                  {(["front", "back"] as const).map((s) => (
-                    <button key={s} type="button" className={`mc-side${p.side === s ? " on" : ""}`} aria-pressed={p.side === s} onClick={() => setPick(it.id, { side: s })}>
-                      {s === "front" ? w.front : w.back}
-                    </button>
-                  ))}
-                </div>
+                <img src={shots[shot]} alt={`${name} · ${colorName(p.color, it.id)} · ${shotName(shot)}`}
+                  width={!mine && it.id === "hoodie" ? 676 : 900} height={900} loading="lazy" decoding="async" />
+                {badge && <span className="mc-badge">{badge}</span>}
+                {shots.length > 1 && (
+                  <div className="mc-sides" role="group" aria-label={name}>
+                    {shots.map((u, i) => (
+                      <button key={`${i}-${u}`} type="button" className={`mc-side${mine ? " mc-shot" : ""}${shot === i ? " on" : ""}`} aria-pressed={shot === i} onClick={() => setPick(it.id, { shot: i })}>
+                        {shotName(i)}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="mc-body">
                 <h2 id={`mc-h-${it.id}`} className="mc-name">{name}</h2>
@@ -208,16 +223,17 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
                   {lower && <s className="mc-was"><span className="mm-sr">{w.fullWas}</span><Sar n={it.full} word="SAR" className="mc-amt" /></s>}
                   <span className="mc-vat">{w.vat}</span>
                 </p>
+                {desc && <p className="mc-desc">{desc}</p>}
                 {!signedIn && it.member < it.full && (() => { const [a, , z] = fill(w.memberLine, ""); return <p className="mc-member">{a}<Sar n={it.member} word="SAR" className="mc-amt" />{z}</p>; })()}
                 {!left ? <p className="mc-pill mc-out">{w.soldOut}</p> : (
                   <>
                     <fieldset className="mc-f">
-                      <legend>{w.colour}: <b>{colorName(p.color)}</b></legend>
+                      <legend>{w.colour}: <b>{colorName(p.color, it.id)}</b></legend>
                       <div className="mc-swatches">
                         {colorsOf(it).map((c) => (
                           <button key={c} type="button" className={`mc-sw mc-sw-${c}${p.color === c ? " on" : ""}`} aria-pressed={p.color === c}
-                            disabled={!colorLeft(it, c)} onClick={() => setPick(it.id, { color: c, size: p.size && inStockAt(it, c, p.size) ? p.size : null })}>
-                            <span className="mc-dot" aria-hidden="true" /><span>{colorName(c)}</span>
+                            disabled={!colorLeft(it, c)} onClick={() => setPick(it.id, { color: c, shot: 0, size: p.size && inStockAt(it, c, p.size) ? p.size : null })}>
+                            <span className="mc-dot" aria-hidden="true" /><span>{colorName(c, it.id)}</span>
                             {!colorLeft(it, c) && <span className="mm-sr"> · {w.soldOut}</span>}
                           </button>
                         ))}
@@ -256,7 +272,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
         })}
       </div>
 
-      <section className="mc-sec" aria-labelledby="mc-chart-h">
+      {look.show.size_chart && <section className="mc-sec" aria-labelledby="mc-chart-h">
         <h2 id="mc-chart-h" className="mc-h">{w.chart}</h2>
         {m.chart ? (() => {
           const ids = Object.keys(m.chart), rows = SIZES.filter((z) => ids.some((id) => m.chart?.[id]?.[z]));
@@ -273,7 +289,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
             </div>
           );
         })() : <p className="mc-note">{w.chartSoon}</p>}
-      </section>
+      </section>}
 
       {sent && (
         <div ref={sentBox} className="mc-sent" role="status" tabIndex={-1}>
@@ -298,10 +314,10 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
                 const out = !it || !inStockAt(it, l.color, l.size);
                 return (
                   <li key={`${l.item}-${l.color}-${l.size}`} className={`mc-line${out ? " out" : ""}`}>
-                    <img src={merchImg(l.item, l.color, "front")} alt="" width={56} height={56} />
+                    <img src={it ? photosOf(it, l.color)[0] : merchImg(l.item, l.color, "front")} alt="" width={56} height={56} />
                     <div className="mc-line-t">
                       <b>{itemName(l.item)}</b>
-                      <span>{colorName(l.color)} · <bdi dir="ltr">{l.size}</bdi>{out && <> · <em>{w.soldOut}</em></>}</span>
+                      <span>{colorName(l.color, l.item)} · <bdi dir="ltr">{l.size}</bdi>{out && <> · <em>{w.soldOut}</em></>}</span>
                     </div>
                     <div className="mc-step mc-step-s" role="group" aria-label={`${w.qty} · ${itemName(l.item)} ${l.size}`}>
                       <button type="button" aria-label={l.qty <= 1 ? w.remove : w.less} onClick={() => setCart((c) => setQty(c, i, l.qty - 1))}><Ic d={l.qty <= 1 ? BIN : MINUS} /></button>
@@ -325,6 +341,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
                     <span>{pickupName(p)}</span>
                   </label>
                 ))}
+                {own(look.text.collect_note) && <p className="mc-note mc-collect">{own(look.text.collect_note)}</p>}
               </fieldset>
 
               <div className="mc-pay">
@@ -387,7 +404,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
                 </div>
                 <ul className="mc-o-lines">
                   {o.lines.map((l, i) => (
-                    <li key={i}><span>{itemName(l.item)} · {colorName(l.color)} · <bdi dir="ltr">{l.size}</bdi> <bdi dir="ltr">×{l.qty}</bdi></span></li>
+                    <li key={i}><span>{itemName(l.item)} · {colorName(l.color, l.item)} · <bdi dir="ltr">{l.size}</bdi> <bdi dir="ltr">×{l.qty}</bdi></span></li>
                   ))}
                 </ul>
                 <div className="mc-o-meta">
@@ -409,15 +426,17 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
         </section>
       )}
 
-      <section className="mc-sec mc-info" aria-labelledby="mc-ret-h">
-        <h2 id="mc-ret-h" className="mc-h">{w.returns}</h2>
-        <ul className="mc-rules">{w.returnsTxt.split("\n").map((t, i) => <li key={i}>{t}</li>)}</ul>
-        <h2 className="mc-h">{w.about}</h2>
+      <section className="mc-sec mc-info" aria-labelledby={look.show.returns ? "mc-ret-h" : "mc-about-h"}>
+        {look.show.returns && <>
+          <h2 id="mc-ret-h" className="mc-h">{w.returns}</h2>
+          <ul className="mc-rules">{(own(look.text.returns) ?? w.returnsTxt).split("\n").filter((t) => t.trim()).map((t, i) => <li key={i}>{t}</li>)}</ul>
+        </>}
+        <h2 id="mc-about-h" className="mc-h">{w.about}</h2>
         <dl className="mc-facts">
-          <div><dt>{w.seller}</dt><dd>MicroMobility{legal.name && <> · <bdi>{legal.name}</bdi></>}</dd></div>
+          {look.show.seller && <div><dt>{w.seller}</dt><dd>MicroMobility{legal.name && <> · <bdi>{legal.name}</bdi></>}</dd></div>}
           <div><dt>{w.contact}</dt><dd><a href={`https://wa.me/${MERCH_WA}`} target="_blank" rel="noopener noreferrer"><Ic d={CHAT} size={16} /><bdi dir="ltr">{MERCH_WA_SHOWN}</bdi></a></dd></div>
-          {legal.vat && <div><dt>{w.vatNo}</dt><dd><bdi dir="ltr">{legal.vat}</bdi></dd></div>}
-          {legal.cr && <div><dt>{w.crNo}</dt><dd><bdi dir="ltr">{legal.cr}</bdi></dd></div>}
+          {look.show.vat && legal.vat && <div><dt>{w.vatNo}</dt><dd><bdi dir="ltr">{legal.vat}</bdi></dd></div>}
+          {look.show.vat && legal.cr && <div><dt>{w.crNo}</dt><dd><bdi dir="ltr">{legal.cr}</bdi></dd></div>}
         </dl>
       </section>
     </div>

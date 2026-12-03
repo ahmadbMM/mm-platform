@@ -174,3 +174,27 @@ html:is([lang="ar"], [lang="ur"]) .mch-k { letter-spacing: 0; font-size: 12.5px;
 .mch-pop-box { position: relative; }
 .mc-bank > .mc-refrow { margin-top: 8px; padding: 10px 12px; border: 1px dashed rgba(7, 122, 75, .6); border-radius: 12px; background: #fff; }
 .mc-refrow .mc-mono { font-size: 17px; letter-spacing: .08em; }
+
+/* Staff's look (merch_settings.look / merch_items.look, lib/merch.ts; the user, 2026-12-03): the banner above the items, an
+   item's badge and description, a note under the collection places, and the accent colour - only with .mc-ac / .mch-ac,
+   which carry --mc-ac (on the light page) and --mc-ac-dk (on the dark Home card), so a page without one is as before. */
+.mc-hero { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; border-radius: 22px; background: #f1efe9; }
+.mc-pic .mc-badge { position: absolute; top: 12px; inset-inline-start: 12px; max-width: calc(100% - 24px); padding: 6px 12px; border-radius: 999px; background: #1a1919; color: #fbf9f4; font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+.mc-desc { margin: 0; color: #4a4843; font-size: 14.5px; line-height: 1.55; white-space: pre-line; }
+.mc-collect { margin-top: 4px; white-space: pre-line; }
+.mc-shot { min-width: 44px; padding: 0 10px; }
+.mc-ac .mc-kicker, .mc-ac .mc-copy, .mc-ac .mc-sent-t, .mc-ac .mc-facts a, .mc-ac .mc-errline a, .mc-ac .mc-member { color: var(--mc-ac); }
+.mc-ac .mc-go { background: var(--mc-ac); border-color: var(--mc-ac); }
+.mc-ac .mc-go:hover { background: color-mix(in srgb, var(--mc-ac) 82%, #000); }
+.mc-ac :is(.mc-sw.on, .mc-size.on) { border-color: var(--mc-ac); box-shadow: inset 0 0 0 1.5px var(--mc-ac); }
+.mc-ac .mc-size.on, .mc-ac .mc-place.on { background: color-mix(in srgb, var(--mc-ac) 8%, #fff); }
+.mc-ac .mc-place.on { border-color: var(--mc-ac); }
+.mc-ac .mc-place input { accent-color: var(--mc-ac); }
+.mc-ac .mc-copy { border-color: color-mix(in srgb, var(--mc-ac) 50%, transparent); }
+.mc-ac .mc-pic .mc-badge, .mc-ac .mc-o.st-handed .mc-pill { background: var(--mc-ac); color: #fbf9f4; }
+.mc-ac .mc :is(button, a, input):focus-visible { outline-color: var(--mc-ac); }
+.mch-ac.mch-card .mch-k { color: var(--mc-ac-dk); }
+.mch-ac.mch-card .mch-go { background: var(--mc-ac-dk); }
+.mch-ac.mch-card:hover .mch-go { background: color-mix(in srgb, var(--mc-ac-dk) 85%, #fff); }
+.mch-ac.mch-card:focus-visible { outline-color: var(--mc-ac-dk); }
+.mch-ac .mch-pop-go { background: var(--mc-ac); border-color: var(--mc-ac); color: #fbf9f4; }

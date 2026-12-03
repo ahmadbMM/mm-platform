@@ -1,7 +1,7 @@
 import type { Session } from "./account-core";
 import { rpcServer } from "./account";
 import { memo } from "./memo";
-import { hasLiveOrder, merchOn, readMerch, type Merch } from "./merch";
+import { hasLiveOrder, merchOn, readMerch, NO_LOOK, type Merch, type MerchLook } from "./merch";
 
 // The MMC x KAUST collection's reads on the server (lib/merch.ts): the page's first answer, and whether Home shows the
 // card and the pop-up.
@@ -28,8 +28,27 @@ async function readPublic(): Promise<Merch | null> {
 /** Whether Home shows the collection's card and pop-up: orders open with something to sell. Read once a minute per
  *  Worker instance (lib/memo.ts); a database without the functions, or no answer, shows nothing. */
 export async function merchHomeOn(): Promise<boolean> {
-  const v = await memo<{ on: boolean }>("merch:home", { ttl: 60_000, read: async () => ({ on: merchOn(await readPublic()) }) });
-  return !!v?.on;
+  return !!(await merchHome());
+}
+
+// the public answer's switch and look, read once a minute per Worker instance (the key changed with the look: an older
+// copy at the edge held no look)
+const homeRead = () => memo<{ on: boolean; look?: MerchLook }>("merch:home2", { ttl: 60_000, read: async () => {
+  const m = await readPublic();
+  return { on: merchOn(m), look: m?.look ?? NO_LOOK };
+} });
+
+/** The collection's look while Home shows it (null while it does not): the card's and the pop-up's words and switches,
+ *  the accent, and the page's title (merch_settings.look; lib/merch.ts readLook). Read with merchHomeOn's one minute. */
+export async function merchHome(): Promise<MerchLook | null> {
+  const v = await homeRead();
+  return v?.on ? (v.look ?? NO_LOOK) : null;
+}
+
+/** The page's look for its title and description (merch_public, read once a minute); today's when it cannot be read. */
+export async function merchLook(): Promise<MerchLook> {
+  const v = await homeRead();
+  return v?.look ?? NO_LOOK;
 }
 
 /** Whether My Account's menu shows the row to /merch: while orders are open, or - once the shop has closed - while the
