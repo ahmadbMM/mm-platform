@@ -142,8 +142,9 @@ export const KTB_BANK = {
 export const ktbHold = (rows: { paid: boolean; price: number; ktTrans?: KtbOpt | null }[]): boolean => rows.some((r) => !r.paid && (r.price > 0 || !r.ktTrans));
 
 /** The reference a rider writes in the transfer's note, as the booking app makes it (_ktbRef) so staff find the same one in
- *  the bank app: KB- and the last six letters and digits of the booking's id, in capitals. */
-export const ktbRef = (entryId: string): string => `KB-${entryId.replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase()}`;
+ *  the bank app: KB and the last six letters and digits of the booking's id, in capitals. No hyphen: a bank's transfer note
+ *  refuses one (the user, 2026-12-03). */
+export const ktbRef = (entryId: string): string => `KB${entryId.replace(/[^A-Za-z0-9]/g, "").slice(-6).toUpperCase()}`;
 
 
 /** When the bus leaves (epoch ms): its date at its time in Riyadh (17:00 on Thursday 3 December 2026, the user: "put that the

@@ -194,7 +194,7 @@ describe("KAUST gate access (the booking's last step, 2026-12-02)", () => {
 describe("the payment", () => {
   it("is MicroMobility's own Alinma account, with the booking's reference", () => {
     expect(KTB_BANK).toMatchObject({ bank: "Alinma Bank", iban: "SA8205000068206200175000", acct: "68206200175000" });
-    expect(ktbRef("6f1c2a8e-1111-4222-8333-944455556666")).toBe("KB-556666");
+    expect(ktbRef("6f1c2a8e-1111-4222-8333-944455556666")).toBe("KB556666");
   });
   it("holds the code and the number until staff confirm it, and while no option is set", () => {
     expect(ktbHold([{ paid: false, price: 100, ktTrans: "bus" }])).toBe(true);

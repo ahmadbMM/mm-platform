@@ -129,7 +129,8 @@ describe("the route's checks", () => {
     // the reference the page made for the transfer note, when it is one
     expect(orderBody({ ...ok, ref: "MK-4K7Q" })?.ref).toBe("MK-4K7Q");
     expect(orderBody({ ...ok, ref: "MK-4K0Q" })?.ref).toBeNull(); // 0 is never in one
-    expect(newRef(() => 0)).toBe("MK-2222");
+    expect(newRef(() => 0)).toBe("MK2222");
+    expect(proposedRef("MK4K7Q")).toBe("MK4K7Q");
     expect(proposedRef(newRef())).not.toBeNull();
     expect(orderBody({ ...ok, proof: undefined })).toBeNull(); // the receipt is required
     expect(orderBody({ ...ok, proof: "data:text/plain;base64,AAAA" })).toBeNull();

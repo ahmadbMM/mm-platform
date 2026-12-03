@@ -221,19 +221,19 @@ export function orderBody(body: unknown): OrderBody | null {
   return { lines, pickup: b.pickup, proof: b.proof as string, proofName: name || null, ref: proposedRef(b.ref) };
 }
 
-/** An order reference as the database makes them (MK-4821): letters, digits and one dash, 3 to 16 long. */
+/** An order reference as the database makes them (MK7QX2; MK-4821 before 2026-12-03): letters, digits and at most one dash, 3 to 16 long. */
 export const REF = /^[A-Z0-9]{1,6}-?[A-Z0-9]{2,10}$/;
 /** The characters of a reference the page makes (no 0, 1, I or O, which read alike), as the database's. */
 export const REF_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 /** A reference the page makes before the transfer, for the buyer to write in its note (customer_merch_order's p_ref:
  *  the database keeps it when well formed and unused, else makes another; the page always shows the one it answers). */
 export function newRef(rand: (n: number) => number = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }): string {
-  let r = "MK-";
+  let r = "MK"; // no hyphen: a bank's transfer note refuses one (the user, 2026-12-03)
   for (let i = 0; i < 4; i++) r += REF_CHARS[rand(REF_CHARS.length)];
   return r;
 }
 /** A reference a page proposes, as the route passes it on; null for anything else. */
-export const proposedRef = (v: unknown): string | null => (typeof v === "string" && /^MK-[2-9A-HJ-NP-Z]{4}$/.test(v) ? v : null);
+export const proposedRef = (v: unknown): string | null => (typeof v === "string" && /^MK-?[2-9A-HJ-NP-Z]{4}$/.test(v) ? v : null); // a page loaded before 2026-12-03 proposes MK-XXXX
 export const refOf = (v: unknown): string | null => (typeof v === "string" && REF.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null);
 
 /** "limit": three orders already wait for staff's check (the database refuses a fourth pending one per person). */

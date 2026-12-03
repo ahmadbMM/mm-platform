@@ -111,7 +111,7 @@ test("signed in: the member price, an order with its receipt and its transfer-no
   await expect(order.getByRole("button", { name: "Copy · IBAN" })).toBeVisible();
   // the reference for the transfer note, made before the transfer
   const ref = (await order.locator("#mc-v-ref").textContent())!.trim();
-  expect(ref).toMatch(/^MK-[2-9A-HJ-NP-Z]{4}$/);
+  expect(ref).toMatch(/^MK[2-9A-HJ-NP-Z]{4}$/); // no hyphen (2026-12-03)
   await expect(order.getByRole("button", { name: "Copy · Transfer note" })).toBeVisible();
   // the KAUST Triathlon is offered while it is on; nothing is sent without a place and a receipt
   await expect(order.getByRole("radio")).toHaveCount(3);
@@ -152,7 +152,7 @@ test("the same receipt twice is refused, the event price shows, and the KAUST Tr
     await order.getByRole("button", { name: "Send order" }).click();
   };
   await buy();
-  await expect(page.locator(".mc-sent")).toContainText(/MK-[2-9A-HJ-NP-Z]{4}/);
+  await expect(page.locator(".mc-sent")).toContainText(/MK[2-9A-HJ-NP-Z]{4}/);
   await buy();
   await expect(order.locator(".mc-errline")).toHaveText("This receipt is already on another order. Attach the receipt of this transfer.");
   expect((await merchState(page)).orders).toHaveLength(1);

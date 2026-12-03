@@ -106,7 +106,7 @@ const MERCH = {
     const lines = a.p_lines.map((l) => { const it = MERCH_ITEMS.find((x) => x.id === l.item); const unit = merchUnit(it); total += unit * l.qty; return { ...l, unit }; });
     for (const l of lines) m.stock[`${l.item}|${l.color}|${l.size}`] -= l.qty;
     m.shas.push(sha);
-    const ref = /^MK-[2-9A-HJ-NP-Z]{4}$/.test(a.p_ref || "") && !m.orders.some((o) => o.ref === a.p_ref) ? a.p_ref : `MK-${++m.n}`;
+    const ref = /^MK-?[2-9A-HJ-NP-Z]{4}$/.test(a.p_ref || "") && !m.orders.some((o) => o.ref === a.p_ref) ? a.p_ref : `MK${String(++m.n).padStart(4, "2")}`;
     m.orders.unshift({ ref, lines, total, pickup: a.p_pickup, status: "pending", created_at: new Date().toISOString(), reply: null, proof_name: a.p_proof_name, sha });
     return { ok: true, ref, total };
   },
