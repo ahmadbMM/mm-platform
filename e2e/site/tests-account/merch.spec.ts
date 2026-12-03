@@ -114,7 +114,8 @@ test("signed in: the member price, an order with its receipt and its transfer-no
   expect(ref).toMatch(/^MK[2-9A-HJ-NP-Z]{4}$/); // no hyphen (2026-12-03)
   await expect(order.getByRole("button", { name: "Copy · Transfer note" })).toBeVisible();
   // the KAUST Triathlon is offered while it is on; nothing is sent without a place and a receipt
-  await expect(order.getByRole("radio")).toHaveCount(3);
+  await expect(order.getByRole("radio")).toHaveCount(4);
+  await expect(order.getByRole("radio", { name: "At the Saturday Social Ride" })).toHaveCount(1); // 2026-12-03
   await order.getByRole("button", { name: "Send order" }).click();
   await expect(order.locator(".mc-errline")).toHaveText("Choose where you will collect it.");
   await order.getByRole("radio", { name: /KAUST Triathlon/ }).check();
@@ -146,7 +147,7 @@ test("the same receipt twice is refused, the event price shows, and the KAUST Tr
   const buy = async () => {
     await tee(page).getByRole("button", { name: "XL", exact: true }).click();
     await tee(page).getByRole("button", { name: "Add to order" }).click();
-    await expect(order.getByRole("radio")).toHaveCount(2); // the branch and the JCC
+    await expect(order.getByRole("radio")).toHaveCount(3); // the branch, the JCC and the Saturday Social Ride
     await order.getByRole("radio", { name: /JCC/ }).check();
     await order.locator("input[type=file]").setInputFiles({ name: "receipt.pdf", mimeType: "application/pdf", buffer: PDF });
     await order.getByRole("button", { name: "Send order" }).click();

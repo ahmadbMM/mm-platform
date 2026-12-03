@@ -80,7 +80,7 @@ test("staff's look: words, accent, banner, an item's text and pictures, a place 
   const order = page.locator("section.mc-order");
   await expect(order.locator(".mc-line img")).toHaveAttribute("src", PIC("tee-1"));
   await expect(order.locator(".mc-line")).toContainText("Race tee");
-  await expect(order.getByRole("radio")).toHaveCount(2);
+  await expect(order.getByRole("radio")).toHaveCount(3); // the branch, the Saturday Social Ride (and the KAUST Triathlon)
   await expect(order.getByRole("radio", { name: /JCC/ })).toHaveCount(0);
   await expect(order.locator(".mc-collect")).toHaveText("Bring your order number.");
   await order.getByRole("radio", { name: "Our Sharafeyah branch, 4 to 10 pm" }).check();

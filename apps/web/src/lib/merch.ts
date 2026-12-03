@@ -16,7 +16,7 @@ export const COLORS = ["black", "white"] as const;
 /** Every size the collection may sell, in order; each item and colour offers the ones its stock lists (item.sizes keys):
  *  the T-shirt XS to 2XL, the hoodie S to 3XL (the owner, 2026-12-02). */
 export const SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"] as const;
-export const PICKUPS = ["ktri", "branch", "jcc"] as const;
+export const PICKUPS = ["ktri", "branch", "jcc", "saturday"] as const; // saturday: the Saturday Social Ride (the user, 2026-12-03; migration 20261203140000)
 export type Color = (typeof COLORS)[number];
 export type Size = (typeof SIZES)[number];
 export type Pickup = (typeof PICKUPS)[number];
@@ -182,7 +182,7 @@ export type ItemLook = {
 };
 export const NO_LOOK: MerchLook = {
   text: {}, show: { home_card: true, popup: true, size_chart: true, returns: true, vat: true, seller: true },
-  accent: null, hero: null, pickups: { ktri: true, branch: true, jcc: true }, pickupText: {},
+  accent: null, hero: null, pickups: { ktri: true, branch: true, jcc: true, saturday: true }, pickupText: {},
 };
 export const NO_ITEM_LOOK: ItemLook = { name: null, desc: null, badge: null, photos: {}, colors: {} };
 

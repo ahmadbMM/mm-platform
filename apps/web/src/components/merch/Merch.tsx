@@ -64,7 +64,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
     return own(it?.look.name) ?? (id === "tee" ? w.tee : id === "hoodie" ? w.hoodie : it ? (ar && it.nameAr ? it.nameAr : it.name) : id);
   };
   const colorName = (c: Color, id?: string) => own(m?.items.find((x) => x.id === id)?.look.colors[c]) ?? w[c];
-  const pickupName = (p: Pickup) => own(m?.look.pickupText[p]) ?? (p === "ktri" ? w.pkKtri : p === "branch" ? w.pkBranch : w.pkJcc);
+  const pickupName = (p: Pickup) => own(m?.look.pickupText[p]) ?? (p === "ktri" ? w.pkKtri : p === "branch" ? w.pkBranch : p === "saturday" ? w.pkSat : w.pkJcc);
   const day = (iso: string) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";

@@ -18,8 +18,8 @@ describe("the page's look", () => {
     expect(readMerch({ ...PUBLIC, look: {}, items: [{ ...PUBLIC.items[0], look: {} }] }, STORE)!.look).toEqual(NO_LOOK);
     expect(readLook(null)).toEqual(NO_LOOK);
     expect(readLook("x")).toEqual(NO_LOOK);
-    expect(pickupsFor(m)).toEqual(["ktri", "branch", "jcc"]);
-    expect(pickupsFor({ ...m, ktriOpen: false })).toEqual(["branch", "jcc"]);
+    expect(pickupsFor(m)).toEqual(["ktri", "branch", "jcc", "saturday"]);
+    expect(pickupsFor({ ...m, ktriOpen: false })).toEqual(["branch", "jcc", "saturday"]);
     expect(photosOf(m.items[0], "black")).toEqual(["/site/merch/tee-black-front.webp", "/site/merch/tee-black-back.webp"]);
     expect(accentStyle(null)).toBeUndefined();
   });
@@ -36,10 +36,10 @@ describe("the page's look", () => {
     expect(l.show).toEqual({ home_card: true, popup: false, size_chart: false, returns: true, vat: true, seller: true });
     expect(l.accent).toBe("orange");
     expect(l.hero).toBe(PHOTO);
-    expect(l.pickups).toEqual({ ktri: true, branch: true, jcc: false });
+    expect(l.pickups).toEqual({ ktri: true, branch: true, jcc: false, saturday: true });
     expect(l.pickupText).toEqual({ branch: { en: "Our branch, 4 to 10 pm" } });
     expect(readLook({ accent: "pink" }).accent).toBeNull();
-    expect(pickupsFor({ ktriOpen: true, look: l })).toEqual(["ktri", "branch"]);
+    expect(pickupsFor({ ktriOpen: true, look: l })).toEqual(["ktri", "branch", "saturday"]);
     expect(accentStyle("orange")).toEqual({ "--mc-ac": "#ea580c", "--mc-ac-dk": "#ff9a3c" }); // the booking app's orange
   });
 
