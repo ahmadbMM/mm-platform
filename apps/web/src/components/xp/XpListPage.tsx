@@ -18,6 +18,8 @@ import { fmtClock } from "@/lib/tickets";
 import { xpChips, xpHeroOf, xpListHref, xpListQuery, xpNextBooking, xpOfChip, xpPaneOf, xpWhatsApp, type XpHome } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
 import { xpDayLabel, xpOldAddress } from "@/lib/xp/session";
+import RiderScore from "@/components/care/RiderScore";
+import type { RiderScore as RiderScoreValue } from "@/lib/care";
 import XpCalendar from "./XpCalendar";
 import XpHero from "./XpHero";
 import XpList from "./XpList";
@@ -65,7 +67,8 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
   });
 }
 
-export default function XpListPage({ xp, query, home = "/experiences" }: { xp: XpPage; query: Query; home?: XpHome }) {
+/** `score`: the live rider score (Care, 2026-12-03, W04), under the heading; Experiences hands it, Events does not. */
+export default function XpListPage({ xp, query, home = "/experiences", score = null }: { xp: XpPage; query: Query; home?: XpHome; score?: RiderScoreValue | null }) {
   const ev = ID(query.ev), session = ID(query.session);
   const old = home === "/experiences" && (ev || session) ? xpOldAddress(xp.sessions, ev, session, xp.viewer) : null;
   if (old) redirect(old);
@@ -112,6 +115,7 @@ export default function XpListPage({ xp, query, home = "/experiences" }: { xp: X
                 </Link>
               )}
             </header>
+            <RiderScore score={score} locale={locale} className="xpl-score" />
 
             {xp.sessions.length === 0 ? (
               <p className="xp-line quiet xpl-empty">{S(c.steps.noDates)}</p>

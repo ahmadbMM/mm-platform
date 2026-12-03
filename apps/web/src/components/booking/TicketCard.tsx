@@ -1,4 +1,6 @@
 import Qr from "./Qr";
+import { careWords } from "@/components/care/Care.words";
+import type { CareMine } from "@/lib/care";
 import Countdown from "./Countdown";
 import RaceRegQuestion from "./RaceRegQuestion";
 import { xpKindsWords } from "@/components/xp/XpKinds.words";
@@ -187,7 +189,23 @@ type Props = {
   /** A KAUST Triathlon ticket: where KAUST Triathlon Transport is booked ("Need a ride to KAUST?", 2026-12-02), while the
    *  account holds no live transport booking and a transport date is open to it (lib/ktbus.ts ktbOffer); none otherwise. */
   ktbusHref?: string | null;
+  /** Care (2026-12-03, lib/care.ts careMineOf): on the rider's next ticket, what the team promised after a low rating
+   *  ("Hold a Road M") and a code they gave that is not used yet, from customer_care_mine; none, no line. */
+  care?: CareMine | null;
 };
+
+/** The team's promise and code on the rider's next ticket (Care): "From our team: Hold a Road M · Code CR7K2M9Q: half price". */
+function CareLine({ care, locale }: { care: CareMine; locale: string }) {
+  const w = careWords(locale);
+  const code = care.code ? (care.remedy === "free" ? w.codeFree : w.codeHalf).split("{0}") : null;
+  return (
+    <p className="tk-line tk-care">
+      <span className="tk-care-k">{w.fromTeam}</span>
+      {care.promise && <bdi className="tk-care-v">{care.promise}</bdi>}
+      {code && <span className="tk-care-v">{code[0]}<bdi className="tk-care-code" dir="ltr">{care.code}</bdi>{code[1] ?? ""}</span>}
+    </p>
+  );
+}
 
 const Bike = () => (
   <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -263,7 +281,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -482,6 +500,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         ) : null}
         {stc && <TicketComing sessionId={stc.sessionId} ask={stc.ask} ok={stc.ok} late={stc.late} lateOn={stc.lateOn} cancel={comingCancelLink(links.bookings, stc.bookingId, locale) ?? links.manage} words={comingWords(locale)} failed={t.rrFailed} />}
         {partnerPlace(rows) === "defe" && !past && <p className="tk-line tk-partner">{t.withDefe}</p>}
+        {care && !past && <CareLine care={care} locale={locale} />}
         {night && (
           <ol className="tk-stages">
             {night.stages.map((x, i) => (

@@ -56,6 +56,8 @@ import { EVENT_OF, bookingAt } from "@/lib/event-info";
 import { fmtDayDate } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
+import RiderScore from "@/components/care/RiderScore";
+import { riderScore } from "@/lib/care-server";
 
 // micromobility.sa/experiences - booking in steps (ExperienceSteps): the event, a date, then the
 // ride with its prices and rules, handed to the booking app on that event and date. The events,
@@ -183,8 +185,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const q = (await searchParams) ?? {};
   // The rebuilt Experiences (the owner's picks of 2026-12-01; lib/xp/switch.ts): while their switch is on for this
   // request, the list of sessions stands in place of everything below. Off (null), the page is as it was.
-  const xp = await loadXp(locale);
-  if (xp) return <XpListPage xp={xp} query={q} />;
+  // Care (2026-12-03, W04): last month's share of 9s and 10s, read at most once an hour (lib/care-server.ts); hidden when null
+  const [xp, score] = await Promise.all([loadXp(locale), riderScore()]);
+  if (xp) return <XpListPage xp={xp} query={q} score={score} />;
   const L = asLocale(locale);
   const tx = serverL(locale);
   const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), loadRides(), communityMember(), petrominMember(), genderViewer(), heldDates()]);
@@ -637,6 +640,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
           <p className="xp-eyebrow">{S(c.hero.eyebrow)}</p>
           <h1>{S(c.hero.title)}</h1>
           <p className="xp-hero-text">{S(c.hero.text)}</p>
+          <RiderScore score={score} locale={locale} className="xp-score-hero" />
           <div className="xp-btns">
             <a className="xp-btn" href="#book">{S(c.hero.bookBtn)} <ArrowIcon size={15} /></a>
           </div>

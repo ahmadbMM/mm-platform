@@ -5,7 +5,7 @@ import { cleanRating } from "@/lib/rating";
 import { bizOf } from "@/lib/biz";
 import { loadSiteContent } from "@/lib/site";
 
-// POST /api/account/rate {entryId, form, s, why, skipBf?, note?}: a rider rates a completed booking,
+// POST /api/account/rate {entryId, form, s, why, skipBf?, note?, causes?, gotBooked?, secs?}: a rider rates a completed booking,
 // as the booking app's own post-ride rating does (lib/rating.ts cleanRating), through
 // customer_booking_update with the account cookie's id and token (the function checks the token
 // and that the booking is the rider's own, and cleans rating_detail again). Only this site's pages
@@ -23,7 +23,9 @@ export async function POST(req: Request) {
   // checked again with the booking app's rg_low: a score at or under it needs its reason (Settings >
   // Business, lib/biz.ts).
   if (!cleanRating(body, 0)) return json({ ok: false, error: "invalid" }, 400);
-  const rating = cleanRating(body, bizOf(await loadSiteContent()).rgLow);
+  // Care (2026-12-03): what went wrong is kept under a score at or under care_low, as the booking app keeps it
+  const biz = bizOf(await loadSiteContent());
+  const rating = cleanRating(body, biz.rgLow, biz.careLow);
   if (!rating) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("customer_booking_update", { p_id: acct.id, p_token: acct.token, p_entry_id: rating.entryId, p_patch: rating.patch });
   if (r.status === 0 || r.status >= 500) return json({ ok: false, error: "generic" }, 502);

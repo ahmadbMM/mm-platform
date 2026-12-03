@@ -21,6 +21,9 @@
 // One more Saturday ride ahead (in eleven days) that Sara has not booked is in every scene, and the "xp" scene lists the
 // "manage" scene's two extra nights too: the site keeps the sessions ahead for a minute, so a session only one scene
 // had would come and go between tests.
+// Care (rentals 20261203160000; tests-account/care.spec.ts): public_feedback_send answers st.care.fb ('ok', 'limit' or
+// 'bad') and is kept in st.writes; customer_care_mine answers st.care.mine (POST /__care {fb, mine} sets them);
+// public_rider_score answers last month's 94% from 180 ratings (the site keeps it an hour, so it never changes here).
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -54,6 +57,8 @@ function fresh() {
     scene: { learner: false, freshBadge: false, tmAsk: false, member: false, owes: false },
     writes: [],
     mscene: "", // the ticket-changes scene (manage), apart from the account scene above
+    // Care (rentals 20261203160000): the feedback form's answer (public_feedback_send) and Sara's cases (customer_care_mine)
+    care: { fb: "ok", mine: [] },
     bookings: BOOKINGS(),
     lockers: [{ id: "lk-1", booking_id: null, day: day(4), period: "both", code: "B7", name: "Sara Khalid", status: "reserved", pay: "wallet", paid: true }],
     stock: {},
@@ -347,6 +352,8 @@ const READS = {
   customer_fix_fields: () => (st.scene.owes ? ["birth_date", "whatsapp"] : []),
   hub_pulse: () => ({ ok: true, member: st.scene.member, dot: false, me: null, goals: [], fresh: [] }),
   my_bookings: () => st.bookings,
+  customer_care_mine: () => st.care.mine,
+  public_rider_score: () => ({ pct: 94, n: 180 }),
   list_sessions: (_a, q) => {
     const d = decodeURIComponent(q);
     const ids = /id=in\.\(([^)]*)\)/.exec(d)?.[1]?.split(",") ?? /[?&]id=eq\.([^&]+)/.exec(d)?.[1]?.split(",") ?? null;
@@ -359,6 +366,7 @@ const READS = {
   customer_vl_teams: () => [],
 };
 const WRITES = {
+  public_feedback_send: () => st.care.fb,
   customer_distance_claim: (a) => {
     if (st.claims.filter((c) => c.status === "pending").length >= 3) return { ok: false, error: "limit" };
     if (!(a.p_km >= 1 && a.p_km <= 99999)) return { ok: false, error: "km" }; // no maximum since 2026-11-28
@@ -422,6 +430,10 @@ createServer((req, res) => {
     }
     if (url.pathname === "/__scene") { try { Object.assign(st.scene, JSON.parse(raw || "{}")); } catch { /* the scene as it was */ } return send(res, 200, st.scene); }
     if (url.pathname === "/__state") return send(res, 200, st);
+    if (url.pathname === "/__care") {
+      try { const o = JSON.parse(raw || "{}"); if (typeof o.fb === "string") st.care.fb = o.fb; if (Array.isArray(o.mine)) st.care.mine = o.mine; } catch { /* the scene as it was */ }
+      return send(res, 200, st.care);
+    }
     if (url.pathname === "/__merch") {
       try {
         const o = JSON.parse(raw || "{}");

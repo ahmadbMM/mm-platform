@@ -1,11 +1,13 @@
 "use client";
 
 import "./rating.css";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
 import { NOTE_MAX, REASON_MAX, RG_FORMS, RG_IF_LOW, RG_LOW, questionKeys, questionTree, ratingErrors, rgLowFor, type RatingForm as Form } from "@/lib/rating";
 import { ratingWords, type RatingWords } from "./RatingForm.words";
+import { CARE_CAUSES, CARE_LOW, anyLow, isLowRating, type CareCause } from "@/lib/care";
+import { careWords } from "@/components/care/Care.words";
 
 // The post-ride rating's questions, as the booking app asks them (lib/rating.ts): each question a
 // 1-10 scale, a sub-question indented under its main one, each main question and its subs in one
@@ -18,6 +20,10 @@ import { ratingWords, type RatingWords } from "./RatingForm.words";
 // it is translated through src/i18n/tx like any other.
 // The breakfast heading names the restaurant once the ride's session has one (the owner, 2026-10-05:
 // "add the restaurant's name ... when asking the customers to rate"): "Breakfast at {name}".
+// Care (2026-12-03, lib/care.ts; the booking app's A02, A03 and secs, stored under the same keys): once any score is at
+// or under care_low, "What went wrong?" offers seven chips under the questions, any or none; a circuit or Petromin night
+// on one of our bikes asks "Did you get the bike you booked?" (Yes / No, optional); and the seconds from the form
+// opening to send go with it. onRated says whether the rating is low (lib/care.ts isLowRating), for the thank-you.
 type Props = {
   entryId: string; form: Form; noBike: boolean;
   /** The restaurant the ride's breakfast was at, by name in the page's language (lib/tickets.ts
@@ -27,25 +33,37 @@ type Props = {
   /** A score at or under this asks why: the booking app's rg_low (Settings > Business), read by the
    *  server (lib/biz.ts bizOf); left out, its default. */
   rgLow?: number;
+  /** Care: a score at or under this is low (biz care_low; lib/care.ts), left out, 6. */
+  careLow?: number;
+  /** Care: ask "Did you get the bike you booked?" (lib/care.ts asksGotBooked). */
+  askBooked?: boolean;
   /** Run for Her (lib/rating.ts isRun): the thank-you says run. */
   run?: boolean;
   /** A session without a bike that is not a run (lib/rating.ts rideWord "session"): the thank-you says session. */
   session?: boolean;
   /** Called once the rating has landed, with the headline score sent (a Saturday's overall, any other ride's service)
    *  and the comment: a 9 or 10 may be shared as a testimonial (components/testimonials/RatingTestimonial.tsx). */
-  onRated: (t: RatingWords, sent: { score: number; note: string }) => void;
+  onRated: (t: RatingWords, sent: { score: number; note: string; low: boolean }) => void;
   /** Under the send button: the gate's sign-out. */
   footer?: ReactNode;
 };
 
-export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, run, session, onRated, footer }: Props) {
+/** Whole seconds since the form opened (secs); null before it has. */
+const secsSince = (from: number): number | null => (from ? Math.round((Date.now() - from) / 1000) : null);
+
+export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, careLow = CARE_LOW, askBooked = false, run, session, onRated, footer }: Props) {
   const low = rgLowFor(form, rgLow ?? RG_LOW);
-  const t = ratingWords(useTxLocale());
+  const locale = useTxLocale();
+  const t = ratingWords(locale), cw = careWords(locale);
   const tx = useL();
   const [s, setS] = useState<Record<string, number>>({});
   const [why, setWhy] = useState<Record<string, string>>({});
   const [note, setNote] = useState("");
   const [skipBf, setSkipBf] = useState(false);
+  const [causes, setCauses] = useState<CareCause[]>([]);
+  const [gotBooked, setGotBooked] = useState<boolean | null>(null);
+  const opened = useRef(0); // when the form opened, for secs
+  useEffect(() => { opened.current = Date.now(); }, []);
   const [err, setErr] = useState<Record<string, "pick" | "why">>({});
   const [busy, setBusy] = useState(false);
   const [fail, setFail] = useState("");
@@ -96,6 +114,7 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, r
       return;
     }
     const sent: Record<string, number> = {}, reasons: Record<string, string> = {};
+    const secs = secsSince(opened.current);
     for (const k of keys) {
       sent[k] = s[k];
       const w = (why[k] ?? "").trim();
@@ -105,10 +124,13 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, r
     try {
       const r = await fetch("/api/account/rate", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ entryId, form, s: sent, why: reasons, skipBf: form === "social" && skipBf, note: note.trim() }),
+        body: JSON.stringify({
+          entryId, form, s: sent, why: reasons, skipBf: form === "social" && skipBf, note: note.trim(),
+          ...(anyLow(sent, careLow) && causes.length ? { causes } : {}), ...(askBooked && gotBooked !== null ? { gotBooked } : {}), ...(secs !== null ? { secs } : {}),
+        }),
       });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim() }); return; }
+      if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim(), low: isLowRating(form, sent, careLow) }); return; }
       setFail(t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
     } catch {
       setFail(t.errors.generic);
@@ -155,6 +177,27 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, r
           return <div key={k} className="rg-grp">{question(k, false)}{q[1].map((x) => question(x, true))}{skip}</div>;
         })}
       </div>
+      {askBooked && (
+        <div className="rg-grp rg-care">
+          <div className="rg-lbl" id={id("gb")}>{cw.gotBooked}</div>
+          <div className="rg-yn" role="group" aria-labelledby={id("gb")}>
+            {([true, false] as const).map((v) => (
+              <button key={String(v)} type="button" className={gotBooked === v ? "on" : ""} aria-pressed={gotBooked === v} onClick={() => setGotBooked((x) => (x === v ? null : v))}>{v ? cw.yes : cw.no}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {anyLow(s, careLow) && (
+        <div className="rg-grp rg-care">
+          <div className="rg-lbl" id={id("cz")}>{cw.causesQ}</div>
+          <div className="rg-chips" role="group" aria-labelledby={id("cz")}>
+            {CARE_CAUSES.map((c) => {
+              const on = causes.includes(c);
+              return <button key={c} type="button" className={on ? "on" : ""} aria-pressed={on} data-cause={c} onClick={() => setCauses((x) => (on ? x.filter((y) => y !== c) : CARE_CAUSES.filter((y) => y === c || x.includes(y))))}>{cw.cause[c]}</button>;
+            })}
+          </div>
+        </div>
+      )}
       <label className="rr-note">{t.note}<textarea value={note} onChange={(ev) => setNote(ev.target.value)} maxLength={NOTE_MAX} rows={3} /></label>
       {fail && <p className="ac-err" role="alert">{fail}</p>}
       <button type="submit" className="rr-send" disabled={busy}>{busy ? t.sending : t.send}</button>

@@ -1,4 +1,5 @@
 import { edgeStore, memo, resetMemo } from "./memo";
+import { reviewUrl } from "./care";
 import type { SiteContent } from "./site";
 
 // The business values admins change in the booking app's staff page without a deploy (Settings >
@@ -24,6 +25,7 @@ export const BIZ_DEFAULTS = {
   eventSeatMax: 5, // EVENT_SEAT_MAX: seats per account on a ticketed event
   jccAccountCap: 3, // JCC_ACCOUNT_CAP: riders per account on a circuit evening
   rgLow: 8, // RG_LOW: a rating at or under this asks why
+  careLow: 6, // care_low (Care, 2026-12-03): a rating at or under this asks what went wrong and opens a case
   defaultPrice: 57.5, // DEFAULT_PRICE: the fare of a bike type with none of its own
 } as const;
 
@@ -32,6 +34,11 @@ export type BizPublic = {
   eventSeatMax: number;
   jccAccountCap: number;
   rgLow: number;
+  /** Care (rentals 20261203160000): a score at or under this is low - the rating asks what went wrong, and ends on
+   *  "a member of the team will message you" (lib/care.ts). */
+  careLow: number;
+  /** The Google review link staff set (google_review_url, lib/care.ts reviewUrl); null, no Google line anywhere. */
+  googleReviewUrl: string | null;
   defaultPrice: number;
   /** Built-in cancel reasons staff switched off (their codes; never "other"). */
   cancelOff: string[];
@@ -92,6 +99,8 @@ export function bizOf(content: SiteContent | null | undefined): BizPublic {
     eventSeatMax: num(b.event_seat_max, BIZ_DEFAULTS.eventSeatMax, 1, 50),
     jccAccountCap: num(b.jcc_account_cap, BIZ_DEFAULTS.jccAccountCap, 1, 50),
     rgLow: num(b.rg_low, BIZ_DEFAULTS.rgLow, 1, 9),
+    careLow: Number.isInteger(b.care_low) ? num(b.care_low, BIZ_DEFAULTS.careLow, 1, 9) : BIZ_DEFAULTS.careLow,
+    googleReviewUrl: reviewUrl(b.google_review_url),
     defaultPrice: num(b.default_price, BIZ_DEFAULTS.defaultPrice, 1, 5000),
     cancelOff: off,
     cancelCustom: raw.map((x): [string, string] => {

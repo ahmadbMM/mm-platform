@@ -1236,3 +1236,8 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .ktb-viewer-in { display: grid; gap: 8px; padding: 10px; }
 .ktb-viewer-in img { display: block; max-width: 100%; max-height: 80vh; margin: 0 auto; object-fit: contain; touch-action: pinch-zoom; }
 .ktb-viewer-x { justify-self: end; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(15, 37, 64, .25); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+/* Care (2026-12-03): what the team promised after a low rating, and a code it gave, on the rider's next ticket */
+.tk-care { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.tk-care-k { font-weight: 700; }
+.tk-care-v + .tk-care-v::before { content: "· "; }
+.tk-care-code { font-weight: 700; letter-spacing: .5px; }

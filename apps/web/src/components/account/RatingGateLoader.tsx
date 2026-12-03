@@ -24,7 +24,12 @@ import type { RatingForm as Form } from "@/lib/rating";
 // answer from before it reads as none. `rgLow` (2026-10-09): the booking app's rg_low, the score at or
 // under which the form asks why; an answer without it reads as the default.
 // `about` (2026-11-18): what the booking was, for the ask to share a 9 or 10 as a testimonial (lib/testimonials.ts).
-type Pending = { entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string };
+// Care (2026-12-03, lib/care.ts): `careLow`, `askBooked` and `googleReviewUrl` go to the pop-up (RatingGate); an answer
+// without them reads as the defaults (6, not asked, no Google line).
+type Pending = {
+  entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
+  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null;
+};
 const KEY = RATE_QUIET;
 const QUIET_MS = 10 * 60_000;
 

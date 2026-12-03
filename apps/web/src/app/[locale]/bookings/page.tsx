@@ -59,6 +59,7 @@ import { riyadhParts, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { bizOf } from "@/lib/biz";
+import { asksGotBooked, careMineOf } from "@/lib/care";
 import { ArrowIcon } from "@/components/site/Icons";
 import AccIcon from "@/components/account/AccIcon";
 import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
@@ -151,7 +152,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const recapMay = v2 && [...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)].some((id) => !unrated.has(id));
   // every booked session, whatever its state now (a Petromin night, one staff closed since), read with the account's token
   // so a private ride (one its tag holders alone may see) keeps its name
-  const [sessions, walletRead, lockersRaw, wsR, volR, learnR, xp] = await Promise.all([
+  const [sessions, walletRead, lockersRaw, wsR, volR, learnR, xp, careMine] = await Promise.all([
     loadTicketSessions([...groups.map((g) => g.sessionId), ...doneTonight.map((g) => g.sessionId), ...donorEarlier.map((g) => g.sessionId), ...toRate.map((r) => r.sessionId),
       ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
     // the wallet (rentals 20261102210000): no pay button while the database has none or cannot be read
@@ -168,7 +169,12 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     // when a finished session may show its recap; and when a KAUST Triathlon is ahead, for the transport's date ("Need a ride
     // to KAUST?", 2026-12-02)
     recapMay || groups.some((g) => /^\d{4}-\d\d-\d\d-kt(?:-|$)/.test(g.sessionId)) ? loadXp(locale) : null,
+    // Care (2026-12-03, rentals 20261203160000): what the team promised after a low rating, or a code it gave, for the
+    // next ticket (lib/care.ts careMineOf); asked only while a booking is ahead, nothing on a database without it
+    groups.length ? rpcServer<unknown>("customer_care_mine", a).then((r) => (r.status === 200 ? careMineOf(r.data) : null)) : null,
   ]);
+  // the ticket that says it: the soonest booking ahead that holds a place (never a waitlist)
+  const careKey = careMine ? [...groups].sort((x, y) => x.date.localeCompare(y.date)).find((g) => g.rows.some((r) => r.status === "waiting" || r.status === "active"))?.key ?? null : null;
   // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone.
   if ([...sessions.values()].some((x) => x.bfMembers)) {
     const mem = (await rpcServer<boolean>("community_member", a)).data === true;
@@ -277,7 +283,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
           live: g.date === today && (s ? s.bikes : !isNonBike(null, g.sessionId)) ? localHref(`/live?session=${encodeURIComponent(g.sessionId)}`, locale) : null,
           share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
-        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null}/>
+        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null}/>
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an
@@ -401,7 +407,8 @@ export default async function BookingsPage({ params, searchParams }: { params: P
               const s = sessions.get(r.sessionId);
               // a Saturday ride's form names the restaurant its breakfast was at, as the pop-up's does
               const word = rideWord(s?.kind, r.sessionId);
-              return <RateRide key={r.entryId} entryId={r.entryId} name={rideName(s, r.sessionId)} when={fmtDayDate(r.date, locale)} form={formOf(s?.kind)} noBike={ratingNoBike(r.ownBike, s, r.sessionId)} run={word === "run"} session={word === "session"} restaurant={breakfastFor(s, locale)?.name ?? null} rgLow={bizOf(content).rgLow} about={tmAboutOfKind(s?.kind)} />;
+              return <RateRide key={r.entryId} entryId={r.entryId} name={rideName(s, r.sessionId)} when={fmtDayDate(r.date, locale)} form={formOf(s?.kind)} noBike={ratingNoBike(r.ownBike, s, r.sessionId)} run={word === "run"} session={word === "session"} restaurant={breakfastFor(s, locale)?.name ?? null} rgLow={bizOf(content).rgLow} about={tmAboutOfKind(s?.kind)}
+                careLow={bizOf(content).careLow} askBooked={asksGotBooked(s?.kind, ratingNoBike(r.ownBike, s, r.sessionId))} googleReviewUrl={bizOf(content).googleReviewUrl} />;
             })}
           </div>
         </section>

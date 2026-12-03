@@ -643,3 +643,8 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sc-spots.mf .mm-ic { flex: none; }
 .sc-mf-l { display: inline-flex; align-items: center; gap: 6px; color: #8a5c14; font-weight: 600; }
 .sc-mf-l .mm-ic { flex: none; }
+/* Care (2026-12-03, W04; components/care/RiderScore.tsx): last month's share of 9s and 10s, in the hero */
+.xp-score { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.xp-score svg { flex: none; }
+.xp-score-hero { color: #fbf9f4; margin: -12px 0 22px; }
+.xp-score-hero svg { color: #f2c14e; }

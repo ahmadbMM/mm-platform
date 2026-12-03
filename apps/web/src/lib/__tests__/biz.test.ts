@@ -36,9 +36,9 @@ describe("bizOf: the public business settings", () => {
   it("is the booking app's built-in values with nothing set", () => {
     for (const c of [null, undefined, {}, { "biz.public": null }, { "biz.public": [1, 2] }, { "biz.public": "x" }]) {
       const b = bizOf(c as never);
-      expect(b).toMatchObject({ ...BIZ_DEFAULTS, cancelOff: [], cancelCustom: [], addr: null, hours: null, vatNo: null });
+      expect(b).toMatchObject({ ...BIZ_DEFAULTS, cancelOff: [], cancelCustom: [], addr: null, hours: null, vatNo: null, googleReviewUrl: null });
     }
-    expect(BIZ_DEFAULTS).toEqual({ groupRideMax: 2, eventSeatMax: 5, jccAccountCap: 3, rgLow: 8, defaultPrice: 57.5 });
+    expect(BIZ_DEFAULTS).toEqual({ groupRideMax: 2, eventSeatMax: 5, jccAccountCap: 3, rgLow: 8, careLow: 6, defaultPrice: 57.5 });
   });
   it("takes each value the admins set when it is in the booking app's range, else the default", () => {
     const b = bizOf({ "biz.public": { group_ride_max: 4, event_seat_max: 8, jcc_account_cap: 2, rg_low: 6, default_price: 60 } });

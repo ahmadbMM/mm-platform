@@ -1,5 +1,6 @@
 import { isNonBike } from "./bike-kinds";
 import { BOOKING_URL } from "./links";
+import { CARE_LOW, anyLow, cleanCauses, cleanSecs, type CareCause } from "./care";
 
 // The post-ride rating (app/api/account/rate, components/account/RateRide.tsx and RatingGate.tsx)
 // and the Google Wallet pass (app/api/google-wallet): the plain logic, so it can be tested.
@@ -102,7 +103,10 @@ export function ratingErrors(keys: string[], s: Record<string, number>, why: Rec
   return err;
 }
 
-export type RatingDetail = { form: RatingForm; s: Record<string, number>; why: Record<string, string>; skip_bf?: true };
+/** Care (2026-12-03, lib/care.ts; the booking app's A02, A03 and secs, the same keys): `causes`, what went wrong, kept only
+ *  when a score is at or under care_low; `got_booked`, "Did you get the bike you booked?" when it was asked and answered;
+ *  `secs`, whole seconds from the form opening to send. */
+export type RatingDetail = { form: RatingForm; s: Record<string, number>; why: Record<string, string>; skip_bf?: true; causes?: CareCause[]; got_booked?: boolean; secs?: number };
 export type RatingPatch = { rating_exp: number; rating_bike: number | null; feedback: string | null; rating_detail?: RatingDetail };
 
 const score = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 10 ? v : null);
@@ -118,8 +122,10 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
  *  the rider's own bike; the breakfast too, once skipped), and a score of 8 or under needs its
  *  reason. A body from before the detailed rating ({entryId, exp, bike?, note?}, a page open
  *  across a deploy) still lands its scores and note; its old quick tags are ignored. A page from
- *  before 2026-11-03 still sends the experience it asked: not a question now, so it is dropped. */
-export function cleanRating(body: unknown, low: number = RG_LOW): { entryId: string; patch: RatingPatch } | null {
+ *  before 2026-11-03 still sends the experience it asked: not a question now, so it is dropped.
+ *  Care (2026-12-03): {causes, gotBooked, secs} become rating_detail's causes (known keys, under a score at or under
+ *  `careLow` only), got_booked (a true or false) and secs (0 to a day); anything else there is left out. */
+export function cleanRating(body: unknown, low: number = RG_LOW, careLow: number = CARE_LOW): { entryId: string; patch: RatingPatch } | null {
   const b = isObj(body) ? body : null;
   if (!b || typeof b.entryId !== "string" || !ENTRY_ID.test(b.entryId)) return null;
   const note = cleanText(b.note, NOTE_MAX) || null;
@@ -154,7 +160,12 @@ export function cleanRating(body: unknown, low: number = RG_LOW): { entryId: str
   }
   const exp = s.overall ?? s.service;
   if (exp === undefined) return null;
-  const detail: RatingDetail = { form, s, why, ...(skipBf ? { skip_bf: true as const } : {}) };
+  const causes = anyLow(s, careLow) ? cleanCauses(b.causes) : [];
+  const secs = cleanSecs(b.secs);
+  const detail: RatingDetail = {
+    form, s, why, ...(skipBf ? { skip_bf: true as const } : {}),
+    ...(causes.length ? { causes } : {}), ...(typeof b.gotBooked === "boolean" ? { got_booked: b.gotBooked } : {}), ...(secs !== null ? { secs } : {}),
+  };
   return { entryId: b.entryId, patch: { rating_bike: s.bike ?? s.ride_bike ?? null, rating_exp: exp, feedback: note, rating_detail: detail } };
 }
 

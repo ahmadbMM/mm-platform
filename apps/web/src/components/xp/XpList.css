@@ -147,3 +147,7 @@ a.xpl-cal-nav:hover { background: rgba(26, 25, 25, .07); }
   .xpl-pane { padding: 32px; }
   .xpl-good-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* Care (2026-12-03, W04; components/care/RiderScore.tsx): last month's share of 9s and 10s, under the heading */
+.xpl-score { display: flex; align-items: center; gap: 8px; color: #2e352f; margin: -6px 0 14px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.xpl-score svg { flex: none; }
+.xpl-score svg { color: #077a4b; }
