@@ -3,7 +3,7 @@
 // app's own token-checked functions with the id and token from the account cookie only.
 import type { Session } from "./account-core";
 import {
-  EVENT_SEAT_MAX, GROUP_RIDE_MAX, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
+  EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
@@ -66,7 +66,10 @@ export function accountFrom(name: string, profile: Row, rows: Row[], member: boo
   }
   const hidden = S(profile.hidden_types).split(",").map((x) => x.trim()).filter(Boolean);
   const dp = S(profile.default_pay);
-  const house: BookAccount["house"] = dp === "house" ? "all" : dp.startsWith("house:") ? dp.slice(6).split(",").map((x) => x.trim()).filter(Boolean) : null;
+  // 'vip' (rentals migration 20261206120000): a VIP rides free only on a bike we rent, so every rider type but their own
+  // bike; a session without a bike books no such type and pays. A VVIP's profile says 'house', every session.
+  const house: BookAccount["house"] = dp === "house" ? "all" : dp === "vip" ? RIDER_TYPES.filter((x) => x !== "Own")
+    : dp.startsWith("house:") ? dp.slice(6).split(",").map((x) => x.trim()).filter(Boolean) : null;
   const birth = S(profile.birth_date), nationality = S(profile.nationality);
   const { asks, communityOnly } = asksOf(fixFields, profile);
   const h = Number(profile.height);

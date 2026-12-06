@@ -85,7 +85,7 @@ export type BookAccount = {
   height: number | null;
   /** Bike types staff hid from this account's picker (customers.hidden_types; a VIP's Road Carbon). */
   hidden: string[];
-  /** The account's own default payment: 'all', the types on the house, or null. */
+  /** The account's own default payment: 'all', the types on the house, or null. A VIP's ('vip') is the rented types. */
   house: "all" | string[] | null;
   /** Holds the community tag (community_member). */
   member: boolean;

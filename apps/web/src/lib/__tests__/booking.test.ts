@@ -314,6 +314,9 @@ describe("the server's checks", () => {
     const a = accountFrom("Sara", { height: 172, hidden_types: "Road Carbon, Kids", default_pay: "house:Road,Hybrid" }, rows, true, null);
     expect(a).toMatchObject({ height: 172, hidden: ["Road Carbon", "Kids"], house: ["Road", "Hybrid"], member: true, rejected: ["b"], live: { a: 2 }, asks: [], profileGate: "profile" });
     expect(accountFrom("Sara", { birth_date: "1990-01-01", nationality: "Saudi Arabia", default_pay: "house" }, rows, false, []).profileGate).toBe("none");
+    // A VIP (profile 'vip', 2026-12-06): bike rentals only, never their own bike or a session without a bike
+    expect(accountFrom("Sara", { default_pay: "vip" }, [], false, null).house).toEqual(["Road", "Hybrid", "Mountain", "Kids", "Road Carbon"]);
+    expect(accountFrom("Sara", { default_pay: "house" }, [], false, null).house).toBe("all");
     expect(asksOf(["birth_date", "nationality"], {})).toEqual({ asks: [], communityOnly: true });
     expect(asksOf(["email", "birth_date"], {})).toEqual({ asks: ["email", "birth_date"], communityOnly: false });
     expect(accountFrom("Sara", {}, [], false, ["nationality"]).profileGate).toBe("community");
