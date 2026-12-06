@@ -421,3 +421,11 @@ describe("the account's name for Your result", () => {
     expect(await accountName({ id: "c1", token: TOK })).toBe("");
   });
 });
+
+describe("a race's legs come back in the race's order", () => {
+  it("swim, bike, run whatever order the database's object has", () => {
+    const d = readDetail({ contests: [{ k: "oly", name: "Olympic" }], rows: [{ k: "oly", b: "1", n: "Sara Khalid", t: "2:00:00",
+      legs: { run: ["40:00", "", 1, 1], bike: ["1:00:00", "", 1, 1], swim: ["20:00", "", 1, 1], walk: ["1:00", "", 1, 1] } }] });
+    expect(d?.rows[0].legs.map((l) => l.k)).toEqual(["swim", "bike", "run", "walk"]);
+  });
+});

@@ -183,6 +183,8 @@ export function timeSecs(v: unknown): number | null {
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
 }
 
+/** The order a race's legs are drawn in; a leg of another name follows them, as it came. */
+export const LEG_ORDER = ["swim", "t1", "bike", "t2", "run"];
 function readLegs(v: unknown): RaceLeg[] {
   if (!isObj(v)) return [];
   const out: RaceLeg[] = [];
@@ -192,7 +194,9 @@ function readLegs(v: unknown): RaceLeg[] {
     if (!time) continue;
     out.push({ k: k.toLowerCase(), time, secs: timeSecs(time), pace: txt(a[1], 24), place: placeOf(a[2]), agPlace: placeOf(a[3]) });
   }
-  return out;
+  // The database hands an object's keys back in its own order (run, bike, swim): a race's order is put back here.
+  const at = (k: string) => { const i = LEG_ORDER.indexOf(k); return i < 0 ? LEG_ORDER.length : i; };
+  return out.map((l, i) => ({ l, i })).sort((x, y) => at(x.l.k) - at(y.l.k) || x.i - y.i).map((x) => x.l);
 }
 
 /** A post's whole results, or null when it has none (or none that can be drawn: no contest, no finisher). */
