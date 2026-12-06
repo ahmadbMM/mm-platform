@@ -81,6 +81,11 @@ import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
 //            only and shown to them alone, one place per account, no approval and no place limit said; a gathering time
 //            announced later (no _time: "To be announced"), at the Saturday ride's start point; priced by the option
 //            booked (bus 100, van 50, both 135 SAR), paid by bank transfer and a picture staff confirm.
+//   fri      The Friday Ride (ride_kind 'fri', 2026-12-06; lib/fri.ts): the Wednesday Community Ride's twin for the holders of
+//            the Friday Ride tag (sessions.required_tag_id 'tag_friday'), a date inside MicroMobility Experiences, never
+//            featured as made; shown only to a signed-in Community member who holds the tag. The public read never holds
+//            one (list_sessions gives a tag-gated row to its holders alone, the table to staff alone): it comes from the
+//            account's own read (taggedRides) and nowhere else, and a fri row the public read does give is dropped.
 //   featured _featured (2026-11-13): a date inside MicroMobility Experiences (the Saturday ride, a Petromin night, the
 //            pool, the DEFE 5KM Run, yoga, the Farm House Night) that staff switched on (bike_slots._feat, beside _time:
 //            no column); with no _feat the kind answers (yoga, the DEFE 5KM Run and the Farm House Night are featured as
@@ -90,7 +95,7 @@ import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
 //            takes it for called off; never a night called off (cancelled_at), a draft, or one waiting on its timer
 //            (opens_at). A closed session without the mark stays out of every list, as before.
 
-export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed" | "ktbus";
+export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed" | "ktbus" | "fri";
 /** A ride_prices row: the fare, and (lib/biz.ts faresOf) the highest fare quoted and the employees' fare when the database has them. */
 export type RidePrice = PriceRow;
 export type RideSession = {
@@ -243,7 +248,7 @@ export function rideKind(r: Row): RideKind {
   // the booking app makes is named here (Arena Heros since 2026-10-28, which read as a Saturday ride before; yoga since
   // 2026-11-12; the Farm House Night since 2026-11-13; the KAUST Triathlon since 2026-11-22; the Tee Painting Workshop since 2026-11-23;
   // the Wednesday Community Ride since 2026-11-25)
-  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" || k === "ktbus" ? k : "saturday";
+  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" || k === "ktbus" || k === "fri" ? k : "saturday";
 }
 
 /** A route's slug as the Routes page writes one (content/pages/routes.ts): lower-case letters,
@@ -274,7 +279,7 @@ export function slotTimes(slots: unknown): [string, string] | null {
  *  staff's switch alone). The owner's pick XF12 of that day adds the rest, each on staff's switch alone (bike_slots._feat
  *  1, never as made): a circuit night, and the kinds with a card of their own - the T100 day, a ticketed event, Run for
  *  Her, Victory Lap, Arena Heros, the Blood Donation event, the National Day ride. So every kind can be now. */
-export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "yoga", "farm", "ktri", "paint", "wed", "jcc", "workshop", "event", "runher", "vlap", "arena", "blood", "snd96", "ktbus"];
+export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "yoga", "farm", "ktri", "paint", "wed", "jcc", "workshop", "event", "runher", "vlap", "arena", "blood", "snd96", "ktbus", "fri"];
 /** The special events, featured as they are made (the booking app's FEAT_KINDS; the Farm House Night since 2026-11-13, the
  *  KAUST Triathlon since 2026-11-22, the Tee Painting Workshop since 2026-11-23). Never the Wednesday Community Ride (the user,
  *  2026-11-25: "don't feature it"). */
@@ -518,7 +523,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     // KAUST Triathlon Transport's gathering time is held back while it is to be announced (bike_slots._tba, 2026-12-02)
     times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)),
     // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
-    gather: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed",
+    gather: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed" || kind === "fri",
     noCarbon: community && kind !== "petromin" && kind !== "ktri", // Road Carbon goes out on a Petromin night, and is rented for the KAUST Triathlon (2026-11-25)
     description: typeof r.description === "string" && r.description.trim() ? r.description.trim().slice(0, 2000) : null,
     // the database charges an event's seat only when the event is a paid ride (_fare_now); Victory Lap's and
@@ -529,7 +534,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     approval: community && kind !== "snd96" && r.needs_approval !== false, // _isApprovalRide: not the National Day ride
     capacity: seats,
     left: null,
-    collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" ? null : collectTime(r.bike_slots),
+    collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" || kind === "fri" ? null : collectTime(r.bike_slots),
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
     ...placeOf(r),
@@ -574,10 +579,11 @@ export const withoutPetromin = (sessions: RideSession[]): RideSession[] => sessi
 /** The names a page gives each kind of session (Experiences > Next dates). The Blood Donation event's is no field of
  *  the Website editor, whose schema anyone may read (api/site-schema): a page that may show one adds its name
  *  (content/blood-words.ts bloodName), as it adds Petromin's; nor the Farm House Night's, which is for community members'
- *  eyes alone (content/farm-words.ts farmName, 2026-11-13). */
+ *  eyes alone (content/farm-words.ts farmName, 2026-11-13), nor the Friday Ride's, for its tag holders alone (content/fri-words.ts
+ *  friName, 2026-12-06). */
 export function kindNames(d: Record<string, unknown>): Record<RideKind, string> {
   const S = (v: unknown) => (typeof v === "string" ? v : "");
-  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "" };
+  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "", fri: "" };
 }
 
 /** What to call a session, as the booking app does: a circuit night by its fixed name, any other
@@ -795,7 +801,7 @@ export async function placesTaken(fetchImpl: typeof fetch, url: string, key: str
  *  the requests holding one, a waitlisted request not. */
 async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, url: string, key: string): Promise<RideSession[]> {
   // never the Wednesday Community Ride, which has no place limit to say (the user, 2026-11-25)
-  const ask = sessions.filter((s) => !s.full && !s.fbk && !s.approval && s.kind !== "wed" && s.kind !== "ktbus").slice(0, 12);
+  const ask = sessions.filter((s) => !s.full && !s.fbk && !s.approval && s.kind !== "wed" && s.kind !== "ktbus" && s.kind !== "fri").slice(0, 12);
   const auto = sessions.filter((s) => s.approval && !s.full && !s.fbk && s.fewAt && (s.spots || s.capacity)).slice(0, 6);
   const [counts, autoCounts] = await Promise.all([
     Promise.all(ask.map((s) => placesTaken(fetchImpl, url, key, s.id, s.kind === "petromin"))),
@@ -870,7 +876,9 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
       // the Petromin nights too: Experiences shows them to Petromin tag holders, under Petromin Days
       // (2026-10-12), and the other pages leave them out (withoutPetromin)
       // KAUST Triathlon Transport's van is booked from the bus's entry: one entry for riders (lib/ktbus.ts ktbOneEntry)
-      sessions = await withPlacesLeft(ktbOneEntry((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null)), fetchImpl, url, key);
+      // never a Friday Ride from this read, kept for everyone: it is its tag holders' alone (taggedRides), so a fri row
+      // the public read does give (one saved without its tag) is shown to nobody rather than to everyone
+      sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null))), fetchImpl, url, key);
     }
   }
   return prices || sessions ? { prices: prices ?? [], sessions: sessions ?? [] } : null;
@@ -885,6 +893,42 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
  */
 export async function loadRides(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<RideData | null> {
   return memo<RideData>(KEY, { ttl: TTL_MS, now, read: (prev) => readRides(prev, fetchImpl, now), keep: edgeStore("rides") });
+}
+
+/** The kinds whose dates are for the holders of a tag alone (sessions.required_tag_id, read through list_sessions with the
+ *  account's token): the Friday Ride (2026-12-06; lib/fri.ts). The site lists such a date only from the account's own
+ *  read (taggedRides), never from the public one (loadRides drops them). */
+export const TAGGED_KINDS: readonly RideKind[] = ["fri"];
+export const withoutTagged = <T extends { kind: string }>(sessions: readonly T[]): T[] => sessions.filter((s) => !TAGGED_KINDS.includes(s.kind as RideKind));
+
+/** The tag-gated dates ahead (TAGGED_KINDS) that this signed-in account may see: list_sessions with its token gives a
+ *  gated row only to a live holder of its tag (or one holding a booking on it), and a row of such a kind saved without
+ *  its tag is not asked for (required_tag_id=not.is.null), so it is shown to nobody. Read for this request alone, never
+ *  kept where another visitor could see it; empty with no account, and on any failure. */
+export async function taggedRides(account: SessionReader | null, fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<RideSession[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key || !account) return [];
+  try {
+    const today = riyadhClock(new Date(now)).slice(0, 10);
+    const rows = await sessionRows(fetchImpl, url, key,
+      `ride_kind=in.(${TAGGED_KINDS.join(",")})&required_tag_id=not.is.null&session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=50`, SESSION_COLS, now,
+      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS], account });
+    if (!Array.isArray(rows)) return [];
+    return (rows as Row[]).map((r) => toSession(r)).filter((x): x is RideSession => x !== null && TAGGED_KINDS.includes(x.kind));
+  } catch {
+    return [];
+  }
+}
+
+/** The public rides with this account's tag-gated dates (taggedRides) added, soonest first; the public copy as it is when
+ *  there are none. */
+export function withTagged(data: RideData | null, tagged: readonly RideSession[]): RideData | null {
+  if (!tagged.length) return data;
+  const pub = withoutTagged(data?.sessions ?? []);
+  const ids = new Set(pub.map((s) => s.id));
+  const sessions = [...pub, ...tagged.filter((s) => !ids.has(s.id))]
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.times?.[0] ?? "").localeCompare(b.times?.[0] ?? "") || a.id.localeCompare(b.id));
+  return { prices: data?.prices ?? [], sessions };
 }
 
 /** For tests: forget the cached copy. */

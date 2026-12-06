@@ -23,6 +23,7 @@ import { lastAndAhead, recapLeads } from "@/lib/hub-feed";
 import { seasonKind } from "@/lib/hub-season";
 import { bloodName } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
+import { FRI_NAME, friName } from "@/content/fri-words";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import { kindNames, sessionName, sessionGenders, type RideKind } from "@/lib/rides";
 import { genderBlock, genderChip, genderText, sessionGender } from "@/lib/session-gender";
@@ -118,7 +119,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   // is the server's (content/farm-words.ts): the members' area names it to a member alone; the rides listed to every
   // visitor (ClubRides) never do.
   const d = resolvePage(experiencesSchema, content, L).dates;
-  const kindName = { ...kindNames(d), farm: farmName(tx) }, enName = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), farm: FARM_NAME };
+  const kindName = { ...kindNames(d), farm: farmName(tx), fri: friName(tx) }, enName = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), farm: FARM_NAME, fri: FRI_NAME };
   const asKind = (k: string | null): RideKind => (k && k in kindName ? (k as RideKind) : "saturday");
   const nameOf = (kind: string | null, title: string) => sessionName({ kind: asKind(kind), title: title || null }, kindName, enName, L !== "en");
   const bookAt = (id: string, kind: string | null) => {

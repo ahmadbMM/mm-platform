@@ -53,7 +53,7 @@ export type XpQuote = { text: string; when: string };
  *  workshop, the Farm House Night) show none: no testimonial names them, and a rider's words about a ride do not
  *  belong there. */
 const ABOUT: Partial<Record<RideKind, TmAbout>> = {
-  saturday: "saturday", wed: "saturday", jcc: "session", petromin: "session", snd96: "session",
+  saturday: "saturday", wed: "saturday", fri: "saturday", jcc: "session", petromin: "session", snd96: "session",
   event: "event", runher: "event", vlap: "event", arena: "event", defe5k: "event", ktri: "event",
 };
 /** The longest a quote may be: a short one, as the owner picked. */

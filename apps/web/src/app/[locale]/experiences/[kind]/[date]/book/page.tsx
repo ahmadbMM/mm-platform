@@ -20,7 +20,8 @@ import { resolvePage } from "@/lib/content";
 import { bookingAt } from "@/lib/event-info";
 import { FIX_PAGES } from "@/lib/fix-pages";
 import { bookingLink, localHref } from "@/lib/links";
-import { loadRides, timesText } from "@/lib/rides";
+import { timesText } from "@/lib/rides";
+import { ridesForViewer } from "@/lib/rides-viewer";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import { ktbOfferDate } from "@/lib/ktbus";
@@ -62,7 +63,7 @@ export default async function XpBookPage({ params }: Params) {
   if (s.out) redirect(s.out);
   if (!at.kind.here) redirect(bookingAt(bookingLink(S(c.hero.bookHref), locale), at.kind.card, s.id));
   if (!s.bookable) redirect(s.href);
-  const rides = await loadRides();
+  const rides = await ridesForViewer(); // the account's own tag-gated dates too (the Friday Ride: lib/fri.ts)
   const ride = rides?.sessions.find((x) => x.id === s.id);
   if (!ride) redirect(s.href);
 

@@ -19,7 +19,8 @@ export const WED_MEET_URL = "https://maps.app.goo.gl/pdcMn1mGcCdabia7A?g_st=ic";
 /** A Wednesday Community Ride date, by the session's kind. */
 export const isWed = (s: { kind?: string | null } | null | undefined): boolean => s?.kind === "wed";
 
-/** A session's meeting point's map: its own, else the Saturday start point on a Wednesday ride and on KAUST Triathlon
- *  Transport (2026-12-02: "the meeting point is the same as saturday social ride"; lib/ktbus.ts). */
+/** A session's meeting point's map: its own, else the Saturday start point on a Wednesday ride, on KAUST Triathlon
+ *  Transport (2026-12-02: "the meeting point is the same as saturday social ride"; lib/ktbus.ts) and on the Friday Ride
+ *  (2026-12-06; lib/fri.ts). */
 export const wedMeetUrl = (kind: string | null | undefined, meetUrl: string | null | undefined): string | null =>
-  meetUrl || (kind === "wed" || kind === "ktbus" ? WED_MEET_URL : null);
+  meetUrl || (kind === "wed" || kind === "ktbus" || kind === "fri" ? WED_MEET_URL : null);
