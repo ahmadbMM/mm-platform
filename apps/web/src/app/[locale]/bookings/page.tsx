@@ -293,7 +293,8 @@ export default async function BookingsPage({ params, searchParams }: { params: P
           share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
         wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames}
-        online={payOnline ? { open: payCfg.bookings !== "off", refundDays: payCfg.refundDays, today } : null} account={acct.name} typePrices={typePrices} />
+        online={payOnline ? { open: payCfg.bookings !== "off", refundDays: payCfg.refundDays, today } : null} account={acct.name} typePrices={typePrices}
+        ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} />
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an
