@@ -25,3 +25,13 @@ export async function readResult(id: number, s: Session | null): Promise<{ post:
   const a = readGet(r.data);
   return "error" in a && a.error === "signin" && s ? readResult(id, null) : a;
 }
+
+/** The signed-in account's name, for its own row on a post's results board (lib/results.ts findMine): customer_profile,
+ *  which checks the session. "" when there is none or it could not be read - the board then has no "Your result". Only the
+ *  rows it matches reach the browser, never the name or the session. */
+export async function accountName(s: Session | null): Promise<string> {
+  if (!s) return "";
+  const r = await rpcServer<{ name?: unknown }[]>("customer_profile", { p_id: s.id, p_token: s.token });
+  const row = r.status === 200 && Array.isArray(r.data) ? r.data[0] : null;
+  return row && typeof row.name === "string" ? row.name.trim().slice(0, 200) : "";
+}

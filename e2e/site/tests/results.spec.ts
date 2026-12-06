@@ -111,3 +111,19 @@ test("it waits behind a pop-up the rider cannot skip", async ({ page }) => {
   expect(rs.asked()).toBe(0);
   await expect(page.getByRole("dialog", { name: "Race Arabia 2026" })).toHaveCount(0);
 });
+
+test("a post with the race's whole results leads with Find your result, to its board", async ({ page }) => {
+  await signedIn(page);
+  await quiet(page);
+  const rs = await results(page, { signedIn: true, item: { ...POST, detailed: true } });
+  await page.goto("/privacy?lang=en");
+  const dlg = page.getByRole("dialog", { name: "Race Arabia 2026" });
+  await expect(dlg).toBeVisible();
+  await expect.poll(() => rs.seen).toEqual([7]);
+  const acts = dlg.locator(".rs-pop-acts").locator("a, button");
+  await expect(acts).toHaveText(["Find your result", "All results", "Close"]);
+  const find = dlg.getByRole("link", { name: "Find your result" });
+  await expect(find).toHaveAttribute("href", "/results?id=7");
+  await expect(find).toHaveClass(/rr-send/);
+  await expect(dlg.getByRole("link", { name: "All results" })).toHaveClass(/rg-out/);
+});
