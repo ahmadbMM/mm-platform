@@ -20,6 +20,8 @@ export type VlTicketText = {
   letter: string; rcptLabel: string; rcptPick: string; rcptChange: string; rcptBad: string; send: string;
   later: string; back: string; haveNote: string; paidNote: string; sentNote: string; needRcpt: string; upload: string;
   change: string; saving: string; close: string; failed: string;
+  /** The reference row's label, where the transfer carries one (KAUST Triathlon Transport). */
+  ref?: string;
 };
 type Props = {
   /** Arena Heros (2026-11-02): its own account, no bank letter, no question and no "I have a ticket". */
@@ -35,6 +37,10 @@ type Props = {
   amount: string;
   /** The account's name and bank in the page's language (lib/vl-ticket.ts vlBankWords). */
   bankName: string; bankBank: string;
+  /** Another account than Victory Lap's or Arena Heros' (KAUST Triathlon Transport's, MicroMobility's own: lib/ktbus.ts
+   *  KTB_BANK), with `arena` for the same receipt-only line, and the reference to write in the transfer's note. */
+  bank?: { iban: string; acct: string };
+  refNo?: string;
   t: VlTicketText;
 };
 type Step = "ask" | "buy";
@@ -75,7 +81,7 @@ function shrink(file: File): Promise<string> {
   });
 }
 
-export default function VlTicket({ arena = false, entryId, answer: initial, receipt: hadReceipt, paid, name, when, amount, bankName, bankBank, t }: Props) {
+export default function VlTicket({ arena = false, entryId, answer: initial, receipt: hadReceipt, paid, name, when, amount, bankName, bankBank, bank, refNo, t }: Props) {
   const [answer, setAnswer] = useState<VlTicketAnswer | null>(initial);
   const [receipt, setReceipt] = useState(hadReceipt);
   const [isPaid, setPaid] = useState(paid); // a new picture waits for staff again (2026-10-24)
@@ -99,7 +105,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
 
   if (off) return null;
   const view = vlTicketView({ status: "waiting", paid: isPaid, vlTicket: answer, vlReceiptAt: receipt ? "1" : null }, false, arena);
-  const B: { iban: string; acct: string; pdf?: string } = arena ? AH_BANK : VL_BANK;
+  const B: { iban: string; acct: string; pdf?: string } = bank ?? (arena ? AH_BANK : VL_BANK);
   if (view === "none") return null;
 
   const open = (s: Step, el: HTMLElement) => { opener.current = el; setErr(""); setImg(""); setStep(s); };
@@ -219,6 +225,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
                 <p id={`${id}-sub`} className="vt-sub">{t.buySub}</p>
                 <div className="vt-bank">
                   {row("amount", t.amount, amount, { ltr: true, amt: true })}
+                  {refNo && row("ref", t.ref ?? "", refNo, { cp: refNo, ltr: true })}
                   {row("name", t.benef, bankName, { cp: bankName })}
                   {row("bank", t.bank, bankBank)}
                   {row("iban", t.iban, ibanGroups(B.iban), { cp: B.iban, ltr: true })}

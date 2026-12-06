@@ -1115,7 +1115,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
             {facts(sess)}
             {/* Victory Lap's and Arena Heros' price per athlete, to a visitor who may book it alone (its Details' price); the Tee
                 Painting Workshop's per person, the price alone (2026-11-23) */}
-            {(sess.kind === "vlap" || sess.kind === "arena" || sess.kind === "paint") && sess.info.price && <p className="xs-rules xs-vl-price"><bdi>{sess.info.price}</bdi></p>}
+            {(sess.kind === "vlap" || sess.kind === "arena" || sess.kind === "paint" || sess.kind === "ktbus") && sess.info.price && <p className="xs-rules xs-vl-price"><bdi>{sess.info.price}</bdi></p>}
             {sess.payNote && <p className="xs-rules">{sess.payNote}</p>}
             {/* the community card's rules speak of riders and the ride: not on its pool session or the DEFE run */}
             {ev.note && !(ev.key === "community" && noBike(sess)) && <p className="xs-rules">{ev.note}</p>}

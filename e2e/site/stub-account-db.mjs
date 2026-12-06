@@ -12,6 +12,18 @@
 // more open nights to move to, the add-ons the night sells, and the lockers; customer_booking_update, customer_create_booking,
 // customer_addon_stock and the customer_locker_* functions change it as the database would, in outline.
 // The distance leaderboards' functions (distance_board, customer_distances, customer_distance_claim / _withdraw) answer for tests-account/leaderboard.spec.ts.
+// The MMC x KAUST collection's functions (merch_public, customer_merch, customer_merch_order / _cancel; rentals migration
+// 2026120212xxxx_merch_kaust) answer for tests-account/merch.spec.ts: a T-shirt and a hoodie with a few sizes in stock (the
+// white T-shirt sold out), Sara at the member price; POST /__merch {tier, open, ktri, orders, look, looks} changes the scene
+// (look / looks: staff's look for the page and per item id, tests-account/merch-look.spec.ts).
+// POST /__reset {scene: "xp"} adds rows for Bookings under the rebuilt Experiences (tests-account/bookings-xp.spec.ts): a
+// third booking ahead (yoga in seven days) and two Saturday rides done and rated (16 and 9 days ago), with their sessions.
+// One more Saturday ride ahead (in eleven days) that Sara has not booked is in every scene, and the "xp" scene lists the
+// "manage" scene's two extra nights too: the site keeps the sessions ahead for a minute, so a session only one scene
+// had would come and go between tests.
+// Care (rentals 20261203160000; tests-account/care.spec.ts): public_feedback_send answers st.care.fb ('ok', 'limit' or
+// 'bad') and is kept in st.writes; customer_care_mine answers st.care.mine (POST /__care {fb, mine} sets them);
+// public_rider_score answers last month's 94% from 180 ratings (the site keeps it an hour, so it never changes here).
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -45,14 +57,76 @@ function fresh() {
     scene: { learner: false, freshBadge: false, tmAsk: false, member: false, owes: false },
     writes: [],
     mscene: "", // the ticket-changes scene (manage), apart from the account scene above
+    // Care (rentals 20261203160000): the feedback form's answer (public_feedback_send) and Sara's cases (customer_care_mine)
+    care: { fb: "ok", mine: [] },
     bookings: BOOKINGS(),
     lockers: [{ id: "lk-1", booking_id: null, day: day(4), period: "both", code: "B7", name: "Sara Khalid", status: "reserved", pay: "wallet", paid: true }],
     stock: {},
     // the distance leaderboards (rentals 20261127180000, 20261128150000): Sara's own distances, one staff entered with no date
+    merch: merchFresh(),
     claims: [{ id: 5, kind: "ride", km: 64, d: day(-20), from: null, status: "approved", source: "staff", reply: null, at: `${day(-19)}T10:00:00Z` },
       { id: 4, kind: "total", km: 1500, d: null, from: null, status: "approved", source: "staff", reply: null, at: `${day(-30)}T10:00:00Z` }],
   };
 }
+// ── The MMC x KAUST collection ──
+const MERCH_ITEMS = [{ id: "tee", name: "T-shirt", name_ar: "تيشيرت", price_full: 165, price_member: 132, price_event: 82.5, sort: 1 },
+  { id: "hoodie", name: "Hoodie", name_ar: "هودي", price_full: 275, price_member: 220, price_event: 137.5, sort: 2 }];
+const MERCH_BANK = { bank_name: "Alinma Bank", bank_name_ar: "مصرف الإنماء", beneficiary: "Altnql Aldqyq Almhdwdt Company", beneficiary_ar: "شركة التنقل الدقيق المحدودة",
+  iban: "SA8205000068206200175000", account_no: "68206200175000" };
+const TEE_SIZES = ["XS", "S", "M", "L", "XL", "2XL"], HOODIE_SIZES = ["S", "M", "L", "XL", "2XL", "3XL"];
+const MERCH_ROWS = [["tee", "black", TEE_SIZES], ["tee", "white", TEE_SIZES], ["hoodie", "black", HOODIE_SIZES]];
+function merchFresh() {
+  const stock = {};
+  // as the stock is since 2026-12-02: the T-shirt XS to 2XL in black and white, the hoodie S to 3XL in black only
+  for (const [it, c, sizes] of MERCH_ROWS) for (const z of sizes) stock[`${it}|${c}|${z}`] = 0;
+  Object.assign(stock, { "tee|black|M": 3, "tee|black|L": 1, "tee|black|XL": 2, "tee|black|XS": 1, "hoodie|black|L": 2, "hoodie|black|3XL": 1 });
+  // look / looks: staff's look for the page and per item (rentals 20261203120000_merch_look), none until a spec sets one
+  return { open: true, ktri: true, tier: "member", stock, orders: [], shas: [], n: 4820, look: {}, looks: {} };
+}
+const merchPublic = () => {
+  const m = st.merch;
+  return {
+    open: m.open, ktri_open: m.ktri, ktri_until: "2026-12-04", vat_no: null, cr_no: null, size_chart: null, look: m.look,
+    items: MERCH_ITEMS.map((it) => ({ id: it.id, name: it.name, name_ar: it.name_ar, price_full: it.price_full, price_member: it.price_member, look: m.looks[it.id] ?? {},
+      sizes: Object.fromEntries(MERCH_ROWS.filter(([i]) => i === it.id).map(([, c, sizes]) => [c, Object.fromEntries(sizes.map((z) => [z, m.stock[`${it.id}|${c}|${z}`] > 0]))])) })),
+  };
+};
+const merchUnit = (it) => (st.merch.tier === "attendee" || st.merch.tier === "participant" ? it.price_event : st.merch.tier === "member" ? it.price_member : it.price_full);
+const merchMine = () => ({
+  ...merchPublic(), tier: st.merch.tier, units: Object.fromEntries(MERCH_ITEMS.map((it) => [it.id, merchUnit(it)])), bank: MERCH_BANK,
+  orders: st.merch.orders.map(({ ref, lines, total, pickup, status, created_at, reply }) => ({ ref, lines, total, pickup, status, created_at, reply })),
+});
+const MERCH = {
+  merch_public: () => merchPublic(),
+  customer_merch: () => merchMine(),
+  customer_merch_order: (a) => {
+    const m = st.merch;
+    if (!m.open) return { ok: false, error: "closed" };
+    if ((a.p_pickup === "ktri" && !m.ktri) || m.look?.pickups?.[a.p_pickup] === false) return { ok: false, error: "pickup" };
+    if (m.orders.filter((o) => o.status === "pending").length >= 3) return { ok: false, error: "limit" };
+    if (typeof a.p_proof !== "string" || !/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,/.test(a.p_proof)) return { ok: false, error: "proof" };
+    const sha = a.p_proof.length + ":" + a.p_proof.slice(-40);
+    if (m.shas.includes(sha)) return { ok: false, error: "reused" };
+    const short = (a.p_lines || []).filter((l) => (m.stock[`${l.item}|${l.color}|${l.size}`] ?? 0) < l.qty);
+    if (short.length) return { ok: false, error: "stock", lines: short.map(({ item, color, size }) => ({ item, color, size })) };
+    let total = 0;
+    const lines = a.p_lines.map((l) => { const it = MERCH_ITEMS.find((x) => x.id === l.item); const unit = merchUnit(it); total += unit * l.qty; return { ...l, unit }; });
+    for (const l of lines) m.stock[`${l.item}|${l.color}|${l.size}`] -= l.qty;
+    m.shas.push(sha);
+    const ref = /^MK-?[2-9A-HJ-NP-Z]{4}$/.test(a.p_ref || "") && !m.orders.some((o) => o.ref === a.p_ref) ? a.p_ref : `MK${String(++m.n).padStart(4, "2")}`;
+    m.orders.unshift({ ref, lines, total, pickup: a.p_pickup, status: "pending", created_at: new Date().toISOString(), reply: null, proof_name: a.p_proof_name, sha });
+    return { ok: true, ref, total };
+  },
+  customer_merch_cancel: (a) => {
+    const o = st.merch.orders.find((x) => x.ref === a.p_ref);
+    if (!o || o.status !== "pending") return { ok: false, error: "state" };
+    o.status = "cancelled";
+    for (const l of o.lines) st.merch.stock[`${l.item}|${l.color}|${l.size}`] += l.qty;
+    st.merch.shas = st.merch.shas.filter((x) => x !== o.sha);
+    return { ok: true };
+  },
+};
+
 let st; // set once the bookings below are defined
 
 // ── The scene for the ticket's changes ──
@@ -81,8 +155,31 @@ const MANAGE_SESSIONS = () => [
   { id: "s-wl", session_date: day(6), day: wd(day(6)), title: null, ride_kind: null, event_kind: "regular", bike_slots: JSON.stringify({ _time: "20:00-22:00" }),
     needs_approval: false, hide_queue: true, meet_url: null, paid_ride: true, open_to_all: true, status: "full", location: null, breakfast_name: null, breakfast_url: null, price: null, capacity: 12 },
 ];
+// ── The rows the rebuilt Experiences' Bookings are tried on ──
+const SAT = { title: null, ride_kind: "saturday", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30" }), needs_approval: false, hide_queue: false, meet_url: null, paid_ride: false, open_to_all: true,
+  location: null, breakfast_name: null, breakfast_url: null, price: null };
+const XP_SESSIONS = () => [
+  { id: "s-yg", session_date: day(7), day: wd(day(7)), title: null, ride_kind: "yoga", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00-18:00" }),
+    needs_approval: false, hide_queue: true, meet_url: null, paid_ride: false, open_to_all: true, status: "open", location: null, breakfast_name: null, breakfast_url: null, price: null },
+  { ...SAT, id: "s-satp1", session_date: day(-16), day: wd(day(-16)), status: "closed" },
+  { ...SAT, id: "s-satp2", session_date: day(-9), day: wd(day(-9)), status: "closed" },
+];
+function xpScene() {
+  const s = fresh();
+  s.mscene = "xp";
+  s.bookings = [
+    ...s.bookings,
+    { id: "e-yg1", session_id: "s-yg", session_date: day(7), session_day: wd(day(7)), status: "waiting", queue_num: 2, price: 0, paid: false, name: "Sara Khalid", type_preference: "None" },
+    { id: "e-satp1", session_id: "s-satp1", session_date: day(-16), session_day: wd(day(-16)), status: "done", queue_num: 5, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid", rating_detail: {} },
+    { id: "e-satp2", session_id: "s-satp2", session_date: day(-9), session_day: wd(day(-9)), status: "done", queue_num: 8, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid", rating_detail: {} },
+  ];
+  return s;
+}
 const sessionsNow = () => {
   const list = SESSIONS();
+  // with the manage scene's two nights as well: the site keeps the sessions ahead for a minute, and the Reschedule test
+  // that follows (manage.spec.ts) must find its nights in a list first read here
+  if (st.mscene === "xp") return [...list, ...XP_SESSIONS(), ...MANAGE_SESSIONS()];
   if (st.mscene !== "manage") return list;
   return [...list.map((x) => (x.id === "s-jcc" ? { ...x, addons: ["gel1", "bar1"], capacity: 12, lockers: true } : x)), ...MANAGE_SESSIONS()];
 };
@@ -170,6 +267,9 @@ const SESSIONS = () => [
     needs_approval: false, hide_queue: true, meet_url: null, paid_ride: true, open_to_all: true, status: "closed", location: null, breakfast_name: null, breakfast_url: null, price: null },
   { id: "s-cx", session_date: day(9), day: wd(day(9)), title: null, ride_kind: null, event_kind: "regular", bike_slots: JSON.stringify({ _time: "20:00-22:00" }),
     needs_approval: false, hide_queue: true, meet_url: null, paid_ride: true, open_to_all: true, status: "open", location: null, breakfast_name: null, breakfast_url: null, price: null },
+  // a Saturday ride ahead that Sara has not booked (the rebuilt Experiences' "Book the next one")
+  { id: "s-sat2", session_date: day(11), day: wd(day(11)), title: null, ride_kind: "saturday", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30" }),
+    needs_approval: false, hide_queue: false, meet_url: null, paid_ride: false, open_to_all: true, status: "open", location: null, breakfast_name: null, breakfast_url: null, price: null },
 ];
 const BOOKINGS = () => [
   { id: "e-sat1", session_id: "s-sat", session_date: day(2), session_day: wd(day(2)), status: "waiting", queue_num: 4, price: 0, paid: false, name: "Sara Khalid", type_preference: "Hybrid" },
@@ -252,6 +352,8 @@ const READS = {
   customer_fix_fields: () => (st.scene.owes ? ["birth_date", "whatsapp"] : []),
   hub_pulse: () => ({ ok: true, member: st.scene.member, dot: false, me: null, goals: [], fresh: [] }),
   my_bookings: () => st.bookings,
+  customer_care_mine: () => st.care.mine,
+  public_rider_score: () => ({ pct: 94, n: 180 }),
   list_sessions: (_a, q) => {
     const d = decodeURIComponent(q);
     const ids = /id=in\.\(([^)]*)\)/.exec(d)?.[1]?.split(",") ?? /[?&]id=eq\.([^&]+)/.exec(d)?.[1]?.split(",") ?? null;
@@ -264,6 +366,7 @@ const READS = {
   customer_vl_teams: () => [],
 };
 const WRITES = {
+  public_feedback_send: () => st.care.fb,
   customer_distance_claim: (a) => {
     if (st.claims.filter((c) => c.status === "pending").length >= 3) return { ok: false, error: "limit" };
     if (!(a.p_km >= 1 && a.p_km <= 99999)) return { ok: false, error: "km" }; // no maximum since 2026-11-28
@@ -322,17 +425,34 @@ createServer((req, res) => {
     if (url.pathname === "/__reset") {
       let scene = "";
       try { scene = raw ? JSON.parse(raw).scene ?? "" : ""; } catch { scene = ""; }
-      st = scene === "manage" ? manageScene() : fresh();
+      st = scene === "manage" ? manageScene() : scene === "xp" ? xpScene() : fresh();
       return send(res, 200, { ok: true });
     }
     if (url.pathname === "/__scene") { try { Object.assign(st.scene, JSON.parse(raw || "{}")); } catch { /* the scene as it was */ } return send(res, 200, st.scene); }
     if (url.pathname === "/__state") return send(res, 200, st);
+    if (url.pathname === "/__care") {
+      try { const o = JSON.parse(raw || "{}"); if (typeof o.fb === "string") st.care.fb = o.fb; if (Array.isArray(o.mine)) st.care.mine = o.mine; } catch { /* the scene as it was */ }
+      return send(res, 200, st.care);
+    }
+    if (url.pathname === "/__merch") {
+      try {
+        const o = JSON.parse(raw || "{}");
+        if ("tier" in o) st.merch.tier = o.tier;
+        if ("open" in o) st.merch.open = o.open;
+        if ("ktri" in o) st.merch.ktri = o.ktri;
+        if (Array.isArray(o.orders)) st.merch.orders = o.orders;
+        if (o.look && typeof o.look === "object") st.merch.look = o.look;
+        if (o.looks && typeof o.looks === "object") st.merch.looks = o.looks;
+      } catch { /* the scene as it was */ }
+      return send(res, 200, st.merch);
+    }
     const m = /^\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url.pathname);
     if (m) {
       let a = {};
       try { a = raw ? JSON.parse(raw) : {}; } catch { a = {}; }
       const fn = m[1];
       if (fn in WRITES) { st.writes.push({ fn, a }); return send(res, 200, WRITES[fn](a)); }
+      if (fn in MERCH) { if (fn.includes("_order") || fn.includes("_cancel")) st.writes.push({ fn, a: { ...a, p_proof: a.p_proof ? "<proof>" : a.p_proof } }); return send(res, 200, MERCH[fn](a)); }
       if (fn in MANAGE_WRITES) { st.writes.push({ fn, a }); return send(res, 200, MANAGE_WRITES[fn](a)); }
       if (fn in MANAGE_READS) return send(res, 200, MANAGE_READS[fn](a));
       if (fn in READS) return send(res, 200, READS[fn](a, url.search));

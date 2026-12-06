@@ -85,7 +85,7 @@ export type BookAccount = {
   height: number | null;
   /** Bike types staff hid from this account's picker (customers.hidden_types; a VIP's Road Carbon). */
   hidden: string[];
-  /** The account's own default payment: 'all', the types on the house, or null. */
+  /** The account's own default payment: 'all', the types on the house, or null. A VIP's ('vip') is the rented types. */
   house: "all" | string[] | null;
   /** Holds the community tag (community_member). */
   member: boolean;
@@ -112,8 +112,9 @@ export type BookAccount = {
 
 // ── What a session involves (KIND_TRAITS) ────────────────────────────────────────────────────
 /** The kinds with no bike to ride (the booking app's KIND_TRAITS bike:false): the pool, the workshop, an event, the runs,
- *  the races, the Blood Donation event, yoga and the Farm House Night. */
-const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint"];
+ *  the races, the Blood Donation event, yoga, the Farm House Night, and the KAUST Triathlon (a place in the group; the
+ *  bike a member rents or brings for the race is asked on its own step, lib/booking-kinds.ts). */
+const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint", "ktri", "ktbus"];
 export const needsBike = (s: Pick<BookSession, "kind">) => !NO_BIKE.includes(s.kind);
 /** A run (Run for Her, the DEFE 5KM Run: _isRun) and a race (Victory Lap, Arena Heros: _isRace). */
 export const isRun = (s: Pick<BookSession, "kind">) => s.kind === "runher" || s.kind === "defe5k";
@@ -130,12 +131,10 @@ export const needsWaiver = (s: Pick<BookSession, "kind">) => Boolean(waiverKind(
  *  family, a runner's or an athlete's details and the donor's; then the review, where the waiver is ticked right above
  *  the button (the booking app's review since 2026-10-10). 2.5 stays in the type for an older address only. */
 export type Step = 1 | 2 | 2.5 | 3;
-export const hasDetailsStep = (s: Pick<BookSession, "kind">) => needsBike(s) || s.kind === "event" || s.kind === "farm" || isRun(s) || isRace(s) || s.kind === "blood";
-// staging: its own booking flow (BookingFlow.tsx) draws step 2 for the bikes alone, so its path keeps that step to where
-// there is a bike (main's hasDetailsStep adds an event's seats, the Farm House Night's family and the race details there)
+export const hasDetailsStep = (s: Pick<BookSession, "kind">) => needsBike(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
 export function regSteps(s: Pick<BookSession, "kind">): Step[] {
   const st: Step[] = [1];
-  if (needsBike(s)) st.push(2);
+  if (hasDetailsStep(s)) st.push(2);
   st.push(3);
   return st;
 }
@@ -159,8 +158,8 @@ export const prevStep = (s: Pick<BookSession, "kind">, cur: Step): Step => {
 export const gathers = (s: Pick<BookSession, "kind">) => s.kind === "saturday" || s.kind === "snd96" || s.kind === "wed";
 /** "I have my own bike" is offered on every community ride and the National Day ride (_ownOffered). */
 export const ownOffered = (s: Pick<BookSession, "community" | "kind">) => s.community || s.kind === "snd96";
-/** No Road Carbon on a community ride but Petromin (_noCarbon). */
-export const noCarbon = (s: Pick<BookSession, "community" | "kind">) => s.community && s.kind !== "petromin";
+/** No Road Carbon on a community ride but Petromin, and the KAUST Triathlon's rental (_noCarbon, 2026-11-25). */
+export const noCarbon = (s: Pick<BookSession, "community" | "kind">) => s.community && s.kind !== "petromin" && s.kind !== "ktri";
 /** The Saturday ride's two groups (RIDE_GROUPS). */
 export const hasRideGroups = (s: Pick<BookSession, "kind">) => s.kind === "saturday";
 export type RideGroup = "beg" | "int";
@@ -429,7 +428,7 @@ export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "
   "waitlist_full", "not_open", "waiver", "invalid", "generic", "offline", "origin", "slow", "men_only", "women_only",
   "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "place_gone", "saturday_link", "waiver_outdated",
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
-  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details"] as const;
+  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
 /** A session for one gender that this account may not book (lib/session-gender.ts genderOk; the booking app's _sgOk):
@@ -470,6 +469,8 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
   // a personal code where it does not pay (_ref_code_guard, _blood_code_guard): its detail names why
   const code = /\b(REF|BLOOD)_CODE_(CARBON|SESSION)\b/.exec(md);
   if (code) return `${code[1].toLowerCase()}_code_${code[2].toLowerCase()}` as Refusal;
+  if (/BUS_FULL/.test(md)) return "bus_full"; // KAUST Triathlon Transport's bus seats are taken (2026-12-02)
+  if (/VAN_FULL/.test(md)) return "van_full"; // and its van's places (2026-12-02 evening: two sessions of 15)
   if (/RUN_KM/.test(md)) return "run_km";
   if (/RUN_DETAILS/.test(md)) return "run_details";
   // Victory Lap's and Arena Heros' own codes (_vl_entry_guard)

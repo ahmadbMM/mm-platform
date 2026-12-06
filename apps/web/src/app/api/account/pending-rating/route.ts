@@ -12,6 +12,7 @@ import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { loadSiteContent } from "@/lib/site";
 import { bizOf } from "@/lib/biz";
+import { asksGotBooked } from "@/lib/care";
 import { bfFor, breakfastFor, fmtDayDate } from "@/lib/tickets";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -46,6 +47,7 @@ export async function GET(req: Request) {
   const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME };
   // a run says run, the pool, the workshop, an event and Victory Lap say session, never ride (2026-10-18)
   const word = rideWord(s?.kind, gate.sessionId);
+  const noBike = ratingNoBike(gate.ownBike, s, gate.sessionId), biz = bizOf(content);
   return json({
     signedIn: true,
     pending: {
@@ -53,12 +55,17 @@ export async function GET(req: Request) {
       name: s ? sessionName(s, names, enNames, L !== "en") : word === "ride" ? tx("Ride", "جولة") : tx("Session", "الفعالية"),
       when: fmtDayDate(gate.date, locale),
       form: formOf(s?.kind),
-      noBike: ratingNoBike(gate.ownBike, s, gate.sessionId),
+      noBike,
       run: word === "run",
       session: word === "session",
       restaurant: breakfastFor(s, L)?.name ?? null,
       // a score at or under this asks why (the booking app's rg_low, Settings > Business)
-      rgLow: bizOf(content).rgLow,
+      rgLow: biz.rgLow,
+      // Care (2026-12-03, lib/care.ts): the low line, "Did you get the bike you booked?" on a circuit or Petromin night
+      // with one of our bikes, and the Google review link staff set (none while empty)
+      careLow: biz.careLow,
+      askBooked: asksGotBooked(s?.kind, noBike),
+      googleReviewUrl: biz.googleReviewUrl,
       // what the booking was, for the ask to share a 9 or 10 as a testimonial (2026-11-18)
       about: tmAboutOfKind(s?.kind),
     },

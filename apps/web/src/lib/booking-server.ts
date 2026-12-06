@@ -3,10 +3,13 @@
 // app's own token-checked functions with the id and token from the account cookie only.
 import type { Session } from "./account-core";
 import {
-  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
+  EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
+import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
+import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
+import { ktbBikeAsk, ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
 import { cleanName } from "./rpc-client";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
@@ -63,7 +66,10 @@ export function accountFrom(name: string, profile: Row, rows: Row[], member: boo
   }
   const hidden = S(profile.hidden_types).split(",").map((x) => x.trim()).filter(Boolean);
   const dp = S(profile.default_pay);
-  const house: BookAccount["house"] = dp === "house" ? "all" : dp.startsWith("house:") ? dp.slice(6).split(",").map((x) => x.trim()).filter(Boolean) : null;
+  // 'vip' (rentals migration 20261206120000): a VIP rides free only on a bike we rent, so every rider type but their own
+  // bike; a session without a bike books no such type and pays. A VVIP's profile says 'house', every session.
+  const house: BookAccount["house"] = dp === "house" ? "all" : dp === "vip" ? RIDER_TYPES.filter((x) => x !== "Own")
+    : dp.startsWith("house:") ? dp.slice(6).split(",").map((x) => x.trim()).filter(Boolean) : null;
   const birth = S(profile.birth_date), nationality = S(profile.nationality);
   const { asks, communityOnly } = asksOf(fixFields, profile);
   const h = Number(profile.height);
@@ -111,6 +117,9 @@ export type BookInput = {
   /** The rider is booking a place, not knowingly joining a full session's waitlist (rentals 20261111030000): a place
    *  another device took first is refused (PLACE_GONE) rather than turned into a waitlist place, and the rider chooses. */
   seatOnly: boolean;
+  /** A kind's own answers (lib/booking-kinds.ts: a run's distance and its runner's agreement), all unanswered for a kind
+   *  that asks none. */
+  kind?: KindInput;
 };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -143,7 +152,7 @@ export function readInput(b: unknown): BookInput | null {
     const code = S(p.code).trim();
     if (/^[A-Za-z0-9_-]{1,40}$/.test(code)) promo = { code, appliesTo: isRiderType(p.appliesTo) ? p.appliesTo : null };
   }
-  return { sessionId, riders, group, addons, promo, waiver: o.waiver === true, payNow: o.payNow === true, wallet: o.wallet === true, seatOnly: o.seatOnly === true };
+  return { sessionId, riders, group, addons, promo, waiver: o.waiver === true, payNow: o.payNow === true, wallet: o.wallet === true, seatOnly: o.seatOnly === true, ...(o.kind && typeof o.kind === "object" ? { kind: readKind(o.kind) } : {}) };
 }
 
 /** The session the booking is for, read fresh (never the page's cached copy). */
@@ -162,7 +171,7 @@ export function liveSession(r: Row, today: string): LiveSession | null {
     // an event's seat, and the Tee Painting Workshop's place (2026-11-23), at the session's own price
     seat: kind === "event" || kind === "paint" ? (free ? 0 : Number.isFinite(price) && price > 0 ? price : 0) : null,
     capacity: places, wlCap: waitlistCap(r.bike_slots, places), addons: addonIds(r.addons),
-    full: r.status === "full", open: (r.status === "open" || r.status === "full") && S(r.session_date) >= today && kind !== "petromin", day: S(r.day),
+    full: r.status === "full", open: (r.status === "open" || r.status === "full") && S(r.session_date) >= today, day: S(r.day),
     gender: sessionGender(r.gender_only), // men only, women only or mixed (null; the owner, 2026-10-27)
     // the bike types staff closed on it (2026-11-03): read fresh, so a type closed since the page was drawn is refused here
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
@@ -174,7 +183,7 @@ export type Checked = { ok: true; riders: Rider[] } | { ok: false; error: Refusa
  *  is still on, it is for the account's gender (a session for men only or women only, the owner,
  *  2026-10-27), the party fits, each rider is complete, the waiver is ticked, the account holds
  *  nothing on this ride yet and was not turned down for it. */
-export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAccount, "name" | "live" | "rejected" | "gender">, cap: number = JCC_ACCOUNT_CAP, seatMax: number = EVENT_SEAT_MAX): Checked {
+export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAccount, "name" | "live" | "rejected" | "gender">, cap: number = JCC_ACCOUNT_CAP, seatMax: number = EVENT_SEAT_MAX, groupMax: number = GROUP_RIDE_MAX): Checked {
   if (!s.open) return { ok: false, error: "closed" };
   const sg = genderRefused(s, acct.gender);
   if (sg) return { ok: false, error: sg };
@@ -185,7 +194,7 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
   // one place per member: never a party, but for a party ride (_partyRide: a ticketed event's seats, the Farm House Night's
   // family, a Petromin night's guest), up to its cap, as the booking app and the database's _group_ride_cap allow
   if (s.community && !partyRide(s)) riders = riders.slice(0, 1);
-  if (riders.length > maxRiders(s, booked, cap, seatMax)) return { ok: false, error: "cap" };
+  if (riders.length > maxRiders(s, booked, cap, seatMax, groupMax)) return { ok: false, error: s.kind === "petromin" ? "group_cap" : "cap" };
   if (needsBike(s)) {
     if (hasRideGroups(s) && !rgOk(input.group)) return { ok: false, error: "invalid" };
     for (const [i, r] of riders.entries()) {
@@ -234,6 +243,8 @@ export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession
     if (input.seatOnly && !s.full) row.seat_only = true;
     if (waiverVersion) row.waiver_version = waiverVersion;
     if (i === 0 && hasRideGroups(s) && rgOk(input.group)) row.ride_group = input.group;
+    // a kind's own answers on its row (lib/booking-kinds.ts): a run's distance, its runner's agreement
+    Object.assign(row, runEntry(s, input.kind ?? NO_KIND), triEntry(s, input.kind ?? NO_KIND));
     return row;
   });
 }
@@ -284,8 +295,10 @@ export function waitlistRefused(s: Pick<LiveSession, "full" | "approval" | "capa
 }
 
 export type Booked = { id: string; queue_num: number | null; status: string; waitlist_num: number | null; price: number | null };
+/** A relay team started or joined with a KAUST Triathlon booking: its code, or why it could not be. */
+export type TriAfterResult = { op: "new" | "join"; team: string } | { op: "new" | "join"; error: TriTeamErr };
 export type BookResult =
-  | { ok: true; booked: Booked[]; rows: Row[]; addonsSaved: boolean; session: LiveSession; lockerSay?: string }
+  | { ok: true; booked: Booked[]; rows: Row[]; addonsSaved: boolean; session: LiveSession; lockerSay?: string; tri?: TriAfterResult }
   /** `detail`: the database's own detail where the words need it (MEMBERS_FIRST's time, GROUP_CAP's number). */
   | { ok: false; error: Refusal; detail?: string };
 
@@ -323,25 +336,62 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   const a = accountFrom(acct.name, profile, rowsNow, false, []);
   // the riders per account admins set in the booking app (Settings > Business), as _group_ride_cap reads it
   const biz = bizOf(await loadSiteContent());
-  const checked = checkBooking(input, s, a, biz.jccAccountCap, biz.eventSeatMax);
+  const checked = checkBooking(input, s, a, biz.jccAccountCap, biz.eventSeatMax, biz.groupRideMax);
   if (!checked.ok) return checked;
   const riders = checked.riders;
-  const need = needsBike(s) ? riders.filter((r) => r.type !== "Own").length : riders.length;
+  // on a Petromin night a rider on their own bike needs a place like anyone else (the booking app's _ownTakesPlace)
+  const need = needsBike(s) && s.kind !== "petromin" ? riders.filter((r) => r.type !== "Own").length : riders.length;
   // a place asked for on a session staff have marked full since the page was read: gone, and the rider chooses. A party
   // all on their own bikes takes no place (the database books it as on a session that is not full; bug hunt 2026-11-18)
   if (input.seatOnly && s.full && need > 0) return { ok: false, error: "place_gone" };
+  let member = false;
   if (s.members) {
     const m = await rpcCall<boolean>("community_member", args, fetchImpl);
-    if (m.data !== true) return { ok: false, error: m.status === 0 ? "generic" : "members" };
+    // a Petromin night is its tag holders' too (petromin_member; the database's _community_booking_gate lets a holder
+    // onto a ride whose kind is petromin, and nowhere else members-only)
+    const holder = m.data !== true && s.kind === "petromin" ? (await rpcCall<boolean>("petromin_member", args, fetchImpl)).data === true : false;
+    if (m.data !== true && !holder) return { ok: false, error: m.status === 0 ? "generic" : "members" };
+    member = m.data === true;
+  }
+  // A kind with questions of its own (lib/booking-kinds.ts) is checked here as the booking app checks its step, against
+  // the account as the database holds it now - never against what the browser says it saved.
+  if (kindStep(s) === "runner") {
+    const em = await rpcCall<Row[]>("customer_emergency", args, fetchImpl);
+    if (!Array.isArray(em.data)) return { ok: false, error: "generic" };
+    const no = runRefusal(s, runnerAccountOf(profile, em.data[0]), input.kind ?? NO_KIND);
+    if (no) return { ok: false, error: no };
+  }
+  if (kindStep(s) === "tri") {
+    const k = input.kind ?? NO_KIND;
+    // a visitor's place is a Community member's alone, also on a date open to everyone (_ktri_entry_guard NOT_MEMBER)
+    if (!member && k.tri?.race === "visitor") member = (await rpcCall<boolean>("community_member", args, fetchImpl)).data === true;
+    const no = triRefusal(s, k, member);
+    if (no) return { ok: false, error: no };
+  }
+  if (kindStep(s) === "ktbus") {
+    const no = ktbusRefusal(s, input.kind ?? NO_KIND);
+    if (no) return { ok: false, error: no };
   }
   if (s.wlCap != null) {
     const c = await counts(s.id, fetchImpl);
     if (waitlistRefused(s, need, c.taken, c.waitlisted)) return { ok: false, error: "waitlist_full" };
   }
-  const entries = bookingEntries(input, riders, s, a, waiverVersionFor(s));
-  const made = await rpcCall<Booked[]>("customer_create_booking", { ...args, p_entries: entries }, fetchImpl);
-  if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error), ...(made.error.details ? { detail: String(made.error.details).slice(0, 80) } : {}) };
-  const booked = Array.isArray(made.data) ? made.data : [];
+  let booked: Booked[];
+  if (kindStep(s) === "ktbus") {
+    // KAUST Triathlon Transport (2026-12-02 evening: the bus and the van are two sessions of 15 each): ONE call books it on
+    // the date's pair, the option and the gate answer with it (customer_book_kt_trans): a bus row, a van row, or both linked
+    // by kt_pair, each priced by the database; BUS_FULL / VAN_FULL / ONE_PER_SESSION / NOT_MEMBER are its refusals
+    const k = input.kind ?? NO_KIND;
+    const pair = await ktbPairOf(s, acct, fetchImpl);
+    const made = await rpcCall<{ entries?: unknown }>("customer_book_kt_trans", { ...args, p_bus: pair.bus, p_van: pair.van, p_opt: k.ktbus, p_gate: k.ktGate, p_waiver: waiverVersionFor(s), p_bike: ktbBikeAsk(k.ktbus) ? k.ktBike ?? null : null }, fetchImpl);
+    if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error) };
+    booked = ktbBookedOf(made.data);
+  } else {
+    const entries = bookingEntries(input, riders, s, a, waiverVersionFor(s));
+    const made = await rpcCall<Booked[]>("customer_create_booking", { ...args, p_entries: entries }, fetchImpl);
+    if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error), ...(made.error.details ? { detail: String(made.error.details).slice(0, 80) } : {}) };
+    booked = Array.isArray(made.data) ? made.data : [];
+  }
   if (!booked.length) return { ok: false, error: "generic" };
 
   // The add-ons ride on the account holder's row; a booking that landed on the waitlist reserves
@@ -360,19 +410,61 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   if (needsBike(s) && !a.height && heightOk(h0)) {
     await rpcCall<boolean>("customer_set_height", { ...args, p_height: h0 }, fetchImpl);
   }
+  // The KAUST Triathlon, right after the booking as the booking app does it (_ktSaveRace, _ktTeamAfter): the race on each
+  // row, and on a relay the team started or joined. A write that fails undoes nothing: the ticket asks again.
+  let tri: TriAfterResult | undefined;
+  if (kindStep(s) === "tri") {
+    const next = triAfter(input.kind ?? NO_KIND);
+    if (next.race) for (const b of booked) await rpcCall<boolean>("customer_set_tri_race", { ...args, p_entry_id: b.id, p_race: next.race }, fetchImpl);
+    if (next.team) {
+      const r = await rpcCall<{ team?: unknown }>("customer_tri_team", { ...args, p_entry_id: booked[0].id, p_op: next.team.op, p_code: next.team.code, p_legs: next.team.legs }, fetchImpl);
+      const code = r.error ? null : triTeamOf(r.data?.team);
+      tri = code ? { op: next.team.op, team: code } : { op: next.team.op, error: r.status === 0 ? "generic" : triTeamErr(`${r.error?.message ?? ""} ${r.error?.details ?? ""}`) };
+    }
+  }
   let after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
   // one more read when it failed: the confirmation draws a ticket for every row it returns (bug hunt 2026-11-10)
   if (!Array.isArray(after.data)) after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
   const ids = new Set(booked.map((b) => b.id));
   const rows = (Array.isArray(after.data) ? after.data : []).filter((r) => ids.has(S(r.id)));
-  return { ok: true, booked, rows, addonsSaved, session: s };
+  return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}) };
+}
+
+/** KAUST Triathlon Transport's pair for a date (2026-12-02 evening): its bus session and its van session, both ride_kind
+ *  'ktbus' on the same day told apart by bike_slots._veh, read fresh; '<date>-kb' and '<date>-kv' when the read finds none. */
+export async function ktbPairOf(s: { id: string; date: string }, acct?: Session, fetchImpl: typeof fetch = fetch): Promise<{ bus: string; van: string }> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  let rows: Row[] = [];
+  if (url && key && /^\d{4}-\d{2}-\d{2}$/.test(s.date)) {
+    try {
+      const got = await sessionRows(fetchImpl, url, key, `ride_kind=eq.ktbus&session_date=eq.${s.date}`, "id,session_date,status,ride_kind,event_kind,bike_slots", Date.now(), acct ? { account: acct } : {});
+      rows = Array.isArray(got) ? (got as Row[]) : [];
+    } catch { rows = []; }
+  }
+  const of = (v: KtbVeh) => rows.find((r) => ktbVehOf(r.bike_slots) === v && S(r.id))?.id as string | undefined;
+  const base = /-kv$/.test(s.id) ? s.id.replace(/-kv$/, "") : /-kb$/.test(s.id) ? s.id.replace(/-kb$/, "") : s.date;
+  return { bus: of("bus") ?? `${base}-kb`, van: of("van") ?? `${base}-kv` };
+}
+/** customer_book_kt_trans's {entries:[{id, session_id, kt_trans, price}]} as the booking route reads its rows. */
+export function ktbBookedOf(v: unknown): Booked[] {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  const list = Array.isArray(o.entries) ? o.entries : [];
+  return list.filter((e): e is Record<string, unknown> => !!e && typeof e === "object" && typeof (e as Record<string, unknown>).id === "string")
+    .map((e) => ({ id: String(e.id), queue_num: null, status: "waiting", waitlist_num: null, price: Number.isFinite(Number(e.price)) ? Number(e.price) : null }));
+}
+
+/** Which of KAUST Triathlon Transport's vehicles are full (kt_trans_full(p_bus, p_van): {bus, van}, never a count). A read
+ *  that fails, or a database without the function, says neither: the booking's own refusal (BUS_FULL, VAN_FULL) still says it. */
+export async function ktbFull(pair: { bus: string; van: string }, fetchImpl: typeof fetch = fetch): Promise<{ bus: boolean; van: boolean }> {
+  const r = await rpcCall<unknown>("kt_trans_full", { p_bus: pair.bus, p_van: pair.van }, fetchImpl);
+  return r.error ? { bus: false, van: false } : ktbFullOf(r.data);
 }
 
 /** Whether a booking on this ride is paid online (rentals 20261110150000 pay_booking_start): a paid ride that is
  *  not a race (the organiser's money, by transfer) nor a Petromin night (the company's bill or the desk), nor the Tee
  *  Painting Workshop, whose payment is announced later (2026-11-23), nor the Wednesday Community Ride, paid at the desk as a
  *  Petromin night is (2026-11-25). */
-export const payableOnline = (s: Pick<LiveSession, "free" | "kind">) => !s.free && !["vlap", "arena", "petromin", "paint", "wed"].includes(s.kind);
+export const payableOnline = (s: Pick<LiveSession, "free" | "kind">) => !s.free && !["vlap", "arena", "petromin", "paint", "wed", "ktbus"].includes(s.kind);
 
 /** The add-on items the listed sessions sell, read with the public key (the columns the booking app's customers read:
  *  never what the shop pays). Staging's page reads them the same way. */

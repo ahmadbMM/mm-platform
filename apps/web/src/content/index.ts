@@ -7,6 +7,7 @@ import { helpSchema } from "@/content/pages/help";
 import { ambassadorsSchema } from "@/content/pages/ambassadors";
 import { clubSchema } from "@/content/pages/club";
 import { experiencesSchema } from "@/content/pages/experiences";
+import { xpSchema } from "@/content/pages/xp";
 import { aboutSchema } from "@/content/pages/about";
 import { eventsSchema } from "@/content/pages/events";
 import { gallerySchema } from "@/content/pages/gallery";
@@ -15,7 +16,6 @@ import { journalSchema } from "@/content/pages/journal";
 import { accountSchema } from "@/content/pages/account";
 import { termsSchema } from "@/content/pages/terms";
 import { bikesSchema } from "@/content/pages/bikes";
-import { xpSchema } from "@/content/pages/xp";
 
 // Every page staff can edit, in the order the staff page lists them. Adding a page here is all
 // it takes for the staff editor to offer it (it reads /api/site-schema).

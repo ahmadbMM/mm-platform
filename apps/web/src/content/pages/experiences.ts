@@ -20,8 +20,8 @@ export const experiencesSchema = {
       label: bi("Top of the page", "أعلى الصفحة"),
       fields: [
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "Jeddah Corniche Circuit", "حلبة كورنيش جدة"),
-        txt("title", 60, "Title", "العنوان", "Experiences", "التجارب"),
-        long("text", 240, "Text", "النص", "Rides, pool sessions, workshops and events with MicroMobility in Jeddah.", "جولات وجلسات سباحة وورش عمل وفعاليات مع مايكروموبيليتي في جدة."),
+        txt("title", 60, "Title", "العنوان", "Book your ride.", "احجز جولتك."),
+        long("text", 240, "Text", "النص", "Pick an event, pick a date, and book it right here. Pay at the booth.", "اختر الفعالية ثم الموعد واحجز من هنا مباشرة. الدفع عند الكشك."),
         { id: "image", type: "image", label: bi("Photo", "الصورة"), def: "/site/experiences/hero.jpg" },
         txt("bookBtn", 30, "Button", "الزر", "Start booking", "ابدأ الحجز"),
         { id: "bookHref", type: "link", label: bi("Booking app link", "رابط تطبيق الحجز"), hint: bi("Where the last step sends riders, with the event and date they picked.", "وجهة الخطوة الأخيرة، مع الفعالية والموعد المختارين."), def: BOOKING_URL },
@@ -39,7 +39,7 @@ export const experiencesSchema = {
         txt("bookTitle", 50, "Step 3: title", "الخطوة ٣: العنوان", "Your ride", "جولتك"),
         txt("continue", 40, "Button: continue to booking", "الزر: تابع إلى الحجز", "Continue to booking", "تابع إلى الحجز"),
         txt("back", 20, "Button: back", "الزر: رجوع", "Back", "رجوع"),
-        long("noDates", 200, "No date open for an event", "لا مواعيد لفعالية", "No dates are open for this event right now. Check back soon.", "لا توجد مواعيد متاحة لهذه الفعالية الآن. عُد قريباً."),
+        long("noDates", 200, "No date open for an event", "لا مواعيد لفعالية", "No dates are open for this event right now - check back soon.", "لا توجد مواعيد متاحة لهذه الفعالية الآن - عُد قريباً."),
         long("handoff", 200, "Under the last button", "تحت الزر الأخير", "The booking app opens on this date: sign in, add your riders and confirm.", "يفتح تطبيق الحجز على هذا الموعد: سجّل الدخول وأضف الركاب وأكّد."),
       ],
     },
@@ -51,11 +51,11 @@ export const experiencesSchema = {
         txt("jccTitle", 40, "Circuit: title", "الحلبة: العنوان", "Open Sports Day", "يوم الرياضة المفتوح"),
         txt("jccMeta", 60, "Circuit: line", "الحلبة: السطر", "Sun & Tue · 9-11pm", "الأحد والثلاثاء · 9-11 مساءً"),
         { id: "jccLogo", type: "image", label: bi("Circuit: logo", "الحلبة: الشعار"), def: "/site/experiences/jcc.png" },
-        { ...long("jccNote", 240, "Circuit: rules", "الحلبة: القواعد", "Up to {riders} riders per account each evening. Bikes are handed out first come, first served: come early to get the bike type you chose.", "حتى {riders} ركاب لكل حساب في كل أمسية. تُوزَّع الدراجات على أساس الأول فالأول، تعال مبكراً لتحصل على نوع الدراجة الذي اخترته."), hint: bi("{riders} is filled with how many riders one account may book on a circuit evening (booking app: Settings > Business).", "تُملأ {riders} بعدد الركاب الذين يحجزهم الحساب الواحد في أمسية الحلبة (تطبيق الحجز: الإعدادات > النشاط التجاري).") },
+        { ...long("jccNote", 240, "Circuit: rules", "الحلبة: القواعد", "Up to {riders} riders per account each evening. Bikes are handed out first come, first served - come early to get the bike type you chose.", "حتى {riders} ركاب لكل حساب في كل أمسية. تُوزَّع الدراجات على أساس الأول فالأول - تعال مبكراً لتحصل على نوع الدراجة الذي اخترته."), hint: bi("{riders} is filled with how many riders one account may book on a circuit evening (booking app: Settings > Business).", "تُملأ {riders} بعدد الركاب الذين يحجزهم الحساب الواحد في أمسية الحلبة (تطبيق الحجز: الإعدادات > النشاط التجاري).") },
         // Each card's *About (2026-10-05), right after its rules: what the event is, in its About on
         // Experiences and in the booking app (lib/event-info.ts).
         long("jccAbout", 420,"Circuit: about this event", "الحلبة: عن هذه الفعالية", "Ride the Jeddah Corniche Circuit, the Formula 1 track, on Sunday and Tuesday evenings. Choose your bike type when you book, collect it at the booth and pay there. Every bike comes with a helmet. Up to 3 riders per account each evening; bikes go first come, first served.", "اركب على حلبة كورنيش جدة، مضمار الفورمولا 1، مساء الأحد والثلاثاء. اختر نوع دراجتك عند الحجز، واستلمها من الكشك وادفع هناك. تأتي كل دراجة مع خوذة. حتى 3 ركاب لكل حساب في الأمسية، والدراجات بأسبقية الحضور."),
-        txt("commTitle", 40, "Community: title", "المجتمع: العنوان", "MicroMobility Experiences", "تجارب مايكروموبيليتي"),
+        txt("commTitle", 40, "Community: title", "المجتمع: العنوان", "Micromobility Experiences", "تجارب مايكروموبيليتي"),
         txt("commMeta", 60, "Community: line", "المجتمع: السطر", "Community rides for Club members", "جولات مجتمعية لأعضاء النادي"),
         { id: "commLogo", type: "image", label: bi("Community: logo", "المجتمع: الشعار"), def: "/site/logo-dark.png" },
         long("commNote", 240, "Community: rules", "المجتمع: القواعد", "Members only, one rider per booking. The team approves the rider list before the ride.", "للأعضاء فقط، راكب واحد لكل حجز. يعتمد الفريق قائمة الركاب قبل الجولة."),
@@ -74,7 +74,7 @@ export const experiencesSchema = {
         txt("evTitle", 40, "Events: title", "الفعاليات: العنوان", "Events", "الفعاليات"),
         txt("evMeta", 60, "Events: line", "الفعاليات: السطر", "Talks, classes and festivals", "محاضرات ودورات ومهرجانات"),
         { id: "evLogo", type: "image", label: bi("Events: logo", "الفعاليات: الشعار"), def: "/site/logo-dark.png" },
-        { ...long("evNote", 240, "Events: rules", "الفعاليات: القواعد", "Each event says who may book (everyone, or Club members) and what a seat costs. Up to {seats} seats per booking; first come, first seated.", "كل فعالية تحدد من يحجز (الجميع أو أعضاء النادي) وسعر المقعد. حتى {seats} مقاعد لكل حجز، والأسبقية لمن يحجز أولاً."), hint: bi("{seats} is filled with how many seats one account may book on an event (booking app: Settings > Business).", "تُملأ {seats} بعدد المقاعد التي يحجزها الحساب الواحد في الفعالية (تطبيق الحجز: الإعدادات > النشاط التجاري).") },
+        { ...long("evNote", 240, "Events: rules", "الفعاليات: القواعد", "Each event says who may book - everyone, or Club members - and what a seat costs. Up to {seats} seats per booking; first come, first seated.", "كل فعالية تحدد من يحجز - الجميع أو أعضاء النادي - وسعر المقعد. حتى {seats} مقاعد لكل حجز، والأسبقية لمن يحجز أولاً."), hint: bi("{seats} is filled with how many seats one account may book on an event (booking app: Settings > Business).", "تُملأ {seats} بعدد المقاعد التي يحجزها الحساب الواحد في الفعالية (تطبيق الحجز: الإعدادات > النشاط التجاري).") },
         long("evAbout", 420, "Events: about this event", "الفعاليات: عن هذه الفعالية", "Talks, classes and festivals you book a seat for. Each event says who can book (everyone, or community members) and what a seat costs. Up to 5 seats per booking; first come, first seated.", "محاضرات ودورات ومهرجانات تحجز فيها مقعدًا. تحدد كل فعالية من يحق له الحجز (الجميع أو أعضاء المجتمع) وسعر المقعد. حتى 5 مقاعد في الحجز، والأسبقية لمن يحجز أولًا."),
         // Run for Her (ride_kind 'runher', 2026-10-05): a members' run at the Jeddah Yacht Club; the
         // card shows while a run is on the books, as the booking app's does (_runHerLive).
@@ -146,6 +146,9 @@ export const experiencesSchema = {
         // the Wednesday Community Ride (ride_kind 'wed', 2026-11-25): an evening ride among the community rides, in the
         // Saturday ride's green (lib/wed.ts)
         txt("wedName", 50, "Name: Wednesday Community Ride", "الاسم: جولة الأربعاء المجتمعية", "Wednesday Community Ride", "جولة الأربعاء المجتمعية"),
+        // KAUST Triathlon Transport (ride_kind 'ktbus', 2026-12-02): the bus and the bike van to the KAUST Triathlon and back,
+        // a date among the community rides in the triathlon's "Red Sea Dawn" look (lib/ktbus.ts; the booking app's evKtbusName)
+        txt("ktbusName", 50, "Name: KAUST Triathlon Transport", "الاسم: النقل إلى ترايثلون كاوست", "KAUST Triathlon Transport", "النقل إلى ترايثلون كاوست"),
         // (The Farm House Night, ride_kind 'farm', 2026-11-13, has no fields here: it is for community members' eyes
         // alone and this schema is public, so its name and Details are the server's, content/farm-words.ts, as the Blood
         // Donation event's are; the booking app says its own infoDtFarm.)
@@ -172,6 +175,9 @@ export const experiencesSchema = {
         // standard fare of the bike picked paid at the desk, the rider's own bike free and a helmet with every bike; no
         // distance or route
         { ...long("aboutWed", 420, "Details: Wednesday Community Ride", "التفاصيل: جولة الأربعاء المجتمعية", "A Wednesday evening ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike. For community members.", "جولة مسائية يوم الأربعاء مع المجتمع من نقطة انطلاق جولة السبت الاجتماعية. نلتقي في {gather} وننطلق في {start}. اختر دراجتك عند الحجز وادفع أجرة الجولة المعتادة لها عند المكتب؛ دراجتك الخاصة مجانًا، والخوذة مع كل دراجة. لأعضاء المجتمع."), hint: bi("{gather}, {start}, {end} and {collect} are filled from each date.", "تُملأ {gather} و{start} و{end} و{collect} من كل موعد.") },
+        // KAUST Triathlon Transport's (2026-12-02): the bus and the van there and back from the Saturday ride's start point, the
+        // three options and their prices, the bank transfer staff confirm, the gathering time announced later; members only
+        long("aboutKtbus", 600, "Details: KAUST Triathlon Transport", "التفاصيل: النقل إلى ترايثلون كاوست", "Go to the KAUST Triathlon with the community. The bus leaves the Saturday Social Ride’s meeting point on Thursday 3 December at 5 PM for KAUST Urban Beach, and comes back. Choose a seat on the bus (100 SAR), your bike on the van while you travel on your own (50 SAR), or both (120 SAR). Pay by bank transfer and upload the transfer receipt; our team confirms it. For community members.", "اذهب إلى ترايثلون كاوست مع المجتمع. تنطلق الحافلة من نقطة تجمع جولة السبت الاجتماعية يوم الخميس 3 ديسمبر الساعة 5 مساءً إلى شاطئ كاوست الحضري، ثم تعود. اختر مقعدًا في الحافلة (100 ريال)، أو دراجتك في الشاحنة بينما تصل بنفسك (50 ريال)، أو الاثنين معًا (120 ريال). ادفع بتحويل بنكي وارفع إيصال التحويل، ويؤكده فريقنا. لأعضاء المجتمع."),
         // yoga's (the booking app's infoDtYoga, which it reads from here as experiences.dates.aboutYoga): who leads it, what
         // it is, its start and end, the level and what to bring
         { ...long("aboutYoga", 600, "Details: yoga", "التفاصيل: اليوغا", "Ninety minutes of Hatha Yoga made for cyclists, with Jassim Alsaady: mindful movement, deep stretching, gentle strengthening and breathwork for the hips, lower back and legs that riding leaves tight. A time to slow down, feel grounded and recover with the community. {start} to {end}. All levels welcome, no experience needed. Bring your yoga mat and wear comfortable clothing. Free for community members; places are limited.", "تسعون دقيقة من هاثا يوغا مصممة لراكبي الدراجات مع جاسم الساعدي: حركة واعية وإطالة عميقة وتقوية لطيفة وتمارين تنفّس للوركين وأسفل الظهر والساقين التي يشدّها ركوب الدراجة. وقت لتهدأ وتستعيد توازنك وتتعافى مع المجتمع. من {start} إلى {end}. لجميع المستويات، ولا تلزم خبرة سابقة. أحضر سجادة اليوغا وارتدِ ملابس مريحة. مجانية لأعضاء المجتمع، والأماكن محدودة."), hint: bi("{gather}, {start}, {end} and {collect} are filled from each date.", "تُملأ {gather} و{start} و{end} و{collect} من كل موعد.") },
@@ -185,7 +191,7 @@ export const experiencesSchema = {
         txt("waitlist", 40, "Button: waitlist", "الزر: قائمة الانتظار", "Join waitlist", "انضم إلى قائمة الانتظار"),
         txt("gather", 30, "Word: gathering", "كلمة: التجمع", "Gathering", "التجمع"),
         txt("start", 30, "Word: start", "كلمة: الانطلاق", "Start", "الانطلاق"),
-        long("empty", 200, "When no date is open", "عند عدم وجود مواعيد", "No dates are open right now. Check back soon.", "لا توجد مواعيد متاحة الآن. عُد قريباً."),
+        long("empty", 200, "When no date is open", "عند عدم وجود مواعيد", "No dates are open right now - check back soon.", "لا توجد مواعيد متاحة الآن - عُد قريباً."),
         long("membersNote", 200, "Members note", "ملاحظة الأعضاء", "Rides marked Members are for Club members.", "الجولات المعلَّمة «للأعضاء» مخصصة لأعضاء النادي."),
         txt("clubLink", 40, "Link text: the Club", "نص الرابط: النادي", "Join the Club", "انضم إلى النادي"),
       ],
@@ -209,10 +215,10 @@ export const experiencesSchema = {
           id: "items", type: "list", maxItems: 8, label: bi("Points", "النقاط"),
           item: [txt("title", 60, "Title", "العنوان", "", ""), long("text", 240, "Text", "النص", "", "")],
           def: [
-            { title: bi("Your account", "حسابك"), text: bi("Book with your MicroMobility account. New here? Create one in the booking app; it takes a minute.", "احجز بحساب مايكروموبيليتي. جديد هنا؟ أنشئ حسابك في تطبيق الحجز خلال دقيقة.") },
-            { title: bi("Pay at the booth", "الدفع عند الكشك"), text: bi("On circuit nights, payment is collected at the booth at the Corniche Circuit. Have your queue number ready when you arrive.", "في ليالي الحلبة يتم الدفع عند الكشك في حلبة الكورنيش. جهّز رقم طابورك عند وصولك.") },
-            { title: bi("Your height, your size", "طولك يحدد مقاسك"), text: bi("On rides, enter each rider's height when you book and the bike size is set for you. Kids' bikes too.", "في الجولات، أدخل طول كل راكب عند الحجز ويُحدَّد مقاس الدراجة تلقائياً. ودراجات الأطفال متوفرة أيضاً.") },
-            { title: bi("Come early", "تعال مبكراً"), text: bi("On rides, bikes are handed out first come, first served, so the earlier you arrive, the more likely you ride the type you chose.", "تُوزَّع الدراجات على أساس الأول فالأول، فكلما وصلت أبكر زادت فرصتك في نوع الدراجة الذي اخترته.") },
+            { title: bi("Your account", "حسابك"), text: bi("Book with your Micromobility account. New here? Create one as you book - it takes a minute.", "احجز بحساب مايكروموبيليتي. جديد هنا؟ أنشئ حسابك أثناء الحجز خلال دقيقة.") },
+            { title: bi("Pay at the booth", "الدفع عند الكشك"), text: bi("Payment is collected at the booth at the Corniche Circuit. Have your queue number ready when you arrive.", "الدفع يتم عند الكشك في حلبة الكورنيش. جهّز رقم طابورك عند وصولك.") },
+            { title: bi("Your height, your size", "طولك يحدد مقاسك"), text: bi("Enter each rider's height when you book and the bike size is set for you. Kids' bikes too.", "أدخل طول كل راكب عند الحجز ويُحدَّد مقاس الدراجة تلقائياً. ودراجات الأطفال متوفرة أيضاً.") },
+            { title: bi("Come early", "تعال مبكراً"), text: bi("Bikes are handed out first come, first served, so the earlier you arrive, the more likely you ride the type you chose.", "تُوزَّع الدراجات على أساس الأول فالأول، فكلما وصلت أبكر زادت فرصتك في نوع الدراجة الذي اخترته.") },
           ],
         },
         txt("directions", 30, "Button: directions", "الزر: الاتجاهات", "Directions", "الاتجاهات"),
@@ -249,6 +255,16 @@ export const experiencesSchema = {
         long("doneText", 240, "After sending: text", "بعد الإرسال: النص", "Thank you. We'll contact you with your lesson's date and time.", "شكراً لك. سنتواصل معك بموعد درسك ووقته."),
         txt("closedTitle", 60, "Not taking sign-ups: title", "التسجيل مغلق: العنوان", "Sign-ups are closed for now", "التسجيل مغلق حالياً"),
         long("closedText", 240, "Not taking sign-ups: text", "التسجيل مغلق: النص", "We're currently not taking any new sign-ups for lessons. Please check back soon.", "لا نستقبل حالياً أي طلبات جديدة للتسجيل في الدروس. يُرجى العودة لاحقاً."),
+      ],
+    },
+    {
+      // The rebuilt Experiences (the owner's picks of 2026-12-01; lib/xp/switch.ts): off, every page is as it was before
+      // the rebuild; on, /experiences is the list of sessions and each kind and date has its own address. Staff
+      // previewing the site see it on whatever this says. Stored as site_content "experiences.v2.on".
+      id: "v2",
+      label: bi("New Experiences", "التجارب الجديدة"),
+      fields: [
+        { id: "on", type: "toggle", label: bi("Show the new Experiences to everyone", "إظهار التجارب الجديدة للجميع"), hint: bi("Off: visitors keep today's pages. Staff previewing the site always see the new ones.", "الإيقاف: يبقى الزوار على الصفحات الحالية. يرى الفريق عند المعاينة الصفحات الجديدة دائمًا."), def: false },
       ],
     },
   ],

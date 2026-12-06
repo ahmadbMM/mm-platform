@@ -239,6 +239,11 @@ test("signed out: the sign-in pop-up on the date, with Create account on this si
   const create = pop.getByRole("link", { name: "Create account" });
   await expect(create).toHaveAttribute("href", /^\/signup\?next=/);
   expect(decodeURIComponent((await create.getAttribute("href"))!)).toContain("/experiences?ev=jcc&session=t-jcc");
+  // The form wears the account page's styles here too: a field a thumb can hit, not the browser's 21 px default.
+  const field = (await pop.locator("input").first().boundingBox())!;
+  expect(field.height).toBeGreaterThanOrEqual(44);
+  const go = (await pop.getByRole("button", { name: "Sign in" }).boundingBox())!;
+  expect(go.height).toBeGreaterThanOrEqual(44);
   await shot(page, "signin");
 });
 

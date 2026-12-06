@@ -41,6 +41,8 @@ export const DEFE_RIDE_IDS = ["2026-10-24"];
 const FARM_ID = /^\d{4}-\d\d-\d\d-fh(-|$)/;
 /** A Tee Painting Workshop's session id ('<date>-tp', lib/paint.ts): its badge reads it when the session itself did not load. */
 const PAINT_ID = /^\d{4}-\d\d-\d\d-tp(-|$)/;
+/** A KAUST Triathlon's session id ('<date>-kt', lib/ktri.ts): its Visitor badge reads it when the session itself did not load. */
+const KTRI_ID = /^\d{4}-\d\d-\d\d-kt(-|$)/;
 
 export const BADGE_SYS: Record<string, [string, string]> = {
   first_lap: ["flag", "green"], regular: ["wheel", "teal"], podium: ["podium", "purple"], front_row: ["one", "gold"], carbon: ["bike", "silver"],
@@ -406,6 +408,11 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   // session that did not load counts by its id's -tp
   const paintDay = (id: string) => { const x = ses(id); return x ? x.kind === "paint" : PAINT_ID.test(id); };
   const tpw = all.some((r) => (r.status === "done" || r.status === "active") && paintDay(r.sessionId));
+  // KAUST Triathlon Visitor (the user, 2026-12-01; the booking app's _mrBadges fKv): a visitor's place (tri_race 'visitor')
+  // checked in or checked out on a KAUST Triathlon, read from every row (no bike); a session that did not load counts by its
+  // id's -kt. Staff's own gift stays among the given ones (gv).
+  const ktDay = (id: string) => { const x = ses(id); return x ? x.kind === "ktri" : KTRI_ID.test(id); };
+  const ktv = all.some((r) => (r.status === "done" || r.status === "active") && !!r.triVisitor && ktDay(r.sessionId));
   // the Marshal ladder is earned by leading rides too (the booking app, 2026-11-06); staff still give it by hand
   const led = ledRides(all, sessions);
   const P = (n: number, of: number) => `${Math.min(n, of)}/${of}`, pct = profile ? profilePct(profile) : 0;
@@ -421,6 +428,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     { s: "blood_visitor", on: bvs, hide: true }, // the drop's outline: shown to everyone who came, donors and visitors
     { s: "farmhouse_night", on: fhn, hide: true }, // the barn under the moon: shown to those who came to a farm night
     { s: "tee_painting", on: tpw, hide: true }, // the painted T-shirt: shown to those who came to a Tee Painting Workshop
+    { s: "kaust_triathlon_visitor", on: ktv, hide: true, gv: true }, // the teal KAUST medal: a visitor checked in, or staff's gift
     { s: "first_lap", on: rides >= 1, p: `${rides}/1` }, { s: "regular", on: rides >= 5, p: P(rides, 5) }, { s: "podium", on: rides >= 10, p: P(rides, 10) },
     { s: "front_row", on: p1 >= 1, p: P(p1, 1) }, { s: "pole_position", on: p1 >= 5, p: P(p1, 5) }, { s: "pole_master", on: p1 >= 10, p: P(p1, 10) },
     { s: "grid_leader", on: p1 >= 25, p: P(p1, 25) }, { s: "pole_legend", on: p1 >= 50, p: P(p1, 50) },

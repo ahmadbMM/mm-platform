@@ -5,13 +5,14 @@
 import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
 import { fill as fillNamed } from "./fill";
-import { bfMembersOf, collectTime, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
+import { bfMembersOf, collectTime, inviteOf, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
 import { riyadhClock } from "./workshop-days";
 import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
 import { AH_VENUE, ahConfig, ahEntry, ahHold, isArenaId, type AhConfig, type AhEntry } from "./arena";
 import { isBloodId } from "./blood";
 import { igOf } from "./instagram";
-import { KTRI_VENUE, triRaceOf, type TriRace } from "./ktri";
+import { ktbBikeOf, ktbGateOf, ktbHold, type KtbBike, ktbOptOf, ktbPairHidden, ktbTimes, ktbVehOf, type KtbOpt, type KtbVeh } from "./ktbus";
+import { KTRI_VENUE, triLegsOf, triRaceOf, triTeamOf, type TriLeg, type TriRace } from "./ktri";
 import { PAINT_VENUE } from "./paint";
 import { wedMeetUrl } from "./wed";
 import { sessionGender, type SessionGender } from "./session-gender";
@@ -59,12 +60,29 @@ export type TicketRow = {
   /** The KAUST Triathlon (2026-11-22, rentals 20261122150000; lib/ktri.ts): which race the member is doing
    *  (queue_entries.tri_race), null before they pick one; absent from a read without the column. */
   triRace?: TriRace | null;
+  /** A KAUST Triathlon visitor (tri_race 'visitor', rentals 20261201170000): a member coming to watch and cheer, with no race
+   *  and no bike; never asked whether the race was entered. Absent on every other booking. */
+  triVisitor?: boolean;
+  /** A relay racer's team code (queue_entries.tri_team, 'KT-XXXX') and the legs they do (tri_legs), null and none while not in
+   *  a team; absent from a read without the columns. */
+  triTeam?: string | null;
+  triLegs?: TriLeg[];
   /** Victory Lap (2026-10-23, rentals 20261023160000; lib/vl-ticket.ts): whether the athlete already has a
    *  ticket ('have') or buys one by bank transfer ('buy'), null before they answer; undefined when the
    *  database has no such column yet (the question then steps aside). */
   vlTicket?: "have" | "buy" | null;
   /** When the transfer receipt came in (queue_entries.vl_receipt_at, ISO), else null. */
   vlReceiptAt?: string | null;
+  /** KAUST Triathlon Transport (2026-12-02, rentals 20261202160000; lib/ktbus.ts): the option booked (queue_entries.kt_trans:
+   *  'bus', 'van' or 'both'), null before one is set; absent from a read without the column. */
+  ktTrans?: KtbOpt | null;
+  /** KAUST Triathlon Transport's gate question (queue_entries.kt_gate, 2026-12-02): whether the rider has KAUST gate access,
+   *  null before an answer; absent from a read without the column. */
+  ktGate?: boolean | null;
+  /** The other row of a 'both' transport booking (queue_entries.kt_pair, 2026-12-02 evening), else null; absent without the column. */
+  ktPair?: string | null;
+  /** Whose bike goes on the van (queue_entries.kt_bike: 'own' | 'rented'), null when not said; absent without the column. */
+  ktBike?: KtbBike | null;
   /** The promo code the row was booked with (queue_entries.promo_code) and the Saturday ride code (ride_code, rentals
    *  20261108120000), else null: the ticket names each with its kind (codeKindOf; the booking app's _codeRowHtml, 2026-11-08). */
   promoCode?: string | null; rideCode?: string | null;
@@ -103,6 +121,8 @@ export function rowCodes(r: Pick<TicketRow, "promoCode" | "rideCode">): [CodeKin
 /** The distances a Run for Her runner picks from (the booking app's RUN_KMS). */
 export const RUN_KMS: readonly number[] = [3, 5];
 export type TicketSession = {
+  /** KAUST Triathlon Transport's vehicle (bike_slots._veh): set on a ktbus session alone. */
+  veh?: KtbVeh;
   id: string; date: string; kind: RideKind; title: string | null;
   /** A ride staff approve (community, needs_approval not false): no queue number, and no code until the list is out. */
   approval: boolean;
@@ -143,6 +163,8 @@ export type TicketSession = {
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
+  /** A Petromin night's invitation picture (bike_slots._inv; lib/rides.ts inviteOf): on its ticket, to show at the gate. */
+  invite?: string;
   /** Victory Lap's settings (sessions.vl, lib/vlap.ts: the races open, how to pay, what goes to Kamin
    *  Sports); null on every other kind. A read without the column has every race open and no words of
    *  staff's own. */
@@ -197,7 +219,14 @@ export function ticketRow(r: Row): TicketRow | null {
     ...(ah !== undefined ? { ah } : {}),
     raceReg: r.race_reg === "yes" || r.race_reg === "no" ? r.race_reg : null,
     // the KAUST Triathlon's race (2026-11-22), only from a read that carries the column
-    ...("tri_race" in r ? { triRace: triRaceOf(r.tri_race) } : {}),
+    ...("tri_race" in r ? { triRace: triRaceOf(r.tri_race), ...(r.tri_race === "visitor" ? { triVisitor: true } : {}) } : {}),
+    // a relay racer's team and legs (2026-12-01), only from a read that carries the columns
+    ...("tri_team" in r ? { triTeam: triTeamOf(r.tri_team), triLegs: triLegsOf(r.tri_legs) } : {}),
+    // KAUST Triathlon Transport's option (2026-12-02), only from a read that carries the column
+    ...("kt_trans" in r ? { ktTrans: ktbOptOf(r.kt_trans) } : {}),
+    ...("kt_gate" in r ? { ktGate: ktbGateOf(r.kt_gate) } : {}),
+    ...("kt_pair" in r ? { ktPair: S(r.kt_pair) || null } : {}),
+    ...("kt_bike" in r ? { ktBike: ktbBikeOf(r.kt_bike) } : {}),
     ...("vl_ticket" in r ? { vlTicket: r.vl_ticket === "have" || r.vl_ticket === "buy" ? r.vl_ticket : null, vlReceiptAt: S(r.vl_receipt_at) || null } : {}),
     // the codes it was booked with (2026-11-08): letters, digits and dashes as the database keeps them, else none
     promoCode: /^[A-Za-z0-9_-]{1,40}$/.test(S(r.promo_code)) ? S(r.promo_code) : null,
@@ -311,7 +340,8 @@ type Group = { key: string; sessionId: string; date: string; rows: TicketRow[] }
 const groupKey = (r: Pick<TicketRow, "sessionId" | "vl">) => (r.vl ? `${r.sessionId}|${vlCat(r.vl)}` : r.sessionId);
 const grouped = (list: TicketRow[]): Group[] => {
   const by = new Map<string, Group>();
-  for (const r of list) {
+  // a 'both' transport booking is one ticket, its bus row's: the paired van row is none of its own (lib/ktbus.ts)
+  for (const r of list.filter((x) => !ktbPairHidden(x))) {
     const key = groupKey(r);
     const g = by.get(key) ?? { key, sessionId: r.sessionId, date: r.date, rows: [] };
     g.rows.push(r);
@@ -363,6 +393,7 @@ export function cancelledGroups(rows: Row[], today: string): CancelledGroup[] {
   for (const r of rows) {
     const date = S(r.session_date);
     if (r.status !== "cancelled" || r.approval === "rejected" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
+    if (ktbPairHidden({ ktTrans: ktbOptOf(r.kt_trans), ktPair: S(r.kt_pair) || null, sessionId: S(r.session_id), price: Number(r.price) || 0 })) continue;
     const sessionId = S(r.session_id) || date;
     // Victory Lap's Singles and Doubles are two tickets (groupKey); an Arena Heros place reads its own column
     const key = groupKey({ sessionId, vl: isArenaId(sessionId) ? null : vlEntry(r.vl) });
@@ -397,7 +428,7 @@ export function ticketSession(r: Row): TicketSession | null {
     id: r.id, date: r.session_date, kind, title: S(r.title).trim() || null,
     approval: community && r.needs_approval !== false,
     published: community && r.hide_queue === false,
-    times: slotTimes(r.bike_slots),
+    times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)), // KAUST Triathlon Transport's: none while to be announced
     // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
     gathers: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed",
     collect,
@@ -406,7 +437,7 @@ export function ticketSession(r: Row): TicketSession | null {
     meetUrl: wedMeetUrl(kind, /^https:\/\//i.test(meet) ? meet : null),
     free: community && kind !== "snd96" && r.paid_ride !== true,
     freeRide: community && r.paid_ride !== true,
-    bikes: kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint",
+    bikes: kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus",
     routeSlug: routeSlugOf(r.route_slug),
     location: S(r.location).trim() || null,
     breakfast: S(r.breakfast_name).trim()
@@ -421,10 +452,12 @@ export function ticketSession(r: Row): TicketSession | null {
     revealAt: Number.isFinite(Date.parse(S(r.reveal_at))) ? S(r.reveal_at) : null,
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
+    ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
     vl: kind === "vlap" ? vlConfig(r.vl) : null,
     ah: kind === "arena" ? ahConfig(r.vl) : null,
     price: N(r.price),
     gender: sessionGender(r.gender_only),
+    ...(kind === "ktbus" ? { veh: ktbVehOf(r.bike_slots) } : {}),
     ...("cancelled_at" in r || "ride_status" in r ? { calledOff: r.cancelled_at != null || r.ride_status === "cancelled" } : {}),
   };
 }
@@ -510,6 +543,7 @@ export function qrTone(rows: Pick<TicketRow, "status" | "paid" | "price">[], fre
  *  is a partner's place (Defe, 2026-10-17): confirmed when booked, before the list is out. */
 export function codeReady(rows: TicketRow[], s: TicketSession | undefined): boolean {
   if (s?.kind === "arena" && ahHold(rows)) return false; // no code until the place is paid (2026-11-02)
+  if (s?.kind === "ktbus" && ktbHold(rows)) return false; // KAUST Triathlon Transport: none until staff confirm the transfer (2026-12-02)
   if (!s || !s.approval) return true;
   if (partnerPlace(rows)) return true;
   return s.published && rows.every((r) => r.approval === "approved");
@@ -583,7 +617,7 @@ export function dayWord(date: string, today: string): "today" | "tomorrow" | nul
 export type Venue = { kind: "meet" } | { kind: "circuit" } | { kind: "jyc" } | { kind: "gym" } | { kind: "text"; text: string };
 export function venueOf(s: (Pick<TicketSession, "approval" | "meetUrl" | "location"> & { kind?: string }) | undefined): Venue {
   if (s?.approval && s.meetUrl && !(s.kind === "farm" && s.location)) return { kind: "meet" };
-  if (s?.kind === "wed" && !s.location && s.meetUrl) return { kind: "meet" };
+  if ((s?.kind === "wed" || s?.kind === "ktbus") && !s.location && s.meetUrl) return { kind: "meet" };
   if (s?.kind === "yoga" && !s.location && s.meetUrl) return { kind: "meet" };
   const loc = s?.location || (s?.kind === "runher" ? "JYC" : s?.kind === "arena" ? AH_VENUE : s?.kind === "blood" ? "JCC" : s?.kind === "ktri" ? KTRI_VENUE : s?.kind === "paint" ? PAINT_VENUE : "");
   return !loc || loc === "JCC" ? { kind: "circuit" } : loc === "JYC" ? { kind: "jyc" } : loc === AH_VENUE ? { kind: "gym" } : { kind: "text", text: loc };
@@ -600,7 +634,7 @@ export function venueText(v: Venue, t: { meetingPoint: string; venueCircuit: str
  *  Ride, at the Saturday ride's start point (2026-11-25). The
  *  ticket's place button opens that point and says so ("Meeting point"), and the calendar file puts it
  *  as the place. */
-export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k" || s.kind === "wed");
+export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k" || s.kind === "wed" || s.kind === "ktbus");
 
 /** The map a ticket's place button opens (My Account): a ride that meets at a point (meetsAt) opens that point;
  *  Arena Heros (2026-10-28), at a venue of its own, opens the venue's map staff set (sessions.meet_url), or none
@@ -667,8 +701,8 @@ export const isRaceRegKind = (s: Pick<TicketSession, "kind"> | undefined): boole
 /** Whether a booked Defe (or KAUST Triathlon) place still asks "Have you registered for the race?": a live row (waiting,
  *  on the waitlist or checked in, never done; cancelled and no-show rows are never on a ticket) whose day has not passed
  *  (Riyadh). The place is booked whatever the answer. */
-export const raceRegAsked = (r: Pick<TicketRow, "status" | "date"> | undefined, s: Pick<TicketSession, "kind"> | undefined, today: string): boolean =>
-  !!r && isRaceRegKind(s) && r.status !== "done" && r.date >= today;
+export const raceRegAsked = (r: Pick<TicketRow, "status" | "date" | "triVisitor"> | undefined, s: Pick<TicketSession, "kind"> | undefined, today: string): boolean =>
+  !!r && !r.triVisitor && isRaceRegKind(s) && r.status !== "done" && r.date >= today; // a KAUST Triathlon visitor enters no race (2026-12-01)
 
 // ── The ride night on the ticket (the booking app's 2026-10-01 round, 91816da) ─────────────
 
@@ -888,4 +922,95 @@ export function icsFor(s: TicketSession, summary: string, place: string, now: Da
       .flatMap((m) => ["BEGIN:VALARM", `TRIGGER:-PT${m % 60 ? `${m}M` : `${m / 60}H`}`, "ACTION:DISPLAY", `DESCRIPTION:${esc(words.alarm)}`, "END:VALARM"]),
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
+}
+
+// ── My Bookings under the rebuilt Experiences (the owner's picks of 2026-12-01: XA02-B, XF15, XF09) ──
+// Plain rules, drawn only while the switch is on (lib/xp/switch.ts); the page and the card are
+// app/[locale]/bookings/page.tsx, components/booking/TicketCard.tsx and TicketFold.tsx.
+
+/** Whole days from `today` to `date`, both Riyadh days (YYYY-MM-DD): 0 today, 1 tomorrow, below 0 for a day gone; null
+ *  when either cannot be read. */
+export function daysUntil(date: string, today: string): number | null {
+  const ok = /^\d{4}-\d{2}-\d{2}$/;
+  if (!ok.test(date) || !ok.test(today)) return null;
+  const d = Date.parse(`${date}T00:00:00Z`), t = Date.parse(`${today}T00:00:00Z`);
+  return Number.isFinite(d) && Number.isFinite(t) ? Math.round((d - t) / 86400e3) : null;
+}
+
+/** What is said beside an upcoming booking's date (XF15): Today, Tomorrow, or in how many days from two on. Null for a
+ *  day gone (a rider still on the bike from last night) or a date that cannot be read. */
+export type Soon = { key: "today" } | { key: "tomorrow" } | { key: "days"; n: number };
+export function soonOf(date: string, today: string): Soon | null {
+  const n = daysUntil(date, today);
+  if (n === null || n < 0) return null;
+  return n === 0 ? { key: "today" } : n === 1 ? { key: "tomorrow" } : { key: "days", n };
+}
+
+/** A short day for a button, "Sat 12 Dec": weekday, day and month in the page's language (en-GB for English, never
+ *  a month-first form), Latin digits. A date that cannot be read is given as stored. */
+export function fmtDayShort(iso: string, locale: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { ...o, timeZone: "UTC" }).format(d);
+  return locale === "en" ? `${f({ weekday: "short" })} ${f({ day: "numeric", month: "short" })}` : f({ weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Which of the tickets ahead are drawn whole (XA02-B): the soonest one, and every one for today (or still running from
+ *  last night); each later one is a row that opens its ticket. `ahead` is the tickets soonest first, as the page orders
+ *  them (day, then time). */
+export function wholeTickets(ahead: readonly { key: string; date: string }[], today: string): Set<string> {
+  return new Set(ahead.filter((x, i) => i === 0 || x.date <= today).map((x) => x.key));
+}
+
+/** The time a row says for a booking ahead (XA02-B): when to be there on a ride that gathers, a lone time once, else the
+ *  start and the end; "" when the session has none. */
+export function rowTime(s: Pick<TicketSession, "times" | "gathers"> | undefined, clock: (hhmm: string) => string): string {
+  if (!s?.times) return "";
+  return s.gathers || oneTime(s.times) ? clock(s.times[0]) : `${clock(s.times[0])} – ${clock(s.times[1])}`;
+}
+
+/** The kind a session's id carries (the booking app's _sessIdSuffix: '<date>-kt' the KAUST Triathlon, '-pw' a Petromin
+ *  night, '-tw' the workshop, '-nd' the National Day ride, '-ev' an event, '-rh' Run for Her, '-vl' Victory Lap, '-ah'
+ *  Arena Heros, '-df' the DEFE 5KM Run, '-bd' the Blood Donation event, '-yg' yoga, '-fh' the Farm House Night, '-tp' the
+ *  Tee Painting Workshop, '-wc' the Wednesday Community Ride), or null: a circuit night, a Saturday ride and a pool
+ *  session carry none, and only the session itself tells them apart. */
+const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", kb: "ktbus", kv: "ktbus" };
+const ID_MARK = /^\d{4}-\d\d-\d\d-([a-z]{2})(?:-|$)/;
+export function kindById(sessionId: string | null | undefined): RideKind | null {
+  return ID_KIND[ID_MARK.exec(sessionId ?? "")?.[1] ?? ""] ?? null;
+}
+/** The kinds whose ids carry no mark of their own. */
+const UNMARKED: ReadonlySet<RideKind> = new Set<RideKind>(["jcc", "saturday", "swim"]);
+
+/** The account's own running count on a kind (XF09): `n` is which of its finished sessions of that kind this one was
+ *  (1 the first), counted from the account's own rows alone, a night with several riders once. Null when the count
+ *  cannot be told for sure: an earlier finished session's kind is not known (it was not read, and its id carries no
+ *  mark), so it may or may not be of this kind; nothing is said then rather than a number too low. */
+export type OwnCount = { kind: RideKind; date: string; n: number | null };
+/** For the latest finished session of each kind, its place in the account's own count (by session id). `rows` are
+ *  my_bookings' rows; a finished session is one with a row done on a day up to `today` (Riyadh). `kindOf` tells a
+ *  session's kind when the page has read it; an id's own mark (kindById) answers for the rest. */
+export function ownCounts(rows: Row[], today: string, kindOf: (sessionId: string) => RideKind | null | undefined): Map<string, OwnCount> {
+  const done = new Map<string, string>();
+  for (const r of rows.map(ticketRow)) if (r && r.status === "done" && r.date <= today && !done.has(r.sessionId)) done.set(r.sessionId, r.date);
+  const order = [...done].sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+  const seen = new Map<RideKind, number>();
+  const latest = new Map<RideKind, { id: string; date: string; n: number | null }>();
+  let unknown = false; // a finished session so far whose kind nobody can tell: it may be any of the unmarked kinds
+  for (const [id, date] of order) {
+    const kind = kindOf(id) ?? kindById(id);
+    if (!kind) { if (!ID_MARK.test(id)) unknown = true; continue; }
+    const n = (seen.get(kind) ?? 0) + 1;
+    seen.set(kind, n);
+    latest.set(kind, { id, date, n: unknown && UNMARKED.has(kind) ? null : n });
+  }
+  return new Map([...latest].map(([kind, x]) => [x.id, { kind, date: x.date, n: x.n }]));
+}
+
+/** What a finished session is called in its count (XF09): the Saturday ride, the Wednesday ride and the circuit's
+ *  evening by name, any other ride on a bike a ride, and every kind without a bike a session (never a cycling word
+ *  there: the owner, 2026-10-18). */
+export type CountNoun = "sat" | "wed" | "jcc" | "ride" | "session";
+export function countNoun(kind: RideKind): CountNoun {
+  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" ? "ride" : "session";
 }

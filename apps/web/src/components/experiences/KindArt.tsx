@@ -20,6 +20,8 @@ const GLYPH: Record<string, string> = {
   barn: "M3.5 20.5V10L12 4l8.5 6v10.5M2.5 20.5h19M9 20.5v-6h6v6M9 14.5l6 6M15 14.5l-6 6",
   // the Tee Painting Workshop's (2026-11-23): a T-shirt with a brush stroke across it
   shirt: "M8.6 3.8L3.6 6.6l1.9 3.9 2.1-1V20.2h8.8V9.5l2.1 1 1.9-3.9-5-2.8c-.5 1.5-1.8 2.4-3.4 2.4s-2.9-.9-3.4-2.4z M9.6 13.4c1.6-1 3.2.9 4.8-.2",
+  // KAUST Triathlon Transport's (2026-12-02): a bus from the front
+  bus: "M5 17.5V6.2A2.2 2.2 0 0 1 7.2 4h9.6A2.2 2.2 0 0 1 19 6.2v11.3M5 17.5h14M5 11.5h14M8.5 4v7.5M15.5 4v7.5M7 17.5v2M17 17.5v2M8 14.6h.1M16 14.6h.1",
 };
 /** The circles some glyphs have, beside their paths. */
 const DOTS: Record<string, [number, number, number][]> = {
@@ -30,6 +32,7 @@ const KIND_GLYPH: Record<string, string> = {
   runher: "run", vlap: "flag", arena: "flag", defe5k: "run", blood: "ticket", yoga: "lotus", farm: "barn", ktri: "wave", // the KAUST Triathlon: the water (2026-11-22)
   paint: "shirt", // the Tee Painting Workshop: a T-shirt with a brush stroke (2026-11-23)
   wed: "people", // the Wednesday Community Ride: the Saturday ride's people (2026-11-25)
+  ktbus: "bus", // KAUST Triathlon Transport: a bus (2026-12-02)
 };
 
 export function KindIcon({ kind, size = 16 }: { kind: string; size?: number }) {

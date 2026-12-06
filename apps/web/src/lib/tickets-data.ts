@@ -24,7 +24,7 @@ const OFF_COLS = ["cancelled_at", "ride_status"];
  *  `account` may see them (every public session, and the private ones it holds a booking on). */
 export async function loadTicketSessions(ids: string[], account: SessionReader | null = null, fetchImpl: typeof fetch = fetch): Promise<Map<string, TicketSession>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const clean = [...new Set(ids)].filter((x) => ID.test(x)).slice(0, 40);
+  const clean = [...new Set(ids)].filter((x) => ID.test(x)).slice(0, 120); // room for a regular's finished sessions too: the recap on a past ticket counts them (ids are short, the address stays under 3 KB)
   if (!url || !key || !clean.length) return new Map();
   try {
     const rows = await sessionRows(fetchImpl, url, key, `id=in.(${clean.join(",")})`, COLS, Date.now(), { optional: [BF_COLS, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, ...OFF_COLS], account });

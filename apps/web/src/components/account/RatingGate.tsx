@@ -15,6 +15,7 @@ import "@/components/testimonials/testimonials.css";
 import { challengeName, hubMarks, type Fin } from "@/lib/hub";
 import type { RatingForm as Form } from "@/lib/rating";
 import { isAbout, type TmAbout, type TmMine } from "@/lib/testimonials";
+import CareEnd from "@/components/care/CareEnd";
 
 // The post-ride rating as a page the rider cannot skip, as the booking app shows it (2026-10-03):
 // once a ride is checked out or its bike returned, the next time the rider opens My Account this
@@ -36,7 +37,15 @@ import { isAbout, type TmAbout, type TmMine } from "@/lib/testimonials";
 // the launch switch is on, first offers to share it as a testimonial (components/testimonials/RatingTestimonial.tsx) in
 // the same pop-up - skippable with "Not now" - and then the last screen, if any, as before. `about`: what the booking
 // was (pending-rating, lib/testimonials.ts tmAboutOfKind).
-type Props = { entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string; onDone?: () => void };
+// Care (2026-12-03, lib/care.ts): a low rating (its lowest score at or under care_low) ends on its own screen in the same
+// pop-up, "Thank you. A member of the team will message you within a day." with Done, never the testimonial ask nor the
+// last screen (the booking app's A04). And while staff have set the Google review link (google_review_url), the last
+// screen of every rating carries one line with it (A06): the low screen, the last screen above Done, or - where the
+// pop-up would simply close after the thank-you - the thank-you staying up with the line and Done.
+type Props = {
+  entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
+  careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; onDone?: () => void;
+};
 type TmStep = { mine: TmMine; score: number; note: string; fin: Fin | null };
 
 const FIN_KINDS = new Set(["badge", "me", "goal", "p5"]);
@@ -65,7 +74,7 @@ function FinProgress({ n, tg, labelledBy, of }: { n: number; tg: number; labelle
   );
 }
 
-export default function RatingGate({ entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, onDone }: Props) {
+export default function RatingGate({ entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, onDone }: Props) {
   const locale = useTxLocale();
   const t = ratingWords(locale), fw = ratingFinWords(locale);
   // a run says run, a session without a bike says session, a ride says ride (lib/rating.ts rideWord)
@@ -76,21 +85,27 @@ export default function RatingGate({ entryId, name, when, form, noBike, restaura
   const [out, setOut] = useState(false);
   const [fin, setFin] = useState<Fin | null>(null);
   const [tm, setTm] = useState<TmStep | null>(null);
+  // the thank-you as the last screen: after a low rating, or with the Google line where the pop-up would have closed
+  const [end, setEnd] = useState<"low" | "thanks" | null>(null);
   const later = useRef(0); // the thank-you's timer, cleared if the pop-up goes first
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; window.clearTimeout(later.current); }; }, []);
   const finish = () => (onDone ? onDone() : router.refresh());
+  const google = googleReviewUrl || null;
+  // nothing more to show: the Google line and Done when staff set the link, else the pop-up goes
+  const last = () => (google ? setEnd("thanks") : finish());
   // the thank-you for 1.2 seconds at least, while the last screen is asked for (and, after a 9 or 10, whether to ask for a
   // testimonial); then the testimonial step, else that screen, else the pop-up goes
-  const rated = (thx: string, sent: { score: number; note: string }) => {
+  const rated = (thx: string, sent: { score: number; note: string; low: boolean }) => {
     setThanks(thx);
+    if (sent.low) { setEnd("low"); return; }
     const from = Date.now();
     void Promise.all([askFin(entryId, locale), askTestimonial(sent.score)]).then(([f, mine]) => {
       if (!live.current) return;
-      later.current = window.setTimeout(() => (mine ? setTm({ mine, score: sent.score, note: sent.note, fin: f }) : f ? setFin(f) : finish()), Math.max(0, 1200 - (Date.now() - from)));
+      later.current = window.setTimeout(() => (mine ? setTm({ mine, score: sent.score, note: sent.note, fin: f }) : f ? setFin(f) : last()), Math.max(0, 1200 - (Date.now() - from)));
     });
   };
-  useEffect(() => { if (fin || tm) box.current?.focus({ preventScroll: true }); }, [fin, tm]);
+  useEffect(() => { if (fin || tm || end) box.current?.focus({ preventScroll: true }); }, [fin, tm, end]);
 
   useEffect(() => {
     const el = box.current;
@@ -116,7 +131,7 @@ export default function RatingGate({ entryId, name, when, form, noBike, restaura
   };
 
   if (tm) {
-    const next = () => { const f = tm.fin; setTm(null); if (f) setFin(f); else finish(); };
+    const next = () => { const f = tm.fin; setTm(null); if (f) setFin(f); else last(); };
     return (
       <div className="rg-gate">
         <div ref={box} className="rg-box tm-ask-box" role="dialog" aria-modal="true" aria-labelledby={`rg-title-${entryId}`} tabIndex={-1}>
@@ -136,6 +151,7 @@ export default function RatingGate({ entryId, name, when, form, noBike, restaura
           {fin.k !== "badge" && <FinProgress n={fin.n} tg={fin.tg} labelledBy={`rg-title-${entryId}`} of={fin.k === "p5" ? fw.p5Of : undefined} />}
           {fin.book && <Link href="/experiences" className="rr-send rg-fin-go" onClick={finish}>{fw.book}</Link>}
           {fin.mem !== false && <Link href="/club#challenges" className={`rr-send rg-fin-go${fin.book ? " rg-fin-2" : ""}`} onClick={finish}>{fw.community}</Link>}
+          {google && <CareEnd google={google} />}
           <button type="button" className="rg-fin-done" onClick={finish}>{fw.done}</button>
         </div>
       </div>
@@ -153,10 +169,12 @@ export default function RatingGate({ entryId, name, when, form, noBike, restaura
         </p>
         <h2 id={`rg-title-${entryId}`} className="rg-title">{head.title}</h2>
         <p className="rg-meta"><bdi>{name}</bdi> · <bdi>{when}</bdi></p>
-        {thanks ? (
+        {end ? (
+          <CareEnd low={end === "low"} text={thanks} google={google} onDone={finish} />
+        ) : thanks ? (
           <p className="rr-thanks" role="status">{thanks}</p>
         ) : (
-          <RatingForm entryId={entryId} form={form} noBike={noBike} restaurant={restaurant} rgLow={rgLow} run={run} session={session}
+          <RatingForm entryId={entryId} form={form} noBike={noBike} restaurant={restaurant} rgLow={rgLow} careLow={careLow} askBooked={askBooked} run={run} session={session}
             onRated={(w, sent) => rated(w.thanks, sent)}
             footer={<button type="button" className="rg-out" onClick={leave} disabled={out}>{t.signOut}</button>} />
         )}

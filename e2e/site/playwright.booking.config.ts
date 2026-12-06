@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { XP_V1 } from "./xp-state";
 
 // The booking steps on /experiences signed in, in a real browser (tests-booking/): the site in development mode, pointed at
 // stub-booking-db.mjs instead of a database - the sessions ahead and one rider, in memory - so a signed-in page draws from the
@@ -14,7 +15,8 @@ export default defineConfig({
   workers: 1, // one stub database, with state
   timeout: 90000,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: `http://localhost:${PORT}`, bypassCSP: true },
+  // every browser starts on the pages as visitors have them today (xp-state.ts); a spec for the rebuilt Experiences opts in
+  use: { baseURL: `http://localhost:${PORT}`, bypassCSP: true, storageState: XP_V1 },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
     { name: "phone", use: { ...devices["Pixel 7"] } },

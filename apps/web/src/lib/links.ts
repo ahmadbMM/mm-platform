@@ -22,6 +22,8 @@ export const NAV_LINKS: NavLink[] = [
   { key: "club", href: "/club", ...phrase("Club", "النادي") },
   { key: "ambassadors", href: "/ambassadors", ...phrase("Ambassadors", "السفراء") },
   { key: "events", href: "/events", ...phrase("Events", "الفعاليات") },
+  // Race results (2026-12-01): staff's posts of race and competition results, open to anyone (app/[locale]/results)
+  { key: "results", href: "/results", ...phrase("Results", "النتائج") },
   { key: "routes", href: "/routes", ...phrase("Routes", "المسارات") },
   { key: "gallery", href: "/gallery", ...phrase("Gallery", "المعرض") },
   { key: "journal", href: "/journal", ...phrase("Journal", "المدونة") },
@@ -35,7 +37,7 @@ export const NAV_LINKS: NavLink[] = [
 /** The header (owner, 2026-09-25): the sections, with Community holding the pages its riders
  *  use, and every page reachable from it. Bikes (the catalogue, 2026-09-27) sits next to the
  *  store it sells for. Help is not a header section - the footer and the search reach it. */
-export const COMMUNITY = { key: "community", ...phrase("Community", "المجتمع"), pages: ["club", "ambassadors", "events", "routes", "gallery", "journal", "testimonials"] };
+export const COMMUNITY = { key: "community", ...phrase("Community", "المجتمع"), pages: ["club", "ambassadors", "events", "results", "routes", "gallery", "journal", "testimonials"] };
 export const HEADER: string[] = ["store", "marketplace", "bikes", "experiences", "workshop", "community", "business", "about"];
 
 

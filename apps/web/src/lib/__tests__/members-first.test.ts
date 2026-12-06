@@ -3,7 +3,6 @@ import { createElement, isValidElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import ExperienceSteps from "@/components/experiences/ExperienceSteps";
-import BookingFlow from "@/components/experiences/BookingFlow";
 import { mfAt, mfHeld } from "../members-first";
 import { resetRides, resetSessionColumns, toSession } from "../rides";
 import { resetSiteContent } from "../site";
@@ -43,7 +42,6 @@ const db = (sessions: unknown[]) => vi.fn(async (url: string, init?: RequestInit
   if (url.includes("/rpc/list_sessions")) return json(sessions);
   if (url.includes("/rpc/my_bookings")) return json([]);
   if (url.includes("/rpc/community_member")) return json(jar.member);
-  if (url.includes("/rpc/customer_profile")) return json(jar.account ? [{ id: "c1", name: "Sara Ali" }] : []); // staging's page reads the account
   if (init?.method === "HEAD") return new Response(null, { status: 200, headers: { "content-range": "0-0/0" } });
   return json([]);
 });
@@ -52,7 +50,7 @@ const experiences = async (sessions: unknown[], locale = "en") => {
   resetRides();
   const f = db(sessions);
   vi.stubGlobal("fetch", f);
-  const page = await ExperiencesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({ ev: "community" }) });
+  const page = await ExperiencesPage({ params: Promise.resolve({ locale }) });
   const props = (findAll(page, ExperienceSteps)[0] as ReactElement<Props>).props;
   return { props, dates: props.events.flatMap((e) => e.sessions), f };
 };
@@ -61,18 +59,6 @@ const draw = (props: Props, ...first: unknown[]) => {
   try { return renderToStaticMarkup(createElement(ExperienceSteps, props)); } finally { states.queue = []; }
 };
 const dateStep = (props: Props) => draw(props, 2, props.events.find((e) => e.sessions.some((s) => s.id === POOL.id)));
-// Staging's Experiences is its own booking flow (BookingFlow), which books on the site: what it hands its flow, and the
-// flow opened on the event of the date
-type FlowProps = Parameters<typeof BookingFlow>[0];
-const flow = async (sessions: unknown[], locale = "en") => {
-  resetRides();
-  const f = db(sessions);
-  vi.stubGlobal("fetch", f);
-  const page = await ExperiencesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({ ev: "community" }) });
-  const props = (findAll(page, BookingFlow)[0] as ReactElement<FlowProps>).props;
-  return { props, dates: props.events.flatMap((e) => e.sessions), f };
-};
-const flowDates = (props: FlowProps) => renderToStaticMarkup(createElement(BookingFlow, { ...props, start: { ev: props.events.find((e) => e.sessions.some((s) => s.id === POOL.id))?.key ?? null, session: null } }));
 const eventsPage = async (sessions: unknown[], locale = "en") => {
   resetRides();
   vi.stubGlobal("fetch", db(sessions));
@@ -102,22 +88,21 @@ describe("the window (lib/members-first.ts)", () => {
     expect(toSession(POOL)?.publicAt).toBe(AHEAD);
     expect("publicAt" in toSession({ ...POOL, public_at: null })!).toBe(false);
     expect("publicAt" in toSession({ ...POOL, public_at: undefined })!).toBe(false);
-    const { f } = await flow([POOL]); // staging: its own booking flow
-    expect(f.mock.calls.map((c) => String(c[0])).find((u) => u.includes("/rpc/list_sessions"))).toContain(",public_at&");
+    const { f } = await experiences([POOL]);
+    expect(f.mock.calls.map((c) => String(c[0])).find((u) => u.includes("/rpc/list_sessions"))).toContain(",public_at,addons&");
   });
   it("is left out on a database without the column, which holds nobody", async () => {
     resetRides();
     const old = vi.fn(async (url: string) => (url.includes("/rpc/list_sessions") ? (url.includes("public_at") ? json({ code: "42703", message: "column list_sessions.public_at does not exist" }, 400) : json([{ ...POOL, public_at: undefined }])) : json([])));
     vi.stubGlobal("fetch", old);
-    const page = await ExperiencesPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({ ev: "community" }) });
-    const dates = (findAll(page, BookingFlow)[0] as ReactElement<FlowProps>).props.events.flatMap((e) => e.sessions); // staging: its own booking flow
+    const page = await ExperiencesPage({ params: Promise.resolve({ locale: "en" }) });
+    const dates = (findAll(page, ExperienceSteps)[0] as ReactElement<Props>).props.events.flatMap((e) => e.sessions);
     expect(dates.find((s) => s.id === POOL.id)?.mf).toBeUndefined();
   });
 });
 
 describe("Experiences", () => {
-  // staging's Experiences page is its own booking flow; ported when staging's page takes main's date step and its Details (its date cards hold the date: staging's booking flow, below)
-  it.skip("holds the date from a visitor who is not a member: its status behind a lock, when everyone may under its time, not a choice", async () => {
+  it("holds the date from a visitor who is not a member: its status behind a lock, when everyone may under its time, not a choice", async () => {
     const { props, dates } = await experiences([POOL]);
     const d = dates.find((s) => s.id === POOL.id)!;
     expect(d.mf).toEqual({ at: Date.parse(AHEAD), held: true, everyone: "Everyone from Thursday · 19 Nov 2099 · 9 AM" });
@@ -129,8 +114,7 @@ describe("Experiences", () => {
     expect(card).toMatch(/<span class="sc-spots closed mf"><svg[^]*?<\/svg><span>Members book first<\/span><\/span>/);
     expect(card).toMatch(/<span class="sc-meta sc-mf-l"><svg[^]*?<\/svg><bdi>Everyone from Thursday · 19 Nov 2099 · 9 AM<\/bdi><\/span>/);
   });
-  // staging's Experiences page is its own booking flow; ported when staging's page takes main's date step and its Details (its date cards hold the date: staging's booking flow, below)
-  it.skip("gives a member the mark and the date to book", async () => {
+  it("gives a member the mark and the date to book", async () => {
     jar.account = ACCOUNT; jar.member = true;
     const { props, dates } = await experiences([POOL]);
     expect(dates.find((s) => s.id === POOL.id)?.mf?.held).toBe(false);
@@ -140,8 +124,7 @@ describe("Experiences", () => {
     expect(card).toMatch(/<span class="sc-spots mf"><svg[^]*?<\/svg><span>Members first<\/span><\/span>/);
     expect(card).not.toContain("sc-mf-l");
   });
-  // staging's Experiences page is its own booking flow; ported when staging's page takes main's date step and its Details (its date cards hold the date: staging's booking flow, below)
-  it.skip("says a booking window not open yet first, and nothing once everyone may book", async () => {
+  it("says a booking window not open yet first, and nothing once everyone may book", async () => {
     const { props } = await experiences([POOL]);
     const win = { ...props, events: props.events.map((e) => ({ ...e, sessions: e.sessions.map((s) => ({ ...s, opens: "Booking opens Thu 19 Nov" })) })) };
     const card = /<button type="button" class="sc-card[^"]*"[^>]*data-id="2099-11-20-p".*?<\/button>/.exec(dateStep(win))?.[0] ?? "";
@@ -151,51 +134,10 @@ describe("Experiences", () => {
     expect(dates.find((s) => s.id === POOL.id)?.mf).toBeUndefined();
     expect(dates.find((s) => s.id === POOL.id)?.info.mf).toBeUndefined();
   });
-  // staging's Experiences page is its own booking flow; ported when staging's page takes main's date step and its Details (its date cards hold the date: staging's booking flow, below)
-  it.skip("speaks Arabic", async () => {
+  it("speaks Arabic", async () => {
     const { dates, props } = await experiences([POOL], "ar");
     expect(props.text.mf).toEqual({ mark: "للأعضاء أولًا", status: "الحجز للأعضاء أولًا" });
     expect(dates.find((s) => s.id === POOL.id)?.mf?.everyone).toMatch(/^للجميع من /);
-  });
-});
-
-// Staging's booking flow books on the site, so a date held from a visitor who is not a member takes the booking window's path:
-// greyed, "Members book first" behind a lock, when everyone may under its time, and nothing chooses it (the database refuses
-// such a booking anyway: MEMBERS_FIRST). A member sees "Members first" on the date and chooses it.
-describe("staging's booking flow (BookingFlow)", () => {
-  const EVERYONE = "Everyone from Thursday · 19 Nov 2099 · 9 AM";
-  it("holds the date from a visitor who is not a member: its status behind a lock, when everyone may under its time, not a choice", async () => {
-    for (const [account, member] of [["", false], [ACCOUNT, false]] as const) {
-      jar.account = account; jar.member = member;
-      const { props, dates } = await flow([POOL]);
-      const d = dates.find((s) => s.id === POOL.id)!;
-      expect(d.mf, account).toEqual({ held: true, label: "Members book first", everyone: EVERYONE });
-      expect(d.opens, account).toBe(EVERYONE); // nothing chooses it (BookingFlow pick, the address's ?session= too)
-      const card = /<div class="sc-card ev-swim closed"[^>]*>.*?<\/div>/.exec(flowDates(props))?.[0] ?? "";
-      expect(card, account).toContain('aria-disabled="true"');
-      expect(card, account).toMatch(/<span class="sc-spots closed mf"><svg[^]*?<\/svg>Members book first<\/span>/);
-      expect(card, account).toMatch(new RegExp(`<span class="sc-meta sc-mf-l"><svg[^]*?</svg><bdi>${EVERYONE}</bdi></span>`));
-    }
-  });
-  it("gives a member the mark and the date to choose", async () => {
-    jar.account = ACCOUNT; jar.member = true;
-    const { props, dates } = await flow([POOL]);
-    const d = dates.find((s) => s.id === POOL.id)!;
-    expect(d.mf).toEqual({ held: false, label: "Members first", everyone: EVERYONE });
-    expect(d.opens).toBeNull();
-    const card = /<button type="button" class="sc-card ev-swim[^"]*"[^>]*data-id="2099-11-20-p".*?<\/button>/.exec(flowDates(props))?.[0] ?? "";
-    expect(card).not.toContain("closed");
-    expect(card).toMatch(/<span class="sc-spots mf"><svg[^]*?<\/svg>Members first<\/span>/);
-    expect(card).not.toContain("sc-mf-l");
-  });
-  it("says nothing once everyone may book, and speaks Arabic", async () => {
-    const { dates } = await flow([{ ...POOL, public_at: "2020-01-01T00:00:00Z" }]);
-    expect(dates.find((s) => s.id === POOL.id)?.mf).toBeUndefined();
-    expect(dates.find((s) => s.id === POOL.id)?.opens).toBeNull();
-    const ar = (await flow([POOL], "ar")).dates.find((s) => s.id === POOL.id)!;
-    expect(ar.mf).toMatchObject({ held: true, label: "الحجز للأعضاء أولًا" });
-    expect(ar.mf?.everyone).toMatch(/^للجميع من /);
-    expect(ar.opens).toBe(ar.mf?.everyone);
   });
 });
 

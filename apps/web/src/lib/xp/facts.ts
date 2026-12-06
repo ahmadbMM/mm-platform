@@ -1,0 +1,117 @@
+import { experiencesSchema } from "@/content/pages/experiences";
+import { XP_FACT_KINDS, xpSchema } from "@/content/pages/xp";
+import { farmWords } from "@/content/farm-words";
+import { resolvePage, resolveSection, type Locale } from "@/lib/content";
+import type { RideKind } from "@/lib/rides";
+import type { SiteContent } from "@/lib/site";
+import { serverL } from "@/i18n/dicts";
+
+// What staff say about each kind of session and about every session (content/pages/xp.ts), read for one language and
+// typed the way the pages use it. Server code only: it reads the site's dictionaries (lib/content.ts) and the Farm House
+// Night's words, which are the server's. A fact staff left empty is "" or an empty list, and the page leaves its row out.
+// A kind's About, when staff wrote none, is the text its dates' Details already say (Experiences > Next dates, the same
+// text the booking app reads; the Farm House Night's from the server's words, the Blood Donation event's none), with its
+// {gather} {start} {end} {collect} left in for the page to fill from the date (lib/xp/session.ts xpFill).
+
+export type XpFaq = { q: string; a: string };
+export type XpPhoto = { src: string; alt: string };
+export type XpKindFacts = {
+  /** One line about the kind. */
+  pitch: string;
+  /** A paragraph; may hold {gather} {start} {end} {collect} (xpFill). */
+  about: string;
+  /** How long it lasts in minutes, 0 when not said: used for a date with no end time of its own. */
+  minutes: number;
+  /** Where it is, said when the date itself names no place. */
+  placeName: string;
+  /** "lat,lng" for the map picture and Directions, or "". */
+  pin: string;
+  /** Its route or distance in words ("6.17 km a lap"). */
+  route: string;
+  /** Who usually leads it; a date's own host wins (XpSession.host). */
+  host: string;
+  included: string[];
+  bring: string[];
+  /** What you'll do, in order (XF19). */
+  steps: string[];
+  faq: XpFaq[];
+  /** Staff's photos, 4:3; empty until they upload one (the kind's drawn art shows meanwhile). */
+  photos: XpPhoto[];
+};
+export type XpGeneral = {
+  /** 0 until staff fill it: the rating line is left out. */
+  googleRating: number; googleCount: number; googleUrl: string;
+  sinceLine: string;
+  quotesOn: boolean;
+  /** Saved riders (lib/xp/riders-on.ts reads the same key for the booking routes). */
+  ridersOn: boolean;
+  privateOn: boolean; privateText: string;
+  /** The review's two rows (XK04-B). */
+  payRow: string; cancelRow: string;
+  /** Days ahead a session shows the weather; 0 is off. */
+  weatherDays: number;
+  /** The fewest ratings before a kind's average shows. */
+  ratingMin: number;
+};
+export type XpFacts = { general: XpGeneral; kinds: Record<RideKind, XpKindFacts> };
+
+type Sec = Record<string, unknown>;
+const S = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+const N = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+const rows = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
+const PIN = /^-?\d{1,2}(?:\.\d{1,8})?,-?\d{1,3}(?:\.\d{1,8})?$/;
+
+/** A pin as "lat,lng" (spaces dropped), or "" for anything that is not two coordinates on the globe. */
+export function xpPin(v: unknown): string {
+  const p = S(v).replace(/\s+/g, "");
+  if (!PIN.test(p)) return "";
+  const [lat, lng] = p.split(",").map(Number);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? p : "";
+}
+
+export const EMPTY_KIND_FACTS: XpKindFacts = { pitch: "", about: "", minutes: 0, placeName: "", pin: "", route: "", host: "", included: [], bring: [], steps: [], faq: [], photos: [] };
+
+function kindFacts(sec: Sec, about: string): XpKindFacts {
+  const texts = (v: unknown) => rows(v).map((r) => S(r.text)).filter(Boolean);
+  return {
+    pitch: S(sec.pitch),
+    about: S(sec.about) || about,
+    minutes: Math.max(0, Math.round(N(sec.minutes))),
+    placeName: S(sec.placeName),
+    pin: xpPin(sec.pin),
+    route: S(sec.route),
+    host: S(sec.host),
+    included: texts(sec.included),
+    bring: texts(sec.bring),
+    steps: texts(sec.steps),
+    faq: rows(sec.faq).map((r) => ({ q: S(r.q), a: S(r.a) })).filter((x) => x.q && x.a),
+    photos: rows(sec.photos).map((r) => ({ src: S(r.image), alt: S(r.alt) })).filter((x) => x.src),
+  };
+}
+
+/** Every kind's facts and the general ones, in one language. The Farm House Night's About is given for a Community
+ *  member alone (`viewer.member`): for anyone else the facts hold no word of it (lib/farm.ts). */
+export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { member?: boolean } = {}): XpFacts {
+  const x = resolvePage(experiencesSchema, content, locale);
+  const d = x.dates, e = x.events;
+  // what each kind's Details say today (lib/event-info.ts dateText's table)
+  const details: Record<RideKind, string> = {
+    jcc: d.aboutJcc, saturday: d.aboutSat, petromin: d.aboutPetro, swim: d.aboutSwim, workshop: d.aboutWs, runher: d.aboutRun, vlap: d.aboutVl, defe5k: d.aboutDefe,
+    arena: d.aboutAr, yoga: d.aboutYoga, ktri: d.aboutKtri, paint: d.aboutPaint, wed: d.aboutWed, ktbus: d.aboutKtbus, snd96: e.sndAbout, event: e.evAbout,
+    farm: viewer.member ? farmWords(serverL(locale)).about : "", blood: "",
+  };
+  const kinds = Object.fromEntries((Object.keys(details) as RideKind[]).map((k) => [k, { ...EMPTY_KIND_FACTS, about: details[k] }])) as Record<RideKind, XpKindFacts>;
+  for (const [id] of XP_FACT_KINDS) {
+    const section = xpSchema.sections.find((s) => s.id === id);
+    if (section) kinds[id] = kindFacts(resolveSection(xpSchema.page, section, content, locale) as Sec, details[id]);
+  }
+  const g = resolveSection(xpSchema.page, xpSchema.sections[0], content, locale) as Sec;
+  return {
+    general: {
+      googleRating: N(g.googleRating), googleCount: Math.round(N(g.googleCount)), googleUrl: S(g.googleUrl), sinceLine: S(g.sinceLine),
+      quotesOn: g.quotesOn === true, ridersOn: g.ridersOn === true, privateOn: g.privateOn === true, privateText: S(g.privateText),
+      payRow: S(g.payRow), cancelRow: S(g.cancelRow), weatherDays: Math.round(N(g.weatherDays)), ratingMin: Math.round(N(g.ratingMin)) || 20,
+    },
+    kinds,
+  };
+}

@@ -1,0 +1,153 @@
+/* The list of sessions on /experiences and its calendar view (XpListPage.tsx; the owner's picks of 2026-12-01). Classes
+   here start xpl-; the rows, the status word and the price are the shared pieces' (xp.css) and are drawn as they are.
+   The site's values: ink #1a1919 on paper #fbf9f4, white cards, the one action green #077a4b, grey #57605a, each
+   kind's own colour (--xp-k). Logical properties throughout, so Arabic and Urdu mirror with no rule of their own but
+   where a drawn arrow or a gradient must turn round. Nothing is fixed to the screen. */
+
+/* The page's frame: a phone's one column, and from 768 px the whole width (never a narrow column with empty sides). */
+.xpl-col.xp-col { max-width: 1240px; padding: 20px 16px 64px; }
+.xpl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 14px; }
+.xpl-col .xpl-top h1 { margin: 0; }
+.xpl-empty { margin: 8px 0 0; }
+
+/* A signed-in visitor's next booking (XF06): one row, to /bookings. */
+.xpl-top .xpl-mine { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; box-sizing: border-box; flex: 1 1 100%; background: #fff; border: 1.5px solid rgba(7, 122, 75, .4);
+  border-radius: 12px; color: #1a1919; text-decoration: none; }
+.xpl-mine:hover { border-color: #077a4b; }
+.xpl-mine:focus-visible, .xpl-chip:focus-visible, .xpl-view a:focus-visible, .xpl-next:focus-visible, .xpl-private:focus-visible, .xpl-cal-day.has:focus-visible, a.xpl-cal-nav:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+.xpl-mine > svg:first-child { flex: none; color: #077a4b; }
+.xpl-mine-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.xpl-mine-k { font-size: 12px; font-weight: 700; color: #57605a; line-height: 1.3; }
+.xpl-mine-v { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.xpl-go { flex: none; color: #57605a; }
+[dir="rtl"] .xpl-go, [dir="rtl"] .xpl-next svg, [dir="rtl"] .xpl-private-go svg, [dir="rtl"] .xpl-cal-nav svg { transform: scaleX(-1); }
+
+/* The session that leads the page (XL01-D, XpHero.tsx): beside the words its kind's photo at 4:3, or the drawn mark
+   on a smaller tile until staff upload one; Book across its foot. Short, so the list starts in a phone's first screen
+   (a photo across the whole card pushed the first row to the screen's very foot for a signed-in rider). */
+.xpl-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; margin-bottom: 16px; padding: 14px; background: #fff;
+  border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 16px; }
+.xpl-hero-media { width: 92px; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: var(--xp-k, #077a4b); background: #eef2ee;
+  background: color-mix(in srgb, var(--xp-k, #077a4b) 12%, #fff); }
+.xpl-hero-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.xpl-hero-art { display: grid; place-items: center; }
+.xpl-hero-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.xpl-hero-day { margin: 0; font-size: 12.5px; font-weight: 700; line-height: 1.35; color: var(--xp-k, #077a4b); }
+.mm-site .xpl-hero-name { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2; overflow-wrap: anywhere; }
+.xpl-hero-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; font-size: 14px; line-height: 1.4; color: #57605a; }
+.xpl-hero-facts .xp-price { font-weight: 700; color: #1a1919; }
+.xpl-hero-facts .xp-price.free { color: #06603b; }
+.xpl-hero-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 2px 0 0; }
+/* (the site's own link rule, .mm-site a, would hand the button the page's ink) */
+.mm-site .xpl-hero-go.xp-go { grid-column: 1 / -1; color: #fbf9f4; }
+.xpl-hero.has-photo { grid-template-columns: minmax(0, 44%) minmax(0, 1fr); }
+.xpl-hero.has-photo .xpl-hero-media { width: auto; }
+
+/* Who a date is for, as a mark: a lock and "Community members", Men only, Women only (XG19). */
+.xpl-mark { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 700; line-height: 1.35; color: #57605a; }
+.xpl-mark svg { flex: none; }
+
+/* The kind chips (XL09-A): one row that scrolls sideways, its end fading to say so; 44 px to the touch. */
+.xpl-chips { position: relative; margin: 0 -16px 10px; }
+.xpl-chips-row { display: flex; gap: 8px; overflow-x: auto; padding: 2px 16px; padding-inline-end: 44px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.xpl-chips-row::-webkit-scrollbar { display: none; }
+.xpl-chips::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; width: 44px; pointer-events: none; background: linear-gradient(to right, rgba(251, 249, 244, 0), #fbf9f4 80%); }
+[dir="rtl"] .xpl-chips::after { background: linear-gradient(to left, rgba(251, 249, 244, 0), #fbf9f4 80%); }
+.xpl-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 15px; box-sizing: border-box; border: 1.5px solid rgba(26, 25, 25, .16); border-radius: 999px;
+  background: #fff; color: #1a1919; font-size: 14px; font-weight: 700; line-height: 1.2; white-space: nowrap; text-decoration: none; }
+.xpl-chip:hover { border-color: rgba(26, 25, 25, .4); }
+.xpl-chip svg { flex: none; color: var(--xp-k, #1a1919); }
+.xpl-chip[aria-current="true"] { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
+.xpl-chip[aria-current="true"] svg { color: inherit; }
+
+/* List / Calendar, on its own line. */
+.xpl-view { display: inline-flex; gap: 2px; margin-bottom: 14px; padding: 2px; border-radius: 999px; background: rgba(26, 25, 25, .07); }
+.xpl-col .xpl-view a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 92px; padding: 0 16px; box-sizing: border-box; border-radius: 999px; color: #57605a;
+  font-size: 13.5px; font-weight: 700; text-decoration: none; }
+.xpl-col .xpl-view a[aria-current="true"] { background: #fff; color: #1a1919; box-shadow: 0 1px 2px rgba(26, 25, 25, .12); }
+
+/* Featured, then the rest (XL05-A). */
+.xpl-sec + .xpl-sec { margin-top: 28px; }
+.mm-site .xpl-sec-h { display: flex; align-items: center; gap: 7px; margin: 0 0 10px; font-size: 16px; font-weight: 800; letter-spacing: -.2px; line-height: 1.3; }
+.xpl-sec-h svg { flex: none; color: #8a5c14; }
+.mm-site .xpl-list .xp-day-h { letter-spacing: 0; line-height: 1.4; }
+.xpl-days > section + section { margin-top: 22px; }
+.xpl-days > section > .xp-day-h { margin-top: 0; }
+
+/* Under a row: who it is for, and a full date's next one with places (XF05), a link as tall as a finger. */
+.xpl-rows > li { display: flex; flex-direction: column; }
+.xpl-under { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 5px 0 1px; padding-inline: 62px 14px; }
+.xpl-rows a.xpl-next { justify-content: space-between; min-height: 44px; margin: 6px 0 0; padding-block: 6px; box-sizing: border-box; border-radius: 10px; background: rgba(7, 122, 75, .08); color: #06603b;
+  font-size: 13.5px; font-weight: 700; line-height: 1.35; text-decoration: none; }
+.xpl-rows a.xpl-next:hover { background: rgba(7, 122, 75, .14); }
+a.xpl-next svg { flex: none; }
+
+/* The month (XB05-B, XpCalendar.tsx). */
+.xpl-cal { margin-bottom: 20px; padding: 10px 12px 12px; background: #fff; border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 16px; }
+.xpl-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.mm-site .xpl-cal-t { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -.2px; line-height: 1.3; text-align: center; }
+.xpl-cal-nav { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; color: #1a1919; }
+a.xpl-cal-nav:hover { background: rgba(26, 25, 25, .07); }
+.xpl-cal-nav.off { color: rgba(26, 25, 25, .25); }
+.xpl-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.xpl-cal-dow { padding: 4px 0 6px; border-radius: 8px 8px 0 0; text-align: center; font-size: 11.5px; font-weight: 700; color: #57605a; }
+.xpl-cal-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 48px; padding-top: 6px; box-sizing: border-box; border: 1.5px solid transparent;
+  border-radius: 10px; color: #1a1919; font-size: 14px; line-height: 1; text-decoration: none; }
+.xpl-cal-day.we, .xpl-cal-dow.we { background: rgba(26, 25, 25, .045); }
+.xpl-cal-day.past { color: #6b726d; }
+.xpl-cal-n { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 2px; box-sizing: border-box; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.xpl-cal-day.today .xpl-cal-n { box-shadow: 0 0 0 1.5px #1a1919; font-weight: 800; }
+.xpl-cal-day.has { background: #fff; border-color: rgba(26, 25, 25, .14); font-weight: 800; }
+.xpl-cal-day.has:hover { border-color: rgba(26, 25, 25, .4); }
+.xpl-cal-day.has.on { background: #eef6f1; border-color: #077a4b; }
+.xpl-cal-dots { display: flex; justify-content: center; gap: 3px; height: 6px; }
+.xpl-cal-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--xp-k, #077a4b); }
+.xpl-cal-tick { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #077a4b; color: #fff; }
+
+/* The session beside the list (XL10-C): not on a phone, where a row opens the date's own page and none is outlined. */
+.xpl-pane { display: none; }
+.xpl-rows .xp-row[aria-current="true"] { border-color: rgba(26, 25, 25, .12); }
+
+/* After the list: the Learn to ride question, Good to know, and the private group row at the foot (XF13). */
+.xpl-after { display: grid; gap: 40px; margin-top: 48px; }
+.xpl-after .ln-tz-experiences { margin: 0; }
+.mm-site .xpl-good h2 { margin: 0 0 14px; font-size: clamp(22px, 3vw, 30px); letter-spacing: -.8px; line-height: 1.1; }
+.xpl-good-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.xpl-good-items > div { padding: 16px 18px; background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 14px; }
+.xpl-good-items strong { display: block; margin-bottom: 6px; font-size: 15.5px; line-height: 1.3; }
+.xpl-good-items p { margin: 0; font-size: 14px; line-height: 1.55; color: #57605a; text-wrap: pretty; }
+.xpl-after .xpl-private { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; min-height: 64px; padding: 14px 18px; box-sizing: border-box; background: #fff;
+  border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 14px; color: #1a1919; font-size: 15px; font-weight: 700; line-height: 1.4; text-decoration: none; }
+.xpl-private:hover { border-color: rgba(26, 25, 25, .32); }
+.xpl-private-go { display: inline-flex; align-items: center; gap: 7px; color: #06603b; white-space: nowrap; }
+
+@media (min-width: 640px) {
+  .xpl-good-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* A computer: the list on the left, the chosen session on the right, staying in view while the list scrolls. The card
+   that leads a phone's page is that session here, so it is not drawn twice. */
+@media (min-width: 768px) {
+  .xpl-col.xp-col { padding: 28px 24px 80px; }
+  .xpl-top { margin-bottom: 18px; }
+  .xpl-top .xpl-mine { flex: 0 1 auto; min-width: 280px; }
+  .xpl-hero { display: none; }
+  .xpl-split { display: grid; grid-template-columns: minmax(300px, 5fr) minmax(0, 6fr); align-items: start; gap: 28px; }
+  .xpl-main { min-width: 0; }
+  .xpl-chips { margin-inline: 0; }
+  .xpl-chips-row { padding-inline-start: 0; }
+  .xpl-rows > li[data-xpl-open] > .xp-row { border-color: #077a4b; }
+  .xpl-pane { display: block; position: sticky; top: 68px; max-height: calc(100vh - 84px); max-height: calc(100dvh - 84px); overflow-y: auto; padding: 24px; box-sizing: border-box; background: #fff;
+    border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 16px; }
+  .xpl-after { margin-top: 64px; }
+}
+@media (min-width: 1100px) {
+  .xpl-col.xp-col { padding-inline: 32px; }
+  .xpl-split { grid-template-columns: 440px minmax(0, 1fr); gap: 44px; }
+  .xpl-pane { padding: 32px; }
+  .xpl-good-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Care (2026-12-03, W04; components/care/RiderScore.tsx): last month's share of 9s and 10s, under the heading */
+.xpl-score { display: flex; align-items: center; gap: 8px; color: #2e352f; margin: -6px 0 14px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.xpl-score svg { flex: none; }
+.xpl-score svg { color: #077a4b; }

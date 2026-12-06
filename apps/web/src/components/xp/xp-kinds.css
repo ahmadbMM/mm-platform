@@ -1,0 +1,71 @@
+/* The kinds' own steps of the booking (the owner's pick XB02-A, 2026-12-01: every kind books on the website). Everything
+   the steps already draw keeps its own styles (experiences/booking-flow.css, xp/xp-book.css, account/signup.css); this
+   file holds only what the kinds' steps add, every class starting xpb-k. The booking's own values: ink #1a1919 / #4a4843,
+   hairlines rgba(26,25,25,.12-.24), the action green #077a4b. Every control is 44 px or taller and no text is under
+   12 px. Logical properties throughout, so Arabic and Urdu mirror with no rule of their own. */
+
+/* a step's facts sit at its head, closed by a hairline (the review's own rows open with one) */
+.xpb-k > .xpb-kfacts { margin: 0 0 18px; padding: 0 0 14px; border-top: 0; border-bottom: 1px solid rgba(26, 25, 25, .12); }
+.xpb-kfacts dd { overflow-wrap: anywhere; }
+.xpb-k > .bk-field:last-child { margin-bottom: 0; }
+.xpb-k-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.xpb-k-row2 { display: grid; column-gap: 12px; }
+@media (min-width: 480px) { .xpb-k-row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* a box that is not plain text (an email) wears the booking's own box */
+.bk-field input.xpb-k-in { width: 100%; min-height: 48px; box-sizing: border-box; padding: 10px 12px; border: 1px solid rgba(26, 25, 25, .24); border-radius: 10px; background: #fff; color: #1a1919; font: inherit; font-size: 16px; }
+html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
+.xpb-k .bk-dob select[aria-invalid="true"] { border-color: #a33b2e; }
+
+/* the emergency contact: a fact with Change, or its three boxes in place */
+.xpb-k-emfact { align-items: flex-start; padding-block: 4px; }
+.xpb-k-emfact .sx6-fact-k { flex: none; padding-top: 2px; }
+.xpb-k-emv { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.xpb-k-emv > span + span { font-size: 13px; font-weight: 600; color: #4a4843; }
+.xpb-k-em { display: flex; flex-direction: column; gap: 14px; }
+
+/* a pop-up's list of what is shared, and its tick */
+.xpb-k-list { margin: 0 0 12px; padding-inline-start: 20px; font-size: 14.5px; line-height: 1.6; color: #1a1919; font-weight: 600; }
+.xpb-k-agree, .bk-field > label.xpb-k-agree { display: flex; align-items: flex-start; margin: 0 0 14px; font-size: 14px; font-weight: 600; line-height: 1.5; color: #1a1919; }
+.bk-field > label.xpb-k-agree { margin-bottom: 0; }
+.xpb-k-agree input { margin-top: 2px; width: 22px; height: 22px; }
+.xpb-kpop .bk-pop-kind { margin: -6px 0 10px; }
+
+/* A step's choices, one a row: a dot, a name, and what it is in small lines (a race's distances, start and entry fee). */
+.xpb-k-opts { display: grid; gap: 8px; }
+.xpb-k-opt { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 52px; padding: 12px 14px; text-align: start; font: inherit; cursor: pointer; background: #fff; color: #1a1919;
+  border: 1px solid rgba(26, 25, 25, .24); border-radius: 12px; }
+.xpb-k-opt.on { border-color: #1a1919; box-shadow: inset 0 0 0 1px #1a1919; }
+.xpb-k-opt:focus-visible, .xpb-k-leg:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+.xpb-k-opt:disabled { cursor: default; opacity: .7; }
+.xpb-k-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(26, 25, 25, .4); }
+.xpb-k-opt.on .xpb-k-dot { box-shadow: inset 0 0 0 5px #077a4b; }
+.xpb-k-copy { display: grid; gap: 2px; min-width: 0; }
+.xpb-k-name { font-size: 15px; font-weight: 700; line-height: 1.35; }
+.xpb-k-d { font-size: 13px; line-height: 1.45; color: #4a4843; }
+.xpb-k-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; font-weight: 700; color: #05603b; }
+.xpb-k-meta, .xpb-k-money { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; }
+@media (hover: hover) { .xpb-k-opt:not(:disabled):hover { background: #f4f1ea; } }
+/* what a choice asks next (a team's code, a rental's type and height), under it */
+.xpb-k-sub { margin-top: 12px; }
+.xpb-k-sub > label, .xpb-k-sub > .bk-label { display: block; font-size: 13px; font-weight: 600; color: #4a4843; margin-bottom: 6px; }
+.xpb-k-sub > label.xpb-k-gap { margin-top: 14px; }
+.xpb-k-legs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.xpb-k-leg { min-height: 48px; }
+.xpb-k-note { margin: 8px 0 0; font-size: 13.5px; font-weight: 600; line-height: 1.5; color: #05603b; }
+/* the facts at a step's foot open with a hairline, as the review's do */
+.xpb-k > .xpb-kfacts:last-child { margin: 4px 0 0; padding: 14px 0 0; border-bottom: 0; border-top: 1px solid rgba(26, 25, 25, .12); }
+.xpb-k > .bk-field:has(+ .xpb-kfacts:last-child) { margin-bottom: 14px; }
+.xpb-k .xpb-kfacts > div { align-items: baseline; }
+.xpb-k .xpb-kfacts dd { max-width: 70%; }
+
+/* A Petromin night's invitation, in its pop-up before the booking: the picture whole, never taller than the screen allows. */
+.xpb-inv-img { display: block; max-width: 100%; max-height: min(52vh, 460px); margin: 0 auto 12px; border-radius: 10px; object-fit: contain; }
+.xpb-inv-save { display: flex; align-items: center; justify-content: center; min-height: 44px; margin-bottom: 12px; text-decoration: none; }
+/* KAUST Triathlon Transport: the bus and both once the bus is full (2026-12-02), the van still open */
+.xpb-k-opt.full { opacity: .6; cursor: not-allowed; }
+.xpb-k-full { font-size: 12px; font-weight: 800; color: #8a5300; }
+/* KAUST Triathlon Transport's last question, KAUST gate access (2026-12-02): Yes / No, and where to book it on No */
+.xpb-k-yn { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.xpb-k-yn .bk-pill { min-width: 88px; min-height: 44px; }
+.xpb-ktb-gate-no { margin-top: 10px; font-size: 14px; line-height: 1.45; }
+.xpb-ktb-gate-no a { font-weight: 800; text-decoration: underline; }

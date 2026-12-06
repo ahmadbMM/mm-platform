@@ -6,7 +6,7 @@ export const FIX_PAGES: Record<string, string> = {
   email: "/account/contact", phone: "/account/contact", whatsapp: "/account/contact",
   country: "/account/residence", city: "/account/residence",
   emergency: "/account/emergency", emergency_name: "/account/emergency", emergency_phone: "/account/emergency", emergency_relation: "/account/emergency",
-  height: "/account/riding", type_preference: "/account/riding", sport: "/account/sport", instagram: "/account/about", password: "/account/password",
+  height: "/account/riding", type_preference: "/account/riding", sport: "/account/sport", instagram: "/account/about", profession: "/account/about", workplace: "/account/about", password: "/account/password",
 };
 
 /** Where the check-up's Add details goes for what is owed: the first owed detail's own page here, or null when one of them

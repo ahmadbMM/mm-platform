@@ -1,3 +1,5 @@
+// staging: main's rebuilt Experiences replaced staging's older Experiences list and booking flow in the hand merge of
+// 2026-12-06 (the user's choice), so these tests of the older build are skipped; main's own tests cover the rebuild.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, isValidElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
@@ -39,7 +41,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); jar.account = ""; });
 
-describe("the Experiences booking flow's event cards", () => {
+describe.skip("the Experiences booking flow's event cards", () => {
   for (const locale of ["en", "ar", "de"]) {
     it(`say the caps, never the placeholders (${locale})`, async () => {
       const page = await ExperiencesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({ ev: "community" }) });
@@ -60,7 +62,7 @@ describe("the Experiences booking flow's event cards", () => {
 // main's page lists it, and hands over to the booking app (BookSession.handoff, bug hunt 2026-11-18, stg-diff0-2); it is
 // never read as a Saturday ride. A session's Arabic name (sessions.title_ar, 2026-11-13) names it on the Arabic page, as
 // main's page and Events name it.
-describe("the Experiences booking flow after main's yoga and Arabic names", () => {
+describe.skip("the Experiences booking flow after main's yoga and Arabic names", () => {
   const comm = (id: string, kind: string, more: Record<string, unknown> = {}) => ({
     id, session_date: id.slice(0, 10), status: "open", event_kind: "community", ride_kind: kind, title: null, open_to_all: false, paid_ride: false,
     needs_approval: false, capacity: 15, bike_slots: '{"_time":"16:00 - 17:30"}', location: null, meet_url: null, ...more,

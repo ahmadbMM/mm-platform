@@ -11,7 +11,7 @@ import { BLOOD_NAME, bloodName, bloodPlate, bloodWords } from "@/content/blood-w
 import { BLOOD_VISITOR_VERSION, WAIVER_VERSIONS, bloodVisitorCopy, waiverCopy } from "@/content/waivers";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import TicketCard from "@/components/booking/TicketCard";
-import BookingFlow from "@/components/experiences/BookingFlow";
+import ExperienceSteps from "@/components/experiences/ExperienceSteps";
 import ShareGate, { type PendingShare } from "@/components/account/ShareGate";
 import WaiverGate, { type PendingWaiver } from "@/components/account/WaiverGate";
 import { TxProvider } from "@/i18n/TxProvider";
@@ -22,7 +22,7 @@ import { makeL } from "@/i18n/tx";
 import de from "@/i18n/tx/de.json";
 import { bloodRewards, isBloodId, pendingClub, rewardGood, type BloodReward } from "../blood";
 import { isNonBike, NON_BIKE_KINDS } from "../bike-kinds";
-import { EVENT_CARDS, EVENT_OF, dateText, eventCards, infoPlace, infoPlaces, infoPrice, infoTimes, membersOnlyDate, membersOnlyEvent, rentsBikes, type DateTexts } from "../event-info";
+import { EVENT_CARDS, EVENT_OF, bookingAt, dateText, eventCards, infoPlace, infoPlaces, infoPrice, infoTimes, membersOnlyDate, membersOnlyEvent, rentsBikes, type DateTexts } from "../event-info";
 import { memberArea } from "../members";
 import { formOf, questionKeys, ratingNoBike, rideWord } from "../rating";
 import { badgeList, recordRows, rideStats, type BadgeData, type RecordSession } from "../ride-record";
@@ -86,8 +86,8 @@ const db = (sessions: unknown[], more: (url: string) => Response | null = () => 
 });
 const experiences = async (sessions: unknown[], locale = "en") => {
   vi.stubGlobal("fetch", db(sessions));
-  const page = await ExperiencesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({ ev: "community" }) });
-  const steps = findAll(page, BookingFlow)[0] as ReactElement<Parameters<typeof BookingFlow>[0]>;
+  const page = await ExperiencesPage({ params: Promise.resolve({ locale }) });
+  const steps = findAll(page, ExperienceSteps)[0] as ReactElement<Parameters<typeof ExperienceSteps>[0]>;
   return { page, steps, html: renderToStaticMarkup(steps) };
 };
 const eventsPage = async (sessions: unknown[], locale = "en") => {
@@ -123,7 +123,8 @@ describe("with no session of the kind, nothing names the event", () => {
   for (const l of ["en", "ar", "de", "ur"]) {
     it(`on Experiences, in what the page draws and in everything it hands the browser (${l})`, async () => {
       const { page, steps, html } = await experiences([JCC], l);
-      expect(steps.props.events.map((e) => e.key)).toEqual(["jcc", "community"]);
+      expect(steps.props.events.map((e) => e.key)).toEqual(["community", "jcc"]);
+      expect(steps.props.events.some((e) => e.blood)).toBe(false);
       // JSON of the tree: every prop the page gives a browser component, which is what the page's payload holds
       const handed = JSON.stringify(page);
       for (const w of [...named(l), ...MARKS]) {
@@ -143,9 +144,9 @@ describe("with no session of the kind, nothing names the event", () => {
   it("nor with no session at all, or a blood session already closed", async () => {
     expect((await experiences([])).html).not.toContain("blood-partners");
     resetRides();
-    expect((await experiences([{ ...BD, status: "closed" }])).steps.props.events.map((e) => e.key)).toEqual(["jcc", "community"]);
+    expect((await experiences([{ ...BD, status: "closed" }])).steps.props.events.map((e) => e.key)).toEqual(["community", "jcc"]);
     resetRides();
-    expect((await experiences([{ ...BD, id: "2001-11-05-bd", session_date: "2001-11-05" }])).steps.props.events.map((e) => e.key)).toEqual(["jcc", "community"]);
+    expect((await experiences([{ ...BD, id: "2001-11-05-bd", session_date: "2001-11-05" }])).steps.props.events.map((e) => e.key)).toEqual(["community", "jcc"]);
     expect(eventCards([{ kind: "jcc" as const }], { member: true, petromin: true }).map((c) => c.card.key)).not.toContain("blood");
   });
   it("in the Website editor's schema, which anyone may read (api/site-schema)", () => {
@@ -188,10 +189,9 @@ describe("with no session of the kind, nothing names the event", () => {
     expect(seen.size).toBeGreaterThan(50);
     expect(seen.has(join(SRC, "content/blood-words.ts"))).toBe(false);
     expect(seen.has(join(SRC, "content/blood-info.json"))).toBe(false);
-    // staging: BookingFlow draws the ticket in the browser after a booking, so the ticket is reachable here, as it is not
-    // on main; its words still come only from its `blood` prop, which BookingFlow does not pass
+    // the ticket is drawn in the browser too, on the booking steps' confirmation (BookingFlow): its plate comes from
+    // content/blood-plate.ts, which holds none of the words
     expect(seen.has(join(SRC, "components/booking/TicketCard.tsx"))).toBe(true);
-    expect(readFileSync(join(SRC, "components/experiences/BookingFlow.tsx"), "utf8")).not.toMatch(/\bblood=/);
   });
   it("and no page of its own", () => {
     expect(readdirSync(join(SRC, "app/[locale]")).filter((x) => /blood|donat/i.test(x))).toEqual([]);
@@ -274,27 +274,46 @@ describe("on Experiences, once a session exists", () => {
     expect(membersOnlyEvent("blood")).toBe(false);
     expect(membersOnlyDate({ members: false, kind: "blood" })).toBe(false);
   });
-  // staging: Experiences is its own booking flow (BookingFlow), which has no donor step. As on main's page, the event has a
-  // card of its own while it has a date, and its date hands the booking to the app (?ev=blood; bug hunt 2026-11-18,
-  // stg-diff0-2). The card is named and nothing more: the cause, the rules, the poster and the waiver stay the booking
-  // app's, and none of them reaches the page.
-  it("has a card on staging's booking flow while it has a date, named alone, handed to the booking app", async () => {
-    for (const l of ["en", "ar", "de", "ur"]) {
-      resetRides();
-      const { page, steps, html } = await experiences([BD, JCC], l);
-      expect(steps.props.events.map((e) => e.key)).toEqual(["jcc", "community", "blood"]);
-      const card = steps.props.events.find((e) => e.key === "blood")!;
-      expect(card.title).toBe(bloodName(serverL(l)));
-      expect(card.sessions.map((s) => s.handoff)).toEqual([expect.stringMatching(/[?&]ev=blood&session=2099-11-05-bd$/)]);
-      const handed = JSON.stringify(page);
-      for (const w of [...named(l).filter((x) => x !== bloodName(serverL(l))), ...MARKS.filter((m) => m !== "ev-blood" && m !== "ev=blood")]) {
-        expect(html, w).not.toContain(w);
-        expect(handed, w).not.toContain(w);
-      }
-    }
+  it("draws the plate, its name, when and where, its tagline and its About link, and no price, and leaves the rules for About", async () => {
+    const { steps, html } = await experiences([BD, JCC]);
+    expect(steps.props.events.map((e) => e.key)).toEqual(["community", "blood", "jcc"]);
+    expect(html).toMatch(/Thu,? 5 Nov/); // as this machine's Intl writes the short day
+    for (const w of ["xs-event ev-blood", "/site/blood-partners.webp", 'width="1503"', 'height="433"', "Micromobility Blood Donation", "5 PM – 11 PM", "Jeddah Corniche Circuit", "Give blood. Ride free.", "xs-about ab-blood"]) expect(html, w).toContain(w);
+    expect(html).toContain('alt="MicroMobility, Health Services at the Ministry of Defense, Jeddah Corniche Circuit, Saudi Motorsport Company, Ministry of Sport"');
+    // the owner's picture is the card, before anything on it
+    expect(html).toMatch(/xs-event ev-blood"[^>]*><img class="xs-bld-pic" src="\/site\/blood-card\.webp" alt=""/);
+    const card = html.slice(html.indexOf("xs-event ev-blood"), html.indexOf("xs-about ab-blood"));
+    for (const no of ["SAR", "Complimentary", "Free", "﷼", "⃁", "Age 18 or over"]) expect(card, no).not.toContain(no);
+    expect(card).toContain("Different types. One purpose.");
+    // a button holds phrasing content alone
+    expect(card).not.toMatch(/<(p|div|ul|li)\b/);
   });
-  it("reads from the right: its plate in Arabic and Urdu", () => {
-    for (const l of ["ar", "ur"]) expect(bloodPlate(l)).toBe("/site/blood-partners-rtl.webp?v=3");
+  it("hands the booking to the app on its own event, and its date never says a price, the free word or the places left", async () => {
+    const { steps } = await experiences([{ ...BD, capacity: 3 }]);
+    const e = steps.props.events.find((x) => x.key === "blood")!;
+    expect(bookingAt("https://book.example/", e.key, e.sessions[0].id)).toBe("https://book.example/?ev=blood&session=2099-11-05-bd");
+    expect(e).toMatchObject({ title: "Micromobility Blood Donation", meta: "", logo: "", note: "", about: "" });
+    expect(e.sessions[0]).toMatchObject({ kind: "blood", name: "Micromobility Blood Donation", free: false, paid: false, members: false, event: false, seatPrice: null, meta: [], route: null, breakfast: null });
+    expect(e.sessions[0].info).toMatchObject({ text: "", who: "Everyone", price: null, places: null, collect: null, place: "Jeddah Corniche Circuit", map: BD.meet_url, distance: null });
+  });
+  it("gives its About the hospital's poster in Arabic and English, whatever the page's language", async () => {
+    const { steps } = await experiences([BD], "de");
+    const b = steps.props.events.find((x) => x.key === "blood")!.blood!;
+    expect(b.info.title).toBe((de as Record<string, string>)["Before you donate"]);
+    expect(b.info.pdf.url).toBe("https://experiences.micromobility.sa/assets/blood-donation-poster.pdf");
+    for (const l of ["ar", "en"] as const) {
+      expect(b.info.poster[l].sections).toHaveLength(15);
+      expect(b.info.poster[l].source).toBe("*AABB");
+    }
+    expect(b.info.poster.en.sections[0].h).toBe("Blood donation");
+    expect(b.info.poster.ar.sections[0].h).toBe("التبرع بالدم");
+  });
+  it("reads from the right: its plate and its words in Arabic and Urdu", async () => {
+    const ar = (await experiences([BD], "ar")).html;
+    for (const w of ["/site/blood-partners-rtl.webp", "مايكروموبيليتي التبرع بالدم", "تبرّع بدمك واركب مجانًا.", "حلبة كورنيش جدة"]) expect(ar, w).toContain(w);
+    expect(ar).not.toContain("/site/blood-partners.webp");
+    resetRides();
+    expect((await experiences([BD], "ur")).html).toContain("/site/blood-partners-rtl.webp");
     expect(bloodPlate("en")).toBe("/site/blood-partners.webp?v=3");
     expect(bloodPlate("de")).toBe("/site/blood-partners.webp?v=3");
   });

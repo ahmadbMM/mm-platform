@@ -5,7 +5,8 @@ import { clientIp, ipNet } from "./sign-in-guard";
 // error reports (/api/log-error) and the pop-ups' checks every page makes for a signed-in rider
 // (/api/account/pending-waiver, /api/account/pending-share, /api/account/pending-rating: one count
 // for the three), and the waitlist claim page (/api/claim: a token cannot be guessed, but each try is
-// a database read). The Origin check stops another site's pages, not a script. A connection gets 30 of
+// a database read), and the feedback form (/api/feedback, Care 2026-12-03: no account, so each send is counted here as
+// well as by the database's own day limits). The Origin check stops another site's pages, not a script. A connection gets 30 of
 // each kind a minute (Cloudflare's rate limiter, API_LIMIT in wrangler.jsonc) - far more than a
 // rider's pages ask for. With no limiter (a local run) or no address, every request goes through, as
 // the sign-in's (lib/sign-in-guard.ts).
@@ -27,7 +28,7 @@ const wideLimiter = () => limiter("API_WIDE_LIMIT");
  *  held. The Marketplace's routes ("market", and "market-photo" for its photo uploads, counted apart so a listing's ten
  *  photos never use up the thirty its other requests have; lib/market/route.ts) are counted the same way: per account,
  *  under the connection's wider ceiling. */
-export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "market" | "market-photo";
+export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo";
 const PER_ACCOUNT: readonly LimitKind[] = ["account-check", "market", "market-photo"];
 export async function withinLimit(req: Request, kind: LimitKind, get: () => Limiter | undefined = limiter, who = "", wide: () => Limiter | undefined = wideLimiter): Promise<boolean> {
   const l = get();

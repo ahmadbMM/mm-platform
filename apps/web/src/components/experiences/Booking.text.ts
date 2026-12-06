@@ -1,8 +1,20 @@
-// The booking wizard's words, in English and Arabic exactly as the booking app writes them (its
+// The booking wizard's words (staging's file, less its online payment, which stays on staging until Moyasar runs on live), in English and Arabic exactly as the booking app writes them (its
 // LANG en/ar keys named beside each group); every other language translates the English
 // (src/i18n/tx). {0} and {1} are filled in by the wizard.
 export const T = {
   en: {
+    // the party, the last step's button and the waiver's I agree (the 2026-11-18 build's words, staging's sx-B6.text.ts)
+    book: "Book",
+    party: "Riders",
+    adults: "Adults",
+    kids: "Children 5+",
+    adultsDec: "One adult fewer",
+    adultsInc: "One adult more",
+    kidsDec: "One child fewer",
+    kidsInc: "One child more",
+    adult: "Adult",
+    child: "Child",
+    agree: "I agree",
     // regProg1-3 regStepOf regStep1Title regStep2Title regStep3Title (their subtitles went 2026-11-08)
     stepRide: "Ride",
     stepRiders: "Riders",
@@ -21,25 +33,10 @@ export const T = {
     // screen reader (the sign itself is drawn for the eye alone)
     joinWl: "Join waitlist",
     change: "Change",
-    cancelTerms: "Cancellation terms",
     goneTitle: "The last place just went",
     goneOther: "Choose another ride",
     goneOtherNb: "Choose another session",
     sarWord: "SAR",
-    // online payment (2026-11-10, staging first)
-    pay: {
-      title: "Payment",
-      now: "Pay now online",
-      desk: "Pay at the desk",
-      held: "Your place is held for {0} minutes while you pay.",
-      wallet: "Use my wallet balance ({0})",
-      refund: "Cancel by the day before the ride for a full refund, to your wallet or your card. Cancelling on the ride day, or not coming, isn't refunded.",
-      refundDays: "Cancel at least {0} days before the ride for a full refund, to your wallet or your card. Later cancellations, or not coming, aren't refunded.",
-      refundSameDay: "Cancel by the end of the ride day for a full refund, to your wallet or your card. Not coming isn't refunded.",
-      confirm: "Book and pay {0}",
-      agree: "By tapping, you book and agree to pay.",
-      methods: "mada, Visa, Mastercard, Apple Pay and STC Pay accepted",
-    },
     // the session card: availLabel waitlistLabel spotsLeft1/N rejCardNote ticketCollectAt priceFrom freeLabel partnerStf
     available: "Available",
     waitlist: "Waitlist",
@@ -219,7 +216,6 @@ export const T = {
       men_only: "This session is for men only.",
       women_only: "This session is for women only.",
       generic: "That didn’t work, and we’ve been sent the details. Please try again.",
-      pay_start: "We couldn't start the payment, so nothing was booked. Please try again.",
       offline: "You look offline. Check your connection and try again.",
       // errRefCodeCarbon errRefCodeSession errBloodCodeCarbon errBloodCodeSession: a personal code where it does not pay
       ref_code_carbon: "A referral code isn’t valid on a Carbon bike.",
@@ -233,6 +229,17 @@ export const T = {
     } as Record<string, string>,
   },
   ar: {
+    book: "احجز",
+    party: "الركاب",
+    adults: "بالغون",
+    kids: "أطفال 5+",
+    adultsDec: "بالغ أقل",
+    adultsInc: "بالغ إضافي",
+    kidsDec: "طفل أقل",
+    kidsInc: "طفل إضافي",
+    adult: "بالغ",
+    child: "طفل",
+    agree: "أوافق",
     stepRide: "الرحلة",
     stepRiders: "الركّاب",
     stepConfirm: "التأكيد",
@@ -246,24 +253,10 @@ export const T = {
     confirm: "تأكيد الحجز",
     joinWl: "انضم إلى قائمة الانتظار",
     change: "تغيير",
-    cancelTerms: "شروط الإلغاء",
     goneTitle: "حُجز آخر مكان للتو",
     goneOther: "اختر جولة أخرى",
     goneOtherNb: "اختر جلسة أخرى",
     sarWord: "ريال",
-    pay: {
-      title: "الدفع",
-      now: "ادفع الآن إلكترونياً",
-      desk: "ادفع عند المكتب",
-      held: "نحتفظ بمكانك لمدة {0} دقيقة أثناء الدفع.",
-      wallet: "استخدم رصيد محفظتي ({0})",
-      refund: "ألغِ الحجز قبل يوم الرحلة لاسترداد المبلغ كاملاً إلى محفظتك أو بطاقتك. لا يُسترد المبلغ عند الإلغاء في يوم الرحلة أو عدم الحضور.",
-      refundDays: "ألغِ الحجز قبل الرحلة بـ {0} أيام على الأقل لاسترداد المبلغ كاملاً إلى محفظتك أو بطاقتك. لا يُسترد المبلغ عند الإلغاء بعد ذلك أو عدم الحضور.",
-      refundSameDay: "ألغِ الحجز حتى نهاية يوم الرحلة لاسترداد المبلغ كاملاً إلى محفظتك أو بطاقتك. لا يُسترد المبلغ عند عدم الحضور.",
-      confirm: "احجز وادفع {0}",
-      agree: "بالضغط تؤكد الحجز وتلتزم بالدفع.",
-      methods: "نقبل مدى وفيزا وماستركارد وApple Pay وSTC Pay",
-    },
     available: "متاح",
     waitlist: "قائمة الانتظار",
     fbk: "محجوز بالكامل",
@@ -415,7 +408,6 @@ export const T = {
       men_only: "هذه الفعالية للرجال فقط.",
       women_only: "هذه الفعالية للنساء فقط.",
       generic: "لم تنجح العملية، ووصلتنا تفاصيل الخطأ. حاول مرة أخرى من فضلك.",
-      pay_start: "تعذّر بدء الدفع، لذا لم يتم الحجز. حاول مرة أخرى من فضلك.",
       offline: "يبدو أنك غير متصل بالإنترنت — تحقق من الاتصال وحاول مجدداً.",
       ref_code_carbon: "رمز الإحالة غير صالح لدراجة الكربون.",
       ref_code_session: "رمز الإحالة صالح فقط لجولات حلبة كورنيش جدة وليالي بترومين.",

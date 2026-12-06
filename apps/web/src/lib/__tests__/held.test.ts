@@ -132,8 +132,8 @@ describe("whether a ride's list is out (sessions.hide_queue, the booking app's _
     const r = await loadRides(f as unknown as typeof fetch, AT);
     const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
     expect(reads).toHaveLength(2);
-    expect(reads[0]).toContain(",title_ar,out_bikes,hide_queue,cancelled_at,draft,opens_at,public_at&session_date=gte.2026-10-27"); // staging: spots is in SESSION_COLS
-    expect(reads[1]).toContain(",title_ar,out_bikes,cancelled_at,draft,opens_at,public_at&session_date=gte.2026-10-27");
+    expect(reads[0]).toContain(",title_ar,out_bikes,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons&session_date=gte.2026-10-27");
+    expect(reads[1]).toContain(",title_ar,out_bikes,cancelled_at,draft,opens_at,spots,public_at,addons&session_date=gte.2026-10-27");
     expect(r!.sessions.map((s) => [s.id, s.approval, s.published])).toEqual([["2026-10-31", true, undefined]]);
     await memoSettled();
   });
@@ -201,7 +201,7 @@ const experiences = async (sessions: unknown[], bookings: unknown = [], locale =
   resetRides(); // each page reads its own sessions, never the minute's copy of the last
   const f = db(sessions, bookings);
   vi.stubGlobal("fetch", f);
-  const page = await ExperiencesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({}) });
+  const page = await ExperiencesPage({ params: Promise.resolve({ locale }) });
   const steps = findAll(page, ExperienceSteps)[0] as Steps;
   const dates = steps.props.events.flatMap((e) => e.sessions);
   return { f, steps, props: steps.props, dates, held: Object.fromEntries(dates.filter((s) => s.held).map((s) => [s.id, s.held])), html: renderToStaticMarkup(steps) };
@@ -220,8 +220,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-// staging: Experiences is its own booking flow (BookingFlow), not main's ExperienceSteps page, which these read; they run on main
-describe.skip("what the page reads", () => {
+describe("what the page reads", () => {
   it("costs a visitor who is not signed in no read: nobody's bookings are asked for, and no date is held", async () => {
     const { f, dates, held, html } = await experiences([YG, SAT, SWIM, JCC], [booking(YG.id)]);
     expect(asked(f, "my_bookings")).toEqual([]);
@@ -252,8 +251,7 @@ describe.skip("what the page reads", () => {
   });
 });
 
-// staging: Experiences is its own booking flow (BookingFlow), not main's ExperienceSteps page, which these read; they run on main
-describe.skip("what the page gives the steps", () => {
+describe("what the page gives the steps", () => {
   beforeEach(() => { jar.account = ACCOUNT; });
 
   it("marks each date the account holds, and no other: a finished or cancelled booking and one on a date off the page hold nothing", async () => {
@@ -301,8 +299,7 @@ describe("the words", () => {
     fr: ["Réservé", "Sur liste d’attente", "Réservé"], pt: ["Reservado", "Na lista de espera", "Reservada"], hi: ["बुक", "प्रतीक्षा सूची में", "आरक्षित"],
     ur: ["بک شدہ", "ویٹ لسٹ پر", "ریزرو"], bn: ["বুক করা", "ওয়েটিং লিস্টে", "রিজার্ভ করা"], ne: ["बुक भयो", "प्रतीक्षा सूचीमा", "आरक्षित"], tl: ["Naka-book", "Nasa waitlist", "Naka-reserve"],
   };
-  // staging: Experiences is its own booking flow (BookingFlow), not main's ExperienceSteps page, which these read; they run on main
-  it.skip("are the booking app's in the languages it speaks", async () => {
+  it("are the booking app's in the languages it speaks", async () => {
     for (const [locale, [ok, wl, rsv]] of Object.entries(APP)) {
       const { props } = await experiences([YG], [], locale);
       expect(props.text.held, locale).toEqual({ ok, wl, rsv });
@@ -323,8 +320,7 @@ describe("the words", () => {
   });
 });
 
-// staging: Experiences is its own booking flow (BookingFlow), not main's ExperienceSteps page, which these read; they run on main
-describe.skip("a Featured card of a date the visitor holds", () => {
+describe("a Featured card of a date the visitor holds", () => {
   beforeEach(() => { jar.account = ACCOUNT; });
 
   it("says Booked with a drawn tick before it, where its places would be said", async () => {
@@ -368,8 +364,7 @@ describe.skip("a Featured card of a date the visitor holds", () => {
   });
 });
 
-// staging: Experiences is its own booking flow (BookingFlow), not main's ExperienceSteps page, which these read; they run on main
-describe.skip("a date card's day", () => {
+describe("a date card's day", () => {
   it("comes without its year while that is this year's in Riyadh, and with it for a date in another", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2099-11-10T06:00:00Z"));
@@ -387,9 +382,7 @@ describe.skip("a date card's day", () => {
   });
 });
 
-// staging: the mark is main's ExperienceSteps page's; the booking flow draws none, its cards have their own amber
-// (.sc-spots.low) and it lists no DEFE run, so booking.css has no DEFE card to read the mark on
-describe.skip("the mark's look", () => {
+describe("the mark's look", () => {
   const css = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
   const booking_ = css("../../components/booking/booking.css"), xp = css("../../components/experiences/experiences.css");
   const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

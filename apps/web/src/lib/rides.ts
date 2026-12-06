@@ -5,6 +5,7 @@ import { sessionGender, type SessionGender } from "./session-gender";
 import { rideGroupKm } from "./kind-theme";
 import { igOf } from "./instagram";
 import { wedMeetUrl } from "./wed";
+import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -75,6 +76,11 @@ import { wedMeetUrl } from "./wed";
 //            approval, one place per member; a paid ride at the standard fare of the bike type picked, paid at the desk,
 //            the rider's own bike free; it gathers ("18:30 - 19:00": the meeting, then the start); no ride groups,
 //            distance or route, and no places-left count.
+//   ktbus    KAUST Triathlon Transport (ride_kind 'ktbus', 2026-12-02; lib/ktbus.ts): the bus and the bike van to the KAUST
+//            Triathlon and back, a date inside MicroMobility Experiences (the community card), featured as made, members
+//            only and shown to them alone, one place per account, no approval and no place limit said; a gathering time
+//            announced later (no _time: "To be announced"), at the Saturday ride's start point; priced by the option
+//            booked (bus 100, van 50, both 135 SAR), paid by bank transfer and a picture staff confirm.
 //   featured _featured (2026-11-13): a date inside MicroMobility Experiences (the Saturday ride, a Petromin night, the
 //            pool, the DEFE 5KM Run, yoga, the Farm House Night) that staff switched on (bike_slots._feat, beside _time:
 //            no column); with no _feat the kind answers (yoga, the DEFE 5KM Run and the Farm House Night are featured as
@@ -84,7 +90,7 @@ import { wedMeetUrl } from "./wed";
 //            takes it for called off; never a night called off (cancelled_at), a draft, or one waiting on its timer
 //            (opens_at). A closed session without the mark stays out of every list, as before.
 
-export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed";
+export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed" | "ktbus";
 /** A ride_prices row: the fare, and (lib/biz.ts faresOf) the highest fare quoted and the employees' fare when the database has them. */
 export type RidePrice = PriceRow;
 export type RideSession = {
@@ -103,6 +109,14 @@ export type RideSession = {
   /** The places left at which Few spots left turns itself on (the booking app's _fewAtOf, bike_slots._fewAt, the staff
    *  Bookings round of 2026-11-18): a whole number 1-999, on an open date whose switch is off; absent otherwise. */
   fewAt?: number;
+  /** A ride staff approve: its own places (sessions.spots, the booking app's spotsLeft cap before capacity). Only a read
+   *  that asks for it has it (SESSION_COLS_SPOTS). */
+  spots?: number | null;
+  /** The add-ons the session sells (sessions.addons, inventory ids; the booking wizard's review, lib/booking.ts). Only a read
+   *  that asks for it has it (SESSION_COLS_ADDONS). */
+  addons?: string[];
+  /** The waitlist's cap in riders (bike_slots._wl, the booking app's waitlistCap), null for none. */
+  wlCap?: number | null;
   /** Each bike type's own places where staff cap them (bike_slots by type, the booking app's _n6rTypePlaces; the database's
    *  _type_full_guard), and the bikes of each type out of service (out_bikes by type): the booking steps say a type Full
    *  once its places are taken. Absent where nothing is capped by type. */
@@ -155,17 +169,12 @@ export type RideSession = {
    *  as not out. */
   published?: boolean;
   capacity?: number | null;
-  /** The booking wizard's extras (lib/booking.ts): the places an approval ride allocates
-   *  (sessions.spots), the add-ons it sells, the waitlist cap and the Saturday groups' distances
-   *  from its settings, and where it meets. `spots` is also a ride staff approve's own places, which the booking app's
-   *  spotsLeft counts before its capacity, so Few spots left turns itself on at `fewAt` (withPlacesLeft). Staging reads
-   *  it with every session (SESSION_COLS); null when unset. */
-  spots?: number | null;
-  addons?: string[];
-  wlCap?: number | null;
-  km?: { beg: number; int: number };
-  meetUrl?: string | null;
+  /** Where the session is (sessions.location): "JCC" or nothing for the circuit, "JYC" for the
+   *  Jeddah Yacht Club, else a place as staff wrote it; and its meeting point's map link
+   *  (sessions.meet_url, https only). Only a read that asks for them has them (SESSION_COLS_PLACE):
+   *  a session read without them has neither, and reads as on the circuit. */
   location?: string | null;
+  meetUrl?: string | null;
   /** The breakfast stop staff set on the session, or the venue whose booking was confirmed
    *  (sessions.breakfast_name), and its Arabic name (breakfast_name_ar, which a venue booking through
    *  the vendor portal gives; rentals migration 20261004130000): trimmed, at most 80 characters, null
@@ -200,14 +209,22 @@ export type RideSession = {
   /** The Saturday ride's two groups' distances in km (bike_slots._km, the usual 20 and 40 when unset; lib/kind-theme.ts
    *  rideGroupKm): its Details draw the two routes with them. Only on the Saturday ride. */
   groupKm?: { beg: number; int: number };
-  /** A test ride on a shop bike (sessions.ride_kind 'testride'; the Experiences build of 2026-11-18, EF23): listed on
-   *  Experiences under a kind of its own only while staff switch it on (site_content xp.general.testRides), and booked in
-   *  the booking app. Its kind reads as the Saturday ride's here, as any kind this list does not know does, so every
-   *  other page leaves it out with the Petromin nights (withoutPetromin). Set only when it is one. */
+  /** staging: a test ride on a shop bike (sessions.ride_kind 'testride'; the Experiences build of 2026-11-18, EF23), listed by
+   *  staging's older Experiences list only while staff switch it on. Set only when it is one. */
   testRide?: true;
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
+  /** Who leads this date (bike_slots._host, beside _feat and _few: no column; the Experiences rebuild's XF11, 2026-12-01;
+   *  hostOf): the name as staff wrote it, said "with <name>" on its row and page. Set only when the session carries one;
+   *  a kind's usual host is the Website editor's (content/pages/xp.ts). */
+  host?: string;
+  /** A Petromin night's invitation into the circuit, a picture staff upload for the night (bike_slots._inv, the booking
+   *  app's _pmInvImg, 2026-10-23; inviteOf): shown before the night is booked and on its ticket, to show at the gate. */
+  invite?: string;
+  /** KAUST Triathlon Transport's vehicle (bike_slots._veh, 2026-12-02 evening: the bus and the van are two sessions;
+   *  lib/ktbus.ts). Set on a ktbus session alone. */
+  veh?: KtbVeh;
 };
 export type RideData = { prices: RidePrice[]; sessions: RideSession[] };
 
@@ -215,7 +232,7 @@ type Row = {
   id?: unknown; session_date?: unknown; status?: unknown; title?: unknown; title_ar?: unknown; ride_kind?: unknown;
   event_kind?: unknown; bike_slots?: unknown; open_to_all?: unknown; paid_ride?: unknown;
   description?: unknown; price?: unknown; capacity?: unknown; route_slug?: unknown; needs_approval?: unknown;
-  spots?: unknown; addons?: unknown; meet_url?: unknown; location?: unknown; breakfast_name?: unknown; breakfast_name_ar?: unknown; reveal_at?: unknown; vl?: unknown;
+  spots?: unknown; addons?: unknown; location?: unknown; meet_url?: unknown; breakfast_name?: unknown; breakfast_name_ar?: unknown; reveal_at?: unknown; vl?: unknown;
   gender_only?: unknown; closed_types?: unknown;
   out_bikes?: unknown; hide_queue?: unknown;
   cancelled_at?: unknown; draft?: unknown; opens_at?: unknown; public_at?: unknown;
@@ -229,7 +246,7 @@ export function rideKind(r: Row): RideKind {
   // the booking app makes is named here (Arena Heros since 2026-10-28, which read as a Saturday ride before; yoga since
   // 2026-11-12; the Farm House Night since 2026-11-13; the KAUST Triathlon since 2026-11-22; the Tee Painting Workshop since 2026-11-23;
   // the Wednesday Community Ride since 2026-11-25)
-  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" ? k : "saturday";
+  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" || k === "ktbus" ? k : "saturday";
 }
 
 /** A route's slug as the Routes page writes one (content/pages/routes.ts): lower-case letters,
@@ -255,19 +272,20 @@ export function slotTimes(slots: unknown): [string, string] | null {
   return one ? [one[1].padStart(5, "0"), one[1].padStart(5, "0")] : null;
 }
 
-/** The kinds of date inside MicroMobility Experiences, the only ones that can be featured (the booking app's _featOk,
- *  its _evMatch(s, 'community')): never a circuit night, nor a kind with a card of its own (the T100 day, a ticketed
- *  event, Run for Her, Victory Lap, Arena Heros, the Blood Donation event, the National Day ride). The Wednesday Community Ride
- *  (2026-11-25) is one, on staff's switch alone. */
-export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "yoga", "farm", "ktri", "paint", "wed"];
+/** The kinds of date staff can feature (the booking app's _featOk). Until 2026-12-01 only a date inside MicroMobility
+ *  Experiences could be (its _evMatch(s, 'community'): the first nine here; the Wednesday Community Ride, 2026-11-25, on
+ *  staff's switch alone). The owner's pick XF12 of that day adds the rest, each on staff's switch alone (bike_slots._feat
+ *  1, never as made): a circuit night, and the kinds with a card of their own - the T100 day, a ticketed event, Run for
+ *  Her, Victory Lap, Arena Heros, the Blood Donation event, the National Day ride. So every kind can be now. */
+export const FEATURE_OK: readonly RideKind[] = ["saturday", "petromin", "swim", "defe5k", "yoga", "farm", "ktri", "paint", "wed", "jcc", "workshop", "event", "runher", "vlap", "arena", "blood", "snd96", "ktbus"];
 /** The special events, featured as they are made (the booking app's FEAT_KINDS; the Farm House Night since 2026-11-13, the
  *  KAUST Triathlon since 2026-11-22, the Tee Painting Workshop since 2026-11-23). Never the Wednesday Community Ride (the user,
  *  2026-11-25: "don't feature it"). */
-export const FEATURED_KINDS: readonly RideKind[] = ["yoga", "defe5k", "farm", "ktri", "paint"];
+export const FEATURED_KINDS: readonly RideKind[] = ["yoga", "defe5k", "farm", "ktri", "paint", "ktbus"];
 
-/** Whether a date is featured (the booking app's _featured, 2026-11-13): one inside MicroMobility Experiences whose
- *  settings say so (bike_slots._feat, stored as JSON text or an object: staff's switch, 1 or 0); with no _feat at all
- *  its kind answers, so a special event is featured until staff switch it off (_feat 0). */
+/** Whether a date is featured (the booking app's _featured, 2026-11-13): one whose settings say so (bike_slots._feat,
+ *  stored as JSON text or an object: staff's switch, 1 or 0); with no _feat at all its kind answers, so a special event
+ *  (FEATURED_KINDS) is featured until staff switch it off (_feat 0) and any other kind is not until they switch it on. */
 export function featuredOf(kind: RideKind, slots: unknown): boolean {
   if (!FEATURE_OK.includes(kind)) return false;
   let o: unknown = slots;
@@ -354,6 +372,44 @@ export function collectTime(slots: unknown): string | null {
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
+/** The waitlist's own bike collection time, as staff set it on the session (the booking app's bike_slots._wlCollect,
+ *  the owner 2026-11-10): "HH:MM", "" when staff emptied the box (no time of its own), or undefined when the session
+ *  has none stored (wlCollectTime then takes a circuit night's default). */
+export function wlCollectSlot(slots: unknown): string | undefined {
+  let o: unknown = slots;
+  if (typeof o === "string") {
+    try { o = JSON.parse(o); } catch { o = null; }
+  }
+  if (!o || typeof o !== "object" || !Object.prototype.hasOwnProperty.call(o, "_wlCollect")) return undefined;
+  const c = (o as Record<string, unknown>)._wlCollect;
+  return typeof c === "string" && /^\s*\d{1,2}:\d{2}\s*$/.test(c) ? c.trim().padStart(5, "0") : "";
+}
+
+/** Where a row says the session is, as the ticket reads it (lib/tickets.ts ticketSession): only when
+ *  the read asked for the columns (SESSION_COLS_PLACE), so a row without them gives neither field. */
+function placeOf(r: Row): Pick<RideSession, "location" | "meetUrl"> {
+  if (!("location" in r) && !("meet_url" in r)) return {};
+  const meet = typeof r.meet_url === "string" ? r.meet_url.trim() : "";
+  // the Wednesday Community Ride meets at the Saturday ride's start point when its row names no map (lib/wed.ts)
+  return { location: typeof r.location === "string" && r.location.trim() ? r.location.trim() : null, meetUrl: wedMeetUrl(rideKind(r), /^https:\/\//i.test(meet) ? meet : null) };
+}
+
+/** Who leads a date, from its settings (bike_slots._host, stored as JSON text or an object): a name of 1 to 60 characters
+ *  as staff wrote it, with no control characters, else null. */
+export function hostOf(slots: unknown): string | null {
+  const h = slotsOf(slots)._host;
+  if (typeof h !== "string") return null;
+  const name = h.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trimEnd();
+  return name || null;
+}
+
+/** A Petromin night's invitation picture (bike_slots._inv), when it is one the booking app's own rule takes
+ *  (_pmInvImg: a public picture in the booking database's storage, named pminv-…), else null. */
+export function inviteOf(slots: unknown): string | null {
+  const u = slotsOf(slots)._inv;
+  return typeof u === "string" && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\/p\/pminv-[A-Za-z0-9_-]{1,58}\.(jpg|jpeg|png|webp)$/.test(u) ? u : null;
+}
+
 const slotsOf = (slots: unknown): Record<string, unknown> => {
   let o: unknown = slots;
   if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
@@ -369,31 +425,11 @@ export function waitlistCap(slots: unknown, places: number): number | null {
   return w.m === "pct" ? Math.max(1, Math.round((places || 0) * v / 100)) : Math.floor(v);
 }
 
-/** The Saturday ride's two distances (_rgKm): the settings' _km, else 20 and 40 km. */
-export function groupKm(slots: unknown): { beg: number; int: number } {
-  const k = slotsOf(slots)._km as Record<string, unknown> | undefined;
-  const one = (g: "beg" | "int", d: number) => { const v = Number(k && typeof k === "object" ? k[g] : NaN); return v > 0 && v <= 500 ? v : d; };
-  return { beg: one("beg", 20), int: one("int", 40) };
-}
-
 /** The add-on ids a session sells (sessions.addons: a JSON list, or one already parsed). */
 export function addonIds(v: unknown): string[] {
   let a: unknown = v;
   if (typeof a === "string") { try { a = JSON.parse(a); } catch { a = []; } }
   return Array.isArray(a) ? [...new Set(a.filter((x): x is string => typeof x === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(x)))].slice(0, 40) : [];
-}
-
-/** The waitlist's own bike collection time, as staff set it on the session (the booking app's bike_slots._wlCollect,
- *  the owner 2026-11-10): "HH:MM", "" when staff emptied the box (no time of its own), or undefined when the session
- *  has none stored (wlCollectTime then takes a circuit night's default). */
-export function wlCollectSlot(slots: unknown): string | undefined {
-  let o: unknown = slots;
-  if (typeof o === "string") {
-    try { o = JSON.parse(o); } catch { o = null; }
-  }
-  if (!o || typeof o !== "object" || !Object.prototype.hasOwnProperty.call(o, "_wlCollect")) return undefined;
-  const c = (o as Record<string, unknown>)._wlCollect;
-  return typeof c === "string" && /^\s*\d{1,2}:\d{2}\s*$/.test(c) ? c.trim().padStart(5, "0") : "";
 }
 
 /** The breakfast stop a row names: only when the read asked for the columns (SESSION_COLS_BREAKFAST),
@@ -482,7 +518,8 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     kind,
     members: community && r.open_to_all !== true,
     free,
-    times: slotTimes(r.bike_slots),
+    // KAUST Triathlon Transport's gathering time is held back while it is to be announced (bike_slots._tba, 2026-12-02)
+    times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)),
     // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
     gather: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed",
     noCarbon: community && kind !== "petromin" && kind !== "ktri", // Road Carbon goes out on a Petromin night, and is rented for the KAUST Triathlon (2026-11-25)
@@ -494,23 +531,23 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     routeSlug: routeSlugOf(r.route_slug),
     approval: community && kind !== "snd96" && r.needs_approval !== false, // _isApprovalRide: not the National Day ride
     capacity: seats,
-    spots: num(r.spots),
-    addons: addonIds(r.addons),
-    wlCap: waitlistCap(r.bike_slots, (community && r.needs_approval !== false ? num(r.spots) || seats : seats) || 0),
-    km: groupKm(r.bike_slots),
-    // the Wednesday Community Ride meets at the Saturday ride's start point when its row names no map (lib/wed.ts)
-    meetUrl: wedMeetUrl(rideKind(r), typeof r.meet_url === "string" && /^https:\/\//i.test(r.meet_url.trim()) ? r.meet_url.trim() : null),
-    location: typeof r.location === "string" && r.location.trim() ? r.location.trim() : null,
     left: null,
-    collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" ? null : collectTime(r.bike_slots),
+    collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" ? null : collectTime(r.bike_slots),
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
+    ...placeOf(r),
     ...breakfastOf(r),
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),
     ...(fewOf(r) ? { few: true as const } : r.status === "open" && fewAtOf(r.bike_slots) ? { fewAt: fewAtOf(r.bike_slots) } : {}),
+    ...("spots" in r ? { spots: num(r.spots) } : {}),
+    ...("addons" in r ? { addons: addonIds(r.addons) } : {}),
     // each type's own places, where staff cap them, and its bikes out of service (the booking steps' Full on a type)
     ...((tp) => (tp && !(community && r.needs_approval !== false) ? { typePlaces: tp, ...("out_bikes" in r ? { outBy: outByOf(r) } : {}) } : {}))(typePlacesOf(r.bike_slots)),
+    // a capped waitlist (bike_slots._wl), counted on the places as the booking app counts them; absent for none
+    ...((c) => (c != null ? { wlCap: c } : {}))(waitlistCap(r.bike_slots, (community && r.needs_approval !== false ? num(r.spots) || seats || 0 : seats || 0) || 12)),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
+    ...((h) => (h ? { host: h } : {}))(hostOf(r.bike_slots)),
+    ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
     ...revealOf(r),
     ...publicAtOf(r),
     ...outOf(r),
@@ -519,7 +556,8 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     gender: sessionGender(r.gender_only),
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
     featured: featuredOf(kind, r.bike_slots),
-    ...(r.ride_kind === "testride" ? { testRide: true as const } : {}),
+    ...(r.ride_kind === "testride" ? { testRide: true as const } : {}), // staging
+    ...(kind === "ktbus" ? { veh: ktbVehOf(r.bike_slots) } : {}),
   };
 }
 
@@ -534,8 +572,8 @@ export function upcoming(sessions: RideSession[], now: string): RideSession[] {
 }
 
 /** The sessions without the Petromin nights: every page but Experiences, which shows them only to a
- *  Petromin tag holder or a community member (the owner, 2026-10-12), lists none. Nor the test rides (testRide). */
-export const withoutPetromin = (sessions: RideSession[]): RideSession[] => sessions.filter((s) => s.kind !== "petromin" && !s.testRide);
+ *  Petromin tag holder or a community member (the owner, 2026-10-12), lists none. */
+export const withoutPetromin = (sessions: RideSession[]): RideSession[] => sessions.filter((s) => s.kind !== "petromin" && !s.testRide); // staging: nor the test rides
 
 /** The names a page gives each kind of session (Experiences > Next dates). The Blood Donation event's is no field of
  *  the Website editor, whose schema anyone may read (api/site-schema): a page that may show one adds its name
@@ -543,7 +581,7 @@ export const withoutPetromin = (sessions: RideSession[]): RideSession[] => sessi
  *  eyes alone (content/farm-words.ts farmName, 2026-11-13). */
 export function kindNames(d: Record<string, unknown>): Record<RideKind, string> {
   const S = (v: unknown) => (typeof v === "string" ? v : "");
-  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), petromin: "", blood: "", farm: "" };
+  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "" };
 }
 
 /** What to call a session, as the booking app does: a circuit night by its fixed name, any other
@@ -566,11 +604,11 @@ export function sessionName(s: Pick<RideSession, "kind" | "title"> & { titleAr?:
 // left out for ten minutes before it is tried again. A session read that way simply has none of its
 // columns. Any other refusal is passed on and leaves nothing out: any 400 once stripped every price,
 // description and route from the whole site for ten minutes.
-export const SESSION_COLS = "id,session_date,status,title,ride_kind,event_kind,bike_slots,open_to_all,paid_ride,capacity,needs_approval,spots,addons,meet_url,location";
+export const SESSION_COLS = "id,session_date,status,title,ride_kind,event_kind,bike_slots,open_to_all,paid_ride,capacity,needs_approval";
 export const SESSION_COLS_NEW = "description,price,route_slug";
 // Where a session is and its meeting point (2026-10-05): the Experiences dialogs say where each date
 // meets (lib/event-info.ts). A group of its own, so a database without them reads as before.
-export const SESSION_COLS_PLACE = "location,meet_url"; // staging: already in SESSION_COLS (its on-site booking reads them)
+export const SESSION_COLS_PLACE = "location,meet_url";
 // The breakfast stop by name, in Arabic too (the owner, 2026-10-05: "add the restaurant's name in the
 // session whenever it's added"): the Saturday ride's card, its Details and the summary on Experiences
 // name it. A group of its own as well, so a database without them reads as before.
@@ -606,7 +644,7 @@ export const SESSION_COLS_FBK = "cancelled_at,draft,opens_at";
 // A ride staff approve: its own places (sessions.spots), which the booking app's spotsLeft counts before its capacity, so
 // Few spots left turns itself on at the number staff set (fewAt) as it does there. A group of its own, so a database
 // without it reads as before: the capacity counts.
-export const SESSION_COLS_SPOTS = "spots"; // staging: already in SESSION_COLS (its booking wizard reads it)
+export const SESSION_COLS_SPOTS = "spots";
 // Members book first (rentals 20261118210800, 2026-11-18; lib/members-first.ts): until sessions.public_at only Community
 // members may book the session. Riders may read it with the row; a group of its own, so a database without it reads as
 // before: nobody held.
@@ -761,7 +799,7 @@ export async function placesTaken(fetchImpl: typeof fetch, url: string, key: str
  *  the requests holding one, a waitlisted request not. */
 async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, url: string, key: string): Promise<RideSession[]> {
   // never the Wednesday Community Ride, which has no place limit to say (the user, 2026-11-25)
-  const ask = sessions.filter((s) => !s.full && !s.fbk && !s.approval && s.kind !== "wed").slice(0, 12);
+  const ask = sessions.filter((s) => !s.full && !s.fbk && !s.approval && s.kind !== "wed" && s.kind !== "ktbus").slice(0, 12);
   const auto = sessions.filter((s) => s.approval && !s.full && !s.fbk && s.fewAt && (s.spots || s.capacity)).slice(0, 6);
   const [counts, autoCounts] = await Promise.all([
     Promise.all(ask.map((s) => placesTaken(fetchImpl, url, key, s.id, s.kind === "petromin"))),
@@ -777,9 +815,8 @@ async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, 
   });
 }
 
-/** The optional groups of columns every list of the sessions ahead asks for (staging: not the place, which
- *  SESSION_COLS already holds for its on-site booking). */
-const SESSION_GROUPS = [SESSION_COLS_BREAKFAST, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, SESSION_COLS_CLOSED, SESSION_COLS_TITLE_AR];
+/** The optional groups of columns every list of the sessions ahead asks for. */
+const SESSION_GROUPS = [SESSION_COLS_PLACE, SESSION_COLS_BREAKFAST, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, SESSION_COLS_CLOSED, SESSION_COLS_TITLE_AR];
 
 /** Each of these sessions' rule, men only, women only or null (mixed; the owner, 2026-10-27), read through
  *  list_sessions for the signed-in account: the Club's members' area lists the next members' rides from
@@ -811,7 +848,7 @@ async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, 
     // and the bikes out of service, which the places left count (withPlacesLeft), and whether each rider list is out;
     // the closed sessions marked Full, no waitlist too, with what tells one from a night called off (SESSION_COLS_FBK)
     const page = await sessionRows(fetchImpl, url, key, `session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=${AHEAD_PAGE}&offset=${i * AHEAD_PAGE}`, SESSION_COLS, now,
-      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_PUBLIC_AT] }); // staging: spots is in SESSION_COLS
+      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS] });
     if (!Array.isArray(page)) throw new Error("sessions");
     out.push(...(page as Row[]));
     if (page.length < AHEAD_PAGE) break;
@@ -836,7 +873,8 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
     if (s.status === "fulfilled" && Array.isArray(s.value)) {
       // the Petromin nights too: Experiences shows them to Petromin tag holders, under Petromin Days
       // (2026-10-12), and the other pages leave them out (withoutPetromin)
-      sessions = await withPlacesLeft((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null), fetchImpl, url, key);
+      // KAUST Triathlon Transport's van is booked from the bus's entry: one entry for riders (lib/ktbus.ts ktbOneEntry)
+      sessions = await withPlacesLeft(ktbOneEntry((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null)), fetchImpl, url, key);
     }
   }
   return prices || sessions ? { prices: prices ?? [], sessions: sessions ?? [] } : null;

@@ -470,6 +470,33 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-kt-know p { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; line-height: 1.4; min-width: 0; }
 .tk-kt-k { font-weight: 800; color: var(--kt-blue-dk); min-width: 76px; }
 .tk-kt-v { min-width: 0; overflow-wrap: anywhere; }
+/* KAUST Triathlon Transport (2026-12-02; lib/ktbus.ts): its ticket wears the KAUST Triathlon's look (.ev-ktri beside .ev-ktbus),
+   the option in the triathlon's box with Change, and a pick of the three when the option did not save. "Need a ride to
+   KAUST?" is a card in the triathlon's sky, inside its booked screen and its ticket: never a pop-up or a bar. */
+.tk-ktb-know p { align-items: center; }
+.tk-ktb-pick { display: grid; gap: 8px; }
+.tk-ktb-q { font-size: 14px; font-weight: 800; color: var(--kt-navy); }
+.tk-ktb-opt { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; min-height: 44px; padding: 10px 12px; text-align: start; font: inherit; color: var(--kt-navy); background: #fff; border: 1.5px solid rgba(21, 101, 180, .25); border-radius: 10px; cursor: pointer; }
+.tk-ktb-opt.on { border-color: var(--kt-blue); box-shadow: 0 0 0 2px rgba(21, 101, 180, .16); }
+.tk-ktb-n { font-weight: 800; font-size: 14px; }
+.tk-ktb-d { grid-column: 1; font-size: 12px; color: var(--kt-ink-2); }
+.tk-ktb-opt .tk-amt { grid-column: 2; grid-row: 1 / span 2; font-weight: 800; }
+.tk-ktb-save { justify-self: start; }
+.tk-ktb-err { color: #b42318; font-size: 13px; }
+.tk-ktb-opt.full { opacity: .6; cursor: not-allowed; }
+.tk-ktb-gate-a { color: var(--kt-blue-dk); font-weight: 800; text-decoration: underline; }
+.tk-ktb-full { grid-column: 2; grid-row: 1 / span 2; font-size: 12px; font-weight: 800; color: #8a5300; }
+.ktb-offer { display: flex; gap: 12px; align-items: flex-start; margin: 14px 0; padding: 14px 16px; background: var(--kt-sky); color: var(--kt-navy); border: 1px solid rgba(21, 101, 180, .25); border-inline-start: 3px solid var(--kt-blue); border-radius: 12px; }
+.ktb-offer-ic { flex: none; color: var(--kt-blue); margin-top: 2px; }
+.ktb-offer-b { display: grid; gap: 6px; min-width: 0; flex: 1; }
+.ktb-offer-t { font-size: 16px; font-weight: 800; color: var(--kt-navy); margin: 0; }
+.ktb-offer-s { font-size: 13px; line-height: 1.45; color: var(--kt-ink-2); margin: 0; }
+.ktb-offer-l { list-style: none; margin: 2px 0 4px; padding: 0; display: grid; gap: 4px; }
+.ktb-offer-l li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; }
+.ktb-offer-l .tk-amt { font-weight: 800; color: var(--kt-blue-dk); }
+.ktb-offer-go { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--kt-blue); color: #fff !important; font-weight: 800; font-size: 14px; text-decoration: none; }
+.ktb-offer-go:hover { background: var(--kt-blue-dk); }
+.ktb-offer-go:focus-visible { outline: 2px solid var(--kt-blue); outline-offset: 2px; }
 @media (max-width: 400px) { .tk-kt-k { min-width: 0; width: 100%; } }
 /* the race: its start and distances, Change, and the five to pick from (the booking app's .kt-know-race, .kt-race) */
 .tk-kt-race .tk-kt-d { display: block; font-size: 12.5px; color: var(--kt-ink-2); }
@@ -490,6 +517,27 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-kt-bike { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; } /* a rental's price: the riyal sign */
 .tk-kt-must { font-size: 13px; font-weight: 700; line-height: 1.45; color: var(--kt-navy); }
 .tk-kt-ok { font-size: 13px; font-weight: 700; color: var(--kt-blue-dk); }
+/* the relay team (2026-12-01; the booking app's kt-team): the code to share, who does which leg, what is still needed */
+.tk-kt-team { display: grid; gap: 8px; margin: 0 0 12px; padding: 10px 12px; background: #fff; border: 1px solid rgba(21, 101, 180, .25); border-radius: 12px; color: var(--kt-navy); font-size: 13px; line-height: 1.4; }
+.tk-kt-team p { min-width: 0; }
+.tk-kt-team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tk-kt-code { font-size: 16px; font-weight: 800; letter-spacing: 1px; color: var(--kt-blue); unicode-bidi: isolate; }
+.tk-kt-note { font-size: 12.5px; color: var(--kt-ink-2); }
+.tk-kt-mates { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.tk-kt-mates li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; background: var(--kt-sky-2); border-radius: 8px; min-width: 0; }
+.tk-kt-mates li span:first-child { font-weight: 700; overflow-wrap: anywhere; }
+.tk-kt-need { font-weight: 700; color: #9a5b00; }
+.tk-kt-need.ok { color: var(--kt-sea); }
+.tk-kt-acts, .tk-kt-legs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-kt-btn, .tk-kt-leg { min-height: 40px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: #fff; color: var(--kt-blue-dk); border: 1px solid rgba(21, 101, 180, .4); }
+.tk-kt-btn:hover, .tk-kt-leg:hover { border-color: var(--kt-blue); }
+.tk-kt-btn:disabled, .tk-kt-leg:disabled { opacity: .6; cursor: default; }
+.tk-kt-btn.tk-kt-main, .tk-kt-leg.on { background: var(--kt-blue); border-color: var(--kt-blue); color: #fff; }
+.tk-kt-leg { flex: 1 1 0; min-width: 72px; }
+.tk-kt-code-g { display: grid; gap: 4px; }
+.tk-kt-code-g label { font-weight: 800; color: var(--kt-blue-dk); }
+.tk-kt-code-g input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(15, 37, 64, .25); font: inherit; font-size: 16px; letter-spacing: 1px; text-transform: uppercase; color: var(--kt-navy); background: #fff; }
+.tk-kt-code-g input:focus-visible, .tk-kt-btn:focus-visible, .tk-kt-leg:focus-visible { outline: 2px solid var(--kt-blue); outline-offset: 2px; }
 /* the race question on its ticket, in its blue (the booking app's .th-ktri .defe-reg) */
 .tk-card.ev-ktri .tk-rr { border-color: var(--kt-blue); color: var(--kt-navy); }
 .tk-card.ev-ktri .tk-rr-q { color: var(--kt-blue-dk); }
@@ -794,20 +842,17 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
   .tk-qr-hold { width: 116px; height: 116px; }
 }
 
-/* ── Session card (a date to book) ─────────────────────────────────────────────
-   The booking app's sess-card under its customer system: the time is the headline, the date and
-   today above it, the kind's chip with its drawn mark on every ride that has a name. */
+/* ── Session card (a date to book) ───────────────────────────────────────────── */
 .sc-list { display: flex; flex-direction: column; gap: 10px; }
 .sc-card { --ev: #077a4b; position: relative; width: 100%; display: flex; flex-direction: column; gap: 4px; text-align: start; cursor: pointer;
   padding: 14px 16px; padding-inline-start: 35px; min-height: 58px; font: inherit; color: #1a1919;
-  background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 14px; transition: border-color .2s, box-shadow .2s, background .2s; }
-.sc-card:hover { background: #f4f1ea; }
+  background: #fff; border: 1px solid rgba(26, 25, 25, .14); border-radius: 12px; transition: border-color .2s, box-shadow .2s; }
+.sc-card:hover { border-color: rgba(7, 122, 75, .4); box-shadow: 0 0 14px rgba(7, 122, 75, .12); }
 .sc-card:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
-.sc-card.sel { border-color: #1a1919; box-shadow: inset 0 0 0 1px #1a1919; background: #fff; }
-.sc-card.rej { opacity: .6; }
+.sc-card.full { opacity: .72; }
 /* Not open to book yet (the booking window): greyed, not gone, with when it opens on the right. */
 .sc-card.closed { opacity: .62; cursor: default; }
-.sc-card.closed:hover { background: #fff; }
+.sc-card.closed:hover { border-color: rgba(26, 25, 25, .14); box-shadow: none; }
 .sc-spots.closed { color: #8a5c14; white-space: normal; text-align: end; max-width: 55%; }
 /* The Saturday ride's, the pool's and a Petromin night's colours (the owner's pick C1 on the booking app's theming page,
    2026-11-13; its styles.css --k-*), one set a kind wherever it shows on Experiences: the accent (4.5:1 or more on
@@ -834,13 +879,32 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-farm { --ev: #8a3f27; } /* the Farm House Night: the venue's rust (2026-11-13) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-ktri { --ev: #1565b4; } /* the KAUST Triathlon: the poster's blue (2026-11-22) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-paint { --ev: #3d34a5; } /* the Tee Painting Workshop: its indigo ink (2026-11-23) */
-/* staging: the booking flow's own cards (BookingFlow) keep the workshop's and a ticketed event's colours it drew them
-   with; after main's set above, so they win on a card. */
-.sc-card.ev-workshop { --ev: #b4581e; }
-.sc-card.ev-event { --ev: #8c3b6e; }
 .sc-card.ev-blood:hover { border-color: rgba(11, 31, 22, .4); box-shadow: 0 0 14px rgba(11, 31, 22, .12); }
 .sc-card.ev-blood:focus-visible { outline-color: #0b1f16; }
 .sc-card.ev-blood .sc-dw, .sc-card.ev-blood .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: #0b1f16; }
+/* The DEFE 5KM Run's date card (the booking app's _defeSessCard, 2026-10-18): white with Defe's blush washed in
+   from the far corner (mirrored right to left), the logo (the ribbon woven into دفء, rose), the race's name in
+   berry, when / how far / where, and the cause with its ribbon along the foot. */
+.sc-card.sc-defe { gap: 6px; padding-top: 14px; color: #3b1328; border-radius: 0;
+  background-color: #fff; background-image: radial-gradient(120% 140% at 100% 100%, rgba(215, 130, 160, .3) 0%, rgba(215, 130, 160, .12) 40%, rgba(255, 255, 255, 0) 68%);
+  border: 1px solid rgba(162, 43, 99, .3); border-inline-start: 3px solid #a22b63; }
+[dir="rtl"] .sc-card.sc-defe { background-image: radial-gradient(120% 140% at 0% 100%, rgba(215, 130, 160, .3) 0%, rgba(215, 130, 160, .12) 40%, rgba(255, 255, 255, 0) 68%); }
+.sc-card.sc-defe:hover { background-color: #fff7fa; border-color: rgba(162, 43, 99, .6); box-shadow: 0 0 14px rgba(162, 43, 99, .12); }
+.sc-card.sc-defe:focus-visible { outline-color: #a22b63; }
+.sc-defe-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sc-defe-logo { height: 38px; width: auto; max-width: 100%; object-fit: contain; display: block; }
+.sc-defe-title { font-size: 19px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; line-height: 1.15; color: #a22b63; overflow-wrap: anywhere; }
+html:is([lang="ar"], [lang="ur"]) .sc-defe-title { letter-spacing: 0; text-transform: none; }
+.sc-card.sc-defe .sc-date { flex: none; font-size: 14px; }
+.sc-card.sc-defe .sc-dw { color: #a22b63; }
+.sc-defe-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: 13px; font-weight: 600; color: #5b3a4a; min-width: 0; }
+.sc-defe-meta > span { display: inline-flex; align-items: center; gap: 9px; }
+.sc-defe-meta i { width: 1px; height: 12px; background: rgba(162, 43, 99, .35); display: inline-block; flex: none; }
+.sc-defe-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.sc-defe-cause { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #a22b63; min-width: 0; }
+.xs-rb { color: #d782a0; flex: none; }
+.sc-card.sc-defe .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: #a22b63; }
+@media (max-width: 400px) { .sc-defe-title { font-size: 17px; } .sc-defe-logo { height: 32px; } }
 /* Yoga's date card (the booking app's _ygSessCard and .yg-card, 2026-11-12): cream, the low sun's apricot glow from the far
    bottom corner and the sun drawn rising there, three breaths around it (mirrored right to left), a clay edge at the
    start, the mark, the name in Marcellus clay (Arabic and Urdu in the site's Arabic face), when / how long / where, and
@@ -963,20 +1027,20 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 /* its state (asked, on the waitlist, fully booked, when it opens) on a cream pill in deep rust, as the booking app's */
 .sc-card.sc-farm .sc-spots, .xs-feat-card.xs-feat-fh .sc-spots { padding: 2px 8px; border-radius: 999px; background: var(--fh-milk); color: var(--fh-rust-dk); }
 @media (max-width: 400px) { .sc-fh-title { font-size: 19px; } .sc-fh-mark { height: 40px; width: 40px; } .sc-fh-scene { width: 148px; height: 74px; } }
-/* A ticketed event's card says what it is. */
-.sc-desc { font-size: 13px; color: #4a4843; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.sc-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
-.sc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ev); }
-.sc-partner { flex-basis: 100%; font-size: 12px; font-weight: 600; font-style: italic; color: #4a4843; }
-html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
+/* A ticketed event's card says what it is and what a seat costs. */
+.sc-desc { font-size: 12.5px; color: #4f565c; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; font-weight: 700; color: #06603b; }
+.sc-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.sc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--ev); }
+.sc-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.sc-tag { padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: rgba(26, 25, 25, .06); color: #4f565c; }
 .sc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.sc-dot { width: 9px; height: 9px; flex: none; margin-inline-start: -19px; border-radius: 50%; border: 1.5px solid #a7a399; box-sizing: border-box; }
-.sc-dot.on { background: #1a1919; border-color: #1a1919; }
-.sc-date { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #4a4843; }
-.sc-spots { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #06603b; white-space: nowrap; }
+.sc-dot { width: 9px; height: 9px; flex: none; margin-inline-start: -19px; border-radius: 50%; border: 1.5px solid var(--ev); }
+.sc-date { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; letter-spacing: -.2px; }
+.sc-spots { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #06603b; white-space: nowrap; }
+.sc-spots::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .sc-spots.full { color: #a33b2e; }
-.sc-spots.low { color: #8a5c14; }
-.sc-spots.rej { color: #4a4843; }
+.sc-spots.low { color: #7a5a10; }
 /* A date the signed-in visitor already holds (the owner's pick 4, 2026-11-13; lib/held.ts, the booking app's
    .spots-held), said where its places would be: Booked in the good state's green, every kind's card alike, a drawn tick
    standing where the dot would; On the waitlist and Reserved in the amber of the few places left (.low), the dot kept.
@@ -987,9 +1051,9 @@ html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
 .sc-spots.held:not(.low)::before { content: none; }
 .sc-spots.held svg { flex: none; }
 .sc-card.sc-yoga .sc-spots.held.low, .xs-feat-card.xs-feat-yg .sc-spots.held.low { color: #6b4e0c; } /* yoga's date card and its Featured card */
-.sc-time { font-size: 20px; font-weight: 700; color: #1a1919; letter-spacing: -.2px; font-variant-numeric: tabular-nums; }
+.sc-time { font-size: 12px; color: #6f6d63; }
 .sc-dw { color: #077a4b; font-weight: 700; }
-.sc-meta { display: block; font-size: 13px; color: #6e6b63; }
+.sc-meta { font-size: 12px; color: #6f6d63; }
 /* the line every card of a list would say ("Collect bikes from X · from <price>"), said once above them (2026-11-30) */
 .sc-common { margin: 0 0 10px; font-size: 13px; color: #6f6d63; }
 /* Full, no waitlist (the booking app's .sess-card-fbk, 2026-11-13; lib/rides.ts fbkOf): a date staff closed as fully booked
@@ -1002,8 +1066,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
 .sc-fbk-l .mm-ic { flex: none; }
 @media (max-width: 560px) {
   .sc-card { padding: 12px; padding-inline-start: 31px; }
-  .sc-spots { font-size: 11.5px; }
-  .sc-time { font-size: 17px; }
+  .sc-spots { font-size: 11px; }
 }
 
 /* the Wallet switch (2026-11-03) */
@@ -1159,3 +1222,40 @@ html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
 .tk-lk-x { min-height: 32px; padding: 2px 12px; border-radius: 999px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .tk-live .tk-lk-x { background: transparent; color: #fbf9f4; border-color: rgba(251, 249, 244, .3); }
 .tk-live .tk-lk-x:hover { border-color: rgba(251, 249, 244, .66); }
+
+/* A Petromin night's invitation on its ticket (the booking app's pminv-tk): its name and the way to open it. */
+.tk-pminv { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.tk-pminv-t { font-size: 13px; font-weight: 700; }
+/* KAUST Triathlon Transport's gate pass box: the driver's and the bus's documents, and their centred viewer (2026-12-02 night) */
+.tk-ktb-docs-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.tk-ktb-doc { display: grid; gap: 4px; padding: 4px; min-height: 44px; background: #fff; border: 1px solid rgba(21, 101, 180, .25); border-radius: 10px; font: inherit; font-size: 12px; color: var(--kt-navy); cursor: zoom-in; text-align: center; }
+.tk-ktb-doc img { width: 100%; height: 96px; object-fit: cover; border-radius: 6px; }
+.tk-ktb-soon { color: var(--kt-ink-2); }
+.ktb-viewer { margin: auto; padding: 0; border: 0; border-radius: 12px; max-width: min(96vw, 1000px); max-height: 92vh; background: #fff; }
+.ktb-viewer::backdrop { background: rgba(0, 0, 0, .7); }
+.ktb-viewer-in { display: grid; gap: 8px; padding: 10px; }
+.ktb-viewer-in img { display: block; max-width: 100%; max-height: 80vh; margin: 0 auto; object-fit: contain; touch-action: pinch-zoom; }
+.ktb-viewer-x { justify-self: end; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(15, 37, 64, .25); background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+/* Care (2026-12-03): what the team promised after a low rating, and a code it gave, on the rider's next ticket */
+.tk-care { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.tk-care-k { font-weight: 700; }
+.tk-care-v + .tk-care-v::before { content: "· "; }
+.tk-care-code { font-weight: 700; letter-spacing: .5px; }
+
+/* staging: its own pieces (online payment, gifts, packs, wallet badges and the rest), kept beside main's rebuilt
+   Experiences in the hand merge of 2026-12-06 */
+.sc-card.sel { border-color: #1a1919; box-shadow: inset 0 0 0 1px #1a1919; background: #fff; }
+.sc-card.rej { opacity: .6; } /* the Tee Painting Workshop: its indigo ink (2026-11-23) */
+/* staging: the booking flow's own cards (BookingFlow) keep the workshop's and a ticketed event's colours it drew them
+   with; after main's set above, so they win on a card. */
+.sc-card.ev-workshop { --ev: #b4581e; }
+.sc-card.ev-event { --ev: #8c3b6e; }
+.sc-partner { flex-basis: 100%; font-size: 12px; font-weight: 600; font-style: italic; color: #4a4843; }
+html:is([lang="ar"], [lang="ur"]) .sc-partner { font-style: normal; }
+.sc-dot.on { background: #1a1919; border-color: #1a1919; }
+.sc-spots.rej { color: #4a4843; }
+@media (max-width: 560px) {
+  .sc-card { padding: 12px; padding-inline-start: 31px; }
+  .sc-spots { font-size: 11.5px; }
+  .sc-time { font-size: 17px; }
+}

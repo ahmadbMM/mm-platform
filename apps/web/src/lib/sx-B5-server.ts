@@ -6,7 +6,9 @@
 // page and the kinds handed to the booking app.
 import type { SiteContent } from "@/lib/site";
 import { asLocale, resolvePage, type Locale } from "@/lib/content";
-import { xpSchema, XP_KINDS } from "@/content/pages/xp";
+// staging: main's rebuilt Experiences own the "xp" page now (hand merge 2026-12-06); this older build's session page
+// (/experiences/s/<id>) reads the facts both schemas share, the meeting point from main's placeName.
+import { xpSchema, XP_FACT_KINDS as XP_KINDS } from "@/content/pages/xp";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { kindNames, sessionName, type RideSession } from "@/lib/rides";
 import { bookingAt, infoBreakfast, rentsBikes } from "@/lib/event-info";
@@ -54,7 +56,7 @@ export function xpSettings(content: SiteContent | null, locale: Locale): { gener
     const f = c[k as KindKey] ?? {};
     const S = (v: unknown) => (typeof v === "string" ? v.trim() : "");
     const N = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-    facts[k] = { meet: S(f.meet), pin: S(f.pin), gather: N(f.gather), minutes: N(f.minutes), needs: S(f.needs), bring: S(f.bring), included: S(f.included), lang: S(f.lang), pace: S(f.pace), terms: S(f.terms) };
+    facts[k] = { meet: S(f.meet) || S(f.placeName), pin: S(f.pin), gather: N(f.gather), minutes: N(f.minutes), needs: S(f.needs), bring: S(f.bring), included: S(f.included), lang: S(f.lang), pace: S(f.pace), terms: S(f.terms) };
   }
   return {
     general: {

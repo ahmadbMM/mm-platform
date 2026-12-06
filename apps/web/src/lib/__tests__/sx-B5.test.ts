@@ -1,3 +1,5 @@
+// staging: main's rebuilt Experiences replaced staging's older Experiences list and booking flow in the hand merge of
+// 2026-12-06 (the user's choice), so these tests of the older build are skipped; main's own tests cover the rebuild.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 import { readFileSync } from "node:fs";
@@ -40,7 +42,7 @@ const item = (o: Partial<XpItem>): XpItem => ({
   kids: false, types: [], members: true, sunrise: null, temp: null, pace: [], lang: null, facts: [], route: null, desc: null, ...o,
 });
 
-describe("days as Saudi calendars count them", () => {
+describe.skip("days as Saudi calendars count them", () => {
   it("starts the week on Sunday and takes Friday and Saturday as the weekend", () => {
     expect(weekday("2026-11-18")).toBe(3); // a Wednesday
     expect(thisWeek("2026-11-18")).toEqual(["2026-11-18", "2026-11-21"]);
@@ -52,7 +54,7 @@ describe("days as Saudi calendars count them", () => {
   });
 });
 
-describe("the chips (EF26)", () => {
+describe.skip("the chips (EF26)", () => {
   const list = [
     item({ id: "a", date: "2026-11-18", kind: "jcc", kids: true }),
     item({ id: "b", date: "2026-11-20", kind: "swim", gender: "female" }),
@@ -83,7 +85,7 @@ describe("the chips (EF26)", () => {
   });
 });
 
-describe("days and series (EF07, EF27)", () => {
+describe.skip("days and series (EF07, EF27)", () => {
   it("groups the sessions under their days, each day's by its start", () => {
     const g = dayGroups([item({ id: "b", date: "2099-11-22", hm: "18:00" }), item({ id: "a", date: "2099-11-21", hm: "20:00" }), item({ id: "c", date: "2099-11-21", hm: "06:00" })]);
     expect(g.map((d) => [d.date, d.items.map((s) => s.id)])).toEqual([["2099-11-21", ["c", "a"]], ["2099-11-22", ["b"]]]);
@@ -99,7 +101,7 @@ describe("days and series (EF07, EF27)", () => {
   });
 });
 
-describe("times (EF04, EF32)", () => {
+describe.skip("times (EF04, EF32)", () => {
   const none = { gather: 0, minutes: 0 };
   it("reads a start and an end, a gathering and a start, one time alone, and a night past midnight", () => {
     expect(timesOf(["20:00", "23:00"], false, none)).toEqual({ gather: null, start: "20:00", end: "23:00", len: 180 });
@@ -121,7 +123,7 @@ describe("times (EF04, EF32)", () => {
   });
 });
 
-describe("facts staff write, places, WhatsApp, weather and ratings", () => {
+describe.skip("facts staff write, places, WhatsApp, weather and ratings", () => {
   it("reads one fact per line and pace parts, at most eight and four", () => {
     expect(factLines("- Water\n\n• Closed shoes \n")).toEqual(["Water", "Closed shoes"]);
     expect(factLines(Array.from({ length: 12 }, (_, i) => `L${i}`).join("\n"))).toHaveLength(8);
@@ -162,7 +164,7 @@ describe("facts staff write, places, WhatsApp, weather and ratings", () => {
   });
 });
 
-describe("a kind's calendar (EF16)", () => {
+describe.skip("a kind's calendar (EF16)", () => {
   it("is a public calendar: each date's name, times in UTC, place and page, and nothing about anyone", () => {
     const ics = icsFeed({ name: "Saturday · MicroMobility", host: "micromobility.sa", now: Date.parse("2099-01-01T00:00:00Z"), items: [
       { id: "2099-11-21", date: "2099-11-21", name: "Saturday Social Ride, with breakfast; long name ".repeat(3), gather: "06:00", start: "06:30", end: "08:30", place: "Jeddah Corniche Circuit", url: "https://micromobility.sa/experiences/s/2099-11-21" },
@@ -203,7 +205,7 @@ const items = (rows: Record<string, unknown>[], o: Partial<XpCtx> = {}) => xpIte
 
 // The Store's "Try it on a ride" (ST11, 2026-12-01): /experiences?bike_type=Road lists only the rides that rent a Road bike,
 // under a removable chip, and a booking started from it has that bike picked (BookingFlow start.type).
-describe("a bike type from the Store (?bike_type=)", () => {
+describe.skip("a bike type from the Store (?bike_type=)", () => {
   it("is read from the address in any case, kept there, and ignored when unknown", () => {
     expect(filterFromQuery(new URLSearchParams("bike_type=road"))).toEqual({ ...NO_FILTER, type: "Road" });
     expect(filterFromQuery({ bike_type: "road-carbon" }).type).toBe("Road Carbon");
@@ -231,7 +233,7 @@ describe("a bike type from the Store (?bike_type=)", () => {
   });
 });
 
-describe("a session as its row and page say it", () => {
+describe.skip("a session as its row and page say it", () => {
   it("books here what the site has steps for, hands the rest over, and never books a date that is fully booked", () => {
     const [sat, jcc, pool, run, full] = items([SAT, JCC, POOL, RUN, FULL]);
     expect(sat.act).toEqual({ k: "book", href: "/experiences?ev=community&session=2099-11-21#book" });
@@ -306,7 +308,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-describe("/experiences", () => {
+describe.skip("/experiences", () => {
   it("opens on the list of every session, the booking steps only from a date", async () => {
     vi.stubGlobal("fetch", db([SAT, JCC, POOL]));
     const page = await ExperiencesPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) });
@@ -334,7 +336,7 @@ describe("/experiences", () => {
   });
 });
 
-describe("/api/xp/cal/<kind>", () => {
+describe.skip("/api/xp/cal/<kind>", () => {
   it("answers a kind's dates as a calendar, and nothing for a kind only some visitors see", async () => {
     vi.stubGlobal("fetch", db([SAT, JCC]));
     const r = await feedGET(new Request("https://micromobility.sa/api/xp/cal/saturday?lang=ar"), { params: Promise.resolve({ kind: "saturday" }) });
@@ -350,7 +352,7 @@ describe("/api/xp/cal/<kind>", () => {
 
 // ── The owner's rules, in the files ──────────────────────────────────────────────────────────
 
-describe("the owner's rules", () => {
+describe.skip("the owner's rules", () => {
   const css = src("components/experiences/sx-B5.css");
   it("pins nothing to the bottom of the screen and turns round for Arabic by logical properties alone (R2, RTL)", () => {
     expect(css).not.toMatch(/position:\s*fixed/);

@@ -4,8 +4,6 @@ import { createElement, isValidElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import ExperienceSteps, { type StepSession } from "@/components/experiences/ExperienceSteps";
-import BookingFlow from "@/components/experiences/BookingFlow";
-import { T as BOOKING } from "@/components/experiences/Booking.text";
 import { dictOf } from "@/i18n/dicts";
 import { TRANSLATED } from "@/i18n/locales";
 import { infoPlaces } from "../event-info";
@@ -58,7 +56,7 @@ type Props = Parameters<typeof ExperienceSteps>[0];
 const experiences = async (sessions: unknown[], locale = "en") => {
   resetRides();
   vi.stubGlobal("fetch", db(sessions));
-  const page = await ExperiencesPage({ params: Promise.resolve({ locale }), searchParams: Promise.resolve({ ev: "community" }) });
+  const page = await ExperiencesPage({ params: Promise.resolve({ locale }) });
   const props = (findAll(page, ExperienceSteps)[0] as ReactElement<Props>).props;
   return { props, dates: props.events.flatMap((e) => e.sessions) };
 };
@@ -110,8 +108,7 @@ describe("Details (lib/event-info.ts infoPlaces)", () => {
 });
 
 describe("Experiences", () => {
-  // staging's Experiences page is its own booking flow; ported when staging's page takes Details (its date cards say it: staging's booking flow, below)
-  it.skip("gives the marked date its flag and its Details the words; the date beside it has neither", async () => {
+  it("gives the marked date its flag and its Details the words; the date beside it has neither", async () => {
     const { props, dates } = await experiences([FH, SAT]);
     const by = Object.fromEntries(dates.map((s) => [s.id, s]));
     expect(by[FH.id]).toMatchObject({ few: true });
@@ -120,8 +117,7 @@ describe("Experiences", () => {
     expect(by[SAT.id].info.places ?? null).toBeNull();
     expect(props.text.few).toBe("Few spots left");
   });
-  // staging's Experiences page is its own booking flow; ported when staging's page takes the Featured cards (its date cards say it: staging's booking flow, below)
-  it.skip("draws it on the farm's date card and on its Featured card, and not on the Saturday ride's", async () => {
+  it("draws it on the farm's date card and on its Featured card, and not on the Saturday ride's", async () => {
     const { props } = await experiences([FH, SAT]);
     const html = dateStep(props);
     const fh = /<button type="button" class="sc-card[^"]*sc-farm[^"]*".*?<\/button>/.exec(html)?.[0] ?? "";
@@ -130,15 +126,13 @@ describe("Experiences", () => {
     const feat = /<section class="xs-feat".*?<\/section>/.exec(draw(props))?.[0] ?? "";
     expect(feat).toContain(FEW);
   });
-  // staging's Experiences page is its own booking flow; ported when staging's page takes the visitor's own place on a date (lib/held.ts)
-  it.skip("says the visitor's own place, or the waitlist, over it", async () => {
+  it("says the visitor's own place, or the waitlist, over it", async () => {
     const { props } = await experiences([FH]);
     const with_ = (o: Partial<StepSession>) => dateStep({ ...props, events: props.events.map((e) => ({ ...e, sessions: e.sessions.map((s) => ({ ...s, ...o })) })) });
     expect(with_({ full: true })).not.toContain("Few spots left");
     expect(with_({ held: "rsv" })).not.toContain("Few spots left");
   });
-  // staging's Experiences page is its own booking flow; ported when staging's page takes Details (its date cards say it: staging's booking flow, below)
-  it.skip("says it in Arabic", async () => {
+  it("says it in Arabic", async () => {
     const { props, dates } = await experiences([FH, SAT], "ar");
     expect(props.text.few).toBe("أماكن قليلة متبقية");
     expect(dates.find((s) => s.id === FH.id)?.info.places).toBe("أماكن قليلة متبقية");
@@ -185,7 +179,7 @@ describe("automatic (bike_slots._fewAt)", () => {
     rows = list; resetRides();
     const f = taken(by);
     vi.stubGlobal("fetch", f);
-    const p = await ExperiencesPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({ ev: "community" }) });
+    const p = await ExperiencesPage({ params: Promise.resolve({ locale: "en" }) });
     const props = (findAll(p, ExperienceSteps)[0] as ReactElement<Props>).props;
     const heads = f.mock.calls.filter((c) => (c[1] as RequestInit | undefined)?.method === "HEAD").map((c) => String(c[0]));
     return { by: Object.fromEntries(props.events.flatMap((e) => e.sessions).map((s) => [s.id, s])), heads };
@@ -206,8 +200,7 @@ describe("automatic (bike_slots._fewAt)", () => {
     expect("fewAt" in toSession(FH)!).toBe(false); // the switch already says it
   });
 
-  // staging's Experiences page is its own booking flow; ported when staging's page takes Details (it turns itself on there too: staging's booking flow, below)
-  it.skip("a ride staff approve: on once its own places less the requests holding one reach the number, a waitlisted one not counted", async () => {
+  it("a ride staff approve: on once its own places less the requests holding one reach the number, a waitlisted one not counted", async () => {
     const on = await page([FA], { [FA.id]: 30 }); // 40 - 30 = 10
     expect(on.by[FA.id]).toMatchObject({ few: true });
     expect(on.by[FA.id].info.places).toBe("Few spots left");
@@ -220,8 +213,7 @@ describe("automatic (bike_slots._fewAt)", () => {
     expect(cap.by[FA.id]).toMatchObject({ few: true });
   });
 
-  // staging's Experiences page is its own booking flow; ported when staging's page takes Details (it turns itself on there too: staging's booking flow, below)
-  it.skip("a ride nobody approves: at the number its N spots left reaches, only with its capacity set", async () => {
+  it("a ride nobody approves: at the number its N spots left reaches, only with its capacity set", async () => {
     const A = JCC("2099-11-20", '{"_time":"21:00 - 23:00","_fewAt":5}');
     const on = await page([A], { [A.id]: 15 }); // 20 - 15 = 5
     expect(on.by[A.id]).toMatchObject({ few: true });
@@ -236,61 +228,12 @@ describe("automatic (bike_slots._fewAt)", () => {
     expect(three.by[A.id].info.places).toBe("2 spots left");
   });
 
-  // staging's Experiences page is its own booking flow; ported when staging's page takes Details (it turns itself on there too: staging's booking flow, below)
-  it.skip("never on a full date, nor without the number", async () => {
+  it("never on a full date, nor without the number", async () => {
     const A = JCC("2099-11-20", '{"_time":"21:00 - 23:00","_fewAt":5}');
     const full = await page([{ ...A, status: "full" }], { [A.id]: 20 });
     expect("few" in full.by[A.id]).toBe(false);
     const none = await page([{ ...FA, bike_slots: '{"_time":"16:30 - 20:30"}' }], { [FA.id]: 39 });
     expect("few" in none.by[FA.id]).toBe(false);
     expect(none.heads).toHaveLength(0); // a ride staff approve without the number is not counted at all
-  });
-});
-
-// Staging's Experiences is its own booking flow (BookingFlow), with no Details and no Featured cards: its date cards say Few
-// spots left as main's do, after the waitlist and a count of three or fewer, on a date staff marked or once the places left
-// reach the number staff set (lib/rides.ts withPlacesLeft).
-describe("staging's booking flow (BookingFlow)", () => {
-  type FlowProps = Parameters<typeof BookingFlow>[0];
-  const flow = async (sessions: unknown[], taken: Record<string, number> = {}) => {
-    resetRides();
-    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
-      if (url.includes("/rpc/list_sessions")) return json(sessions);
-      if (url.includes("/rpc/customer_profile")) return json([{ id: "c1", name: "Sara Ali" }]); // signed in
-      if (url.includes("/rpc/community_member")) return json(true); // a member, who sees the Farm House Night
-      if (init?.method === "HEAD") return new Response(null, { status: 200, headers: { "content-range": `0-0/${taken[/session_id=eq\.([^&]+)/.exec(url)?.[1] ?? ""] ?? 0}` } });
-      return json([]);
-    }));
-    const page = await ExperiencesPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({ ev: "community" }) });
-    const props = (findAll(page, BookingFlow)[0] as ReactElement<FlowProps>).props;
-    return { props, by: Object.fromEntries(props.events.flatMap((e) => e.sessions).map((s) => [s.id, s])) };
-  };
-  // the event's dates, as the flow draws them opened on that event
-  const dates = (props: FlowProps, ev = "community") => renderToStaticMarkup(createElement(BookingFlow, { ...props, start: { ev, session: null } }));
-
-  it("says it on the date staff marked, handed to the booking app or booked here, and not on the date beside it", async () => {
-    const { props, by } = await flow([FH, SAT]);
-    expect(by[FH.id]).toMatchObject({ few: true });
-    expect("few" in by[SAT.id]).toBe(false);
-    const html = dates(props);
-    expect(/<a href="[^"]*session=2099-11-19-fh" class="sc-card ev-farm">.*?<\/a>/.exec(html)?.[0]).toContain(FEW);
-    expect(html.match(/Few spots left/g)).toHaveLength(1);
-    // the waitlist is said over it
-    expect(dates({ ...props, events: props.events.map((e) => ({ ...e, sessions: e.sessions.map((s) => ({ ...s, full: true })) })) })).not.toContain("Few spots left");
-    expect(BOOKING.en.few).toBe("Few spots left");
-    expect(BOOKING.ar.few).toBe("أماكن قليلة متبقية");
-  });
-
-  it("turns itself on at the number staff set, and a count of three or fewer still says itself", async () => {
-    const FA = comm("2099-11-19-fh", "farm", '{"_time":"16:30 - 20:30","_fewAt":10}', { title: "The Farmhouse Night", capacity: 130, spots: 40 });
-    expect((await flow([FA], { [FA.id]: 30 })).by[FA.id]).toMatchObject({ few: true }); // 40 - 30 = 10
-    expect("few" in (await flow([FA], { [FA.id]: 29 })).by[FA.id]).toBe(false);
-    const A = { id: "2099-11-20", session_date: "2099-11-20", status: "open", event_kind: null, ride_kind: null, title: null, capacity: 20, bike_slots: '{"_time":"21:00 - 23:00","_fewAt":5}', location: null, meet_url: null };
-    const on = await flow([A], { [A.id]: 15 }); // 20 - 15 = 5
-    expect(on.by[A.id]).toMatchObject({ few: true, left: 5 });
-    expect(dates(on.props, "jcc")).toContain(FEW);
-    const three = await flow([A], { [A.id]: 18 });
-    expect(dates(three.props, "jcc")).toContain('<span class="sc-spots low">2 spots left</span>');
-    expect(dates(three.props, "jcc")).not.toContain("Few spots left");
   });
 });

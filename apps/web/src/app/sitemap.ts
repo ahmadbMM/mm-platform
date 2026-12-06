@@ -10,6 +10,12 @@ import { marketPaths } from "@/lib/market/hooks";
 import { pageState } from "@/lib/page-state";
 import { tmSitemapPaths } from "@/lib/testimonials";
 import { BOARD_PATH } from "@/lib/distance-board";
+import { RESULTS_PATH } from "@/lib/results";
+import { MERCH_PATH } from "@/lib/merch";
+import { loadRides } from "@/lib/rides";
+import { riyadhClock } from "@/lib/workshop-days";
+import { xpSitemapPaths } from "@/lib/xp/kind-sitemap";
+import { xpV2Set } from "@/lib/xp/switch";
 import { loadCatalog, modelPath, subtypesOf, topCategories } from "@/lib/catalog";
 import { loadCats, loadColls, loadStore, storeOpen } from "@/lib/store";
 import { riyadhToday } from "@/lib/store-delivery";
@@ -19,7 +25,7 @@ import { storePaths } from "@/lib/store-site";
 // no language, so each language is its own ?lang= address and every entry names all sixteen
 // (hreflang), which is how search engines find the Arabic, Urdu and other versions at all.
 // Empty while the site is Coming Soon; afterwards it lists Home, the Privacy Notice, the pages
-// staff have switched on (not the account page, which is private), the distance leaderboards with the Club, the Learn to ride sign-up
+// staff have switched on (not the account page, which is private), the distance leaderboards with the Club, race results, the MMC x KAUST collection, the Learn to ride sign-up
 // while Experiences is on and staff offer lessons, the Journal's articles and the bike
 // catalogue's categories, sub-types and models (never the fleet's tag pages), and the published testimonials once their
 // launch switch is on (lib/testimonials.ts; never the page where one is written). The store build (2026-11-15, X11): the
@@ -37,8 +43,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (closed) return [];
   const paths = ["/", "/privacy", "/returns", "/complaints", ...SWITCHED_PAGES.filter((p) => !PRIVATE.has(p) && pageOn(content, p)).map((p) => `/${p}`)];
   if (pageOn(content, "experiences") && resolvePage(experiencesSchema, content, "en").learn.on) paths.push("/experiences/learn");
+  // the rebuilt Experiences' kinds, each on its own page, once staff have switched them on for everyone
+  // (lib/xp/kind-sitemap.ts); the sessions are read only then
+  if (pageOn(content, "experiences") && xpV2Set(content)) paths.push(...xpSitemapPaths(content, (await loadRides())?.sessions ?? [], riyadhClock(new Date())));
   // the distance leaderboards (anyone may open them; the Club's Leaderboard part links them), listed with the Club
   if (pageOn(content, "club")) paths.push(BOARD_PATH);
+  // race results (anyone may open them; the header's Community links them)
+  paths.push(RESULTS_PATH);
+  // the MMC x KAUST collection (anyone may open it; Home pins it while orders are open)
+  paths.push(MERCH_PATH);
   paths.push(...tmSitemapPaths(content));
   // the Marketplace's pages, once its launch switch is on (lib/market/hooks.ts)
   if (marketplaceOn(content)) paths.push(...(await marketPaths(content)));

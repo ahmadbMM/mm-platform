@@ -65,6 +65,8 @@ import { helperPathOf } from "@/lib/helper-path";
 import { shareDays } from "@/lib/share-days";
 import { firstNameOf } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
+import { MERCH_PATH } from "@/lib/merch";
+import { merchMenuRow } from "@/lib/merch-server";
 import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
@@ -259,6 +261,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const unread = updList ? 0 : unR.status === 200 ? unreadOf(unR.data) : null;
     const ladder = llR.status === 200 ? ladderOf(llR.data) : null;
     const learnOn = !!ladder && ladder.learners.length > 0;
+    const merchRow = await merchMenuRow(acct); // open: read once a minute (lib/merch-server.ts); closed: only riders with an order waiting or reserved
 
     // ── the menu ──
     const go = (p: AccPage) => localHref(accHref(p), locale);
@@ -304,6 +307,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           ...(myShop && w4State(myShop) !== "none" ? [{ id: "mk-shop", label: marketShop.myShop, icon: "briefcase" as const, href: localHref(MK_MY_SHOP, locale), out: true, value: { text: marketShop.chip[myShop.status] ?? "", add: false } }] : []),
         ] : []),
         ...(learnOn ? [row("learn", "bike")] : []),
+        // the MMC x KAUST collection and its My orders (the owner, 2026-12-02; app/[locale]/merch), while orders are open
+        ...(merchRow ? [{ id: "merch", label: "MMC x KAUST", icon: "shirt" as const, href: localHref(MERCH_PATH, locale), out: true }] : []),
       ] },
       // staging (B08-A, the owner's pick 2026-12-01): with the site's own store open, two groups of their own. SHOPPING:
       // Orders (the Purchases page: the store's orders with the rest), Saved (the Saved page: the store's hearts, saved

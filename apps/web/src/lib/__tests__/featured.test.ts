@@ -34,7 +34,9 @@ const SWIM = comm("2099-11-18-sw", "swim", '{"_time":"07:00 - 08:00","_feat":1}'
 const SWIM2 = comm("2099-11-25-sw", "swim", '{"_time":"07:00 - 08:00","_feat":1}');
 const DEFE = comm("2099-11-27-df", "defe5k", '{"_time":"19:00"}');
 const PM = comm("2099-11-15-pm", "petromin", '{"_time":"19:00 - 21:00","_feat":1}', { paid_ride: true });
-const JCC = { id: "2099-11-22", session_date: "2099-11-22", status: "open", event_kind: null, ride_kind: null, title: null, capacity: 40, bike_slots: '{"_time":"21:00 - 23:00","_feat":1}', location: "JCC", meet_url: null };
+const JCC = { id: "2099-11-22", session_date: "2099-11-22", status: "open", event_kind: null, ride_kind: null, title: null, capacity: 40, bike_slots: '{"_time":"21:00 - 23:00"}', location: "JCC", meet_url: null };
+// a circuit night staff featured (the owner's pick XF12, 2026-12-01: the switch is theirs on a circuit night too)
+const JCC_ON = { ...JCC, bike_slots: '{"_time":"21:00 - 23:00","_feat":1}' };
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 /** Every element of `type` in a tree a page returned, its own children unrendered. */
@@ -81,8 +83,12 @@ describe.skip("what the page gives the steps", () => {
     const dates = props.events.find((e) => e.key === "community")!.sessions;
     // the page keeps the dates soonest first; the steps put the featured ones first (lib/event-info.ts featuredFirst)
     expect(dates.map((s) => [s.id, !!s.feat])).toEqual([["2099-11-16", true], ["2099-11-18-sw", true], ["2099-11-21-yg", true], ["2099-11-23", false]]);
-    // a circuit night is never featured, whatever its settings say
+    // a circuit night is not featured as it is made
     expect(props.events.find((e) => e.key === "jcc")!.sessions.map((s) => s.feat)).toEqual([undefined]);
+    // and is once staff switch it on (XF12, 2026-12-01), on a card that names its own event
+    const on = (await experiences([YG, SAT_PLAIN, JCC_ON])).props;
+    expect(on.featured).toEqual([{ ev: "community", id: "2099-11-21-yg" }, { ev: "jcc", id: "2099-11-22" }]);
+    expect(on.events.find((e) => e.key === "jcc")!.sessions.map((s) => !!s.feat)).toEqual([true]);
   });
   it("gives a featured date its day as a tile, and yoga how long it runs", async () => {
     const dates = (await experiences([YG, SAT, SWIM])).props.events.find((e) => e.key === "community")!.sessions;

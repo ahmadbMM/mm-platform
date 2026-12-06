@@ -2,7 +2,7 @@
 // (MicromobilityRentalsSystem app.src.html). Do not edit here: change it in the booking app and
 // run the script again, so the two never disagree.
 export type NoticeBlock = { h?: string; p?: string; ul?: string[]; table?: { head: string[]; rows: string[][] } };
-export const PRIVACY_VERSION = "2026-11-28";
+export const PRIVACY_VERSION = "2026-12-02";
 // The last version riders must confirm: an account that confirmed it or any later one is not asked again.
 export const PRIVACY_ASK_FROM = "2026-10-02";
 export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
@@ -183,9 +183,19 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "Deciding whether to give you the badge. The proof is deleted as soon as our team answers."
      ],
      [
+      "MMC x KAUST collection orders: the items, sizes and colours you order, where you collect them, the payment proof you attach (a picture or a PDF of your bank transfer) and our team’s answer",
+      "Always optional: only if you order from the collection. Seen by you (except the proof, once sent) and our staff.",
+      "Checking your payment, reserving your items and handing them to you. The proof is deleted 30 days after our team decides on the order."
+     ],
+     [
       "Distance leaderboards: the distances of the bike sessions you finish, a distance our team enters for you, and a distance you add (one ride or a total over dates) with its proof (a picture or a PDF) and your comment",
       "The leaderboards are worked out from your rides. Adding a distance is always optional. Members are ranked on the leaderboards that anyone can open: your full name, your place and your distance show there. The proof and comment are seen by you and our staff only.",
       "Showing the leaderboards and their Gold, Silver and Bronze badges, and deciding whether to count a distance you add. The proof is deleted as soon as our team answers."
+     ],
+     [
+      "Race and competition results: when you take part in a race or competition (such as Race Arabia, Victory Lap or Masafat), your full name, your place, your category and your time, as the organisers publish them",
+      "Only when our team posts the results of an event you took part in. Shown to signed-in riders in our app and on our website, with a link to the organisers’ full results. We also note which posts your account has already seen, so each one pops up only once.",
+      "Sharing and celebrating our riders’ results"
      ],
      [
       "Bookings and rides: rides booked, when you booked, your party, check-in and return times, bike used, payments, add-ons, waiver agreement, ratings, whether you said before a session that you are still coming or running late (and by about how many minutes), a note for the desk if you write one with a booking (seen only by you and our staff), and any bike problem you report from your ticket (the fault you pick, a short note if you add one, and when)",
@@ -414,6 +424,8 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>Technical error reports:</strong> deleted after 90 days.",
     "<strong>The proof you attach to a badge request:</strong> deleted as soon as our team answers the request.",
     "<strong>The proof you attach to a distance for the leaderboards:</strong> deleted as soon as our team answers; the distance itself is kept while you have an account.",
+    "<strong>The payment proof you attach to an MMC x KAUST collection order:</strong> deleted 30 days after our team approves or declines the order (or you cancel it); the order itself is kept as a payment record.",
+    "<strong>Race and competition results:</strong> kept until our staff remove the post; which posts your account has seen is deleted with your account.",
     "<strong>Your Updates list:</strong> each message is deleted after 90 days.",
     "<strong>Booking reminders:</strong> kept until 30 days after we tell you, or after the reminder ends because the date can no longer be booked by you; deleted at once if you remove it, or when its date passes before booking opens.",
     "<strong>The Saturdays you plan to come:</strong> deleted when the month ends.",
@@ -641,9 +653,19 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "تحديد ما إذا كنا سنمنحك الوسام. ويُحذف الإثبات فور ردّ فريقنا."
      ],
      [
+      "طلبات مجموعة MMC x KAUST: القطع والمقاسات والألوان التي تطلبها، ومكان استلامها، وإثبات الدفع الذي ترفقه (صورة أو ملف PDF لتحويلك البنكي)، وردّ فريقنا",
+      "اختيارية دائمًا: فقط إذا طلبت من المجموعة. يراها أنت (عدا الإثبات بعد إرساله) وموظفونا.",
+      "التحقق من دفعتك، وحجز قطعك، وتسليمها لك. يُحذف الإثبات بعد 30 يومًا من قرار فريقنا بشأن الطلب."
+     ],
+     [
       "لوحات المتصدرين للمسافات: مسافات جلسات الدراجة التي تُكملها، والمسافة التي يُدخلها فريقنا لك، والمسافة التي تضيفها (رحلة واحدة أو مجموع خلال فترة) مع إثباتها (صورة أو ملف PDF) وتعليقك",
       "تُحسب اللوحات من رحلاتك. إضافة مسافة اختيارية دائمًا. يُرتَّب الأعضاء في لوحات يمكن لأي شخص فتحها: يظهر فيها اسمك الكامل ومركزك ومسافتك. الإثبات والتعليق لا يراهما إلا أنت وموظفونا.",
       "عرض لوحات المتصدرين وأوسمتها الذهبية والفضية والبرونزية، وتحديد ما إذا كنا سنحتسب المسافة التي تضيفها. ويُحذف الإثبات فور ردّ فريقنا."
+     ],
+     [
+      "نتائج السباقات والمنافسات: عند مشاركتك في سباق أو منافسة (مثل ريس أرابيا أو فيكتوري لاب أو مسافات)، اسمك الكامل ومركزك وفئتك ووقتك كما ينشرها المنظمون",
+      "فقط عندما ينشر فريقنا نتائج فعالية شاركت فيها. تظهر للراكبين المسجلين في تطبيقنا وعلى موقعنا، مع رابط إلى النتائج الكاملة لدى المنظمين. ونسجّل أيضًا المنشورات التي رآها حسابك، لكي يظهر كل منشور مرة واحدة فقط.",
+      "مشاركة نتائج راكبينا والاحتفاء بها"
      ],
      [
       "الحجوزات والرحلات: الرحلات المحجوزة، ووقت الحجز، ومرافقوك، وأوقات تسجيل الوصول والإرجاع، والدراجة المستخدمة، والمدفوعات، والإضافات، والموافقة على الإقرار، والتقييمات، وما إذا أكّدت قبل الجلسة أنك ما زلت قادمًا أو أنك ستتأخر (وبكم دقيقة تقريبًا)، وملاحظة لفريق الاستقبال إن كتبتها مع الحجز (لا يراها إلا أنت وموظفونا)، وأي مشكلة في الدراجة تُبلغ عنها من تذكرتك (العطل الذي تختاره، وملاحظة قصيرة إن أضفتها، ووقت البلاغ)",
@@ -872,6 +894,8 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>تقارير الأخطاء التقنية:</strong> تُحذف بعد 90 يومًا.",
     "<strong>الإثبات الذي ترفقه بطلب وسام:</strong> يُحذف فور ردّ فريقنا على الطلب.",
     "<strong>الإثبات الذي ترفقه بمسافة للوحات المتصدرين:</strong> يُحذف فور ردّ فريقنا؛ وتُحفظ المسافة نفسها ما دام حسابك قائمًا.",
+    "<strong>إثبات الدفع الذي ترفقه بطلب من مجموعة MMC x KAUST:</strong> يُحذف بعد 30 يومًا من قبول فريقنا للطلب أو رفضه (أو إلغائك له)؛ ويُحفظ الطلب نفسه سجلًّا للدفع.",
+    "<strong>نتائج السباقات والمنافسات:</strong> نحتفظ بها حتى يزيل موظفونا المنشور؛ وتُحذف سجلات المنشورات التي رآها حسابك مع حسابك.",
     "<strong>قائمة التحديثات:</strong> تُحذف كل رسالة بعد 90 يومًا.",
     "<strong>تذكيرات الحجز:</strong> تُحفظ حتى 30 يومًا بعد إخبارك، أو بعد انتهاء التذكير لأن الموعد لم يعد متاحًا لك؛ وتُحذف فورًا إن أزلتها، أو عند مرور الموعد قبل فتح الحجز.",
     "<strong>أيام السبت التي تنوي الحضور فيها:</strong> تُحذف بانتهاء الشهر.",

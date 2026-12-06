@@ -1,12 +1,19 @@
 // A stand-in for the database the booking steps on /experiences talk to (tests-booking/, playwright.booking.config.ts), in
 // memory: the sessions ahead (a circuit night that sells add-ons, a Saturday Social Ride for members, a men-only pool session,
-// yoga, a Farm House Night, a ticketed event), the bike prices, two add-ons, and one signed-in rider, "Sara Khalid" (id
+// yoga, a Farm House Night, a ticketed event on two dates, the first closed as fully booked), the bike prices, two add-ons, and one signed-in rider, "Sara Khalid" (id
 // c-test, any token), with no booking yet. customer_create_booking keeps what it is given and answers as the database does:
 // a place on an open session, the waitlist on a full one, or the refusal the scene asks for (POST /__scene {refuse:
 // "TYPE_FULL"}), and a bike type's own places all taken (POST /__scene {fullTypes: ["Road"]}). The browser's own calls (promo_lookup, reserve_funnel_add) are answered too, with CORS. Test-only routes
 // (POST /__reset, POST /__scene, GET /__state) set and read the scene; they are not part of any real API. Nothing here
 // reaches a real database.
+// For the rebuilt booking steps (tests-booking/xp-book.spec.ts): the riders an account keeps - customer_riders_list,
+// customer_rider_save and customer_rider_remove, as the database answers them (a list, one object, a boolean; a scene
+// may seed them with {riders: [...]} or take the three functions away with {ridersOff: true}, as on a database that
+// does not have them yet); the note for the booth (booking_note_set); and an account made or signed in from inside the
+// steps - customer_exists, customer_signup (the stub's one rider becomes the new account: no booking, not a member),
+// customer_consents, customer_set_emergency(2), and customer_login (any identifier with the password "ride-safe-2026").
 import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.STUB_PORT || 8796);
 const pad = (n) => String(n).padStart(2, "0");
@@ -23,6 +30,21 @@ const SESSIONS = () => [
   { ...base, id: "t-swim", session_date: day(4), day: wd(day(4)), status: "open", ride_kind: "swim", event_kind: "community", bike_slots: JSON.stringify({ _time: "19:00-20:00" }), open_to_all: true, paid_ride: false, capacity: 20, needs_approval: true, gender_only: "male" },
   { ...base, id: "t-yg", session_date: day(5), day: wd(day(5)), status: "open", ride_kind: "yoga", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00-18:00" }), open_to_all: true, paid_ride: false, capacity: 15, needs_approval: false },
   { ...base, id: "t-fh", session_date: day(6), day: wd(day(6)), status: "open", ride_kind: "farm", event_kind: "community", bike_slots: JSON.stringify({ _time: "18:00-19:00" }), open_to_all: false, paid_ride: false, capacity: 130, needs_approval: true },
+  // a ticketed event twice (the rebuilt Experiences' list, tests-booking/xp-list.spec.ts): the first closed as fully booked,
+  // the next with places, paid per person and featured by staff's switch
+  { ...base, id: "t-ev1", session_date: day(8), day: wd(day(8)), status: "closed", ride_kind: "event", event_kind: "community", title: "Community Supper", title_ar: "عشاء المجتمع", bike_slots: JSON.stringify({ _time: "19:00-21:00", _fbk: 1 }), open_to_all: true, paid_ride: true, price: 130, capacity: 30, needs_approval: false },
+  // the kinds with questions of their own (tests-booking/xp-kinds.spec.ts), each on its own day after every date above so
+  // the lists the other specs read keep their order, and none featured (_feat 0): a Petromin night (its tag holders'
+  // alone, so listed to nobody else), the DEFE 5KM Run and Run for Her (members, free), the KAUST Triathlon (members; a
+  // place in the group is free), Victory Lap (150 an athlete) and Arena Heros (140 an athlete, open to everyone). The Blood
+  // Donation event has no date here: with none, its kind is not found, which xp-foundation.spec.ts checks
+  { ...base, id: "t-pm", session_date: day(10), day: wd(day(10)), status: "open", ride_kind: "petromin", event_kind: "community", bike_slots: JSON.stringify({ _time: "20:00-22:00", _feat: 0, Road: 10, Hybrid: 10, "Road Carbon": 2, _inv: "https://stubdb.supabase.co/storage/v1/object/public/photos/p/pminv-test.jpg" }), open_to_all: false, paid_ride: true, capacity: 40, needs_approval: false },
+  { ...base, id: "t-df", session_date: day(11), day: wd(day(11)), status: "open", ride_kind: "defe5k", event_kind: "community", bike_slots: JSON.stringify({ _time: "19:00-20:00", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 100, needs_approval: false },
+  { ...base, id: "t-rh", session_date: day(12), day: wd(day(12)), status: "open", ride_kind: "runher", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 80, needs_approval: false, location: "JYC" },
+  { ...base, id: "t-kt", session_date: day(13), day: wd(day(13)), status: "open", ride_kind: "ktri", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-10:00", _feat: 0 }), open_to_all: false, paid_ride: false, capacity: 50, needs_approval: false },
+  { ...base, id: "t-vl", session_date: day(14), day: wd(day(14)), status: "open", ride_kind: "vlap", event_kind: "community", bike_slots: JSON.stringify({ _time: "16:00-22:00", _feat: 0 }), open_to_all: false, paid_ride: true, price: 150, capacity: 500, needs_approval: false },
+  { ...base, id: `${day(15)}-ah`, session_date: day(15), day: wd(day(15)), status: "open", ride_kind: "arena", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-20:00", _feat: 0 }), open_to_all: true, paid_ride: true, price: 140, capacity: 200, needs_approval: false, location: "Gymnation, Tahlia Street", vl: { pair: false } },
+  { ...base, id: "t-ev2", session_date: day(9), day: wd(day(9)), status: "open", ride_kind: "event", event_kind: "community", title: "Community Supper", title_ar: "عشاء المجتمع", bike_slots: JSON.stringify({ _time: "19:00-21:00", _feat: 1 }), open_to_all: true, paid_ride: true, price: 130, capacity: 30, needs_approval: false },
 ];
 const PRICES = [{ type: "Road", price: 75 }, { type: "Hybrid", price: 57.5 }, { type: "Mountain", price: 57.5 }, { type: "Kids", price: 57.5 }, { type: "Any", price: 57.5 }, { type: "Road Carbon", price: 250 }];
 const INVENTORY = [
@@ -34,7 +56,10 @@ function fresh() {
   return {
     profile: { id: "c-test", name: "Sara Khalid", email: "sara@example.com", phone: "+966500000001", height: 168, type_preference: "Hybrid", birth_date: "1994-03-02",
       country: "Saudi Arabia", city: "Jeddah", nationality: "Saudi Arabia", gender: "female", hidden_types: null, default_pay: null },
-    member: true, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
+    member: true, petromin: false, fix: [], refuse: null, full: [], fullTypes: [], lockers: [],
+    riders: [], ridersOff: false, emergency: null, consents: null,
+    // KAUST Triathlon relay teams of the date, by code: { race, taken: "swim,run", n, mates: [{ first, legs }] }
+    teams: {},
     bookings: [],
     writes: [],
     seq: 1,
@@ -50,13 +75,18 @@ const READS = {
   customer_seen: () => null,
   my_bookings: () => st.bookings,
   community_member: () => st.member,
-  petromin_member: () => false,
+  petromin_member: () => st.petromin,
   vlap_member: () => false,
   saturday_link_only: () => false,
   customer_fix_fields: () => st.fix,
-  customer_emergency: () => [{ emergency_name: "Ali Saleh", emergency_phone: "+966500000002", emergency_relation: "sibling" }],
+  customer_emergency: () => [st.emergency
+    ? { emergency_name: st.emergency.name, emergency_phone: st.emergency.phone, emergency_relation: st.emergency.relation }
+    : { emergency_name: "Ali Saleh", emergency_phone: "+966500000002", emergency_relation: "sibling" }],
+  customer_about: () => [{ profession: null, workplace: null, heard_from: null, sign_in: "password" }],
   customer_sport: () => [{ competes: false, federations: [], other: null, asked: true }],
   customer_vl_teams: () => [],
+  // a relay racer's teams (rentals 20261201170000): the code, their legs, and each teammate's first name and legs
+  customer_tri_teams: () => st.bookings.filter((b) => b.tri_team).map((b) => ({ entry_id: b.id, team: b.tri_team, legs: b.tri_legs, mates: st.teams[b.tri_team]?.mates ?? [] })),
   customer_blood_rewards: () => [],
   // lockers on the circuit night (the review's picker, components/booking/LockerPick.tsx): 6-8 PM, 9-11 PM or both
   customer_locker_offer: (a) => (a.p_session === "t-jcc"
@@ -67,6 +97,8 @@ const READS = {
     taken: { e: ["3"], l: ["3"] },
   }),
   customer_lockers: () => st.lockers,
+  customer_exists: () => false,
+  customer_login: (a) => (a.p_pwd === "ride-safe-2026" ? [{ id: st.profile.id, name: st.profile.name, email: st.profile.email, session_token: "a1b2c3d4e5f6a7b8c9d0" }] : []),
   promo_lookup: (a) => (String(a.p_code).toUpperCase() === "SAVE10" ? { ok: true, code: "SAVE10", kind: "pct", value: 10, applies_to: null } : { ok: false, reason: "invalid" }),
   reserve_funnel_add: () => null,
   list_sessions: (_a, q) => {
@@ -80,17 +112,64 @@ const refusal = (code) => ({
   MEMBERS_FIRST: { code: "P0001", message: "MEMBERS_FIRST", details: new Date(Date.now() + 2 * 86400e3).toISOString() },
   WAITLIST_FULL: { code: "P0001", message: "WAITLIST_FULL", details: "" },
   PLACE_GONE: { code: "P0001", message: "PLACE_GONE", details: "" },
+  GROUP_CAP: { code: "P0001", message: "Up to 2 riders per booking on this ride.", details: "GROUP_CAP" },
 }[code] ?? { code: "P0001", message: code, details: "" });
+// The rules the database's own triggers hold for the kinds with questions of their own, as their migrations write them
+// (rentals 20261018150000 _defe_run_guard, 20261005230000 _run_entry_guard): the refusal, or null.
+const P0001 = (message, details) => ({ code: "P0001", message, details });
+const words = (v) => String(v ?? "").trim().split(/\s+/).filter(Boolean).length;
+function guard(s, e) {
+  if (!s) return null;
+  const live = st.bookings.filter((b) => b.session_id === s.id && !["cancelled", "removed", "noshow"].includes(b.status));
+  // members only, but a Petromin night is its tag holders' too (_community_booking_gate, rentals 20261012180000)
+  if (s.event_kind === "community" && s.open_to_all === false && !st.member && !(s.ride_kind === "petromin" && st.petromin)) return P0001("This session is for community members only.", "MEMBERS_ONLY");
+  // a Petromin night's party: the account and one guest (_group_ride_cap)
+  if (s.ride_kind === "petromin" && live.length >= 2) return P0001("Up to 2 riders per booking on this ride.", "GROUP_CAP");
+  if (s.ride_kind === "defe5k") {
+    const p = st.profile, em = READS.customer_emergency()[0];
+    if (words(p.name) < 2 || !String(p.email ?? "").trim() || !em.emergency_name || !em.emergency_phone || !em.emergency_relation) return P0001("Runner details are missing.", "RUN_DETAILS");
+    if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
+  }
+  // Run for Her (rentals 20261005230000 _run_entry_guard, 20261006180000): a distance, 18 or over on the day, the
+  // details, the agreement to share them, one place
+  if (s.ride_kind === "runher") {
+    const p = st.profile, em = READS.customer_emergency()[0];
+    if (e.run_km !== 3 && e.run_km !== 5) return P0001("Pick 3 km or 5 km.", "RUN_KM");
+    const b = /^\d{4}-\d{2}-\d{2}$/.test(String(p.birth_date ?? "")) ? p.birth_date : null;
+    if (!b || `${Number(b.slice(0, 4)) + 18}${b.slice(4)}` > s.session_date) return P0001("Runners must be 18 or over.", "RUN_AGE");
+    if (words(p.name) < 2 || !String(p.email ?? "").trim() || !em.emergency_name || !em.emergency_phone || !em.emergency_relation) return P0001("Runner details are missing.", "RUN_DETAILS");
+    if (e.share_ok !== true) return P0001("Agree to share your details for the race.", "RUN_SHARE");
+    if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
+  }
+  // the KAUST Triathlon (rentals 20261201170000 _ktri_entry_guard): a visitor is a member, with no bike; one place
+  if (s.ride_kind === "ktri") {
+    if (e.tri_race === "visitor" && !st.member) return P0001("Visitor places are for community members.", "NOT_MEMBER");
+    if (e.tri_race === "visitor" && e.type_preference !== "Own") return P0001("A visitor books no bike.", "VISITOR_NO_BIKE");
+    if (live.length) return P0001("One place per person on this session.", "ONE_PER_SESSION");
+  }
+  return null;
+}
+/** The columns the database sets or keeps on a kind's row: a DEFE run is 5 km whoever writes it, and its race question
+ *  starts unanswered; a Run for Her row is stamped when its runner agreed to share their details. */
+function kindCols(s, e) {
+  if (s && s.ride_kind === "defe5k") return { run_km: 5, race_reg: null, session_date: s.session_date };
+  // a KAUST Triathlon row keeps its race; a team is never set with the booking, and the race question starts unanswered
+  if (s && s.ride_kind === "ktri") return { tri_race: e.tri_race ?? null, tri_team: null, tri_legs: null, race_reg: null };
+  if (s && s.ride_kind === "runher") return { data_share_at: e.share_ok === true ? new Date().toISOString() : null };
+  return {};
+}
 const WRITES = {
   customer_create_booking: (a) => {
     if (st.refuse) return { status: 400, body: refusal(st.refuse) };
     const out = [];
     for (const e of a.p_entries ?? []) {
       const s = sessions().find((x) => x.id === e.session_id);
+      const no = guard(s, e);
+      if (no) return { status: 400, body: no };
       const id = `b-${st.seq++}`;
       const status = s && s.status === "full" ? "waitlist" : "waiting";
-      const price = s && s.event_kind === "community" && !s.paid_ride ? 0 : e.type_preference === "Road" ? 75 : e.type_preference === "Own" ? 0 : 57.5;
-      const row = { ...e, id, customer_id: "c-test", status, queue_num: status === "waitlist" ? 0 : 10 + st.seq, waitlist_num: status === "waitlist" ? st.seq : null, price, paid: false };
+      const price = s && s.event_kind === "community" && !s.paid_ride ? 0 : e.type_preference === "Road" ? 75 : e.type_preference === "Road Carbon" ? 250 : e.type_preference === "Own" ? 0 : 57.5;
+      const row = { ...e, ...kindCols(s, e), id, customer_id: "c-test", status, queue_num: status === "waitlist" ? 0 : 10 + st.seq, waitlist_num: status === "waitlist" ? st.seq : null, price, paid: false };
       st.bookings.push(row);
       out.push({ id, queue_num: row.queue_num, status, waitlist_num: row.waitlist_num, price });
     }
@@ -112,8 +191,94 @@ const WRITES = {
     });
     return { status: 200, body: { ok: true, lockers, rows: [] } };
   },
+  // the riders an account keeps (rentals xp2-db): one object back, a rider of the same name changed rather than added twice
+  customer_rider_save: (a) => {
+    if (st.ridersOff) return GONE("customer_rider_save");
+    const r = a.p_rider ?? {};
+    const name = String(r.name ?? "").replace(/-/g, " ").replace(/\s+/g, " ").trim();
+    if (name.length < 2 || name.length > 60) return { status: 400, body: { code: "22023", message: "BAD_INPUT", details: "name" } };
+    const h = r.height_cm == null || r.height_cm === "" ? null : Number(r.height_cm);
+    if (h !== null && !(Number.isInteger(h) && h >= 100 && h <= 250)) return { status: 400, body: { code: "22023", message: "BAD_INPUT", details: "height" } };
+    const same = st.riders.find((x) => (r.id ? x.id === r.id : x.name.toLowerCase() === name.toLowerCase()));
+    if (r.id && !same) return { status: 400, body: { code: "P0002", message: "NOT_FOUND", details: "" } };
+    if (!same && st.riders.length >= 12) return { status: 400, body: { code: "P0001", message: "RIDERS_FULL", details: "" } };
+    const row = same ?? { id: randomUUID() };
+    Object.assign(row, { name, height_cm: h, bike_type: r.bike_type || null });
+    if (!same) st.riders.push(row);
+    return { status: 200, body: row };
+  },
+  customer_rider_remove: (a) => {
+    if (st.ridersOff) return GONE("customer_rider_remove");
+    const n = st.riders.length;
+    st.riders = st.riders.filter((x) => x.id !== a.p_rider_id);
+    return { status: 200, body: st.riders.length < n };
+  },
+  // the rider's note for the booth, on the booking named (rentals 20261119600300)
+  booking_note_set: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_booking);
+    if (!b) return { status: 200, body: { ok: false, error: "none" } };
+    b.rider_note = String(a.p_note ?? "").trim() || null;
+    return { status: 200, body: { ok: true, note: b.rider_note } };
+  },
+  // an account made inside the booking steps: the stub's one rider becomes it, with no booking and no membership
+  customer_signup: (a) => {
+    st.profile = { id: a.p_id, name: a.p_name, email: a.p_email, phone: a.p_phone, height: a.p_height, type_preference: a.p_type_preference, birth_date: null,
+      country: null, city: null, nationality: null, gender: a.p_gender, hidden_types: null, default_pay: null };
+    st.member = false; st.bookings = []; st.riders = [];
+    return { status: 200, body: [{ id: a.p_id, session_token: "n1e2w3a4c5c6o7u8n9t0" }] };
+  },
+  customer_consents: (a) => { st.consents = { privacy: a.p_privacy, news: a.p_ride_news }; return { status: 200, body: true }; },
+  customer_set_emergency: (a) => { st.emergency = { name: a.p_name, phone: a.p_phone, relation: a.p_relation }; return { status: 200, body: true }; },
+  customer_set_emergency2: () => ({ status: 200, body: true }),
+  // the account's own details (the runner step saves what changed, through /api/account/profile)
+  customer_update_profile: (a) => {
+    Object.assign(st.profile, { name: a.p_name, email: a.p_email, phone: a.p_phone, height: a.p_height, type_preference: a.p_type_preference, birth_date: a.p_birth_date, country: a.p_country, city: a.p_city, nationality: a.p_nationality });
+    return { status: 200, body: true };
+  },
+  // "Have you registered for the race?" on a DEFE run place (rentals 20261018150000)
+  customer_set_race_reg: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_entry_id);
+    if (!b || !["yes", "no"].includes(a.p_answer)) return { status: 200, body: false };
+    b.race_reg = a.p_answer;
+    return { status: 200, body: true };
+  },
+  // the KAUST Triathlon's race on a booked row, and a relay racer's team (rentals 20261122150000, 20261201170000)
+  customer_set_tri_race: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_entry_id);
+    if (!b || b.tri_race === "visitor") return { status: 200, body: false };
+    if (!["oly", "spr", "oly_team", "spr_team", "champs"].includes(a.p_race)) return { status: 400, body: { code: "22023", message: "BAD_INPUT", details: "tri_race" } };
+    b.tri_race = a.p_race;
+    return { status: 200, body: true };
+  },
+  customer_tri_team: (a) => {
+    const b = st.bookings.find((x) => x.id === a.p_entry_id);
+    if (!b) return { status: 400, body: P0001("NOT_FOUND", "") };
+    if (!["oly_team", "spr_team"].includes(b.tri_race)) return { status: 400, body: P0001("NOT_RELAY", "") };
+    const legs = String(a.p_legs ?? "").split(",").filter(Boolean);
+    if (a.p_op === "new") { b.tri_team = "KT-7QX4"; b.tri_legs = legs.join(","); st.teams[b.tri_team] = { race: b.tri_race, taken: b.tri_legs, n: 1, mates: [] }; }
+    else if (a.p_op === "join") {
+      const code = /^KT-/.test(a.p_code ?? "") ? a.p_code : `KT-${a.p_code}`, team = st.teams[code];
+      if (!team) return { status: 400, body: P0001("NO_TEAM", "") };
+      if (team.n >= 3) return { status: 400, body: P0001("TEAM_FULL", "") };
+      if (legs.some((l) => String(team.taken).split(",").includes(l))) return { status: 400, body: P0001("LEG_TAKEN", "") };
+      b.tri_team = code; b.tri_legs = legs.join(","); b.tri_race = team.race;
+    }
+    return { status: 200, body: { team: b.tri_team, legs: b.tri_legs, race: b.tri_race } };
+  },
   customer_set_height: (a) => { st.profile.height = a.p_height; return { status: 200, body: true }; },
   customer_set_birth_nat: (a) => { st.profile.birth_date = a.p_birth_date; st.profile.nationality = a.p_nationality; return { status: 200, body: true }; },
+};
+
+// a function this database does not have, as PostgREST says it
+const GONE = (fn) => ({ status: 404, body: { code: "PGRST202", message: `Could not find the function public.${fn}` } });
+// reads that may be refused (never counted among the writes)
+const ASKS = {
+  customer_riders_list: () => (st.ridersOff ? GONE("customer_riders_list") : { status: 200, body: st.riders }),
+  // a relay team's code read before the booking (rentals 20261201170000 tri_team_peek): one row, or none
+  tri_team_peek: (a) => {
+    const code = /^KT-/.test(a.p_code ?? "") ? a.p_code : `KT-${a.p_code}`, team = st.teams[code];
+    return { status: 200, body: team && a.p_session_id === "t-kt" ? [{ team: code, race: team.race, taken: team.taken, n: team.n, is_full: team.n >= 3 }] : [] };
+  },
 };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,HEAD,OPTIONS,PATCH", "Access-Control-Expose-Headers": "content-range" };
@@ -136,6 +301,7 @@ createServer((req, res) => {
     const m = /^\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url.pathname);
     if (m) {
       const fn = m[1];
+      if (fn in ASKS) { const r = ASKS[fn](a); return send(res, r.status, r.body); }
       if (fn in WRITES) { st.writes.push({ fn, a }); const r = WRITES[fn](a); return send(res, r.status, r.body); }
       if (fn in READS) return send(res, 200, READS[fn](a, url.search));
       return send(res, 404, { code: "PGRST202", message: `Could not find the function public.${fn}` });

@@ -28,9 +28,8 @@ describe("the steps", () => {
     expect(regSteps({ kind: "workshop" })).toEqual([1, 3]);
     // an event's seats, the Farm House Night's family, a run, a race and the donor have a step of their own (_regSteps);
     // yoga, like the pool, goes straight to the review
-    // staging: its own booking flow keeps step 2 for the bikes alone (lib/booking.ts regSteps)
-    expect(regSteps({ kind: "event" })).toEqual([1, 3]);
-    expect(regSteps({ kind: "farm" })).toEqual([1, 3]);
+    expect(regSteps({ kind: "event" })).toEqual([1, 2, 3]);
+    expect(regSteps({ kind: "farm" })).toEqual([1, 2, 3]);
     expect(regSteps({ kind: "yoga" })).toEqual([1, 3]);
     expect(nextStep({ kind: "workshop" }, 1)).toBe(3);
     expect(prevStep({ kind: "workshop" }, 3)).toBe(1);
@@ -247,7 +246,8 @@ describe("the server's checks", () => {
     expect(live).toMatchObject({ kind: "jcc", open: true, capacity: 40, approval: false, free: false });
     expect(liveSession(row, "2026-10-07")!.open).toBe(false);
     expect(liveSession({ ...row, status: "closed" }, "2026-10-03")!.open).toBe(false);
-    expect(liveSession({ ...row, event_kind: "community", ride_kind: "petromin" }, "2026-10-03")!.open).toBe(false);
+    // a Petromin night is booked on the site since XB02-A (the route asks petromin_member or community_member)
+    expect(liveSession({ ...row, event_kind: "community", ride_kind: "petromin" }, "2026-10-03")!.open).toBe(true);
     expect(liveSession({ ...row, event_kind: "community", ride_kind: "saturday", spots: 25 }, "2026-10-03")).toMatchObject({ approval: true, members: true, free: true, capacity: 25 });
     expect(liveSession({ ...row, event_kind: "community", ride_kind: "event", paid_ride: true, price: "40", open_to_all: true }, "2026-10-03")).toMatchObject({ seat: 40, members: false });
   });
@@ -314,6 +314,9 @@ describe("the server's checks", () => {
     const a = accountFrom("Sara", { height: 172, hidden_types: "Road Carbon, Kids", default_pay: "house:Road,Hybrid" }, rows, true, null);
     expect(a).toMatchObject({ height: 172, hidden: ["Road Carbon", "Kids"], house: ["Road", "Hybrid"], member: true, rejected: ["b"], live: { a: 2 }, asks: [], profileGate: "profile" });
     expect(accountFrom("Sara", { birth_date: "1990-01-01", nationality: "Saudi Arabia", default_pay: "house" }, rows, false, []).profileGate).toBe("none");
+    // A VIP (profile 'vip', 2026-12-06): bike rentals only, never their own bike or a session without a bike
+    expect(accountFrom("Sara", { default_pay: "vip" }, [], false, null).house).toEqual(["Road", "Hybrid", "Mountain", "Kids", "Road Carbon"]);
+    expect(accountFrom("Sara", { default_pay: "house" }, [], false, null).house).toBe("all");
     expect(asksOf(["birth_date", "nationality"], {})).toEqual({ asks: [], communityOnly: true });
     expect(asksOf(["email", "birth_date"], {})).toEqual({ asks: ["email", "birth_date"], communityOnly: false });
     expect(accountFrom("Sara", {}, [], false, ["nationality"]).profileGate).toBe("community");
