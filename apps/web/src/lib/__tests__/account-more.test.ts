@@ -424,6 +424,8 @@ describe("where the check-up's Add details goes (lib/fix-pages.ts)", () => {
     expect(fixPageFor(["nationality"])).toBe("/account/personal");
     expect(fixPageFor(["whatsapp", "birth_date"])).toBe("/account/contact");
     expect(fixPageFor(["instagram"])).toBe("/account/about");
+    expect(fixPageFor(["profession", "workplace"])).toBe("/account/about"); // a Community member's (20261206170000)
+    expect(onFixPage("/account/about", ["workplace"])).toBe(true);
     expect(fixPageFor(["sport"])).toBe("/account/sport");
     expect(fixPageFor(["nationality", "password"])).toBeNull();
     expect(fixPageFor(["tag_saturday"])).toBeNull();
