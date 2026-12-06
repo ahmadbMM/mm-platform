@@ -7,6 +7,7 @@ import {
   RESULTS_PATH, ageGroups, behindFirst, bodyOf, contestName, contestStats, eventOf, findMine, fold, gapText, legKeys, legShares,
   metaLine, nameKey, readCard, readDetail, readGet, readList, readPopup, readPost, refusalOf, resultDate, resultHref, resultIdParam,
   rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
+  average, behindAgeFirst, certUrl, clockText, strongestLeg, topPercent, vsAverage,
 } from "../results";
 import { accountName, readResult, readResults } from "../results-server";
 import ResultsBoard from "../../components/results/ResultsBoard";
@@ -254,7 +255,7 @@ const oly = (o: Partial<{ g: "" | "F" | "M"; ag: string; sort: string }> = {}) =
 describe("a race's whole results", () => {
   it("reads the contests and the finishers; a contest with no one, a row with no name or contest, are left out", () => {
     expect(D.contests.map((c) => c.k)).toEqual(["oly", "toly"]);
-    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27" });
+    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null });
     expect(D.rows).toHaveLength(8);
     expect(D.rows.map((r) => r.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(D.rows[0]).toMatchObject({ k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", secs: 7096 });
@@ -274,7 +275,7 @@ describe("a race's whole results", () => {
       contests: [{ k: "a b", name: "Bad key" }, { k: "x", name: "", name_ar: "" }, { k: "ok", name: "OK", link: "javascript:alert(1)" }, { k: "ok", name: "Twice" }],
       rows: [{ k: "ok", b: 7, n: "Lina <b>", g: "f", r: "3", gr: -1, ar: 1.5, t: "soon", legs: { swim: ["", "x"], "bad key": ["1:00"], bike: ["1:00", null, "x", 2], run: "1:00" } }],
     })!;
-    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null }]);
+    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null }]);
     expect(d.rows[0]).toMatchObject({ b: "7", n: "Lina <b>", g: "F", r: 3, gr: null, ar: null, t: "soon", secs: null });
     expect(d.rows[0].legs).toEqual([{ k: "bike", time: "1:00", secs: 60, pace: "", place: null, agPlace: 2 }]);
   });
@@ -329,7 +330,7 @@ describe("a race's whole results", () => {
     expect(ageGroups(olyRows)).toEqual(["F16-44", "F56+", "M16-44", "M45-55"]);
     expect(ageGroups(["M56+", "M16-44", "F45-55", "M45-55"].map((ag) => ({ ...olyRows[0], ag })))).toEqual(["F45-55", "M16-44", "M45-55", "M56+"]);
     const st = contestStats(D);
-    expect(st.get("oly")).toEqual({ n: 6, g: { M: 4, F: 2 }, ag: { "M16-44": 3, "F16-44": 1, "F56+": 1, "M45-55": 1 }, first: 7096 });
+    expect(st.get("oly")).toMatchObject({ n: 6, g: { M: 4, F: 2 }, ag: { "M16-44": 3, "F16-44": 1, "F56+": 1, "M45-55": 1 }, first: 7096, legKs: ["swim", "bike", "run"] });
     expect(st.get("toly")).toMatchObject({ n: 2, g: {}, first: 7811 });
     expect(behindFirst(D.rows[0], st.get("oly"))).toBe("—");
     expect(behindFirst(D.rows[1], st.get("oly"))).toBe("+16:00");
@@ -427,5 +428,68 @@ describe("a race's legs come back in the race's order", () => {
     const d = readDetail({ contests: [{ k: "oly", name: "Olympic" }], rows: [{ k: "oly", b: "1", n: "Sara Khalid", t: "2:00:00",
       legs: { run: ["40:00", "", 1, 1], bike: ["1:00:00", "", 1, 1], swim: ["20:00", "", 1, 1], walk: ["1:00", "", 1, 1] } }] });
     expect(d?.rows[0].legs.map((l) => l.k)).toEqual(["swim", "bike", "run", "walk"]);
+  });
+});
+
+// The fuller board (2026-12-06, the user: "include all the details you can in the results page ... legs timings and
+// everything"): the contest's own leg order, the certificate, the contest in numbers and an opened finisher's figures.
+describe("the fuller board's figures", () => {
+  const leg = (t: string, p: number | null = null, a: number | null = null) => [t, "", p, a];
+  const FULL = readDetail({
+    contests: [{ k: "oly", name: "Olympic", team: false, legs: ["swim", "bike", "run"], cert: "https://my.raceresult.com/437828/certificates?key={x}&pdf=1", d: "x", book: "y" },
+      { k: "team", name: "Team", team: true, cert: "https://example.com/no-slot.pdf" }],
+    rows: [
+      { id: "r1", x: "A 7/1", k: "oly", b: "1", n: "Ana Ruiz", ag: "F16-44", g: "F", r: 1, gr: 1, ar: 1, t: "1:00:00", legs: { run: leg("20:00", 1, 1), bike: leg("30:00", 2, 1), swim: leg("10:00", 3, 1) } },
+      { id: "r2", x: "", k: "oly", b: "2", n: "Bo Li", ag: "M16-44", g: "M", r: 2, gr: 1, ar: 1, t: "1:10:00", legs: { swim: leg("8:00", 1, 1), bike: leg("35:00", 1, 1), run: leg("27:00", 3, 1) } },
+      { id: "r3", x: "9", k: "oly", b: "3", n: "Cy Diaz", ag: "M16-44", g: "M", r: 3, gr: 2, ar: 2, t: "1:20:00", legs: { swim: leg("12:00", 2, 2), bike: leg("40:00", 3, 2), run: leg("28:00", 2, 2) } },
+      { k: "team", b: "9", n: "The Team", r: 1, t: "2:00:00", legs: { walk: leg("1:00"), run: leg("59:00"), swim: leg("1:00:00") } },
+    ],
+  })!;
+  const st = contestStats(FULL).get("oly")!;
+  it("draws the legs in the contest's own order, else swim, bike, run and then the rest", () => {
+    expect(FULL.contests[0].legs).toEqual(["swim", "bike", "run"]);
+    expect(FULL.rows[0].legs.map((l) => l.k)).toEqual(["swim", "bike", "run"]);
+    expect(FULL.rows[3].legs.map((l) => l.k)).toEqual(["swim", "run", "walk"]);
+    const own = readDetail({ contests: [{ k: "a", name: "A", legs: ["run", "swim"] }], rows: [{ k: "a", n: "X Y", t: "1:00", legs: { swim: leg("1:00"), bike: leg("2:00"), run: leg("3:00") } }] })!;
+    expect(own.rows[0].legs.map((l) => l.k)).toEqual(["run", "swim", "bike"]);
+    expect(contestStats(own).get("a")!.legKs).toEqual(["run", "swim", "bike"]);
+  });
+  it("reads a row's ids and the organiser's certificate; only an https address with {x} is one", () => {
+    expect(FULL.rows[0]).toMatchObject({ id: "r1", x: "A 7/1" });
+    expect(certUrl(FULL.contests[0], FULL.rows[0])).toBe("https://my.raceresult.com/437828/certificates?key=A%207%2F1&pdf=1");
+    expect(certUrl(FULL.contests[0], FULL.rows[1])).toBeNull(); // no x
+    expect(FULL.contests[1].cert).toBeNull(); // no {x}
+    expect(readDetail({ contests: [{ k: "a", name: "A", cert: "javascript:alert('{x}')" }], rows: [{ k: "a", n: "X Y" }] })!.contests[0].cert).toBeNull();
+  });
+  it("has the contest in numbers: finishers per gender, the fastest, the average finish and each leg's fastest", () => {
+    expect(st).toMatchObject({ n: 3, g: { F: 1, M: 2 }, first: 3600, avg: 4200, legKs: ["swim", "bike", "run"] });
+    expect(st.win?.n).toBe("Ana Ruiz");
+    expect(st.agFirst).toEqual({ "F16-44": 3600, "M16-44": 4200 });
+    expect(st.legs.swim).toMatchObject({ n: 3, avg: 600, best: { time: "8:00", secs: 480 } });
+    expect(st.legs.swim.best.row.n).toBe("Bo Li");
+    expect(st.legs.bike.best.row.n).toBe("Ana Ruiz");
+    expect(average([])).toBeNull();
+    expect(average([1, 2])).toBe(2);
+  });
+  it("tells a finisher's Top N%, the gaps, the finish and each leg against the average, and the strongest leg", () => {
+    expect(topPercent(1, 3)).toBe(34);
+    expect(topPercent(3, 3)).toBe(100);
+    expect(topPercent(1, 1000)).toBe(1);
+    expect(topPercent(null, 3)).toBe(0);
+    expect(topPercent(1, 1)).toBe(0);
+    expect(vsAverage(3600, 4200, 3)).toBe(-600);
+    expect(vsAverage(4800, 4200, 3)).toBe(600);
+    expect(vsAverage(4200, 4200, 3)).toBeNull();
+    expect(vsAverage(3600, 4200, 1)).toBeNull();
+    expect(vsAverage(null, 4200, 3)).toBeNull();
+    expect(clockText(600)).toBe("10:00");
+    expect(clockText(3729)).toBe("1:02:09");
+    expect(behindAgeFirst(FULL.rows[2], st)).toBe("+10:00");
+    expect(behindAgeFirst(FULL.rows[1], st)).toBe("—");
+    expect(behindAgeFirst(FULL.rows[0], st)).toBe(""); // alone in the age group
+    expect(strongestLeg(FULL.rows[0])).toBe("run");
+    expect(strongestLeg(FULL.rows[1])).toBe(""); // swim and bike both first
+    expect(strongestLeg(FULL.rows[2])).toBe(""); // 2, 3, 2: two legs share the best
+    expect(strongestLeg({ ...FULL.rows[2], legs: FULL.rows[2].legs.slice(0, 1) })).toBe(""); // one leg with a place
   });
 });

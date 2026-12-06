@@ -2074,5 +2074,16 @@
   "Your result": "あなたのリザルト",
   "{0} finishers": "完走{0}人",
   "Friday Ride": "金曜ライド",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "土曜ソーシャルライドと同じスタート地点から、コミュニティと走る金曜のライドです。{gather}に集合し、{start}に出発します。予約時に自転車を選び、通常のライド料金を受付でお支払いください。自分の自転車なら無料で、どの自転車にもヘルメットが付きます。"
+  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "土曜ソーシャルライドと同じスタート地点から、コミュニティと走る金曜のライドです。{gather}に集合し、{start}に出発します。予約時に自転車を選び、通常のライド料金を受付でお支払いください。自分の自転車なら無料で、どの自転車にもヘルメットが付きます。",
+  "Average finish": "平均フィニッシュタイム",
+  "Behind age group first": "年代別トップとの差",
+  "Certificate": "完走証",
+  "Fastest": "最速",
+  "Finishers": "完走者",
+  "Strongest leg": "最も強い種目",
+  "Team": "チーム",
+  "Top {0}%": "上位{0}%",
+  "{0} faster than average": "平均より{0}速い",
+  "{0} slower than average": "平均より{0}遅い",
+  "{0} women · {1} men": "女子{0}人・男子{1}人"
 }

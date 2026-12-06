@@ -2074,5 +2074,16 @@
   "Your result": "آپ کا نتیجہ",
   "{0} finishers": "{0} نے ریس مکمل کی",
   "Friday Ride": "جمعہ کی رائیڈ",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "ہفتے کی سوشل رائیڈ کے آغاز کی جگہ سے کمیونٹی کے ساتھ جمعہ کی رائیڈ۔ ہم {gather} پر ملتے ہیں اور {start} پر روانہ ہوتے ہیں۔ بکنگ کرتے وقت اپنی بائیک چنیں اور اس کا معمول کا رائیڈ کرایہ ڈیسک پر ادا کریں؛ اپنی بائیک پر رائیڈ مفت ہے، اور ہر بائیک کے ساتھ ہیلمٹ ملتا ہے۔"
+  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "ہفتے کی سوشل رائیڈ کے آغاز کی جگہ سے کمیونٹی کے ساتھ جمعہ کی رائیڈ۔ ہم {gather} پر ملتے ہیں اور {start} پر روانہ ہوتے ہیں۔ بکنگ کرتے وقت اپنی بائیک چنیں اور اس کا معمول کا رائیڈ کرایہ ڈیسک پر ادا کریں؛ اپنی بائیک پر رائیڈ مفت ہے، اور ہر بائیک کے ساتھ ہیلمٹ ملتا ہے۔",
+  "Average finish": "اوسط فنش وقت",
+  "Behind age group first": "عمر گروپ کے پہلے سے فرق",
+  "Certificate": "سرٹیفکیٹ",
+  "Fastest": "تیز ترین",
+  "Finishers": "مکمل کرنے والے",
+  "Strongest leg": "بہترین مرحلہ",
+  "Team": "ٹیم",
+  "Top {0}%": "ٹاپ {0}%",
+  "{0} faster than average": "اوسط سے {0} تیز",
+  "{0} slower than average": "اوسط سے {0} سست",
+  "{0} women · {1} men": "{0} خواتین · {1} مرد"
 }

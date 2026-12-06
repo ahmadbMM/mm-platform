@@ -2074,5 +2074,16 @@
   "Your result": "您的成绩",
   "{0} finishers": "{0} 人完赛",
   "Friday Ride": "周五骑行",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "与社区一起的周五骑行，从周六社交骑行的出发点出发。我们于 {gather} 集合，{start} 出发。预订时选择您的自行车，并在服务台支付该车型的标准骑行费用；骑自己的自行车免费，每辆自行车都配有头盔。"
+  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "与社区一起的周五骑行，从周六社交骑行的出发点出发。我们于 {gather} 集合，{start} 出发。预订时选择您的自行车，并在服务台支付该车型的标准骑行费用；骑自己的自行车免费，每辆自行车都配有头盔。",
+  "Average finish": "平均完赛时间",
+  "Behind age group first": "落后年龄组第一名",
+  "Certificate": "证书",
+  "Fastest": "最快",
+  "Finishers": "完赛人数",
+  "Strongest leg": "最强分项",
+  "Team": "团队",
+  "Top {0}%": "前 {0}%",
+  "{0} faster than average": "比平均快 {0}",
+  "{0} slower than average": "比平均慢 {0}",
+  "{0} women · {1} men": "女子 {0} 人 · 男子 {1} 人"
 }

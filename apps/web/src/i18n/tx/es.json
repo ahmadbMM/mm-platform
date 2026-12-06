@@ -2074,5 +2074,16 @@
   "Your result": "Tu resultado",
   "{0} finishers": "{0} finalistas",
   "Friday Ride": "Recorrido del viernes",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Un recorrido del viernes con la comunidad desde el punto de salida del Recorrido social del sábado. Nos reunimos a las {gather} y salimos a las {start}. Elige tu bicicleta al reservar y paga su tarifa habitual en el mostrador; con tu propia bicicleta el recorrido es gratis, y cada bicicleta incluye casco."
+  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Un recorrido del viernes con la comunidad desde el punto de salida del Recorrido social del sábado. Nos reunimos a las {gather} y salimos a las {start}. Elige tu bicicleta al reservar y paga su tarifa habitual en el mostrador; con tu propia bicicleta el recorrido es gratis, y cada bicicleta incluye casco.",
+  "Average finish": "Tiempo medio",
+  "Behind age group first": "Detrás del primero del grupo",
+  "Certificate": "Certificado",
+  "Fastest": "Más rápido",
+  "Finishers": "Finalistas",
+  "Strongest leg": "Mejor segmento",
+  "Team": "Equipo",
+  "Top {0}%": "Top {0} %",
+  "{0} faster than average": "{0} más rápido que el promedio",
+  "{0} slower than average": "{0} más lento que el promedio",
+  "{0} women · {1} men": "{0} mujeres · {1} hombres"
 }

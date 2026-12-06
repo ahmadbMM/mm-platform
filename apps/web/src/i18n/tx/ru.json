@@ -2074,5 +2074,16 @@
   "Your result": "Ваш результат",
   "{0} finishers": "Финишировали: {0}",
   "Friday Ride": "Пятничный заезд",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Пятничный заезд вместе с сообществом от места старта Субботнего дружеского заезда. Собираемся в {gather}, стартуем в {start}. Выберите велосипед при бронировании и оплатите обычный тариф за него на стойке; на своём велосипеде участие бесплатное, а к каждому велосипеду прилагается шлем."
+  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Пятничный заезд вместе с сообществом от места старта Субботнего дружеского заезда. Собираемся в {gather}, стартуем в {start}. Выберите велосипед при бронировании и оплатите обычный тариф за него на стойке; на своём велосипеде участие бесплатное, а к каждому велосипеду прилагается шлем.",
+  "Average finish": "Среднее время",
+  "Behind age group first": "Отставание от лидера группы",
+  "Certificate": "Сертификат",
+  "Fastest": "Быстрее всех",
+  "Finishers": "Финишёры",
+  "Strongest leg": "Сильнейший этап",
+  "Team": "Команда",
+  "Top {0}%": "Топ-{0}%",
+  "{0} faster than average": "Быстрее среднего на {0}",
+  "{0} slower than average": "Медленнее среднего на {0}",
+  "{0} women · {1} men": "Женщин: {0} · мужчин: {1}"
 }
