@@ -333,12 +333,14 @@
           <h2 class="screen-title" tabindex="-1" data-t="Work and socials">Work and socials</h2>
           <div id="f-prof" class="field">
             <label for="prof" data-t="Profession">Profession</label>
-            <input id="prof" name="profession" type="text" autocomplete="organization-title" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
+            <input id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
+            <datalist id="prof-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-work" class="field">
             <label for="work" data-t="Company">Company</label>
-            <input id="work" name="workplace" type="text" autocomplete="organization" maxlength="120" data-t-placeholder="Where you work">
+            <input id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
+            <datalist id="work-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-ig" class="field">

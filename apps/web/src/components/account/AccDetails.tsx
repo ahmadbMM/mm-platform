@@ -17,6 +17,7 @@ import { BLOOD_TYPES, btShow } from "@/lib/blood-type";
 import type { AccWords } from "./AccountMenu.words";
 import { CitySelect, CountrySelect, DobPicker, PhoneInput, uploadPhoto, useNatOptions } from "./fields";
 import { SaveRow, postAcc, profileProblem, useDirty, useSave } from "./AccForm";
+import AnswerList from "./AnswerList";
 
 type Errs = Partial<Record<string, string>>;
 const signedOut = () => { window.location.reload(); return null; };
@@ -381,12 +382,14 @@ export function AccAbout({ w, initial, aboutOn }: { w: AccWords; aboutOn: boolea
       {aboutOn && (
         <div className="acm-grid">
           <Field id="acm-prof" label={w.profession} err={errs["acm-prof"]}>
-            <input id="acm-prof" className="acm-in" value={f.profession} placeholder={w.professionPh} maxLength={80} autoComplete="organization-title"
+            <input id="acm-prof" className="acm-in" value={f.profession} placeholder={w.professionPh} maxLength={80} autoComplete="organization-title" autoCapitalize="words" list="acm-prof-sugg"
               onChange={(e) => set({ profession: e.target.value })} onBlur={() => blur("acm-prof")} {...errProps("acm-prof", errs["acm-prof"])} />
+            <AnswerList id="acm-prof-sugg" field="profession" />
           </Field>
           <Field id="acm-work" label={w.workplace} err={errs["acm-work"]}>
-            <input id="acm-work" className="acm-in" value={f.workplace} placeholder={w.workplacePh} maxLength={120} autoComplete="organization"
+            <input id="acm-work" className="acm-in" value={f.workplace} placeholder={w.workplacePh} maxLength={120} autoComplete="organization" autoCapitalize="words" list="acm-work-sugg"
               onChange={(e) => set({ workplace: e.target.value })} onBlur={() => blur("acm-work")} {...errProps("acm-work", errs["acm-work"])} />
+            <AnswerList id="acm-work-sugg" field="workplace" />
           </Field>
         </div>
       )}

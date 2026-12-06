@@ -1833,3 +1833,31 @@ test('a phone that lays out en-CA dates as 10/27/2026 still takes a typed birth 
   expect(of('customer_community_apply')).toEqual([{ p_id: 'c-karim', p_token: 'tok-handed', p: expect.objectContaining({ birth_date: '1994-03-12' }) }]);
   expect(errs).toEqual([]);
 });
+
+test('profession and company offer the agreed names as they are typed, kept for a day; none when the database has no list', async ({ page }) => {
+  const lists: Record<string, string[]> = { profession: ['Engineer', 'Doctor', ' Engineer '], workplace: ['Saudi Aramco', 'KAUST'] };
+  const { errs, of } = await open(page, '', { answer_suggestions: (b) => json(lists[String(b.p_field)] || []) });
+  await expect(page.locator('#prof-sugg option')).toHaveCount(2);
+  await expect(page.locator('#work-sugg option')).toHaveCount(2);
+  expect(await page.locator('#prof-sugg option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value))).toEqual(['Engineer', 'Doctor']);
+  await expect(page.locator('#prof')).toHaveAttribute('list', 'prof-sugg');
+  await expect(page.locator('#prof')).toHaveAttribute('autocapitalize', 'words');
+  await expect(page.locator('#work')).toHaveAttribute('list', 'work-sugg');
+  await expect(page.locator('#work')).toHaveAttribute('maxlength', '120');
+  expect(of('answer_suggestions')).toEqual([{ p_field: 'profession' }, { p_field: 'workplace' }]);
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('mm-ans-sugg-workplace') || 'null'));
+  expect(kept.list).toEqual(['Saudi Aramco', 'KAUST']);
+  // a second load within the day reads the device's copy
+  await page.reload();
+  await expect(page.locator('#work-sugg option')).toHaveCount(2);
+  expect(errs).toEqual([]);
+});
+
+test('no answer_suggestions function: the boxes stay plain, with no error', async ({ page }) => {
+  const { errs, of } = await open(page);
+  await expect.poll(() => of('answer_suggestions').length).toBe(2);
+  await expect(page.locator('#prof-sugg option')).toHaveCount(0);
+  await expect(page.locator('#work-sugg option')).toHaveCount(0);
+  await expect(page.locator('#banner:visible')).toHaveCount(0);
+  expect(errs).toEqual([]);
+});

@@ -857,6 +857,33 @@
     spPaint();
   }
 
+  /* ── Suggested answers for profession and company (the database's answer_suggestions: the agreed names staff set
+     on the booking app's Tidy answers page first, then common answers). Kept on the device for a day
+     (mm-ans-sugg-<field>, the website's own key, apps/web/src/lib/answer-suggestions.ts); any failure leaves the box as
+     it was, with no suggestions. ─────────────────────────────────────────────── */
+  function suggClean(v) {
+    var out = [], seen = {};
+    if (!Array.isArray(v)) return out;
+    for (var i = 0; i < v.length && out.length < 400; i++) {
+      var t = typeof v[i] === "string" ? v[i].trim() : "";
+      if (t && !seen[t]) { seen[t] = 1; out.push(t); }
+    }
+    return out;
+  }
+  async function suggLoad(field, listId) {
+    var key = "mm-ans-sugg-" + field, list = null, now = Date.now();
+    try { var v = JSON.parse(localStorage.getItem(key) || "null"); if (v && typeof v.at === "number" && v.at <= now && now - v.at < 864e5 && Array.isArray(v.list)) list = suggClean(v.list); } catch (e) {}
+    if (!list) {
+      var r = await rpc("answer_suggestions", { p_field: field });
+      list = r.error ? [] : suggClean(r.data);
+      if (list.length) { try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), list: list })); } catch (e) {} }
+    }
+    var dl = $("#" + listId);
+    if (!dl) return;
+    dl.textContent = "";
+    list.forEach(function (s) { var o = document.createElement("option"); o.value = s; dl.appendChild(o); });
+  }
+
   /* ── A parent or guardian, for an applicant under 18 (the owner's B23, 2026-11-10: Saudi Arabia's data law
      asks a guardian's consent for a minor). Shown on the birth date's screen once the date says under 18; an
      emergency contact who is a parent fills it in to start with. ────────────────────────────── */
@@ -1900,7 +1927,7 @@
   setLang(pickLang(), false);
   if (TRACK != null) showTrack(TRACK);
   else {
-    loadQuestions(); spLoadOptions();
+    loadQuestions(); spLoadOptions(); suggLoad("profession", "prof-sugg"); suggLoad("workplace", "work-sugg");
     var handed = new URLSearchParams(location.search).get("code") != null;
     // Handed over: the draft's answers wait in `pend` until the account is in (enterStepTwo puts them back), so a code
     // that fails, and a sign-in typed here after it, never save a draft without them.
