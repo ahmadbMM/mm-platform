@@ -27,7 +27,10 @@
 // Race results (rentals 20261201130000, 20261206210000; tests-account/results-board.spec.ts): results_list has one post,
 // 7, the KAUST Triathlon with its whole results (detailed), and result_get answers it with its detail - real rows of the
 // Individual Olympic and the Team Olympic, and Sara Khalid in the Olympic (her result); any other post is gone. There is no
-// results_popup here, so no other spec ever sees the results pop-up.
+// results_popup here, so no other spec ever sees the results pop-up. Results linked to the account (rentals
+// 20261207003000): result_get answers Sara's links on it (`mine`), my_results her cards, result_claim / result_claim_cancel /
+// result_link_seen change them (st.rrLinks; POST /__rr {links} sets them): a relay's row wants legs, Giulia Bennici's row
+// (rr5) is taken, any other ask waits.
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -68,6 +71,7 @@ function fresh() {
     stock: {},
     // the distance leaderboards (rentals 20261127180000, 20261128150000): Sara's own distances, one staff entered with no date
     merch: merchFresh(),
+    rrLinks: [], // Sara's race results links: {link, row, legs, status} (POST /__rr {links} sets them)
     claims: [{ id: 5, kind: "ride", km: 64, d: day(-20), from: null, status: "approved", source: "staff", reply: null, at: `${day(-19)}T10:00:00Z` },
       { id: 4, kind: "total", km: 1500, d: null, from: null, status: "approved", source: "staff", reply: null, at: `${day(-30)}T10:00:00Z` }],
   };
@@ -299,8 +303,8 @@ const RR_DETAIL = {
   v: 1, source: "raceresult",
   contests: [
     { k: "oly", name: "Individual Olympic", name_ar: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27",
-      legs: ["swim", "bike", "run"], cert: "https://my.raceresult.com/437828/certificates?key={x}", d: "", d_ar: "", book: "" },
-    { k: "toly", name: "Team Olympic", name_ar: "أولمبي فرق", team: true, link: "https://my.raceresult.com/437828/results#4_B2663D" },
+      legs: ["swim", "bike", "run"], cert: "https://my.raceresult.com/437828/certificates?key={x}", d: "Olympic", d_ar: "أولمبي", book: "" },
+    { k: "toly", name: "Team Olympic", name_ar: "أولمبي فرق", team: true, link: "https://my.raceresult.com/437828/results#4_B2663D", d: "Olympic", d_ar: "أولمبي" },
   ],
   rows: [
     { id: "rr1", x: "1057", k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", legs: RR_LEGS(["23:18", "1:27 min/100m", 1, 1], ["1:01:36", "38.9 km/h", 1, 1], ["33:22", "3:23 min/km", 1, 1]) },
@@ -310,15 +314,43 @@ const RR_DETAIL = {
     { id: "rr5", x: "1051", k: "oly", b: "51", n: "Giulia Bennici", ag: "F16-44", g: "F", r: 5, gr: 1, ar: 1, t: "2:28:09", legs: RR_LEGS(["35:36", "2:10 min/100m", 17, 1], ["1:06:04", "36.3 km/h", 12, 1], ["46:29", "4:42 min/km", 11, 1]) },
     { id: "rr6", x: "1088", k: "oly", b: "88", n: "Sara Khalid", ag: "F16-44", g: "F", r: 6, gr: 2, ar: 2, t: "2:39:45", legs: RR_LEGS(["37:02", "2:15 min/100m", 22, 2], ["1:12:30", "33.1 km/h", 25, 2], ["50:13", "5:05 min/km", 18, 2]) },
     { id: "rr7", x: "1065", k: "oly", b: "65", n: "Malgorzata Chojnacka", ag: "F56+", g: "F", r: 7, gr: 3, ar: 1, t: "2:43:22", legs: RR_LEGS(["38:21", "2:19 min/100m", 23, 1], ["1:13:27", "32.6 km/h", 27, 1], ["51:34", "5:13 min/km", 20, 1]) },
-    { k: "toly", b: "9", n: "Too Fit to Quit", ag: "", g: "", r: 1, ar: 1, t: "2:10:11", legs: RR_LEGS(["26:58", "1:40 min/100m", 2, 2], ["1:02:59", "38.1 km/h", 1, 1], ["40:14", "4:04 min/km", 1, 1]) },
-    { k: "toly", b: "10", n: "Tri-RMC", ag: "", g: "", r: 2, ar: 2, t: "2:22:54", legs: RR_LEGS(["26:32", "1:39 min/100m", 1, 1], ["1:10:09", "34.2 km/h", 10, 10], ["46:13", "4:41 min/km", 4, 4]) },
+    { id: "tm9", k: "toly", b: "9", n: "Too Fit to Quit", ag: "", g: "", r: 1, ar: 1, t: "2:10:11", legs: RR_LEGS(["26:58", "1:40 min/100m", 2, 2], ["1:02:59", "38.1 km/h", 1, 1], ["40:14", "4:04 min/km", 1, 1]) },
+    { id: "tm10", k: "toly", b: "10", n: "Tri-RMC", ag: "", g: "", r: 2, ar: 2, t: "2:22:54", legs: RR_LEGS(["26:32", "1:39 min/100m", 1, 1], ["1:10:09", "34.2 km/h", 10, 10], ["46:13", "4:41 min/km", 4, 4]) },
   ],
+};
+// a link as my_results / results_popup hand it (_rr_link_card): the post, the contest, the row and how many finished
+const rrCard = (l) => {
+  const row = RR_DETAIL.rows.find((r) => r.id === l.row), rows = RR_DETAIL.rows.filter((r) => r.k === row.k);
+  return { link: l.link, status: l.status, legs: l.legs, at: "2026-12-06T10:00:00Z",
+    result: { id: 7, event: RR_CARD.event, event_ar: RR_CARD.event_ar, title: RR_CARD.title, title_ar: RR_CARD.title_ar, date: RR_CARD.date },
+    contest: RR_DETAIL.contests.find((c) => c.k === row.k), row, n: rows.length, ng: rows.filter((r) => r.g && r.g === row.g).length,
+    nag: rows.filter((r) => r.ag && r.ag === row.ag).length, first_t: rows.find((r) => r.r === 1)?.t ?? null };
+};
+// "This is me" (result_claim): a relay's row needs legs; Giulia Bennici's row (rr5) is someone else's; anything else waits
+const RR_WRITES = {
+  result_claim: (a) => {
+    const row = RR_DETAIL.rows.find((r) => r.id === a.p_row);
+    if (Number(a.p_rid) !== 7 || !row) return { ok: false, error: "gone" };
+    const team = row.k === "toly", legs = team ? (a.p_legs || []).filter((k) => k in row.legs) : [];
+    if (team && !legs.length) return { ok: false, error: "legs" };
+    if (row.id === "rr5") return { ok: false, error: "taken" };
+    const was = st.rrLinks.find((l) => l.row === row.id);
+    if (was) return { ok: true, status: was.status, link: was.link };
+    const link = 40 + st.rrLinks.length;
+    st.rrLinks.push({ link, row: row.id, legs, status: "claimed" });
+    return { ok: true, status: "claimed", link };
+  },
+  result_claim_cancel: (a) => { st.rrLinks = st.rrLinks.filter((l) => !(l.link === Number(a.p_link) && l.status === "claimed")); return { ok: true }; },
+  result_link_seen: () => ({ ok: true }),
 };
 const READS = {
   results_list: () => ({ ok: true, items: [RR_CARD] }),
   result_get: (a) => (Number(a.p_rid) === 7
-    ? { ok: true, item: { ...RR_CARD, body: "The KAUST Triathlon took place on Friday 4 December. Search your name or bib below.", body_ar: "", standings: [], photo_url: null, detail: RR_DETAIL } }
+    ? { ok: true, item: { ...RR_CARD, body: "The KAUST Triathlon took place on Friday 4 December. Search your name or bib below.", body_ar: "", standings: [], photo_url: null, detail: RR_DETAIL,
+      mine: a.p_id ? st.rrLinks.map(({ link, row, legs, status }) => ({ link, row, legs, status })) : [] } }
     : { ok: false, error: "gone" }),
+  // results linked to the account (rentals 20261207003000): Sara's links (st.rrLinks), each as _rr_link_card makes it
+  my_results: () => ({ ok: true, items: [...st.rrLinks].reverse().map(rrCard) }),
   distance_board: (a) => {
     const b = ["longest", "month", "lifetime", "year"].includes(a.p_board) ? a.p_board : "longest", g = a.p_gender === "female" || a.p_gender === "all" ? a.p_gender : "male";
     const rows = BOARD(b, g).map((r) => ({ ...r, mine: r.mine && !!a.p_id })), me = rows.find((r) => r.mine);
@@ -465,6 +497,7 @@ createServer((req, res) => {
       try { const o = JSON.parse(raw || "{}"); if (typeof o.fb === "string") st.care.fb = o.fb; if (Array.isArray(o.mine)) st.care.mine = o.mine; } catch { /* the scene as it was */ }
       return send(res, 200, st.care);
     }
+    if (url.pathname === "/__rr") { try { const o = JSON.parse(raw || "{}"); if (Array.isArray(o.links)) st.rrLinks = o.links; } catch { /* as it was */ } return send(res, 200, st.rrLinks); }
     if (url.pathname === "/__merch") {
       try {
         const o = JSON.parse(raw || "{}");
@@ -483,6 +516,7 @@ createServer((req, res) => {
       try { a = raw ? JSON.parse(raw) : {}; } catch { a = {}; }
       const fn = m[1];
       if (fn in WRITES) { st.writes.push({ fn, a }); return send(res, 200, WRITES[fn](a)); }
+      if (fn in RR_WRITES) { st.writes.push({ fn, a }); return send(res, 200, RR_WRITES[fn](a)); }
       if (fn in MERCH) { if (fn.includes("_order") || fn.includes("_cancel")) st.writes.push({ fn, a: { ...a, p_proof: a.p_proof ? "<proof>" : a.p_proof } }); return send(res, 200, MERCH[fn](a)); }
       if (fn in MANAGE_WRITES) { st.writes.push({ fn, a }); return send(res, 200, MANAGE_WRITES[fn](a)); }
       if (fn in MANAGE_READS) return send(res, 200, MANAGE_READS[fn](a));

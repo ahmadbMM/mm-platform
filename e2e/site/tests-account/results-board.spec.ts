@@ -20,6 +20,10 @@ async function visit(page: Page, o: { lang?: string; signedIn?: boolean } = {}) 
   ]);
 }
 const rows = (page: Page) => page.locator(".rs-rows > li");
+/** Sara's results links in the stub (rentals 20261207003000). */
+const rr = (page: Page, links: unknown[]) => page.request.post(`${STUB}/__rr`, { data: { links } });
+type Writes = { writes: { fn: string; a: Record<string, unknown> }[] };
+const writes = async (page: Page, fn: string) => ((await (await page.request.get(`${STUB}/__state`)).json()) as Writes).writes.filter((x) => x.fn === fn).map((x) => x.a);
 const names = (page: Page) => rows(page).locator(".rs-row-tx strong");
 const places = (page: Page) => rows(page).locator(".rs-place");
 
@@ -152,10 +156,11 @@ test("the search: a name's word starts or a bib, in every contest, each hit with
 
 test("signed in: Your result, which opens the rider's own row", async ({ page }) => {
   await visit(page, { signedIn: true });
+  await rr(page, [{ link: 31, row: "rr6", legs: [], status: "linked" }]);
   await page.goto("/results?id=7");
   const mine = page.locator(".rs-mine");
   await expect(mine).toHaveCount(1);
-  await expect(mine.locator(".rs-mine-k")).toHaveText("Your result");
+  await expect(page.locator(".rs-mine-list .rs-you-k")).toHaveText("Your result");
   await expect(mine.locator(".rs-mine-place")).toHaveText("6");
   await expect(mine.locator(".rs-mine-tx")).toContainText("Individual Olympic");
   await expect(mine.locator(".rs-time")).toHaveText("2:39:45");
@@ -188,4 +193,94 @@ test("in Arabic: the contests' Arabic names, right to left, and no serious acces
     return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} x${v.nodes.length}`);
   });
   expect(bad).toEqual([]);
+});
+
+// Results linked to the account (the user, 2026-12-06: "add a way to link each account with he's/she's ranking and record
+// from the list ... people can see their rankings and previous participations from their account page"; rentals migration
+// 20261207003000).
+test("My results above the posts: personal bests, a card per result opening its row, a waiting ask taken back", async ({ page }) => {
+  await visit(page, { signedIn: true });
+  await rr(page, [{ link: 31, row: "rr6", legs: [], status: "linked" }, { link: 32, row: "tm9", legs: ["bike"], status: "claimed" }]);
+  await page.goto("/results");
+  const box = page.locator(".rsm");
+  await expect(box.locator(".rsm-h").first()).toHaveText("My results");
+  // personal bests: the linked result only, its finish and each leg, under its distance
+  await expect(box.locator(".rsm-pb h4")).toHaveText(["Olympic"]);
+  await expect(box.locator(".rsm-pb .rs-stat strong")).toHaveText(["2:39:45", "37:02", "1:12:30", "50:13"]);
+  await expect(box.locator(".rsm-pb .rs-stat span")).toHaveText(["Finish", "Swim", "Bike", "Run"]);
+  // the cards, newest first: the relay with the rider's own leg (its place and time), waiting; then the individual race
+  const cards = box.locator(".rsm-card");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("Too Fit to Quit");
+  await expect(cards.first()).toContainText("Bike 1:02:59");
+  await expect(cards.first()).toContainText("1/2");
+  await expect(cards.first().locator(".rs-time")).toHaveText("1:02:59");
+  await expect(cards.first().locator(".rs-wait")).toHaveText("Waiting for approval");
+  await expect(cards.nth(1)).toContainText("Individual Olympic");
+  await expect(cards.nth(1)).toContainText("6/7");
+  await expect(cards.nth(1)).toHaveAttribute("href", "/results?id=7&row=rr6");
+  // the ask is taken back
+  await box.getByRole("button", { name: "Cancel request" }).click();
+  await expect(cards).toHaveCount(1);
+  expect(await writes(page, "result_claim_cancel")).toEqual([expect.objectContaining({ p_link: 32 })]);
+  // a card opens the post on the rider's row
+  await cards.click();
+  await expect(page).toHaveURL(/\/results\?id=7&row=rr6$/);
+  const own = page.locator(".rs-row.open");
+  await expect(own).toContainText("Sara Khalid");
+  await expect(own.locator(".rs-onacc")).toHaveText("On your account");
+  await expect(page.locator(".rs-mine-list:not(.rs-ask) .rs-mine")).toContainText("Sara Khalid");
+  await expect(page.locator(".rs-ask")).toHaveCount(0);
+});
+
+test("This is me: a row of the rider's name is offered and waits for staff; a relay asks for the legs; a refusal says why", async ({ page }) => {
+  await visit(page, { signedIn: true });
+  await page.goto("/results?id=7");
+  await expect(page.locator(".rs-mine-list:not(.rs-ask)")).toHaveCount(0);
+  const ask = page.locator(".rs-ask");
+  await expect(ask.locator(".rs-you-k")).toHaveText("Is this you?");
+  await expect(ask).toContainText("Sara Khalid");
+  await ask.getByRole("button", { name: "This is me" }).click();
+  await expect(page.locator(".rs-ask")).toHaveCount(0);
+  await expect(page.locator(".rs-mine-list .rs-wait")).toHaveText("Waiting for approval");
+  await expect(page.locator(".rs-row.open .rs-note-c")).toHaveText("Sent. It will show on your account once our team confirms it.");
+  await expect(page.locator(".rs-row.open .rs-wait")).toHaveText("Waiting for approval");
+  await expect.poll(() => writes(page, "result_claim")).toEqual([expect.objectContaining({ p_id: "c-test", p_rid: 7, p_row: "rr6", p_legs: [] })]);
+  // one row of individuals is theirs at most: another finisher's opened row has no ask
+  await rows(page).first().locator(".rs-row-b").click();
+  await expect(rows(page).first().getByRole("button", { name: "This is me" })).toHaveCount(0);
+  // a relay: the legs first
+  await page.getByRole("tab", { name: "Team Olympic" }).click();
+  const team = rows(page).first();
+  await team.locator(".rs-row-b").click();
+  await team.getByRole("button", { name: "This is me" }).click();
+  await expect(team.locator(".rs-note-c.bad")).toHaveText("Choose your part of the race first.");
+  await team.locator(".rs-legpick").getByRole("button", { name: "Bike" }).click();
+  await expect(team.locator(".rs-legpick").getByRole("button", { name: "Bike" })).toHaveAttribute("aria-pressed", "true");
+  await team.getByRole("button", { name: "This is me" }).click();
+  await expect.poll(async () => (await writes(page, "result_claim")).map((a) => [a.p_row, a.p_legs])).toEqual([["rr6", []], ["tm9", ["bike"]]]);
+  await expect(page.locator(".rs-mine-list")).toContainText("Your part of the race: Bike 1:02:59");
+});
+
+test("a refused ask says why; a signed-out visitor is offered nothing", async ({ page }) => {
+  await visit(page, { signedIn: true });
+  await rr(page, [{ link: 33, row: "tm10", legs: ["run"], status: "linked" }]);
+  await page.goto("/results?id=7");
+  const giulia = page.locator(".rs-rows > li", { hasText: "Giulia Bennici" });
+  await giulia.locator(".rs-row-b").click();
+  await giulia.getByRole("button", { name: "This is me" }).click();
+  await expect(giulia.locator(".rs-note-c.bad")).toHaveText("This result is already linked to another account. Contact us if it is yours.");
+  // a relay's one leg is the rider's: its place and time in Your result
+  const you = page.locator(".rs-mine-list:not(.rs-ask) .rs-mine");
+  await expect(you.locator(".rs-mine-place")).toHaveText("4");
+  await expect(you.locator(".rs-time")).toHaveText("46:13");
+  // signed out
+  await page.context().clearCookies();
+  await visit(page);
+  await page.goto("/results?id=7");
+  await rows(page).first().locator(".rs-row-b").click();
+  await expect(page.getByRole("button", { name: "This is me" })).toHaveCount(0);
+  await expect(page.locator(".rs-ask, .rs-mine")).toHaveCount(0);
+  await page.goto("/results");
+  await expect(page.locator(".rsm")).toHaveCount(0);
 });

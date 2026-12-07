@@ -8,8 +8,10 @@ import { readPopup, refusalOf, seenId } from "@/lib/results";
 // Race results' pop-up (components/account/ResultsPopupLoader.tsx; the booking app's rider-results.js, rentals migration
 // 20261201130000): the newest post meant to pop up, published in the last 14 days, that the signed-in account has not
 // seen in the app or here.
-// GET  /api/account/results  {signedIn: false} | {signedIn: true, item: null | post}: results_popup, the post whole as the
-//      database gives it (its text, places and photo); {ok: false} (502) when the database did not answer.
+// GET  /api/account/results  {signedIn: false} | {signedIn: true, item: null | post, linked: null | result}: results_popup,
+//      the post whole as the database gives it (its text, places and photo), and the newest result staff linked to the
+//      account that it has not been shown (rentals 20261207003000; /api/account/results/links marks it seen); {ok: false}
+//      (502) when the database did not answer.
 // POST /api/account/results {id}  marks the post seen for the account the moment it shows (result_seen): {ok: true} |
 //      {ok: false, error}.
 // The session stays on the server (the HttpOnly cookie). Only this site's pages may post; a connection asks 30 times a
@@ -26,8 +28,9 @@ export async function GET(req: Request) {
   if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
   const p = readPopup(r.data);
   if (!p) return refusalOf(r.data) === "signin" ? json({ signedIn: false }) : json({ ok: false, error: "generic" }, 502);
-  // as the database wrote it (the browser reads it with the same readPost), once it is known to be a post
-  return json({ signedIn: true, item: p.item ? (r.data as { item: unknown }).item : null });
+  // as the database wrote them (the browser reads them with the same readers), once each is known to be one
+  const d = r.data as { item?: unknown; linked?: unknown };
+  return json({ signedIn: true, item: p.item ? d.item : null, linked: p.linked ? d.linked : null });
 }
 
 export async function POST(req: Request) {

@@ -2085,5 +2085,19 @@
   "Top {0}%": "Top {0} %",
   "{0} faster than average": "{0} más rápido que el promedio",
   "{0} slower than average": "{0} más lento que el promedio",
-  "{0} women · {1} men": "{0} mujeres · {1} hombres"
+  "{0} women · {1} men": "{0} mujeres · {1} hombres",
+  "Cancel request": "Cancelar solicitud",
+  "Choose your part of the race first.": "Elige primero tu parte de la carrera.",
+  "Is this you?": "¿Eres tú?",
+  "My results": "Mis resultados",
+  "On your account": "En tu cuenta",
+  "Our team could not confirm this result as yours. Contact us if that is a mistake.": "Nuestro equipo no pudo confirmar que este resultado es tuyo. Contáctanos si es un error.",
+  "Personal bests": "Mejores marcas",
+  "See my result": "Ver mi resultado",
+  "Sent. It will show on your account once our team confirms it.": "Enviado. Aparecerá en tu cuenta cuando nuestro equipo lo confirme.",
+  "This is me": "Soy yo",
+  "This result is already linked to another account. Contact us if it is yours.": "Este resultado ya está vinculado a otra cuenta. Contáctanos si es tuyo.",
+  "You have several requests waiting. Please wait for our team to answer them.": "Tienes varias solicitudes pendientes. Espera la respuesta de nuestro equipo.",
+  "Your part of the race": "Tu parte de la carrera",
+  "Your result is on your account": "Tu resultado está en tu cuenta"
 }

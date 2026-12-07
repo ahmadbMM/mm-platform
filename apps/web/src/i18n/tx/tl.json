@@ -2085,5 +2085,19 @@
   "Top {0}%": "Top {0}%",
   "{0} faster than average": "{0} mas mabilis kaysa karaniwan",
   "{0} slower than average": "{0} mas mabagal kaysa karaniwan",
-  "{0} women · {1} men": "{0} babae · {1} lalaki"
+  "{0} women · {1} men": "{0} babae · {1} lalaki",
+  "Cancel request": "Kanselahin ang hiling",
+  "Choose your part of the race first.": "Piliin muna ang bahagi mo sa karera.",
+  "Is this you?": "Ikaw ba ito?",
+  "My results": "Mga resulta ko",
+  "On your account": "Nasa account mo",
+  "Our team could not confirm this result as yours. Contact us if that is a mistake.": "Hindi nakumpirma ng aming team na sa iyo ang resultang ito. Makipag-ugnayan sa amin kung mali ito.",
+  "Personal bests": "Pinakamahusay kong oras",
+  "See my result": "Tingnan ang resulta ko",
+  "Sent. It will show on your account once our team confirms it.": "Naipadala na. Lalabas ito sa account mo kapag nakumpirma ng aming team.",
+  "This is me": "Ako ito",
+  "This result is already linked to another account. Contact us if it is yours.": "Naka-link na ang resultang ito sa ibang account. Makipag-ugnayan sa amin kung sa iyo ito.",
+  "You have several requests waiting. Please wait for our team to answer them.": "Marami kang hiling na naghihintay. Pakihintay ang sagot ng aming team.",
+  "Your part of the race": "Ang bahagi mo sa karera",
+  "Your result is on your account": "Nasa account mo na ang resulta mo"
 }

@@ -8,8 +8,11 @@ import {
   metaLine, nameKey, readCard, readDetail, readGet, readList, readPopup, readPost, refusalOf, resultDate, resultHref, resultIdParam,
   rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
   average, behindAgeFirst, certUrl, clockText, strongestLeg, topPercent, vsAverage,
+  askRows, holdsIn, linkAsk, mayClaim, myFigures, myLegs, personalBests, readClaim, readMine, readMyResult, readMyResults,
+  resultRowHref, rowParam,
 } from "../results";
-import { accountName, readResult, readResults } from "../results-server";
+import { accountName, readMyResultsFor, readResult, readResults } from "../results-server";
+import { POST as linksPOST } from "../../app/api/account/results/links/route";
 import ResultsBoard from "../../components/results/ResultsBoard";
 import { resetSiteContent } from "../site";
 import { pageCacheKey } from "../page-cache";
@@ -63,7 +66,7 @@ describe("the posts as the database answers them", () => {
     expect(readGet({ ok: false, error: "members" })).toEqual({ error: "members" });
     expect(readGet({ ok: false, error: "gone" })).toEqual({ error: "gone" });
     expect(readGet(null)).toEqual({ error: "generic" });
-    expect(readPopup({ ok: true, item: null, sessions: {}, latest: CARD })).toEqual({ item: null });
+    expect(readPopup({ ok: true, item: null, sessions: {}, latest: CARD })).toEqual({ item: null, linked: null });
     expect(readPopup({ ok: true, item: POST })?.item?.title).toBe("Race Arabia 2026");
     expect(readPopup({ ok: false, error: "signin" })).toBeNull();
     expect(refusalOf({ ok: false, error: "signin" })).toBe("signin");
@@ -183,9 +186,9 @@ describe("the reads and the pop-up's route", () => {
     expect(JSON.parse(text).item.standings[0].n).toBe("Sara Ahmed Alzahrani");
     expect(callsOf(f)).toEqual([{ fn: "results_popup", args: { p_id: "c1", p_token: TOK } }]);
     vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: null })));
-    expect(await (await popupGET(get(ACCT))).json()).toEqual({ signedIn: true, item: null });
+    expect(await (await popupGET(get(ACCT))).json()).toEqual({ signedIn: true, item: null, linked: null });
     vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: { id: 8, title: "" } })));
-    expect(await (await popupGET(get(ACCT))).json()).toEqual({ signedIn: true, item: null });
+    expect(await (await popupGET(get(ACCT))).json()).toEqual({ signedIn: true, item: null, linked: null });
     vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "signin" })));
     expect(await (await popupGET(get(ACCT))).json()).toEqual({ signedIn: false });
     vi.stubGlobal("fetch", rpc(() => json({ code: "PGRST202", message: "Could not find the function public.results_popup" }, 404)));
@@ -255,7 +258,7 @@ const oly = (o: Partial<{ g: "" | "F" | "M"; ag: string; sort: string }> = {}) =
 describe("a race's whole results", () => {
   it("reads the contests and the finishers; a contest with no one, a row with no name or contest, are left out", () => {
     expect(D.contests.map((c) => c.k)).toEqual(["oly", "toly"]);
-    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null });
+    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null, d: "", dAr: "" });
     expect(D.rows).toHaveLength(8);
     expect(D.rows.map((r) => r.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(D.rows[0]).toMatchObject({ k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", secs: 7096 });
@@ -275,7 +278,7 @@ describe("a race's whole results", () => {
       contests: [{ k: "a b", name: "Bad key" }, { k: "x", name: "", name_ar: "" }, { k: "ok", name: "OK", link: "javascript:alert(1)" }, { k: "ok", name: "Twice" }],
       rows: [{ k: "ok", b: 7, n: "Lina <b>", g: "f", r: "3", gr: -1, ar: 1.5, t: "soon", legs: { swim: ["", "x"], "bad key": ["1:00"], bike: ["1:00", null, "x", 2], run: "1:00" } }],
     })!;
-    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null }]);
+    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "" }]);
     expect(d.rows[0]).toMatchObject({ b: "7", n: "Lina <b>", g: "F", r: 3, gr: null, ar: null, t: "soon", secs: null });
     expect(d.rows[0].legs).toEqual([{ k: "bike", time: "1:00", secs: 60, pace: "", place: null, agPlace: 2 }]);
   });
@@ -348,7 +351,7 @@ describe("a race's whole results", () => {
 
 describe("the results board as it is drawn", () => {
   const w = serverLocalize(T, "en");
-  const html = (d: RaceDetail, mine: number[] = []) => render(createElement(ResultsBoard, { detail: d, mine }));
+  const html = (d: RaceDetail, legacyMine: number[] = []) => render(createElement(ResultsBoard, { detail: d, rid: 7, legacyMine }));
   it("has the search, the contests as tabs, the filters and the sort, the count, the podium and every finisher of the first contest", () => {
     const h = html(D);
     expect(h).toContain('type="search"');
@@ -371,7 +374,7 @@ describe("the results board as it is drawn", () => {
   });
   it("leads with Your result for the rows found for the account", () => {
     const h = html(D, [3]);
-    expect(h).toContain(">Your result</span>");
+    expect(h).toContain(">Your result</p>");
     expect(h).toMatch(/rs-mine-place" dir="ltr">9</);
     expect(h).toContain("<bdi>Giulia Bennici</bdi>");
   });
@@ -491,5 +494,162 @@ describe("the fuller board's figures", () => {
     expect(strongestLeg(FULL.rows[1])).toBe(""); // swim and bike both first
     expect(strongestLeg(FULL.rows[2])).toBe(""); // 2, 3, 2: two legs share the best
     expect(strongestLeg({ ...FULL.rows[2], legs: FULL.rows[2].legs.slice(0, 1) })).toBe(""); // one leg with a place
+  });
+});
+
+// Results linked to the account (the user, 2026-12-06: "add a way to link each account with he's/she's ranking and record
+// from the list ... people can see their rankings and previous participations from their account page"; rentals migration
+// 20261207003000): result_get's `mine`, my_results' cards, personal bests, "This is me" and its route.
+describe("results linked to the account", () => {
+  const lg = (t: string, p: number | null = null, a: number | null = null) => [t, "", p, a];
+  const RACE = {
+    contests: [
+      { k: "oly", name: "Individual Olympic", name_ar: "أولمبي فردي", d: "Olympic", d_ar: "أولمبي", team: false, legs: ["swim", "bike", "run"] },
+      { k: "tspr", name: "Team Sprint", team: true, d: "Sprint" },
+      { k: "spr", name: "Individual Sprint", team: false, d: "Sprint" },
+    ],
+    rows: [
+      { id: "p1", k: "oly", b: "57", n: "Feher Moussa", g: "M", r: 1, t: "1:58:16", legs: { run: lg("33:22", 1, 1), bike: lg("1:01:36", 1, 1), swim: lg("23:18", 1, 1) } },
+      { id: "p2", k: "oly", b: "88", n: "Sara Khalid", g: "F", r: 2, t: "2:39:45", legs: { swim: lg("37:02", 2, 1), bike: lg("1:12:30", 2, 1), run: lg("50:13", 2, 1) } },
+      { id: "p3", k: "oly", b: "89", n: "Khalid Sara", g: "F", r: 3, t: "2:50:00", legs: {} },
+      { id: "t1", k: "tspr", b: "9", n: "Fast Friends", r: 1, t: "1:20:00", legs: { run: lg("25:00", 3, 3), bike: lg("40:00", 1, 1), swim: lg("15:00", 2, 2) } },
+      { id: "s1", k: "spr", b: "5", n: "Sara Khalid", r: 4, t: "1:30:00", legs: { swim: lg("14:00", 4, 2), bike: lg("41:00", 3, 1), run: lg("35:00", 5, 2) } },
+    ],
+  };
+  const RD = readDetail(RACE)!;
+  const card = (link: number, row: number, o: Record<string, unknown> = {}) => ({
+    link, status: "linked", legs: [], at: "2026-12-06T10:00:00Z",
+    result: { id: 5, event: "KAUST Triathlon", event_ar: "ترايثلون كاوست", title: "KAUST Triathlon 2026 results", title_ar: null, date: "2026-12-04" },
+    contest: RACE.contests.find((c) => c.k === RACE.rows[row].k), row: RACE.rows[row], n: 3, ng: 2, nag: 1, first_t: "1:58:16", ...o,
+  });
+
+  it("reads the viewer's own rows on a post, and a database without them as none to read", () => {
+    expect(readMine([{ link: 31, row: "p2", legs: [], status: "linked" }, { link: 32, row: "t1", legs: ["BIKE", "x y"], status: "claimed" },
+      { link: 33, row: "bad id!", status: "linked" }, { link: 34, row: "p3", status: "declined" }, { link: 0, row: "p3", status: "linked" }, null]))
+      .toEqual([{ link: 31, row: "p2", legs: [], status: "linked" }, { link: 32, row: "t1", legs: ["bike"], status: "claimed" }]);
+    expect(readMine(undefined)).toBeNull();
+    expect(readPost({ ...POST, mine: [{ link: 31, row: "p2", legs: [], status: "linked" }] })?.mine).toHaveLength(1);
+    expect(readPost(POST)?.mine).toBeNull();
+  });
+  it("reads my_results' cards: the post, the contest, the row and how many finished; anything broken is left out", () => {
+    const items = readMyResults({ ok: true, items: [card(31, 1), card(32, 3, { status: "claimed", legs: ["bike", "walk"] }), { link: 1 }, card(33, 1, { row: { n: "No Id" } })] })!;
+    expect(items.map((x) => x.link)).toEqual([31, 32]);
+    expect(items[0]).toMatchObject({ row: "p2", status: "linked", n: 3, result: { id: 5, event: "KAUST Triathlon", date: "2026-12-04" }, contest: { k: "oly", d: "Olympic", dAr: "أولمبي" } });
+    expect(items[0].rowData).toMatchObject({ n: "Sara Khalid", r: 2, t: "2:39:45" });
+    expect(items[1].legs).toEqual(["bike"]); // only a leg the row has
+    expect(readMyResults({ ok: false, error: "signin" })).toBeNull();
+    expect(readMyResult(null)).toBeNull();
+  });
+  it("shows a relay's own legs: one leg's place and time is the card's; an individual's whole race", () => {
+    const team = readMyResult(card(32, 3, { legs: ["bike"] }))!;
+    expect(myLegs(team).map((l) => l.k)).toEqual(["bike"]);
+    expect(myFigures(team)).toMatchObject({ place: 1, n: 3, time: "40:00" });
+    const two = readMyResult(card(33, 3, { legs: ["run", "swim"] }))!;
+    expect(myFigures(two)).toMatchObject({ place: 1, time: "1:20:00" });
+    expect(myFigures(two).legs.map((l) => l.k)).toEqual(["swim", "run"]);
+    const solo = readMyResult(card(31, 1))!;
+    expect(myLegs(solo).map((l) => l.k)).toEqual(["swim", "bike", "run"]);
+    expect(myFigures(solo)).toMatchObject({ place: 2, n: 3, time: "2:39:45", legs: [] });
+  });
+  it("has personal bests per distance from the linked results: the best finish of their own races, the best of each leg", () => {
+    const items = [readMyResult(card(31, 1))!, readMyResult(card(32, 3, { legs: ["bike"] }))!, readMyResult(card(34, 4))!,
+      readMyResult(card(35, 0, { status: "claimed" }))!];
+    const pb = personalBests(items, "en");
+    expect(pb.map((g) => g.name)).toEqual(["Olympic", "Sprint"]);
+    expect(pb[0].fin).toMatchObject({ time: "2:39:45", event: "KAUST Triathlon" }); // the waiting 1:58:16 does not count
+    expect(pb[0].legs.map((l) => [l.k, l.best.time])).toEqual([["swim", "37:02"], ["bike", "1:12:30"], ["run", "50:13"]]);
+    expect(pb[1].fin?.time).toBe("1:30:00"); // the relay's team time is not theirs
+    expect(pb[1].legs.map((l) => [l.k, l.best.time])).toEqual([["swim", "14:00"], ["bike", "40:00"], ["run", "35:00"]]);
+    expect(personalBests(items, "ar")[0].name).toBe("أولمبي");
+  });
+  it("offers the rows of the account's name the rider may still ask for, one row of individuals per contest", () => {
+    expect(askRows(RD, [], "Sara Khalid").map((r) => r.id)).toEqual(["p2", "p3", "s1"]);
+    const mine = [{ link: 31, row: "p2", legs: [], status: "claimed" as const }];
+    expect(holdsIn(RD, mine, "oly")).toBe(true);
+    expect(holdsIn(RD, mine, "spr")).toBe(false);
+    expect(askRows(RD, mine, "Sara Khalid").map((r) => r.id)).toEqual(["s1"]);
+    expect(mayClaim(RD, mine, RD.rows[0])).toBe(false); // another row of a contest of individuals where they hold one
+    expect(mayClaim(RD, mine, RD.rows[3])).toBe(true); // a relay: any number of people, each with their legs
+    expect(mayClaim(RD, [...mine, { link: 32, row: "t1", legs: ["bike"], status: "linked" }], RD.rows[3])).toBe(false);
+    expect(mayClaim(RD, [], { ...RD.rows[0], id: "" })).toBe(false);
+  });
+  it("reads result_claim's answer, and what a page posts", () => {
+    expect(readClaim({ ok: true, status: "claimed", link: 40 })).toEqual({ ok: true, status: "claimed", link: 40 });
+    expect(readClaim({ ok: true, status: "linked", link: "41" })).toEqual({ ok: true, status: "linked", link: 41 });
+    for (const e of ["taken", "declined", "limit", "legs", "gone", "members", "signin"]) expect(readClaim({ ok: false, error: e })).toEqual({ ok: false, error: e });
+    expect(readClaim({ ok: false, error: "boom" })).toEqual({ ok: false, error: "generic" });
+    expect(readClaim(null)).toEqual({ ok: false, error: "generic" });
+    expect(linkAsk({ do: "claim", rid: 5, row: "t1", legs: ["Bike", "bike", "<x>"] })).toEqual({ do: "claim", rid: 5, row: "t1", legs: ["bike"] });
+    expect(linkAsk({ do: "cancel", link: 32 })).toEqual({ do: "cancel", link: 32 });
+    expect(linkAsk({ do: "seen", link: "33" })).toEqual({ do: "seen", link: 33 });
+    for (const bad of [null, {}, { do: "claim", rid: 5, row: "a b" }, { do: "claim", row: "t1" }, { do: "cancel" }, { do: "drop", link: 1 }]) expect(linkAsk(bad)).toBeNull();
+    expect(resultRowHref(5, "p1042")).toBe("/results?id=5&row=p1042");
+    expect(rowParam("p1042")).toBe("p1042");
+    expect(rowParam(["t1"])).toBe("t1");
+    for (const bad of [undefined, "", "a b", "x".repeat(41)]) expect(rowParam(bad)).toBeNull();
+    expect(readPopup({ ok: true, item: null, linked: card(31, 1) })?.linked?.link).toBe(31);
+  });
+  it("draws Your result from the links and offers Is this you? with This is me", () => {
+    const h = render(createElement(ResultsBoard, { detail: RD, rid: 5, links: [{ link: 32, row: "t1", legs: ["bike"], status: "claimed" }], ask: [1, 4] }));
+    expect(h).toContain(">Your result</p>");
+    expect(h).toContain("<bdi>Fast Friends</bdi>");
+    expect(h).toMatch(/Your part of the race: <span>Bike <bdi dir="ltr">40:00<\/bdi>/);
+    expect(h).toContain('class="rs-wait">Waiting for approval</span>');
+    expect(h).toContain(">Is this you?</p>");
+    expect(h.match(/>This is me<\/button>/g)).toHaveLength(2);
+    const want = render(createElement(ResultsBoard, { detail: RD, rid: 5, links: [], want: "s1" }));
+    expect(want).toMatch(/aria-selected="true"[^>]*>Individual Sprint</);
+    expect(want).toContain('aria-expanded="true"');
+    expect(want).toContain(">This is me</button>"); // the opened row offers it
+    const out = render(createElement(ResultsBoard, { detail: RD, rid: 5, want: "s1" }));
+    expect(out).not.toContain("This is me"); // signed out
+  });
+
+  describe("on the server and through the site's route", () => {
+    beforeEach(() => {
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    });
+    afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+    const post = (body: unknown, o: { origin?: string; cookie?: string } = {}) =>
+      new Request(`${SITE}/api/account/results/links`, { method: "POST", headers: { origin: o.origin ?? SITE, "content-type": "application/json", ...(o.cookie === "" ? {} : { cookie: o.cookie ?? ACCT }) }, body: JSON.stringify(body) });
+    it("reads my_results with the session; none without one or when it cannot be read", async () => {
+      const f = rpc(() => json({ ok: true, items: [card(31, 1)] }));
+      vi.stubGlobal("fetch", f);
+      expect((await readMyResultsFor({ id: "c1", token: TOK }))?.map((x) => x.link)).toEqual([31]);
+      expect(callsOf(f)).toEqual([{ fn: "my_results", args: { p_id: "c1", p_token: TOK } }]);
+      expect(await readMyResultsFor(null)).toBeNull();
+      vi.stubGlobal("fetch", rpc(() => json({ code: "PGRST202" }, 404)));
+      expect(await readMyResultsFor({ id: "c1", token: TOK })).toBeNull();
+    });
+    it("asks, takes back and marks seen with the cookie's session, never handing the token back", async () => {
+      const f = rpc((fn) => json(fn === "result_claim" ? { ok: true, status: "claimed", link: 40 } : { ok: true }));
+      vi.stubGlobal("fetch", f);
+      const res = await linksPOST(post({ do: "claim", rid: 5, row: "t1", legs: ["bike"] }));
+      const text = await res.text();
+      expect(text).not.toContain(TOK);
+      expect(JSON.parse(text)).toEqual({ ok: true, status: "claimed", link: 40 });
+      expect(await (await linksPOST(post({ do: "cancel", link: 40 }))).json()).toEqual({ ok: true });
+      expect(await (await linksPOST(post({ do: "seen", link: 31 }))).json()).toEqual({ ok: true });
+      expect(callsOf(f)).toEqual([
+        { fn: "result_claim", args: { p_id: "c1", p_token: TOK, p_rid: 5, p_row: "t1", p_legs: ["bike"] } },
+        { fn: "result_claim_cancel", args: { p_id: "c1", p_token: TOK, p_link: 40 } },
+        { fn: "result_link_seen", args: { p_id: "c1", p_token: TOK, p_link: 31 } },
+      ]);
+      vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "taken" })));
+      const no = await linksPOST(post({ do: "claim", rid: 5, row: "p2", legs: [] }));
+      expect(no.status).toBe(409);
+      expect(await no.json()).toEqual({ ok: false, error: "taken" });
+      expect((await linksPOST(post({ do: "claim", rid: 5, row: "p2" }, { origin: "https://evil.example" }))).status).toBe(403);
+      expect((await linksPOST(post({ do: "claim", rid: 5, row: "p2" }, { cookie: "" }))).status).toBe(401);
+      expect((await linksPOST(post({ do: "claim", rid: "x" }))).status).toBe(400);
+    });
+    it("hands the pop-up the linked result with the newest post", async () => {
+      vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: null, linked: card(31, 1) })));
+      const b = await (await popupGET(new Request(`${SITE}/api/account/results`, { headers: { cookie: ACCT } }))).json();
+      expect(b).toMatchObject({ signedIn: true, item: null, linked: { link: 31, row: { id: "p2" } } });
+      vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: null, linked: { link: 1 } })));
+      expect(await (await popupGET(new Request(`${SITE}/api/account/results`, { headers: { cookie: ACCT } }))).json()).toEqual({ signedIn: true, item: null, linked: null });
+    });
   });
 });
