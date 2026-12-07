@@ -160,6 +160,12 @@ export function seenId(b: unknown): number | null {
 // result_get's item.detail, as the database keeps it (rentals migration 20261206210000):
 //   {v: 1, source: "raceresult", contests: [{k, name, name_ar, team, link, legs, cert}], rows: [{id, x, k, b, n, ag, g, r, gr,
 //   ar, t, legs}]}
+// Groups and doubles (2026-12-07, Victory Lap's results, rentals migration 20261207200000; the booking app's _rsbRead): a
+// contest may name its group (grp, grp_ar: the race, "Women's Singles") and its short name inside it (tab, tab_ar: the
+// division, "Sprint Open · 4 km"): when every contest has a group and there are two or more, the groups are pills over the
+// tabs (raceGroups). A contest with pair is a doubles race: a row per athlete, the two partners sharing the place and the
+// time, each row naming its partner (w) and the team (tm); such a contest counts teams, and a team stands on each step of
+// the podium. A row with no place and no time (DNF, DSQ in t) is listed last and is not a finisher.
 // A contest's legs: the race's order of its legs (["swim", "bike", "run"]); cert: the organiser's certificate address with
 // {x} for a row's x, the organiser's own id of the finisher (id: the row's own stable id). A contest's d / d_ar / book are
 // the booking app's and are not read here.
@@ -178,6 +184,10 @@ export type RaceContest = {
   cert: string | null;
   /** the distance, as staff name it for personal bests ("Olympic"), in English and Arabic ("" when none) */
   d: string; dAr: string;
+  /** its group (the race) and its short name inside the group (the division), in English and Arabic ("" when none) */
+  grp: string; grpAr: string; tab: string; tabAr: string;
+  /** a doubles race: a row per athlete, partners sharing the place and the time (never with team) */
+  pair: boolean;
 };
 /** One finisher's leg: its time (and in seconds), its pace or speed as the organiser gives it, and the places on it. */
 export type RaceLeg = { k: string; time: string; secs: number | null; pace: string; place: number | null; agPlace: number | null };
@@ -186,6 +196,8 @@ export type RaceGender = "F" | "M" | "";
 export type RaceRow = {
   i: number; id: string; x: string; k: string; b: string; n: string; ag: string; g: RaceGender;
   r: number | null; gr: number | null; ar: number | null; t: string; secs: number | null; legs: RaceLeg[];
+  /** in a doubles race: the partner's name and the team's label ("Team 43"); "" elsewhere */
+  w: string; tm: string;
 };
 export type RaceDetail = { contests: RaceContest[]; rows: RaceRow[] };
 
@@ -234,7 +246,8 @@ function readContest(c: unknown): RaceContest | null {
   const legs = (Array.isArray(c.legs) ? c.legs : []).map((x) => S(x).toLowerCase()).filter((x) => KEY.test(x)).slice(0, 8);
   const cert = safeLink(typeof c.cert === "string" ? c.cert.slice(0, 500) : null);
   return { k, name, nameAr, team: c.team === true, link: safeLink(c.link), legs: [...new Set(legs)], cert: cert && cert.includes("{x}") ? cert : null,
-    d: txt(c.d, 60), dAr: txt(c.d_ar, 60) };
+    d: txt(c.d, 60), dAr: txt(c.d_ar, 60),
+    grp: txt(c.grp, 80), grpAr: txt(c.grp_ar, 80), tab: txt(c.tab, 80), tabAr: txt(c.tab_ar, 80), pair: c.pair === true && c.team !== true };
 }
 /** One finisher as the database keeps it, in its contest (i: its number in the post); null without a name. */
 function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
@@ -246,6 +259,7 @@ function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
   return {
     i, id: txt(r.id, 40), x: txt(r.x, 40), k: c.k, b: txt(r.b, 12), n, ag: txt(r.ag, 24), g: g === "F" || g === "M" ? g : "",
     r: placeOf(r.r), gr: placeOf(r.gr), ar: placeOf(r.ar), t, secs: timeSecs(t), legs: readLegs(r.legs, c.legs),
+    w: c.pair ? txt(r.w, 120) : "", tm: c.pair ? txt(r.tm, 40) : "",
   };
 }
 
@@ -270,6 +284,36 @@ export function readDetail(v: unknown): RaceDetail | null {
 
 /** A contest's name in the page's language. */
 export const contestName = (c: Pick<RaceContest, "name" | "nameAr">, locale: string) => pick(locale, c.name, c.nameAr);
+
+/** The groups of a race's contests (Victory Lap: a race, then its divisions), in their order: only when every contest names
+ *  its group and there are two or more; [] else (the contests are the tabs, as before). */
+export function raceGroups(d: Pick<RaceDetail, "contests">): string[] {
+  const out = d.contests.every((c) => c.grp) ? [...new Set(d.contests.map((c) => c.grp))] : [];
+  return out.length < 2 ? [] : out;
+}
+/** A group's name in the page's language (the pill over the tabs). */
+export const groupName = (c: Pick<RaceContest, "grp" | "grpAr">, locale: string) => (locale === "ar" && c.grpAr) || c.grp;
+/** A contest's tab: in groups its short name (the division), else its name. */
+export const contestTab = (c: RaceContest, locale: string, grouped: boolean) => (grouped && ((locale === "ar" && c.tabAr) || c.tab)) || contestName(c, locale);
+/** The contest another group opens on: the one with the same short name as the current one, else the group's first. */
+export function groupContest(d: Pick<RaceDetail, "contests">, grp: string, cur: Pick<RaceContest, "tab"> | undefined): RaceContest | undefined {
+  return d.contests.find((c) => c.grp === grp && !!c.tab && c.tab === cur?.tab) ?? d.contests.find((c) => c.grp === grp);
+}
+
+/** Did this row finish? A place or a real time (a DNF or DSQ row has neither). */
+export const isFinisher = (r: Pick<RaceRow, "r" | "secs">) => r.r !== null || r.secs !== null;
+/** A doubles row's team: its label, else the row alone. */
+export const teamKey = (r: Pick<RaceRow, "tm" | "i">) => r.tm || `r${r.i}`;
+/** How many teams some doubles rows make (partners count once). */
+export const teamCount = (rows: Pick<RaceRow, "tm" | "i">[]) => new Set(rows.map(teamKey)).size;
+/** The podium's steps from a view's rows, finishers only: its first three, or in a doubles race sorted by finish its first
+ *  three teams, the partners together on a step (and only when three teams stand). */
+export function podiumSteps(shown: ShownRow[], asTeams: boolean): ShownRow[][] {
+  const ranked = shown.filter((x) => isFinisher(x.row));
+  if (!asTeams) return ranked.slice(0, 3).map((x) => [x]);
+  const keys = [...new Set(ranked.map((x) => teamKey(x.row)))].slice(0, 3);
+  return keys.length < 3 ? [] : keys.map((k) => ranked.filter((x) => teamKey(x.row) === k));
+}
 
 /** Text as a search reads it: lower case, no accents, Arabic-Indic digits as Latin ones. */
 export function fold(s: string): string {
@@ -346,7 +390,7 @@ export function ageGroups(rows: RaceRow[]): string[] {
 
 /** A leg in a contest's numbers: how many have a time on it, the fastest (its row and time) and the average, in seconds. */
 export type LegStats = { n: number; best: { row: RaceRow; time: string; secs: number }; avg: number };
-/** A contest in numbers: how many finished, per gender and per age group (agFirst: each age group's fastest finish), the
+/** A contest in numbers: how many finished (a place or a time; a doubles race: how many teams), per gender and per age group (agFirst: each age group's fastest finish), the
  *  winner's time (first) and row (win: the first place, else the fastest), the average finish, its legs in the race's order
  *  and each leg's numbers. */
 export type ContestStats = {
@@ -357,8 +401,10 @@ export function contestStats(d: RaceDetail): Map<string, ContestStats> {
   const out = new Map<string, ContestStats>();
   for (const c of d.contests) {
     const rows = d.rows.filter((r) => r.k === c.k);
-    const s: ContestStats = { n: rows.length, g: {}, ag: {}, agFirst: {}, first: null, win: null, avg: null, legKs: [], legs: {} };
-    for (const r of rows) {
+    // who finished: a place or a time (a DNF or DSQ row has neither); partners of a doubles race count once, as their team
+    const done = rows.filter(isFinisher);
+    const s: ContestStats = { n: c.pair ? teamCount(done) : done.length, g: {}, ag: {}, agFirst: {}, first: null, win: null, avg: null, legKs: [], legs: {} };
+    for (const r of done) {
       if (r.g) s.g[r.g] = (s.g[r.g] ?? 0) + 1;
       if (r.ag) {
         s.ag[r.ag] = (s.ag[r.ag] ?? 0) + 1;

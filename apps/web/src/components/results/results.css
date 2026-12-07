@@ -89,6 +89,10 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-tabs::-webkit-scrollbar { display: none; }
 .rs-tabs button { flex: 1 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; font-size: 14px; white-space: nowrap; color: #2e352f; }
 .rs-tabs button[aria-selected="true"] { background: #fff; color: #1a1919; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* the groups of contests (a race, then its divisions as the tabs): pills over the tabs, wrapping */
+.rs-grps { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-grps button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; font-weight: 700; font-size: 14px; color: #2e352f; }
+.rs-grps button[aria-pressed="true"] { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
 .rs-filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-block-end: 4px; }
 .rs-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; }
 .rs-seg button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; font-size: 13.5px; color: #2e352f; }

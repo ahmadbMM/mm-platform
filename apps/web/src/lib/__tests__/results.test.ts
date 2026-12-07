@@ -9,7 +9,7 @@ import {
   rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
   average, behindAgeFirst, certUrl, clockText, strongestLeg, topPercent, vsAverage,
   askRows, holdsIn, linkAsk, mayClaim, myFigures, myLegs, personalBests, readClaim, readMine, readMyResult, readMyResults,
-  resultRowHref, rowParam,
+  resultRowHref, rowParam, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount,
 } from "../results";
 import { accountName, readMyResultsFor, readResult, readResults } from "../results-server";
 import { POST as linksPOST } from "../../app/api/account/results/links/route";
@@ -258,7 +258,7 @@ const oly = (o: Partial<{ g: "" | "F" | "M"; ag: string; sort: string }> = {}) =
 describe("a race's whole results", () => {
   it("reads the contests and the finishers; a contest with no one, a row with no name or contest, are left out", () => {
     expect(D.contests.map((c) => c.k)).toEqual(["oly", "toly"]);
-    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null, d: "", dAr: "" });
+    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false });
     expect(D.rows).toHaveLength(8);
     expect(D.rows.map((r) => r.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(D.rows[0]).toMatchObject({ k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", secs: 7096 });
@@ -278,7 +278,7 @@ describe("a race's whole results", () => {
       contests: [{ k: "a b", name: "Bad key" }, { k: "x", name: "", name_ar: "" }, { k: "ok", name: "OK", link: "javascript:alert(1)" }, { k: "ok", name: "Twice" }],
       rows: [{ k: "ok", b: 7, n: "Lina <b>", g: "f", r: "3", gr: -1, ar: 1.5, t: "soon", legs: { swim: ["", "x"], "bad key": ["1:00"], bike: ["1:00", null, "x", 2], run: "1:00" } }],
     })!;
-    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "" }]);
+    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false }]);
     expect(d.rows[0]).toMatchObject({ b: "7", n: "Lina <b>", g: "F", r: 3, gr: null, ar: null, t: "soon", secs: null });
     expect(d.rows[0].legs).toEqual([{ k: "bike", time: "1:00", secs: 60, pace: "", place: null, agPlace: 2 }]);
   });
@@ -651,5 +651,154 @@ describe("results linked to the account", () => {
       vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: null, linked: { link: 1 } })));
       expect(await (await popupGET(new Request(`${SITE}/api/account/results`, { headers: { cookie: ACCT } }))).json()).toEqual({ signedIn: true, item: null, linked: null });
     });
+  });
+});
+
+// Groups and doubles (2026-12-07, Victory Lap by Fitness Empire; rentals migration 20261207200000; the booking app's
+// _rsbRead, _rsbTabsHtml, _rsbGrp): contests in groups (the race, then its divisions), doubles contests counted in teams,
+// and rows that did not finish. The names are made up.
+describe("a race in groups, with doubles and rows that did not finish", () => {
+  const ws = { grp: "Women’s Singles", grp_ar: "فردي السيدات" }, md = { grp: "Men’s Doubles", grp_ar: "زوجي الرجال" };
+  const VL = {
+    contests: [
+      { k: "ws_so", name: "Women’s Singles · Sprint Open", name_ar: "فردي السيدات · سبرنت مفتوح", ...ws, tab: "Sprint Open · 4 km", tab_ar: "سبرنت مفتوح · 4 كم" },
+      { k: "ws_op", name: "Women’s Singles · Open", ...ws, tab: "Open · 6.1 km" },
+      { k: "md_so", name: "Men’s Doubles · Sprint Open", ...md, tab: "Sprint Open · 4 km", pair: true },
+      { k: "md_op", name: "Men’s Doubles · Open", ...md, tab: "Open · 6.1 km", pair: true },
+    ],
+    rows: [
+      { id: "b1", k: "ws_so", b: "1", n: "Amal One", g: "F", r: 1, t: "33:26", w: "Nobody", tm: "Team 0" },
+      { id: "b2", k: "ws_so", b: "2", n: "Basma Two", g: "F", r: 2, t: "35:00" },
+      { id: "b3", k: "ws_so", b: "3", n: "Dana Three", g: "F", t: "DSQ" },
+      { id: "b4", k: "ws_so", b: "4", n: "Eman Four", g: "F", t: "DNF" },
+      { id: "b5", k: "ws_op", b: "5", n: "Farah Five", g: "F", r: 1, t: "50:10" },
+      { id: "b10", k: "md_so", b: "10", n: "Adam Ten", g: "M", r: 1, t: "30:00", w: "Badr Eleven", tm: "Team 1" },
+      { id: "b11", k: "md_so", b: "11", n: "Badr Eleven", g: "M", r: 1, t: "30:00", w: "Adam Ten", tm: "Team 1" },
+      { id: "b12", k: "md_so", b: "12", n: "Carl Twelve", g: "M", r: 2, t: "31:00", w: "Dan Thirteen", tm: "Team 2" },
+      { id: "b13", k: "md_so", b: "13", n: "Dan Thirteen", g: "M", r: 2, t: "31:00", w: "Carl Twelve", tm: "Team 2" },
+      { id: "b14", k: "md_so", b: "14", n: "Eli Fourteen", g: "M", r: 3, t: "32:00", w: "Finn Fifteen", tm: "Team 3" },
+      { id: "b15", k: "md_so", b: "15", n: "Finn Fifteen", g: "M", r: 3, t: "32:00", w: "Eli Fourteen", tm: "Team 3" },
+      { id: "b16", k: "md_so", b: "16", n: "Gus Sixteen", g: "M", t: "DNF", w: "Hal Seventeen", tm: "Team 4" },
+      { id: "b17", k: "md_so", b: "17", n: "Hal Seventeen", g: "M", t: "DNF", w: "Gus Sixteen", tm: "Team 4" },
+      { id: "b20", k: "md_op", b: "20", n: "Ian Twenty", g: "M", r: 1, t: "45:00", w: "Jon Twentyone", tm: "Team 5" },
+      { id: "b21", k: "md_op", b: "21", n: "Jon Twentyone", g: "M", r: 1, t: "45:00", w: "Ian Twenty", tm: "Team 5" },
+      { id: "b22", k: "md_op", b: "22", n: "Kai Twentytwo", g: "M", r: 2, t: "46:00", w: "Lee Twentythree", tm: "Team 6" },
+      { id: "b23", k: "md_op", b: "23", n: "Lee Twentythree", g: "M", r: 2, t: "46:00", w: "Kai Twentytwo", tm: "Team 6" },
+    ],
+  };
+  const V = readDetail(VL)!;
+  const html = (d: RaceDetail, want: string | null = null) => render(createElement(ResultsBoard, { detail: d, rid: 7, want }));
+
+  it("finds the groups only when every contest names one and there are two or more", () => {
+    expect(raceGroups(V)).toEqual(["Women’s Singles", "Men’s Doubles"]);
+    expect(V.contests[0]).toMatchObject({ grp: "Women’s Singles", grpAr: "فردي السيدات", tab: "Sprint Open · 4 km", tabAr: "سبرنت مفتوح · 4 كم", pair: false });
+    expect(V.contests[2]).toMatchObject({ pair: true, team: false });
+    // one contest without a group: none; one group only: none
+    expect(raceGroups(readDetail({ ...VL, contests: VL.contests.map((c, i) => (i ? c : { ...c, grp: "" })) })!)).toEqual([]);
+    expect(raceGroups(readDetail({ contests: VL.contests.slice(0, 2), rows: VL.rows })!)).toEqual([]);
+    expect(groupName(V.contests[0], "ar")).toBe("فردي السيدات");
+    expect(groupName(V.contests[2], "fr")).toBe("Men’s Doubles");
+    expect(contestTab(V.contests[0], "en", true)).toBe("Sprint Open · 4 km");
+    expect(contestTab(V.contests[0], "ar", true)).toBe("سبرنت مفتوح · 4 كم");
+    expect(contestTab(V.contests[1], "ar", true)).toBe("Open · 6.1 km");
+    expect(contestTab(V.contests[0], "en", false)).toBe("Women’s Singles · Sprint Open");
+    // another group opens on the same division, else on its first contest
+    expect(groupContest(V, "Men’s Doubles", V.contests[1])?.k).toBe("md_op");
+    expect(groupContest(V, "Men’s Doubles", { tab: "Elite" })?.k).toBe("md_so");
+    expect(groupContest(V, "Nobody’s", V.contests[0])).toBeUndefined();
+  });
+
+  it("counts a doubles race in teams, and reads the partner and the team on its rows only", () => {
+    const st = contestStats(V);
+    expect(st.get("md_so")).toMatchObject({ n: 3, g: { M: 6 } });
+    expect(st.get("md_op")?.n).toBe(2);
+    expect(V.rows.find((r) => r.id === "b10")).toMatchObject({ w: "Badr Eleven", tm: "Team 1", r: 1 });
+    expect(V.rows.find((r) => r.id === "b1")).toMatchObject({ w: "", tm: "" });
+    expect(teamCount(V.rows.filter((r) => r.k === "md_so"))).toBe(4);
+    // a team with pair is a relay's team, never a doubles race; partners without a team's label count each
+    const odd = readDetail({ contests: [{ k: "a", name: "A", team: true, pair: true }, { k: "b", name: "B", pair: true }],
+      rows: [{ k: "a", n: "Relay", r: 1, t: "1:00:00", w: "X", tm: "T" }, { k: "b", n: "One", r: 1, t: "10:00" }, { k: "b", n: "Two", r: 1, t: "10:00" }] })!;
+    expect(odd.contests.map((c) => c.pair)).toEqual([false, true]);
+    expect(odd.rows[0]).toMatchObject({ w: "", tm: "" });
+    expect(contestStats(odd).get("b")?.n).toBe(2);
+    // the podium: a team on each step, only with three teams
+    const steps = podiumSteps(viewRows(V, { k: "md_so", g: "", ag: "", sort: "finish" }), true);
+    expect(steps.map((s) => s.map((x) => x.row.n))).toEqual([["Adam Ten", "Badr Eleven"], ["Carl Twelve", "Dan Thirteen"], ["Eli Fourteen", "Finn Fifteen"]]);
+    expect(podiumSteps(viewRows(V, { k: "md_op", g: "", ag: "", sort: "finish" }), true)).toEqual([]);
+  });
+
+  it("does not count a row that did not finish, lists it last and keeps it off the podium", () => {
+    const dsq = V.rows.find((r) => r.id === "b3")!;
+    expect(dsq).toMatchObject({ r: null, t: "DSQ", secs: null });
+    expect(isFinisher(dsq)).toBe(false);
+    expect(isFinisher(V.rows[0])).toBe(true);
+    expect(isFinisher({ r: 4, secs: null })).toBe(true);
+    const st = contestStats(V).get("ws_so")!;
+    expect(st).toMatchObject({ n: 2, g: { F: 2 }, avg: 2053 });
+    expect(st.win?.n).toBe("Amal One");
+    const rows = viewRows(V, { k: "ws_so", g: "", ag: "", sort: "finish" });
+    expect(rows.map((x) => [x.row.n, x.place])).toEqual([["Amal One", 1], ["Basma Two", 2], ["Dana Three", null], ["Eman Four", null]]);
+    expect(podiumSteps(rows, false).map((s) => s[0].row.n)).toEqual(["Amal One", "Basma Two"]);
+    expect(topPercent(2, st.n)).toBe(100);
+  });
+
+  it("draws the groups as pills over the chosen group's tabs, and a contest of one gender without the gender filter", () => {
+    const h = html(V);
+    expect(h).toContain('class="rs-grps"');
+    expect(h).toMatch(/aria-pressed="true"[^>]*><bdi>Women’s Singles<\/bdi>/);
+    expect(h).toMatch(/aria-pressed="false"[^>]*><bdi>Men’s Doubles<\/bdi>/);
+    expect(h.match(/role="tab"/g)).toHaveLength(2);
+    expect(h).toMatch(/aria-selected="true"[^>]*>Sprint Open · 4 km</);
+    expect(h).toContain(">Open · 6.1 km</button>");
+    expect(h).not.toContain(">Women</button>");
+    expect(h).not.toContain("women ·");
+    expect(h).toContain("<span>Finishers</span><strong dir=\"ltr\">2</strong>");
+    expect(h).toContain(">2 finishers</p>");
+    expect(h.match(/class="rs-row"/g)).toHaveLength(4);
+    expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(2);
+    expect(h).toMatch(/class="rs-place" dir="ltr">—<\/span>.*Dana Three.*DSQ/s);
+    expect(h).not.toContain("with Nobody");
+  });
+
+  it("opens a linked row in its own group and contest, with its partner and its team", () => {
+    const h = html(V, "b12");
+    expect(h).toMatch(/aria-pressed="true"[^>]*><bdi>Men’s Doubles<\/bdi>/);
+    expect(h).toMatch(/aria-selected="true"[^>]*>Sprint Open · 4 km</);
+    expect(h).toContain("<span>Teams</span><strong dir=\"ltr\">3</strong>");
+    expect(h).toContain(">3 teams</p>");
+    expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
+    expect(h).toContain("<strong><bdi>Adam Ten</bdi> &amp; <bdi>Badr Eleven</bdi></strong>");
+    expect(h).toContain("<bdi>Bib 12 · with Dan Thirteen</bdi>");
+    expect(h).toContain('<p class="rs-sum rs-pair"><bdi>Team 2</bdi> · <bdi>with Dan Thirteen</bdi></p>');
+    expect(h).toContain('<bdi dir="ltr">2/3</bdi>');
+    expect(h).toContain("Top 67%");
+    expect(h.match(/class="rs-row( open)?"/g)).toHaveLength(8);
+  });
+
+  it("says the new words in every language", () => {
+    expect(T.ar.teamsN(13)).toBe("الفرق: 13");
+    expect(T.ar.withP("Dan")).toBe("مع Dan");
+    expect(serverLocalize(T, "fr").withP("Dan")).toBe("avec Dan");
+    expect(serverLocalize(T, "ms").teamsN(5)).toBe("5 pasukan");
+    for (const l of LOCALE_CODES) if (l !== "en" && l !== "de") expect(serverLocalize(T, l).teams, l).not.toBe("Teams");
+  });
+
+  it("leaves a race without groups as it was: its contests as the tabs, every row a finisher, the filter where both raced", () => {
+    expect(raceGroups(D)).toEqual([]);
+    expect(D.rows.every(isFinisher)).toBe(true);
+    expect(D.rows.every((r) => r.w === "" && r.tm === "")).toBe(true);
+    expect(contestStats(D).get("oly")).toMatchObject({ n: 6, g: { M: 4, F: 2 } });
+    expect(contestStats(D).get("toly")).toMatchObject({ n: 2, g: {} });
+    const h = render(createElement(ResultsBoard, { detail: D, rid: 7 }));
+    expect(h).not.toContain("rs-grps");
+    expect(h).not.toContain("rs-pair");
+    expect(h).toMatch(/aria-selected="true"[^>]*>Individual Olympic</);
+    expect(h).toContain(">Team Olympic</button>");
+    for (const s of ["All", "Women", "Men"]) expect(h).toContain(`>${s}</button>`);
+    expect(h).toContain("2 women · 4 men");
+    expect(h).toContain("<span>Finishers</span>");
+    expect(h).toContain(">6 finishers</p>");
+    expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
+    expect(h).toContain("<strong><bdi>Feher Moussa</bdi></strong>");
   });
 });

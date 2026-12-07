@@ -1,10 +1,10 @@
 "use client";
 
-import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import {
   ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, legKeys, legShares, searchRows, strongestLeg,
-  mayClaim, readClaim, topPercent, viewRows, vsAverage, type ClaimError, type ResultLink,
+  mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, type ClaimError, type ResultLink,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
 import { OutIcon, SearchIcon } from "./ResultView";
@@ -32,6 +32,13 @@ import { T, type ResultsWords } from "./Results.text";
 // server: page.tsx), and every opened row they may ask for has "This is me" (a relay's after its legs are picked), which
 // goes to staff through /api/account/results/links. A database without links: Your result is the rows of the account's
 // name, as before, and nothing is asked. ?row= opens the post on a row (My results, the linked pop-up).
+// Groups and doubles (the user, 2026-12-07, Victory Lap by Fitness Empire: publish its results "in the best way possible";
+// the booking app's _rsbTabsHtml, _rsbGrp, _rsbWith): when every contest names its group (the race) the groups are pills
+// over the tabs, and the tabs are the chosen group's contests by their short names (the divisions); another group opens on
+// the same division. A doubles contest (pair) counts teams (the card, the count, the ranks' "1/13"), stands a team on each
+// step of the podium (three teams or more), and says "with {partner}" on each row and, opened, the team's label too. A row
+// that did not finish (DNF, DSQ) is listed last with a dash and is not counted. The gender filter and "N women · N men"
+// show only where both raced.
 
 /** Each leg's colour on the bar: swim blue, bike the brand's green, run orange; a race's other legs the rest. */
 const LEG_COLOURS: Record<string, string> = { swim: "#1f6fb2", bike: "#077a4b", run: "#d9822b" };
@@ -40,6 +47,8 @@ const legColour = (k: string, all: string[]) => LEG_COLOURS[k] ?? MORE_COLOURS[M
 const legName = (k: string, w: ResultsWords) =>
   k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : k.charAt(0).toUpperCase() + k.slice(1);
 const countText = (n: number, w: ResultsWords) => (n === 1 ? w.finisher1 : w.finishers(n));
+/** A doubles partner, said beside the athlete ("with Olivia Sutton"). */
+const withText = (row: RaceRow, w: ResultsWords) => (row.w ? w.withP(row.w) : "");
 
 const ChevronIcon = () => (
   <svg className="rs-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
@@ -85,15 +94,27 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   const groupsOfG = useMemo(() => (g ? ageGroups(ofContest.filter((r) => r.g === g)) : groups), [ofContest, groups, g]);
   const legs = useMemo(() => legKeys(ofContest), [ofContest]);
   const allLegs = useMemo(() => legKeys(detail.rows), [detail]);
-  const genders = useMemo(() => (["F", "M"] as const).filter((x) => ofContest.some((r) => r.g === x)), [ofContest]);
+  // the gender filter only where both women and men finished
+  const st = stats.get(contest.k);
+  const genders = st?.g.F && st.g.M ? (["F", "M"] as const) : [];
   const filters = !contest.team && (genders.length > 0 || groups.length > 0);
+  // the races in groups: the pills, and the chosen group's contests as the tabs
+  const grps = useMemo(() => raceGroups(detail), [detail]);
+  const tabs = useMemo(() => (grps.length ? detail.contests.filter((c) => c.grp === contest.grp) : detail.contests), [detail, grps, contest.grp]);
   const sortBy = legs.includes(sort) ? sort : "finish";
   const shown = useMemo<ShownRow[]>(() => {
     if (query) return searchRows(detail, query).map((row) => ({ row, place: row.r }));
     const v: BoardView = { k: contest.k, g, ag, sort: sortBy };
     return viewRows(detail, v);
   }, [detail, query, contest.k, g, ag, sortBy]);
-  const podium = query ? [] : shown.slice(0, 3);
+  // a doubles race counts its teams and stands a team on each step (partners share a place)
+  const asTeams = contest.pair && !query && sortBy === "finish";
+  const podium = useMemo(() => (query ? [] : podiumSteps(shown, asTeams)), [query, shown, asTeams]);
+  const count = useMemo(() => {
+    if (query) return shown.length;
+    const ranked = shown.filter((x) => isFinisher(x.row)).map((x) => x.row);
+    return asTeams ? teamCount(ranked) : ranked.length;
+  }, [query, shown, asTeams]);
   // Your result: the viewer's links (or, without links, the rows of their name); Is this you?: the rows they may still ask for
   const mineRows = useMemo(() => (links
     ? links.map((m) => ({ r: detail.rows.find((x) => x.id === m.row), m })).filter((x): x is { r: RaceRow; m: ResultLink } => !!x.r)
@@ -102,6 +123,12 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 
   const toggle = useCallback((i: number) => setOpen((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; }), []);
   const pickContest = (to: string) => { setK(to); setG(""); setAg(""); setQ(""); };
+  /** Another group: the same division there when it has one, else the group's first contest; nothing filtered or open. */
+  const pickGroup = (grp: string) => {
+    const to = grp === contest.grp ? undefined : groupContest(detail, grp, contest);
+    if (!to) return;
+    pickContest(to.k); setSort("finish"); setOpen(new Set());
+  };
   const goTo = useRef<number | null>(wantRow ? wantRow.i : null);
   /** Your result: its contest, unfiltered by finish, the row open and in sight. */
   const openMine = (r: RaceRow) => {
@@ -149,13 +176,13 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 
   // the contests as a tab list is worked: one stop for Tab, the arrow keys (mirrored right to left), Home and End
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const n = detail.contests.length, at = detail.contests.indexOf(contest);
+    const n = tabs.length, at = tabs.indexOf(contest);
     const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
     const step = e.key === "ArrowRight" ? (rtl ? -1 : 1) : e.key === "ArrowLeft" ? (rtl ? 1 : -1) : 0;
     const to = e.key === "Home" ? 0 : e.key === "End" ? n - 1 : step ? (at + step + n) % n : -1;
     if (to < 0) return;
     e.preventDefault();
-    pickContest(detail.contests[to].k);
+    pickContest(tabs[to].k);
     e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[to]?.focus();
   };
 
@@ -187,12 +214,20 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
           autoComplete="off" spellCheck={false} enterKeyHint="search" maxLength={60} />
       </div>
 
+      {grps.length > 0 && (
+        <div className="rs-grps" role="group">
+          {grps.map((x) => {
+            const c = detail.contests.find((y) => y.grp === x);
+            return c ? <button key={x} type="button" aria-pressed={contest.grp === x} onClick={() => pickGroup(x)}><bdi>{groupName(c, locale)}</bdi></button> : null;
+          })}
+        </div>
+      )}
       {detail.contests.length > 1 && (
         <div className="rs-tabs" role="tablist" aria-label={w.contests} onKeyDown={onTabKey}>
-          {detail.contests.map((c) => (
+          {tabs.map((c) => (
             <button key={c.k} id={`${uid}t${c.k}`} type="button" role="tab" aria-selected={!query && c.k === contest.k}
               aria-controls={`${uid}p`} tabIndex={c.k === contest.k ? 0 : -1} onClick={() => pickContest(c.k)}>
-              {contestName(c, locale)}
+              {contestTab(c, locale, grps.length > 0)}
             </button>
           ))}
         </div>
@@ -200,12 +235,12 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 
       <div id={`${uid}p`} role={detail.contests.length > 1 ? "tabpanel" : undefined}
         aria-labelledby={detail.contests.length > 1 ? `${uid}t${contest.k}` : undefined}>
-        {!query && <Numbers contest={contest} st={stats.get(contest.k)} w={w} />}
+        {!query && <Numbers contest={contest} st={st} w={w} />}
         {!query && (filters || legs.length > 0) && (
           <div className="rs-filters">
             {filters && genders.length > 0 && (
               <div className="rs-seg" role="group" aria-label={w.gender}>
-                {([["", w.allG], ["F", w.women], ["M", w.men]] as const).filter(([x]) => !x || genders.includes(x)).map(([x, label]) => (
+                {([["", w.allG], ["F", w.women], ["M", w.men]] as const).map(([x, label]) => (
                   <button key={x || "all"} type="button" aria-pressed={g === x} onClick={() => { setG(x); if (x && ag && !ofContest.some((r) => r.ag === ag && r.g === x)) setAg(""); }}>{label}</button>
                 ))}
               </div>
@@ -229,17 +264,20 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
           </div>
         )}
 
-        <p className="rs-count" aria-live="polite">{shown.length === 0 && query ? w.noMatch : countText(shown.length, w)}</p>
+        <p className="rs-count" aria-live="polite">{shown.length === 0 && query ? w.noMatch : asTeams ? w.teamsN(count) : countText(count, w)}</p>
 
         {podium.length > 0 && (
           <ol className="rs-podium" aria-label={w.podium}>
-            {podium.map(({ row, place }, i) => (
-              <li key={row.i} className={`rs-pod rs-pod-${i + 1}`}>
-                <span className="rs-pod-place" dir="ltr">{place ?? i + 1}</span>
-                <strong><bdi>{row.n}</bdi></strong>
-                <bdi className="rs-time" dir="ltr">{sortBy === "finish" ? row.t : row.legs.find((l) => l.k === sortBy)?.time ?? ""}</bdi>
-              </li>
-            ))}
+            {podium.map((step, i) => {
+              const { row, place } = step[0];
+              return (
+                <li key={row.i} className={`rs-pod rs-pod-${i + 1}`}>
+                  <span className="rs-pod-place" dir="ltr">{place ?? i + 1}</span>
+                  <strong>{step.map((x, n) => <Fragment key={x.row.i}>{n ? " & " : ""}<bdi>{x.row.n}</bdi></Fragment>)}</strong>
+                  <bdi className="rs-time" dir="ltr">{sortBy === "finish" ? row.t : row.legs.find((l) => l.k === sortBy)?.time ?? ""}</bdi>
+                </li>
+              );
+            })}
           </ol>
         )}
 
@@ -290,7 +328,7 @@ type RowProps = {
 const Row = memo(function Row({ row, place, open, toggle, contest, stats, label, leg, cols, allLegs, w, locale, uid, claimUi }: RowProps) {
   const id = `${uid}r${row.i}`;
   const time = leg === "finish" ? row.t : row.legs.find((l) => l.k === leg)?.time ?? "—";
-  const sub = [row.b && w.bib(row.b), row.ag || (contest?.team ? w.team : "")].filter(Boolean).join(" · ");
+  const sub = [row.b && w.bib(row.b), row.ag || (contest?.team ? w.team : ""), withText(row, w)].filter(Boolean).join(" · ");
   const gap = label ? "" : behindFirst(row, stats);
   return (
     <li className={`rs-row${open ? " open" : ""}`}>
@@ -348,6 +386,13 @@ function RowDetail({ row, contest, stats, allLegs, w, id, claimUi }: { row: Race
           {dAvg !== null && vs(dAvg)}
         </p>
       )}
+      {(row.tm || row.w) && (
+        <p className="rs-sum rs-pair">
+          {row.tm && <bdi>{row.tm}</bdi>}
+          {row.tm && row.w && " · "}
+          {row.w && <bdi>{withText(row, w)}</bdi>}
+        </p>
+      )}
       {shares.length > 0 && (
         <div className="rs-split">
           <p className="rs-split-h">{w.split}</p>
@@ -400,17 +445,17 @@ const DocIcon = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
 );
 
-/** The contest in numbers, over the filters: finishers (women and men in an individual contest), the fastest, the average
+/** The contest in numbers, over the filters: finishers (a doubles race: teams; women and men where both raced), the fastest, the average
  *  finish and each leg's fastest. */
 function Numbers({ contest, st, w }: { contest: RaceContest; st: ContestStats | undefined; w: ResultsWords }) {
   if (!st || !st.n) return null;
   const card = (key: string, label: string, val: string, sub?: string) => (
     <div key={key} className="rs-stat"><span>{label}</span><strong dir="ltr">{val}</strong>{sub && <small><bdi>{sub}</bdi></small>}</div>
   );
-  const mix = !contest.team && (st.g.F || st.g.M) ? w.mix(st.g.F ?? 0, st.g.M ?? 0) : "";
+  const mix = !contest.team && st.g.F && st.g.M ? w.mix(st.g.F, st.g.M) : "";
   return (
     <div className="rs-stats">
-      {card("n", w.finN, String(st.n), mix)}
+      {card("n", contest.pair ? w.teams : w.finN, String(st.n), mix)}
       {st.win && card("win", w.fastest, st.win.t, st.win.n)}
       {st.avg !== null && card("avg", w.avgFinish, clockText(st.avg))}
       {st.legKs.map((k) => st.legs[k] && card(`l-${k}`, `${legName(k, w)} · ${w.fastest}`, st.legs[k].best.time, st.legs[k].best.row.n))}
