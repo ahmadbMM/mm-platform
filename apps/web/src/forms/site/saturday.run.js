@@ -3914,8 +3914,8 @@ var MMAccount = (function () {
       customer_set_emergency/2) or its sign-in (customer_login, customer_pwd_state); a
       forgotten password goes through the booking app, which hands the rider back here signed in
       (?code=, customer_handoff_redeem), the ride code kept for the tab meanwhile;
-   3. the details a Saturday ride asks for: date of birth, nationality and Instagram every time, the rest only
-      what the account is missing, the height always (customer_profile, customer_emergency, customer_whatsapp,
+   3. the details a Saturday ride asks for: date of birth and nationality every time, the rest only
+      what the account is missing (an Instagram only when the account owes one), the height always (customer_profile, customer_emergency, customer_whatsapp,
       customer_fix_fields; saved with customer_set_birth_nat, customer_set_whatsapp, customer_set_socials,
       customer_set_height);
    4. the booking: which Saturday (when the code takes more than one), the group, the bike, the review and the
@@ -5012,14 +5012,16 @@ var MMAccount = (function () {
     var hasEm = a.em === "absent" || !!(a.em && a.em.emergency_name && a.em.emergency_phone && a.em.emergency_relation);
     var waKnown = a.wa === "absent" || !!(a.wa && (a.wa.whatsapp_same === true || a.wa.whatsapp_same === false));
     var socials = prof.socials && typeof prof.socials === "object" && !Array.isArray(prof.socials) ? prof.socials : {};
-    // Date of birth, nationality and Instagram are asked of every rider, new account or old, filled in
-    // with what the account holds (the owner, 2026-10-23: "ask them for their instagram accounts and
-    // dob and nationalities").
+    // Date of birth and nationality are asked of every rider, new account or old, filled in with what
+    // the account holds (the owner, 2026-10-23: "ask them for their instagram accounts and dob and
+    // nationalities"). Instagram no longer (the user, 2026-12-07: "in the saturday ride page don't ask
+    // them for their insta account"): only when the account owes one (customer_fix_fields: a Community
+    // member without one, or staff flagged it), as the booking app asks it.
     need = {
       birth: true,
       nat: true,
       wa: !waKnown || flag("whatsapp"),
-      ig: true,
+      ig: flag("instagram"),
       em: !hasEm || flag("emergency") || flag("emergency2") || emRetry,
       em2: flag("emergency2")
     };

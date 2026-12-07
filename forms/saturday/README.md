@@ -24,8 +24,10 @@ its own, whose header has a menu of the sixteen languages (the user, 2026-11-09)
    Google, Apple and a forgotten password go through the booking app (`?handoff=saturday&lang=`), which sends the
    rider back to `/saturday?code=<one-time code>`; the ride code waits for the way back in this tab's sessionStorage
    (`mm-saturday-code`) and is checked again on arrival.
-3. **Your details**: date of birth, nationality and Instagram every time (`saturday_book` refuses an account without
-   them: `FIX_FIRST`), the rest only what the account lacks, the height always; as the Defe page did.
+3. **Your details**: date of birth and nationality every time (`saturday_book` refuses an account without them:
+   `FIX_FIRST`), the rest only what the account lacks, the height always; as the Defe page did. No Instagram since
+   2026-12-07 (rentals `20261207180000_saturday_book_no_instagram.sql`), unless the account owes one
+   (`customer_fix_fields`: a Community member without one, or staff flagged it).
 4. **Book**: which Saturday (only when the code books more than one), the group, the bike, the review and the ride
    waiver. `saturday_book(p_id, p_token, p_session, p_code, p_entry)`. A code refused there (`refused`:
    `BAD_CODE`, `CODE_USED_UP`) is answered as a row, not an error, and sends the rider back to the code box; every
