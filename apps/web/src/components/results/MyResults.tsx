@@ -5,7 +5,7 @@ import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { Link } from "@/i18n/navigation";
 import { ArrowIcon } from "@/components/site/Icons";
 import { contestName, myFigures, personalBests, pick, resultDate, resultRowHref, type MyResult } from "@/lib/results";
-import { T, type ResultsWords } from "./Results.text";
+import { T, legName } from "./Results.text";
 
 // My results on micromobility.sa/results (the user, 2026-12-06: "add a way to link each account with he's/she's ranking
 // and record from the list ... people can see their rankings and previous participations from their account page";
@@ -16,7 +16,7 @@ import { T, type ResultsWords } from "./Results.text";
 // team and the rider's own legs, one leg's place and time when there is one) - that opens the post on its row. One that
 // waits for staff says so and can be taken back (Cancel request, /api/account/results/links).
 
-const legWord = (k: string, w: ResultsWords) => (k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : k.charAt(0).toUpperCase() + k.slice(1));
+const legWord = legName;
 
 export default function MyResults({ items: items0 }: { items: MyResult[] }) {
   const w = useLocalize(T);

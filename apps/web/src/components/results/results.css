@@ -146,6 +146,8 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-ranks div { padding: 10px 12px; border-radius: 12px; background: #f6f3ec; }
 .rs-ranks dt { font-size: 12px; font-weight: 700; color: #57605a; }
 .rs-ranks dd { margin: 2px 0 0; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* a running race's facts under the ranks: pace, speed, gun time, nationality */
+.rs-facts dd { font-size: 15px; overflow-wrap: anywhere; }
 .rs-org { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: #077a4b; font-weight: 700; font-size: 14.5px; text-decoration: none; }
 .rs-org:hover { text-decoration: underline; }
 @media (max-width: 640px) {

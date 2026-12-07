@@ -3,6 +3,8 @@
 // (src/i18n/tx), the booking app's languages with its own wording. A post's text is staff's own and is never translated.
 // The second part is the results board's (ResultsBoard.tsx, a post with the race's whole results: 2026-12-06); the names
 // of the finishers, the age groups ("M16-44") and the paces ("1:27 min/100m") are the organiser's and stay as it gives them.
+import { splitNo } from "@/lib/results";
+
 export const T = {
   en: {
     title: "Results",
@@ -64,6 +66,8 @@ export const T = {
     linkedT: "Your result is on your account",
     seeMine: "See my result",
     onAcc: "On your account",
+    splitN: (n: number | string) => `Split ${n}`,
+    speed: "Speed", gun: "Gun time", nat: "Nationality", nats: "Nationalities",
   },
   ar: {
     title: "النتائج",
@@ -125,6 +129,13 @@ export const T = {
     linkedT: "نتيجتك أُضيفت إلى حسابك",
     seeMine: "عرض نتيجتي",
     onAcc: "في حسابك",
+    splitN: (n: number | string) => `المقطع ${n}`,
+    speed: "السرعة", gun: "الوقت الرسمي", nat: "الجنسية", nats: "الجنسيات",
   },
 };
 export type ResultsWords = typeof T.en;
+
+/** A leg's name: swim, bike and run in the page's language, a run's timing section (s1..s8) "Split 1" ..., any other leg
+ *  as the organiser names it. */
+export const legName = (k: string, w: ResultsWords): string =>
+  k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : splitNo(k) ? w.splitN(splitNo(k)) : k.charAt(0).toUpperCase() + k.slice(1);

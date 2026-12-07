@@ -4,11 +4,11 @@ import { Fragment, memo, useCallback, useDeferredValue, useEffect, useId, useMem
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import {
   ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, legKeys, legShares, searchRows, strongestLeg,
-  mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, type ClaimError, type ResultLink,
+  mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, countryName, paceOf, type ClaimError, type ResultLink,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
 import { OutIcon, SearchIcon } from "./ResultView";
-import { T, type ResultsWords } from "./Results.text";
+import { T, legName, type ResultsWords } from "./Results.text";
 
 // A post's results board (the user, 2026-12-06, KAUST Triathlon: "best UI to show and display the results and allow
 // people to search by name and by bib number"; lib/results.ts readDetail): /results?id=N for a post with the race's whole
@@ -39,13 +39,20 @@ import { T, type ResultsWords } from "./Results.text";
 // step of the podium (three teams or more), and says "with {partner}" on each row and, opened, the team's label too. A row
 // that did not finish (DNF, DSQ) is listed last with a dash and is not counted. The gender filter and "N women · N men"
 // show only where both raced.
+// A running race (the user, 2026-12-07, Masafat's 10K-JED; the booking app's _rsbLegName, _rsbPace, _rsbCountry): the legs
+// s1..s8 are a run's timing sections, named "Split 1" ... wherever a leg is named and coloured apart; an opened finisher
+// has a second row of facts after the summary - the pace and the speed (a contest with its metres), the gun time and the
+// nationality in the page's language; the Average card says its pace, and a Nationalities card counts the countries (more
+// than one) before the legs' cards.
 
 /** Each leg's colour on the bar: swim blue, bike the brand's green, run orange; a race's other legs the rest. */
-const LEG_COLOURS: Record<string, string> = { swim: "#1f6fb2", bike: "#077a4b", run: "#d9822b" };
+const LEG_COLOURS: Record<string, string> = {
+  swim: "#1f6fb2", bike: "#077a4b", run: "#d9822b",
+  // a run's timing sections, as the booking app colours them
+  s1: "#2f6fd6", s2: "#1f9a5a", s3: "#e07a26", s4: "#8b5cf6", s5: "#0e959a", s6: "#c2410c", s7: "#be185d", s8: "#64748b",
+};
 const MORE_COLOURS = ["#7b4fb5", "#b8453a", "#3c8c8c", "#8a7a2b", "#57605a"];
 const legColour = (k: string, all: string[]) => LEG_COLOURS[k] ?? MORE_COLOURS[Math.max(0, all.filter((x) => !LEG_COLOURS[x]).indexOf(k)) % MORE_COLOURS.length];
-const legName = (k: string, w: ResultsWords) =>
-  k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : k.charAt(0).toUpperCase() + k.slice(1);
 const countText = (n: number, w: ResultsWords) => (n === 1 ? w.finisher1 : w.finishers(n));
 /** A doubles partner, said beside the athlete ("with Olivia Sutton"). */
 const withText = (row: RaceRow, w: ResultsWords) => (row.w ? w.withP(row.w) : "");
@@ -349,14 +356,14 @@ const Row = memo(function Row({ row, place, open, toggle, contest, stats, label,
         {!label && <span className="rs-c rs-c-gap" dir="ltr">{gap}</span>}
         <ChevronIcon />
       </button>
-      {open && <RowDetail row={row} contest={contest} stats={stats} allLegs={allLegs} w={w} id={`${id}d`} claimUi={claimUi} />}
+      {open && <RowDetail row={row} contest={contest} stats={stats} allLegs={allLegs} w={w} locale={locale} id={`${id}d`} claimUi={claimUi} />}
     </li>
   );
 });
 
 // A finisher opened: the ranks and gaps, Top N% and the finish against the average, the share of time on each leg, each
 // leg's pace, time, places and gap to the field's average (the strongest marked), the certificate and the organiser's page.
-function RowDetail({ row, contest, stats, allLegs, w, id, claimUi }: { row: RaceRow; contest: RaceContest | undefined; stats: ContestStats | undefined; allLegs: string[]; w: ResultsWords; id: string; claimUi: ClaimUi | null }) {
+function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { row: RaceRow; contest: RaceContest | undefined; stats: ContestStats | undefined; allLegs: string[]; w: ResultsWords; locale: string; id: string; claimUi: ClaimUi | null }) {
   const shares = legShares(row);
   const team = !!contest?.team;
   const gap = behindFirst(row, stats), gapAg = team ? "" : behindAgeFirst(row, stats);
@@ -371,6 +378,12 @@ function RowDetail({ row, contest, stats, allLegs, w, id, claimUi }: { row: Race
   const dAvg = vsAverage(row.secs, stats?.avg ?? null, stats?.n ?? 0);
   const strong = strongestLeg(row);
   const cert = certUrl(contest, row);
+  // a running race's facts: the pace and the speed over the contest's metres, the gun time, the nationality (not ltr)
+  const pc = paceOf(row.secs, contest?.m ?? 0);
+  const facts: [string, string, boolean][] = [];
+  if (pc) facts.push([w.pace, pc.pace, true], [w.speed, pc.speed, true]);
+  if (row.gt) facts.push([w.gun, row.gt, true]);
+  if (row.c) facts.push([w.nat, countryName(row.c, locale), false]);
   const vs = (d: number) => <span className={d < 0 ? "rs-up" : "rs-down"}>{(d < 0 ? w.faster : w.slower)(clockText(Math.abs(d)))}</span>;
   return (
     <div className="rs-det" id={id}>
@@ -392,6 +405,11 @@ function RowDetail({ row, contest, stats, allLegs, w, id, claimUi }: { row: Race
           {row.tm && row.w && " · "}
           {row.w && <bdi>{withText(row, w)}</bdi>}
         </p>
+      )}
+      {facts.length > 0 && (
+        <dl className="rs-ranks rs-facts">
+          {facts.map(([k, v, ltr]) => <div key={k}><dt>{k}</dt><dd><bdi dir={ltr ? "ltr" : undefined}>{v}</bdi></dd></div>)}
+        </dl>
       )}
       {shares.length > 0 && (
         <div className="rs-split">
@@ -457,7 +475,8 @@ function Numbers({ contest, st, w }: { contest: RaceContest; st: ContestStats | 
     <div className="rs-stats">
       {card("n", contest.pair ? w.teams : w.finN, String(st.n), mix)}
       {st.win && card("win", w.fastest, st.win.t, st.win.n)}
-      {st.avg !== null && card("avg", w.avgFinish, clockText(st.avg))}
+      {st.avg !== null && card("avg", w.avgFinish, clockText(st.avg), paceOf(st.avg, contest.m)?.pace)}
+      {st.nat > 1 && card("nat", w.nats, String(st.nat))}
       {st.legKs.map((k) => st.legs[k] && card(`l-${k}`, `${legName(k, w)} · ${w.fastest}`, st.legs[k].best.time, st.legs[k].best.row.n))}
     </div>
   );
