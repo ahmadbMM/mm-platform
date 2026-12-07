@@ -2,7 +2,7 @@
 // (MicromobilityRentalsSystem app.src.html). Do not edit here: change it in the booking app and
 // run the script again, so the two never disagree.
 export type NoticeBlock = { h?: string; p?: string; ul?: string[]; table?: { head: string[]; rows: string[][] } };
-export const PRIVACY_VERSION = "2026-12-02";
+export const PRIVACY_VERSION = "2026-12-07";
 // The last version riders must confirm: an account that confirmed it or any later one is not asked again.
 export const PRIVACY_ASK_FROM = "2026-10-02";
 export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
@@ -193,8 +193,8 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "Showing the leaderboards and their Gold, Silver and Bronze badges, and deciding whether to count a distance you add. The proof is deleted as soon as our team answers."
      ],
      [
-      "Race and competition results: when you take part in a race or competition (such as Race Arabia, Victory Lap or Masafat), your full name, your place, your category and your time, as the organisers publish them",
-      "Only when our team posts the results of an event you took part in. Shown to signed-in riders in our app and on our website, with a link to the organisers’ full results. We also note which posts your account has already seen, so each one pops up only once.",
+      "Race and competition results: when you take part in a race or competition (such as Race Arabia, Victory Lap, Masafat or the KAUST Triathlon), your full name, your bib number, your age group, your place and your times, each part of the race included, as the organisers publish them",
+      "Only when our team posts the results of an event you took part in. Shown in our app and on our website, with a link to the organisers’ full results. We also note which posts your account has already seen, so each one pops up only once. When our team links a result to your account, or you tell us a result is yours and our team confirms it, it is shown under your account as your result, with your personal bests; you can ask us to remove that link at any time.",
       "Sharing and celebrating our riders’ results"
      ],
      [
@@ -425,7 +425,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>The proof you attach to a badge request:</strong> deleted as soon as our team answers the request.",
     "<strong>The proof you attach to a distance for the leaderboards:</strong> deleted as soon as our team answers; the distance itself is kept while you have an account.",
     "<strong>The payment proof you attach to an MMC x KAUST collection order:</strong> deleted 30 days after our team approves or declines the order (or you cancel it); the order itself is kept as a payment record.",
-    "<strong>Race and competition results:</strong> kept until our staff remove the post; which posts your account has seen is deleted with your account.",
+    "<strong>Race and competition results:</strong> kept until our staff remove the post; which posts your account has seen, and any link between a result and your account, are deleted with your account.",
     "<strong>Your Updates list:</strong> each message is deleted after 90 days.",
     "<strong>Booking reminders:</strong> kept until 30 days after we tell you, or after the reminder ends because the date can no longer be booked by you; deleted at once if you remove it, or when its date passes before booking opens.",
     "<strong>The Saturdays you plan to come:</strong> deleted when the month ends.",
@@ -663,8 +663,8 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "عرض لوحات المتصدرين وأوسمتها الذهبية والفضية والبرونزية، وتحديد ما إذا كنا سنحتسب المسافة التي تضيفها. ويُحذف الإثبات فور ردّ فريقنا."
      ],
      [
-      "نتائج السباقات والمنافسات: عند مشاركتك في سباق أو منافسة (مثل ريس أرابيا أو فيكتوري لاب أو مسافات)، اسمك الكامل ومركزك وفئتك ووقتك كما ينشرها المنظمون",
-      "فقط عندما ينشر فريقنا نتائج فعالية شاركت فيها. تظهر للراكبين المسجلين في تطبيقنا وعلى موقعنا، مع رابط إلى النتائج الكاملة لدى المنظمين. ونسجّل أيضًا المنشورات التي رآها حسابك، لكي يظهر كل منشور مرة واحدة فقط.",
+      "نتائج السباقات والمنافسات: عند مشاركتك في سباق أو منافسة (مثل ريس أرابيا أو فيكتوري لاب أو مسافات أو ترايثلون كاوست)، اسمك الكامل ورقم صدريتك وفئتك العمرية ومركزك وأوقاتك، بما فيها كل مرحلة من السباق، كما ينشرها المنظمون",
+      "فقط عندما ينشر فريقنا نتائج فعالية شاركت فيها. تظهر في تطبيقنا وعلى موقعنا، مع رابط إلى النتائج الكاملة لدى المنظمين. ونسجّل أيضًا المنشورات التي رآها حسابك، لكي يظهر كل منشور مرة واحدة فقط. وعندما يربط فريقنا نتيجة بحسابك، أو تخبرنا أن نتيجة ما لك ويؤكدها فريقنا، تظهر ضمن حسابك كنتيجتك مع أفضل أرقامك؛ ويمكنك أن تطلب منا إزالة هذا الربط في أي وقت.",
       "مشاركة نتائج راكبينا والاحتفاء بها"
      ],
      [
@@ -895,7 +895,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>الإثبات الذي ترفقه بطلب وسام:</strong> يُحذف فور ردّ فريقنا على الطلب.",
     "<strong>الإثبات الذي ترفقه بمسافة للوحات المتصدرين:</strong> يُحذف فور ردّ فريقنا؛ وتُحفظ المسافة نفسها ما دام حسابك قائمًا.",
     "<strong>إثبات الدفع الذي ترفقه بطلب من مجموعة MMC x KAUST:</strong> يُحذف بعد 30 يومًا من قبول فريقنا للطلب أو رفضه (أو إلغائك له)؛ ويُحفظ الطلب نفسه سجلًّا للدفع.",
-    "<strong>نتائج السباقات والمنافسات:</strong> نحتفظ بها حتى يزيل موظفونا المنشور؛ وتُحذف سجلات المنشورات التي رآها حسابك مع حسابك.",
+    "<strong>نتائج السباقات والمنافسات:</strong> نحتفظ بها حتى يزيل موظفونا المنشور؛ وتُحذف سجلات المنشورات التي رآها حسابك، وأي ربط بين نتيجة وحسابك، مع حسابك.",
     "<strong>قائمة التحديثات:</strong> تُحذف كل رسالة بعد 90 يومًا.",
     "<strong>تذكيرات الحجز:</strong> تُحفظ حتى 30 يومًا بعد إخبارك، أو بعد انتهاء التذكير لأن الموعد لم يعد متاحًا لك؛ وتُحذف فورًا إن أزلتها، أو عند مرور الموعد قبل فتح الحجز.",
     "<strong>أيام السبت التي تنوي الحضور فيها:</strong> تُحذف بانتهاء الشهر.",
