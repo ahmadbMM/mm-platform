@@ -32,6 +32,7 @@ import { BOOTH_APPLE, BOOTH_DIR, codeReady, icsFor, icsPlace, meetHeld, meetsAt,
 import XpBookBar from "@/components/xp/XpBookBar";
 import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
 import KtbusOffer from "@/components/xp/KtbusOffer";
+import SurveyBooked from "@/components/survey/SurveyBooked";
 import { ktbusWords } from "@/components/xp/Ktbus.words";
 import XpDetails from "@/components/xp/XpDetails";
 import XpRiders from "@/components/xp/XpRiders";
@@ -1422,6 +1423,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   return (
     <div className={`xs bk${rtl ? " rtl" : ""}${v2 ? " xpb" : ""}`} ref={top} data-view={view ?? undefined}>
       {wide ? <div className="bk-layout"><div className="bk-main">{body}</div>{side()}</div> : body}
+      {/* a survey whose pop-up waits for a booking (staff's pop_when after_booking, 2026-12-07): once, on the booked screen */}
+      {done && <SurveyBooked locale={locale} />}
       {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} links={links} locale={locale} sel={sel} acct={acctNow}
         onGone={(wl) => {
           setModal(null);

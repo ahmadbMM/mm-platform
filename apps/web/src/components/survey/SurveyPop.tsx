@@ -1,0 +1,112 @@
+"use client";
+
+import "@/components/account/rating.css";
+import "./survey.css";
+import { useEffect, useRef, useState } from "react";
+import { fillN, surveyWords } from "./Survey.words";
+import { accentStyle, homeHref, popDue, popKey, readPopMark, tx, type Mark, type SurveyHomeData } from "@/lib/survey";
+
+// The featured survey's pop-up (the user, 2026-12-07: "show a skippable pop up the first time it shows"): centred, once
+// per person and survey - per device before sign-in, per account after (this browser's storage, lib/survey.ts popKey,
+// together with the account's own count from the database, so another device does not show it again) - with the
+// survey's title and line, how long it is, "Start" (to the survey; "Continue" on answers kept half way) and "Not now";
+// the close button, Escape and a tap outside close it too. A survey may ask for it once more some days after the
+// first time (pop_again_days: twice in all). It is marked shown the moment it shows, and for an account the showing and
+// the skip are told to the database (customer_survey_mark pop / skip). It never shows over another pop-up: it waits
+// for any already up (a .rg-gate: the collection's, the rating, the waiver ...; an open dialog) and for the
+// collection's, which goes first, and gives up for this page when one stays. `when`: where this is drawn - Home, or the
+// booked screen for a survey whose pop-up waits for a booking (pop_when after_booking; SurveyBooked.tsx). On Home it also
+// tells the database, once a page, that the account saw the card (seen).
+// A browser with storage switched off never sees it (it could not be kept to once).
+
+/** The drawn mark of a survey: a speech bubble with two ticked lines. */
+export const SurveyMark = ({ size }: { size: number }) => (
+  <svg className="svh-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 8h30a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H23l-9 7v-7H9a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4Z" /><path d="m13 17 2.5 2.5L20 15" /><path d="M25 17.5h10" /><path d="m13 26 2.5 2.5L20 24" /><path d="M25 26.5h7" />
+  </svg>
+);
+
+const mark = (survey: number, what: Mark) => {
+  void fetch("/api/account/survey", { method: "POST", credentials: "same-origin", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "mark", survey, what }) }).catch(() => { /* a mark is never an error */ });
+};
+// the collection's pop-up looks every 600 ms and goes first; this one looks a little later
+const LOOK_MS = 900, TRIES = 40;
+
+export default function SurveyPop({ locale, data, when = "home" }: { locale: string; data: SurveyHomeData; when?: "home" | "booked" }) {
+  const [open, setOpen] = useState(false);
+  const { id, who, signedIn, state, popup, popWhen, popAgainDays, popN, popAt } = data;
+  const live = state === "new" || state === "partial";
+  useEffect(() => {
+    if (when === "home" && signedIn && live) mark(id, "seen");
+  }, [when, signedIn, live, id]);
+  useEffect(() => {
+    if (!popup || !live || (popWhen === "after_booking") !== (when === "booked")) return;
+    const key = popKey(id, who);
+    let n = 0;
+    try {
+      const local = readPopMark(localStorage.getItem(key));
+      if (!popDue(local, { popN, popAt }, popAgainDays, Date.now())) return;
+      n = Math.max(local.n, popN);
+    } catch { return; }
+    let tries = 0;
+    const t = window.setInterval(() => {
+      tries++;
+      if (document.querySelector(".rg-gate, dialog[open]")) { if (tries > TRIES) window.clearInterval(t); return; }
+      window.clearInterval(t);
+      try { localStorage.setItem(key, JSON.stringify({ n: n + 1, at: Date.now() })); } catch { return; }
+      if (signedIn) mark(id, "pop");
+      setOpen(true);
+    }, LOOK_MS);
+    return () => window.clearInterval(t);
+  }, [id, who, signedIn, live, popup, popWhen, popAgainDays, popN, popAt, when]);
+  if (!open) return null;
+  const skip = () => { setOpen(false); if (signedIn) mark(id, "skip"); };
+  return <Pop locale={locale} data={data} onSkip={skip} />;
+}
+
+function Pop({ locale, data, onSkip }: { locale: string; data: SurveyHomeData; onSkip: () => void }) {
+  const w = surveyWords(locale);
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onSkip);
+  useEffect(() => { close.current = onSkip; });
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    // a modal pop-up: everything else on the page is inert while it is up, as the other pop-ups' are
+    const made: Element[] = [];
+    for (let n: Element | null = el.closest(".rg-gate"); n && n !== document.body; n = n.parentElement) {
+      for (const sib of Array.from(n.parentElement?.children ?? [])) {
+        if (sib !== n && !sib.hasAttribute("inert") && sib.tagName !== "SCRIPT") { sib.setAttribute("inert", ""); made.push(sib); }
+      }
+    }
+    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    document.documentElement.classList.add("rg-lock");
+    el.querySelector<HTMLElement>(".svh-pop-go")?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      for (const sib of made) sib.removeAttribute("inert");
+      document.documentElement.classList.remove("rg-lock");
+      back?.focus({ preventScroll: true });
+    };
+  }, []);
+  const title = tx(data.pop.title, locale) || tx(data.card.title, locale) || tx(data.title, locale, w.cardTitle);
+  return (
+    <div className="rg-gate" onClick={(e) => { if (e.target === e.currentTarget) onSkip(); }}>
+      <div ref={box} className={`rg-box svh-pop${data.accent ? " svh-ac" : ""}`} style={accentStyle(data.accent)} role="dialog" aria-modal="true" aria-labelledby="svh-pop-h" aria-describedby="svh-pop-s" tabIndex={-1} data-survey-pop="">
+        <button type="button" className="svh-x" aria-label={w.close} onClick={onSkip}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+        <span className="svh-pop-pic"><SurveyMark size={44} /></span>
+        <h2 id="svh-pop-h" className="rg-title" dir="auto">{title}</h2>
+        <p id="svh-pop-s" className="svh-pop-p" dir="auto">{tx(data.pop.text, locale, w.popText)}</p>
+        <p className="svh-pop-m">{fillN(w.meta, data.n, data.min)}</p>
+        <div className="svh-pop-acts">
+          <a className="rr-send fx-gate-go svh-pop-go" href={homeHref(data)}>{data.state === "partial" ? w.cont : w.start}</a>
+          <button type="button" className="rg-out" onClick={onSkip}>{w.later}</button>
+        </div>
+      </div>
+    </div>
+  );
+}

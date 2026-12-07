@@ -16,6 +16,9 @@ import { BOARD_PATH } from "@/lib/distance-board";
 import { merchWords } from "@/components/merch/Merch.words";
 import { MERCH_PATH } from "@/lib/merch";
 import { merchHomeOn } from "@/lib/merch-server";
+import { surveyWords } from "@/components/survey/Survey.words";
+import { SURVEY_PATH, tx as surveyTx } from "@/lib/survey";
+import { surveyPublic } from "@/lib/survey-server";
 
 // What the header's search looks through besides the pages' names (components/site/SiteSearch.tsx):
 // the Help answers, the About and Club questions (and the distance leaderboards with the Club), the Journal's articles and the Terms' clauses,
@@ -67,6 +70,12 @@ export async function searchIndex(locale: string): Promise<SearchItem[]> {
   if (await merchHomeOn()) {
     const w = merchWords(L);
     items.push({ title: w.title, text: w.hmText, href: MERCH_PATH, words: `${w.tee} ${w.hoodie} merch shirt tshirt t-shirt hoodie kaust mmc store shop تيشيرت هودي` });
+  }
+  // the featured survey (2026-12-07), while it is open, for everyone and shown before sign-in
+  const sv = await surveyPublic();
+  if (sv && !sv.closed && sv.audience === "all" && sv.signedOut) {
+    const w = surveyWords(L);
+    items.push({ title: surveyTx(sv.card.title, L) || surveyTx(sv.title, L, w.cardTitle), text: surveyTx(sv.pop.text, L, w.popText), href: SURVEY_PATH, words: `${w.title} survey feedback questionnaire opinion استبيان استطلاع رأي` });
   }
   if (on("experiences")) {
     const l = resolvePage(experiencesSchema, content, L).learn;
