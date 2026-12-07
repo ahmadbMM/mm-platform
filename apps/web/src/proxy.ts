@@ -80,8 +80,9 @@ const ASK_PAGE = /^(?:\/(?:en|ar))?\/ask(?:\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/screen
 // while the site is Coming Soon (components/testimonials/TmFrame.tsx).
 const TESTIMONIALS_PAGE = /^(?:\/(?:en|ar))?\/testimonials(?:\/write)?\/?$/;
 // Race results (2026-12-01): micromobility.sa/results and one post (/results?id=7), which the pop-up and the booking app
-// link: open the same way, whatever the site's state (alone while it is Coming Soon, TmFrame).
-const RESULTS_PAGE = /^(?:\/(?:en|ar))?\/results\/?$/;
+// link: open the same way, whatever the site's state (alone while it is Coming Soon, TmFrame). The leaderboards' old
+// address, /leaderboard, goes on to Results > Leaderboards (2026-12-08), so it opens the same way.
+const RESULTS_PAGE = /^(?:\/(?:en|ar))?\/(?:results|leaderboard)\/?$/;
 /** An Ask address typed with capitals (a phone's keyboard writes micromobility.sa/Ask off the big screen) is the same
  *  address in lower case; null for any other address. Only the path changes: a screen's key (?k=) is kept as written. */
 export function askLower(pathname: string): string | null {

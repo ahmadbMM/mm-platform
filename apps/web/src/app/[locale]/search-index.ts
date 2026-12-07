@@ -11,6 +11,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill } from "@/lib/fill";
 import { pageState } from "@/lib/page-state";
 import { boardWords } from "@/components/leaderboard/Leaderboard.words";
+import { rsecWords } from "@/components/results/ResultsSection.words";
 import { BOARD_PATH } from "@/lib/distance-board";
 import { merchWords } from "@/components/merch/Merch.words";
 import { MERCH_PATH } from "@/lib/merch";
@@ -57,9 +58,10 @@ export async function searchIndex(locale: string): Promise<SearchItem[]> {
   }
   if (on("club")) {
     qa(list(resolvePage(clubSchema, content, L).faq.items), "/club");
-    // the distance leaderboards (2026-11-27), found by their boards' names in the visitor's language
-    const w = boardWords(L);
-    items.push({ title: w.title, text: [w.longest, w.month, w.lifetime, w.year].join(" · "), href: BOARD_PATH, words: `${w.lbT} leaderboard leaderboards distance km longest` });
+    // the leaderboards (2026-11-27; Results > Leaderboards since 2026-12-08), found by their boards' names in the visitor's
+    // language
+    const w = boardWords(L), rw = rsecWords(L);
+    items.push({ title: w.title, text: [w.longest, w.month, w.lifetime, w.year, rw.rides_month, rw.streak].join(" · "), href: BOARD_PATH, words: `${w.lbT} leaderboard leaderboards ranking distance km longest rides streak saturday results` });
   }
   // the MMC x KAUST collection (2026-12-02), while orders are open
   if (await merchHomeOn()) {

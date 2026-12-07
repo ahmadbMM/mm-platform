@@ -29,7 +29,7 @@ const WORDS: Record<string, string> = {
   about: "contact address hours location map jobs careers team تواصل عنوان ساعات موقع وظائف فريق",
   help: "faq warranty support question returns الضمان أسئلة دعم مساعدة",
   events: "calendar dates schedule مواعيد فعاليات",
-  results: "race results standings podium winners competition times نتائج سباق مراكز فائزين منافسة",
+  results: "race results standings podium winners competition times leaderboard leaderboards ranking my results نتائج سباق مراكز فائزين منافسة المتصدرين ترتيب",
   gallery: "photos pictures صور",
   routes: "maps where to ride paths مسارات خرائط",
   journal: "blog articles news tips guides مقالات مدونة نصائح أدلة",

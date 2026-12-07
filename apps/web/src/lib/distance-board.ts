@@ -12,28 +12,61 @@ import { NAME_MAX, proofKind } from "./badge-request";
 import { fill } from "@/i18n/tx";
 import { ltrNum, type ShareSubject } from "./share-picture";
 
-export const BOARDS = ["longest", "month", "lifetime", "year"] as const;
+/** The boards (the Results section, 2026-12-08, rentals migration 20261208160000): the four distance boards, then Most rides
+ *  this month and this year (finished bike sessions) and the Saturday streak (Saturday rides in a row). */
+export const BOARDS = ["longest", "month", "lifetime", "year", "rides_month", "rides_year", "streak"] as const;
 export type Board = (typeof BOARDS)[number];
+/** The four boards counted in kilometres (Add a distance, the medal, kilometres and miles). */
+export const KM_BOARDS = ["longest", "month", "lifetime", "year"] as const;
+export type KmBoard = (typeof KM_BOARDS)[number];
+export const isKmBoard = (b: Board): b is KmBoard => (KM_BOARDS as readonly string[]).includes(b);
+/** The boards' groups as the pills show them: Distance, Rides, Streak. */
+export const BOARD_GROUPS: { g: "dist" | "rides" | "streak"; boards: Board[] }[] = [
+  { g: "dist", boards: ["longest", "month", "year", "lifetime"] }, { g: "rides", boards: ["rides_month", "rides_year"] }, { g: "streak", boards: ["streak"] },
+];
+/** What a board counts in: kilometres, rides, Saturdays. */
+export type BoardUnit = "km" | "rides" | "sat";
+export const unitOf = (b: Board): BoardUnit => (isKmBoard(b) ? "km" : b === "streak" ? "sat" : "rides");
 /** Men, women, or everyone ranked together ("all", the user, 2026-11-28: "add a all genders leaderboard"; rentals
  *  20261128170000; the podium medals stay per gender). */
 export type BoardGender = "male" | "female" | "all";
+/** The age filter (p_age): every age (null), under 30, 30-39, 40-49, 50 and over. */
+export const AGES = ["u30", "30s", "40s", "50p"] as const;
+export type BoardAge = (typeof AGES)[number];
 export const isBoard = (v: unknown): v is Board => typeof v === "string" && (BOARDS as readonly string[]).includes(v);
 export const asBoard = (v: unknown): Board => (isBoard(v) ? v : "longest");
 export const asGender = (v: unknown): BoardGender => (v === "female" || v === "all" ? v : "male");
+export const asAge = (v: unknown): BoardAge | null => (typeof v === "string" && (AGES as readonly string[]).includes(v) ? (v as BoardAge) : null);
+/** A search on a board (p_q): two letters at least, 60 at most; null for none. */
+export function boardQuery(v: unknown): string | null {
+  const s = typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 60) : "";
+  return [...s].length >= 2 ? s : null;
+}
 /** The board a visitor opens on without ?g=: a signed-in rider their own gender's, anyone else (or an account with none on
  *  file) everyone together (the booking app's _dbdOpen). */
 export const startGender = (accountGender: unknown): BoardGender => (accountGender === "female" || accountGender === "male" ? accountGender : "all");
 
 /** The page's own address, and the address a share picture prints at its foot (the website's, as every picture the site
  *  draws prints micromobility.sa where the booking app prints its own). */
-export const BOARD_PATH = "/leaderboard";
+export const BOARD_PATH = "/results?part=leaderboards";
 export const BOARD_LINK = "micromobility.sa/leaderboard";
+/** The old address (/leaderboard), which goes on to the Leaderboards part keeping its ?b= and ?g=. */
+export const OLD_BOARD_PATH = "/leaderboard";
+/** The Leaderboards part of Results on a board, a gender and an age group (each left out when not given). */
+export function boardHref(o: { b?: Board | null; g?: BoardGender | null; a?: BoardAge | null } = {}): string {
+  return BOARD_PATH + (o.b ? `&b=${o.b}` : "") + (o.g ? `&g=${o.g}` : "") + (o.a ? `&a=${o.a}` : "");
+}
 
-/** One row of a board: its rank (equal distances share one), the distance, the rider's full name (null: "Member"), the Longest ride medal 1-3, and whether it is the signed-in rider's own. */
-export type BoardRow = { r: number; km: number; name: string | null; medal: 1 | 2 | 3 | null; mine: boolean };
-/** The signed-in rider on a board: their place and figure when ranked, whether they are a member. */
-export type BoardMe = { r: number | null; km: number | null; member: boolean; gender: "male" | "female" | null };
-export type BoardAnswer = { board: Board; gender: BoardGender; rows: BoardRow[]; me: BoardMe | null };
+/** One row of a board: its rank (equal figures share one), the figure (v: km, rides or Saturdays; km on the distance
+ *  boards), the rider's full name (null: "Member"), the Longest ride medal 1-3, whether it is the signed-in rider's own, and
+ *  the place it held when the week began (pr; null: none to compare, as with an age group or All). */
+export type BoardRow = { r: number; v: number; km: number | null; name: string | null; medal: 1 | 2 | 3 | null; mine: boolean; pr: number | null };
+/** The signed-in rider on a board: their place and figure when ranked (r null: not on it), the gap to the next higher
+ *  figure (null at the top), the place at the week's start, whether they are a member, their gender and age group. */
+export type BoardMe = { r: number | null; v: number | null; km: number | null; next: number | null; pr: number | null; member: boolean; gender: "male" | "female" | null; age: BoardAge | null };
+/** distance_board's answer: the first rows (50), the rows around the rider (past the top 10), the search's matches (null:
+ *  no search), and the rider's own. No count of riders. */
+export type BoardAnswer = { board: Board; gender: BoardGender; age: BoardAge | null; unit: BoardUnit; rows: BoardRow[]; near: BoardRow[]; hits: BoardRow[] | null; me: BoardMe | null };
 
 export type Claim = {
   id: number; kind: "ride" | "total"; km: number; /** null: entered by staff with no date (2026-11-28) */ d: string | null; from: string | null;
@@ -56,22 +89,90 @@ export function boardName(v: unknown): string | null {
   return s || null;
 }
 
+function readRows(v: unknown, max: number): BoardRow[] {
+  const rows: BoardRow[] = [];
+  for (const x of (Array.isArray(v) ? v : []).slice(0, max) as Record<string, unknown>[]) {
+    const r = num(x?.r), km = num(x?.km), v0 = num(x?.v) ?? km, pr = num(x?.pr);
+    if (r == null || v0 == null || r < 1) continue;
+    rows.push({ r: Math.round(r), v: v0, km, name: boardName(x.name), medal: medalOf(x.medal), mine: x.mine === true, pr: pr != null && pr >= 1 ? Math.round(pr) : null });
+  }
+  return rows;
+}
 /** distance_board's answer; null for anything but {ok: true, rows: [...]}. */
 export function readBoard(v: unknown): BoardAnswer | null {
   const a = v && typeof v === "object" ? (v as Record<string, unknown>) : null;
   if (!a || a.ok !== true || !Array.isArray(a.rows)) return null;
-  const rows: BoardRow[] = [];
-  for (const x of a.rows as Record<string, unknown>[]) {
-    const r = num(x?.r), km = num(x?.km);
-    if (r == null || km == null || r < 1) continue;
-    rows.push({ r: Math.round(r), km, name: boardName(x.name), medal: medalOf(x.medal), mine: x.mine === true });
-  }
+  const board = asBoard(a.board);
   const m = a.me && typeof a.me === "object" ? (a.me as Record<string, unknown>) : null;
+  const pos = (x: unknown) => { const n = num(x); return n != null && n >= 1 ? Math.round(n) : null; };
+  const r = m ? pos(m.r) : null;
   const me: BoardMe | null = m ? {
-    r: num(m.r) != null && (num(m.r) as number) >= 1 ? Math.round(num(m.r) as number) : null, km: num(m.km),
-    member: m.member !== false, gender: m.gender === "female" || m.gender === "male" ? m.gender : null,
+    r, v: r != null ? num(m.v) ?? num(m.km) : null, km: r != null ? num(m.km) : null,
+    next: r != null && num(m.next) != null && (num(m.next) as number) > 0 ? num(m.next) : null, pr: r != null ? pos(m.pr) : null,
+    member: m.member !== false, gender: m.gender === "female" || m.gender === "male" ? m.gender : null, age: asAge(m.age),
   } : null;
-  return { board: asBoard(a.board), gender: asGender(a.gender), rows, me };
+  const unit: BoardUnit = a.unit === "km" || a.unit === "rides" || a.unit === "sat" ? a.unit : unitOf(board);
+  return { board, gender: asGender(a.gender), age: asAge(a.age), unit, rows: readRows(a.rows, 50), near: readRows(a.near, 20), hits: Array.isArray(a.hits) ? readRows(a.hits, 20) : null, me };
+}
+/** Whether an answer is the database's sign-in refusal ({ok: false, error: "signin"}, or the older "token"). */
+export function isSigninRefusal(v: unknown): boolean {
+  const e = v && typeof v === "object" ? (v as Record<string, unknown>).error : null;
+  return e === "signin" || e === "token";
+}
+
+/** The movement since the week began (pr, the place then; r, now): up (a positive number of places), down (negative), or
+ *  nothing (null: the same place, or no place to compare). */
+export function moveOf(r: number, pr: number | null): number | null {
+  if (pr == null) return null;
+  const d = pr - r;
+  return d === 0 ? null : d;
+}
+
+/** The board's own figure in its unit: "90 km · 55.9 mi", "17 rides" ("1 ride"), "9 Saturdays" ("1 Saturday"). */
+export function figureText(unit: BoardUnit, v: number, w: { km: string; mi: string; ride1: string; rides: string; sat1: string; sats: string }, wrap: (s: string) => string = (s) => s): string {
+  if (unit === "km") return kmMi(v, w, wrap);
+  const n = Math.round(v);
+  return unit === "rides" ? (n === 1 ? fill(w.ride1, wrap("1")) : fill(w.rides, wrap(String(n)))) : n === 1 ? fill(w.sat1, wrap("1")) : fill(w.sats, wrap(String(n)));
+}
+
+/** The place the rider passes next: the rank of the nearest higher figure (their own + next) among the rows read; null when
+ *  they lead, have no gap, or that row is not among them. */
+export function nextPlace(me: BoardMe | null, rows: BoardRow[]): number | null {
+  if (!me || me.r == null || me.v == null || me.next == null) return null;
+  const want = me.v + me.next;
+  const hit = rows.find((x) => Math.abs(x.v - want) < 1e-6 && x.r < (me.r as number));
+  return hit ? hit.r : null;
+}
+/** "12 km more to pass #25", "1 more ride to pass #4", "3 more Saturdays to pass #2"; null when there is nothing to pass. */
+export function nextLine(unit: BoardUnit, me: BoardMe | null, rows: BoardRow[], w: { nextKm: string; nextRide1: string; nextRides: string; nextSat1: string; nextSats: string }): string | null {
+  const at = nextPlace(me, rows);
+  if (at == null || !me?.next) return null;
+  const n = me.next;
+  if (unit === "km") return fill(w.nextKm, kmNum(n), String(at));
+  const k = Math.round(n);
+  return unit === "rides" ? fill(k === 1 ? w.nextRide1 : w.nextRides, String(k), String(at)) : fill(k === 1 ? w.nextSat1 : w.nextSats, String(k), String(at));
+}
+
+/** The podium (ranks 1-3 among the first three rows) and the rows after it up to the 10th: what the board shows first. */
+export function boardTop(rows: BoardRow[]): { podium: BoardRow[]; rest: BoardRow[] } {
+  const podium = rows.slice(0, 3).filter((x) => x.r <= 3);
+  return { podium, rest: rows.slice(podium.length, 10) };
+}
+
+/** my_board_places' answer: the account's place and figure on each board it is on (its own gender's); null for anything
+ *  but {ok: true}. */
+export type BoardPlace = { board: Board; r: number; v: number; unit: BoardUnit };
+export function readPlaces(v: unknown): { member: boolean; gender: "male" | "female" | null; places: BoardPlace[] } | null {
+  const a = v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  if (!a || a.ok !== true) return null;
+  const places: BoardPlace[] = [];
+  for (const x of (Array.isArray(a.places) ? a.places : []).slice(0, 20) as Record<string, unknown>[]) {
+    const r = num(x?.r), val = num(x?.v);
+    if (!isBoard(x?.board) || r == null || r < 1 || val == null || places.some((p) => p.board === x.board)) continue;
+    places.push({ board: x.board, r: Math.round(r), v: val, unit: x.unit === "km" || x.unit === "rides" || x.unit === "sat" ? x.unit : unitOf(x.board) });
+  }
+  places.sort((p, q) => BOARDS.indexOf(p.board) - BOARDS.indexOf(q.board));
+  return { member: a.member !== false, gender: a.gender === "female" || a.gender === "male" ? a.gender : null, places };
 }
 
 const KIND = new Set(["ride", "total"]), STATUS = new Set(["pending", "approved", "declined"]), SOURCE = new Set(["claim", "staff"]);
@@ -118,17 +219,6 @@ export function readKm(v: unknown): number {
   return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
 }
 
-/** The own card's figures on a board (the booking app's _dbdMineHtml): the place when ranked, the distance to show (the
- *  board's own when ranked, else the rider's own figure for that board), the medal on Longest ride, and
- *  whether they are a member (unknown reads as yes, as the app's). */
-export function ownCard(b: Board, me: BoardMe | null, mine: MyDistances | null): { r: number | null; km: number | null; medal: 1 | 2 | 3 | null; member: boolean } {
-  const member = me ? me.member : mine ? mine.member : true;
-  const r = me?.r ?? null;
-  const own = b === "lifetime" ? mine?.lifetime : b === "year" ? mine?.year : b === "longest" ? mine?.best : me?.km;
-  const km = r != null && me?.km != null ? me.km : own ? own : null;
-  return { r, km, medal: b === "longest" ? mine?.medal ?? null : null, member };
-}
-
 /** No maximum for a ride or a total (the user, 2026-11-28: "dont put a maximum limit for kms per one ride"): 99,999 km is
  *  only the column's own room. */
 export const CLAIM_MAX = 99_999;
@@ -172,13 +262,18 @@ export const refusalWord = (e: unknown): "eKm" | "eDate" | "eProof" | "eLimit" |
   e === "km" ? "eKm" : e === "date" ? "eDate" : e === "proof" || e === "invalid" ? "eProof" : e === "limit" ? "eLimit" : "eNet";
 
 /** The share picture of the rider's place (the booking app's _dbdShare, drawn as its badge-share.js kind 'dist'): the
- *  board's name, the distance, the place with the board's men or women, the Longest ride medal held (else the road),
- *  and the leaderboard's address at its foot. Its numbers keep their order inside a right-to-left line. */
-export function boardSubject(b: Board, g: BoardGender, r: number, km: number, medal: 1 | 2 | 3 | null, w: Record<"longest" | "monthP" | "lifetimeP" | "yearP" | "km" | "mi" | "men" | "women", string>): ShareSubject {
+ *  board's name, the figure (kilometres and miles, rides or Saturdays), the place with the board's men or women, the
+ *  Longest ride medal held (else the road), and the leaderboard's address at its foot. Its numbers keep their order inside
+ *  a right-to-left line. */
+export function boardSubject(b: Board, g: BoardGender, r: number, v: number, medal: 1 | 2 | 3 | null,
+  w: Record<"longest" | "monthP" | "lifetimeP" | "yearP" | "km" | "mi" | "men" | "women", string> & Partial<Record<"rides_month" | "rides_year" | "streak" | "ride1" | "rides" | "sat1" | "sats", string>>): ShareSubject {
   const m = b === "longest" && medal ? BOARD_MEDAL[medal] : null;
+  const unit = unitOf(b);
+  const label = b === "month" ? w.monthP : b === "lifetime" ? w.lifetimeP : b === "year" ? w.yearP : b === "longest" ? w.longest : w[b] ?? w.longest;
+  const name = unit === "km" ? kmMi(v, w, ltrNum)
+    : figureText(unit, v, { km: w.km, mi: w.mi, ride1: w.ride1 ?? "{0}", rides: w.rides ?? "{0}", sat1: w.sat1 ?? "{0}", sats: w.sats ?? "{0}" }, ltrNum);
   return {
-    label: b === "month" ? w.monthP : b === "lifetime" ? w.lifetimeP : b === "year" ? w.yearP : w.longest,
-    name: kmMi(km, w, ltrNum), level: g === "all" ? ltrNum(`#${r}`) : `${ltrNum(`#${r}`)} · ${g === "female" ? w.women : w.men}`, date: "",
-    medal: m ? { icon: m[0], color: m[1] } : { icon: "road", color: "green" }, chip: null, file: `micromobility-${b}`, foot: BOARD_LINK,
+    label, name, level: g === "all" ? ltrNum(`#${r}`) : `${ltrNum(`#${r}`)} · ${g === "female" ? w.women : w.men}`, date: "",
+    medal: m ? { icon: m[0], color: m[1] } : { icon: "road", color: "green" }, chip: null, file: `micromobility-${b.replace("_", "-")}`, foot: BOARD_LINK,
   };
 }

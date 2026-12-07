@@ -35,6 +35,8 @@ export type ResultCard = {
   photo: boolean; membersOnly: boolean; publishedAt: string | null;
   /** the post carries the race's whole results (its board) */
   detailed: boolean;
+  /** the signed-in account ran in it: a linked or claimed row (results_list's `mine`, rentals 20261208160000) */
+  ran: boolean;
 };
 /** A whole post (result_get, results_popup's item): the card with its text, its places and its photo, and the race's whole
  *  results when it has them (result_get's item only; null for a post without). */
@@ -80,6 +82,7 @@ export function readCard(v: unknown): ResultCard | null {
     link: safeLink(v.link), photo: v.photo === true, membersOnly: v.members_only === true,
     publishedAt: S(v.published_at) || null,
     detailed: v.detailed === true,
+    ran: v.mine === true,
   };
 }
 
@@ -102,6 +105,14 @@ export function readPost(v: unknown): ResultPost | null {
 export function readList(raw: unknown): ResultCard[] | null {
   if (!isObj(raw) || raw.ok !== true) return null;
   return (Array.isArray(raw.items) ? raw.items : []).map(readCard).filter((x): x is ResultCard => x !== null);
+}
+
+/** Races' search (Results > Races): the posts whose title or event, in either language, hold every word typed (letters
+ *  folded as the board's search folds them); every post for an empty search. */
+export function filterPosts<C extends Pick<ResultCard, "title" | "titleAr" | "event" | "eventAr">>(list: C[], q: string): C[] {
+  const want = fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  if (!want.length) return list;
+  return list.filter((c) => { const hay = fold(`${c.title} ${c.titleAr} ${c.event} ${c.eventAr}`); return want.every((w) => hay.includes(w)); });
 }
 
 /** Why a read was refused, in the words the page knows. */
@@ -654,6 +665,15 @@ export function personalBests(items: MyResult[], locale: string): { name: string
   }
   return [...G].map(([name, g]) => ({ name, fin: g.fin, legs: [...g.legs].map(([k, best]) => ({ k, best })).sort((a, b) => legAt([], a.k) - legAt([], b.k)) }))
     .filter((x) => x.fin || x.legs.length);
+}
+
+/** Account > My results' year (2026-12-08): this year's races (the account's results dated in it), the best overall place
+ *  among them (null: none carries one) and the kilometres ridden this year (the This year board's figure, given; null
+ *  when the account is not on it). Just the account's own numbers: never a count of anyone else. */
+export function resultsYear(items: Pick<MyResult, "result" | "rowData">[], year: number, km: number | null): { year: number; races: number; best: number | null; km: number | null } {
+  const mine = items.filter((x) => x.result.date?.startsWith(`${year}-`));
+  const places = mine.map((x) => x.rowData.r).filter((r): r is number => r !== null && r > 0);
+  return { year, races: mine.length, best: places.length ? Math.min(...places) : null, km };
 }
 
 /** A post's address opened on a row of it (My results, the linked pop-up). */

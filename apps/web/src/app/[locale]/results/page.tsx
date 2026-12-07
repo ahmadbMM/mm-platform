@@ -1,46 +1,64 @@
 import type { Metadata } from "next";
 import { askSite } from "@/components/ask/AskFrame";
-import ResultView, { FlagIcon, SearchIcon } from "@/components/results/ResultView";
-import MyResults from "@/components/results/MyResults";
+import ResultView from "@/components/results/ResultView";
 import ResultsBoard from "@/components/results/ResultsBoard";
+import RacesList from "@/components/results/RacesList";
 import { T } from "@/components/results/Results.text";
-import { ArrowIcon, BackIcon } from "@/components/site/Icons";
+import { rsecWords } from "@/components/results/ResultsSection.words";
+import Leaderboard from "@/components/leaderboard/Leaderboard";
+import { boardWords } from "@/components/leaderboard/Leaderboard.words";
+import { BackIcon } from "@/components/site/Icons";
+import { navFrom } from "@/components/site/PageShell";
 import TmFrame from "@/components/testimonials/TmFrame";
+import { signedOutView } from "@/components/account/gate";
 import "@/components/learn/learn.css";
 import "@/components/pages/pages.css";
+import "@/components/account/account.css";
+import "../account/handoff.css";
 import "@/components/results/results.css";
-import { serverLocalize } from "@/i18n/dicts";
+import { accountSchema } from "@/content/pages/account";
+import { serverL, serverLocalize } from "@/i18n/dicts";
 import { Link } from "@/i18n/navigation";
+import { getAccount } from "@/lib/account";
 import { askSession } from "@/lib/ask-server";
+import { asLocale, resolvePage } from "@/lib/content";
+import { asAge, asBoard, BOARD_PATH, startGender } from "@/lib/distance-board";
+import { readDistanceBoard, readMyDistances } from "@/lib/distance-board-server";
+import { bookingLink } from "@/lib/links";
+import { pageState } from "@/lib/page-state";
 import { pageMeta } from "@/lib/seo";
+import { firstNameOf } from "@/lib/share-picture";
 import { isComingSoon, loadSiteContent, siteCanOpen } from "@/lib/site";
-import { RESULTS_PATH, askRows, findMine, metaLine, resultHref, resultIdParam, rowParam, titleOf } from "@/lib/results";
-import { accountName, readMyResultsFor, readResult, readResults } from "@/lib/results-server";
+import { RESULTS_PATH, askRows, findMine, resultHref, resultIdParam, rowParam, titleOf } from "@/lib/results";
+import { accountName, readResult, readResults } from "@/lib/results-server";
 
-// micromobility.sa/results: race and competition results staff post (the booking app's Account > Results, rider-results.js;
-// rentals migration 20261201130000). Newest first, each its title and its event and date; /results?id=7 is one post (its
-// photo, event and date, text, places and Full results), the address the pop-up's posts and the booking app can link.
-// Anyone may open it: a signed-in Community member also reads the members-only posts, and opening one marks it seen for
-// the account. It opens by its link whatever the site's state (proxy.ts, RESULTS_PAGE), as the testimonials do: alone
-// while the site is Coming Soon (TmFrame). Kept at the edge for a signed-out visitor's plain list (lib/page-cache.ts:
-// the account cookie and any ?id keep a page from being kept).
-// A post with the race's whole results (2026-12-06; its card says "detailed", and the list says Search your result under
-// it) has the results board under it (components/results/ResultsBoard.tsx): for a signed-in rider the account's name is
-// read here (customer_profile) and only the rows it matches go to the browser, as Your result.
-// Results linked to the account (2026-12-06, rentals 20261207003000): a signed-in rider's own rows on a post come with it
-// (result_get's `mine`: Your result), and the rows of the account's name they may still ask for are "Is this you?"; the
-// list has My results above the posts (my_results: personal bests and a card per result, MyResults.tsx), each opening its
-// post on its row (?row=). A database without links: Your result is the rows of the account's name, as before.
+// micromobility.sa/results: the Results section (the user, 2026-12-08: "search for the best way to visualize and display
+// community leaderboard i want it to have a page the same way results have, in my account page change results to show
+// only personal results that the account owner did and add a new result section in the app and website"; the booking
+// app's Results tab, rentals migration 20261208160000). Signed-in accounts only (their pick): signed out, or with a session
+// the database refuses, it is the site's sign-in (components/account/gate.tsx signedOutView) and no data; never indexed.
+// Two parts behind a switch:
+//   /results                         Races: every race post, newest first (results_list), "Your result" on a post the
+//                                    account ran in (`mine`), and a search by title or event (RacesList.tsx);
+//   /results?part=leaderboards       Leaderboards (components/leaderboard/Leaderboard.tsx): ?b= the board, ?g= all, male or
+//                                    female (the account's own gender first), ?a= the age group; /leaderboard comes here.
+//   /results?id=7                    one post, as before: its photo, event and date, text, places and Full results, and the
+//                                    race's whole results board (ResultsBoard.tsx) with Your result and "Is this you?".
+// My results (personal bests and the account's own results) moved to the account: /account/results.
+// It opens by its link whatever the site's state (proxy.ts, RESULTS_PAGE), as the testimonials do: alone while the site
+// is Coming Soon (TmFrame).
 type Search = Promise<Record<string, string | string[] | undefined>>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
 export async function generateMetadata({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(T, locale);
   const content = await loadSiteContent();
   const closed = siteCanOpen() ? isComingSoon(content) : true;
-  // one post's address is the list's page in search engines: its text may be members' only
-  const one = resultIdParam((await searchParams).id) !== null;
-  return pageMeta({ path: RESULTS_PATH, locale, title: `${t.title} · Micromobility`, description: t.metaDesc, closed, noindex: one });
+  const boards = one((await searchParams).part) === "leaderboards";
+  const title = boards ? boardWords(locale).title : t.title;
+  // signed-in accounts only: nothing here is for search engines
+  return pageMeta({ path: boards ? BOARD_PATH : RESULTS_PATH, locale, title: `${title} · Micromobility`, description: t.metaDesc, closed, noindex: true });
 }
 
 export default async function ResultsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {
@@ -48,70 +66,92 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   const sp = await searchParams;
   const id = resultIdParam(sp.id);
   const t = serverLocalize(T, locale);
+  const rw = rsecWords(locale), bw = boardWords(locale);
   const session = await askSession();
   const at = await askSite(locale);
+  const frame = (body: React.ReactNode) => <TmFrame locale={locale} at={at}>{body}</TmFrame>;
+  // the site's sign-in, as My Account and Bookings show it; signed in, the page opens again where it was
+  const signIn = async () => {
+    const { content } = await pageState();
+    const c = resolvePage(accountSchema, content, asLocale(locale));
+    const app = navFrom(at.site).booking;
+    const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
+    return frame(await signedOutView({ tx: serverL(locale), locale, expired: false, signin: c.signin, handoff }));
+  };
+  if (!session) return signIn();
+
   if (id !== null) {
     const got = await readResult(id, session);
+    if ("error" in got && got.error === "signin") return signIn();
     const detail = "post" in got ? got.post.detail : null;
-    const links = "post" in got && session ? got.post.mine : null;
-    const name = detail && session ? await accountName(session) : "";
+    const links = "post" in got ? got.post.mine : null;
+    const name = detail ? await accountName(session) : "";
     const ask = detail && links ? askRows(detail, links, name).map((r) => r.i) : [];
-    const legacyMine = detail && session && !links ? findMine(detail, name).map((r) => r.i) : [];
-    return (
-      <TmFrame locale={locale} at={at}>
-        <div className="pg rs-page">
-          <Link className="rs-back" href={RESULTS_PATH}><BackIcon size={16} />{t.all}</Link>
-          {"post" in got ? (
-            <>
-              <h1 className="rs-one-t" dir="auto">{titleOf(got.post, locale)}</h1>
-              <ResultView post={got.post} locale={locale} w={t} board />
-              {detail && <ResultsBoard detail={detail} rid={id} links={links} ask={ask} legacyMine={legacyMine} want={rowParam(sp.row)} />}
-            </>
-          ) : (
-            <>
-              <h1>{t.title}</h1>
-              <p className="rs-note" role="alert">{got.error === "generic" || got.error === "signin" ? t.errLoad : t.gone}</p>
-              {(got.error === "generic" || got.error === "signin") && <Link className="pg-btn line rs-retry" href={resultHref(id)}>{t.retry}</Link>}
-            </>
-          )}
-        </div>
-      </TmFrame>
+    const legacyMine = detail && !links ? findMine(detail, name).map((r) => r.i) : [];
+    return frame(
+      <div className="pg rs-page">
+        <Link className="rs-back" href={RESULTS_PATH}><BackIcon size={16} />{t.all}</Link>
+        {"post" in got ? (
+          <>
+            <h1 className="rs-one-t" dir="auto">{titleOf(got.post, locale)}</h1>
+            <ResultView post={got.post} locale={locale} w={t} board />
+            {detail && <ResultsBoard detail={detail} rid={id} links={links} ask={ask} legacyMine={legacyMine} want={rowParam(sp.row)} />}
+          </>
+        ) : (
+          <>
+            <h1>{t.title}</h1>
+            <p className="rs-note" role="alert">{got.error === "generic" ? t.errLoad : t.gone}</p>
+            {got.error === "generic" && <Link className="pg-btn line rs-retry" href={resultHref(id)}>{t.retry}</Link>}
+          </>
+        )}
+      </div>,
     );
   }
-  const [list, mine] = await Promise.all([readResults(session), readMyResultsFor(session)]);
-  return (
-    <TmFrame locale={locale} at={at}>
+
+  const boards = one(sp.part) === "leaderboards";
+  const head = (
+    <>
+      <h1>{t.title}</h1>
+      <nav className="rs-parts" aria-label={t.title}>
+        <Link href={RESULTS_PATH} className={`rs-part${boards ? "" : " active"}`} aria-current={boards ? undefined : "page"}>{rw.races}</Link>
+        <Link href={BOARD_PATH} className={`rs-part${boards ? " active" : ""}`} aria-current={boards ? "page" : undefined}>{bw.title}</Link>
+      </nav>
+    </>
+  );
+
+  if (boards) {
+    const acct = await getAccount();
+    if (!acct) return signIn();
+    const b = asBoard(one(sp.b)), a = asAge(one(sp.a));
+    const gq = one(sp.g);
+    const g = gq === "female" || gq === "male" || gq === "all" ? gq : startGender(acct.profile?.gender);
+    const [board, mine] = await Promise.all([readDistanceBoard(b, g, acct, a), readMyDistances(acct)]);
+    if (board === "signin") return signIn();
+    return frame(
       <div className="pg rs-page">
-        <h1>{t.title}</h1>
-        {mine && mine.length > 0 && <MyResults items={mine} />}
-        {list === null ? (
-          <>
-            <p className="rs-note" role="alert">{t.errLoad}</p>
-            <Link className="pg-btn line rs-retry" href={RESULTS_PATH}>{t.retry}</Link>
-          </>
-        ) : list.length === 0 ? (
-          <p className="rs-note">{t.empty}</p>
-        ) : (
-          <ul className="rs-list">
-            {list.map((c) => {
-              const meta = metaLine(c, locale);
-              return (
-                <li key={c.id}>
-                  <Link className="rs-item" href={resultHref(c.id)}>
-                    <span className="rs-item-ic"><FlagIcon size={20} /></span>
-                    <span className="rs-item-tx">
-                      <strong dir="auto">{titleOf(c, locale)}</strong>
-                      {meta && <span className="rs-item-m"><bdi>{meta}</bdi></span>}
-                      {c.detailed && <span className="rs-item-find"><SearchIcon size={14} />{t.searchHint}</span>}
-                    </span>
-                    <ArrowIcon size={16} className="rs-go" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-    </TmFrame>
+        {head}
+        <div className="lb-page">
+          <Leaderboard locale={locale} b={b} g={g} a={a} board={board} mine={mine} first={firstNameOf(acct.name)} />
+        </div>
+      </div>,
+    );
+  }
+
+  const list = await readResults(session);
+  if (list === "signin") return signIn();
+  return frame(
+    <div className="pg rs-page">
+      {head}
+      {list === null ? (
+        <>
+          <p className="rs-note" role="alert">{t.errLoad}</p>
+          <Link className="pg-btn line rs-retry" href={RESULTS_PATH}>{t.retry}</Link>
+        </>
+      ) : list.length === 0 ? (
+        <p className="rs-note">{t.empty}</p>
+      ) : (
+        <RacesList list={list} w={{ find: rw.findRace, none: rw.noRace, yours: t.yours, searchHint: t.searchHint }} />
+      )}
+    </div>,
   );
 }

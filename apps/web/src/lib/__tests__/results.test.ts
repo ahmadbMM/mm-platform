@@ -6,7 +6,7 @@ import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import {
   RESULTS_PATH, ageGroups, behindFirst, bodyOf, contestName, contestStats, eventOf, findMine, fold, gapText, legKeys, legShares,
   metaLine, nameKey, readCard, readDetail, readGet, readList, readPopup, readPost, refusalOf, resultDate, resultHref, resultIdParam,
-  rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
+  filterPosts, resultsYear, rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
   average, behindAgeFirst, certUrl, clockText, strongestLeg, topPercent, vsAverage,
   askRows, holdsIn, linkAsk, mayClaim, myFigures, myLegs, personalBests, readClaim, readMine, readMyResult, readMyResults,
   resultRowHref, rowParam, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount,
@@ -18,10 +18,12 @@ import { POST as linksPOST } from "../../app/api/account/results/links/route";
 import ResultsBoard from "../../components/results/ResultsBoard";
 import { resetSiteContent } from "../site";
 import { pageCacheKey } from "../page-cache";
-import { COMMUNITY, NAV_LINKS } from "../links";
+import { COMMUNITY, HEADER, NAV_LINKS } from "../links";
 import proxy from "../../proxy";
 import { GET as popupGET, POST as seenPOST } from "../../app/api/account/results/route";
 import ResultView from "../../components/results/ResultView";
+import AccResults from "../../components/account/AccResults";
+import { NextIntlClientProvider } from "next-intl";
 import { T, legName } from "../../components/results/Results.text";
 import { serverLocalize } from "../../i18n/dicts";
 import { LOCALE_CODES } from "../../i18n/locales";
@@ -47,8 +49,11 @@ const POST = { ...CARD, body: "Well done to everyone.\nSee you next year.", body
 
 describe("the posts as the database answers them", () => {
   it("reads a card; anything it cannot use is left out", () => {
-    expect(readCard(CARD)).toEqual({ id: 7, event: "Race Arabia", eventAr: "سباق العربية", title: "Race Arabia 2026", titleAr: "سباق العربية 2026", date: "2026-11-28", link: "https://racearabia.com/results", photo: true, membersOnly: false, publishedAt: "2026-11-30T10:00:00Z", detailed: false });
+    expect(readCard(CARD)).toEqual({ id: 7, event: "Race Arabia", eventAr: "سباق العربية", title: "Race Arabia 2026", titleAr: "سباق العربية 2026", date: "2026-11-28", link: "https://racearabia.com/results", photo: true, membersOnly: false, publishedAt: "2026-11-30T10:00:00Z", detailed: false, ran: false });
     expect(readCard({ ...CARD, detailed: true })?.detailed).toBe(true);
+    // the account ran in it (results_list's `mine`, 2026-12-08): "Your result" on the post
+    expect(readCard({ ...CARD, mine: true })?.ran).toBe(true);
+    expect(readCard({ ...CARD, mine: "yes" })?.ran).toBe(false);
     expect(readCard({ ...CARD, id: "12" })?.id).toBe(12);
     for (const bad of [null, [], { ...CARD, id: 0 }, { ...CARD, id: "x" }, { ...CARD, title: "", title_ar: " " }]) expect(readCard(bad)).toBeNull();
     expect(readCard({ ...CARD, date: "soon", link: "http://racearabia.com" })).toMatchObject({ date: null, link: null });
@@ -110,9 +115,26 @@ describe("the words", () => {
     expect(serverLocalize(T, "fr").all).toBe("Tous les résultats");
     expect(serverLocalize(T, "de").title).toBe("Ergebnisse");
   });
-  it("is on the header under Community", () => {
+  it("is a header section of its own, beside Community (the Results section, 2026-12-08)", () => {
     expect(NAV_LINKS.find((l) => l.key === "results")).toMatchObject({ href: RESULTS_PATH, en: "Results", ar: "النتائج" });
-    expect(COMMUNITY.pages).toContain("results");
+    expect(COMMUNITY.pages).not.toContain("results");
+    expect(HEADER.indexOf("results")).toBe(HEADER.indexOf("community") + 1);
+  });
+  it("finds races by title or event in either language, every word typed, letters folded", () => {
+    const list = [readCard(CARD)!, readCard({ ...CARD, id: 8, title: "Victory Lap", title_ar: "لفة النصر", event: "Jeddah Corniche Circuit", event_ar: "" })!];
+    expect(filterPosts(list, "").map((c) => c.id)).toEqual([7, 8]);
+    expect(filterPosts(list, "  ").map((c) => c.id)).toEqual([7, 8]);
+    expect(filterPosts(list, "race").map((c) => c.id)).toEqual([7]);
+    expect(filterPosts(list, "CORNICHE lap").map((c) => c.id)).toEqual([8]);
+    expect(filterPosts(list, "النصر").map((c) => c.id)).toEqual([8]);
+    expect(filterPosts(list, "2026 arabia").map((c) => c.id)).toEqual([7]);
+    expect(filterPosts(list, "nope")).toEqual([]);
+  });
+  it("sums up the account's own year: races dated in it, the best overall place among them, the kilometres given", () => {
+    const at = (date: string | null, r: number | null) => ({ result: { id: 1, event: "", eventAr: "", title: "", titleAr: "", date }, rowData: { r } as never });
+    expect(resultsYear([at("2026-03-01", 12), at("2026-11-28", 4), at("2025-12-01", 1), at(null, 2), at("2026-06-01", null)], 2026, 410.5))
+      .toEqual({ year: 2026, races: 3, best: 4, km: 410.5 });
+    expect(resultsYear([], 2026, null)).toEqual({ year: 2026, races: 0, best: null, km: null });
   });
 });
 
@@ -152,16 +174,23 @@ describe("the reads and the pop-up's route", () => {
   const post = (body: unknown, o: { origin?: string; cookie?: string } = {}) =>
     new Request(`${SITE}/api/account/results`, { method: "POST", headers: { origin: o.origin ?? SITE, "content-type": "application/json", ...(o.cookie === "" ? {} : { cookie: o.cookie ?? ACCT }) }, body: JSON.stringify(body) });
 
-  it("reads the list for everyone, and with the account's session the members' too; a session the database refuses reads as everyone's", async () => {
-    const f = rpc((fn, b) => (b.p_token ? json({ ok: false, error: "signin" }) : json({ ok: true, items: [CARD] })));
+  it("reads the list with the account's session only (signed-in accounts only, 2026-12-08); a session refused is \"signin\"", async () => {
+    const f = rpc(() => json({ ok: true, items: [{ ...CARD, mine: true }], signed_in: true }));
     vi.stubGlobal("fetch", f);
-    expect((await readResults({ id: "c1", token: TOK }))?.map((c) => c.id)).toEqual([7]);
-    expect(callsOf(f)).toEqual([
-      { fn: "results_list", args: { p_id: "c1", p_token: TOK, p_limit: 50 } },
-      { fn: "results_list", args: { p_id: null, p_token: null, p_limit: 50 } },
-    ]);
+    const got = await readResults({ id: "c1", token: TOK });
+    expect(got !== "signin" && got?.map((c) => [c.id, c.ran])).toEqual([[7, true]]);
+    expect(callsOf(f)).toEqual([{ fn: "results_list", args: { p_id: "c1", p_token: TOK, p_limit: 50 } }]);
+    // signed out: nothing is asked
+    const none = rpc(() => json({ ok: true, items: [CARD] }));
+    vi.stubGlobal("fetch", none);
+    expect(await readResults(null)).toBe("signin");
+    expect(none).not.toHaveBeenCalled();
+    const g = rpc(() => json({ ok: false, error: "signin" }));
+    vi.stubGlobal("fetch", g);
+    expect(await readResults({ id: "c1", token: TOK })).toBe("signin");
+    expect(callsOf(g)).toHaveLength(1); // never again without the session
     vi.stubGlobal("fetch", rpc(() => json({ message: "boom" }, 500)));
-    expect(await readResults(null)).toBeNull();
+    expect(await readResults({ id: "c1", token: TOK })).toBeNull();
   });
   it("reads one post with the session (which marks it seen), or why there is none", async () => {
     const f = rpc(() => json({ ok: true, item: POST }));
@@ -169,9 +198,16 @@ describe("the reads and the pop-up's route", () => {
     expect(await readResult(7, { id: "c1", token: TOK })).toMatchObject({ post: { id: 7 } });
     expect(callsOf(f)[0]).toEqual({ fn: "result_get", args: { p_rid: 7, p_id: "c1", p_token: TOK } });
     vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "members" })));
-    expect(await readResult(7, null)).toEqual({ error: "members" });
+    expect(await readResult(7, { id: "c1", token: TOK })).toEqual({ error: "members" });
+    vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "signin" })));
+    expect(await readResult(7, { id: "c1", token: TOK })).toEqual({ error: "signin" });
     vi.stubGlobal("fetch", rpc(() => json({}, 503)));
-    expect(await readResult(7, null)).toEqual({ error: "generic" });
+    expect(await readResult(7, { id: "c1", token: TOK })).toEqual({ error: "generic" });
+    // signed out: the sign-in, nothing asked
+    const none = rpc(() => json({ ok: true, item: POST }));
+    vi.stubGlobal("fetch", none);
+    expect(await readResult(7, null)).toEqual({ error: "signin" });
+    expect(none).not.toHaveBeenCalled();
   });
   it("GET: signed out without asking; signed in, results_popup with the cookie's session, the post whole - never the token", async () => {
     const none = rpc(() => json({}));
@@ -212,6 +248,27 @@ describe("the reads and the pop-up's route", () => {
   });
 });
 
+describe("Account > My results", () => {
+  it("shows only the owner's own: this year, their place on each board (each opening it), and Is this you? to find a race", () => {
+    const intl = (el: ReactElement) => render(createElement(NextIntlClientProvider, { locale: "en", messages: {}, children: el }));
+    const html = intl(createElement(AccResults, { locale: "en", items: [], year: 2026, places: { member: true, places: [
+      { board: "year", r: 4, v: 410.5, unit: "km" as const }, { board: "rides_month", r: 2, v: 6, unit: "rides" as const }, { board: "streak", r: 1, v: 1, unit: "sat" as const },
+    ] } }));
+    expect(html).toContain("2026 so far");
+    expect(html).toContain("410.5 km · 255.1 mi");
+    expect(html).toContain('href="/results?part=leaderboards&amp;b=rides_month"');
+    expect(html).toContain("Most rides this month");
+    expect(html).toContain("6 rides");
+    expect(html).toContain("1 Saturday");
+    expect(html).toContain("No race results on your account yet.");
+    expect(html).toContain('href="/results">Find a race</a>');
+    expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
+    const nm = intl(createElement(AccResults, { locale: "en", items: null, year: 2026, places: { member: false, places: [] } }));
+    expect(nm).toContain("Only community members are ranked on the leaderboards.");
+    expect(nm).not.toContain("so far");
+  });
+});
+
 describe("the address", () => {
   beforeEach(() => resetSiteContent());
   afterEach(() => resetSiteContent());
@@ -222,6 +279,10 @@ describe("the address", () => {
       expect(new URL(res.headers.get("x-middleware-rewrite") || "").pathname, p).toBe("/en/results");
     }
     expect((await proxy(new NextRequest(`${SITE}/results/7`))).status).toBe(307);
+    // the leaderboards' old address opens the same way, on to Results > Leaderboards (app/[locale]/leaderboard)
+    const lb = await proxy(new NextRequest(`${SITE}/leaderboard?b=year`));
+    expect(lb.status).toBe(200);
+    expect(new URL(lb.headers.get("x-middleware-rewrite") || "").pathname).toBe("/en/leaderboard");
   });
   it("keeps the list at the edge for a signed-out visitor, never a post's address or a signed-in visit", () => {
     const req = (p: string, cookie = "NEXT_LOCALE=en") => new Request(`${SITE}${p}`, { headers: { cookie } });
