@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { routeItems } from "../route-names";
-import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
+import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, codeTagsOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import TicketCard from "@/components/booking/TicketCard";
 import { createElement, type ReactElement } from "react";
@@ -942,6 +942,20 @@ describe("the code a booking used", () => {
     expect(vl).toContain("Volunteer free ride");
     expect(card([at({ promo_code: "VL-1A2B3C4D", price: 0 })], "ar")).toContain("ركوبة مجانية للتطوع");
     expect(card([at({ ride_code: "IMC", price: 0 })])).toContain("Ride code");
+  });
+
+  // a ride code's tag picture beside the code (my_ride_code_tags, rentals 20261207160000; the user, 2026-12-07)
+  it("draws a ride code's tag picture beside the code, and only a well-formed one", () => {
+    const PNG = "data:image/png;base64,iVBORw0KGgo=";
+    expect(codeTagsOf([{ code: "IMC", logo: PNG }, { code: "BAD", logo: "javascript:x" }, { code: "N", logo: null }, null])).toEqual({ IMC: PNG });
+    expect(codeTagsOf(null)).toEqual({});
+    const withTag = (tags: Record<string, string> | null) => renderToStaticMarkup(createElement(TicketCard, {
+      locale: "en", today: "2099-02-01", rows: [at({ ride_code: "IMC", price: 0 })], session: jccS, name: "Open Sports Day", cue: null, t: TICKET.en, gather: "Gathering", start: "Start", typeName: (x: string) => x,
+      links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: null }, now: Date.parse("2099-02-01T09:00:00Z"), codeTags: tags,
+    }));
+    expect(withTag({ IMC: PNG })).toContain(`<img class="tk-code-logo" src="${PNG}"`);
+    expect(withTag({ OTHER: PNG })).not.toContain("tk-code-logo");
+    expect(withTag(null)).not.toContain("tk-code-logo");
   });
 });
 

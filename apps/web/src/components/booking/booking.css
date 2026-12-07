@@ -110,6 +110,8 @@
 .tk-code-ic { flex: none; color: var(--ck); }
 .tk-code-kn { color: #6f6d63; }
 .tk-code-c { font-weight: 700; }
+/* a ride code's tag picture (2026-12-07) */
+.tk-code-logo { height: 14px; width: auto; max-width: 90px; object-fit: contain; flex: none; }
 .ck-rw { --ck: #0a7a4b; --ck-n: #6ee7b7; } .ck-rf { --ck: #0f766e; --ck-n: #5eead4; } .ck-rb { --ck: #a16207; --ck-n: #fcd34d; }
 .ck-bd { --ck: #c8102e; --ck-n: #ff8a9a; } .ck-promo { --ck: #8c3b6e; --ck-n: #f0abd6; } .ck-sat { --ck: #1d4ed8; --ck-n: #93c5fd; } .ck-vl { --ck: #1f7ae0; --ck-n: #8fd0ff; }
 .tk-live:not(.ev-vlap):not(.ev-defe5k):not(.ev-blood):not(.ev-yoga):not(.ev-farm):not(.ev-ktri):not(.ev-paint) .tk-code-tag { border-color: rgba(251, 249, 244, .22); }

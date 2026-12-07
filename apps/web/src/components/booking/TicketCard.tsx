@@ -192,6 +192,8 @@ type Props = {
   /** Care (2026-12-03, lib/care.ts careMineOf): on the rider's next ticket, what the team promised after a low rating
    *  ("Hold a Road M") and a code they gave that is not used yet, from customer_care_mine; none, no line. */
   care?: CareMine | null;
+  /** The rider's own ride codes' tag pictures (codeTagsOf): drawn beside the code. */
+  codeTags?: Record<string, string> | null;
 };
 
 /** The team's promise and code on the rider's next ticket (Care): "From our team: Hold a Road M · Code CR7K2M9Q: half price". */
@@ -281,7 +283,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -557,7 +559,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             {rowCodes(r).length > 0 && (
               <p className="tk-code">
                 {rowCodes(r).map(([k, c]) => (
-                  <span key={k} className={`tk-code-tag ck-${k}`} title={`${cw[k]}: ${c}`}><CodeMark k={k} /><span className="tk-code-kn">{cw[k]}</span><bdi dir="ltr" className="tk-code-c">{c}</bdi></span>
+                  <span key={k} className={`tk-code-tag ck-${k}`} title={`${cw[k]}: ${c}`}><CodeMark k={k} /><span className="tk-code-kn">{cw[k]}</span>{k === "sat" && codeTags?.[c] && <img className="tk-code-logo" src={codeTags[c]} alt="" aria-hidden="true" decoding="async" />}<bdi dir="ltr" className="tk-code-c">{c}</bdi></span>
                 ))}
               </p>
             )}
