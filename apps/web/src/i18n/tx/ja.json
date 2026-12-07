@@ -2105,5 +2105,9 @@
   "This result is already linked to another account. Contact us if it is yours.": "このリザルトはすでに別のアカウントに紐付けられています。あなたのものであればお問い合わせください。",
   "You have several requests waiting. Please wait for our team to answer them.": "確認待ちの申請が複数あります。チームからの回答をお待ちください。",
   "Your part of the race": "レースで担当したパート",
-  "Your result is on your account": "あなたのリザルトがアカウントに追加されました"
+  "Your result is on your account": "あなたのリザルトがアカウントに追加されました",
+  "All nationalities": "すべての国籍",
+  "Chip time": "ネットタイム",
+  "Finished at": "フィニッシュ時刻",
+  "Started at": "スタート時刻"
 }
