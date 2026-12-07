@@ -3406,5 +3406,19 @@
   "Top {0}%": "शीर्ष {0}%",
   "{0} faster than average": "औसत से {0} तेज़",
   "{0} slower than average": "औसत से {0} धीमा",
-  "{0} women · {1} men": "{0} महिलाएँ · {1} पुरुष"
+  "{0} women · {1} men": "{0} महिलाएँ · {1} पुरुष",
+  "Cancel request": "अनुरोध रद्द करें",
+  "Choose your part of the race first.": "पहले दौड़ में अपना हिस्सा चुनें।",
+  "Is this you?": "क्या यह आप हैं?",
+  "My results": "मेरे परिणाम",
+  "On your account": "आपके खाते में",
+  "Our team could not confirm this result as yours. Contact us if that is a mistake.": "हमारी टीम इस परिणाम की आपके नाम पुष्टि नहीं कर सकी। अगर यह गलती है तो हमसे संपर्क करें।",
+  "Personal bests": "व्यक्तिगत सर्वश्रेष्ठ",
+  "See my result": "मेरा परिणाम देखें",
+  "Sent. It will show on your account once our team confirms it.": "भेज दिया गया। हमारी टीम की पुष्टि के बाद यह आपके खाते में दिखेगा।",
+  "This is me": "यह मैं हूँ",
+  "This result is already linked to another account. Contact us if it is yours.": "यह परिणाम पहले से किसी और खाते से जुड़ा है। अगर यह आपका है तो हमसे संपर्क करें।",
+  "You have several requests waiting. Please wait for our team to answer them.": "आपके कई अनुरोध लंबित हैं। कृपया हमारी टीम के उत्तर की प्रतीक्षा करें।",
+  "Your part of the race": "दौड़ में आपका हिस्सा",
+  "Your result is on your account": "आपका परिणाम आपके खाते में है"
 }

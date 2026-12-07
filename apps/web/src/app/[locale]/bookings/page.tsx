@@ -1,5 +1,5 @@
 import { ktbOfferDate } from "@/lib/ktbus";
-import { kindById } from "@/lib/tickets";
+import { kindById, codeTagsOf } from "@/lib/tickets";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
@@ -162,7 +162,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const recapMay = v2 && [...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)].some((id) => !unrated.has(id));
   // every booked session, whatever its state now (a Petromin night, one staff closed since), read with the account's token
   // so a private ride (one its tag holders alone may see) keeps its name
-  const [sessions, walletRead, lockersRaw, wsR, volR, learnR, xp, careMine] = await Promise.all([
+  const [sessions, walletRead, lockersRaw, wsR, volR, learnR, xp, careMine, codeTags] = await Promise.all([
     loadTicketSessions([...groups.map((g) => g.sessionId), ...doneTonight.map((g) => g.sessionId), ...donorEarlier.map((g) => g.sessionId), ...toRate.map((r) => r.sessionId),
       ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
     // the wallet (rentals 20261102210000): no pay button while the database has none or cannot be read
@@ -182,6 +182,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     // Care (2026-12-03, rentals 20261203160000): what the team promised after a low rating, or a code it gave, for the
     // next ticket (lib/care.ts careMineOf); asked only while a booking is ahead, nothing on a database without it
     groups.length ? rpcServer<unknown>("customer_care_mine", a).then((r) => (r.status === 200 ? careMineOf(r.data) : null)) : null,
+    // a ride code's tag picture beside the code (rentals 20261207160000, 2026-12-07): asked only when a booking has a ride
+    // code; nothing on a database without the function
+    rows.some((r) => !!(r as { ride_code?: unknown }).ride_code) ? rpcServer<unknown>("my_ride_code_tags", a).then((r) => (r.status === 200 ? codeTagsOf(r.data) : null)) : null,
   ]);
   // the ticket that says it: the soonest booking ahead that holds a place (never a waitlist)
   const careKey = careMine ? [...groups].sort((x, y) => x.date.localeCompare(y.date)).find((g) => g.rows.some((r) => r.status === "waiting" || r.status === "active"))?.key ?? null : null;
@@ -295,7 +298,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
         wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames}
         online={payOnline ? { open: payCfg.bookings !== "off", refundDays: payCfg.refundDays, today } : null} account={acct.name} typePrices={typePrices}
-        ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} />
+        ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} />
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an
@@ -404,7 +407,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
                 <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s}
                   name={rideName(s, g.sessionId)} xp={v2 ? { note: sw.noteBooth, recap } : null}
                   cue={null} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
-                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} />
+                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />
               );
             })}
           </div>

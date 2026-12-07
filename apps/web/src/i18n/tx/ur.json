@@ -3406,5 +3406,19 @@
   "Top {0}%": "ٹاپ {0}%",
   "{0} faster than average": "اوسط سے {0} تیز",
   "{0} slower than average": "اوسط سے {0} سست",
-  "{0} women · {1} men": "{0} خواتین · {1} مرد"
+  "{0} women · {1} men": "{0} خواتین · {1} مرد",
+  "Cancel request": "درخواست منسوخ کریں",
+  "Choose your part of the race first.": "پہلے ریس میں اپنا حصہ منتخب کریں۔",
+  "Is this you?": "کیا یہ آپ ہیں؟",
+  "My results": "میرے نتائج",
+  "On your account": "آپ کے اکاؤنٹ میں",
+  "Our team could not confirm this result as yours. Contact us if that is a mistake.": "ہماری ٹیم اس نتیجے کی آپ کے نام تصدیق نہیں کر سکی۔ اگر یہ غلطی ہے تو ہم سے رابطہ کریں۔",
+  "Personal bests": "ذاتی بہترین",
+  "See my result": "میرا نتیجہ دیکھیں",
+  "Sent. It will show on your account once our team confirms it.": "بھیج دیا گیا۔ ہماری ٹیم کی تصدیق کے بعد یہ آپ کے اکاؤنٹ میں نظر آئے گا۔",
+  "This is me": "یہ میں ہوں",
+  "This result is already linked to another account. Contact us if it is yours.": "یہ نتیجہ پہلے ہی کسی اور اکاؤنٹ سے منسلک ہے۔ اگر یہ آپ کا ہے تو ہم سے رابطہ کریں۔",
+  "You have several requests waiting. Please wait for our team to answer them.": "آپ کی کئی درخواستیں زیر التوا ہیں۔ براہ کرم ہماری ٹیم کے جواب کا انتظار کریں۔",
+  "Your part of the race": "ریس میں آپ کا حصہ",
+  "Your result is on your account": "آپ کا نتیجہ آپ کے اکاؤنٹ میں ہے"
 }

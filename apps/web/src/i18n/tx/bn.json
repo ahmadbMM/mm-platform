@@ -3406,5 +3406,19 @@
   "Top {0}%": "শীর্ষ {0}%",
   "{0} faster than average": "গড়ের চেয়ে {0} দ্রুত",
   "{0} slower than average": "গড়ের চেয়ে {0} ধীর",
-  "{0} women · {1} men": "{0} নারী · {1} পুরুষ"
+  "{0} women · {1} men": "{0} নারী · {1} পুরুষ",
+  "Cancel request": "অনুরোধ বাতিল করুন",
+  "Choose your part of the race first.": "প্রথমে রেসে আপনার অংশ বেছে নিন।",
+  "Is this you?": "এটা কি আপনি?",
+  "My results": "আমার ফলাফল",
+  "On your account": "আপনার অ্যাকাউন্টে",
+  "Our team could not confirm this result as yours. Contact us if that is a mistake.": "আমাদের দল এই ফলাফল আপনার বলে নিশ্চিত করতে পারেনি। এটি ভুল হলে আমাদের সাথে যোগাযোগ করুন।",
+  "Personal bests": "ব্যক্তিগত সেরা",
+  "See my result": "আমার ফলাফল দেখুন",
+  "Sent. It will show on your account once our team confirms it.": "পাঠানো হয়েছে। আমাদের দল নিশ্চিত করলে এটি আপনার অ্যাকাউন্টে দেখা যাবে।",
+  "This is me": "এটা আমি",
+  "This result is already linked to another account. Contact us if it is yours.": "এই ফলাফল ইতিমধ্যে অন্য অ্যাকাউন্টের সাথে যুক্ত। এটি আপনার হলে আমাদের সাথে যোগাযোগ করুন।",
+  "You have several requests waiting. Please wait for our team to answer them.": "আপনার বেশ কয়েকটি অনুরোধ অপেক্ষায় আছে। অনুগ্রহ করে আমাদের দলের উত্তরের অপেক্ষা করুন।",
+  "Your part of the race": "রেসে আপনার অংশ",
+  "Your result is on your account": "আপনার ফলাফল আপনার অ্যাকাউন্টে আছে"
 }

@@ -280,11 +280,11 @@ test('a new rider: code, account, details, booking, then the booking app signed 
   await code(page);
   await signUp(page);
   await expect(page.locator('#acct-made')).toBeVisible();
-  // date of birth, nationality and Instagram, every time; the height filled from the sign-up
+  // date of birth and nationality, every time; no Instagram (the user, 2026-12-07); the height filled from the sign-up
   await page.selectOption('#birth-y', '1994'); await page.selectOption('#birth-m', '3'); await page.selectOption('#birth-d', '12');
   await page.selectOption('#nat', 'Saudi Arabia');
   await page.click('#was .tile[data-v="yes"]');
-  await page.fill('#ig', 'https://instagram.com/sara.rides/');
+  await expect(page.locator('#f-ig')).toBeHidden();
   await expect(page.locator('#xheight')).toHaveValue('165');
   await page.click('#d-next');
   await book(page, { group: 'int', bike: 'Road' });
@@ -299,7 +299,7 @@ test('a new rider: code, account, details, booking, then the booking app signed 
   expect(e).toMatchObject({ type_preference: 'Road', ride_group: 'int', height: 165, size: 'S' });
   expect(String(e.waiver_version)).toMatch(/^\d{4}-\d{2}-v\d+$/);
   expect(e).not.toHaveProperty('ask');
-  expect(of('customer_set_socials')[0].p_socials).toMatchObject({ instagram: 'sara.rides' });
+  expect(of('customer_set_socials')).toEqual([]);
   await page.waitForURL(BOOKING + '**', { timeout: 10000 });
   expect(page.url()).toBe(`${BOOKING}?signin=${HANDOFF}&tab=bookings&lang=en`);
   expect(errs).toEqual([]);

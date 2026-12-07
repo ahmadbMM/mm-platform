@@ -118,6 +118,17 @@ export function rowCodes(r: Pick<TicketRow, "promoCode" | "rideCode">): [CodeKin
   if (r.rideCode) out.push(["sat", r.rideCode]);
   return out;
 }
+/** The tag pictures of the rider's own ride codes (my_ride_code_tags, rentals 20261207160000; the user, 2026-12-07:
+ *  "show the tag on the rider's ticket too"): code -> data: URL, only well-formed PNG, JPEG or WebP ones. */
+export function codeTagsOf(d: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!Array.isArray(d)) return out;
+  for (const x of d) {
+    const c = x && typeof x === "object" ? (x as { code?: unknown; logo?: unknown }) : null;
+    if (c && typeof c.code === "string" && typeof c.logo === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(c.logo) && c.logo.length <= 60000) out[c.code] = c.logo;
+  }
+  return out;
+}
 /** The distances a Run for Her runner picks from (the booking app's RUN_KMS). */
 export const RUN_KMS: readonly number[] = [3, 5];
 export type TicketSession = {

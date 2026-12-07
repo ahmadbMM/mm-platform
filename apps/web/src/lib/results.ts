@@ -38,7 +38,12 @@ export type ResultCard = {
 };
 /** A whole post (result_get, results_popup's item): the card with its text, its places and its photo, and the race's whole
  *  results when it has them (result_get's item only; null for a post without). */
-export type ResultPost = ResultCard & { body: string; bodyAr: string; standings: Standing[]; photoUrl: string | null; detail: RaceDetail | null };
+export type ResultPost = ResultCard & {
+  body: string; bodyAr: string; standings: Standing[]; photoUrl: string | null; detail: RaceDetail | null;
+  /** the signed-in viewer's own rows on it (result_get's `mine`, rentals 20261207003000); null when the database does not
+   *  answer one (before that migration, or the pop-up's item) */
+  mine: ResultLink[] | null;
+};
 export type ResultRefusal = "gone" | "members" | "signin" | "generic";
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -90,7 +95,7 @@ export function readPost(v: unknown): ResultPost | null {
   if (!c || !isObj(v)) return null;
   const photoUrl = safePhoto(v.photo_url);
   const detail = readDetail(v.detail);
-  return { ...c, photo: !!photoUrl, body: S(v.body), bodyAr: S(v.body_ar), standings: readStandings(v.standings), photoUrl, detail, detailed: c.detailed || !!detail };
+  return { ...c, photo: !!photoUrl, body: S(v.body), bodyAr: S(v.body_ar), standings: readStandings(v.standings), photoUrl, detail, detailed: c.detailed || !!detail, mine: readMine(v.mine) };
 }
 
 /** results_list's answer: the cards, or null when it is not {ok: true}. */
@@ -115,9 +120,9 @@ export function readGet(raw: unknown): { post: ResultPost } | { error: ResultRef
 }
 
 /** results_popup's answer: the post to pop up (null: none due), or null for anything but {ok: true}. */
-export function readPopup(raw: unknown): { item: ResultPost | null } | null {
+export function readPopup(raw: unknown): { item: ResultPost | null; linked: MyResult | null } | null {
   if (!isObj(raw) || raw.ok !== true) return null;
-  return { item: readPost(raw.item) };
+  return { item: readPost(raw.item), linked: readMyResult(raw.linked) };
 }
 
 /** A post's own text in the page's language: the Arabic when the page is Arabic and staff wrote it, else the English
@@ -171,6 +176,8 @@ export type RaceContest = {
   legs: string[];
   /** the organiser's certificate address, with {x} for a finisher's x; null when it has none */
   cert: string | null;
+  /** the distance, as staff name it for personal bests ("Olympic"), in English and Arabic ("" when none) */
+  d: string; dAr: string;
 };
 /** One finisher's leg: its time (and in seconds), its pace or speed as the organiser gives it, and the places on it. */
 export type RaceLeg = { k: string; time: string; secs: number | null; pace: string; place: number | null; agPlace: number | null };
@@ -219,29 +226,43 @@ function legAt(order: string[], k: string): number {
 }
 
 /** A post's whole results, or null when it has none (or none that can be drawn: no contest, no finisher). */
+/** One contest as the database keeps it; null when it has no key or no name. */
+function readContest(c: unknown): RaceContest | null {
+  if (!isObj(c)) return null;
+  const k = S(c.k), name = txt(c.name, 80), nameAr = txt(c.name_ar, 80);
+  if (!KEY.test(k) || (!name && !nameAr)) return null;
+  const legs = (Array.isArray(c.legs) ? c.legs : []).map((x) => S(x).toLowerCase()).filter((x) => KEY.test(x)).slice(0, 8);
+  const cert = safeLink(typeof c.cert === "string" ? c.cert.slice(0, 500) : null);
+  return { k, name, nameAr, team: c.team === true, link: safeLink(c.link), legs: [...new Set(legs)], cert: cert && cert.includes("{x}") ? cert : null,
+    d: txt(c.d, 60), dAr: txt(c.d_ar, 60) };
+}
+/** One finisher as the database keeps it, in its contest (i: its number in the post); null without a name. */
+function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
+  if (!isObj(r)) return null;
+  const n = txt(r.n, 120);
+  if (!n) return null;
+  const g = S(r.g).toUpperCase();
+  const t = txt(r.t, 16);
+  return {
+    i, id: txt(r.id, 40), x: txt(r.x, 40), k: c.k, b: txt(r.b, 12), n, ag: txt(r.ag, 24), g: g === "F" || g === "M" ? g : "",
+    r: placeOf(r.r), gr: placeOf(r.gr), ar: placeOf(r.ar), t, secs: timeSecs(t), legs: readLegs(r.legs, c.legs),
+  };
+}
+
 export function readDetail(v: unknown): RaceDetail | null {
   if (!isObj(v) || !Array.isArray(v.contests) || !Array.isArray(v.rows)) return null;
   const contests: RaceContest[] = [];
-  for (const c of v.contests) {
-    if (!isObj(c) || contests.length >= 20) continue;
-    const k = S(c.k), name = txt(c.name, 80), nameAr = txt(c.name_ar, 80);
-    if (!KEY.test(k) || (!name && !nameAr) || contests.some((x) => x.k === k)) continue;
-    const legs = (Array.isArray(c.legs) ? c.legs : []).map((x) => S(x).toLowerCase()).filter((x) => KEY.test(x)).slice(0, 8);
-    const cert = safeLink(typeof c.cert === "string" ? c.cert.slice(0, 500) : null);
-    contests.push({ k, name, nameAr, team: c.team === true, link: safeLink(c.link), legs: [...new Set(legs)], cert: cert && cert.includes("{x}") ? cert : null });
+  for (const x of v.contests) {
+    if (contests.length >= 20) break;
+    const c = readContest(x);
+    if (c && !contests.some((y) => y.k === c.k)) contests.push(c);
   }
   const rows: RaceRow[] = [];
   for (const r of v.rows) {
-    if (!isObj(r) || rows.length >= 5000) continue;
-    const k = S(r.k), n = txt(r.n, 120);
-    if (!n || !contests.some((c) => c.k === k)) continue;
-    const g = S(r.g).toUpperCase();
-    const t = txt(r.t, 16);
-    const c = contests.find((x) => x.k === k);
-    rows.push({
-      i: rows.length, id: txt(r.id, 40), x: txt(r.x, 40), k, b: txt(r.b, 12), n, ag: txt(r.ag, 24), g: g === "F" || g === "M" ? g : "",
-      r: placeOf(r.r), gr: placeOf(r.gr), ar: placeOf(r.ar), t, secs: timeSecs(t), legs: readLegs(r.legs, c?.legs),
-    });
+    if (rows.length >= 5000) break;
+    const c = isObj(r) ? contests.find((x) => x.k === S(r.k)) : undefined;
+    const row = c ? readRow(r, c, rows.length) : null;
+    if (row) rows.push(row);
   }
   const used = contests.filter((c) => rows.some((r) => r.k === c.k));
   return used.length && rows.length ? { contests: used, rows } : null;
@@ -418,4 +439,140 @@ export function legShares(row: RaceRow): { k: string; share: number }[] {
   const legs = row.legs.filter((l) => l.secs !== null && l.secs > 0);
   const sum = legs.reduce((a, l) => a + (l.secs ?? 0), 0);
   return sum > 0 ? legs.map((l) => ({ k: l.k, share: (l.secs ?? 0) / sum })) : [];
+}
+
+// ---- Results linked to the account (the user, 2026-12-06: "add a way to link each account with he's/she's ranking and
+// record from the list ... people can see their rankings and previous participations from their account page"; rentals
+// migration 20261207003000, the booking app's rider-results.js _rsm*, _rsbClaim) ----
+// Staff link a finisher's row to an account (a relay's row to each of its people, with their own legs), or a rider asks for
+// one with "This is me" and it waits for staff ("claimed"). result_get's `mine`: the viewer's links on a post; my_results:
+// every one of the account's, each with its post, contest, row and how many finished (n); results_popup's `linked`: the
+// newest linked one the account has not been shown.
+
+export type LinkStatus = "linked" | "claimed";
+/** The viewer's own row on a post: its link's id, the row's id, a relay's legs that are theirs, and whether staff linked it
+ *  or it waits for them. */
+export type ResultLink = { link: number; row: string; legs: string[]; status: LinkStatus };
+const ROW_ID = /^[A-Za-z0-9_-]{1,40}$/;
+const legList = (v: unknown) => [...new Set((Array.isArray(v) ? v : []).map((x) => S(x).toLowerCase()).filter((x) => KEY.test(x)))].slice(0, 8);
+const statusOf = (v: unknown): LinkStatus | null => (v === "linked" || v === "claimed" ? v : null);
+
+/** result_get's `mine`; null when the answer has none (a database before the links). */
+export function readMine(v: unknown): ResultLink[] | null {
+  if (!Array.isArray(v)) return null;
+  const out: ResultLink[] = [];
+  for (const m of v) {
+    if (!isObj(m)) continue;
+    const link = int(m.link), row = S(m.row), status = statusOf(m.status);
+    if (link === null || !ROW_ID.test(row) || !status || out.some((x) => x.row === row)) continue;
+    out.push({ link, row, legs: legList(m.legs), status });
+  }
+  return out;
+}
+
+/** One of the account's results (my_results' item, results_popup's `linked`): the link, the post, the contest, the row,
+ *  and how many finished the contest (n; ng, nag: of the row's gender, of its age group). */
+export type MyResult = ResultLink & {
+  result: { id: number; event: string; eventAr: string; title: string; titleAr: string; date: string | null };
+  contest: RaceContest; rowData: RaceRow; n: number | null; ng: number | null; nag: number | null;
+};
+export function readMyResult(v: unknown): MyResult | null {
+  if (!isObj(v) || !isObj(v.result) || !isObj(v.row)) return null;
+  const link = int(v.link), status = statusOf(v.status), id = int(v.result.id), contest = readContest(v.contest);
+  if (link === null || !status || id === null || !contest) return null;
+  const rowData = readRow(v.row, contest, 0);
+  if (!rowData || !ROW_ID.test(rowData.id)) return null;
+  const d = S(v.result.date).slice(0, 10);
+  return {
+    link, row: rowData.id, legs: legList(v.legs).filter((k) => rowData.legs.some((l) => l.k === k)), status,
+    result: { id, event: S(v.result.event), eventAr: S(v.result.event_ar), title: S(v.result.title), titleAr: S(v.result.title_ar), date: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null },
+    contest, rowData, n: placeOf(v.n), ng: placeOf(v.ng), nag: placeOf(v.nag),
+  };
+}
+/** my_results' answer: the account's results (linked and waiting), or null when it is not {ok: true}. */
+export function readMyResults(raw: unknown): MyResult[] | null {
+  if (!isObj(raw) || raw.ok !== true) return null;
+  return (Array.isArray(raw.items) ? raw.items : []).slice(0, 200).map(readMyResult).filter((x): x is MyResult => x !== null);
+}
+
+/** The legs that are the rider's: a relay's own legs (as linked), every leg of an individual's row; in the race's order. */
+export function myLegs(x: Pick<MyResult, "contest" | "rowData" | "legs">): RaceLeg[] {
+  return x.contest.team ? x.rowData.legs.filter((l) => x.legs.includes(l.k)) : x.rowData.legs;
+}
+/** What a result's card shows: the place, out of how many, and the time; a relay with one leg of the rider's shows that
+ *  leg's place and time (the legs: the relay's own legs of the rider, [] for an individual). */
+export function myFigures(x: MyResult): { place: number | null; n: number | null; time: string; legs: RaceLeg[] } {
+  const legs = x.contest.team ? myLegs(x) : [];
+  const one = legs.length === 1 ? legs[0] : null;
+  return { place: one ? one.place : x.rowData.r, n: x.n, time: one ? one.time : x.rowData.t, legs };
+}
+/** A distance's name for personal bests: the contest's own (d / d_ar), else its name. */
+export const distanceOf = (c: RaceContest, locale: string) => pick(locale, c.d, c.dAr) || contestName(c, locale);
+export type PersonalBest = { time: string; secs: number; event: string; rid: number };
+/** Personal bests, per distance: the best finish among the account's own races (not a relay's team time) and the best of
+ *  each leg (a relay's own legs counted), from the linked results only; each with its event. */
+export function personalBests(items: MyResult[], locale: string): { name: string; fin: PersonalBest | null; legs: { k: string; best: PersonalBest }[] }[] {
+  const G = new Map<string, { fin: PersonalBest | null; legs: Map<string, PersonalBest> }>();
+  for (const x of items) {
+    if (x.status !== "linked") continue;
+    const name = distanceOf(x.contest, locale), ev = pick(locale, x.result.event, x.result.eventAr);
+    const g = G.get(name) ?? { fin: null, legs: new Map() };
+    G.set(name, g);
+    if (!x.contest.team && x.rowData.secs !== null && (!g.fin || x.rowData.secs < g.fin.secs)) g.fin = { time: x.rowData.t, secs: x.rowData.secs, event: ev, rid: x.result.id };
+    for (const l of myLegs(x)) {
+      const b = g.legs.get(l.k);
+      if (l.secs !== null && (!b || l.secs < b.secs)) g.legs.set(l.k, { time: l.time, secs: l.secs, event: ev, rid: x.result.id });
+    }
+  }
+  return [...G].map(([name, g]) => ({ name, fin: g.fin, legs: [...g.legs].map(([k, best]) => ({ k, best })).sort((a, b) => legAt([], a.k) - legAt([], b.k)) }))
+    .filter((x) => x.fin || x.legs.length);
+}
+
+/** A post's address opened on a row of it (My results, the linked pop-up). */
+export const resultRowHref = (id: number, row: string) => `${resultHref(id)}&row=${encodeURIComponent(row)}`;
+/** A row's id as an address carries it (&row=); null for anything else. */
+export function rowParam(v: unknown): string | null {
+  const s = Array.isArray(v) ? v[0] : v;
+  return typeof s === "string" && ROW_ID.test(s) ? s : null;
+}
+
+/** Does the viewer already hold a row in a contest of individuals (where one row at most is theirs)? */
+export function holdsIn(d: RaceDetail, links: ResultLink[], k: string): boolean {
+  const c = d.contests.find((x) => x.k === k);
+  return !!c && !c.team && links.some((m) => d.rows.find((r) => r.id === m.row)?.k === k);
+}
+/** May the viewer ask for this row ("This is me")? Not their own already, not in a contest of individuals where they hold
+ *  one, and only a row with an id. */
+export function mayClaim(d: RaceDetail, links: ResultLink[], row: RaceRow): boolean {
+  return !!row.id && !links.some((m) => m.row === row.id) && !holdsIn(d, links, row.k);
+}
+/** "Is this you?": the rows of the account's name that the viewer may ask for. */
+export function askRows(d: RaceDetail, links: ResultLink[], accountName: string): RaceRow[] {
+  return findMine(d, accountName).filter((r) => mayClaim(d, links, r));
+}
+
+export type ClaimError = "signin" | "gone" | "members" | "legs" | "taken" | "declined" | "limit" | "generic";
+/** result_claim's answer: {ok, status, link} or why not. */
+export function readClaim(raw: unknown): { ok: true; status: LinkStatus; link: number } | { ok: false; error: ClaimError } {
+  if (isObj(raw) && raw.ok === true) {
+    const link = int(raw.link);
+    if (link !== null) return { ok: true, status: statusOf(raw.status) ?? "claimed", link };
+  }
+  const e = isObj(raw) ? raw.error : null;
+  return { ok: false, error: e === "signin" || e === "gone" || e === "members" || e === "legs" || e === "taken" || e === "declined" || e === "limit" ? e : "generic" };
+}
+/** What a page posts to /api/account/results/links: {do: "claim", rid, row, legs} | {do: "cancel" | "seen", link}; null
+ *  for anything else. */
+export type LinkAsk = { do: "claim"; rid: number; row: string; legs: string[] } | { do: "cancel" | "seen"; link: number };
+export function linkAsk(b: unknown): LinkAsk | null {
+  if (!isObj(b)) return null;
+  if (b.do === "claim") {
+    const rid = int(b.rid), row = S(b.row);
+    return rid !== null && ROW_ID.test(row) ? { do: "claim", rid, row, legs: legList(b.legs) } : null;
+  }
+  if (b.do === "cancel" || b.do === "seen") {
+    const link = int(b.link);
+    return link !== null ? { do: b.do, link } : null;
+  }
+  return null;
 }

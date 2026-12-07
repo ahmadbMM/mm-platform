@@ -127,3 +127,32 @@ test("a post with the race's whole results leads with Find your result, to its b
   await expect(find).toHaveClass(/rr-send/);
   await expect(dlg.getByRole("link", { name: "All results" })).toHaveClass(/rg-out/);
 });
+
+// Results linked to the account (rentals 20261207003000): with no new post due, a result staff linked comes once
+test("a result staff linked: once, marked seen at once; See my result opens the post on its row", async ({ page }) => {
+  await signedIn(page);
+  await quiet(page);
+  const row = { id: "p1042", k: "oly", b: "88", n: "Sara Ahmed Alzahrani", ag: "F16-44", g: "F", r: 5, gr: 1, ar: 1, t: "2:40:10",
+    legs: { run: ["50:13", "", 9, 1], bike: ["1:12:30", "", 8, 1], swim: ["20:51", "", 2, 1] } };
+  const linked = { link: 31, status: "linked", legs: [], result: { id: 11, event: "KAUST Triathlon", event_ar: null, title: "KAUST Triathlon 2026 results", title_ar: null, date: "2026-12-04" },
+    contest: { k: "oly", name: "Individual Olympic", team: false }, row, n: 5, ng: 2, nag: 1, first_t: "1:58:16" };
+  const rs = await results(page, { signedIn: true, item: null, linked });
+  const seen: unknown[] = [];
+  await page.route("**/api/account/results/links", (r) => { seen.push(JSON.parse(r.request().postData() || "{}")); return json(r, { ok: true }); });
+  await page.goto("/privacy?lang=en");
+  const dlg = page.getByRole("dialog", { name: "Your result is on your account" });
+  await expect(dlg).toBeVisible();
+  await expect.poll(() => seen).toEqual([{ do: "seen", link: 31 }]);
+  expect(rs.seen).toEqual([]); // no post was marked
+  await expect(dlg.locator(".rs-ev")).toHaveText("KAUST Triathlon · 4 Dec 2026");
+  await expect(dlg.locator(".rs-linked")).toContainText("Sara Ahmed Alzahrani");
+  await expect(dlg.locator(".rs-linked")).toContainText("Individual Olympic · 5/5");
+  await expect(dlg.locator(".rs-linked .rs-time")).toHaveText("2:40:10");
+  await expect(dlg.locator(".rs-pop-acts").locator("a, button")).toHaveText(["See my result", "Close"]);
+  await expect(dlg.getByRole("link", { name: "See my result" })).toHaveAttribute("href", "/results?id=11&row=p1042");
+  const box = (await dlg.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(4);
+  await dlg.getByRole("button", { name: "Close" }).click();
+  await expect(dlg).toHaveCount(0);
+});

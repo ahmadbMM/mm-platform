@@ -4,7 +4,7 @@ import { memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef,
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import {
   ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, legKeys, legShares, searchRows, strongestLeg,
-  topPercent, viewRows, vsAverage,
+  mayClaim, readClaim, topPercent, viewRows, vsAverage, type ClaimError, type ResultLink,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
 import { OutIcon, SearchIcon } from "./ResultView";
@@ -25,6 +25,13 @@ import { T, type ResultsWords } from "./Results.text";
 // with every leg's time, the finish and the gap to the winner in columns, the sorted one marked; an opened finisher shows
 // the ranks with the gap to the age group's first, Top N% and the finish against the average, each leg against the
 // field's average with its places, the strongest leg, and the organiser's certificate.
+// Results linked to the account (the user, 2026-12-06: "add a way to link each account with he's/she's ranking and record
+// from the list ..."; rentals 20261207003000; the booking app's _rsbYouRow, _rsbClaim, _rsbClaimHtml): for a signed-in
+// rider Your result is their own rows on the post (result_get's `mine`: staff linked them, or they asked and wait), a
+// relay's with the legs that are theirs; rows of the account's name they may ask for are under "Is this you?" (found on the
+// server: page.tsx), and every opened row they may ask for has "This is me" (a relay's after its legs are picked), which
+// goes to staff through /api/account/results/links. A database without links: Your result is the rows of the account's
+// name, as before, and nothing is asked. ?row= opens the post on a row (My results, the linked pop-up).
 
 /** Each leg's colour on the bar: swim blue, bike the brand's green, run orange; a race's other legs the rest. */
 const LEG_COLOURS: Record<string, string> = { swim: "#1f6fb2", bike: "#077a4b", run: "#d9822b" };
@@ -38,16 +45,36 @@ const ChevronIcon = () => (
   <svg className="rs-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
 );
 
-export default function ResultsBoard({ detail, mine = [] }: { detail: RaceDetail; mine?: number[] }) {
+type Props = {
+  detail: RaceDetail; rid: number;
+  /** the viewer's links on the post: null for a signed-out visitor, or a database without links */
+  links?: ResultLink[] | null;
+  /** rows of the account's name the viewer may ask for ("Is this you?"), by number */
+  ask?: number[];
+  /** a database without links: the rows of the account's name, Your result as before */
+  legacyMine?: number[];
+  /** a row's id to open the board on (?row=) */
+  want?: string | null;
+};
+/** A note under a row's "This is me": what the ask came to. */
+type Note = { i: number; bad: boolean; msg: string };
+const CLAIM_ERR: Record<ClaimError, keyof ResultsWords> = { taken: "eTaken", declined: "eDeclined", limit: "eLimit", legs: "eLegs", gone: "gone", members: "gone", signin: "errLoad", generic: "errLoad" };
+
+export default function ResultsBoard({ detail, rid, links: links0 = null, ask = [], legacyMine = [], want = null }: Props) {
   const w = useLocalize(T);
   const locale = useTxLocale();
   const uid = useId();
-  const [k, setK] = useState(detail.contests[0]?.k ?? "");
+  const wantRow = want ? detail.rows.find((r) => r.id === want) : undefined;
+  const [k, setK] = useState(wantRow?.k ?? detail.contests[0]?.k ?? "");
   const [g, setG] = useState<RaceGender>("");
   const [ag, setAg] = useState("");
   const [sort, setSort] = useState("finish");
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
+  const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set(wantRow ? [wantRow.i] : []));
+  const [links, setLinks] = useState<ResultLink[] | null>(links0);
+  const [note, setNote] = useState<Note | null>(null);
+  const [pick, setPick] = useState<{ i: number; legs: string[] } | null>(null);
+  const claiming = useRef(false);
   const query = useDeferredValue(q.trim());
 
   const contests = useMemo(() => new Map(detail.contests.map((c) => [c.k, c])), [detail]);
@@ -67,11 +94,15 @@ export default function ResultsBoard({ detail, mine = [] }: { detail: RaceDetail
     return viewRows(detail, v);
   }, [detail, query, contest.k, g, ag, sortBy]);
   const podium = query ? [] : shown.slice(0, 3);
-  const mineRows = useMemo(() => mine.map((i) => detail.rows[i]).filter((r): r is RaceRow => !!r), [detail, mine]);
+  // Your result: the viewer's links (or, without links, the rows of their name); Is this you?: the rows they may still ask for
+  const mineRows = useMemo(() => (links
+    ? links.map((m) => ({ r: detail.rows.find((x) => x.id === m.row), m })).filter((x): x is { r: RaceRow; m: ResultLink } => !!x.r)
+    : legacyMine.map((i) => ({ r: detail.rows[i], m: null })).filter((x): x is { r: RaceRow; m: null } => !!x.r)), [detail, links, legacyMine]);
+  const askList = useMemo(() => (links ? ask.map((i) => detail.rows[i]).filter((r): r is RaceRow => !!r && mayClaim(detail, links, r)) : []), [detail, links, ask]);
 
   const toggle = useCallback((i: number) => setOpen((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; }), []);
   const pickContest = (to: string) => { setK(to); setG(""); setAg(""); setQ(""); };
-  const goTo = useRef<number | null>(null);
+  const goTo = useRef<number | null>(wantRow ? wantRow.i : null);
   /** Your result: its contest, unfiltered by finish, the row open and in sight. */
   const openMine = (r: RaceRow) => {
     setQ(""); setK(r.k); setG(""); setAg(""); setSort("finish");
@@ -86,6 +117,35 @@ export default function ResultsBoard({ detail, mine = [] }: { detail: RaceDetail
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.focus({ preventScroll: true });
   }, [shown, open, uid]);
+
+  /** "This is me": the ask goes to staff; a relay's row needs its legs picked in the opened row first. */
+  const claim = useCallback(async (r: RaceRow) => {
+    if (!links || claiming.current || !r.id) return;
+    const c = contests.get(r.k);
+    const legs = c?.team ? (pick && pick.i === r.i ? pick.legs : []) : [];
+    setOpen((s) => new Set(s).add(r.i));
+    if (c?.team && !legs.length) { setNote({ i: r.i, bad: true, msg: w.eLegs }); return; }
+    claiming.current = true;
+    let a: ReturnType<typeof readClaim>;
+    try {
+      const res = await fetch("/api/account/results/links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: "claim", rid, row: r.id, legs }) });
+      a = readClaim(await res.json().catch(() => null));
+    } catch { a = { ok: false, error: "generic" }; }
+    claiming.current = false;
+    if (a.ok) {
+      const done = a;
+      setLinks((L) => (L && !L.some((m) => m.row === r.id) ? [...L, { link: done.link, row: r.id, legs, status: done.status }] : L));
+      setPick(null);
+      setNote({ i: r.i, bad: false, msg: a.status === "linked" ? w.onAcc : w.claimSent });
+    } else {
+      setNote({ i: r.i, bad: true, msg: w[CLAIM_ERR[a.error]] as string });
+    }
+  }, [links, contests, pick, rid, w]);
+  const pickLeg = useCallback((i: number, leg: string) => {
+    setNote(null);
+    setPick((p) => { const cur = p && p.i === i ? p.legs : []; return { i, legs: cur.includes(leg) ? cur.filter((x) => x !== leg) : [...cur, leg] }; });
+  }, []);
+  const claimUi: ClaimUi | null = useMemo(() => (links ? { detail, links, note, pick, claim, pickLeg } : null), [detail, links, note, pick, claim, pickLeg]);
 
   // the contests as a tab list is worked: one stop for Tab, the arrow keys (mirrored right to left), Home and End
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -103,22 +163,21 @@ export default function ResultsBoard({ detail, mine = [] }: { detail: RaceDetail
     <section className="rs-board" aria-labelledby={`${uid}h`}>
       <h2 id={`${uid}h`} className="rs-vh">{w.title}</h2>
       {mineRows.length > 0 && (
-        <div className="rs-mine-list">
-          {mineRows.map((r) => {
-            const c = contests.get(r.k);
-            return (
-              <button key={r.i} type="button" className="rs-mine" onClick={() => openMine(r)}>
-                <span className="rs-mine-k">{w.yours}</span>
-                <span className="rs-mine-place" dir="ltr">{r.r ?? "—"}</span>
-                <span className="rs-mine-tx">
-                  <strong><bdi>{r.n}</bdi></strong>
-                  <span>{c ? contestName(c, locale) : ""}</span>
-                </span>
-                <bdi className="rs-time" dir="ltr">{r.t}</bdi>
-              </button>
-            );
-          })}
-        </div>
+        <section className="rs-mine-list" aria-label={w.yours}>
+          <p className="rs-you-k">{w.yours}</p>
+          {mineRows.map(({ r, m }) => <YouRow key={r.i} r={r} m={m} c={contests.get(r.k)} w={w} locale={locale} onOpen={() => openMine(r)} />)}
+        </section>
+      )}
+      {askList.length > 0 && (
+        <section className="rs-mine-list rs-ask" aria-label={w.isYou}>
+          <p className="rs-you-k">{w.isYou}</p>
+          {askList.slice(0, 3).map((r) => (
+            <div key={r.i} className="rs-ask-w">
+              <YouRow r={r} m={null} c={contests.get(r.k)} w={w} locale={locale} onOpen={() => openMine(r)} plain />
+              <button type="button" className="rs-claim rs-claim-p" onClick={() => { openMine(r); void claim(r); }}>{w.thisMe}</button>
+            </div>
+          ))}
+        </section>
       )}
 
       <div className="rs-search">
@@ -194,7 +253,7 @@ export default function ResultsBoard({ detail, mine = [] }: { detail: RaceDetail
               </div>
             )}
             <List shown={shown} open={open} toggle={toggle} contests={contests} stats={stats} label={!!query}
-              leg={query ? "finish" : sortBy} cols={query ? [] : legs} allLegs={allLegs} w={w} locale={locale} uid={uid} />
+              leg={query ? "finish" : sortBy} cols={query ? [] : legs} allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} />
           </div>
         )}
       </div>
@@ -205,6 +264,7 @@ export default function ResultsBoard({ detail, mine = [] }: { detail: RaceDetail
 type ListProps = {
   shown: ShownRow[]; open: ReadonlySet<number>; toggle: (i: number) => void; contests: Map<string, RaceContest>;
   stats: Map<string, ContestStats>; label: boolean; leg: string; cols: string[]; allLegs: string[]; w: ResultsWords; locale: string; uid: string;
+  claimUi: ClaimUi | null;
 };
 const List = memo(function List(p: ListProps) {
   if (!p.shown.length) return null;
@@ -212,7 +272,8 @@ const List = memo(function List(p: ListProps) {
     <ul className="rs-rows">
       {p.shown.map(({ row, place }) => (
         <Row key={row.i} row={row} place={place} open={p.open.has(row.i)} toggle={p.toggle} contest={p.contests.get(row.k)}
-          stats={p.stats.get(row.k)} label={p.label} leg={p.leg} cols={p.cols} allLegs={p.allLegs} w={p.w} locale={p.locale} uid={p.uid} />
+          stats={p.stats.get(row.k)} label={p.label} leg={p.leg} cols={p.cols} allLegs={p.allLegs} w={p.w} locale={p.locale} uid={p.uid}
+          claimUi={p.open.has(row.i) ? p.claimUi : null} />
       ))}
     </ul>
   );
@@ -221,10 +282,12 @@ const List = memo(function List(p: ListProps) {
 type RowProps = {
   row: RaceRow; place: number | null; open: boolean; toggle: (i: number) => void; contest: RaceContest | undefined;
   stats: ContestStats | undefined; label: boolean; leg: string; cols: string[]; allLegs: string[]; w: ResultsWords; locale: string; uid: string;
+  /** the viewer's links and the ask, for an opened row only (null: signed out, or closed) */
+  claimUi: ClaimUi | null;
 };
 // A finisher's row: on a phone (and in a search) the place, the name, bib and age group, and one time - the sorted leg's
 // when the view is sorted by a leg, else the finish; in the wide table also each leg's time, the finish and the gap.
-const Row = memo(function Row({ row, place, open, toggle, contest, stats, label, leg, cols, allLegs, w, locale, uid }: RowProps) {
+const Row = memo(function Row({ row, place, open, toggle, contest, stats, label, leg, cols, allLegs, w, locale, uid, claimUi }: RowProps) {
   const id = `${uid}r${row.i}`;
   const time = leg === "finish" ? row.t : row.legs.find((l) => l.k === leg)?.time ?? "—";
   const sub = [row.b && w.bib(row.b), row.ag || (contest?.team ? w.team : "")].filter(Boolean).join(" · ");
@@ -248,14 +311,14 @@ const Row = memo(function Row({ row, place, open, toggle, contest, stats, label,
         {!label && <span className="rs-c rs-c-gap" dir="ltr">{gap}</span>}
         <ChevronIcon />
       </button>
-      {open && <RowDetail row={row} contest={contest} stats={stats} allLegs={allLegs} w={w} id={`${id}d`} />}
+      {open && <RowDetail row={row} contest={contest} stats={stats} allLegs={allLegs} w={w} id={`${id}d`} claimUi={claimUi} />}
     </li>
   );
 });
 
 // A finisher opened: the ranks and gaps, Top N% and the finish against the average, the share of time on each leg, each
 // leg's pace, time, places and gap to the field's average (the strongest marked), the certificate and the organiser's page.
-function RowDetail({ row, contest, stats, allLegs, w, id }: { row: RaceRow; contest: RaceContest | undefined; stats: ContestStats | undefined; allLegs: string[]; w: ResultsWords; id: string }) {
+function RowDetail({ row, contest, stats, allLegs, w, id, claimUi }: { row: RaceRow; contest: RaceContest | undefined; stats: ContestStats | undefined; allLegs: string[]; w: ResultsWords; id: string; claimUi: ClaimUi | null }) {
   const shares = legShares(row);
   const team = !!contest?.team;
   const gap = behindFirst(row, stats), gapAg = team ? "" : behindAgeFirst(row, stats);
@@ -321,6 +384,7 @@ function RowDetail({ row, contest, stats, allLegs, w, id }: { row: RaceRow; cont
           })}
         </ul>
       )}
+      {claimUi && contest && <ClaimBox row={row} contest={contest} ui={claimUi} w={w} legName={(k) => legName(k, w)} />}
       {(cert || contest?.link) && (
         <div className="rs-outs">
           {cert && <a className="rs-cert" href={cert} target="_blank" rel="noopener noreferrer"><DocIcon />{w.cert}</a>}
@@ -351,5 +415,55 @@ function Numbers({ contest, st, w }: { contest: RaceContest; st: ContestStats | 
       {st.avg !== null && card("avg", w.avgFinish, clockText(st.avg))}
       {st.legKs.map((k) => st.legs[k] && card(`l-${k}`, `${legName(k, w)} · ${w.fastest}`, st.legs[k].best.time, st.legs[k].best.row.n))}
     </div>
+  );
+}
+
+/** The viewer's links and the ask, handed to an opened row. */
+type ClaimUi = {
+  detail: RaceDetail; links: ResultLink[]; note: Note | null; pick: { i: number; legs: string[] } | null;
+  claim: (r: RaceRow) => void; pickLeg: (i: number, leg: string) => void;
+};
+
+/** In an opened row, for a signed-in rider: theirs (on the account, or waiting), or "This is me" (a relay's legs first). */
+function ClaimBox({ row, contest, ui, w, legName }: { row: RaceRow; contest: RaceContest; ui: ClaimUi; w: ResultsWords; legName: (k: string) => string }) {
+  const m = ui.links.find((x) => x.row === row.id);
+  const note = ui.note && ui.note.i === row.i ? <p className={`rs-note-c${ui.note.bad ? " bad" : ""}`} role="status">{ui.note.msg}</p> : null;
+  if (m) return <div className="rs-claimbox"><span className={m.status === "claimed" ? "rs-wait" : "rs-onacc"}>{m.status === "claimed" ? w.wait : w.onAcc}</span>{note}</div>;
+  if (!mayClaim(ui.detail, ui.links, row)) return note ? <div className="rs-claimbox">{note}</div> : null;
+  const picked = ui.pick && ui.pick.i === row.i ? ui.pick.legs : [];
+  return (
+    <div className="rs-claimbox">
+      {contest.team && row.legs.length > 0 && (
+        <div className="rs-seg rs-legpick" role="group" aria-label={w.yourLegs}>
+          <span className="rs-legpick-k">{w.yourLegs}</span>
+          {row.legs.map((l) => (
+            <button key={l.k} type="button" aria-pressed={picked.includes(l.k)} onClick={() => ui.pickLeg(row.i, l.k)}>{legName(l.k)}</button>
+          ))}
+        </div>
+      )}
+      <button type="button" className="rs-claim" onClick={() => ui.claim(row)}>{w.thisMe}</button>
+      {note}
+    </div>
+  );
+}
+
+/** A row of Your result or Is this you?: the place (a relay's one leg of the rider's: its place and time), the name, the
+ *  contest and bib, the rider's legs of a relay, and Waiting for approval while staff decide. */
+function YouRow({ r, m, c, w, locale, onOpen, plain }: { r: RaceRow; m: ResultLink | null; c: RaceContest | undefined; w: ResultsWords; locale: string; onOpen: () => void; plain?: boolean }) {
+  const legs = c?.team && m ? r.legs.filter((l) => m.legs.includes(l.k)) : [];
+  const one = legs.length === 1 ? legs[0] : null;
+  return (
+    <button type="button" className={`rs-mine${plain ? " rs-mine-plain" : ""}`} onClick={onOpen}>
+      <span className="rs-mine-place" dir="ltr">{(one ? one.place : r.r) ?? "—"}</span>
+      <span className="rs-mine-tx">
+        <strong><bdi>{r.n}</bdi></strong>
+        <span><bdi>{c ? contestName(c, locale) : ""}</bdi>{r.b && <> · {w.bib(r.b)}</>}</span>
+        {legs.length > 0 && (
+          <span className="rs-mine-legs">{w.yourLegs}: {legs.map((l, n) => <span key={l.k}>{n ? " · " : ""}{legName(l.k, w)} <bdi dir="ltr">{l.time}</bdi></span>)}</span>
+        )}
+        {m?.status === "claimed" && <span className="rs-wait">{w.wait}</span>}
+      </span>
+      <bdi className="rs-time" dir="ltr">{one ? one.time : r.t}</bdi>
+    </button>
   );
 }

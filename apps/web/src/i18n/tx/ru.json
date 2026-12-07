@@ -3406,5 +3406,19 @@
   "Top {0}%": "Топ-{0}%",
   "{0} faster than average": "Быстрее среднего на {0}",
   "{0} slower than average": "Медленнее среднего на {0}",
-  "{0} women · {1} men": "Женщин: {0} · мужчин: {1}"
+  "{0} women · {1} men": "Женщин: {0} · мужчин: {1}",
+  "Cancel request": "Отменить запрос",
+  "Choose your part of the race first.": "Сначала выберите свой этап гонки.",
+  "Is this you?": "Это вы?",
+  "My results": "Мои результаты",
+  "On your account": "В вашем аккаунте",
+  "Our team could not confirm this result as yours. Contact us if that is a mistake.": "Наша команда не смогла подтвердить, что это ваш результат. Свяжитесь с нами, если это ошибка.",
+  "Personal bests": "Личные рекорды",
+  "See my result": "Мой результат",
+  "Sent. It will show on your account once our team confirms it.": "Отправлено. Результат появится в вашем аккаунте, когда наша команда его подтвердит.",
+  "This is me": "Это я",
+  "This result is already linked to another account. Contact us if it is yours.": "Этот результат уже привязан к другому аккаунту. Свяжитесь с нами, если он ваш.",
+  "You have several requests waiting. Please wait for our team to answer them.": "У вас несколько запросов на рассмотрении. Пожалуйста, дождитесь ответа нашей команды.",
+  "Your part of the race": "Ваш этап гонки",
+  "Your result is on your account": "Ваш результат добавлен в аккаунт"
 }
