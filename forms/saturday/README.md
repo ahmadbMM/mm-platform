@@ -17,6 +17,9 @@ its own, whose header has a menu of the sixteen languages (the user, 2026-11-09)
    which rides, and whether it still has a place there). Its answers each have their words: a code that does not work,
    a code whose places are taken, a ride that opens later, `RATE_LIMITED` (30 wrong codes from one address in ten
    minutes, then a wait).
+   A paid code (rentals `20261207140000_saturday_code_fee.sql`, 2026-12-07): `saturday_rides` gives `code_fee` (SAR,
+   null = free) for each ride the code is good on; the price then shows under the step's title, on each Saturday,
+   in the review and on the done screen. Only shown: nothing is paid on this page or recorded as owed.
 2. **The account**: the booking site's own sign-up and sign-in, exactly as the Defe page asked them.
    Google, Apple and a forgotten password go through the booking app (`?handoff=saturday&lang=`), which sends the
    rider back to `/saturday?code=<one-time code>`; the ride code waits for the way back in this tab's sessionStorage
