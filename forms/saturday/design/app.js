@@ -61,6 +61,12 @@
   function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   function isolate(s) { return "⁦" + s + "⁩"; }
+  // What the typed code costs on a ride (saturday_rides.code_fee, rentals 20261207140000; the user, 2026-12-07): staff
+  // switch a code to Paid code and give it an amount, which a ride can change; switched off it is free. Only shown:
+  // nothing is paid on this page. null = free (or a database before the column).
+  function feeOf(r) { var f = r && r.code_fee != null ? Number(r.code_fee) : 0; return f > 0 ? Math.round(f * 100) / 100 : null; }
+  function sar(f) { return tr("SAR {amount}", { amount: isolate(f % 1 ? f.toFixed(2) : String(f)) }); }
+  function priceTxt(r) { var f = feeOf(r); return f == null ? tr("Free") : sar(f); }
 
   /* ── Messages on fields ──────────────────────────────────────────────────
      Kept as keys, not text, so a language change repaints them in the new language. */
@@ -228,7 +234,8 @@
       var m = meetOf(r); if (m) f += fact(tr("Meeting point"), '<a class="d-link" href="' + esc(m) + '" target="_blank" rel="noopener">' + esc(tr("Open in Maps")) + "</a>");
     }
     f += fact(tr("Routes"), esc(tr("Beginners 20 km to the Jeddah Yacht Club")) + "<br>" + esc(tr("Intermediates 40 km to just before the Marine Sciences roundabout")));
-    f += fact(tr("Cost"), esc(tr("Free · helmet comes with the bike")));
+    var lf = code ? feeOf(ride) : null;
+    f += fact(tr("Cost"), esc(lf == null ? tr("Free · helmet comes with the bike") : tr("SAR {amount} · helmet comes with the bike", { amount: isolate(lf % 1 ? lf.toFixed(2) : String(lf)) })));
     $("#facts").innerHTML = f;
 
     // Never a number of places or bookings: open, full (the waitlist), opening later, none.
@@ -303,6 +310,14 @@
     $$(".steps li").forEach(function (li, i) { li.className = i < step ? "on" : ""; });
     $("#st-n").textContent = tr("Step {n} of 3", { n: step });
     $("#st-title").textContent = tr(STEP_TITLES[step]);
+    paintFee();
+  }
+  // Once the code is accepted, a paid code's price stays under the step's title (for the ride picked).
+  function paintFee() {
+    var el = $("#st-fee"); if (!el) return;
+    var f = code ? feeOf(ride) : null;
+    el.hidden = f == null;
+    el.textContent = f == null ? "" : tr("Price with your code: {price}", { price: sar(f) });
   }
   function backToLanding() { showView("landing"); paintLanding(); }
   // On the sign-in or sign-up fields, Back goes to the account question; on the question, to the ride.
@@ -1223,7 +1238,7 @@
     $("#f-ride").hidden = list.length < 2;
     box.innerHTML = list.map(function (r) {
       var on = ride && ride.session_id === r.session_id;
-      return '<button type="button" class="opt" role="radio" aria-checked="' + (on ? "true" : "false") + '" data-v="' + esc(r.session_id) + '"><b>' + esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })) + "</b><span>" + esc(r.status === "full" ? tr("Full: you join the waitlist") : tr("Places open")) + "</span></button>";
+      return '<button type="button" class="opt" role="radio" aria-checked="' + (on ? "true" : "false") + '" data-v="' + esc(r.session_id) + '"><b>' + esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })) + "</b><span>" + esc((r.status === "full" ? tr("Full: you join the waitlist") : tr("Places open")) + (feeOf(r) == null ? "" : " · " + sar(feeOf(r)))) + "</span></button>";
     }).join("");
   }
   function paintBookState() {
@@ -1248,7 +1263,8 @@
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
   function codeCell(c) { return c ? '<bdi dir="ltr">' + esc(c.toUpperCase()) + "</bdi>" : "—"; }
   function paintReview() {
-    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + row(tr("Bike"), esc(bikeName(bike))) + row(tr("Price"), esc(tr("Free")));
+    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + row(tr("Bike"), esc(bikeName(bike))) + row(tr("Price"), esc(priceTxt(ride)));
+    paintFee();
   }
   // The frame size that suits the rider (the booking app's SIZE_CHART, the owner's 2026-09-29 chart):
   // Road XS -159, S -172, M -179, L -189, XL 190+; Hybrid and Mountain XS -159, S -170, M -185, L 186+;
@@ -1325,7 +1341,7 @@
     $("#done-text").textContent = wl ? tr("This ride is full. If a place opens, it goes to the waitlist in order, and My Bookings shows it.") : tr("The team chooses the riders for every Saturday ride. Once the list is published, My Bookings shows whether your place is confirmed.");
     $("#done-sum").innerHTML = row(tr("Date"), esc(dateOf(booked.ride, { weekday: "long", day: "numeric", month: "long" }) || "—")) +
       (p ? row(tr("Bike pickup"), '<bdi dir="ltr">' + esc(p.join(" – ")) + "</bdi>") : "") +
-      row(tr("Group"), esc(groupName(booked.group))) + row(tr("Bike"), esc(bikeName(booked.bike))) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(tr("Free")));
+      row(tr("Group"), esc(groupName(booked.group))) + row(tr("Bike"), esc(bikeName(booked.bike))) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
     paintHub();
   }
   function showDone() {

@@ -344,6 +344,34 @@ test('a code that books two Saturdays asks which, and books the one picked', asy
   expect(of('saturday_book')[0].p_session).toBe('2099-11-21');
 });
 
+// A paid code (rentals 20261207140000; the user, 2026-12-07): its price shows once the code is typed (under the step's
+// title, on each Saturday, in the review and on the done screen); a free code shows none, and the review says Free.
+test('a paid code shows its price after the code, for the Saturday picked; a free one says Free', async ({ page }) => {
+  await open(page, '', { saturday_rides: (b) => json(b.p_code ? [{ ...RIDE, code_ok: true, code_open: true, code_fee: 50 }, { ...RIDE2, code_ok: true, code_open: true, code_fee: 12.5 }] : [RIDE, RIDE2]) });
+  await code(page);
+  await expect(page.locator('#st-fee')).toBeVisible();
+  await expect(page.locator('#st-fee')).toHaveText("Price with your code: SAR \u206650\u2069");
+  await signIn(page);
+  await page.click('#d-next');
+  await expect(page.locator('#rides .opt[data-v="2099-11-21"]')).toContainText('12.50');
+  await expect(page.locator('#review')).toContainText('SAR \u206650\u2069');
+  await page.click('#rides .opt[data-v="2099-11-21"]');
+  await expect(page.locator('#st-fee')).toContainText('12.50');
+  await expect(page.locator('#review')).toContainText('12.50');
+  await book(page);
+  await expect(page.locator('#done-sum')).toContainText('12.50');
+});
+
+test('a free code shows no price line, and the review says Free', async ({ page }) => {
+  await open(page);
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#st-fee')).toBeHidden();
+  await signIn(page);
+  await page.click('#d-next');
+  await expect(page.locator('#review')).toContainText('Free');
+});
+
 test('a code off on one Saturday books the other only, without asking', async ({ page }) => {
   const { of } = await open(page, '', { saturday_rides: (b) => json(b.p_code ? [{ ...RIDE, code_ok: false, code_open: false }, { ...RIDE2, code_ok: true, code_open: true }] : [RIDE, RIDE2]) });
   await code(page);

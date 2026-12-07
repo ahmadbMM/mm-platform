@@ -309,3 +309,5 @@ html[dir="rtl"] .d-hub-go svg { transform: scaleX(-1); }
 #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 #land-form #code::placeholder { text-transform: none; letter-spacing: 0; }
 .done-view .small { font-size: 14px; }
+/* A paid ride code's price under the step's title (2026-12-07) */
+.st-fee { margin: 4px 0 0; font-weight: 700; font-size: 15px; color: var(--ink, inherit); }

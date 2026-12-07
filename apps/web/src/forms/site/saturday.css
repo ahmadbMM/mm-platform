@@ -267,3 +267,4 @@ html:is([lang="ar"], [lang="ur"]) .mmf-saturday .landing .title { font-size: cla
 .mmf-saturday #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .mmf-saturday #land-form #code::placeholder { text-transform: none; letter-spacing: 0; }
 .mmf-saturday .done-view .small { font-size: 14px; }
+.mmf-saturday .st-fee { margin: 4px 0 0; font-weight: 700; font-size: 15px; color: var(--ink, inherit); }

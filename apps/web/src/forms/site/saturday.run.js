@@ -1138,6 +1138,9 @@ mmLangs16(SHARED);
    contact, ride waiver) come from shared/shared.js, in all sixteen with forms/shared/langs16.js. */
 var FORM_T = {
  "ar": {
+  "SAR {amount}": "{amount} ر.س",
+  "SAR {amount} · helmet comes with the bike": "{amount} ر.س · الخوذة مع الدراجة",
+  "Price with your code: {price}": "السعر برمزك: {price}",
   "Dismiss": "إغلاق",
   "Already booked?": "حجزت من قبل؟",
   "Do you have a MicroMobility account?": "هل لديك حساب في MicroMobility؟",
@@ -1307,6 +1310,9 @@ var FORM_T = {
   "Language": "اللغة"
  },
  "id": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · sepeda sudah termasuk helm",
+  "Price with your code: {price}": "Harga dengan kode Anda: {price}",
   "Dismiss": "Tutup",
   "Already booked?": "Sudah memesan?",
   "Do you have a MicroMobility account?": "Apakah Anda punya akun MicroMobility?",
@@ -1476,6 +1482,9 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "ms": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · basikal disertakan topi keledar",
+  "Price with your code: {price}": "Harga dengan kod anda: {price}",
   "Dismiss": "Tutup",
   "Already booked?": "Sudah menempah?",
   "Do you have a MicroMobility account?": "Adakah anda mempunyai akaun MicroMobility?",
@@ -1645,6 +1654,9 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "de": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · Helm gibt’s zum Rad dazu",
+  "Price with your code: {price}": "Preis mit deinem Code: {price}",
   "Dismiss": "Schließen",
   "Already booked?": "Schon gebucht?",
   "Do you have a MicroMobility account?": "Hast du ein MicroMobility-Konto?",
@@ -1814,6 +1826,9 @@ var FORM_T = {
   "Language": "Sprache"
  },
  "es": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · la bici incluye casco",
+  "Price with your code: {price}": "Precio con tu código: {price}",
   "Dismiss": "Cerrar",
   "Already booked?": "¿Ya reservaste?",
   "Do you have a MicroMobility account?": "¿Tienes una cuenta de MicroMobility?",
@@ -1983,6 +1998,9 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "fr": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · casque fourni avec le vélo",
+  "Price with your code: {price}": "Prix avec votre code : {price}",
   "Dismiss": "Fermer",
   "Already booked?": "Déjà réservé ?",
   "Do you have a MicroMobility account?": "Avez-vous un compte MicroMobility ?",
@@ -2152,6 +2170,9 @@ var FORM_T = {
   "Language": "Langue"
  },
  "pt": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · a bicicleta vem com capacete",
+  "Price with your code: {price}": "Preço com o seu código: {price}",
   "Dismiss": "Fechar",
   "Already booked?": "Já reservou?",
   "Do you have a MicroMobility account?": "Você tem uma conta MicroMobility?",
@@ -2321,6 +2342,9 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "tl": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · may kasamang helmet ang bisikleta",
+  "Price with your code: {price}": "Presyo gamit ang code mo: {price}",
   "Dismiss": "Isara",
   "Already booked?": "Naka-book ka na?",
   "Do you have a MicroMobility account?": "May MicroMobility account ka ba?",
@@ -2490,6 +2514,9 @@ var FORM_T = {
   "Language": "Wika"
  },
  "ru": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · шлем выдаётся с велосипедом",
+  "Price with your code: {price}": "Цена по вашему коду: {price}",
   "Dismiss": "Закрыть",
   "Already booked?": "Уже забронировали?",
   "Do you have a MicroMobility account?": "У вас есть аккаунт MicroMobility?",
@@ -2659,6 +2686,9 @@ var FORM_T = {
   "Language": "Язык"
  },
  "ur": {
+  "SAR {amount}": "{amount} ریال",
+  "SAR {amount} · helmet comes with the bike": "{amount} ریال · ہیلمٹ سائیکل کے ساتھ ملتا ہے",
+  "Price with your code: {price}": "آپ کے کوڈ کے ساتھ قیمت: {price}",
   "Dismiss": "بند کریں",
   "Already booked?": "پہلے ہی بک کر لیا ہے؟",
   "Do you have a MicroMobility account?": "کیا آپ کا MicroMobility اکاؤنٹ ہے؟",
@@ -2828,6 +2858,9 @@ var FORM_T = {
   "Language": "زبان"
  },
  "hi": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · हेलमेट साइकिल के साथ मिलता है",
+  "Price with your code: {price}": "आपके कोड के साथ कीमत: {price}",
   "Dismiss": "बंद करें",
   "Already booked?": "पहले ही बुक कर लिया है?",
   "Do you have a MicroMobility account?": "क्या आपका MicroMobility खाता है?",
@@ -2997,6 +3030,9 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "ne": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · हेलमेट साइकलसँगै आउँछ",
+  "Price with your code: {price}": "तपाईंको कोडसँग मूल्य: {price}",
   "Dismiss": "बन्द गर्नुहोस्",
   "Already booked?": "पहिल्यै बुक गर्नुभयो?",
   "Do you have a MicroMobility account?": "के तपाईंको MicroMobility खाता छ?",
@@ -3166,6 +3202,9 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "bn": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · হেলমেট সাইকেলের সাথেই",
+  "Price with your code: {price}": "আপনার কোডে দাম: {price}",
   "Dismiss": "বন্ধ করুন",
   "Already booked?": "আগেই বুক করেছেন?",
   "Do you have a MicroMobility account?": "আপনার কি MicroMobility অ্যাকাউন্ট আছে?",
@@ -3335,6 +3374,9 @@ var FORM_T = {
   "Language": "ভাষা"
  },
  "zh": {
+  "SAR {amount}": "{amount} 沙特里亚尔",
+  "SAR {amount} · helmet comes with the bike": "{amount} 沙特里亚尔 · 自行车配有头盔",
+  "Price with your code: {price}": "使用您的代码的价格：{price}",
   "Dismiss": "关闭",
   "Already booked?": "已经预订了？",
   "Do you have a MicroMobility account?": "您有 MicroMobility 账户吗？",
@@ -3504,6 +3546,9 @@ var FORM_T = {
   "Language": "语言"
  },
  "ja": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · ヘルメット付き",
+  "Price with your code: {price}": "コード適用後の料金：{price}",
   "Dismiss": "閉じる",
   "Already booked?": "予約済みですか？",
   "Do you have a MicroMobility account?": "MicroMobilityアカウントをお持ちですか？",
@@ -3922,6 +3967,12 @@ var MMAccount = (function () {
   function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   function isolate(s) { return "⁦" + s + "⁩"; }
+  // What the typed code costs on a ride (saturday_rides.code_fee, rentals 20261207140000; the user, 2026-12-07): staff
+  // switch a code to Paid code and give it an amount, which a ride can change; switched off it is free. Only shown:
+  // nothing is paid on this page. null = free (or a database before the column).
+  function feeOf(r) { var f = r && r.code_fee != null ? Number(r.code_fee) : 0; return f > 0 ? Math.round(f * 100) / 100 : null; }
+  function sar(f) { return tr("SAR {amount}", { amount: isolate(f % 1 ? f.toFixed(2) : String(f)) }); }
+  function priceTxt(r) { var f = feeOf(r); return f == null ? tr("Free") : sar(f); }
 
   /* ── Messages on fields ──────────────────────────────────────────────────
      Kept as keys, not text, so a language change repaints them in the new language. */
@@ -4089,7 +4140,8 @@ var MMAccount = (function () {
       var m = meetOf(r); if (m) f += fact(tr("Meeting point"), '<a class="d-link" href="' + esc(m) + '" target="_blank" rel="noopener">' + esc(tr("Open in Maps")) + "</a>");
     }
     f += fact(tr("Routes"), esc(tr("Beginners 20 km to the Jeddah Yacht Club")) + "<br>" + esc(tr("Intermediates 40 km to just before the Marine Sciences roundabout")));
-    f += fact(tr("Cost"), esc(tr("Free · helmet comes with the bike")));
+    var lf = code ? feeOf(ride) : null;
+    f += fact(tr("Cost"), esc(lf == null ? tr("Free · helmet comes with the bike") : tr("SAR {amount} · helmet comes with the bike", { amount: isolate(lf % 1 ? lf.toFixed(2) : String(lf)) })));
     $("#facts").innerHTML = f;
 
     // Never a number of places or bookings: open, full (the waitlist), opening later, none.
@@ -4164,6 +4216,14 @@ var MMAccount = (function () {
     $$(".steps li").forEach(function (li, i) { li.className = i < step ? "on" : ""; });
     $("#st-n").textContent = tr("Step {n} of 3", { n: step });
     $("#st-title").textContent = tr(STEP_TITLES[step]);
+    paintFee();
+  }
+  // Once the code is accepted, a paid code's price stays under the step's title (for the ride picked).
+  function paintFee() {
+    var el = $("#st-fee"); if (!el) return;
+    var f = code ? feeOf(ride) : null;
+    el.hidden = f == null;
+    el.textContent = f == null ? "" : tr("Price with your code: {price}", { price: sar(f) });
   }
   function backToLanding() { showView("landing"); paintLanding(); }
   // On the sign-in or sign-up fields, Back goes to the account question; on the question, to the ride.
@@ -5084,7 +5144,7 @@ var MMAccount = (function () {
     $("#f-ride").hidden = list.length < 2;
     box.innerHTML = list.map(function (r) {
       var on = ride && ride.session_id === r.session_id;
-      return '<button type="button" class="opt" role="radio" aria-checked="' + (on ? "true" : "false") + '" data-v="' + esc(r.session_id) + '"><b>' + esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })) + "</b><span>" + esc(r.status === "full" ? tr("Full: you join the waitlist") : tr("Places open")) + "</span></button>";
+      return '<button type="button" class="opt" role="radio" aria-checked="' + (on ? "true" : "false") + '" data-v="' + esc(r.session_id) + '"><b>' + esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })) + "</b><span>" + esc((r.status === "full" ? tr("Full: you join the waitlist") : tr("Places open")) + (feeOf(r) == null ? "" : " · " + sar(feeOf(r)))) + "</span></button>";
     }).join("");
   }
   function paintBookState() {
@@ -5109,7 +5169,8 @@ var MMAccount = (function () {
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
   function codeCell(c) { return c ? '<bdi dir="ltr">' + esc(c.toUpperCase()) + "</bdi>" : "—"; }
   function paintReview() {
-    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + row(tr("Bike"), esc(bikeName(bike))) + row(tr("Price"), esc(tr("Free")));
+    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + row(tr("Bike"), esc(bikeName(bike))) + row(tr("Price"), esc(priceTxt(ride)));
+    paintFee();
   }
   // The frame size that suits the rider (the booking app's SIZE_CHART, the owner's 2026-09-29 chart):
   // Road XS -159, S -172, M -179, L -189, XL 190+; Hybrid and Mountain XS -159, S -170, M -185, L 186+;
@@ -5186,7 +5247,7 @@ var MMAccount = (function () {
     $("#done-text").textContent = wl ? tr("This ride is full. If a place opens, it goes to the waitlist in order, and My Bookings shows it.") : tr("The team chooses the riders for every Saturday ride. Once the list is published, My Bookings shows whether your place is confirmed.");
     $("#done-sum").innerHTML = row(tr("Date"), esc(dateOf(booked.ride, { weekday: "long", day: "numeric", month: "long" }) || "—")) +
       (p ? row(tr("Bike pickup"), '<bdi dir="ltr">' + esc(p.join(" – ")) + "</bdi>") : "") +
-      row(tr("Group"), esc(groupName(booked.group))) + row(tr("Bike"), esc(bikeName(booked.bike))) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(tr("Free")));
+      row(tr("Group"), esc(groupName(booked.group))) + row(tr("Bike"), esc(bikeName(booked.bike))) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
     paintHub();
   }
   function showDone() {

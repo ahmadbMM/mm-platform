@@ -4,6 +4,9 @@
    contact, ride waiver) come from shared/shared.js, in all sixteen with forms/shared/langs16.js. */
 var FORM_T = {
  "ar": {
+  "SAR {amount}": "{amount} ر.س",
+  "SAR {amount} · helmet comes with the bike": "{amount} ر.س · الخوذة مع الدراجة",
+  "Price with your code: {price}": "السعر برمزك: {price}",
   "Dismiss": "إغلاق",
   "Already booked?": "حجزت من قبل؟",
   "Do you have a MicroMobility account?": "هل لديك حساب في MicroMobility؟",
@@ -173,6 +176,9 @@ var FORM_T = {
   "Language": "اللغة"
  },
  "id": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · sepeda sudah termasuk helm",
+  "Price with your code: {price}": "Harga dengan kode Anda: {price}",
   "Dismiss": "Tutup",
   "Already booked?": "Sudah memesan?",
   "Do you have a MicroMobility account?": "Apakah Anda punya akun MicroMobility?",
@@ -342,6 +348,9 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "ms": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · basikal disertakan topi keledar",
+  "Price with your code: {price}": "Harga dengan kod anda: {price}",
   "Dismiss": "Tutup",
   "Already booked?": "Sudah menempah?",
   "Do you have a MicroMobility account?": "Adakah anda mempunyai akaun MicroMobility?",
@@ -511,6 +520,9 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "de": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · Helm gibt’s zum Rad dazu",
+  "Price with your code: {price}": "Preis mit deinem Code: {price}",
   "Dismiss": "Schließen",
   "Already booked?": "Schon gebucht?",
   "Do you have a MicroMobility account?": "Hast du ein MicroMobility-Konto?",
@@ -680,6 +692,9 @@ var FORM_T = {
   "Language": "Sprache"
  },
  "es": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · la bici incluye casco",
+  "Price with your code: {price}": "Precio con tu código: {price}",
   "Dismiss": "Cerrar",
   "Already booked?": "¿Ya reservaste?",
   "Do you have a MicroMobility account?": "¿Tienes una cuenta de MicroMobility?",
@@ -849,6 +864,9 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "fr": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · casque fourni avec le vélo",
+  "Price with your code: {price}": "Prix avec votre code : {price}",
   "Dismiss": "Fermer",
   "Already booked?": "Déjà réservé ?",
   "Do you have a MicroMobility account?": "Avez-vous un compte MicroMobility ?",
@@ -1018,6 +1036,9 @@ var FORM_T = {
   "Language": "Langue"
  },
  "pt": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · a bicicleta vem com capacete",
+  "Price with your code: {price}": "Preço com o seu código: {price}",
   "Dismiss": "Fechar",
   "Already booked?": "Já reservou?",
   "Do you have a MicroMobility account?": "Você tem uma conta MicroMobility?",
@@ -1187,6 +1208,9 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "tl": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · may kasamang helmet ang bisikleta",
+  "Price with your code: {price}": "Presyo gamit ang code mo: {price}",
   "Dismiss": "Isara",
   "Already booked?": "Naka-book ka na?",
   "Do you have a MicroMobility account?": "May MicroMobility account ka ba?",
@@ -1356,6 +1380,9 @@ var FORM_T = {
   "Language": "Wika"
  },
  "ru": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · шлем выдаётся с велосипедом",
+  "Price with your code: {price}": "Цена по вашему коду: {price}",
   "Dismiss": "Закрыть",
   "Already booked?": "Уже забронировали?",
   "Do you have a MicroMobility account?": "У вас есть аккаунт MicroMobility?",
@@ -1525,6 +1552,9 @@ var FORM_T = {
   "Language": "Язык"
  },
  "ur": {
+  "SAR {amount}": "{amount} ریال",
+  "SAR {amount} · helmet comes with the bike": "{amount} ریال · ہیلمٹ سائیکل کے ساتھ ملتا ہے",
+  "Price with your code: {price}": "آپ کے کوڈ کے ساتھ قیمت: {price}",
   "Dismiss": "بند کریں",
   "Already booked?": "پہلے ہی بک کر لیا ہے؟",
   "Do you have a MicroMobility account?": "کیا آپ کا MicroMobility اکاؤنٹ ہے؟",
@@ -1694,6 +1724,9 @@ var FORM_T = {
   "Language": "زبان"
  },
  "hi": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · हेलमेट साइकिल के साथ मिलता है",
+  "Price with your code: {price}": "आपके कोड के साथ कीमत: {price}",
   "Dismiss": "बंद करें",
   "Already booked?": "पहले ही बुक कर लिया है?",
   "Do you have a MicroMobility account?": "क्या आपका MicroMobility खाता है?",
@@ -1863,6 +1896,9 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "ne": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · हेलमेट साइकलसँगै आउँछ",
+  "Price with your code: {price}": "तपाईंको कोडसँग मूल्य: {price}",
   "Dismiss": "बन्द गर्नुहोस्",
   "Already booked?": "पहिल्यै बुक गर्नुभयो?",
   "Do you have a MicroMobility account?": "के तपाईंको MicroMobility खाता छ?",
@@ -2032,6 +2068,9 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "bn": {
+  "SAR {amount}": "SAR {amount}",
+  "SAR {amount} · helmet comes with the bike": "SAR {amount} · হেলমেট সাইকেলের সাথেই",
+  "Price with your code: {price}": "আপনার কোডে দাম: {price}",
   "Dismiss": "বন্ধ করুন",
   "Already booked?": "আগেই বুক করেছেন?",
   "Do you have a MicroMobility account?": "আপনার কি MicroMobility অ্যাকাউন্ট আছে?",
@@ -2201,6 +2240,9 @@ var FORM_T = {
   "Language": "ভাষা"
  },
  "zh": {
+  "SAR {amount}": "{amount} 沙特里亚尔",
+  "SAR {amount} · helmet comes with the bike": "{amount} 沙特里亚尔 · 自行车配有头盔",
+  "Price with your code: {price}": "使用您的代码的价格：{price}",
   "Dismiss": "关闭",
   "Already booked?": "已经预订了？",
   "Do you have a MicroMobility account?": "您有 MicroMobility 账户吗？",
@@ -2370,6 +2412,9 @@ var FORM_T = {
   "Language": "语言"
  },
  "ja": {
+  "SAR {amount}": "{amount} SAR",
+  "SAR {amount} · helmet comes with the bike": "{amount} SAR · ヘルメット付き",
+  "Price with your code: {price}": "コード適用後の料金：{price}",
   "Dismiss": "閉じる",
   "Already booked?": "予約済みですか？",
   "Do you have a MicroMobility account?": "MicroMobilityアカウントをお持ちですか？",
