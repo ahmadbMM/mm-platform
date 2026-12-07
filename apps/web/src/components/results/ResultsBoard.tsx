@@ -4,7 +4,7 @@ import { Fragment, memo, useCallback, useDeferredValue, useEffect, useId, useMem
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import {
   ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, legKeys, legShares, searchRows, strongestLeg,
-  CHIP_SORT, ageRank, countryList, countryOf, rowClock, sortTime, mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, countryName, paceOf, type ClaimError, type ResultLink,
+  CHIP_SORT, ageRank, countryList, countryOf, rowClock, sortTime, mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, countryName, type ClaimError, type ResultLink,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
 import { OutIcon, SearchIcon } from "./ResultView";
@@ -39,11 +39,9 @@ import { T, legName, type ResultsWords } from "./Results.text";
 // step of the podium (three teams or more), and says "with {partner}" on each row and, opened, the team's label too. A row
 // that did not finish (DNF, DSQ) is listed last with a dash and is not counted. The gender filter and "N women · N men"
 // show only where both raced.
-// A running race (the user, 2026-12-07, Masafat's 10K-JED; the booking app's _rsbLegName, _rsbPace, _rsbCountry): the legs
-// s1..s8 are a run's timing sections, named "Split 1" ... wherever a leg is named and coloured apart; an opened finisher
-// has a second row of facts after the summary - the pace and the speed (a contest with its metres), the gun time and the
-// nationality in the page's language; the Average card says its pace, and a Nationalities card counts the countries (more
-// than one) before the legs' cards.
+// A run's timing sections (the user, 2026-12-07, Masafat's 10K-JED; the booking app's _rsbLegName, _rsbDetail): the legs
+// s1..s8 are named "Split 1" ... wherever a leg is named and coloured apart; an opened finisher has a second row of facts
+// after the summary; a race ranked by its chip time gives a row's gun time (gt): its finish is then said as Chip time.
 // A run's own details (the user, 2026-12-07, on the Def'e 5K: "extract all possible results and details and info you can";
 // the booking app's rider-results.js, rentals migration 20261207210000; lib/results.ts): a contest whose rows have a chip
 // time gets a Chip time column and a sort by it, and its finish is then named Gun time; a pace gets a Pace column; more
@@ -411,16 +409,14 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
   const dAvg = vsAverage(row.secs, stats?.avg ?? null, stats?.n ?? 0);
   const strong = strongestLeg(row);
   const cert = certUrl(contest, row);
-  // a running race's facts: the pace and the speed over the contest's metres, the gun time, the nationality (not ltr)
-  const pc = paceOf(row.secs, contest?.m ?? 0);
-  // a run's own: the organiser's pace, the chip time beside the gun time (t is then the gun time), the start and finish on
-  // the clock; the gun time and the nationality are said once, whichever fields carry them
+  // a run's own, in the booking app's order: the gun and chip times (the finish is the gun time when the row has a chip
+  // time of its own, ct; else the chip time when it has a gun time, gt), the organiser's pace, the start and finish on the
+  // clock, the nationality (a word: not ltr)
   const clock = rowClock(row, contest), co = countryOf(row);
   const facts: [string, string, boolean][] = [];
-  if (row.p || pc) facts.push([w.pace, row.p || (pc?.pace ?? ""), true]);
-  if (pc) facts.push([w.speed, pc.speed, true]);
   if (row.ct) facts.push([w.gun, row.t, true], [w.chip, row.ct, true]);
-  else if (row.gt) facts.push([w.gun, row.gt, true]);
+  else if (row.gt) facts.push([w.chip, row.t, true], [w.gun, row.gt, true]);
+  if (row.p) facts.push([w.pace, row.p, true]);
   if (clock.start) facts.push([w.startAt, clock.start, true]);
   if (clock.finish) facts.push([w.finAt, clock.finish, true]);
   if (co) facts.push([w.nat, countryName(co, locale), false]);
@@ -511,13 +507,13 @@ function Numbers({ contest, st, w }: { contest: RaceContest; st: ContestStats | 
     <div key={key} className="rs-stat"><span>{label}</span><strong dir="ltr">{val}</strong>{sub && <small><bdi>{sub}</bdi></small>}</div>
   );
   const mix = !contest.team && st.g.F && st.g.M ? w.mix(st.g.F, st.g.M) : "";
-  // the countries, counted once: among the finishers (a run's nat, a running race's c), or as the running race counts them
-  const nNat = Math.max(Object.keys(st.nats).length, st.nat);
+  // the countries among the finishers
+  const nNat = Object.keys(st.nats).length;
   return (
     <div className="rs-stats">
       {card("n", contest.pair ? w.teams : w.finN, String(st.n), mix)}
       {st.win && card("win", w.fastest, st.win.t, st.win.n)}
-      {st.avg !== null && card("avg", w.avgFinish, clockText(st.avg), paceOf(st.avg, contest.m)?.pace)}
+      {st.avg !== null && card("avg", w.avgFinish, clockText(st.avg))}
       {nNat > 1 && card("nat", w.nats, String(nNat))}
       {st.legKs.map((k) => st.legs[k] && card(`l-${k}`, `${legName(k, w)} · ${w.fastest}`, st.legs[k].best.time, st.legs[k].best.row.n))}
     </div>

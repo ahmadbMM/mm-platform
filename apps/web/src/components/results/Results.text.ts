@@ -67,7 +67,7 @@ export const T = {
     seeMine: "See my result",
     onAcc: "On your account",
     splitN: (n: number | string) => `Split ${n}`,
-    speed: "Speed", gun: "Gun time", nat: "Nationality", nats: "Nationalities",
+    gun: "Gun time", nat: "Nationality", nats: "Nationalities",
     // a run's own (2026-12-07, the booking app's chip, allNat, startAt, finAt): the chip time, the nationality filter, the clock
     chip: "Chip time", allNat: "All nationalities", startAt: "Started at", finAt: "Finished at",
   },
@@ -132,7 +132,7 @@ export const T = {
     seeMine: "عرض نتيجتي",
     onAcc: "في حسابك",
     splitN: (n: number | string) => `المقطع ${n}`,
-    speed: "السرعة", gun: "الوقت الرسمي", nat: "الجنسية", nats: "الجنسيات",
+    gun: "الوقت الرسمي", nat: "الجنسية", nats: "الجنسيات",
     chip: "وقت الشريحة", allNat: "كل الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول",
   },
 };
