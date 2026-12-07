@@ -4,6 +4,7 @@ import "@/components/account/rating.css";
 import "./survey.css";
 import { useEffect, useRef, useState } from "react";
 import { fillN, surveyWords } from "./Survey.words";
+import { markPopShown, popShown } from "@/lib/pop-once";
 import { accentStyle, homeHref, popDue, popKey, readPopMark, tx, type Mark, type SurveyHomeData } from "@/lib/survey";
 
 // The featured survey's pop-up (the user, 2026-12-07: "show a skippable pop up the first time it shows"): centred, once
@@ -14,7 +15,8 @@ import { accentStyle, homeHref, popDue, popKey, readPopMark, tx, type Mark, type
 // first time (pop_again_days: twice in all). It is marked shown the moment it shows, and for an account the showing and
 // the skip are told to the database (customer_survey_mark pop / skip). It never shows over another pop-up: it waits
 // for any already up (a .rg-gate: the collection's, the rating, the waiver ...; an open dialog) and for the
-// collection's, which goes first, and gives up for this page when one stays. `when`: where this is drawn - Home, or the
+// collection's, which goes first, and gives up for this page when one stays. One pop-up a visit: when the collection's
+// was shown on this page load, this one is left, unmarked, for the next visit (lib/pop-once.ts). `when`: where this is drawn - Home, or the
 // booked screen for a survey whose pop-up waits for a booking (pop_when after_booking; SurveyBooked.tsx). On Home it also
 // tells the database, once a page, that the account saw the card (seen).
 // A browser with storage switched off never sees it (it could not be kept to once).
@@ -53,7 +55,9 @@ export default function SurveyPop({ locale, data, when = "home" }: { locale: str
       tries++;
       if (document.querySelector(".rg-gate, dialog[open]")) { if (tries > TRIES) window.clearInterval(t); return; }
       window.clearInterval(t);
+      if (popShown()) return; // one pop-up a visit: after the collection's, this one waits for the next visit (lib/pop-once.ts)
       try { localStorage.setItem(key, JSON.stringify({ n: n + 1, at: Date.now() })); } catch { return; }
+      markPopShown();
       if (signedIn) mark(id, "pop");
       setOpen(true);
     }, LOOK_MS);

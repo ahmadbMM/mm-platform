@@ -183,7 +183,7 @@ test.describe("Home", () => {
   test.describe("with the collection's pop-up due too", () => {
     test.use({ storageState: MERCH_POP });
 
-    test("the collection's goes first and the survey's waits: never two at once", async ({ page }) => {
+    test("one pop-up a visit: the collection's goes first, and the survey's waits for the next visit", async ({ page }) => {
       await start(page, { cookie: false });
       await page.goto("/");
       const merch = page.getByRole("dialog", { name: "MMC x KAUST" });
@@ -191,9 +191,17 @@ test.describe("Home", () => {
       await page.waitForTimeout(2200);
       await expect(pop(page)).toHaveCount(0);
       await expect(page.getByRole("dialog")).toHaveCount(1);
+      // closing the collection's does not bring the survey's up on this page load
       await merch.getByRole("button", { name: "Not now" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await noPop(page);
+      // the next visit: the survey's, which was never marked shown; the collection's has had its once
+      await page.reload();
       await expect(pop(page)).toBeVisible();
       await expect(page.getByRole("dialog")).toHaveCount(1);
+      await pop(page).getByRole("button", { name: "Not now" }).click();
+      await page.waitForTimeout(1500);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
     });
   });
 });
