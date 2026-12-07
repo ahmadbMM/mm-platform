@@ -464,7 +464,7 @@ export async function ktbFull(pair: { bus: string; van: string }, fetchImpl: typ
  *  not a race (the organiser's money, by transfer) nor a Petromin night (the company's bill or the desk), nor the Tee
  *  Painting Workshop, whose payment is announced later (2026-11-23), nor the Wednesday Community Ride, paid at the desk as a
  *  Petromin night is (2026-11-25). */
-export const payableOnline = (s: Pick<LiveSession, "free" | "kind">) => !s.free && !["vlap", "arena", "petromin", "paint", "wed", "ktbus"].includes(s.kind);
+export const payableOnline = (s: Pick<LiveSession, "free" | "kind">) => !s.free && !["vlap", "arena", "petromin", "paint", "wed", "ktbus", "fri"].includes(s.kind);
 
 /** The add-on items the listed sessions sell, read with the public key (the columns the booking app's customers read:
  *  never what the shop pays). Staging's page reads them the same way. */

@@ -13,6 +13,7 @@ import ChangePassword, { type PwdLook } from "@/components/account/ChangePasswor
 import PasswordBox from "@/components/account/PasswordBox";
 import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/account/Turnstile";
 import EmergencyFields, { type EmLook, type EmProblem } from "@/components/account/EmergencyFields";
+import AnswerList from "@/components/account/AnswerList";
 import { EM_EMPTY, emAbsent, emReadBoth, emRefusal, emState, type EmContact, type EmFields } from "@/lib/emergency";
 import { accountPlan, sameAsHeld } from "@/lib/account-step";
 import { emergencyWords } from "@/components/account/Emergency.words";
@@ -807,12 +808,14 @@ export default function LearnForm(p: LearnFormProps) {
         </label>}
         {!skip.includes("profession") && <label className="ln-field">
           <span>{t.profession}</span>
-          <input className="ln-input" value={f.profession} onChange={(e) => setContact("profession", e.target.value)} autoComplete="organization-title" maxLength={80} placeholder={t.professionPh} {...bad("profession")} />
+          <input className="ln-input" value={f.profession} onChange={(e) => setContact("profession", e.target.value)} autoComplete="organization-title" autoCapitalize="words" list={`${id}-prof-sugg`} maxLength={80} placeholder={t.professionPh} {...bad("profession")} />
+          <AnswerList id={`${id}-prof-sugg`} field="profession" />
           {flagNote("profession")}
         </label>}
         {!skip.includes("workplace") && <label className="ln-field">
           <span>{t.workplace}</span>
-          <input className="ln-input" value={f.workplace} onChange={(e) => setContact("workplace", e.target.value)} autoComplete="organization" maxLength={120} {...bad("workplace")} />
+          <input className="ln-input" value={f.workplace} onChange={(e) => setContact("workplace", e.target.value)} autoComplete="organization" autoCapitalize="words" list={`${id}-work-sugg`} maxLength={120} {...bad("workplace")} />
+          <AnswerList id={`${id}-work-sugg`} field="workplace" />
           <small className="ln-hint">{t.workplaceHint}</small>
           {flagNote("workplace")}
         </label>}

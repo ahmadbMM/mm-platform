@@ -430,7 +430,7 @@ export function ticketSession(r: Row): TicketSession | null {
     published: community && r.hide_queue === false,
     times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)), // KAUST Triathlon Transport's: none while to be announced
     // the Farm House Night gathers too (2026-11-13): its arrival, then dinner; and the Wednesday Community Ride (2026-11-25)
-    gathers: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed",
+    gathers: kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "farm" || kind === "wed" || kind === "fri",
     collect,
     ...(wlCollect !== undefined ? { wlCollect } : {}),
     // the Wednesday Community Ride meets at the Saturday ride's start point when its row names no map (lib/wed.ts)
@@ -617,7 +617,7 @@ export function dayWord(date: string, today: string): "today" | "tomorrow" | nul
 export type Venue = { kind: "meet" } | { kind: "circuit" } | { kind: "jyc" } | { kind: "gym" } | { kind: "text"; text: string };
 export function venueOf(s: (Pick<TicketSession, "approval" | "meetUrl" | "location"> & { kind?: string }) | undefined): Venue {
   if (s?.approval && s.meetUrl && !(s.kind === "farm" && s.location)) return { kind: "meet" };
-  if ((s?.kind === "wed" || s?.kind === "ktbus") && !s.location && s.meetUrl) return { kind: "meet" };
+  if ((s?.kind === "wed" || s?.kind === "ktbus" || s?.kind === "fri") && !s.location && s.meetUrl) return { kind: "meet" };
   if (s?.kind === "yoga" && !s.location && s.meetUrl) return { kind: "meet" };
   const loc = s?.location || (s?.kind === "runher" ? "JYC" : s?.kind === "arena" ? AH_VENUE : s?.kind === "blood" ? "JCC" : s?.kind === "ktri" ? KTRI_VENUE : s?.kind === "paint" ? PAINT_VENUE : "");
   return !loc || loc === "JCC" ? { kind: "circuit" } : loc === "JYC" ? { kind: "jyc" } : loc === AH_VENUE ? { kind: "gym" } : { kind: "text", text: loc };
@@ -634,7 +634,7 @@ export function venueText(v: Venue, t: { meetingPoint: string; venueCircuit: str
  *  Ride, at the Saturday ride's start point (2026-11-25). The
  *  ticket's place button opens that point and says so ("Meeting point"), and the calendar file puts it
  *  as the place. */
-export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k" || s.kind === "wed" || s.kind === "ktbus");
+export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k" || s.kind === "wed" || s.kind === "ktbus" || s.kind === "fri");
 
 /** The map a ticket's place button opens (My Account): a ride that meets at a point (meetsAt) opens that point;
  *  Arena Heros (2026-10-28), at a venue of its own, opens the venue's map staff set (sessions.meet_url), or none
@@ -972,9 +972,9 @@ export function rowTime(s: Pick<TicketSession, "times" | "gathers"> | undefined,
 /** The kind a session's id carries (the booking app's _sessIdSuffix: '<date>-kt' the KAUST Triathlon, '-pw' a Petromin
  *  night, '-tw' the workshop, '-nd' the National Day ride, '-ev' an event, '-rh' Run for Her, '-vl' Victory Lap, '-ah'
  *  Arena Heros, '-df' the DEFE 5KM Run, '-bd' the Blood Donation event, '-yg' yoga, '-fh' the Farm House Night, '-tp' the
- *  Tee Painting Workshop, '-wc' the Wednesday Community Ride), or null: a circuit night, a Saturday ride and a pool
+ *  Tee Painting Workshop, '-wc' the Wednesday Community Ride, '-fr' the Friday Ride), or null: a circuit night, a Saturday ride and a pool
  *  session carry none, and only the session itself tells them apart. */
-const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", kb: "ktbus", kv: "ktbus" };
+const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", fr: "fri", kb: "ktbus", kv: "ktbus" };
 const ID_MARK = /^\d{4}-\d\d-\d\d-([a-z]{2})(?:-|$)/;
 export function kindById(sessionId: string | null | undefined): RideKind | null {
   return ID_KIND[ID_MARK.exec(sessionId ?? "")?.[1] ?? ""] ?? null;

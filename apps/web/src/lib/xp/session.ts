@@ -198,7 +198,7 @@ export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "member
 
 const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist", rsv: "reserved" };
 /** The kinds that never say how few places are left from a count (lib/event-info.ts infoPlaces). */
-const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus"]);
+const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus", "fri"]);
 
 /** A date's status for this visitor, and what goes with it (see the head of this file). Never a number of places. */
 export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | "fbk" | "few" | "left" | "approval" | "published" | "publicAt">, c: Pick<XpBuildInput, "now" | "nowMs" | "window" | "viewer">): Pick<XpSession, "status" | "held" | "opensAt" | "everyoneAt" | "early" | "bookable"> {
@@ -291,12 +291,13 @@ export function resolveXp(sessions: readonly XpSession[], slug: string, dateSlug
   return { kind, session, gone: !!dateSlug && !session, next: xpNext(sessions, kind.slug, session), dates };
 }
 
-/** Whether a kind's page exists for a visitor: a kind they are listed (lib/xp/kinds.ts xpSeenBy), and, for the three
- *  kinds whose names are the server's words alone (a Petromin night, the Blood Donation event, the Farm House Night),
- *  only while they are listed a date of it - nothing names those before that. Every other kind keeps its page between
+/** Whether a kind's page exists for a visitor: a kind they are listed (lib/xp/kinds.ts xpSeenBy), and, for the kinds
+ *  whose names are the server's words alone (a Petromin night, the Blood Donation event, the Farm House Night, the Friday
+ *  Ride), only while they are listed a date of it - nothing names those before that. A tag's kind (the Friday Ride) never
+ *  without one, whatever its name: its dates are listed to its holders alone. Every other kind keeps its page between
  *  dates. */
 export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin">): boolean =>
-  xpSeenBy(at.kind, v) && (at.dates.length > 0 || at.kind.nameKey !== null);
+  xpSeenBy(at.kind, v) && (at.dates.length > 0 || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
 
 /** Where an old address goes (/experiences?ev=<card>&session=<id>): the date's own address when the visitor is listed
  *  it; else, for a card that is one kind the visitor may see, that kind's page on the day the id starts with (which says

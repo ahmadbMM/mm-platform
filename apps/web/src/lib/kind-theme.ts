@@ -6,8 +6,8 @@
 
 /** The kinds in the order the card's marks and the list's switch name them (the booking app's COMM_MARKS): the
  *  Saturday ride, the pool, Petromin, yoga, the Farm House Night (2026-11-13), the DEFE run, the KAUST Triathlon (2026-11-22), the Tee Painting Workshop (2026-11-23),
- *  the Wednesday Community Ride (2026-11-25); any other kind after them, as it comes. */
-export const KIND_ORDER = ["saturday", "swim", "petromin", "yoga", "farm", "defe5k", "ktri", "ktbus", "paint", "wed"] as const;
+ *  the Wednesday Community Ride (2026-11-25), the Friday Ride (2026-12-06, its tag's holders alone); any other kind after them, as it comes. */
+export const KIND_ORDER = ["saturday", "swim", "petromin", "yoga", "farm", "defe5k", "ktri", "ktbus", "paint", "wed", "fri"] as const;
 
 /** The kinds that have a drawing of their own (the booking app's KIND_ART): the Saturday ride's dawn, the pool's water,
  *  a Petromin night's stripes, across the top of a date's Details and as the motif along its row's foot. */

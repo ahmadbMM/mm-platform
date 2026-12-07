@@ -12,7 +12,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum, fmtSar } from "@/lib/fill";
 import { bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
-import { kindNames, loadRides, oneTime, sessionName, timesText, upcoming, withoutPetromin, type RideKind, type RideSession } from "@/lib/rides";
+import { kindNames, oneTime, sessionName, timesText, upcoming, withoutPetromin, type RideKind, type RideSession } from "@/lib/rides";
 import { routeNameOf, routeNames } from "@/lib/route-names";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -28,6 +28,8 @@ import { PAINT_VENUE } from "@/lib/paint";
 import { farmForMembers, MEMBERS_EYES } from "@/lib/farm";
 import { KTRI_REG_URL, KTRI_REPORT, KTRI_VENUE, ktriOut } from "@/lib/ktri";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
+import { FRI_NAME, friName } from "@/content/fri-words";
+import { ridesForViewer } from "@/lib/rides-viewer";
 import { ArrowIcon, CalendarIcon } from "@/components/site/Icons";
 import OpensIn from "@/components/site/OpensIn";
 import { mfAt } from "@/lib/members-first";
@@ -61,7 +63,7 @@ type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const N = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
-const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#c2410c", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", arena: "#c81e27", blood: "#0b1f16", yoga: "#b4532f", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#077a4b", ktbus: "#1565b4" };
+const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#c2410c", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", arena: "#c81e27", blood: "#0b1f16", yoga: "#b4532f", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#077a4b", ktbus: "#1565b4", fri: "#077a4b" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -84,7 +86,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   if (rebuilt) return <XpListPage xp={rebuilt} query={(await searchParams) ?? {}} home="/events" />;
   const L = asLocale(locale);
   const tx = serverL(locale);
-  const [{ content, previewing, hidden }, rides, gv] = await Promise.all([pageState("events"), loadRides(), genderViewer()]);
+  const [{ content, previewing, hidden }, rides, gv] = await Promise.all([pageState("events"), ridesForViewer(), genderViewer()]);
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(eventsSchema, content, L);
   const xp = resolvePage(experiencesSchema, content, L);
@@ -92,12 +94,14 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const dEn = resolvePage(experiencesSchema, content, "en").dates;
   const book = bookingLink(S(c.hero.bookHref), locale);
   // Book opens the booking app on that event and date (?ev=&session=), as the Experiences steps do.
-  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community" };
+  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community" };
   const bookAt = (s: RideSession) => {
     try { const u = new URL(book); u.searchParams.set("ev", EVENT_OF[s.kind]); u.searchParams.set("session", s.id); return u.toString(); } catch { return book; }
   };
   const fw = farmWords(tx); // the Farm House Night's words, the server's (content/farm-words.ts)
-  const kindName = { ...kindNames(d), blood: bloodName(tx), farm: fw.name }, enName = { ...kindNames(dEn), blood: BLOOD_NAME, farm: FARM_NAME };
+  // the Friday Ride's name only where a date of it is read, which is its tag's holders' own (lib/rides-viewer.ts)
+  const friOn = (rides?.sessions ?? []).some((s) => s.kind === "fri");
+  const kindName = { ...kindNames(d), blood: bloodName(tx), farm: fw.name, fri: friOn ? friName(tx) : "" }, enName = { ...kindNames(dEn), blood: BLOOD_NAME, farm: FARM_NAME, fri: friOn ? FRI_NAME : "" };
   const routes = routeNames(content, L); // a ride that follows a route on the Routes page names it
   const name = (s: RideSession) => sessionName(s, kindName, enName, L !== "en", L === "ar"); // by its Arabic name on the Arabic page (title_ar), as on Experiences
   const drawn = new Date();

@@ -8,15 +8,16 @@ import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { Link } from "@/i18n/navigation";
 import ResultView, { FlagIcon } from "@/components/results/ResultView";
 import { T } from "@/components/results/Results.text";
-import { RESULTS_PATH, readPost, titleOf, type ResultPost } from "@/lib/results";
+import { RESULTS_PATH, readPost, resultHref, titleOf, type ResultPost } from "@/lib/results";
 
 // Race results' pop-up (the user, 2026-12-01; the booking app's rider-results.js and its start-up chain): a signed-in
 // rider's newest post meant to pop up, published in the last 14 days and not yet seen by the account - in the app or here
 // (results_popup through /api/account/results) - centred, once: it is marked seen the moment it shows (result_seen), so
 // it never comes again. Its photo, event and date, text, places and Full results, then All results (/results) and Close;
-// Escape and a tap outside close it too. Never for a signed-out visitor. The server is asked once a page load, and only
-// once every other pop-up has had its turn (TestimonialAskLoader mounts this last); a signed-out answer is asked again on
-// the next page, since signing in lands on one.
+// Escape and a tap outside close it too. A post with the race's whole results (detailed, 2026-12-06) leads with Find your
+// result, its board on /results?id=N, and All results steps back to a plain button. Never for a signed-out visitor. The
+// server is asked once a page load, and only once every other pop-up has had its turn (TestimonialAskLoader mounts this
+// last); a signed-out answer is asked again on the next page, since signing in lands on one.
 let asked = false;
 
 export default function ResultsPopupLoader() {
@@ -83,7 +84,8 @@ function ResultsPopup({ post, onClose }: { post: ResultPost; onClose: () => void
         <h2 id="rs-pop-h" className="rg-title" dir="auto">{titleOf(post, locale)}</h2>
         <ResultView post={post} locale={locale} w={t} />
         <div className="rs-pop-acts">
-          <Link className="rr-send" href={RESULTS_PATH} onClick={onClose}>{t.all}</Link>
+          {post.detailed && <Link className="rr-send" href={resultHref(post.id)} onClick={onClose}>{t.find}</Link>}
+          <Link className={post.detailed ? "rg-out" : "rr-send"} href={RESULTS_PATH} onClick={onClose}>{t.all}</Link>
           <button type="button" className="rg-out" onClick={onClose}>{t.close}</button>
         </div>
       </div>

@@ -28,11 +28,11 @@ describe("the facts' schema", () => {
     for (const s of kinds) expect(s.fields.map((f) => f.id), s.id).toEqual(["pitch", "about", "minutes", "placeName", "pin", "route", "host", "included", "bring", "steps", "faq", "photos"]);
     expect(new Set(xpSchema.sections.map((s) => s.id)).size).toBe(xpSchema.sections.length);
   });
-  it("describes every kind but the two whose words are the server's alone, and names neither", () => {
+  it("describes every kind but the three whose words are the server's alone, and names none of them", () => {
     const described = XP_FACT_KINDS.map((k) => k[0] as RideKind).sort();
-    expect(described).toEqual(KINDS.filter((k) => k !== "blood" && k !== "farm").sort());
+    expect(described).toEqual(KINDS.filter((k) => k !== "blood" && k !== "farm" && k !== "fri").sort());
     const schema = JSON.stringify(xpSchema);
-    for (const word of ["Blood", "blood", "Farm", "farm", "Nawar", "المزرعة", "التبرع"]) expect(schema, word).not.toContain(word);
+    for (const word of ["Blood", "blood", "Farm", "farm", "Nawar", "المزرعة", "التبرع", "Friday", "الجمعة"]) expect(schema, word).not.toContain(word);
   });
 });
 

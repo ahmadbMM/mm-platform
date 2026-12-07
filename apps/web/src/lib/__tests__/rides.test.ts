@@ -659,7 +659,7 @@ describe("yoga (ride_kind 'yoga', 2026-11-12)", () => {
 // put featured sessions and special events such as hatha yoga class"): the booking app's _featured, read from the same
 // settings blob as the session's times. No column and no migration.
 describe("featured (bike_slots._feat, 2026-11-13)", () => {
-  const ALL = ["jcc", "saturday", "swim", "workshop", "petromin", "snd96", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "wed", "ktbus"] as const;
+  const ALL = ["jcc", "saturday", "swim", "workshop", "petromin", "snd96", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "wed", "ktbus", "fri"] as const;
   it("can be said of any kind of date (XF12, 2026-12-01): a circuit night and the kinds with a card of their own too, on staff's switch alone", () => {
     expect([...FEATURE_OK].sort()).toEqual([...ALL].sort());
     for (const k of ALL) expect(featuredOf(k, '{"_feat":1}'), k).toBe(true);

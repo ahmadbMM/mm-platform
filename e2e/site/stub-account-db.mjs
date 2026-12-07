@@ -24,6 +24,10 @@
 // Care (rentals 20261203160000; tests-account/care.spec.ts): public_feedback_send answers st.care.fb ('ok', 'limit' or
 // 'bad') and is kept in st.writes; customer_care_mine answers st.care.mine (POST /__care {fb, mine} sets them);
 // public_rider_score answers last month's 94% from 180 ratings (the site keeps it an hour, so it never changes here).
+// Race results (rentals 20261201130000, 20261206210000; tests-account/results-board.spec.ts): results_list has one post,
+// 7, the KAUST Triathlon with its whole results (detailed), and result_get answers it with its detail - real rows of the
+// Individual Olympic and the Team Olympic, and Sara Khalid in the Olympic (her result); any other post is gone. There is no
+// results_popup here, so no other spec ever sees the results pop-up.
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -287,7 +291,34 @@ const BOARD = (b, g) => {
   if (b === "longest") return [{ r: 1, km: 120, name: "Noor Ahmed", medal: 1, mine: false }, { r: 2, km: 90.5, name: "Sara Khalid", medal: 2, mine: true }, { r: 2, km: 90.5, name: null, medal: null, mine: false }];
   return [{ r: 1, km: b === "lifetime" ? 1800 : 600, name: "Noor Ahmed", medal: null, mine: false }];
 };
+// the KAUST Triathlon post with its whole results (lib/results.ts readDetail)
+const RR_LEGS = (s, b, r) => ({ run: r, bike: b, swim: s }); // as the database hands them back: shortest key first
+const RR_CARD = { id: 7, event: "KAUST Triathlon", event_ar: "ترايثلون كاوست", title: "KAUST Triathlon results", title_ar: "نتائج ترايثلون كاوست", date: "2026-12-04",
+  link: "https://my.raceresult.com/437828/results", photo: false, members_only: false, published_at: "2026-12-06T10:00:00Z", detailed: true };
+const RR_DETAIL = {
+  v: 1, source: "raceresult",
+  contests: [
+    { k: "oly", name: "Individual Olympic", name_ar: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27",
+      legs: ["swim", "bike", "run"], cert: "https://my.raceresult.com/437828/certificates?key={x}", d: "", d_ar: "", book: "" },
+    { k: "toly", name: "Team Olympic", name_ar: "أولمبي فرق", team: true, link: "https://my.raceresult.com/437828/results#4_B2663D" },
+  ],
+  rows: [
+    { id: "rr1", x: "1057", k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", legs: RR_LEGS(["23:18", "1:27 min/100m", 1, 1], ["1:01:36", "38.9 km/h", 1, 1], ["33:22", "3:23 min/km", 1, 1]) },
+    { id: "rr2", x: "1059", k: "oly", b: "59", n: "Jack Strode", ag: "M16-44", g: "M", r: 2, gr: 2, ar: 2, t: "2:14:16", legs: RR_LEGS(["29:44", "1:50 min/100m", 3, 2], ["1:03:46", "37.6 km/h", 7, 6], ["40:46", "4:08 min/km", 2, 2]) },
+    { id: "rr3", x: "1042", k: "oly", b: "42", n: "Christian Hessling", ag: "M16-44", g: "M", r: 3, gr: 3, ar: 3, t: "2:20:10", legs: RR_LEGS(["36:51", "2:13 min/100m", 21, 15], ["1:02:09", "38.6 km/h", 4, 4], ["41:10", "4:10 min/km", 3, 3]) },
+    { id: "rr4", x: "1039", k: "oly", b: "39", n: "Bachir Nasr", ag: "M45-55", g: "M", r: 4, gr: 4, ar: 1, t: "2:23:01", legs: RR_LEGS(["32:50", "2:03 min/100m", 10, 3], ["1:06:10", "36.2 km/h", 13, 2], ["44:01", "4:27 min/km", 4, 1]) },
+    { id: "rr5", x: "1051", k: "oly", b: "51", n: "Giulia Bennici", ag: "F16-44", g: "F", r: 5, gr: 1, ar: 1, t: "2:28:09", legs: RR_LEGS(["35:36", "2:10 min/100m", 17, 1], ["1:06:04", "36.3 km/h", 12, 1], ["46:29", "4:42 min/km", 11, 1]) },
+    { id: "rr6", x: "1088", k: "oly", b: "88", n: "Sara Khalid", ag: "F16-44", g: "F", r: 6, gr: 2, ar: 2, t: "2:39:45", legs: RR_LEGS(["37:02", "2:15 min/100m", 22, 2], ["1:12:30", "33.1 km/h", 25, 2], ["50:13", "5:05 min/km", 18, 2]) },
+    { id: "rr7", x: "1065", k: "oly", b: "65", n: "Malgorzata Chojnacka", ag: "F56+", g: "F", r: 7, gr: 3, ar: 1, t: "2:43:22", legs: RR_LEGS(["38:21", "2:19 min/100m", 23, 1], ["1:13:27", "32.6 km/h", 27, 1], ["51:34", "5:13 min/km", 20, 1]) },
+    { k: "toly", b: "9", n: "Too Fit to Quit", ag: "", g: "", r: 1, ar: 1, t: "2:10:11", legs: RR_LEGS(["26:58", "1:40 min/100m", 2, 2], ["1:02:59", "38.1 km/h", 1, 1], ["40:14", "4:04 min/km", 1, 1]) },
+    { k: "toly", b: "10", n: "Tri-RMC", ag: "", g: "", r: 2, ar: 2, t: "2:22:54", legs: RR_LEGS(["26:32", "1:39 min/100m", 1, 1], ["1:10:09", "34.2 km/h", 10, 10], ["46:13", "4:41 min/km", 4, 4]) },
+  ],
+};
 const READS = {
+  results_list: () => ({ ok: true, items: [RR_CARD] }),
+  result_get: (a) => (Number(a.p_rid) === 7
+    ? { ok: true, item: { ...RR_CARD, body: "The KAUST Triathlon took place on Friday 4 December. Search your name or bib below.", body_ar: "", standings: [], photo_url: null, detail: RR_DETAIL } }
+    : { ok: false, error: "gone" }),
   distance_board: (a) => {
     const b = ["longest", "month", "lifetime", "year"].includes(a.p_board) ? a.p_board : "longest", g = a.p_gender === "female" || a.p_gender === "all" ? a.p_gender : "male";
     const rows = BOARD(b, g).map((r) => ({ ...r, mine: r.mine && !!a.p_id })), me = rows.find((r) => r.mine);
