@@ -2110,5 +2110,7 @@
   "All nationalities": "সব জাতীয়তা",
   "Chip time": "চিপ সময়",
   "Finished at": "শেষের সময়",
-  "Started at": "শুরুর সময়"
+  "Started at": "শুরুর সময়",
+  "Laps": "ল্যাপ",
+  "{0} of {1}": "{1}টির মধ্যে {0}"
 }

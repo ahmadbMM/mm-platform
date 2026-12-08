@@ -2110,5 +2110,7 @@
   "All nationalities": "すべての国籍",
   "Chip time": "ネットタイム",
   "Finished at": "フィニッシュ時刻",
-  "Started at": "スタート時刻"
+  "Started at": "スタート時刻",
+  "Laps": "周回数",
+  "{0} of {1}": "{0}/{1}"
 }

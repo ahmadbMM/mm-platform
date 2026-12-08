@@ -2110,5 +2110,7 @@
   "All nationalities": "تمام قومیتیں",
   "Chip time": "چپ ٹائم",
   "Finished at": "اختتام کا وقت",
-  "Started at": "آغاز کا وقت"
+  "Started at": "آغاز کا وقت",
+  "Laps": "چکر",
+  "{0} of {1}": "{1} میں سے {0}"
 }

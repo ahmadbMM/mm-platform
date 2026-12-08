@@ -3,7 +3,7 @@
 import { Fragment, memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import {
-  ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, legKeys, legShares, searchRows, strongestLeg,
+  ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, lapCountText, legKeys, legShares, searchRows, strongestLeg,
   CHIP_SORT, ageRank, countryList, countryOf, rowClock, sortTime, mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, countryName, type ClaimError, type ResultLink,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
@@ -49,6 +49,9 @@ import { T, legName, type ResultsWords } from "./Results.text";
 // a row names its country under the name, and opened it lists the gun and chip time, the pace, the time of day it started
 // and finished (the contest's gun time of day) and the nationality, in the running race's one list of facts: the gun time
 // and the nationality are said once, whichever fields carry them (a row's country is its nat, else its c).
+// A lap race (2026-12-08, a cycling criterium; the booking app's rider-results.js, rentals migration 20261208210000;
+// lib/results.ts): a contest whose rows have their laps (lc) gets a Laps column after the Pace, and an opened row says
+// its laps ("5 of 7" when the contest has its own) before the pace; a lapped rider (a DNF) lists after one with more laps.
 // A post without any of these is drawn as before.
 
 /** Each leg's colour on the bar: swim blue, bike the brand's green, run orange; a race's other legs the rest. */
@@ -116,7 +119,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   // the races in groups: the pills, and the chosen group's contests as the tabs
   const grps = useMemo(() => raceGroups(detail), [detail]);
   const tabs = useMemo(() => (grps.length ? detail.contests.filter((c) => c.grp === contest.grp) : detail.contests), [detail, grps, contest.grp]);
-  const chip = !!st?.ct, paced = !!st?.p;
+  const chip = !!st?.ct, paced = !!st?.p, lapped = !!st?.lc;
   const nats = useMemo(() => (contest.team ? [] : countryList(st, locale)), [contest.team, st, locale]);
   const natOn = nats.length > 1 && nats.some((x) => x.k === nat) ? nat : "";
   const sortBy = legs.includes(sort) || (sort === CHIP_SORT && chip) ? sort : "finish";
@@ -309,18 +312,19 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         )}
 
         {shown.length > 0 && (
-          <div className={`rs-table${query ? "" : " rs-wide"}`} style={query ? undefined : ({ "--rs-cols": `44px minmax(0,1fr) ${legs.map(() => "84px").join(" ")}${chip ? " 84px" : ""}${paced ? " 104px" : ""} 92px 84px 16px` } as CSSProperties)}>
+          <div className={`rs-table${query ? "" : " rs-wide"}`} style={query ? undefined : ({ "--rs-cols": `44px minmax(0,1fr) ${legs.map(() => "84px").join(" ")}${chip ? " 84px" : ""}${paced ? " 104px" : ""}${lapped ? " 56px" : ""} 92px 84px 16px` } as CSSProperties)}>
             {!query && (
               <div className="rs-hrow" aria-hidden="true">
                 <span>{w.place}</span><span>{contest.team ? w.team : w.name}</span>
                 {legs.map((x) => <span key={x} className={`rs-c${sortBy === x ? " rs-c-on" : ""}`}>{legName(x, w)}</span>)}
                 {chip && <span className={`rs-c${sortBy === CHIP_SORT ? " rs-c-on" : ""}`}>{w.chip}</span>}
                 {paced && <span className="rs-c">{w.pace}</span>}
+                {lapped && <span className="rs-c">{w.lapsC}</span>}
                 <span className={`rs-c${sortBy === "finish" ? " rs-c-on" : ""}`}>{chip ? w.gun : w.finish}</span><span className="rs-c">{w.behind}</span><span />
               </div>
             )}
             <List shown={shown} open={open} toggle={toggle} contests={contests} stats={stats} label={!!query}
-              leg={query ? "finish" : sortBy} cols={query ? [] : legs} chip={!query && chip} paced={!query && paced}
+              leg={query ? "finish" : sortBy} cols={query ? [] : legs} chip={!query && chip} paced={!query && paced} lapped={!query && lapped}
               allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} />
           </div>
         )}
@@ -332,8 +336,8 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 type ListProps = {
   shown: ShownRow[]; open: ReadonlySet<number>; toggle: (i: number) => void; contests: Map<string, RaceContest>;
   stats: Map<string, ContestStats>; label: boolean; leg: string; cols: string[]; allLegs: string[]; w: ResultsWords; locale: string; uid: string;
-  /** the table has a Chip time / a Pace column (never in a search) */
-  chip: boolean; paced: boolean;
+  /** the table has a Chip time / a Pace / a Laps column (never in a search) */
+  chip: boolean; paced: boolean; lapped: boolean;
   claimUi: ClaimUi | null;
 };
 const List = memo(function List(p: ListProps) {
@@ -342,7 +346,7 @@ const List = memo(function List(p: ListProps) {
     <ul className="rs-rows">
       {p.shown.map(({ row, place }) => (
         <Row key={row.i} row={row} place={place} open={p.open.has(row.i)} toggle={p.toggle} contest={p.contests.get(row.k)}
-          stats={p.stats.get(row.k)} label={p.label} leg={p.leg} cols={p.cols} chip={p.chip} paced={p.paced} allLegs={p.allLegs} w={p.w} locale={p.locale} uid={p.uid}
+          stats={p.stats.get(row.k)} label={p.label} leg={p.leg} cols={p.cols} chip={p.chip} paced={p.paced} lapped={p.lapped} allLegs={p.allLegs} w={p.w} locale={p.locale} uid={p.uid}
           claimUi={p.open.has(row.i) ? p.claimUi : null} />
       ))}
     </ul>
@@ -352,14 +356,14 @@ const List = memo(function List(p: ListProps) {
 type RowProps = {
   row: RaceRow; place: number | null; open: boolean; toggle: (i: number) => void; contest: RaceContest | undefined;
   stats: ContestStats | undefined; label: boolean; leg: string; cols: string[]; allLegs: string[]; w: ResultsWords; locale: string; uid: string;
-  chip: boolean; paced: boolean;
+  chip: boolean; paced: boolean; lapped: boolean;
   /** the viewer's links and the ask, for an opened row only (null: signed out, or closed) */
   claimUi: ClaimUi | null;
 };
 // A finisher's row: on a phone (and in a search) the place, the name, bib, age group, country and doubles partner, and one time - the
 // sorted leg's (or the chip time) when the view is sorted by it, else the finish; in the wide table also each leg's time,
-// a run's chip time and pace, the finish and the gap.
-const Row = memo(function Row({ row, place, open, toggle, contest, stats, label, leg, cols, chip, paced, allLegs, w, locale, uid, claimUi }: RowProps) {
+// a run's chip time and pace, a lap race's laps, the finish and the gap.
+const Row = memo(function Row({ row, place, open, toggle, contest, stats, label, leg, cols, chip, paced, lapped, allLegs, w, locale, uid, claimUi }: RowProps) {
   const id = `${uid}r${row.i}`;
   const time = leg === "finish" ? row.t : sortTime(row, leg) || "—";
   const co = countryOf(row);
@@ -381,6 +385,7 @@ const Row = memo(function Row({ row, place, open, toggle, contest, stats, label,
         ))}
         {chip && <span className={`rs-c rs-c-leg${leg === CHIP_SORT ? " rs-c-on" : ""}`} dir="ltr">{row.ct}</span>}
         {paced && <span className="rs-c rs-c-pace" dir="ltr">{row.p}</span>}
+        {lapped && <span className="rs-c rs-c-lc" dir="ltr">{row.lc ?? ""}</span>}
         <bdi className={`rs-time rs-time-main${leg === "finish" ? " rs-c-on" : ""}`} dir="ltr">{time}</bdi>
         {leg !== "finish" && <span className="rs-c rs-c-fin" dir="ltr">{row.t}</span>}
         {!label && <span className="rs-c rs-c-gap" dir="ltr">{gap}</span>}
@@ -411,11 +416,13 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
   const cert = certUrl(contest, row);
   // a run's own, in the booking app's order: the gun and chip times (the finish is the gun time when the row has a chip
   // time of its own, ct; else the chip time when it has a gun time, gt), the organiser's pace, the start and finish on the
-  // clock, the nationality (a word: not ltr)
+  // clock, the nationality (a word: not ltr); a lap race's laps before the pace
   const clock = rowClock(row, contest), co = countryOf(row);
   const facts: [string, string, boolean][] = [];
   if (row.ct) facts.push([w.gun, row.t, true], [w.chip, row.ct, true]);
   else if (row.gt) facts.push([w.chip, row.t, true], [w.gun, row.gt, true]);
+  const lapsN = lapCountText(row, contest, w.lapsOf);
+  if (lapsN) facts.push([w.lapsC, lapsN, !contest?.lc]); // "5 of 7" is a phrase in the page's language: not ltr
   if (row.p) facts.push([w.pace, row.p, true]);
   if (clock.start) facts.push([w.startAt, clock.start, true]);
   if (clock.finish) facts.push([w.finAt, clock.finish, true]);

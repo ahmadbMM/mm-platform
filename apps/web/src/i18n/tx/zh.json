@@ -2110,5 +2110,7 @@
   "All nationalities": "全部国籍",
   "Chip time": "净成绩",
   "Finished at": "完赛时刻",
-  "Started at": "起跑时刻"
+  "Started at": "起跑时刻",
+  "Laps": "圈数",
+  "{0} of {1}": "{0}/{1}"
 }

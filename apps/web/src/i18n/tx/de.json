@@ -2110,5 +2110,7 @@
   "All nationalities": "Alle Staatsangehörigkeiten",
   "Chip time": "Nettozeit",
   "Finished at": "Im Ziel um",
-  "Started at": "Gestartet um"
+  "Started at": "Gestartet um",
+  "Laps": "Runden",
+  "{0} of {1}": "{0} von {1}"
 }

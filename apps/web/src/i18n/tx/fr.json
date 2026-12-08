@@ -2110,5 +2110,7 @@
   "All nationalities": "Toutes les nationalités",
   "Chip time": "Temps réel",
   "Finished at": "Arrivée à",
-  "Started at": "Départ à"
+  "Started at": "Départ à",
+  "Laps": "Tours",
+  "{0} of {1}": "{0} sur {1}"
 }

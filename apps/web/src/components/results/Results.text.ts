@@ -72,6 +72,8 @@ export const T = {
     gun: "Gun time", nat: "Nationality", nats: "Nationalities",
     // a run's own (2026-12-07, the booking app's chip, allNat, startAt, finAt): the chip time, the nationality filter, the clock
     chip: "Chip time", allNat: "All nationalities", startAt: "Started at", finAt: "Finished at",
+    // a lap race's count (2026-12-08, the booking app's laps, lapsOf): the Laps column and an opened row's "5 of 7"
+    lapsC: "Laps", lapsOf: (n: number | string, m: number | string) => `${n} of ${m}`,
   },
   ar: {
     title: "النتائج",
@@ -137,6 +139,7 @@ export const T = {
     transN: (n: number | string) => `الانتقال ${n}`,
     gun: "الوقت الرسمي", nat: "الجنسية", nats: "الجنسيات",
     chip: "وقت الشريحة", allNat: "كل الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول",
+    lapsC: "اللفات", lapsOf: (n: number | string, m: number | string) => `${n} من ${m}`,
   },
 };
 export type ResultsWords = typeof T.en;

@@ -2110,5 +2110,7 @@
   "All nationalities": "सभी राष्ट्रीयताएँ",
   "Chip time": "चिप समय",
   "Finished at": "समाप्त किया",
-  "Started at": "शुरू किया"
+  "Started at": "शुरू किया",
+  "Laps": "लैप",
+  "{0} of {1}": "{1} में से {0}"
 }

@@ -192,6 +192,12 @@ export function seenId(b: unknown): number | null {
 // contest's at is the gun's time of day ("19:15:00"), from which a row's start and finish on the clock are worked out.
 // A race ranked by its chip time (2026-12-07, Masafat's 10K-JED): a row's gt is the gun time (t is then the chip time);
 // the legs s1..s8 are a run's timing sections ("Split 1" ...), in the contest's own order.
+// A lap race (2026-12-08, a cycling criterium: the 3rd Open cycling race at Jeddah Corniche Circuit; the booking app's
+// rider-results.js, rentals migration 20261208210000), each optional: a row's lc (the laps it rode; a lapped rider is a DNF
+// in t, with no place, and lc the laps done) and a contest's lc (the race's laps). lp is not these: another field, a leg's
+// lap times. They add a Laps column, "5 of 7" in an opened row, and a lapped rider listed after one with more laps. Times
+// may carry hundredths ("59:07.55", decided by them): read, sorted, and the gaps and averages said to the hundredth (".hh"
+// only when it is not ".00", so a race in whole seconds reads as before).
 
 /** One contest of a race (Individual Olympic, Team Sprint ...): its name in English and Arabic, and the organiser's page. */
 export type RaceContest = {
@@ -208,6 +214,8 @@ export type RaceContest = {
   pair: boolean;
   /** the gun's time of day, "19:15:00" or "19:15" ("" when none) */
   at: string;
+  /** a lap race's laps (7); null when none */
+  lc: number | null;
 };
 /** One finisher's leg: its time (and in seconds), its pace or speed as the organiser gives it, and the places on it. */
 export type RaceLeg = { k: string; time: string; secs: number | null; pace: string; place: number | null; agPlace: number | null };
@@ -228,6 +236,8 @@ export type RaceRow = {
   nat: string;
   /** how many are in the row's age group, as the organiser counts them (a race that names no groups); null when none */
   an: number | null;
+  /** in a lap race, the laps the row rode (a lapped rider's laps done); null when none */
+  lc: number | null;
 };
 export type RaceDetail = { contests: RaceContest[]; rows: RaceRow[] };
 
@@ -236,10 +246,11 @@ const txt = (v: unknown, max: number) => cell(v).slice(0, max);
 /** A place (1, 2 ...): a whole number above 0, or null. */
 const placeOf = (v: unknown): number | null => { const n = int(v); return n !== null && n < 100000 ? n : null; };
 
-/** A race time's seconds: "1:58:16", "23:18", "0:59", with or without tenths; null for anything else. */
+/** A race time's seconds: "1:58:16", "23:18", "0:59", with or without tenths or hundredths (kept: "59:07.55" is
+ *  3547.55); null for anything else. */
 export function timeSecs(v: unknown): number | null {
-  const m = /^(?:(\d{1,3}):)?([0-5]?\d):([0-5]\d)(?:[.,]\d+)?$/.exec(S(v));
-  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
+  const m = /^(?:(\d{1,3}):)?([0-5]?\d):([0-5]\d)(?:[.,](\d+))?$/.exec(S(v));
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + (m[4] ? Number(`0.${m[4]}`) : 0) : null;
 }
 
 /** A finisher's country as the organiser lists it: two Latin letters, in capitals; "" for anything else (and for IL, which
@@ -292,7 +303,7 @@ function readContest(c: unknown): RaceContest | null {
   return { k, name, nameAr, team: c.team === true, link: safeLink(c.link), legs: [...new Set(legs)], cert: cert && cert.includes("{x}") ? cert : null,
     d: txt(c.d, 60), dAr: txt(c.d_ar, 60),
     grp: txt(c.grp, 80), grpAr: txt(c.grp_ar, 80), tab: txt(c.tab, 80), tabAr: txt(c.tab_ar, 80), pair: c.pair === true && c.team !== true,
-    at: AT.test(S(c.at)) ? S(c.at) : "" };
+    at: AT.test(S(c.at)) ? S(c.at) : "", lc: placeOf(c.lc) };
 }
 /** One finisher as the database keeps it, in its contest (i: its number in the post); null without a name. */
 function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
@@ -307,7 +318,7 @@ function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
     // the partner and the team: a doubles race (pair), or pairs timed and placed one by one (Hybrid One Bahar)
     w: c.team ? "" : txt(r.w, 120), tm: c.team ? "" : txt(r.tm, 40),
     gt: txt(r.gt, 20),
-    ct, ctSecs: timeSecs(ct), p: txt(r.p, 30), nat: countryCode(r.nat), an: placeOf(r.an),
+    ct, ctSecs: timeSecs(ct), p: txt(r.p, 30), nat: countryCode(r.nat), an: placeOf(r.an), lc: placeOf(r.lc),
   };
 }
 
@@ -402,7 +413,8 @@ export function findMine(d: RaceDetail, accountName: string): RaceRow[] {
 }
 
 const big = (n: number | null) => n ?? Number.MAX_SAFE_INTEGER;
-const byPlace = (a: RaceRow, b: RaceRow) => big(a.r) - big(b.r) || big(a.secs) - big(b.secs) || a.i - b.i;
+// the place first; then, without one, the most laps (a lap race's lapped riders) and the time
+const byPlace = (a: RaceRow, b: RaceRow) => big(a.r) - big(b.r) || (b.lc ?? 0) - (a.lc ?? 0) || big(a.secs) - big(b.secs) || a.i - b.i;
 
 /** What the board is showing: a contest, the gender, age group and country it is filtered to, and what it is sorted by
  *  ("finish", a leg's key, or "ct": a run's chip time). */
@@ -450,11 +462,12 @@ export function ageGroups(rows: RaceRow[]): string[] {
 export type LegStats = { n: number; best: { row: RaceRow; time: string; secs: number }; avg: number };
 /** A contest in numbers: how many finished (a place or a time; a doubles race: how many teams), per gender and per age group (agFirst: each age group's fastest finish), the
  *  winner's time (first) and row (win: the first place, else the fastest), the average finish, its legs in the race's order
- *  and each leg's numbers. A run's: how many finished per country (nats: a row's nat), and whether any row has a chip time (ct) or a pace (p). */
+ *  and each leg's numbers. A run's: how many finished per country (nats: a row's nat), and whether any row has a chip time (ct) or a pace (p);
+ *  a lap race's: whether any row has its laps (lc). */
 export type ContestStats = {
   n: number; g: Record<string, number>; ag: Record<string, number>; agFirst: Record<string, number>;
   first: number | null; win: RaceRow | null; avg: number | null; legKs: string[]; legs: Record<string, LegStats>;
-  nats: Record<string, number>; ct: boolean; p: boolean;
+  nats: Record<string, number>; ct: boolean; p: boolean; lc: boolean;
 };
 export function contestStats(d: RaceDetail): Map<string, ContestStats> {
   const out = new Map<string, ContestStats>();
@@ -463,7 +476,7 @@ export function contestStats(d: RaceDetail): Map<string, ContestStats> {
     // who finished: a place or a time (a DNF or DSQ row has neither); partners of a doubles race count once, as their team
     const done = rows.filter(isFinisher);
     const s: ContestStats = { n: c.pair ? teamCount(done) : done.length, g: {}, ag: {}, agFirst: {}, first: null, win: null, avg: null, legKs: [], legs: {},
-      nats: {}, ct: rows.some((r) => r.ctSecs !== null), p: rows.some((r) => !!r.p) };
+      nats: {}, ct: rows.some((r) => r.ctSecs !== null), p: rows.some((r) => !!r.p), lc: rows.some((r) => r.lc !== null) };
     for (const r of done) {
       if (r.g) s.g[r.g] = (s.g[r.g] ?? 0) + 1;
       const co = countryOf(r);
@@ -493,11 +506,12 @@ export function average(xs: number[]): number | null {
   return xs.length ? Math.round(xs.reduce((a, x) => a + x, 0) / xs.length) : null;
 }
 
-/** "1:02:09" or "4:05": a number of seconds as a race time. */
+/** "1:02:09", "4:05" or "59:07.55": a number of seconds as a race time, to the hundredth (".hh" only when it is not
+ *  ".00"). */
 export function clockText(secs: number): string {
-  const s = Math.max(0, Math.round(secs)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  const two = (n: number) => String(n).padStart(2, "0");
-  return h ? `${h}:${two(m)}:${two(x)}` : `${m}:${two(x)}`;
+  const c = Math.round(Math.max(0, secs) * 100), s = Math.floor(c / 100), f = c % 100, h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  const two = (n: number) => String(n).padStart(2, "0"), x = two(s % 60) + (f ? `.${two(f)}` : "");
+  return h ? `${h}:${two(m)}:${x}` : `${m}:${x}`;
 }
 /** A time against the field's average: how many seconds faster (below 0) or slower (above 0); null when it cannot be told
  *  (no time, no average, or a field of one). */
@@ -544,7 +558,7 @@ export function countryList(s: ContestStats | undefined, locale: string): { k: s
 export function clockAt(at: string, add: number | null): string {
   const base = timeSecs(at.split(":").length === 2 ? `${at}:00` : at);
   if (base === null || add === null || !Number.isFinite(add) || add < 0) return "";
-  const s = (base + Math.round(add)) % 86400, two = (n: number) => String(n).padStart(2, "0");
+  const s = Math.floor(base + add) % 86400, two = (n: number) => String(n).padStart(2, "0");
   return `${Math.floor(s / 3600)}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}`;
 }
 /** When a finisher crossed the start and the finish line, on the clock: the gun's time of day and the gun time for the
@@ -562,17 +576,22 @@ export function ageRank(row: Pick<RaceRow, "ag" | "ar" | "an">, s: ContestStats 
   return `${row.ar}/${n || "?"}`;
 }
 
-/** "+4:05" or "+1:02:09": how far a time is behind another. */
+/** "+4:05", "+1:02:09" or "+0:00.66": how far a time is behind another (to the hundredth, as clockText). */
 export function gapText(secs: number): string {
-  const s = Math.max(0, Math.round(secs)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
-  const two = (n: number) => String(n).padStart(2, "0");
-  return h ? `+${h}:${two(m)}:${two(x)}` : `+${m}:${two(x)}`;
+  return `+${clockText(secs)}`;
 }
 /** A finisher's gap to the contest's winner: "—" for the winner, "" when it cannot be told. */
 export function behindFirst(row: RaceRow, s: ContestStats | undefined): string {
   if (row.r === 1) return "—";
   if (row.secs === null || !s || s.first === null) return "";
   return gapText(row.secs - s.first);
+}
+
+/** A lap race's laps for an opened row: "5 of 7" (of: the words) when the contest has its laps, else the laps alone; ""
+ *  without any. */
+export function lapCountText(row: Pick<RaceRow, "lc">, c: Pick<RaceContest, "lc"> | undefined, of: (n: number, m: number) => string): string {
+  if (row.lc === null) return "";
+  return c?.lc ? of(row.lc, c.lc) : String(row.lc);
 }
 
 /** Each leg's share of a finisher's time (the bar), the legs with a time only; [] when none has one. */
