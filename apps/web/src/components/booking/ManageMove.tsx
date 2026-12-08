@@ -5,6 +5,7 @@ import type { MoveTarget } from "@/lib/booking-manage-server";
 import type { ManageWords } from "./Manage.words";
 import { ManageDialog, mfWhen, sayError } from "./ManageDialog";
 import { fillN, postManage } from "./manage-client";
+import Ltr from "@/components/site/Ltr";
 
 // Reschedule on a ticket (the booking app's showRescheduleModal and rescheduleBooking): "Move your booking", "Pick another
 // session to move all your riders to.", and the sessions it may move to (_rsTarget: another open circuit night, read on
@@ -56,7 +57,7 @@ function MoveBody({ onMoved, onPartial, from, locale, w }: Props) {
           {list.map((s) => (
             <li key={s.id}>
               <button type="button" className={`mg-rs-o${s.full ? " full" : ""}`} disabled={s.full || !!busy} aria-busy={busy === s.id || undefined} onClick={() => move(s.id)}>
-                <span className="mg-rs-d"><bdi>{s.day}</bdi>{s.time && <> · <bdi>{s.time}</bdi></>}</span>
+                <span className="mg-rs-d"><bdi>{s.day}</bdi>{s.time && <> · <Ltr>{s.time}</Ltr></>}</span>
                 <span className="mg-rs-st">{s.full ? w.rsFull : w.rsAvail}</span>
               </button>
             </li>

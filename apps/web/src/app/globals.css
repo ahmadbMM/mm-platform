@@ -1,3 +1,6 @@
 @import "@mm/design-tokens/tokens.css";
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--mm-offwhite); color: var(--mm-black); }
+/* Arabic and Urdu letters join, and Hindi, Nepali and Bengali stack marks on the letter, so text in those five is never
+   tracked (the booking app's UX round, 2026-12-08; W3C alreq: spacing breaks the joins). A typed box keeps its own. */
+html:is(:lang(ar), :lang(ur), :lang(hi), :lang(ne), :lang(bn)) body :not(input) { letter-spacing: 0 !important; }

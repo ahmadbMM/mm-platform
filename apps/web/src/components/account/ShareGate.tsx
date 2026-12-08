@@ -5,6 +5,7 @@ import "./waiver.css";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { signOut } from "./quiet";
+import Ltr from "@/components/site/Ltr";
 
 // A Run for Her runner's agreement to share their details with the race's hosts, as a page the runner
 // cannot skip, as the booking app shows it (_pendingShare, the owner 2026-10-06): the run - what, when
@@ -163,7 +164,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
         <div className="wg-sess">
           <p className="wg-ev"><bdi>{w.name}</bdi></p>
           <p className="wg-ln"><Ic d={CAL} /><span>{w.when}</span></p>
-          {w.time && <p className="wg-ln"><Ic d={CLOCK} /><bdi>{w.time}</bdi></p>}
+          {w.time && <p className="wg-ln"><Ic d={CLOCK} /><Ltr>{w.time}</Ltr></p>}
           {!d && <p className="wg-ln"><Ic d={PIN} /><span>{w.venue}</span></p>}
         </div>
         <p id={`${id}-sub`} className="wg-sub">{d ? d.sub : ah

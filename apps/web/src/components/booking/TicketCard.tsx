@@ -58,6 +58,7 @@ import { manageWords } from "./Manage.words";
 import { routePageWords } from "./RoutePage.words";
 import { gpxFileName, type RoutePage } from "@/lib/route-track";
 import TicketRecap, { type Recap } from "./TicketRecap";
+import Ltr from "@/components/site/Ltr";
 
 // The booking app's ticket (renderBookingTicket), for My Account: the same card, the same rules.
 // Its actions are the booking app's own, made here on the website since 2026-11-19 (the user: "make sure all customers
@@ -458,7 +459,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         <p className="tk-when-d">
           {near && <><strong className="tk-dw">{near}</strong><span className="tk-sep" aria-hidden="true">·</span></>}
           <bdi className="tk-seg">{day}</bdi>
-          {when && <><span className="tk-sep" aria-hidden="true">·</span><bdi>{when}</bdi></>}
+          {when && <><span className="tk-sep" aria-hidden="true">·</span><Ltr>{when}</Ltr></>}
         </p>
         {/* tonight's past card keeps only the chip (2026-10-27) */}
         {(!past || sg) && (

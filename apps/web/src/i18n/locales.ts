@@ -4,7 +4,10 @@
 // (src/i18n/tx/<code>.json) and falls back to the English for a text that has no translation yet.
 //
 // `intl` is what dates and numbers are formatted with: Latin digits in every language, as the
-// booking app does, and the Gregorian calendar.
+// booking app does, the Gregorian calendar and a stated hour cycle (the booking app's _dtf, UX round
+// 2026-12-08: 24-hour where the language writes it so, 12-hour elsewhere), pinned in the tag so no
+// device's own settings change them. The time zone is each formatter's own (Asia/Riyadh, or UTC
+// for a bare day).
 
 export type LocaleInfo = {
   code: string;
@@ -19,22 +22,22 @@ export type LocaleInfo = {
 };
 
 export const LOCALES = [
-  { code: "en", name: "English", english: "English", dir: "ltr", intl: "en-GB", html: "en" },
-  { code: "ar", name: "العربية", english: "Arabic", dir: "rtl", intl: "ar-SA-u-nu-latn-ca-gregory", html: "ar" },
-  { code: "id", name: "Bahasa Indonesia", english: "Indonesian", dir: "ltr", intl: "id-ID", html: "id" },
-  { code: "ms", name: "Bahasa Melayu", english: "Malay", dir: "ltr", intl: "ms-MY", html: "ms" },
-  { code: "de", name: "Deutsch", english: "German", dir: "ltr", intl: "de-DE", html: "de" },
-  { code: "es", name: "Español", english: "Spanish", dir: "ltr", intl: "es-ES", html: "es" },
-  { code: "fr", name: "Français", english: "French", dir: "ltr", intl: "fr-FR", html: "fr" },
-  { code: "pt", name: "Português", english: "Portuguese", dir: "ltr", intl: "pt-BR", html: "pt" },
-  { code: "tl", name: "Tagalog", english: "Tagalog", dir: "ltr", intl: "fil-PH", html: "tl" },
-  { code: "ru", name: "Русский", english: "Russian", dir: "ltr", intl: "ru-RU", html: "ru" },
-  { code: "ur", name: "اردو", english: "Urdu", dir: "rtl", intl: "ur-PK-u-nu-latn", html: "ur" },
-  { code: "hi", name: "हिन्दी", english: "Hindi", dir: "ltr", intl: "hi-IN-u-nu-latn", html: "hi" },
-  { code: "ne", name: "नेपाली", english: "Nepali", dir: "ltr", intl: "ne-NP-u-nu-latn", html: "ne" },
-  { code: "bn", name: "বাংলা", english: "Bengali", dir: "ltr", intl: "bn-BD-u-nu-latn", html: "bn" },
-  { code: "zh", name: "简体中文", english: "Chinese (Simplified)", dir: "ltr", intl: "zh-CN", html: "zh-Hans" },
-  { code: "ja", name: "日本語", english: "Japanese", dir: "ltr", intl: "ja-JP", html: "ja" },
+  { code: "en", name: "English", english: "English", dir: "ltr", intl: "en-GB-u-ca-gregory-hc-h23-nu-latn", html: "en" },
+  { code: "ar", name: "العربية", english: "Arabic", dir: "rtl", intl: "ar-SA-u-ca-gregory-hc-h12-nu-latn", html: "ar" },
+  { code: "id", name: "Bahasa Indonesia", english: "Indonesian", dir: "ltr", intl: "id-ID-u-ca-gregory-hc-h23-nu-latn", html: "id" },
+  { code: "ms", name: "Bahasa Melayu", english: "Malay", dir: "ltr", intl: "ms-MY-u-ca-gregory-hc-h12-nu-latn", html: "ms" },
+  { code: "de", name: "Deutsch", english: "German", dir: "ltr", intl: "de-DE-u-ca-gregory-hc-h23-nu-latn", html: "de" },
+  { code: "es", name: "Español", english: "Spanish", dir: "ltr", intl: "es-ES-u-ca-gregory-hc-h23-nu-latn", html: "es" },
+  { code: "fr", name: "Français", english: "French", dir: "ltr", intl: "fr-FR-u-ca-gregory-hc-h23-nu-latn", html: "fr" },
+  { code: "pt", name: "Português", english: "Portuguese", dir: "ltr", intl: "pt-BR-u-ca-gregory-hc-h23-nu-latn", html: "pt" },
+  { code: "tl", name: "Tagalog", english: "Tagalog", dir: "ltr", intl: "fil-PH-u-ca-gregory-hc-h12-nu-latn", html: "tl" },
+  { code: "ru", name: "Русский", english: "Russian", dir: "ltr", intl: "ru-RU-u-ca-gregory-hc-h23-nu-latn", html: "ru" },
+  { code: "ur", name: "اردو", english: "Urdu", dir: "rtl", intl: "ur-PK-u-ca-gregory-hc-h12-nu-latn", html: "ur" },
+  { code: "hi", name: "हिन्दी", english: "Hindi", dir: "ltr", intl: "hi-IN-u-ca-gregory-hc-h12-nu-latn", html: "hi" },
+  { code: "ne", name: "नेपाली", english: "Nepali", dir: "ltr", intl: "ne-NP-u-ca-gregory-hc-h23-nu-latn", html: "ne" },
+  { code: "bn", name: "বাংলা", english: "Bengali", dir: "ltr", intl: "bn-BD-u-ca-gregory-hc-h12-nu-latn", html: "bn" },
+  { code: "zh", name: "简体中文", english: "Chinese (Simplified)", dir: "ltr", intl: "zh-CN-u-ca-gregory-hc-h23-nu-latn", html: "zh-Hans" },
+  { code: "ja", name: "日本語", english: "Japanese", dir: "ltr", intl: "ja-JP-u-ca-gregory-hc-h23-nu-latn", html: "ja" },
 ] as const satisfies readonly LocaleInfo[];
 
 export type Locale = (typeof LOCALES)[number]["code"];

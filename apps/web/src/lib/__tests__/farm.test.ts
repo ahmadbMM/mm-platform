@@ -287,7 +287,7 @@ describe("the Farm House Night on Experiences, to a signed-in community member",
     const html = draw(p, 3, comm(p), farmOf(p));
     expect(html).toContain('<div class="xs-sum-head xs-fh-head"><span class="xs-logo small xs-farm-logo"><img src="/site/farm-logo.jpg" alt="" width="150" height="150"/></span>');
     expect(html).toContain('<strong class="xs-fh-name">Nawar Farm House Night</strong>');
-    expect(html).toContain("Arrival <bdi>4:30 PM</bdi> · Dinner <bdi>8:30 PM</bdi>");
+    expect(html).toContain('Arrival <bdi dir="ltr" translate="no">4:30 PM</bdi> · Dinner <bdi dir="ltr" translate="no">8:30 PM</bdi>');
     expect(html).toContain('<span class="xs-fh-sub">Members and their families</span>');
     // booked on this site now: the steps on this date (BookingFlow), where the member adds their family by name; no hand-over line
     expect(html).toMatch(/<a class="xs-go ev-farm" href="\/experiences\?ev=community&amp;session=2099-11-19-fh">/);
@@ -348,7 +348,7 @@ describe("a Farm House Night ticket (My Account)", () => {
     expect(html).toMatch(/^<article class="tk-card ev-farm">/); // waiting on staff: the paper ticket, cream in every state
     expect(html).toContain(`<span class="tk-logo tk-logo-farm" aria-hidden="true"><img src="${FARM_MARK}" alt="" width="${FARM_MARK_SIZE.width}" height="${FARM_MARK_SIZE.height}" decoding="async"/></span>`);
     expect(html).toContain('<p class="tk-num small">Nawar Farm House Night</p>');
-    expect(html).toContain("<bdi>Arrival 4:30 PM · Dinner 8:30 PM</bdi>");
+    expect(html).toContain('<bdi dir="ltr" translate="no">Arrival 4:30 PM · Dinner 8:30 PM</bdi>');
     expect(html).toContain('<span class="tk-venue">Little Farmhouse, Dhahban</span>');
     expect(html).not.toContain("Gathering");
     for (const n of ["Sara Haddad", "Lina Haddad", "Omar Haddad"]) expect(html).toContain(`<span class="tk-name">${n}</span>`);
@@ -370,7 +370,7 @@ describe("a Farm House Night ticket (My Account)", () => {
     expect(live).toMatch(/^<article class="tk-card ev-farm tk-live">/);
     expect(live).toContain("Your place is confirmed");
     const ar = card(family, { ar: true });
-    expect(ar).toMatch(/<bdi>الوصول [^<]+ · العشاء [^<]+<\/bdi>/);
+    expect(ar).toMatch(/<bdi translate="no">الوصول [^<]+ · العشاء [^<]+<\/bdi>/);
     expect(ar).not.toContain("التجمع في"); // never "Gathering at" under the place
     expect(TICKET.ar.fhArrive).toBe("الوصول");
     expect(TICKET.ar.fhDinner).toBe("العشاء");

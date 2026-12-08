@@ -21,6 +21,7 @@ import RemindBell from "@/components/site/RemindBell";
 import type { RemindWords } from "@/components/site/Remind.words";
 import { remindIcsHref } from "@/lib/open-remind";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
+import Ltr from "@/components/site/Ltr";
 
 // Booking in steps, one at a time (owner, 2026-09-25): the event, as the booking app's own event
 // cards; then one of its dates, as the booking app's own session cards; then the ride - its prices
@@ -540,8 +541,8 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   const gatherWord = (s: StepSession) => s.farm?.arrive ?? t.gather;
   const startWord = (s: StepSession) => s.farm?.dinner ?? t.start;
   const when = (s: StepSession) => (s.when ? (s.when.gather
-    ? <>{gatherWord(s)} <bdi>{s.when.a}</bdi> · {startWord(s)} <bdi>{s.when.b}</bdi></>
-    : <bdi>{s.when.b ? `${s.when.a} – ${s.when.b}` : s.when.a}</bdi>) : null);
+    ? <>{gatherWord(s)} <Ltr>{s.when.a}</Ltr> · {startWord(s)} <Ltr>{s.when.b}</Ltr></>
+    : <Ltr>{s.when.b ? `${s.when.a} – ${s.when.b}` : s.when.a}</Ltr>) : null);
   // Petromin Days is Petromin's team's, who are not Club members (an account holds the Community tag or
   // the Petromin tag, never both): its dates carry no Members tag and no word about joining the Club.
   // Nor do Victory Lap's, which its tag holders book too (its rules say who, vlNote).
@@ -759,8 +760,8 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                         {/* the KAUST Triathlon says when to report, never its window (the booking app's _ktReportTxt) */}
                         {s.ktri && <span><bdi>{s.ktri.meta[0]}</bdi></span>}
                         {!s.ktri && s.when && (s.when.gather
-                          ? <><span>{gatherWord(s)} <bdi>{s.when.a}</bdi></span><span>{startWord(s)} <bdi>{s.when.b}</bdi></span></>
-                          : <span><bdi>{s.when.b ? `${s.when.a} – ${s.when.b}` : s.when.a}</bdi></span>)}
+                          ? <><span>{gatherWord(s)} <Ltr>{s.when.a}</Ltr></span><span>{startWord(s)} <Ltr>{s.when.b}</Ltr></span></>
+                          : <span><Ltr>{s.when.b ? `${s.when.a} – ${s.when.b}` : s.when.a}</Ltr></span>)}
                         {feat.len && <span><bdi>{feat.len}</bdi></span>}
                       </span>
                     </span>

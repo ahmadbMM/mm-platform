@@ -12,6 +12,7 @@ import StatusWord from "./StatusWord";
 import XpkIcon from "./XpKindIcons";
 import { xpKindWords, type XpKindWords } from "./XpKind.words";
 import type { XpWords } from "./xp.words";
+import Ltr from "@/components/site/Ltr";
 
 // The dates card (the owner's picks XD03-B and XD01-C, 2026-12-01): the kind page's builder owns this file. A kind's
 // next dates as rows, each with its day, its time, its status as a word (never a number: XL06-B), its price, and its
@@ -69,7 +70,7 @@ export default function XpDates({ dates, picked = null, locale, words, kw = xpKi
     const isPicked = s.id === picked?.id;
     const day = xpShortDay(s.date, locale, today);
     const time = xpTime(s, locale);
-    const when = <><span className="xpk-date-day">{day}</span>{time && <span className="xpk-date-time"><bdi>{time}</bdi></span>}</>;
+    const when = <><span className="xpk-date-day">{day}</span>{time && <span className="xpk-date-time"><Ltr>{time}</Ltr></span>}</>;
     return (
       <li key={s.id} className={`xpk-date${isPicked ? ` is-picked${again ? "" : " xp-picked"}` : ""}`} data-session={s.id} data-act={act.k} aria-current={isPicked ? "true" : undefined}>
         <div className="xpk-date-main">

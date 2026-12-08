@@ -44,6 +44,7 @@ import { isRaceRegKind } from "@/lib/tickets";
 import type { TriTeam } from "@/lib/ktri";
 import { signupWords } from "@/components/account/Signup.words";
 import "./booking-flow.css";
+import Ltr from "@/components/site/Ltr";
 
 // Booking on micromobility.sa itself (the owner, 2026-10-03: "full booking on the website"; the user, 2026-11-19: "make
 // sure all customers can do everything they want in the booking app to do it on the main website"), as the booking app's
@@ -710,7 +711,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const head = (title: string, id: string) => (v2 ? (
     <div className="bk-head xpb-head">
       <p className="xpb-sess">
-        <span className="xpb-sess-t"><strong>{v2.name}</strong><span className="xpb-sess-w">{v2.day}{v2.time && <> · <bdi>{v2.time}</bdi></>}</span>{sel && chip(sel)}{sel && isFull(sel) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
+        <span className="xpb-sess-t"><strong>{v2.name}</strong><span className="xpb-sess-w">{v2.day}{v2.time && <> · <Ltr>{v2.time}</Ltr></>}</span>{sel && chip(sel)}{sel && isFull(sel) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
         <a className="xpb-change" href={v2.kindHref}>{t.change}</a>
       </p>
       {xpList.length > 1 && (view === "details" || view === "riders" || view === "review") && (
@@ -758,7 +759,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         <div key={s.id} className={`sc-card fbk ev-${s.kind}`}>
           {kicker}
           <span className="sc-head"><span className="sc-dot" aria-hidden="true" /><span className="sc-date">{s.near && <><strong className="sc-dw">{s.near}</strong> · </>}{s.day}</span><span className="sc-spots full">{t.fbk}</span></span>
-          <span className="sc-time"><bdi>{s.time}</bdi></span>
+          <span className="sc-time"><Ltr>{s.time}</Ltr></span>
           <span className="sc-meta sc-fbk-l"><CalendarIcon size={13} /><bdi>{s.kind === "saturday" ? t.fbkSat : t.fbkNext}</bdi></span>
         </div>
       );
@@ -770,7 +771,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         <div key={s.id} className={`sc-card ev-${s.kind} closed`} role="radio" aria-checked={false} aria-disabled="true">
           {kicker}
           <span className="sc-head"><span className="sc-dot" aria-hidden="true" /><span className="sc-date">{s.day}</span><span className={`sc-spots closed${mfHold ? " mf" : ""}`}><Ic name={mfHold ? "lock" : "clock"} size={13} />{mfHold ? s.mf?.label : s.opens}</span></span>
-          <span className="sc-time"><bdi>{s.time}</bdi></span>
+          <span className="sc-time"><Ltr>{s.time}</Ltr></span>
           {mfHold && <span className="sc-meta sc-mf-l"><Ic name="clock" size={13} /><bdi>{s.opens}</bdi></span>}
         </div>
       );
@@ -791,7 +792,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           <span className="sc-date">{s.near && <><strong className="sc-dw">{s.near}</strong> · </>}{s.day}</span>
           <span className={`sc-spots${rej ? " rej" : full ? " full" : low || fewOn ? " low" : mfMark ? " mf" : ""}`}>{rej ? t.rejCard : full ? t.waitlist : low ? fill(s.left === 1 ? t.left1 : t.leftN, s.left!) : fewOn ? t.few : mfMark ? <><Ic name="people" size={13} />{s.mf?.label}</> : t.available}</span>
         </span>
-        <span className="sc-time"><bdi>{s.time}</bdi></span>
+        <span className="sc-time"><Ltr>{s.time}</Ltr></span>
         {!oneMeta && meta.length > 0 && <span className="sc-meta">{meta.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</span>}
         {s.kind === "event" && s.description && <span className="sc-desc">{s.description}</span>}
       </>
@@ -833,7 +834,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       <p className="bk-side-k">{selName(sel)}</p>
       {chip(sel) && <p className="bk-side-sg">{chip(sel)}</p>}
       <p className="bk-side-when">{sel.near && <><strong>{sel.near}</strong> · </>}{sel.day}</p>
-      <p className="bk-side-time"><bdi>{sel.time}</bdi></p>
+      <p className="bk-side-time"><Ltr>{sel.time}</Ltr></p>
       {needsBike(sel) && <p className="bk-side-row"><span>{t.numBikes}</span><span>{qty}</span></p>}
       {!needsBike(sel) && qty > 1 && <p className="bk-side-row"><span>{t.participants}</span><span>{qty}</span></p>}
       {!free && <p className="bk-side-total"><span>{t.total}</span>{grand}</p>}
@@ -1019,7 +1020,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             {sel && (
               <span className="bk-foot-sum">
                 <span className="bk-foot-k">{sel.near ?? sel.day}</span>
-                <span className="bk-foot-v"><bdi>{sel.time}</bdi>{isFull(sel) && wlChip}</span>
+                <span className="bk-foot-v"><Ltr>{sel.time}</Ltr>{isFull(sel) && wlChip}</span>
               </span>
             )}
             {live1 && <button type="button" className="bk-btn grow" disabled={!sel} onClick={() => { if (sel) { if (!acctNow || gateFor(sel, acctNow, holder)) { pick(sel); return; } go(ret && reviewReady() ? 3 : nextStep(sel, 1)); } }}>{t.cont}</button>}
@@ -1266,7 +1267,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             <div>
               <p className="bk-k">{needsBike(sel) ? t.rideLabel : v2 ? xw.session : t.ride}</p>
               <p className="bk-rv-date">{selName(sel)}<br />{sel.day}</p>
-              <p className="bk-rv-time"><bdi>{sel.time}</bdi>{full && wlChip}</p>
+              <p className="bk-rv-time"><Ltr>{sel.time}</Ltr>{full && wlChip}</p>
               {chip(sel) && <p className="bk-rv-sg">{chip(sel)}</p>}
             </div>
             <div className="bk-rv-side">
