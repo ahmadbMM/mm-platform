@@ -555,6 +555,9 @@ describe("the fuller board's figures", () => {
     expect(behindAgeFirst(FULL.rows[0], st)).toBe(""); // alone in the age group
     expect(strongestLeg(FULL.rows[0])).toBe("run");
     expect(strongestLeg(FULL.rows[1])).toBe(""); // swim and bike both first
+    // a transition's place never makes it the strongest leg
+    const tr = { ...FULL.rows[0], legs: [{ ...FULL.rows[0].legs[0], k: "t1", place: 1 }, { ...FULL.rows[0].legs[0], k: "swim", place: 3 }, { ...FULL.rows[0].legs[0], k: "run", place: 2 }] };
+    expect(strongestLeg(tr)).toBe("run");
     expect(strongestLeg(FULL.rows[2])).toBe(""); // 2, 3, 2: two legs share the best
     expect(strongestLeg({ ...FULL.rows[2], legs: FULL.rows[2].legs.slice(0, 1) })).toBe(""); // one leg with a place
   });
@@ -904,8 +907,9 @@ describe("a run ranked by chip time: splits, the chip and gun times, the pace an
     expect([splitNo("s1"), splitNo("s8"), splitNo("s9"), splitNo("s0"), splitNo("swim"), splitNo("s12")]).toEqual([1, 8, 0, 0, 0, 0]);
     expect(legName("s3", T.en)).toBe("Split 3");
     expect(legName("s3", T.ar)).toBe("المقطع 3");
+    // a transition is named, never shown as its key (2026-12-08, the S3F U20 Series Jeddah 3)
+    expect([legName("t1", T.en), legName("t2", T.en), legName("t1", T.ar), legName("t3", T.en)]).toEqual(["Transition 1", "Transition 2", "الانتقال 1", "T3"]);
     expect(legName("run", T.en)).toBe("Run");
-    expect(legName("t1", T.en)).toBe("T1");
     expect(legName("s2", serverLocalize(T, "fr"))).toBe("Section 2");
     expect(legName("s2", serverLocalize(T, "ms"))).toBe("Bahagian 2");
     for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).nats, l).not.toBe("Nationalities");

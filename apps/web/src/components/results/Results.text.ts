@@ -67,6 +67,8 @@ export const T = {
     seeMine: "See my result",
     onAcc: "On your account",
     splitN: (n: number | string) => `Split ${n}`,
+    // a triathlon's or aquathlon's transitions t1, t2 (2026-12-08, the S3F U20 Series Jeddah 3)
+    transN: (n: number | string) => `Transition ${n}`,
     gun: "Gun time", nat: "Nationality", nats: "Nationalities",
     // a run's own (2026-12-07, the booking app's chip, allNat, startAt, finAt): the chip time, the nationality filter, the clock
     chip: "Chip time", allNat: "All nationalities", startAt: "Started at", finAt: "Finished at",
@@ -132,13 +134,15 @@ export const T = {
     seeMine: "عرض نتيجتي",
     onAcc: "في حسابك",
     splitN: (n: number | string) => `المقطع ${n}`,
+    transN: (n: number | string) => `الانتقال ${n}`,
     gun: "الوقت الرسمي", nat: "الجنسية", nats: "الجنسيات",
     chip: "وقت الشريحة", allNat: "كل الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول",
   },
 };
 export type ResultsWords = typeof T.en;
 
-/** A leg's name: swim, bike and run in the page's language, a run's timing section (s1..s8) "Split 1" ..., any other leg
+/** A leg's name: swim, bike and run in the page's language, a transition (t1, t2) "Transition 1", a run's timing section
+ *  (s1..s8) "Split 1" ..., any other leg
  *  as the organiser names it. */
 export const legName = (k: string, w: ResultsWords): string =>
-  k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : splitNo(k) ? w.splitN(splitNo(k)) : k.charAt(0).toUpperCase() + k.slice(1);
+  k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : /^t[12]$/.test(k) ? w.transN(k.slice(1)) : splitNo(k) ? w.splitN(splitNo(k)) : k.charAt(0).toUpperCase() + k.slice(1);

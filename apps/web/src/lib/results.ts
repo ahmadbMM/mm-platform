@@ -518,7 +518,8 @@ export function behindAgeFirst(row: RaceRow, s: ContestStats | undefined): strin
 /** A finisher's strongest leg: the one leg with the best overall place on it, when at least two legs have places and one
  *  is strictly best; "" else. */
 export function strongestLeg(row: RaceRow): string {
-  const placed = row.legs.filter((l) => l.place !== null);
+  // a transition (t1, t2) is not a leg one is strong on (2026-12-08, the S3F U20 Series aquathlons)
+  const placed = row.legs.filter((l) => l.place !== null && !/^t[12]$/.test(l.k));
   if (placed.length < 2) return "";
   const best = Math.min(...placed.map((l) => l.place as number));
   const at = placed.filter((l) => l.place === best);
