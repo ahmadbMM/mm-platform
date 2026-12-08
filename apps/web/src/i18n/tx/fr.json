@@ -3403,6 +3403,16 @@
   "Finishers": "Classés",
   "Strongest leg": "Meilleure épreuve",
   "Team": "Équipe",
+  "Teams": "Équipes",
+  "{0} teams": "{0} équipes",
+  "with {0}": "avec {0}",
+  "Split {0}": "Section {0}",
+  "Laps": "Tours",
+  "Lap {0}": "Tour {0}",
+  "Fastest lap": "Tour le plus rapide",
+  "Transition {0}": "Transition {0}",
+  "Gun time": "Temps officiel",
+  "Nationalities": "Nationalités",
   "Top {0}%": "Top {0} %",
   "{0} faster than average": "{0} plus rapide que la moyenne",
   "{0} slower than average": "{0} plus lent que la moyenne",
@@ -3420,5 +3430,10 @@
   "This result is already linked to another account. Contact us if it is yours.": "Ce résultat est déjà lié à un autre compte. Contactez-nous s’il est à vous.",
   "You have several requests waiting. Please wait for our team to answer them.": "Vous avez plusieurs demandes en attente. Merci d’attendre la réponse de notre équipe.",
   "Your part of the race": "Votre partie de la course",
-  "Your result is on your account": "Votre résultat est sur votre compte"
+  "Your result is on your account": "Votre résultat est sur votre compte",
+  "All nationalities": "Toutes les nationalités",
+  "Chip time": "Temps réel",
+  "Finished at": "Arrivée à",
+  "Started at": "Départ à",
+  "{0} of {1}": "{0} sur {1}"
 }

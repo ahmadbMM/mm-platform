@@ -3403,6 +3403,15 @@
   "Finishers": "完走者",
   "Strongest leg": "最も強い種目",
   "Team": "チーム",
+  "Teams": "チーム",
+  "{0} teams": "{0}チーム",
+  "with {0}": "{0}とペア",
+  "Split {0}": "区間{0}",
+  "Lap {0}": "ラップ {0}",
+  "Fastest lap": "最速ラップ",
+  "Transition {0}": "トランジション {0}",
+  "Gun time": "グロスタイム",
+  "Nationalities": "国籍",
   "Top {0}%": "上位{0}%",
   "{0} faster than average": "平均より{0}速い",
   "{0} slower than average": "平均より{0}遅い",
@@ -3420,5 +3429,11 @@
   "This result is already linked to another account. Contact us if it is yours.": "このリザルトはすでに別のアカウントに紐付けられています。あなたのものであればお問い合わせください。",
   "You have several requests waiting. Please wait for our team to answer them.": "確認待ちの申請が複数あります。チームからの回答をお待ちください。",
   "Your part of the race": "レースで担当したパート",
-  "Your result is on your account": "あなたのリザルトがアカウントに追加されました"
+  "Your result is on your account": "あなたのリザルトがアカウントに追加されました",
+  "All nationalities": "すべての国籍",
+  "Chip time": "ネットタイム",
+  "Finished at": "フィニッシュ時刻",
+  "Started at": "スタート時刻",
+  "Laps": "周回数",
+  "{0} of {1}": "{0}/{1}"
 }

@@ -7,9 +7,10 @@
 // pop-up and the rating's last screen link there, as the app's ways in from them open its Challenges).
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
-export type ClubPart = "sess" | "goals" | "board" | "club";
-// Leaderboard (2026-11-27, the booking app's 4th part): the distance leaderboards' ways in, between Challenges and Club.
-const KEYS: ClubPart[] = ["sess", "goals", "board", "club"];
+export type ClubPart = "sess" | "goals" | "club";
+// (A fourth part, Leaderboard, stood between Challenges and Club from 2026-11-27 to 2026-12-08: it is a card in Challenges
+// now, opening Results > Leaderboards.)
+const KEYS: ClubPart[] = ["sess", "goals", "club"];
 
 // The address's #hash, read in the browser only (the server draws the first part).
 const onHash = (cb: () => void) => { window.addEventListener("hashchange", cb); return () => window.removeEventListener("hashchange", cb); };

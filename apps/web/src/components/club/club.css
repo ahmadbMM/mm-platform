@@ -143,7 +143,8 @@ html:is([lang="ar"], [lang="ur"]) .club-members h3 { letter-spacing: 0; }
 .club-ask li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px dashed rgba(0, 0, 0, .08); }
 .club-mine .club-ask a { display: inline-flex; align-items: center; gap: 6px; color: #077a4b; font-weight: 800; font-size: 14.5px; text-decoration: none; overflow-wrap: anywhere; }
 /* The Leaderboard part (2026-11-27): the three ways into the distance leaderboards, as the Ask links */
-.club-lb h3 { margin: 0 0 10px; }
+.club-lb h3 { margin: 0 0 6px; }
+.club-lb-x { margin: 0 0 10px; color: #57605a; font-size: 14px; }
 .club-lb-go { display: flex; flex-direction: column; gap: 8px; }
 .club-mine .club-lb-go a { display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; padding: 0 16px; background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 14px; color: #077a4b; font-weight: 800; font-size: 14.5px; text-decoration: none; }
 .club-mine .club-lb-go a:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }

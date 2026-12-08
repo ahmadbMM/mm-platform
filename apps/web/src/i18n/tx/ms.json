@@ -3403,6 +3403,16 @@
   "Finishers": "Penamat",
   "Strongest leg": "Segmen terkuat",
   "Team": "Pasukan",
+  "Teams": "Pasukan",
+  "{0} teams": "{0} pasukan",
+  "with {0}": "bersama {0}",
+  "Split {0}": "Bahagian {0}",
+  "Laps": "Pusingan",
+  "Lap {0}": "Pusingan {0}",
+  "Fastest lap": "Pusingan terpantas",
+  "Transition {0}": "Peralihan {0}",
+  "Gun time": "Masa tembakan",
+  "Nationalities": "Kewarganegaraan",
   "Top {0}%": "{0}% teratas",
   "{0} faster than average": "{0} lebih pantas daripada purata",
   "{0} slower than average": "{0} lebih perlahan daripada purata",
@@ -3420,5 +3430,10 @@
   "This result is already linked to another account. Contact us if it is yours.": "Keputusan ini sudah dipautkan ke akaun lain. Hubungi kami jika ia milik anda.",
   "You have several requests waiting. Please wait for our team to answer them.": "Anda mempunyai beberapa permintaan yang menunggu. Sila tunggu jawapan pasukan kami.",
   "Your part of the race": "Bahagian perlumbaan anda",
-  "Your result is on your account": "Keputusan anda ada dalam akaun anda"
+  "Your result is on your account": "Keputusan anda ada dalam akaun anda",
+  "All nationalities": "Semua kewarganegaraan",
+  "Chip time": "Masa cip",
+  "Finished at": "Tamat pada",
+  "Started at": "Mula pada",
+  "{0} of {1}": "{0} daripada {1}"
 }

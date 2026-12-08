@@ -1,26 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentProps, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import {
   RESULTS_PATH, ageGroups, behindFirst, bodyOf, contestName, contestStats, eventOf, findMine, fold, gapText, legKeys, legShares,
   metaLine, nameKey, readCard, readDetail, readGet, readList, readPopup, readPost, refusalOf, resultDate, resultHref, resultIdParam,
-  rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
+  filterPosts, resultsYear, rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
   average, behindAgeFirst, certUrl, clockText, strongestLeg, topPercent, vsAverage,
   askRows, holdsIn, linkAsk, mayClaim, myFigures, myLegs, personalBests, readClaim, readMine, readMyResult, readMyResults,
-  resultRowHref, rowParam,
+  resultRowHref, rowParam, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount,
+  countryCode, countryName, splitNo,
+  ageRank, clockAt, countryList, rowClock, sortTime,
+  lapCountText, lapLines, lapsText,
 } from "../results";
 import { accountName, readMyResultsFor, readResult, readResults } from "../results-server";
 import { POST as linksPOST } from "../../app/api/account/results/links/route";
 import ResultsBoard from "../../components/results/ResultsBoard";
 import { resetSiteContent } from "../site";
 import { pageCacheKey } from "../page-cache";
-import { COMMUNITY, NAV_LINKS } from "../links";
+import { COMMUNITY, HEADER, NAV_LINKS } from "../links";
 import proxy from "../../proxy";
 import { GET as popupGET, POST as seenPOST } from "../../app/api/account/results/route";
 import ResultView from "../../components/results/ResultView";
-import { T } from "../../components/results/Results.text";
+import AccResults from "../../components/account/AccResults";
+import { NextIntlClientProvider } from "next-intl";
+import { T, legName } from "../../components/results/Results.text";
 import { serverLocalize } from "../../i18n/dicts";
 import { LOCALE_CODES } from "../../i18n/locales";
 
@@ -45,8 +50,11 @@ const POST = { ...CARD, body: "Well done to everyone.\nSee you next year.", body
 
 describe("the posts as the database answers them", () => {
   it("reads a card; anything it cannot use is left out", () => {
-    expect(readCard(CARD)).toEqual({ id: 7, event: "Race Arabia", eventAr: "سباق العربية", title: "Race Arabia 2026", titleAr: "سباق العربية 2026", date: "2026-11-28", link: "https://racearabia.com/results", photo: true, membersOnly: false, publishedAt: "2026-11-30T10:00:00Z", detailed: false });
+    expect(readCard(CARD)).toEqual({ id: 7, event: "Race Arabia", eventAr: "سباق العربية", title: "Race Arabia 2026", titleAr: "سباق العربية 2026", date: "2026-11-28", link: "https://racearabia.com/results", photo: true, membersOnly: false, publishedAt: "2026-11-30T10:00:00Z", detailed: false, ran: false });
     expect(readCard({ ...CARD, detailed: true })?.detailed).toBe(true);
+    // the account ran in it (results_list's `mine`, 2026-12-08): "Your result" on the post
+    expect(readCard({ ...CARD, mine: true })?.ran).toBe(true);
+    expect(readCard({ ...CARD, mine: "yes" })?.ran).toBe(false);
     expect(readCard({ ...CARD, id: "12" })?.id).toBe(12);
     for (const bad of [null, [], { ...CARD, id: 0 }, { ...CARD, id: "x" }, { ...CARD, title: "", title_ar: " " }]) expect(readCard(bad)).toBeNull();
     expect(readCard({ ...CARD, date: "soon", link: "http://racearabia.com" })).toMatchObject({ date: null, link: null });
@@ -108,9 +116,26 @@ describe("the words", () => {
     expect(serverLocalize(T, "fr").all).toBe("Tous les résultats");
     expect(serverLocalize(T, "de").title).toBe("Ergebnisse");
   });
-  it("is on the header under Community", () => {
+  it("is a header section of its own, beside Community (the Results section, 2026-12-08)", () => {
     expect(NAV_LINKS.find((l) => l.key === "results")).toMatchObject({ href: RESULTS_PATH, en: "Results", ar: "النتائج" });
-    expect(COMMUNITY.pages).toContain("results");
+    expect(COMMUNITY.pages).not.toContain("results");
+    expect(HEADER.indexOf("results")).toBe(HEADER.indexOf("community") + 1);
+  });
+  it("finds races by title or event in either language, every word typed, letters folded", () => {
+    const list = [readCard(CARD)!, readCard({ ...CARD, id: 8, title: "Victory Lap", title_ar: "لفة النصر", event: "Jeddah Corniche Circuit", event_ar: "" })!];
+    expect(filterPosts(list, "").map((c) => c.id)).toEqual([7, 8]);
+    expect(filterPosts(list, "  ").map((c) => c.id)).toEqual([7, 8]);
+    expect(filterPosts(list, "race").map((c) => c.id)).toEqual([7]);
+    expect(filterPosts(list, "CORNICHE lap").map((c) => c.id)).toEqual([8]);
+    expect(filterPosts(list, "النصر").map((c) => c.id)).toEqual([8]);
+    expect(filterPosts(list, "2026 arabia").map((c) => c.id)).toEqual([7]);
+    expect(filterPosts(list, "nope")).toEqual([]);
+  });
+  it("sums up the account's own year: races dated in it, the best overall place among them, the kilometres given", () => {
+    const at = (date: string | null, r: number | null) => ({ result: { id: 1, event: "", eventAr: "", title: "", titleAr: "", date }, rowData: { r } as never });
+    expect(resultsYear([at("2026-03-01", 12), at("2026-11-28", 4), at("2025-12-01", 1), at(null, 2), at("2026-06-01", null)], 2026, 410.5))
+      .toEqual({ year: 2026, races: 3, best: 4, km: 410.5 });
+    expect(resultsYear([], 2026, null)).toEqual({ year: 2026, races: 0, best: null, km: null });
   });
 });
 
@@ -150,16 +175,23 @@ describe("the reads and the pop-up's route", () => {
   const post = (body: unknown, o: { origin?: string; cookie?: string } = {}) =>
     new Request(`${SITE}/api/account/results`, { method: "POST", headers: { origin: o.origin ?? SITE, "content-type": "application/json", ...(o.cookie === "" ? {} : { cookie: o.cookie ?? ACCT }) }, body: JSON.stringify(body) });
 
-  it("reads the list for everyone, and with the account's session the members' too; a session the database refuses reads as everyone's", async () => {
-    const f = rpc((fn, b) => (b.p_token ? json({ ok: false, error: "signin" }) : json({ ok: true, items: [CARD] })));
+  it("reads the list with the account's session only (signed-in accounts only, 2026-12-08); a session refused is \"signin\"", async () => {
+    const f = rpc(() => json({ ok: true, items: [{ ...CARD, mine: true }], signed_in: true }));
     vi.stubGlobal("fetch", f);
-    expect((await readResults({ id: "c1", token: TOK }))?.map((c) => c.id)).toEqual([7]);
-    expect(callsOf(f)).toEqual([
-      { fn: "results_list", args: { p_id: "c1", p_token: TOK, p_limit: 50 } },
-      { fn: "results_list", args: { p_id: null, p_token: null, p_limit: 50 } },
-    ]);
+    const got = await readResults({ id: "c1", token: TOK });
+    expect(got !== "signin" && got?.map((c) => [c.id, c.ran])).toEqual([[7, true]]);
+    expect(callsOf(f)).toEqual([{ fn: "results_list", args: { p_id: "c1", p_token: TOK, p_limit: 50 } }]);
+    // signed out: nothing is asked
+    const none = rpc(() => json({ ok: true, items: [CARD] }));
+    vi.stubGlobal("fetch", none);
+    expect(await readResults(null)).toBe("signin");
+    expect(none).not.toHaveBeenCalled();
+    const g = rpc(() => json({ ok: false, error: "signin" }));
+    vi.stubGlobal("fetch", g);
+    expect(await readResults({ id: "c1", token: TOK })).toBe("signin");
+    expect(callsOf(g)).toHaveLength(1); // never again without the session
     vi.stubGlobal("fetch", rpc(() => json({ message: "boom" }, 500)));
-    expect(await readResults(null)).toBeNull();
+    expect(await readResults({ id: "c1", token: TOK })).toBeNull();
   });
   it("reads one post with the session (which marks it seen), or why there is none", async () => {
     const f = rpc(() => json({ ok: true, item: POST }));
@@ -167,9 +199,16 @@ describe("the reads and the pop-up's route", () => {
     expect(await readResult(7, { id: "c1", token: TOK })).toMatchObject({ post: { id: 7 } });
     expect(callsOf(f)[0]).toEqual({ fn: "result_get", args: { p_rid: 7, p_id: "c1", p_token: TOK } });
     vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "members" })));
-    expect(await readResult(7, null)).toEqual({ error: "members" });
+    expect(await readResult(7, { id: "c1", token: TOK })).toEqual({ error: "members" });
+    vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "signin" })));
+    expect(await readResult(7, { id: "c1", token: TOK })).toEqual({ error: "signin" });
     vi.stubGlobal("fetch", rpc(() => json({}, 503)));
-    expect(await readResult(7, null)).toEqual({ error: "generic" });
+    expect(await readResult(7, { id: "c1", token: TOK })).toEqual({ error: "generic" });
+    // signed out: the sign-in, nothing asked
+    const none = rpc(() => json({ ok: true, item: POST }));
+    vi.stubGlobal("fetch", none);
+    expect(await readResult(7, null)).toEqual({ error: "signin" });
+    expect(none).not.toHaveBeenCalled();
   });
   it("GET: signed out without asking; signed in, results_popup with the cookie's session, the post whole - never the token", async () => {
     const none = rpc(() => json({}));
@@ -210,6 +249,27 @@ describe("the reads and the pop-up's route", () => {
   });
 });
 
+describe("Account > My results", () => {
+  it("shows only the owner's own: this year, their place on each board (each opening it), and Is this you? to find a race", () => {
+    const intl = (el: ReactElement) => render(createElement(NextIntlClientProvider, { locale: "en", messages: {} } as ComponentProps<typeof NextIntlClientProvider>, el));
+    const html = intl(createElement(AccResults, { locale: "en", items: [], year: 2026, places: { member: true, places: [
+      { board: "year", r: 4, v: 410.5, unit: "km" as const }, { board: "rides_month", r: 2, v: 6, unit: "rides" as const }, { board: "streak", r: 1, v: 1, unit: "sat" as const },
+    ] } }));
+    expect(html).toContain("2026 so far");
+    expect(html).toContain("410.5 km · 255.1 mi");
+    expect(html).toContain('href="/results?part=leaderboards&amp;b=rides_month"');
+    expect(html).toContain("Most rides this month");
+    expect(html).toContain("6 rides");
+    expect(html).toContain("1 Saturday");
+    expect(html).toContain("No race results on your account yet.");
+    expect(html).toContain('href="/results">Find a race</a>');
+    expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
+    const nm = intl(createElement(AccResults, { locale: "en", items: null, year: 2026, places: { member: false, places: [] } }));
+    expect(nm).toContain("Only community members are ranked on the leaderboards.");
+    expect(nm).not.toContain("so far");
+  });
+});
+
 describe("the address", () => {
   beforeEach(() => resetSiteContent());
   afterEach(() => resetSiteContent());
@@ -220,6 +280,10 @@ describe("the address", () => {
       expect(new URL(res.headers.get("x-middleware-rewrite") || "").pathname, p).toBe("/en/results");
     }
     expect((await proxy(new NextRequest(`${SITE}/results/7`))).status).toBe(307);
+    // the leaderboards' old address opens the same way, on to Results > Leaderboards (app/[locale]/leaderboard)
+    const lb = await proxy(new NextRequest(`${SITE}/leaderboard?b=year`));
+    expect(lb.status).toBe(200);
+    expect(new URL(lb.headers.get("x-middleware-rewrite") || "").pathname).toBe("/en/leaderboard");
   });
   it("keeps the list at the edge for a signed-out visitor, never a post's address or a signed-in visit", () => {
     const req = (p: string, cookie = "NEXT_LOCALE=en") => new Request(`${SITE}${p}`, { headers: { cookie } });
@@ -258,7 +322,7 @@ const oly = (o: Partial<{ g: "" | "F" | "M"; ag: string; sort: string }> = {}) =
 describe("a race's whole results", () => {
   it("reads the contests and the finishers; a contest with no one, a row with no name or contest, are left out", () => {
     expect(D.contests.map((c) => c.k)).toEqual(["oly", "toly"]);
-    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null, d: "", dAr: "" });
+    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false, at: "", lc: null, lpm: {} });
     expect(D.rows).toHaveLength(8);
     expect(D.rows.map((r) => r.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(D.rows[0]).toMatchObject({ k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", secs: 7096 });
@@ -278,14 +342,14 @@ describe("a race's whole results", () => {
       contests: [{ k: "a b", name: "Bad key" }, { k: "x", name: "", name_ar: "" }, { k: "ok", name: "OK", link: "javascript:alert(1)" }, { k: "ok", name: "Twice" }],
       rows: [{ k: "ok", b: 7, n: "Lina <b>", g: "f", r: "3", gr: -1, ar: 1.5, t: "soon", legs: { swim: ["", "x"], "bad key": ["1:00"], bike: ["1:00", null, "x", 2], run: "1:00" } }],
     })!;
-    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "" }]);
+    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false, at: "", lc: null, lpm: {} }]);
     expect(d.rows[0]).toMatchObject({ b: "7", n: "Lina <b>", g: "F", r: 3, gr: null, ar: null, t: "soon", secs: null });
     expect(d.rows[0].legs).toEqual([{ k: "bike", time: "1:00", secs: 60, pace: "", place: null, agPlace: 2 }]);
   });
   it("reads race times and says gaps", () => {
     expect(timeSecs("1:58:16")).toBe(7096);
     expect(timeSecs("23:18")).toBe(1398);
-    expect(timeSecs("0:59.4")).toBe(59);
+    expect(timeSecs("0:59.4")).toBe(59.4);
     for (const bad of ["", "1:60", "abc", "1:2:3:4", null]) expect(timeSecs(bad), String(bad)).toBeNull();
     expect(gapText(245)).toBe("+4:05");
     expect(gapText(3729)).toBe("+1:02:09");
@@ -492,6 +556,9 @@ describe("the fuller board's figures", () => {
     expect(behindAgeFirst(FULL.rows[0], st)).toBe(""); // alone in the age group
     expect(strongestLeg(FULL.rows[0])).toBe("run");
     expect(strongestLeg(FULL.rows[1])).toBe(""); // swim and bike both first
+    // a transition's place never makes it the strongest leg
+    const tr = { ...FULL.rows[0], legs: [{ ...FULL.rows[0].legs[0], k: "t1", place: 1 }, { ...FULL.rows[0].legs[0], k: "swim", place: 3 }, { ...FULL.rows[0].legs[0], k: "run", place: 2 }] };
+    expect(strongestLeg(tr)).toBe("run");
     expect(strongestLeg(FULL.rows[2])).toBe(""); // 2, 3, 2: two legs share the best
     expect(strongestLeg({ ...FULL.rows[2], legs: FULL.rows[2].legs.slice(0, 1) })).toBe(""); // one leg with a place
   });
@@ -651,5 +718,528 @@ describe("results linked to the account", () => {
       vi.stubGlobal("fetch", rpc(() => json({ ok: true, item: null, linked: { link: 1 } })));
       expect(await (await popupGET(new Request(`${SITE}/api/account/results`, { headers: { cookie: ACCT } }))).json()).toEqual({ signedIn: true, item: null, linked: null });
     });
+  });
+});
+
+// Groups and doubles (2026-12-07, Victory Lap by Fitness Empire; rentals migration 20261207200000; the booking app's
+// _rsbRead, _rsbTabsHtml, _rsbGrp): contests in groups (the race, then its divisions), doubles contests counted in teams,
+// and rows that did not finish. The names are made up.
+describe("a race in groups, with doubles and rows that did not finish", () => {
+  const ws = { grp: "Women’s Singles", grp_ar: "فردي السيدات" }, md = { grp: "Men’s Doubles", grp_ar: "زوجي الرجال" };
+  const VL = {
+    contests: [
+      { k: "ws_so", name: "Women’s Singles · Sprint Open", name_ar: "فردي السيدات · سبرنت مفتوح", ...ws, tab: "Sprint Open · 4 km", tab_ar: "سبرنت مفتوح · 4 كم" },
+      { k: "ws_op", name: "Women’s Singles · Open", ...ws, tab: "Open · 6.1 km" },
+      { k: "md_so", name: "Men’s Doubles · Sprint Open", ...md, tab: "Sprint Open · 4 km", pair: true },
+      { k: "md_op", name: "Men’s Doubles · Open", ...md, tab: "Open · 6.1 km", pair: true },
+    ],
+    rows: [
+      { id: "b1", k: "ws_so", b: "1", n: "Amal One", g: "F", r: 1, t: "33:26" },
+      { id: "b2", k: "ws_so", b: "2", n: "Basma Two", g: "F", r: 2, t: "35:00" },
+      { id: "b3", k: "ws_so", b: "3", n: "Dana Three", g: "F", t: "DSQ" },
+      { id: "b4", k: "ws_so", b: "4", n: "Eman Four", g: "F", t: "DNF" },
+      { id: "b5", k: "ws_op", b: "5", n: "Farah Five", g: "F", r: 1, t: "50:10" },
+      { id: "b10", k: "md_so", b: "10", n: "Adam Ten", g: "M", r: 1, t: "30:00", w: "Badr Eleven", tm: "Team 1" },
+      { id: "b11", k: "md_so", b: "11", n: "Badr Eleven", g: "M", r: 1, t: "30:00", w: "Adam Ten", tm: "Team 1" },
+      { id: "b12", k: "md_so", b: "12", n: "Carl Twelve", g: "M", r: 2, t: "31:00", w: "Dan Thirteen", tm: "Team 2" },
+      { id: "b13", k: "md_so", b: "13", n: "Dan Thirteen", g: "M", r: 2, t: "31:00", w: "Carl Twelve", tm: "Team 2" },
+      { id: "b14", k: "md_so", b: "14", n: "Eli Fourteen", g: "M", r: 3, t: "32:00", w: "Finn Fifteen", tm: "Team 3" },
+      { id: "b15", k: "md_so", b: "15", n: "Finn Fifteen", g: "M", r: 3, t: "32:00", w: "Eli Fourteen", tm: "Team 3" },
+      { id: "b16", k: "md_so", b: "16", n: "Gus Sixteen", g: "M", t: "DNF", w: "Hal Seventeen", tm: "Team 4" },
+      { id: "b17", k: "md_so", b: "17", n: "Hal Seventeen", g: "M", t: "DNF", w: "Gus Sixteen", tm: "Team 4" },
+      { id: "b20", k: "md_op", b: "20", n: "Ian Twenty", g: "M", r: 1, t: "45:00", w: "Jon Twentyone", tm: "Team 5" },
+      { id: "b21", k: "md_op", b: "21", n: "Jon Twentyone", g: "M", r: 1, t: "45:00", w: "Ian Twenty", tm: "Team 5" },
+      { id: "b22", k: "md_op", b: "22", n: "Kai Twentytwo", g: "M", r: 2, t: "46:00", w: "Lee Twentythree", tm: "Team 6" },
+      { id: "b23", k: "md_op", b: "23", n: "Lee Twentythree", g: "M", r: 2, t: "46:00", w: "Kai Twentytwo", tm: "Team 6" },
+    ],
+  };
+  const V = readDetail(VL)!;
+  const html = (d: RaceDetail, want: string | null = null) => render(createElement(ResultsBoard, { detail: d, rid: 7, want }));
+
+  it("finds the groups only when every contest names one and there are two or more", () => {
+    expect(raceGroups(V)).toEqual(["Women’s Singles", "Men’s Doubles"]);
+    expect(V.contests[0]).toMatchObject({ grp: "Women’s Singles", grpAr: "فردي السيدات", tab: "Sprint Open · 4 km", tabAr: "سبرنت مفتوح · 4 كم", pair: false });
+    expect(V.contests[2]).toMatchObject({ pair: true, team: false });
+    // one contest without a group: none; one group only: none
+    expect(raceGroups(readDetail({ ...VL, contests: VL.contests.map((c, i) => (i ? c : { ...c, grp: "" })) })!)).toEqual([]);
+    expect(raceGroups(readDetail({ contests: VL.contests.slice(0, 2), rows: VL.rows })!)).toEqual([]);
+    expect(groupName(V.contests[0], "ar")).toBe("فردي السيدات");
+    expect(groupName(V.contests[2], "fr")).toBe("Men’s Doubles");
+    expect(contestTab(V.contests[0], "en", true)).toBe("Sprint Open · 4 km");
+    expect(contestTab(V.contests[0], "ar", true)).toBe("سبرنت مفتوح · 4 كم");
+    expect(contestTab(V.contests[1], "ar", true)).toBe("Open · 6.1 km");
+    expect(contestTab(V.contests[0], "en", false)).toBe("Women’s Singles · Sprint Open");
+    // another group opens on the same division, else on its first contest
+    expect(groupContest(V, "Men’s Doubles", V.contests[1])?.k).toBe("md_op");
+    expect(groupContest(V, "Men’s Doubles", { tab: "Elite" })?.k).toBe("md_so");
+    expect(groupContest(V, "Nobody’s", V.contests[0])).toBeUndefined();
+  });
+
+  it("counts a doubles race in teams, and reads the partner and the team on its rows only", () => {
+    const st = contestStats(V);
+    expect(st.get("md_so")).toMatchObject({ n: 3, g: { M: 6 } });
+    expect(st.get("md_op")?.n).toBe(2);
+    expect(V.rows.find((r) => r.id === "b10")).toMatchObject({ w: "Badr Eleven", tm: "Team 1", r: 1 });
+    expect(V.rows.find((r) => r.id === "b1")).toMatchObject({ w: "", tm: "" });
+    expect(teamCount(V.rows.filter((r) => r.k === "md_so"))).toBe(4);
+    // a team with pair is a relay's team, never a doubles race; partners without a team's label count each
+    const odd = readDetail({ contests: [{ k: "a", name: "A", team: true, pair: true }, { k: "b", name: "B", pair: true }],
+      rows: [{ k: "a", n: "Relay", r: 1, t: "1:00:00", w: "X", tm: "T" }, { k: "b", n: "One", r: 1, t: "10:00" }, { k: "b", n: "Two", r: 1, t: "10:00" }] })!;
+    expect(odd.contests.map((c) => c.pair)).toEqual([false, true]);
+    expect(odd.rows[0]).toMatchObject({ w: "", tm: "" });
+    expect(contestStats(odd).get("b")?.n).toBe(2);
+    // pairs timed and placed one by one (Hybrid One Bahar, no pair): each row keeps its partner and team, athletes count each
+    const solo = readDetail({ contests: [{ k: "d", name: "Doubles" }],
+      rows: [{ k: "d", n: "Wissem Maraoui", r: 1, t: "42:25", w: "Ahmed Felifel", tm: "Hybrid Duo" }, { k: "d", n: "Ahmed Felifel", r: 2, t: "44:43", w: "Wissem Maraoui", tm: "Hybrid Duo" }] })!;
+    expect(solo.contests[0].pair).toBe(false);
+    expect(solo.rows[0]).toMatchObject({ w: "Ahmed Felifel", tm: "Hybrid Duo", r: 1 });
+    expect(contestStats(solo).get("d")?.n).toBe(2);
+    expect(render(createElement(ResultsBoard, { detail: solo, rid: 9 }))).toContain("with Ahmed Felifel");
+    // the podium: a team on each step, only with three teams
+    const steps = podiumSteps(viewRows(V, { k: "md_so", g: "", ag: "", sort: "finish" }), true);
+    expect(steps.map((s) => s.map((x) => x.row.n))).toEqual([["Adam Ten", "Badr Eleven"], ["Carl Twelve", "Dan Thirteen"], ["Eli Fourteen", "Finn Fifteen"]]);
+    expect(podiumSteps(viewRows(V, { k: "md_op", g: "", ag: "", sort: "finish" }), true)).toEqual([]);
+  });
+
+  it("does not count a row that did not finish, lists it last and keeps it off the podium", () => {
+    const dsq = V.rows.find((r) => r.id === "b3")!;
+    expect(dsq).toMatchObject({ r: null, t: "DSQ", secs: null });
+    expect(isFinisher(dsq)).toBe(false);
+    expect(isFinisher(V.rows[0])).toBe(true);
+    expect(isFinisher({ r: 4, secs: null })).toBe(true);
+    const st = contestStats(V).get("ws_so")!;
+    expect(st).toMatchObject({ n: 2, g: { F: 2 }, avg: 2053 });
+    expect(st.win?.n).toBe("Amal One");
+    const rows = viewRows(V, { k: "ws_so", g: "", ag: "", sort: "finish" });
+    expect(rows.map((x) => [x.row.n, x.place])).toEqual([["Amal One", 1], ["Basma Two", 2], ["Dana Three", null], ["Eman Four", null]]);
+    expect(podiumSteps(rows, false).map((s) => s[0].row.n)).toEqual(["Amal One", "Basma Two"]);
+    expect(topPercent(2, st.n)).toBe(100);
+  });
+
+  it("draws the groups as pills over the chosen group's tabs, and a contest of one gender without the gender filter", () => {
+    const h = html(V);
+    expect(h).toContain('class="rs-grps"');
+    expect(h).toMatch(/aria-pressed="true"[^>]*><bdi>Women’s Singles<\/bdi>/);
+    expect(h).toMatch(/aria-pressed="false"[^>]*><bdi>Men’s Doubles<\/bdi>/);
+    expect(h.match(/role="tab"/g)).toHaveLength(2);
+    expect(h).toMatch(/aria-selected="true"[^>]*>Sprint Open · 4 km</);
+    expect(h).toContain(">Open · 6.1 km</button>");
+    expect(h).not.toContain(">Women</button>");
+    expect(h).not.toContain("women ·");
+    expect(h).toContain("<span>Finishers</span><strong dir=\"ltr\">2</strong>");
+    expect(h).toContain(">2 finishers</p>");
+    expect(h.match(/class="rs-row"/g)).toHaveLength(4);
+    expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(2);
+    expect(h).toMatch(/class="rs-place" dir="ltr">—<\/span>.*Dana Three.*DSQ/s);
+    expect(h).not.toContain("with Nobody");
+  });
+
+  it("opens a linked row in its own group and contest, with its partner and its team", () => {
+    const h = html(V, "b12");
+    expect(h).toMatch(/aria-pressed="true"[^>]*><bdi>Men’s Doubles<\/bdi>/);
+    expect(h).toMatch(/aria-selected="true"[^>]*>Sprint Open · 4 km</);
+    expect(h).toContain("<span>Teams</span><strong dir=\"ltr\">3</strong>");
+    expect(h).toContain(">3 teams</p>");
+    expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
+    expect(h).toContain("<strong><bdi>Adam Ten</bdi> &amp; <bdi>Badr Eleven</bdi></strong>");
+    expect(h).toContain("<bdi>Bib 12 · with Dan Thirteen</bdi>");
+    expect(h).toContain('<p class="rs-sum rs-pair"><bdi>Team 2</bdi> · <bdi>with Dan Thirteen</bdi></p>');
+    expect(h).toContain('<bdi dir="ltr">2/3</bdi>');
+    expect(h).toContain("Top 67%");
+    expect(h.match(/class="rs-row( open)?"/g)).toHaveLength(8);
+  });
+
+  it("says the new words in every language", () => {
+    expect(T.ar.teamsN(13)).toBe("الفرق: 13");
+    expect(T.ar.withP("Dan")).toBe("مع Dan");
+    expect(serverLocalize(T, "fr").withP("Dan")).toBe("avec Dan");
+    expect(serverLocalize(T, "ms").teamsN(5)).toBe("5 pasukan");
+    for (const l of LOCALE_CODES) if (l !== "en" && l !== "de") expect(serverLocalize(T, l).teams, l).not.toBe("Teams");
+  });
+
+  it("leaves a race without groups as it was: its contests as the tabs, every row a finisher, the filter where both raced", () => {
+    expect(raceGroups(D)).toEqual([]);
+    expect(D.rows.every(isFinisher)).toBe(true);
+    expect(D.rows.every((r) => r.w === "" && r.tm === "")).toBe(true);
+    expect(contestStats(D).get("oly")).toMatchObject({ n: 6, g: { M: 4, F: 2 } });
+    expect(contestStats(D).get("toly")).toMatchObject({ n: 2, g: {} });
+    const h = render(createElement(ResultsBoard, { detail: D, rid: 7 }));
+    expect(h).not.toContain("rs-grps");
+    expect(h).not.toContain("rs-pair");
+    expect(h).toMatch(/aria-selected="true"[^>]*>Individual Olympic</);
+    expect(h).toContain(">Team Olympic</button>");
+    for (const s of ["All", "Women", "Men"]) expect(h).toContain(`>${s}</button>`);
+    expect(h).toContain("2 women · 4 men");
+    expect(h).toContain("<span>Finishers</span>");
+    expect(h).toContain(">6 finishers</p>");
+    expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
+    expect(h).toContain("<strong><bdi>Feher Moussa</bdi></strong>");
+  });
+});
+
+// A leg's laps (2026-12-08, the S3F U20 Series Jeddah 2; the booking app's _rsbLp, _rsbLpm, _rsbLapsHtml): a row's lp
+// {leg: [lap times]} and a contest's lpm {leg: metres a lap}, listed under the leg in an opened row.
+describe("a leg's laps: time, pace, the place on each lap and the fastest lap", () => {
+  const LAPS = {
+    contests: [{ k: "jr", name: "Junior", legs: ["swim", "t1", "run"], lpm: { run: 320, bad: "x", tiny: 2 } }],
+    rows: [
+      { id: "a1", k: "jr", b: "6", n: "Yousif First", g: "M", r: 1, t: "12:53", legs: { swim: ["05:57", "", 2], t1: ["00:50", "", 2], run: ["06:06", "", 1] }, lp: { run: ["01:07", "01:11", "01:17", "01:16", "01:17"] } },
+      { id: "a2", k: "jr", b: "7", n: "Albaraa Second", g: "M", r: 2, t: "13:18", legs: { run: ["06:37", "", 2] }, lp: { Run: ["01:11", "01:13", "01:22", "01:26", "01:27"], swim: ["x"] } },
+      { id: "a3", k: "jr", b: "1", n: "Maha Third", g: "F", r: 3, t: "15:22", legs: { run: ["08:28", "", 3] }, lp: ["01:00"] },
+    ],
+  };
+  const L = readDetail(LAPS)!;
+  const st = contestStats(L).get("jr");
+  it("reads lap lengths and laps, leaving out what is not a lap", () => {
+    expect(L.contests[0].lpm).toEqual({ run: 320 });
+    expect(L.rows.map((r) => Object.keys(r.lp))).toEqual([["run"], ["run"], []]);
+    expect(st?.laps.run?.[0]).toEqual([67, 71]);
+    expect(lapsText(5, 320)).toBe("5 × 320 m");
+    expect(lapsText(3, 1200)).toBe("3 × 1.2 km");
+    expect(lapsText(3, 0)).toBe("");
+  });
+  it("works out each lap's pace, place and the fastest lap", () => {
+    const x = lapLines(L.rows[1], L.contests[0], st, "run");
+    expect(x.map((l) => [l.n, l.time, l.pace, l.place, l.of, l.fastest])).toEqual([
+      [1, "01:11", "3:42 min/km", 2, 2, true], [2, "01:13", "3:48 min/km", 2, 2, false], [3, "01:22", "4:16 min/km", 2, 2, false],
+      [4, "01:26", "4:29 min/km", 2, 2, false], [5, "01:27", "4:32 min/km", 2, 2, false]]);
+    expect(x[0].w).toBe(1);
+    // two laps as fast: no fastest lap; no length: no pace
+    expect(lapLines(L.rows[0], { ...L.contests[0], lpm: {} }, st, "run").map((l) => [l.pace, l.fastest])).toEqual([["", true], ["", false], ["", false], ["", false], ["", false]]);
+    expect(lapLines(L.rows[2], L.contests[0], st, "run")).toEqual([]);
+  });
+  it("draws the laps under the run in an opened row, in English and in Arabic", () => {
+    const h = render(createElement(ResultsBoard, { detail: L, rid: 9, want: "a1" }));
+    expect(h).toContain("Laps");
+    expect(h).toContain("5 × 320 m");
+    expect(h.match(/class="rs-lap"/g)).toHaveLength(5);
+    expect(h).toContain("Lap 1");
+    expect(h).toContain("Fastest lap");
+    expect(h).toContain("3:29 min/km");
+    expect(T.ar.lapN(2)).toBe("اللفة 2");
+  });
+});
+
+// A race ranked by its chip time, with timing sections (2026-12-07, Masafat's 10K-JED; the booking app's _rsbRead,
+// _rsbDetail, _rsbLegName): a row's gun time, pace and country, and the sections s1..s8 as legs. The names are made up.
+describe("a run ranked by chip time: splits, the chip and gun times, the pace and the nationality", () => {
+  const sp = (t: string, p: number) => [t, "", p, null];
+  const RUN = {
+    contests: [{ k: "10k", name: "10K", d: "10K", legs: ["s1", "s2", "s3", "s4"], m: 10000 }],
+    rows: [
+      { id: "r1", k: "10k", b: "101", n: "Omar First", g: "M", r: 1, gr: 1, t: "38:20", gt: "38:25", p: "3:50 min/km", nat: "sa", legs: { s4: sp("9:20", 1), s2: sp("9:40", 1), s1: sp("9:30", 2), s3: sp("9:50", 1) } },
+      { id: "r2", k: "10k", b: "102", n: "Lina Second", g: "F", r: 2, gr: 1, t: "40:00", gt: "40:10", p: "4:00 min/km", nat: "EG", legs: { s1: sp("9:20", 1), s2: sp("10:00", 2), s3: sp("10:20", 2), s4: sp("10:20", 2) } },
+      { id: "r3", k: "10k", b: "103", n: "Noor Third", g: "F", r: 3, gr: 2, t: "50:00", nat: "IL" },
+      { id: "r4", k: "10k", b: "104", n: "Zed Fourth", g: "M", r: 4, gr: 2, t: "55:00", nat: "SAU", c: "SA" },
+    ],
+  };
+  const R = readDetail(RUN)!;
+  const html = (d: RaceDetail, want: string | null = null) => render(createElement(ResultsBoard, { detail: d, rid: 9, want }));
+
+  it("reads the gun time, the pace and the country, never IL, and no longer a contest's metres or a row's c", () => {
+    expect(R.contests[0]).toMatchObject({ legs: ["s1", "s2", "s3", "s4"], d: "10K" });
+    expect(R.contests[0]).not.toHaveProperty("m");
+    expect(R.rows[3]).not.toHaveProperty("c");
+    expect(R.rows.map((r) => [r.gt, r.ct, r.p, r.nat])).toEqual([["38:25", "", "3:50 min/km", "SA"], ["40:10", "", "4:00 min/km", "EG"], ["", "", "", ""], ["", "", "", ""]]);
+    for (const bad of ["IL", "il", "SAU", "S", "1A", 5, null]) expect(countryCode(bad)).toBe("");
+    expect(R.rows[0].legs.map((l) => l.k)).toEqual(["s1", "s2", "s3", "s4"]);
+    expect(contestStats(R).get("10k")).toMatchObject({ n: 4, nats: { SA: 1, EG: 1 }, ct: false, p: true, legKs: ["s1", "s2", "s3", "s4"] });
+    expect(contestStats(D).get("oly")?.nats).toEqual({});
+  });
+
+  it("names the timing sections and the countries in the page's language", () => {
+    expect([splitNo("s1"), splitNo("s8"), splitNo("s9"), splitNo("s0"), splitNo("swim"), splitNo("s12")]).toEqual([1, 8, 0, 0, 0, 0]);
+    expect(legName("s3", T.en)).toBe("Split 3");
+    expect(legName("s3", T.ar)).toBe("المقطع 3");
+    // a transition is named, never shown as its key (2026-12-08, the S3F U20 Series Jeddah 3)
+    expect([legName("t1", T.en), legName("t2", T.en), legName("t1", T.ar), legName("t3", T.en)]).toEqual(["Transition 1", "Transition 2", "الانتقال 1", "T3"]);
+    expect(legName("run", T.en)).toBe("Run");
+    expect(legName("s2", serverLocalize(T, "fr"))).toBe("Section 2");
+    expect(legName("s2", serverLocalize(T, "ms"))).toBe("Bahagian 2");
+    for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).nats, l).not.toBe("Nationalities");
+    expect(countryName("SA", "en")).toBe("Saudi Arabia");
+    expect(countryName("EG", "ar")).toBe("مصر");
+    expect(countryName("ZZ", "en")).toBeTruthy();
+  });
+
+  it("draws the splits by name, the Nationalities card and an opened finisher's facts: Chip time (the finish), Gun time, Pace, Nationality", () => {
+    const h = html(R, "r1");
+    for (const n of [1, 2, 3, 4]) expect(h).toContain(`>Split ${n}</button>`);
+    expect(h).not.toContain(">Chip time</button>");
+    expect(h).toContain("<span>Split 1 · Fastest</span><strong dir=\"ltr\">9:20</strong><small><bdi>Lina Second</bdi></small>");
+    expect(h).toContain("<span>Average finish</span><strong dir=\"ltr\">45:50</strong></div>");
+    expect(h).toMatch(/Average finish.*<span>Nationalities<\/span><strong dir="ltr">2<\/strong>.*Split 1 · Fastest/s);
+    expect(h).toContain("<bdi>Bib 101 · Saudi Arabia</bdi>");
+    expect(h).toContain('<dl class="rs-ranks rs-facts"><div><dt>Chip time</dt><dd><bdi dir="ltr">38:20</bdi></dd></div><div><dt>Gun time</dt><dd><bdi dir="ltr">38:25</bdi></dd></div>'
+      + '<div><dt>Pace</dt><dd><bdi dir="ltr">3:50 min/km</bdi></dd></div><div><dt>Nationality</dt><dd><bdi>Saudi Arabia</bdi></dd></div></dl>');
+    expect(h).toMatch(/rs-sum.*rs-facts.*rs-split/s);
+    expect(h).toContain("background:#2f6fd6");
+    expect(h).toContain("background:#8b5cf6");
+    expect(h).not.toContain("<dt>Speed</dt>");
+    // a row with none of them: no facts
+    expect(html(R, "r3")).not.toContain("rs-facts");
+  });
+
+  it("leaves a race without these fields as it was", () => {
+    const h = render(createElement(ResultsBoard, { detail: D, rid: 7, want: D.rows[0].id }));
+    expect(h).not.toContain("rs-facts");
+    expect(h).not.toContain("Nationalities");
+  });
+});
+
+// A run's own details (the user, 2026-12-07, on the Def'e 5K: "extract all possible results and details and info you can";
+// the booking app's rider-results.js, rentals migration 20261207210000): chip and gun time, pace, nationality, the count
+// of an unnamed age group and the gun's time of day. Each is optional: the triathlon above has none and is drawn as before.
+const RUN5 = {
+  contests: [{ k: "5k", name: "5 km Run", name_ar: "جري 5 كم", team: false, link: "https://my.raceresult.com/430882/results#0_672D9B", cert: "https://my.raceresult.com/430882/details0/certificate/{x}/Certi%205km", d: "5 km", d_ar: "5 كم", at: "19:15:00" }],
+  rows: [
+    { id: "p678", x: "678", k: "5k", b: "1189", n: "Amin Abdullah", g: "M", nat: "AF", r: 1, gr: 1, ar: 1, an: 83, t: "16:08", ct: "16:06", p: "3:13 min/km" },
+    { id: "p12", x: "12", k: "5k", b: "20", n: "Sara Alzahrani", g: "F", nat: "sa", r: 2, gr: 1, ar: 2, an: 40, t: "23:06", ct: "16:00", p: "4:37 min/km" },
+    { id: "p13", x: "13", k: "5k", b: "21", n: "Omar Khalid", g: "M", nat: "SAU", r: 3, gr: 2, ar: 3, an: 83, t: "24:00", ct: "23:50", p: "4:48 min/km" },
+    { id: "p14", x: "14", k: "5k", b: "22", n: "Lina Haddad", g: "F", nat: "SA", r: 4, gr: 2, ar: 3, an: -2, t: "25:00", ct: "24:30", p: "5:00 min/km" },
+    { id: "p15", x: "15", k: "5k", b: "23", n: "Noor Aziz", g: "F", nat: "IL", r: 5, gr: 3, t: "26:00", ct: "27:00" },
+  ],
+};
+const R5 = readDetail(RUN5)!;
+const run = (o: Partial<{ g: "" | "F" | "M"; ag: string; sort: string; nat: string }> = {}) => viewRows(R5, { k: "5k", g: "", ag: "", sort: "finish", ...o });
+
+describe("a run's own details", () => {
+  it("keeps the chip time, the pace, the country, the age group's count and the gun's time of day; drops what it cannot use", () => {
+    expect(R5.contests[0].at).toBe("19:15:00");
+    expect(R5.rows[0]).toMatchObject({ t: "16:08", secs: 968, ct: "16:06", ctSecs: 966, p: "3:13 min/km", nat: "AF", an: 83, ag: "", ar: 1 });
+    expect(R5.rows.map((r) => r.nat)).toEqual(["AF", "SA", "", "SA", ""]);
+    expect(R5.rows.map((r) => r.an)).toEqual([83, 40, 83, null, null]);
+    expect(R5.rows[4]).toMatchObject({ ct: "27:00", p: "" });
+    expect(readDetail({ ...RUN5, rows: [{ ...RUN5.rows[0], ct: "x".repeat(40), p: "y".repeat(40) }] })!.rows[0]).toMatchObject({ ct: "x".repeat(20), ctSecs: null, p: "y".repeat(30) });
+    for (const at of ["7pm", "19:15:00:00", "1915", " ", 1915, null]) expect(readDetail({ ...RUN5, contests: [{ ...RUN5.contests[0], at }] })!.contests[0].at, String(at)).toBe("");
+    expect(readDetail({ ...RUN5, contests: [{ ...RUN5.contests[0], at: "7:05" }] })!.contests[0].at).toBe("7:05");
+  });
+  it("counts the countries, and knows the contest has chip times and paces", () => {
+    const s = contestStats(R5).get("5k")!;
+    expect(s.nats).toEqual({ AF: 1, SA: 2 });
+    expect([s.ct, s.p]).toEqual([true, true]);
+    expect(s.win?.n).toBe("Amin Abdullah");
+  });
+  it("sorts by the chip time, the places 1, 2, 3 ... in that order", () => {
+    const v = run({ sort: "ct" });
+    expect(v.map((x) => x.row.n)).toEqual(["Sara Alzahrani", "Amin Abdullah", "Omar Khalid", "Lina Haddad", "Noor Aziz"]);
+    expect(v.map((x) => x.place)).toEqual([1, 2, 3, 4, 5]);
+    expect(sortTime(v[0].row, "ct")).toBe("16:00");
+    expect(sortTime(v[0].row, "swim")).toBe("");
+    // by the gun time the organiser's own places stand
+    expect(run().map((x) => x.place)).toEqual([1, 2, 3, 4, 5]);
+    expect(run({ g: "F" }).map((x) => x.place)).toEqual([1, 2, 3]);
+  });
+  it("filters by a country, the places 1, 2, 3 ... among its finishers", () => {
+    const v = run({ nat: "SA" });
+    expect(v.map((x) => [x.row.n, x.place])).toEqual([["Sara Alzahrani", 1], ["Lina Haddad", 2]]);
+    expect(run({ nat: "SA", g: "F", sort: "ct" }).map((x) => [x.row.n, x.place])).toEqual([["Sara Alzahrani", 1], ["Lina Haddad", 2]]);
+    expect(run({ nat: "AF" }).map((x) => x.place)).toEqual([1]);
+    expect(run({ nat: "FR" })).toEqual([]);
+  });
+  it("works out the start and the finish on the clock from the gun's time of day", () => {
+    expect(rowClock(R5.rows[1], R5.contests[0])).toEqual({ start: "19:22:06", finish: "19:38:06" });
+    expect(rowClock(R5.rows[0], R5.contests[0])).toEqual({ start: "19:15:02", finish: "19:31:08" });
+    // a chip time longer than the gun time gives no start; no gun's time of day gives neither
+    expect(rowClock(R5.rows[4], R5.contests[0])).toEqual({ start: "", finish: "19:41:00" });
+    expect(rowClock(R5.rows[1], { at: "" })).toEqual({ start: "", finish: "" });
+    expect(rowClock({ secs: null, ctSecs: 960 }, R5.contests[0])).toEqual({ start: "", finish: "" });
+    expect(clockAt("19:15", 61)).toBe("19:16:01");
+    expect(clockAt("7:05:09", 0)).toBe("7:05:09");
+    expect(clockAt("23:59:30", 45)).toBe("0:00:15");
+    expect(clockAt("19:75", 10)).toBe("");
+    expect(clockAt("19:15:00", -1)).toBe("");
+    expect(clockAt("19:15:00", null)).toBe("");
+  });
+  it("places a finisher in an age group the race does not name, out of the organiser's count", () => {
+    const s = contestStats(R5).get("5k");
+    expect(ageRank(R5.rows[1], s)).toBe("2/40");
+    expect(ageRank(R5.rows[3], s)).toBe("");
+    expect(ageRank(R5.rows[4], s)).toBe("");
+    // a named group counts its own finishers, as before
+    const t = contestStats(D).get("oly");
+    expect(ageRank(D.rows[1], t)).toBe("2/3");
+    expect(ageRank({ ag: "M16-44", ar: null, an: null }, t)).toBe("");
+  });
+  it("names a country in the page's language, and lists a contest's countries by name with their counts", () => {
+    expect(countryName("AF", "en")).toBe("Afghanistan");
+    expect(countryName("SA", "ar")).toMatch(/السعودية/);
+    const s = contestStats(R5).get("5k");
+    expect(countryList(s, "en")).toEqual([{ k: "AF", name: "Afghanistan", n: 1 }, { k: "SA", name: "Saudi Arabia", n: 2 }]);
+    expect(countryList(s, "ar").map((x) => x.k).sort()).toEqual(["AF", "SA"]);
+    expect(countryList(undefined, "en")).toEqual([]);
+  });
+  it("draws the run's board: Gun time and Chip time to sort by and in columns, a Pace column, the nationality filter and number", () => {
+    const h = render(createElement(ResultsBoard, { detail: R5, rid: 9 }));
+    expect(h).not.toContain('role="tablist"');
+    for (const s of ["Gun time", "Chip time"]) expect(h).toContain(`>${s}</button>`);
+    expect(h).not.toContain(">Finish</button>");
+    expect(h).toMatch(/<span class="rs-c">Chip time<\/span><span class="rs-c">Pace<\/span><span class="rs-c rs-c-on">Gun time<\/span><span class="rs-c">Behind first<\/span>/);
+    expect(h).toContain("--rs-cols:44px minmax(0,1fr)  84px 104px 92px 84px 16px");
+    expect(h).toContain('<span class="rs-c rs-c-leg" dir="ltr">16:06</span><span class="rs-c rs-c-pace" dir="ltr">3:13 min/km</span>');
+    expect(h).toMatch(/<span>Nationalities<\/span><strong dir="ltr">2<\/strong>/);
+    expect(h).toMatch(/<span class="rs-vh">Nationality<\/span><select><option value="" selected="">All nationalities<\/option><option value="AF">Afghanistan \(1\)<\/option><option value="SA">Saudi Arabia \(2\)<\/option><\/select>/);
+    expect(h).toContain("<bdi>Bib 1189 · Afghanistan</bdi>");
+    expect(h).toContain("<bdi>Bib 21</bdi>");
+    expect(h).not.toMatch(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}☀-➿]/u);
+  });
+  it("opens a runner on the facts: gun and chip time, pace, the clock and the nationality; the age group out of its count", () => {
+    const h = render(createElement(ResultsBoard, { detail: R5, rid: 9, want: "p12" }));
+    expect(h).toContain('<dt>Age group</dt><dd><bdi dir="ltr">2/40</bdi></dd>');
+    const facts = /<dl class="rs-ranks rs-facts">(.*?)<\/dl>/.exec(h)?.[1] ?? "";
+    expect(facts.match(/<dt>(.*?)<\/dt>/g)?.map((x) => x.replace(/<[^>]+>/g, ""))).toEqual(["Gun time", "Chip time", "Pace", "Started at", "Finished at", "Nationality"]);
+    expect(facts).toContain('<dt>Gun time</dt><dd><bdi dir="ltr">23:06</bdi></dd>');
+    expect(facts).toContain('<dt>Chip time</dt><dd><bdi dir="ltr">16:00</bdi></dd>');
+    expect(facts).toContain('<dt>Pace</dt><dd><bdi dir="ltr">4:37 min/km</bdi></dd>');
+    expect(facts).toContain('<dt>Started at</dt><dd><bdi dir="ltr">19:22:06</bdi></dd>');
+    expect(facts).toContain('<dt>Finished at</dt><dd><bdi dir="ltr">19:38:06</bdi></dd>');
+    expect(facts).toContain("<dt>Nationality</dt><dd><bdi>Saudi Arabia</bdi></dd>");
+    // the gun time and the nationality are said once
+    expect(h.match(/<dt>Gun time<\/dt>/g)).toHaveLength(1);
+    expect(h.match(/<dt>Nationality<\/dt>/g)).toHaveLength(1);
+    expect(h.match(/<span>Nationalities<\/span>/g)).toHaveLength(1);
+    expect(h).toContain('href="https://my.raceresult.com/430882/details0/certificate/12/Certi%205km"');
+    // a runner with no country, no pace and a chip time past the gun time: only what can be told
+    const h5 = render(createElement(ResultsBoard, { detail: R5, rid: 9, want: "p15" }));
+    expect((/<dl class="rs-ranks rs-facts">(.*?)<\/dl>/.exec(h5)?.[1] ?? "").match(/<dt>(.*?)<\/dt>/g)?.map((x) => x.replace(/<[^>]+>/g, ""))).toEqual(["Gun time", "Chip time", "Finished at"]);
+    expect(h5).not.toContain("<dt>Age group</dt>");
+  });
+  it("leaves a triathlon as it was: no run columns, filter, number or facts", () => {
+    expect(D.contests.every((c) => c.at === "")).toBe(true);
+    expect(D.rows.every((r) => r.ct === "" && r.ctSecs === null && r.p === "" && r.nat === "" && r.gt === "" && r.an === null)).toBe(true);
+    const s = contestStats(D).get("oly")!;
+    expect([s.nats, s.ct, s.p]).toEqual([{}, false, false]);
+    expect(viewRows(D, { k: "oly", g: "", ag: "", sort: "ct" }).map((x) => x.place)).toEqual([1, 2, 3, 4, 5, 6]);
+    const first = D.rows.find((r) => r.k === "oly")!;
+    const h = render(createElement(ResultsBoard, { detail: readDetail({ ...DETAIL, rows: DETAIL.rows.map((r, i) => (r && i === 0 ? { ...r, id: "t1" } : r)) })!, rid: 7, want: "t1" }));
+    for (const s of ["Gun time", "Chip time", "Nationalit", "Started at", "Finished at", "rs-facts", "rs-c-pace", "rs-nat"]) expect(h, s).not.toContain(s);
+    expect(h).toContain(">Finish</button>");
+    expect(h).toContain("--rs-cols:44px minmax(0,1fr) 84px 84px 84px 92px 84px 16px");
+    expect(h).toContain(`<dt>Age group</dt><dd><bdi dir="ltr">1/3</bdi></dd>`);
+    expect(h).toContain(`<bdi>Bib ${first.b} · ${first.ag}</bdi>`);
+  });
+  it("goes with groups and doubles: a country is counted among the finishers only, and a row says its country and then its partner", () => {
+    const P = readDetail({
+      contests: [{ k: "dbl", name: "Mixed Doubles", team: false, pair: true, at: "06:30" }],
+      rows: [
+        { id: "a1", k: "dbl", b: "1", n: "Adam Reed", g: "M", nat: "GB", r: 1, t: "40:00", ct: "39:50", w: "Olivia Sutton", tm: "Team 43" },
+        { id: "a2", k: "dbl", b: "2", n: "Olivia Sutton", g: "F", nat: "SA", r: 1, t: "40:00", ct: "39:50", w: "Adam Reed", tm: "Team 43" },
+        { id: "a3", k: "dbl", b: "3", n: "Hana Saleh", g: "F", nat: "EG", t: "DNF", w: "Omar Saleh", tm: "Team 7" },
+      ],
+    })!;
+    const s = contestStats(P).get("dbl")!;
+    expect([s.n, s.nats, s.ct]).toEqual([1, { GB: 1, SA: 1 }, true]);
+    expect(P.rows[0]).toMatchObject({ w: "Olivia Sutton", tm: "Team 43", nat: "GB", ct: "39:50" });
+    const h = render(createElement(ResultsBoard, { detail: P, rid: 9, want: "a1" }));
+    expect(h).toContain("<bdi>Bib 1 · United Kingdom · with Olivia Sutton</bdi>");
+    expect(h).toMatch(/<p class="rs-sum rs-pair">.*?<\/p><dl class="rs-ranks rs-facts">/);
+    expect(h).toContain('<dt>Finished at</dt><dd><bdi dir="ltr">7:10:00</bdi></dd>');
+    expect(h).toMatch(/<option value="SA">Saudi Arabia \(1\)<\/option><option value="GB">United Kingdom \(1\)<\/option><\/select>/);
+    expect(h).toContain(">Chip time</button>");
+  });
+  it("says a gun time beside a finish that is the chip time (gt), and a chip time beside one that is the gun time (ct)", () => {
+    const M = readDetail({
+      contests: [{ k: "10k", name: "10K", at: "06:00:00" }],
+      rows: [
+        { id: "m1", k: "10k", b: "1", n: "Omar First", g: "M", r: 1, t: "38:20", gt: "38:25", nat: "SA" },
+        { id: "m2", k: "10k", b: "2", n: "Lina Second", g: "F", r: 2, t: "40:10", ct: "40:00", gt: "41:00", nat: "SA", p: "4:00 min/km" },
+        { id: "m3", k: "10k", b: "3", n: "Zed Third", g: "M", r: 3, t: "50:00", nat: "EG" },
+      ],
+    })!;
+    const s = contestStats(M).get("10k")!;
+    expect(s.nats).toEqual({ SA: 2, EG: 1 });
+    expect(viewRows(M, { k: "10k", g: "", ag: "", sort: "finish", nat: "SA" }).map((x) => [x.row.id, x.place])).toEqual([["m1", 1], ["m2", 2]]);
+    const names = (h: string) => (/<dl class="rs-ranks rs-facts">(.*?)<\/dl>/.exec(h)?.[1] ?? "").match(/<dt>(.*?)<\/dt>/g)?.map((x) => x.replace(/<[^>]+>/g, ""));
+    const h = render(createElement(ResultsBoard, { detail: M, rid: 9, want: "m2" }));
+    expect(h.match(/<span>Nationalities<\/span>/g)).toHaveLength(1);
+    expect(h).toMatch(/<span>Nationalities<\/span><strong dir="ltr">2<\/strong>/);
+    // the row's own chip time wins: the finish is the gun time, and gt is not said again
+    expect(names(h)).toEqual(["Gun time", "Chip time", "Pace", "Started at", "Finished at", "Nationality"]);
+    expect(h).toContain('<dt>Gun time</dt><dd><bdi dir="ltr">40:10</bdi></dd>');
+    expect(h).toContain('<dt>Chip time</dt><dd><bdi dir="ltr">40:00</bdi></dd>');
+    expect(h).toContain("<bdi>Bib 1 · Saudi Arabia</bdi>");
+    const h1 = render(createElement(ResultsBoard, { detail: M, rid: 9, want: "m1" }));
+    expect(names(h1)).toEqual(["Chip time", "Gun time", "Finished at", "Nationality"]);
+    expect(h1).toContain('<dt>Chip time</dt><dd><bdi dir="ltr">38:20</bdi></dd>');
+    // IL is never a country
+    expect(readDetail({ ...RUN5, rows: [{ ...RUN5.rows[0], nat: "il" }] })!.rows[0].nat).toBe("");
+  });
+  it("has the run's words in Arabic as the booking app says them, and in every language", () => {
+    expect(T.ar).toMatchObject({ chip: "وقت الشريحة", gun: "الوقت الرسمي", nat: "الجنسية", allNat: "كل الجنسيات", nats: "الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول" });
+    expect(serverLocalize(T, "fr")).toMatchObject({ chip: "Temps réel", gun: "Temps officiel", allNat: "Toutes les nationalités" });
+    for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).allNat, l).not.toBe("All nationalities");
+  });
+});
+
+// A lap race (2026-12-08, a cycling criterium at Jeddah Corniche Circuit; rentals migration 20261208210000): a row's lc
+// (laps ridden; a lapped rider is a DNF with the laps done), a contest's lc (the race's laps), times to the hundredth.
+const CRIT = {
+  contests: [{ k: "men", name: "Men", lc: 7 }, { k: "women", name: "Women" }],
+  rows: [
+    { id: "c1", k: "men", b: "1", n: "Fahad First", g: "M", r: 1, t: "1:05:54.10", lc: 7, p: "41.2 km/h" },
+    { id: "c2", k: "men", b: "2", n: "Sami Second", g: "M", r: 2, t: "1:05:54.76", lc: 7 },
+    { id: "c3", k: "men", b: "3", n: "Ali Fivelaps", g: "M", t: "DNF", lc: 5, p: "38.0 km/h" },
+    { id: "c4", k: "men", b: "4", n: "Omar Sixlaps", g: "M", t: "DNF", lc: 6 },
+    { id: "c5", k: "men", b: "5", n: "Zaid Nolaps", g: "M", t: "DNF" },
+    { id: "c6", k: "women", b: "6", n: "Lina Three", g: "F", r: 1, t: "59:07.55", lc: 3 },
+  ],
+};
+const CR = readDetail(CRIT)!;
+
+describe("a lap race: the laps and times to the hundredth", () => {
+  it("reads hundredths, and still nothing for what is not a time", () => {
+    expect(timeSecs("59:07.55")).toBeCloseTo(3547.55, 6);
+    expect(timeSecs("1:05:54.10")).toBeCloseTo(3954.1, 6);
+    expect(timeSecs("1:05:54")).toBe(3954);
+    for (const bad of ["59:07.", "59:07.5x", "DNF", "1:05:54.10.2"]) expect(timeSecs(bad), bad).toBeNull();
+  });
+  it("says times, gaps and averages to the hundredth, and whole seconds as before", () => {
+    expect(clockText(3547.55)).toBe("59:07.55");
+    expect(clockText(3954.1)).toBe("1:05:54.10");
+    expect(clockText(600)).toBe("10:00");
+    expect(clockText(59.999)).toBe("1:00");
+    expect(gapText((timeSecs("1:05:54.76") as number) - (timeSecs("1:05:54.10") as number))).toBe("+0:00.66");
+    expect(gapText(245)).toBe("+4:05");
+    expect(behindFirst(CR.rows[1], contestStats(CR).get("men"))).toBe("+0:00.66");
+    // the clock of day floors the hundredths
+    expect(clockAt("19:15:00", 59.6)).toBe("19:15:59");
+  });
+  it("reads a row's laps and a contest's laps; anything but a whole number above 0 is none", () => {
+    expect(CR.contests.map((c) => c.lc)).toEqual([7, null]);
+    expect(CR.rows.map((r) => r.lc)).toEqual([7, 7, 5, 6, null, 3]);
+    for (const lc of ["x", 0, -2, 2.5, null]) {
+      const d = readDetail({ contests: [{ ...CRIT.contests[0], lc }], rows: [{ ...CRIT.rows[0], lc }] })!;
+      expect([d.contests[0].lc, d.rows[0].lc], String(lc)).toEqual([null, null]);
+    }
+    expect(readDetail({ contests: [CRIT.contests[0]], rows: [{ ...CRIT.rows[0], lc: "4" }] })!.rows[0].lc).toBe(4);
+    // lp is another field (a leg's lap times): never read as the laps
+    const L = readDetail({ contests: [{ k: "men", name: "Men", lp: 7 }], rows: [{ ...CRIT.rows[0], lc: undefined, lp: 7 }] })!;
+    expect([L.contests[0].lc, L.rows[0].lc]).toEqual([null, null]);
+    expect(contestStats(CR).get("men")!.lc).toBe(true);
+    expect(contestStats(R5).get("5k")!.lc).toBe(false);
+  });
+  it("lists the places first, then a lapped rider with more laps before one with fewer, then the rest", () => {
+    const v = viewRows(CR, { k: "men", g: "", ag: "", sort: "finish" });
+    expect(v.map((x) => [x.row.id, x.place])).toEqual([["c1", 1], ["c2", 2], ["c4", null], ["c3", null], ["c5", null]]);
+  });
+  it("says the laps of an opened row: n of m when the contest has its laps, else n", () => {
+    expect(lapCountText(CR.rows[2], CR.contests[0], T.en.lapsOf)).toBe("5 of 7");
+    expect(lapCountText(CR.rows[2], CR.contests[0], T.ar.lapsOf)).toBe("5 من 7");
+    expect(lapCountText(CR.rows[2], CR.contests[0], serverLocalize(T, "ur").lapsOf)).toBe("7 میں سے 5");
+    expect(lapCountText(CR.rows[5], CR.contests[1], T.en.lapsOf)).toBe("3");
+    expect(lapCountText(CR.rows[4], CR.contests[0], T.en.lapsOf)).toBe("");
+    expect(serverLocalize(T, "fr")).toMatchObject({ lapsC: "Tours" });
+    for (const l of LOCALE_CODES) if (!["en", "tl"].includes(l)) expect(serverLocalize(T, l).lapsC, l).not.toBe("Laps");
+  });
+  it("draws a Laps column after the pace and the laps before the pace in an opened row; a race without laps has neither", () => {
+    const names = (h: string) => (/<dl class="rs-ranks rs-facts">(.*?)<\/dl>/.exec(h)?.[1] ?? "").match(/<dt>(.*?)<\/dt>/g)?.map((x) => x.replace(/<[^>]+>/g, ""));
+    const h = render(createElement(ResultsBoard, { detail: CR, rid: 9, want: "c3" }));
+    expect(h).toMatch(/<span class="rs-c">Pace<\/span><span class="rs-c">Laps<\/span><span class="rs-c rs-c-on">Finish<\/span>/);
+    expect(h).toContain('<span class="rs-c rs-c-lc" dir="ltr">5</span>');
+    expect(names(h)).toEqual(["Laps", "Pace"]);
+    expect(h).toContain("<dt>Laps</dt><dd><bdi>5 of 7</bdi></dd>");
+    const h6 = render(createElement(ResultsBoard, { detail: readDetail({ ...CRIT, contests: [{ k: "men", name: "Men" }] })!, rid: 9, want: "c3" }));
+    expect(h6).toContain('<dt>Laps</dt><dd><bdi dir="ltr">5</bdi></dd>');
+    expect(render(createElement(ResultsBoard, { detail: R5, rid: 9 }))).not.toContain("Laps");
   });
 });

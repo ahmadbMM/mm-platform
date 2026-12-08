@@ -3403,6 +3403,16 @@
   "Finishers": "Finisher",
   "Strongest leg": "Stärkste Disziplin",
   "Team": "Team",
+  "Teams": "Teams",
+  "{0} teams": "{0} Teams",
+  "with {0}": "mit {0}",
+  "Split {0}": "Abschnitt {0}",
+  "Laps": "Runden",
+  "Lap {0}": "Runde {0}",
+  "Fastest lap": "Schnellste Runde",
+  "Transition {0}": "Wechsel {0}",
+  "Gun time": "Bruttozeit",
+  "Nationalities": "Nationalitäten",
   "Top {0}%": "Top {0} %",
   "{0} faster than average": "{0} schneller als der Durchschnitt",
   "{0} slower than average": "{0} langsamer als der Durchschnitt",
@@ -3420,5 +3430,10 @@
   "This result is already linked to another account. Contact us if it is yours.": "Dieses Ergebnis ist bereits mit einem anderen Konto verknüpft. Melde dich bei uns, wenn es deins ist.",
   "You have several requests waiting. Please wait for our team to answer them.": "Du hast mehrere offene Anfragen. Bitte warte auf die Antwort unseres Teams.",
   "Your part of the race": "Dein Teil des Rennens",
-  "Your result is on your account": "Dein Ergebnis ist in deinem Konto"
+  "Your result is on your account": "Dein Ergebnis ist in deinem Konto",
+  "All nationalities": "Alle Staatsangehörigkeiten",
+  "Chip time": "Nettozeit",
+  "Finished at": "Im Ziel um",
+  "Started at": "Gestartet um",
+  "{0} of {1}": "{0} von {1}"
 }

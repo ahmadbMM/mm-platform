@@ -5,20 +5,20 @@ import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { Link } from "@/i18n/navigation";
 import { ArrowIcon } from "@/components/site/Icons";
 import { contestName, myFigures, personalBests, pick, resultDate, resultRowHref, type MyResult } from "@/lib/results";
-import { T, type ResultsWords } from "./Results.text";
+import { T, legName } from "./Results.text";
 
-// My results on micromobility.sa/results (the user, 2026-12-06: "add a way to link each account with he's/she's ranking
+// My results, on the account since 2026-12-08 (/account/results, components/account/AccResults.tsx; on /results before) (the user, 2026-12-06: "add a way to link each account with he's/she's ranking
 // and record from the list ... people can see their rankings and previous participations from their account page";
 // rentals migration 20261207003000; the booking app's rider-results.js _rsmHtml, _rsmCard, _rsmPbHtml): for a signed-in
-// rider with results on the account (my_results, read on the server: page.tsx), above the posts. Personal bests per
+// rider with results on the account (my_results, read on the server: the account page), under the title it is given. Personal bests per
 // distance (the best finish among their own races and the best of each leg, a relay's own legs counted; linked results
 // only), then a card per result - the event, the contest, the date, the place out of how many and the time (a relay: the
 // team and the rider's own legs, one leg's place and time when there is one) - that opens the post on its row. One that
 // waits for staff says so and can be taken back (Cancel request, /api/account/results/links).
 
-const legWord = (k: string, w: ResultsWords) => (k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : k.charAt(0).toUpperCase() + k.slice(1));
+const legWord = legName;
 
-export default function MyResults({ items: items0 }: { items: MyResult[] }) {
+export default function MyResults({ items: items0, title }: { items: MyResult[]; title: string }) {
   const w = useLocalize(T);
   const locale = useTxLocale();
   const [items, setItems] = useState(items0);
@@ -36,7 +36,7 @@ export default function MyResults({ items: items0 }: { items: MyResult[] }) {
   };
   return (
     <section className="rsm" aria-labelledby="rsm-h">
-      <h2 id="rsm-h" className="rsm-h">{w.myResults}</h2>
+      <h2 id="rsm-h" className="rsm-h">{title}</h2>
       {pbs.length > 0 && (
         <div className="rsm-pbs">
           <h3 className="rsm-h3">{w.pbs}</h3>
@@ -81,7 +81,6 @@ export default function MyResults({ items: items0 }: { items: MyResult[] }) {
           );
         })}
       </ul>
-      <h2 className="rsm-h rsm-all">{w.all}</h2>
     </section>
   );
 }

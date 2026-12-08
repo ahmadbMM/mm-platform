@@ -3403,6 +3403,15 @@
   "Finishers": "फ़िनिशर",
   "Strongest leg": "सबसे मज़बूत चरण",
   "Team": "टीम",
+  "Teams": "टीमें",
+  "{0} teams": "{0} टीमें",
+  "with {0}": "{0} के साथ",
+  "Split {0}": "खंड {0}",
+  "Lap {0}": "चक्कर {0}",
+  "Fastest lap": "सबसे तेज़ चक्कर",
+  "Transition {0}": "ट्रांज़िशन {0}",
+  "Gun time": "गन टाइम",
+  "Nationalities": "राष्ट्रीयताएँ",
   "Top {0}%": "शीर्ष {0}%",
   "{0} faster than average": "औसत से {0} तेज़",
   "{0} slower than average": "औसत से {0} धीमा",
@@ -3420,5 +3429,11 @@
   "This result is already linked to another account. Contact us if it is yours.": "यह परिणाम पहले से किसी और खाते से जुड़ा है। अगर यह आपका है तो हमसे संपर्क करें।",
   "You have several requests waiting. Please wait for our team to answer them.": "आपके कई अनुरोध लंबित हैं। कृपया हमारी टीम के उत्तर की प्रतीक्षा करें।",
   "Your part of the race": "दौड़ में आपका हिस्सा",
-  "Your result is on your account": "आपका परिणाम आपके खाते में है"
+  "Your result is on your account": "आपका परिणाम आपके खाते में है",
+  "All nationalities": "सभी राष्ट्रीयताएँ",
+  "Chip time": "चिप समय",
+  "Finished at": "समाप्त किया",
+  "Started at": "शुरू किया",
+  "Laps": "लैप",
+  "{0} of {1}": "{1} में से {0}"
 }

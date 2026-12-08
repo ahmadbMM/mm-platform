@@ -3403,6 +3403,16 @@
   "Finishers": "Финишёры",
   "Strongest leg": "Сильнейший этап",
   "Team": "Команда",
+  "Teams": "Команды",
+  "{0} teams": "Команд: {0}",
+  "with {0}": "В паре: {0}",
+  "Split {0}": "Отрезок {0}",
+  "Laps": "Круги",
+  "Lap {0}": "Круг {0}",
+  "Fastest lap": "Самый быстрый круг",
+  "Transition {0}": "Транзит {0}",
+  "Gun time": "Время по выстрелу",
+  "Nationalities": "Гражданства",
   "Top {0}%": "Топ-{0}%",
   "{0} faster than average": "Быстрее среднего на {0}",
   "{0} slower than average": "Медленнее среднего на {0}",
@@ -3420,5 +3430,10 @@
   "This result is already linked to another account. Contact us if it is yours.": "Этот результат уже привязан к другому аккаунту. Свяжитесь с нами, если он ваш.",
   "You have several requests waiting. Please wait for our team to answer them.": "У вас несколько запросов на рассмотрении. Пожалуйста, дождитесь ответа нашей команды.",
   "Your part of the race": "Ваш этап гонки",
-  "Your result is on your account": "Ваш результат добавлен в аккаунт"
+  "Your result is on your account": "Ваш результат добавлен в аккаунт",
+  "All nationalities": "Все гражданства",
+  "Chip time": "Чистое время",
+  "Finished at": "Время финиша",
+  "Started at": "Время старта",
+  "{0} of {1}": "{0} из {1}"
 }

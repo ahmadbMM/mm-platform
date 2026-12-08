@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { Link } from "@/i18n/navigation";
 import ResultView, { FlagIcon } from "@/components/results/ResultView";
-import { T } from "@/components/results/Results.text";
+import { T, legName } from "@/components/results/Results.text";
 import { RESULTS_PATH, contestName, myFigures, pick, readMyResult, readPost, resultDate, resultHref, resultRowHref, titleOf, type MyResult, type ResultPost } from "@/lib/results";
 import type { ResultsWords } from "@/components/results/Results.text";
 
@@ -113,7 +113,7 @@ function ResultsPopup({ post, onClose }: { post: ResultPost; onClose: () => void
   );
 }
 
-const legWord = (k: string, w: ResultsWords) => (k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : k.charAt(0).toUpperCase() + k.slice(1));
+const legWord = (k: string, w: ResultsWords) => legName(k, w);
 
 /** A result staff linked to the account: once. */
 function LinkedPopup({ x, onClose }: { x: MyResult; onClose: () => void }) {

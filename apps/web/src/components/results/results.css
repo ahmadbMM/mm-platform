@@ -89,6 +89,10 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-tabs::-webkit-scrollbar { display: none; }
 .rs-tabs button { flex: 1 0 auto; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; font-size: 14px; white-space: nowrap; color: #2e352f; }
 .rs-tabs button[aria-selected="true"] { background: #fff; color: #1a1919; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+/* the groups of contests (a race, then its divisions as the tabs): pills over the tabs, wrapping */
+.rs-grps { display: flex; flex-wrap: wrap; gap: 6px; }
+.rs-grps button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; font-weight: 700; font-size: 14px; color: #2e352f; }
+.rs-grps button[aria-pressed="true"] { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
 .rs-filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-block-end: 4px; }
 .rs-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; }
 .rs-seg button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; font-size: 13.5px; color: #2e352f; }
@@ -142,6 +146,10 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-ranks div { padding: 10px 12px; border-radius: 12px; background: #f6f3ec; }
 .rs-ranks dt { font-size: 12px; font-weight: 700; color: #57605a; }
 .rs-ranks dd { margin: 2px 0 0; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* a running race's facts under the ranks: pace, speed, gun time, nationality */
+.rs-facts dd { font-size: 15px; overflow-wrap: anywhere; }
+/* a run's nationality filter (2026-12-07) */
+.rs-nat select { max-inline-size: 100%; }
 .rs-org { justify-self: start; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; color: #077a4b; font-weight: 700; font-size: 14.5px; text-decoration: none; }
 .rs-org:hover { text-decoration: underline; }
 @media (max-width: 640px) {
@@ -186,6 +194,16 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-leg-p { grid-area: p; font-size: 13px; color: #57605a; white-space: nowrap; }
 .rs-leg-t { grid-area: t; font-weight: 800; font-size: 15px; font-variant-numeric: tabular-nums; }
 .rs-leg-r { grid-area: r; font-size: 13px; color: #2e352f; }
+.rs-laps-w { grid-column: 1 / -1; margin-top: 6px; }
+.rs-laps-h { margin: 0 0 4px; font-size: 12.5px; font-weight: 700; color: #57605a; }
+.rs-laps { list-style: none; margin: 0; padding: 0; }
+.rs-lap { display: grid; grid-template-columns: minmax(0, auto) minmax(40px, 1fr) auto auto; grid-template-areas: "n b p t" "r r r r"; align-items: center; gap: 2px 10px; padding: 6px 0; border-top: 1px dashed #ddd6c8; font-size: 13px; }
+.rs-lap-n { grid-area: n; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; font-weight: 600; }
+.rs-lap-b { grid-area: b; block-size: 6px; border-radius: 3px; background: #e7e1d4; overflow: hidden; }
+.rs-lap-b > i { display: block; block-size: 100%; border-radius: 3px; }
+.rs-lap-p { grid-area: p; color: #57605a; white-space: nowrap; }
+.rs-lap-t { grid-area: t; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rs-lap-r { grid-area: r; font-size: 12.5px; color: #2e352f; }
 .rs-best { font-style: normal; font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(7, 122, 75, .14); color: #077a4b; }
 .rs-outs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .rs-cert { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #077a4b; color: #077a4b; font-weight: 700; font-size: 14.5px; text-decoration: none; background: #fff; }
@@ -231,3 +249,44 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rsm-cancel:disabled { opacity: .6; cursor: default; }
 .rs-linked { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #f6f3ec; }
 .rs-linked .rs-time { font-size: 16px; }
+
+/* The Results section (2026-12-08): Races | Leaderboards, the races' search, "Your result" on a post the account ran in */
+.rs-page h1 + .rs-parts { margin-top: -12px; }
+.rs-parts { display: flex; gap: 2px; width: fit-content; max-width: 100%; margin: 0 0 20px; padding: 4px; border-radius: 999px; background: rgba(0, 0, 0, .06); }
+.rs-part { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 999px; color: #57605a; font-size: 15px; font-weight: 700; text-decoration: none; }
+.rs-part:hover { color: #1a1919; }
+.rs-part.active { background: #fff; color: #1a1919; font-weight: 800; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.rs-part:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+.rs-find { display: flex; align-items: center; gap: 8px; max-width: 760px; min-height: 48px; margin: 0 0 14px; padding: 0 14px; background: #fff; border: 1px solid rgba(0, 0, 0, .14); border-radius: 999px; color: #57605a; box-sizing: border-box; }
+.rs-find:focus-within { outline: 2px solid #077a4b; outline-offset: 2px; }
+.rs-find input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 16px; color: #1a1919; outline: none; }
+.rs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rs-item.mine { border-color: rgba(7, 122, 75, .35); }
+.rs-item-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.rs-tag { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; background: #077a4b; color: #fbf9f4; font-size: 12px; font-weight: 800; }
+.rs-page .lb-page { max-width: 760px; margin: 0; }
+.rs-page .lb-h { font-size: 20px; letter-spacing: -.4px; margin: 0; }
+
+/* Account > My results (2026-12-08): the year's numbers, the places on the boards, "Is this you?" */
+.rsy { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.rsy-c { display: grid; gap: 2px; padding: 12px 14px; background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 14px; }
+.rsy-c span { color: #57605a; font-size: 12.5px; font-weight: 700; }
+.rsy-c strong { font-size: 22px; font-weight: 800; letter-spacing: -.4px; }
+.rsp { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 16px; overflow: hidden; }
+.rsp li + li { border-top: 1px solid rgba(0, 0, 0, .06); }
+.rsp a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 52px; padding: 6px 16px; color: #1a1919; text-decoration: none; }
+.rsp a:hover { background: rgba(7, 122, 75, .05); }
+.rsp a:focus-visible { outline: 2px solid #077a4b; outline-offset: -2px; }
+.rsp-r { min-width: 2.6em; font-weight: 800; color: #077a4b; }
+.rsp-n { font-weight: 700; min-width: 0; }
+.rsp-v { font-weight: 700; color: #4a4843; font-size: 14px; white-space: nowrap; }
+.rsa { display: flex; flex-direction: column; gap: 18px; }
+.rsa-h { margin: 0 0 8px; font-size: 17px; font-weight: 800; }
+.rsa-you { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 16px 18px; background: #fff; border: 1px dashed rgba(7, 122, 75, .45); border-radius: 16px; }
+.rsa-you p { margin: 4px 0 0; color: #4a4843; font-size: 14px; }
+.rsa-go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #077a4b; color: #fbf9f4; font-weight: 700; text-decoration: none; }
+.rsa-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+.rsa-note { margin: 0; color: #57605a; font-size: 14px; }
+.rsa-link { color: #077a4b; font-weight: 700; }
+.rsa .rsm { margin-block-end: 0; }
+.rsa .rsm-h { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: 0; }

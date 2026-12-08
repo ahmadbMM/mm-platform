@@ -3403,6 +3403,16 @@
   "Finishers": "Concluíram",
   "Strongest leg": "Melhor etapa",
   "Team": "Equipe",
+  "Teams": "Equipes",
+  "{0} teams": "{0} equipes",
+  "with {0}": "com {0}",
+  "Split {0}": "Trecho {0}",
+  "Laps": "Voltas",
+  "Lap {0}": "Volta {0}",
+  "Fastest lap": "Volta mais rápida",
+  "Transition {0}": "Transição {0}",
+  "Gun time": "Tempo oficial",
+  "Nationalities": "Nacionalidades",
   "Top {0}%": "Top {0}%",
   "{0} faster than average": "{0} mais rápido que a média",
   "{0} slower than average": "{0} mais lento que a média",
@@ -3420,5 +3430,10 @@
   "This result is already linked to another account. Contact us if it is yours.": "Este resultado já está vinculado a outra conta. Fale conosco se ele for seu.",
   "You have several requests waiting. Please wait for our team to answer them.": "Você tem vários pedidos pendentes. Aguarde a resposta da nossa equipe.",
   "Your part of the race": "Sua parte da prova",
-  "Your result is on your account": "Seu resultado está na sua conta"
+  "Your result is on your account": "Seu resultado está na sua conta",
+  "All nationalities": "Todas as nacionalidades",
+  "Chip time": "Tempo de chip",
+  "Finished at": "Chegada às",
+  "Started at": "Partida às",
+  "{0} of {1}": "{0} de {1}"
 }

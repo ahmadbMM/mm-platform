@@ -113,6 +113,10 @@ import HomeScreen from "@/components/store/after/HomeScreen";
 import { APP_META } from "@/lib/sx-B4";
 import { rideCompleted, ticketGroups } from "@/lib/tickets";
 import { weekStreak } from "@/lib/ride-record";
+import AccResults from "@/components/account/AccResults";
+import { rsecWords } from "@/components/results/ResultsSection.words";
+import { readBoardPlaces } from "@/lib/distance-board-server";
+import { readMyResultsFor } from "@/lib/results-server";
 
 // micromobility.sa/account - sign in with the Micromobility account riders book with; signed in, the booking app's own
 // Account (the user, 2026-11-19: "i want the account page to be very similar on main for it on booking app"): the profile
@@ -126,6 +130,8 @@ import { weekStreak } from "@/lib/ride-record";
 // message the app sent; lib/account-notify.ts), Activity > Learn to ride for a learner (lib/learn-ladder.ts), the
 // new-badge pop-up on every view (BadgeCelebrate, lib/badge-cheer.ts) and a company challenge's join link kept through
 // the sign-in (CompanyLink, lib/company-link.ts).
+// Activity > My results (2026-12-08, /account/results; components/account/AccResults.tsx): the account owner's own race
+// results, personal bests, year and places on the leaderboards; everyone's race posts are in Results (/results).
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const TYPE_NAME: Record<string, { en: string; ar: string }> = {
   Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق كربون"),
@@ -135,7 +141,7 @@ const TECH_WA = "966579543997";
 /** The titles of the pages whose words are not the menu's own. */
 const titlesOf = (locale: string): PageTitles => {
   const n = notifyWords(locale);
-  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title };
+  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT };
 };
 const TECH_SHOWN = "+966 57 954 3997";
 
@@ -290,6 +296,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         row("about", "info", v(dv.about)),
       ] },
       { id: "activity", title: w.grpActivity, rows: [
+        // My results (2026-12-08, the booking app's Activity > My results): the account owner's own results and places
+        row("results", "trophy"),
         ...(amb ? [row("ambassador", "flag", { text: amb.code, add: false, ltr: true })] : []),
         ...(volunteerCardShows(volunteer) ? [row("volunteer", "clock", Number(volunteer.hours) > 0 ? { text: hoursText(Math.round(Number(volunteer.hours) * 100) / 100, locale), add: false } : null)] : []),
         // staging: with the site's own store open, Purchases is Orders under Shopping (below)
@@ -406,6 +414,12 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           const when = Object.fromEntries(cochRows.map((r) => [r.id, [r.starts, r.ends].filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => fmtDayDate(d.slice(0, 10), locale)).join(" – ")]));
           // with nothing to show the page says so, unless a join link's code is being joined with (AccCompany)
           return <AccCompany w={w} rows={cochOn ? cochRows : []} open={cochOn && coch?.open === true} when={when} empty={walletWords(locale).empty} />;
+        }
+        case "results": {
+          // only the owner's own: my_results and my_board_places, read with the account's session
+          const [items, places] = await Promise.all([readMyResultsFor(acct), readBoardPlaces(acct)]);
+          if (items === null && places === null) return failed;
+          return <AccResults locale={locale} items={items} places={places} year={Number(today.slice(0, 4))} />;
         }
         case "learn":
           return ladder && learnOn

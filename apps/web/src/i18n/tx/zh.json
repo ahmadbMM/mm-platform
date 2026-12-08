@@ -3403,6 +3403,15 @@
   "Finishers": "完赛人数",
   "Strongest leg": "最强分项",
   "Team": "团队",
+  "Teams": "队伍",
+  "{0} teams": "{0} 支队伍",
+  "with {0}": "搭档：{0}",
+  "Split {0}": "第 {0} 段",
+  "Lap {0}": "第 {0} 圈",
+  "Fastest lap": "最快一圈",
+  "Transition {0}": "转换 {0}",
+  "Gun time": "枪声成绩",
+  "Nationalities": "国籍",
   "Top {0}%": "前 {0}%",
   "{0} faster than average": "比平均快 {0}",
   "{0} slower than average": "比平均慢 {0}",
@@ -3420,5 +3429,11 @@
   "This result is already linked to another account. Contact us if it is yours.": "此成绩已关联到另一个账户。如果是您的成绩，请联系我们。",
   "You have several requests waiting. Please wait for our team to answer them.": "您有多个申请正在等待处理，请等待我们团队的回复。",
   "Your part of the race": "您负责的分项",
-  "Your result is on your account": "您的成绩已添加到您的账户"
+  "Your result is on your account": "您的成绩已添加到您的账户",
+  "All nationalities": "全部国籍",
+  "Chip time": "净成绩",
+  "Finished at": "完赛时刻",
+  "Started at": "起跑时刻",
+  "Laps": "圈数",
+  "{0} of {1}": "{0}/{1}"
 }

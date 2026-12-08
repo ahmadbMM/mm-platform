@@ -3,6 +3,8 @@
 // (src/i18n/tx), the booking app's languages with its own wording. A post's text is staff's own and is never translated.
 // The second part is the results board's (ResultsBoard.tsx, a post with the race's whole results: 2026-12-06); the names
 // of the finishers, the age groups ("M16-44") and the paces ("1:27 min/100m") are the organiser's and stay as it gives them.
+import { splitNo } from "@/lib/results";
+
 export const T = {
   en: {
     title: "Results",
@@ -32,10 +34,15 @@ export const T = {
     noMatch: "No one matches your search.",
     bib: (b: string) => `Bib ${b}`,
     leg: "Leg", pace: "Pace", overall: "Overall",
+    // a leg's laps (2026-12-08, the booking app's laps, lapN, fastLap)
+    laps: "Laps", lapN: (n: number | string) => `Lap ${n}`, fastLap: "Fastest lap",
     split: "Time on each leg",
     behind: "Behind first",
     organiser: "See on the organiser's page",
     team: "Team",
+    teams: "Teams",
+    teamsN: (n: number | string) => `${n} teams`,
+    withP: (n: string) => `with ${n}`,
     finN: "Finishers",
     fastest: "Fastest",
     avgFinish: "Average finish",
@@ -61,6 +68,14 @@ export const T = {
     linkedT: "Your result is on your account",
     seeMine: "See my result",
     onAcc: "On your account",
+    splitN: (n: number | string) => `Split ${n}`,
+    // a triathlon's or aquathlon's transitions t1, t2 (2026-12-08, the S3F U20 Series Jeddah 3)
+    transN: (n: number | string) => `Transition ${n}`,
+    gun: "Gun time", nat: "Nationality", nats: "Nationalities",
+    // a run's own (2026-12-07, the booking app's chip, allNat, startAt, finAt): the chip time, the nationality filter, the clock
+    chip: "Chip time", allNat: "All nationalities", startAt: "Started at", finAt: "Finished at",
+    // a lap race's count (2026-12-08, the booking app's laps, lapsOf): the Laps column and an opened row's "5 of 7"
+    lapsC: "Laps", lapsOf: (n: number | string, m: number | string) => `${n} of ${m}`,
   },
   ar: {
     title: "النتائج",
@@ -90,10 +105,14 @@ export const T = {
     noMatch: "لا أحد يطابق بحثك.",
     bib: (b: string) => `رقم السباق ${b}`,
     leg: "المرحلة", pace: "الوتيرة", overall: "الترتيب العام",
+    laps: "اللفات", lapN: (n: number | string) => `اللفة ${n}`, fastLap: "أسرع لفة",
     split: "الوقت في كل مرحلة",
     behind: "الفارق عن الأول",
     organiser: "اعرضها في صفحة المنظم",
     team: "الفريق",
+    teams: "الفرق",
+    teamsN: (n: number | string) => `الفرق: ${n}`,
+    withP: (n: string) => `مع ${n}`,
     finN: "أنهوا السباق",
     fastest: "الأسرع",
     avgFinish: "متوسط الوقت النهائي",
@@ -119,6 +138,17 @@ export const T = {
     linkedT: "نتيجتك أُضيفت إلى حسابك",
     seeMine: "عرض نتيجتي",
     onAcc: "في حسابك",
+    splitN: (n: number | string) => `المقطع ${n}`,
+    transN: (n: number | string) => `الانتقال ${n}`,
+    gun: "الوقت الرسمي", nat: "الجنسية", nats: "الجنسيات",
+    chip: "وقت الشريحة", allNat: "كل الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول",
+    lapsC: "اللفات", lapsOf: (n: number | string, m: number | string) => `${n} من ${m}`,
   },
 };
 export type ResultsWords = typeof T.en;
+
+/** A leg's name: swim, bike and run in the page's language, a transition (t1, t2) "Transition 1", a run's timing section
+ *  (s1..s8) "Split 1" ..., any other leg
+ *  as the organiser names it. */
+export const legName = (k: string, w: ResultsWords): string =>
+  k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : /^t[12]$/.test(k) ? w.transN(k.slice(1)) : splitNo(k) ? w.splitN(splitNo(k)) : k.charAt(0).toUpperCase() + k.slice(1);
