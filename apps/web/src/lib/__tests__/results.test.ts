@@ -730,7 +730,7 @@ describe("a race in groups, with doubles and rows that did not finish", () => {
       { k: "md_op", name: "Men’s Doubles · Open", ...md, tab: "Open · 6.1 km", pair: true },
     ],
     rows: [
-      { id: "b1", k: "ws_so", b: "1", n: "Amal One", g: "F", r: 1, t: "33:26", w: "Nobody", tm: "Team 0" },
+      { id: "b1", k: "ws_so", b: "1", n: "Amal One", g: "F", r: 1, t: "33:26" },
       { id: "b2", k: "ws_so", b: "2", n: "Basma Two", g: "F", r: 2, t: "35:00" },
       { id: "b3", k: "ws_so", b: "3", n: "Dana Three", g: "F", t: "DSQ" },
       { id: "b4", k: "ws_so", b: "4", n: "Eman Four", g: "F", t: "DNF" },
@@ -784,6 +784,13 @@ describe("a race in groups, with doubles and rows that did not finish", () => {
     expect(odd.contests.map((c) => c.pair)).toEqual([false, true]);
     expect(odd.rows[0]).toMatchObject({ w: "", tm: "" });
     expect(contestStats(odd).get("b")?.n).toBe(2);
+    // pairs timed and placed one by one (Hybrid One Bahar, no pair): each row keeps its partner and team, athletes count each
+    const solo = readDetail({ contests: [{ k: "d", name: "Doubles" }],
+      rows: [{ k: "d", n: "Wissem Maraoui", r: 1, t: "42:25", w: "Ahmed Felifel", tm: "Hybrid Duo" }, { k: "d", n: "Ahmed Felifel", r: 2, t: "44:43", w: "Wissem Maraoui", tm: "Hybrid Duo" }] })!;
+    expect(solo.contests[0].pair).toBe(false);
+    expect(solo.rows[0]).toMatchObject({ w: "Ahmed Felifel", tm: "Hybrid Duo", r: 1 });
+    expect(contestStats(solo).get("d")?.n).toBe(2);
+    expect(render(createElement(ResultsBoard, { detail: solo, rid: 9 }))).toContain("with Ahmed Felifel");
     // the podium: a team on each step, only with three teams
     const steps = podiumSteps(viewRows(V, { k: "md_so", g: "", ag: "", sort: "finish" }), true);
     expect(steps.map((s) => s.map((x) => x.row.n))).toEqual([["Adam Ten", "Badr Eleven"], ["Carl Twelve", "Dan Thirteen"], ["Eli Fourteen", "Finn Fifteen"]]);

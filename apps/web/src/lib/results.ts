@@ -304,7 +304,8 @@ function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
   return {
     i, id: txt(r.id, 40), x: txt(r.x, 40), k: c.k, b: txt(r.b, 12), n, ag: txt(r.ag, 24), g: g === "F" || g === "M" ? g : "",
     r: placeOf(r.r), gr: placeOf(r.gr), ar: placeOf(r.ar), t, secs: timeSecs(t), legs: readLegs(r.legs, c.legs),
-    w: c.pair ? txt(r.w, 120) : "", tm: c.pair ? txt(r.tm, 40) : "",
+    // the partner and the team: a doubles race (pair), or pairs timed and placed one by one (Hybrid One Bahar)
+    w: c.team ? "" : txt(r.w, 120), tm: c.team ? "" : txt(r.tm, 40),
     gt: txt(r.gt, 20),
     ct, ctSecs: timeSecs(ct), p: txt(r.p, 30), nat: countryCode(r.nat), an: placeOf(r.an),
   };
