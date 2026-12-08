@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { createElement, type ReactElement } from "react";
+import { createElement, type ComponentProps, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import {
@@ -250,7 +250,7 @@ describe("the reads and the pop-up's route", () => {
 
 describe("Account > My results", () => {
   it("shows only the owner's own: this year, their place on each board (each opening it), and Is this you? to find a race", () => {
-    const intl = (el: ReactElement) => render(createElement(NextIntlClientProvider, { locale: "en", messages: {}, children: el }));
+    const intl = (el: ReactElement) => render(createElement(NextIntlClientProvider, { locale: "en", messages: {} } as ComponentProps<typeof NextIntlClientProvider>, el));
     const html = intl(createElement(AccResults, { locale: "en", items: [], year: 2026, places: { member: true, places: [
       { board: "year", r: 4, v: 410.5, unit: "km" as const }, { board: "rides_month", r: 2, v: 6, unit: "rides" as const }, { board: "streak", r: 1, v: 1, unit: "sat" as const },
     ] } }));
