@@ -2114,5 +2114,16 @@
   "Finished at": "सकिएको समय",
   "Started at": "सुरु भएको समय",
   "Laps": "ल्याप",
-  "{0} of {1}": "{1} मध्ये {0}"
+  "{0} of {1}": "{1} मध्ये {0}",
+  "Filters": "फिल्टर",
+  "Ascending": "आरोही",
+  "Descending": "अवरोही",
+  "Order": "क्रम",
+  "Clear filters": "फिल्टर हटाउनुहोस्",
+  "Show more": "थप देखाउनुहोस्",
+  "First half": "पहिलो आधा",
+  "Second half": "दोस्रो आधा",
+  "Time at this point": "यस बिन्दुमा समय",
+  "Bib number": "बिब नम्बर",
+  "Transition {0}": "ट्रान्जिसन {0}"
 }

@@ -2114,5 +2114,16 @@
   "Chip time": "Masa cip",
   "Finished at": "Tamat pada",
   "Started at": "Mula pada",
-  "{0} of {1}": "{0} daripada {1}"
+  "{0} of {1}": "{0} daripada {1}",
+  "Filters": "Penapis",
+  "Ascending": "Menaik",
+  "Descending": "Menurun",
+  "Order": "Susunan",
+  "Clear filters": "Kosongkan penapis",
+  "Show more": "Tunjuk lagi",
+  "First half": "Separuh pertama",
+  "Second half": "Separuh kedua",
+  "Time at this point": "Masa di titik ini",
+  "Bib number": "Nombor bib",
+  "Transition {0}": "Peralihan {0}"
 }

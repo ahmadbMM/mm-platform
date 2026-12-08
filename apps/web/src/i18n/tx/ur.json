@@ -2114,5 +2114,16 @@
   "Chip time": "چپ ٹائم",
   "Finished at": "اختتام کا وقت",
   "Started at": "آغاز کا وقت",
-  "{0} of {1}": "{1} میں سے {0}"
+  "{0} of {1}": "{1} میں سے {0}",
+  "Filters": "فلٹرز",
+  "Ascending": "صعودی",
+  "Descending": "نزولی",
+  "Order": "ترتیب",
+  "Clear filters": "فلٹرز صاف کریں",
+  "Show more": "مزید دکھائیں",
+  "First half": "پہلا نصف",
+  "Second half": "دوسرا نصف",
+  "Time at this point": "اس مقام پر وقت",
+  "Bib number": "ریس نمبر",
+  "Transition {0}": "ٹرانزیشن {0}"
 }

@@ -2114,5 +2114,16 @@
   "Chip time": "Waktu chip",
   "Finished at": "Finis pukul",
   "Started at": "Mulai pukul",
-  "{0} of {1}": "{0} dari {1}"
+  "{0} of {1}": "{0} dari {1}",
+  "Filters": "Filter",
+  "Ascending": "Naik",
+  "Descending": "Turun",
+  "Order": "Urutan",
+  "Clear filters": "Hapus filter",
+  "Show more": "Tampilkan lagi",
+  "First half": "Paruh pertama",
+  "Second half": "Paruh kedua",
+  "Time at this point": "Waktu di titik ini",
+  "Bib number": "Nomor BIB",
+  "Transition {0}": "Transisi {0}"
 }

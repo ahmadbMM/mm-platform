@@ -2114,5 +2114,16 @@
   "Chip time": "Nettozeit",
   "Finished at": "Im Ziel um",
   "Started at": "Gestartet um",
-  "{0} of {1}": "{0} von {1}"
+  "{0} of {1}": "{0} von {1}",
+  "Filters": "Filter",
+  "Ascending": "Aufsteigend",
+  "Descending": "Absteigend",
+  "Order": "Reihenfolge",
+  "Clear filters": "Filter zurücksetzen",
+  "Show more": "Mehr anzeigen",
+  "First half": "Erste Hälfte",
+  "Second half": "Zweite Hälfte",
+  "Time at this point": "Zeit an diesem Punkt",
+  "Bib number": "Startnummer",
+  "Transition {0}": "Wechsel {0}"
 }

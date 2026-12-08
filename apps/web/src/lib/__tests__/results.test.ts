@@ -14,7 +14,9 @@ import {
   ageRank, clockAt, countryList, rowClock, sortTime,
   lapCountText, lapLines, lapsText,
 } from "../results";
-import { accountName, readMyResultsFor, readResult, readResults } from "../results-server";
+import { accountName, readMyResultsFor, readNameRows, readResult, readResults } from "../results-server";
+import { POST as rowsPOST } from "../../app/api/account/results/rows/route";
+import { boardSorts, cleanRows, fieldSize, fsKey, genderField, kmMark, mergeRows, placeAt, readBigStats, readRowsPage, rowsAsk, sortValue, type BoardView } from "../results";
 import { POST as linksPOST } from "../../app/api/account/results/links/route";
 import ResultsBoard from "../../components/results/ResultsBoard";
 import { resetSiteContent } from "../site";
@@ -327,9 +329,9 @@ describe("a race's whole results", () => {
     expect(D.rows.map((r) => r.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(D.rows[0]).toMatchObject({ k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", secs: 7096 });
     expect(D.rows[0].legs).toEqual([
-      { k: "swim", time: "23:18", secs: 1398, pace: "1:27 min/100m", place: 1, agPlace: 1 },
-      { k: "bike", time: "1:01:36", secs: 3696, pace: "38.9 km/h", place: 1, agPlace: 1 },
-      { k: "run", time: "33:22", secs: 2002, pace: "3:23 min/km", place: 1, agPlace: 1 },
+      { k: "swim", time: "23:18", secs: 1398, pace: "1:27 min/100m", place: 1, agPlace: 1, cum: "" },
+      { k: "bike", time: "1:01:36", secs: 3696, pace: "38.9 km/h", place: 1, agPlace: 1, cum: "" },
+      { k: "run", time: "33:22", secs: 2002, pace: "3:23 min/km", place: 1, agPlace: 1, cum: "" },
     ]);
     expect(D.rows[6]).toMatchObject({ g: "", gr: null, ar: 1, ag: "" });
     expect(readPost({ ...POST, detail: DETAIL })).toMatchObject({ detailed: true, detail: { contests: [{ k: "oly" }, { k: "toly" }] } });
@@ -344,7 +346,7 @@ describe("a race's whole results", () => {
     })!;
     expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false, at: "", lc: null, lpm: {} }]);
     expect(d.rows[0]).toMatchObject({ b: "7", n: "Lina <b>", g: "F", r: 3, gr: null, ar: null, t: "soon", secs: null });
-    expect(d.rows[0].legs).toEqual([{ k: "bike", time: "1:00", secs: 60, pace: "", place: null, agPlace: 2 }]);
+    expect(d.rows[0].legs).toEqual([{ k: "bike", time: "1:00", secs: 60, pace: "", place: null, agPlace: 2, cum: "" }]);
   });
   it("reads race times and says gaps", () => {
     expect(timeSecs("1:58:16")).toBe(7096);
@@ -388,7 +390,8 @@ describe("a race's whole results", () => {
     expect(oly({ g: "M", ag: "M45-55" }).map((x) => [x.row.b, x.place])).toEqual([["39", 1]]);
     expect(oly({ ag: "F56+" }).map((x) => [x.row.b, x.place])).toEqual([["65", 1]]);
     expect(oly({ sort: "swim" }).map((x) => [x.row.b, x.place])).toEqual([["57", 1], ["59", 3], ["39", 10], ["51", 17], ["42", 21], ["65", 23]]);
-    expect(oly({ sort: "run", g: "F" }).map((x) => [x.row.b, x.place])).toEqual([["51", 11], ["65", 20]]);
+    // filtered, a leg's places are the list's own count (2026-12-08, as the booking app's _rsbPlace)
+    expect(oly({ sort: "run", g: "F" }).map((x) => [x.row.b, x.place])).toEqual([["51", 1], ["65", 2]]);
     expect(viewRows(D, { k: "toly", g: "", ag: "", sort: "swim" }).map((x) => x.row.b)).toEqual(["10", "9"]);
   });
   it("knows a contest's legs, age groups, counts, the gap to the winner and each leg's share", () => {
@@ -424,8 +427,10 @@ describe("the results board as it is drawn", () => {
     expect(h.match(/role="tab"/g)).toHaveLength(2);
     expect(h).toMatch(/aria-selected="true"[^>]*>Individual Olympic</);
     expect(h).toContain(">Women</button>");
-    expect(h).toContain('<option value="M45-55">M45-55</option>');
-    for (const s of ["Finish", "Swim", "Bike", "Run"]) expect(h).toContain(`>${s}</button>`);
+    expect(h).toContain('<option value="M45-55">M45-55 (1)</option>');
+    // every column's name sorts (the wide table's head), and Sort by lists them (2026-12-08)
+    for (const s of ["Place", "Name", "Finish", "Swim", "Bike", "Run"]) expect(h).toContain(`<button type="button" class="rs-hb">${s}`);
+    for (const s of ["swim", "bike", "run"]) expect(h).toContain(`<option value="${s}">`);
     expect(h).toContain(">6 finishers</p>");
     expect(h).toContain('aria-label="Podium"');
     expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
@@ -442,12 +447,15 @@ describe("the results board as it is drawn", () => {
     expect(h).toMatch(/rs-mine-place" dir="ltr">9</);
     expect(h).toContain("<bdi>Giulia Bennici</bdi>");
   });
-  it("draws a single team contest without tabs or filters", () => {
+  it("draws a single team contest without tabs or filters: Sort by and the Order alone", () => {
     const team = readDetail({ ...DETAIL, contests: [DETAIL.contests[1]] })!;
     const h = html(team);
     expect(h).not.toContain('role="tablist"');
     expect(h).not.toContain(">Women</button>");
-    expect(h).not.toContain("<select");
+    expect(h.match(/<select/g)).toHaveLength(1);
+    expect(h).toContain('class="rs-fl rs-sel rs-sortsel"');
+    expect(h).not.toContain("rs-ag");
+    expect(h).not.toContain("rs-nat");
     expect(h).toContain(">2 finishers</p>");
     expect(w.finishers(2)).toBe("2 finishers");
   });
@@ -532,9 +540,8 @@ describe("the fuller board's figures", () => {
     expect(st).toMatchObject({ n: 3, g: { F: 1, M: 2 }, first: 3600, avg: 4200, legKs: ["swim", "bike", "run"] });
     expect(st.win?.n).toBe("Ana Ruiz");
     expect(st.agFirst).toEqual({ "F16-44": 3600, "M16-44": 4200 });
-    expect(st.legs.swim).toMatchObject({ n: 3, avg: 600, best: { time: "8:00", secs: 480 } });
-    expect(st.legs.swim.best.row.n).toBe("Bo Li");
-    expect(st.legs.bike.best.row.n).toBe("Ana Ruiz");
+    expect(st.legs.swim).toMatchObject({ n: 3, avg: 600, best: { time: "8:00", name: "Bo Li" } });
+    expect(st.legs.bike.best.name).toBe("Ana Ruiz");
     expect(average([])).toBeNull();
     expect(average([1, 2])).toBe(2);
   });
@@ -1072,13 +1079,14 @@ describe("a run's own details", () => {
   it("draws the run's board: Gun time and Chip time to sort by and in columns, a Pace column, the nationality filter and number", () => {
     const h = render(createElement(ResultsBoard, { detail: R5, rid: 9 }));
     expect(h).not.toContain('role="tablist"');
-    for (const s of ["Gun time", "Chip time"]) expect(h).toContain(`>${s}</button>`);
+    for (const s of ["Gun time", "Chip time", "Pace"]) expect(h).toContain(`<button type="button" class="rs-hb">${s}</button>`);
     expect(h).not.toContain(">Finish</button>");
-    expect(h).toMatch(/<span class="rs-c">Chip time<\/span><span class="rs-c">Pace<\/span><span class="rs-c rs-c-on">Gun time<\/span><span class="rs-c">Behind first<\/span>/);
+    expect([...h.matchAll(/<option value="(finish|name|bib|g|nat|t|ct|p)"[^>]*>([^<]*)<\/option>/g)].map((m) => m[2])).toEqual(["Place", "Name", "Bib number", "Gender", "Nationality", "Gun time", "Chip time", "Pace"]);
+    expect(h).toMatch(/<span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Chip time<\/button><\/span><span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Pace<\/button><\/span><span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Gun time<\/button><\/span><span role="columnheader" class="rs-c">Behind first<\/span>/);
     expect(h).toContain("--rs-cols:44px minmax(0,1fr)  84px 104px 92px 84px 16px");
     expect(h).toContain('<span class="rs-c rs-c-leg" dir="ltr">16:06</span><span class="rs-c rs-c-pace" dir="ltr">3:13 min/km</span>');
     expect(h).toMatch(/<span>Nationalities<\/span><strong dir="ltr">2<\/strong>/);
-    expect(h).toMatch(/<span class="rs-vh">Nationality<\/span><select><option value="" selected="">All nationalities<\/option><option value="AF">Afghanistan \(1\)<\/option><option value="SA">Saudi Arabia \(2\)<\/option><\/select>/);
+    expect(h).toMatch(/<span class="rs-fk">Nationality<\/span><select><option value="" selected="">All nationalities<\/option><option value="AF">Afghanistan \(1\)<\/option><option value="SA">Saudi Arabia \(2\)<\/option><\/select>/);
     expect(h).toContain("<bdi>Bib 1189 · Afghanistan</bdi>");
     expect(h).toContain("<bdi>Bib 21</bdi>");
     expect(h).not.toMatch(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}☀-➿]/u);
@@ -1234,12 +1242,349 @@ describe("a lap race: the laps and times to the hundredth", () => {
   it("draws a Laps column after the pace and the laps before the pace in an opened row; a race without laps has neither", () => {
     const names = (h: string) => (/<dl class="rs-ranks rs-facts">(.*?)<\/dl>/.exec(h)?.[1] ?? "").match(/<dt>(.*?)<\/dt>/g)?.map((x) => x.replace(/<[^>]+>/g, ""));
     const h = render(createElement(ResultsBoard, { detail: CR, rid: 9, want: "c3" }));
-    expect(h).toMatch(/<span class="rs-c">Pace<\/span><span class="rs-c">Laps<\/span><span class="rs-c rs-c-on">Finish<\/span>/);
+    // the columns' names are sort buttons (every column sorts, 2026-12-08): Pace, then Laps, then the finish
+    expect(h).toMatch(/<button type="button" class="rs-hb">Pace<\/button><\/span><span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Laps<\/button><\/span><span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Finish<\/button>/);
+    expect(h).toContain('<option value="lc">Laps</option>');
     expect(h).toContain('<span class="rs-c rs-c-lc" dir="ltr">5</span>');
     expect(names(h)).toEqual(["Laps", "Pace"]);
     expect(h).toContain("<dt>Laps</dt><dd><bdi>5 of 7</bdi></dd>");
     const h6 = render(createElement(ResultsBoard, { detail: readDetail({ ...CRIT, contests: [{ k: "men", name: "Men" }] })!, rid: 9, want: "c3" }));
     expect(h6).toContain('<dt>Laps</dt><dd><bdi dir="ltr">5</bdi></dd>');
     expect(render(createElement(ResultsBoard, { detail: R5, rid: 9 }))).not.toContain("Laps");
+  });
+});
+
+// Every column sorts, the filters behind one button, a hundred rows at a time, and a big race read from the database a
+// page at a time (the user, 2026-12-08, on the Riyadh Marathon's 29,002 finishers: "this is a major race make sure to add
+// sorts on all columns available and to add all filters possible but under a filter button, apply this to this race and
+// all races uploaded before are uploading and will be uploaded in the future"; rentals migration 20261208230000, the
+// booking app's _rsbSorts, _rsbSortV, _rsbPlace, _rsbBigStats, _rsbLegName). The names are made up.
+describe("every column sorts, the filters behind one button, and a big race a page at a time", () => {
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  const mat = (t: string, p: number | null, cum: string) => [t, "5:00 min/km", p, null, cum];
+  const MAR = {
+    contests: [{ k: "fm", name: "Marathon", legs: ["km5", "km10", "km21.1", "km30", "km40", "km42.2"] }],
+    rows: [
+      { id: "a1", k: "fm", b: "12", n: "Zaid Alpha", g: "M", ag: "M30-34", nat: "SA", r: 1, gr: 1, ar: 1, t: "2:10:00", gt: "2:10:05", p: "3:05 min/km", sp: "19.5 km/h", h1: "1:04:00", h2: "1:06:00", st: "06:25:43", ft: "08:35:43",
+        legs: { "km21.1": mat("34:00", 2, "1:04:00"), km5: mat("15:00", 3, "15:00"), km10: mat("15:00", 1, "30:00") } },
+      { id: "a2", k: "fm", b: "7", n: "Élodie Bravo", g: "F", ag: "F30-34", nat: "FR", r: 2, gr: 1, ar: 1, t: "2:30:00", gt: "2:30:20", p: "3:33 min/km", legs: { km5: mat("17:00", 5, "17:00"), km10: mat("18:00", 4, "35:00") } },
+      { id: "a3", k: "fm", b: "A-103", n: "omar charlie", g: "M", ag: "M30-34", nat: "EG", r: 3, gr: 2, ar: 2, t: "2:45:00", p: "3:55 min/km", legs: { km5: mat("19:00", 9, "19:00") } },
+      { id: "a4", k: "fm", b: "", n: "Dana Delta", g: "F", ag: "", nat: "IL", t: "DNF" },
+    ],
+  };
+  const M = readDetail(MAR)!;
+  const mv = (o: Partial<{ g: "" | "F" | "M"; ag: string; sort: string; nat: string; dir: "asc" | "desc" }> = {}) => viewRows(M, { k: "fm", g: "", ag: "", sort: "finish", ...o });
+  const ids = (v: ReturnType<typeof mv>) => v.map((x) => x.row.id);
+  const BIG = {
+    big: 21, contests: MAR.contests,
+    rows: [MAR.rows[1]],
+    stats: { fm: {
+      n: 29002, g: { F: 9000, M: 20002, X: "many" }, nat: { SA: 20000, FR: 12, IL: 3, bad: 0 }, ag: { "M30-34": { n: 4000, win: 7800 }, "F30-34": { n: 1500, win: 9000 }, none: {} },
+      ct: false, gt: true, p: true, b: true, legKs: ["km5", "km10", "KM21.1", "km30", "km40", "km42.2", "<x>"],
+      legs: { km5: { n: 28990, avg: 1800, t: "14:10", by: "Zaid Alpha" }, km10: { n: 0 } }, win: { t: "2:10:00", n: "Zaid Alpha" }, avg: 16200,
+      of: 30500, gof: { F: 9400, M: 21100, X: 3 },
+    } },
+  };
+  const B = readDetail(BIG)!;
+  const html = (d: RaceDetail, o: Partial<ComponentProps<typeof ResultsBoard>> = {}) => render(createElement(ResultsBoard, { detail: d, rid: 21, ...o }));
+
+  it("offers a sort for every column a contest's data has, and no other", () => {
+    expect(boardSorts(D.contests[0], contestStats(D).get("oly"))).toEqual(["finish", "name", "bib", "g", "ag", "t", "swim", "bike", "run"]);
+    // a team contest: no gender, age group or nationality
+    expect(boardSorts(D.contests[1], contestStats(D).get("toly"))).toEqual(["finish", "name", "bib", "t", "swim", "bike", "run"]);
+    // a run with a chip time, a pace and countries
+    expect(boardSorts(R5.contests[0], contestStats(R5).get("5k"))).toEqual(["finish", "name", "bib", "g", "nat", "t", "ct", "p"]);
+    // a marathon: the gun time beside a chip-time finish, and each kilometre mark
+    expect(boardSorts(M.contests[0], contestStats(M).get("fm"))).toEqual(["finish", "name", "bib", "g", "ag", "nat", "t", "gt", "p", "km5", "km10", "km21.1"]);
+    expect(boardSorts(B.contests[0], contestStats(B).get("fm"))).toEqual(["finish", "name", "bib", "g", "ag", "nat", "t", "gt", "p", "km5", "km10", "km21.1", "km30", "km40", "km42.2"]);
+    expect(boardSorts(M.contests[0], undefined)).toEqual(["finish", "name", "t"]);
+  });
+
+  it("gives a row's value under each sort: seconds, a bib's number or text; null when it has none", () => {
+    const [a1, a2, a3, a4] = M.rows;
+    expect([sortValue(a1, "t"), sortValue(a1, "gt"), sortValue(a1, "p"), sortValue(a1, "km21.1"), sortValue(a1, "bib")]).toEqual([7800, 7805, 185, 2040, 12]);
+    expect([sortValue(a2, "name"), sortValue(a3, "name"), sortValue(a3, "bib"), sortValue(a2, "g"), sortValue(a2, "ag"), sortValue(a2, "nat")]).toEqual(["elodie bravo", "omar charlie", 103, "F", "F30-34", "FR"]);
+    for (const k of ["t", "gt", "ct", "p", "km5", "bib", "ag", "nat", "swim"]) expect(sortValue(a4, k), k).toBeNull();
+    expect(sortValue(a3, "gt")).toBeNull();
+    expect(sortValue(a2, "km21.1")).toBeNull();
+  });
+
+  it("sorts by any column, either way round, the rows without the value last both ways", () => {
+    expect(ids(mv())).toEqual(["a1", "a2", "a3", "a4"]);
+    // by place the other way round is the list reversed (as the database orders it)
+    expect(ids(mv({ dir: "desc" }))).toEqual(["a4", "a3", "a2", "a1"]);
+    expect(ids(mv({ sort: "name" }))).toEqual(["a4", "a2", "a3", "a1"]);
+    expect(ids(mv({ sort: "name", dir: "desc" }))).toEqual(["a1", "a3", "a2", "a4"]);
+    // a bib by its number; the row without one last, ascending and descending
+    expect(ids(mv({ sort: "bib" }))).toEqual(["a2", "a1", "a3", "a4"]);
+    expect(ids(mv({ sort: "bib", dir: "desc" }))).toEqual(["a3", "a1", "a2", "a4"]);
+    expect(ids(mv({ sort: "t", dir: "desc" }))).toEqual(["a3", "a2", "a1", "a4"]);
+    expect(ids(mv({ sort: "gt" }))).toEqual(["a1", "a2", "a3", "a4"]);
+    expect(ids(mv({ sort: "gt", dir: "desc" }))).toEqual(["a2", "a1", "a3", "a4"]);
+    expect(ids(mv({ sort: "p", dir: "desc" }))).toEqual(["a3", "a2", "a1", "a4"]);
+    expect(ids(mv({ sort: "km10" }))).toEqual(["a1", "a2", "a3", "a4"]);
+    expect(ids(mv({ sort: "km10", dir: "desc" }))).toEqual(["a2", "a1", "a3", "a4"]);
+    expect(ids(mv({ sort: "km21.1", dir: "desc" }))).toEqual(["a1", "a2", "a3", "a4"]);
+    // text: the age group, the gender, the country (IL is never read, so that row has none)
+    expect(ids(mv({ sort: "ag" }))).toEqual(["a2", "a1", "a3", "a4"]);
+    expect(ids(mv({ sort: "ag", dir: "desc" }))).toEqual(["a1", "a3", "a2", "a4"]);
+    expect(ids(mv({ sort: "g" }))).toEqual(["a2", "a4", "a1", "a3"]);
+    expect(ids(mv({ sort: "nat" }))).toEqual(["a3", "a2", "a1", "a4"]);
+    expect(ids(mv({ sort: "nat", dir: "desc" }))).toEqual(["a1", "a2", "a3", "a4"]);
+    // filters narrow it first
+    expect(ids(mv({ g: "M", sort: "t", dir: "desc" }))).toEqual(["a3", "a1"]);
+    expect(ids(mv({ nat: "FR" }))).toEqual(["a2"]);
+    expect(sortTime(M.rows[0], "t")).toBe("2:10:00");
+    expect(sortTime(M.rows[0], "gt")).toBe("2:10:05");
+    expect(sortTime(M.rows[0], "km10")).toBe("15:00");
+  });
+
+  it("shows the place the view means", () => {
+    const v = (o: Partial<BoardView>): BoardView => ({ k: "oly", g: "", ag: "", sort: "finish", ...o });
+    const jack = D.rows[1], giulia = D.rows[3];
+    // by place: the contest's, the gender's, the age group's; a country's is the list's count
+    expect(placeAt(v({}), giulia, 4, 6)).toBe(9);
+    expect(placeAt(v({ g: "F" }), giulia, 0, 2)).toBe(1);
+    expect(placeAt(v({ ag: "F16-44" }), giulia, 0, 1)).toBe(1);
+    expect(placeAt(v({ nat: "SA" }), giulia, 2, 5)).toBe(3);
+    expect(placeAt(v({ nat: "SA", dir: "desc" }), giulia, 2, 5)).toBe(3);
+    expect(placeAt(v({ nat: "SA", dir: "desc" }), giulia, 0, 5)).toBe(5);
+    expect(placeAt(v({ g: "F" }), { ...giulia, gr: null }, 1, 2)).toBe(2);
+    expect(placeAt(v({}), { ...giulia, r: null }, 5, 6)).toBeNull();
+    // by a leg: the place on it; the list's count once filtered or turned round
+    expect(placeAt(v({ sort: "swim" }), jack, 1, 6)).toBe(3);
+    expect(placeAt(v({ sort: "swim", g: "M" }), jack, 1, 4)).toBe(2);
+    expect(placeAt(v({ sort: "swim", dir: "desc" }), jack, 4, 6)).toBe(2);
+    // by a time or the pace: the list's count
+    for (const sort of ["t", "ct", "gt", "p"]) expect(placeAt(v({ sort }), giulia, 3, 6), sort).toBe(4);
+    expect(placeAt(v({ sort: "t", dir: "desc" }), giulia, 0, 6)).toBe(6);
+    // by a name, a bib, a gender, an age group or a country: the runner's own place
+    for (const sort of ["name", "bib", "g", "ag", "nat"]) expect(placeAt(v({ sort }), giulia, 0, 6), sort).toBe(9);
+    // a kilometre mark's place is the race's place at that point: the list's count
+    expect(placeAt({ k: "fm", g: "", ag: "", sort: "km5" }, M.rows[1], 1, 3)).toBe(2);
+    expect(mv({ sort: "km5" }).map((x) => x.place)).toEqual([1, 2, 3, null]); // the last did not finish: no mark, no place
+    expect(oly({ sort: "swim" }).map((x) => x.place)).toEqual([1, 3, 10, 17, 21, 23]);
+  });
+
+  it("names a kilometre mark, colours aside, and never calls one the strongest leg", () => {
+    expect([kmMark("km3.4"), kmMark("km21.1"), kmMark("km10"), kmMark("km"), kmMark("kmx"), kmMark("s1"), kmMark("km1.")]).toEqual(["3.4", "21.1", "10", "", "", "", ""]);
+    expect(legName("km21.1", T.en)).toBe("21.1 km");
+    expect(legName("km10", T.ar)).toBe("10 كم");
+    expect(legName("km3.4", serverLocalize(T, "fr"))).toBe("3.4 km");
+    expect(legName("kmx", T.en)).toBe("Kmx");
+    // the first row's legs: three marks with places 3, 1, 2 - none is "strongest"
+    expect(M.rows[0].legs.map((l) => [l.k, l.place, l.cum])).toEqual([["km5", 3, "15:00"], ["km10", 1, "30:00"], ["km21.1", 2, "1:04:00"]]);
+    expect(strongestLeg(M.rows[0])).toBe("");
+    expect(strongestLeg(D.rows[1])).toBe("run");
+  });
+
+  it("reads a leg's time at its end, up to 16 legs a row, and a big run's own facts", () => {
+    expect(M.rows[0]).toMatchObject({ sp: "19.5 km/h", h1: "1:04:00", h2: "1:06:00", st: "06:25:43", ft: "08:35:43", gt: "2:10:05" });
+    expect(M.rows[1]).toMatchObject({ sp: "", h1: "", h2: "", st: "", ft: "" });
+    expect(D.rows[0].legs[0].cum).toBe("");
+    const many = readDetail({ contests: [{ k: "a", name: "A", legs: Array.from({ length: 20 }, (_, i) => `km${i + 1}`) }], rows: [{ k: "a", n: "X Y", st: "soon", ft: "25:99:99x", legs: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`km${i + 1}`, ["5:00"]])) }] })!;
+    expect(many.rows[0].legs).toHaveLength(16);
+    expect(many.contests[0].legs).toHaveLength(16);
+    expect(many.rows[0]).toMatchObject({ st: "", ft: "" });
+  });
+
+  it("reads a big race: its numbers as the database counted them, every value checked, and only the viewer's rows", () => {
+    expect(B.big).toBe(true);
+    expect(B.rows.map((r) => r.id)).toEqual(["a2"]);
+    const st = contestStats(B).get("fm")!;
+    expect(st).toMatchObject({ n: 29002, g: { F: 9000, M: 20002 }, ag: { "M30-34": 4000, "F30-34": 1500 }, agFirst: { "M30-34": 7800, "F30-34": 9000 }, nats: { SA: 20000, FR: 12 }, ct: false, gt: true, p: true, b: true, first: 7800, avg: 16200 });
+    expect(Object.keys(st.g)).toEqual(["F", "M"]);
+    expect(Object.keys(st.nats)).toEqual(["SA", "FR"]); // never IL
+    expect(Object.keys(st.ag)).toEqual(["M30-34", "F30-34"]);
+    expect(st.legKs).toEqual(["km5", "km10", "km21.1", "km30", "km40", "km42.2"]);
+    expect(st.legs).toEqual({ km5: { n: 28990, avg: 1800, best: { name: "Zaid Alpha", time: "14:10" } } });
+    expect(st.win).toEqual({ t: "2:10:00", n: "Zaid Alpha" });
+    // the organiser's own field: what a place is out of (places count runners the public list leaves out)
+    expect(st).toMatchObject({ of: 30500, gof: { F: 9400, M: 21100 } });
+    expect([fieldSize(st), genderField(st, "F"), genderField(st, "M"), genderField(st, "")]).toEqual([30500, 9400, 21100, 0]);
+    const own = contestStats(D).get("oly");
+    expect([fieldSize(own), genderField(own, "F"), fieldSize(undefined), genderField(undefined, "F")]).toEqual([6, 2, 0, 0]);
+    expect(fieldSize({ n: 12, of: null })).toBe(12);
+    expect(genderField({ g: { F: 5 }, gof: {} }, "F")).toBe(5);
+    expect(topPercent(30400, 30500)).toBe(100);
+    expect(topPercent(40000, 30500)).toBe(100); // never above 100
+    // nothing usable: every contest still has its (empty) numbers
+    expect(readBigStats(null, [{ k: "fm" }]).fm).toMatchObject({ n: 0, g: {}, ag: {}, nats: {}, legKs: [], legs: {}, win: null, first: null, avg: null, ct: false, gt: false, p: false, b: false });
+    expect(readBigStats({ fm: { n: "12", win: { t: "", n: "x" }, legKs: "km5" } }, [{ k: "fm" }]).fm).toMatchObject({ n: 12, win: null, legKs: [] });
+    // a big post with no row of the viewer's is still a board; a small one without rows is none
+    expect(readDetail({ big: 21, contests: MAR.contests, rows: [], stats: BIG.stats })?.rows).toEqual([]);
+    expect(readDetail({ contests: MAR.contests, rows: [] })).toBeNull();
+    expect(M.big).toBeUndefined();
+  });
+
+  it("folds the account's name as the database does, and only a name of two words or more is asked for", () => {
+    expect(fsKey("Sara Al-Zahrani")).toBe("al sara zahrani");
+    expect(fsKey("  ÉLODIE   bravo ")).toBe("bravo elodie");
+    expect(fsKey("Sara")).toBe("");
+    expect(fsKey("")).toBe("");
+  });
+
+  it("reads what the board posts and what the database answers, and joins a page's rows to the board's own", () => {
+    expect(rowsAsk({ rid: 21, k: "fm", g: "f", ag: "F30-34", nat: "fr", sort: "KM21.1", dir: "desc", off: 100 })).toEqual({ rid: 21, p: { k: "fm", g: "F", ag: "F30-34", nat: "FR", sort: "km21.1", dir: "desc", off: 100, lim: 100 } });
+    expect(rowsAsk({ rid: "21", k: "fm" })).toEqual({ rid: 21, p: { k: "fm", g: "", ag: "", nat: "", sort: "finish", dir: "asc", off: 0, lim: 100 } });
+    expect(rowsAsk({ rid: 21, q: "  zaid alpha ", off: 0 })).toEqual({ rid: 21, p: { q: "zaid alpha", off: 0, lim: 100 } });
+    expect(rowsAsk({ rid: 21, ids: ["a1", "a1", "a b", 7] })).toEqual({ rid: 21, p: { ids: ["a1"] } });
+    for (const bad of [null, {}, { k: "fm" }, { rid: 21 }, { rid: 21, k: "f m" }, { rid: 21, k: "fm", g: "X" }, { rid: 21, k: "fm", dir: "up" }, { rid: 21, k: "fm", sort: "a b" },
+      { rid: 21, k: "fm", nat: "IL" }, { rid: 21, k: "fm", nat: "Saudi" }, { rid: 21, k: "fm", off: -1 }, { rid: 21, k: "fm", off: "x" }, { rid: 21, q: "  " }, { rid: 21, ids: [] }]) expect(rowsAsk(bad), JSON.stringify(bad)).toBeNull();
+    expect(readRowsPage({ ok: true, total: 29002, off: 0, rows: [{ id: "a1" }] })).toEqual({ ok: true, total: 29002, rows: [{ id: "a1" }] });
+    for (const e of ["signin", "gone", "members", "contest"]) expect(readRowsPage({ ok: false, error: e })).toEqual({ ok: false, error: e });
+    expect(readRowsPage({ ok: true })).toEqual({ ok: false, error: "generic" });
+    expect(readRowsPage(null)).toEqual({ ok: false, error: "generic" });
+    expect(cleanRows([{ id: "a4", nat: "il" }, { id: "a1", nat: "SA" }, null])).toEqual([{ id: "a4", nat: "" }, { id: "a1", nat: "SA" }, null]);
+    // a row already on the board is the same object; a new one takes the next number; a row of no contest or no name is dropped
+    const m = mergeRows(B.rows, B.contests, [MAR.rows[0], MAR.rows[1], { id: "zz", k: "nope", n: "No Contest" }, { id: "a9", k: "fm", n: " " }, null]);
+    expect(m.got.map((r) => [r.id, r.i])).toEqual([["a1", 1], ["a2", 0]]);
+    expect(m.got[1]).toBe(B.rows[0]);
+    expect(m.rows.map((r) => r.id)).toEqual(["a2", "a1"]);
+    expect(B.rows).toHaveLength(1);
+    const same = mergeRows(m.rows, B.contests, [MAR.rows[0]]);
+    expect(same.rows).toBe(m.rows);
+    expect(same.got[0]).toBe(m.rows[1]);
+  });
+
+  it("asks the database for the rows of the account's name with the session, on the server only", async () => {
+    const f = rpc(() => json({ ok: true, total: 2, off: 0, rows: [MAR.rows[1], { id: "x", k: "fm", n: "Bravo Elodie", nat: "IL" }] }));
+    vi.stubGlobal("fetch", f);
+    expect(await readNameRows(21, { id: "c1", token: TOK }, "Élodie Bravo")).toEqual([MAR.rows[1], { id: "x", k: "fm", n: "Bravo Elodie", nat: "" }]);
+    expect(callsOf(f)).toEqual([{ fn: "result_rows", args: { p_rid: 21, p_id: "c1", p_token: TOK, p: { fs: "bravo elodie" } } }]);
+    f.mockClear();
+    expect(await readNameRows(21, { id: "c1", token: TOK }, "Sara")).toEqual([]);
+    expect(await readNameRows(21, null, "Sara Khalid")).toEqual([]);
+    expect(f).not.toHaveBeenCalled();
+    vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "gone" })));
+    expect(await readNameRows(21, { id: "c1", token: TOK }, "Sara Khalid")).toEqual([]);
+  });
+
+  it("POST /api/account/results/rows: this site's pages only, signed in, and result_rows with the cookie's session - never the token back", async () => {
+    const post = (body: unknown, o: { origin?: string; cookie?: string } = {}) =>
+      new Request(`${SITE}/api/account/results/rows`, { method: "POST", headers: { origin: o.origin ?? SITE, "content-type": "application/json", ...(o.cookie === "" ? {} : { cookie: o.cookie ?? ACCT }) }, body: JSON.stringify(body) });
+    const f = rpc(() => json({ ok: true, total: 29002, off: 100, rows: [MAR.rows[0], MAR.rows[3]] }));
+    vi.stubGlobal("fetch", f);
+    const res = await rowsPOST(post({ rid: 21, k: "fm", g: "M", sort: "km10", dir: "desc", off: 100 }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    const text = await res.text();
+    expect(text).not.toContain(TOK);
+    expect(JSON.parse(text)).toEqual({ ok: true, total: 29002, rows: [MAR.rows[0], { ...MAR.rows[3], nat: "" }] });
+    expect(callsOf(f)).toEqual([{ fn: "result_rows", args: { p_rid: 21, p_id: "c1", p_token: TOK, p: { k: "fm", g: "M", ag: "", nat: "", sort: "km10", dir: "desc", off: 100, lim: 100 } } }]);
+    f.mockClear();
+    expect((await rowsPOST(post({ rid: 21, k: "fm" }, { origin: "https://evil.example" }))).status).toBe(403);
+    expect((await rowsPOST(post({ rid: 21, k: "fm" }, { cookie: "" }))).status).toBe(401);
+    expect((await rowsPOST(post({ rid: 21 }))).status).toBe(400);
+    expect(f).not.toHaveBeenCalled();
+    // the database's refusals, and no answer
+    vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "signin" })));
+    expect((await rowsPOST(post({ rid: 21, q: "zaid" }))).status).toBe(401);
+    vi.stubGlobal("fetch", rpc(() => json({ ok: false, error: "members" })));
+    const no = await rowsPOST(post({ rid: 21, q: "zaid" }));
+    expect([no.status, await no.json()]).toEqual([409, { ok: false, error: "members" }]);
+    vi.stubGlobal("fetch", rpc(() => json({}, 503)));
+    expect((await rowsPOST(post({ rid: 21, q: "zaid" }))).status).toBe(502);
+  });
+
+  it("draws one Filters button, closed, with the filters, Sort by and the Order inside; the search stays outside", () => {
+    const h = html(D);
+    expect(h).toMatch(/<button type="button" class="rs-fbtn" aria-expanded="false" aria-controls="[^"]+"><svg[^>]*aria-hidden="true"[^>]*>.*?<\/svg>Filters<\/button>/);
+    expect(h).not.toContain('class="rs-fn"'); // no filter is on
+    const panel = /<div id="([^"]+)" class="rs-fm" hidden="">(.*?)<\/div><\/div><p class="rs-count"/s.exec(h);
+    expect(panel).not.toBeNull();
+    expect(h).toContain(`aria-controls="${panel![1]}"`);
+    const p = panel![2];
+    // the gender pills, the age groups and the sorts with every column, the order: all inside the panel
+    expect(p).toMatch(/role="group" aria-label="Gender"><button type="button" aria-pressed="true">All<\/button><button type="button" aria-pressed="false">Women<\/button><button type="button" aria-pressed="false">Men<\/button>/);
+    expect(p).toContain('<option value="M45-55">M45-55 (1)</option>');
+    expect(p).toContain('<option value="M16-44">M16-44 (3)</option>');
+    expect([...p.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].filter((m) => ["finish", "name", "bib", "g", "ag", "t", "swim", "bike", "run"].includes(m[1])).map((m) => m[2]))
+      .toEqual(["Place", "Name", "Bib number", "Gender", "Age group", "Time", "Swim", "Bike", "Run"]);
+    expect(p).toMatch(/role="group" aria-label="Order"><button type="button" aria-pressed="true">Ascending<\/button><button type="button" aria-pressed="false">Descending<\/button>/);
+    expect(p).not.toContain("Clear filters");
+    // nothing of them outside it, and the search box is not in it
+    expect(h.replace(p, "")).not.toContain(">Women</button>");
+    expect(h.replace(p, "")).not.toContain("<select");
+    expect(p).not.toContain('type="search"');
+    expect(h).toContain('type="search"');
+    expect(h).not.toMatch(/[\u{1F300}-\u{1FAFF}☀-➿]/u);
+  });
+
+  it("makes each column's name a button that sorts, the sorted one with its arrow and aria-sort", () => {
+    const h = html(D);
+    const heads = [...h.matchAll(/<span role="columnheader"( aria-sort="(\w+)")?[^>]*>(?:<button type="button" class="rs-hb">)?([^<]*)(?:<span class="rs-ar" aria-hidden="true">([^<]*)<\/span>)?/g)].map((m) => [m[3], m[2] ?? "", m[4] ?? ""]);
+    expect(heads).toEqual([["Place", "ascending", "↑"], ["Name", "", ""], ["Swim", "", ""], ["Bike", "", ""], ["Run", "", ""], ["Finish", "", ""], ["Behind first", "", ""]]);
+    expect(h.match(/class="rs-hb"/g)).toHaveLength(6); // every column but the gap
+    expect(h).toContain('role="table" aria-label="Sort by"');
+  });
+
+  it("draws a hundred rows at a time, with Show more", () => {
+    const rows = Array.from({ length: 230 }, (_, i) => ({ id: `r${i + 1}`, k: "a", b: String(i + 1), n: `Runner ${i + 1}`, g: i % 2 ? "F" : "M", r: i + 1, t: `${30 + Math.floor(i / 60)}:${String(i % 60).padStart(2, "0")}` }));
+    const big = readDetail({ contests: [{ k: "a", name: "A" }], rows })!;
+    const h = html(big);
+    expect(h.match(/class="rs-row"/g)).toHaveLength(100);
+    expect(h).toContain(">230 finishers</p>");
+    expect(h).toContain('<button type="button" class="rs-more">Show more</button>');
+    // a row opened from My results that is past the first hundred leads the list
+    const far = html(big, { want: "r150" });
+    expect(far.match(/class="rs-row(?: open)?"/g)).toHaveLength(101);
+    expect(far).toMatch(/<ul class="rs-rows"><li class="rs-row open">.*?<bdi>Runner 150<\/bdi>/s);
+    expect(html(D)).not.toContain("rs-more");
+  });
+
+  it("keeps a race of more than five legs out of the columns and the numbers, and opens a runner on the new facts", () => {
+    const six = { ...MAR, rows: MAR.rows.map((r, i) => (i ? r : { ...r, legs: { ...r.legs, km30: mat("30:00", 2, "1:34:00"), km40: mat("30:00", 1, "2:04:00"), "km42.2": mat("6:00", 1, "2:10:00") } })) };
+    const S6 = readDetail(six)!;
+    const h = html(S6, { want: "a1" });
+    expect(contestStats(S6).get("fm")!.legKs).toHaveLength(6);
+    expect(h).not.toContain("km · Fastest");
+    expect(h).not.toContain("rs-c-leg");
+    expect(h).toContain('<option value="km21.1">21.1 km</option>');
+    // five legs or fewer: a column and a card each
+    const few = html(M);
+    expect(few).toContain("<span>21.1 km · Fastest</span>");
+    expect(few.match(/class="rs-hb"/g)).toHaveLength(7); // place, name, three marks, pace, the finish
+    // the opened row: the facts after the pace, and each mark's time at that point
+    const facts = [...h.matchAll(/<dt>([^<]*)<\/dt><dd><bdi[^>]*>([^<]*)<\/bdi><\/dd>/g)].map((m) => [m[1], m[2]]);
+    expect(facts.slice(facts.findIndex((x) => x[0] === "Pace"))).toEqual([["Pace", "3:05 min/km"], ["Speed", "19.5 km/h"], ["First half", "1:04:00"], ["Second half", "1:06:00"], ["Started at", "06:25:43"], ["Finished at", "08:35:43"], ["Nationality", "Saudi Arabia"]]);
+    expect(h).toContain('Time at this point <bdi dir="ltr">1:04:00</bdi>');
+    expect(h).not.toContain("Strongest leg");
+    expect(h.match(/class="rs-leg"/g)).toHaveLength(6);
+  });
+
+  it("draws a big race from its numbers: the filters with the database's counts, Loading until the first page is here, the viewer's row leading", () => {
+    const h = html(B, { links: [{ link: 5, row: "a2", legs: [], status: "linked" }], want: "a2" });
+    expect(h).toContain('<span>Finishers</span><strong dir="ltr">29002</strong><small><bdi>9000 women · 20002 men</bdi></small>');
+    expect(h).toContain("<span>Fastest</span><strong dir=\"ltr\">2:10:00</strong><small><bdi>Zaid Alpha</bdi></small>");
+    expect(h).toContain('<option value="M30-34">M30-34 (4000)</option>');
+    expect(h).toContain('<option value="FR">France (12)</option>');
+    expect(h).not.toContain("Israel");
+    expect(h).toContain('<option value="km42.2">42.2 km</option>');
+    expect(h).toContain('<p class="rs-note" role="status">Loading…</p>');
+    expect(h).toContain(">Your result</p>");
+    expect(h).toMatch(/<li class="rs-row open">.*?<bdi>Élodie Bravo<\/bdi>/s);
+    // her places are out of the organiser's own field, the Top N% too
+    expect(h).toContain('<dt>Overall</dt><dd><bdi dir="ltr">2/30500</bdi></dd>');
+    expect(h).toContain('<dt>Gender</dt><dd><bdi dir="ltr">1/9400</bdi></dd>');
+    expect(h).toContain("<strong>Top 1%</strong>");
+    expect(h).not.toContain("rs-more");
+  });
+
+  it("says the new words in every language, Latin digits", () => {
+    expect(T.ar).toMatchObject({ filters: "التصفية", asc: "تصاعدي", desc: "تنازلي", order: "الترتيب", clear: "مسح التصفية", more: "عرض المزيد", h1: "النصف الأول", h2: "النصف الثاني", speed: "السرعة", atMat: "الوقت عند هذه النقطة", loading: "جارٍ التحميل…" });
+    expect(serverLocalize(T, "fr")).toMatchObject({ filters: "Filtres", asc: "Croissant", desc: "Décroissant", order: "Ordre", clear: "Effacer les filtres", more: "Afficher plus", h1: "Première moitié", h2: "Seconde moitié", atMat: "Temps à ce point" });
+    expect(serverLocalize(T, "ms")).toMatchObject({ filters: "Penapis", more: "Tunjuk lagi", clear: "Kosongkan penapis" });
+    const keys = ["filters", "asc", "desc", "order", "clear", "more", "h1", "h2", "atMat", "bibNo"] as const;
+    for (const l of LOCALE_CODES) {
+      const w = serverLocalize(T, l);
+      if (l !== "en") for (const k of keys) expect(w[k], `${l} ${k}`).not.toBe(T.en[k]);
+      expect(w.kmAt("21.1"), l).toMatch(/21\.1/);
+      for (const k of keys) expect(w[k], `${l} ${k}`).not.toMatch(/[٠-٩۰-۹०-९০-৯]/);
+    }
   });
 });

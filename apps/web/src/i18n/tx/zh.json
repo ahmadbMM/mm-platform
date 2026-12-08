@@ -2114,5 +2114,16 @@
   "Finished at": "完赛时刻",
   "Started at": "起跑时刻",
   "Laps": "圈数",
-  "{0} of {1}": "{0}/{1}"
+  "{0} of {1}": "{0}/{1}",
+  "Filters": "筛选",
+  "Ascending": "升序",
+  "Descending": "降序",
+  "Order": "顺序",
+  "Clear filters": "清除筛选",
+  "Show more": "显示更多",
+  "First half": "前半程",
+  "Second half": "后半程",
+  "Time at this point": "此处用时",
+  "Bib number": "号码",
+  "Transition {0}": "换项 {0}"
 }

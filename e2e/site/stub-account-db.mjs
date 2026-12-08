@@ -31,6 +31,11 @@
 // 20261207003000): result_get answers Sara's links on it (`mine`), my_results her cards, result_claim / result_claim_cancel /
 // result_link_seen change them (st.rrLinks; POST /__rr {links} sets them): a relay's row wants legs, Giulia Bennici's row
 // (rr5) is taken, any other ask waits.
+// A big race (rentals 20261208230000; tests-account/results-board.spec.ts): post 21, the Riyadh Marathon, is not in
+// results_list and keeps its 230 made-up rows out of its detail: result_get answers {big: 21, contests, stats, rows: only
+// Sara's linked rows}, and result_rows a page of them as the database would - {k, g, ag, nat, sort, dir, off, lim} sorted
+// and filtered (rows without the sorted value last either way), {q} a search by name or bib, {fs} the rows of a name,
+// {ids} these rows. Sara Khalid is its row m88.
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -318,6 +323,59 @@ const RR_DETAIL = {
     { id: "tm10", k: "toly", b: "10", n: "Tri-RMC", ag: "", g: "", r: 2, ar: 2, t: "2:22:54", legs: RR_LEGS(["26:32", "1:39 min/100m", 1, 1], ["1:10:09", "34.2 km/h", 10, 10], ["46:13", "4:41 min/km", 4, 4]) },
   ],
 };
+// The big race: 230 finishers of one contest with six kilometre marks, every third a woman, three age groups, four
+// countries; one row (m230) did not finish. The numbers the database would have counted (stats) are counted here.
+const BIG_ID = 21;
+const BIG_CARD = { id: BIG_ID, event: "Riyadh Marathon", event_ar: "ماراثون الرياض", title: "Riyadh Marathon 2026 results", title_ar: "نتائج ماراثون الرياض 2026", date: "2026-01-31",
+  link: "https://example.com/riyadh-marathon", photo: false, members_only: false, published_at: "2026-12-08T10:00:00Z", detailed: true };
+const BIG_LEGS = ["km5", "km10", "km21.1", "km30", "km40", "km42.2"];
+const BIG_CONTESTS = [{ k: "fm", name: "Marathon", name_ar: "الماراثون", team: false, link: "https://example.com/riyadh-marathon#fm", legs: BIG_LEGS, d: "Marathon", d_ar: "ماراثون" }];
+const hms = (x) => `${Math.floor(x / 3600)}:${pad(Math.floor((x % 3600) / 60))}:${pad(x % 60)}`;
+const secOf = (t) => (/^\d{1,3}(:\d{1,2}){1,2}$/.test(String(t || "")) ? String(t).split(":").reduce((a, x) => a * 60 + Number(x), 0) : null);
+const foldName = (v) => String(v || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const BIG_ROWS = Array.from({ length: 230 }, (_, i) => {
+  const n = i + 1, g = n % 3 === 0 ? "F" : "M", t = 7800 + i * 37, dnf = n === 230;
+  const km = [5, 10, 21.1, 30, 40, 42.2];
+  let at = 0;
+  const legs = {};
+  if (!dnf) km.forEach((d, j) => { const seg = Math.round((t * (d - (km[j - 1] || 0))) / 42.2) + (j === 1 ? (n % 7) * 9 : 0); at += seg; legs[BIG_LEGS[j]] = [hms(seg), "", ((n * (j + 3)) % 229) + 1, null, hms(at)]; });
+  return { id: `m${n}`, x: String(9000 + n), k: "fm", b: n % 50 === 0 ? "" : String(1000 + ((n * 7) % 997)), n: n === 88 ? "Sara Khalid" : `Runner ${String(n).padStart(3, "0")}`,
+    g, ag: `${g}${n % 4 === 0 ? "40-49" : "18-39"}`, nat: ["SA", "EG", "FR", "KE"][n % 4], ...(dnf ? { t: "DNF" } : { r: n, gr: g === "F" ? n / 3 : n - Math.floor(n / 3), ar: Math.ceil(n / 4), t: hms(t), gt: hms(t + 20 + (n % 5)),
+      p: `${Math.floor(t / 42.2 / 60)}:${pad(Math.round(t / 42.2) % 60)} min/km`, sp: `${(42.2 / (t / 3600)).toFixed(1)} km/h`, h1: hms(Math.floor(t / 2) - 60), h2: hms(Math.ceil(t / 2) + 60), st: "06:25:43", ft: "09:00:00" }), legs };
+});
+const BIG_STATS = (() => {
+  const done = BIG_ROWS.filter((r) => r.r), st = { n: done.length, g: {}, nat: {}, ag: {}, ct: false, gt: true, p: true, b: true, legKs: BIG_LEGS, legs: {},
+    win: { t: done[0].t, n: done[0].n }, avg: Math.round(done.reduce((a, r) => a + secOf(r.t), 0) / done.length), of: 250, gof: { F: 80, M: 170 } };
+  for (const r of done) {
+    st.g[r.g] = (st.g[r.g] || 0) + 1; st.nat[r.nat] = (st.nat[r.nat] || 0) + 1;
+    const a = st.ag[r.ag] || (st.ag[r.ag] = { n: 0, win: secOf(r.t) }); a.n++;
+  }
+  for (const k of BIG_LEGS) { const best = done.reduce((a, r) => (secOf(r.legs[k][0]) < secOf(a.legs[k][0]) ? r : a)); st.legs[k] = { n: done.length, avg: Math.round(done.reduce((a, r) => a + secOf(r.legs[k][0]), 0) / done.length), t: best.legs[k][0], by: best.n }; }
+  return { fm: st };
+})();
+// result_rows (rentals 20261208230000): a page as the database sorts and filters it
+const bigRows = (a) => {
+  if (Number(a.p_rid) !== BIG_ID) return { ok: false, error: "gone" };
+  if (!a.p_id) return { ok: false, error: "signin" };
+  const p = a.p && typeof a.p === "object" ? a.p : {}, off = Math.max(0, Number(p.off) || 0), lim = Math.max(1, Math.min(Number(p.lim) || 100, 200));
+  const page = (rows) => ({ ok: true, total: rows.length, off, rows: rows.slice(off, off + lim) });
+  const byTime = (x, y) => (secOf(x.t) ?? 1e9) - (secOf(y.t) ?? 1e9);
+  if (Array.isArray(p.ids)) { const rows = BIG_ROWS.filter((r) => p.ids.includes(r.id)); return { ok: true, total: rows.length, off: 0, rows }; }
+  if (p.fs) { const rows = BIG_ROWS.filter((r) => foldName(r.n).split(" ").sort().join(" ") === p.fs).slice(0, 10); return { ok: true, total: rows.length, off: 0, rows }; }
+  const q = foldName(p.q);
+  if (q) return page(BIG_ROWS.filter((r) => r.b === String(p.q).trim() || q.split(" ").every((w) => foldName(r.n).includes(w))).sort(byTime));
+  if (!p.k) return { ok: false, error: "contest" };
+  const g = String(p.g || "").toUpperCase(), nat = String(p.nat || "").toUpperCase(), sort = p.sort || "finish", desc = p.dir === "desc";
+  const val = (r) => (sort === "finish" ? r.r ?? 2e9 : sort === "bib" ? (r.b ? Number(r.b) : null) : sort === "name" ? foldName(r.n) || null : sort === "nat" || sort === "ag" || sort === "g" ? r[sort] || null
+    : sort === "t" || sort === "gt" ? secOf(r[sort]) : sort === "p" ? secOf(String(r.p || "").split(" ")[0]) : secOf(r.legs[sort]?.[0]));
+  const place = (x, y) => (x.r ?? 2e9) - (y.r ?? 2e9);
+  return page(BIG_ROWS.filter((r) => r.k === p.k && (!g || r.g === g) && (!p.ag || r.ag === p.ag) && (!nat || r.nat === nat)).sort((x, y) => {
+    const u = val(x), v = val(y);
+    if (u === null || v === null) return u === v ? place(x, y) : u === null ? 1 : -1;
+    const d = typeof u === "number" ? u - v : u < v ? -1 : u > v ? 1 : 0;
+    return (desc ? -d : d) || place(x, y);
+  }));
+};
 // a link as my_results / results_popup hand it (_rr_link_card): the post, the contest, the row and how many finished
 const rrCard = (l) => {
   const row = RR_DETAIL.rows.find((r) => r.id === l.row), rows = RR_DETAIL.rows.filter((r) => r.k === row.k);
@@ -348,7 +406,12 @@ const READS = {
   result_get: (a) => (Number(a.p_rid) === 7
     ? { ok: true, item: { ...RR_CARD, body: "The KAUST Triathlon took place on Friday 4 December. Search your name or bib below.", body_ar: "", standings: [], photo_url: null, detail: RR_DETAIL,
       mine: a.p_id ? st.rrLinks.map(({ link, row, legs, status }) => ({ link, row, legs, status })) : [] } }
-    : { ok: false, error: "gone" }),
+    : Number(a.p_rid) === BIG_ID
+      ? { ok: true, item: { ...BIG_CARD, body: "", body_ar: "", standings: [], photo_url: null,
+        detail: { v: 1, big: BIG_ID, contests: BIG_CONTESTS, stats: BIG_STATS, rows: a.p_id ? BIG_ROWS.filter((r) => st.rrLinks.some((l) => l.row === r.id)) : [] },
+        mine: a.p_id ? st.rrLinks.filter((l) => BIG_ROWS.some((r) => r.id === l.row)).map(({ link, row, legs, status }) => ({ link, row, legs, status })) : [] } }
+      : { ok: false, error: "gone" }),
+  result_rows: bigRows,
   // results linked to the account (rentals 20261207003000): Sara's links (st.rrLinks), each as _rr_link_card makes it
   my_results: () => ({ ok: true, items: [...st.rrLinks].reverse().map(rrCard) }),
   distance_board: (a) => {

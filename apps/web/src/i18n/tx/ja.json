@@ -2114,5 +2114,16 @@
   "Finished at": "フィニッシュ時刻",
   "Started at": "スタート時刻",
   "Laps": "周回数",
-  "{0} of {1}": "{0}/{1}"
+  "{0} of {1}": "{0}/{1}",
+  "Filters": "フィルター",
+  "Ascending": "昇順",
+  "Descending": "降順",
+  "Order": "並び順",
+  "Clear filters": "フィルターをクリア",
+  "Show more": "もっと見る",
+  "First half": "前半",
+  "Second half": "後半",
+  "Time at this point": "この地点でのタイム",
+  "Bib number": "ゼッケン番号",
+  "Transition {0}": "トランジション{0}"
 }

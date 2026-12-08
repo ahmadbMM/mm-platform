@@ -2114,5 +2114,16 @@
   "Finished at": "Natapos nang",
   "Started at": "Nagsimula nang",
   "Laps": "Laps",
-  "{0} of {1}": "{0} sa {1}"
+  "{0} of {1}": "{0} sa {1}",
+  "Filters": "Mga filter",
+  "Ascending": "Pataas",
+  "Descending": "Pababa",
+  "Order": "Ayos",
+  "Clear filters": "Alisin ang mga filter",
+  "Show more": "Magpakita pa",
+  "First half": "Unang kalahati",
+  "Second half": "Ikalawang kalahati",
+  "Time at this point": "Oras sa puntong ito",
+  "Bib number": "Numero ng bib",
+  "Transition {0}": "Transisyon {0}"
 }

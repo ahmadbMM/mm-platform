@@ -2114,5 +2114,16 @@
   "Chip time": "Temps réel",
   "Finished at": "Arrivée à",
   "Started at": "Départ à",
-  "{0} of {1}": "{0} sur {1}"
+  "{0} of {1}": "{0} sur {1}",
+  "Filters": "Filtres",
+  "Ascending": "Croissant",
+  "Descending": "Décroissant",
+  "Order": "Ordre",
+  "Clear filters": "Effacer les filtres",
+  "Show more": "Afficher plus",
+  "First half": "Première moitié",
+  "Second half": "Seconde moitié",
+  "Time at this point": "Temps à ce point",
+  "Bib number": "Dossard",
+  "Transition {0}": "Transition {0}"
 }

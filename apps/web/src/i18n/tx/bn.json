@@ -2114,5 +2114,16 @@
   "Chip time": "চিপ সময়",
   "Finished at": "শেষের সময়",
   "Started at": "শুরুর সময়",
-  "{0} of {1}": "{1}টির মধ্যে {0}"
+  "{0} of {1}": "{1}টির মধ্যে {0}",
+  "Filters": "ফিল্টার",
+  "Ascending": "ঊর্ধ্বক্রম",
+  "Descending": "অধঃক্রম",
+  "Order": "ক্রম",
+  "Clear filters": "ফিল্টার মুছুন",
+  "Show more": "আরও দেখান",
+  "First half": "প্রথম অর্ধেক",
+  "Second half": "দ্বিতীয় অর্ধেক",
+  "Time at this point": "এই স্থানে সময়",
+  "Bib number": "বিব নম্বর",
+  "Transition {0}": "ট্রানজিশন {0}"
 }

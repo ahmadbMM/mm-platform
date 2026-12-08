@@ -2114,5 +2114,16 @@
   "Chip time": "Tiempo neto",
   "Finished at": "Llegada a las",
   "Started at": "Salida a las",
-  "{0} of {1}": "{0} de {1}"
+  "{0} of {1}": "{0} de {1}",
+  "Filters": "Filtros",
+  "Ascending": "Ascendente",
+  "Descending": "Descendente",
+  "Order": "Orden",
+  "Clear filters": "Borrar filtros",
+  "Show more": "Mostrar más",
+  "First half": "Primera mitad",
+  "Second half": "Segunda mitad",
+  "Time at this point": "Tiempo en este punto",
+  "Bib number": "Dorsal",
+  "Transition {0}": "Transición {0}"
 }
