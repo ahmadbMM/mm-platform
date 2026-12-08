@@ -7,7 +7,7 @@ import {
   RESULTS_PATH, ageGroups, behindFirst, bodyOf, contestName, contestStats, eventOf, findMine, fold, gapText, legKeys, legShares,
   metaLine, nameKey, readCard, readDetail, readGet, readList, readPopup, readPost, refusalOf, resultDate, resultHref, resultIdParam,
   filterPosts, resultsYear, rowMatches, safeLink, safePhoto, searchRows, seenId, standingCols, timeSecs, titleOf, viewRows, type RaceDetail,
-  average, behindAgeFirst, certUrl, clockText, strongestLeg, topPercent, vsAverage,
+  average, behindAgeFirst, certUrl, clockText, strongestLeg, vsAverage,
   askRows, holdsIn, linkAsk, mayClaim, myFigures, myLegs, personalBests, readClaim, readMine, readMyResult, readMyResults,
   resultRowHref, rowParam, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount,
   countryCode, countryName, splitNo,
@@ -16,7 +16,7 @@ import {
 } from "../results";
 import { accountName, readMyResultsFor, readNameRows, readResult, readResults } from "../results-server";
 import { POST as rowsPOST } from "../../app/api/account/results/rows/route";
-import { boardSorts, cleanRows, fieldSize, fsKey, genderField, kmMark, mergeRows, placeAt, readBigStats, readRowsPage, rowsAsk, sortValue, type BoardView } from "../results";
+import { boardSorts, cleanRows, fsKey, kmMark, mergeRows, placeAt, readBigStats, readRowsPage, rowsAsk, sortValue, type BoardView } from "../results";
 import { POST as linksPOST } from "../../app/api/account/results/links/route";
 import ResultsBoard from "../../components/results/ResultsBoard";
 import { resetSiteContent } from "../site";
@@ -419,7 +419,7 @@ describe("a race's whole results", () => {
 describe("the results board as it is drawn", () => {
   const w = serverLocalize(T, "en");
   const html = (d: RaceDetail, legacyMine: number[] = []) => render(createElement(ResultsBoard, { detail: d, rid: 7, legacyMine }));
-  it("has the search, the contests as tabs, the filters and the sort, the count, the podium and every finisher of the first contest", () => {
+  it("has the search, the contests as tabs, the filters and the sort, the podium and every finisher of the first contest, and no count of people", () => {
     const h = html(D);
     expect(h).toContain('type="search"');
     expect(h).toContain('placeholder="Search by name or bib"');
@@ -427,11 +427,11 @@ describe("the results board as it is drawn", () => {
     expect(h.match(/role="tab"/g)).toHaveLength(2);
     expect(h).toMatch(/aria-selected="true"[^>]*>Individual Olympic</);
     expect(h).toContain(">Women</button>");
-    expect(h).toContain('<option value="M45-55">M45-55 (1)</option>');
+    expect(h).toContain('<option value="M45-55">M45-55</option>'); // no "(n)" after a group
     // every column's name sorts (the wide table's head), and Sort by lists them (2026-12-08)
     for (const s of ["Place", "Name", "Finish", "Swim", "Bike", "Run"]) expect(h).toContain(`<button type="button" class="rs-hb">${s}`);
     for (const s of ["swim", "bike", "run"]) expect(h).toContain(`<option value="${s}">`);
-    expect(h).toContain(">6 finishers</p>");
+    expect(h).not.toMatch(/\d+ finishers?|Finishers|Top \d+%/); // no head counts for customers (2026-12-08)
     expect(h).toContain('aria-label="Podium"');
     expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
     expect(h.match(/class="rs-row"/g)).toHaveLength(6);
@@ -456,13 +456,12 @@ describe("the results board as it is drawn", () => {
     expect(h).toContain('class="rs-fl rs-sel rs-sortsel"');
     expect(h).not.toContain("rs-ag");
     expect(h).not.toContain("rs-nat");
-    expect(h).toContain(">2 finishers</p>");
-    expect(w.finishers(2)).toBe("2 finishers");
+    expect(h).not.toContain("finishers");
   });
   it("has every language's words for the board", () => {
     expect(T.ar).toMatchObject({ find: "ابحث عن نتيجتك", yours: "نتيجتك", swim: "سباحة" });
     expect(serverLocalize(T, "fr").bib("57")).toBe("Dossard 57");
-    expect(serverLocalize(T, "ru").finishers(12)).toBe("Финишировали: 12");
+    expect(w).not.toHaveProperty("finishers");
     for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).find, l).not.toBe("Find your result");
   });
   it("puts Original results under a post on its page, and leaves the list of places to the board", () => {
@@ -545,12 +544,7 @@ describe("the fuller board's figures", () => {
     expect(average([])).toBeNull();
     expect(average([1, 2])).toBe(2);
   });
-  it("tells a finisher's Top N%, the gaps, the finish and each leg against the average, and the strongest leg", () => {
-    expect(topPercent(1, 3)).toBe(34);
-    expect(topPercent(3, 3)).toBe(100);
-    expect(topPercent(1, 1000)).toBe(1);
-    expect(topPercent(null, 3)).toBe(0);
-    expect(topPercent(1, 1)).toBe(0);
+  it("tells a finisher's gaps, the finish and each leg against the average, and the strongest leg", () => {
     expect(vsAverage(3600, 4200, 3)).toBe(-600);
     expect(vsAverage(4800, 4200, 3)).toBe(600);
     expect(vsAverage(4200, 4200, 3)).toBeNull();
@@ -617,13 +611,14 @@ describe("results linked to the account", () => {
   it("shows a relay's own legs: one leg's place and time is the card's; an individual's whole race", () => {
     const team = readMyResult(card(32, 3, { legs: ["bike"] }))!;
     expect(myLegs(team).map((l) => l.k)).toEqual(["bike"]);
-    expect(myFigures(team)).toMatchObject({ place: 1, n: 3, time: "40:00" });
+    expect(myFigures(team)).toMatchObject({ place: 1, time: "40:00" });
+    expect(myFigures(team)).not.toHaveProperty("n"); // the place, never "of N" (no head counts)
     const two = readMyResult(card(33, 3, { legs: ["run", "swim"] }))!;
     expect(myFigures(two)).toMatchObject({ place: 1, time: "1:20:00" });
     expect(myFigures(two).legs.map((l) => l.k)).toEqual(["swim", "run"]);
     const solo = readMyResult(card(31, 1))!;
     expect(myLegs(solo).map((l) => l.k)).toEqual(["swim", "bike", "run"]);
-    expect(myFigures(solo)).toMatchObject({ place: 2, n: 3, time: "2:39:45", legs: [] });
+    expect(myFigures(solo)).toMatchObject({ place: 2, time: "2:39:45", legs: [] });
   });
   it("has personal bests per distance from the linked results: the best finish of their own races, the best of each leg", () => {
     const items = [readMyResult(card(31, 1))!, readMyResult(card(32, 3, { legs: ["bike"] }))!, readMyResult(card(34, 4))!,
@@ -820,7 +815,6 @@ describe("a race in groups, with doubles and rows that did not finish", () => {
     const rows = viewRows(V, { k: "ws_so", g: "", ag: "", sort: "finish" });
     expect(rows.map((x) => [x.row.n, x.place])).toEqual([["Amal One", 1], ["Basma Two", 2], ["Dana Three", null], ["Eman Four", null]]);
     expect(podiumSteps(rows, false).map((s) => s[0].row.n)).toEqual(["Amal One", "Basma Two"]);
-    expect(topPercent(2, st.n)).toBe(100);
   });
 
   it("draws the groups as pills over the chosen group's tabs, and a contest of one gender without the gender filter", () => {
@@ -833,8 +827,7 @@ describe("a race in groups, with doubles and rows that did not finish", () => {
     expect(h).toContain(">Open · 6.1 km</button>");
     expect(h).not.toContain(">Women</button>");
     expect(h).not.toContain("women ·");
-    expect(h).toContain("<span>Finishers</span><strong dir=\"ltr\">2</strong>");
-    expect(h).toContain(">2 finishers</p>");
+    expect(h).not.toMatch(/Finishers|finishers/);
     expect(h.match(/class="rs-row"/g)).toHaveLength(4);
     expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(2);
     expect(h).toMatch(/class="rs-place" dir="ltr">—<\/span>.*Dana Three.*DSQ/s);
@@ -845,23 +838,22 @@ describe("a race in groups, with doubles and rows that did not finish", () => {
     const h = html(V, "b12");
     expect(h).toMatch(/aria-pressed="true"[^>]*><bdi>Men’s Doubles<\/bdi>/);
     expect(h).toMatch(/aria-selected="true"[^>]*>Sprint Open · 4 km</);
-    expect(h).toContain("<span>Teams</span><strong dir=\"ltr\">3</strong>");
-    expect(h).toContain(">3 teams</p>");
+    expect(h).not.toContain("<span>Teams</span>");
+    expect(h).not.toContain("3 teams");
     expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
     expect(h).toContain("<strong><bdi>Adam Ten</bdi> &amp; <bdi>Badr Eleven</bdi></strong>");
     expect(h).toContain("<bdi>Bib 12 · with Dan Thirteen</bdi>");
     expect(h).toContain('<p class="rs-sum rs-pair"><bdi>Team 2</bdi> · <bdi>with Dan Thirteen</bdi></p>');
-    expect(h).toContain('<bdi dir="ltr">2/3</bdi>');
-    expect(h).toContain("Top 67%");
+    expect(h).toContain('<dt>Overall</dt><dd><bdi dir="ltr">2</bdi></dd>'); // the place, never "of N"
+    expect(h).not.toContain('<bdi dir="ltr">2/3</bdi>');
+    expect(h).not.toContain("Top 67%");
     expect(h.match(/class="rs-row( open)?"/g)).toHaveLength(8);
   });
 
   it("says the new words in every language", () => {
-    expect(T.ar.teamsN(13)).toBe("الفرق: 13");
     expect(T.ar.withP("Dan")).toBe("مع Dan");
     expect(serverLocalize(T, "fr").withP("Dan")).toBe("avec Dan");
-    expect(serverLocalize(T, "ms").teamsN(5)).toBe("5 pasukan");
-    for (const l of LOCALE_CODES) if (l !== "en" && l !== "de") expect(serverLocalize(T, l).teams, l).not.toBe("Teams");
+    for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).withP("Dan"), l).not.toBe("with Dan");
   });
 
   it("leaves a race without groups as it was: its contests as the tabs, every row a finisher, the filter where both raced", () => {
@@ -876,9 +868,9 @@ describe("a race in groups, with doubles and rows that did not finish", () => {
     expect(h).toMatch(/aria-selected="true"[^>]*>Individual Olympic</);
     expect(h).toContain(">Team Olympic</button>");
     for (const s of ["All", "Women", "Men"]) expect(h).toContain(`>${s}</button>`);
-    expect(h).toContain("2 women · 4 men");
-    expect(h).toContain("<span>Finishers</span>");
-    expect(h).toContain(">6 finishers</p>");
+    expect(h).not.toContain("2 women · 4 men");
+    expect(h).not.toContain("<span>Finishers</span>");
+    expect(h).not.toContain("6 finishers");
     expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
     expect(h).toContain("<strong><bdi>Feher Moussa</bdi></strong>");
   });
@@ -907,9 +899,10 @@ describe("a leg's laps: time, pace, the place on each lap and the fastest lap", 
   });
   it("works out each lap's pace, place and the fastest lap", () => {
     const x = lapLines(L.rows[1], L.contests[0], st, "run");
-    expect(x.map((l) => [l.n, l.time, l.pace, l.place, l.of, l.fastest])).toEqual([
-      [1, "01:11", "3:42 min/km", 2, 2, true], [2, "01:13", "3:48 min/km", 2, 2, false], [3, "01:22", "4:16 min/km", 2, 2, false],
-      [4, "01:26", "4:29 min/km", 2, 2, false], [5, "01:27", "4:32 min/km", 2, 2, false]]);
+    expect(x.map((l) => [l.n, l.time, l.pace, l.place, l.fastest])).toEqual([
+      [1, "01:11", "3:42 min/km", 2, true], [2, "01:13", "3:48 min/km", 2, false], [3, "01:22", "4:16 min/km", 2, false],
+      [4, "01:26", "4:29 min/km", 2, false], [5, "01:27", "4:32 min/km", 2, false]]);
+    expect(x.some((l) => "of" in l)).toBe(false); // the place on a lap, never "of N" (no head counts)
     expect(x[0].w).toBe(1);
     // two laps as fast: no fastest lap; no length: no pace
     expect(lapLines(L.rows[0], { ...L.contests[0], lpm: {} }, st, "run").map((l) => [l.pace, l.fastest])).toEqual([["", true], ["", false], ["", false], ["", false], ["", false]]);
@@ -963,19 +956,20 @@ describe("a run ranked by chip time: splits, the chip and gun times, the pace an
     expect(legName("run", T.en)).toBe("Run");
     expect(legName("s2", serverLocalize(T, "fr"))).toBe("Section 2");
     expect(legName("s2", serverLocalize(T, "ms"))).toBe("Bahagian 2");
-    for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).nats, l).not.toBe("Nationalities");
+    for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).nat, l).not.toBe("Nationality");
     expect(countryName("SA", "en")).toBe("Saudi Arabia");
     expect(countryName("EG", "ar")).toBe("مصر");
     expect(countryName("ZZ", "en")).toBeTruthy();
   });
 
-  it("draws the splits by name, the Nationalities card and an opened finisher's facts: Chip time (the finish), Gun time, Pace, Nationality", () => {
+  it("draws the splits by name, no Nationalities card and an opened finisher's facts: Chip time (the finish), Gun time, Pace, Nationality", () => {
     const h = html(R, "r1");
     for (const n of [1, 2, 3, 4]) expect(h).toContain(`>Split ${n}</button>`);
     expect(h).not.toContain(">Chip time</button>");
     expect(h).toContain("<span>Split 1 · Fastest</span><strong dir=\"ltr\">9:20</strong><small><bdi>Lina Second</bdi></small>");
     expect(h).toContain("<span>Average finish</span><strong dir=\"ltr\">45:50</strong></div>");
-    expect(h).toMatch(/Average finish.*<span>Nationalities<\/span><strong dir="ltr">2<\/strong>.*Split 1 · Fastest/s);
+    expect(h).not.toContain("Nationalities"); // no count of countries (no head counts)
+    expect(h).toMatch(/Average finish.*Split 1 · Fastest/s);
     expect(h).toContain("<bdi>Bib 101 · Saudi Arabia</bdi>");
     expect(h).toContain('<dl class="rs-ranks rs-facts"><div><dt>Chip time</dt><dd><bdi dir="ltr">38:20</bdi></dd></div><div><dt>Gun time</dt><dd><bdi dir="ltr">38:25</bdi></dd></div>'
       + '<div><dt>Pace</dt><dd><bdi dir="ltr">3:50 min/km</bdi></dd></div><div><dt>Nationality</dt><dd><bdi>Saudi Arabia</bdi></dd></div></dl>');
@@ -1058,21 +1052,19 @@ describe("a run's own details", () => {
     expect(clockAt("19:15:00", -1)).toBe("");
     expect(clockAt("19:15:00", null)).toBe("");
   });
-  it("places a finisher in an age group the race does not name, out of the organiser's count", () => {
-    const s = contestStats(R5).get("5k");
-    expect(ageRank(R5.rows[1], s)).toBe("2/40");
-    expect(ageRank(R5.rows[3], s)).toBe("");
-    expect(ageRank(R5.rows[4], s)).toBe("");
-    // a named group counts its own finishers, as before
-    const t = contestStats(D).get("oly");
-    expect(ageRank(D.rows[1], t)).toBe("2/3");
-    expect(ageRank({ ag: "M16-44", ar: null, an: null }, t)).toBe("");
+  it("places a finisher in an age group the race does not name, never out of how many (no head counts)", () => {
+    expect(ageRank(R5.rows[1])).toBe("2");
+    expect(ageRank(R5.rows[3])).toBe("");
+    expect(ageRank(R5.rows[4])).toBe("");
+    // a named group: the place alone too
+    expect(ageRank(D.rows[1])).toBe("2");
+    expect(ageRank({ ag: "M16-44", ar: null, an: null })).toBe("");
   });
-  it("names a country in the page's language, and lists a contest's countries by name with their counts", () => {
+  it("names a country in the page's language, and lists a contest's countries by name, never with their counts", () => {
     expect(countryName("AF", "en")).toBe("Afghanistan");
     expect(countryName("SA", "ar")).toMatch(/السعودية/);
     const s = contestStats(R5).get("5k");
-    expect(countryList(s, "en")).toEqual([{ k: "AF", name: "Afghanistan", n: 1 }, { k: "SA", name: "Saudi Arabia", n: 2 }]);
+    expect(countryList(s, "en")).toEqual([{ k: "AF", name: "Afghanistan" }, { k: "SA", name: "Saudi Arabia" }]);
     expect(countryList(s, "ar").map((x) => x.k).sort()).toEqual(["AF", "SA"]);
     expect(countryList(undefined, "en")).toEqual([]);
   });
@@ -1085,15 +1077,15 @@ describe("a run's own details", () => {
     expect(h).toMatch(/<span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Chip time<\/button><\/span><span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Pace<\/button><\/span><span role="columnheader" class="rs-c"><button type="button" class="rs-hb">Gun time<\/button><\/span><span role="columnheader" class="rs-c">Behind first<\/span>/);
     expect(h).toContain("--rs-cols:44px minmax(0,1fr)  84px 104px 92px 84px 16px");
     expect(h).toContain('<span class="rs-c rs-c-leg" dir="ltr">16:06</span><span class="rs-c rs-c-pace" dir="ltr">3:13 min/km</span>');
-    expect(h).toMatch(/<span>Nationalities<\/span><strong dir="ltr">2<\/strong>/);
-    expect(h).toMatch(/<span class="rs-fk">Nationality<\/span><select><option value="" selected="">All nationalities<\/option><option value="AF">Afghanistan \(1\)<\/option><option value="SA">Saudi Arabia \(2\)<\/option><\/select>/);
+    expect(h).not.toContain("<span>Nationalities</span>");
+    expect(h).toMatch(/<span class="rs-fk">Nationality<\/span><select><option value="" selected="">All nationalities<\/option><option value="AF">Afghanistan<\/option><option value="SA">Saudi Arabia<\/option><\/select>/); // no "(n)" after a country
     expect(h).toContain("<bdi>Bib 1189 · Afghanistan</bdi>");
     expect(h).toContain("<bdi>Bib 21</bdi>");
     expect(h).not.toMatch(/[\u{1F1E6}-\u{1F1FF}\u{1F300}-\u{1FAFF}☀-➿]/u);
   });
-  it("opens a runner on the facts: gun and chip time, pace, the clock and the nationality; the age group out of its count", () => {
+  it("opens a runner on the facts: gun and chip time, pace, the clock and the nationality; the age-group place, never out of its count", () => {
     const h = render(createElement(ResultsBoard, { detail: R5, rid: 9, want: "p12" }));
-    expect(h).toContain('<dt>Age group</dt><dd><bdi dir="ltr">2/40</bdi></dd>');
+    expect(h).toContain('<dt>Age group</dt><dd><bdi dir="ltr">2</bdi></dd>');
     const facts = /<dl class="rs-ranks rs-facts">(.*?)<\/dl>/.exec(h)?.[1] ?? "";
     expect(facts.match(/<dt>(.*?)<\/dt>/g)?.map((x) => x.replace(/<[^>]+>/g, ""))).toEqual(["Gun time", "Chip time", "Pace", "Started at", "Finished at", "Nationality"]);
     expect(facts).toContain('<dt>Gun time</dt><dd><bdi dir="ltr">23:06</bdi></dd>');
@@ -1105,7 +1097,8 @@ describe("a run's own details", () => {
     // the gun time and the nationality are said once
     expect(h.match(/<dt>Gun time<\/dt>/g)).toHaveLength(1);
     expect(h.match(/<dt>Nationality<\/dt>/g)).toHaveLength(1);
-    expect(h.match(/<span>Nationalities<\/span>/g)).toHaveLength(1);
+    expect(h).not.toContain("<span>Nationalities</span>");
+    expect(h).not.toMatch(/<bdi dir="ltr">\d+\/\d+<\/bdi>/); // no place "of N" anywhere
     expect(h).toContain('href="https://my.raceresult.com/430882/details0/certificate/12/Certi%205km"');
     // a runner with no country, no pace and a chip time past the gun time: only what can be told
     const h5 = render(createElement(ResultsBoard, { detail: R5, rid: 9, want: "p15" }));
@@ -1123,7 +1116,7 @@ describe("a run's own details", () => {
     for (const s of ["Gun time", "Chip time", "Nationalit", "Started at", "Finished at", "rs-facts", "rs-c-pace", "rs-nat"]) expect(h, s).not.toContain(s);
     expect(h).toContain(">Finish</button>");
     expect(h).toContain("--rs-cols:44px minmax(0,1fr) 84px 84px 84px 92px 84px 16px");
-    expect(h).toContain(`<dt>Age group</dt><dd><bdi dir="ltr">1/3</bdi></dd>`);
+    expect(h).toContain(`<dt>Age group</dt><dd><bdi dir="ltr">1</bdi></dd>`);
     expect(h).toContain(`<bdi>Bib ${first.b} · ${first.ag}</bdi>`);
   });
   it("goes with groups and doubles: a country is counted among the finishers only, and a row says its country and then its partner", () => {
@@ -1142,7 +1135,7 @@ describe("a run's own details", () => {
     expect(h).toContain("<bdi>Bib 1 · United Kingdom · with Olivia Sutton</bdi>");
     expect(h).toMatch(/<p class="rs-sum rs-pair">.*?<\/p><dl class="rs-ranks rs-facts">/);
     expect(h).toContain('<dt>Finished at</dt><dd><bdi dir="ltr">7:10:00</bdi></dd>');
-    expect(h).toMatch(/<option value="SA">Saudi Arabia \(1\)<\/option><option value="GB">United Kingdom \(1\)<\/option><\/select>/);
+    expect(h).toMatch(/<option value="SA">Saudi Arabia<\/option><option value="GB">United Kingdom<\/option><\/select>/); // no "(n)"
     expect(h).toContain(">Chip time</button>");
   });
   it("says a gun time beside a finish that is the chip time (gt), and a chip time beside one that is the gun time (ct)", () => {
@@ -1159,8 +1152,7 @@ describe("a run's own details", () => {
     expect(viewRows(M, { k: "10k", g: "", ag: "", sort: "finish", nat: "SA" }).map((x) => [x.row.id, x.place])).toEqual([["m1", 1], ["m2", 2]]);
     const names = (h: string) => (/<dl class="rs-ranks rs-facts">(.*?)<\/dl>/.exec(h)?.[1] ?? "").match(/<dt>(.*?)<\/dt>/g)?.map((x) => x.replace(/<[^>]+>/g, ""));
     const h = render(createElement(ResultsBoard, { detail: M, rid: 9, want: "m2" }));
-    expect(h.match(/<span>Nationalities<\/span>/g)).toHaveLength(1);
-    expect(h).toMatch(/<span>Nationalities<\/span><strong dir="ltr">2<\/strong>/);
+    expect(h).not.toContain("<span>Nationalities</span>");
     // the row's own chip time wins: the finish is the gun time, and gt is not said again
     expect(names(h)).toEqual(["Gun time", "Chip time", "Pace", "Started at", "Finished at", "Nationality"]);
     expect(h).toContain('<dt>Gun time</dt><dd><bdi dir="ltr">40:10</bdi></dd>');
@@ -1173,7 +1165,7 @@ describe("a run's own details", () => {
     expect(readDetail({ ...RUN5, rows: [{ ...RUN5.rows[0], nat: "il" }] })!.rows[0].nat).toBe("");
   });
   it("has the run's words in Arabic as the booking app says them, and in every language", () => {
-    expect(T.ar).toMatchObject({ chip: "وقت الشريحة", gun: "الوقت الرسمي", nat: "الجنسية", allNat: "كل الجنسيات", nats: "الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول" });
+    expect(T.ar).toMatchObject({ chip: "وقت الشريحة", gun: "الوقت الرسمي", nat: "الجنسية", allNat: "كل الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول" });
     expect(serverLocalize(T, "fr")).toMatchObject({ chip: "Temps réel", gun: "Temps officiel", allNat: "Toutes les nationalités" });
     for (const l of LOCALE_CODES) if (l !== "en") expect(serverLocalize(T, l).allNat, l).not.toBe("All nationalities");
   });
@@ -1403,15 +1395,8 @@ describe("every column sorts, the filters behind one button, and a big race a pa
     expect(st.legKs).toEqual(["km5", "km10", "km21.1", "km30", "km40", "km42.2"]);
     expect(st.legs).toEqual({ km5: { n: 28990, avg: 1800, best: { name: "Zaid Alpha", time: "14:10" } } });
     expect(st.win).toEqual({ t: "2:10:00", n: "Zaid Alpha" });
-    // the organiser's own field: what a place is out of (places count runners the public list leaves out)
+    // the organiser's own field is read as given, never shown (no head counts for customers)
     expect(st).toMatchObject({ of: 30500, gof: { F: 9400, M: 21100 } });
-    expect([fieldSize(st), genderField(st, "F"), genderField(st, "M"), genderField(st, "")]).toEqual([30500, 9400, 21100, 0]);
-    const own = contestStats(D).get("oly");
-    expect([fieldSize(own), genderField(own, "F"), fieldSize(undefined), genderField(undefined, "F")]).toEqual([6, 2, 0, 0]);
-    expect(fieldSize({ n: 12, of: null })).toBe(12);
-    expect(genderField({ g: { F: 5 }, gof: {} }, "F")).toBe(5);
-    expect(topPercent(30400, 30500)).toBe(100);
-    expect(topPercent(40000, 30500)).toBe(100); // never above 100
     // nothing usable: every contest still has its (empty) numbers
     expect(readBigStats(null, [{ k: "fm" }]).fm).toMatchObject({ n: 0, g: {}, ag: {}, nats: {}, legKs: [], legs: {}, win: null, first: null, avg: null, ct: false, gt: false, p: false, b: false });
     expect(readBigStats({ fm: { n: "12", win: { t: "", n: "x" }, legKs: "km5" } }, [{ k: "fm" }]).fm).toMatchObject({ n: 12, win: null, legKs: [] });
@@ -1501,8 +1486,8 @@ describe("every column sorts, the filters behind one button, and a big race a pa
     const p = panel![2];
     // the gender pills, the age groups and the sorts with every column, the order: all inside the panel
     expect(p).toMatch(/role="group" aria-label="Gender"><button type="button" aria-pressed="true">All<\/button><button type="button" aria-pressed="false">Women<\/button><button type="button" aria-pressed="false">Men<\/button>/);
-    expect(p).toContain('<option value="M45-55">M45-55 (1)</option>');
-    expect(p).toContain('<option value="M16-44">M16-44 (3)</option>');
+    expect(p).toContain('<option value="M45-55">M45-55</option>'); // no "(n)" after a group
+    expect(p).toContain('<option value="M16-44">M16-44</option>');
     expect([...p.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].filter((m) => ["finish", "name", "bib", "g", "ag", "t", "swim", "bike", "run"].includes(m[1])).map((m) => m[2]))
       .toEqual(["Place", "Name", "Bib number", "Gender", "Age group", "Time", "Swim", "Bike", "Run"]);
     expect(p).toMatch(/role="group" aria-label="Order"><button type="button" aria-pressed="true">Ascending<\/button><button type="button" aria-pressed="false">Descending<\/button>/);
@@ -1528,7 +1513,7 @@ describe("every column sorts, the filters behind one button, and a big race a pa
     const big = readDetail({ contests: [{ k: "a", name: "A" }], rows })!;
     const h = html(big);
     expect(h.match(/class="rs-row"/g)).toHaveLength(100);
-    expect(h).toContain(">230 finishers</p>");
+    expect(h).not.toContain("finishers");
     expect(h).toContain('<button type="button" class="rs-more">Show more</button>');
     // a row opened from My results that is past the first hundred leads the list
     const far = html(big, { want: "r150" });
@@ -1557,21 +1542,24 @@ describe("every column sorts, the filters behind one button, and a big race a pa
     expect(h.match(/class="rs-leg"/g)).toHaveLength(6);
   });
 
-  it("draws a big race from its numbers: the filters with the database's counts, Loading until the first page is here, the viewer's row leading", () => {
+  it("draws a big race from its numbers, never a count of people, Loading until the first page is here, the viewer's row leading", () => {
     const h = html(B, { links: [{ link: 5, row: "a2", legs: [], status: "linked" }], want: "a2" });
-    expect(h).toContain('<span>Finishers</span><strong dir="ltr">29002</strong><small><bdi>9000 women · 20002 men</bdi></small>');
+    expect(h).not.toContain("29002");
+    expect(h).not.toContain("<span>Finishers</span>");
+    expect(h).not.toContain("women ·");
     expect(h).toContain("<span>Fastest</span><strong dir=\"ltr\">2:10:00</strong><small><bdi>Zaid Alpha</bdi></small>");
-    expect(h).toContain('<option value="M30-34">M30-34 (4000)</option>');
-    expect(h).toContain('<option value="FR">France (12)</option>');
+    expect(h).toContain('<option value="M30-34">M30-34</option>');
+    expect(h).toContain('<option value="FR">France</option>');
     expect(h).not.toContain("Israel");
     expect(h).toContain('<option value="km42.2">42.2 km</option>');
     expect(h).toContain('<p class="rs-note" role="status">Loading…</p>');
     expect(h).toContain(">Your result</p>");
     expect(h).toMatch(/<li class="rs-row open">.*?<bdi>Élodie Bravo<\/bdi>/s);
-    // her places are out of the organiser's own field, the Top N% too
-    expect(h).toContain('<dt>Overall</dt><dd><bdi dir="ltr">2/30500</bdi></dd>');
-    expect(h).toContain('<dt>Gender</dt><dd><bdi dir="ltr">1/9400</bdi></dd>');
-    expect(h).toContain("<strong>Top 1%</strong>");
+    // her places alone: never out of the organiser's own field, no Top N%
+    expect(h).toContain('<dt>Overall</dt><dd><bdi dir="ltr">2</bdi></dd>');
+    expect(h).toContain('<dt>Gender</dt><dd><bdi dir="ltr">1</bdi></dd>');
+    expect(h).not.toContain("30500");
+    expect(h).not.toContain("Top 1%");
     expect(h).not.toContain("rs-more");
   });
 

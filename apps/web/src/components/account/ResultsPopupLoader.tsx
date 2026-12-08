@@ -134,7 +134,6 @@ function LinkedPopup({ x, onClose }: { x: MyResult; onClose: () => void }) {
           <strong><bdi>{x.rowData.n}</bdi></strong>
           <span className="rs-row-m">
             <bdi>{contestName(x.contest, locale)}</bdi>
-            {f.place !== null && f.n !== null && <> · <bdi dir="ltr">{f.place}/{f.n}</bdi></>}
           </span>
           {f.legs.length > 0 && (
             <span className="rs-row-m">{t.yourLegs}: {f.legs.map((l, n) => <span key={l.k}>{n ? " · " : ""}{legWord(l.k, t)} <bdi dir="ltr">{l.time}</bdi></span>)}</span>

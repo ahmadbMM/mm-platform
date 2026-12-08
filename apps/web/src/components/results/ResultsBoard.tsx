@@ -4,8 +4,8 @@ import { Fragment, memo, useCallback, useDeferredValue, useEffect, useId, useMem
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import {
   behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, lapCountText, lapLines, lapsText, legKeys, legShares, searchRows, strongestLeg,
-  CHIP_SORT, ageRank, countryList, countryOf, rowClock, sortTime, mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, countryName, type ClaimError, type ResultLink,
-  BOARD_PAGE, boardSorts, fieldSize, genderField, kmMark, mergeRows, placeAt, readRowsPage, type SortDir,
+  CHIP_SORT, ageRank, countryList, countryOf, rowClock, sortTime, mayClaim, readClaim, viewRows, vsAverage, contestTab, groupContest, groupName, podiumSteps, raceGroups, countryName, type ClaimError, type ResultLink,
+  BOARD_PAGE, boardSorts, kmMark, mergeRows, placeAt, readRowsPage, type SortDir,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
 import { OutIcon, SearchIcon } from "./ResultView";
@@ -16,15 +16,15 @@ import { T, legName, type ResultsWords } from "./Results.text";
 // results, below the post itself. From the top: the signed-in rider's own result (Your result: the rows whose name has the
 // account's words, found on the server - page.tsx), the search (a name's word starts or a bib, in every contest at once,
 // each hit labelled with its contest), the contests as tabs, the gender and age-group filters (individual contests only)
-// and the sort (Finish or a leg), the count, the podium (the view's first three) and every finisher. A finisher's row
+// and the sort (Finish or a leg), the podium (the view's first three) and every finisher. A finisher's row
 // opens to the share of time on each leg, the legs' times, paces and places, the ranks, the gap to the winner and the
 // organiser's own page. The rows are memoised, so typing re-draws only the list; the names are <bdi> and the times
 // left-to-right in an Arabic page.
 // The fuller board (the user, 2026-12-06: "include all the details you can in the results page ... legs timings and
 // everything"; the booking app's rider-results.js _rsbStatsHtml, _rsbList, _rsbRowHtml, _rsbDetail): the contest in numbers
-// over the filters (finishers, the fastest, the average finish, each leg's fastest); on a wide screen the list is a table
+// over the filters (the fastest, the average finish, each leg's fastest); on a wide screen the list is a table
 // with every leg's time, the finish and the gap to the winner in columns, the sorted one marked; an opened finisher shows
-// the ranks with the gap to the age group's first, Top N% and the finish against the average, each leg against the
+// the places with the gap to the age group's first and the finish against the average, each leg against the
 // field's average with its places, the strongest leg, and the organiser's certificate.
 // Results linked to the account (the user, 2026-12-06: "add a way to link each account with he's/she's ranking and record
 // from the list ..."; rentals 20261207003000; the booking app's _rsbYouRow, _rsbClaim, _rsbClaimHtml): for a signed-in
@@ -36,35 +36,39 @@ import { T, legName, type ResultsWords } from "./Results.text";
 // Groups and doubles (the user, 2026-12-07, Victory Lap by Fitness Empire: publish its results "in the best way possible";
 // the booking app's _rsbTabsHtml, _rsbGrp, _rsbWith): when every contest names its group (the race) the groups are pills
 // over the tabs, and the tabs are the chosen group's contests by their short names (the divisions); another group opens on
-// the same division. A doubles contest (pair) counts teams (the card, the count, the ranks' "1/13"), stands a team on each
+// the same division. A doubles contest (pair) ranks teams, stands a team on each
 // step of the podium (three teams or more), and says "with {partner}" on each row and, opened, the team's label too. A row
-// that did not finish (DNF, DSQ) is listed last with a dash and is not counted. The gender filter and "N women · N men"
-// show only where both raced.
+// that did not finish (DNF, DSQ) is listed last with a dash. The gender filter shows only where both raced.
 // A run's timing sections (the user, 2026-12-07, Masafat's 10K-JED; the booking app's _rsbLegName, _rsbDetail): the legs
 // s1..s8 are named "Split 1" ... wherever a leg is named and coloured apart; an opened finisher has a second row of facts
 // after the summary; a race ranked by its chip time gives a row's gun time (gt): its finish is then said as Chip time.
 // A run's own details (the user, 2026-12-07, on the Def'e 5K: "extract all possible results and details and info you can";
 // the booking app's rider-results.js, rentals migration 20261207210000; lib/results.ts): a contest whose rows have a chip
 // time gets a Chip time column and a sort by it, and its finish is then named Gun time; a pace gets a Pace column; more
-// than one country a Nationalities number and a nationality filter (the places are then 1, 2, 3 ... among that country's);
+// than one country a nationality filter (the places are then 1, 2, 3 ... among that country's);
 // a row names its country under the name, and opened it lists the gun and chip time, the pace, the time of day it started
 // and finished (the contest's gun time of day) and the nationality, in the running race's one list of facts: the gun time
 // and the nationality are said once, whichever fields carry them (a row's country is its nat, else its c).
 // A lap race (2026-12-08, a cycling criterium; the booking app's rider-results.js, rentals migration 20261208210000;
 // lib/results.ts): a contest whose rows have their laps (lc) gets a Laps column after the Pace, and an opened row says
 // its laps ("5 of 7" when the contest has its own) before the pace; a lapped rider (a DNF) lists after one with more laps.
+// No head counts (the user, 2026-12-08: "the full race board still shows finisher counts and "place of N"", the owner's
+// rule: customers never see head counts; the booking app's rider-results.js the same day): no "N finishers" / "N teams"
+// line, no Finishers / Teams card (nor its women and men), no Nationalities card, no "(n)" in the age-group or nationality
+// filter, a place never "of N" (overall, gender, age group, a leg's, a lap's; not even the organiser's own field on a big
+// race), no "Top N%". A plain place stays.
 // A post without any of these is drawn as before.
 // Every column sorts, the filters behind one button, a hundred rows at a time (the user, 2026-12-08, on the Riyadh
 // Marathon's 29,002 finishers: "this is a major race make sure to add sorts on all columns available and to add all
 // filters possible but under a filter button, apply this to this race and all races uploaded before are uploading and will
 // be uploaded in the future"; the booking app's _rsbSorts, _rsbPlace, _rsbView, _rsbBigView, _rsbFetch, _rsbList): every
 // race's board, from its own data. One Filters button (closed at first, with the count of the filters that are on) opens
-// the gender, the age group and the nationality (each with its count), Sort by (every column the contest has: place,
+// the gender, the age group and the nationality (never with a count), Sort by (every column the contest has: place,
 // name, bib, gender, age group, nationality, the times, the pace, each leg) and the Order, ascending or descending; Clear
 // filters when one is on. On a wide screen a column's name is a button: it sorts by that column, the other way round on
 // the second press, with an arrow. Rows without the sorted value come last either way. A hundred rows are drawn, Show
 // more adds a hundred. A big race (detail.big, rentals 20261208230000) keeps its rows in the database: the page has its
-// numbers and the viewer's own rows, and reads each view a page at a time, sorted, filtered and searched there
+// fastest, its average and the viewer's own rows, and reads each view a page at a time, sorted, filtered and searched there
 // (/api/account/results/rows), the search once the typing rests; a row opened from Your result leads the list until its
 // page is here. A kilometre mark (km21.1) is a leg named "21.1 km", coloured by its turn and never the strongest leg; a
 // contest with more than five legs keeps them out of the columns and the numbers (they stay in an opened row and in Sort
@@ -84,7 +88,6 @@ const MORE_COLOURS = ["#7b4fb5", "#b8453a", "#3c8c8c", "#8a7a2b", "#57605a"];
 const legColour = (k: string, all: string[], order: string[] = []) => (kmMark(k)
   ? SPLIT_COLOURS[Math.max(0, order.indexOf(k)) % SPLIT_COLOURS.length]
   : LEG_COLOURS[k] ?? MORE_COLOURS[Math.max(0, all.filter((x) => !LEG_COLOURS[x] && !kmMark(x)).indexOf(k)) % MORE_COLOURS.length]);
-const countText = (n: number, w: ResultsWords) => (n === 1 ? w.finisher1 : w.finishers(n));
 /** What a sort is called (the Sort by list): the column's own name. */
 const sortName = (k: string, w: ResultsWords, team: boolean, st: ContestStats | undefined) => (
   k === "finish" ? w.place : k === "name" ? (team ? w.team : w.name) : k === "bib" ? w.bibNo : k === "g" ? w.gender : k === "ag" ? w.ageGroup
@@ -227,15 +230,9 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 
   // the fastest lead: a podium (never turned round, never for a name or a bib)
   const lead = !query && dirOn === "asc" && (sortBy === "finish" || sortBy === "t" || isLegSort(sortBy, legs));
-  // a doubles race counts its teams and stands a team on each step (partners share a place)
+  // a doubles race stands a team on each step (partners share a place)
   const asTeams = contest.pair && !query && sortBy === "finish" && dirOn === "asc";
   const podium = useMemo(() => (lead ? podiumSteps(listed, asTeams) : []), [lead, listed, asTeams]);
-  const count = useMemo(() => {
-    if (big) return asTeams ? teamCount(listed.map((x) => x.row)) : page?.total ?? 0;
-    if (query) return all.length;
-    const ranked = all.filter((x) => isFinisher(x.row)).map((x) => x.row);
-    return asTeams ? teamCount(ranked) : ranked.length;
-  }, [big, query, all, listed, page, asTeams]);
   // Your result: the viewer's links (or, without links, the rows of their name); Is this you?: the rows they may still ask for
   const mineRows = useMemo(() => (links
     ? links.map((m) => ({ r: d.rows.find((x) => x.id === m.row), m })).filter((x): x is { r: RaceRow; m: ResultLink } => !!x.r)
@@ -394,7 +391,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
 
       <div id={`${uid}p`} role={detail.contests.length > 1 ? "tabpanel" : undefined}
         aria-labelledby={detail.contests.length > 1 ? `${uid}t${contest.k}` : undefined}>
-        {!query && <Numbers contest={contest} st={st} w={w} />}
+        {!query && <Numbers st={st} w={w} />}
         {/* everything that narrows or orders the list sits behind one button (its count: the filters that are on) */}
         {!query && (
           <div className="rs-ctl">
@@ -417,7 +414,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
                   <span className="rs-fk">{w.ageGroup}</span>
                   <select value={agOn} onChange={(e) => { setAg(e.target.value); restart(); }}>
                     <option value="">{w.allAg}</option>
-                    {groups.map((x) => <option key={x} value={x}>{`${x} (${st?.ag[x] ?? 0})`}</option>)}
+                    {groups.map((x) => <option key={x} value={x}>{x}</option>)}
                   </select>
                 </label>
               )}
@@ -426,7 +423,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
                   <span className="rs-fk">{w.nat}</span>
                   <select value={natOn} onChange={(e) => { setNat(e.target.value); restart(); }}>
                     <option value="">{w.allNat}</option>
-                    {nats.map((x) => <option key={x.k} value={x.k}>{`${x.name} (${x.n})`}</option>)}
+                    {nats.map((x) => <option key={x.k} value={x.k}>{x.name}</option>)}
                   </select>
                 </label>
               )}
@@ -450,7 +447,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         )}
 
         {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? <p className="rs-note" role="alert">{w.errLoad}</p> : (
-          <p className="rs-count" aria-live="polite">{shown.length === 0 && query ? w.noMatch : asTeams ? w.teamsN(count) : countText(count, w)}</p>
+          <p className="rs-count" aria-live="polite">{shown.length === 0 && query ? w.noMatch : ""}</p>
         )}
 
         {podium.length > 0 && (
@@ -564,23 +561,20 @@ const Row = memo(function Row({ row, place, open, toggle, contest, stats, label,
   );
 });
 
-// A finisher opened: the ranks and gaps, Top N% and the finish against the average, the share of time on each leg, each
+// A finisher opened: the places (never "of N") and gaps, the finish against the average, the share of time on each leg, each
 // leg's pace, time, places and gap to the field's average (the strongest marked), the certificate and the organiser's page.
 function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { row: RaceRow; contest: RaceContest | undefined; stats: ContestStats | undefined; allLegs: string[]; w: ResultsWords; locale: string; id: string; claimUi: ClaimUi | null }) {
   const shares = legShares(row);
   const team = !!contest?.team;
   const gap = behindFirst(row, stats), gapAg = team ? "" : behindAgeFirst(row, stats);
-  const nAg = row.ag ? stats?.ag[row.ag] ?? 0 : 0;
   const ranks: [string, string][] = [];
-  // out of the organiser's own field when the database gives it (a big race: places count runners the public list leaves out)
-  const nAll = fieldSize(stats);
-  if (row.r !== null) ranks.push([w.overall, stats ? `${row.r}/${nAll}` : String(row.r)]);
-  if (!team && row.g && row.gr !== null) ranks.push([w.gender, `${row.gr}/${genderField(stats, row.g) || "?"}`]);
-  const agRank = team ? "" : ageRank(row, stats);
+  // a place alone, never "of N" (no head counts for customers, 2026-12-08)
+  if (row.r !== null) ranks.push([w.overall, String(row.r)]);
+  if (!team && row.g && row.gr !== null) ranks.push([w.gender, String(row.gr)]);
+  const agRank = team ? "" : ageRank(row);
   if (agRank) ranks.push([w.ageGroup, agRank]);
   if (gap) ranks.push([w.behind, gap]);
   if (gapAg) ranks.push([w.behindAg, gapAg]);
-  const top = topPercent(row.r, nAll);
   const dAvg = vsAverage(row.secs, stats?.avg ?? null, stats?.n ?? 0);
   const strong = strongestLeg(row);
   const cert = certUrl(contest, row);
@@ -610,13 +604,7 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
           {ranks.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><bdi dir="ltr">{v}</bdi></dd></div>)}
         </dl>
       )}
-      {(top > 0 || dAvg !== null) && (
-        <p className="rs-sum">
-          {top > 0 && <strong>{w.top(top)}</strong>}
-          {top > 0 && dAvg !== null && " · "}
-          {dAvg !== null && vs(dAvg)}
-        </p>
-      )}
+      {dAvg !== null && <p className="rs-sum">{vs(dAvg)}</p>}
       {(row.tm || row.w) && (
         <p className="rs-sum rs-pair">
           {row.tm && <bdi>{row.tm}</bdi>}
@@ -648,8 +636,8 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
             const F = stats?.legs[l.k];
             const d = F ? vsAverage(l.secs, F.avg, F.n) : null;
             const bits: ReactNode[] = [];
-            if (l.place !== null) bits.push(<span key="o">{w.overall} <bdi dir="ltr">{F ? `${l.place}/${F.n}` : l.place}</bdi></span>);
-            if (!team && l.agPlace !== null) bits.push(<span key="a">{w.ageGroup} <bdi dir="ltr">{nAg ? `${l.agPlace}/${nAg}` : l.agPlace}</bdi></span>);
+            if (l.place !== null) bits.push(<span key="o">{w.overall} <bdi dir="ltr">{l.place}</bdi></span>);
+            if (!team && l.agPlace !== null) bits.push(<span key="a">{w.ageGroup} <bdi dir="ltr">{l.agPlace}</bdi></span>);
             if (d !== null) bits.push(<span key="d">{vs(d)}</span>);
             if (l.cum) bits.push(<span key="c">{w.atMat} <bdi dir="ltr">{l.cum}</bdi></span>);
             return (
@@ -683,22 +671,18 @@ const DocIcon = () => (
   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
 );
 
-/** The contest in numbers, over the filters: finishers (a doubles race: teams; women and men where both raced), the fastest, the average
- *  finish and each leg's fastest (a race of more than five legs: none of them). */
-function Numbers({ contest, st, w }: { contest: RaceContest; st: ContestStats | undefined; w: ResultsWords }) {
+/** The contest in numbers, over the filters: the fastest, the average finish and each leg's fastest (a race of more than
+ *  five legs: none of them). No count of people (finishers, teams, women and men, nationalities): customers never see head
+ *  counts (2026-12-08). */
+function Numbers({ st, w }: { st: ContestStats | undefined; w: ResultsWords }) {
   if (!st || !st.n) return null;
   const card = (key: string, label: string, val: string, sub?: string) => (
     <div key={key} className="rs-stat"><span>{label}</span><strong dir="ltr">{val}</strong>{sub && <small><bdi>{sub}</bdi></small>}</div>
   );
-  const mix = !contest.team && st.g.F && st.g.M ? w.mix(st.g.F, st.g.M) : "";
-  // the countries among the finishers
-  const nNat = Object.keys(st.nats).length;
   return (
     <div className="rs-stats">
-      {card("n", contest.pair ? w.teams : w.finN, String(st.n), mix)}
       {st.win && card("win", w.fastest, st.win.t, st.win.n)}
       {st.avg !== null && card("avg", w.avgFinish, clockText(st.avg))}
-      {nNat > 1 && card("nat", w.nats, String(nNat))}
       {columnLegs(st.legKs).map((k) => st.legs[k] && card(`l-${k}`, `${legName(k, w)} · ${w.fastest}`, st.legs[k].best.time, st.legs[k].best.name))}
     </div>
   );
@@ -726,7 +710,7 @@ function Laps({ row, contest, stats, leg, colour, w }: { row: RaceRow; contest: 
             <span className="rs-lap-b" aria-hidden="true"><i style={{ inlineSize: `${(x.w * 100).toFixed(0)}%`, background: colour }} /></span>
             {x.pace && <bdi className="rs-lap-p" dir="ltr">{x.pace}</bdi>}
             <bdi className="rs-lap-t" dir="ltr">{x.time}</bdi>
-            {x.place !== null && <span className="rs-lap-r">{w.overall} <bdi dir="ltr">{`${x.place}/${x.of}`}</bdi></span>}
+            {x.place !== null && <span className="rs-lap-r">{w.overall} <bdi dir="ltr">{x.place}</bdi></span>}
           </li>
         ))}
       </ol>
