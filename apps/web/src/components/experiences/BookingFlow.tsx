@@ -222,6 +222,10 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const [lk, setLk] = useState<LockerState>(NO_LOCKER);
   const [fieldErr, setFieldErr] = useState<{ key: string; msg: string } | null>(null);
   const [err, setErr] = useState("");
+  // The booking app's one notice (_errNote, UX round 2026-12-08): the step's problem stays above its buttons until the rider
+  // acts again, with Retry only when trying again can help (no connection, or the server gave no answer): the waitlist
+  // choice of the try that failed, null when Retry is not offered.
+  const [retryWl, setRetryWl] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [already, setAlready] = useState(false);
   const [modal, setModal] = useState<Modal>(null);
@@ -251,7 +255,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     });
   }, []);
   const go = (n: Step) => {
-    setStep(n); setErr(""); setFieldErr(null); if (n === 3) setRet(false);
+    setStep(n); setErr(""); setRetryWl(null); setFieldErr(null); if (n === 3) setRet(false);
     // the first rider with an answer missing opens; a list of ticked riders with none missing stays folded (v2)
     if (n === 2) { const i = riders.findIndex((r) => !riderDone(r, ticks ? !r.you : riders.length > 1)); setOpenRider(ticks ? i : Math.max(0, i)); }
     focusTop();
@@ -280,7 +284,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     }
     const gate = gateFor(s, a, holder);
     if (gate) { setModal(gate); return; }
-    if (selId !== s.id) { setAddons([]); setPromo(null); setPromoIn(""); setPromoMsg(""); setAlready(false); setErr(""); setLk(NO_LOCKER); }
+    if (selId !== s.id) { setAddons([]); setPromo(null); setPromoIn(""); setPromoMsg(""); setAlready(false); setErr(""); setRetryWl(null); setLk(NO_LOCKER); }
     setSelId(s.id);
     funnel("pick", evKey ?? s.kind);
     // a party carried over from another night may be past this night's allowance
@@ -619,11 +623,11 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (needsWaiver(sel) && waiverOk !== sel.id) { document.getElementById("bk-waiver")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     // a session for the other gender is refused here, before anything is sent (the server and the database refuse it too)
     const sg = genderRefused(sel, acctNow.gender);
-    if (sg) { setErr(t.err[sg]); return; }
+    if (sg) { setErr(t.err[sg]); setRetryWl(null); return; }
     // a Petromin night's invitation into the circuit, once before the night is booked: either of its buttons books
     if (v2?.invite && sel.kind === "petromin" && invSeen.current !== sel.id) { setModal({ kind: "invite", wl: waitlist }); return; }
     funnel("confirm", fk());
-    setBusy(true); setErr("");
+    setBusy(true); setErr(""); setRetryWl(null);
     try {
       const res = await fetch("/api/booking", {
         method: "POST",
@@ -677,10 +681,13 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         focusTop();
       } else {
         refused(b.error ?? "generic", b.detail);
+        // a server that failed (no answer it could read, or a 5xx) is worth a second try; a refusal is not
+        if (!b.error || b.error === "generic" || res.status >= 500) setRetryWl(waitlist);
       }
     } catch {
       funnel("refused", fk(), "offline");
       setErr(t.err.offline);
+      setRetryWl(waitlist);
     }
     setBusy(false);
   };
@@ -804,7 +811,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       </button>
     );
   };
-  const fErr = (key: string) => (fieldErr?.key === key ? <p className="bk-ferr" role="alert">{fieldErr.msg}</p> : null);
+  // a field's problem under it, tied to it by aria-invalid and aria-describedby (the booking app's _fieldErr)
+  const fErr = (key: string) => (fieldErr?.key === key ? <p className="bk-ferr" role="alert" id={`bk-fe-${key}`}>{fieldErr.msg}</p> : null);
+  const fDesc = (key: string, own?: string) => [own, fieldErr?.key === key ? `bk-fe-${key}` : ""].filter(Boolean).join(" ") || undefined;
   // The promo code behind a link that opens it in place, open while a code is applied, typed or answered. None on a free
   // ride (no pay controls on a free ride, the owner, 2026-10-06).
   const promoShown = promoOpen || !!promo || !!promoIn || !!promoMsg;
@@ -1058,7 +1067,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
               <label htmlFor={`bk-name-in-${i}`}>{farm ? (i === 0 ? m.you : `${m.fam} ${i}`) : `${t.fullName} ${i + 1}`}</label>
               <input id={`bk-name-in-${i}`} type="text" autoComplete={i === 0 ? "name" : "off"} dir="auto" autoCapitalize="words" maxLength={60}
                 value={i === 0 && !r.name && acctNow ? acctNow.name : r.name} readOnly={farm && i === 0}
-                onChange={(e) => setRider(i, { name: e.target.value.replace(/[-‐-―]/g, " ") })} aria-invalid={fieldErr?.key === `name-${i}` || undefined} />
+                onChange={(e) => setRider(i, { name: e.target.value.replace(/[-‐-―]/g, " ") })} aria-invalid={fieldErr?.key === `name-${i}` || undefined} aria-describedby={fDesc(`name-${i}`)} />
               {fErr(`name-${i}`)}
             </div>
           ))}
@@ -1076,7 +1085,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       <div className="bk-field" id={`bk-name-${i}`}>
         <label htmlFor={`bk-name-in-${i}`}>{t.riderName}</label>
         <input id={`bk-name-in-${i}`} type="text" autoComplete={i === 0 && !ticks ? "name" : "off"} dir="auto" autoCapitalize="words" maxLength={60} placeholder={t.riderNamePh}
-          value={r.name} onChange={(e) => setRider(i, { name: e.target.value.replace(/[-‐-―]/g, " ") })} aria-invalid={fieldErr?.key === `name-${i}` || undefined} />
+          value={r.name} onChange={(e) => setRider(i, { name: e.target.value.replace(/[-‐-―]/g, " ") })} aria-invalid={fieldErr?.key === `name-${i}` || undefined} aria-describedby={fDesc(`name-${i}`)} />
         {fErr(`name-${i}`)}
       </div>
     );
@@ -1093,7 +1102,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
               <label htmlFor={`bk-h-${i}`}>{t.height}</label>
               <div className="bk-unit-wrap">
                 <input id={`bk-h-${i}`} type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" maxLength={3} placeholder={t.heightPh} value={r.height}
-                  onChange={(e) => setHeight(i, e.target.value)} aria-describedby={`bk-h-u-${i}`} aria-invalid={fieldErr?.key === `height-${i}` || undefined} />
+                  onChange={(e) => setHeight(i, e.target.value)} aria-describedby={fDesc(`height-${i}`, `bk-h-u-${i}`)} aria-invalid={fieldErr?.key === `height-${i}` || undefined} />
                 <span className="bk-unit" id={`bk-h-u-${i}`}>{t.cm}</span>
               </div>
             </>
@@ -1107,7 +1116,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       return (
         <div className="bk-field" id={`bk-type-${i}`}>
           <span className="bk-label" id={`bk-type-l-${i}`}>{t.typePref}</span>
-          <div className="bk-types" role="radiogroup" aria-labelledby={`bk-type-l-${i}`}
+          <div className="bk-types" role="radiogroup" aria-labelledby={`bk-type-l-${i}`} aria-describedby={fDesc(`type-${i}`)} aria-invalid={fieldErr?.key === `type-${i}` || undefined}
             onKeyDown={(e) => { const ty = radioKey(e, rtl)?.dataset.ty; if (ty && !sel.typesFull?.includes(ty)) setType(i, ty as BikeType); }}>
             {opts.map((ty, n) => {
               const on = r.type === ty;
@@ -1134,7 +1143,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const groupField = () => (
       <div className="bk-field" id="bk-group">
         <span className="bk-label" id="bk-group-l">{t.groupLabel}</span>
-        <div className="bk-types one" role="radiogroup" aria-labelledby="bk-group-l"
+        <div className="bk-types one" role="radiogroup" aria-labelledby="bk-group-l" aria-describedby={fDesc("group")} aria-invalid={fieldErr?.key === "group" || undefined}
           onKeyDown={(e) => { const g = radioKey(e, rtl)?.dataset.g; if (g === "beg" || g === "int") { setGroup(g); if (fieldErr?.key === "group") setFieldErr(null); } }}>
           {RIDE_GROUPS.map((g, n) => (
             <span key={g} className={`bk-pick${group === g ? " on" : ""}`}>
@@ -1360,7 +1369,12 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           <a className="bk-btn grow" href={links.account}>{t.myBookings}</a>
         ) : (
           <>
-            {err && <p className="bk-err" role="alert">{err}</p>}
+            {err && (
+              <div className={`bk-err${retryWl !== null ? " bk-err-retry" : ""}`} role="alert">
+                <span>{err}</span>
+                {retryWl !== null && <button type="button" className="bk-btn2 bk-err-btn" disabled={busy} onClick={() => void submit(retryWl)}>{m.retry}</button>}
+              </div>
+            )}
             {/* the button says the outcome: Join waitlist on a full session, else Book; it rests until the waiver is ticked */}
             {v2 && !free && <span className="bk-foot-sum tot xpb-tot"><span className="bk-foot-k">{t.total}</span><span className="bk-foot-v">{grand}</span></span>}
             <button type="button" className="bk-btn grow" disabled={busy || (wvAsk && !wvOk) || !lk.ready || kind?.lastReady === false} aria-busy={busy} onClick={() => void submit(full)}>

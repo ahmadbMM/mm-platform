@@ -78,6 +78,9 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-full { display: flex; align-items: flex-start; gap: 8px; background: #f4f1ea; border: 1px solid rgba(26, 25, 25, .12); border-radius: 10px; padding: 12px 14px; color: #8a5c14; }
 .bk-full-dot { width: 8px; height: 8px; border-radius: 50%; background: #b98a1a; flex: none; margin-top: 6px; }
 .bk-err { flex-basis: 100%; margin: 0; color: #a33b2e; font-size: 14px; font-weight: 600; }
+/* the one notice with Retry (the booking app's .err-note, UX round 2026-12-08): the words, then the button at the end */
+.bk-err.bk-err-retry { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid #a33b2e; border-radius: 10px; line-height: 1.4; }
+.bk-err-btn { flex: none; min-height: 44px; }
 .bk-warn { margin: 0 0 14px; padding: 12px 14px; border-radius: 10px; background: rgba(185, 138, 26, .1); color: #8a5c14; font-size: 14px; font-weight: 600; }
 .bk-ferr { margin: 6px 0 0; color: #a33b2e; font-size: 13px; font-weight: 600; }
 
