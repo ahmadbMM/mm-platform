@@ -2086,6 +2086,9 @@
   "{0} teams": "{0} equipos",
   "with {0}": "con {0}",
   "Split {0}": "Tramo {0}",
+  "Laps": "Vueltas",
+  "Lap {0}": "Vuelta {0}",
+  "Fastest lap": "Vuelta más rápida",
   "Transition {0}": "Transición {0}",
   "Gun time": "Tiempo oficial",
   "Nationalities": "Nacionalidades",
@@ -2111,6 +2114,5 @@
   "Chip time": "Tiempo neto",
   "Finished at": "Llegada a las",
   "Started at": "Salida a las",
-  "Laps": "Vueltas",
   "{0} of {1}": "{0} de {1}"
 }

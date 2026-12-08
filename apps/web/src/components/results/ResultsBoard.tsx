@@ -3,7 +3,7 @@
 import { Fragment, memo, useCallback, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import {
-  ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, lapCountText, legKeys, legShares, searchRows, strongestLeg,
+  ageGroups, behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, lapCountText, lapLines, lapsText, legKeys, legShares, searchRows, strongestLeg,
   CHIP_SORT, ageRank, countryList, countryOf, rowClock, sortTime, mayClaim, readClaim, topPercent, viewRows, vsAverage, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount, countryName, type ClaimError, type ResultLink,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
@@ -485,6 +485,7 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
                 {l.pace && <span className="rs-leg-p"><span className="rs-vh">{w.pace} </span><bdi dir="ltr">{l.pace}</bdi></span>}
                 <bdi className="rs-leg-t" dir="ltr">{l.time}</bdi>
                 {bits.length > 0 && <span className="rs-leg-r">{bits.flatMap((b, n) => (n ? [" · ", b] : [b]))}</span>}
+                <Laps row={row} contest={contest} stats={stats} leg={l.k} colour={legColour(l.k, allLegs)} w={w} />
               </li>
             );
           })}
@@ -534,6 +535,29 @@ type ClaimUi = {
 };
 
 /** In an opened row, for a signed-in rider: theirs (on the account, or waiting), or "This is me" (a relay's legs first). */
+/** A leg's laps, under the leg in an opened row (2026-12-08): time, pace, a bar (longer is faster), the place on the lap. */
+function Laps({ row, contest, stats, leg, colour, w }: { row: RaceRow; contest: RaceContest | null | undefined; stats: ContestStats | null | undefined; leg: string; colour: string; w: ResultsWords }) {
+  const lines = lapLines(row, contest, stats, leg);
+  if (!lines.length) return null;
+  const len = lapsText(row.lp[leg].length, contest?.lpm[leg] ?? 0);
+  return (
+    <div className="rs-laps-w">
+      <p className="rs-laps-h">{w.laps}{len && <> · <bdi dir="ltr">{len}</bdi></>}</p>
+      <ol className="rs-laps">
+        {lines.map((x) => (
+          <li key={x.n} className="rs-lap">
+            <span className="rs-lap-n">{w.lapN(x.n)}{x.fastest && <> <em className="rs-best">{w.fastLap}</em></>}</span>
+            <span className="rs-lap-b" aria-hidden="true"><i style={{ inlineSize: `${(x.w * 100).toFixed(0)}%`, background: colour }} /></span>
+            {x.pace && <bdi className="rs-lap-p" dir="ltr">{x.pace}</bdi>}
+            <bdi className="rs-lap-t" dir="ltr">{x.time}</bdi>
+            {x.place !== null && <span className="rs-lap-r">{w.overall} <bdi dir="ltr">{`${x.place}/${x.of}`}</bdi></span>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function ClaimBox({ row, contest, ui, w, legName }: { row: RaceRow; contest: RaceContest; ui: ClaimUi; w: ResultsWords; legName: (k: string) => string }) {
   const m = ui.links.find((x) => x.row === row.id);
   const note = ui.note && ui.note.i === row.i ? <p className={`rs-note-c${ui.note.bad ? " bad" : ""}`} role="status">{ui.note.msg}</p> : null;

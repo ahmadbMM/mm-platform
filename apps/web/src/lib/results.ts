@@ -216,6 +216,8 @@ export type RaceContest = {
   at: string;
   /** a lap race's laps (7); null when none */
   lc: number | null;
+  /** a leg's lap length in metres ({run: 320}; the booking app's lpm, 2026-12-08); {} when none */
+  lpm: Record<string, number>;
 };
 /** One finisher's leg: its time (and in seconds), its pace or speed as the organiser gives it, and the places on it. */
 export type RaceLeg = { k: string; time: string; secs: number | null; pace: string; place: number | null; agPlace: number | null };
@@ -238,6 +240,8 @@ export type RaceRow = {
   an: number | null;
   /** in a lap race, the laps the row rode (a lapped rider's laps done); null when none */
   lc: number | null;
+  /** a leg's laps, each lap's time ({run: ["01:07", "01:11"]}; the booking app's lp, 2026-12-08); {} when none */
+  lp: Record<string, string[]>;
 };
 export type RaceDetail = { contests: RaceContest[]; rows: RaceRow[] };
 
@@ -303,7 +307,29 @@ function readContest(c: unknown): RaceContest | null {
   return { k, name, nameAr, team: c.team === true, link: safeLink(c.link), legs: [...new Set(legs)], cert: cert && cert.includes("{x}") ? cert : null,
     d: txt(c.d, 60), dAr: txt(c.d_ar, 60),
     grp: txt(c.grp, 80), grpAr: txt(c.grp_ar, 80), tab: txt(c.tab, 80), tabAr: txt(c.tab_ar, 80), pair: c.pair === true && c.team !== true,
-    at: AT.test(S(c.at)) ? S(c.at) : "", lc: placeOf(c.lc) };
+    at: AT.test(S(c.at)) ? S(c.at) : "", lc: placeOf(c.lc), lpm: readLapLengths(c.lpm) };
+}
+/** A contest's lap lengths ({leg: metres}): whole metres from 10 to 100,000, at most 8 legs. */
+function readLapLengths(v: unknown): Record<string, number> {
+  const o: Record<string, number> = {};
+  if (!isObj(v)) return o;
+  for (const k of Object.keys(v).slice(0, 8)) {
+    const m = Number(v[k]);
+    if (KEY.test(k) && typeof v[k] === "number" && Number.isFinite(m) && m >= 10 && m <= 100000) o[k.toLowerCase()] = Math.round(m);
+  }
+  return o;
+}
+/** A row's laps ({leg: [lap time, ...]}): at most 8 legs of 30 laps, a leg kept when one of its laps is a time. */
+function readLaps(v: unknown): Record<string, string[]> {
+  const o: Record<string, string[]> = {};
+  if (!isObj(v)) return o;
+  for (const k of Object.keys(v).slice(0, 8)) {
+    const a = v[k];
+    if (!KEY.test(k) || !Array.isArray(a)) continue;
+    const laps = a.slice(0, 30).map((t) => txt(t, 20));
+    if (laps.some((t) => timeSecs(t) !== null)) o[k.toLowerCase()] = laps;
+  }
+  return o;
 }
 /** One finisher as the database keeps it, in its contest (i: its number in the post); null without a name. */
 function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
@@ -318,7 +344,7 @@ function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
     // the partner and the team: a doubles race (pair), or pairs timed and placed one by one (Hybrid One Bahar)
     w: c.team ? "" : txt(r.w, 120), tm: c.team ? "" : txt(r.tm, 40),
     gt: txt(r.gt, 20),
-    ct, ctSecs: timeSecs(ct), p: txt(r.p, 30), nat: countryCode(r.nat), an: placeOf(r.an), lc: placeOf(r.lc),
+    ct, ctSecs: timeSecs(ct), p: txt(r.p, 30), nat: countryCode(r.nat), an: placeOf(r.an), lc: placeOf(r.lc), lp: readLaps(r.lp),
   };
 }
 
@@ -468,6 +494,8 @@ export type ContestStats = {
   n: number; g: Record<string, number>; ag: Record<string, number>; agFirst: Record<string, number>;
   first: number | null; win: RaceRow | null; avg: number | null; legKs: string[]; legs: Record<string, LegStats>;
   nats: Record<string, number>; ct: boolean; p: boolean; lc: boolean;
+  /** each leg's laps across the field: laps[leg][j] the seconds of every finisher's lap j + 1 */
+  laps: Record<string, number[][]>;
 };
 export function contestStats(d: RaceDetail): Map<string, ContestStats> {
   const out = new Map<string, ContestStats>();
@@ -476,7 +504,11 @@ export function contestStats(d: RaceDetail): Map<string, ContestStats> {
     // who finished: a place or a time (a DNF or DSQ row has neither); partners of a doubles race count once, as their team
     const done = rows.filter(isFinisher);
     const s: ContestStats = { n: c.pair ? teamCount(done) : done.length, g: {}, ag: {}, agFirst: {}, first: null, win: null, avg: null, legKs: [], legs: {},
-      nats: {}, ct: rows.some((r) => r.ctSecs !== null), p: rows.some((r) => !!r.p), lc: rows.some((r) => r.lc !== null) };
+      nats: {}, ct: rows.some((r) => r.ctSecs !== null), p: rows.some((r) => !!r.p), lc: rows.some((r) => r.lc !== null), laps: {} };
+    for (const r of rows) for (const [leg, laps] of Object.entries(r.lp)) {
+      const A = (s.laps[leg] ??= []);
+      laps.forEach((t, j) => { const x = timeSecs(t); if (x !== null) (A[j] ??= []).push(x); });
+    }
     for (const r of done) {
       if (r.g) s.g[r.g] = (s.g[r.g] ?? 0) + 1;
       const co = countryOf(r);
@@ -500,6 +532,33 @@ export function contestStats(d: RaceDetail): Map<string, ContestStats> {
     out.set(c.k, s);
   }
   return out;
+}
+/** One lap of a finisher's leg, opened: its number, time, pace (when the contest gives a lap's length), its place on that lap
+ *  among the contest's laps of the same number (of how many; null with one), the fastest of the finisher's laps (when one
+ *  alone is) and the bar's width (the fastest lap's seconds over this one's: 1 is the fastest). */
+export type LapLine = { n: number; time: string; secs: number; pace: string; place: number | null; of: number; fastest: boolean; w: number };
+export function lapLines(row: RaceRow, contest: RaceContest | null | undefined, stats: ContestStats | null | undefined, leg: string): LapLine[] {
+  const laps = row.lp[leg];
+  if (!laps || !laps.length) return [];
+  const m = contest?.lpm[leg] ?? 0;
+  const secs = laps.map((t) => timeSecs(t));
+  const ok = secs.filter((s): s is number => s !== null);
+  const min = ok.length ? Math.min(...ok) : 0;
+  const fast = ok.length > 1 && ok.filter((s) => s === min).length === 1 ? secs.indexOf(min) : -1;
+  const out: LapLine[] = [];
+  laps.forEach((time, j) => {
+    const s = secs[j];
+    if (s === null) return;
+    const all = stats?.laps[leg]?.[j] ?? [];
+    out.push({ n: j + 1, time, secs: s, pace: m ? `${clockText(Math.round((s * 1000) / m))} min/km` : "", place: all.length > 1 ? 1 + all.filter((x) => x < s).length : null,
+      of: all.length, fastest: j === fast, w: min && s ? Math.round((min / s) * 100) / 100 : 0 });
+  });
+  return out;
+}
+/** "5 × 320 m", "3 × 1.2 km": a leg's laps and their length ("" without a length). */
+export function lapsText(count: number, metres: number): string {
+  if (!metres) return "";
+  return `${count} × ${metres >= 1000 ? `${+(metres / 1000).toFixed(2)} km` : `${metres} m`}`;
 }
 /** The rounded average of some seconds; null for none. */
 export function average(xs: number[]): number | null {

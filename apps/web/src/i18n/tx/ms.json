@@ -2086,6 +2086,9 @@
   "{0} teams": "{0} pasukan",
   "with {0}": "bersama {0}",
   "Split {0}": "Bahagian {0}",
+  "Laps": "Pusingan",
+  "Lap {0}": "Pusingan {0}",
+  "Fastest lap": "Pusingan terpantas",
   "Transition {0}": "Peralihan {0}",
   "Gun time": "Masa tembakan",
   "Nationalities": "Kewarganegaraan",
@@ -2111,6 +2114,5 @@
   "Chip time": "Masa cip",
   "Finished at": "Tamat pada",
   "Started at": "Mula pada",
-  "Laps": "Pusingan",
   "{0} of {1}": "{0} daripada {1}"
 }

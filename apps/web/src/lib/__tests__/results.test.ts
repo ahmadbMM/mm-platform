@@ -12,7 +12,7 @@ import {
   resultRowHref, rowParam, contestTab, groupContest, groupName, isFinisher, podiumSteps, raceGroups, teamCount,
   countryCode, countryName, splitNo,
   ageRank, clockAt, countryList, rowClock, sortTime,
-  lapCountText,
+  lapCountText, lapLines, lapsText,
 } from "../results";
 import { accountName, readMyResultsFor, readResult, readResults } from "../results-server";
 import { POST as linksPOST } from "../../app/api/account/results/links/route";
@@ -322,7 +322,7 @@ const oly = (o: Partial<{ g: "" | "F" | "M"; ag: string; sort: string }> = {}) =
 describe("a race's whole results", () => {
   it("reads the contests and the finishers; a contest with no one, a row with no name or contest, are left out", () => {
     expect(D.contests.map((c) => c.k)).toEqual(["oly", "toly"]);
-    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false, at: "", lc: null });
+    expect(D.contests[0]).toEqual({ k: "oly", name: "Individual Olympic", nameAr: "أولمبي فردي", team: false, link: "https://my.raceresult.com/437828/results#3_A20A27", legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false, at: "", lc: null, lpm: {} });
     expect(D.rows).toHaveLength(8);
     expect(D.rows.map((r) => r.i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(D.rows[0]).toMatchObject({ k: "oly", b: "57", n: "Feher Moussa", ag: "M16-44", g: "M", r: 1, gr: 1, ar: 1, t: "1:58:16", secs: 7096 });
@@ -342,7 +342,7 @@ describe("a race's whole results", () => {
       contests: [{ k: "a b", name: "Bad key" }, { k: "x", name: "", name_ar: "" }, { k: "ok", name: "OK", link: "javascript:alert(1)" }, { k: "ok", name: "Twice" }],
       rows: [{ k: "ok", b: 7, n: "Lina <b>", g: "f", r: "3", gr: -1, ar: 1.5, t: "soon", legs: { swim: ["", "x"], "bad key": ["1:00"], bike: ["1:00", null, "x", 2], run: "1:00" } }],
     })!;
-    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false, at: "", lc: null }]);
+    expect(d.contests).toEqual([{ k: "ok", name: "OK", nameAr: "", team: false, link: null, legs: [], cert: null, d: "", dAr: "", grp: "", grpAr: "", tab: "", tabAr: "", pair: false, at: "", lc: null, lpm: {} }]);
     expect(d.rows[0]).toMatchObject({ b: "7", n: "Lina <b>", g: "F", r: 3, gr: null, ar: null, t: "soon", secs: null });
     expect(d.rows[0].legs).toEqual([{ k: "bike", time: "1:00", secs: 60, pace: "", place: null, agPlace: 2 }]);
   });
@@ -874,6 +874,49 @@ describe("a race in groups, with doubles and rows that did not finish", () => {
     expect(h).toContain(">6 finishers</p>");
     expect(h.match(/class="rs-pod rs-pod-/g)).toHaveLength(3);
     expect(h).toContain("<strong><bdi>Feher Moussa</bdi></strong>");
+  });
+});
+
+// A leg's laps (2026-12-08, the S3F U20 Series Jeddah 2; the booking app's _rsbLp, _rsbLpm, _rsbLapsHtml): a row's lp
+// {leg: [lap times]} and a contest's lpm {leg: metres a lap}, listed under the leg in an opened row.
+describe("a leg's laps: time, pace, the place on each lap and the fastest lap", () => {
+  const LAPS = {
+    contests: [{ k: "jr", name: "Junior", legs: ["swim", "t1", "run"], lpm: { run: 320, bad: "x", tiny: 2 } }],
+    rows: [
+      { id: "a1", k: "jr", b: "6", n: "Yousif First", g: "M", r: 1, t: "12:53", legs: { swim: ["05:57", "", 2], t1: ["00:50", "", 2], run: ["06:06", "", 1] }, lp: { run: ["01:07", "01:11", "01:17", "01:16", "01:17"] } },
+      { id: "a2", k: "jr", b: "7", n: "Albaraa Second", g: "M", r: 2, t: "13:18", legs: { run: ["06:37", "", 2] }, lp: { Run: ["01:11", "01:13", "01:22", "01:26", "01:27"], swim: ["x"] } },
+      { id: "a3", k: "jr", b: "1", n: "Maha Third", g: "F", r: 3, t: "15:22", legs: { run: ["08:28", "", 3] }, lp: ["01:00"] },
+    ],
+  };
+  const L = readDetail(LAPS)!;
+  const st = contestStats(L).get("jr");
+  it("reads lap lengths and laps, leaving out what is not a lap", () => {
+    expect(L.contests[0].lpm).toEqual({ run: 320 });
+    expect(L.rows.map((r) => Object.keys(r.lp))).toEqual([["run"], ["run"], []]);
+    expect(st?.laps.run?.[0]).toEqual([67, 71]);
+    expect(lapsText(5, 320)).toBe("5 × 320 m");
+    expect(lapsText(3, 1200)).toBe("3 × 1.2 km");
+    expect(lapsText(3, 0)).toBe("");
+  });
+  it("works out each lap's pace, place and the fastest lap", () => {
+    const x = lapLines(L.rows[1], L.contests[0], st, "run");
+    expect(x.map((l) => [l.n, l.time, l.pace, l.place, l.of, l.fastest])).toEqual([
+      [1, "01:11", "3:42 min/km", 2, 2, true], [2, "01:13", "3:48 min/km", 2, 2, false], [3, "01:22", "4:16 min/km", 2, 2, false],
+      [4, "01:26", "4:29 min/km", 2, 2, false], [5, "01:27", "4:32 min/km", 2, 2, false]]);
+    expect(x[0].w).toBe(1);
+    // two laps as fast: no fastest lap; no length: no pace
+    expect(lapLines(L.rows[0], { ...L.contests[0], lpm: {} }, st, "run").map((l) => [l.pace, l.fastest])).toEqual([["", true], ["", false], ["", false], ["", false], ["", false]]);
+    expect(lapLines(L.rows[2], L.contests[0], st, "run")).toEqual([]);
+  });
+  it("draws the laps under the run in an opened row, in English and in Arabic", () => {
+    const h = render(createElement(ResultsBoard, { detail: L, rid: 9, want: "a1" }));
+    expect(h).toContain("Laps");
+    expect(h).toContain("5 × 320 m");
+    expect(h.match(/class="rs-lap"/g)).toHaveLength(5);
+    expect(h).toContain("Lap 1");
+    expect(h).toContain("Fastest lap");
+    expect(h).toContain("3:29 min/km");
+    expect(T.ar.lapN(2)).toBe("اللفة 2");
   });
 });
 

@@ -34,6 +34,8 @@ export const T = {
     noMatch: "No one matches your search.",
     bib: (b: string) => `Bib ${b}`,
     leg: "Leg", pace: "Pace", overall: "Overall",
+    // a leg's laps (2026-12-08, the booking app's laps, lapN, fastLap)
+    laps: "Laps", lapN: (n: number | string) => `Lap ${n}`, fastLap: "Fastest lap",
     split: "Time on each leg",
     behind: "Behind first",
     organiser: "See on the organiser's page",
@@ -103,6 +105,7 @@ export const T = {
     noMatch: "لا أحد يطابق بحثك.",
     bib: (b: string) => `رقم السباق ${b}`,
     leg: "المرحلة", pace: "الوتيرة", overall: "الترتيب العام",
+    laps: "اللفات", lapN: (n: number | string) => `اللفة ${n}`, fastLap: "أسرع لفة",
     split: "الوقت في كل مرحلة",
     behind: "الفارق عن الأول",
     organiser: "اعرضها في صفحة المنظم",

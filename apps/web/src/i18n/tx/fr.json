@@ -2086,6 +2086,9 @@
   "{0} teams": "{0} équipes",
   "with {0}": "avec {0}",
   "Split {0}": "Section {0}",
+  "Laps": "Tours",
+  "Lap {0}": "Tour {0}",
+  "Fastest lap": "Tour le plus rapide",
   "Transition {0}": "Transition {0}",
   "Gun time": "Temps officiel",
   "Nationalities": "Nationalités",
@@ -2111,6 +2114,5 @@
   "Chip time": "Temps réel",
   "Finished at": "Arrivée à",
   "Started at": "Départ à",
-  "Laps": "Tours",
   "{0} of {1}": "{0} sur {1}"
 }
