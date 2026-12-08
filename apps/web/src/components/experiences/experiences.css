@@ -79,7 +79,7 @@ html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: 13px; }
 .xs-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #fff; color: #57605a; border: 1.5px solid rgba(26, 25, 25, .25); flex: none; }
 .xs-bar li.cur .xs-dot, .xs-bar li.done .xs-dot { background: #077a4b; color: #fbf9f4; border-color: #077a4b; }
 /* A long name (Russian, French, Nepali) is cut short rather than run into the next step. */
-.xs-lbl { font-size: 13.5px; font-weight: 600; color: #57605a; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.xs-lbl { font-size: 13.5px; font-weight: 600; color: #57605a; min-width: 0; overflow-wrap: anywhere; } /* a long label wraps, never cut (UX round 2026-12-08) */
 .xs-bar li.cur .xs-lbl { color: #1a1919; }
 .xs-title { font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
 .xs-title:focus { outline: none; } /* focused when its step opens (ExperienceSteps), to read on from */

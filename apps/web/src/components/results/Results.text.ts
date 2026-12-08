@@ -3,7 +3,7 @@
 // (src/i18n/tx), the booking app's languages with its own wording. A post's text is staff's own and is never translated.
 // The second part is the results board's (ResultsBoard.tsx, a post with the race's whole results: 2026-12-06); the names
 // of the finishers, the age groups ("M16-44") and the paces ("1:27 min/100m") are the organiser's and stay as it gives them.
-import { splitNo } from "@/lib/results";
+import { kmMark, splitNo } from "@/lib/results";
 
 export const T = {
   en: {
@@ -29,8 +29,6 @@ export const T = {
     ageGroup: "Age group", allAg: "All age groups",
     sortBy: "Sort by", finish: "Finish", swim: "Swim", bike: "Bike", run: "Run",
     podium: "Podium",
-    finisher1: "1 finisher",
-    finishers: (n: number | string) => `${n} finishers`,
     noMatch: "No one matches your search.",
     bib: (b: string) => `Bib ${b}`,
     leg: "Leg", pace: "Pace", overall: "Overall",
@@ -40,14 +38,9 @@ export const T = {
     behind: "Behind first",
     organiser: "See on the organiser's page",
     team: "Team",
-    teams: "Teams",
-    teamsN: (n: number | string) => `${n} teams`,
     withP: (n: string) => `with ${n}`,
-    finN: "Finishers",
     fastest: "Fastest",
     avgFinish: "Average finish",
-    mix: (f: number | string, m: number | string) => `${f} women · ${m} men`,
-    top: (n: number | string) => `Top ${n}%`,
     faster: (t: string) => `${t} faster than average`,
     slower: (t: string) => `${t} slower than average`,
     behindAg: "Behind age group first",
@@ -71,11 +64,15 @@ export const T = {
     splitN: (n: number | string) => `Split ${n}`,
     // a triathlon's or aquathlon's transitions t1, t2 (2026-12-08, the S3F U20 Series Jeddah 3)
     transN: (n: number | string) => `Transition ${n}`,
-    gun: "Gun time", nat: "Nationality", nats: "Nationalities",
+    gun: "Gun time", nat: "Nationality",
     // a run's own (2026-12-07, the booking app's chip, allNat, startAt, finAt): the chip time, the nationality filter, the clock
     chip: "Chip time", allNat: "All nationalities", startAt: "Started at", finAt: "Finished at",
     // a lap race's count (2026-12-08, the booking app's laps, lapsOf): the Laps column and an opened row's "5 of 7"
     lapsC: "Laps", lapsOf: (n: number | string, m: number | string) => `${n} of ${m}`,
+    // every column sorts, the filters behind one button, a hundred rows at a time, and a big run's own facts (2026-12-08,
+    // the Riyadh Marathon; the booking app's filters, asc, desc, order, clear, more, kmAt, h1, h2, speed, atMat, loading)
+    bibNo: "Bib number", filters: "Filters", asc: "Ascending", desc: "Descending", order: "Order", clear: "Clear filters", more: "Show more",
+    kmAt: (n: number | string) => `${n} km`, h1: "First half", h2: "Second half", speed: "Speed", atMat: "Time at this point", loading: "Loading…",
   },
   ar: {
     title: "النتائج",
@@ -100,8 +97,6 @@ export const T = {
     ageGroup: "الفئة العمرية", allAg: "كل الفئات العمرية",
     sortBy: "الترتيب حسب", finish: "النهاية", swim: "سباحة", bike: "دراجة", run: "جري",
     podium: "منصة التتويج",
-    finisher1: "متسابق واحد أنهى السباق",
-    finishers: (n: number | string) => `${n} أنهوا السباق`,
     noMatch: "لا أحد يطابق بحثك.",
     bib: (b: string) => `رقم السباق ${b}`,
     leg: "المرحلة", pace: "الوتيرة", overall: "الترتيب العام",
@@ -110,14 +105,9 @@ export const T = {
     behind: "الفارق عن الأول",
     organiser: "اعرضها في صفحة المنظم",
     team: "الفريق",
-    teams: "الفرق",
-    teamsN: (n: number | string) => `الفرق: ${n}`,
     withP: (n: string) => `مع ${n}`,
-    finN: "أنهوا السباق",
     fastest: "الأسرع",
     avgFinish: "متوسط الوقت النهائي",
-    mix: (f: number | string, m: number | string) => `${f} سيدات · ${m} رجال`,
-    top: (n: number | string) => `ضمن أفضل ${n}%`,
     faster: (t: string) => `أسرع من المتوسط بـ ${t}`,
     slower: (t: string) => `أبطأ من المتوسط بـ ${t}`,
     behindAg: "الفارق عن أول الفئة العمرية",
@@ -140,15 +130,17 @@ export const T = {
     onAcc: "في حسابك",
     splitN: (n: number | string) => `المقطع ${n}`,
     transN: (n: number | string) => `الانتقال ${n}`,
-    gun: "الوقت الرسمي", nat: "الجنسية", nats: "الجنسيات",
+    gun: "الوقت الرسمي", nat: "الجنسية",
     chip: "وقت الشريحة", allNat: "كل الجنسيات", startAt: "وقت الانطلاق", finAt: "وقت الوصول",
     lapsC: "اللفات", lapsOf: (n: number | string, m: number | string) => `${n} من ${m}`,
+    bibNo: "رقم السباق", filters: "التصفية", asc: "تصاعدي", desc: "تنازلي", order: "الترتيب", clear: "مسح التصفية", more: "عرض المزيد",
+    kmAt: (n: number | string) => `${n} كم`, h1: "النصف الأول", h2: "النصف الثاني", speed: "السرعة", atMat: "الوقت عند هذه النقطة", loading: "جارٍ التحميل…",
   },
 };
 export type ResultsWords = typeof T.en;
 
 /** A leg's name: swim, bike and run in the page's language, a transition (t1, t2) "Transition 1", a run's timing section
- *  (s1..s8) "Split 1" ..., any other leg
+ *  (s1..s8) "Split 1" ..., a kilometre mark (km21.1) "21.1 km", any other leg
  *  as the organiser names it. */
 export const legName = (k: string, w: ResultsWords): string =>
-  k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : /^t[12]$/.test(k) ? w.transN(k.slice(1)) : splitNo(k) ? w.splitN(splitNo(k)) : k.charAt(0).toUpperCase() + k.slice(1);
+  k === "swim" ? w.swim : k === "bike" ? w.bike : k === "run" ? w.run : /^t[12]$/.test(k) ? w.transN(k.slice(1)) : splitNo(k) ? w.splitN(splitNo(k)) : kmMark(k) ? w.kmAt(kmMark(k)) : k.charAt(0).toUpperCase() + k.slice(1);

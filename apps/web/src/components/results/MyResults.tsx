@@ -63,7 +63,6 @@ export default function MyResults({ items: items0, title }: { items: MyResult[];
                   <span className="rs-row-m">
                     <bdi>{contestName(x.contest, locale)}</bdi>
                     {dt && <> · <bdi>{dt}</bdi></>}
-                    {f.place !== null && f.n !== null && <> · <bdi dir="ltr">{f.place}/{f.n}</bdi></>}
                   </span>
                   {x.contest.team && (
                     <span className="rs-row-m rsm-team">

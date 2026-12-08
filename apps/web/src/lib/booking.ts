@@ -10,6 +10,7 @@ import { typeOffered } from "./bike-kinds";
 import type { RideKind } from "./rides";
 import { genderOk, type SessionGender } from "./session-gender";
 import { codeKindOf } from "./tickets";
+import { toAsciiDigits } from "./rpc-client";
 
 /** A session as the wizard reads it: what lib/rides.ts reads for the cards, and the rest of the
  *  row the booking needs. Display strings (the day, the clock) are made on the server, so the
@@ -372,8 +373,8 @@ export function heightToSize(h: number, type: string): string {
   return (chart.find(([max]) => h <= max) as [number, string])[1];
 }
 export const heightOk = (v: string | number) => { const h = typeof v === "number" ? v : parseInt(String(v), 10); return Number.isInteger(h) && h >= 100 && h <= 250; };
-/** Arabic-Indic and Persian digits as ASCII (the booking app's _asciiDigits): "١٦٥" is read as 165, never as nothing. */
-export const asciiDigits = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+/** Arabic-Indic, Persian, Devanagari and Bengali digits as ASCII (the booking app\'s _asciiDigits): "١٦٥" is read as 165, never as nothing. */
+export const asciiDigits = toAsciiDigits;
 /** The owner's chart (heightToSize): a rider of 144 cm or under rides the Kids bike, and the Kids bike is for them alone
  *  (the owner, 2026-11-10: such a height picks Kids where it is offered, and Kids is refused from 145 cm). */
 export const KIDS_MAX_CM = 144;

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import type { WaiverCopy, WaiverKind } from "@/content/waivers";
 import { signOut } from "./quiet";
+import Ltr from "@/components/site/Ltr";
 
 // A desk-added booking's waiver as a page the rider cannot skip, as the booking app shows it
 // (renderWaiverGate, the owner 2026-10-04): the ride - what, when, where and who - so the rider
@@ -102,7 +103,7 @@ export default function WaiverGate({ onDone, ...w }: PendingWaiver & { onDone: (
         <div className="wg-sess">
           <p className="wg-ev"><bdi>{w.name}</bdi></p>
           <p className="wg-ln"><Ic d={CAL} /><span>{w.when}</span></p>
-          {w.time && <p className="wg-ln"><Ic d={CLOCK} /><bdi>{w.time}</bdi></p>}
+          {w.time && <p className="wg-ln"><Ic d={CLOCK} /><Ltr>{w.time}</Ltr></p>}
           <p className="wg-ln"><Ic d={PIN} /><span>{w.venue}</span></p>
           <p className="wg-sec">{w.ridersLabel}</p>
           <ul className="wg-riders">

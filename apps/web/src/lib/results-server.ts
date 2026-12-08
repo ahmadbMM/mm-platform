@@ -1,6 +1,6 @@
 import { rpcServer } from "./account";
 import type { Session } from "./account-core";
-import { readGet, readList, readMyResults, refusalOf, type MyResult, type ResultCard, type ResultPost, type ResultRefusal } from "./results";
+import { cleanRows, fsKey, readGet, readList, readMyResults, readRowsPage, refusalOf, type MyResult, type ResultCard, type ResultPost, type ResultRefusal } from "./results";
 
 // Race results' reads on the server (lib/results.ts; rentals migration 20261201130000). The account's session comes from
 // its HttpOnly cookie and goes to the database only, never to the browser: with it a Community member also reads the
@@ -44,4 +44,15 @@ export async function readMyResultsFor(s: Session | null): Promise<MyResult[] | 
   if (!s) return null;
   const r = await rpcServer<unknown>("my_results", { p_id: s.id, p_token: s.token });
   return r.status === 200 ? readMyResults(r.data) : null;
+}
+
+/** A big race's rows of the account's name, for "Is this you?" (result_rows' fs, rentals 20261208230000; the booking app's
+ *  _rsbAskLoad): the name's words in order, asked only when it has two or more. As the database keeps them (lib/results.ts
+ *  mergeRows reads them); [] when there is no session, no such name, or no answer. The name stays on the server. */
+export async function readNameRows(id: number, s: Session | null, name: string): Promise<unknown[]> {
+  const fs = fsKey(name);
+  if (!s || !fs) return [];
+  const r = await rpcServer<unknown>("result_rows", { p_rid: id, ...who(s), p: { fs } });
+  const page = r.status === 200 ? readRowsPage(r.data) : null;
+  return page?.ok ? cleanRows(page.rows) : [];
 }

@@ -70,7 +70,7 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
 describe("the ticket's date and code", () => {
   it("says the date on one line and the place on one more, start-aligned under the number", () => {
     const html = card([row({})]);
-    expect(html).toContain('<p class="tk-when-d"><strong class="tk-dw">Today</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Sunday 1 Mar 2099</bdi><span class="tk-sep" aria-hidden="true">·</span><bdi>9 PM – 11 PM</bdi></p>');
+    expect(html).toContain('<p class="tk-when-d"><strong class="tk-dw">Today</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Sunday 1 Mar 2099</bdi><span class="tk-sep" aria-hidden="true">·</span><bdi dir="ltr" translate="no">9 PM – 11 PM</bdi></p>');
     expect(html).toContain('<p class="tk-when-p"><span class="tk-venue">Jeddah Corniche Circuit</span><span class="tk-sep" aria-hidden="true">·</span><span class="go tk-seg">Collect bikes from 8:15 PM</span></p>');
     expect(html).not.toContain("<br");
     expect(card([row({})], { today: "2099-02-28" })).toContain('<strong class="tk-dw">Tomorrow</strong>');

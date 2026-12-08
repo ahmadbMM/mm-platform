@@ -29,8 +29,8 @@ import { pageState } from "@/lib/page-state";
 import { pageMeta } from "@/lib/seo";
 import { firstNameOf } from "@/lib/share-picture";
 import { isComingSoon, loadSiteContent, siteCanOpen } from "@/lib/site";
-import { RESULTS_PATH, askRows, findMine, resultHref, resultIdParam, rowParam, titleOf } from "@/lib/results";
-import { accountName, readResult, readResults } from "@/lib/results-server";
+import { RESULTS_PATH, askRows, findMine, mayClaim, mergeRows, resultHref, resultIdParam, rowParam, titleOf } from "@/lib/results";
+import { accountName, readNameRows, readResult, readResults } from "@/lib/results-server";
 
 // micromobility.sa/results: the Results section (the user, 2026-12-08: "search for the best way to visualize and display
 // community leaderboard i want it to have a page the same way results have, in my account page change results to show
@@ -44,6 +44,8 @@ import { accountName, readResult, readResults } from "@/lib/results-server";
 //                                    female (the account's own gender first), ?a= the age group; /leaderboard comes here.
 //   /results?id=7                    one post, as before: its photo, event and date, text, places and Full results, and the
 //                                    race's whole results board (ResultsBoard.tsx) with Your result and "Is this you?".
+//                                    A big race (rentals 20261208230000) sends its numbers and the viewer's own rows; the
+//                                    board reads the rest a page at a time (/api/account/results/rows).
 // My results (personal bests and the account's own results) moved to the account: /account/results.
 // It opens by its link whatever the site's state (proxy.ts, RESULTS_PAGE), as the testimonials do: alone while the site
 // is Coming Soon (TmFrame).
@@ -83,10 +85,16 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   if (id !== null) {
     const got = await readResult(id, session);
     if ("error" in got && got.error === "signin") return signIn();
-    const detail = "post" in got ? got.post.detail : null;
+    let detail = "post" in got ? got.post.detail : null;
     const links = "post" in got ? got.post.mine : null;
     const name = detail ? await accountName(session) : "";
-    const ask = detail && links ? askRows(detail, links, name).map((r) => r.i) : [];
+    let ask = detail && links ? askRows(detail, links, name).map((r) => r.i) : [];
+    // a big race keeps its rows in the database: the rows of the account's name are asked for there, and join the board's
+    if (detail?.big && links) {
+      const m = mergeRows(detail.rows, detail.contests, await readNameRows(id, session, name));
+      const d = detail = { ...detail, rows: m.rows };
+      ask = m.got.filter((r) => mayClaim(d, links, r)).map((r) => r.i);
+    }
     const legacyMine = detail && !links ? findMine(detail, name).map((r) => r.i) : [];
     return frame(
       <div className="pg rs-page">

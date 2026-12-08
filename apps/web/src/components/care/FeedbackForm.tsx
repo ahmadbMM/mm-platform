@@ -2,10 +2,11 @@
 
 import "@/components/account/rating.css";
 import "./care.css";
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useId, useState } from "react";
 import { useTxLocale } from "@/i18n/TxProvider";
 import { CARE_CAUSES, FEEDBACK_KINDS, FEEDBACK_NAME_MAX, FEEDBACK_TEXT_MAX, cleanFeedback, type CareCause, type FeedbackError, type FeedbackKind } from "@/lib/care";
-import { dialOptions, emPhone } from "@/lib/emergency";
+import DialSelect from "@/components/account/DialSelect";
+import { emPhone } from "@/lib/emergency";
 import { careWords } from "./Care.words";
 import CareEnd from "./CareEnd";
 
@@ -14,14 +15,11 @@ import CareEnd from "./CareEnd";
 // 10, what went wrong under a low score (the rating's chips) and their words. It goes to /api/feedback, which hands it
 // to public_feedback_send; the database opens a case for staff's Care section. The thank-you follows ('limit' too, the
 // owner's rule), after a low score the team's promise to message. Each problem is said under its own box.
-const never = () => () => {};
 
 export default function FeedbackForm({ today, careLow }: { today: string; careLow: number }) {
   const locale = useTxLocale();
   const w = careWords(locale), f = w.fb;
   const id = useId();
-  const onClient = useSyncExternalStore(never, () => true, () => false);
-  const dials = useMemo(() => (onClient ? dialOptions(locale) : [{ value: "+966", label: "+966" }]), [onClient, locale]);
   const [name, setName] = useState("");
   const [cc, setCc] = useState("+966");
   const [phone, setPhone] = useState("");
@@ -75,9 +73,7 @@ export default function FeedbackForm({ today, careLow }: { today: string; careLo
       <div className="fb-field">
         <label htmlFor={`${id}-phone`}>{f.phone}</label>
         <div className="fb-phone" dir="ltr">
-          <select className="fb-input fb-cc" aria-label={f.dialCode} value={cc} onChange={(e) => setCc(e.target.value)}>
-            {dials.map((o, i) => <option key={`${i}-${o.value}`} value={o.value}>{o.label}</option>)}
-          </select>
+          <DialSelect locale={locale} className="fb-input fb-cc" aria-label={f.dialCode} value={cc} onChange={setCc} />
           <input id={`${id}-phone`} className="fb-input" value={phone} onChange={(e) => setPhone(e.target.value)} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} {...bad("phone")} />
         </div>
         {under("phone")}

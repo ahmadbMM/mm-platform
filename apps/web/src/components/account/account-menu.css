@@ -54,7 +54,7 @@
 .acm :is(a, button).acm-row:focus-visible { outline-offset: -2px; }
 .acm a.acm-row[aria-current="page"] { background: var(--acm-go-wash); }
 .acm-row-ic { display: inline-flex; flex: none; width: 24px; justify-content: center; color: var(--acm-ink-2); }
-.acm-row-t { flex: 1 1 auto; min-width: 0; max-width: 100%; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.acm-row-t { flex: 1 1 auto; min-width: 0; max-width: 100%; font-weight: 500; overflow-wrap: anywhere; } /* a menu label wraps, never cut (UX round 2026-12-08) */
 .acm-row-v { flex: 0 1 auto; min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--acm-ink-2); text-align: end; }
 .acm-row-v .tk-amt { font-size: inherit; }
 .acm-row-v.is-add { color: var(--acm-amber); font-weight: 600; }

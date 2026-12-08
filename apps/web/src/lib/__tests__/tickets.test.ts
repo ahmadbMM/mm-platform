@@ -664,7 +664,7 @@ describe("a DEFE 5KM Run ticket (ride_kind 'defe5k', 2026-10-18)", () => {
     expect(html).toContain("/site/defe-logo.svg");
     expect(html).toContain("Runner number");
     expect(html).toMatch(/class="tk-type tk-km">5 km</);
-    expect(html).toMatch(/<bdi>7 PM<\/bdi>/);
+    expect(html).toMatch(/<bdi dir="ltr" translate="no">7 PM<\/bdi>/);
     expect(html).not.toContain("7 PM – 7 PM");
     expect(html).toContain("Jeddah Corniche Circuit");
     expect(html).toContain("Kit collection");
@@ -754,7 +754,7 @@ describe("a yoga ticket (ride_kind 'yoga', 2026-11-12)", () => {
     expect(html).toContain("tk-card ev-yoga tk-live");
     expect(html).toContain('src="/site/yoga-mark.svg"');
     expect(html).toContain("Queue number");
-    expect(html).toMatch(/<bdi>4 PM – 5:30 PM<\/bdi>/);
+    expect(html).toMatch(/<bdi dir="ltr" translate="no">4 PM – 5:30 PM<\/bdi>/);
     expect(html).toContain('<span class="tk-venue">SILKDEER</span>');
     expect(html).toContain('<p><span class="tk-yg-k">Led by</span><span class="tk-yg-v">Jassim Alsaady</span></p>');
     expect(html).toContain('<span class="tk-yg-k">Level</span><span class="tk-yg-v">All levels, no yoga experience needed</span>');

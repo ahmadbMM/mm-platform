@@ -93,7 +93,25 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-grps { display: flex; flex-wrap: wrap; gap: 6px; }
 .rs-grps button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; font-weight: 700; font-size: 14px; color: #2e352f; }
 .rs-grps button[aria-pressed="true"] { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
-.rs-filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin-block-end: 4px; }
+/* every column sorts, the filters behind one button, Show more (2026-12-08, the booking app's .rsb-fbtn, .rsb-fm,
+   .rsb-clear, .rsb-more, .rsb-hb): the button with the count of the filters that are on, the panel it opens, and the
+   list's next hundred */
+.rs-ctl { display: grid; gap: 8px; justify-items: start; margin-block-end: 12px; }
+.rs-fbtn { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; font-weight: 700; font-size: 14px; color: #1a1919; }
+.rs-fbtn svg { flex: none; color: #57605a; }
+.rs-fbtn[aria-expanded="true"] { border-color: #1a1919; }
+.rs-fn { display: inline-grid; place-items: center; min-inline-size: 20px; block-size: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: #1a1919; color: #fbf9f4; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rs-fm { justify-self: stretch; display: grid; gap: 12px; padding: 14px; border-radius: 14px; border: 1px solid rgba(0, 0, 0, .1); background: #fff; }
+.rs-fm[hidden] { display: none; }
+.rs-fl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.rs-fk { flex: none; min-inline-size: 92px; font-size: 12.5px; font-weight: 700; color: #57605a; }
+.rs-fl select { max-inline-size: 100%; min-width: 0; }
+.rs-clear { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: #57605a !important; font-weight: 700; font-size: 13.5px; text-decoration: underline; }
+.rs-more { align-self: center; display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 12px auto 0; padding: 0 22px; border-radius: 999px; border: 1.5px solid #077a4b; background: #fff; color: #077a4b !important; font-weight: 700; font-size: 14.5px; }
+.rs-more:hover { background: rgba(7, 122, 75, .08); }
+.rs-more:disabled { opacity: .6; cursor: default; }
+.rs-hb { appearance: none; margin: 0; padding: 0; border: 0; background: none; font-weight: inherit; text-align: inherit; min-height: 28px; }
+.rs-ar { margin-inline-start: 3px; }
 .rs-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; }
 .rs-seg button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; font-size: 13.5px; color: #2e352f; }
 .rs-seg button[aria-pressed="true"] { background: #1a1919; color: #fbf9f4; }
@@ -174,8 +192,10 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
   /* the table takes the page's width: a post's page widens for it, its text stays at reading width */
   .rs-page:has(.rs-wide) { max-width: 1120px; }
   .rs-board:has(.rs-wide) { max-width: none; }
-  .rs-wide .rs-hrow { display: grid; grid-template-columns: var(--rs-cols); gap: 12px; padding: 0 14px; font-size: 12px; font-weight: 700; color: #57605a; }
-  .rs-wide .rs-hrow .rs-c { display: block; text-align: end; }
+  .rs-wide .rs-hrow { display: block; }
+  .rs-wide .rs-hrow-r { display: grid; grid-template-columns: var(--rs-cols); align-items: center; gap: 12px; padding: 0 14px; font-size: 12px; font-weight: 700; color: #57605a; }
+  .rs-wide .rs-hrow .rs-c { display: block; text-align: end; white-space: nowrap; }
+  .rs-wide .rs-hrow .rs-hc-s { text-align: start; }
   .rs-wide .rs-hrow .rs-c-on { color: #077a4b; }
   .rs-wide .rs-row-b { display: grid; grid-template-columns: var(--rs-cols); gap: 12px; }
   .rs-wide .rs-c { display: block; text-align: end; font-variant-numeric: tabular-nums; font-size: 14px; color: #2e352f; white-space: nowrap; }

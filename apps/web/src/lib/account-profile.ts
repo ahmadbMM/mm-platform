@@ -17,6 +17,7 @@
 import { NATIONALITIES } from "@/content/nationalities";
 import { HEARD, type Heard } from "./learn";
 import { passwordProblem, riyadhToday } from "./learn";
+import { toAsciiDigits } from "./rpc-client";
 
 export { HEARD, type Heard };
 
@@ -76,7 +77,7 @@ export const emailOk = (e: string) => e.length <= 254 && /^[^\s<>"'()@]+@[^\s<>"
 /** The country codes the account form offers (COUNTRY_CODES). */
 export const COUNTRY_CODES = ["+966", "+971", "+974", "+965", "+973", "+968"] as const;
 
-const asciiDigits = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+const asciiDigits = toAsciiDigits;
 /** A number typed after a country code, stored as +<code><number> (_normPhone): an explicit + or 00
  *  keeps its own code, a trunk 0 goes, a number that already starts with the code keeps it. The trunk
  *  0 after the code goes however the code came (+, 00 or its digits): "00966 05..." was kept as

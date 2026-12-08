@@ -220,7 +220,8 @@ export type RaceContest = {
   lpm: Record<string, number>;
 };
 /** One finisher's leg: its time (and in seconds), its pace or speed as the organiser gives it, and the places on it. */
-export type RaceLeg = { k: string; time: string; secs: number | null; pace: string; place: number | null; agPlace: number | null };
+/** cum: the time at the end of the leg (a run's timing mat: the race's clock there), "" when the organiser gives none. */
+export type RaceLeg = { k: string; time: string; secs: number | null; pace: string; place: number | null; agPlace: number | null; cum: string };
 export type RaceGender = "F" | "M" | "";
 /** One finisher (or team) of a contest; i is the row's own number in the post, its key on the page. */
 export type RaceRow = {
@@ -242,10 +243,20 @@ export type RaceRow = {
   lc: number | null;
   /** a leg's laps, each lap's time ({run: ["01:07", "01:11"]}; the booking app's lp, 2026-12-08); {} when none */
   lp: Record<string, string[]>;
+  /** a big run's own (2026-12-08, the Riyadh Marathon): the speed as the organiser words it ("17.3 km/h"), the first and
+   *  second half's times, and the time of day at the start and the finish ("06:25:43"); "" each when none */
+  sp: string; h1: string; h2: string; st: string; ft: string;
 };
-export type RaceDetail = { contests: RaceContest[]; rows: RaceRow[] };
+/** A post's whole results. A big race (big; rentals 20261208230000, the Riyadh Marathon's 29,002 finishers) keeps its rows
+ *  in the database: `rows` then holds only the viewer's own linked rows, `stats` each contest in numbers as the database
+ *  counted them, and the board reads the rest a page at a time (result_rows; /api/account/results/rows). */
+export type RaceDetail = { contests: RaceContest[]; rows: RaceRow[]; big?: boolean; stats?: Record<string, ContestStats> };
 
 const KEY = /^[a-z0-9][a-z0-9_-]{0,23}$/i;
+/** A leg's key: a contest's key, or a kilometre mark with its decimal point ("km21.1"). */
+const LEG_KEY = /^[a-z0-9][a-z0-9_.-]{0,23}$/i;
+/** The most legs a row is read with (a marathon's timing mats). */
+const MAX_LEGS = 16;
 const txt = (v: unknown, max: number) => cell(v).slice(0, max);
 /** A place (1, 2 ...): a whole number above 0, or null. */
 const placeOf = (v: unknown): number | null => { const n = int(v); return n !== null && n < 100000 ? n : null; };
@@ -269,6 +280,9 @@ export function countryName(code: string, locale: string): string {
 }
 /** A run's timing section among the legs: s1..s8 give 1..8 ("Split 1"); 0 for any other leg. */
 export const splitNo = (k: string): number => (/^s[1-8]$/.test(k) ? Number(k.slice(1)) : 0);
+/** A kilometre mark among the legs (a run's timing mat): "km3.4", "km21.1", "km10" give "3.4", "21.1", "10"; "" for any
+ *  other leg. Such a leg's place is the race's place at that point, so it is never the strongest leg. */
+export const kmMark = (k: string): string => (/^km\d+(\.\d+)?$/.test(k) ? k.slice(2) : "");
 
 /** The order a race's legs are drawn in; a leg of another name follows them, as it came. */
 export const LEG_ORDER = ["swim", "t1", "bike", "t2", "run"];
@@ -276,10 +290,10 @@ function readLegs(v: unknown, order: string[] = []): RaceLeg[] {
   if (!isObj(v)) return [];
   const out: RaceLeg[] = [];
   for (const [k, a] of Object.entries(v)) {
-    if (out.length >= 8 || !KEY.test(k) || !Array.isArray(a)) continue;
+    if (out.length >= MAX_LEGS || !LEG_KEY.test(k) || !Array.isArray(a)) continue;
     const time = txt(a[0], 16);
     if (!time) continue;
-    out.push({ k: k.toLowerCase(), time, secs: timeSecs(time), pace: txt(a[1], 24), place: placeOf(a[2]), agPlace: placeOf(a[3]) });
+    out.push({ k: k.toLowerCase(), time, secs: timeSecs(time), pace: txt(a[1], 24), place: placeOf(a[2]), agPlace: placeOf(a[3]), cum: txt(a[4], 20) });
   }
   // The database hands an object's keys back in its own order (run, bike, swim): a race's order is put back here - the
   // contest's own when it names one, else LEG_ORDER, and any other leg after them as it came.
@@ -302,7 +316,7 @@ function readContest(c: unknown): RaceContest | null {
   if (!isObj(c)) return null;
   const k = S(c.k), name = txt(c.name, 80), nameAr = txt(c.name_ar, 80);
   if (!KEY.test(k) || (!name && !nameAr)) return null;
-  const legs = (Array.isArray(c.legs) ? c.legs : []).map((x) => S(x).toLowerCase()).filter((x) => KEY.test(x)).slice(0, 8);
+  const legs = (Array.isArray(c.legs) ? c.legs : []).map((x) => S(x).toLowerCase()).filter((x) => LEG_KEY.test(x)).slice(0, MAX_LEGS);
   const cert = safeLink(typeof c.cert === "string" ? c.cert.slice(0, 500) : null);
   return { k, name, nameAr, team: c.team === true, link: safeLink(c.link), legs: [...new Set(legs)], cert: cert && cert.includes("{x}") ? cert : null,
     d: txt(c.d, 60), dAr: txt(c.d_ar, 60),
@@ -345,6 +359,7 @@ function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
     w: c.team ? "" : txt(r.w, 120), tm: c.team ? "" : txt(r.tm, 40),
     gt: txt(r.gt, 20),
     ct, ctSecs: timeSecs(ct), p: txt(r.p, 30), nat: countryCode(r.nat), an: placeOf(r.an), lc: placeOf(r.lc), lp: readLaps(r.lp),
+    sp: txt(r.sp, 20), h1: txt(r.h1, 20), h2: txt(r.h2, 20), st: AT.test(S(r.st)) ? S(r.st) : "", ft: AT.test(S(r.ft)) ? S(r.ft) : "",
   };
 }
 
@@ -363,8 +378,50 @@ export function readDetail(v: unknown): RaceDetail | null {
     const row = c ? readRow(r, c, rows.length) : null;
     if (row) rows.push(row);
   }
+  // a big race: its rows are in the database (only the viewer's own are here), its numbers come counted
+  if (typeof v.big === "number") return contests.length ? { contests, rows, big: true, stats: readBigStats(v.stats, contests) } : null;
   const used = contests.filter((c) => rows.some((r) => r.k === c.k));
   return used.length && rows.length ? { contests: used, rows } : null;
+}
+
+/** A big race's numbers as the database counted them (detail.stats; the booking app's _rsbBigStats), every value checked:
+ *  per contest {n, g: {F, M}, nat: {CODE: n}, ag: {name: {n, win}}, ct, gt, p, b, legKs, legs: {key: {n, avg, t, by}},
+ *  win: {t, n}, avg, of, gof: {F, M}}. avg and an age group's win are seconds; a leg's t is its fastest time and by who ran it. IL is never
+ *  read. */
+export function readBigStats(v: unknown, contests: Pick<RaceContest, "k">[]): Record<string, ContestStats> {
+  const o = (x: unknown): Record<string, unknown> => (isObj(x) ? x : {});
+  const counts = (m: unknown, max: number) => {
+    const out: Record<string, number> = {};
+    for (const [k, n] of Object.entries(o(m)).slice(0, max)) { const x = int(n); if (x !== null && txt(k, 30)) out[txt(k, 30)] = x; }
+    return out;
+  };
+  const all: Record<string, ContestStats> = {};
+  for (const c of contests) {
+    const s = o(o(v)[c.k]);
+    const legKs = [...new Set((Array.isArray(s.legKs) ? s.legKs : []).map((k) => S(k).toLowerCase()).filter((k) => LEG_KEY.test(k)))].slice(0, MAX_LEGS);
+    const ag: Record<string, number> = {}, agFirst: Record<string, number> = {};
+    for (const [k, a] of Object.entries(o(s.ag)).slice(0, 60)) {
+      const n = int(o(a).n), name = txt(k, 30), first = int(o(a).win);
+      if (n === null || !name) continue;
+      ag[name] = n;
+      if (first !== null) agFirst[name] = first;
+    }
+    const legs: Record<string, LegStats> = {};
+    for (const k of legKs) {
+      const L = o(o(s.legs)[k]), n = int(L.n);
+      if (n !== null) legs[k] = { n, best: { name: txt(L.by, 120), time: txt(L.t, 20) }, avg: int(L.avg) ?? 0 };
+    }
+    const nats: Record<string, number> = {};
+    for (const [k, n] of Object.entries(counts(s.nat, 400))) if (countryCode(k)) nats[countryCode(k)] = n;
+    const g = counts(s.g, 4), winT = txt(o(s.win).t, 20);
+    all[c.k] = {
+      n: int(s.n) ?? 0, g: { ...(g.F ? { F: g.F } : {}), ...(g.M ? { M: g.M } : {}) }, ag, agFirst,
+      first: timeSecs(winT), win: winT ? { t: winT, n: txt(o(s.win).n, 120) } : null, avg: int(s.avg), legKs, legs,
+      nats, ct: s.ct === true, gt: s.gt === true, p: s.p === true, b: s.b === true, lc: false, laps: {}, // a big race is a run: no laps
+      of: int(s.of), gof: (({ F, M }) => ({ ...(F ? { F } : {}), ...(M ? { M } : {}) }))(counts(s.gof, 4)),
+    };
+  }
+  return all;
 }
 
 /** A contest's name in the page's language. */
@@ -438,38 +495,105 @@ export function findMine(d: RaceDetail, accountName: string): RaceRow[] {
   return me ? d.rows.filter((r) => nameKey(r.n) === me) : [];
 }
 
+/** A name as a big race's rows are searched and ordered: marks off, lower case, letters and digits, one space between words
+ *  (the database's _rr_fold, the booking app's _rsbFold). */
+const fsKeyless = (s: string): string => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** The same with its words in order: how a big race finds the rows of the account's name ("Is this you?"; the database's
+ *  _rr_fsort, result_rows' fs). "" unless the name has two words or more: one word alone finds too many. */
+export function fsKey(name: string): string {
+  const words = fsKeyless(name).split(" ").filter(Boolean).sort();
+  return words.length > 1 ? words.join(" ") : "";
+}
+
 const big = (n: number | null) => n ?? Number.MAX_SAFE_INTEGER;
 // the place first; then, without one, the most laps (a lap race's lapped riders) and the time
 const byPlace = (a: RaceRow, b: RaceRow) => big(a.r) - big(b.r) || (b.lc ?? 0) - (a.lc ?? 0) || big(a.secs) - big(b.secs) || a.i - b.i;
 
-/** What the board is showing: a contest, the gender, age group and country it is filtered to, and what it is sorted by
- *  ("finish", a leg's key, or "ct": a run's chip time). */
-export type BoardView = { k: string; g: RaceGender; ag: string; sort: string; nat?: string };
+/** What the board is showing: a contest, the gender, age group and country it is filtered to, what it is sorted by (a
+ *  sort key: boardSorts) and which way round ("asc" when none is given). */
+export type SortDir = "asc" | "desc";
+export type BoardView = { k: string; g: RaceGender; ag: string; sort: string; nat?: string; dir?: SortDir };
 /** The sort by a run's chip time. */
 export const CHIP_SORT = "ct";
 /** A row as the list draws it, with the place that fits the view. */
 export type ShownRow = { row: RaceRow; place: number | null };
+/** How many rows the board draws at a time (Show more adds as many), and a page of a big race. */
+export const BOARD_PAGE = 100;
 
-/** The rows of a view, in its order, each with the place the view shows: sorted by finish, the place in the age group when
- *  one is picked, else among the gender when one is picked, else in the contest; sorted by a leg, by its time (fastest
- *  first) with the place on that leg. Sorted by the chip time, or with a country picked, the places are 1, 2, 3 ... in the
- *  list's own order. */
-export function viewRows(d: RaceDetail, v: BoardView): ShownRow[] {
-  const rows = d.rows.filter((r) => r.k === v.k && (!v.g || r.g === v.g) && (!v.ag || r.ag === v.ag) && (!v.nat || countryOf(r) === v.nat));
-  if (v.sort === "finish" || !v.sort) {
-    return rows.sort(byPlace).map((row, n) => ({ row, place: v.nat ? n + 1 : v.ag ? row.ar : v.g ? row.gr : row.r }));
-  }
-  if (v.sort === CHIP_SORT) {
-    return rows.sort((a, b) => big(a.ctSecs) - big(b.ctSecs) || byPlace(a, b)).map((row, n) => ({ row, place: n + 1 }));
-  }
-  const leg = (r: RaceRow) => r.legs.find((l) => l.k === v.sort) ?? null;
-  return rows
-    .sort((a, b) => big(leg(a)?.secs ?? null) - big(leg(b)?.secs ?? null) || big(leg(a)?.place ?? null) - big(leg(b)?.place ?? null) || byPlace(a, b))
-    .map((row, n) => ({ row, place: v.nat ? n + 1 : leg(row)?.place ?? null }));
+/** What a contest's rows can be sorted by: every column its data has (the user, 2026-12-08: "add sorts on all columns
+ *  available"; the booking app's _rsbSorts, and the database's result_rows for a big race). "finish" is the place, "t" the
+ *  finish time, "ct" / "gt" the chip and the gun time beside it, "p" the pace, then each leg's key. */
+export function boardSorts(c: Pick<RaceContest, "team">, st: ContestStats | undefined): string[] {
+  const out = ["finish", "name"];
+  if (!st) return [...out, "t"];
+  if (st.b) out.push("bib");
+  if (!c.team && st.g.F && st.g.M) out.push("g");
+  if (!c.team && Object.keys(st.ag).length > 1) out.push("ag");
+  if (!c.team && Object.keys(st.nats).length > 1) out.push("nat");
+  out.push("t");
+  if (st.ct) out.push("ct");
+  if (st.gt) out.push("gt");
+  if (st.p) out.push("p");
+  if (st.lc) out.push("lc");
+  for (const k of st.legKs) if (!out.includes(k)) out.push(k);
+  return out;
 }
-/** The time a row shows for a sort that is not the finish: a leg's, or the chip time ("" when it has none). */
+/** A row's value under a sort: seconds or a bib's number, or text (the name folded, the gender, age group or country);
+ *  null when the row has none, and such a row sorts last whichever way round. */
+export function sortValue(row: RaceRow, k: string): number | string | null {
+  if (k === "finish") return row.r;
+  if (k === "name") return fsKeyless(row.n) || null;
+  if (k === "bib") { const d = row.b.replace(/\D/g, ""); return d ? Number(d) : null; }
+  if (k === "g") return row.g || null;
+  if (k === "ag") return row.ag || null;
+  if (k === "nat") return row.nat || null;
+  if (k === "t") return row.secs;
+  if (k === "ct") return row.ctSecs;
+  if (k === "gt") return timeSecs(row.gt);
+  if (k === "p") return timeSecs(row.p.split(" ")[0]);
+  if (k === "lc") return row.lc;
+  return row.legs.find((l) => l.k === k)?.secs ?? null;
+}
+/** The place a row shows at index n of a view of `total` rows (the booking app's _rsbPlace). By place: the age group's
+ *  when one is picked, else the gender's, else the contest's own (the list's count where the row has none; a country's
+ *  places are always the list's count). By a leg: the place on that leg, or the list's count when the view is filtered or
+ *  turned round - and always for a kilometre mark, whose place is the race's place at that point. By a time or the pace:
+ *  the list's count. By a name, a bib, a gender, an age group or a country: the row's own place in the contest. */
+export function placeAt(v: BoardView, row: RaceRow, n: number, total: number): number | null {
+  const filtered = !!(v.g || v.ag || v.nat), asc = v.dir !== "desc", at = asc ? n + 1 : total - n;
+  const sort = v.sort || "finish";
+  if (sort === "finish") return v.nat ? at : v.ag ? row.ar ?? at : v.g ? row.gr ?? at : row.r;
+  const leg = row.legs.find((l) => l.k === sort);
+  if (leg && !kmMark(leg.k)) return filtered || !asc ? at : leg.place ?? at;
+  return sort === "t" || sort === "ct" || sort === "gt" || sort === "p" || leg ? at : row.r;
+}
+
+/** The rows of a view, in its order, each with the place the view shows (placeAt). Sorted by place, the other way round
+ *  is the same list reversed; by anything else, the rows without that value come last either way, and equal values keep
+ *  the order of the places. Text is compared as the page's language orders it. */
+export function viewRows(d: RaceDetail, v: BoardView, locale = "en"): ShownRow[] {
+  const rows = d.rows.filter((r) => r.k === v.k && (!v.g || r.g === v.g) && (!v.ag || r.ag === v.ag) && (!v.nat || countryOf(r) === v.nat));
+  const sort = v.sort || "finish", desc = v.dir === "desc";
+  if (sort === "finish") {
+    rows.sort(byPlace);
+    if (desc) rows.reverse();
+  } else {
+    let text: (a: string, b: string) => number;
+    try { text = new Intl.Collator([intlOf(locale), "en"]).compare; } catch { text = (a, b) => (a < b ? -1 : a > b ? 1 : 0); }
+    const val = new Map(rows.map((r) => [r, sortValue(r, sort)]));
+    rows.sort((a, b) => {
+      const x = val.get(a) ?? null, y = val.get(b) ?? null;
+      if (x === null || y === null) return x === y ? byPlace(a, b) : x === null ? 1 : -1;
+      const c = typeof x === "number" && typeof y === "number" ? x - y : text(String(x), String(y));
+      return (desc ? -c : c) || byPlace(a, b);
+    });
+  }
+  return rows.map((row, n) => ({ row, place: placeAt(v, row, n, rows.length) }));
+}
+/** The time a row shows for a sort that is not the place: the finish, a leg's, the chip or the gun time ("" when it has
+ *  none). */
 export function sortTime(row: RaceRow, sort: string): string {
-  return sort === CHIP_SORT ? row.ct : row.legs.find((l) => l.k === sort)?.time ?? "";
+  return sort === "t" ? row.t : sort === CHIP_SORT ? row.ct : sort === "gt" ? row.gt : row.legs.find((l) => l.k === sort)?.time ?? "";
 }
 
 /** The legs a contest's finishers have, in the race's order (swim, bike, run ...). */
@@ -485,26 +609,34 @@ export function ageGroups(rows: RaceRow[]): string[] {
 }
 
 /** A leg in a contest's numbers: how many have a time on it, the fastest (its row and time) and the average, in seconds. */
-export type LegStats = { n: number; best: { row: RaceRow; time: string; secs: number }; avg: number };
+export type LegStats = { n: number; best: { name: string; time: string }; avg: number };
 /** A contest in numbers: how many finished (a place or a time; a doubles race: how many teams), per gender and per age group (agFirst: each age group's fastest finish), the
  *  winner's time (first) and row (win: the first place, else the fastest), the average finish, its legs in the race's order
  *  and each leg's numbers. A run's: how many finished per country (nats: a row's nat), and whether any row has a chip time (ct) or a pace (p);
  *  a lap race's: whether any row has its laps (lc). */
 export type ContestStats = {
   n: number; g: Record<string, number>; ag: Record<string, number>; agFirst: Record<string, number>;
-  first: number | null; win: RaceRow | null; avg: number | null; legKs: string[]; legs: Record<string, LegStats>;
+  first: number | null; win: Pick<RaceRow, "t" | "n"> | null; avg: number | null; legKs: string[]; legs: Record<string, LegStats>;
   nats: Record<string, number>; ct: boolean; p: boolean; lc: boolean;
   /** each leg's laps across the field: laps[leg][j] the seconds of every finisher's lap j + 1 */
   laps: Record<string, number[][]>;
+  /** some row has a gun time beside a finish that is the chip time (gt), a bib (b): what the rows can be sorted by */
+  gt: boolean; b: boolean;
+  /** a big race: the organiser's own field, in all (of) and per gender (gof), as the database gives it; never shown (no
+   *  head counts for customers, 2026-12-08) */
+  of?: number | null; gof?: Record<string, number>;
 };
 export function contestStats(d: RaceDetail): Map<string, ContestStats> {
   const out = new Map<string, ContestStats>();
+  // a big race: the database counted (the rows are not here to count)
+  if (d.big) { for (const c of d.contests) if (d.stats?.[c.k]) out.set(c.k, d.stats[c.k]); return out; }
   for (const c of d.contests) {
     const rows = d.rows.filter((r) => r.k === c.k);
     // who finished: a place or a time (a DNF or DSQ row has neither); partners of a doubles race count once, as their team
     const done = rows.filter(isFinisher);
     const s: ContestStats = { n: c.pair ? teamCount(done) : done.length, g: {}, ag: {}, agFirst: {}, first: null, win: null, avg: null, legKs: [], legs: {},
-      nats: {}, ct: rows.some((r) => r.ctSecs !== null), p: rows.some((r) => !!r.p), lc: rows.some((r) => r.lc !== null), laps: {} };
+      nats: {}, ct: rows.some((r) => r.ctSecs !== null), p: rows.some((r) => !!r.p), lc: rows.some((r) => r.lc !== null), laps: {},
+      gt: rows.some((r) => timeSecs(r.gt) !== null), b: rows.some((r) => !!r.b) };
     for (const r of rows) for (const [leg, laps] of Object.entries(r.lp)) {
       const A = (s.laps[leg] ??= []);
       laps.forEach((t, j) => { const x = timeSecs(t); if (x !== null) (A[j] ??= []).push(x); });
@@ -519,24 +651,25 @@ export function contestStats(d: RaceDetail): Map<string, ContestStats> {
       }
     }
     const timed = rows.filter((r) => r.secs !== null);
-    s.win = timed.find((r) => r.r === 1) ?? [...timed].sort((a, b) => big(a.secs) - big(b.secs))[0] ?? null;
-    s.first = s.win?.secs ?? null;
+    const win = timed.find((r) => r.r === 1) ?? [...timed].sort((a, b) => big(a.secs) - big(b.secs))[0] ?? null;
+    s.win = win;
+    s.first = win?.secs ?? null;
     s.avg = average(timed.map((r) => r.secs as number));
     s.legKs = legKeys(rows).sort((a, b) => legAt(c.legs, a) - legAt(c.legs, b));
     for (const k of s.legKs) {
       const xs = rows.flatMap((row) => row.legs.filter((l) => l.k === k && l.secs !== null).map((l) => ({ row, time: l.time, secs: l.secs as number })));
       if (!xs.length) continue;
       const best = xs.reduce((a, x) => (x.secs < a.secs ? x : a));
-      s.legs[k] = { n: xs.length, best, avg: average(xs.map((x) => x.secs)) as number };
+      s.legs[k] = { n: xs.length, best: { name: best.row.n, time: best.time }, avg: average(xs.map((x) => x.secs)) as number };
     }
     out.set(c.k, s);
   }
   return out;
 }
 /** One lap of a finisher's leg, opened: its number, time, pace (when the contest gives a lap's length), its place on that lap
- *  among the contest's laps of the same number (of how many; null with one), the fastest of the finisher's laps (when one
+ *  among the contest's laps of the same number (never "of how many": no head counts; null with one), the fastest of the finisher's laps (when one
  *  alone is) and the bar's width (the fastest lap's seconds over this one's: 1 is the fastest). */
-export type LapLine = { n: number; time: string; secs: number; pace: string; place: number | null; of: number; fastest: boolean; w: number };
+export type LapLine = { n: number; time: string; secs: number; pace: string; place: number | null; fastest: boolean; w: number };
 export function lapLines(row: RaceRow, contest: RaceContest | null | undefined, stats: ContestStats | null | undefined, leg: string): LapLine[] {
   const laps = row.lp[leg];
   if (!laps || !laps.length) return [];
@@ -551,7 +684,7 @@ export function lapLines(row: RaceRow, contest: RaceContest | null | undefined, 
     if (s === null) return;
     const all = stats?.laps[leg]?.[j] ?? [];
     out.push({ n: j + 1, time, secs: s, pace: m ? `${clockText(Math.round((s * 1000) / m))} min/km` : "", place: all.length > 1 ? 1 + all.filter((x) => x < s).length : null,
-      of: all.length, fastest: j === fast, w: min && s ? Math.round((min / s) * 100) / 100 : 0 });
+      fastest: j === fast, w: min && s ? Math.round((min / s) * 100) / 100 : 0 });
   });
   return out;
 }
@@ -577,10 +710,6 @@ export function clockText(secs: number): string {
 export function vsAverage(secs: number | null, avg: number | null, n: number): number | null {
   return secs === null || avg === null || n < 2 || secs === avg ? null : secs - avg;
 }
-/** "Top 12%": a place's share of the field, rounded up, at least 1; 0 when it cannot be told (no place, a field of one). */
-export function topPercent(place: number | null, n: number): number {
-  return place && n > 1 ? Math.max(1, Math.min(100, Math.ceil((place / n) * 100))) : 0;
-}
 /** A finisher's gap to the fastest of their age group, when the group has more than one: "—" for that fastest, "" else. */
 export function behindAgeFirst(row: RaceRow, s: ContestStats | undefined): string {
   if (!s || !row.ag || (s.ag[row.ag] ?? 0) < 2 || row.secs === null) return "";
@@ -592,7 +721,8 @@ export function behindAgeFirst(row: RaceRow, s: ContestStats | undefined): strin
  *  is strictly best; "" else. */
 export function strongestLeg(row: RaceRow): string {
   // a transition (t1, t2) is not a leg one is strong on (2026-12-08, the S3F U20 Series aquathlons)
-  const placed = row.legs.filter((l) => l.place !== null && !/^t[12]$/.test(l.k));
+  // nor is a kilometre mark: its place is the race's place at that point (2026-12-08, the Riyadh Marathon)
+  const placed = row.legs.filter((l) => l.place !== null && !/^t[12]$/.test(l.k) && !kmMark(l.k));
   if (placed.length < 2) return "";
   const best = Math.min(...placed.map((l) => l.place as number));
   const at = placed.filter((l) => l.place === best);
@@ -605,12 +735,12 @@ export function certUrl(c: Pick<RaceContest, "cert"> | undefined, row: Pick<Race
 
 /** A row's country: its nat. */
 export const countryOf = (r: Pick<RaceRow, "nat">): string => r.nat;
-/** A contest's countries for its filter: each with its name and how many finished, by name in the page's language. */
-export function countryList(s: ContestStats | undefined, locale: string): { k: string; name: string; n: number }[] {
+/** A contest's countries for its filter: each with its name (never how many finished), by name in the page's language. */
+export function countryList(s: ContestStats | undefined, locale: string): { k: string; name: string }[] {
   if (!s) return [];
   let by: (a: string, b: string) => number;
   try { by = new Intl.Collator([intlOf(locale), "en"]).compare; } catch { by = (a, b) => (a < b ? -1 : a > b ? 1 : 0); }
-  return Object.entries(s.nats).map(([k, n]) => ({ k, name: countryName(k, locale), n })).sort((a, b) => by(a.name, b.name) || (a.k < b.k ? -1 : 1));
+  return Object.keys(s.nats).map((k) => ({ k, name: countryName(k, locale) })).sort((a, b) => by(a.name, b.name) || (a.k < b.k ? -1 : 1));
 }
 /** A time of day (a contest's at, "19:15:00" or "19:15") moved on by so many seconds, as "19:38:06"; "" when it cannot be
  *  told. */
@@ -627,12 +757,10 @@ export function rowClock(row: Pick<RaceRow, "secs" | "ctSecs">, c: Pick<RaceCont
   if (!c?.at || row.secs === null) return { start: "", finish: "" };
   return { start: row.ctSecs !== null && row.ctSecs <= row.secs ? clockAt(c.at, row.secs - row.ctSecs) : "", finish: clockAt(c.at, row.secs) };
 }
-/** A finisher's place in their age group, "2/40": out of the group's finishers when the race names the group, else out of
- *  the organiser's own count (an); "" without a place, or without a group or a count. */
-export function ageRank(row: Pick<RaceRow, "ag" | "ar" | "an">, s: ContestStats | undefined): string {
-  if (row.ar === null || (!row.ag && !row.an)) return "";
-  const n = (row.ag ? s?.ag[row.ag] : 0) || row.an;
-  return `${row.ar}/${n || "?"}`;
+/** A finisher's place in their age group, "2" (never "of N": no head counts, 2026-12-08): when the race names the group, or
+ *  the organiser counted an unnamed one (an); "" without a place, or without either. */
+export function ageRank(row: Pick<RaceRow, "ag" | "ar" | "an">): string {
+  return row.ar === null || (!row.ag && !row.an) ? "" : String(row.ar);
 }
 
 /** "+4:05", "+1:02:09" or "+0:00.66": how far a time is behind another (to the hundredth, as clockText). */
@@ -718,12 +846,12 @@ export function readMyResults(raw: unknown): MyResult[] | null {
 export function myLegs(x: Pick<MyResult, "contest" | "rowData" | "legs">): RaceLeg[] {
   return x.contest.team ? x.rowData.legs.filter((l) => x.legs.includes(l.k)) : x.rowData.legs;
 }
-/** What a result's card shows: the place, out of how many, and the time; a relay with one leg of the rider's shows that
+/** What a result's card shows: the place (never out of how many) and the time; a relay with one leg of the rider's shows that
  *  leg's place and time (the legs: the relay's own legs of the rider, [] for an individual). */
-export function myFigures(x: MyResult): { place: number | null; n: number | null; time: string; legs: RaceLeg[] } {
+export function myFigures(x: MyResult): { place: number | null; time: string; legs: RaceLeg[] } {
   const legs = x.contest.team ? myLegs(x) : [];
   const one = legs.length === 1 ? legs[0] : null;
-  return { place: one ? one.place : x.rowData.r, n: x.n, time: one ? one.time : x.rowData.t, legs };
+  return { place: one ? one.place : x.rowData.r, time: one ? one.time : x.rowData.t, legs };
 }
 /** A distance's name for personal bests: the contest's own (d / d_ar), else its name. */
 export const distanceOf = (c: RaceContest, locale: string) => pick(locale, c.d, c.dAr) || contestName(c, locale);
@@ -803,4 +931,66 @@ export function linkAsk(b: unknown): LinkAsk | null {
     return link !== null ? { do: b.do, link } : null;
   }
   return null;
+}
+
+// ---- A big race's rows, a page at a time (the user, 2026-12-08, on the Riyadh Marathon's 29,002 finishers: "this is a
+// major race make sure to add sorts on all columns available and to add all filters possible but under a filter button,
+// apply this to this race and all races uploaded before are uploading and will be uploaded in the future"; rentals
+// migration 20261208230000, the booking app's _rsbBigView, _rsbFetch, _rsbAdd) ----
+// result_rows(p_rid, p_id, p_token, p) answers {ok, total, off, rows} or {ok: false, error: signin | gone | members |
+// contest}. p is {k, g, ag, nat, sort, dir, off, lim} for a contest's page, {q, off, lim} for a search in every contest,
+// {ids} for rows by id, {fs} for the rows of a name (fsKey: the server asks that one, the name never reaches the browser).
+
+/** What the board posts to /api/account/results/rows: {rid, k, g, ag, nat, sort, dir, off} | {rid, q, off} | {rid, ids}.
+ *  Gives the post and result_rows' p (a page of BOARD_PAGE rows); null for anything else. A country is two letters and
+ *  never IL. */
+export function rowsAsk(b: unknown): { rid: number; p: Record<string, unknown> } | null {
+  if (!isObj(b)) return null;
+  const rid = int(b.rid);
+  if (rid === null) return null;
+  const off = b.off === undefined || b.off === 0 ? 0 : int(b.off);
+  if (off === null || off > 1000000) return null;
+  if (Array.isArray(b.ids)) {
+    const ids = [...new Set(b.ids.map((x) => S(x)).filter((x) => ROW_ID.test(x)))].slice(0, 50);
+    return ids.length ? { rid, p: { ids } } : null;
+  }
+  if (b.q !== undefined) {
+    const q = S(b.q).slice(0, 60);
+    return q ? { rid, p: { q, off, lim: BOARD_PAGE } } : null;
+  }
+  const k = S(b.k), g = S(b.g).toUpperCase(), ag = S(b.ag), natRaw = S(b.nat), sort = S(b.sort) || "finish", dir = S(b.dir) || "asc";
+  if (!KEY.test(k) || !(g === "" || g === "F" || g === "M") || ag.length > 30 || !LEG_KEY.test(sort) || !(dir === "asc" || dir === "desc")) return null;
+  if (natRaw && !countryCode(natRaw)) return null;
+  return { rid, p: { k, g, ag, nat: countryCode(natRaw), sort: sort.toLowerCase(), dir, off, lim: BOARD_PAGE } };
+}
+/** result_rows' answer: how many rows the view has and this page's rows as the database keeps them (read by mergeRows);
+ *  or why there is none. */
+export function readRowsPage(raw: unknown): { ok: true; total: number; rows: unknown[] } | { ok: false; error: ResultRefusal | "contest" } {
+  if (isObj(raw) && raw.ok === true && Array.isArray(raw.rows)) return { ok: true, total: int(raw.total) ?? 0, rows: raw.rows.slice(0, 200) };
+  const e = isObj(raw) ? raw.error : null;
+  return { ok: false, error: e === "contest" ? "contest" : refusalOf(raw) };
+}
+/** A page's rows as they leave the server: a row of a country that is never shown (IL) goes without its country. */
+export function cleanRows(rows: unknown[]): unknown[] {
+  return rows.map((r) => (isObj(r) && typeof r.nat === "string" && r.nat.trim().toUpperCase() === "IL" ? { ...r, nat: "" } : r));
+}
+/** The database's rows joined to the board's own (the booking app's _rsbAdd): a row already there (by its id) is the same
+ *  one, so an opened row stays open; a new one takes the next number. `rows` is the board's rows after (the same list when
+ *  nothing was new), `got` the page's rows in the database's order. */
+export function mergeRows(have: RaceRow[], contests: RaceContest[], raw: unknown[]): { rows: RaceRow[]; got: RaceRow[] } {
+  const byId = new Map(have.filter((r) => r.id).map((r) => [r.id, r]));
+  let rows = have;
+  const got: RaceRow[] = [];
+  for (const x of raw) {
+    const c = isObj(x) ? contests.find((y) => y.k === S(x.k)) : undefined;
+    const row = c ? readRow(x, c, rows.length) : null;
+    if (!row) continue;
+    const was = row.id ? byId.get(row.id) : undefined;
+    if (was) { if (!got.includes(was)) got.push(was); continue; }
+    if (rows === have) rows = [...have];
+    rows.push(row);
+    if (row.id) byId.set(row.id, row);
+    got.push(row);
+  }
+  return { rows, got };
 }

@@ -11,6 +11,7 @@ html:is([lang="ar"], [lang="ur"]) .ac-eyebrow { letter-spacing: 0; font-size: 13
 .ac-form label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: #2e352f; }
 .ac-form input { border: 1px solid rgba(0, 0, 0, .18); border-radius: 12px; padding: 14px 14px; font: inherit; font-size: 16px; font-weight: 400; background: #fff; color: #1a1919; min-width: 0; width: 100%; box-sizing: border-box; }
 .ac-form input:focus { outline: none; border-color: #077a4b; box-shadow: 0 0 0 3px rgba(7, 122, 75, .12); }
+.ac-form input[aria-invalid="true"] { border-color: #b3261e; }
 .ac-pwd { display: flex; gap: 8px; }
 .ac-pwd button { flex: none; border: 1px solid rgba(0, 0, 0, .18); background: #fbf9f4; border-radius: 12px; padding: 0 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: #2e352f; }
 .ac-err { color: #b3261e; font-size: 13.5px; font-weight: 600; margin: 0; }

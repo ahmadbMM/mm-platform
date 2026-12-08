@@ -337,7 +337,9 @@ test("a visitor who is not signed in makes an account inside the steps and books
   // the sign-up's own rules, said under the box, with the keyboard moved to it
   const form = page.locator(".xpb-details form.su-form");
   await form.getByRole("button", { name: "Continue" }).click();
-  await expect(form.locator(".su-ferr")).toHaveText("Enter a first and last name.");
+  // every mistake at once, each under its box (the booking app's UX round, 2026-12-08), the keyboard on the first
+  await expect(form.locator('[data-su="first"] + .su-ferr')).toHaveText("Enter a first and last name.");
+  await expect(form.locator('[data-su="last"] + .su-ferr')).toHaveText("Enter a first and last name.");
   await expect(form.locator('[data-su="first"]')).toBeFocused();
   await form.locator('[data-su="first"]').fill("Nora");
   await form.locator('[data-su="last"]').fill("Hassan");
@@ -347,7 +349,7 @@ test("a visitor who is not signed in makes an account inside the steps and books
   await form.locator('[data-su="password"]').fill("short");
   await form.locator('[data-su="height"]').fill("165");
   await form.getByRole("button", { name: "Continue" }).click();
-  await expect(form.locator(".su-ferr")).toHaveText(/at least 8 characters/);
+  await expect(form.locator(".su-ferr").first()).toHaveText(/at least 8 characters/);
   await form.locator('[data-su="password"]').fill("tr1cky-Horse-88");
   // the emergency contact is still required before the first booking
   await form.getByRole("button", { name: "Continue" }).click();
@@ -402,8 +404,15 @@ test("\"Sign in\" at the top of Your details unfolds the sign-in in place, and t
   await expect(form.getByRole("link", { name: "Create account" })).toHaveCount(0);
   await expect(form.getByRole("button", { name: "Forgot password?" })).toBeVisible();
   await form.getByRole("button", { name: "Sign in" }).click();
-  await expect(form.locator(".ac-err")).toHaveText("Enter your email or mobile number and your password.");
+  // a missing box is said beside it, tied to it, with the keyboard on it (the booking app's UX round, 2026-12-08)
+  await expect(form.locator(".su-ferr")).toHaveText("Enter your email or mobile number.");
+  await expect(form.locator("input").first()).toHaveAttribute("aria-invalid", "true");
+  await expect(form.locator("input").first()).toBeFocused();
+  // a number typed without its country code brings the dial-code picker beside it; an email puts it away
+  await form.locator("input").first().fill("0551234567");
+  await expect(form.locator("select.em-cc")).toBeVisible();
   await form.locator("input").first().fill("sara@example.com");
+  await expect(form.locator("select.em-cc")).toHaveCount(0);
   await form.locator('input[type="password"]').fill("not-the-password");
   await form.getByRole("button", { name: "Sign in" }).click();
   await expect(form.locator(".ac-err")).toHaveText("That email or mobile and password don't match.");

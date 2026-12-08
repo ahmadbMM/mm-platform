@@ -72,29 +72,39 @@ for (const lang of ["en", "ar"] as const) {
     const go = form.getByRole("button", { name: w.title, exact: true });
     const said = (sel: string) => form.locator(sel);
     await go.click();
+    // every mistake at once, each beside its box and tied to it (the booking app's UX round, 2026-12-08); the keyboard on the first
     await expect(said("[data-su=first] + .su-ferr")).toHaveText(w.enterName);
+    await expect(said("[data-su=last] + .su-ferr")).toHaveText(w.enterName);
     await expect(form.locator("[data-su=first]")).toBeFocused();
+    await expect(form.locator("[data-su=first]")).toHaveAttribute("aria-invalid", "true");
+    await expect(form.locator("[data-su=first]")).toHaveAttribute("aria-required", "true");
+    await expect(form.locator("[data-su=first]")).toHaveAttribute("enterkeyhint", "next");
+    expect(await form.locator(".su-ferr").count()).toBeGreaterThanOrEqual(8);
+    await expect(form.getByRole("alert").filter({ hasText: w.gender })).toHaveCount(1);
+    await expect(form.getByRole("alert").filter({ hasText: w.em })).toHaveCount(1);
+    await expect(form.getByRole("alert").filter({ hasText: w.privacy })).toHaveCount(1);
     // a typed dash becomes a space, as the booking app's
     await form.locator("[data-su=first]").fill("Sara");
     await form.locator("[data-su=last]").fill("Al-Harbi");
     await expect(form.locator("[data-su=last]")).toHaveValue("Al Harbi");
-    await go.click();
-    await expect(form.getByRole("alert")).toHaveText(w.gender);
     await form.getByRole("button", { name: w.female, exact: true }).click();
     await expect(form.getByRole("button", { name: w.female, exact: true })).toHaveAttribute("aria-pressed", "true");
+    // Enter in a box moves to the next one, as the keyboard's Next
     await form.locator("[data-su=email]").fill("sara@");
-    await go.click();
-    await expect(form.getByRole("alert")).toHaveText(w.email);
-    await form.locator("[data-su=email]").fill("sara.harbi@example.com");
+    await form.locator("[data-su=email]").press("Enter");
+    await expect(form.locator("[data-su=phone]")).toBeFocused();
     await form.locator("[data-su=phone]").fill("0551234567");
     await form.locator("[data-su=password]").fill("short");
     await form.locator("[data-su=height]").fill("165");
     await go.click();
-    await expect(form.getByRole("alert")).toHaveText(w.pwd);
+    await expect(said("[data-su=email] + .su-ferr")).toHaveText(w.email);
+    await expect(form.getByRole("alert").filter({ hasText: w.pwd })).toHaveCount(1);
+    await expect(form.locator("[data-su=email]")).toBeFocused();
+    await form.locator("[data-su=email]").fill("sara.harbi@example.com");
     await form.locator("[data-su=password]").fill("corniche at dawn");
     await go.click();
     // the first emergency contact is required
-    await expect(form.getByRole("alert")).toHaveText(w.em);
+    await expect(form.getByRole("alert").first()).toHaveText(w.em);
     await expect(form.locator("[data-em='1-name']")).toBeFocused();
     await form.locator("[data-em='1-name']").fill("Huda Ali");
     await form.locator("[data-em='1-phone']").fill("0559876543");
@@ -174,11 +184,11 @@ test("a second emergency contact waits behind its button, and a next that leaves
   await form.locator("[data-em='1-rel']").selectOption("spouse");
   await form.locator("[data-em='2-name']").fill("Ali Saleh");
   await form.getByRole("button", { name: "Create account" }).click();
-  await expect(form.getByRole("alert")).toHaveText("Enter your contact’s mobile number.");
+  await expect(form.getByRole("alert").first()).toHaveText("Enter your contact’s mobile number.");
   await form.locator("[data-em='2-phone']").fill("0559876543");
   await form.locator("[data-em='2-rel']").selectOption("parent");
   await form.getByRole("button", { name: "Create account" }).click();
-  await expect(form.getByRole("alert")).toHaveText("The two emergency contacts can’t have the same number.");
+  await expect(form.getByRole("alert").first()).toHaveText("The two emergency contacts can’t have the same number.");
   await form.locator("[data-em='2-phone']").fill("0553334444");
   await form.locator("[data-su=privacy]").check();
   await form.locator(".su-tick input").nth(1).check(); // ride news

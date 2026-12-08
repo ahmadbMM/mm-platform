@@ -9,6 +9,7 @@ import { DEFE_RACE_CODE, DEFE_RACE_URL } from "@/lib/tickets";
 import { KTRI_REG_URL } from "@/lib/ktri";
 import type { RaceRegAnswer } from "@/lib/race-reg";
 import { signOut } from "./quiet";
+import Ltr from "@/components/site/Ltr";
 
 // "Have you registered for the race?" on a DEFE 5KM Run place, as a pop-up the runner cannot skip (the
 // owner, 2026-10-18: "i want it as an unskippable pop up"; the booking app's renderRaceGate): the run -
@@ -101,7 +102,7 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
         <div className="wg-sess">
           <p className="wg-ev"><bdi>{w.name}</bdi></p>
           <p className="wg-ln"><Ic d={CAL} /><span>{w.when}</span></p>
-          {w.time && <p className="wg-ln"><Ic d={CLOCK} /><bdi>{w.time}</bdi></p>}
+          {w.time && <p className="wg-ln"><Ic d={CLOCK} /><Ltr>{w.time}</Ltr></p>}
           <p className="wg-ln"><Ic d={PIN} /><span>{w.venue}</span></p>
         </div>
         <p id={`${id}-sub`} className="wg-sub">{w.t.sub}</p>
