@@ -146,7 +146,8 @@ test("a result staff linked: once, marked seen at once; See my result opens the 
   expect(rs.seen).toEqual([]); // no post was marked
   await expect(dlg.locator(".rs-ev")).toHaveText("KAUST Triathlon · 4 Dec 2026");
   await expect(dlg.locator(".rs-linked")).toContainText("Sara Ahmed Alzahrani");
-  await expect(dlg.locator(".rs-linked")).toContainText("Individual Olympic · 5/5");
+  await expect(dlg.locator(".rs-linked")).toContainText("Individual Olympic"); // the place alone, never "of N" (ea8f7466: no head counts for customers)
+  await expect(dlg.locator(".rs-linked")).not.toContainText("/5");
   await expect(dlg.locator(".rs-linked .rs-time")).toHaveText("2:40:10");
   await expect(dlg.locator(".rs-pop-acts").locator("a, button")).toHaveText(["See my result", "Close"]);
   await expect(dlg.getByRole("link", { name: "See my result" })).toHaveAttribute("href", "/results?id=11&row=p1042");
