@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as signUp } from "../../app/api/account/signup/route";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { EM_EMPTY, type EmFields } from "../emergency";
+import { normalizePhone, toAsciiDigits } from "../rpc-client";
 import {
-  FORGOT_WA_SHOWN, forgotWaHref, herePath, joinName, nameTyped, newCustomerId, safeNext, signupCheck, signupFieldsOf, signupRefusal, siteAuthHref, withNext,
+  FORGOT_WA_SHOWN, forgotWaHref, herePath, idDialShown, joinName, nameTyped, newCustomerId, safeNext, signinIdentifier, signupCheck, signupFieldsOf,
+  signupProblems, signupRefusal, siteAuthHref, withNext,
   type SignupFields,
 } from "../signup";
 
@@ -267,5 +269,63 @@ describe("api/account/signup", () => {
     const res = await post(BODY, { origin: "https://evil.example" });
     expect([res.status, await res.json()]).toEqual([403, { ok: false, error: "origin" }]);
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+// The booking app's UX round (2026-12-08): every mistake of Create account at once, each beside its box, and the
+// sign-in's dial-code picker for a number typed without its country code.
+describe("signupProblems", () => {
+  it("is empty when signupCheck takes the fields", () => {
+    expect(signupProblems(ok)).toEqual([]);
+  });
+  it("names every box's mistake at once, in the order the boxes stand", () => {
+    const ps = signupProblems({ ...ok, first: "", last: "x", gender: "", email: "nope", phone: "12", password: "short", height: "40", em1: EM_EMPTY, privacy: false });
+    expect(ps).toEqual([
+      { error: "enter_name", field: "first" },
+      { error: "name_short", field: "last" },
+      { error: "gender", field: "gender" },
+      { error: "email_invalid", field: "email" },
+      { error: "phone_invalid", field: "phone" },
+      { error: "password_short", field: "password" },
+      { error: "height", field: "height" },
+      { error: "em_name", which: 1 },
+      { error: "em_phone", which: 1 },
+      { error: "em_relation", which: 1 },
+      { error: "privacy", field: "privacy" },
+    ]);
+  });
+  it("checks a second contact only when any of its boxes is filled, against the rider's and the first contact's numbers", () => {
+    expect(signupProblems({ ...ok, em2: EM_EMPTY })).toEqual([]);
+    expect(signupProblems({ ...ok, em2: { name: "Omar Ali", cc: "+966", phone: "0559876543", rel: "" } })).toEqual([
+      { error: "em_same", which: 2 }, { error: "em_relation", which: 2 },
+    ]);
+    expect(signupProblems({ ...ok, em1: { ...em, phone: "0551234567" } })).toEqual([{ error: "em_self", which: 1 }]);
+  });
+  it("reads Devanagari and Bengali digits in the mobile", () => {
+    expect(signupProblems({ ...ok, phone: "०५५ १२३ ४५६७" })).toEqual([]);
+    expect(signupProblems({ ...ok, phone: "০৫৫ ১২৩ ৪৫৬৭" })).toEqual([]);
+  });
+});
+
+describe("the sign-in's dial-code picker", () => {
+  it("shows for a number typed without + or 00, never for an email", () => {
+    expect(idDialShown("0551234567")).toBe(true);
+    expect(idDialShown("010 1234 5678")).toBe(true);
+    expect(idDialShown("٠٥٥١٢٣٤٥٦٧")).toBe(true);
+    expect(idDialShown("+201012345678")).toBe(false);
+    expect(idDialShown("00201012345678")).toBe(false);
+    expect(idDialShown("sara@example.com")).toBe(false);
+    expect(idDialShown("05")).toBe(false);
+  });
+  it("sends a number under another country's code in its + form, and anything else as typed", () => {
+    expect(signinIdentifier("010 1234 5678", "+20")).toBe("+201012345678");
+    expect(signinIdentifier("0551234567", "+966")).toBe("0551234567");
+    expect(signinIdentifier("sara@example.com", "+20")).toBe("sara@example.com");
+    expect(signinIdentifier("+971501234567", "+20")).toBe("+971501234567");
+  });
+  it("reads Arabic, Persian, Devanagari and Bengali digits in a mobile", () => {
+    expect(toAsciiDigits("٠١۲३৪")).toBe("01234");
+    expect(normalizePhone("०५५१२३४५६७")).toBe("+966551234567");
+    expect(normalizePhone("০৫৫১২৩৪৫৬৭")).toBe("+966551234567");
   });
 });

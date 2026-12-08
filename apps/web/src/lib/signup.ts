@@ -1,5 +1,6 @@
 import { ACCOUNT_HEIGHT, GENDERS, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
-import { EM_EMPTY, EM_RELS, emPhone, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
+import { toAsciiDigits } from "./rpc-client";
+import { EM_EMPTY, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
 
 // Create account on micromobility.sa (the user, 2026-11-19: "make sure all customers can do everything they want in the
 // booking app to do it on the main website"): the booking app's own sign-up (its doSignup), at /signup
@@ -83,7 +84,7 @@ export function nameTyped(v: string): { value: string; dropped: boolean } {
   return { value: nameDots(k), dropped: k !== v.replace(NAME_DASHES, " ") };
 }
 
-const DIGITS = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+const DIGITS = toAsciiDigits;
 
 /** The mobile as the database stores it: "+", the dial code and the number (a trunk 0 dropped, a number typed with its
  *  own + or 00 keeping its code), the booking app's _normPhone. */
@@ -125,6 +126,59 @@ export function signupCheck(f: SignupFields): SignupProblem | SignupReady {
     args: { p_name: name, p_email: email, p_phone: phone, p_pwd: f.password, p_height: height, p_type_preference: "Any", p_gender: f.gender as Gender },
     em1: em.first, em2: em.second, news: f.news === true,
   };
+}
+
+/**
+ * Every problem of the sign-up at once, one per box, in the order the boxes stand on the form (the booking app's UX round,
+ * 2026-12-08: three mistakes used to cost three tries). The form shows each beside its box; empty when signupCheck would
+ * take the fields (which it is still asked, and the server again).
+ */
+export function signupProblems(f: SignupFields): SignupProblem[] {
+  const out: SignupProblem[] = [];
+  const put = (error: SignupError, field: SignupField) => { if (!out.some((p) => "field" in p && p.field === field)) out.push({ error, field }); };
+  for (const [k, v] of [["first", f.first], ["last", f.last]] as const) {
+    if (!cleanIdent(v)) put("enter_name", k);
+    else if (!nameCharsOk(v)) put("name_chars", k);
+    else if (!namePartsOk(v)) put("name_short", k);
+  }
+  if (!out.length) {
+    const name = joinName(f.first, f.last);
+    if (name.split(/\s+/).filter(Boolean).length < 2) put("enter_name", "first");
+    else if ([...name].length > 120) put("enter_name", "last");
+  }
+  if (!(GENDERS as readonly string[]).includes(f.gender)) put("gender", "gender");
+  const email = cleanIdent(f.email).toLowerCase();
+  if (!email) put("email_required", "email");
+  else if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) put("email_invalid", "email");
+  const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
+  const phone = typed ? signupPhone(f.cc, f.phone) : "";
+  if (!typed) put("phone_required", "phone");
+  else if (typed.length < 8 || phone.replace(/\D/g, "").length > 15 || !phoneOk(phone)) put("phone_invalid", "phone");
+  const pp = passwordProblem(f.password);
+  if (pp) put(pp === "short" ? "password_short" : "password_common", "password");
+  const height = wholeNumber(f.height);
+  if (height === null || height < ACCOUNT_HEIGHT[0] || height > ACCOUNT_HEIGHT[1]) put("height", "height");
+  const one = emProblems(f.em1, phone);
+  one.forEach((error) => out.push({ error, which: 1 }));
+  if (f.em2 && !emBlank(f.em2)) {
+    const other = one.includes("em_phone") ? "" : emPhone(f.em1.cc, f.em1.phone);
+    emProblems(f.em2, phone, other).forEach((error) => out.push({ error, which: 2 }));
+  }
+  if (!f.privacy) put("privacy", "privacy");
+  return out;
+}
+
+/** Whether the sign-in's box holds a mobile number typed without its country code (no + or 00), so the dial-code picker
+ *  shows beside it (the booking app's _idInput, UX round 2026-12-08). An email, or a number with + or 00, keeps it hidden. */
+export function idDialShown(raw: string): boolean {
+  const v = DIGITS(cleanIdent(raw));
+  return /^\d[\d\s().\-]{2,}$/.test(v) && !/^00/.test(v);
+}
+
+/** The sign-in's identifier as sent: a number under a dial code other than Saudi Arabia's in its stored + form; anything
+ *  else as typed (the server reads an email, a +966 number in any of its forms, a number with + or 00). */
+export function signinIdentifier(raw: string, cc: string): string {
+  return idDialShown(raw) && cc && cc !== "+966" ? emPhone(cc, raw) : raw;
 }
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");

@@ -1,13 +1,15 @@
 "use client";
 
 import "./signup.css";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
-import { EM_EMPTY, EM_FIELD, dialOptions, emBlank, type EmError, type EmFields } from "@/lib/emergency";
-import { SIGNIN_PATH, nameTyped, signupCheck, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
+import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
+import { SIGNIN_PATH, nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import type { Gender } from "@/lib/learn";
+import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
+import { enterNext } from "./enter-next";
 import PasswordBox from "./PasswordBox";
 import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
 import { T as SIGNIN } from "./SignIn.text";
@@ -23,7 +25,6 @@ import { signupWords, type SignupWords } from "./Signup.words";
 // site) or My Account, signed in. Its words are the booking app's (Signup.words.ts); the check's line is the sign-in's.
 const LOOK: EmLook = { block: "su-em", head: "su-em-h", sub: "su-em-sub", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "su-req" };
 
-const never = () => () => {};
 const SLOT = "\u0000";
 
 /** A problem as the rider reads it (an emergency contact's are EmergencyFields' own). */
@@ -50,7 +51,7 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
   }
 }
 
-type Shown = { error: SignupError; field?: SignupField } | null;
+type Shown = { error: SignupError; field?: SignupField };
 
 export default function SignupForm({ locale, next, notice }: { locale: string; next: string | null; notice: string }) {
   const w = signupWords(useTxLocale());
@@ -69,8 +70,8 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   const [em2, setEm2] = useState<EmFields>(EM_EMPTY);
   const [privacy, setPrivacy] = useState(false);
   const [news, setNews] = useState(false);
-  const [shown, setShown] = useState<Shown>(null);
-  const [emErr, setEmErr] = useState<EmProblem>(null);
+  const [shown, setShown] = useState<Shown[]>([]);
+  const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
   const [check, setCheck] = useState("");
   const [again, setAgain] = useState(0);
@@ -78,9 +79,6 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
-  // The dial codes carry the browser's own country names (lib/emergency.ts dialOptions): drawn once the page is up.
-  const onClient = useSyncExternalStore(never, () => true, () => false);
-  const dials = useMemo(() => (onClient ? dialOptions(locale) : [{ value: "+966", label: "+966" }]), [onClient, locale]);
 
   useEffect(() => {
     const el = focusAt ? form.current?.querySelector<HTMLElement>(target.current) : null;
@@ -89,24 +87,21 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     el.focus({ preventScroll: true });
   }, [focusAt]);
 
-  const show = (p: SignupProblem) => {
-    if ("which" in p) {
-      setShown(null);
-      setEmErr({ error: p.error, which: p.which });
-      target.current = `[data-em="${p.which}-${EM_FIELD[p.error]}"]`;
-    } else {
-      setEmErr(null);
-      setShown(p);
-      target.current = p.field ? `[data-su="${p.field}"]` : "[data-su=err]";
-    }
+  // Every problem at once, each beside its own box (the booking app's UX round, 2026-12-08: three mistakes used to cost
+  // three tries); the first one's box, the top-most, is brought into view with the keyboard on it.
+  const show = (ps: SignupProblem[]) => {
+    setEmErr(ps.filter((p): p is NonNullable<EmProblem> => "which" in p));
+    setShown(ps.filter((p): p is Shown => !("which" in p)));
+    const p = ps[0];
+    target.current = !p ? "" : "which" in p ? `[data-em="${p.which}-${EM_FIELD[p.error]}"]` : p.field ? `[data-su="${p.field}"]` : "[data-su=err]";
     setFocusAt((n) => n + 1);
   };
   /** An edit clears the problem shown under that box (the booking app's _fieldOk). */
-  const edited = (f: SignupField) => { if (shown?.field === f) setShown(null); };
+  const edited = (f: SignupField) => setShown((s) => s.filter((x) => x.field !== f));
   const nameBox = (f: "first" | "last", set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const { value, dropped } = nameTyped(e.target.value);
     set(value);
-    if (dropped) setShown({ error: "name_chars", field: f });
+    if (dropped) setShown((s) => [...s.filter((x) => x.field !== f), { error: "name_chars", field: f }]);
     else edited(f);
   };
 
@@ -116,10 +111,12 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     e.preventDefault();
     if (busy) return;
     const f = fields();
+    const all = signupProblems(f);
+    if (all.length) return show(all);
     const r = signupCheck(f);
-    if ("error" in r) return show(r);
-    setShown(null); setEmErr(null);
-    if (TURNSTILE_SITE_KEY && !check) return show({ error: "check" });
+    if ("error" in r) return show([r]);
+    setShown([]); setEmErr([]);
+    if (TURNSTILE_SITE_KEY && !check) return show([{ error: "check" }]);
     setBusy(true);
     try {
       const res = await fetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
@@ -130,11 +127,11 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         window.location.assign(next || SIGNIN_PATH);
         return;
       }
-      if (b.which === 1 || b.which === 2) show({ error: b.error as EmError, which: b.which });
-      else show({ error: (b.error as SignupError) || "connection", field: b.field });
+      if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
+      else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
       if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
-      show({ error: "connection" });
+      show([{ error: "connection" }]);
     }
     setBusy(false);
   }
@@ -142,22 +139,24 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
   const text = (e: SignupError) => (e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
   const errId = (f: SignupField) => `${id}${f}-err`;
-  const bad = (f: SignupField) => (shown?.field === f ? { "aria-invalid": true as const, "aria-describedby": errId(f) } : {});
-  const under = (f: SignupField) => (shown?.field === f ? <p className="su-ferr" id={errId(f)} role="alert">{text(shown.error)}</p> : null);
+  const at = (f: SignupField) => shown.find((x) => x.field === f);
+  const bad = (f: SignupField) => (at(f) ? { "aria-invalid": true as const, "aria-describedby": errId(f) } : {});
+  const under = (f: SignupField) => { const p = at(f); return p ? <p className="su-ferr" id={errId(f)} role="alert">{text(p.error)}</p> : null; };
+  const general = shown.find((x) => !x.field);
   const star = <> <span className="su-req" aria-hidden="true">*</span></>;
   const [before, after] = w.privacyAck.replace("{0}", SLOT).split(SLOT);
 
   return (
-    <form ref={form} className="su-form" onSubmit={submit} noValidate>
+    <form ref={form} className="su-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
       <div className="su-row">
         <label className="su-field">
           <span>{w.first}</span>
-          <input className="su-input" data-su="first" value={first} onChange={nameBox("first", setFirst)} autoComplete="given-name" autoCapitalize="words" maxLength={60} placeholder={w.phFirst} {...bad("first")} />
+          <input className="su-input" data-su="first" required aria-required="true" enterKeyHint="next" value={first} onChange={nameBox("first", setFirst)} autoComplete="given-name" autoCapitalize="words" maxLength={60} placeholder={w.phFirst} {...bad("first")} />
           {under("first")}
         </label>
         <label className="su-field">
           <span>{w.last}</span>
-          <input className="su-input" data-su="last" value={last} onChange={nameBox("last", setLast)} autoComplete="family-name" autoCapitalize="words" maxLength={60} placeholder={w.phLast} {...bad("last")} />
+          <input className="su-input" data-su="last" required aria-required="true" enterKeyHint="next" value={last} onChange={nameBox("last", setLast)} autoComplete="family-name" autoCapitalize="words" maxLength={60} placeholder={w.phLast} {...bad("last")} />
           {under("last")}
         </label>
       </div>
@@ -166,7 +165,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <div className="su-pills">
           {(["male", "female"] as Gender[]).map((g, i) => (
             <button key={g} type="button" className="su-pill" aria-pressed={gender === g} data-su={i === 0 ? "gender" : undefined}
-              aria-describedby={shown?.field === "gender" ? errId("gender") : undefined}
+              aria-describedby={at("gender") ? errId("gender") : undefined}
               onClick={() => { setGender(g); edited("gender"); }}>{g === "male" ? w.male : w.female}</button>
           ))}
         </div>
@@ -174,32 +173,30 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       </div>
       <label className="su-field">
         <span>{w.email}{star}</span>
-        <input className="su-input" data-su="email" value={email} onChange={(e) => { setEmail(e.target.value); edited("email"); }} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} placeholder={w.phEmail} {...bad("email")} />
+        <input className="su-input" data-su="email" required aria-required="true" enterKeyHint="next" value={email} onChange={(e) => { setEmail(e.target.value); edited("email"); }} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} placeholder={w.phEmail} {...bad("email")} />
         {under("email")}
       </label>
       <div className="su-field">
         <label htmlFor={`${id}phone`}>{w.phone}{star}</label>
         <div className="em-phone" dir="ltr">
-          <select className="su-input su-select em-cc" aria-label={w.dialCode} value={cc} onChange={(e) => { setCc(e.target.value); edited("phone"); }}>
-            {dials.map((o, i) => <option key={`${i}-${o.value}`} value={o.value}>{o.label}</option>)}
-          </select>
-          <input id={`${id}phone`} className="su-input" data-su="phone" value={phone} onChange={(e) => { setPhone(e.target.value); edited("phone"); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder={w.phPhone} {...bad("phone")} />
+          <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} value={cc} onChange={(v) => { setCc(v); edited("phone"); }} />
+          <input id={`${id}phone`} className="su-input" data-su="phone" required aria-required="true" enterKeyHint="next" value={phone} onChange={(e) => { setPhone(e.target.value); edited("phone"); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder={w.phPhone} {...bad("phone")} />
         </div>
         {under("phone")}
       </div>
       <div className="su-field">
         <label htmlFor={`${id}pwd`}>{w.password}{star}</label>
-        <PasswordBox id={`${id}pwd`} className="su-input" data-su="password" value={password} onChange={(e) => { setPassword(e.target.value); edited("password"); }} autoComplete="new-password" dir="ltr" maxLength={200} placeholder={w.phPassword} {...bad("password")} />
+        <PasswordBox id={`${id}pwd`} className="su-input" data-su="password" required aria-required="true" enterKeyHint="next" value={password} onChange={(e) => { setPassword(e.target.value); edited("password"); }} autoComplete="new-password" dir="ltr" maxLength={200} placeholder={w.phPassword} {...bad("password")} />
         {under("password")}
       </div>
       <label className="su-field">
         <span>{w.height}{star}</span>
-        <input className="su-input" data-su="height" value={height} onChange={(e) => { setHeight(e.target.value); edited("height"); }} inputMode="numeric" maxLength={3} placeholder={w.phHeight} {...bad("height")} />
+        <input className="su-input" data-su="height" required aria-required="true" enterKeyHint="next" value={height} onChange={(e) => { setHeight(e.target.value); edited("height"); }} inputMode="numeric" maxLength={3} placeholder={w.phHeight} {...bad("height")} />
         {under("height")}
       </label>
-      <EmergencyFields one={em1} two={em2} onChange={(a, b) => { setEm1(a); setEm2(b); setEmErr(null); }} offerTwo problem={emErr} look={LOOK} />
+      <EmergencyFields one={em1} two={em2} onChange={(a, b) => { setEm1(a); setEm2(b); setEmErr([]); }} offerTwo problem={emErr} look={LOOK} />
       <label className="su-tick">
-        <input type="checkbox" data-su="privacy" checked={privacy} onChange={(e) => { setPrivacy(e.target.checked); edited("privacy"); }} aria-required="true" {...bad("privacy")} />
+        <input type="checkbox" data-su="privacy" required checked={privacy} onChange={(e) => { setPrivacy(e.target.checked); edited("privacy"); }} aria-required="true" {...bad("privacy")} />
         <span>{before}<NoticeLink dialog={notice}>{w.privacyNotice}</NoticeLink>{after}{star}</span>
       </label>
       {under("privacy")}
@@ -208,7 +205,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <span>{w.rideNews}</span>
       </label>
       <Turnstile locale={locale} onToken={onToken} resetKey={again} />
-      {shown && !shown.field && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(shown.error)}</p>}
+      {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
       <button type="submit" className="ac-go su-go" disabled={busy}>{w.submit}</button>
     </form>
   );

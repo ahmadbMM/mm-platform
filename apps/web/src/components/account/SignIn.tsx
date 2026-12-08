@@ -1,13 +1,17 @@
 "use client";
 
 import "./signup.css";
-import { useCallback, useEffect, useId, useState, useSyncExternalStore } from "react";
+import "./emergency.css";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
-import { SIGNUP_PATH, herePath, safeNext, withNext } from "@/lib/signup";
+import { SIGNUP_PATH, herePath, idDialShown, safeNext, signinIdentifier, withNext } from "@/lib/signup";
 import { T } from "./SignIn.text";
 import { signupWords } from "./Signup.words";
 import ChangePassword from "./ChangePassword";
+import DialSelect from "./DialSelect";
 import ForgotPanel from "./ForgotPanel";
+import PasswordBox from "./PasswordBox";
+import { enterNext } from "./enter-next";
 import { forgetQuiet } from "./quiet";
 import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
 
@@ -20,27 +24,20 @@ import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
 // own sign-up (/signup) coming back to this page, and "Forgot password?" beside Password, which shows the booking app's
 // forgotten-password panel (ForgotPanel.tsx) in place of the form. A sign-in on a page that was given ?next= (a path on
 // this site: /account?next=/ask/x, from the sign-up's "Already have an account? Sign in") goes there once signed in.
+//
+// A real form (the booking app's UX round, 2026-12-08): the browser's submit sends it, Enter in the first box moves to
+// the password (or sends, when a password manager filled both), a missing box is said beside it (aria-invalid,
+// aria-describedby), and the box takes a mobile typed without its country code under a dial-code picker that shows
+// beside it then (lib/signup.ts idDialShown), its countries named in the reader's language.
 
 const never = () => () => {};
 /** Where the sign-up comes back to (lib/signup.ts herePath). */
 const here = () => herePath(window.location.pathname, window.location.search);
 
 export default function SignIn({ locale }: { locale: string }) {
-  const t = useLocalize(T);
   const w = signupWords(useTxLocale());
-  const pid = useId();
-  const [forgot, setForgot] = useState(false);
   // This page's address, for the way back from the sign-up: known once the page is up (none while it is drawn on the server).
   const page = useSyncExternalStore(never, here, () => "");
-  const [check, setCheck] = useState("");
-  const [again, setAgain] = useState(0); // a new Turnstile check after a failed try
-  const onToken = useCallback((tok: string) => setCheck(tok), []);
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
-  const [held, setHeld] = useState(false); // signed in with a temporary password: choose one first
   // Only a visitor who is signed out sees this form: the pop-ups' quiet minutes were another
   // account's (./quiet.ts).
   useEffect(() => forgetQuiet(), []);
@@ -50,17 +47,41 @@ export default function SignIn({ locale }: { locale: string }) {
     if (next) window.location.assign(next);
     else window.location.reload();
   };
+  return <SignInBox locale={locale} onSignedIn={signedIn} head={<p className="su-switch">{w.newTo} <a href={withNext(SIGNUP_PATH, page)}>{w.create}</a></p>} />;
+}
+
+/** The sign-in's form, on /account and unfolded in place on Experiences' Your details (components/xp/XpDetails.tsx). */
+export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { locale: string; onSignedIn: () => void; head?: React.ReactNode; autoFocus?: boolean }) {
+  const t = useLocalize(T);
+  const w = signupWords(useTxLocale());
+  const pid = useId();
+  const [forgot, setForgot] = useState(false);
+  const [check, setCheck] = useState("");
+  const [again, setAgain] = useState(0); // a new Turnstile check after a failed try
+  const onToken = useCallback((tok: string) => setCheck(tok), []);
+  const [identifier, setIdentifier] = useState("");
+  const [cc, setCc] = useState("+966");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [fieldErr, setFieldErr] = useState<{ at: "id" | "pwd"; msg: string } | null>(null);
+  const [held, setHeld] = useState(false); // signed in with a temporary password: choose one first
+  const idBox = useRef<HTMLInputElement>(null);
+  const pwdBox = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (autoFocus) idBox.current?.focus({ preventScroll: true }); }, [autoFocus]);
+  const dial = idDialShown(identifier);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
-    setErr("");
-    if (!identifier.trim() || !password) return setErr(t.errors.missing);
+    setErr(""); setFieldErr(null);
+    if (!identifier.trim()) { setFieldErr({ at: "id", msg: t.errors.missingId }); idBox.current?.focus(); return; }
+    if (!password) { setFieldErr({ at: "pwd", msg: t.errors.missingPwd }); pwdBox.current?.focus(); return; }
     if (TURNSTILE_SITE_KEY && !check) return setErr(t.errors.check);
     setBusy(true);
     try {
-      const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier, password, check }) });
+      const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: signinIdentifier(identifier, cc), password, check }) });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (b.ok) { signedIn(); return; }
+      if (b.ok) { onSignedIn(); return; }
       if (b.error === "must_change") {
         setPassword("");
         setCheck(""); // the check went with this try; the form draws a new one when it is back
@@ -75,22 +96,32 @@ export default function SignIn({ locale }: { locale: string }) {
     }
     setBusy(false);
   }
-  if (held) return <ChangePassword onDone={signedIn} onBack={() => setHeld(false)} />;
+  if (held) return <ChangePassword onDone={onSignedIn} onBack={() => setHeld(false)} />;
   // (the check is drawn again with the form, so the one it had goes)
   if (forgot) return <ForgotPanel onBack={() => { setCheck(""); setForgot(false); }} />;
+  const bad = (at: "id" | "pwd") => (fieldErr?.at === at ? { "aria-invalid": true as const, "aria-describedby": `${pid}${at}-err` } : {});
+  const under = (at: "id" | "pwd") => (fieldErr?.at === at ? <p className="su-ferr" id={`${pid}${at}-err`} role="alert">{fieldErr.msg}</p> : null);
   return (
-    <form className="ac-form" onSubmit={submit} noValidate>
-      <p className="su-switch">{w.newTo} <a href={withNext(SIGNUP_PATH, page)}>{w.create}</a></p>
-      <label>{t.id}<input value={identifier} onChange={(e) => setIdentifier(e.target.value)} autoComplete="username" inputMode="email" dir="ltr" maxLength={254} /></label>
+    <form className="ac-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
+      {head}
+      <div className="su-field">
+        <label htmlFor={`${pid}id`}>{t.id}</label>
+        <div className="em-phone" dir="ltr">
+          {dial && <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} value={cc} onChange={setCc} />}
+          <input ref={idBox} id={`${pid}id`} value={identifier} onChange={(e) => { setIdentifier(e.target.value); if (fieldErr?.at === "id") setFieldErr(null); }}
+            autoComplete="username" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} dir="ltr" maxLength={254}
+            required aria-required="true" enterKeyHint="next" data-enter-go="" {...bad("id")} />
+        </div>
+        {under("id")}
+      </div>
       <div className="su-pwd-field">
         <div className="su-pwd-lbl">
           <label htmlFor={`${pid}pwd`}>{t.pwd}</label>
-          <button type="button" className="su-forgot" onClick={() => { setErr(""); setForgot(true); }}>{w.forgotLink}</button>
+          <button type="button" className="su-forgot" onClick={() => { setErr(""); setFieldErr(null); setForgot(true); }}>{w.forgotLink}</button>
         </div>
-        <span className="ac-pwd">
-          <input id={`${pid}pwd`} type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" dir="ltr" maxLength={200} />
-          <button type="button" onClick={() => setShow((s) => !s)}>{show ? t.hide : t.show}</button>
-        </span>
+        <PasswordBox inputRef={pwdBox} id={`${pid}pwd`} value={password} onChange={(e) => { setPassword(e.target.value); if (fieldErr?.at === "pwd") setFieldErr(null); }}
+          autoComplete="current-password" dir="ltr" maxLength={200} required aria-required="true" enterKeyHint="go" {...bad("pwd")} />
+        {under("pwd")}
       </div>
       <Turnstile locale={locale} onToken={onToken} resetKey={again} />
       {err && <p className="ac-err" role="alert">{err}</p>}

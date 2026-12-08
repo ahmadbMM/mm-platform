@@ -1,9 +1,10 @@
 "use client";
 
 import "./emergency.css";
-import { useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useId, useState } from "react";
 import { useTxLocale } from "@/i18n/TxProvider";
-import { EM_FIELD, EM_RELS, dialOptions, emBlank, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
+import { EM_FIELD, EM_RELS, emBlank, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
+import DialSelect from "./DialSelect";
 import { emergencyWords, type EmergencyWords } from "./Emergency.words";
 
 // The emergency contact's boxes (lib/emergency.ts), in the booking app's order and words: the
@@ -23,14 +24,13 @@ export function emMessage(w: EmergencyWords, e: EmError): string {
     : e === "em_phone" ? w.errPhone : e === "em_self" ? w.errSelf : e === "em_same" ? w.errSame : w.errRelation;
 }
 
-const never = () => () => {};
-
 export default function EmergencyFields({ one, two, onChange, offerTwo, problem, look, head = true }: {
   one: EmFields; two: EmFields;
   onChange: (one: EmFields, two: EmFields) => void;
   /** Whether the database takes a second contact (an older one answers three columns). */
   offerTwo: boolean;
-  problem: EmProblem;
+  /** The problem on show, or several at once (Create account shows every box's mistake beside it, 2026-12-08). */
+  problem: EmProblem | NonNullable<EmProblem>[];
   look: EmLook;
   /** The block's own title and line (the check-up has its own). */
   head?: boolean;
@@ -38,9 +38,7 @@ export default function EmergencyFields({ one, two, onChange, offerTwo, problem,
   const locale = useTxLocale();
   const w = emergencyWords(locale);
   const id = useId();
-  // The country names are the browser's (lib/emergency.ts dialOptions): drawn once the page is up.
-  const onClient = useSyncExternalStore(never, () => true, () => false);
-  const dials = useMemo(() => (onClient ? dialOptions(locale) : [{ value: "+966", label: "+966" }]), [onClient, locale]);
+  const problems = Array.isArray(problem) ? problem : problem ? [problem] : [];
   const [open, setOpen] = useState(() => !emBlank(two));
   const showTwo = offerTwo && (open || !emBlank(two));
 
@@ -49,35 +47,36 @@ export default function EmergencyFields({ one, two, onChange, offerTwo, problem,
     const v = which === 1 ? one : two;
     const set = (patch: Partial<EmFields>) => (which === 1 ? onChange({ ...one, ...patch }, two) : onChange(one, { ...two, ...patch }));
     const p = `${id}e${which}`;
-    const bad = problem && problem.which === which ? problem.error : null;
-    const at = bad ? EM_FIELD[bad] : null;
-    const err = (k: "name" | "phone" | "rel") => at === k && bad ? <p className={look.err} role="alert" id={`${p}${k}-err`}>{emMessage(w, bad)}</p> : null;
-    const described = (k: "name" | "phone" | "rel") => (at === k ? `${p}${k}-err` : undefined);
+    const badAt = (k: "name" | "phone" | "rel") => problems.find((x) => x.which === which && EM_FIELD[x.error] === k)?.error ?? null;
+    const err = (k: "name" | "phone" | "rel") => { const e = badAt(k); return e ? <p className={look.err} role="alert" id={`${p}${k}-err`}>{emMessage(w, e)}</p> : null; };
+    const described = (k: "name" | "phone" | "rel") => (badAt(k) ? `${p}${k}-err` : undefined);
+    // the first contact is required, the second all three boxes or none; Enter moves on to the next box, and the last
+    // typed box of the form says Done
+    const req = which === 1 ? { required: true, "aria-required": true as const } : {};
+    const lastBox = which === 2 || !showTwo;
     return (
       <>
         <label className={look.field}>
           <span>{w.name}{star}</span>
-          <input className={look.input} value={v.name} maxLength={80} autoComplete="off" autoCapitalize="words" data-em={`${which}-name`}
-            aria-invalid={at === "name" || undefined} aria-describedby={described("name")}
+          <input className={look.input} value={v.name} maxLength={80} autoComplete="off" autoCapitalize="words" data-em={`${which}-name`} enterKeyHint="next" {...req}
+            aria-invalid={!!badAt("name") || undefined} aria-describedby={described("name")}
             onChange={(e) => set({ name: e.target.value.replace(/[-‐-―−]/g, " ") })} />
           {err("name")}
         </label>
         <div className={look.field}>
           <label htmlFor={`${p}phone`}>{w.phone}{star}</label>
           <div className="em-phone" dir="ltr">
-            <select className={`${look.select} em-cc`} aria-label={w.dialCode} value={v.cc} data-em={`${which}-cc`} onChange={(e) => set({ cc: e.target.value })}>
-              {dials.map((o, i) => <option key={`${i}-${o.value}`} value={o.value}>{o.label}</option>)}
-            </select>
-            <input id={`${p}phone`} className={look.input} value={v.phone} inputMode="tel" autoComplete="off" maxLength={20} data-em={`${which}-phone`}
-              placeholder={v.cc === "+966" ? "5X XXX XXXX" : ""} aria-invalid={at === "phone" || undefined} aria-describedby={described("phone")}
+            <DialSelect locale={locale} className={`${look.select} em-cc`} aria-label={w.dialCode} value={v.cc} data-em={`${which}-cc`} onChange={(cc) => set({ cc })} />
+            <input id={`${p}phone`} className={look.input} value={v.phone} inputMode="tel" autoComplete="off" maxLength={20} data-em={`${which}-phone`} enterKeyHint={lastBox ? "done" : "next"} {...req}
+              placeholder={v.cc === "+966" ? "5X XXX XXXX" : ""} aria-invalid={!!badAt("phone") || undefined} aria-describedby={described("phone")}
               onChange={(e) => set({ phone: e.target.value })} />
           </div>
           {err("phone")}
         </div>
         <label className={look.field}>
           <span>{w.relation}{star}</span>
-          <select className={`${look.select}${v.rel ? "" : ` ${look.ph}`}`} value={v.rel} data-em={`${which}-rel`}
-            aria-invalid={at === "rel" || undefined} aria-describedby={described("rel")}
+          <select className={`${look.select}${v.rel ? "" : ` ${look.ph}`}`} value={v.rel} data-em={`${which}-rel`} {...req}
+            aria-invalid={!!badAt("rel") || undefined} aria-describedby={described("rel")}
             onChange={(e) => set({ rel: e.target.value as EmRel | "" })}>
             <option value="">{w.pick}</option>
             {EM_RELS.map((r) => <option key={r} value={r}>{w.rel[r]}</option>)}

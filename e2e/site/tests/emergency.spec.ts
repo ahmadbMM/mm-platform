@@ -60,7 +60,10 @@ test("a signed-in account without an emergency contact cannot use the site until
   await expect(dlg.locator("[data-em='1-name']")).toHaveValue("Layla Mansour");
   await dlg.locator("[data-em='1-phone']").fill("0552468013");
   await dlg.locator("[data-em='1-rel']").selectOption("spouse");
-  await expect(dlg.locator("[data-em='1-cc'] option").first()).toHaveText("+966 Saudi Arabia");
+  // the closed picker shows the code alone, the open one names the countries: "Saudi Arabia +966" (UX round 2026-12-08)
+  await expect(dlg.locator("[data-em='1-cc'] option").first()).toHaveText("+966");
+  await dlg.locator("[data-em='1-cc']").focus();
+  await expect(dlg.locator("[data-em='1-cc'] option").first()).toHaveText("Saudi Arabia +966");
   expect(await dlg.locator("[data-em='1-cc'] option").evaluateAll((os) => os.some((o) => /israel/i.test(o.textContent || "")))).toBe(false);
 
   // the database refuses the rider's own number

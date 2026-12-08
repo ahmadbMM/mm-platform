@@ -1,4 +1,4 @@
-import { cleanName, nameOk, namePartsOk, normalizePhone } from "./rpc-client";
+import { cleanName, nameOk, namePartsOk, normalizePhone, toAsciiDigits } from "./rpc-client";
 import { signinIdent } from "./account-step";
 import { NATIONALITIES } from "@/content/nationalities";
 
@@ -155,9 +155,7 @@ const oneOf = <T extends string>(list: readonly T[], v: string): v is T => (list
 /** A whole number typed in any of the digits a phone offers (Arabic-Indic and Persian included),
  *  with nothing else in the box; else null. "1.65" is not a height in centimetres. */
 export function wholeNumber(raw: string): number | null {
-  const d = raw.trim()
-    .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)))
-    .replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+  const d = toAsciiDigits(raw.trim());
   return /^\d{1,3}$/.test(d) ? Number(d) : null;
 }
 

@@ -1,7 +1,7 @@
 import { DIAL_CODES } from "@/content/dial-codes";
 import { COUNTRY_AR } from "@/content/nationalities";
 import { localeInfo } from "@/i18n/locales";
-import { cleanName, nameOk, namePartsOk } from "./rpc-client";
+import { cleanName, nameOk, namePartsOk, toAsciiDigits } from "./rpc-client";
 
 // The emergency contact on the account (the owner, 2026-10-07: "make the emergency contact obligatory
 // only the first one not the second and unskippable for all the customers and force them even add it
@@ -31,9 +31,7 @@ export const EM_FIELD: Record<EmError, "name" | "phone" | "rel"> = {
   em_name: "name", name_chars: "name", name_short: "name", em_phone: "phone", em_self: "phone", em_same: "phone", em_relation: "rel",
 };
 
-const DIGITS = (s: string) => s
-  .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)))
-  .replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+const DIGITS = toAsciiDigits;
 const last9 = (v: string) => v.replace(/\D/g, "").slice(-9);
 
 /** The number typed under a dial code, as the database stores it: "+" and digits. A number typed with
@@ -76,6 +74,25 @@ export function emRead(f: EmFields, own: string, other = ""): { contact: EmConta
 }
 
 /**
+ * Every problem of one contact at once, one per box (its name, its number, its relation), for a form that shows each
+ * mistake beside its box (the booking app's Create account, UX round 2026-12-08). Empty when emRead takes it.
+ */
+export function emProblems(f: EmFields, own: string, other = ""): EmError[] {
+  const out: EmError[] = [];
+  const name = cleanName(f.name);
+  const len = [...name].length;
+  if (len < 2 || len > 80) out.push("em_name");
+  else if (!nameOk(name)) out.push("name_chars");
+  else if (!namePartsOk(name)) out.push("name_short");
+  const phone = emPhone(f.cc, f.phone);
+  if (!/^\+?[0-9]{8,15}$/.test(phone)) out.push("em_phone");
+  else if (last9(own).length === 9 && last9(phone) === last9(own)) out.push("em_self");
+  else if (last9(other).length === 9 && last9(phone) === last9(other)) out.push("em_same");
+  if (!(EM_RELS as readonly string[]).includes(f.rel)) out.push("em_relation");
+  return out;
+}
+
+/**
  * Both contacts: the first required, the second when any of its boxes is filled (then all three).
  * A problem names which contact it is about (1 or 2).
  */
@@ -112,10 +129,12 @@ export function emState(row: unknown): { has: boolean; two: boolean } {
   return { has: !!r && s("emergency_name") && s("emergency_phone") && s("emergency_relation"), two: !r || "emergency2_name" in r };
 }
 
-export type DialOption = { value: string; label: string };
+/** A dial code as a picker lists it: the code, the country's name, and both as the open list reads ("Saudi Arabia +966",
+ *  the booking app's named pickers, UX round 2026-12-08). A closed picker shows the code alone (DialSelect). */
+export type DialOption = { value: string; label: string; name: string };
 /**
  * The dial codes as a picker lists them: the Gulf's six first (Saudi Arabia at the top), then every
- * other country by its name in the page's language (each labelled "+966 Saudi Arabia": the closed box shows the code first), Saudi Arabia again in its place (the owner's
+ * other country by its name in the page's language (each labelled "Saudi Arabia +966"), Saudi Arabia again in its place (the owner's
  * rule, 2026-10-05); never Israel. Each option is a code ("+966"); a code two countries share (+1,
  * +7) is listed under each, and a select with that value shows the first. Labels are the browser's
  * own names for the regions, so it is built in the browser only.
@@ -128,7 +147,7 @@ export function dialOptions(locale: string): DialOption[] {
   }
   const label = (iso: string, name: string) => (locale === "en" ? name : (locale === "ar" && COUNTRY_AR[name]) || names?.of(iso) || name);
   const named = ([code, iso, name]: readonly [string, string, string]) => ({ code, name: label(iso, name) });
-  const opt = ({ code, name }: { code: string; name: string }) => ({ value: code, label: `${code} ${name}` });
+  const opt = ({ code, name }: { code: string; name: string }) => ({ value: code, label: `${name} ${code}`, name });
   const gulf = DIAL_CODES.slice(0, 6).map(named);
   const rest = [...DIAL_CODES.slice(6), DIAL_CODES[0]].map(named);
   // Sorted by the country's name, not the label (which begins with the code).

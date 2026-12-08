@@ -108,12 +108,13 @@ describe("the dial codes", () => {
       expect(o.some((x) => /israel|إسرائيل/i.test(x.label))).toBe(false);
       expect(o).toHaveLength(DIAL_CODES.length + 1);
     }
-    expect(dialOptions("en")[0].label).toBe("+966 Saudi Arabia");
-    expect(dialOptions("ar")[0].label).toBe("+966 السعودية");
+    expect(dialOptions("en")[0].label).toBe("Saudi Arabia +966");
+    expect(dialOptions("ar")[0].label).toBe("السعودية +966");
   });
   it("list every other country by its name, not its code, Saudi Arabia again among the S names", () => {
     const rest = dialOptions("en").slice(6);
-    const names = rest.map((x) => x.label.replace(/^\+\d+ /, ""));
+    const names = rest.map((x) => x.label.replace(/ \+\d+$/, ""));
+    expect(rest.map((x) => x.name)).toEqual(names);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "en")));
     const sa = rest.findIndex((x) => x.value === "+966");
     expect(names[sa]).toBe("Saudi Arabia");
