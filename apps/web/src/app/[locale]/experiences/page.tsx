@@ -599,7 +599,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       ...(HERE.has(s.kind) ? {} : { handoff: bookingAt(book, EVENT_OF[s.kind], s.id) }),
     };
   };
-  const flowEvents: FlowEvent[] = flowCard && (!flowSess || flowCard.onBooks.some((x) => x.id === flowSess)) ? [{
+  // a card kept with no dates (jcc, community: `always`) shows the page itself, never steps with no date to sign up for
+  const flowEvents: FlowEvent[] = flowCard && flowCard.onBooks.length > 0 && (!flowSess || flowCard.onBooks.some((x) => x.id === flowSess)) ? [{
     key: flowCard.card.key, title: S(ev[`${flowCard.card.p}Title`]) || (flowCard.card.key === "blood" ? bloodName(tx) : ""), meta: S(ev[`${flowCard.card.p}Meta`]),
     logo: S(ev[`${flowCard.card.p}Logo`]), note: fill(S(ev[`${flowCard.card.p}Note`]), caps), sessions: flowCard.onBooks.map(toBook),
   }] : [];

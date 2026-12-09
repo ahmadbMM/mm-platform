@@ -14,9 +14,9 @@ export const BIKE_KINDS: ReadonlySet<RideKind> = new Set<RideKind>(["jcc", "satu
 export const NON_BIKE_KINDS: ReadonlySet<string> = new Set<RideKind>(["swim", "workshop", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "ktbus"]);
 /** A session id the booking app gives a kind without a bike (its _sessIdSuffix: '-tw' the workshop, '-ev' an
  *  event, '-rh' Run for Her; '-vl' Victory Lap, '-df' the DEFE 5KM Run, '-ah' Arena Heros, '-bd' the Blood Donation
- *  event, '-yg' yoga, '-fh' the Farm House Night, '-kt' the KAUST Triathlon, '-tp' the Tee Painting Workshop), which answers when the session itself did not load. The pool's sessions carry no suffix of their own:
+ *  event, '-yg' yoga, '-fh' the Farm House Night, '-kt' the KAUST Triathlon, '-kb' and '-kv' the KAUST transport's bus and van, '-tp' the Tee Painting Workshop), which answers when the session itself did not load. The pool's sessions carry no suffix of their own:
  *  only their kind tells. */
-const NON_BIKE_ID = /^\d{4}-\d\d-\d\d-(tw|ev|rh|vl|df|ah|bd|yg|fh|kt|tp)(-|$)/;
+const NON_BIKE_ID = /^\d{4}-\d\d-\d\d-(tw|ev|rh|vl|df|ah|bd|yg|fh|kt|kb|kv|tp)(-|$)/;
 
 /** Whether a session still offers a bike type: no Road Carbon on a no-carbon ride, and no type staff closed on it (the
  *  booking app's bikeTypeOpts and _typeClosed; the owner, 2026-11-03). What is not offered is not priced. */

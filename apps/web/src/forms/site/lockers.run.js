@@ -3361,10 +3361,12 @@ var MMAccount = (function () {
       return { error: "wrong", cc: id.indexOf("@") < 0 && !/^(\+|00)/.test(typed) && !/^\+9665\d{8}$/.test(id) };
     }
     // A password staff issued (a temporary one) is replaced before the account is used, as the booking site asks.
+    // A check that went unanswered is not a "no": the sign-in is held (network), as the website's own sign-in holds it.
     var ps = await rpc("customer_pwd_state", { p_id: row.id, p_token: row.session_token });
     // fails closed: a check that did not answer never lets a temporary password through
     if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
+    if (ps.error || ps.data !== false) return { error: "network" };
     return { row: row };
   }
 

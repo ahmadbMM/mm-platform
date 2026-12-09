@@ -129,6 +129,12 @@ describe("a form", () => {
     expect(shapeForm(c, { name: "  Red   Rocket ", km: "٤٢٫٥", size: "m" })).toEqual({ ok: true, value: { f: { name: "Red Rocket", km: 42.5, size: "m" } } });
     // a field that may be left empty is left out
     expect(shapeForm(c, { name: "Rocket", km: "", size: "s" })).toEqual({ ok: true, value: { f: { name: "Rocket", size: "s" } } });
+    // thousands grouped read as one number; a lone comma is a decimal one (bug hunt 2026-12-09)
+    const km = (v: string) => shapeForm(c, { name: "Rocket", km: v, size: "s" });
+    expect(km("1,000")).toEqual({ ok: true, value: { f: { name: "Rocket", km: 1000, size: "s" } } });
+    expect(km("12,500.5")).toEqual({ ok: true, value: { f: { name: "Rocket", km: 12500.5, size: "s" } } });
+    expect(km("١٬٠٠٠")).toEqual({ ok: true, value: { f: { name: "Rocket", km: 1000, size: "s" } } });
+    expect(km("1,5")).toEqual({ ok: true, value: { f: { name: "Rocket", km: 1.5, size: "s" } } });
   });
   it("refuses what the database would: a required field left empty, a number that is not one, a choice that is not the field's, too many words", () => {
     expect(shapeForm(c, { name: "", size: "s" })).toEqual({ ok: false, error: "empty" });

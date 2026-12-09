@@ -65,7 +65,7 @@ export default async function LivePage({ params, searchParams }: { params: Promi
   // session that cannot be read still gets its map.
   const d = resolvePage(experiencesSchema, content, L).dates;
   const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx) };
-  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME };
+  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME };
   const s = sessionId ? (await loadTicketSessions([sessionId], acct)).get(sessionId) : undefined;
 
   return (
@@ -74,7 +74,7 @@ export default async function LivePage({ params, searchParams }: { params: Promi
         <header className="lv-head">
           <div>
             <p className="ac-eyebrow">{title}</p>
-            <h1>{s ? sessionName(s, names, enNames, L !== "en") : title}</h1>
+            <h1>{s ? sessionName(s, names, enNames, L !== "en", L === "ar") : title}</h1>
             {s && <p>{fmtDayDate(s.date, locale)}</p>}
           </div>
           <a className="ac-out" href={localHref("/account", locale)}>{tx("Account", "الحساب")} <span aria-hidden="true">{arrow}</span></a>

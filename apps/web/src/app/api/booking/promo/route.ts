@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, reason: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, reason: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check"))) return json({ ok: false, reason: "busy" }, 429);
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, reason: "busy" }, 429);
   let code = "";
   try { code = String(((await req.json()) as { code?: unknown })?.code ?? "").trim(); } catch { /* empty body */ }
   if (!code || code.length > 40) return json({ ok: false, reason: "invalid" });

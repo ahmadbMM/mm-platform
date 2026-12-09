@@ -4,7 +4,7 @@
 // no names). The sessions are read for the signed-in account (list_sessions with its token,
 // lib/rides.ts readSessions): a private ride - one only riders with its tag may see - is hidden
 // from the public key, and its ticket, waiver and rating would lose their ride.
-import { getJson, SESSION_COLS_GENDER, SESSION_COLS_REVEAL, SESSION_COLS_VL, sessionRows, type SessionReader } from "./rides";
+import { getJson, SESSION_COLS_GENDER, SESSION_COLS_REVEAL, SESSION_COLS_TITLE_AR, SESSION_COLS_VL, sessionRows, type SessionReader } from "./rides";
 import { ticketSession, type TicketSession } from "./tickets";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -27,7 +27,7 @@ export async function loadTicketSessions(ids: string[], account: SessionReader |
   const clean = [...new Set(ids)].filter((x) => ID.test(x)).slice(0, 120); // room for a regular's finished sessions too: the recap on a past ticket counts them (ids are short, the address stays under 3 KB)
   if (!url || !key || !clean.length) return new Map();
   try {
-    const rows = await sessionRows(fetchImpl, url, key, `id=in.(${clean.join(",")})`, COLS, Date.now(), { optional: [BF_COLS, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, ...OFF_COLS], account });
+    const rows = await sessionRows(fetchImpl, url, key, `id=in.(${clean.join(",")})`, COLS, Date.now(), { optional: [BF_COLS, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, SESSION_COLS_TITLE_AR, ...OFF_COLS], account });
     const list = Array.isArray(rows) ? rows.map((r) => ticketSession(r as Record<string, unknown>)).filter((x): x is TicketSession => x !== null) : [];
     return new Map(list.map((s) => [s.id, s]));
   } catch {

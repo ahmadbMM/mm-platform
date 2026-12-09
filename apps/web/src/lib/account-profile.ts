@@ -86,7 +86,12 @@ export function normPhone(raw: string, cc: string = "+966"): string {
   const ccd = cc.replace(/\D/g, "");
   let s = asciiDigits(String(raw ?? "")).replace(INVISIBLE, "").trim().replace(/[\s()\-.]/g, "");
   if (!s) return "";
-  const intl = (d: string) => `+${ccd && d.startsWith(`${ccd}0`) ? ccd + d.slice(ccd.length + 1) : d}`;
+  // the picked code, then any code the form offers (none of them is ever followed by a 0): "+966 05..." typed with
+  // +971 picked keeps its own 966 and loses the trunk 0, as the sign-in reads it
+  const intl = (d: string) => {
+    const code = [ccd, ...COUNTRY_CODES.map((c) => c.slice(1))].find((c) => c && d.startsWith(`${c}0`));
+    return `+${code ? code + d.slice(code.length + 1) : d}`;
+  };
   if (s[0] === "+") return intl(s.slice(1).replace(/\D/g, ""));
   s = s.replace(/\D/g, "");
   if (!s) return "";

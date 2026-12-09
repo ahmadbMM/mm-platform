@@ -158,8 +158,12 @@ export function formFields(config: unknown): FormField[] {
 }
 /** The longest a form's text field takes (the database's own). */
 export const FORM_TEXT_MAX = 200;
+/** A form's number, thousands grouped too ("1,000", "12,500.5", "١٬٠٠٠" read as one number, as shapeNumber reads them;
+ *  bug hunt 2026-12-09: "1,000" was sent as 1); a lone comma is a decimal one ("1,5" is 1.5). */
 const typedNumber = (raw: unknown): number | null | "bad" => {
-  const text = latinDigits(typeof raw === "number" ? String(raw) : str(raw)).replace(/[٫,]/g, ".").trim();
+  let text = latinDigits(typeof raw === "number" ? String(raw) : str(raw)).trim();
+  if (/^-?\d{1,3}(?:[,٬]\d{3})+(?:[.٫]\d+)?$/.test(text)) text = text.replace(/[,٬]/g, "");
+  text = text.replace(/[٫,]/g, ".");
   if (!text) return null;
   return /^-?\d+(?:\.\d+)?$/.test(text) && Number.isFinite(Number(text)) ? Number(text) : "bad";
 };

@@ -31,7 +31,8 @@ export type BikeState = "available" | "staged" | "out" | "returned" | "hold";
 
 
 /**
- * The rentals app writes exactly four statuses; the handoff spec names five states. This maps
+ * The rentals app writes available, in-use, maintenance, retired, check (a returned bike waiting for a staff check)
+ * and missing; the handoff spec names five states. This maps
  * one to the other, and accepts the spec's own words too so either vocabulary resolves.
  *
  * An unrecognised status resolves to "hold", NOT to "available". The default used to be
@@ -44,7 +45,7 @@ export function bikeState(row: BikeRow): BikeState {
   switch ((row.status || "").trim().toLowerCase()) {
     case "available": return "available";
     case "in-use": case "out": return "out";
-    case "maintenance": case "retired": case "hold": return "hold";
+    case "maintenance": case "retired": case "hold": case "check": case "missing": return "hold";
     case "returned": return "returned";
     case "staged": case "reserved": return "staged";
     default:

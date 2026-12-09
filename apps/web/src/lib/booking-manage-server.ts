@@ -266,8 +266,17 @@ export async function editBooking(acct: Session, body: { session: string; key: s
       if (waitlistRefused(s, seats, taken, wl)) return fail("waitlist_full");
     }
   }
-  // the writes, as the app sends them: the rows kept, the rows removed, then the riders added (one call for the set)
+  // the writes, as the app sends them: the rows kept, the rows removed, then the riders added (one call for the set). A row
+  // kept whose change is refused stops the edit there, before any row is cancelled or rider booked (bug hunt 2026-12-09:
+  // the refusal was said after the riders added were booked and the rows removed cancelled)
   const pRes = await Promise.all(plan.patches.map((p) => rpcCall<boolean>("customer_booking_update", { ...args(acct), p_entry_id: p.id, p_patch: p.patch }, f)));
+  const pBad = pRes.findIndex((r) => !wrote(r));
+  if (pBad >= 0) {
+    const r = pRes[pBad], p = plan.patches[pBad];
+    if (r.error) return fail(ended(r) ? "signin" : editRefusal(refusalOf(r.error)));
+    // a bare refusal: an own bike switched to ours with none left for it, a paid row onto a dearer bike, a type with no working bike
+    return fail(p.ownSwitch ? "own_full" : p.paidSwitch ? "paid_type" : p.typeSwitch ? "type_full" : "generic", { i: existing.findIndex((x) => x.id === p.id) });
+  }
   const rRes = await Promise.all(plan.removed.map((r) => rpcCall<boolean>("customer_booking_update", { ...args(acct), p_entry_id: r.id, p_patch: { status: "cancelled", assigned_bike_id: null } }, f)));
   let made: { status: number; data: { id: string; status: string }[] | null; error: { code?: string; message?: string; details?: string } | null } | null = null;
   if (plan.added.length) {
@@ -277,13 +286,6 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   }
   // the removed rows whose cancel landed and that held their place give their add-ons back
   await moveStock(acct, stockBack(plan.removed.filter((_, i) => wrote(rRes[i]))), f);
-  const pBad = pRes.findIndex((r) => !wrote(r));
-  if (pBad >= 0) {
-    const r = pRes[pBad], p = plan.patches[pBad];
-    if (r.error) return fail(ended(r) ? "signin" : editRefusal(refusalOf(r.error)));
-    // a bare refusal: an own bike switched to ours with none left for it, a paid row onto a dearer bike, a type with no working bike
-    return fail(p.ownSwitch ? "own_full" : p.paidSwitch ? "paid_type" : p.typeSwitch ? "type_full" : "generic", { i: existing.findIndex((x) => x.id === p.id) });
-  }
   const rBad = rRes.find((r) => !wrote(r));
   if (rBad) return fail(ended(rBad) ? "signin" : "generic");
   if (made && made.error) return fail(made.status === 0 ? "generic" : editRefusal(refusalOf(made.error)), { detail: S(made.error.details) || undefined });
@@ -341,8 +343,9 @@ export async function addonChange(acct: Session, body: { booking: string; item: 
   if ("error" in step) return fail(step.error);
   const w = await rpcCall<boolean>("customer_booking_update", { ...args(acct), p_entry_id: body.booking, p_patch: { addons: JSON.stringify(step.lines) } }, f);
   if (!wrote(w)) return fail(ended(w) ? "signin" : w.error ? "generic" : body.delta > 0 ? "paid" : "generic");
-  // a waitlisted row holds no stock: its add-ons are taken when it gets a place
-  if (it && status !== "waitlist") await moveStock(acct, [{ id: body.item, delta: -body.delta }], f);
+  // a waitlisted row holds no stock: its add-ons are taken when it gets a place. A unit taken off gives its stock back
+  // whatever the inventory read said (the server works it out from the row; a read that failed kept it short)
+  if ((it || body.delta < 0) && status !== "waitlist") await moveStock(acct, [{ id: body.item, delta: -body.delta }], f);
   return { ok: true, lines: step.lines };
 }
 
