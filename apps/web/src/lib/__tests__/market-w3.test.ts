@@ -459,6 +459,14 @@ describe("the contact routes", () => {
     expect((await threadGet(get("/api/market/thread/get?id=3", null))).status).toBe(401);
     expect((await threadList(get("/api/market/thread/list", null))).status).toBe(401);
   });
+  it("list one listing's threads for Mark sold (r2stg)", async () => {
+    answer = () => json({ items: [] });
+    expect(await body(await threadList(get("/api/market/thread/list?listing=40")))).toEqual({ ok: true, items: [] });
+    expect(calls.map((c) => c.args)).toEqual([{ p_id: "c1", p_token: "a".repeat(32), p_listing: 40 }]);
+    await threadList(get("/api/market/thread/list"));
+    expect(calls[1].args).toEqual({ p_id: "c1", p_token: "a".repeat(32) });
+    for (const bad of ["?listing=x", "?listing=0", "?listing=-3"]) expect((await threadList(get(`/api/market/thread/list${bad}`))).status).toBe(400);
+  });
   it("share a WhatsApp number without ever taking one from the browser, with the contract's three arguments only", async () => {
     answer = () => json({ shared: true });
     expect(await body(await waPost(post("/api/market/thread/whatsapp", { thread: 3, number: "966500000000" })))).toEqual({ ok: true, shared: true });

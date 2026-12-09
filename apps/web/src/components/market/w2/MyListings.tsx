@@ -17,6 +17,7 @@ import MkPhoto from "../MkPhoto";
 import MkSignIn from "../MkSignIn";
 import { T as M, mkErrorText } from "../Market.text";
 import { T } from "../w2.text";
+import { T as W1 } from "../w1.text";
 import RulesLink from "../w4/RulesLink";
 import CheckBook from "../r2/CheckBook";
 import SoldFlow from "../r2/SoldFlow";
@@ -40,6 +41,8 @@ import { w2RefusalText } from "./say";
 export type MyListingsProps = {
   locale: string;
   items: MkListingMine[] | null;
+  /** The cursor of the next page of the account's listings (market_my_listings gives 300 at a time), or null. */
+  next?: string | null;
   error: { error: string; detail: string } | null;
   /** How staff ask for the commission to be paid (site_content marketplace.commission_how), for a sold listing's
    *  "Commission" button; marking a listing sold answers its own copy. */
@@ -57,11 +60,16 @@ type Pop =
   | { kind: "check"; l: MkListingMine };
 type StateAnswer = { listing: MkListingMine; commission: MkCommission | null };
 
-export default function MyListings({ locale, items, error, how, now, checkPrice = null }: MyListingsProps) {
+export default function MyListings({ locale, items, next = null, error, how, now, checkPrice = null }: MyListingsProps) {
   const t = useLocalize(M);
   const m = useLocalize(T);
+  const w1 = useLocalize(W1);
   const uid = useId();
   const [list, setList] = useState(items);
+  // "Show more": the next 300 (sold and expired ones come after the open ones; bug hunt 2026-12-09, r2stg)
+  const [more, setMore] = useState<string | null>(next);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [moreErr, setMoreErr] = useState<string | null>(null);
   const [why, setWhy] = useState(error);
   const [loading, setLoading] = useState(false);
   const [group, setGroup] = useState<W2Group | "all">("all");
@@ -88,9 +96,19 @@ export default function MyListings({ locale, items, error, how, now, checkPrice 
 
   async function reload() {
     setLoading(true);
-    const r = await w2Get<{ items: MkListingMine[] }>("/api/market/listing/mine");
+    const r = await w2Get<{ items: MkListingMine[]; next?: string | null }>("/api/market/listing/mine");
     setLoading(false);
-    if (r.ok) { setList(r.items); setWhy(null); } else setWhy({ error: r.error, detail: r.detail });
+    if (r.ok) { setList(r.items); setMore(r.next ?? null); setWhy(null); } else setWhy({ error: r.error, detail: r.detail });
+  }
+  async function showMore() {
+    if (!more || moreBusy) return;
+    setMoreBusy(true);
+    setMoreErr(null);
+    const r = await w2Get<{ items: MkListingMine[]; next?: string | null }>(`/api/market/listing/mine?before=${encodeURIComponent(more)}`);
+    setMoreBusy(false);
+    if (!r.ok) { if (r.error === "signin") return signedOut(); setMoreErr(w2RefusalText(t, m, r.error, r.detail)); return; }
+    setList((all) => { const have = new Set((all ?? []).map((x) => x.id)); return [...(all ?? []), ...r.items.filter((x) => !have.has(x.id))]; });
+    setMore(r.next ?? null);
   }
   const signedOut = () => { setPop(null); setList(null); setWhy({ error: "signin", detail: "" }); };
   const put = (l: MkListingMine) => setList((all) => (all ?? []).map((x) => (x.id === l.id ? l : x)));
@@ -221,6 +239,12 @@ export default function MyListings({ locale, items, error, how, now, checkPrice 
           );
         })}
       </ul>
+      {moreErr && <p className="mk-err mk-w1-more-err" role="alert">{moreErr}</p>}
+      {more && (
+        <p className="mk-w1-more">
+          <button type="button" className="mk-btn2" disabled={moreBusy} aria-busy={moreBusy || undefined} onClick={() => void showMore()}>{moreBusy ? w1.loading : w1.more}</button>
+        </p>
+      )}
 
       {pop?.kind === "sold" && <SoldFlow listing={pop.l} onSold={put} onClose={() => setPop(null)} />}
       {pop?.kind === "check" && checkPrice !== null && <CheckBook listing={pop.l} price={checkPrice} onBooked={put} onClose={() => setPop(null)} />}

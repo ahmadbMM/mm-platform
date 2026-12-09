@@ -324,6 +324,10 @@ export type MkBrowseQuery = {
   /** Round 2: only listings that ship (K19 "Ships to my city" sends it with the city: ships or that city), and only
    *  these frame sizes, lower case (K15 "Fits my height", MK_SIZES_MAX at most). */
   ships?: boolean; sizes?: string[];
+  /** Each chart's own sizes (bug hunt 2026-12-09, r2stg): with no bike type chosen, a road, gravel or time-trial bike
+   *  is matched against `road` and a mountain, city or electric bike against `hybrid`, as its "Fits you" reads it. A
+   *  database that knows this key reads it before `sizes`, which still goes with it for one that does not. */
+  sizes_by_chart?: { road: string[]; hybrid: string[] };
 };
 
 /** One of the seller's own listings (market_my_listings; what save, publish and a state change answer). A draft may

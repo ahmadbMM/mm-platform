@@ -9,6 +9,10 @@
 //
 // Words a visitor reads in their own language live in components/designer/Designer.text.ts, keyed by the ids here.
 // Product names and Pantone names are proper names and stay as written.
+//
+// The database prices a request itself (custom_bike_request reads no total the browser sends): its copy of these prices
+// is _cbk_prices() in the rentals repo. A price changed here is changed there too (lib/__tests__/designer.test.ts fails
+// until its numbers are updated, as a reminder).
 
 export type Price = number | null;
 

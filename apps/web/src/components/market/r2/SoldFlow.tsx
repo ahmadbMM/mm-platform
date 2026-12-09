@@ -47,13 +47,17 @@ export default function SoldFlow({ listing, thread = null, onSold, onClose }: {
   useEffect(() => {
     if (thread) return;
     let live = true;
-    void mkGet<{ items: MkThreadRow[] }>("/api/market/thread/list").then((r) => {
-      if (!live) return;
-      const all = r.ok && Array.isArray(r.items) ? r.items : [];
-      const mine = all.filter((x) => x?.role === "seller" && x.listing?.id === listing.id);
-      setBuyers(mine);
-      if (!mine.length) setStep((s) => (s.kind === "who" ? { kind: "price" } : s));
-    });
+    // this listing's threads only, all of them (the whole inbox stops at its newest 200); a database without that
+    // read answers with a refusal, and then the inbox is read as before
+    void mkGet<{ items: MkThreadRow[] }>(`/api/market/thread/list?listing=${listing.id}`)
+      .then((r) => (r.ok ? r : mkGet<{ items: MkThreadRow[] }>("/api/market/thread/list")))
+      .then((r) => {
+        if (!live) return;
+        const all = r.ok && Array.isArray(r.items) ? r.items : [];
+        const mine = all.filter((x) => x?.role === "seller" && x.listing?.id === listing.id);
+        setBuyers(mine);
+        if (!mine.length) setStep((s) => (s.kind === "who" ? { kind: "price" } : s));
+      });
     return () => { live = false; };
   }, [thread, listing.id]);
 

@@ -47,6 +47,18 @@ export default function SellApp({ locale, listingId, cats, me, mine, error }: Se
   const [del, setDel] = useState<MkListingMine | null>(null);
   const [delBusy, setDelBusy] = useState(false);
   const [delErr, setDelErr] = useState<string | null>(null);
+  // the listing to edit when it is not among the account's first 300 (market_my_listings is paged): read by its id
+  // (bug hunt 2026-12-09, r2stg); null while it is asked for, false when it is not the account's
+  const [one, setOne] = useState<MkListingMine | false | null>(null);
+  const inMine = listingId !== null && !!data?.mine.some((x) => x.id === listingId);
+  useEffect(() => {
+    if (listingId === null || !data || inMine) return;
+    let live = true;
+    void w2Get<{ listing: MkListingMine }>(`/api/market/listing/mine?id=${listingId}`).then((r) => {
+      if (live) setOne(r.ok && r.listing?.id === listingId ? r.listing : false);
+    });
+    return () => { live = false; };
+  }, [listingId, data, inMine]);
   // a deleted draft takes its Delete button with it: the keyboard goes to the drafts' heading, not to the page's top
   const asked = useRef(false);
   useEffect(() => {
@@ -124,7 +136,8 @@ export default function SellApp({ locale, listingId, cats, me, mine, error }: Se
   }
 
   if (listingId !== null) {
-    const l = data.mine.find((x) => x.id === listingId);
+    const l = data.mine.find((x) => x.id === listingId) ?? (one && one.id === listingId ? one : null);
+    if (!l && one === null) return <>{title}<div className="mk-skel" role="status" aria-busy="true"><span /><span /><span /></div></>;
     if (!l) return refuse(t.errors.gone, { mine: true });
     if (!w2Editable(l.status)) return refuse(m.notEditable, { status: l.status, mine: true });
     return <SellForm key={l.id} locale={locale} cats={cats} me={data.me} listing={l} />;

@@ -34,7 +34,7 @@ export default async function MinePage({ params }: { params: Promise<{ locale: s
             <h1>{t.myListings}</h1>
             <SellLink t={t} />
           </div>
-          {r && <MyListings locale={locale} items={r.ok ? r.data.items : null} error={r.ok ? null : { error: r.error, detail: r.detail }} how={mkSettings(at.content).commissionHow} now={drawnAt()} checkPrice={mkSettings(at.content).checkPrice} />}
+          {r && <MyListings locale={locale} items={r.ok ? r.data.items : null} next={r.ok ? r.data.next ?? null : null} error={r.ok ? null : { error: r.error, detail: r.detail }} how={mkSettings(at.content).commissionHow} now={drawnAt()} checkPrice={mkSettings(at.content).checkPrice} />}
         </div>
       </MkGate>
     </MkFrame>

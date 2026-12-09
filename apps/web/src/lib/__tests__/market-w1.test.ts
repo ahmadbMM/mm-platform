@@ -94,6 +94,9 @@ describe("what is asked of market_browse", () => {
     expect(w1QueryOf(f({ city: "jeddah", ships: true }))).toEqual({ city: "jeddah", ships: true });
     expect(w1QueryOf(f({ fit: 175 })).sizes).toEqual(["m", "54", "55", "56", "17", "18"]);
     expect("sizes" in w1QueryOf(f({ fit: 130 }))).toBe(false);
+    // r2stg: with no type, each chart's own sizes go too (a road M is not a 180 cm rider's road size)
+    expect(w1QueryOf(f({ fit: 180 })).sizes_by_chart).toEqual({ road: ["l", "57", "58"], hybrid: ["m", "17", "18"] });
+    expect("sizes_by_chart" in w1QueryOf(f({ fit: 130 }))).toBe(false);
   });
   it("is kept a minute only for the first page of the common searches", () => {
     expect(w1KeptKey({})).toBe("|||");

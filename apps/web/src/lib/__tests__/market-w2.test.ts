@@ -659,6 +659,18 @@ describe("the selling routes", () => {
     expect(out.status).toBe(401);
     expect(calls.length).toBe(1);
   });
+  it("reads the next page by its cursor, and one listing by its id (r2stg)", async () => {
+    const at = (q: string) => new Request(`https://micromobility.sa/api/market/listing/mine${q}`, { headers: { cookie: `mm_acct=${SESSION}` } });
+    stub(() => json({ items: [mine()], limits: {}, next: null }));
+    expect(await (await mineGet(at("?before=1.1765000000000000.42"))).json()).toMatchObject({ ok: true, items: [{ id: 7 }] });
+    expect(calls[0].body).toEqual({ ...WHO, p_before: "1.1765000000000000.42" });
+    stub(() => json({ listing: mine() }));
+    expect(await (await mineGet(at("?id=7"))).json()).toMatchObject({ ok: true, listing: { id: 7 } });
+    expect(calls[0]).toMatchObject({ url: expect.stringMatching(/\/rpc\/market_my_listing$/), body: { ...WHO, p_listing: 7 } });
+    stub(() => json({}));
+    for (const q of ["?before=x", "?before=2.1.1", "?id=0", "?id=abc"]) expect((await mineGet(at(q))).status, q).toBe(400);
+    expect(calls.length).toBe(0);
+  });
 
   const NAME = `l7/${"ab".repeat(16)}.jpg`;
   const upload = (parts: Record<string, string | Uint8Array<ArrayBuffer> | null>, o: { origin?: string | null; cookie?: string | null; length?: string } = {}) => {

@@ -113,8 +113,15 @@ export const mkListingPublish = (s: Session, id: number, nameMode: MkNameMode, c
  *  buyer it went to, or null for "Someone else"), deleted, renewed, or (round 2) refreshed to the top ("bump"). */
 export const mkListingState = (s: Session, id: number, action: MkAction, price: number | null, req?: Request, thread: number | null = null) =>
   call<{ listing: MkListingMine; commission: MkCommission | null; purge: number }>("market_listing_state", { ...who(s), p_listing: id, p_action: action, p_price: price, p_thread: thread }, { req, shape: (v) => obj(v) && mkHasId(v.listing) });
-/** market_my_listings: every listing of the account but the deleted ones, and its limits. */
-export const mkMyListings = (s: Session, req?: Request) => call<{ items: MkListingMine[]; limits: MkLimits }>("market_my_listings", who(s), { req, shape: hasList("items") });
+/** market_my_listings: the account's listings but the deleted ones, 300 at a time (the open ones first, then sold and
+ *  expired ones, each the newest change first), and its limits. `next` is the cursor of the next page (null or absent
+ *  on the last one); `before` asks for the page after that cursor (bug hunt 2026-12-09, r2stg). */
+export const mkMyListings = (s: Session, req?: Request, before: string | null = null) =>
+  call<{ items: MkListingMine[]; limits: MkLimits; next?: string | null }>("market_my_listings", before ? { ...who(s), p_before: before } : who(s), { req, shape: hasList("items") });
+/** market_my_listing: one of the account's own listings (not deleted), for the edit page when it is not in the first
+ *  page of market_my_listings; "gone" when it is not the account's. */
+export const mkMyListing = (s: Session, id: number, req?: Request) =>
+  call<{ listing: MkListingMine }>("market_my_listing", { ...who(s), p_listing: id }, { req, shape: (v) => obj(v) && mkHasId(v.listing) });
 
 /** market_check_request (round 2, B06): a workshop check for one of the account's own listings on sale, on the day it
  *  would like (YYYY-MM-DD) and with a note; one open request per listing. Paid at the workshop. */
@@ -164,8 +171,10 @@ export const mkThreadOpen = (s: Session, listing: number, body: string, nameMode
 /** market_thread_send: one more message in a thread the account is in. */
 export const mkThreadSend = (s: Session, thread: number, body: string, req?: Request) =>
   call<{ message: MkMessage }>("market_thread_send", { ...who(s), p_thread: thread, p_body: body }, { req, shape: (v) => obj(v) && mkHasId(v.message) });
-/** market_threads: the account's inbox, the newest first. */
-export const mkThreads = (s: Session, req?: Request) => call<{ items: MkThreadRow[] }>("market_threads", who(s), { req, shape: hasList("items") });
+/** market_threads: the account's inbox, the newest first; with `listing`, every thread of that listing in which the
+ *  account is the seller (Mark sold's buyers; bug hunt 2026-12-09, r2stg). */
+export const mkThreads = (s: Session, req?: Request, listing: number | null = null) =>
+  call<{ items: MkThreadRow[] }>("market_threads", listing ? { ...who(s), p_listing: listing } : who(s), { req, shape: hasList("items") });
 /** market_thread_get: one thread and its messages (the latest hundred, or those before message `before`); it is marked read. */
 export const mkThreadGet = (s: Session, thread: number, before: number | null, req?: Request) =>
   call<MkThreadGet>("market_thread_get", { ...who(s), p_thread: thread, p_before: before }, { req, shape: (v) => obj(v) && mkHasId(v.thread) && Array.isArray(v.messages) });

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { T } from "@/components/designer/Designer.text";
-import { ACCESSORIES, ANGLES, BASE_PRICE, COLORS, FINISHES, GROUPSETS, PATTERNS, PRESETS, SADDLE_COLORS, STRIPES, TAPE_COLORS, colorOf, isColor } from "@/lib/designer/config";
+import {
+  ACCESSORIES, ANGLES, BARS, BASE_PRICE, COLORS, CUSTOM_PAINT_PRICE, FINISHES, GROUPSETS, NAME_PRICE, PART_COLOR_PRICE, PATTERNS, PRESETS, SADDLES, SADDLE_COLORS, STRIPES,
+  TAPE_COLORS, TYRES, WHEELSETS, colorOf, isColor,
+} from "@/lib/designer/config";
 import { STOCK, cleanDecal, decode, encode, isOpen, order, requestPayload, sanitize, type Design } from "@/lib/designer/design";
 import { patternAt, prepare, render, rgb } from "@/lib/designer/paint";
 
@@ -186,5 +189,29 @@ describe("the repaint", () => {
     }
     expect(patternAt("fade", 0, 0, 0)).toBe(0);
     expect(patternAt("fade", 0, 0, 1)).toBe(1);
+  });
+});
+
+// custom_bike_request prices a request on the server (bug hunt 2026-12-09, r2stg: the totals the browser sends are not
+// read). Its SQL copy of this catalogue, _cbk_prices() in the rentals repo (supabase/migrations/20261210000300_bh9_r2stg.sql),
+// knows only the base bike, the groupsets and the accessories, and counts every other choice as 0. When this test
+// fails, a price in config.ts changed: change _cbk_prices() (and custom_bike_request, for a newly priced choice) too.
+describe("the server's copy of the prices", () => {
+  it("prices only the base bike, the groupsets and the accessories", () => {
+    expect(BASE_PRICE).toBe(8435);
+    expect(GROUPSETS.map((g) => [g.id, g.name, g.price])).toEqual([["105", "Shimano 105 R7100, 2×12", 0], ["rival", "SRAM Rival, 2×12", 6869]]);
+    expect(ACCESSORIES.map((a) => [a.id, a.name ?? T.en.acc[a.id as keyof typeof T.en.acc], a.price])).toEqual([
+      ["lights", "Light set", 240], ["edge", "Garmin Edge 850", 2208], ["varia", "Garmin Varia RTL515", 799],
+      ["helmet", "Aero helmet", 520], ["cage", "Bottle cage", null], ["bottle", "ALVAS bottle", null],
+    ]);
+    const free = (p: number | null) => p === 0 || p === null;
+    for (const list of [PATTERNS, FINISHES, STRIPES, WHEELSETS, TYRES, SADDLES, BARS, PRESETS]) expect(list.every((o) => free(o.price))).toBe(true);
+    expect([NAME_PRICE, CUSTOM_PAINT_PRICE, PART_COLOR_PRICE].every(free)).toBe(true);
+    // the two lines the server prices, by their English words
+    expect([T.en.ln.model, T.en.ln.groupset]).toEqual(["Model", "Groupset"]);
+    const p = requestPayload(FULL, T.en);
+    expect(p.factory.filter((l) => l.k !== "Model" && l.k !== "Groupset").every((l) => l.p === 0)).toBe(true);
+    expect(p.factory_total).toBe(8435 + 6869);
+    expect(p.shop).toEqual([{ k: "Light set", v: "", p: 240 }, { k: "Garmin Edge 850", v: "", p: 2208 }]);
   });
 });

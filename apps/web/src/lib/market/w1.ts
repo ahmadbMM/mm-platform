@@ -1,7 +1,7 @@
 import { intlOf } from "@/i18n/locales";
-import { w1BrowseSizes, w1ChartOf, w1Height } from "./w1-fit";
+import { w1BrowseSizes, w1ChartOf, w1FitSizes, w1Height } from "./w1-fit";
 import {
-  MK_FACT_KEYS, MK_HOME, MK_PAGE, MK_PRICE_MAX, MK_PRICE_MIN, MK_RULES, isMkCity, isMkCondition, isMkSort, listingHref,
+  MK_FACT_KEYS, MK_HOME, MK_PAGE, MK_PRICE_MAX, MK_PRICE_MIN, MK_RULES, MK_SIZES_MAX, isMkCity, isMkCondition, isMkSort, listingHref,
   mkClean, mkPick, mkSports, mkTypesOf, shopHref,
   type MkBrowse, type MkBrowseQuery, type MkCard, type MkCategory, type MkCity, type MkCondition, type MkFactKey, type MkFacts, type MkIndex,
   type MkSearchItem, type MkSort, type MkStatus,
@@ -116,7 +116,13 @@ export function w1QueryOf(f: W1Filters, extra: { shop?: string; after?: string |
   if (f.q) q.q = f.q;
   if (f.sort !== "new") q.sort = f.sort;
   if (f.ships) q.ships = true;
-  if (f.fit !== null) { const sizes = w1BrowseSizes(f.fit, w1ChartOf(f.type)); if (sizes.length) q.sizes = sizes; }
+  if (f.fit !== null) {
+    const chart = w1ChartOf(f.type);
+    const sizes = w1BrowseSizes(f.fit, chart);
+    if (sizes.length) q.sizes = sizes;
+    // no charted type chosen: each chart's own sizes too, so a road bike is not matched with the hybrid chart's letter
+    if (sizes.length && !chart) q.sizes_by_chart = { road: w1FitSizes(f.fit, "road").slice(0, MK_SIZES_MAX), hybrid: w1FitSizes(f.fit, "hybrid").slice(0, MK_SIZES_MAX) };
+  }
   if (extra.shop) q.shop = extra.shop;
   if (extra.after) q.after = extra.after;
   if (extra.limit && extra.limit !== MK_PAGE) q.limit = extra.limit;
