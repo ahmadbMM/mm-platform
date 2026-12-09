@@ -82,9 +82,9 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    // The sheet is the narrow screen's menu (site.css, 1180px): a screen that grows past it - an
-    // iPad turned on its side - closes the sheet and lets the page scroll again.
-    const narrow = window.matchMedia("(max-width: 1180px)");
+    // The sheet is the narrow screen's menu (site.css, 1180px; 1319px for a bar of eight or more sections): a screen
+    // that grows past it - an iPad turned on its side - closes the sheet and lets the page scroll again.
+    const narrow = window.matchMedia(`(max-width: ${bar.current?.classList.contains("mm-nav-8") ? 1319 : 1180}px)`);
     const wide = () => { if (!narrow.matches) setOpen(false); };
     document.addEventListener("keydown", esc);
     narrow.addEventListener("change", wide);
@@ -138,12 +138,13 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   return (
     <>
       <a href="#mm-main" className="mm-skip">{tx("Skip to content", "انتقل إلى المحتوى")}</a>
-      <header className="mm-nav" dir={here.dir} ref={bar}>
+      <header className={`mm-nav${sections >= 8 ? " mm-nav-8" : ""}`} dir={here.dir} ref={bar}>
         <Link href="/" className="mm-nav-logo" aria-label="Micromobility">
           <img src="/site/logo-mark-dark.png" alt="Micromobility" width={40} height={26} />
         </Link>
         {/* staging: with the site's own store open, Store and the Marketplace are one Shop section; a bar of eight or more
-            sections sits between the logo and the icons (site.css), with room for the sixth icon (Saved) when the store is open */}
+            sections opens as the sheet up to 1319px and sits between the logo and the icons up to 1599px (site.css), with
+            room for the sixth icon (Saved) when the store is open */}
         <nav className={`mm-nav-links${sections >= 8 ? ` mm-nav-links-8${shop ? " mm-nav-links-shop" : ""}` : ""}`} aria-label={tx("Sections", "الأقسام")}>
           {header.map((k) => {
             if (k === "shop") {
@@ -232,7 +233,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
       </header>
       {search && <SiteSearch locale={locale} hidden={hidden} onClose={() => setSearch(false)} back={searchBtn} />}
       {open && (
-        <nav id="mm-nav-sheet" className="mm-nav-sheet" dir={here.dir} aria-label={tx("Sections", "الأقسام")}>
+        <nav id="mm-nav-sheet" className={`mm-nav-sheet${sections >= 8 ? " mm-nav-sheet-8" : ""}`} dir={here.dir} aria-label={tx("Sections", "الأقسام")}>
           {header.map((k) => {
             const close = () => setOpen(false);
             const tail = arrow;

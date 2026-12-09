@@ -85,15 +85,21 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   .mm-nav-links { display: none; }
   .mm-nav-burger { display: inline-flex; }
 }
-/* With the Marketplace link (its launch switch on) the bar holds eight sections. Under 1400px they sit centred between
-   the logo and the icons, not on the page's centre, where the longest languages ran under the icons, and a little
-   closer together: the logo (28px) and 12px on one side, the five icons (208px) and 12px on the other. Measured at
-   1181px in all sixteen languages: the longest bar (Tagalog) keeps 29px on each side. */
-@media (min-width: 1181px) and (max-width: 1399px) {
-  .mm-nav-links.mm-nav-links-8 { inset-inline: calc(clamp(16px, 4vw, 40px) + 40px) calc(clamp(16px, 4vw, 40px) + 220px); gap: 20px; }
-  /* Staging: with the site's own store open, Store and the Marketplace are one Shop section (SiteNav, shop-menu.css), and
-     the bar holds eight sections (with Results) beside six icons (Saved beside the cart): 252px of icons and 12px */
-  .mm-nav-links.mm-nav-links-8.mm-nav-links-shop { inset-inline-end: calc(clamp(16px, 4vw, 40px) + 264px); gap: 18px; }
+/* A bar of eight or more sections (SiteNav mm-nav-8 / mm-nav-links-8): with the store closed and the Marketplace on, nine
+   (Store, Marketplace ... Results, Business, About) beside five icons (228px); with the site's own store open, eight (one
+   Shop section; SiteNav, shop-menu.css) beside six icons (Saved beside the cart: 274px). Up to 1319px they open as the
+   sheet; up to 1599px they sit centred between the logo (28px and 12px) and the icons (and 12px), not on the page's
+   centre, where the longest languages ran under the icons, and a little closer together. Measured in a browser in all
+   sixteen languages from 1320px to 1920px (bug hunt 2026-12-09, stg-diff1-1: Tagalog and Russian ran 3px under the
+   Saved icon at 1181px and 27px at 1400px): the longest bar (Tagalog, nine sections at 1320px) keeps 23px on each side. */
+@media (min-width: 1181px) and (max-width: 1319px) {
+  .mm-nav-8 .mm-nav-links { display: none; }
+  .mm-nav-8 .mm-nav-burger { display: inline-flex; }
+  .mm-nav-sheet.mm-nav-sheet-8 { display: flex; }
+}
+@media (min-width: 1181px) and (max-width: 1599px) {
+  .mm-nav-links.mm-nav-links-8 { inset-inline: calc(clamp(16px, 4vw, 40px) + 40px) calc(clamp(16px, 4vw, 40px) + 240px); gap: 20px; }
+  .mm-nav-links.mm-nav-links-8.mm-nav-links-shop { inset-inline-end: calc(clamp(16px, 4vw, 40px) + 286px); gap: 18px; }
 }
 /* Wider, the sheet is never shown (SiteNav also closes it when a screen turns wide, an iPad on its side). */
 @media not all and (max-width: 1180px) { .mm-nav-sheet { display: none; } }
