@@ -362,8 +362,8 @@ export const proposedRef = (v: unknown): string | null => (typeof v === "string"
 export const refOf = (v: unknown): string | null => (typeof v === "string" && REF.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null);
 
 /** "limit": three orders already wait for staff's check (the database refuses a fourth pending one per person). */
-export type MerchRefusal = "signin" | "closed" | "stock" | "proof" | "reused" | "pickup" | "limit" | "gone" | "generic";
-const REFUSALS: MerchRefusal[] = ["closed", "stock", "proof", "reused", "pickup", "limit"];
+export type MerchRefusal = "signin" | "closed" | "stock" | "proof" | "reused" | "ref" | "pickup" | "limit" | "gone" | "generic";
+const REFUSALS: MerchRefusal[] = ["closed", "stock", "proof", "reused", "ref", "pickup", "limit"];
 
 /** The database's refusal, as the route says it: from an answer {ok: false, error} or from a raised message. */
 export function merchRefusal(v: unknown, message = ""): MerchRefusal {

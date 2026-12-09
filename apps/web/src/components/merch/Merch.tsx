@@ -169,6 +169,8 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
     }
     const e2 = res.error;
     if (e2 === "stock" || e2 === "closed" || e2 === "pickup") void reload();
+    // the reference shown is already another order's (bug hunt 2026-12-09, mod8-5): a new one is shown beside the bank details
+    if (e2 === "ref") { setRef(newRef()); setErr(w.eRef); return; }
     // a place refused that is not the KAUST Triathlon's: staff stopped offering it (look.pickups), so pick another
     setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "limit" ? w.eLimit : e2 === "pickup" ? (place === "ktri" ? w.ePickup : w.ePlace)
       : e2 === "closed" ? w.closed : e2 === "signin" ? w.eSignin : w.eNet);
