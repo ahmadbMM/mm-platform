@@ -3,7 +3,7 @@
 // app's own token-checked functions with the id and token from the account cookie only.
 import type { Session } from "./account-core";
 import {
-  EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, houseSelf, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
+  EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
@@ -405,10 +405,10 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
       await rpcCall<boolean>("customer_addon_stock", { ...args, p_items: picks.map((x) => ({ id: x.id, delta: -x.qty })) }, fetchImpl);
     }
   }
-  // The first height a rider gives is kept on the account, so the next booking starts from it: only the account holder's
-  // own (rider 1 with no other name), never a saved rider's (a child's) when the holder was unticked.
-  const h0 = parseInt(riders[0]?.height ?? "", 10);
-  if (needsBike(s) && !a.height && heightOk(h0) && houseSelf(a.name, riders[0]?.name)) {
+  // The first height a rider gives is kept on the account, so the next booking starts from it.
+  const self = holderIndex(a.name, riders);
+  const h0 = self >= 0 ? parseInt(riders[self]?.height ?? "", 10) : NaN;
+  if (needsBike(s) && !a.height && heightOk(h0)) {
     await rpcCall<boolean>("customer_set_height", { ...args, p_height: h0 }, fetchImpl);
   }
   // The KAUST Triathlon, right after the booking as the booking app does it (_ktSaveRace, _ktTeamAfter): the race on each

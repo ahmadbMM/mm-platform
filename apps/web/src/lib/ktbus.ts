@@ -49,7 +49,8 @@ export function ktbOneEntry<T extends { kind: string; veh?: KtbVeh }>(sessions: 
 /** The van row of a 'both' booking (the 0-price row on the van session, kt_pair set): the bus row's ticket says it, so it is
  *  no ticket of its own. */
 export const ktbPairHidden = (r: { ktTrans?: KtbOpt | null; ktPair?: string | null; sessionId: string; price: number }): boolean =>
-  r.ktTrans === "both" && !!r.ktPair && (/^\d{4}-\d\d-\d\d-kv(?:-|$)/.test(r.sessionId) || r.price === 0);
+  // never the bus row, which staff may put on the house (price 0): it carries the booking's ticket
+  r.ktTrans === "both" && !!r.ktPair && (/^\d{4}-\d\d-\d\d-kv(?:-|$)/.test(r.sessionId) || (!/^\d{4}-\d\d-\d\d-kb(?:-|$)/.test(r.sessionId) && r.price === 0));
 /** Which vehicles are full (kt_trans_full's {bus, van}), read safely: anything else reads as not full. */
 export const ktbFullOf = (v: unknown): { bus: boolean; van: boolean } => {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};

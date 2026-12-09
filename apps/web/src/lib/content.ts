@@ -33,7 +33,14 @@ export const resolvePage = <P extends PageSchema>(schema: P, content: SiteConten
 function withBiz(page: Record<string, Record<string, unknown>>, content: SiteContent | null, locale: Locale) {
   if (!content || !content["biz.public"]) return page;
   const biz = bizOf(content);
-  const own = (k: string) => content[k] !== undefined && content[k] !== null;
+  // an emptied field (every language blank) is not staff's own value: the business setting takes over
+  const own = (k: string) => {
+    const v: unknown = content[k];
+    if (v === undefined || v === null) return false;
+    if (typeof v === "string") return !!v.trim();
+    if (typeof v === "object" && !Array.isArray(v)) return Object.values(v as Record<string, unknown>).some((x) => typeof x !== "string" || !!x.trim());
+    return true;
+  };
   const contact = { ...page.contact }, legal = { ...page.legal };
   const addr = bizWords(biz.addr, locale), hours = bizWords(biz.hours, locale);
   if (addr && !own("site.contact.address")) contact.address = addr;

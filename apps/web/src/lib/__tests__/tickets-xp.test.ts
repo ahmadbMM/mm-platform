@@ -132,8 +132,8 @@ describe("the rider's own running count (XF09)", () => {
     expect(counts.size).toBe(0);
   });
   it("names the Saturday ride, the Wednesday ride and the circuit's evening, a ride on any other bike kind, a session without a bike", () => {
-    expect((["saturday", "wed", "jcc", "petromin", "snd96", "swim", "yoga", "paint", "runher", "defe5k", "farm", "ktri", "workshop", "event", "vlap", "arena"] as RideKind[]).map(countNoun))
-      .toEqual(["sat", "wed", "jcc", "ride", "ride", "session", "session", "session", "session", "session", "session", "session", "session", "session", "session", "session"]);
+    expect((["saturday", "wed", "jcc", "petromin", "snd96", "fri", "swim", "yoga", "paint", "runher", "defe5k", "farm", "ktri", "workshop", "event", "vlap", "arena"] as RideKind[]).map(countNoun))
+      .toEqual(["sat", "wed", "jcc", "ride", "ride", "ride", "session", "session", "session", "session", "session", "session", "session", "session", "session", "session", "session"]);
   });
 });
 

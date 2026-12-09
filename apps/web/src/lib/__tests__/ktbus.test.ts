@@ -163,6 +163,10 @@ describe("two sessions, the bus and the van (2026-12-02 evening: 15 each)", () =
     expect(ticketGroups(rows, "2026-12-02").map((g) => g.sessionId)).toEqual(["2026-12-04-kb"]);
     expect(ktbPairHidden({ ktTrans: "both", ktPair: "a1", sessionId: "2026-12-04-xx", price: 0 })).toBe(true);
     expect(ktbPairHidden({ ktTrans: "van", ktPair: null, sessionId: "2026-12-04-kv", price: 50 })).toBe(false);
+    // the bus row put on the house (price 0) still carries the booking's ticket
+    expect(ktbPairHidden({ ktTrans: "both", ktPair: "a2", sessionId: "2026-12-04-kb", price: 0 })).toBe(false);
+    const house = [{ ...base, id: "a1", session_id: "2026-12-04-kb", price: 0, paid: true, kt_pair: "a2" }, { ...base, id: "a2", session_id: "2026-12-04-kv", price: 0, kt_pair: "a1" }];
+    expect(ticketGroups(house, "2026-12-02").map((g) => g.sessionId)).toEqual(["2026-12-04-kb"]);
   });
 });
 

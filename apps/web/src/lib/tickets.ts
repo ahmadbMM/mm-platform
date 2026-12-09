@@ -1019,5 +1019,5 @@ export function ownCounts(rows: Row[], today: string, kindOf: (sessionId: string
  *  there: the owner, 2026-10-18). */
 export type CountNoun = "sat" | "wed" | "jcc" | "ride" | "session";
 export function countNoun(kind: RideKind): CountNoun {
-  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" ? "ride" : "session";
+  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" || kind === "fri" ? "ride" : "session";
 }

@@ -349,6 +349,8 @@ describe("the pieces", () => {
     expect(igNorm("instagram.com/sara.h/")).toBe("sara.h");
     expect(liNorm("https://sa.linkedin.com/in/sara-al-harbi?trk=x")).toBe("sara-al-harbi");
     expect(liNorm("in/sara")).toBe("sara");
+    // never cut through an escape
+    expect(liNorm("in/" + "\u0633".repeat(17))).toBe("%D8%B3".repeat(16));
   });
 
   it("wholeNumber reads Arabic-Indic and Persian digits and nothing else in the box", () => {

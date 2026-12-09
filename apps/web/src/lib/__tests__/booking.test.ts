@@ -667,3 +667,14 @@ describe("the waiver wording (the booking app's 2026-11-v4)", () => {
     expect([waiverVersionFor(base), waiverVersionFor({ kind: "swim" }), waiverVersionFor({ kind: "event" })]).toEqual([WAIVER_VERSIONS.ride, WAIVER_VERSIONS.swim, WAIVER_VERSIONS.activity]);
   });
 });
+
+describe("the account holder's height (the booking app's 2026-11-11 rule)", () => {
+  it("is the one rider's on a booking for one, else rider 1 unnamed or the rider named as the account, else none", async () => {
+    const { holderIndex } = await import("../booking");
+    const r = (name: string) => ({ name });
+    expect(holderIndex("Sara Haddad", [r("Lina")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r(""), r("Lina")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("Lina"), r(" sara  haddad ")])).toBe(1);
+    expect(holderIndex("Sara Haddad", [r("Lina"), r("Omar")])).toBe(-1);
+  });
+});

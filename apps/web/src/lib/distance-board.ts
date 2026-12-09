@@ -210,12 +210,14 @@ export function kmMi(v: unknown, w: { km: string; mi: string }, num: (s: string)
   const k = Number(v) || 0;
   return `${fill(w.km, num(kmNum(k)))} · ${fill(w.mi, num(kmNum(k * MI_PER_KM)))}`;
 }
-/** A typed number: Arabic and Persian digits and a comma or the Arabic point for the point are read too (_dbdRead). */
+/** A typed number: Arabic and Persian digits and a comma or the Arabic point for the point are read too (_dbdRead); a
+ *  thousands grouping ("1,500", the Arabic "١٬٥٠٠") is read as the whole number, not as a point. */
 export function readKm(v: unknown): number {
-  const s = String(v == null ? "" : v)
+  let s = String(v == null ? "" : v)
     .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
-    .replace(/[٫,]/g, ".").trim();
+    .trim();
+  s = /^\d{1,3}([,٬]\d{3})+$/.test(s) ? s.replace(/[,٬]/g, "") : s.replace(/[٫,]/g, ".");
   return /^\d+(\.\d+)?$/.test(s) ? parseFloat(s) : NaN;
 }
 

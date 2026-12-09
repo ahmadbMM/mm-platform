@@ -236,7 +236,7 @@ type Row = {
   description?: unknown; price?: unknown; capacity?: unknown; route_slug?: unknown; needs_approval?: unknown;
   spots?: unknown; addons?: unknown; location?: unknown; meet_url?: unknown; breakfast_name?: unknown; breakfast_name_ar?: unknown; reveal_at?: unknown; vl?: unknown;
   gender_only?: unknown; closed_types?: unknown;
-  out_bikes?: unknown; hide_queue?: unknown;
+  out_bikes?: unknown; svc_out?: unknown; hide_queue?: unknown;
   cancelled_at?: unknown; draft?: unknown; opens_at?: unknown; public_at?: unknown;
 };
 
@@ -474,20 +474,24 @@ export function typePlacesOf(slots: unknown): Record<string, number> | null {
   }
   return Object.keys(out).length ? out : null;
 }
-/** The bikes out of service by type (out_bikes), whole positive counts only. */
+/** The bikes out by type: out of service (out_bikes) and booked for service that day (svc_out, when the read has it), the
+ *  larger of the two for each type, whole positive counts only (the booking app's _n6rOut, the server's _out_eff). */
 function outByOf(r: Row): Record<string, number> {
-  let o = r.out_bikes;
-  if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
-  if (!o || typeof o !== "object" || Array.isArray(o)) return {};
-  return Object.fromEntries(Object.entries(o as Record<string, unknown>).map(([k, v]) => [k, Math.floor(Number(v))] as const).filter(([, n]) => n > 0));
+  const out: Record<string, number> = {};
+  for (let o of [r.out_bikes, r.svc_out]) {
+    if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
+    if (!o || typeof o !== "object" || Array.isArray(o)) continue;
+    for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+      const n = Math.floor(Number(v));
+      if (n > 0 && n > (out[k] ?? 0)) out[k] = n;
+    }
+  }
+  return out;
 }
 
 function outOf(r: Row): Pick<RideSession, "out"> {
   if (!("out_bikes" in r)) return {};
-  let o = r.out_bikes;
-  if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
-  if (!o || typeof o !== "object" || Array.isArray(o)) return { out: 0 };
-  return { out: Object.values(o as Record<string, unknown>).reduce<number>((n, v) => { const c = Math.floor(Number(v)); return c > 0 ? n + c : n; }, 0) };
+  return { out: Object.values(outByOf(r)).reduce((n, c) => n + c, 0) };
 }
 
 /** Whether a row says its rider list is out (SESSION_COLS_PUBLISHED): only when the read asked for it, and only on a
@@ -634,6 +638,9 @@ export const SESSION_COLS_TITLE_AR = "title_ar";
 // The bikes out of service on a session (2026-11-06, OT01; rentals migration 20261107111000): they take places off its
 // capacity, so the places left the cards say count them. A group of its own, so a database without it reads as before.
 export const SESSION_COLS_OUT = "out_bikes";
+// The bikes booked for service on a session's day (sessions.svc_out, rentals 20261201155000): out as out_bikes are, the
+// larger of the two for each type (_out_eff). A group of its own, so a database without it reads as before.
+export const SESSION_COLS_SVC = "svc_out";
 // Whether a ride's rider list is out (sessions.hide_queue, which a ticket's session read has always asked for,
 // lib/tickets-data.ts): Experiences says what a signed-in visitor holds on a date (the owner's pick 4, 2026-11-13;
 // lib/held.ts), and on a ride staff approve that is Reserved until the list is out. A group of its own, so a database
@@ -850,7 +857,7 @@ async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, 
     // and the bikes out of service, which the places left count (withPlacesLeft), and whether each rider list is out;
     // the closed sessions marked Full, no waitlist too, with what tells one from a night called off (SESSION_COLS_FBK)
     const page = await sessionRows(fetchImpl, url, key, `session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=${AHEAD_PAGE}&offset=${i * AHEAD_PAGE}`, SESSION_COLS, now,
-      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS] });
+      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS] });
     if (!Array.isArray(page)) throw new Error("sessions");
     out.push(...(page as Row[]));
     if (page.length < AHEAD_PAGE) break;
@@ -912,7 +919,7 @@ export async function taggedRides(account: SessionReader | null, fetchImpl: type
     const today = riyadhClock(new Date(now)).slice(0, 10);
     const rows = await sessionRows(fetchImpl, url, key,
       `ride_kind=in.(${TAGGED_KINDS.join(",")})&required_tag_id=not.is.null&session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=50`, SESSION_COLS, now,
-      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS], account });
+      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS], account });
     if (!Array.isArray(rows)) return [];
     return (rows as Row[]).map((r) => toSession(r)).filter((x): x is RideSession => x !== null && TAGGED_KINDS.includes(x.kind));
   } catch {

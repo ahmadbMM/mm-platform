@@ -364,6 +364,10 @@ async function moveContext(acct: Session, from: string, f: typeof fetch) {
   return { prof, rowsAll, moving };
 }
 
+/** The places the moving riders take on a target (customer_booking_update's count): a rider on their own bike takes
+ *  none, except on the Petromin night. */
+const needPlaces = (moving: readonly { type: string }[], kind: string) => moving.filter((r) => r.type !== "Own" || kind === "petromin").length;
+
 /** The sessions the booking may move to (showRescheduleModal), soonest first. */
 export async function moveTargets(acct: Session, from: string, locale: string, words: { gather: string; start: string }, f: typeof fetch = fetch): Promise<{ ok: true; targets: MoveTarget[] } | Fail> {
   const c = await moveContext(acct, from, f);
@@ -388,7 +392,7 @@ export async function moveTargets(acct: Session, from: string, locale: string, w
     ok: true,
     targets: targets.map((s) => ({
       id: s.id, day: fmtDayDate(s.date, locale), time: timesText(s.times, s.gather, (x) => fmtClock(x, locale), words),
-      full: s.left != null && s.left < c.moving.length,
+      full: s.left != null && s.left < needPlaces(c.moving, s.kind),
     })),
   };
 }
@@ -423,8 +427,8 @@ export async function moveBooking(acct: Session, body: { from: string; to: strin
   if (c.moving.some((r) => closed.includes(r.type))) return fail("type_closed");
   // room for every rider, as a booking counts it (an own bike takes no place)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const taken = url && key ? await placesTaken(f, url, key, ts.id) : null;
-  if (taken != null && (Number(toRow.capacity) || 12) - taken < c.moving.length) return fail("no_room");
+  const taken = url && key ? await placesTaken(f, url, key, ts.id, ts.kind === "petromin") : null;
+  if (taken != null && (Number(toRow.capacity) || 12) - taken < needPlaces(c.moving, ts.kind)) return fail("no_room");
   // a paid booking keeps what it paid: onto a ride with another fare for its type it is the desk's (PAID_MOVE)
   const fares = await loadFares(f);
   const fareOn = (s: LiveSession, type: string) => (s.free ? 0 : s.seat != null ? s.seat : type === "Own" ? 0 : fares.price[type] ?? fares.price.Any ?? 0);
