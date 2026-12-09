@@ -49,6 +49,8 @@ export const T100_RACES = ["t100", "t100_relay", "sprint", "sprint_relay", "run5
 export type T100Race = (typeof T100_RACES)[number];
 export type T100Dist = "t100" | "sprint" | "run5k" | "run1k";
 export const t100RaceOf = (v: unknown): T100Race | null => (typeof v === "string" && (T100_RACES as readonly string[]).includes(v) ? (v as T100Race) : null);
+/** Whether a race is a relay team's (the booking app's _t1Rel): its teammates group by a team code, as the KAUST Triathlon's. */
+export const isT100Relay = (k: unknown): boolean => k === "t100_relay" || k === "sprint_relay";
 export const t100DistKey = (k: T100Race): T100Dist => (k === "t100" || k === "t100_relay" ? "t100" : k === "sprint" || k === "sprint_relay" ? "sprint" : k);
 
 /** A booking's race as its ticket says it: the name and the distances, or null for a row with no race of this kind. */

@@ -32,7 +32,8 @@ import { isNonBike } from "@/lib/bike-kinds";
 import { YOGA_MARK, YOGA_MARK_SIZE, yogaKnow } from "@/lib/yoga";
 import { PAINT_MARK, PAINT_MARK_SIZE, paintKnow } from "@/lib/paint";
 import { FARM_MARK, FARM_MARK_SIZE } from "@/lib/farm";
-import { T100_CODE, T100_REG_URL, t100RaceText } from "@/lib/t100";
+import { T100_CODE, T100_REG_URL, isT100Relay, t100RaceText } from "@/lib/t100";
+import T100Team from "./T100Team";
 import type { T100Words } from "@/content/t100-words";
 import { KTRI_MARK, KTRI_MARK_SIZE, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceOpts, type TriTeam } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
@@ -767,7 +768,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         )}
         {t1 && !past && (
           // the race and its distances, the discount code with its note and the way to T100's registration, then the race
-          // question (the booking app's _t1KnowHtml, _t1RegBox). No relay team, no visitor, no wallet pass.
+          // question (the booking app's _t1KnowHtml, _t1RegBox); a relay racer's adds the team box. No visitor, no wallet pass.
           <>
             <div className="tk-t1-know">
               <img className="tk-t1-logo" src="/site/t100-logo.svg" alt="" aria-hidden="true" width={200} height={61} decoding="async" />
@@ -776,6 +777,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
               <p className="tk-t1-note">{t1.codeNote}</p>
               <a className="tk-t1-go" href={T100_REG_URL} target="_blank" rel="noopener">{t1.regGo}</a>
             </div>
+            {isT100Relay(primary.t1Race) && (
+              <T100Team entryId={primary.id} done={primary.status === "done"} t={ktTeamText(t)}
+                initial={ktTeams?.get(primary.id) ?? (primary.triTeam ? { team: primary.triTeam, legs: primary.triLegs ?? [], mates: [] } : null)} />
+            )}
             {raceRegAsked(primary, s, today) && (
               <RaceRegQuestion entryId={primary.id} initial={primary.raceReg ?? null} url={T100_REG_URL}
                 t={{ q: t1.regQ, sub: t1.regSub, noNote: t1.regNo, code: "", link: t1.regGo, yesNote: t1.regYes, yes: t.yes, no: t.no, change: t.change, failed: t.rrFailed }} />

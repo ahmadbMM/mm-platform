@@ -30,7 +30,7 @@ import { bloodName, bloodWords, BLOOD_NAME } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
-import { isT100Id, t100On } from "@/lib/t100";
+import { isT100Id, isT100Relay, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -213,7 +213,8 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     : null;
   // The KAUST Triathlon's relay teams (2026-12-01): each team booking's code, legs and teammates by first name and legs
   // (customer_tri_teams), asked only when a ticket ahead is a relay race; a database without the function names nobody.
-  const ktTeams = groups.some((g) => sessions.get(g.sessionId)?.kind === "ktri" && g.rows.some((r) => isTriRelay(r.triRace)))
+  const ktTeams = groups.some((g) => (sessions.get(g.sessionId)?.kind === "ktri" && g.rows.some((r) => isTriRelay(r.triRace)))
+    || g.rows.some((r) => isT100Relay(r.t1Race))) // the T100 race's two relays group the same way (2026-12-10)
     ? await rpcServer<unknown>("customer_tri_teams", a).then((r) => (r.status === 200 ? triTeamsOf(r.data) : null))
     : null;
   // A KAUST Triathlon member's rented bike is paid at the Sharafeyah branch at the type's usual fare (2026-11-22): the site's
