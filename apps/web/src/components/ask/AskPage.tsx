@@ -88,6 +88,10 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
 
   // The poll asked for right after the viewer's own answer: the version it brings moved because of that answer.
   const own = useRef(false);
+  // Reactions on their way, by question and kind: one request at a time, and the last tap's state sent once it is back
+  // (bug hunt 2026-12-09: two quick taps sent at once could land in the other order and leave the database opposite
+  // to the screen). `last` is what the database was last told.
+  const reacting = useRef(new Map<string, { busy: boolean; want: boolean; last: boolean }>());
   // A key the database refuses is replaced by reading the page again. Three refusals in a row with no answer between
   // them (a page whose results cannot be asked for at all): the page stops asking until it is opened again.
   const refused = useRef(0);
@@ -180,9 +184,26 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
     react: (question, kind, on) => {
       const set = (to: boolean) => { edits.current++; setView((v) => (v.full ? { ...v, full: withReaction(v.full, question, kind, to) } : v)); };
       set(on);
-      post("/api/ask/react", { question, kind, on })
-        .then((b) => { if ((b as { ok?: boolean } | null)?.ok === true) { own.current = true; poke(); } else set(!on); })
-        .catch(() => set(!on));
+      const key = `${question}|${kind}`, map = reacting.current;
+      const q = map.get(key) ?? { busy: false, want: on, last: !on };
+      map.set(key, q);
+      q.want = on;
+      if (q.busy) return; // the request on its way sends this tap's state when it is back
+      q.busy = true;
+      void (async () => {
+        try {
+          for (;;) {
+            const to = q.want;
+            let ok = false;
+            try { ok = ((await post("/api/ask/react", { question, kind, on: to })) as { ok?: boolean } | null)?.ok === true; } catch { ok = false; }
+            if (!ok) { if (q.want !== q.last) set(q.last); break; } // not taken: the screen goes back to what the database holds
+            q.last = to;
+            own.current = true;
+            poke();
+            if (q.want === to) break;
+          }
+        } finally { map.delete(key); }
+      })();
     },
   };
 

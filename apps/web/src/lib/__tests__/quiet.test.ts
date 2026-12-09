@@ -29,6 +29,16 @@ describe("the quiet windows", () => {
     store.set(q.EM_QUIET, String(Date.now() + 60_000)); // the new account's own answer
     expect(q.isQuiet(q.EM_QUIET)).toBe(true);
   });
+  it("a sign-in or sign-out forgets the short-profile mark and changes the device's sign-in mark (bug hunt 2026-12-09)", async () => {
+    const q = await import("@/components/account/quiet");
+    const local = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => void local.set(k, v), removeItem: (k: string) => void local.delete(k) });
+    store.set(q.PROF_SHORT, "1");
+    const before = q.authGen();
+    q.forgetQuiet();
+    expect(store.has(q.PROF_SHORT)).toBe(false);
+    expect(q.authGen()).not.toBe(before);
+  });
   it("ask when storage is off", async () => {
     const q = await import("@/components/account/quiet");
     at("");

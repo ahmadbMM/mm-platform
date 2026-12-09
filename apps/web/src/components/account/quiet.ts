@@ -25,6 +25,16 @@ export const BUSY_RETRY_MS = 20_000;
 export const BDAY_SEEN = "mm_bday";
 /** The new-badge pop-up's last ask (BadgeCelebrate.tsx: once in five minutes), forgotten with them. */
 export const BDG_ASKED = "mm_bdg_asked";
+/** The profile seen short of full in this tab (BadgeCelebrate.tsx: a later drawing of it full is this rider's own save),
+ *  forgotten with them: kept, the next rider on the tab got Race Ready for a profile that arrived full (bug hunt 2026-12-09). */
+export const PROF_SHORT = "mm_bdg_prof_short";
+/** A mark every sign-in and sign-out on this device changes (localStorage, so every tab sees it): an answer kept in one
+ *  tab's sessionStorage for longer than the quiet windows (the birthday's) is trusted only while the mark is the same
+ *  (bug hunt 2026-12-09: another tab kept the last rider's birthday name after a sign-out here). */
+export const AUTH_GEN = "mm_auth_gen";
+export function authGen(): string {
+  try { return localStorage.getItem(AUTH_GEN) || "0"; } catch { return "0"; }
+}
 /** A company challenge's join code kept from a link (/account/company?company=CODE, CompanyLink.tsx) until the rider is
  *  signed in: a sign-out drops it, as the booking app's Log out does (8e7d29c7). */
 export const COMPANY_CODE = "mm_co_code";
@@ -58,7 +68,9 @@ export function forgetQuiet(): void {
     sessionStorage.removeItem(FIX_QUIET);
     sessionStorage.removeItem(BDAY_SEEN);
     sessionStorage.removeItem(BDG_ASKED);
+    sessionStorage.removeItem(PROF_SHORT);
   } catch { /* storage off: nothing kept */ }
+  try { localStorage.setItem(AUTH_GEN, `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`); } catch { /* storage off */ }
 }
 
 /** Signs out of this site - its own cookie only; the booking app stays signed in - and draws the

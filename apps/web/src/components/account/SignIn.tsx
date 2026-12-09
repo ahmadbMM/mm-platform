@@ -76,7 +76,7 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
     setErr(""); setFieldErr(null);
     if (!identifier.trim()) { setFieldErr({ at: "id", msg: t.errors.missingId }); idBox.current?.focus(); return; }
     if (!password) { setFieldErr({ at: "pwd", msg: t.errors.missingPwd }); pwdBox.current?.focus(); return; }
-    if (TURNSTILE_SITE_KEY && !check) return setErr(t.errors.check);
+    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); return setErr(t.errors.check); } // a check that never loaded is fetched again
     setBusy(true);
     try {
       const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: signinIdentifier(identifier, cc), password, check }) });
@@ -93,6 +93,7 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
       if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
       setErr(t.errors.generic);
+      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }
     setBusy(false);
   }

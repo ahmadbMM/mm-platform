@@ -112,7 +112,14 @@ export default function LockerPick({ sessionId, day, locale, max, value, onChang
   const b = p ? read?.board ?? null : null;
   const pickPeriod = (q: LkPeriod) => {
     setMsg("");
-    if (one) { if (q !== p) tell({ period: q, codes: value.codes }, read); return; } // a change keeps a time
+    if (one) {
+      // a change keeps a time, and its door only while that door is free then (bug hunt 2026-12-09: a door taken at the
+      // new time stayed picked out of sight and was sent)
+      if (q === p) return;
+      const nb = read?.board, nt = nb ? lkTaken(nb, q, current) : null;
+      tell({ period: q, codes: nb && nt ? value.codes.filter((c) => !nt.has(c) && nb.units.some((u) => u.code === c && !u.out)) : value.codes }, read);
+      return;
+    }
     tell({ period: p === q ? "" : q, codes: [] }, read);
   };
   const tk = b && p ? lkTaken(b, p, current) : new Set<string>();

@@ -59,7 +59,9 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   if (done === "cancelled") return <div className="tk-manage" ref={box}><span className="tk-cx-chip" role="status">{t.cancelled}</span></div>;
   if (done) return <div className="tk-manage" ref={box}><span className="tk-stc-ok" role="status"><TickIcon size={16} />{done === "movedWl" ? w.rsWl : w.rsDone}</span></div>;
 
-  const rows = ctx?.rows ?? [];
+  // the session's live rows that are this ticket's (a Victory Lap Singles and Doubles place on one session are two tickets)
+  const all = ctx?.rows ?? [], mine = all.filter((r) => ids.includes(r.id));
+  const rows = mine.length ? mine : all;
   const lk = ctx?.lockers;
   // Add a locker: the rows that may still take one (live, not paid, none held), on a session offering a time not over yet
   const held = new Set((lk?.rentals ?? []).filter((r) => r.status === "reserved" || r.status === "in_use").map((r) => r.bookingId));
@@ -81,7 +83,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
       {open && !ctx && error && <p className="tk-stc-err" role="alert">{error === "gone" ? w.notLive : error === "signin" ? w.signin : w.failed}</p>}
       {ctx && (
         <>
-          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={ctx.rows[0]?.id ?? ids[0]} count={ctx.rows.length} allWl={allWl} noBike={noBike}
+          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length} allWl={allWl} noBike={noBike}
             reasons={ctx.reasons} w={w} onDone={() => { setOpen(null); setDone("cancelled"); mark("cancelled"); changed("cancel"); }} />
           {can.edit && <ManageEdit open={open === "edit"} onClose={() => setOpen(null)} ctx={ctx} reload={reload} w={w} typeNames={typeNames} sarWord={t.sarWord} locale={locale}
             onDone={() => { setOpen(null); changed("edit"); }} />}

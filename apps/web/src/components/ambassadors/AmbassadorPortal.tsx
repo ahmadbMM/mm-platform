@@ -70,20 +70,31 @@ export default function AmbassadorPortal(p: Props) {
     (data ? portalBox.current : codeBox.current)?.focus();
   }, [data]);
 
-  async function open(c = code, ph = phone) {
+  async function open(c = code, ph = phone): Promise<boolean> {
     setErr(""); setBusy(true);
+    let ok = false;
     try {
       const r = await rpc<Portal>("ambassador_portal", { p_code: c.trim().toUpperCase(), p_phone: normalizePhone(ph) });
-      if (r.ok) setData(r); else setErr(t.errors[r.error || ""] || t.errors.generic);
+      if (r.ok) { setData(r); ok = true; } else setErr(t.errors[r.error || ""] || t.errors.generic);
     } catch { setErr(t.errors.generic); }
     setBusy(false);
+    return ok;
   }
   async function redeem(i: number) {
     if (redeeming) return;
     setNote(""); setRedeeming(true);
     try {
       const r = await rpc<{ ok: boolean; error?: string }>("ambassador_redeem", { p_code: code.trim().toUpperCase(), p_phone: normalizePhone(phone), p_item: i });
-      if (r.ok) { setNote(t.redeemed); await open(); } else setNote(r.error === "points" ? t.notEnough : t.errors[r.error || ""] || t.errors.generic);
+      if (r.ok) {
+        setNote(t.redeemed);
+        // the card read again; turned away (the lookups' meter) or offline, the balance on screen still drops by the
+        // reward's cost, so the other rewards are not offered against points already spent (bug hunt 2026-12-09)
+        if (!(await open())) {
+          setErr("");
+          const cost = p.rewards.find((x) => x.idx === i)?.cost ?? 0;
+          setData((d) => (d ? { ...d, balance: Math.max(0, (d.balance ?? 0) - cost) } : d));
+        }
+      } else setNote(r.error === "points" ? t.notEnough : t.errors[r.error || ""] || t.errors.generic);
     } catch { setNote(t.errors.generic); }
     setRedeeming(false);
   }

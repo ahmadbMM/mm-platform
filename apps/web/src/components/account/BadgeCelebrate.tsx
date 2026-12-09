@@ -8,7 +8,7 @@ import { pickCheer, type Cheer, type CheerStore } from "@/lib/badge-cheer";
 import { TickIcon } from "@/components/site/Icons";
 import Medal from "./Medal";
 import { ratingFinWords } from "./RatingFin.words";
-import { BDG_ASKED } from "./quiet";
+import { BDG_ASKED, PROF_SHORT } from "./quiet";
 
 // My Account's new-badge pop-up (the booking app's _bdgCelebrate, _bdgProfCheer and, for a Community badge, _plsCheer;
 // lib/badge-cheer.ts has the rules): once the account page is on screen, /api/account/badge-new says which earned badges
@@ -19,7 +19,7 @@ import { BDG_ASKED } from "./quiet";
 // It waits while another pop-up (the rating, a waiver...) holds the page.
 type Answer = { ok?: boolean; who?: string; rode?: number | null; pulse?: boolean; community?: Cheer | null; seen?: string[]; items?: Cheer[]; close?: string };
 const ASK_GAP = 5 * 60_000;
-const SHORT = "mm_bdg_prof_short";
+const SHORT = PROF_SHORT;
 
 const store: CheerStore = {
   get(k) { try { return window.localStorage.getItem(k); } catch { return null; } },

@@ -18,12 +18,16 @@ const Wallet = () => (
   </svg>
 );
 
-export const isApple = (ua: string) => /iPhone|iPad|iPod/.test(ua) || (/(Macintosh|Mac OS X)/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua));
+// Every browser on an iPhone or iPad is Apple's, whatever it names itself (CriOS, FxiOS, EdgiOS, OPiOS); an iPad in desktop
+// mode says Macintosh, and a "Mac" with a touch screen is one (bug hunt 2026-12-09: Edge on iPad was offered Google Wallet).
+export const isApple = (ua: string, touch = 0) =>
+  /iPhone|iPad|iPod|CriOS|FxiOS|EdgiOS|OPiOS/.test(ua) ||
+  (/(Macintosh|Mac OS X)/.test(ua) && (touch > 1 || (/Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR/.test(ua))));
 
 // Decided in the browser: the server does not know the device, so it renders nothing and the
 // browser fills the button in (an external-store read keeps the two renders consistent).
 const never = () => () => {};
-const useNotApple = () => useSyncExternalStore(never, () => !isApple(navigator.userAgent || ""), () => false);
+const useNotApple = () => useSyncExternalStore(never, () => !isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0), () => false);
 
 // One question per page; a request that fails is asked again by the next button.
 let ready: Promise<boolean> | null = null;

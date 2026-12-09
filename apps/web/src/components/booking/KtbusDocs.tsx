@@ -52,6 +52,7 @@ export default function KtbusDocs({ w, failed }: { w: KtbusWords; failed: string
           </div>
         ) : <p className="tk-ktb-soon" aria-busy="true">…</p>}
       <dialog ref={dlg} className="ktb-viewer" aria-label={open?.label || w.docsOpen} onCancel={(e) => { e.preventDefault(); setOpen(null); }}
+        onClose={() => setOpen(null)}
         onClick={(e) => { if (e.target === e.currentTarget) setOpen(null); }}>
         {open && (
           <div className="ktb-viewer-in">

@@ -6,7 +6,7 @@ import { checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type EditError, typ
 import type { ManageCtx } from "@/lib/booking-manage-server";
 import type { ManageWords } from "./Manage.words";
 import { ManageDialog, mfWhen, sayError } from "./ManageDialog";
-import { fillN, postManage } from "./manage-client";
+import { fillN, postManage, type Answer } from "./manage-client";
 import { Sar } from "./Sar";
 
 // Edit on a ticket (the booking app's Edit: its Reserve form in modify mode, submitModifyBooking): the party as it stands,
@@ -47,6 +47,9 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
   const [capNote, setCapNote] = useState(false);
   const [agree, setAgree] = useState(false);
   const [waiver, setWaiver] = useState<Waiver | null>(null);
+  // the waiver's read refused or lost: said, and Update booking reads it again (bug hunt 2026-12-09: the button stayed
+  // greyed with no checkbox and no word)
+  const [wvFail, setWvFail] = useState<Extract<Answer, { ok: false }> | null>(null);
   const [err, setErr] = useState<{ msg: string; i?: number; field?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const bike = ctx.session.bike, existing = ctx.rows.length;
@@ -54,11 +57,17 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
   const adding = riders.length > existing;
   // the waiver's words, read when a rider is first added (the session's own, in the page's language)
   useEffect(() => {
-    if (!adding || waiver) return;
+    if (!adding || waiver || wvFail) return;
     let gone = false;
-    void postManage<{ waiver: Waiver }>("/api/booking/manage", { session: ctx.session.id, locale, waiver: true }).then((a) => { if (!gone && a.ok && a.waiver) setWaiver(a.waiver); });
+    void postManage<{ waiver: Waiver }>("/api/booking/manage", { session: ctx.session.id, locale, waiver: true }).then((a) => {
+      if (gone) return;
+      if (!a.ok) setWvFail(a);
+      else if (a.waiver) setWaiver(a.waiver);
+      else setWvFail({ ok: false, error: "generic" });
+    });
     return () => { gone = true; };
-  }, [adding, waiver, ctx.session.id, locale]);
+  }, [adding, waiver, wvFail, ctx.session.id, locale]);
+  const wvAgain = adding && !waiver && !!wvFail;
 
   const set = (i: number, k: keyof EditRider, v: string) => { setRiders((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r))); setErr(null); onNote(""); };
   function step(d: 1 | -1) {
@@ -75,6 +84,7 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
 
   async function save() {
     if (busy) return;
+    if (wvAgain) { setWvFail(null); return; } // the waiver is read again
     const bad = checkEdit({ existing: ctx.rows, riders, bike, cap: ctx.cap, types: ctx.types, fare, waiver: agree });
     if (bad) {
       if (bad.field === "waiver") return; // the button waits for the tick
@@ -161,12 +171,13 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
           <label className="mg-wv-ok"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /><span>{waiver.agree}</span></label>
         </div>
       )}
+      {wvAgain && wvFail && <p className="tk-brp-err" role="alert">{sayError(w, wvFail)}</p>}
       {!err && note && <p className="tk-brp-err" role="alert">{note}</p>}
       {err && err.i == null && (
         <p className="tk-brp-err" role="alert">{err.msg}{" "}{err.msg === w.fixOwn && <Link href="/account/personal">{w.fixAdd}</Link>}</p>
       )}
       <div className="tk-dlg-acts">
-        <button type="button" className="mg-btn mg-go" disabled={busy || (adding && !agree)} aria-busy={busy || undefined} onClick={save}>{w.update}</button>
+        <button type="button" className="mg-btn mg-go" disabled={busy || (adding && !agree && !wvAgain)} aria-busy={busy || undefined} onClick={save}>{w.update}</button>
         <button type="button" className="mg-btn" onClick={onClose}>{w.close}</button>
       </div>
     </>

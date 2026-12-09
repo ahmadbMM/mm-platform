@@ -17,6 +17,8 @@ import { genderOk, sessionGender } from "./session-gender";
 import { loadSiteContent } from "./site";
 import { fmtClock, fmtDayDate } from "./tickets";
 import { riyadhClock } from "./workshop-days";
+import { vlCat, vlEntry } from "./vlap";
+import { isArenaId } from "./arena";
 import {
   activeCount, addonStep, cancelPatch, cancelReasons, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
   manageRow, moveRefusal, paidOver, rawAddons, rsTarget, sessionEnded, stockBack, LOCKER_LINE,
@@ -173,13 +175,24 @@ export async function manageContext(acct: Session, sessionId: string, f: typeof 
 /** Cancels the whole booking (cancelBooking): every live row of the account on the session of `booking`, each with the
  *  reason and Other's words, then the add-ons of the rows that held their place go back to stock. A paid ride that is
  *  over is refused before anything is sent. */
+/** Which ticket of its session a row is (lib/tickets.ts groupKey): a Victory Lap Singles ("s") and Doubles ("d") place on
+ *  one session are two tickets; every other row is the session's one ticket (""). */
+export function ticketPart(r: Row | undefined): string {
+  if (!r || isArenaId(S(r.session_id))) return "";
+  const e = vlEntry(r.vl);
+  return e ? vlCat(e) : "";
+}
+
 export async function cancelBooking(acct: Session, body: { booking: string; reason: string; note: string | null }, f: typeof fetch = fetch): Promise<{ ok: true; cancelled: number } | Fail> {
   const now = nowRiyadh();
   const [rowsAll, content] = await Promise.all([myRows(acct, f), loadSiteContent()]);
   if (!rowsAll) return fail("generic");
   const one = rowsAll.map(manageRow).find((r) => r?.id === body.booking);
   if (!one) return (await profileOf(acct, f)) ? fail("gone") : fail("signin");
-  const group = liveRows(rowsAll, one.sessionId);
+  // the ticket's own rows: a Victory Lap Singles cancel leaves the Doubles place on the session (bug hunt 2026-12-09)
+  const raw = new Map(rowsAll.map((r) => [S(r.id), r]));
+  const part = ticketPart(raw.get(one.id));
+  const group = liveRows(rowsAll, one.sessionId).filter((r) => ticketPart(raw.get(r.id)) === part);
   const biz = bizOf(content);
   if (!cancelReasons(biz.cancelOff, biz.cancelCustom).some((r) => r.code === body.reason)) return fail("invalid");
   if (group.some((r) => r.paid || r.walletPaid > 0)) {

@@ -73,6 +73,9 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, c
   const id = (k: string) => `rg${inst}-${entryId}-${k}`;
   const opts = { noBike, skipBf, s, low };
   const tree = questionTree(form, opts);
+  // "What went wrong?" shows on a low score of a question still asked: the same rule the send uses, so a pick on screen
+  // is never dropped (bug hunt 2026-12-09: a low breakfast score kept the chips after "I did not stay for breakfast")
+  const askedLow = anyLow(Object.fromEntries(questionKeys(form, opts).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])), careLow);
   // A question's heading. The breakfast box's names the restaurant, the name where the language puts
   // it and in its own direction (a <bdi>): a name in English reads right on an Arabic page, and an
   // Arabic one on any other.
@@ -187,7 +190,7 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, c
           </div>
         </div>
       )}
-      {anyLow(s, careLow) && (
+      {askedLow && (
         <div className="rg-grp rg-care">
           <div className="rg-lbl" id={id("cz")}>{cw.causesQ}</div>
           <div className="rg-chips" role="group" aria-labelledby={id("cz")}>
