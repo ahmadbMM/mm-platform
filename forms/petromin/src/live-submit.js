@@ -809,7 +809,7 @@
     btn.disabled = true;
     try {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
-      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? "We could not find your booking. Please register again." : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
@@ -838,7 +838,7 @@
 
   /* Cancel my booking (rider_cancel, rentals 20261111030000): the whole party, after a question; the number and the
      phone it was made with prove it. A booking the desk has taken over, or anyone on it checked in, goes to the desk. */
-  var CANCEL_ERR = { checked_in: "You have already checked in. Ask the desk to change your booking.", desk: "The desk has this booking. Ask the desk to cancel it.", notfound: "We could not find your booking. Please register again.", session: "This session is no longer open", throttled: "Too many submissions from this network" };
+  var CANCEL_ERR = { checked_in: "You have already checked in. Ask the desk to change your booking.", desk: "The desk has this booking. Ask the desk to cancel it.", notfound: GONE_ASK_DESK, session: "This session is no longer open", throttled: "Too many submissions from this network" };
   $("#cancel-booking").addEventListener("click", async function () {
     var d = current; if (!d || !d.session) return;
     var k = kindOfRecord(d);
@@ -849,8 +849,16 @@
       r = k === "guest" ? await sbClient().rpc("petromin_invite_cancel", { p_invite_no: d.bookingNo, p_phone: d.phone, p_session_id: d.session.id })
         : await sbClient().rpc("rider_cancel", { p_booking_no: d.bookingNo, p_proof_phone: d.phone, p_session_id: d.session.id });
     } catch (e) { r = { error: e }; }
+    if (!r || r.error || !r.data) { btn.disabled = false; setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    // rider_cancel knows the party only by its number on its night: one the desk moved (staff_rider_party_move) is
+    // 'notfound' there, so rider_lookup is asked where it went and the ticket becomes the moved booking (Cancel again).
+    if (!r.data.ok && (r.data.error === "moved" || r.data.error === "notfound" && k !== "guest")) {
+      var mv = r.data;
+      if (mv.error !== "moved") { var q = null; try { q = await lookupCall(d.bookingNo, d.phone, d.session.id); } catch (e) { q = null; } mv = q && !q.error && q.data; }
+      if (current !== d) { btn.disabled = false; return; }
+      if (mv && mv.ok === false && mv.error === "moved") { await showMoved(d, mv); btn.disabled = false; return; }
+    }
     btn.disabled = false;
-    if (!r || r.error || !r.data) { setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
     if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || "We could not save this. Please try again."); return; }
     track(STEPS, "cancel");
     try { localStorage.removeItem(STORE); } catch (e) {}

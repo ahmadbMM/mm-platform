@@ -271,3 +271,28 @@ test('Edit starts from the booking as the server holds it: the desk\'s companion
   await expect(page.locator('#chip-riders-value')).toHaveText('3');
   expect(errs).toEqual([]);
 });
+
+// rider_cancel knows a party only by its number on its night: one the desk moved answers 'notfound' there. Cancel asks
+// rider_lookup where it went and the ticket becomes the moved booking, never "register again" (bug hunt 2026-12-09).
+test('Cancel on a booking the desk moved shows the new number and night; one gone for good sends the rider to the desk', async ({ page }) => {
+  const cancels: Record<string, unknown>[] = [];
+  let lookup: unknown = MOVED;
+  await page.route('**/rest/v1/rpc/rider_sessions', (r) => r.fulfill(json([S1, S2])));
+  await page.route('**/rest/v1/rpc/rider_cancel', (r) => { cancels.push(r.request().postDataJSON()); return r.fulfill(json({ ok: false, error: 'notfound' })); });
+  await page.route('**/rest/v1/rpc/rider_lookup', (r) => r.fulfill(json(r.request().postDataJSON().p_booking_no === 'PM-007' ? NEW : lookup)));
+  await page.addInitScript((d) => { if (!sessionStorage.getItem('pw-seeded')) { sessionStorage.setItem('pw-seeded', '1'); localStorage.setItem('mm-petromin-registration', JSON.stringify(d)); } }, OLD);
+  await page.goto('/petromin?lang=en');
+  await expect(page.locator('#chip-booking-value')).toHaveText('PM-004');
+  await page.click('#cancel-booking'); await page.click('#ask-yes');
+  await expect(page.locator('#chip-booking-value')).toHaveText('PM-007');
+  await expect(page.locator('.done-note')).toHaveText(MOVED_TEXT);
+  expect(cancels[0]).toMatchObject({ p_booking_no: 'PM-004', p_session_id: '2099-02-08-pw' });
+  // A ticket the server knows nowhere: the desk is asked
+  lookup = { ok: false, error: 'notfound' };
+  await page.evaluate((d) => localStorage.setItem('mm-petromin-registration', JSON.stringify(d)), OLD);
+  await page.reload();
+  await expect(page.locator('#chip-booking-value')).toHaveText('PM-004');
+  await page.click('#cancel-booking'); await page.click('#ask-yes');
+  await expect(page.locator('.done-note')).toHaveText('We could not find this booking. Please ask the desk: it may have been moved to another night.');
+  await expect(page.locator('#chip-booking-value')).toHaveText('PM-004');
+});

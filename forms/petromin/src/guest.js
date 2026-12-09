@@ -464,7 +464,7 @@
     // customer_signup's DUPLICATE names neither the email nor the mobile, and the checks before it found neither: both are named.
     else if (/23505|DUPLICATE/i.test(m)) setError("f-ac-email", true, "An account with this email or mobile number already exists. Sign in to book with it.");
     else if (/RATE_LIMITED/.test(m)) { showBanner(TOO_MANY); return; }
-    else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#ac-pwd").value; setError("f-ac-pwd", true, !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "Use at least 8 characters, with an upper-case letter and a number." : "This password is too easy to guess. Choose another."); }
+    else if (/WEAK_PASSWORD/.test(m)) setError("f-ac-pwd", true, "This password is too easy to guess. Choose another.");
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
     else { showBanner(NET); return; }
@@ -473,7 +473,11 @@
 
   /* ── Signed in: who is booking, the company they are from, and what the account still owes ── */
   function paintWho() { $("#ac-who").textContent = acct ? t("Booking as {name}", { name: acct.name || "" }) + (acct.email ? " · " + acct.email : "") : ""; }
+  // The account signed out last: the next sign-in may be another person's on this phone, whose details step never shows
+  // that account's company, height or emergency contact (the same person signing in again keeps what was typed).
+  var outId = null;
   function guestSignedOut() {
+    if (acct) outId = acct.id;
     acct = null; prof = null; emRetry = false;
     if (paneAt(step) !== "account") { returnTo = step; goStep(stepOf("account")); }
     acShow("signin"); paintWho();
@@ -489,6 +493,7 @@
     return {
       prof: row,
       em: em.error ? (absent(em.error) ? "absent" : null) : (Array.isArray(em.data) ? em.data[0] || null : null),
+      emErr: !!em.error && !absent(em.error),
       fix: !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [],
       about: !ab.error && Array.isArray(ab.data) ? ab.data[0] || null : null
     };
@@ -496,8 +501,14 @@
   async function enterDetails() {
     var a = await readAccount();
     if (a.signedOut) { guestSignedOut(); return; }
-    if (a.error) { showBanner(NET); return; }
+    // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
+    if (a.error || a.emErr) { showBanner(NET); return; }
     prof = a.prof;
+    if (outId && outId !== acct.id) {
+      ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
+      var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+    }
+    outId = null;
     acct.name = prof.name || acct.name; acct.email = prof.email || acct.email; acct.phone = prof.phone || acct.phone;
     var fix = a.fix, flag = function (k) { return fix.indexOf(k) >= 0; };
     var hasEm = a.em === "absent" || !!(a.em && a.em.emergency_name && a.em.emergency_phone && a.em.emergency_relation);
@@ -642,7 +653,7 @@
   }
   // The account is forgotten: Register another, or a booking of another kind brought on the screen.
   function guestForget() {
-    acct = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
+    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
     ["ac-ident", "ac-spwd", "ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-pwd2", "ac-height", "ac-company", "ac-xheight", "em-name", "em-phone", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; });
     // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
     ["ac-nat", "em-rel", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
@@ -682,6 +693,7 @@
     loadSessions();
   }
   var TYPE_SHUT = "That bike type is closed for this ride. Choose another.";
+  var NIGHT_FULL = "That night is full. Choose another night. Your booking has not changed.";
   // The booking itself: the account's, on the night and bike picked, from the company typed.
   async function guestSubmit(data) {
     if (!acct) { guestSignedOut(); return; }
@@ -714,6 +726,8 @@
         failBanner("We could not find your booking. Please register again."); return;
       }
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
+      // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
+      if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
       if (d.error === "fix") { await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); showBanner("Your account still needs a few details before it can book."); } return; }
       failBanner("We could not save this. Please try again."); return;
     }

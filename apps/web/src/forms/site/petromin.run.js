@@ -2481,7 +2481,7 @@ var MMAccount = (function () {
 
 ; window.MMAccount = MMAccount;
 (function () {
-  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.c6bdd6cd58.json","hi":"/forms/petromin/t/hi.3a25b56b98.json","tl":"/forms/petromin/t/tl.c249a81c5d.json","es":"/forms/petromin/t/es.5aa9f5c8df.json","ne":"/forms/petromin/t/ne.6a38addf23.json","fr":"/forms/petromin/t/fr.061ff0a3cb.json","pt":"/forms/petromin/t/pt.9f52390ecd.json","bn":"/forms/petromin/t/bn.9b3ea157b3.json","ur":"/forms/petromin/t/ur.203932e04e.json","id":"/forms/petromin/t/id.d2154c9fd1.json","ms":"/forms/petromin/t/ms.2cd496ccff.json","de":"/forms/petromin/t/de.af453612d8.json","ru":"/forms/petromin/t/ru.355716d11c.json","zh":"/forms/petromin/t/zh.61d64fb817.json","ja":"/forms/petromin/t/ja.fe0fb288da.json"};
+  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.3ecc554990.json","hi":"/forms/petromin/t/hi.65963b732e.json","tl":"/forms/petromin/t/tl.807e6fc81e.json","es":"/forms/petromin/t/es.3e5bca5f31.json","ne":"/forms/petromin/t/ne.1cc818ba61.json","fr":"/forms/petromin/t/fr.80f66e0996.json","pt":"/forms/petromin/t/pt.b649002269.json","bn":"/forms/petromin/t/bn.a8ed5851c3.json","ur":"/forms/petromin/t/ur.a2a7475283.json","id":"/forms/petromin/t/id.0f10e18a01.json","ms":"/forms/petromin/t/ms.7cd1ccc69d.json","de":"/forms/petromin/t/de.ecd17d3dce.json","ru":"/forms/petromin/t/ru.b5cbc80f62.json","zh":"/forms/petromin/t/zh.4ad49c49aa.json","ja":"/forms/petromin/t/ja.102c71ed00.json"};
   site.tBase = files;
   function start(dict) {
     var T_SITE = {}; if (dict) T_SITE[site.lang] = dict;
@@ -2515,10 +2515,16 @@ var MMAccount = (function () {
   // The website's copy carries one language's words (the page's), fetched with the page (forms/petromin build,
   // t/<lang>.json): another language picked later is fetched first, then painted.
   var T_BASE = SITE_FORM && SITE_FORM.tBase;
+  // The language picked last: a fetch that answers after another pick paints nothing, and one that fails puts the
+  // picker back on the language the page shows.
+  var wantLang = null;
   function applyLang(lang) {
     if (!LANGS[lang]) lang = "en";
+    wantLang = lang;
     if (T_BASE && lang !== "en" && !T[lang] && window.fetch) {
-      fetch(T_BASE[lang]).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { T[lang] = d; applyLang(lang); } }, function () {});
+      var back = function () { if (wantLang !== lang) return; wantLang = html.lang || "en"; var sel = $("#lang"); if (sel) sel.value = wantLang; };
+      if (!T_BASE[lang]) { back(); return; }
+      fetch(T_BASE[lang]).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) T[lang] = d; if (wantLang !== lang) return; if (d) applyLang(lang); else back(); }, back);
       return;
     }
     html.lang = lang;
@@ -3811,7 +3817,7 @@ var MMAccount = (function () {
     btn.disabled = true;
     try {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
-      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? "We could not find your booking. Please register again." : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
@@ -3840,7 +3846,7 @@ var MMAccount = (function () {
 
   /* Cancel my booking (rider_cancel, rentals 20261111030000): the whole party, after a question; the number and the
      phone it was made with prove it. A booking the desk has taken over, or anyone on it checked in, goes to the desk. */
-  var CANCEL_ERR = { checked_in: "You have already checked in. Ask the desk to change your booking.", desk: "The desk has this booking. Ask the desk to cancel it.", notfound: "We could not find your booking. Please register again.", session: "This session is no longer open", throttled: "Too many submissions from this network" };
+  var CANCEL_ERR = { checked_in: "You have already checked in. Ask the desk to change your booking.", desk: "The desk has this booking. Ask the desk to cancel it.", notfound: GONE_ASK_DESK, session: "This session is no longer open", throttled: "Too many submissions from this network" };
   $("#cancel-booking").addEventListener("click", async function () {
     var d = current; if (!d || !d.session) return;
     var k = kindOfRecord(d);
@@ -3851,8 +3857,16 @@ var MMAccount = (function () {
       r = k === "guest" ? await sbClient().rpc("petromin_invite_cancel", { p_invite_no: d.bookingNo, p_phone: d.phone, p_session_id: d.session.id })
         : await sbClient().rpc("rider_cancel", { p_booking_no: d.bookingNo, p_proof_phone: d.phone, p_session_id: d.session.id });
     } catch (e) { r = { error: e }; }
+    if (!r || r.error || !r.data) { btn.disabled = false; setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    // rider_cancel knows the party only by its number on its night: one the desk moved (staff_rider_party_move) is
+    // 'notfound' there, so rider_lookup is asked where it went and the ticket becomes the moved booking (Cancel again).
+    if (!r.data.ok && (r.data.error === "moved" || r.data.error === "notfound" && k !== "guest")) {
+      var mv = r.data;
+      if (mv.error !== "moved") { var q = null; try { q = await lookupCall(d.bookingNo, d.phone, d.session.id); } catch (e) { q = null; } mv = q && !q.error && q.data; }
+      if (current !== d) { btn.disabled = false; return; }
+      if (mv && mv.ok === false && mv.error === "moved") { await showMoved(d, mv); btn.disabled = false; return; }
+    }
     btn.disabled = false;
-    if (!r || r.error || !r.data) { setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
     if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || "We could not save this. Please try again."); return; }
     track(STEPS, "cancel");
     try { localStorage.removeItem(STORE); } catch (e) {}
@@ -4560,7 +4574,7 @@ var MMAccount = (function () {
     // customer_signup's DUPLICATE names neither the email nor the mobile, and the checks before it found neither: both are named.
     else if (/23505|DUPLICATE/i.test(m)) setError("f-ac-email", true, "An account with this email or mobile number already exists. Sign in to book with it.");
     else if (/RATE_LIMITED/.test(m)) { showBanner(TOO_MANY); return; }
-    else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#ac-pwd").value; setError("f-ac-pwd", true, !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "Use at least 8 characters, with an upper-case letter and a number." : "This password is too easy to guess. Choose another."); }
+    else if (/WEAK_PASSWORD/.test(m)) setError("f-ac-pwd", true, "This password is too easy to guess. Choose another.");
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
     else { showBanner(NET); return; }
@@ -4569,7 +4583,11 @@ var MMAccount = (function () {
 
   /* ── Signed in: who is booking, the company they are from, and what the account still owes ── */
   function paintWho() { $("#ac-who").textContent = acct ? t("Booking as {name}", { name: acct.name || "" }) + (acct.email ? " · " + acct.email : "") : ""; }
+  // The account signed out last: the next sign-in may be another person's on this phone, whose details step never shows
+  // that account's company, height or emergency contact (the same person signing in again keeps what was typed).
+  var outId = null;
   function guestSignedOut() {
+    if (acct) outId = acct.id;
     acct = null; prof = null; emRetry = false;
     if (paneAt(step) !== "account") { returnTo = step; goStep(stepOf("account")); }
     acShow("signin"); paintWho();
@@ -4585,6 +4603,7 @@ var MMAccount = (function () {
     return {
       prof: row,
       em: em.error ? (absent(em.error) ? "absent" : null) : (Array.isArray(em.data) ? em.data[0] || null : null),
+      emErr: !!em.error && !absent(em.error),
       fix: !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [],
       about: !ab.error && Array.isArray(ab.data) ? ab.data[0] || null : null
     };
@@ -4592,8 +4611,14 @@ var MMAccount = (function () {
   async function enterDetails() {
     var a = await readAccount();
     if (a.signedOut) { guestSignedOut(); return; }
-    if (a.error) { showBanner(NET); return; }
+    // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
+    if (a.error || a.emErr) { showBanner(NET); return; }
     prof = a.prof;
+    if (outId && outId !== acct.id) {
+      ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
+      var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+    }
+    outId = null;
     acct.name = prof.name || acct.name; acct.email = prof.email || acct.email; acct.phone = prof.phone || acct.phone;
     var fix = a.fix, flag = function (k) { return fix.indexOf(k) >= 0; };
     var hasEm = a.em === "absent" || !!(a.em && a.em.emergency_name && a.em.emergency_phone && a.em.emergency_relation);
@@ -4738,7 +4763,7 @@ var MMAccount = (function () {
   }
   // The account is forgotten: Register another, or a booking of another kind brought on the screen.
   function guestForget() {
-    acct = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
+    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
     ["ac-ident", "ac-spwd", "ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-pwd2", "ac-height", "ac-company", "ac-xheight", "em-name", "em-phone", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; });
     // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
     ["ac-nat", "em-rel", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
@@ -4778,6 +4803,7 @@ var MMAccount = (function () {
     loadSessions();
   }
   var TYPE_SHUT = "That bike type is closed for this ride. Choose another.";
+  var NIGHT_FULL = "That night is full. Choose another night. Your booking has not changed.";
   // The booking itself: the account's, on the night and bike picked, from the company typed.
   async function guestSubmit(data) {
     if (!acct) { guestSignedOut(); return; }
@@ -4810,6 +4836,8 @@ var MMAccount = (function () {
         failBanner("We could not find your booking. Please register again."); return;
       }
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
+      // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
+      if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
       if (d.error === "fix") { await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); showBanner("Your account still needs a few details before it can book."); } return; }
       failBanner("We could not save this. Please try again."); return;
     }

@@ -76,7 +76,7 @@ body {
 html[lang="ar"] body, html[lang="ar"] .title, html[lang="ur"] body, html[lang="ur"] .title { font-family: var(--font-arabic); letter-spacing: 0; }
 html[lang="hi"] body, html[lang="hi"] .title, html[lang="ne"] body, html[lang="ne"] .title { font-family: var(--font-devanagari), var(--font-latin); letter-spacing: 0; }
 html[lang="bn"] body, html[lang="bn"] .title { font-family: var(--font-bengali), var(--font-latin); letter-spacing: 0; }
-html[lang="ar"] .title, html[lang="ur"] .title, html[lang="hi"] .title, html[lang="ne"] .title { line-height: 1.2; font-size: 30px; }
+html[lang="ar"] .title, html[lang="ur"] .title, html[lang="hi"] .title, html[lang="ne"] .title, html[lang="bn"] .title { line-height: 1.2; font-size: 30px; }
 html[lang="ar"] p, html[lang="ur"] p, html[lang="hi"] p, html[lang="ne"] p, html[lang="bn"] p { line-height: 1.8; }
 html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) :is(.step-title, .ticket-label, .ticket-col .tl, .stepper-item) { letter-spacing: 0; }
 a { color: inherit; text-decoration: none; }
@@ -3567,6 +3567,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "هذا البادج مسجّل بالفعل لتلك الجلسة",
       "Cancel": "إلغاء",
       "This session is no longer open": "هذه الجلسة لم تعد متاحة",
+      "That night is full. Choose another night. Your booking has not changed.": "هذه الليلة مكتملة. اختر ليلة أخرى. لم يتغير حجزك.",
       "Your details were updated.": "تم تحديث بياناتك.",
       "I have read the Privacy Notice.": "قرأت إشعار الخصوصية.",
       "Read the Privacy Notice": "اقرأ إشعار الخصوصية",
@@ -3778,6 +3779,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "यह बैज उस सत्र के लिए पहले से पंजीकृत है",
       "Cancel": "रद्द करें",
       "This session is no longer open": "यह सत्र अब उपलब्ध नहीं है",
+      "That night is full. Choose another night. Your booking has not changed.": "वह रात भर चुकी है। कोई दूसरी रात चुनें। आपकी बुकिंग नहीं बदली है।",
       "Your details were updated.": "आपका विवरण अपडेट कर दिया गया।",
       "I have read the Privacy Notice.": "मैंने गोपनीयता सूचना पढ़ ली है।",
       "Read the Privacy Notice": "गोपनीयता सूचना पढ़ें",
@@ -3893,7 +3895,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "उपनाम",
       "Password": "पासवर्ड",
       "Confirm password": "पासवर्ड की पुष्टि करें",
-      "Use at least 8 characters.": "पासवर्ड कम से कम 8 अक्षरों का हो और उसमें एक बड़ा अक्षर और एक अंक हो।",
+      "Use at least 8 characters.": "कम से कम 8 अक्षर इस्तेमाल करें।",
       "This password is too easy to guess. Choose another.": "इस पासवर्ड का अनुमान लगाना बहुत आसान है। कोई दूसरा चुनें।",
       "Use at least 8 characters, with an upper-case letter and a number.": "कम से कम 8 अक्षर इस्तेमाल करें, जिनमें एक बड़ा अक्षर और एक अंक हो।",
       "Passwords do not match.": "पासवर्ड मेल नहीं खाते।",
@@ -3989,6 +3991,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Nakarehistro na ang badge na ito para sa session na iyon",
       "Cancel": "Kanselahin",
       "This session is no longer open": "Hindi na bukas ang session na ito",
+      "That night is full. Choose another night. Your booking has not changed.": "Puno na ang gabing iyon. Pumili ng ibang gabi. Hindi nagbago ang iyong booking.",
       "Your details were updated.": "Na-update ang iyong mga detalye.",
       "I have read the Privacy Notice.": "Nabasa ko ang Abiso sa Privacy.",
       "Read the Privacy Notice": "Basahin ang Abiso sa Privacy",
@@ -4104,7 +4107,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "Apelyido",
       "Password": "Password",
       "Confirm password": "Kumpirmahin ang Password",
-      "Use at least 8 characters.": "Dapat kahit 8 character ang password at may isang malaking titik at isang numero.",
+      "Use at least 8 characters.": "Gumamit ng hindi bababa sa 8 character.",
       "This password is too easy to guess. Choose another.": "Masyadong madaling hulaan ang password na ito. Pumili ng iba.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Gumamit ng hindi bababa sa 8 character, may isang malaking titik at isang numero.",
       "Passwords do not match.": "Hindi magkatugma ang mga password.",
@@ -4200,6 +4203,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Esta acreditación ya está inscrita para esa sesión",
       "Cancel": "Cancelar",
       "This session is no longer open": "Esta sesión ya no está abierta",
+      "That night is full. Choose another night. Your booking has not changed.": "Esa noche está completa. Elige otra noche. Tu reserva no ha cambiado.",
       "Your details were updated.": "Tus datos se han actualizado.",
       "I have read the Privacy Notice.": "He leído el aviso de privacidad.",
       "Read the Privacy Notice": "Leer el aviso de privacidad",
@@ -4315,7 +4319,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "Apellido",
       "Password": "Contraseña",
       "Confirm password": "Confirmar contraseña",
-      "Use at least 8 characters.": "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula y un número.",
+      "Use at least 8 characters.": "Usa al menos 8 caracteres.",
       "This password is too easy to guess. Choose another.": "Esta contraseña es demasiado fácil de adivinar. Elige otra.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Usa al menos 8 caracteres, con una mayúscula y un número.",
       "Passwords do not match.": "Las contraseñas no coinciden.",
@@ -4411,6 +4415,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "यो ब्याज त्यो सत्रका लागि पहिले नै दर्ता छ",
       "Cancel": "रद्द गर्नुहोस्",
       "This session is no longer open": "यो सत्र अब खुला छैन",
+      "That night is full. Choose another night. Your booking has not changed.": "त्यो रात भरिइसक्यो। अर्को रात छान्नुहोस्। तपाईंको बुकिङ परिवर्तन भएको छैन।",
       "Your details were updated.": "तपाईंको विवरण अद्यावधिक गरियो।",
       "I have read the Privacy Notice.": "मैले गोपनीयता सूचना पढेँ।",
       "Read the Privacy Notice": "गोपनीयता सूचना पढ्नुहोस्",
@@ -4526,7 +4531,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "थर",
       "Password": "पासवर्ड",
       "Confirm password": "पासवर्ड पुष्टि गर्नुहोस्",
-      "Use at least 8 characters.": "पासवर्ड कम्तीमा 8 अक्षरको हुनुपर्छ र एउटा ठूलो अक्षर र एउटा अङ्क हुनुपर्छ।",
+      "Use at least 8 characters.": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्।",
       "This password is too easy to guess. Choose another.": "यो पासवर्ड अनुमान गर्न धेरै सजिलो छ। अर्को छान्नुहोस्।",
       "Use at least 8 characters, with an upper-case letter and a number.": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्, एउटा ठूलो अक्षर र एउटा अङ्कसहित।",
       "Passwords do not match.": "पासवर्ड मेल खाँदैनन्।",
@@ -4622,6 +4627,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Ce badge est déjà inscrit pour cette session",
       "Cancel": "Annuler",
       "This session is no longer open": "Cette session n'est plus ouverte",
+      "That night is full. Choose another night. Your booking has not changed.": "Cette soirée est complète. Choisissez une autre soirée. Votre réservation n'a pas changé.",
       "Your details were updated.": "Vos informations ont été mises à jour.",
       "I have read the Privacy Notice.": "J’ai lu l’avis de confidentialité.",
       "Read the Privacy Notice": "Lire l’avis de confidentialité",
@@ -4737,7 +4743,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "Nom",
       "Password": "Mot de passe",
       "Confirm password": "Confirmer le mot de passe",
-      "Use at least 8 characters.": "Le mot de passe doit contenir au moins 8 caractères, dont une majuscule et un chiffre.",
+      "Use at least 8 characters.": "Utilisez au moins 8 caractères.",
       "This password is too easy to guess. Choose another.": "Ce mot de passe est trop facile à deviner. Choisissez-en un autre.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Utilisez au moins 8 caractères, dont une majuscule et un chiffre.",
       "Passwords do not match.": "Les mots de passe ne correspondent pas.",
@@ -4833,6 +4839,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Este crachá já está inscrito para essa sessão",
       "Cancel": "Cancelar",
       "This session is no longer open": "Esta sessão já não está aberta",
+      "That night is full. Choose another night. Your booking has not changed.": "Essa noite está completa. Escolha outra noite. A sua reserva não foi alterada.",
       "Your details were updated.": "Os seus dados foram atualizados.",
       "I have read the Privacy Notice.": "Li o aviso de privacidade.",
       "Read the Privacy Notice": "Ler o aviso de privacidade",
@@ -4948,7 +4955,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "Sobrenome",
       "Password": "Senha",
       "Confirm password": "Confirmar senha",
-      "Use at least 8 characters.": "A senha deve ter pelo menos 8 caracteres e incluir uma letra maiúscula e um número.",
+      "Use at least 8 characters.": "Use pelo menos 8 caracteres.",
       "This password is too easy to guess. Choose another.": "Esta senha é fácil demais de adivinhar. Escolha outra.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Use pelo menos 8 caracteres, com uma letra maiúscula e um número.",
       "Passwords do not match.": "As senhas não coincidem.",
@@ -5044,6 +5051,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "এই ব্যাজটি ওই সেশনের জন্য আগে থেকেই রেজিস্টার করা আছে",
       "Cancel": "বাতিল",
       "This session is no longer open": "এই সেশনটি আর খোলা নেই",
+      "That night is full. Choose another night. Your booking has not changed.": "সেই রাতটি পূর্ণ। অন্য একটি রাত বেছে নিন। আপনার বুকিং বদলায়নি।",
       "Your details were updated.": "আপনার তথ্য হালনাগাদ হয়েছে।",
       "I have read the Privacy Notice.": "আমি গোপনীয়তা বিজ্ঞপ্তি পড়েছি।",
       "Read the Privacy Notice": "গোপনীয়তা বিজ্ঞপ্তি পড়ুন",
@@ -5159,7 +5167,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "নামের শেষ অংশ",
       "Password": "পাসওয়ার্ড",
       "Confirm password": "পাসওয়ার্ড নিশ্চিত করুন",
-      "Use at least 8 characters.": "পাসওয়ার্ড অন্তত 8 অক্ষরের হতে হবে এবং তাতে একটি বড় হাতের অক্ষর ও একটি সংখ্যা থাকতে হবে।",
+      "Use at least 8 characters.": "অন্তত 8টি অক্ষর ব্যবহার করুন।",
       "This password is too easy to guess. Choose another.": "এই পাসওয়ার্ডটি অনুমান করা খুব সহজ। অন্য একটি বেছে নিন।",
       "Use at least 8 characters, with an upper-case letter and a number.": "অন্তত 8টি অক্ষর ব্যবহার করুন, একটি বড় হাতের অক্ষর ও একটি সংখ্যাসহ।",
       "Passwords do not match.": "পাসওয়ার্ড দুটি মেলে না।",
@@ -5255,6 +5263,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "یہ بیج اس سیشن کے لیے پہلے ہی رجسٹرڈ ہے",
       "Cancel": "منسوخ کریں",
       "This session is no longer open": "یہ سیشن اب کھلا نہیں ہے",
+      "That night is full. Choose another night. Your booking has not changed.": "وہ رات بھر چکی ہے۔ کوئی اور رات منتخب کریں۔ آپ کی بکنگ تبدیل نہیں ہوئی۔",
       "Your details were updated.": "آپ کی تفصیلات اپ ڈیٹ ہو گئیں۔",
       "I have read the Privacy Notice.": "میں نے پرائیویسی نوٹس پڑھ لیا ہے۔",
       "Read the Privacy Notice": "پرائیویسی نوٹس پڑھیں",
@@ -5370,7 +5379,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Last Name": "آخری نام",
       "Password": "پاس ورڈ",
       "Confirm password": "پاس ورڈ کی تصدیق کریں",
-      "Use at least 8 characters.": "پاس ورڈ کم از کم 8 حروف کا ہو اور اس میں ایک بڑا حرف اور ایک ہندسہ شامل ہو۔",
+      "Use at least 8 characters.": "کم از کم 8 حروف استعمال کریں۔",
       "This password is too easy to guess. Choose another.": "اس پاس ورڈ کا اندازہ لگانا بہت آسان ہے۔ کوئی اور منتخب کریں۔",
       "Use at least 8 characters, with an upper-case letter and a number.": "کم از کم 8 حروف استعمال کریں، جن میں ایک بڑا حرف اور ایک ہندسہ ہو۔",
       "Passwords do not match.": "پاس ورڈ میل نہیں کھاتے۔",
@@ -5466,6 +5475,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Kartu karyawan ini sudah terdaftar untuk sesi tersebut",
       "Cancel": "Batalkan",
       "This session is no longer open": "Sesi ini sudah tidak dibuka lagi",
+      "That night is full. Choose another night. Your booking has not changed.": "Malam itu sudah penuh. Pilih malam lain. Pemesanan Anda tidak berubah.",
       "Your details were updated.": "Data Anda sudah diperbarui.",
       "I have read the Privacy Notice.": "Saya telah membaca Pemberitahuan Privasi.",
       "Read the Privacy Notice": "Baca Pemberitahuan Privasi",
@@ -5677,6 +5687,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Kad pekerja ini sudah didaftarkan untuk sesi tersebut",
       "Cancel": "Batalkan",
       "This session is no longer open": "Sesi ini tidak lagi dibuka",
+      "That night is full. Choose another night. Your booking has not changed.": "Malam itu sudah penuh. Pilih malam lain. Tempahan anda tidak berubah.",
       "Your details were updated.": "Butiran anda telah dikemas kini.",
       "I have read the Privacy Notice.": "Saya telah membaca Notis Privasi.",
       "Read the Privacy Notice": "Baca Notis Privasi",
@@ -5888,6 +5899,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Dieser Badge ist für diesen Termin schon angemeldet",
       "Cancel": "Abbrechen",
       "This session is no longer open": "Dieser Termin ist nicht mehr offen",
+      "That night is full. Choose another night. Your booking has not changed.": "Dieser Abend ist voll. Wähle einen anderen Abend. Deine Buchung bleibt unverändert.",
       "Your details were updated.": "Deine Angaben wurden aktualisiert.",
       "I have read the Privacy Notice.": "Ich habe die Datenschutzhinweise gelesen.",
       "Read the Privacy Notice": "Datenschutzhinweise lesen",
@@ -6099,6 +6111,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "Этот пропуск уже зарегистрирован на этот сеанс",
       "Cancel": "Отменить",
       "This session is no longer open": "Этот сеанс уже закрыт",
+      "That night is full. Choose another night. Your booking has not changed.": "На этот вечер мест нет. Выберите другой вечер. Ваше бронирование не изменилось.",
       "Your details were updated.": "Ваши данные обновлены.",
       "I have read the Privacy Notice.": "Я прочитал(а) Уведомление о конфиденциальности.",
       "Read the Privacy Notice": "Прочитать Уведомление о конфиденциальности",
@@ -6310,6 +6323,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "此工牌已登记过该场次",
       "Cancel": "取消",
       "This session is no longer open": "该场次已不再开放",
+      "That night is full. Choose another night. Your booking has not changed.": "那一晚已满。请选择另一晚。您的预订没有变化。",
       "Your details were updated.": "您的信息已更新。",
       "I have read the Privacy Notice.": "我已阅读隐私声明。",
       "Read the Privacy Notice": "阅读隐私声明",
@@ -6521,6 +6535,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "This badge is already registered for that session": "この社員証は、そのセッションにすでに登録されています",
       "Cancel": "キャンセル",
       "This session is no longer open": "このセッションの受付は終了しました",
+      "That night is full. Choose another night. Your booking has not changed.": "その夜は満員です。別の夜を選んでください。ご予約は変更されていません。",
       "Your details were updated.": "登録情報を更新しました。",
       "I have read the Privacy Notice.": "プライバシー通知を読みました。",
       "Read the Privacy Notice": "プライバシー通知を読む",
@@ -6698,10 +6713,16 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   // The website's copy carries one language's words (the page's), fetched with the page (forms/petromin build,
   // t/<lang>.json): another language picked later is fetched first, then painted.
   var T_BASE = SITE_FORM && SITE_FORM.tBase;
+  // The language picked last: a fetch that answers after another pick paints nothing, and one that fails puts the
+  // picker back on the language the page shows.
+  var wantLang = null;
   function applyLang(lang) {
     if (!LANGS[lang]) lang = "en";
+    wantLang = lang;
     if (T_BASE && lang !== "en" && !T[lang] && window.fetch) {
-      fetch(T_BASE[lang]).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) { T[lang] = d; applyLang(lang); } }, function () {});
+      var back = function () { if (wantLang !== lang) return; wantLang = html.lang || "en"; var sel = $("#lang"); if (sel) sel.value = wantLang; };
+      if (!T_BASE[lang]) { back(); return; }
+      fetch(T_BASE[lang]).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { if (d) T[lang] = d; if (wantLang !== lang) return; if (d) applyLang(lang); else back(); }, back);
       return;
     }
     html.lang = lang;
@@ -7994,7 +8015,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     btn.disabled = true;
     try {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
-      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? "We could not find your booking. Please register again." : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
@@ -8023,7 +8044,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
 
   /* Cancel my booking (rider_cancel, rentals 20261111030000): the whole party, after a question; the number and the
      phone it was made with prove it. A booking the desk has taken over, or anyone on it checked in, goes to the desk. */
-  var CANCEL_ERR = { checked_in: "You have already checked in. Ask the desk to change your booking.", desk: "The desk has this booking. Ask the desk to cancel it.", notfound: "We could not find your booking. Please register again.", session: "This session is no longer open", throttled: "Too many submissions from this network" };
+  var CANCEL_ERR = { checked_in: "You have already checked in. Ask the desk to change your booking.", desk: "The desk has this booking. Ask the desk to cancel it.", notfound: GONE_ASK_DESK, session: "This session is no longer open", throttled: "Too many submissions from this network" };
   $("#cancel-booking").addEventListener("click", async function () {
     var d = current; if (!d || !d.session) return;
     var k = kindOfRecord(d);
@@ -8034,8 +8055,16 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       r = k === "guest" ? await sbClient().rpc("petromin_invite_cancel", { p_invite_no: d.bookingNo, p_phone: d.phone, p_session_id: d.session.id })
         : await sbClient().rpc("rider_cancel", { p_booking_no: d.bookingNo, p_proof_phone: d.phone, p_session_id: d.session.id });
     } catch (e) { r = { error: e }; }
+    if (!r || r.error || !r.data) { btn.disabled = false; setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
+    // rider_cancel knows the party only by its number on its night: one the desk moved (staff_rider_party_move) is
+    // 'notfound' there, so rider_lookup is asked where it went and the ticket becomes the moved booking (Cancel again).
+    if (!r.data.ok && (r.data.error === "moved" || r.data.error === "notfound" && k !== "guest")) {
+      var mv = r.data;
+      if (mv.error !== "moved") { var q = null; try { q = await lookupCall(d.bookingNo, d.phone, d.session.id); } catch (e) { q = null; } mv = q && !q.error && q.data; }
+      if (current !== d) { btn.disabled = false; return; }
+      if (mv && mv.ok === false && mv.error === "moved") { await showMoved(d, mv); btn.disabled = false; return; }
+    }
     btn.disabled = false;
-    if (!r || r.error || !r.data) { setNote(noAnswer(r) ? "Could not reach the server" : "We could not save this. Please try again."); return; }
     if (!r.data.ok) { setNote(CANCEL_ERR[r.data.error] || "We could not save this. Please try again."); return; }
     track(STEPS, "cancel");
     try { localStorage.removeItem(STORE); } catch (e) {}
@@ -8743,7 +8772,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     // customer_signup's DUPLICATE names neither the email nor the mobile, and the checks before it found neither: both are named.
     else if (/23505|DUPLICATE/i.test(m)) setError("f-ac-email", true, "An account with this email or mobile number already exists. Sign in to book with it.");
     else if (/RATE_LIMITED/.test(m)) { showBanner(TOO_MANY); return; }
-    else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#ac-pwd").value; setError("f-ac-pwd", true, !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "Use at least 8 characters, with an upper-case letter and a number." : "This password is too easy to guess. Choose another."); }
+    else if (/WEAK_PASSWORD/.test(m)) setError("f-ac-pwd", true, "This password is too easy to guess. Choose another.");
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
     else { showBanner(NET); return; }
@@ -8752,7 +8781,11 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
 
   /* ── Signed in: who is booking, the company they are from, and what the account still owes ── */
   function paintWho() { $("#ac-who").textContent = acct ? t("Booking as {name}", { name: acct.name || "" }) + (acct.email ? " · " + acct.email : "") : ""; }
+  // The account signed out last: the next sign-in may be another person's on this phone, whose details step never shows
+  // that account's company, height or emergency contact (the same person signing in again keeps what was typed).
+  var outId = null;
   function guestSignedOut() {
+    if (acct) outId = acct.id;
     acct = null; prof = null; emRetry = false;
     if (paneAt(step) !== "account") { returnTo = step; goStep(stepOf("account")); }
     acShow("signin"); paintWho();
@@ -8768,6 +8801,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     return {
       prof: row,
       em: em.error ? (absent(em.error) ? "absent" : null) : (Array.isArray(em.data) ? em.data[0] || null : null),
+      emErr: !!em.error && !absent(em.error),
       fix: !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [],
       about: !ab.error && Array.isArray(ab.data) ? ab.data[0] || null : null
     };
@@ -8775,8 +8809,14 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   async function enterDetails() {
     var a = await readAccount();
     if (a.signedOut) { guestSignedOut(); return; }
-    if (a.error) { showBanner(NET); return; }
+    // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
+    if (a.error || a.emErr) { showBanner(NET); return; }
     prof = a.prof;
+    if (outId && outId !== acct.id) {
+      ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
+      var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+    }
+    outId = null;
     acct.name = prof.name || acct.name; acct.email = prof.email || acct.email; acct.phone = prof.phone || acct.phone;
     var fix = a.fix, flag = function (k) { return fix.indexOf(k) >= 0; };
     var hasEm = a.em === "absent" || !!(a.em && a.em.emergency_name && a.em.emergency_phone && a.em.emergency_relation);
@@ -8921,7 +8961,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   }
   // The account is forgotten: Register another, or a booking of another kind brought on the screen.
   function guestForget() {
-    acct = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
+    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
     ["ac-ident", "ac-spwd", "ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-pwd2", "ac-height", "ac-company", "ac-xheight", "em-name", "em-phone", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; });
     // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
     ["ac-nat", "em-rel", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
@@ -8961,6 +9001,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     loadSessions();
   }
   var TYPE_SHUT = "That bike type is closed for this ride. Choose another.";
+  var NIGHT_FULL = "That night is full. Choose another night. Your booking has not changed.";
   // The booking itself: the account's, on the night and bike picked, from the company typed.
   async function guestSubmit(data) {
     if (!acct) { guestSignedOut(); return; }
@@ -8993,6 +9034,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
         failBanner("We could not find your booking. Please register again."); return;
       }
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
+      // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
+      if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
       if (d.error === "fix") { await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); showBanner("Your account still needs a few details before it can book."); } return; }
       failBanner("We could not save this. Please try again."); return;
     }
