@@ -27,5 +27,7 @@ export default function SiteForm({ name, markup, run, lang }: { name: string; ma
     ran.current = true;
     run({ lang, db: { url: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "" }, booking: bookingUrl() });
   }, [lang, run]);
+  // A pop-up open when the rider leaves (a header link, Back) would leave body.modal-open, so no later page scrolls.
+  useEffect(() => () => document.body.classList.remove("modal-open"), []);
   return <div className={`mmf mmf-${name}`} dangerouslySetInnerHTML={{ __html: markup }} />;
 }

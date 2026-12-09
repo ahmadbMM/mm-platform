@@ -401,7 +401,7 @@ html:is([lang="ar"], [lang="ur"]) .desk-h { font-family: var(--f-ar); font-weigh
   .desk-top { flex-direction: column; align-items: stretch; }
   .desk-qr { align-self: center; }
   .desk-row { flex-wrap: wrap; }
-  .desk-acts { display: flex; width: 100%; margin-inline-start: 70px; }
+  .desk-acts { display: flex; flex-wrap: wrap; gap: 6px; width: calc(100% - 70px); margin-inline-start: 70px; }
 }
 
 /* Changing a locker: its evening above the cabinet, with Cancel. */

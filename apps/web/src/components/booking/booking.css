@@ -280,8 +280,8 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-rl-chip svg { flex: none; }
 .tk-rl-chip:hover { background: rgba(138, 92, 20, .14); }
 .tk-rl-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.tk-live .tk-rl-chip { border-color: #f2c66d; background: transparent; color: #f2c66d; }
-.tk-live .tk-rl-chip:hover { background: #262524; }
+.tk-live:not(.ev-vlap):not(.ev-defe5k):not(.ev-blood):not(.ev-yoga):not(.ev-farm):not(.ev-ktri):not(.ev-paint) .tk-rl-chip { border-color: #f2c66d; background: transparent; color: #f2c66d; }
+.tk-live:not(.ev-vlap):not(.ev-defe5k):not(.ev-blood):not(.ev-yoga):not(.ev-farm):not(.ev-ktri):not(.ev-paint) .tk-rl-chip:hover { background: #262524; }
 .tk-rl-dlg .tk-dlg-in { padding-top: 22px; }
 .tk-rl-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tk-rl-acts button { min-width: 0; min-height: 48px; padding: 0 6px; border-radius: 10px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919;
@@ -702,9 +702,9 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-card.ev-blood.tk-wl { border: 1.5px dashed #b98a1a; }
 .tk-bld-plate { border-bottom: 1px solid rgba(11, 31, 22, .12); }
 .tk-card.ev-blood.tk-today::after { background: #0b1f16; }
-.tk-card.ev-blood.tk-live :is(.tk-name, .tk-when .tk-when-d, .tk-when .tk-venue, .tk-when .tk-route, .tk-stages li.cur .tk-st-l) { color: #0b1f16; }
-.tk-card.ev-blood.tk-live :is(.tk-label, .tk-when, .tk-riders-h, .tk-total > span, .tk-line, .tk-qr-hold span, .tk-addons-h, .tk-ad-q, .tk-stages li, .tk-st-s, .tk-reveal) { color: rgba(11, 31, 22, .68); }
-.tk-card.ev-blood.tk-live :is(.tk-num, .tk-dw, .tk-when .go, .tk-cd, .tk-note.go, .tk-ok) { color: #0b1f16; }
+.tk-card.ev-blood.tk-live :is(.tk-name, .tk-when .tk-when-d, .tk-when .tk-venue, .tk-when .tk-route, .tk-stages li.cur .tk-st-l, .tk-rt-n) { color: #0b1f16; }
+.tk-card.ev-blood.tk-live :is(.tk-label, .tk-when, .tk-riders-h, .tk-total > span, .tk-line, .tk-qr-hold span, .tk-addons-h, .tk-ad-q, .tk-rider-pay > .tk-amt, .tk-stages li, .tk-st-s, .tk-rt-k, .tk-rt-m, .tk-rt-osm, .tk-reveal) { color: rgba(11, 31, 22, .68); }
+.tk-card.ev-blood.tk-live :is(.tk-num, .tk-dw, .tk-when .go, .tk-cd, .tk-note.go, .tk-ok, .tk-rt-a) { color: #0b1f16; }
 .tk-card.ev-blood.tk-live .tk-note.warn { color: #8a5300; }
 .tk-card.ev-blood.tk-live :is(.tk-head, .tk-when, .tk-rider, .tk-addons, .tk-more-btn) { border-color: rgba(11, 31, 22, .12); }
 .tk-card.ev-blood.tk-live :is(.tk-q, .tk-type) { background: #e6f2ec; color: #0b1f16; border-color: rgba(11, 31, 22, .12); }

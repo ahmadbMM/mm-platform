@@ -2,3 +2,8 @@
    form: on its own page it filled the screen (min-height: 100vh), which left a gap above the site's footer. */
 .mmf-page .mmf { min-height: 0; }
 .mmf-page { padding-block: 20px 4px; }
+/* Inside the site the fixed header (.mm-nav, z-index 60, 52px) is drawn over the page: a form's pop-up and its scrim go
+   above it (under the preview bar, 90), and a stuck side column clears it. */
+.mmf-page :is(.mmf-saturday, .mmf-farmhouse, .mmf-lockers) .modal,
+.mmf-page .mmf-community .pv-backdrop { z-index: 80; }
+.mmf-page .mmf-community .side { top: 76px; }

@@ -76,7 +76,8 @@
 @media (min-width: 900px) {
   .acm-split { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 28px; align-items: start; }
   .acm-pane { display: block; }
-  .acm-menu { position: sticky; top: 16px; }
+  /* clear of the site's fixed 52px header (.mm-nav), and its own scroll when taller than the screen */
+  .acm-menu { position: sticky; top: 68px; max-height: calc(100vh - 84px); overflow-y: auto; }
   .acm-split:not(.acm-has-pg) a.acm-row[data-row="personal"] { background: var(--acm-go-wash); }
   .acm a.acm-back { display: none; }
   .acm .acm-pg-h { margin: 0 0 14px; font-size: 20px; letter-spacing: 0; }
