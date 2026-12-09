@@ -3286,6 +3286,8 @@ var MMAccount = (function () {
     }
     // A password staff issued (a temporary one) is replaced before the account is used, as the booking site asks.
     var ps = await rpc("customer_pwd_state", { p_id: row.id, p_token: row.session_token });
+    // fails closed: a check that did not answer never lets a temporary password through
+    if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     return { row: row };
   }

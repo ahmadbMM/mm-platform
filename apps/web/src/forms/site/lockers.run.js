@@ -1213,6 +1213,8 @@ var FORM_T = {
   "Your lockers are reserved": "حُجزت خزائنك",
   "Your locker is reserved": "حُجزت خزانتك",
   "Paid from your wallet": "مدفوعة من محفظتك",
+  "Paid at the desk": "مدفوعة في المكتب",
+  "No charge": "بدون رسوم",
   "Locker {n} was just taken. Pick another.": "حُجزت الخزانة {n} للتو. اختر خزانة أخرى.",
   "Up to 3 lockers per account for each time.": "حتى 3 خزائن لكل حساب في الوقت الواحد.",
   "Locker {n} is taken. Pick another.": "الخزانة {n} محجوزة. اختر خزانة أخرى.",
@@ -1354,6 +1356,8 @@ var FORM_T = {
   "Your lockers are reserved": "Semua loker Anda sudah dipesan",
   "Your locker is reserved": "Loker Anda sudah dipesan",
   "Paid from your wallet": "Dibayar dari dompet Anda",
+  "Paid at the desk": "Dibayar di loket",
+  "No charge": "Gratis",
   "Locker {n} was just taken. Pick another.": "Loker {n} baru saja dipesan orang lain. Pilih yang lain.",
   "Up to 3 lockers per account for each time.": "Maksimal 3 loker per akun untuk setiap waktu.",
   "Locker {n} is taken. Pick another.": "Loker {n} sudah terisi. Pilih yang lain.",
@@ -1495,6 +1499,8 @@ var FORM_T = {
   "Your lockers are reserved": "Semua loker anda telah ditempah",
   "Your locker is reserved": "Loker anda telah ditempah",
   "Paid from your wallet": "Dibayar dengan dompet anda",
+  "Paid at the desk": "Dibayar di kaunter",
+  "No charge": "Percuma",
   "Locker {n} was just taken. Pick another.": "Loker {n} baru sahaja ditempah orang lain. Pilih yang lain.",
   "Up to 3 lockers per account for each time.": "Sehingga 3 loker bagi setiap akaun untuk setiap masa.",
   "Locker {n} is taken. Pick another.": "Loker {n} telah ditempah. Pilih yang lain.",
@@ -1636,6 +1642,8 @@ var FORM_T = {
   "Your lockers are reserved": "Deine Schließfächer sind reserviert",
   "Your locker is reserved": "Dein Schließfach ist reserviert",
   "Paid from your wallet": "Mit deinem Guthaben bezahlt",
+  "Paid at the desk": "Am Schalter bezahlt",
+  "No charge": "Kostenlos",
   "Locker {n} was just taken. Pick another.": "Schließfach {n} wurde gerade vergeben. Wähle ein anderes.",
   "Up to 3 lockers per account for each time.": "Bis zu 3 Schließfächer pro Konto und Zeitfenster.",
   "Locker {n} is taken. Pick another.": "Schließfach {n} ist belegt. Wähle ein anderes.",
@@ -1777,6 +1785,8 @@ var FORM_T = {
   "Your lockers are reserved": "Tus taquillas están reservadas",
   "Your locker is reserved": "Tu taquilla está reservada",
   "Paid from your wallet": "Pagado con tu saldo",
+  "Paid at the desk": "Pagado en el mostrador",
+  "No charge": "Sin cargo",
   "Locker {n} was just taken. Pick another.": "Alguien acaba de reservar la taquilla {n}. Elige otra.",
   "Up to 3 lockers per account for each time.": "Hasta 3 taquillas por cuenta en cada horario.",
   "Locker {n} is taken. Pick another.": "La taquilla {n} está ocupada. Elige otra.",
@@ -1918,6 +1928,8 @@ var FORM_T = {
   "Your lockers are reserved": "Vos casiers sont réservés",
   "Your locker is reserved": "Votre casier est réservé",
   "Paid from your wallet": "Payé avec votre solde",
+  "Paid at the desk": "Payé à l’accueil",
+  "No charge": "Gratuit",
   "Locker {n} was just taken. Pick another.": "Le casier {n} vient d’être pris. Choisissez-en un autre.",
   "Up to 3 lockers per account for each time.": "Jusqu’à 3 casiers par compte pour chaque créneau.",
   "Locker {n} is taken. Pick another.": "Le casier {n} est pris. Choisissez-en un autre.",
@@ -2059,6 +2071,8 @@ var FORM_T = {
   "Your lockers are reserved": "Seus cacifos estão reservados",
   "Your locker is reserved": "Seu cacifo está reservado",
   "Paid from your wallet": "Pago com sua carteira",
+  "Paid at the desk": "Pago no balcão",
+  "No charge": "Sem custo",
   "Locker {n} was just taken. Pick another.": "O cacifo {n} acabou de ser reservado. Escolha outro.",
   "Up to 3 lockers per account for each time.": "Até 3 cacifos por conta em cada horário.",
   "Locker {n} is taken. Pick another.": "O cacifo {n} está ocupado. Escolha outro.",
@@ -2200,6 +2214,8 @@ var FORM_T = {
   "Your lockers are reserved": "Naka-reserve na ang iyong mga locker",
   "Your locker is reserved": "Naka-reserve na ang iyong locker",
   "Paid from your wallet": "Binayaran mula sa iyong wallet",
+  "Paid at the desk": "Binayaran sa desk",
+  "No charge": "Walang bayad",
   "Locker {n} was just taken. Pick another.": "Kakakuha lang ng locker {n}. Pumili ng iba.",
   "Up to 3 lockers per account for each time.": "Hanggang 3 locker bawat account sa bawat oras.",
   "Locker {n} is taken. Pick another.": "Kuha na ang locker {n}. Pumili ng iba.",
@@ -2341,6 +2357,8 @@ var FORM_T = {
   "Your lockers are reserved": "Ваши шкафчики забронированы",
   "Your locker is reserved": "Ваш шкафчик забронирован",
   "Paid from your wallet": "Оплачено из кошелька",
+  "Paid at the desk": "Оплачено на стойке",
+  "No charge": "Бесплатно",
   "Locker {n} was just taken. Pick another.": "Шкафчик {n} только что заняли. Выберите другой.",
   "Up to 3 lockers per account for each time.": "Не больше 3 шкафчиков на один аккаунт в одно и то же время.",
   "Locker {n} is taken. Pick another.": "Шкафчик {n} занят. Выберите другой.",
@@ -2482,6 +2500,8 @@ var FORM_T = {
   "Your lockers are reserved": "آپ کے لاکرز بک ہو گئے ہیں",
   "Your locker is reserved": "آپ کا لاکر بک ہو گیا ہے",
   "Paid from your wallet": "آپ کے والٹ سے ادا کیا گیا",
+  "Paid at the desk": "ڈیسک پر ادا کیا گیا",
+  "No charge": "مفت",
   "Locker {n} was just taken. Pick another.": "لاکر {n} ابھی ابھی بک ہو گیا۔ کوئی اور لاکر منتخب کریں۔",
   "Up to 3 lockers per account for each time.": "ایک اکاؤنٹ ایک ہی وقت کے لیے زیادہ سے زیادہ 3 لاکرز بک کر سکتا ہے۔",
   "Locker {n} is taken. Pick another.": "لاکر {n} بک ہو چکا ہے۔ کوئی اور لاکر منتخب کریں۔",
@@ -2623,6 +2643,8 @@ var FORM_T = {
   "Your lockers are reserved": "आपके लॉकर बुक हो गए हैं",
   "Your locker is reserved": "आपका लॉकर बुक हो गया है",
   "Paid from your wallet": "आपके वॉलेट से भुगतान हो गया",
+  "Paid at the desk": "डेस्क पर भुगतान हो गया",
+  "No charge": "निःशुल्क",
   "Locker {n} was just taken. Pick another.": "लॉकर {n} अभी-अभी बुक हो गया। कोई दूसरा लॉकर चुनें।",
   "Up to 3 lockers per account for each time.": "एक खाता एक ही समय के लिए अधिकतम 3 लॉकर बुक कर सकता है।",
   "Locker {n} is taken. Pick another.": "लॉकर {n} बुक हो चुका है। कोई दूसरा लॉकर चुनें।",
@@ -2764,6 +2786,8 @@ var FORM_T = {
   "Your lockers are reserved": "तपाईंका लकरहरू बुक भए",
   "Your locker is reserved": "तपाईंको लकर बुक भयो",
   "Paid from your wallet": "तपाईंको वालेटबाट भुक्तानी भयो",
+  "Paid at the desk": "डेस्कमा भुक्तानी भयो",
+  "No charge": "निःशुल्क",
   "Locker {n} was just taken. Pick another.": "लकर {n} भर्खरै बुक भयो। अर्को लकर छान्नुहोस्।",
   "Up to 3 lockers per account for each time.": "एउटा खाताले एउटै समयका लागि बढीमा 3 वटा लकर बुक गर्न सक्छ।",
   "Locker {n} is taken. Pick another.": "लकर {n} बुक भइसकेको छ। अर्को लकर छान्नुहोस्।",
@@ -2905,6 +2929,8 @@ var FORM_T = {
   "Your lockers are reserved": "আপনার লকারগুলো বুক হয়েছে",
   "Your locker is reserved": "আপনার লকার বুক হয়েছে",
   "Paid from your wallet": "আপনার ওয়ালেট থেকে পরিশোধিত",
+  "Paid at the desk": "ডেস্কে পরিশোধিত",
+  "No charge": "বিনামূল্যে",
   "Locker {n} was just taken. Pick another.": "লকার {n} এইমাত্র বুক হয়ে গেছে। অন্য একটি লকার বেছে নিন।",
   "Up to 3 lockers per account for each time.": "একটি অ্যাকাউন্ট একই সময়ের জন্য সর্বোচ্চ 3টি লকার বুক করতে পারে।",
   "Locker {n} is taken. Pick another.": "লকার {n} বুক হয়ে গেছে। অন্য একটি লকার বেছে নিন।",
@@ -3046,6 +3072,8 @@ var FORM_T = {
   "Your lockers are reserved": "您的储物柜均已预订",
   "Your locker is reserved": "您的储物柜已预订",
   "Paid from your wallet": "已用钱包付款",
+  "Paid at the desk": "已在服务台付款",
+  "No charge": "免费",
   "Locker {n} was just taken. Pick another.": "储物柜 {n} 刚刚被订走。请另选一个。",
   "Up to 3 lockers per account for each time.": "每个账户在同一时段最多可预订 3 个储物柜。",
   "Locker {n} is taken. Pick another.": "储物柜 {n} 已被预订。请另选一个。",
@@ -3187,6 +3215,8 @@ var FORM_T = {
   "Your lockers are reserved": "ロッカーを予約しました",
   "Your locker is reserved": "ロッカーを予約しました",
   "Paid from your wallet": "ウォレットで支払い済み",
+  "Paid at the desk": "受付で支払い済み",
+  "No charge": "無料",
   "Locker {n} was just taken. Pick another.": "ロッカー{n}は、たった今ほかの方が予約しました。別のロッカーを選んでください。",
   "Up to 3 lockers per account for each time.": "予約できるのは、1つのアカウントにつき同じ時間帯で3つまでです。",
   "Locker {n} is taken. Pick another.": "ロッカー{n}は予約済みです。別のロッカーを選んでください。",
@@ -3332,6 +3362,8 @@ var MMAccount = (function () {
     }
     // A password staff issued (a temporary one) is replaced before the account is used, as the booking site asks.
     var ps = await rpc("customer_pwd_state", { p_id: row.id, p_token: row.session_token });
+    // fails closed: a check that did not answer never lets a temporary password through
+    if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     return { row: row };
   }
@@ -6798,6 +6830,7 @@ var qrcode = function() {
     acct = null; wallet = undefined; mine = []; pay = null; names = {}; namesKey = "";
     forgetAcct();
     if (changing) leaveChange();
+    resetAccountForms(); // as quietOut: the next person never finds the last rider's sign-up details
     showBanner("You were signed out. Sign in again to reserve.");
     paintWho(); paintMine(); openAccount("signin");
   }
@@ -6826,7 +6859,7 @@ var qrcode = function() {
     return true;
   }
   function mineOf(x) {
-    return { id: String(x.id), booking_id: x.booking_id || null, day: x.day, period: x.period, status: String(x.status || ""), pay: x.pay || null, paid: x.paid === true,
+    return { id: String(x.id), booking_id: x.booking_id || null, day: x.day, period: x.period, status: String(x.status || ""), pay: x.pay || null, paid: x.paid === true, price: x.price == null || x.price === "" || isNaN(Number(x.price)) ? null : Number(x.price),
       billPaid: x.bill_paid === true, code: x.code != null && String(x.code) ? String(x.code) : null, name: clean(x.name) };
   }
   var P_ORDER = { early: 0, pm: 1, both: 2, late: 3 };
@@ -6837,7 +6870,8 @@ var qrcode = function() {
       .sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : (P_ORDER[a.period] - P_ORDER[b.period]) || byNumber(a.code || "", b.code || ""); });
   }
   // How a locker is paid, in the booking app's words (lkPaidWallet, lkPayDesk); one on a booking is on its bill.
-  function payText(r) { return r.booking_id ? tr("On your booking") : r.pay === "wallet" && r.paid ? tr("Paid from your wallet") : tr("Pay at the desk"); }
+  // paid: its receipt, or its till lines paid at the desk (customer_lockers); price 0: on the house
+  function payText(r) { return r.booking_id ? tr("On your booking") : r.pay === "wallet" && r.paid ? tr("Paid from your wallet") : r.paid ? tr("Paid at the desk") : r.price === 0 ? tr("No charge") : tr("Pay at the desk"); }
   function deskRow(r) {
     var mayChange = r.status === "reserved" && !(r.booking_id && r.billPaid), mayDrop = mayChange && !r.booking_id;
     return '<li class="desk-row"><span class="desk-n" aria-hidden="true">' + (r.code ? esc(r.code) : '<svg><use href="#i-lock"/></svg>') + "</span>" +
@@ -6959,6 +6993,7 @@ var qrcode = function() {
       paintPick(); loadBoard(); return;
     }
     if (/LOCKERS_FULL/.test(m)) { setErr("f-cab", "The lockers for that time are all taken."); loadBoard(); return; }
+    if (/LOCKER_LIMIT/.test(m)) { setErr("f-cab", "Up to 3 lockers per account for each time."); loadMine(); return; }
     if (/WALLET_SHORT/.test(m)) { setErr("f-cab", "Not enough in the wallet."); loadWallet(); return; }
     if (/RATE_LIMITED/.test(m)) { showBanner(SITE_TOO_MANY); return; }
     showBanner(NET);
@@ -6969,7 +7004,7 @@ var qrcode = function() {
   function paintRemove() {
     if (!dropping) return;
     $("#rm-title").textContent = dropping.code ? tr("Remove locker {n}?", { n: dropping.code }) : tr("Remove this locker?");
-    $("#rm-body").hidden = !(dropping.pay === "wallet" && dropping.paid);
+    $("#rm-body").hidden = !(dropping.paid && dropping.price !== 0); // wallet or desk-paid money goes back to the wallet (_lk_money_back)
   }
   $("#rm-keep").addEventListener("click", function () { if (!busy) closeModal(); });
   $("#rm-go").addEventListener("click", async function () {
@@ -7128,7 +7163,14 @@ var qrcode = function() {
       loadBoard(); return;
     }
     if (/LOCKERS_FULL/.test(m)) { backToPick(); setErr("f-cab", "The lockers for that time are all taken."); loadBoard(); return; }
-    if (/LOCKER_LIMIT/.test(m)) { showBanner("Up to 3 lockers per account for each time."); loadMine(); return; }
+    // the lockers held read again, the picks cut to what is left, and the rider back on the cabinet (never left to Reserve again)
+    if (/LOCKER_LIMIT/.test(m)) {
+      loadMine().then(function () {
+        if (board) settle(true);
+        if (view !== "landing") { backToPick(); setErr("f-cab", "Up to 3 lockers per account for each time."); }
+      });
+      return;
+    }
     if (/LOCKER_NOT_OPEN/.test(m)) { backToPick(); showBanner("That time is over or closed. Pick another."); loadEvenings().then(loadBoard); return; }
     if (/LOCKER_PICK/.test(m)) { backToPick(); setErr("f-cab", "Pick a locker"); return; }
     if (/LOCKER_PAY/.test(m)) { pay = null; paintReview(); setErr("f-pay", "Choose how to pay"); focusField("f-pay"); return; }

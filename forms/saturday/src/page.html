@@ -4629,6 +4629,8 @@ var MMAccount = (function () {
     }
     // A password staff issued (a temporary one) is replaced before the account is used, as the booking site asks.
     var ps = await rpc("customer_pwd_state", { p_id: row.id, p_token: row.session_token });
+    // fails closed: a check that did not answer never lets a temporary password through
+    if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     return { row: row };
   }
@@ -5113,7 +5115,16 @@ var MMAccount = (function () {
   var reTimer = null;
   function watchOpens() {
     clearTimeout(reTimer); reTimer = null;
-    if (landState() !== "opens") return;
+    var st = landState();
+    // Fully booked with no waitlist: read again when the next listed ride opens (and every five minutes), so the
+    // landing moves on to it without a reload.
+    if (st === "fbk") {
+      var nx = (rides || []).filter(function (x) { return !fbkOf(x) && !bookable(x) && opensAt(x) > 0; })[0];
+      var w2 = nx ? opensAt(nx) - Date.now() : 0;
+      reTimer = setTimeout(rereadRides, w2 > 0 ? Math.min(w2 + 5000, 300e3) : nx ? 60e3 : 300e3);
+      return;
+    }
+    if (st !== "opens") return;
     var wait = opensAt(landRide()) - Date.now();
     reTimer = setTimeout(rereadRides, wait > 0 ? Math.min(wait + 5000, 864e5) : 60e3);
   }
@@ -5129,7 +5140,7 @@ var MMAccount = (function () {
   }
   document.addEventListener("visibilitychange", function () {
     var st = gone() ? "" : landState();
-    if (document.visibilityState === "visible" && (st === "opens" || st === "none")) rereadRides();
+    if (document.visibilityState === "visible" && (st === "opens" || st === "none" || st === "fbk")) rereadRides();
   }, OWN);
   onStop(function () { clearTimeout(reTimer); clearTimeout(autoTimer); });
 
@@ -5837,10 +5848,30 @@ var MMAccount = (function () {
       fix: !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : []
     };
   }
+  // The account whose answers the details boxes hold: another account signed in on this page (a shared phone, after a
+  // forced sign-out) starts from empty boxes, never the last rider's birth date, nationality, WhatsApp or emergency contact.
+  var detailsFor = null;
+  function resetDetails() {
+    ["#birth-d", "#birth-m", "#birth-y"].forEach(function (x) { $(x).value = ""; }); buildDob();
+    $("#nat").value = ""; $("#nat").classList.add("ph");
+    $("#ig").value = ""; $("#xheight").value = "";
+    waSame = null; $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); });
+    setCcDigits("966", WPK); $("#wa").value = "";
+    ["xem", "xem2"].forEach(function (p) {
+      if (!$("#" + p + "-name")) return;
+      $("#" + p + "-name").value = ""; $("#" + p + "-phone").value = "";
+      $("#" + p + "-cc").value = "SA+966"; emCcFace(p);
+      $("#" + p + "-rel").value = ""; $("#" + p + "-rel").classList.add("ph");
+    });
+    if ($("#xem2-box")) emOpen2("xem", false);
+    bike = null; group = null; pickRadio("#bikes", null); pickRadio("#groups", null);
+  }
   async function enterDetails() {
     var a = await readAccount();
     if (a.signedOut) { signedOut(); return; }
     if (a.error) { showBanner(NET); return; }
+    if (detailsFor && detailsFor !== acct.id) resetDetails();
+    detailsFor = acct.id;
     prof = a.prof;
     acct.name = prof.name || acct.name; acct.email = prof.email || acct.email; acct.phone = (a.wa && a.wa !== "absent" && a.wa.phone) || prof.phone || acct.phone;
     var fix = a.fix, flag = function (k) { return fix.indexOf(k) >= 0; };
@@ -6138,7 +6169,8 @@ var MMAccount = (function () {
       '<span class="d-hub-go">' + esc(tr("Community")) + '<svg aria-hidden="true"><use href="#i-go"/></svg></span>';
   }
   // Off to the members' area: the booking app is not opened over it.
-  $("#done-hub").addEventListener("click", function () { clearTimeout(autoTimer); leaving = true; });
+  // a click that opens Community in another tab or window leaves this page in front: Open my booking keeps working
+  $("#done-hub").addEventListener("click", function (e) { if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; clearTimeout(autoTimer); leaving = true; });
   // The booking in the app, signed in there by a one-time code (customer_handoff_create; the app
   // reads ?signin=). Without a code, the app's My Bookings, where the rider signs in themselves.
   async function openBooking() {

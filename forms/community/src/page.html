@@ -4808,6 +4808,8 @@ var MMAccount = (function () {
     }
     // A password staff issued (a temporary one) is replaced before the account is used, as the booking site asks.
     var ps = await rpc("customer_pwd_state", { p_id: row.id, p_token: row.session_token });
+    // fails closed: a check that did not answer never lets a temporary password through
+    if (ps.error) return { error: /RATE_LIMITED/.test(errText(ps.error)) ? "busy" : "network" };
     if (ps.data === true) return { error: "temp" };
     return { row: row };
   }
@@ -5598,7 +5600,7 @@ var MMAccount = (function () {
     var v = clean(raw).replace(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.|www\.|m\.|mobile\.)?linkedin\.com\//i, "").replace(/[?#].*$/, "").replace(/^[@\/\s]+|[\/\s]+$/g, "");
     if (/^in\//i.test(v)) v = v.slice(3);
     try { v = encodeURIComponent(decodeURIComponent(v)).replace(/%2F/gi, "/"); } catch (e) {}
-    return v.slice(0, 100);
+    return v; // never cut: a cut (maybe mid-%XX) slug is a link to nobody; over 100 it fails the check and is asked again
   }
   // A pasted profile link or an @handle reads as the handle as soon as the box is left.
   $("#ig").addEventListener("input", function () { clearMsg("f-ig"); });
@@ -6205,6 +6207,7 @@ var MMAccount = (function () {
       if (!tok) { showBanner(k("Could not reach the server. Please try again.")); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true, needGender: false, needHeight: false, consented: false, news: news };
       forgetTrack(); // an application link kept on this device is someone else's: a new account has none
+      claimInvite(id);
       $("#pwd").value = "";
       ev("made");
       await saveConsents();
@@ -6316,7 +6319,7 @@ var MMAccount = (function () {
       var el = $("#" + x[0]); if (!el || (el.hidden && x[0] !== "f-li")) return;
       if (pl.flagged.indexOf(x[1]) >= 0) { var l = $("label:not(.cc-wrap):not(.sub), .label", el); if (l) { var n = document.createElement("span"); n.className = "flag"; n.textContent = tr("Please check"); l.appendChild(n); } return; }
       if (pl.skip.indexOf(x[1]) < 0) return;
-      if (Object.keys(runChecks([x[0]]).hard).length) return; // a saved answer that would not pass is asked again
+      if (Object.keys(runChecks(x[0] === "f-wa" ? ["f-wa", "f-wanum"] : [x[0]]).hard).length) return; // a saved answer that would not pass is asked again
       el.hidden = true; el.setAttribute("data-skipped", "");
       if (x[0] === "f-wa") { $("#f-wanum").hidden = true; $("#f-wanum").setAttribute("data-skipped", ""); }
     });
@@ -6453,7 +6456,7 @@ var MMAccount = (function () {
       }
       // Who invited them, when they came by a member's link (member_invite_code in the booking app). A separate call:
       // the application is already in, so a failure here costs only the "Invited by" line.
-      var inv = knownInvite();
+      var inv = knownInvite(acct.id);
       if (inv) { try { await rpc("community_app_invited", { p_id: acct.id, p_token: acct.token, p_code: inv }); } catch (x) {} try { localStorage.removeItem(INV_KEY); } catch (x) {} }
       ev("sent"); evFlush(true);
       showSuccess({ name: acct.name, phone: acct.phone, email: acct.email, track: res.track });
@@ -6516,9 +6519,16 @@ var MMAccount = (function () {
     // next person signing in here never gets the last applicant's link, whose page names them and can hold a change link.
     var tk = knownTrack();
     if (tk && tk.c !== row.id) { if (tk.t === me.track) rememberTrack(tk.t, tk.at, row.id); else forgetTrack(); }
+    claimInvite(row.id);
     if (me.member) { showMember(); return; }
     // The emergency contact on the account: asked when there is none. A database without customer_emergency asks
     // nothing; one that answers three columns offers no second.
+    // A failed read is tried once more, then the rider stops here: never asked again with empty boxes and the
+    // account's contact replaced.
+    if (em.error && !absent(em.error)) {
+      em = await rpc("customer_emergency", { p_id: row.id, p_token: row.session_token });
+      if (em.error && !absent(em.error)) { showBanner(k("Could not reach the server. Please try again.")); return; }
+    }
     var er = !em.error && Array.isArray(em.data) ? em.data[0] || null : null;
     acct.needEm = em.error ? !absent(em.error) : !(er && er.emergency_name && er.emergency_phone && er.emergency_relation) || fl.indexOf("emergency") >= 0;
     noEm2 = !!er && !("emergency2_name" in er);
@@ -6738,7 +6748,15 @@ var MMAccount = (function () {
   // brings them back here without it; thirty days, then it is forgotten.
   var INV_KEY = "mm-community-inv";
   (function () { var c = new URLSearchParams(location.search).get("inv"); if (/^[0-9a-f]{16}$/.test(c || "")) { try { localStorage.setItem(INV_KEY, JSON.stringify({ c: c, at: Date.now() })); } catch (e) {} } })();
-  function knownInvite() { try { var v = JSON.parse(localStorage.getItem(INV_KEY) || "null"); return v && /^[0-9a-f]{16}$/.test(v.c) && Date.now() - v.at < 2592e6 ? v.c : ""; } catch (e) { return ""; } }
+  // who: the first account signed in or made after the link was opened; another account on this device drops it, so
+  // on a shared phone the next applicant is never recorded as invited by someone else's link.
+  function knownInvite(who) { try { var v = JSON.parse(localStorage.getItem(INV_KEY) || "null"); return v && /^[0-9a-f]{16}$/.test(v.c) && Date.now() - v.at < 2592e6 && (!v.who || v.who === who) ? v.c : ""; } catch (e) { return ""; } }
+  function claimInvite(who) {
+    try {
+      var v = JSON.parse(localStorage.getItem(INV_KEY) || "null"); if (!v || !who) return;
+      if (v.who && v.who !== who) localStorage.removeItem(INV_KEY); else if (!v.who) { v.who = who; localStorage.setItem(INV_KEY, JSON.stringify(v)); }
+    } catch (e) {}
+  }
   function trackUrl(tok) { return location.origin + location.pathname + "?track=" + tok + "&lang=" + lang; }
   // at: when it was sent (community_track's sent_at), else the day it is first kept; opening its page again keeps that day.
   // who: the account it was sent from. Thirty days after it was last kept (sent, or its page opened), it is forgotten.
