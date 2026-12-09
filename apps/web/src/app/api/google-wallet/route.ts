@@ -18,9 +18,11 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  let bookingId = "", groupIds: string[] = [];
+  let bookingId = "", groupIds: string[] = [], lang = "";
   try {
-    const b = (await req.json()) as { bookingId?: unknown; groupIds?: unknown };
+    const b = (await req.json()) as { bookingId?: unknown; groupIds?: unknown; lang?: unknown };
+    // the page's language: the booking app makes the pass in it, or in English where it does not speak it (2026-12-09)
+    lang = typeof b.lang === "string" && /^[a-z]{2}$/.test(b.lang) ? b.lang : "";
     bookingId = typeof b.bookingId === "string" ? b.bookingId : "";
     groupIds = Array.isArray(b.groupIds) ? b.groupIds.filter((x): x is string => typeof x === "string" && ENTRY_ID.test(x)).slice(0, 50) : [];
   } catch { /* empty body */ }
@@ -29,7 +31,7 @@ export async function POST(req: Request) {
     const up = await fetch(`${WALLET_ORIGIN}/api/google-wallet`, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({ customerId: acct.id, token: acct.token, bookingId, groupIds }),
+      body: JSON.stringify({ customerId: acct.id, token: acct.token, bookingId, groupIds, ...(lang ? { lang } : {}) }),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
