@@ -9,8 +9,8 @@ import { append, clear, h, uid } from "./dom";
 import { currentLang, LANGS, longDate, setLang, t, type Key } from "./i18n";
 import { icon } from "./icons";
 import { PUSH_SWITCH, pushIsOn, pushOff, pushOn, pushSupport } from "./push";
-import { ACCOUNT, BOOKING, go, load, noteErr, owed, reloadMe, render, S, setNote, setQuiet, standing, SUPPORT } from "./state";
-import { reasonWord } from "./shift";
+import { ACCOUNT, BOOKING, bumpSession, go, load, noteErr, owed, reloadMe, render, S, setNote, setQuiet, standing, SUPPORT } from "./state";
+import { reasonWord, resetPlanSkips } from "./shift";
 import { button, chip, closeAsk, dialog, fmtPhone, link, note, submitBusy, toggle } from "./ui";
 import { resetCerts } from "./certs";
 import { resetWork } from "./work";
@@ -35,6 +35,8 @@ export async function signOut(): Promise<void> {
   // can be tapped again, so a shared phone is never left looking signed out while the account is still open.
   const r = await post("/api/logout");
   if (!r.ok) { noteErr(r); render(); return; }
+  bumpSession(); // a read still on its way under the old cookie never puts this volunteer back on the page
+  resetPlanSkips();
   S.me = null; S.opps = null; S.prof = null; S.updates = null; draft = null; saved = "";
   resetWork(); // the work page's state, marks not sent and timers are this volunteer's, not the next one's
   resetCerts();

@@ -76,7 +76,13 @@ async function flushNow(): Promise<void> {
       p.undo();
       if (lost(r.code)) {
         dropSession(sessOf(p));
-        if (work?.id === sessOf(p)) { await load(); leaveWork(say(r)); return; }
+        if (work?.id === sessOf(p)) {
+          await load();
+          if (gen !== epoch) return; // signed out while it read
+          leaveWork(say(r));
+          armRetry(); // the other sessions' marks keep going out
+          return;
+        }
       }
       // said on its own session's page only: on another one it read as that page's mark refused
       if (work && work.id === sessOf(p)) { work.msg = `${t(p.label)}: ${say(r)}`; work.teamMsg = work.msg; }

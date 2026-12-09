@@ -98,18 +98,29 @@ export async function comingYes(x: Mine): Promise<void> {
 export const beforeStart = (x: Mine) => { const at = Date.parse(x.starts_at ?? x.opens_at ?? ""); return !Number.isFinite(at) || Date.now() < at; };
 export const needsComing = (x: Mine) => isAhead(x) && "coming_at" in x && !x.coming_at && beforeStart(x) && startOf(x) - Date.now() <= 48 * 3600000;
 
-// ── the plan: "What time will you leave?" (one optional question; skipped is remembered on this phone) ──
+// ── the plan: "What time will you leave?" (one optional question; skipped is remembered on this phone, per account
+// and session, so a second volunteer on a shared phone is still asked) ──
 const SKIP_KEY = "mm_vol_plan_skip";
 let skippedNow: string[] = [];
-function skipped(): string[] {
-  try { const v = JSON.parse(localStorage.getItem(SKIP_KEY) || "[]") as unknown; return Array.isArray(v) ? v.map(String).concat(skippedNow) : skippedNow; } catch { return skippedNow; }
+const skipKey = (id: string) => `${S.me?.id ?? ""}:${id}`;
+function storedSkips(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(SKIP_KEY) || "[]") as unknown; return Array.isArray(v) ? v.map(String) : []; } catch { return []; }
 }
+/** A sign-out or a sign-in: this visit's skips were the last volunteer's. */
+export function resetPlanSkips(): void { skippedNow = []; }
 export function skipPlan(id: string): void {
-  skippedNow = [...skippedNow, id];
-  try { localStorage.setItem(SKIP_KEY, JSON.stringify(skipped().slice(-20))); } catch { /* blocked storage: this visit only */ }
+  const key = skipKey(id);
+  if (!skippedNow.includes(key)) skippedNow = [...skippedNow, key];
+  const stored = storedSkips().filter((k) => k !== key);
+  stored.push(key);
+  try { localStorage.setItem(SKIP_KEY, JSON.stringify(stored.slice(-20))); } catch { /* blocked storage: this visit only */ }
   render();
 }
-export const needsPlan = (x: Mine) => isAhead(x) && "plan_leave" in x && !x.plan_leave && !skipped().includes(x.id);
+export const needsPlan = (x: Mine) => {
+  if (!isAhead(x) || !("plan_leave" in x) || x.plan_leave) return false;
+  const key = skipKey(x.id);
+  return !skippedNow.includes(key) && !storedSkips().includes(key);
+};
 async function savePlan(x: Mine, value: string): Promise<void> {
   const r = await rpc<{ plan_leave: string | null }>("volunteer_plan", { p_session: x.id, p_leave: value || null });
   if (!r.ok) { noteErr(r); render(); return; }

@@ -148,6 +148,8 @@ async function printCert(win: Window, c: Cert): Promise<void> {
   try { tpl = await certTemplate(); } catch { dropCertWin(win, t("certOpenErr")); return; }
   const qr = c.code ? await qrPng(checkUrl(c.code)) : "";
   if (win.closed) return; // the volunteer closed it while it was on its way
+  // never a certificate without its check code: the code could not be drawn (its chunk gone after a release)
+  if (c.code && !qr) { dropCertWin(win, t("certOpenErr")); return; }
   win.document.write(fillCert(tpl, certView(c, qr)));
   win.document.close();
   win.focus();

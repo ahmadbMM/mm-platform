@@ -108,7 +108,9 @@ const asProf = (d: unknown): Prof | null => (d && typeof d === "object" ? d as P
 const unreadSince = (asked: number) => { if (S.me && S.seenAt > asked) S.me.unread = 0; };
 export async function reloadMe(): Promise<boolean> {
   const asked = Date.now();
+  const g = gen;
   const [m, p] = await Promise.all([rpc<Me>("volunteer_me"), rpc<Prof | null>("volunteer_profile")]);
+  if (g !== gen) return false; // signed out (or someone else in) while it read: not this page's answer
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
   if (!S.me) S.prof = null; else if (p.ok) S.prof = asProf(p.data);
   return m.ok;
@@ -117,7 +119,9 @@ export async function reloadMe(): Promise<boolean> {
  *  Frankfurt one after the other). Signed out, the Worker refuses the other two without asking the database. */
 export async function load(): Promise<void> {
   const asked = Date.now();
+  const g = gen;
   const [m, p, o] = await Promise.all([rpc<Me>("volunteer_me"), rpc<Prof | null>("volunteer_profile"), rpc<Opp[]>("volunteer_opportunities")]);
+  if (g !== gen) return; // signed out (or someone else in) while it read: the last volunteer's answer never comes back
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
   S.boot = m.ok || S.me ? "" : m.code === "NETWORK" || m.status === 0 ? "offline" : "server";
   if (!S.me) { S.prof = null; S.opps = null; S.err = ""; return; }
@@ -130,6 +134,10 @@ export async function load(): Promise<void> {
 // shows when it is opened is the only news a volunteer gets, so it has to be current. ──
 let inFlight: Promise<boolean> | null = null;
 let lastRead = 0;
+// Moved on by a sign-out or a sign-in: a read sent under the last cookie is dropped when it lands.
+let gen = 0;
+/** A sign-out or a sign-in: reads still on their way are the last volunteer's and never land on the page. */
+export function bumpSession(): void { gen++; inFlight = null; }
 // the error too: a background read that failed, then one that worked, has to take the error off the page
 const snap = () => JSON.stringify([S.me, S.prof, S.opps, S.err]);
 /** Reads everything again behind the page; true when something changed. One read at a time, and none within a few
@@ -139,8 +147,15 @@ export function refresh(now = false): Promise<boolean> {
   if (inFlight) return inFlight;
   if (!now && Date.now() - lastRead < 4000) return Promise.resolve(false);
   const before = snap();
-  inFlight = load().then(() => { lastRead = Date.now(); inFlight = null; return snap() !== before; }, () => { inFlight = null; return false; });
-  return inFlight;
+  const g = gen;
+  const p: Promise<boolean> = load().then(() => {
+    if (inFlight === p) inFlight = null;
+    if (g !== gen) return false;
+    lastRead = Date.now();
+    return snap() !== before;
+  }, () => { if (inFlight === p) inFlight = null; return false; });
+  inFlight = p;
+  return p;
 }
 /** The page was just read (the first load, a sign-in): the next tab change need not read it again at once. */
 export const markRead = () => { lastRead = Date.now(); };

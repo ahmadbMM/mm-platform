@@ -116,7 +116,7 @@ html[dir="rtl"] .ic-flip { transform: scaleX(-1); }
     box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-2), 0 0 0 1px var(--glass-edge), var(--lq-3); }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root { --glass: var(--glass-solid); --glass-fx: none; --scrim-fx: none; }
+  :root, :root:is([lang]) { --glass: var(--glass-solid); --glass-fx: none; --scrim-fx: none; } /* over the languages' --glass-hi (0,1,1) */
 }
 @media (forced-colors: active) { .top, .tabs { border: 1px solid CanvasText; } }
 @media (min-width: 768px) {

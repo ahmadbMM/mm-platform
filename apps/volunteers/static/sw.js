@@ -36,9 +36,12 @@ self.addEventListener("install", (e) => {
   }).then(() => self.skipWaiting()));
 });
 
+// The release before this one keeps its cache until the next release: a tab still running its app-<hash>.js (claimed
+// below) loads its own chunks (the certificate's QR encoder) from there after a deploy took them off the network.
+// caches.keys() lists the caches in the order they were made, so the last older one is the previous release's.
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith("mmv-") && k !== CACHE).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith("mmv-") && k !== CACHE).slice(0, -1).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -72,7 +75,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     if (hashed(url.pathname)) {
-      const hit = await cache.match(req);
+      const hit = (await cache.match(req)) || (await caches.match(req)); // the previous release's, for a tab still on it
       if (hit) return hit;
     }
     try {
