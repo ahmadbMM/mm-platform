@@ -1,4 +1,4 @@
-import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, HANDOFF_START_COOKIE, HANDOFF_START_PATH, decodeSession, encodeSession, sameOrigin } from "@/lib/account-core";
+import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, HANDOFF_NONCE, HANDOFF_NONCE_PARAM, HANDOFF_START_COOKIE, HANDOFF_START_PATH, decodeSession, encodeSession, sameOrigin } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
 import { ASK_BACK_COOKIE, ASK_BACK_PATH, askBack } from "@/lib/ask";
 import { HANDOFF_COOKIE, HANDOFF_MAX_AGE, cookieLine, sessionProfile } from "@/lib/handoff";
@@ -23,6 +23,11 @@ import { cookieValue } from "@/lib/live";
 // page's address in a cookie only this route is sent, for half an hour) lands back on that page, which says whom they
 // are signed in as the way the account page does (?handoff=done). Only /ask, /ask/<slug> and /testimonials/write are ever landed on
 // (lib/ask.ts askBack); the note is spent by the first hand-back that carries it.
+//
+// The note is tied to this browser's own hand-over (bug hunt 2026-12-09, web-app-api0-1): api/account/handoff/start sets
+// it to a random nonce and puts the same nonce in the booking-app link (?hn=), which the booking app carries back. A
+// note with a nonce counts only for the hand-back whose ?hn= matches it; a hand-back with a nonce and no matching note
+// is asked about first. Until every link carries one, a hand-back with no nonce and no nonce note is judged as before.
 export const dynamic = "force-dynamic";
 
 const back = (req: Request, to: string, ...cookies: string[]) => {
@@ -35,7 +40,8 @@ const clearAsk = `${ASK_BACK_COOKIE}=; Path=${ASK_BACK_PATH}; Max-Age=0; Secure;
 const clearStart = `${HANDOFF_START_COOKIE}=; Path=${HANDOFF_START_PATH}; Max-Age=0; Secure; SameSite=Lax`;
 
 export async function GET(req: Request) {
-  const code = new URL(req.url).searchParams.get("code") ?? "";
+  const q = new URL(req.url).searchParams;
+  const code = q.get("code") ?? "";
   // the Ask page this rider left to create an account, when the request carries its note: spent here, whatever comes next
   const note = cookieValue(req.headers.get("cookie"), ASK_BACK_COOKIE);
   // this browser's own Create account / Forgot password, noted as the rider left (spent here too)
@@ -50,7 +56,9 @@ export async function GET(req: Request) {
   const now = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (now && now.id !== row.id && (await sessionProfile(now)) !== "none") return back(req, "/account", cookieLine(HANDOFF_COOKIE, handed, HANDOFF_MAX_AGE), ...spent);
   // a hand-back this browser did not ask for, signed out here: the account page names the account and asks first
-  if (note === null && began === null && now?.id !== row.id) return back(req, "/account", cookieLine(HANDOFF_COOKIE, handed, HANDOFF_MAX_AGE), ...spent);
+  const nonce = began !== null && HANDOFF_NONCE.test(began) ? began : null, sent = q.get(HANDOFF_NONCE_PARAM);
+  const asked = nonce !== null || sent !== null ? nonce !== null && sent === nonce : note !== null || began !== null;
+  if (!asked && now?.id !== row.id) return back(req, "/account", cookieLine(HANDOFF_COOKIE, handed, HANDOFF_MAX_AGE), ...spent);
   const ask = askBack(note);
   return back(req, ask ? `${ask}?handoff=done` : "/account?handoff=done", cookieLine(ACCOUNT_COOKIE, handed, ACCOUNT_MAX_AGE), clearHanded, ...spent);
 }

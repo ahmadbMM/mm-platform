@@ -50,8 +50,13 @@ export default function AskResults({ q, pageLook, result, locale, t, screen = fa
   const viz = views ? askViz(q.look, Object.keys(views)) : null;
   const View = views && viz ? views[viz] : null;
   const palette = askPalette(q.look, pageLook), surface = surfaceOf(askTheme(pageLook));
-  // read once for as long as the look stays the same thing: the charts lay themselves out again only when it changes
-  const look = useMemo(() => questionLook(q.look), [q.look]);
+  // read once for as long as the look stays the same thing: the charts lay themselves out again only when it changes.
+  // On a rider's phone no chart says how many answered or how many gave each answer, only shares: the big screen staff
+  // run keeps its counts (no head counts on a customer's screen, bug hunt 2026-12-09 mod3-3)
+  const look = useMemo(() => {
+    const l = questionLook(q.look);
+    return screen ? l : { ...l, total: false, values: l.values === "none" ? l.values : ("percent" as const) };
+  }, [q.look, screen]);
   const colors = useMemo(() => askColors(palette, surface), [palette, surface]);
   const vars = useMemo(() => paletteVars(palette, surface) as React.CSSProperties, [palette, surface]);
   if (!View || !viz || result === undefined || result === null) return null;

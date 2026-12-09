@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { askNum, optionText, type AskQuestion } from "@/lib/ask";
+import { askNum, askPct, optionText, type AskQuestion } from "@/lib/ask";
 import { axisName, gridConfig, gridResult, heatCells, pinResult, quizConfig, quizRows, quizTextResult, sentPin } from "@/lib/ask-kinds";
 import { askImage } from "@/lib/ask-look";
 import { IconCheck } from "../icons";
@@ -97,9 +97,11 @@ export const PinDots = (p: ResultProps) => <Pins {...p} heat={false} />;
 export const PinHeat = (p: ResultProps) => <Pins {...p} heat />;
 
 /** How many got a revealed quiz question right. */
-function GotRight({ right, n, t }: { right?: number | null; n: number; t: ResultProps["t"] }) {
-  // a question not revealed yet sends no count at all (bug hunt 2026-11-18, round 2): nothing, not "0 of N"
-  return typeof right !== "number" || n < 1 ? null : <p className="ask-figure"><span>{t.gotRight(right, n)}</span></p>;
+function GotRight({ right, n, t, screen, locale }: { right?: number | null; n: number; t: ResultProps["t"]; screen: boolean; locale: string }) {
+  // a question not revealed yet sends no count at all (bug hunt 2026-11-18, round 2): nothing, not "0 of N". On a
+  // rider's phone a share, never "x of y" (no head counts, bug hunt 2026-12-09 mod3-3); the big screen keeps its count
+  if (typeof right !== "number" || n < 1) return null;
+  return <p className="ask-figure"><span>{screen ? t.gotRight(right, n) : t.gotShare(askPct(Math.min(1, Math.max(0, right / n)), locale))}</span></p>;
 }
 /** A quiz as bars: the options in the order staff wrote them. */
 export function QuizBars({ q, result, locale, t, look, screen }: ResultProps) {
@@ -107,7 +109,7 @@ export function QuizBars({ q, result, locale, t, look, screen }: ResultProps) {
   return (
     <>
       <Total n={n} t={t} show={look.total && !screen} />
-      <GotRight right={right} n={n} t={t} />
+      <GotRight right={right} n={n} t={t} screen={screen} locale={locale} />
       {n > 0 && <BarList bars={rows.map((r) => ({ id: r.id, label: r.label, share: r.share, value: <Values look={look} count={r.n} share={r.share} locale={locale} />, mark: r.correct ? <Right t={t} /> : undefined }))} />}
     </>
   );
@@ -118,7 +120,7 @@ export function QuizColumns({ q, result, locale, t, look, screen, colors }: Resu
   return (
     <>
       <Total n={n} t={t} show={look.total && !screen} />
-      <GotRight right={right} n={n} t={t} />
+      <GotRight right={right} n={n} t={t} screen={screen} locale={locale} />
       {n > 0 && <ColumnChart rows={rows} look={look} locale={locale} t={t} screen={screen} colors={colors} />}
     </>
   );
@@ -133,7 +135,7 @@ function QuizText(p: ResultProps & { cloud: boolean }) {
   return (
     <>
       <Total n={r.n} t={t} show={look.total && !screen} />
-      <GotRight right={r.right} n={r.n} t={t} />
+      <GotRight right={r.right} n={r.n} t={t} screen={screen} locale={p.locale} />
       {/* on the big screen with nothing else to draw, the accepted answers are the chart: large, for the room */}
       {r.correct.length > 0 && <p className={`ask-reveal${screen && !top ? " ask-reveal-big" : ""}`}><span className="ask-right" aria-hidden="true"><IconCheck size={14} /></span><span>{t.correct}</span> <b dir="auto">{r.correct.join(" · ")}</b></p>}
       {top && (cloud ? <WordCloud {...p} look={quiet} result={top} /> : <CloudList {...p} look={quiet} result={top} />)}

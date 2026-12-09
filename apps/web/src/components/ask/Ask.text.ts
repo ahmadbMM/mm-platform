@@ -22,8 +22,8 @@ export const T = {
     // stage 2: a page staff pace, the quizzes, the form, the grid, the pin, reactions
     waitNext: "Waiting for the next question", answerSent: "Answer sent", sent: "Sent", required: "Required",
     right: "Correct", wrong: "Not correct", points: (n: string) => `${n} points`, secondsLeft: (n: number) => `${n} seconds left`,
-    me: (score: string) => `Your score ${score}`, mePlace: (score: string, place: number, of: number) => `Your score ${score} · place ${place} of ${of}`,
-    gotRight: (right: number, all: number) => `${right} of ${all} got it right`,
+    me: (score: string) => `Your score ${score}`, mePlace: (score: string, place: number) => `Your score ${score} · place ${place}`,
+    gotRight: (right: number, all: number) => `${right} of ${all} got it right`, gotShare: (pct: string) => `${pct} got it right`,
     axisX: "Across", axisY: "Upwards", pinAt: (x: number, y: number) => `${x}% across, ${y}% down`,
     react: { like: "Like", love: "Love", clap: "Clap", wow: "Wow", think: "Thinking" } as Record<string, string>,
     errors: {
@@ -53,8 +53,8 @@ export const T = {
     // المرحلة الثانية
     waitNext: "بانتظار السؤال التالي", answerSent: "تم إرسال الإجابة", sent: "تم الإرسال", required: "مطلوب",
     right: "صحيح", wrong: "غير صحيح", points: (n: string) => `النقاط: ${n}`, secondsLeft: (n: number) => `الثواني المتبقية: ${n}`,
-    me: (score: string) => `نقاطك ${score}`, mePlace: (score: string, place: number, of: number) => `نقاطك ${score} · المركز ${place} من ${of}`,
-    gotRight: (right: number, all: number) => `الإجابات الصحيحة: ${right} من ${all}`,
+    me: (score: string) => `نقاطك ${score}`, mePlace: (score: string, place: number) => `نقاطك ${score} · المركز ${place}`,
+    gotRight: (right: number, all: number) => `الإجابات الصحيحة: ${right} من ${all}`, gotShare: (pct: string) => `الإجابات الصحيحة: ${pct}`,
     axisX: "أفقياً", axisY: "للأعلى", pinAt: (x: number, y: number) => `${x}% أفقياً، ${y}% من الأعلى`,
     react: { like: "أعجبني", love: "أحببته", clap: "تصفيق", wow: "مذهل", think: "أفكّر" } as Record<string, string>,
     errors: {

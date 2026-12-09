@@ -307,6 +307,23 @@ describe("the routes", () => {
     expect(await (await updatePOST(req("update", { session: "s1", key: ["e1"], riders: [{ name: "", height: "170", type: "Any" }], waiver: false }))).json()).toMatchObject({ ok: false, error: "invalid", field: "type", i: 0 });
   });
 
+  it("update: riders added go through the checked door with the rows the form was filled from; a stale form there is changed", async () => {
+    const body = { session: "s1", key: ["e1"], riders: [{ name: "", height: "170", type: "Hybrid" }, { name: "Lina Khalid", height: "140", type: "Kids" }], waiver: true };
+    let calls = db({ customer_profile: PROFILE, my_bookings: [row({ session_date: day(3) })], list_sessions: [SESSION], customer_booking_update: true, customer_create_booking_checked: [{ id: "n1", status: "waiting" }] });
+    expect(await (await updatePOST(req("update", body))).json()).toEqual({ ok: true, added: 1, waitlisted: false });
+    expect(calls.find((c) => c.fn === "customer_create_booking_checked")?.body).toMatchObject({ p_id: "c1", p_token: TOKEN, p_expected: ["e1"] });
+    expect(calls.some((c) => c.fn === "customer_create_booking")).toBe(false);
+    // another tab booked first: the database finds more live rows than the form's and refuses
+    calls = db({ customer_profile: PROFILE, my_bookings: [row({ session_date: day(3) })], list_sessions: [SESSION], customer_booking_update: true, customer_create_booking_checked: json({ code: "P0001", message: "STALE_EDIT" }, 400) });
+    const res = await updatePOST(req("update", body));
+    expect([res.status, await res.json()]).toEqual([409, { ok: false, error: "changed" }]);
+    expect(calls.some((c) => c.fn === "customer_create_booking")).toBe(false);
+    // a database without the checked door yet books through the plain one
+    calls = db({ customer_profile: PROFILE, my_bookings: [row({ session_date: day(3) })], list_sessions: [SESSION], customer_booking_update: true, customer_create_booking: [{ id: "n1", status: "waitlist" }] });
+    expect(await (await updatePOST(req("update", body))).json()).toEqual({ ok: true, added: 1, waitlisted: true });
+    expect(calls.map((c) => c.fn).filter((fn) => fn.startsWith("customer_create_booking"))).toEqual(["customer_create_booking_checked", "customer_create_booking"]);
+  });
+
   it("update {drop}: a family member off the Farm House Night, never the holder", async () => {
     const rows = [row({ name: "Sara Khalid" }), row({ id: "e2", queue_num: 5, name: "Lina Khalid" })];
     let calls = db({ customer_profile: PROFILE, my_bookings: rows, customer_booking_update: true });
