@@ -173,7 +173,16 @@ export function igNorm(raw: string): string {
 export function liNorm(raw: string): string {
   let v = raw.trim().replace(/^(?:https?:\/\/)?(?:[a-z]{2,3}\.|www\.|m\.|mobile\.)?linkedin\.com\//i, "").replace(/[?#].*$/, "").replace(/^[@/\s]+|[/\s]+$/g, "");
   if (/^in\//i.test(v)) v = v.slice(3);
-  try { v = encodeURIComponent(decodeURIComponent(v)).replace(/%2F/gi, "/"); } catch { /* keep it as typed */ }
+  try {
+    // encoded letter by letter, up to 100 characters: a cut never falls inside a letter's escape ("%D8%A")
+    let out = "";
+    for (const ch of decodeURIComponent(v)) {
+      const e = encodeURIComponent(ch).replace(/%2F/gi, "/");
+      if (out.length + e.length > 100) break;
+      out += e;
+    }
+    return out;
+  } catch { /* keep it as typed */ }
   return v.slice(0, 100);
 }
 const igOk = (v: string) => v === "" || /^[A-Za-z0-9._]{1,30}$/.test(v);

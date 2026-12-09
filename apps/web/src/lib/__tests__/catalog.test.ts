@@ -60,6 +60,10 @@ describe("finding things", () => {
     expect(modelsIn(CATALOG, CATALOG.categories[2]).map((m) => m.slug)).toEqual(["da54"]);
     expect(modelsIn(CATALOG, CATALOG.categories[3])).toEqual([]);
   });
+  it("leaves out of a sub-type a model of another category that still points at it (bug hunt 2026-12-09)", () => {
+    const moved: Catalog = { ...CATALOG, models: [...CATALOG.models, model("m4", "stray", "c-mtb", "s-carbon")] };
+    expect(modelsIn(moved, moved.categories[2]).map((m) => m.slug)).toEqual(["da54"]);
+  });
 });
 
 describe("pick", () => {

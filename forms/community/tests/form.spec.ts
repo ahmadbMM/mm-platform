@@ -506,6 +506,7 @@ test('signing in from the first question: Forgot password goes to the booking si
 test('first question: Yes signs in and asks only what is missing or flagged, never the same answer again', async ({ page }) => {
   const { errs, of } = await open(page, '?lang=en', {
     customer_login: () => json([{ id: 'c-karim', name: 'Karim Mansour', session_token: 'tok-in' }]),
+    customer_pwd_state: () => json(false),
     customer_community_me: () => json({ ...ME, ...HELD, flags: ['instagram', 'height', 'emergency'] }),
   }, null, true);
   await page.click('#haves .tile[data-v="yes"]');
@@ -564,6 +565,7 @@ test('first question: a wrong password is said on the box; Show all answers brin
   let ok = false;
   await open(page, '?lang=en', {
     customer_login: () => json(ok ? [{ id: 'c-karim', name: 'Karim Mansour', session_token: 'tok-in' }] : []),
+    customer_pwd_state: () => json(false),
     customer_community_me: () => json({ ...ME, birth_date: '1994-03-12', nationality: 'Egypt' }),
   }, null, true);
   await page.click('#haves .tile[data-v="yes"]');

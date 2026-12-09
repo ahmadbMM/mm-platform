@@ -12,7 +12,7 @@ export const IG_HANDLE = /^[A-Za-z0-9._]{1,30}$/;
 /** What was typed, as a bare handle (the booking app's _igClean): "@thefarmhouse.jed",
  *  "https://www.instagram.com/thefarmhouse.jed/?hl=en" and "thefarmhouse.jed" are all "thefarmhouse.jed". */
 export const igClean = (v: unknown): string =>
-  String(v ?? "").trim().replace(/^@+/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").replace(/[/?#].*$/, "");
+  String(v ?? "").trim().replace(/^@+/, "").replace(/^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com(?:\/|$)/i, "").replace(/[/?#].*$/, "");
 
 /** The handle a session's settings carry (bike_slots._ig, stored as JSON text or an object), or null for none or one
  *  Instagram would not allow (the booking app's _sessIg). */

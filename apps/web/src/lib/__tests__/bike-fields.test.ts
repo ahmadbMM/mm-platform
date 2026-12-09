@@ -137,6 +137,9 @@ describe("an unreadable status never offers the bike for hire", () => {
     expect(bikeState(bike({ status: "in-use" }))).toBe("out");
     expect(bikeState(bike({ status: "maintenance" }))).toBe("hold");
     expect(bikeState(bike({ status: "retired" }))).toBe("hold");
+    // a returned bike waiting for a staff check, and one missing, are rested without a warning (bug hunt 2026-12-09)
+    expect(bikeState(bike({ status: "check" }))).toBe("hold");
+    expect(bikeState(bike({ status: "missing" }))).toBe("hold");
   });
 
   it("rests a bike whose status it cannot read", () => {

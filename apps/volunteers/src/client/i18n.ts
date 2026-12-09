@@ -147,7 +147,7 @@ export function gathers(s: { ride_kind?: string | null; event_kind?: string | nu
   const kind = s.ride_kind ?? "";
   if (kind === "snd96") return true;
   if (s.event_kind !== "community") return false; // the circuit's own nights: a window
-  return !["event", "petromin", "swim", "workshop", "arena", "defe5k", "blood", "yoga", "ktri", "paint"].includes(kind); // the KAUST Triathlon (2026-11-22), the Tee Painting Workshop (2026-11-23): a window
+  return !["event", "petromin", "swim", "workshop", "arena", "defe5k", "blood", "yoga", "ktri", "ktbus", "paint"].includes(kind); // the KAUST Triathlon (2026-11-22) and its transport (2026-12-02), the Tee Painting Workshop (2026-11-23): a window
 }
 
 /** A session's times as staff typed them ("17:00 - 23:00"), each in this language's clock. A session that gathers
@@ -171,7 +171,8 @@ const KIND_NAMES: Record<string, Key> = { saturday: "evSatName", petromin: "evPe
   ktri: "evKtriName", // the KAUST Triathlon (2026-11-22), as the booking app's _vol_sess_name names it
   paint: "evPaintName", // the Tee Painting Workshop (2026-11-23)
   wed: "evWedName", // the Wednesday Community Ride (2026-11-25): it gathers, as the Saturday ride does
-  fri: "evFriName" }; // the Friday Ride (2026-12-06), the Wednesday ride's twin for its tag's holders: it gathers too
+  fri: "evFriName", // the Friday Ride (2026-12-06), the Wednesday ride's twin for its tag's holders: it gathers too
+  ktbus: "evKtbusName" }; // the KAUST Triathlon Transport (2026-12-02), as _vol_sess_name names it: a window
 function nameIn(s: { title?: string | null; ride_kind?: string | null }, word: (k: Key) => string): string {
   const kind = s.ride_kind ?? "";
   if (!Object.prototype.hasOwnProperty.call(KIND_NAMES, kind)) return word("evJccName");

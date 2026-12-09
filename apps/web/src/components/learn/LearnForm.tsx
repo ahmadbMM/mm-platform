@@ -436,6 +436,7 @@ export default function LearnForm(p: LearnFormProps) {
           field: b.error === "wrong" || b.error === "missing" ? "signin" : undefined });
       }
       setSi({ id: "", password: "" });
+      setCheck(""); // spent: a sign-in again later (the session ended at step 2) waits for a new token
       await enter(b.id, b.token, typeof b.name === "string" ? b.name : "", typeof b.email === "string" ? b.email : "");
     } finally { setBusy(false); }
   }

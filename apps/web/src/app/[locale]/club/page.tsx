@@ -21,7 +21,7 @@ import { readBuildup, readFirstFive, readHubFeed, readInterests, readInviteCode,
 import { readBookings } from "@/lib/account";
 import { lastAndAhead, recapLeads } from "@/lib/hub-feed";
 import { seasonKind } from "@/lib/hub-season";
-import { bloodName } from "@/content/blood-words";
+import { BLOOD_NAME, bloodName } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
@@ -114,16 +114,16 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   const ridesHref = onSite(S(c.hero.ridesHref));
   // The members' rides are named as Experiences names them, and booked in the booking app on that ride
   // (the kind is the session's ride_kind: Run for Her, 'runher', opens on its own event, ev=runher, and
-  // Victory Lap, 'vlap', on its own, ev=vlap, and Arena Heros, 'arena', on its own, ev=arena; the DEFE 5KM Run,
+  // Victory Lap, 'vlap', on its own, ev=vlap, and Arena Heros, 'arena', on its own, ev=arena, and the Blood Donation event, 'blood', on its own, ev=blood; the DEFE 5KM Run,
   // 'defe5k', yoga, 'yoga', the Farm House Night, 'farm', the KAUST Triathlon, 'ktri', the Tee Painting Workshop, 'paint', and the Wednesday Community Ride, 'wed', are community dates, ev=community). The Farm House Night's name
   // is the server's (content/farm-words.ts): the members' area names it to a member alone; the rides listed to every
   // visitor (ClubRides) never do.
   const d = resolvePage(experiencesSchema, content, L).dates;
-  const kindName = { ...kindNames(d), farm: farmName(tx), fri: friName(tx) }, enName = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), farm: FARM_NAME, fri: FRI_NAME };
+  const kindName = { ...kindNames(d), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx) }, enName = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME };
   const asKind = (k: string | null): RideKind => (k && k in kindName ? (k as RideKind) : "saturday");
   const nameOf = (kind: string | null, title: string) => sessionName({ kind: asKind(kind), title: title || null }, kindName, enName, L !== "en");
   const bookAt = (id: string, kind: string | null) => {
-    const ev = kind === "event" || kind === "workshop" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "arena" ? kind : "community";
+    const ev = kind === "event" || kind === "workshop" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "arena" || kind === "blood" ? kind : "community";
     // on this site the old address of a date, which the list sends on to the date's own (lib/xp/session.ts xpOldAddress)
     if (xp2) return `/experiences?ev=${ev}&session=${encodeURIComponent(id)}`;
     try { const u = new URL(bookingLink(S(c.rides.allHref), locale)); u.searchParams.set("ev", ev); u.searchParams.set("session", id); return u.toString(); } catch { return ridesHref; }

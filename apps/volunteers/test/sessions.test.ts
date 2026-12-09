@@ -24,7 +24,7 @@ describe("a session that gathers (the booking app's _gathersTime)", () => {
     // the Wednesday Community Ride (2026-11-25): its meeting, then its start, as the Saturday ride
     for (const k of ["saturday", "runher", "vlap", "farm", "wed", "fri", null]) expect(gathers({ ride_kind: k, event_kind: "community" }), String(k)).toBe(true);
     expect(gathers({ ride_kind: "snd96", event_kind: null })).toBe(true);
-    for (const k of ["petromin", "swim", "workshop", "event", "arena", "defe5k", "blood", "yoga", "ktri", "paint"]) expect(gathers({ ride_kind: k, event_kind: "community" }), k).toBe(false);
+    for (const k of ["petromin", "swim", "workshop", "event", "arena", "defe5k", "blood", "yoga", "ktri", "ktbus", "paint"]) expect(gathers({ ride_kind: k, event_kind: "community" }), k).toBe(false);
     expect(gathers({ ride_kind: null, event_kind: null })).toBe(false); // the circuit's own nights
   });
   it("names its two times as the gathering and the start, not a range", async () => {
@@ -52,6 +52,10 @@ describe("the name a certificate is issued with", () => {
     // the KAUST Triathlon (2026-11-22), named as the booking app's _vol_sess_name names it
     expect(sessionNameEn({ title: null, ride_kind: "ktri" })).toBe("KAUST Triathlon");
     expect(sessionName({ title: null, ride_kind: "ktri" })).toBe("ترايثلون كاوست");
+    // its transport (2026-12-02), never the circuit's name, and staff's own title as it is
+    expect(sessionNameEn({ title: null, ride_kind: "ktbus" })).toBe("KAUST Triathlon Transport");
+    expect(sessionName({ title: null, ride_kind: "ktbus" })).toBe("نقل ترايثلون كاوست");
+    expect(sessionNameEn({ title: "KAUST bus", ride_kind: "ktbus" })).toBe("KAUST bus");
     // the Tee Painting Workshop (2026-11-23)
     expect(sessionNameEn({ title: null, ride_kind: "paint" })).toBe("Tee Painting Workshop");
     expect(sessionName({ title: null, ride_kind: "paint" })).toBe("ورشة الرسم على التيشيرت");

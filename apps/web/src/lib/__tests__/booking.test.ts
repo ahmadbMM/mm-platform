@@ -8,6 +8,7 @@ import { waitlistCap, addonIds, type RideKind } from "../rides";
 import { rideGroupKm as groupKm } from "../kind-theme";
 import { POST as book } from "../../app/api/booking/route";
 import { POST as promoRoute } from "../../app/api/booking/promo/route";
+import { POST as workshopRoute } from "../../app/api/booking/workshop/route";
 import { POST as profileRoute } from "../../app/api/booking/profile/route";
 
 // Booking on the website: the booking app's steps, caps, types, prices and checks (lib/booking.ts),
@@ -544,6 +545,15 @@ describe("api/booking/promo and /profile", () => {
     expect(busy.status).toBe(429);
     expect(await busy.json()).toEqual({ ok: false, reason: "busy" });
   });
+  it("sends a workshop request with a rider's own code with the cookie's id and token", async () => {
+    const calls = db({ workshop_request: () => json({ ok: true, ref: "WS-1" }) });
+    const b = await (await post(workshopRoute, "/api/booking/workshop", { p: { name: "Sara Ali", code: "MINE", customer_id: "c9", token: "x" } })).json();
+    expect(b).toEqual({ ok: true, ref: "WS-1" });
+    expect(calls[0].body).toEqual({ p: { name: "Sara Ali", code: "MINE", customer_id: "c1", token: TOKEN } });
+    db({ workshop_request: () => json({ message: "boom" }, 500) });
+    expect((await post(workshopRoute, "/api/booking/workshop", { p: { name: "Sara Ali" } })).status).toBe(502);
+    expect((await post(workshopRoute, "/api/booking/workshop", { p: null })).status).toBe(400);
+  });
   it("saves the two details through customer_set_birth_nat, a community member's through customer_fix_save", async () => {
     let calls = db();
     expect((await post(profileRoute, "/api/booking/profile", { birth: "1990-05-01", nationality: "Saudi Arabia" })).status).toBe(200);
@@ -660,5 +670,16 @@ describe("the waiver wording (the booking app's 2026-11-v4)", () => {
       expect(T.ar.waiver[kind]).toEqual(waiverCopy(w, ar as never));
     }
     expect([waiverVersionFor(base), waiverVersionFor({ kind: "swim" }), waiverVersionFor({ kind: "event" })]).toEqual([WAIVER_VERSIONS.ride, WAIVER_VERSIONS.swim, WAIVER_VERSIONS.activity]);
+  });
+});
+
+describe("the account holder's height (the booking app's 2026-11-11 rule)", () => {
+  it("is the one rider's on a booking for one, else rider 1 unnamed or the rider named as the account, else none", async () => {
+    const { holderIndex } = await import("../booking");
+    const r = (name: string) => ({ name });
+    expect(holderIndex("Sara Haddad", [r("Lina")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r(""), r("Lina")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("Lina"), r(" sara  haddad ")])).toBe(1);
+    expect(holderIndex("Sara Haddad", [r("Lina"), r("Omar")])).toBe(-1);
   });
 });

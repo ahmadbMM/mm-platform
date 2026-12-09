@@ -420,7 +420,9 @@ test('the other refusals each have their words', async ({ page }) => {
   await page.click('#go');
   answer = refuse('LOCKER_LIMIT');
   await page.click('#book');
-  await expect(page.locator('#banner')).toContainText('Up to 3 lockers per account for each time.');
+  // the rider is taken back to the cabinet with the words beside it (bug hunt 2026-12-09, form-lockers-2-1)
+  await expect(page.locator('#f-cab .err')).toHaveText('Up to 3 lockers per account for each time.');
+  await page.click('#go');
   answer = refuse('WALLET_SHORT');
   await page.click('#pays [data-v="wallet"]');
   await page.click('#book');

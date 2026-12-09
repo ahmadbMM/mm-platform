@@ -19,7 +19,8 @@ import { icon } from "./icons";
 import { watchInstall } from "./install";
 import { viewList, viewOpp } from "./opps";
 import { resetProfile, viewProfile } from "./profile";
-import { AFTER_KEY, BOOKING, go, load, markRead, onRender, refresh, route, S, say, SUPPORT } from "./state";
+import { resetPlanSkips } from "./shift";
+import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, refresh, route, S, say, SUPPORT } from "./state";
 import { button, closeAsk, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
 import { resetWork, stopScan, viewWork } from "./work";
@@ -183,6 +184,7 @@ async function signIn(who: string, pwd: string): Promise<void> {
   signErr = ""; loginDraft = ""; showPwd = false;
   resetWork(); // whoever had this phone before: their work page is not this volunteer's
   resetProfile(); resetCerts(); // nor their profile form or certificates
+  bumpSession(); resetPlanSkips(); // nor a read still on its way under their cookie, or their skipped questions
   await load();
   markRead();
   afterSignIn();

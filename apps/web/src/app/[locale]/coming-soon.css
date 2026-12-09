@@ -3,19 +3,21 @@
 @keyframes csPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
 .cs {
-  position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden;
-  padding: 52px clamp(20px, 5vw, 64px); background: #0d100d; color: #fbf9f4;
+  /* a title or line too tall for a short screen (a phone on its side) scrolls, from its top, never cut at either end;
+     the block padding keeps the body clear of the brand mark above it */
+  position: fixed; inset: 0; display: grid; place-items: safe center; overflow-x: hidden; overflow-y: auto;
+  padding: 90px clamp(20px, 5vw, 64px); background: #0d100d; color: #fbf9f4;
   font-family: var(--cs-font-en), var(--cs-font-ar), sans-serif;
 }
 html:is([lang="ar"], [lang="ur"]) .cs { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; }
 .cs-mark {
-  position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 2;
+  position: absolute; top: 22px; left: 50%; transform: translateX(-50%); z-index: 2;
   width: 112px; height: 56px; background: #03ff89;
   -webkit-mask: url("/b/assets/brand.png") center / contain no-repeat;
   mask: url("/b/assets/brand.png") center / contain no-repeat;
 }
 .cs-shade {
-  position: absolute; inset: 0; pointer-events: none;
+  position: fixed; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(6,8,6,.72) 0%, rgba(6,8,6,.9) 70%, rgba(6,8,6,.96) 100%);
 }
 .cs-body {

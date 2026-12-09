@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useL } from "@/i18n/TxProvider";
 import { isAskScreen } from "@/lib/ask";
 import { riyadhDay } from "@/lib/birthday";
-import { BDAY_SEEN, isQuiet } from "./quiet";
+import { BDAY_SEEN, authGen, isQuiet } from "./quiet";
 
 // The birthday week on every page (the user, 2026-11-15: "in birthday week of the customer make the screen throw
 // confetti from the top to the bottom of the page everytime he opens the website"; the booking app's _bdfx does the
@@ -19,12 +19,13 @@ import { BDAY_SEEN, isQuiet } from "./quiet";
 // seconds; with reduced motion on, the line comes alone.
 const AWAY_MS = 30 * 60_000;
 const COLS = ["#077A4B", "#03FF89", "#F2B43F", "#FF6B8B", "#4AA8FF", "#1A1919"];
-type Seen = { day: string; on: boolean; first: string };
+type Seen = { day: string; on: boolean; first: string; gen?: string };
 
 function kept(): Seen | null {
   try {
     const v = JSON.parse(sessionStorage.getItem(BDAY_SEEN) || "null") as Seen | null;
-    return v && typeof v.day === "string" ? v : null;
+    // kept under another sign-in (a sign-out or sign-in in another tab): not this account's answer
+    return v && typeof v.day === "string" && v.gen === authGen() ? v : null;
   } catch { return null; }
 }
 
@@ -38,7 +39,7 @@ async function look(): Promise<string> {
     if (!r.ok) return "";
     const b = (await r.json()) as { signedIn?: boolean; on?: boolean; day?: string; first?: string; error?: string };
     try {
-      if (b.signedIn && !b.error) sessionStorage.setItem(BDAY_SEEN, JSON.stringify({ day: b.day || day, on: !!b.on, first: b.first || "" }));
+      if (b.signedIn && !b.error) sessionStorage.setItem(BDAY_SEEN, JSON.stringify({ day: b.day || day, on: !!b.on, first: b.first || "", gen: authGen() }));
       else sessionStorage.removeItem(BDAY_SEEN);
     } catch { /* storage off: asked again next time */ }
     return b.signedIn && b.on && b.first ? b.first : "";

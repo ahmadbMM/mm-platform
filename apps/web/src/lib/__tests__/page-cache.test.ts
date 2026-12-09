@@ -20,6 +20,8 @@ describe("pageCacheKey", () => {
   it("leaves signed-in visitors, staff previews and other queries alone", () => {
     expect(pageCacheKey(get("/club?lang=en", "mm_acct=abc"), "v1")).toBeNull();
     expect(pageCacheKey(get("/?lang=en", "NEXT_LOCALE=en; mm_preview=tok"), "v1")).toBeNull();
+    // a pending account hand-off draws that account's name on the signed-out view: never kept
+    expect(pageCacheKey(get("/club?lang=en", "NEXT_LOCALE=en; mm_acct_next=c1~tok"), "v1")).toBeNull();
     expect(pageCacheKey(get("/club?lang=en&tag=x"), "v1")).toBeNull();
     expect(pageCacheKey(get("/club?lang=en", "", "POST"), "v1")).toBeNull();
   });
@@ -154,6 +156,18 @@ describe("servePage", () => {
     expect(await draw(T0, T0 + 7 * 3600 * 1000)).toEqual({ state: null, drawn: 2 }); // seven hours on
     const beforeMidnight = Date.UTC(2026, 10, 9, 20, 50); // 23:50 in Jeddah
     expect(await draw(beforeMidnight, beforeMidnight + 20 * 60 * 1000)).toEqual({ state: null, drawn: 2 }); // 00:10 the next day
+  });
+  it("answers a date's page and its booking steps from the copy only while fresh: they say live places", async () => {
+    for (const path of ["/experiences/saturday-ride/2026-12-12", "/experiences/saturday-ride/2026-12-12/book"]) {
+      const cache = fakeCache();
+      const handler = { fetch: vi.fn(async () => html()) };
+      const c = ctx();
+      await servePage(get(`${path}?lang=en`), env, c, handler, cache, T0);
+      await Promise.all(c.waits);
+      expect((await servePage(get(`${path}?lang=en`), env, ctx(), handler, cache, T0 + 30_000)).headers.get("x-mm-page-cache")).toBe("hit");
+      expect((await servePage(get(`${path}?lang=en`), env, ctx(), handler, cache, T0 + 20 * 60 * 1000)).headers.get("x-mm-page-cache")).toBeNull();
+      expect(handler.fetch).toHaveBeenCalledTimes(2);
+    }
   });
   it("lets a page taken down go from the next visit (switched off, Coming Soon, a hidden article), and keeps the copy through a database blip", async () => {
     const after = async (answer: () => Response) => {

@@ -18,10 +18,10 @@ import { useTxLocale } from "@/i18n/TxProvider";
 import PasswordBox from "./PasswordBox";
 import { signOut } from "./quiet";
 import AccIcon from "./AccIcon";
-import { SaveRow, postAcc, useDirty, useSave } from "./AccForm";
+import { SaveRow, postAcc, reloadSignedOut, useDirty, useSave } from "./AccForm";
 import { takeParkedCode } from "./CompanyLink";
 
-const reload = () => { window.location.reload(); return null; };
+const reload = reloadSignedOut;
 
 // ── Emergency contacts ──────────────────────────────────────────────────────────────────────────────────────────────
 /** A stored number as the picker's dial code and the rest (the longest code it starts with). */

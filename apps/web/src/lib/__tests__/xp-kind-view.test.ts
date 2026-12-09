@@ -127,6 +127,10 @@ describe("what a date's row offers (xpDateAct)", () => {
   it("Join waitlist on a full date with its waitlist open", () => {
     expect(xpDateAct(d({ status: "waitlist" }), HERE, NOBODY, app)).toEqual({ k: "waitlist", href: "/experiences/open-sports-day/2026-12-05/book" });
   });
+  it("nothing more on a date the visitor holds a place on: no second Book, no Join waitlist again", () => {
+    expect(xpDateAct(d({ held: "booked" }), HERE, NOBODY, app)).toEqual({ k: "none" });
+    expect(xpDateAct(d({ status: "waitlist", held: "waitlist" }), HERE, NOBODY, app)).toEqual({ k: "none" });
+  });
   it("nothing on a date closed as fully booked", () => {
     expect(xpDateAct(d({ status: "full", bookable: false }), HERE, NOBODY, app)).toEqual({ k: "none" });
   });

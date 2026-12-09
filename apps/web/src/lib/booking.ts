@@ -245,6 +245,15 @@ export const houseSelf = (acctName: string, rider0Name: string | undefined) => {
 };
 
 export type Rider = { name: string; height: string; type: BikeType | "" };
+/** Which rider is the account holder, whose height the account keeps (the booking app's 2026-11-11 rule): the one rider
+ *  of a booking for one; else rider 1 with no name, or the rider named as the account; -1 for none. */
+export function holderIndex(acctName: string, riders: readonly Pick<Rider, "name">[]): number {
+  if (riders.length === 1) return 0;
+  const nm = (x: string | undefined) => (x ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  if (riders.length && !nm(riders[0].name)) return 0;
+  const me = nm(acctName);
+  return me ? riders.findIndex((r) => nm(r.name) === me) : -1;
+}
 /** `one`: a personal one-use code (codeOne). */
 export type Promo = { code: string; kind: "flat" | "pct" | string; value: number; appliesTo: string | null; one?: boolean };
 /** A personal one-use code (the booking app's _codeOne): the friend's referral discount (RW-), the referrer's free ride
@@ -270,6 +279,13 @@ export function riderPrices(s: Pick<BookSession, "free" | "seat">, riders: Rider
     const n = priceFor(prices, r.type), top = max?.[r.type];
     return top != null && top > n ? { kind: "range" as const, lo: n, hi: top } : { kind: "sar" as const, n };
   });
+}
+
+/** Each type's highest fare (`max` over `prices`), for what a code takes off the top of a quoted range. */
+export function topPrices(prices: Prices, max?: Prices): Prices {
+  const out: Prices = { ...prices };
+  for (const [k, v] of Object.entries(max ?? {})) if (typeof v === "number" && v > (out[k] ?? priceFor(prices, k))) out[k] = v;
+  return out;
 }
 
 /** The rental's total as a range (a type not picked yet counts as Any). */

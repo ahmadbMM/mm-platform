@@ -304,15 +304,18 @@ window.addEventListener("hashchange", async () => {
   document.getElementById("main")?.focus();
 });
 
-// Back to a page left open: past midnight, the day is read again and the page drawn for it (never under a dialog).
-document.addEventListener("visibilitychange", () => {
+// Back to a page left open, or a page left on screen (a venue's tablet): past midnight, the day is read again and the
+// page drawn for it (never under a dialog). The minute timer costs nothing until the device's day moves.
+function redrawOnNewDay(): void {
   if (document.visibilityState !== "visible" || screen !== "app") return;
   void freshToday().then((changed) => {
     if (!changed || screen !== "app" || document.querySelector("dialog[open]")) return;
     invalidateCalendar();
     app.render();
   });
-});
+}
+document.addEventListener("visibilitychange", redrawOnNewDay);
+window.setInterval(redrawOnNewDay, 60_000);
 
 async function boot(): Promise<void> {
   setLang(savedLang() || deviceLang(navigator.language));

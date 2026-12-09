@@ -135,6 +135,8 @@ export type TicketSession = {
   /** KAUST Triathlon Transport's vehicle (bike_slots._veh): set on a ktbus session alone. */
   veh?: KtbVeh;
   id: string; date: string; kind: RideKind; title: string | null;
+  /** The session's Arabic name (title_ar), only when the read asked for it (lib/tickets-data.ts). */
+  titleAr?: string | null;
   /** A ride staff approve (community, needs_approval not false): no queue number, and no code until the list is out. */
   approval: boolean;
   /** Its rider list is published (hide_queue false). */
@@ -437,6 +439,7 @@ export function ticketSession(r: Row): TicketSession | null {
   const meet = S(r.meet_url);
   return {
     id: r.id, date: r.session_date, kind, title: S(r.title).trim() || null,
+    ...("title_ar" in r ? { titleAr: S(r.title_ar).trim() || null } : {}),
     approval: community && r.needs_approval !== false,
     published: community && r.hide_queue === false,
     times: ktbTimes(kind, r.bike_slots, slotTimes(r.bike_slots)), // KAUST Triathlon Transport's: none while to be announced
@@ -1023,5 +1026,5 @@ export function ownCounts(rows: Row[], today: string, kindOf: (sessionId: string
  *  there: the owner, 2026-10-18). */
 export type CountNoun = "sat" | "wed" | "jcc" | "ride" | "session";
 export function countNoun(kind: RideKind): CountNoun {
-  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" ? "ride" : "session";
+  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" || kind === "fri" ? "ride" : "session";
 }

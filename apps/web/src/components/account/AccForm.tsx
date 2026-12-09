@@ -23,6 +23,15 @@ export function useDirty(on: boolean) {
 }
 const useIsDirty = () => useSyncExternalStore(sub, () => dirty, () => false);
 
+/** The account route said the sign-in is gone (bug hunt 2026-12-09): the page is read again from the server, with no
+ *  "leave the page?" question first, and a Save that met it is a failure, never Saved. */
+export const SIGNED_OUT = "\u0000signin";
+export function reloadSignedOut(): string {
+  setDirty(false);
+  window.location.reload();
+  return SIGNED_OUT;
+}
+
 /** A page opened from the menu, for its heading to take the focus (research rule 10). */
 let opened = false;
 
@@ -53,7 +62,7 @@ export function AccGuard({ w }: { w: AccWords }) {
   }, []);
   useEffect(() => {
     if (!isDirty) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    const warn = (e: BeforeUnloadEvent) => { if (!dirty) return; e.preventDefault(); e.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
@@ -100,6 +109,7 @@ export function useSave() {
     setState("busy");
     let problem: string | null;
     try { problem = await job(); } catch { problem = "conn"; }
+    if (problem === SIGNED_OUT) return false; // the page is being read again: no Saved, no refusal line
     if (problem) { setState("idle"); setErr(problem); return false; }
     setState("saved");
     router.refresh();

@@ -1064,6 +1064,7 @@
     acct = null; wallet = undefined; mine = []; pay = null; names = {}; namesKey = "";
     forgetAcct();
     if (changing) leaveChange();
+    resetAccountForms(); // as quietOut: the next person never finds the last rider's sign-up details
     showBanner("You were signed out. Sign in again to reserve.");
     paintWho(); paintMine(); openAccount("signin");
   }
@@ -1092,8 +1093,7 @@
     return true;
   }
   function mineOf(x) {
-    return { id: String(x.id), booking_id: x.booking_id || null, day: x.day, period: x.period, status: String(x.status || ""), pay: x.pay || null, paid: x.paid === true,
-      price: x.price != null && isFinite(Number(x.price)) ? Number(x.price) : null,
+    return { id: String(x.id), booking_id: x.booking_id || null, day: x.day, period: x.period, status: String(x.status || ""), pay: x.pay || null, paid: x.paid === true, price: x.price == null || x.price === "" || isNaN(Number(x.price)) ? null : Number(x.price),
       billPaid: x.bill_paid === true, code: x.code != null && String(x.code) ? String(x.code) : null, name: clean(x.name) };
   }
   var P_ORDER = { early: 0, pm: 1, both: 2, late: 3 };
@@ -1106,9 +1106,11 @@
   // How a locker is paid, in the booking app's words (lkPaidWallet, lkPayDesk); one on a booking is on its bill. One
   // reserved for "Pay by card" is paid once its payment settles; until then it is held while the rider pays, and let
   // go unpaid (never "Pay at the desk": the desk takes no payment for it).
+  // paid: its receipt, or its till lines paid at the desk (customer_lockers); price 0: on the house
   function payText(r) {
     return r.booking_id ? tr("On your booking") : r.pay === "wallet" && r.paid ? tr("Paid from your wallet")
-      : r.pay === "card" ? (r.paid ? tr("Paid by card") : tr("Card payment not finished")) : tr("Pay at the desk");
+      : r.pay === "card" ? (r.paid ? tr("Paid by card") : tr("Card payment not finished"))
+      : r.paid ? tr("Paid at the desk") : r.price === 0 ? tr("No charge") : tr("Pay at the desk");
   }
   function deskRow(r) {
     var mayChange = r.status === "reserved" && !(r.booking_id && r.billPaid), mayDrop = mayChange && !r.booking_id;
@@ -1231,6 +1233,7 @@
       paintPick(); loadBoard(); return;
     }
     if (/LOCKERS_FULL/.test(m)) { setErr("f-cab", "The lockers for that time are all taken."); loadBoard(); return; }
+    if (/LOCKER_LIMIT/.test(m)) { setErr("f-cab", "Up to 3 lockers per account for each time."); loadMine(); return; }
     if (/WALLET_SHORT/.test(m)) { setErr("f-cab", "Not enough in the wallet."); loadWallet(); return; }
     if (/RATE_LIMITED/.test(m)) { showBanner(SITE_TOO_MANY); return; }
     showBanner(NET);
@@ -1241,9 +1244,10 @@
   function paintRemove() {
     if (!dropping) return;
     $("#rm-title").textContent = dropping.code ? tr("Remove locker {n}?", { n: dropping.code }) : tr("Remove this locker?");
-    // the money back the way it was paid: the wallet's at once, a card's to the card (a refund for staff to send)
+    // the money back the way it was paid: a card's to the card (a refund for staff to send), wallet or desk-paid money
+    // to the wallet (_lk_money_back); nothing for one on the house
     var b = $("#rm-body");
-    b.hidden = !(dropping.paid && (dropping.pay === "wallet" || dropping.pay === "card"));
+    b.hidden = !(dropping.paid && dropping.price !== 0);
     b.textContent = dropping.pay === "card" ? tr("The money goes back to your card.") : tr("The money goes back to your wallet.");
   }
   $("#rm-keep").addEventListener("click", function () { if (!busy) closeModal(); });
@@ -1428,7 +1432,14 @@
       loadBoard(); return;
     }
     if (/LOCKERS_FULL/.test(m)) { backToPick(); setErr("f-cab", "The lockers for that time are all taken."); loadBoard(); return; }
-    if (/LOCKER_LIMIT/.test(m)) { showBanner("Up to 3 lockers per account for each time."); loadMine(); return; }
+    // the lockers held read again, the picks cut to what is left, and the rider back on the cabinet (never left to Reserve again)
+    if (/LOCKER_LIMIT/.test(m)) {
+      loadMine().then(function () {
+        if (board) settle(true);
+        if (view !== "landing") { backToPick(); setErr("f-cab", "Up to 3 lockers per account for each time."); }
+      });
+      return;
+    }
     if (/LOCKER_NOT_OPEN/.test(m)) { backToPick(); showBanner("That time is over or closed. Pick another."); loadEvenings().then(loadBoard); return; }
     if (/LOCKER_PICK/.test(m)) { backToPick(); setErr("f-cab", "Pick a locker"); return; }
     if (/LOCKER_PAY/.test(m)) { pay = null; paintReview(); setErr("f-pay", "Choose how to pay"); focusField("f-pay"); return; }

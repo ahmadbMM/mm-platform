@@ -16,11 +16,11 @@ import {
 import { BLOOD_TYPES, btShow } from "@/lib/blood-type";
 import type { AccWords } from "./AccountMenu.words";
 import { CitySelect, CountrySelect, DobPicker, PhoneInput, uploadPhoto, useNatOptions } from "./fields";
-import { SaveRow, postAcc, profileProblem, useDirty, useSave } from "./AccForm";
+import { SaveRow, postAcc, profileProblem, reloadSignedOut, useDirty, useSave } from "./AccForm";
 import AnswerList from "./AnswerList";
 
 type Errs = Partial<Record<string, string>>;
-const signedOut = () => { window.location.reload(); return null; };
+const signedOut = reloadSignedOut;
 
 /** A box with its label and, when it has one, its problem under it. */
 function Field({ id, label, err, children }: { id: string; label: string; err?: string; children: React.ReactNode }) {

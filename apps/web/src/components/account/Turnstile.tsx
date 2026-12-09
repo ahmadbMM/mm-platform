@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // Cloudflare Turnstile, the sign-in's "are you a person" check - only when the site key is set
 // (NEXT_PUBLIC_TURNSTILE_SITE_KEY at build). Usually invisible; it asks for a tap only when
@@ -34,9 +34,14 @@ function loadScript(): Promise<void> {
 export default function Turnstile({ locale, onToken, resetKey }: { locale: string; onToken: (t: string) => void; resetKey: number }) {
   const box = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
+  // A script that did not load is fetched again (bug hunt 2026-12-09: one failed load left sign-in and sign-up refusing every
+  // try until a reload): a few times on its own, and again whenever the form asks for a new check.
+  const [tries, setTries] = useState(0);
+  const failed = useRef(false);
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY || !box.current) return;
-    let gone = false;
+    let gone = false, wait: ReturnType<typeof setTimeout> | undefined;
+    failed.current = false;
     loadScript().then(() => {
       if (gone || !box.current || !window.turnstile) return;
       id.current = window.turnstile.render(box.current, {
@@ -46,9 +51,18 @@ export default function Turnstile({ locale, onToken, resetKey }: { locale: strin
         "expired-callback": () => onToken(""),
         "error-callback": () => onToken(""),
       });
-    }).catch(() => onToken(""));
-    return () => { gone = true; if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; };
-  }, [locale, onToken]);
-  useEffect(() => { if (resetKey && id.current && window.turnstile) window.turnstile.reset(id.current); }, [resetKey]);
+    }).catch(() => {
+      onToken("");
+      if (gone) return;
+      failed.current = true;
+      if (tries < 3) wait = setTimeout(() => setTries((n) => n + 1), 3000 * (tries + 1));
+    });
+    return () => { gone = true; clearTimeout(wait); if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; };
+  }, [locale, onToken, tries]);
+  useEffect(() => {
+    if (!resetKey) return;
+    if (id.current && window.turnstile) window.turnstile.reset(id.current);
+    else if (failed.current) setTries((n) => n + 1);
+  }, [resetKey]);
   return TURNSTILE_SITE_KEY ? <div ref={box} className="ac-check" /> : null;
 }

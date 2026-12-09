@@ -112,6 +112,8 @@ describe("the words", () => {
     expect(resultDate(null, "en")).toBe("");
     expect(metaLine(readCard(CARD)!, "en")).toBe("Race Arabia · 28 Nov 2026");
     expect(metaLine(readCard({ ...CARD, date: null, event: "", event_ar: "" })!, "en")).toBe("30 Nov 2026");
+    // the publishing day is Riyadh's: 01:30 on 9 Dec in Riyadh is 22:30 on 8 Dec in UTC
+    expect(metaLine(readCard({ ...CARD, date: null, event: "", event_ar: "", published_at: "2026-12-08T22:30:00+00:00" })!, "en")).toBe("9 Dec 2026");
   });
   it("has the booking app's Arabic, and every language's own words", () => {
     expect(T.ar).toMatchObject({ title: "النتائج", all: "كل النتائج", full: "النتائج الكاملة", place: "المركز", name: "الاسم", cat: "الفئة", time: "الوقت", close: "إغلاق", empty: "لا توجد نتائج منشورة بعد" });
@@ -134,9 +136,11 @@ describe("the words", () => {
     expect(filterPosts(list, "nope")).toEqual([]);
   });
   it("sums up the account's own year: races dated in it, the best overall place among them, the kilometres given", () => {
-    const at = (date: string | null, r: number | null) => ({ result: { id: 1, event: "", eventAr: "", title: "", titleAr: "", date }, rowData: { r } as never });
+    const at = (date: string | null, r: number | null, status: "linked" | "claimed" = "linked") => ({ result: { id: 1, event: "", eventAr: "", title: "", titleAr: "", date }, rowData: { r } as never, status });
     expect(resultsYear([at("2026-03-01", 12), at("2026-11-28", 4), at("2025-12-01", 1), at(null, 2), at("2026-06-01", null)], 2026, 410.5))
       .toEqual({ year: 2026, races: 3, best: 4, km: 410.5 });
+    // a 'This is me' staff have not approved yet counts for nothing
+    expect(resultsYear([at("2026-03-01", 12), at("2026-04-01", 1, "claimed")], 2026, null)).toEqual({ year: 2026, races: 1, best: 12, km: null });
     expect(resultsYear([], 2026, null)).toEqual({ year: 2026, races: 0, best: null, km: null });
   });
 });
@@ -641,6 +645,7 @@ describe("results linked to the account", () => {
     expect(mayClaim(RD, mine, RD.rows[3])).toBe(true); // a relay: any number of people, each with their legs
     expect(mayClaim(RD, [...mine, { link: 32, row: "t1", legs: ["bike"], status: "linked" }], RD.rows[3])).toBe(false);
     expect(mayClaim(RD, [], { ...RD.rows[0], id: "" })).toBe(false);
+    expect(mayClaim(RD, [], { ...RD.rows[3], legs: [] })).toBe(false); // a relay's row with no leg times: nothing to pick
   });
   it("reads result_claim's answer, and what a page posts", () => {
     expect(readClaim({ ok: true, status: "claimed", link: 40 })).toEqual({ ok: true, status: "claimed", link: 40 });
@@ -1045,6 +1050,8 @@ describe("a run's own details", () => {
     expect(rowClock(R5.rows[4], R5.contests[0])).toEqual({ start: "", finish: "19:41:00" });
     expect(rowClock(R5.rows[1], { at: "" })).toEqual({ start: "", finish: "" });
     expect(rowClock({ secs: null, ctSecs: 960 }, R5.contests[0])).toEqual({ start: "", finish: "" });
+    // a race ranked by chip time (gt set): the finish is the gun time on the clock, the start the delay after the gun
+    expect(rowClock({ secs: 960, ctSecs: null, gt: "0:18:00" }, { at: "19:15" })).toEqual({ start: "19:17:00", finish: "19:33:00" });
     expect(clockAt("19:15", 61)).toBe("19:16:01");
     expect(clockAt("7:05:09", 0)).toBe("7:05:09");
     expect(clockAt("23:59:30", 45)).toBe("0:00:15");
@@ -1159,7 +1166,10 @@ describe("a run's own details", () => {
     expect(h).toContain('<dt>Chip time</dt><dd><bdi dir="ltr">40:00</bdi></dd>');
     expect(h).toContain("<bdi>Bib 1 · Saudi Arabia</bdi>");
     const h1 = render(createElement(ResultsBoard, { detail: M, rid: 9, want: "m1" }));
-    expect(names(h1)).toEqual(["Chip time", "Gun time", "Finished at", "Nationality"]);
+    // ranked by chip time: the finish on the clock is the gun time (06:38:25), the start the chip's delay after the gun
+    expect(names(h1)).toEqual(["Chip time", "Gun time", "Started at", "Finished at", "Nationality"]);
+    expect(h1).toContain("6:38:25");
+    expect(h1).toContain("6:00:05");
     expect(h1).toContain('<dt>Chip time</dt><dd><bdi dir="ltr">38:20</bdi></dd>');
     // IL is never a country
     expect(readDetail({ ...RUN5, rows: [{ ...RUN5.rows[0], nat: "il" }] })!.rows[0].nat).toBe("");

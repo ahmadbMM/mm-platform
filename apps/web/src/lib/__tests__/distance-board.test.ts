@@ -116,6 +116,8 @@ describe("the boards as the database answers them", () => {
     expect([kmMi(90, BOARD_WORDS.en), kmMi(100, BOARD_WORDS.en), kmMi(0.5, BOARD_WORDS.ms), kmMi(160.9344, BOARD_WORDS.ja)]).toEqual(["90 km · 55.9 mi", "100 km · 62.1 mi", "0.5 km · 0.3 batu", "160.9 km · 100 マイル"]);
     expect(readKm("۴۲")).toBe(42);
     expect(readKm(" 12,5 ")).toBe(12.5);
+    // a thousands grouping is the whole number, never a point
+    expect([readKm("1,500"), readKm("12,345,678"), readKm("١٬٥٠٠"), readKm("1,50")]).toEqual([1500, 12345678, 1500, 1.5]);
     expect(readKm("12 km")).toBeNaN();
   });
 

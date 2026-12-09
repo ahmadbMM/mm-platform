@@ -116,7 +116,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     const r = signupCheck(f);
     if ("error" in r) return show([r]);
     setShown([]); setEmErr([]);
-    if (TURNSTILE_SITE_KEY && !check) return show([{ error: "check" }]);
+    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); return show([{ error: "check" }]); } // a check that never loaded is fetched again
     setBusy(true);
     try {
       const res = await fetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
@@ -132,6 +132,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
       show([{ error: "connection" }]);
+      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }
     setBusy(false);
   }

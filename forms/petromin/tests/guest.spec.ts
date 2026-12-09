@@ -390,6 +390,31 @@ test('@webkit Edit after a reload asks for the account again, then saves the cha
   await expect(page.locator('#chip-booking-value')).toHaveText('I-001'); // the other night's own number
 });
 
+test('an Edit onto a night with only a waitlist place is refused: the guest picks another night, the booking stays', async ({ page }) => {
+  const SAVED = { kind: 'guest', name: GUEST.name, phone: GUEST.phone, company: 'Aramco Trading', type: 'Hybrid', status: 'waiting', price: 75, ref: 'MMC-41-abcdef', account: true, session: S1, bookingNo: 'I-003', riders: [], submittedAt: '2099-02-01T10:00:00Z' };
+  await page.addInitScript((s) => { if (!localStorage.getItem('mm-petromin-registration')) localStorage.setItem('mm-petromin-registration', JSON.stringify(s)); }, SAVED);
+  await nights(page);
+  await stubAccount(page);
+  await page.route('**/rest/v1/rpc/petromin_invite_lookup', (r) => r.abort());
+  const sent = await book(page, (_b, n) => (n === 1 ? { ok: false, error: 'full', invite_no: 'I-003' } : BOOKED({ session: S1 })));
+  await page.goto('/petromin?lang=en');
+  await page.click('#edit');
+  await page.fill('#ac-ident', GUEST.email); await page.fill('#ac-spwd', 'ridewithme9');
+  await page.click('#ac-signin-btn');
+  await page.click('#next');
+  await page.click('#review .rv-change[data-go="3"]');
+  await page.locator('#sessions .session').nth(1).click();
+  await page.click('#next');
+  await page.check('#waiver'); await page.click('#submit');
+  await expect(page.locator('.step[data-pane="session"]')).toBeVisible();
+  await expect(page.locator('#f-session .err')).toHaveText('That night is full. Choose another night. Your booking has not changed.');
+  await page.locator('#sessions .session').nth(0).click();
+  await page.click('#next');
+  await page.check('#waiver'); await page.click('#submit');
+  await expect(page.locator('.done-note')).toHaveText('Your booking was updated.');
+  expect(sent.map((b) => b.p_session_id)).toEqual([S2.id, S1.id]);
+});
+
 test('Cancel my booking goes through the guests\' own call, with the number, the mobile and the night', async ({ page }) => {
   const SAVED = { kind: 'guest', name: GUEST.name, phone: GUEST.phone, company: 'Aramco Trading', type: 'Hybrid', status: 'waiting', price: 75, ref: 'MMC-41-abcdef', account: true, session: S1, bookingNo: 'I-003', riders: [], submittedAt: '2099-02-01T10:00:00Z' };
   await page.addInitScript((s) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('mm-petromin-registration', JSON.stringify(s)); } }, SAVED);

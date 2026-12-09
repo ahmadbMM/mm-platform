@@ -157,9 +157,14 @@ export function resultDate(iso: string | null, locale: string): string {
   if (Number.isNaN(d.getTime())) return "";
   return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(d);
 }
+/** A moment (a timestamptz, '2026-12-08T22:30:00+00:00') as its day in Riyadh, YYYY-MM-DD; null when it does not read. */
+function riyadhDayOf(iso: string | null): string | null {
+  const ms = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(ms) ? new Date(ms + 3 * 3600_000).toISOString().slice(0, 10) : null;
+}
 /** The line under a title: the event and its date ("Race Arabia · 26 Nov 2026"); the publishing day when there is no event date. */
 export function metaLine(c: ResultCard, locale: string): string {
-  return [eventOf(c, locale), resultDate(c.date ?? c.publishedAt, locale)].filter(Boolean).join(" · ");
+  return [eventOf(c, locale), resultDate(c.date ?? riyadhDayOf(c.publishedAt), locale)].filter(Boolean).join(" · ");
 }
 
 /** result_seen's argument from what a page posts ({id}); null when it is not a post id. */
@@ -753,8 +758,11 @@ export function clockAt(at: string, add: number | null): string {
 /** When a finisher crossed the start and the finish line, on the clock: the gun's time of day and the gun time for the
  *  finish; the start is the gun time less the chip time after the gun (only with a chip time no longer than the gun time).
  *  "" for each that cannot be told (a contest without the gun's time of day, a time that does not read). */
-export function rowClock(row: Pick<RaceRow, "secs" | "ctSecs">, c: Pick<RaceContest, "at"> | undefined): { start: string; finish: string } {
+export function rowClock(row: Pick<RaceRow, "secs" | "ctSecs"> & { gt?: string | null }, c: Pick<RaceContest, "at"> | undefined): { start: string; finish: string } {
   if (!c?.at || row.secs === null) return { start: "", finish: "" };
+  // a race ranked by chip time (gt set): t is the chip time, gt the gun time, so the finish is the gun time on the clock
+  const gun = row.gt ? timeSecs(row.gt) : null;
+  if (gun !== null && row.ctSecs === null) return { start: gun >= row.secs ? clockAt(c.at, gun - row.secs) : "", finish: clockAt(c.at, gun) };
   return { start: row.ctSecs !== null && row.ctSecs <= row.secs ? clockAt(c.at, row.secs - row.ctSecs) : "", finish: clockAt(c.at, row.secs) };
 }
 /** A finisher's place in their age group, "2" (never "of N": no head counts, 2026-12-08): when the race names the group, or
@@ -878,8 +886,9 @@ export function personalBests(items: MyResult[], locale: string): { name: string
 /** Account > My results' year (2026-12-08): this year's races (the account's results dated in it), the best overall place
  *  among them (null: none carries one) and the kilometres ridden this year (the This year board's figure, given; null
  *  when the account is not on it). Just the account's own numbers: never a count of anyone else. */
-export function resultsYear(items: Pick<MyResult, "result" | "rowData">[], year: number, km: number | null): { year: number; races: number; best: number | null; km: number | null } {
-  const mine = items.filter((x) => x.result.date?.startsWith(`${year}-`));
+export function resultsYear(items: Pick<MyResult, "result" | "rowData" | "status">[], year: number, km: number | null): { year: number; races: number; best: number | null; km: number | null } {
+  // the linked results only (as personalBests): a 'This is me' staff have not approved yet is not counted
+  const mine = items.filter((x) => x.status === "linked" && x.result.date?.startsWith(`${year}-`));
   const places = mine.map((x) => x.rowData.r).filter((r): r is number => r !== null && r > 0);
   return { year, races: mine.length, best: places.length ? Math.min(...places) : null, km };
 }
@@ -898,8 +907,10 @@ export function holdsIn(d: RaceDetail, links: ResultLink[], k: string): boolean 
   return !!c && !c.team && links.some((m) => d.rows.find((r) => r.id === m.row)?.k === k);
 }
 /** May the viewer ask for this row ("This is me")? Not their own already, not in a contest of individuals where they hold
- *  one, and only a row with an id. */
+ *  one, only a row with an id, and never a relay's row with no leg times (its legs are what is asked for: result_claim
+ *  refuses it with "legs", and there is nothing to pick). */
 export function mayClaim(d: RaceDetail, links: ResultLink[], row: RaceRow): boolean {
+  if (!row.legs.length && d.contests.find((x) => x.k === row.k)?.team) return false;
   return !!row.id && !links.some((m) => m.row === row.id) && !holdsIn(d, links, row.k);
 }
 /** "Is this you?": the rows of the account's name that the viewer may ask for. */

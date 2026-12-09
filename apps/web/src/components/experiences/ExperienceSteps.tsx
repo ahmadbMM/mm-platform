@@ -450,6 +450,9 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   const [view, setView] = useState<CalView>("list");
   const [calDay, setCalDay] = useState<string | null>(null);
   const [today, setToday] = useState("");
+  // the day the arrow keys moved the grid's one tab stop to ("" = the day shown): held in state, never set on the DOM, so a
+  // tap elsewhere cannot leave a second tab stop behind
+  const [calFoc, setCalFoc] = useState("");
   const calBox = useRef<HTMLElement>(null);
   // The Featured cards: each a date of one of the cards below, found there, so none stands for a date its event does
   // not list.
@@ -667,7 +670,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   const moveMonth = (f: number, fromKey: boolean) => {
     const to = plan ? calMove(plan.days, plan.day, f) : null;
     if (!to) return;
-    setCalDay(to);
+    setCalFoc(""); setCalDay(to);
     requestAnimationFrame(() => {
       const box = calBox.current;
       const b = box?.querySelector<HTMLButtonElement>(f < 0 ? ".xs-cal-prev" : ".xs-cal-next");
@@ -686,13 +689,13 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
     e.preventDefault();
     const n = to ? all.find((x) => x.dataset.day === to) : undefined;
     if (!n) return;
-    b.tabIndex = -1;
-    n.tabIndex = 0;
+    setCalFoc(to ?? "");
     n.focus();
   };
   // The month (the booking app's _rcMonthHtml): its arrows and title, the week's days from Sunday, and its days.
   const monthCard = (p: CalPlan<StepSession>) => {
     const ym = p.day.slice(0, 7), months = calMonths(p.days), mi = months.indexOf(ym), m = calMonth(ym);
+    const tabDay = calFoc && calFoc.startsWith(ym) && p.by.has(calFoc) ? calFoc : p.day;
     return (
       <section className="xs-cal" ref={calBox} aria-labelledby="xs-cal-t">
         <div className="xs-cal-head">
@@ -712,7 +715,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
             const on = iso === p.day, held = l.some((s) => s.held), fb = l.every((s) => !!s.fbk);
             return (
               <button key={iso} type="button" className={`xs-cal-day has${cl}${on ? " on" : ""}${iso === p.picked ? " sel" : ""}${held ? " mine" : ""}${fb ? " fb" : ""}`}
-                data-day={iso} aria-pressed={on} aria-label={calDayLabel(iso, locale, l, { held: t.held, fbk: t.fbk })} tabIndex={on ? 0 : -1} onClick={() => setCalDay(iso)}>
+                data-day={iso} aria-pressed={on} aria-label={calDayLabel(iso, locale, l, { held: t.held, fbk: t.fbk })} tabIndex={iso === tabDay ? 0 : -1} onClick={() => { setCalFoc(""); setCalDay(iso); }}>
                 {n}
                 {held && <span className="xs-cal-mine" aria-hidden="true"><TickIcon size={9} /></span>}
                 <span className="xs-cal-marks" aria-hidden="true">{[...new Set(l.map((s) => s.kind))].slice(0, 3).map((k) => <i key={k} className={`xs-cal-mk ev-${k}`} />)}</span>

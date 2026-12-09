@@ -210,11 +210,13 @@ export function modelPath(model: CatalogModel, categories: CatalogCategory[]): s
   return sub ? `/bikes/${cat.slug}/${sub.slug}/${model.slug}` : `/bikes/${cat.slug}/${model.slug}`;
 }
 
-/** The models of a category (all of them, sub-typed or not) or of one sub-type. */
+/** The models of a category (all of them, sub-typed or not) or of one sub-type - only those of the sub-type's own
+ *  category, as subtypeOf reads it (bug hunt 2026-12-09: a sub-type moved under another category kept listing the old
+ *  category's models). */
 export function modelsIn(catalog: Catalog, categoryOrSubtype: CatalogCategory): CatalogModel[] {
   return categoryOrSubtype.parent_id === null
     ? catalog.models.filter((m) => m.category_id === categoryOrSubtype.id)
-    : catalog.models.filter((m) => m.subtype_id === categoryOrSubtype.id);
+    : catalog.models.filter((m) => m.subtype_id === categoryOrSubtype.id && m.category_id === categoryOrSubtype.parent_id);
 }
 
 export type SpecRow = { label: string; value: string };

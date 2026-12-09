@@ -46,6 +46,9 @@ describe("contact, height and birth date", () => {
     expect(normPhone("966 0501234567", "+966")).toBe("+966501234567");
     expect(normPhone("٠٥٥١٢٣٤٥٦٧", "+966")).toBe("+966551234567");
     expect(normPhone("501234567", "+971")).toBe("+971501234567");
+    // a code typed with its own + or 00 loses its trunk 0 whatever code is picked (bug hunt 2026-12-09)
+    expect(normPhone("+966 0501234567", "+971")).toBe("+966501234567");
+    expect(normPhone("00971 0501234567", "+966")).toBe("+971501234567");
     expect(splitPhone("+971501234567")).toEqual({ cc: "+971", num: "501234567" });
     expect(splitPhone("+447700900000")).toEqual({ cc: "+966", num: "+447700900000" });
   });

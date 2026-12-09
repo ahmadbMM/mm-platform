@@ -154,7 +154,7 @@ describe("the Farm House Night's own waiver (farm-2026-11-v1)", () => {
 
 describe("a session's venue on Instagram (bike_slots._ig)", () => {
   it("reads a handle as the booking app does: an @ or an instagram.com address taken off, anything Instagram would refuse is none", () => {
-    for (const v of ["thefarmhouse.jed", "@thefarmhouse.jed", "@@thefarmhouse.jed", " https://www.instagram.com/thefarmhouse.jed/?hl=en ", "http://instagram.com/thefarmhouse.jed#top", "https://WWW.INSTAGRAM.COM/thefarmhouse.jed"]) {
+    for (const v of ["thefarmhouse.jed", "@thefarmhouse.jed", "@@thefarmhouse.jed", " https://www.instagram.com/thefarmhouse.jed/?hl=en ", "http://instagram.com/thefarmhouse.jed#top", "https://WWW.INSTAGRAM.COM/thefarmhouse.jed", "instagram.com/thefarmhouse.jed", "www.instagram.com/thefarmhouse.jed/"]) {
       expect(igClean(v), v).toBe("thefarmhouse.jed");
     }
     expect(igOf('{"_time":"16:30 - 20:30","_ig":"@thefarmhouse.jed"}')).toBe("thefarmhouse.jed");

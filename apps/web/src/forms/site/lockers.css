@@ -332,7 +332,7 @@ html:is([lang="ar"], [lang="ur"]) .mmf-lockers .desk-h { font-family: var(--f-ar
 .mmf-lockers .desk-top { flex-direction: column; align-items: stretch; }
 .mmf-lockers .desk-qr { align-self: center; }
 .mmf-lockers .desk-row { flex-wrap: wrap; }
-.mmf-lockers .desk-acts { display: flex; width: 100%; margin-inline-start: 70px; }
+.mmf-lockers .desk-acts { display: flex; flex-wrap: wrap; gap: 6px; width: calc(100% - 70px); margin-inline-start: 70px; }
 }
 .mmf-lockers .chg-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--brand); border-radius: var(--r-ctl); background: var(--wash); }
 .mmf-lockers .chg-title { margin: 2px 0 0; font: 900 21px var(--f-display); font-stretch: 112%; text-transform: uppercase; line-height: 1.1; }

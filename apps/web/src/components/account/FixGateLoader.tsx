@@ -38,18 +38,22 @@ async function check(): Promise<string[] | typeof BUSY | null> {
 
 export default function FixGateLoader({ locale }: { locale: string }) {
   const path = usePathname();
-  const [owed, setOwed] = useState<string[] | null>(null);
+  // the answer and the page it was asked on: one asked on an owed detail's own page is not trusted on the next page until
+  // that page's own answer comes (bug hunt 2026-12-09: a detail just put right there flashed the gate up again)
+  const [got, setGot] = useState<{ at: string; list: string[] } | null>(null);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let live = true, wait: ReturnType<typeof setTimeout> | undefined;
     check().then((n) => {
       if (!live) return;
-      if (n === BUSY) { setOwed(null); wait = setTimeout(() => setRetry((k) => k + 1), BUSY_RETRY_MS); }
-      else setOwed(n);
+      if (n === BUSY) { setGot(null); wait = setTimeout(() => setRetry((k) => k + 1), BUSY_RETRY_MS); }
+      else setGot(n === null ? null : { at: path ?? "", list: n });
     });
     return () => { live = false; clearTimeout(wait); };
   }, [path, retry]);
-  if (owed === null) return null;
+  if (got === null) return null;
+  const owed = got.list;
+  if (owed.length && got.at !== (path ?? "") && onFixPage(got.at, owed)) return null;
   if (!owed.length) return <TestimonialAskLoader locale={locale} />;
   if (onFixPage(path ?? "", owed)) return null;
   return <FixGate locale={locale} to={fixPageFor(owed)} />;

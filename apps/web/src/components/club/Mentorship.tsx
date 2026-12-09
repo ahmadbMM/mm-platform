@@ -37,6 +37,14 @@ async function call(body: Record<string, unknown> | null): Promise<{ ok: true; f
       : { cache: "no-store", credentials: "same-origin" });
     const a = (await r.json().catch(() => null)) as { ok?: boolean; feed?: MtFeed; error?: string } | null;
     if (a?.ok === true && a.feed) return { ok: true, feed: a.feed };
+    if (a?.ok === true && body) {
+      // The write was saved but the programme could not be read after it: read it again, or draw the page afresh (never
+      // said as a failure, which would invite a second send).
+      const b = await call(null);
+      if (b.ok) return b;
+      window.location.reload();
+      return { ok: false, error: "saved" };
+    }
     return { ok: false, error: a?.error || "generic" };
   } catch { return { ok: false, error: "generic" }; }
 }
@@ -85,6 +93,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
     const a = await call(body);
     setBusy(false);
     if (a.ok) { setD(a.feed); return; }
+    if (a.error === "saved") return;
     if (a.error === "signin") { window.location.reload(); return; }
     setMsg(w[mtErrKey(a.error)]);
     const b = await call(null);
@@ -107,6 +116,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
       {!d.mentor && <button type="button" className="club-hub-btn club-hub-primary" onClick={() => setDlg({ k: "join", after: 0 })}>{w.mtRegMentor}</button>}
       <button ref={see} type="button" className={`club-hub-btn${d.mentor ? " club-hub-primary" : ""}`} onClick={() => { moved.current = true; setOpen(true); void call(null).then((a) => { if (a.ok) setD(a.feed); }); }}>{w.mtSee}</button>
       {!d.ask && <button type="button" className="club-hub-btn" onClick={() => setDlg({ k: "ask" })}>{w.mtAsk}</button>}
+      {msg && !dlg && <p className="club-hub-err" role="alert">{msg}</p>}
     </section>
   );
 
@@ -135,15 +145,15 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
   return (
     <>
       {open ? page : card}
-      {dlg?.k === "ask" && <AskForm key="ask" a={d.ask && d.ask.status === "pending" ? d.ask : null} locale={locale} w={w} onClose={() => setDlg(null)} onDone={(f) => { setD(f); setDlg(null); }} />}
-      {dlg?.k === "join" && <JoinForm key="join" m={d.mentor} w={w} onClose={() => setDlg(null)} onDone={(f) => {
-        setD(f);
-        const p = dlg.after ? f.profiles.find((x) => x.num === dlg.after && !x.offered) : null;
+      {dlg?.k === "ask" && <AskForm key="ask" a={d.ask && d.ask.status === "pending" ? d.ask : null} locale={locale} w={w} onClose={() => setDlg(null)} onDone={(f, said) => { setD(f); setDlg(null); setMsg(said ?? ""); }} />}
+      {dlg?.k === "join" && <JoinForm key="join" m={d.mentor} w={w} onClose={() => setDlg(null)} onDone={(f, said) => {
+        setD(f); setMsg(said ?? "");
+        const p = !said && dlg.after ? f.profiles.find((x) => x.num === dlg.after && !x.offered) : null;
         setDlg(p && f.mentor ? { k: "offer", num: p.num } : null);
       }} />}
       {dlg?.k === "offer" && (() => {
         const p = d.profiles.find((x) => x.num === dlg.num);
-        return p ? <OfferForm key={`of${p.num}`} p={p} helps={d.mentor?.helps ?? []} w={w} onClose={() => setDlg(null)} onDone={(f) => { setD(f); setDlg(null); }} /> : null;
+        return p ? <OfferForm key={`of${p.num}`} p={p} helps={d.mentor?.helps ?? []} w={w} onClose={() => setDlg(null)} onDone={(f, said) => { setD(f); setDlg(null); setMsg(said ?? ""); }} /> : null;
       })()}
       {confirm && (
         <Dialog title={confirm.title} onClose={() => setConfirm(null)} foot={<>
@@ -246,7 +256,8 @@ function ProfileCard({ p, w, onHelp }: { p: MtProfile; w: Words; onHelp: () => v
 }
 
 // ── The forms ─────────────────────────────────────────────────────────────────────────────────────
-function useForm(onDone: (f: MtFeed) => void, w: Words) {
+type Done = (f: MtFeed, said?: string) => void; // said: a refusal the form closed on, said on the page instead
+function useForm(onDone: Done, w: Words) {
   const [err, setErr] = useState<MtFieldErr>({});
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -262,9 +273,11 @@ function useForm(onDone: (f: MtFeed) => void, w: Words) {
     const a = await call(body);
     setBusy(false);
     if (a.ok) { onDone(a.feed); return; }
+    if (a.error === "saved") return;
     if (a.error === "signin") { window.location.reload(); return; }
-    setMsg(w[mtErrKey(a.error)]);
-    if (a.error === "gone" || a.error === "own" || a.error === "exists") { const b = await call(null); if (b.ok) onDone(b.feed); else close(); }
+    const said = w[mtErrKey(a.error)];
+    setMsg(said);
+    if (a.error === "gone" || a.error === "own" || a.error === "exists") { const b = await call(null); if (b.ok) onDone(b.feed, said); else close(); }
   }
   const clear = (k: string) => setErr((x) => { if (!x[k]) return x; const y = { ...x }; delete y[k]; return y; });
   return { err, msg, busy, box, send, clear };
@@ -310,7 +323,7 @@ function Foot({ w, busy, form }: { w: Words; busy: boolean; form: string }) {
   </>;
 }
 
-function AskForm({ a, locale, w, onClose, onDone }: { a: MtAsk | null; locale: string; w: Words; onClose: () => void; onDone: (f: MtFeed) => void }) {
+function AskForm({ a, locale, w, onClose, onDone }: { a: MtAsk | null; locale: string; w: Words; onClose: () => void; onDone: Done }) {
   const id = useId();
   const { err, msg, busy, box, send, clear } = useForm(onDone, w);
   const y = new Date().getFullYear();
@@ -349,7 +362,7 @@ function AskForm({ a, locale, w, onClose, onDone }: { a: MtAsk | null; locale: s
   );
 }
 
-function JoinForm({ m, w, onClose, onDone }: { m: MtMentor | null; w: Words; onClose: () => void; onDone: (f: MtFeed) => void }) {
+function JoinForm({ m, w, onClose, onDone }: { m: MtMentor | null; w: Words; onClose: () => void; onDone: Done }) {
   const id = useId();
   const { err, msg, busy, box, send, clear } = useForm(onDone, w);
   const [v, setV] = useState({ university: m?.university ?? "", field: m?.field ?? "", work: m?.work ?? "", places: m?.places ?? "", helps: (m?.helps ?? []) as MtHelp[], about: m?.about ?? "", ok: false });
@@ -373,7 +386,7 @@ function JoinForm({ m, w, onClose, onDone }: { m: MtMentor | null; w: Words; onC
   );
 }
 
-function OfferForm({ p, helps, w, onClose, onDone }: { p: MtProfile; helps: MtHelp[]; w: Words; onClose: () => void; onDone: (f: MtFeed) => void }) {
+function OfferForm({ p, helps, w, onClose, onDone }: { p: MtProfile; helps: MtHelp[]; w: Words; onClose: () => void; onDone: Done }) {
   const id = useId();
   const { err, msg, busy, box, send, clear } = useForm(onDone, w);
   const [v, setV] = useState({ links: [] as MtLink[], helps: [...helps], note: "" });

@@ -51,6 +51,8 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
   const [err, setErr] = useState("");
   const [sent, setSent] = useState<{ ref: string; total: number } | null>(null);
   const [asking, setAsking] = useState<string | null>(null); // the order whose Cancel waits for its Yes
+  const [cancelling, setCancelling] = useState(false); // a Yes on its way: a second tap sends nothing
+  const cancelGo = useRef(false);
   const [oErr, setOErr] = useState("");
   const [copied, setCopied] = useState("");
   const [reloading, setReloading] = useState(false);
@@ -113,9 +115,18 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
   const pickups = pickupsFor(m), look = m.look;
   const place = pickup && pickups.includes(pickup) ? pickup : null;
 
-  const setPick = (id: string, p: Partial<Pick>) => setPicks((x) => ({ ...x, [id]: { ...x[id], ...p } }));
+  // an item's pick as the card shows it: a colour the item no longer comes in (the data changed under the page) falls
+  // back to one it does, and every change and Add starts from that, never from the colour gone
+  const pickOf = (it: MerchItem, p0: Pick | undefined): Pick => {
+    const p = p0 ?? { color: firstColor(it), size: null, shot: 0, qty: 1 };
+    return it.sizes[p.color] ? p : { ...p, color: firstColor(it), size: null, shot: 0 };
+  };
+  const setPick = (id: string, p: Partial<Pick>) => setPicks((x) => {
+    const it = m.items.find((y) => y.id === id);
+    return { ...x, [id]: { ...(it ? pickOf(it, x[id]) : x[id]), ...p } };
+  });
   const add = (it: MerchItem) => {
-    const p = picks[it.id];
+    const p = pickOf(it, picks[it.id]);
     if (!p.size) { setSaid((s) => ({ ...s, [it.id]: w.pickSize })); return; }
     setCart((c) => addLine(c, { item: it.id, color: p.color, size: p.size as Size, qty: p.qty }));
     setRef((r) => r || newRef());
@@ -164,12 +175,15 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
   }
 
   async function cancel(o: MerchOrder) {
+    if (cancelGo.current) return;
+    cancelGo.current = true; setCancelling(true);
     setOErr("");
     let res: { ok?: boolean; error?: string } = {};
     try {
       const r = await fetch("/api/account/merch", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "cancel", ref: o.ref }) });
       res = await r.json().catch(() => ({}));
     } catch { /* said below */ }
+    cancelGo.current = false; setCancelling(false);
     setAsking(null);
     if (!res.ok) setOErr(res.error === "gone" ? w.eGone : res.error === "signin" ? w.eSignin : w.eNet);
     void reload();
@@ -189,9 +203,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
 
       <div className="mc-items">
         {m.items.map((it) => {
-          const p0 = picks[it.id] ?? { color: firstColor(it), size: null, shot: 0, qty: 1 };
-          // a colour the item no longer comes in (the data changed under the page) falls back to one it does
-          const p = it.sizes[p0.color] ? p0 : { ...p0, color: firstColor(it), size: null, shot: 0 };
+          const p = pickOf(it, picks[it.id]);
           // staff's pictures for the colour, numbered, else the built-in front and back
           const shots = photosOf(it, p.color), mine = !!it.look.photos[p.color], shot = Math.min(p.shot, shots.length - 1);
           const shotName = (i: number) => (mine ? String(i + 1) : i === 0 ? w.front : w.back);
@@ -416,7 +428,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
                 {o.status === "pending" && (asking === o.ref ? (
                   <div className="mc-ask" role="group" aria-label={w.cancelQ}>
                     <span>{w.cancelQ}</span>
-                    <button type="button" className="mc-btn mc-danger" onClick={() => void cancel(o)}>{w.cancelYes}</button>
+                    <button type="button" className="mc-btn mc-danger" disabled={cancelling} onClick={() => void cancel(o)}>{w.cancelYes}</button>
                     <button type="button" className="mc-btn mc-ghost" onClick={() => setAsking(null)}>{w.keep}</button>
                   </div>
                 ) : <button type="button" className="mc-btn mc-ghost mc-small" onClick={() => setAsking(o.ref)}>{w.cancel}</button>)}
