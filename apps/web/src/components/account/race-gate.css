@@ -20,6 +20,7 @@
 /* The Saudi Arabia T100 race's question (2026-12-09; lib/t100.ts): the code and the way to T100's registration first, in
    T100's navy and aqua. */
 .rr-gate.rr-t100 .rr-lead { margin: 12px 0; padding: 12px; background: #02162d; border-inline-start: 3px solid #00ffca; }
+.tk-t1-logo { display: block; height: 34px; width: auto; margin-bottom: 4px; }
 .rr-gate.rr-t100 .rr-code { background: transparent; border: 0; padding: 0; color: #00ffca; }
 .rr-gate.rr-t100 .rr-code strong { color: #fff; }
 .rr-gate.rr-t100 .rr-note { color: rgba(255, 255, 255, .86); }

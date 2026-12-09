@@ -16,7 +16,8 @@
 //
 // Six races, names and distances only: T100 has published no start times or fees. No relay team codes, no visitor, no
 // wallet pass. Its look is T100's own colours (navy, aqua, cyan) with the name in the site's own type and a row of fine
-// aqua lines along the foot; never T100's logo or typeface. Plain logic, so it can be tested.
+// aqua lines along the foot, with T100's own logo (the file the user gave, lib/t100-logo.ts) and Archivo standing in for
+// T100's licensed typeface. Plain logic, so it can be tested.
 
 /** Where the race itself is entered and paid (the booking app's T1_REG_URL, word for word). */
 export const T100_REG_URL = "https://in.registrations.protriathletes.org/saudi-arabia-t100-2027";

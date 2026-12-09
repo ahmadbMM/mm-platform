@@ -1327,6 +1327,7 @@ html:not([lang="ar"], [lang="ur"]) .tk-card .tk-t1-know .tk-t1-go, html:not([lan
 .tk-card.ev-t100r.tk-today::after { background: var(--t1-cyan); }
 /* the race, the discount code and the way to T100's registration (the booking app's _t1KnowHtml), a navy box on any ticket */
 .tk-t1-know { display: grid; gap: 8px; margin: 12px 0; padding: 12px; color: #fff; background: var(--t1-navy); border: 1px solid rgba(0, 255, 202, .35); border-inline-start: 3px solid var(--t1-aqua); }
+.tk-t1-logo { display: block; height: 34px; width: auto; margin-bottom: 4px; }
 .tk-t1-know p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 13px; line-height: 1.4; min-width: 0; }
 .tk-t1-k { font-weight: 800; color: var(--t1-aqua); min-width: 76px; }
 .tk-t1-v { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }

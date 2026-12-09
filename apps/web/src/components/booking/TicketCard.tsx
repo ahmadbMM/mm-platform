@@ -770,6 +770,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           // question (the booking app's _t1KnowHtml, _t1RegBox). No relay team, no visitor, no wallet pass.
           <>
             <div className="tk-t1-know">
+              <img className="tk-t1-logo" src="/site/t100-logo.svg" alt="" aria-hidden="true" width={200} height={61} decoding="async" />
               {t1Race && <p><span className="tk-t1-k">{t.ktRaceK}</span><span className="tk-t1-v">{t1Race.name}</span><span className="tk-t1-d">{t1Race.dist}</span></p>}
               <p><span className="tk-t1-k">{t1.codeK}</span><strong className="tk-t1-code" dir="ltr">{T100_CODE}</strong></p>
               <p className="tk-t1-note">{t1.codeNote}</p>

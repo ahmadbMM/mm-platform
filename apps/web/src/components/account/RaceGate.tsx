@@ -119,6 +119,7 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
         )}
         {lead && (
           <div className="rr-no rr-lead">
+            <img className="tk-t1-logo" src="/site/t100-logo.svg" alt="" aria-hidden="true" width={200} height={61} decoding="async" />
             <p className="rr-code">{lead.k} <strong dir="ltr">{T100_CODE}</strong></p>
             <p className="rr-note">{lead.note}</p>
             <a className="rr-link" href={url} target="_blank" rel="noopener">{w.t.link}</a>

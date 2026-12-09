@@ -1,6 +1,7 @@
 import "./medal.css";
 import { useId } from "react";
 import { GLYPH } from "./badge-glyphs";
+import { T100_LOGO_D } from "@/lib/t100-logo";
 
 // A badge drawn as the booking app draws it (_bdgMedal): its glyph on a hexagon in one of eight
 // colours; Race Ready ('special', gold into green), National Day 96 ('national', the greens) and
@@ -17,12 +18,19 @@ const SPECIAL: Record<string, [[string, string, string], string]> = {
   farm: [["#f3c7a9", "#c9502a", "#7e2034"], "#6e2c1c"], // Farmhouse Night, peach into the venue's rust and wine (2026-11-14)
   paint: [["#f5b700", "#c7362b", "#1f2a44"], "#a12a21"], // Tee Painting Workshop, the booking app's Paint Splash: sun into red and ink, a deep red rim (2026-11-24)
 }; // BadgeGrid's special() lists the same colours, to frame their tiles and pop-ups to match
-// The T100 races in Jeddah (redrawn 2026-10-09 as the booking app's _bdgRace): a finisher's medal on a ribbon,
-// the race's name struck on it, gold / silver / bronze whatever the badge's colour. [text, [gradient], rim, ink]
+// The T100 races in Jeddah (redrawn 2026-12-09 as the booking app's _bdgT1, in T100's own look): a navy medal on a navy
+// ribbon, rimmed in T100's aqua (T50 cyan, T25 silver), the identity's heart-rate lines along its foot, three speed dashes
+// and T100's own logo on the T100 medal (lib/t100-logo.ts); T50 and T25 keep wide lettering with the T in the rim's colour. [text, [rim gradient], accent]
+const T1: Record<string, [string, [string, string], string]> = {
+  t100: ["T100", ["#00ffca", "#00ffff"], "#00ffca"],
+  t50: ["T50", ["#00ffff", "#7fdfff"], "#00ffff"],
+  t25: ["T25", ["#dfe5f2", "#bfc6da"], "#bfc6da"],
+};
+let T1_LINES = "";
+for (let i = 0; i < 19; i++) T1_LINES += `M${6.5 + i * 1.5} ${(39 - (2.2 + 6.2 * Math.abs(Math.sin(i * 0.61) * Math.sin(i * 0.23 + 1)))).toFixed(1)}V39`;
+// A finisher's medal on a ribbon (the booking app's _bdgRace), the race's name struck on it, gold / silver / bronze
+// whatever the badge's colour. [text, [gradient], rim, ink]
 const RACE: Record<string, [string, [string, string, string], string, string, [string, string]?, 1?]> = {
-  t100: ["T100", ["#fff3b8", "#f3c431", "#b07c00"], "#7d5800", "#5c3f00"],
-  t50: ["T50", ["#fff", "#cfd5de", "#858f9e"], "#636b78", "#323946"],
-  t25: ["T25", ["#ffd9b5", "#dc8d4c", "#93501d"], "#713b12", "#4d2408"],
   // Ironman 70.3 and 140.6 (the booking app, 2026-11-13: "add a new half iron man and full iron man badges", then "ironman 70.3
   // ironman 140.6"): the same medal on a red ribbon (the fifth item, else the T100 blue), 70.3 in silver and 140.6 in gold.
   // The sixth draws the IRONMAN M-Dot in its red over the race's total distance in miles (the same day: "change the design to
@@ -49,7 +57,29 @@ const MDOT = "M-8.58 8.57a8.58 8.58 0 1 0 17.16 0a8.58 8.58 0 1 0-17.16 0zM-17.7
 
 export default function Medal({ icon, color, className = "" }: { icon: string; color: string; className?: string }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const g = GLYPH[icon] ?? GLYPH.medal, sp = SPECIAL[color], race = RACE[icon];
+  const g = GLYPH[icon] ?? GLYPH.medal, sp = SPECIAL[color], race = RACE[icon], t1 = T1[icon];
+  if (t1) {
+    const n = t1[0].length, a = t1[2];
+    return (
+      <svg className={`bdg-m bdg-race bdg-t1 ${className}`} viewBox="0 0 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id={`bdg${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={t1[1][0]} /><stop offset="1" stopColor={t1[1][1]} /></linearGradient>
+          <linearGradient id={`bdg${id}f`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0b3a70" /><stop offset=".55" stopColor="#05274f" /><stop offset="1" stopColor="#02162d" /></linearGradient>
+          <clipPath id={`bdg${id}c`}><circle cx="20" cy="24.8" r="12.9" /></clipPath>
+        </defs>
+        <path fill="#05274f" d="M9 .8h7.4l6.4 12.6h-7.4z" />
+        <path fill="#02162d" d="M31 .8h-7.4l-6.4 12.6h7.4z" />
+        <path stroke={a} strokeWidth="1" fill="none" d="M12.7.8l6.4 12.6M27.3.8l-6.4 12.6" />
+        <circle cx="20" cy="24.8" r="14.1" fill={`url(#bdg${id}f)`} stroke={`url(#bdg${id})`} strokeWidth="1.7" />
+        <path clipPath={`url(#bdg${id}c)`} d={T1_LINES} fill="none" stroke={a} strokeOpacity=".6" strokeWidth=".7" />
+        <path d="M14.6 17.6h2.6M18.7 17.6h2.6M22.8 17.6h2.6" fill="none" stroke={a} strokeWidth="1.3" strokeLinecap="round" />
+        {t1[0] === "T100"
+          ? <path className="bdg-t1l" transform="translate(9 22.6) scale(.11)" fill="#fff" d={T100_LOGO_D} />
+          : <text className="bdg-rt bdg-t1t" x="20" y="28.6" fill="#fff" textAnchor="middle" fontSize={n > 3 ? 9.6 : 11} textLength={n > 3 ? 19.5 : 15.5} lengthAdjust="spacingAndGlyphs"><tspan fill={a}>T</tspan>{t1[0].slice(1)}</text>}
+        <path d="M9.4 21.6a11.2 11.2 0 0 1 7.2-7.8" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.1" strokeLinecap="round" />
+      </svg>
+    );
+  }
   if (race) {
     const m = !!race[5], n = race[0].length, w = m ? (n > 4 ? 15 : 11.8) : n > 4 ? 21 : n > 3 ? 20.5 : 15.5, rb = race[4] ?? ["#1e4f96", "#153a70"];
     const tx = (y: number, fill: string, op?: number) => (

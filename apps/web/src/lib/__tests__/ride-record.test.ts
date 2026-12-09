@@ -247,7 +247,8 @@ describe("badge ladders (the booking app's _bdgFold, 2026-10-09)", () => {
     expect(svg).toContain('fill="#e31837"'); // the M-Dot over the distance
     expect(renderToStaticMarkup(createElement(Medal, { icon: "ironman_703", color: "silver" }))).toMatch(/fill="#e31837".*>70\.3<\/text>/);
     const t100 = renderToStaticMarkup(createElement(Medal, { icon: "t100", color: "gold" }));
-    expect(t100).toContain('fill="#1e4f96"');
+    expect(t100).toContain('fill="#05274f"'); // T100's navy ribbon, and T100's own logo on the medal (2026-12-09)
+    expect(t100).toContain('class="bdg-t1l"');
     expect(t100).not.toContain("#e31837");
     expect(RECORD.en.names.ironman_703[0]).toBe("Ironman 70.3 Finisher");
     expect(RECORD.ar.names.ironman_1406[0]).toBe("إنجاز آيرونمان 140.6");
