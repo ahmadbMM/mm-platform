@@ -11,7 +11,7 @@ import { NoPhoto } from "../bits";
 import Modal from "../Modal";
 import { AfterIcon } from "./icons";
 import { postJson } from "./net";
-import PhotoPick, { type Picked } from "./PhotoPick";
+import PhotoPick, { usePhotoRelease, type Picked } from "./PhotoPick";
 
 // Start a warranty claim from an order line (N31): a centred pop-up with the item, what is wrong (10-600 characters) and
 // up to three photos (N08), sent to the staff queue (store_after_claim). The order's page then lists the claim and
@@ -24,6 +24,7 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
   const [item, setItem] = useState(line);
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Picked[]>([]);
+  usePhotoRelease(photos);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState(false);

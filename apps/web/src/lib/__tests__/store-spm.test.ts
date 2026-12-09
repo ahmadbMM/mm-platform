@@ -288,6 +288,13 @@ describe("the cart with limits, pre-orders and Preview", () => {
     expect(clampCart([{ variant: L, qty: 3 }], store)).toEqual({ cart: [{ variant: L, qty: 2 }], changed: true });
     expect(clampCart([{ variant: M, qty: 1 }], store).changed).toBe(false);
   });
+  it("never let a sold-out line use up the limit of a line that can still be ordered", () => {
+    const outM = { ...helmet, variants: helmet.variants.map((v) => (v.id.toLowerCase() === M.toLowerCase() ? { ...v, stock: 0 } : { ...v, stock: 5 })) };
+    const st = { products: store.products.map((p) => (p.id === helmet.id ? outM : p)) };
+    expect(cartLines([{ variant: M, qty: 2 }, { variant: L, qty: 2 }], st).map((l) => l.issue)).toEqual(["out", null]);
+    expect(clampCart([{ variant: M, qty: 2 }, { variant: L, qty: 2 }], st)).toEqual({ cart: [{ variant: M, qty: 2 }, { variant: L, qty: 2 }], changed: false });
+    expect(roomFor([{ variant: M, qty: 2 }], outM, outM.variants.find((v) => v.id.toLowerCase() === L.toLowerCase())!)).toBe(2);
+  });
   it("never quick-add a pre-order or a Preview: their pages say more", () => {
     expect(quickVariant({ ...by("helmet"), variants: [by("helmet").variants[0]] })).not.toBeNull();
     expect(quickVariant({ ...pre, variants: [pre.variants[0]] })).toBeNull();

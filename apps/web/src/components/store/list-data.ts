@@ -7,11 +7,11 @@ import type { StoreState } from "./store-data";
 import { T as W } from "./w2.text";
 import { T as ST } from "./Store.text";
 import { T as B1 } from "./sx-B1.text";
-import { priceMap, type PriceMap } from "@/lib/store-r2";
+import { addedSets, priceMap, type AddedSet, type PriceMap } from "@/lib/store-r2";
 
 /** What the Added pop-up (ST07) totals the cart with and the free-delivery line (ST09) it may say. */
-export type AddedCtx = { prices: PriceMap; freeOver: number | null };
-export const addedCtx = (s: StoreState): AddedCtx => ({ prices: priceMap(s.store.products), freeOver: s.freeOver });
+export type AddedCtx = { prices: PriceMap; freeOver: number | null; sets?: AddedSet[] };
+export const addedCtx = (s: StoreState): AddedCtx => ({ prices: priceMap(s.store.products), freeOver: s.freeOver, sets: addedSets(s.store.products, s.licence) });
 
 // What a list page (/store, a category's page, Saved) hands its cards (chain w2): the products without their long texts,
 // whether a former price may show (the discount licence), today in Riyadh, and the delivery chip each kind of card says

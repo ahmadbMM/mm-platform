@@ -48,9 +48,11 @@ export function w1FitSizes(height: number, chart: W1Chart): string[] {
   return [letter.toLowerCase(), ...nums.map(String)];
 }
 
-/** What the filter sends market_browse as p.sizes: both charts' sizes for this height, none twice, MK_SIZES_MAX at
- *  most (the letter first). Empty for a kids' height: the filter then asks for nothing it cannot match. */
-export function w1BrowseSizes(height: number): string[] {
+/** What the filter sends market_browse as p.sizes: the chosen type's chart's sizes, else both charts' sizes for this
+ *  height, none twice, MK_SIZES_MAX at most (the letter first). Empty for a kids' height: the filter then asks for nothing it cannot match. */
+export function w1BrowseSizes(height: number, chart: W1Chart | null = null): string[] {
+  // a chosen bike type reads its own chart alone, as its cards' "Fits you" does (w1Fits)
+  if (chart) return w1FitSizes(height, chart).slice(0, MK_SIZES_MAX);
   const road = w1FitSizes(height, "road"), hybrid = w1FitSizes(height, "hybrid");
   const out = [...new Set([road[0], hybrid[0], ...road.slice(1), ...hybrid.slice(1)].filter((x): x is string => !!x))];
   return out.slice(0, MK_SIZES_MAX);

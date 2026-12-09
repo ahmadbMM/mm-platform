@@ -108,10 +108,11 @@ export const requestLabel = (v: StoreVariant | null) => (v ? [v.size, v.color_en
 /** The add-ons a bike's Extras step offers as tick rows: the products staff put under Goes with, in their order, that
  *  can be bought now (in stock, not a gift card). */
 export const extrasOf = (related: readonly StoreProduct[]): StoreProduct[] =>
-  related.filter((x) => x.kind !== "gift_card" && productStock(x).kind !== "out").slice(0, 8);
+  related.filter((x) => x.kind !== "gift_card" && productStock(x).kind !== "out" && extraChoices(x).length > 0).slice(0, 8);
 
-/** The choices an add-on can be ticked with: its variants still in stock, in staff's order. */
-export const extraChoices = (x: StoreProduct): StoreVariant[] => x.variants.filter((v) => v.stock > 0);
+/** The choices an add-on can be ticked with: its variants still in stock (every variant of a pre-order, which is ordered
+ *  beyond its stock as the product itself is), in staff's order. */
+export const extraChoices = (x: StoreProduct): StoreVariant[] => (x.preorder ? x.variants : x.variants.filter((v) => v.stock > 0));
 
 /** The ticked add-ons as cart lines (one of each) with their prices: a tick whose choice is gone is left out. */
 export function ticked(extras: readonly StoreProduct[], picks: Readonly<Record<string, string | null>>): { variant: string; price: number; product: StoreProduct }[] {

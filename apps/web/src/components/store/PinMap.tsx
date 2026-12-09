@@ -33,8 +33,9 @@ function loadGl(): Promise<Gl> {
     const s = document.createElement("script");
     s.src = `${MAPLIBRE}.js`;
     s.async = true;
-    s.onload = () => (w.maplibregl ? resolve(w.maplibregl) : reject(new Error("maplibre")));
-    s.onerror = () => { loading = null; reject(new Error("maplibre")); };
+    // a failed load is not kept: the next map tries again with a fresh script
+    s.onload = () => { if (w.maplibregl) resolve(w.maplibregl); else { loading = null; s.remove(); reject(new Error("maplibre")); } };
+    s.onerror = () => { loading = null; s.remove(); reject(new Error("maplibre")); };
     document.head.appendChild(s);
   });
   return loading;

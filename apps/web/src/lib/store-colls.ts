@@ -1,5 +1,5 @@
 import { catImage } from "./store-cats";
-import { CATEGORY_SLUG, seoOf, sortProducts, wasPrice, type StoreProduct, type StoreSeo } from "./store-core";
+import { CATEGORY_SLUG, priceRange, seoOf, sortProducts, wasPriceAt, type StoreProduct, type StoreSeo } from "./store-core";
 
 // The store's collections (the product-management build 2026-11-19, CONTRACT.md section 4: store_collections and
 // store_collection_items): a list staff name and fill (manual), or one the store fills itself - the newest products, what
@@ -69,10 +69,12 @@ export const collOpen = (c: Pick<StoreColl, "starts_on" | "ends_on">, today: str
  *  price shown) and the best sellers' product ids for a number of days (store_bestsellers, best first). */
 export type CollCtx = { today: string; now: number; licence: string | boolean | null; best: (days: number) => readonly string[] };
 
-/** Whether a product is on sale: its former price shows (beside the discount licence, between its dates), or staff mark
- *  it Sale. */
-export const onSale = (p: StoreProduct, licence: string | boolean | null, today: string): boolean =>
-  wasPrice(p, licence, today) !== null || p.badge?.kind === "sale";
+/** Whether a product is on sale: its former price shows on its card (beside the discount licence, between its dates,
+ *  never beside a "From" price: lib/store-listing.ts cardPrice, ProductCard's wasPriceAt), or staff mark it Sale. */
+export const onSale = (p: StoreProduct, licence: string | boolean | null, today: string): boolean => {
+  const { lo, hi } = priceRange(p);
+  return wasPriceAt(p, licence, today, lo !== hi ? null : lo) !== null || p.badge?.kind === "sale";
+};
 
 /** A collection's products, all of them, in its order: staff's for a manual one, newest first for "new", the store's
  *  order for "sale", best first for "best". Only products the page shows (the store holds no other). */

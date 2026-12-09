@@ -1,5 +1,5 @@
 import { intlOf } from "@/i18n/locales";
-import { w1BrowseSizes, w1Height } from "./w1-fit";
+import { w1BrowseSizes, w1ChartOf, w1Height } from "./w1-fit";
 import {
   MK_FACT_KEYS, MK_HOME, MK_PAGE, MK_PRICE_MAX, MK_PRICE_MIN, MK_RULES, isMkCity, isMkCondition, isMkSort, listingHref,
   mkClean, mkPick, mkSports, mkTypesOf, shopHref,
@@ -116,7 +116,7 @@ export function w1QueryOf(f: W1Filters, extra: { shop?: string; after?: string |
   if (f.q) q.q = f.q;
   if (f.sort !== "new") q.sort = f.sort;
   if (f.ships) q.ships = true;
-  if (f.fit !== null) { const sizes = w1BrowseSizes(f.fit); if (sizes.length) q.sizes = sizes; }
+  if (f.fit !== null) { const sizes = w1BrowseSizes(f.fit, w1ChartOf(f.type)); if (sizes.length) q.sizes = sizes; }
   if (extra.shop) q.shop = extra.shop;
   if (extra.after) q.after = extra.after;
   if (extra.limit && extra.limit !== MK_PAGE) q.limit = extra.limit;

@@ -49,6 +49,8 @@ describe("Fits my height (K15)", () => {
   });
   it("sends both charts' sizes, ten at most, and marks a listing in the size", () => {
     expect(w1BrowseSizes(175)).toEqual(["m", "54", "55", "56", "17", "18"]);
+    expect(w1BrowseSizes(182, "road")).toEqual(w1FitSizes(182, "road"));
+    expect(w1BrowseSizes(182, "hybrid")).toEqual(w1FitSizes(182, "hybrid"));
     for (let h = 145; h <= 250; h++) expect(w1BrowseSizes(h).length).toBeLessThanOrEqual(10);
     expect(w1SizeKey(" 54 cm")).toBe("54");
     expect(w1SizeKey('17"')).toBe("17");

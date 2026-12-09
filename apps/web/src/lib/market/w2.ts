@@ -349,8 +349,22 @@ export type W2Kept = { form: W2Form; step: W2Step | null; nameMode: MkNameMode |
 /** What the selling form writes beside itself for one listing: when the database last changed the listing (`at`),
  *  when this was written, the step and the name choice, and the form itself ONLY while it holds something the
  *  database has not taken yet - a form that is saved is the database's and is not kept twice. */
-export function w2KeptValue(l: Pick<MkListingMine, "updated_at">, form: W2Form, dirty: boolean, step: W2Step, nameMode: MkNameMode | "", now: number): Record<string, unknown> {
-  return { at: l.updated_at, saved: now, dirty, step, nameMode, ...(dirty ? { form } : {}) };
+export function w2KeptValue(l: Pick<MkListingMine, "updated_at"> & Partial<MkListingMine>, form: W2Form, dirty: boolean, step: W2Step, nameMode: MkNameMode | "", now: number): Record<string, unknown> {
+  // `base`: a mark of each field as the database had it when this form was typed (never the values: the serial number
+  // is not kept twice), so a field another device changed since is not put back over its new value
+  const base = dirty && "id" in l ? w2FieldMarks(w2FormOf(l as MkListingMine)) : null;
+  return { at: l.updated_at, saved: now, dirty, step, nameMode, ...(dirty ? { form, ...(base ? { base } : {}) } : {}) };
+}
+/** A short mark of each field of a form (a hash of its value), to tell which fields the database changed since. */
+function w2FieldMarks(f: W2Form): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(f)) {
+    const s = JSON.stringify(v);
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+    out[k] = (h >>> 0).toString(36);
+  }
+  return out;
 }
 /** A kept value past its time, or one that is not ours to read: it is let go. */
 export const w2KeptOld = (raw: unknown, now: number): boolean => !(mkIsObj(raw) && typeof raw.saved === "number" && now - raw.saved < W2_KEPT_MS);
@@ -367,7 +381,15 @@ export function w2KeptRead(raw: unknown, l: MkListingMine | null, now: number): 
   let form = server;
   if (raw.dirty === true && (same || recent)) {
     form = w2FormRead(raw.form, server);
-    if (!same) form = { ...form, photos: server.photos };
+    if (!same) {
+      // the listing changed since (a save whose answer never arrived, another device): the photos are the database's,
+      // and so is every field the database changed since this form was typed (or every field, without the marks)
+      const base = mkIsObj(raw.base) ? raw.base : null, marks = w2FieldMarks(server);
+      const kept = form as unknown as Record<string, unknown>, srv = server as unknown as Record<string, unknown>;
+      const merged: Record<string, unknown> = { ...kept, photos: server.photos };
+      for (const k of Object.keys(marks)) if (!base || base[k] !== marks[k]) merged[k] = srv[k];
+      form = merged as unknown as W2Form;
+    }
   }
   return { form, step: isW2Step(raw.step) && (same || recent) ? raw.step : null, nameMode: isMkNameMode(raw.nameMode) ? raw.nameMode : "" };
 }

@@ -306,6 +306,12 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
     setFinding(false);
   }
 
+  function enterKey(e: React.KeyboardEvent<HTMLFormElement>) {
+    if (e.key !== "Enter" || e.defaultPrevented || !(e.target instanceof HTMLInputElement)) return;
+    e.preventDefault();
+    if (open !== "review") go(open);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -507,7 +513,8 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
 
   return (
     <>
-      <form className="st-co" onSubmit={submit} noValidate>
+      {/* Enter in a field never places the order (only the Place order button does): it continues the open step instead */}
+      <form className="st-co" onSubmit={submit} onKeyDown={enterKey} noValidate>
         <div className="st-co-main">
           {/* ST08-A: on a phone and a tablet the order's summary on top, folded (the full one with the button is below) */}
           <details className="st-r2-cosum">

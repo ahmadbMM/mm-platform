@@ -78,6 +78,10 @@ describe("N09, N01: a link that opens the product with its size and colour", () 
     expect(presetOf(bike, { size: "XXXL", colour: "Green" })).toEqual({ size: null, colour: null });
     expect(presetOf(bike, { size: ["L", "M"] })).toEqual({ size: "L", colour: null });
     expect(presetOf(bike, {})).toEqual({ size: null, colour: null });
+    const two = storeOf([{ id: U(1), slug: "duo", category: "bikes", name_en: "Duo", price: 100, images: [], published: true, sort: 0, created_at: "2026-11-01T00:00:00Z" }],
+      [variant(40, { size: "M", color_en: "Black-Red", color_ar: "أسود" })]).products[0];
+    expect(presetOf(two, { colour: "Black-Red" }).colour).toBe("Black-Red");
+    expect(presetOf(two, { colour: "black red" }).colour).toBe("Black-Red");
   });
   it("shares the page's address with the size and colour picked and no language", () => {
     expect(shareHref("https://micromobility.sa/", "max", { size: "M", colour: "Pearl White" })).toBe("https://micromobility.sa/store/max?size=M&colour=Pearl+White");
@@ -95,6 +99,7 @@ describe("N09, N01: a link that opens the product with its size and colour", () 
   it("writes the preview's price with VAT in letters a phone can draw", () => {
     expect(previewText("en", 8435, false, "Carbon road bike")).toBe("SAR 8,435 incl. VAT · Carbon road bike");
     expect(previewText("en", 99, true, "")).toBe("From SAR 99 incl. VAT");
+    expect(previewText("en", 99.5, false, "")).toBe("SAR 99.50 incl. VAT");
     expect(previewText("ar", 8435, false, "")).toBe("8,435 ر.س شامل الضريبة");
   });
 });

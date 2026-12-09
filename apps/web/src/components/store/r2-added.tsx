@@ -4,7 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
 import { sized } from "@/lib/img";
 import { sar } from "@/lib/store-core";
-import { cartGoods, freeDeliveryLeft, type PriceMap } from "@/lib/store-r2";
+import { cartGoods, freeDeliveryLeft, type AddedSet, type PriceMap } from "@/lib/store-r2";
 import { T as ST } from "./Store.text";
 import { T } from "./r2.text";
 import { Amt, NoPhoto } from "./bits";
@@ -18,11 +18,12 @@ import "./r2.css";
 // the goods (VAT included) the price map knows of: delivery and any code come at checkout.
 export type AddedItem = { name: string; label: string; price: number; photo: string | null };
 
-export default function AddedPop({ item, prices, freeOver, onClose }: { item: AddedItem; prices: PriceMap; freeOver: number | null; onClose: () => void }) {
+export default function AddedPop({ item, prices, freeOver, sets, onClose }: { item: AddedItem; prices: PriceMap; freeOver: number | null; sets?: AddedSet[]; onClose: () => void }) {
   const t = useLocalize(T);
   const st = useLocalize(ST);
   const cart = useCart();
-  const total = cartGoods(cart, prices);
+  // after the starter sets' saving, as the cart and the database's free-delivery mark count it
+  const total = cartGoods(cart, prices, sets);
   const left = freeDeliveryLeft(freeOver, total);
   return (
     <Modal title={t.addedH} onClose={onClose} closeLabel={st.close}>

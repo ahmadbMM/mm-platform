@@ -125,6 +125,8 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     ...(trade ? [{ key: "trade", href: trade, label: sw.tradeIn, icon: "swap" as const, out: true }] : []),
   ] : [];
   const header = shop ? HEADER.filter((k) => k !== "marketplace").map((k) => (k === "store" ? "shop" : k)) : HEADER;
+  // the sections the bar shows (a section whose link is off is not drawn)
+  const sections = header.filter((k) => k === "shop" || (k === COMMUNITY.key ? community.length > 0 : !!byKey(k))).length;
   const inShop = path === "/store" || path.startsWith("/store/") || path === "/marketplace" || path.startsWith("/marketplace/") || path === "/custom-bike";
   const shopRow = (r: (typeof shopRows)[number], onClick: () => void, where: "header" | "sheet", tail?: React.ReactNode) => {
     const body = <><span className="mm-shop-ic" aria-hidden="true"><ShopIcon name={r.icon} /></span><span className="mm-shop-t">{r.label}</span>{r.badge && <UnreadBadge where={where} />}{tail}</>;
@@ -140,8 +142,9 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
         <Link href="/" className="mm-nav-logo" aria-label="Micromobility">
           <img src="/site/logo-mark-dark.png" alt="Micromobility" width={40} height={26} />
         </Link>
-        {/* staging: with the site's own store open, Store and the Marketplace are one Shop section (seven sections) */}
-        <nav className={`mm-nav-links${!shop && mkOn ? " mm-nav-links-8" : ""}`} aria-label={tx("Sections", "الأقسام")}>
+        {/* staging: with the site's own store open, Store and the Marketplace are one Shop section; a bar of eight or more
+            sections sits between the logo and the icons (site.css), with room for the sixth icon (Saved) when the store is open */}
+        <nav className={`mm-nav-links${sections >= 8 ? ` mm-nav-links-8${shop ? " mm-nav-links-shop" : ""}` : ""}`} aria-label={tx("Sections", "الأقسام")}>
           {header.map((k) => {
             if (k === "shop") {
               const shopName = labels.shop || sw.shop;

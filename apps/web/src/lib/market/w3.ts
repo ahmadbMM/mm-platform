@@ -177,7 +177,13 @@ export function sendOutcome(error: MkError): SendOutcome {
 /* ------------------------------------------------------------------ a thread's messages */
 
 /** A message the reader sent that the database has not answered for yet, or refused. */
-export type MkPending = { key: string; body: string; state: "sending" | "failed"; error?: MkError; detail?: string; retry?: boolean };
+export type MkPending = { key: string; body: string; state: "sending" | "failed"; error?: MkError; detail?: string; retry?: boolean;
+  /** The newest message id the page held when it was first sent: Try again first looks for it saved after that. */
+  after?: number };
+/** Whether a message that seemed not to go was saved after all (its answer lost): one of the reader's own, with the
+ *  same words, newer than what the page held when it was first sent. Try again then sends nothing (no second copy). */
+export const savedAfterAll = (p: Pick<MkPending, "body" | "after">, got: readonly MkMessage[]): MkMessage | null =>
+  got.find((m) => m.mine && m.body === p.body && m.id > (p.after ?? Infinity)) ?? null;
 
 /** Two readings of a thread's messages as one list: each message once (the newer reading's copy), oldest first. A poll
  *  answers the latest hundred, "load earlier" the hundred before; both are merged into what the page already shows. */

@@ -58,11 +58,13 @@ export const cartClear = () => write([]);
 /** The cart as given, in place of what is there (the cart page's limit per order brings a line down: lib/cart.ts
  *  clampCart). */
 export const cartReplace = (items: CartItem[]) => write(items);
-/** Puts lines back (an order that was not paid): each added to what is there. */
-export function cartRestore(items: CartItem[]) {
-  let c = read();
-  for (const i of items) c = addItem(c, i.variant, i.qty) ?? c;
+/** Puts lines back (an order that was not paid): each added to what is there. Returns how many lines did not fit (the
+ *  cart's limit of lines), so the page can say so. */
+export function cartRestore(items: CartItem[]): number {
+  let c = read(), dropped = 0;
+  for (const i of items) { const next = addItem(c, i.variant, i.qty); if (next) c = next; else dropped++; }
   write(c);
+  return dropped;
 }
 
 const never = () => () => {};

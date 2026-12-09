@@ -129,6 +129,9 @@ describe("a bike's Extras (F60) and Buy now with them (F35)", () => {
   it("offers the Goes-with products that can be bought now, in staff's order: no sold-out one, no gift card", () => {
     expect(extrasOf(related).map((x) => x.slug)).toEqual(["helmet", "lights"]);
     expect(extraChoices(P(HELMET)).map((v) => v.size)).toEqual(["M", "L"]);
+    // a pre-order extra is offered with all its choices, as the product itself is ordered beyond its stock
+    const pre = { ...P(HELMET), preorder: true, variants: P(HELMET).variants.map((v) => ({ ...v, stock: 0 })) };
+    expect(extraChoices(pre).length).toBe(P(HELMET).variants.length);
   });
   it("puts each extra ticked in the cart once, at the price of its choice; a choice that is gone is left out", () => {
     const x = extrasOf(related);

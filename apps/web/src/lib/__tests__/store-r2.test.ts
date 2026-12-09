@@ -130,6 +130,13 @@ describe("the Added pop-up's total (ST07)", () => {
     expect(m[U(102)]).toBe(120);
     expect(cartGoods([{ variant: U(101).toUpperCase(), qty: 1 }, { variant: U(102), qty: 2 }, { variant: U(999), qty: 1 }], m)).toBe(4440);
   });
+  it("takes a starter set's saving off first, as the free-delivery mark is checked after it", () => {
+    const m = { a: 400, b: 100, c: 50 };
+    const sets = [{ products: [["a"], ["b"]], price: 450 }];
+    expect(cartGoods([{ variant: "A", qty: 1 }, { variant: "b", qty: 1 }, { variant: "c", qty: 1 }], m, sets)).toBe(500);
+    expect(cartGoods([{ variant: "a", qty: 2 }, { variant: "b", qty: 1 }], m, sets)).toBe(850);
+    expect(cartGoods([{ variant: "a", qty: 1 }], m, sets)).toBe(400);
+  });
 });
 
 describe("the order page (ST15)", () => {

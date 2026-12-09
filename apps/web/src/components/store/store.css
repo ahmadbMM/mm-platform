@@ -430,7 +430,10 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 .st-heart:hover::before { background: #fff; }
 .st-heart:hover svg { transform: scale(1.1); }
 .st-heart.on { color: #c2412f; }
-.st-card.is-out .st-strip-dots, .st-card.is-out .st-strip-arrow { opacity: .7; }
+.st-card.is-out .st-strip-dots { opacity: .7; }
+/* a sold-out card's arrows: dimmed, and on a computer still only on hover or focus */
+@media (hover: none) { .st-card.is-out .st-strip-arrow { opacity: .7; } }
+@media (hover: hover) { .st-card.is-out:hover .st-strip-arrow, .st-card.is-out .st-strip-arrow:focus-visible { opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .st-strip-dots i, .st-heart svg { transition: none; } .st-heart:hover svg { transform: none; } }
 
 /* a card's lines: the name opens the product from anywhere on the card's text; the delivery line, the warranty, the

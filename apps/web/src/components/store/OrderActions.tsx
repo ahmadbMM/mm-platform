@@ -31,7 +31,12 @@ export function PrintButton() {
 
 export function PutBack({ items }: { items: CartItem[] }) {
   const t = useLocalize(T);
-  const [done, setDone] = useState(false);
-  if (done) return <p className="st-ok" role="status">{t.putBackDone} <Link href="/store/cart">{t.viewCart}</Link></p>;
-  return <button type="button" className="bk-btn" onClick={() => { cartRestore(items); setDone(true); }}><Ic name="bag" size={18} />{t.putBack}</button>;
+  // null until pressed, then how many lines did not fit in the cart
+  const [dropped, setDropped] = useState<number | null>(null);
+  if (dropped !== null) {
+    return dropped > 0
+      ? <p className="bk-err" role="alert">{t.cartFull} <Link href="/store/cart">{t.viewCart}</Link></p>
+      : <p className="st-ok" role="status">{t.putBackDone} <Link href="/store/cart">{t.viewCart}</Link></p>;
+  }
+  return <button type="button" className="bk-btn" onClick={() => setDropped(cartRestore(items))}><Ic name="bag" size={18} />{t.putBack}</button>;
 }

@@ -8,7 +8,7 @@ import {
   MK_INBOX, MK_MESSAGE_MAX, mkCityName, mkClean, mkErrorKey, mkHasId, mkWaHref, type MkMessage, type MkThread, type MkThreadGet,
 } from "@/lib/market/core";
 import {
-  bodyProblem, canAnswerOffer, dayStarts, isOffer, isToday, lastId, lastTheirs, listingMark, mergeMessages, offerAmount, offerHoursLeft, offerStatus, onSale,
+  bodyProblem, canAnswerOffer, dayStarts, isOffer, isToday, lastId, lastTheirs, listingMark, mergeMessages, offerAmount, offerHoursLeft, offerStatus, onSale, savedAfterAll,
   otherName, pollDelay, quickReplies, sendOutcome, threadListingHref,
   type MkPending,
 } from "@/lib/market/w3";
@@ -168,7 +168,7 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
     if (problem === "empty") { box.current?.focus(); return; }
     if (problem === "phone") { setErr(""); setPop("phone"); return; }
     if (problem) { setErr(problem === "link" ? "link" : "input"); return; }
-    const item: MkPending = { key: `p${++seq.current}`, body: mkClean(text), state: "sending" };
+    const item: MkPending = { key: `p${++seq.current}`, body: mkClean(text), state: "sending", after: lastId(messages) };
     setErr("");
     setText("");
     stick.current = true;
@@ -176,10 +176,19 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
     setPending((list) => [...list, item]);
     void deliver(item);
   }
-  function retry(p: MkPending) {
-    const item: MkPending = { key: p.key, body: p.body, state: "sending" };
+  async function retry(p: MkPending) {
+    const item: MkPending = { key: p.key, body: p.body, state: "sending", after: p.after };
     setErr("");
     setPending((list) => list.map((x) => (x.key === p.key ? item : x)));
+    // the first send may have been saved with its answer lost (a timeout): look before sending a second copy
+    const r = await mkGet<MkThreadGet>(`/api/market/thread/get?id=${id}`);
+    const got = r.ok && Array.isArray(r.messages) ? r.messages.filter(mkHasId) : [];
+    const saved = savedAfterAll(item, got);
+    if (saved) {
+      setPending((list) => list.filter((x) => x.key !== p.key));
+      setMessages((have) => mergeMessages(have, got));
+      return;
+    }
     void deliver(item);
   }
 
@@ -306,7 +315,7 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
                 : (
                   <span className="mk-w3-when mk-w3-fail">
                     <MkIcon name="alert" size={14} />{w.notSent}
-                    {p.retry && <button type="button" className="mk-link" onClick={() => retry(p)}>{s.retry}</button>}
+                    {p.retry && <button type="button" className="mk-link" onClick={() => { void retry(p); }}>{s.retry}</button>}
                   </span>
                 )}
             </div>

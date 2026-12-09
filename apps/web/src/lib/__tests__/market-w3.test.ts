@@ -22,7 +22,7 @@ import { fmtPattern } from "../date-pattern";
 import { MK_REPORT_REASONS, type MkMessage, type MkOther } from "../market/core";
 import {
   INBOX_POLL_MS, MK_CONTACT_HASH, aroundWords, bodyProblem, companyWaHref, contactMode, dayStarts, isShopSlug, isToday, lastId, lastTheirs, listingMark,
-  mapHref, mergeMessages, mkReply, nameModes, onSale, otherName, phoneShown, pollDelay, quickReplies, reportBackHref, reportReasons, riyadhDay,
+  mapHref, mergeMessages, mkReply, nameModes, onSale, otherName, phoneShown, pollDelay, quickReplies, reportBackHref, reportReasons, riyadhDay, savedAfterAll,
   sendOutcome, signInHref, telHref, threadListingHref, writeRefusal,
 } from "../market/w3";
 import { inboxFmt } from "../market/w3-fmt";
@@ -208,6 +208,13 @@ describe("a thread's messages", () => {
     expect(out.map((m) => m.id)).toEqual([1, 3, 4, 5]);
     expect(out.find((m) => m.id === 4)?.body).toBe("edited");
     expect(have.map((m) => m.id)).toEqual([3, 4]);
+  });
+  it("finds a message whose answer was lost, so Try again sends no second copy", () => {
+    const got = [msg(4, undefined, true, "Is this still available?"), msg(7, undefined, true, "Is this still available?")];
+    expect(savedAfterAll({ body: "Is this still available?", after: 5 }, got)?.id).toBe(7);
+    expect(savedAfterAll({ body: "Is this still available?", after: 7 }, got)).toBeNull();
+    expect(savedAfterAll({ body: "Something else", after: 0 }, got)).toBeNull();
+    expect(savedAfterAll({ body: "Is this still available?" }, got)).toBeNull();
   });
   it("knows the newest message's number", () => {
     expect(lastId([])).toBe(0);

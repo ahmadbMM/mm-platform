@@ -63,10 +63,11 @@ export function cartLines(cart: CartItem[], store: Store): CartLine[] {
     if (!hit || hit.product.preview) return { item, product: null, variant: null, unit: 0, total: 0, issue: "gone" };
     const unit = variantPrice(hit.product, hit.variant);
     const before = had.get(hit.product.id) ?? 0;
-    had.set(hit.product.id, before + item.qty);
     const limit = hit.product.max_per_order;
-    const issue: LineIssue = !hit.product.preorder && hit.variant.stock <= 0 ? "out" : !hit.product.preorder && hit.variant.stock < item.qty ? "short"
-      : limit !== null && before + item.qty > limit ? "max" : null;
+    const stockIssue: LineIssue = !hit.product.preorder && hit.variant.stock <= 0 ? "out" : !hit.product.preorder && hit.variant.stock < item.qty ? "short" : null;
+    // a line that cannot be ordered (sold out, short) does not use up the product's limit
+    if (!stockIssue) had.set(hit.product.id, before + item.qty);
+    const issue: LineIssue = stockIssue ?? (limit !== null && before + item.qty > limit ? "max" : null);
     return { item, product: hit.product, variant: hit.variant, unit, total: issue ? 0 : Math.round(unit * item.qty * 100) / 100, issue };
   });
 }
@@ -83,7 +84,9 @@ export function roomFor(cart: readonly CartItem[], p: Pick<StoreProduct, "varian
   if (p.preview) return 0;
   const line = cart.find((l) => l.variant === v.id.toLowerCase())?.qty ?? 0;
   const byStock = p.preorder ? MAX_QTY : v.stock;
-  const byLimit = p.max_per_order === null ? Infinity : p.max_per_order - productInCart(cart, p);
+  // only lines that can be ordered count toward the limit (a sold-out or short line is not ordered: cartLines)
+  const orderable = p.preorder ? p.variants : p.variants.filter((x) => x.id.toLowerCase() === v.id.toLowerCase() || x.stock >= (cart.find((l) => l.variant === x.id.toLowerCase())?.qty ?? 0));
+  const byLimit = p.max_per_order === null ? Infinity : p.max_per_order - productInCart(cart, { variants: orderable });
   return Math.max(0, Math.min(MAX_QTY - line, byStock - line, byLimit));
 }
 
@@ -96,7 +99,8 @@ export function clampCart(cart: readonly CartItem[], store: Store): { cart: Cart
   for (const l of cart) {
     const hit = findVariant(store, l.variant);
     const limit = hit?.product.max_per_order ?? null;
-    if (!hit || limit === null) { out.push(l); continue; }
+    // a line that cannot be ordered (sold out, short) is kept as it is and does not use up the limit
+    if (!hit || limit === null || (!hit.product.preorder && hit.variant.stock < l.qty)) { out.push(l); continue; }
     const before = had.get(hit.product.id) ?? 0;
     const qty = Math.min(l.qty, Math.max(0, limit - before));
     had.set(hit.product.id, before + qty);

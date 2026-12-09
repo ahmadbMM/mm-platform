@@ -283,4 +283,11 @@ describe("an order's page", () => {
     expect(orderExpected({ ...orderOf(raw)!, fulfil: "pickup" }, s)).toBeNull();
     expect(orderExpected({ ...orderOf(raw)!, status: "delivered" }, s)).toBeNull();
   });
+  it("is expected from a pre-order line's later ships-on day", () => {
+    const s = paySettings({ "store.delivery": { ksa: { on: true, fee: 45, days: "4-7" } } });
+    const pre = { ...raw, items: [...raw.items, { ...raw.items[0], preorder: true, ships_on: "2026-12-01" }] };
+    const early = { ...raw, items: [...raw.items, { ...raw.items[0], preorder: true, ships_on: "2026-11-01" }] };
+    expect(orderExpected(orderOf(pre)!, s)!.from > "2026-12-01").toBe(true);
+    expect(orderExpected(orderOf(early)!, s)).toEqual({ from: "2026-11-15", to: "2026-11-18" });
+  });
 });

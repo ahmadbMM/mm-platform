@@ -188,14 +188,17 @@ export const reportable = (o: Pick<Order, "created_at" | "status">, now: number)
 /** Never paid and cancelled (its hold ran out): its items can go back into the cart. */
 export const unpaidCancel = (o: Order) => o.status === "cancelled" && !o.paid_at;
 
-/** The days a delivery is expected, counted from the day it was paid (else placed) in Riyadh; null for a
+/** The days a delivery is expected, counted from the day it was paid (else placed) in Riyadh, or from a pre-order line's
+ *  later ships-on day; null for a
  *  pickup, an order already delivered or no longer on its way. */
 export function orderExpected(o: Order, s: PaySettings): { from: string; to: string } | null {
   if (o.fulfil === "pickup" || o.fulfil === "digital" || !["paid", "preparing", "shipped", "out"].includes(o.status)) return null;
   const from = o.paid_at ?? o.created_at;
   const d = Date.parse(from);
   if (!Number.isFinite(d)) return null;
-  const day = new Date(d + 3 * 3600 * 1000).toISOString().slice(0, 10); // Riyadh is UTC+3 all year
+  const paidDay = new Date(d + 3 * 3600 * 1000).toISOString().slice(0, 10); // Riyadh is UTC+3 all year
+  // A pre-order line ships on its own day: the order is counted from the latest of those when it is later than the paid day
+  const day = o.items.reduce((b, i) => (i.preorder && i.ships_on && i.ships_on > b ? i.ships_on : b), paidDay);
   return deliveryRange(s.delivery[o.fulfil].days, day);
 }
 

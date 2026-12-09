@@ -10,7 +10,7 @@ import { ADDED_MS } from "@/lib/cart";
 import { cartAdd, useCart } from "./useCart";
 import { savedToggle, useSaved } from "./useLists";
 import { photoLoad } from "@/lib/sx-B1-list";
-import type { PriceMap } from "@/lib/store-r2";
+import type { AddedSet, PriceMap } from "@/lib/store-r2";
 import AddedPop, { type AddedItem } from "./r2-added";
 
 // The moving parts of a product card on the store's lists (chain w2): its photo strip (D06-C), its heart (F07) and its
@@ -83,7 +83,7 @@ export function SaveHeart({ slug, label }: { slug: string; label: string }) {
  *  as the product page's Add counts. Without the pop-up's facts (`pop` null) it says Added with a tick for that moment. */
 export function QuickAdd({ variant, stock, limit = null, label, added, cant, word, pop = null }: {
   variant: string; stock: number; limit?: number | null; label: string; added: string; cant: string; word: string;
-  pop?: { item: AddedItem; prices: PriceMap; freeOver: number | null } | null;
+  pop?: { item: AddedItem; prices: PriceMap; freeOver: number | null; sets?: AddedSet[] } | null;
 }) {
   const [state, setState] = useState<"" | "added" | "cant">("");
   const [open, setOpen] = useState(false);
@@ -104,7 +104,7 @@ export function QuickAdd({ variant, stock, limit = null, label, added, cant, wor
         {state === "added" ? <><Ic name="tick" size={16} /><span>{added}</span></> : state === "cant" ? <span>{cant}</span> : <span>{word}</span>}
       </button>
       <span className="mm-sr" aria-live="polite">{state === "added" ? added : state === "cant" ? cant : ""}</span>
-      {open && pop && <AddedPop item={pop.item} prices={pop.prices} freeOver={pop.freeOver} onClose={() => setOpen(false)} />}
+      {open && pop && <AddedPop item={pop.item} prices={pop.prices} freeOver={pop.freeOver} sets={pop.sets} onClose={() => setOpen(false)} />}
     </>
   );
 }

@@ -102,9 +102,42 @@ export function priceMap(products: readonly StoreProduct[]): PriceMap {
   for (const p of products) for (const v of p.variants) out[v.id.toLowerCase()] = v.price ?? p.price;
   return out;
 }
-/** The cart's goods as the pop-up says them (VAT included, before delivery and codes): what the map knows of it. */
-export const cartGoods = (cart: readonly { variant: string; qty: number }[], prices: PriceMap): number =>
-  Math.round(cart.reduce((n, l) => n + (prices[l.variant.toLowerCase()] ?? 0) * l.qty, 0) * 100) / 100;
+/** The cart's goods as the pop-up says them (VAT included, before delivery and codes): what the map knows of it, less
+ *  the starter sets' saving when `sets` are given (the free-delivery mark is checked after it, as store_checkout does). */
+export const cartGoods = (cart: readonly { variant: string; qty: number }[], prices: PriceMap, sets: readonly AddedSet[] = []): number =>
+  Math.round((cart.reduce((n, l) => n + (prices[l.variant.toLowerCase()] ?? 0) * l.qty, 0) - setSaving(cart, prices, sets)) * 100) / 100;
+
+/** A starter set as the Added pop-up counts it (F31, lib/cart.ts bundleDiscount): each product's variant ids (lower
+ *  case), the set's own product first, and the set's price. Only beside a discount licence. */
+export type AddedSet = { products: string[][]; price: number };
+export function addedSets(products: readonly StoreProduct[], licence: string | boolean | null): AddedSet[] {
+  if (!licence) return [];
+  const byId = new Map(products.map((p) => [p.id, p]));
+  return products.filter((p) => p.bundle && p.kind !== "gift_card").sort((a, b) => a.sort - b.sort || a.name_en.localeCompare(b.name_en)).flatMap((p) => {
+    const all = [p, ...(p.bundle?.items ?? []).map((id) => byId.get(id))];
+    if (all.some((x) => !x)) return [];
+    return [{ products: all.map((x) => (x as StoreProduct).variants.map((v) => v.id.toLowerCase())), price: p.bundle?.price ?? 0 }];
+  });
+}
+/** What the starter sets take off these lines, worked out as lib/cart.ts bundleDiscount does. */
+function setSaving(cart: readonly { variant: string; qty: number }[], prices: PriceMap, sets: readonly AddedSet[]): number {
+  const used = new Map<string, number>(); // units of a product (its variant ids, joined) already counted in a set
+  let off = 0;
+  for (const s of sets) {
+    const per = s.products.map((ids) => {
+      const key = ids.join(","), own = new Set(ids);
+      const lines = cart.filter((l) => own.has(l.variant.toLowerCase()) && prices[l.variant.toLowerCase()] !== undefined);
+      return { key, qty: lines.reduce((n, l) => n + l.qty, 0) - (used.get(key) ?? 0), unit: Math.min(...lines.map((l) => prices[l.variant.toLowerCase()])) };
+    });
+    if (per.some((x) => x.qty < 1)) continue;
+    const n = Math.min(...per.map((x) => x.qty));
+    const each = Math.round((per.reduce((m, x) => m + x.unit, 0) - s.price) * 100) / 100;
+    if (each <= 0) continue;
+    for (const x of per) used.set(x.key, (used.get(x.key) ?? 0) + n);
+    off += each * n;
+  }
+  return off;
+}
 
 // ── The order page (ST15) ───────────────────────────────────────────────────────────────────────
 

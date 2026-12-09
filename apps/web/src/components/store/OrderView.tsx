@@ -64,7 +64,7 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
   after?: AfterNodes | null;
   /** The build of 2026-11-18 (B3): a company's standard tax invoice (N34: the buyer, with the words in both languages),
    *  the way's own facts (the handover slot, the session, the pin) and what follows it (learning to ride). */
-  sx?: { buyer: Buyer | null; x: SxText; bx: SxText; way?: ReactNode; after?: ReactNode; wayName?: string };
+  sx?: { buyer: Buyer | null; x: SxText; bx: SxText; way?: ReactNode; after?: ReactNode; wayName?: string; bWayName?: string };
   x?: SpmText;
   /** The variants (lower case) of products the store does not sell (a Preview): never put back in the cart. */
   notSold?: ReadonlySet<string>;
@@ -106,7 +106,8 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
   // (the outer span keeps the page's direction, so its gap falls between the two; the inner one reads in its own)
   const other = (b: string) => <span lang={beside.lang} dir={dir}>{b}</span>;
   const lab = (a: string, b: string) => (issued && b && b !== a ? <>{a}<span className="st-zb">{other(b)}</span></> : a);
-  const bWay = o.fulfil === "pickup" ? bt.pickup : o.fulfil === "jeddah" ? bt.jeddah : o.fulfil === "ksa" ? bt.ksa : bw.wayDigital;
+  // the way's name in the other language: a custom one (sx.wayName) has its own beside it
+  const bWay = sx?.wayName ? sx.bWayName ?? "" : o.fulfil === "pickup" ? bt.pickup : o.fulfil === "jeddah" ? bt.jeddah : o.fulfil === "ksa" ? bt.ksa : bw.wayDigital;
   const refunds = refundRows(o);
   const sent = ["shipped", "out", "delivered"].includes(o.status) && o.fulfil !== "digital";
 

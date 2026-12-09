@@ -12,14 +12,20 @@ import { uploadPhoto } from "./net";
 // picked, and shows as a small square with a Remove button. Up to three. The paths go up to the form.
 export type Picked = { path: string; url: string };
 
+/** The previews are the browser's own copies: the form that holds the photos lets go of them when it goes (not the
+ *  picker, which a pop-up closes while the form keeps its photos for the next time it opens). */
+export function usePhotoRelease(photos: Picked[]) {
+  const live = useRef(photos);
+  useEffect(() => { live.current = photos; });
+  useEffect(() => () => { for (const p of live.current) URL.revokeObjectURL(p.url); }, []);
+}
+
 export default function PhotoPick({ no, k, photos, onChange, id }: { no: number; k: string; photos: Picked[]; onChange: (p: Picked[]) => void; id: string }) {
   const t = useLocalize(T);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const live = useRef(photos);
   useEffect(() => { live.current = photos; });
-  // the previews are the browser's own copies: let go of them when the form goes
-  useEffect(() => () => { for (const p of live.current) URL.revokeObjectURL(p.url); }, []);
 
   async function pick(input: HTMLInputElement) {
     const files = [...(input.files ?? [])].slice(0, PHOTO_MAX - photos.length);

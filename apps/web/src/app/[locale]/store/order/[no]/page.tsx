@@ -134,7 +134,7 @@ export default async function OrderPage({ params, searchParams }: Props) {
         r2={r2}
         sx={{
           buyer: ex.buyer, x: sx, bx: ar ? SX.en : SX.ar,
-          wayName: ex.session ? sx.atSession : undefined,
+          wayName: ex.session ? sx.atSession : undefined, bWayName: ex.session ? (ar ? SX.en : SX.ar).atSession : undefined,
           way: <OrderWayFacts e={ex} x={sx} intl={intl} />,
           after: learn ? <LearnOffer x={sx} /> : null,
         }}

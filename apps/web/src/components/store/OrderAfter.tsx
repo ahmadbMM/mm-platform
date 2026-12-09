@@ -13,7 +13,7 @@ import { StIcon } from "./icons";
 import Modal from "./Modal";
 import { CopyNo } from "./OrderActions";
 import { giftKeyFor } from "./useLists";
-import PhotoPick, { type Picked } from "./after/PhotoPick";
+import PhotoPick, { usePhotoRelease, type Picked } from "./after/PhotoPick";
 
 // An order's page, the parts that need the browser (the store build, chain w5): a return or an exchange asked for in a
 // centred pop-up (F93; staff approve it in the staff page and the refund goes the existing way), a verified buyer's
@@ -44,6 +44,7 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
   const [err, setErr] = useState("");
   const [sent, setSent] = useState<"" | "ok" | "nophotos">("");
   const [photos, setPhotos] = useState<Picked[]>([]); // N08 (builder B4): photos of what is wrong, shrunk on the phone
+  usePhotoRelease(photos);
   if (!kinds.length || !lines.length) return null;
   if (sent) return <p className="st-ok" role="status">{sent === "nophotos" ? w.photosLost : w.requestSent}</p>;
 

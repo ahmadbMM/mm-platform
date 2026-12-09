@@ -12,6 +12,14 @@ import { T } from "./Pay.text";
 import { T as SX6 } from "@/components/experiences/sx-B6.text";
 import { declineCause } from "@/lib/sx-b6";
 
+/** A signal that aborts after `ms`: AbortSignal.timeout is missing on Safari before 16 (as market/w4/api.ts notes), so a
+ *  controller and a timer stand in for it. */
+function timeoutSignal(ms: number): AbortSignal {
+  const c = new AbortController();
+  setTimeout(() => c.abort(), ms);
+  return c.signal;
+}
+
 // The payment page's live part (micromobility.sa/pay/<id>): the hold's countdown and Moyasar's own form
 // (moyasar-payment-form, pinned in lib/pay/config.ts). The form posts the card straight to Moyasar with the
 // publishable key - the card never reaches this site - and carries our payment's id in its metadata and a
@@ -127,7 +135,7 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
     try {
       const r = await fetch("/api/pay/extend", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id: pay.id }), signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({ id: pay.id }), signal: timeoutSignal(10000),
       });
       const b = (await r.json().catch(() => null)) as { ok?: boolean; leftMs?: unknown; error?: string } | null;
       if (b?.ok && typeof b.leftMs === "number" && Number.isFinite(b.leftMs)) {
@@ -171,7 +179,7 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
             try {
               await fetch("/api/pay/attach", {
                 method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
-                body: JSON.stringify({ pay: pay.id, id: p.id }), signal: AbortSignal.timeout(4000),
+                body: JSON.stringify({ pay: pay.id, id: p.id }), signal: timeoutSignal(4000),
               });
             } catch { /* the return page and the webhook settle it anyway */ }
           },
@@ -213,7 +221,7 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
     if (tabbyBusy || !agreed) return;
     setTabbyBusy(true); setTabbyErr("");
     try {
-      const r = await fetch("/api/pay/tabby", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pay: pay.id, lang: locale }), signal: AbortSignal.timeout(15000) });
+      const r = await fetch("/api/pay/tabby", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pay: pay.id, lang: locale }), signal: timeoutSignal(15000) });
       const b = (await r.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
       if (b?.ok && b.url && /^https:\/\//.test(b.url)) { window.location.assign(b.url); return; } // busy while Tabby's page opens
       setTabbyErr(w.tabbyErr[b?.error ?? ""] ?? w.tabbyErr.generic);

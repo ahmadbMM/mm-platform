@@ -298,7 +298,7 @@ export default function ProductTop(props: TopProps) {
       )}
       {/* drawn here, outside the sticky buy column, so nothing on the page paints over it (DeliveryInfo) */}
       {policyOpen && <ReturnsPop policy={policy} onClose={() => setPolicyOpen(false)} />}
-      {pop && r2 && <AddedPop item={pop} prices={r2.added.prices} freeOver={r2.added.freeOver} onClose={() => setPop(null)} />}
+      {pop && r2 && <AddedPop item={pop} prices={r2.added.prices} freeOver={r2.added.freeOver} sets={r2.added.sets} onClose={() => setPop(null)} />}
       {ask && <StockAsk variant={ask} label={requestLabel(ask) ? variantLabel(ask, locale) : ""} locale={locale} onClose={() => setAsk(null)} />}
     </article>
   );

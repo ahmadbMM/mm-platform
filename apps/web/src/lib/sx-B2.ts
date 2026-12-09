@@ -52,8 +52,10 @@ export function presetOf(p: Pick<StoreProduct, "variants">, q: Record<string, st
   const o = optionsOf(p as StoreProduct);
   const want = one("size").toLowerCase();
   const size = want ? o.sizes.find((s) => s.toLowerCase() === want) ?? null : null;
-  const c = (one("colour") || one("color")).toLowerCase().replace(/[-_+]/g, " ");
-  const colour = c ? o.colours.find((x) => x.en.toLowerCase() === c || (x.ar ?? "").trim() === c)?.key ?? null : null;
+  // a dash, plus or underscore reads as a space on both sides, so "Black-Red" is found from ?colour=Black-Red or Black+Red
+  const norm = (v: string) => v.toLowerCase().replace(/[-_+\s]+/g, " ").trim();
+  const c = norm(one("colour") || one("color"));
+  const colour = c ? o.colours.find((x) => norm(x.en) === c || norm(x.ar ?? "") === c)?.key ?? null : null;
   return { size, colour };
 }
 
@@ -80,7 +82,7 @@ export function sharedSlugs(raw: string | string[] | undefined, max: number): st
  *  own font, so the amount is written with the currency's letters (as /bikes writes a ride's price), not the new riyal
  *  sign, which many phones cannot draw yet. */
 export function previewText(locale: string, price: number, from: boolean, tagline: string): string {
-  const n = Math.round(price).toLocaleString("en-US");
+  const n = price.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(price) ? 0 : 2, maximumFractionDigits: 2 });
   const amt = locale === "ar" ? `${from ? "من " : ""}${n} ر.س شامل الضريبة` : `${from ? "From " : ""}SAR ${n} incl. VAT`;
   return tagline ? `${amt} · ${tagline}` : amt;
 }

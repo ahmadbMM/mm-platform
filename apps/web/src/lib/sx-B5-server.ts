@@ -30,6 +30,7 @@ import { sunriseHhmm } from "@/lib/kind-theme";
 import { memo } from "@/lib/memo";
 import { communityMember, getAccount, rpcServer } from "@/lib/account";
 import { cache } from "react";
+import { MEMBERS_EYES } from "@/lib/farm";
 import { pageState } from "@/lib/page-state";
 import { loadRides, upcoming } from "@/lib/rides";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -290,8 +291,8 @@ export function xpExtras(items: readonly XpItem[], o: {
 // ── One session's page (EM05-B) ─────────────────────────────────────────────────────────────
 
 /** Everything a session's page needs, read once per request (its metadata and its page share it): the page's state, the
- *  session as a row says it (null when it is past, unknown, or not for this visitor: a Farm House Night to a community
- *  member alone, a Petromin night to a Petromin tag holder alone, a test ride while staff list them), and the extras. */
+ *  session as a row says it (null when it is past, unknown, or not for this visitor: a members-only kind (Farm House
+ *  Night, Tee Painting, Wednesday Community Ride, KAUST transport, Friday ride) to a community member alone, a Petromin night to a Petromin tag holder alone, a test ride while staff list them), and the extras. */
 export const xpSession = cache(async (locale: string, id: string) => {
   const L = asLocale(locale);
   const [{ content, previewing, hidden, closed }, rides, signed] = await Promise.all([pageState("experiences"), loadRides(), getAccount()]);
@@ -307,7 +308,8 @@ export const xpSession = cache(async (locale: string, id: string) => {
     signed && s.kind === "petromin" ? rpcServer<boolean>("petromin_member", { p_id: signed.id, p_token: signed.token }).then((r) => r.data === true) : Promise.resolve(false),
     s.kind === "saturday" ? rpcServer<boolean>("saturday_link_only", {}).then((r) => r.data === true) : Promise.resolve(false),
   ]);
-  if ((s.kind === "farm" && !member) || (s.kind === "petromin" && !petromin)) return { ...base, item: null, x: null };
+  // Every members-only kind (lib/farm.ts MEMBERS_EYES: farm, paint, wed, ktbus, fri) is hidden from a visitor who is not a member
+  if ((MEMBERS_EYES.has(s.kind) && !member) || (s.kind === "petromin" && !petromin)) return { ...base, item: null, x: null };
   const appBase = navFrom(site as unknown as Record<string, Record<string, unknown>>).booking.replace(/[?#].*$/, "");
   const ctx: XpCtx = {
     locale, content, now, nowMs, member, satLink, prices: priceMap(rides?.prices ?? []), window: siteBookingWindow(content), appBase,

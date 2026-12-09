@@ -85,7 +85,7 @@ export default function ProductCard({ p, locale, t, w, x, r, licence, today, whe
         </span>
         {quick
           ? <QuickAdd variant={quick.id} stock={quick.stock} limit={p.max_per_order} label={r.addName(name)} added={w.added} cant={w.cantAdd} word={r.add}
-              pop={added ? { item: { name, label: variantLabel(quick, locale), price: quick.price ?? p.price, photo: linePhoto(p, quick) }, prices: added.prices, freeOver: added.freeOver } : null} />
+              pop={added ? { item: { name, label: variantLabel(quick, locale), price: quick.price ?? p.price, photo: linePhoto(p, quick) }, prices: added.prices, freeOver: added.freeOver, sets: added.sets } : null} />
           : canBuy && <ChooseAdd href={href} label={r.chooseName(name)} word={r.add} />}
       </div>
     </div>

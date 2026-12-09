@@ -134,6 +134,13 @@ describe("the form and the listing it saves", () => {
     // the listing changed since: the typed words stay, the photos are the database's
     const moved = mine({ updated_at: "2026-11-20T10:00:00+00:00", photos: [hex(1)] });
     expect(w2KeptRead(dirty, moved, NOW + 60_000).form).toMatchObject({ title: "Typed and not saved", photos: [hex(1)] });
+    // a field another device changed since is the database's, not the old copy's
+    const elsewhere = mine({ updated_at: "2026-11-20T10:00:00+00:00", title: "Changed on the laptop" });
+    expect(w2KeptRead(dirty, elsewhere, NOW + 60_000).form.title).toBe("Changed on the laptop");
+    // a copy kept without its marks (before they were written) gives way to the database
+    const { base: _gone, ...unmarked } = dirty as Record<string, unknown>;
+    expect(_gone).toBeTruthy();
+    expect(w2KeptRead(unmarked, moved, NOW + 60_000).form).toEqual(w2FormOf(moved));
     // a saved form: the listing as the database has it, on the step it was left at
     expect(w2KeptRead(clean, l, NOW + 60_000)).toEqual({ form: w2FormOf(l), step: "details", nameMode: "short" });
     // past its twelve hours, not ours to read, or nothing kept: the listing as it is
