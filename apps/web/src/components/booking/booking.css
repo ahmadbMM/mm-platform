@@ -1306,8 +1306,16 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-card.ev-t100r::before { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 26px; pointer-events: none; background: var(--t1-navy) var(--t1-lines) bottom / 100% 100% no-repeat; }
 .tk-card.ev-t100r.tk-live { background: linear-gradient(135deg, var(--t1-navy) 0%, var(--t1-navy-2) 100%); border-color: var(--t1-navy); border-top-color: var(--t1-aqua); color: #fff; }
 .tk-card.ev-t100r.tk-live::before { background: var(--t1-lines) bottom / 100% 100% no-repeat; }
-.tk-card.ev-t100r .tk-num.tk-title { font-weight: 900; font-style: italic; text-transform: uppercase; }
-html:is([lang="ar"], [lang="ur"]) .tk-card.ev-t100r .tk-num.tk-title { font-style: normal; }
+/* T100's lettering (the booking app's block of the same name, 2026-12-09): T100 sets names in Transducer Extended and
+   text in Aktiv Grotesk, both licensed to T100 alone; Archivo (OFL, public/fonts/OFL-Archivo.txt) stands in - its wide
+   cut, upright capitals tracked in, for names; its plain width for the rest. Arabic and Urdu keep their own faces. */
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/fonts/Archivo-var-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/fonts/Archivo-var-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+.tk-card.ev-t100r .tk-num.tk-title { font-weight: 900; font-style: normal; text-transform: uppercase; }
+html:not([lang="ar"], [lang="ur"]) :is(.tk-card.ev-t100r .tk-num.tk-title, .tk-t1-know, .rr-gate.rr-t100 .rr-lead) { font-family: "Archivo", var(--cs-font-en), var(--cs-font-ar), sans-serif; }
+html:not([lang="ar"], [lang="ur"]) :is(.tk-card.ev-t100r .tk-num.tk-title, .tk-t1-code) { font-stretch: 125%; letter-spacing: -.03em; }
+html:not([lang="ar"], [lang="ur"]) .tk-card .tk-t1-know .tk-t1-go, html:not([lang="ar"], [lang="ur"]) .rr-gate.rr-t100 .rr-link { font-family: "Archivo", var(--cs-font-en), var(--cs-font-ar), sans-serif; text-transform: uppercase; }
+.tk-card.ev-t100r .tk-t1-know .tk-t1-go, .rr-gate.rr-t100 .rr-link.rr-link { border-radius: 6px; }
 .tk-card.ev-t100r.tk-live :is(.tk-num, .tk-dw, .tk-when .go, .tk-total strong, .tk-pay.paid, .tk-rider-pay > .tk-amt.paid, .tk-cd, .tk-note.go, .tk-ok, .tk-rt-a, .tk-ig) { color: var(--t1-aqua); }
 .tk-card.ev-t100r.tk-live :is(.tk-q, .tk-type, .tk-note, .tk-ok) { background: rgba(255, 255, 255, .06); }
 .tk-card.ev-t100r.tk-live .tk-btn:hover { background: rgba(255, 255, 255, .08); }
