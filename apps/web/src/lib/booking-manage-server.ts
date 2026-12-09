@@ -282,7 +282,15 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   if (plan.added.length) {
     const riders: Rider[] = plan.added.map((r) => ({ name: r.name, height: r.height, type: (bike ? r.type : "") as Rider["type"] }));
     const entries = bookingEntries({ sessionId: s.id, riders, group: null, addons: [], promo: null, waiver: true, payNow: false, wallet: false, seatOnly: false }, riders, s, { name: S(prof.name), house: null }, waiverVersionFor(s));
-    made = await rpcCall<{ id: string; status: string }[]>("customer_create_booking", { ...args(acct), p_entries: entries }, f);
+    // the key check made again inside the database, under a lock on the account's rows (bug hunt 2026-12-09, web-lib3-3:
+    // two tabs saving at once both passed the check above and booked the riders added twice). An edit that adds riders
+    // removes none, so the rows live now are the ones the form was filled from. A database without the checked door yet
+    // (PGRST202 / 404) books through the plain one, as before.
+    const expected = existing.filter((r) => !plan.removed.some((x) => x.id === r.id)).map((r) => r.id);
+    made = await rpcCall<{ id: string; status: string }[]>("customer_create_booking_checked", { ...args(acct), p_entries: entries, p_expected: expected }, f);
+    if (made.error && (made.error.code === "PGRST202" || made.status === 404))
+      made = await rpcCall<{ id: string; status: string }[]>("customer_create_booking", { ...args(acct), p_entries: entries }, f);
+    else if (made.error && /STALE_EDIT/.test(`${made.error.message ?? ""} ${made.error.details ?? ""}`)) return fail("changed");
   }
   // the removed rows whose cancel landed and that held their place give their add-ons back
   await moveStock(acct, stockBack(plan.removed.filter((_, i) => wrote(rRes[i]))), f);

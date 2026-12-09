@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "../../app/api/account/handoff/route";
+import { GET as START } from "../../app/api/account/handoff/start/route";
 
 // The booking app hands a signed-in rider back with a one-time code (api/account/handoff). A code is
 // anyone's to pass on, so it never replaces another account signed in here without asking.
@@ -88,6 +89,44 @@ describe("api/account/handoff", () => {
     const yes = await choose("switch", `mm_acct_next=c1~${TOK}`);
     expect(yes.headers.get("location")).toBe("https://micromobility.sa/account?handoff=done");
     expect(cookiesOf(yes)[0]).toMatch(/^mm_acct=c1~tk1a2b3c4d5e6f7g8h9i;/);
+  });
+
+  it("signs in at once only on the hand-back carrying this browser's own nonce; a code with none or another is asked about", async () => {
+    const N = "0123456789abcdef".repeat(2), M = "fedcba9876543210".repeat(2);
+    const parked = [`mm_acct_next=c1~${TOK}; Path=/; Max-Age=300; HttpOnly; Secure; SameSite=Lax`, "mm_ho_go=; Path=/api/account/handoff; Max-Age=0; Secure; SameSite=Lax"];
+    vi.stubGlobal("fetch", redeem([{ id: "c1", name: "Spec", session_token: TOK }]));
+    const own = await call(`?code=${CODE}&hn=${N}`, `mm_ho_go=${N}`);
+    expect(own.headers.get("location")).toBe("https://micromobility.sa/account?handoff=done");
+    expect(cookiesOf(own)[0]).toMatch(/^mm_acct=c1~tk1a2b3c4d5e6f7g8h9i;/);
+    expect(cookiesOf(own)).toContain("mm_ho_go=; Path=/api/account/handoff; Max-Age=0; Secure; SameSite=Lax");
+    // someone else's code passed on as a link while this browser waits for its own: no nonce, or not this one
+    for (const q of [`?code=${CODE}`, `?code=${CODE}&hn=${M}`]) {
+      const res = await call(q, `mm_ho_go=${N}`);
+      expect(res.headers.get("location"), q).toBe("https://micromobility.sa/account");
+      expect(cookiesOf(res), q).toEqual(parked);
+    }
+    // a nonce with no note of it here, even beside an Ask note
+    const lone = await call(`?code=${CODE}&hn=${N}`, "mm_ask_back=%2Fask");
+    expect(lone.headers.get("location")).toBe("https://micromobility.sa/account");
+    expect(cookiesOf(lone)[0]).toMatch(/^mm_acct_next=/);
+  });
+  it("start: notes a fresh nonce in an HttpOnly cookie and sends it in the booking-app link; any other address goes nowhere", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => answer([])));
+    const app = "https://experiences.micromobility.sa/?handoff=site&lang=ar";
+    const res = await START(new Request(`https://micromobility.sa/api/account/handoff/start?to=${encodeURIComponent(app)}`));
+    expect(res.status).toBe(303);
+    const to = new URL(res.headers.get("location") ?? "");
+    expect([to.host, to.searchParams.get("handoff"), to.searchParams.get("lang")]).toEqual(["experiences.micromobility.sa", "site", "ar"]);
+    const n = to.searchParams.get("hn") ?? "";
+    expect(n).toMatch(/^[0-9a-f]{32}$/);
+    expect(cookiesOf(res)).toEqual([`mm_ho_go=${n}; Path=/api/account/handoff; Max-Age=1800; HttpOnly; Secure; SameSite=Lax`]);
+    const again = new URL((await START(new Request(`https://micromobility.sa/api/account/handoff/start?to=${encodeURIComponent(app)}`))).headers.get("location") ?? "");
+    expect(again.searchParams.get("hn")).not.toBe(n);
+    for (const bad of ["https://evil.example/?handoff=site", "http://experiences.micromobility.sa/?handoff=site", "https://experiences.micromobility.sa/?tab=bookings", "nope"]) {
+      const r = await START(new Request(`https://micromobility.sa/api/account/handoff/start?to=${encodeURIComponent(bad)}`));
+      expect(r.headers.get("location"), bad).toBe("https://micromobility.sa/account");
+      expect(cookiesOf(r), bad).toEqual([]);
+    }
   });
 
   it("lands a rider who left an Ask page to create an account back on that page, and spends the note", async () => {

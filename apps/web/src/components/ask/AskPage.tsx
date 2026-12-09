@@ -302,8 +302,8 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
         {open && drawn.some((q) => q.kind !== "info") && <p className="ask-private">{t.privacy}</p>}
         {open && page.closes_at && <p className="ask-until"><time dateTime={page.closes_at} suppressHydrationWarning>{t.until(askWhen(page.closes_at, locale))}</time></p>}
       </header>
-      {/* the viewer's own quiz line - their points and their place - once, above the questions */}
-      {me && <p className="ask-me" role="status">{me.rank !== null && me.players !== null ? t.mePlace(askNum(me.score, locale, 0), me.rank, me.players) : t.me(askNum(me.score, locale, 0))}</p>}
+      {/* the viewer's own quiz line - their points and their place, never "of N" (no head counts, bug hunt 2026-12-09 mod3-3) - once, above the questions */}
+      {me && <p className="ask-me" role="status">{me.rank !== null && me.players !== null ? t.mePlace(askNum(me.score, locale, 0), me.rank) : t.me(askNum(me.score, locale, 0))}</p>}
       {paced ? (
         <div className="ask-questions">
           {/* said to a screen reader when staff show another question: the card itself is drawn anew */}

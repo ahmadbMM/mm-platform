@@ -22,6 +22,12 @@ export const PENDING_PATH = "/api/account";
 export const HANDOFF_START_COOKIE = "mm_ho_go";
 export const HANDOFF_START_MAX_AGE = 1800;
 export const HANDOFF_START_PATH = "/api/account/handoff";
+/** Since bug hunt 2026-12-09 (web-app-api0-1) the note is a random nonce the server sets (HttpOnly, api/account/handoff/start)
+ *  and also sends in the booking-app link (?hn=); the booking app carries it back on its hand-back, and only a hand-back
+ *  whose ?hn= equals this browser's note signs in without asking. A code made for another account and passed on as a
+ *  link carries no nonce of this browser's. */
+export const HANDOFF_NONCE_PARAM = "hn";
+export const HANDOFF_NONCE = /^[0-9a-f]{32}$/;
 
 export type Session = { id: string; token: string };
 

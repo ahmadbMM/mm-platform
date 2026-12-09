@@ -148,7 +148,7 @@ describe("the route's checks", () => {
 
   it("names the database's refusals, from an answer or a raised message", () => {
     expect(merchRefusal({ ok: false, error: "token" })).toBe("signin");
-    for (const e of ["closed", "stock", "proof", "reused", "pickup", "limit"]) expect(merchRefusal({ ok: false, error: e })).toBe(e);
+    for (const e of ["closed", "stock", "proof", "reused", "ref", "pickup", "limit"]) expect(merchRefusal({ ok: false, error: e })).toBe(e);
     expect(merchRefusal({ ok: false, error: "state" })).toBe("gone");
     expect(merchRefusal(null, "reused")).toBe("reused");
     expect(merchRefusal(null, "BAD_TOKEN")).toBe("signin");
