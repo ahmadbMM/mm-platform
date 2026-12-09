@@ -69,13 +69,33 @@ export function forgetStore(): void {
   try { for (const k of STORE_KEPT) sessionStorage.removeItem(k); } catch { /* storage off: nothing kept */ }
 }
 
+/** This browser's push subscription, let go of by the account signing out, while its cookie is still good: left linked, a
+ *  shared phone kept getting the earlier rider's notifications until the next rider opened My Account (bug hunt
+ *  2026-12-09). The browser keeps its subscription and permission; PushToggle links it to the next account that turns
+ *  it on or opens My Account. Best effort, a second at most. */
+export const PUSH_LINKED = "mm_push_linked";
+async function unlinkPush(): Promise<void> {
+  try { sessionStorage.removeItem(PUSH_LINKED); } catch { /* storage off */ }
+  try {
+    if (!("serviceWorker" in navigator)) return;
+    const reg = await navigator.serviceWorker.getRegistration("/");
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (!sub) return;
+    await fetch("/api/account/push", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "unsubscribe", endpoint: sub.endpoint }), signal: AbortSignal.timeout(1500),
+    });
+  } catch { /* no push here, or no answer: the sign-out goes on */ }
+}
+
 /** Signs out of this site - its own cookie only; the booking app stays signed in - and draws the
  *  page again, signed out. Every sign-out button on the site goes through here. */
 export function signOut(): void {
   forgetQuiet();
   forgetStore();
   try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
-  fetch("/api/account", { method: "DELETE" })
+  unlinkPush()
+    .then(() => fetch("/api/account", { method: "DELETE" }))
     .catch(() => null)
     .finally(() => { forgetQuiet(); forgetStore(); window.location.reload(); });
 }

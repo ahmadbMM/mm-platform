@@ -2322,6 +2322,7 @@
   "We don't deliver to this district yet.": "আমরা এখনো এই এলাকায় ডেলিভারি দিই না।",
   "We don't deliver to {0} yet, so your order is set to {1}.": "আমরা এখনো {0} এলাকায় ডেলিভারি দিই না, তাই আপনার অর্ডারের জন্য “{1}” বেছে নেওয়া হয়েছে।",
   "We have your request.": "আপনার অনুরোধ আমরা পেয়েছি।",
+  "We have your request, but its photos did not attach.": "আপনার অনুরোধ পেয়েছি, কিন্তু ছবিগুলো যুক্ত হয়নি।",
   "What would you like?": "আপনি কী চান?",
   "What's in the box": "বাক্সে কী আছে",
   "Wheel size": "চাকার সাইজ",

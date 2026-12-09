@@ -165,7 +165,7 @@ export default function Browse({ locale, base, filters, sports, types, result, f
 
       {narrowed && (
         <div className="mk-w1-found">
-          <SaveSearch filters={filters} names={names} />
+          <SaveSearch key={w1Key(filters)} filters={filters} names={names} />
           <Link href={base} scroll={false} className="mk-link mk-w1-clear" onClick={tap(W1_NONE)}>{w.clearAll}</Link>
         </div>
       )}

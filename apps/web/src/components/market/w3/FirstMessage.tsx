@@ -6,6 +6,7 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { MK_HUB_CITY, MK_MESSAGE_MAX, inboxHref, listingHref, mkErrorKey, type MkError, type MkMe, type MkNameMode, type MkSellerKind } from "@/lib/market/core";
 import { MK_CONTACT_HASH, bodyProblem, nameModes, quickReplies, signInHref, writeRefusal } from "@/lib/market/w3";
 import { mkGet, mkPost } from "@/lib/market/w3-client";
+import { W2_BIRTH_HREF } from "../w2/say";
 import MkIcon from "../MkIcon";
 import MkModal from "../MkModal";
 import { T as S, mkErrorText } from "../Market.text";
@@ -108,7 +109,7 @@ export default function FirstMessage({ listingId, title, kind, city, onClose }: 
         <>
           <p className="mk-err" role="alert">{mkErrorText(s, refused)}</p>
           <div className="mk-pop-acts">
-            {refused === "birth" && <Link className="mk-btn" href="/account">{w.account}</Link>}
+            {refused === "birth" && <Link className="mk-btn" href={W2_BIRTH_HREF}>{w.account}</Link>}
             <button type="button" className="mk-btn2" onClick={onClose}>{s.close}</button>
           </div>
         </>

@@ -2322,6 +2322,7 @@
   "We don't deliver to this district yet.": "この地区へはまだ配送していません。",
   "We don't deliver to {0} yet, so your order is set to {1}.": "{0}へはまだ配送していないため、ご注文は「{1}」に変更されました。",
   "We have your request.": "申請を受け付けました。",
+  "We have your request, but its photos did not attach.": "ご依頼は受け付けましたが、写真は添付されませんでした。",
   "What would you like?": "ご希望はどちらですか？",
   "What's in the box": "同梱物",
   "Wheel size": "ホイールサイズ",

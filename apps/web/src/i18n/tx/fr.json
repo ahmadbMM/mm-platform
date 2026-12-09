@@ -2322,6 +2322,7 @@
   "We don't deliver to this district yet.": "Nous ne livrons pas encore dans ce quartier.",
   "We don't deliver to {0} yet, so your order is set to {1}.": "Nous ne livrons pas encore à {0}, votre commande passe donc en « {1} ».",
   "We have your request.": "Nous avons bien reçu votre demande.",
+  "We have your request, but its photos did not attach.": "Nous avons bien reçu votre demande, mais ses photos n'ont pas été jointes.",
   "What would you like?": "Que souhaitez-vous faire ?",
   "What's in the box": "Contenu de la boîte",
   "Wheel size": "Taille des roues",

@@ -649,7 +649,15 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       const b = (await res.json().catch(() => ({}))) as {
         ok?: boolean; error?: string; detail?: string; tickets?: TicketRow[]; booked?: { id: string; status: string; price?: number | null }[]; session?: TicketSession | null; addonsSaved?: boolean; route?: TicketRoute | null;
         noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
+        pay?: { id: string; url: string };
       };
+      // paying online where staff made it required (staging): the places are booked and held while the rider pays on
+      // /pay/<id> (bug hunt 2026-12-09: this answer has no tickets and was read as a refusal)
+      if (b.ok && typeof b.pay?.url === "string" && b.pay.url.startsWith("/pay/")) {
+        funnel("booked", fk()); funnelDone();
+        window.location.assign(b.pay.url);
+        return;
+      }
       if (b.ok && Array.isArray(b.tickets)) {
         const bookedRows = Array.isArray(b.booked) ? b.booked.filter((x) => x && typeof x.id === "string") : [];
         const n = bookedRows.length || b.tickets.length;

@@ -38,13 +38,16 @@ export function useMkSaved(): MkSavedState {
 /** A heart tapped: shown at once, then sent; put back as it was when the route refused. Answers the refusal's id, or
  *  null when it went through. */
 export async function toggleSaved(id: number, on: boolean): Promise<string | null> {
-  const before = saved;
   const ids = new Set(saved.ids);
   if (on) ids.add(id); else ids.delete(id);
   setSaved({ ...saved, ids });
   const r = await mkPost<{ saved: boolean }>("/api/market/saved", { listing: id, on });
   if (r.ok) return null;
-  setSaved(r.error === "signin" ? { ...before, signedIn: false } : before);
+  // only this heart is put back, on the state as it is now: another heart changed meanwhile keeps its change (bug hunt
+  // 2026-12-09)
+  const back = new Set(saved.ids);
+  if (on) back.delete(id); else back.add(id);
+  setSaved({ ...saved, ids: back, ...(r.error === "signin" ? { signedIn: false } : {}) });
   return r.error;
 }
 

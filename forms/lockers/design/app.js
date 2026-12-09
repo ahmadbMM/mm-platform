@@ -1434,6 +1434,9 @@
     if (/LOCKER_PAY/.test(m)) { pay = null; paintReview(); setErr("f-pay", "Choose how to pay"); focusField("f-pay"); return; }
     if (/WALLET_SHORT/.test(m)) { pay = null; setErr("f-pay", "Not enough in the wallet."); loadWallet(); return; }
     if (/WALLET_NOT_OPEN/.test(m)) { walletOff = true; pay = null; paintReview(); setErr("f-pay", "This evening can't be paid from the wallet."); return; }
+    // card payments switched off (or not open for this time) since the page loaded: the card choice goes, the rider
+    // picks the wallet or the desk (bug hunt 2026-12-09)
+    if (/PAY_OFF|PAY_NOT_OPEN/.test(m)) { $("#pay-card").hidden = true; pay = null; paintReview(); setErr("f-pay", "Card payment is not available now."); focusField("f-pay"); return; }
     if (/RATE_LIMITED/.test(m)) { showBanner(SITE_TOO_MANY); return; }
     showBanner(NET);
   }

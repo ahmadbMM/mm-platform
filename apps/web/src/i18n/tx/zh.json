@@ -2322,6 +2322,7 @@
   "We don't deliver to this district yet.": "我们暂不配送至该街区。",
   "We don't deliver to {0} yet, so your order is set to {1}.": "我们暂不配送至 {0}，因此您的订单已改为“{1}”。",
   "We have your request.": "我们已收到您的申请。",
+  "We have your request, but its photos did not attach.": "我们已收到您的申请，但照片未能附上。",
   "What would you like?": "您想怎么处理？",
   "What's in the box": "包装清单",
   "Wheel size": "轮径",

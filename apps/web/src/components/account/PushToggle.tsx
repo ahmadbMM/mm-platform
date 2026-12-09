@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./PushToggle.text";
+import { PUSH_LINKED } from "./quiet";
 import "./PushToggle.css";
 
 // The Account page's Notifications switch, as the booking app's My Account has it: turning it on
@@ -54,7 +55,7 @@ async function tellSite(body: unknown): Promise<{ ok: boolean; status: number }>
 // This tab's last link: the account and the browser's endpoint. The account is part of it, so another account signed in
 // in the same tab (a sign-out and a sign-in, or a hand-over) links the browser again; with the endpoint alone, the
 // subscription stayed on the earlier rider while the switch said On for the new one.
-const LINKED = "mm_push_linked";
+const LINKED = PUSH_LINKED;
 
 export default function PushToggle({ who }: { who: string }) {
   const t = useLocalize(T);

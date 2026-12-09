@@ -21,9 +21,11 @@ export default function AmbassadorCard({ locale, a }: { locale: string; a: Ambas
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", timeZone: "Asia/Riyadh" }).format(d); } catch { return ""; }
   };
   async function copy() {
+    if (!a.code) return;
     try { await navigator.clipboard.writeText(a.code); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the code is on screen to copy by hand */ }
   }
   async function share() {
+    if (!a.code) return;
     try { if (navigator.share) { await navigator.share({ text: a.code }); return; } } catch { return; } // a share the rider closed is not an error
     await copy();
   }
@@ -33,14 +35,18 @@ export default function AmbassadorCard({ locale, a }: { locale: string; a: Ambas
         <h2 id="ac-amb-h" className="ac-panel-h">{t.ambTitle}</h2>
         {a.status === "paused" && <span className="ac-pill warn">{t.ambPaused}</span>}
       </div>
-      <div className="ac-amb-code">
-        <span className="ac-k">{t.ambCode}</span>
-        <strong dir="ltr">{a.code}</strong>
-        <div className="ac-row-btns">
-          <button type="button" className="ac-btn" onClick={share}>{t.ambShare}</button>
-          <button type="button" className="ac-btn ac-btn-line" onClick={copy} aria-live="polite">{copied ? t.copied : t.copy}</button>
+      {/* found by the mobile alone (no account linked yet), ambassador_mine gives no code: the points show, the code
+          does not, as in the booking app (bug hunt 2026-12-09) */}
+      {a.code && (
+        <div className="ac-amb-code">
+          <span className="ac-k">{t.ambCode}</span>
+          <strong dir="ltr">{a.code}</strong>
+          <div className="ac-row-btns">
+            <button type="button" className="ac-btn" onClick={share}>{t.ambShare}</button>
+            <button type="button" className="ac-btn ac-btn-line" onClick={copy} aria-live="polite">{copied ? t.copied : t.copy}</button>
+          </div>
         </div>
-      </div>
+      )}
       <dl className="ac-kpis">
         <div><dt>{t.ambPoints}</dt><dd>{N(a.earned)}</dd></div>
         <div><dt>{t.ambBalance}</dt><dd>{N(a.balance)}</dd></div>

@@ -395,6 +395,8 @@ describe("api/booking", () => {
     expect(calls.find((c) => c.fn === "customer_booking_update")!.body).toMatchObject({ p_entry_id: "q1", p_patch: { addons: '[{"id":"g1","qty":2}]' } });
     expect(calls.find((c) => c.fn === "customer_addon_stock")!.body).toMatchObject({ p_items: [{ id: "g1", delta: -2 }] });
     expect(calls.find((c) => c.fn === "customer_set_height")!.body).toMatchObject({ p_height: 180 });
+    // no confirmation email (the user, 2026-11-08: no email or SMS messages for now; bug hunt 2026-12-09)
+    expect(vi.mocked(fetch).mock.calls.some(([u]) => String(u).includes("booking-confirm"))).toBe(false);
   });
   it("says each refusal in the app's terms", async () => {
     db({ customer_create_booking: () => json({ code: "P0001", message: "This ride is for community members only.", details: "MEMBERS_ONLY" }, 400) });
@@ -436,6 +438,9 @@ describe("api/booking", () => {
     expect(await (await post(book, "/api/booking", body)).json()).toEqual({ ok: false, error: "generic" });
     db({ customer_create_booking: () => json({ code: "P0001", message: "A referral code is not valid on a Carbon bike.", details: "REF_CODE_CARBON" }, 400) });
     expect((await (await post(book, "/api/booking", body)).json()).error).toBe("ref_code_carbon");
+    // the database's detail goes back with the refusal (MEMBERS_FIRST's time, GROUP_CAP's number; bug hunt 2026-12-09)
+    db({ customer_create_booking: () => json({ code: "P0001", message: "MEMBERS_FIRST", details: "2099-01-01T00:00:00Z" }, 400) });
+    expect(await (await post(book, "/api/booking", body)).json()).toMatchObject({ ok: false, error: "members_first", detail: "2099-01-01T00:00:00Z" });
   });
   it("puts no add-ons on a free ride and takes no stock for a waitlisted booking", async () => {
     let calls = db({}, { ...SESSION, event_kind: "community", ride_kind: "saturday", needs_approval: true, open_to_all: true });

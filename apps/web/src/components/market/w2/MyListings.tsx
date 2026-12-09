@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
 import {
-  MK_INBOX, listingHref, mkAmtText, mkCityName, mkDaysLeft, mkErrorKey, mkPick, sellHref, statusKey,
+  MK_INBOX, listingHref, mkAmtText, mkCityName, mkDaysLeftKsa, mkErrorKey, mkPick, sellHref, statusKey,
   type MkAction, type MkCommission, type MkListingMine,
 } from "@/lib/market/core";
 import { canBookCheck, checkOpen } from "@/lib/market/r2";
@@ -136,7 +136,7 @@ export default function MyListings({ locale, items, error, how, now, checkPrice 
   const at = group !== "all" && groups.includes(group) ? group : "all";
   const shown = at === "all" ? list : list.filter((l) => w2GroupOf(l.status) === at);
   const ends = (l: MkListingMine) => {
-    const d = mkDaysLeft(l.expires_at, now);
+    const d = mkDaysLeftKsa(l.expires_at, now);
     return d === null ? "" : d <= 0 ? m.endsToday : d === 1 ? m.endsTomorrow : m.endsIn(d);
   };
   const button = (l: MkListingMine, a: W2Act) => {

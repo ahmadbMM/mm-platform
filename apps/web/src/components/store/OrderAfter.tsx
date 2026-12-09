@@ -21,7 +21,7 @@ import PhotoPick, { type Picked } from "./after/PhotoPick";
 // the browser that placed the order alone, to copy and print one card alone (F57). Nothing is sent by email or SMS: the
 // order's page is where the customer sees what happened.
 
-async function post(url: string, body: unknown): Promise<{ ok?: boolean; error?: string }> {
+async function post(url: string, body: unknown): Promise<{ ok?: boolean; error?: string; photos?: boolean }> {
   try {
     const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     return (await r.json().catch(() => ({ ok: false, error: "generic" }))) as { ok?: boolean; error?: string };
@@ -42,10 +42,10 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
   const [pick, setPick] = useState<ReturnPick>(fresh);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<"" | "ok" | "nophotos">("");
   const [photos, setPhotos] = useState<Picked[]>([]); // N08 (builder B4): photos of what is wrong, shrunk on the phone
   if (!kinds.length || !lines.length) return null;
-  if (sent) return <p className="st-ok" role="status">{w.requestSent}</p>;
+  if (sent) return <p className="st-ok" role="status">{sent === "nophotos" ? w.photosLost : w.requestSent}</p>;
 
   const body = returnBody({ no, key: k, lines }, pick);
   const setQty = (id: number, q: number) => setPick((p) => ({ ...p, items: { ...p.items, [id]: q } }));
@@ -54,7 +54,7 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
     setBusy(true); setErr("");
     const r = await post("/api/store/return", photos.length ? { ...body, photos: photos.map((p) => p.path) } : body);
     setBusy(false);
-    if (r.ok) { setOpen(false); setSent(true); router.refresh(); return; }
+    if (r.ok) { setOpen(false); setSent(r.photos === false ? "nophotos" : "ok"); router.refresh(); return; }
     setErr(w.errs[r.error ?? ""] ?? w.errs.generic);
   }
   const close = () => { if (!busy) { setOpen(false); setErr(""); setPick(fresh()); } };

@@ -26,8 +26,10 @@ export async function POST(req: Request) {
     // the payment could not start: the lockers just reserved for it are let go at once (bug hunt 2026-11-11), not held
     // for twenty minutes as the rider's own and refused to them as taken when they try again
     await Promise.all(booked.data.rentals.map((x) => rpcServer("customer_locker_drop", { p_id: id, p_token: token, p_rental: x.id }, 8000)));
+    // the database's refusal goes back as the detail (PAY_OFF, PAY_NOT_OPEN), so the page can say card payment is not
+    // available rather than a connection problem (bug hunt 2026-12-09)
     const e = payError(r);
-    return json({ ok: false, error: e.error }, e.status);
+    return json({ ok: false, error: e.error, ...(r.status !== 0 && r.message ? { detail: r.message } : {}) }, e.status);
   }
   return json({ ok: true, pay: r.data.id, url: `/pay/${r.data.id}` });
 }

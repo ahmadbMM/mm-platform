@@ -373,6 +373,11 @@ describe("the after-the-order routes", () => {
     expect(b.order.returns[0].id).toBe("r1");
     expect(calls[0].url).toMatch(/\/rpc\/store_return_request$/);
     expect(calls[0].body).toEqual({ p_key: "k".repeat(40), p_no: 1042, p_track: KEY, p_kind: "return", p_items: [{ item_id: 7, qty: 1 }], p_reason: "damaged", p_note: "crushed" });
+    expect(b).not.toHaveProperty("photos");
+    // photos that did not attach are said (photos: false), the request still made (bug hunt 2026-12-09)
+    db(200, { ...RAW, returns: [] });
+    const lost = await (await POST(post("/api/store/return", { no: 1042, key: KEY, kind: "return", items: [{ item: 7, qty: 1 }], reason: "damaged", photos: ["not/a/photo.jpg"] }))).json();
+    expect(lost).toMatchObject({ ok: true, photos: false });
     db(400, { message: "STORE_RETURN_WINDOW" });
     const late = await POST(post("/api/store/return", { no: 1042, key: KEY, kind: "return", items: [{ item: 7, qty: 1 }], reason: "damaged" }));
     expect([late.status, (await late.json()).error]).toEqual([409, "return_window"]);

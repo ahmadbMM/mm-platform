@@ -27,7 +27,9 @@ export async function POST(req: Request) {
   });
   const r = await returnRequest({ no, key, kind, items, reason, note: typeof b.note === "string" ? b.note.slice(0, 300) : "" });
   // the photos it carries (N08, builder B4) go on the request just made; a database without store_after_return_photos
-  // keeps the request without them, as before
-  if (r.ok && Array.isArray(b.photos) && b.photos.length) await returnPhotos({ no, key, photos: b.photos });
-  return r.ok ? json({ ok: true, order: r.data }) : json({ ok: false, error: r.error }, r.status);
+  // keeps the request without them, as before. Photos that did not attach (asked twice) are said, not hidden: the
+  // answer carries photos: false and the order's page tells the customer (bug hunt 2026-12-09)
+  let photos: boolean | undefined;
+  if (r.ok && Array.isArray(b.photos) && b.photos.length) photos = (await returnPhotos({ no, key, photos: b.photos })) || (await returnPhotos({ no, key, photos: b.photos }));
+  return r.ok ? json({ ok: true, order: r.data, ...(photos === false ? { photos: false } : {}) }) : json({ ok: false, error: r.error }, r.status);
 }

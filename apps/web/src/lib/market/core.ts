@@ -524,6 +524,15 @@ export function mkDaysLeft(expiresAt: string | null | undefined, now: number = D
   const t = expiresAt ? Date.parse(expiresAt) : NaN;
   return Number.isFinite(t) ? Math.floor((t - now) / 86_400_000) : null;
 }
+/** Saudi calendar days until a listing expires, for the renew card's words (0 when it ends today, 1 when it ends
+ *  tomorrow, negative once its day has passed; null without a date). Whole 24-hour blocks named the wrong day: 21 hours
+ *  left read "Ends today" for a listing ending tomorrow morning (bug hunt 2026-12-09). Riyadh is UTC+3, no DST. */
+export function mkDaysLeftKsa(expiresAt: string | null | undefined, now: number = Date.now()): number | null {
+  const t = expiresAt ? Date.parse(expiresAt) : NaN;
+  if (!Number.isFinite(t)) return null;
+  const day = (ms: number) => Math.floor((ms + 3 * 3_600_000) / 86_400_000);
+  return day(t) - day(now);
+}
 /** Whether the renew card shows: a live or reserved listing in its last week, or an expired one. The database's own
  *  `renewable` decides; this is for a page that only holds the dates. */
 export function mkRenewable(l: { status: MkStatus; expires_at: string | null }, now: number = Date.now()): boolean {

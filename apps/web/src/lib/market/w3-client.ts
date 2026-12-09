@@ -13,6 +13,7 @@ async function ask<T>(path: string, init: RequestInit): Promise<MkReply<T>> {
 }
 /** A read: GET /api/market/... */
 export const mkGet = <T,>(path: string): Promise<MkReply<T>> => ask<T>(path, { method: "GET" });
-/** A change: POST /api/market/... with a JSON body. */
-export const mkPost = <T,>(path: string, body: Record<string, unknown>): Promise<MkReply<T>> =>
-  ask<T>(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+/** A change: POST /api/market/... with a JSON body. `keepalive` lets a change sent as the page is left (a plain link's
+ *  click) reach the server after the page unloads. */
+export const mkPost = <T,>(path: string, body: Record<string, unknown>, keepalive = false): Promise<MkReply<T>> =>
+  ask<T>(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), ...(keepalive ? { keepalive: true } : {}) });

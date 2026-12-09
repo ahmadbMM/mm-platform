@@ -24,7 +24,7 @@ import { hiddenPages, marketplaceOn } from "../site";
 import {
   MK_BROWSE_EMPTY, MK_CONDITIONS, MK_ERRORS, MK_HOME, MK_LIMITS_DEFAULT, MK_LIMIT_DETAILS, MK_REFUSALS, MK_SELLER_KINDS, MK_STATUSES,
   SA_CITIES, conditionKeys, inboxHref, isMkCity, isMkMediaPath, isMkPhotoName, listingHref, listingIdOf, marketSwitch, maskSerial,
-  mkAmtText, mkBrowseOf, mkCatName, mkCategory, mkCategoryOf, mkCityName, mkClean, mkCommission, mkDaysLeft, mkErrorKey, mkErrorOf, mkFit,
+  mkAmtText, mkBrowseOf, mkCatName, mkCategory, mkCategoryOf, mkCityName, mkClean, mkCommission, mkDaysLeft, mkDaysLeftKsa, mkErrorKey, mkErrorOf, mkFit,
   mkHasExif, mkHasLink, mkHasPhone, mkImageKind, mkNum, mkPhotoSrc, mkPick, mkRefusal, mkRenewable, mkSerial, mkSettings, mkSmallName,
   mkSoldShown, mkSports, mkTypesOf, mkWaDigits, mkWaHref, sellHref, sellerLabelKey, shopHref, statusKey, type MkCategory,
 } from "../market/core";
@@ -284,6 +284,12 @@ describe("small rules", () => {
     expect(mkDaysLeft(at(10), now)).toBe(10);
     expect(mkDaysLeft(at(-1), now)).toBe(-1);
     expect(mkDaysLeft(null, now)).toBeNull();
+    // the words count Saudi calendar days: 08:00 on 10 Dec to 05:00 on 12 Dec is two days, 23:00 to 22:00 next day is one
+    expect(mkDaysLeftKsa("2026-12-12T02:00:00Z", Date.parse("2026-12-10T05:00:00Z"))).toBe(2);
+    expect(mkDaysLeftKsa("2026-12-11T19:00:00Z", Date.parse("2026-12-10T20:00:00Z"))).toBe(1);
+    expect(mkDaysLeftKsa("2026-12-10T20:30:00Z", Date.parse("2026-12-10T05:00:00Z"))).toBe(0);
+    expect(mkDaysLeftKsa("2026-12-10T20:30:00Z", Date.parse("2026-12-10T21:30:00Z"))).toBe(-1);
+    expect(mkDaysLeftKsa(null, now)).toBeNull();
     expect(mkRenewable({ status: "live", expires_at: at(10) }, now)).toBe(false);
     expect(mkRenewable({ status: "live", expires_at: at(6.5) }, now)).toBe(true);
     expect(mkRenewable({ status: "reserved", expires_at: at(2) }, now)).toBe(true);

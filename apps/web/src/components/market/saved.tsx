@@ -91,7 +91,7 @@ export function MkSavedSearches({ heading = "h2" }: { heading?: "h2" | "h3" }) {
             const n = typeof x.new_count === "number" ? x.new_count : 0;
             return (
               <li key={x.id} className="mk-card mk-r2-search">
-                <a className="mk-r2-search-a" href={href} onClick={() => { void mkPost("/api/market/searches/seen", { id: x.id }); }}>
+                <a className="mk-r2-search-a" href={href} onClick={() => { void mkPost("/api/market/searches/seen", { id: x.id }, true); }}>
                   {n > 0 && <span className="mk-r2-dot" aria-hidden="true" />}
                   <span className="mk-r2-search-label mk-user" dir="auto">{x.label}</span>
                   {n > 0 && <span className="mk-r2-search-new">{s.newN(n)}</span>}

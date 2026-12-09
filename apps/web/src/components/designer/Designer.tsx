@@ -290,7 +290,10 @@ export default function Designer({ locale, initial }: { locale: string; initial:
         if (navigator.share) { try { await navigator.share({ title: t.shareText, url }); } catch { /* closed without sharing */ } return; }
         try { await navigator.clipboard.writeText(url); flashFor("copied"); } catch { /* no clipboard: the address bar has the link */ }
       }}
-      onDownload={() => canvas.current?.toBlob((blob) => {
+      // only the painted design is saved: before its layers are read, or when they failed, the canvas is blank (bug hunt
+      // 2026-12-09), so the button waits for the paint
+      canDownload={shown}
+      onDownload={() => shown && canvas.current?.toBlob((blob) => {
         if (!blob) return;
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob); a.download = "alvas-da54-design.png";
@@ -389,9 +392,9 @@ function ColorPicker({ t, value, only, onPick }: { t: typeof T.en; value: string
 
 type SummaryProps = {
   d: Design; t: typeof T.en; locale: string; money: (n: number) => string; factory: Line[]; shop: Line[]; factoryTotal: number; shopTotal: number; total: number;
-  flash: string; onSave: () => void; onShare: () => void; onDownload: () => void; onAnother: () => void;
+  flash: string; onSave: () => void; onShare: () => void; onDownload: () => void; onAnother: () => void; canDownload: boolean;
 };
-function Summary({ d, t, locale, money, factory, shop, factoryTotal, shopTotal, total, flash, onSave, onShare, onDownload, onAnother }: SummaryProps) {
+function Summary({ d, t, locale, money, factory, shop, factoryTotal, shopTotal, total, flash, onSave, onShare, onDownload, onAnother, canDownload }: SummaryProps) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -450,7 +453,7 @@ function Summary({ d, t, locale, money, factory, shop, factoryTotal, shopTotal, 
       <div className="cb-actions">
         <button type="button" className="bk-btn2" onClick={onSave}>{flash === "saved" ? t.saved : t.save}</button>
         <button type="button" className="bk-btn2" onClick={onShare}>{flash === "copied" ? t.copied : t.share}</button>
-        <button type="button" className="bk-btn2" onClick={onDownload}>{t.download}</button>
+        <button type="button" className="bk-btn2" onClick={onDownload} disabled={!canDownload}>{t.download}</button>
       </div>
       <form className="cb-request" onSubmit={(e) => { e.preventDefault(); void send(); }} noValidate>
         <h3>{t.reqTitle}</h3>
