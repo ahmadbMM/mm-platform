@@ -333,6 +333,21 @@ export function lockerText(word: string, lk: TicketLocker | undefined, locale: s
   return [word, span(lk.period), lk.code].filter(Boolean).join(" · ");
 }
 
+/** A locker as one chip on the ticket (the booking app's _lkChip, bk9 2026-12-09): "Locker 7 · 6 PM - 8 PM", the word alone
+ *  before staff give a number. */
+export function lockerChip(word: string, lk: Pick<TicketLocker, "period" | "code"> | undefined, locale: string): string {
+  if (!lk) return word;
+  const p = LOCKER_TIMES[lk.period];
+  return [lk.code ? `${word} ${lk.code}` : word, p ? `${fmtClock(p[0], locale)} - ${fmtClock(p[1], locale)}` : ""].filter(Boolean).join(" · ");
+}
+
+/** The heading a booking ahead sits under (the booking app's mr-day, bk9 2026-12-09): today, tomorrow, within six days, later. */
+export function dayHeading(date: string, today: string): "today" | "tomorrow" | "week" | "later" {
+  if (date <= today) return "today";
+  const days = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+  return days === 1 ? "tomorrow" : days <= 6 ? "week" : "later";
+}
+
 /** What the add-ons come to, or null when a line's amount is not known: the total then cannot be said. */
 export function addonsCost(lines: AddonLine[]): number | null {
   let sum = 0;
@@ -806,7 +821,8 @@ export function queueNumbers(rows: TicketRow[]): string {
   if (!nums.length) return "";
   if (nums.length === 1) return `#${nums[0]}`;
   const consecutive = nums.every((q, i) => i === 0 || q === nums[i - 1] + 1);
-  return consecutive ? `#${nums[0]} – #${nums[nums.length - 1]}` : nums.map((q) => `#${q}`).join(", ");
+  // a party's run of numbers on one short line, "#53–55" (the booking app's ticket after its Bookings research, bk9 2026-12-09)
+  return consecutive ? `#${nums[0]}–${nums[nums.length - 1]}` : nums.map((q) => `#${q}`).join(", ");
 }
 
 /** A time of day as the rider reads it: "9 PM" / "5:45 AM" in English, as the booking app writes

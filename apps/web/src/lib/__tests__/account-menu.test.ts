@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isValidElement, type ReactElement } from "react";
+import { Fragment, isValidElement, type ReactElement } from "react";
+import TicketFold from "@/components/booking/TicketFold";
 import AccountPage from "../../app/[locale]/account/[[...part]]/page";
 import BookingsPage from "../../app/[locale]/bookings/page";
 import AccMenu, { type MenuGroup, type MenuRow, type MenuTile } from "@/components/account/AccMenu";
@@ -234,7 +235,10 @@ describe("Bookings", () => {
       return null;
     });
     const grid = findAll(p, "div").find((d) => (d.props as { className?: string }).className === "tk-grid bk-grid");
-    const kids = (grid?.props as { children: unknown[] }).children.flat().filter(isValidElement) as ReactElement[];
+    // a day's heading (bk9) and a later booking's row (TicketFold) hold the ticket: read through them
+    const flat = (n: unknown): ReactElement[] => (Array.isArray(n) ? n.flatMap(flat) : !isValidElement(n) ? []
+      : n.type === Fragment || n.type === TicketFold ? flat((n.props as { children?: unknown }).children) : n.type === "h3" ? [] : [n]);
+    const kids = flat((grid?.props as { children: unknown[] }).children);
     const seq = kids.map((k) => (k.type === TicketCard ? `ticket:${(k.props as { rows: { id: string }[] }).rows[0].id}` : k.type === Appointment ? `appt:${(k.props as { kind: string }).kind}` : String(k.type)));
     // the workshop at 17:00 before the ride at 20:00 on the same day; the lesson the day after; past ones left out
     expect(seq).toEqual(["appt:Workshop", "ticket:e1", "appt:Learn to ride", "appt:Your lockers", "ticket:e2", "appt:Volunteering"]);

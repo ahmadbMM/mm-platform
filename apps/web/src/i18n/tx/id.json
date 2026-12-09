@@ -1593,7 +1593,6 @@
   "Pay at the desk": "Bayar di meja",
   "Show this at the desk": "Tunjukkan ini di meja",
   "Your lockers": "Loker Anda",
-  "Booking QR code": "Kode QR pemesanan",
   "Share": "Bagikan",
   "Leave waitlist": "Keluar dari daftar tunggu",
   "Cancelled by you": "Dibatalkan oleh Anda",
@@ -2123,5 +2122,9 @@
   "Finished Summer Splash Jeddah 2026": "Menyelesaikan Summer Splash Jeddah 2026",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "Untuk menyelesaikan Summer Splash Jeddah 2026, nomor 5 km atau 2 km. Diberikan saat tim kami menautkan hasil lomba Anda ke akun Anda.",
   "Enter your email or mobile number.": "Masukkan email atau nomor ponsel Anda.",
-  "Enter your password.": "Masukkan kata sandi Anda."
+  "Enter your password.": "Masukkan kata sandi Anda.",
+  "Awaiting approval": "Menunggu persetujuan",
+  "Check-in code to scan at the booth": "Kode check-in untuk dipindai di booth",
+  "Later": "Nanti",
+  "This week": "Minggu ini"
 }

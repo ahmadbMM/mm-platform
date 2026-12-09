@@ -273,7 +273,13 @@ export const T = {
     venueGymnation: "Gymnation, Tahlia Street", // the booking app's venueGymnation
     // My Bookings after the research round (2026-11-10): the code's name (read with what it says), the fold over the
     // route and the add-ons, Share, a waitlist's cancel, a cancelled booking's chip, and the iPhone's choice of maps
-    qrLabel: "Booking QR code",
+    qrLabel: "Check-in code to scan at the booth",
+    // after the booking app's Bookings research (bk9, 2026-12-09): the face's More (tbMore) and its pop-up, the approval
+    // block (tkAwaitAppr), the day headings over the bookings ahead (mrHdWeek, mrHdLater); the QR's name is tkQrLbl
+    more: "More",
+    awaitAppr: "Awaiting approval",
+    hdWeek: "This week",
+    hdLater: "Later",
     details: "Details",
     share: "Share",
     leaveWl: "Leave waitlist",
@@ -505,7 +511,11 @@ export const T = {
     ahBuySub: "حوّل المبلغ أدناه إلى حساب المنظم، ثم ارفع صورة إيصال التحويل. يدفع كل شريك عن مكانه. يظهر رمز QR ورقمك بعد أن يؤكد فريقنا الدفع.",
     ahNeedPay: "حوّل المبلغ وارفع الإيصال لتأكيد مكانك. يدفع كل شريك عن مكانه.",
     venueGymnation: "Gymnation، شارع التحلية",
-    qrLabel: "رمز QR للحجز",
+    qrLabel: "رمز الحضور للمسح عند الكشك",
+    more: "المزيد",
+    awaitAppr: "بانتظار الموافقة",
+    hdWeek: "هذا الأسبوع",
+    hdLater: "لاحقاً",
     details: "التفاصيل",
     share: "مشاركة",
     leaveWl: "مغادرة قائمة الانتظار",

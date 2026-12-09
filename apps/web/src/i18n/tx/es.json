@@ -1593,7 +1593,6 @@
   "Pay at the desk": "Pago en el mostrador",
   "Show this at the desk": "Muestra esto en el mostrador",
   "Your lockers": "Tus taquillas",
-  "Booking QR code": "Código QR de la reserva",
   "Share": "Compartir",
   "Leave waitlist": "Salir de la lista de espera",
   "Cancelled by you": "Cancelada por ti",
@@ -2123,5 +2122,9 @@
   "Finished Summer Splash Jeddah 2026": "Terminó Summer Splash Jeddah 2026",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "Por terminar Summer Splash Jeddah 2026, en los 5 km o en los 2 km. Se otorga cuando nuestro equipo vincula tu resultado de la carrera a tu cuenta.",
   "Enter your email or mobile number.": "Introduce tu correo electrónico o número de móvil.",
-  "Enter your password.": "Introduce tu contraseña."
+  "Enter your password.": "Introduce tu contraseña.",
+  "Awaiting approval": "Pendiente de aprobación",
+  "Check-in code to scan at the booth": "Código de registro para escanear en el puesto",
+  "Later": "Más adelante",
+  "This week": "Esta semana"
 }

@@ -104,7 +104,7 @@ describe("the ticket on a session without a bike", () => {
   it("counts a party in participants, not bikes", () => {
     const html = card([row({ id: "s1abcdef", queue_num: 4, name: "Ann" }), row({ id: "s2abcdef", queue_num: 5, name: "Bea" })]);
     expect(html).toContain("2 participants");
-    expect(html).toContain("Participants");
+    expect(html).not.toContain("Riders"); // a ticket for one has no party heading (bk9): its number is said once
     expect(html).not.toMatch(/2 bikes|Riders|Helmet/);
   });
   it("says Session done on the night, not Ride done on the bike", () => {
@@ -114,7 +114,7 @@ describe("the ticket on a session without a bike", () => {
   });
   it("reads a session that did not load by its id", () => {
     const html = card([ticketRow({ id: "e1abcdef", session_id: "2099-10-05-ev", session_date: "2099-10-05", session_day: "Monday", status: "waiting", price: 0, paid: false, name: "Ann", type_preference: "None" })!], { session: undefined, today: "2099-10-01" });
-    expect(html).toContain("Participants");
+    expect(html).not.toContain("Riders"); // a ticket for one has no party heading (bk9): its number is said once
     expect(html).not.toMatch(/Riders|Helmet/);
   });
   it("has its words in every language", () => {

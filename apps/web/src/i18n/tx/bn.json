@@ -1593,7 +1593,6 @@
   "Pay at the desk": "ডেস্কে পরিশোধ",
   "Show this at the desk": "এটি ডেস্কে দেখান",
   "Your lockers": "আপনার লকার",
-  "Booking QR code": "বুকিং QR কোড",
   "Share": "শেয়ার করুন",
   "Leave waitlist": "ওয়েটিং লিস্ট ছেড়ে দিন",
   "Cancelled by you": "আপনি বাতিল করেছেন",
@@ -2123,5 +2122,9 @@
   "Finished Summer Splash Jeddah 2026": "Summer Splash Jeddah 2026 শেষ করেছেন",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "Summer Splash Jeddah 2026-এর 5 কিমি বা 2 কিমি দৌড় শেষ করার জন্য। আমাদের টিম আপনার রেসের ফলাফল আপনার অ্যাকাউন্টের সাথে যুক্ত করলে দেওয়া হয়।",
   "Enter your email or mobile number.": "আপনার ইমেইল বা মোবাইল নম্বর লিখুন।",
-  "Enter your password.": "আপনার পাসওয়ার্ড লিখুন।"
+  "Enter your password.": "আপনার পাসওয়ার্ড লিখুন।",
+  "Awaiting approval": "অনুমোদনের অপেক্ষায়",
+  "Check-in code to scan at the booth": "বুথে স্ক্যান করার চেক-ইন কোড",
+  "Later": "পরে",
+  "This week": "এই সপ্তাহে"
 }

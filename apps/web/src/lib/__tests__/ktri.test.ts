@@ -327,7 +327,9 @@ describe("a KAUST Triathlon ticket (My Account)", () => {
   });
   it("asks a member who has no race yet to pick one of the five", () => {
     const html = card([ticketRow({ ...base, tri_race: null })!]);
-    expect(html).toContain('<p class="tk-kt-k" id="tk-kt-q1abcdef">Pick your race</p>');
+    // "Pick your race" opens the five in a centred pop-up, off the ticket (bk9 item 8)
+    expect(html).toContain('<button type="button" class="tk-btn solid tk-kt-btn" aria-haspopup="dialog">Pick your race</button>');
+    expect(html).toContain('<div class="tk-kt-races" role="radiogroup" aria-label="Pick your race" id="tk-kt-q1abcdef">');
     expect(html.match(/class="tk-kt-opt/g)).toHaveLength(5);
     expect(html).toContain("Race entry ⁦⃁ 600⁩ per team");
   });

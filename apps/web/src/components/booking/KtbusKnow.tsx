@@ -32,7 +32,7 @@ export default function KtbusKnow({ opt, bike = null, meetMap, gather, open, w, 
       {opt && open && <p className="tk-ktb-nochg">{w.noChange}</p>}
       <p>
         <span className="tk-kt-k">{w.meetK}</span>
-        <span className="tk-kt-v">{w.meetV}{meetMap && <> · <a href={meetMap} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</span>
+        <span className="tk-kt-v">{w.meetV}{meetMap && <> · <a className="ktb-map" href={meetMap} target="_blank" rel="noopener noreferrer">{t.map}</a></>}</span>
       </p>
       <p><span className="tk-kt-k">{w.leavesK}</span><span className="tk-kt-v">{gather ? <bdi>{gather}</bdi> : w.tba}</span></p>
       <p><span className="tk-kt-k">{w.tripK}</span><span className="tk-kt-v">{w.tripV}</span></p>

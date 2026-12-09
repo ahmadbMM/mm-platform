@@ -147,7 +147,7 @@ describe("the tickets", () => {
   });
   it("number a party as the booking app does", () => {
     expect(queueNumbers([row({ queueNum: 4 })])).toBe("#4");
-    expect(queueNumbers([row({ queueNum: 4 }), row({ queueNum: 5 })])).toBe("#4 – #5");
+    expect(queueNumbers([row({ queueNum: 4 }), row({ queueNum: 5 })])).toBe("#4–5");
     expect(queueNumbers([row({ queueNum: 4 }), row({ queueNum: 7 })])).toBe("#4, #7");
   });
 });
@@ -367,11 +367,11 @@ describe("a Run for Her ticket (ride_kind 'runher', 2026-10-05)", () => {
     expect(html).not.toContain("Queue number");
     expect(html).toMatch(/class="tk-type tk-km">5 km</);
     expect(html).toContain("Jeddah Yacht Club");
-    expect(html).toContain("Gathering at 6 AM");
+    expect(html).not.toContain("Gathering at"); // the times say when it gathers, once (bk9 item 9)
     expect(html).toMatch(/href="https:\/\/maps\.app\.goo\.gl\/run"[^>]*>.*?Meeting point/);
     expect(html).not.toContain("Get directions");
     expect(html).not.toContain("Helmets");
-    expect(html).toContain("Participants");
+    expect(html).not.toContain("Riders"); // a ticket for one has no party heading (bk9): its number is said once
     expect(html).not.toContain(">Edit<");
     expect(html).not.toContain("Reschedule");
     expect(html).toContain(">Cancel<");
@@ -762,7 +762,7 @@ describe("a yoga ticket (ride_kind 'yoga', 2026-11-12)", () => {
     // a free place: Free for its total, never a price of 0 for each participant
     expect(html).toMatch(/class="tk-total"><span>Total<\/span><strong>Free<\/strong>/);
     expect(html).not.toContain("tk-rider-pay");
-    expect(html).toContain("Participants");
+    expect(html).not.toContain("Riders"); // a ticket for one has no party heading (bk9): its number is said once
     // no bike anywhere in what it says (its markup's class names aside), nor in its calendar entry
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(/\b(bike|bikes|ride|rider|riders|Helmets?)\b/i);
     expect(decodeURIComponent(/href="data:text\/calendar;charset=utf-8,([^"]*)"/.exec(html)?.[1] ?? "")).not.toMatch(/\b(bike|bikes|ride|rider|riders)\b/i);
@@ -785,7 +785,9 @@ describe("a yoga ticket (ride_kind 'yoga', 2026-11-12)", () => {
       locale: "en", today: "2099-11-10", rows: [at({ price: 50 })], session: paid, name: "Hatha Yoga for Cyclists", cue: null, t, gather: "Gathering", start: "Start", typeName: (x: string) => x,
       links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: null }, now: Date.parse("2099-11-10T09:00:00Z"),
     }));
-    expect(html).toContain("tk-rider-pay");
+    // the money said once, beside the Total (bk9 item 2): no amount on a lone rider's row
+    expect(html).not.toContain("tk-rider-pay");
+    expect(html).toContain("Pay at the booth");
     expect(html).not.toMatch(/<strong>Free<\/strong>/);
   });
 });
@@ -908,7 +910,12 @@ describe("a circuit night's waitlist", () => {
       expect(html).not.toMatch(/in line:|number \d+ in line|number 3/i);
       expect(html).not.toContain("In line");
     }
-    expect(card([row("w", "waitlist", 12, 3)])).toContain("You’re in line for a place.");
+    // a waitlist leads with its state, no big number and no explanation paragraph (bk9 item 5); its code stays
+    const wl = card([row("w", "waitlist", 12, 3)]);
+    expect(wl).toContain("tk-wl-lead");
+    expect(wl).not.toMatch(/class="tk-num /);
+    expect(wl).not.toContain("You’re in line for a place.");
+    expect(wl).toContain('class="tk-qr"');
   });
 });
 

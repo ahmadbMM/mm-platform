@@ -1593,7 +1593,6 @@
   "Pay at the desk": "受付で支払い",
   "Show this at the desk": "これを受付で見せてください",
   "Your lockers": "あなたのロッカー",
-  "Booking QR code": "予約のQRコード",
   "Share": "シェア",
   "Leave waitlist": "キャンセル待ちをやめる",
   "Cancelled by you": "お客様がキャンセル",
@@ -2123,5 +2122,9 @@
   "Finished Summer Splash Jeddah 2026": "Summer Splash Jeddah 2026 を完走",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "Summer Splash Jeddah 2026 の5 kmまたは2 kmを完走した方へ。スタッフがあなたのレースリザルトをアカウントに紐付けると授与されます。",
   "Enter your email or mobile number.": "メールアドレスまたは携帯電話番号を入力してください。",
-  "Enter your password.": "パスワードを入力してください。"
+  "Enter your password.": "パスワードを入力してください。",
+  "Awaiting approval": "承認待ち",
+  "Check-in code to scan at the booth": "ブースでスキャンするチェックインコード",
+  "Later": "今後",
+  "This week": "今週"
 }

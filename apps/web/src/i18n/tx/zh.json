@@ -1593,7 +1593,6 @@
   "Pay at the desk": "在前台付款",
   "Show this at the desk": "请在前台出示",
   "Your lockers": "您的储物柜",
-  "Booking QR code": "预订二维码",
   "Share": "分享",
   "Leave waitlist": "退出候补",
   "Cancelled by you": "已由您取消",
@@ -2123,5 +2122,9 @@
   "Finished Summer Splash Jeddah 2026": "完赛 Summer Splash Jeddah 2026",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "完成 Summer Splash Jeddah 2026 的 5 公里或 2 公里赛事即可获得。我们的团队将您的比赛成绩关联到您的账户后授予。",
   "Enter your email or mobile number.": "请输入邮箱或手机号。",
-  "Enter your password.": "请输入密码。"
+  "Enter your password.": "请输入密码。",
+  "Awaiting approval": "等待审核",
+  "Check-in code to scan at the booth": "在服务台扫描的签到码",
+  "Later": "以后",
+  "This week": "本周"
 }

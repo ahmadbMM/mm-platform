@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { kindById, codeTagsOf } from "@/lib/tickets";
 import type { Metadata } from "next";
@@ -44,7 +45,7 @@ import { tmAboutOfKind } from "@/lib/testimonials";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadAddonItems } from "@/lib/ticket-addons";
 import { BOOTH_DIR, bfFor, bloodDone, breakfastFor, cancelledGroups, countNoun, doneToday, fmtClock, fmtDayDate, fmtDayShort, fmtDayTile, lockersOf, lockerStart, lockerText, ownCounts, ownLockersOf, placeLink, rowTime,
-  shareLink, soonOf, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
+  shareLink, soonOf, dayHeading, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
 import { xpSlug } from "@/lib/xp/kinds";
@@ -271,13 +272,13 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     // a ride staff approve and Run for Her meet at the point staff set, Arena Heros and the Blood Donation event are at
     // their venue's map, a ride at another named place is searched by its name, the rest at the booth (BOOTH_DIR)
     const place = placeLink(s, BOOTH_DIR);
-    const soon = v2 ? soonOf(g.date, today) : null;
+    const soon = soonOf(g.date, today);
     const name = rideName(s, g.sessionId);
-    const asks = v2 ? stillComing(g.rows, s, drawn, false) : null;
+    const asks = stillComing(g.rows, s, drawn, false);
     return { key: `t-${g.key}`, date: g.date, time: s?.times?.[0] ?? "",
       // its row (XA02-B): how the booking stands is the ticket's own rule (lib/held.ts); drawn open while it asks "Still coming?" and has no answer
-      ...(v2 ? { row: { sessionId: g.sessionId, name, time: rowTime(s, (x) => fmtClock(x, locale)), held: HELD[heldState(g.rows, s ?? {}) ?? "ok"],
-        soon: soonText(locale, soon, ticketText), open: !!asks && asks.ask && !asks.ok } } : {}),
+      row: { sessionId: g.sessionId, name, time: rowTime(s, (x) => fmtClock(x, locale)), held: HELD[heldState(g.rows, s ?? {}) ?? "ok"],
+        soon: v2 ? soonText(locale, soon, ticketText) : "", open: !!asks && asks.ask && !asks.ok },
       node: (
       <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s}
         name={name} xp={v2 ? { soon: soon?.key === "days" ? inDays(locale, soon.n) : undefined, note: sw.noteBooth } : null}
@@ -345,8 +346,12 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     ) });
   }
   items.sort(byWhen);
-  // XA02-B: the soonest ticket and today's whole, each later one a row; every ticket whole while the switch is off
-  const whole = v2 ? wholeTickets(items.filter((x) => x.row), today) : null;
+  // XA02-B: the soonest ticket and today's whole, each later one a row (on whatever the switch says since the booking app's
+  // Bookings research, bk9 2026-12-09: the owner's Q1, "next whole, later as rows", for the app and the website)
+  const whole = wholeTickets(items.filter((x) => x.row), today);
+  // the bookings ahead under Today / Tomorrow / This week / Later (bk9 item 16), with two or more ahead; each keeps its date
+  const dayWords = { today: ticketText.today, tomorrow: ticketText.tomorrow, week: ticketText.hdWeek, later: ticketText.hdLater };
+  const headed = items.length >= 2;
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
     <p className="ac-empty" role="alert">
@@ -374,11 +379,19 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         )) : null}
         {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (
           <div className="tk-grid bk-grid">
-            {items.map((x) => (!x.row || !whole || whole.has(x.key) ? x.node : (
-              <TicketFold key={x.key} sessionId={x.row.sessionId} date={x.date} tile={fmtDayTile(x.date, locale)} name={x.row.name} time={x.row.time} held={x.row.held} soon={x.row.soon} words={xw} open={x.row.open}>
-                {x.node}
-              </TicketFold>
-            )))}
+            {items.map((x, i) => {
+              const hd = dayHeading(x.date, today);
+              return (
+                <Fragment key={x.key}>
+                  {headed && (i === 0 || dayHeading(items[i - 1].date, today) !== hd) && <h3 className="bk-day">{dayWords[hd]}</h3>}
+                  {!x.row || whole.has(x.key) ? x.node : (
+                    <TicketFold sessionId={x.row.sessionId} date={x.date} tile={fmtDayTile(x.date, locale)} name={x.row.name} time={x.row.time} held={x.row.held} soon={x.row.soon} words={xw} open={x.row.open}>
+                      {x.node}
+                    </TicketFold>
+                  )}
+                </Fragment>
+              );
+            })}
             {/* the bookings cancelled, after the bookings ahead: one quiet row each, until their day has gone */}
             {cancelled.length > 0 && (
               <ul className="tk-cx-list">
