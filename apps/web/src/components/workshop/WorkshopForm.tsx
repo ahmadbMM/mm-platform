@@ -51,7 +51,9 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   const [err, setErr] = useState("");
   const [done, setDone] = useState("");
   const [codeIn, setCodeIn] = useState("");
-  const [promo, setPromo] = useState<{ code: string; kind: string; value: number } | null>(null);
+  // mine: a code that belongs to the signed-in rider (promo_codes.customer_id), looked up and sent with their own id and
+  // token through the site's server (/api/booking/promo, /api/booking/workshop), as the booking flow does
+  const [promo, setPromo] = useState<{ code: string; kind: string; value: number; mine?: boolean } | null>(null);
   const [codeErr, setCodeErr] = useState("");
   // The form gives way to its reference (and back again): focus follows, so it is not lost with
   // the button that was pressed.
@@ -102,11 +104,19 @@ export default function WorkshopForm(p: WorkshopFormProps) {
     const v = codeIn.trim().replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
     if (!v) return;
     try {
-      const r = await rpc<{ ok: boolean; code?: string; kind?: string; value?: number; applies_to?: string | null; session_id?: string | null; ride_kind?: string | null }>("promo_lookup", { p_code: v });
+      type Look = { ok: boolean; code?: string; kind?: string; value?: number; applies_to?: string | null; session_id?: string | null; ride_kind?: string | null; reason?: string };
+      let r = await rpc<Look>("promo_lookup", { p_code: v });
+      let mine = false;
+      if (!r.ok && r.reason === "not_yours") {
+        // a code that belongs to one account: asked again with the signed-in rider's own id and token (signed out: 401)
+        const res = await fetch("/api/booking/promo", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: v }) });
+        const b = (await res.json().catch(() => null)) as Look | null;
+        if (b?.ok === true) { r = b; mine = true; }
+      }
       // A code limited to one rental bike type (applies_to), one session (session_id) or one kind of session (ride_kind,
       // "workshop" included: a workshop session in the booking app) is for those bookings, never a workshop job.
       if (r.ok && r.code && (r.applies_to || r.session_id || r.ride_kind)) { setPromo(null); setCodeErr(t.errors.code); }
-      else if (r.ok && r.code) setPromo({ code: r.code, kind: r.kind || "percent", value: Number(r.value) || 0 });
+      else if (r.ok && r.code) setPromo({ code: r.code, kind: r.kind || "percent", value: Number(r.value) || 0, mine });
       else { setPromo(null); setCodeErr(t.codeBad); }
     } catch { setCodeErr(t.codeBad); }
   }
@@ -132,14 +142,19 @@ export default function WorkshopForm(p: WorkshopFormProps) {
     if (lane === "pickup" && !addr.trim()) return setErr(t.errors.pickup_address);
     setBusy(true);
     try {
-      const r = await rpc<{ ok: boolean; ref?: string; error?: string; repeat?: boolean }>("workshop_request", {
+      type Sent = { ok: boolean; ref?: string; error?: string; repeat?: boolean };
+      const ask = {
         p: {
           name: nm, phone: ph, service: service.id, service_label: service.name, price: total, // the estimate the customer saw
           parts: p.parts.filter((x) => parts[x.id]).map((x) => ({ id: x.id, label: x.label, price: x.price })),
           lane, pickup_address: lane === "pickup" ? addr.trim() : "", preferred_date: day, preferred_time: time,
           bike: bike.trim(), notes: notes.trim(), lang: (p.locale === "ar" ? "ar" : "en"), code: promo ? promo.code : "",
         },
-      });
+      };
+      // a rider's own code goes with their id and token (the site's server adds them from the cookie)
+      const r: Sent = promo?.mine
+        ? ((await (await fetch("/api/booking/workshop", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(ask) })).json().catch(() => null)) as Sent | null) ?? { ok: false, error: "generic" }
+        : await rpc<Sent>("workshop_request", ask);
       if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) setErr(t.repeat(r.ref));
       else if (r.ok && r.ref) { shown.current.add(r.ref); setDone(r.ref); }
       else {

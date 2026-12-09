@@ -898,8 +898,10 @@ export function holdsIn(d: RaceDetail, links: ResultLink[], k: string): boolean 
   return !!c && !c.team && links.some((m) => d.rows.find((r) => r.id === m.row)?.k === k);
 }
 /** May the viewer ask for this row ("This is me")? Not their own already, not in a contest of individuals where they hold
- *  one, and only a row with an id. */
+ *  one, only a row with an id, and never a relay's row with no leg times (its legs are what is asked for: result_claim
+ *  refuses it with "legs", and there is nothing to pick). */
 export function mayClaim(d: RaceDetail, links: ResultLink[], row: RaceRow): boolean {
+  if (!row.legs.length && d.contests.find((x) => x.k === row.k)?.team) return false;
   return !!row.id && !links.some((m) => m.row === row.id) && !holdsIn(d, links, row.k);
 }
 /** "Is this you?": the rows of the account's name that the viewer may ask for. */

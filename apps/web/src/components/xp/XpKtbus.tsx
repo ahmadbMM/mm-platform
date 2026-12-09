@@ -46,7 +46,13 @@ export function useKtbus({ on, sel, locale, sess }: {
     if (!sid) return;
     let live = true;
     fetch(`/api/booking/kind?for=ktbus&session=${encodeURIComponent(sid)}`, { credentials: "same-origin" })
-      .then((r) => r.json()).then((b: { full?: { bus?: boolean; van?: boolean } }) => { if (live && b?.full) setFull({ bus: b.full.bus === true, van: b.full.van === true }); })
+      .then((r) => r.json()).then((b: { full?: { bus?: boolean; van?: boolean } }) => {
+        if (!live || !b?.full) return;
+        const f = { bus: b.full.bus === true, van: b.full.van === true };
+        setFull(f);
+        // an option picked before the answer came, now full, is dropped (as a refusal drops it): never checked and shut
+        setOpt((o) => (o && ktbOptShut(o, f) ? null : o));
+      })
       .catch(() => { /* not known: the booking says so if it is */ });
     return () => { live = false; };
   }, [sid]);

@@ -641,6 +641,7 @@ describe("results linked to the account", () => {
     expect(mayClaim(RD, mine, RD.rows[3])).toBe(true); // a relay: any number of people, each with their legs
     expect(mayClaim(RD, [...mine, { link: 32, row: "t1", legs: ["bike"], status: "linked" }], RD.rows[3])).toBe(false);
     expect(mayClaim(RD, [], { ...RD.rows[0], id: "" })).toBe(false);
+    expect(mayClaim(RD, [], { ...RD.rows[3], legs: [] })).toBe(false); // a relay's row with no leg times: nothing to pick
   });
   it("reads result_claim's answer, and what a page posts", () => {
     expect(readClaim({ ok: true, status: "claimed", link: 40 })).toEqual({ ok: true, status: "claimed", link: 40 });

@@ -145,6 +145,8 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
       if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
       show([{ error: "connection" }]);
+      // the request may have reached the server, which spent the token: the next try waits for a new one
+      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); }
     }
     setBusy(false);
   }

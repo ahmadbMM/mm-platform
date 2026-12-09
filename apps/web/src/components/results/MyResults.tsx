@@ -23,16 +23,23 @@ export default function MyResults({ items: items0, title }: { items: MyResult[];
   const locale = useTxLocale();
   const [items, setItems] = useState(items0);
   const [busy, setBusy] = useState<number | null>(null);
+  const [failed, setFailed] = useState<number | null>(null); // the card whose Cancel request did not go through
   if (!items.length) return null;
   const pbs = personalBests(items, locale);
   const cancel = async (link: number) => {
-    setBusy(link);
+    setBusy(link); setFailed(null);
+    let ok = false;
     try {
       const r = await fetch("/api/account/results/links", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: "cancel", link }) });
-      const b = (await r.json().catch(() => null)) as { ok?: unknown } | null;
-      if (b?.ok === true) setItems((L) => L.filter((x) => x.link !== link));
+      const b = (await r.json().catch(() => null)) as { ok?: unknown; error?: unknown } | null;
+      // a session that ended, or an ask staff decided meanwhile (result_claim_cancel refuses it; the route says signin):
+      // the page read again shows what it came to
+      if (r.status === 401 || b?.error === "signin") { window.location.reload(); return; }
+      ok = b?.ok === true;
+      if (ok) setItems((L) => L.filter((x) => x.link !== link));
     } catch { /* the card stays: nothing was taken back */ }
     setBusy(null);
+    if (!ok) setFailed(link); // said under its card, never silent
   };
   return (
     <section className="rsm" aria-labelledby="rsm-h">
@@ -76,6 +83,7 @@ export default function MyResults({ items: items0, title }: { items: MyResult[];
                 <ArrowIcon size={14} className="rs-go" />
               </Link>
               {wait && <button type="button" className="rsm-cancel" disabled={busy === x.link} onClick={() => void cancel(x.link)}>{w.claimCancel}</button>}
+              {wait && failed === x.link && <p className="rs-note-c bad" role="alert">{w.eFail}</p>}
             </li>
           );
         })}

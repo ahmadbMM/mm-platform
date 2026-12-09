@@ -50,5 +50,8 @@ export async function POST(req: Request) {
     if (["gone", "own", "exists", "limit", "invalid", "consent", "register", "member"].includes(e)) return json({ ok: false, error: e }, 409);
     return json({ ok: false, error: "generic" }, 502);
   }
-  return feed(id, token);
+  // The write is saved: a failed read of the programme after it must not be said as a failed write (the page sent again
+  // would make it twice). {ok: true, saved: true} with no feed; the page reads the programme again itself.
+  const f = await feed(id, token);
+  return f.status === 200 ? f : json({ ok: true, saved: true });
 }

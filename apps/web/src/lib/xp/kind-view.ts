@@ -107,6 +107,9 @@ export type XpDateAct =
 /** What a date's row offers this visitor. `handoff` is where a kind still handed to the booking app is booked
  *  (XpKind.here false): that address on this date; a kind booked here goes to the date's own booking address. */
 export function xpDateAct(s: XpSession, kind: Pick<XpKind, "here">, v: { member: boolean; petromin: boolean }, handoff: (s: XpSession) => string): XpDateAct {
+  // a date the visitor already holds a place on (booked or on its waitlist) offers nothing more: its status word says it,
+  // as xpHeroOf, xpRowHref and xpNextWith leave it out
+  if (s.held) return { k: "none" };
   if (s.out) return { k: "book", href: s.out, out: true };
   // a members' date, asked by someone who is not one: said on the first tap, before any sign-in (XG19). A Petromin night
   // is its tag holders', who are not Community members.

@@ -272,6 +272,13 @@ export function riderPrices(s: Pick<BookSession, "free" | "seat">, riders: Rider
   });
 }
 
+/** Each type's highest fare (`max` over `prices`), for what a code takes off the top of a quoted range. */
+export function topPrices(prices: Prices, max?: Prices): Prices {
+  const out: Prices = { ...prices };
+  for (const [k, v] of Object.entries(max ?? {})) if (typeof v === "number" && v > (out[k] ?? priceFor(prices, k))) out[k] = v;
+  return out;
+}
+
 /** The rental's total as a range (a type not picked yet counts as Any). */
 export function rentalTotal(s: Pick<BookSession, "free" | "seat">, riders: Rider[], prices: Prices, acct: Pick<BookAccount, "name" | "house"> | null, max?: Prices): [number, number] {
   let lo = 0, hi = 0;

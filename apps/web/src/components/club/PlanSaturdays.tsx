@@ -18,7 +18,9 @@ type Props = {
 
 export default function PlanSaturdays({ boxes, title, month, err }: Props) {
   const [days, setDays] = useState(boxes);
-  const [failed, setFailed] = useState(false);
+  // The Saturdays whose last tap did not go through: the line stays while any of them is unsaid (one day's success never
+  // hides another day's failure).
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
   const pend = useRef(new Set<string>());
 
   async function tick(x: PlanBox) {
@@ -26,7 +28,13 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
     const want = !x.on;
     const set = (f: (y: PlanBox) => PlanBox) => setDays((all) => all.map((y) => (y.date === x.date ? f(y) : y)));
     pend.current.add(x.date);
-    setFailed(false);
+    const mark = (bad: boolean) => setFailed((s) => {
+      if (s.has(x.date) === bad) return s;
+      const n = new Set(s);
+      if (bad) n.add(x.date); else n.delete(x.date);
+      return n;
+    });
+    mark(false);
     set((y) => ({ ...y, on: want }));
     let b: PlanAnswer = null;
     try {
@@ -39,7 +47,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
     pend.current.delete(x.date);
     const done = b;
     set((y) => planAfter(y, want, done).day);
-    setFailed(planAfter(x, want, done).failed);
+    mark(planAfter(x, want, done).failed);
   }
 
   return (
@@ -54,7 +62,7 @@ export default function PlanSaturdays({ boxes, title, month, err }: Props) {
           </button>
         ))}
       </div>
-      {failed && <p className="club-plan-err" role="alert">{err}</p>}
+      {failed.size > 0 && <p className="club-plan-err" role="alert">{err}</p>}
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { waitlistCap, addonIds, type RideKind } from "../rides";
 import { rideGroupKm as groupKm } from "../kind-theme";
 import { POST as book } from "../../app/api/booking/route";
 import { POST as promoRoute } from "../../app/api/booking/promo/route";
+import { POST as workshopRoute } from "../../app/api/booking/workshop/route";
 import { POST as profileRoute } from "../../app/api/booking/profile/route";
 
 // Booking on the website: the booking app's steps, caps, types, prices and checks (lib/booking.ts),
@@ -538,6 +539,15 @@ describe("api/booking/promo and /profile", () => {
     const busy = await post(promoRoute, "/api/booking/promo", { code: "mine" });
     expect(busy.status).toBe(429);
     expect(await busy.json()).toEqual({ ok: false, reason: "busy" });
+  });
+  it("sends a workshop request with a rider's own code with the cookie's id and token", async () => {
+    const calls = db({ workshop_request: () => json({ ok: true, ref: "WS-1" }) });
+    const b = await (await post(workshopRoute, "/api/booking/workshop", { p: { name: "Sara Ali", code: "MINE", customer_id: "c9", token: "x" } })).json();
+    expect(b).toEqual({ ok: true, ref: "WS-1" });
+    expect(calls[0].body).toEqual({ p: { name: "Sara Ali", code: "MINE", customer_id: "c1", token: TOKEN } });
+    db({ workshop_request: () => json({ message: "boom" }, 500) });
+    expect((await post(workshopRoute, "/api/booking/workshop", { p: { name: "Sara Ali" } })).status).toBe(502);
+    expect((await post(workshopRoute, "/api/booking/workshop", { p: null })).status).toBe(400);
   });
   it("saves the two details through customer_set_birth_nat, a community member's through customer_fix_save", async () => {
     let calls = db();

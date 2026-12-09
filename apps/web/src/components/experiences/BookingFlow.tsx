@@ -8,7 +8,7 @@ import SignIn from "@/components/account/SignIn";
 import TicketCard from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
-  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasRideGroups, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount,
+  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasRideGroups, houseSelf, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
   refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, RIDE_GROUPS, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step,
 } from "@/lib/booking";
@@ -579,14 +579,17 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const acctLite = acctNow ? { name: acctNow.name, house: acctNow.house } : null;
   const [lo, hi] = sel ? rentalTotal(sel, riders, prices, acctLite, maxPrices) : [0, 0];
   const disc = sel ? promoDiscount(promo, sel, riders, prices, acctLite) : 0;
+  // a quoted range keeps its upper end with a code on: the code taken off each type's highest fare
+  const discHi = sel && disc > 0 && hi > lo ? promoDiscount(promo, sel, riders, topPrices(prices, maxPrices), acctLite) : disc;
+  const loNet = Math.max(0, lo - disc), hiNet = Math.max(loNet, hi - discHi);
   // the locker's fee rides with the add-ons, as on the booking app's review
   const addonOnly = free ? 0 : addonsCost(addons, items);
   const lkFee = !free && lk.period ? lk.fee : 0;
   const addonTotal = addonOnly + lkFee;
   const word = t.sarWord;
   const freeAmt = <bdi className="tk-amt">{t.free}</bdi>;
-  const grand = free ? freeAmt : disc > 0 ? <Money n={Math.max(0, lo - disc) + addonTotal} word={word} /> : <Money n={lo + addonTotal} hi={hi + addonTotal} word={word} />;
-  const rental = free ? freeAmt : disc > 0 ? <Money n={Math.max(0, lo - disc)} word={word} /> : <Money n={lo} hi={hi} word={word} />;
+  const grand = free ? freeAmt : disc > 0 ? <Money n={loNet + addonTotal} hi={hiNet + addonTotal} word={word} /> : <Money n={lo + addonTotal} hi={hi + addonTotal} word={word} />;
+  const rental = free ? freeAmt : disc > 0 ? <Money n={loNet} hi={hiNet} word={word} /> : <Money n={lo} hi={hi} word={word} />;
 
   // ── Confirm (submitReg) ──────────────────────────────────────────────────────────────────
   // A refusal in the booking app's words: its own (Booking.text.ts) and the ones it has added since (BookMore.words.ts).
@@ -674,7 +677,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           // the next booking asks what this one made due (_pgDue counts the rows)
           const count = a.count + n, due = a.profileGate === "community" ? a.pgAsk : pgDue(a, count);
           return {
-            ...a, live: { ...a.live, [sel.id]: (a.live[sel.id] ?? 0) + n }, height: a.height ?? (Number(riders[0]?.height) || null),
+            ...a, live: { ...a.live, [sel.id]: (a.live[sel.id] ?? 0) + n }, height: a.height ?? (houseSelf(a.name, riders[0]?.name) ? Number(riders[0]?.height) || null : null),
             count, pgAsk: due, profileGate: a.profileGate === "community" ? a.profileGate : due.length ? "profile" : "none",
           };
         });

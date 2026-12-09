@@ -161,9 +161,11 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
     try {
       const r = await fetch("/api/account/distances", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "withdraw", id: c.id }) });
       const j = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
-      if (!j?.ok && j?.error !== "generic") { setSaid(w.eNet); return; }
+      if (signin(r, j)) return;
+      // a refusal or a server that failed is said (the claim stays Waiting), and the list is read again: a claim staff
+      // decided meanwhile shows its new state
+      setSaid(j?.ok === true ? "" : w.eNet);
     } catch { setSaid(w.eNet); return; }
-    setSaid("");
     void loadMine();
   }
   const share = () => {
@@ -339,6 +341,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
               </li>
             ))}
           </ul>
+          {!me && <p className="lb-said" aria-live="polite">{said}</p>}
         </section>
       )}
 

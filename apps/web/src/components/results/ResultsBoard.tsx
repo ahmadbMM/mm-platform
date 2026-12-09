@@ -649,7 +649,7 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
                 {l.pace && <span className="rs-leg-p"><span className="rs-vh">{w.pace} </span><bdi dir="ltr">{l.pace}</bdi></span>}
                 <bdi className="rs-leg-t" dir="ltr">{l.time}</bdi>
                 {bits.length > 0 && <span className="rs-leg-r">{bits.flatMap((b, n) => (n ? [" · ", b] : [b]))}</span>}
-                <Laps row={row} contest={contest} stats={stats} leg={l.k} colour={legColour(l.k, allLegs)} w={w} />
+                <Laps row={row} contest={contest} stats={stats} leg={l.k} colour={legColour(l.k, allLegs, contest?.legs)} w={w} />
               </li>
             );
           })}
