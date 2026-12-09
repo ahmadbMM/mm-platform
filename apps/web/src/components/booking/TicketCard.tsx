@@ -32,6 +32,8 @@ import { isNonBike } from "@/lib/bike-kinds";
 import { YOGA_MARK, YOGA_MARK_SIZE, yogaKnow } from "@/lib/yoga";
 import { PAINT_MARK, PAINT_MARK_SIZE, paintKnow } from "@/lib/paint";
 import { FARM_MARK, FARM_MARK_SIZE } from "@/lib/farm";
+import { T100_CODE, T100_REG_URL, t100RaceText } from "@/lib/t100";
+import type { T100Words } from "@/content/t100-words";
 import { KTRI_MARK, KTRI_MARK_SIZE, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceOpts, type TriTeam } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
@@ -175,6 +177,9 @@ type Props = {
   /** The KAUST Triathlon's relay teams (customer_tri_teams, 2026-12-01): each booking's team code, the rider's legs and each
    *  teammate's first name and legs, by booking id; a booking not in it shows its own code and legs, no teammates yet. */
   ktTeams?: Map<string, TriTeam> | null;
+  /** The Saudi Arabia T100 race's words (2026-12-09; content/t100-words.ts, the server's: the page hands them on with a
+   *  booking on one, and never to the booking steps' browser). */
+  t100?: T100Words | null;
   /** The rider's wallet balance when it was read, else null: no wallet line on the ticket (2026-11-02). */
   balance?: number | null;
   /** The Blood Donation event: its words (content/blood-words.ts), and each booking's free ride by booking id
@@ -289,7 +294,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -319,6 +324,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const vlap = s?.kind === "vlap"; // Victory Lap: an athlete's number, the race and team, how to pay
   const arena = s?.kind === "arena"; // Arena Heros: an athlete's number, the race, division and team, payment announced later
   const yoga = s?.kind === "yoga"; // yoga: its mark, who leads it, the level and what to bring (2026-11-12)
+  // the Saudi Arabia T100 race: its navy, the race with its distances, the discount code and the way to T100's registration (2026-12-09)
+  const t1 = s?.kind === "t100r" ? t100 : null;
+  const t1Race = t1 ? t100RaceText(primary.t1Race, t1) : null;
   const ktri = s?.kind === "ktri"; // the KAUST Triathlon: its mark, when to report, the race, the gate pass (2026-11-22)
   // a free yoga place says Free, never a price of 0 (the booking app's _ygFree); so does a KAUST Triathlon place
   const ygFree = (yoga || ktri) && !!s?.free;
@@ -757,6 +765,22 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             )}
           </>
         )}
+        {t1 && !past && (
+          // the race and its distances, the discount code with its note and the way to T100's registration, then the race
+          // question (the booking app's _t1KnowHtml, _t1RegBox). No relay team, no visitor, no wallet pass.
+          <>
+            <div className="tk-t1-know">
+              {t1Race && <p><span className="tk-t1-k">{t.ktRaceK}</span><span className="tk-t1-v">{t1Race.name}</span><span className="tk-t1-d">{t1Race.dist}</span></p>}
+              <p><span className="tk-t1-k">{t1.codeK}</span><strong className="tk-t1-code" dir="ltr">{T100_CODE}</strong></p>
+              <p className="tk-t1-note">{t1.codeNote}</p>
+              <a className="tk-t1-go" href={T100_REG_URL} target="_blank" rel="noopener">{t1.regGo}</a>
+            </div>
+            {raceRegAsked(primary, s, today) && (
+              <RaceRegQuestion entryId={primary.id} initial={primary.raceReg ?? null} url={T100_REG_URL}
+                t={{ q: t1.regQ, sub: t1.regSub, noNote: t1.regNo, code: "", link: t1.regGo, yesNote: t1.regYes, yes: t.yes, no: t.no, change: t.change, failed: t.rrFailed }} />
+            )}
+          </>
+        )}
         {ktbus && !past && kbw && (
           // the option and its price (changed by cancelling and booking again, 2026-12-02 evening), the meeting point, the gathering time or "To be announced", the
           // round trip (2026-12-02)
@@ -868,7 +892,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
       {/* A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and
           none on the DEFE 5KM Run or Arena Heros, which the passes do not know (the booking app's _walletOk); yoga's
           is offered, as the pool's (its passes know yoga since 2026-11-12); none on the Tee Painting Workshop (2026-11-23). */}
-      {wallet && !past && !allWl && ready && !defe && !arena && !paint && !ktbus && !donor && <div className="tk-actions"><WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} /></div>}
+      {wallet && !past && !allWl && ready && !defe && !arena && !paint && !ktbus && !donor && s?.kind !== "t100r" && <div className="tk-actions"><WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} /></div>}
     </article>
   );
 }

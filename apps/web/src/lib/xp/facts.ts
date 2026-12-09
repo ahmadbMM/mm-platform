@@ -2,6 +2,7 @@ import { experiencesSchema } from "@/content/pages/experiences";
 import { XP_FACT_KINDS, xpSchema } from "@/content/pages/xp";
 import { farmWords } from "@/content/farm-words";
 import { friAbout } from "@/content/fri-words";
+import { t100About } from "@/content/t100-words";
 import { resolvePage, resolveSection, type Locale } from "@/lib/content";
 import type { RideKind } from "@/lib/rides";
 import type { SiteContent } from "@/lib/site";
@@ -93,7 +94,7 @@ function kindFacts(sec: Sec, about: string): XpKindFacts {
 /** Every kind's facts and the general ones, in one language. The Farm House Night's About is given for a Community
  *  member alone (`viewer.member`): for anyone else the facts hold no word of it (lib/farm.ts). The Friday Ride's for a
  *  member listed a date of it alone (`viewer.fri`: its tag's holders, lib/fri.ts). */
-export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { member?: boolean; fri?: boolean } = {}): XpFacts {
+export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { member?: boolean; fri?: boolean; t100?: boolean } = {}): XpFacts {
   const x = resolvePage(experiencesSchema, content, locale);
   const d = x.dates, e = x.events;
   // what each kind's Details say today (lib/event-info.ts dateText's table)
@@ -102,6 +103,8 @@ export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { m
     arena: d.aboutAr, yoga: d.aboutYoga, ktri: d.aboutKtri, paint: d.aboutPaint, wed: d.aboutWed, ktbus: d.aboutKtbus, snd96: e.sndAbout, event: e.evAbout,
     farm: viewer.member ? farmWords(serverL(locale)).about : "", blood: "",
     fri: viewer.member && viewer.fri ? friAbout(serverL(locale)) : "",
+    // the Saudi Arabia T100 race's, the server's words too, only with a date of it listed (`viewer.t100`: staff's switch, lib/t100.ts)
+    t100r: viewer.t100 ? t100About(serverL(locale)) : "",
   };
   const kinds = Object.fromEntries((Object.keys(details) as RideKind[]).map((k) => [k, { ...EMPTY_KIND_FACTS, about: details[k] }])) as Record<RideKind, XpKindFacts>;
   for (const [id] of XP_FACT_KINDS) {

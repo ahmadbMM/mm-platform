@@ -11,6 +11,8 @@ import { T as TICKET } from "@/components/booking/tickets.text";
 import { fmtSar } from "@/lib/fill";
 import { RUN_KMS } from "@/lib/booking-kinds";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
+import { T100_RACES } from "@/lib/t100";
+import { t100Words } from "@/content/t100-words";
 import { KTB_OPTS, KTB_PRICE } from "@/lib/ktbus";
 import { ktbusWords } from "./Ktbus.words";
 import { fmtClock, kmText } from "@/lib/tickets";
@@ -51,7 +53,7 @@ export type XpKindProps = {
 
 /** The kinds whose "Who" is more than members or everyone, in the words today's Details say (lib/event-info.ts infoWho;
  *  every text here is one the site's dictionaries already hold). */
-const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena", "ktri"]);
+const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena", "ktri", "t100r"]);
 
 /** The shared lines when the request's Experiences cannot be read: nothing is said. */
 const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, ridersOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
@@ -77,6 +79,8 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."),
     // the KAUST Triathlon (the booking app's ktWho): a members' date is listed to everyone, and says who books what
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."),
+    // the Saudi Arabia T100 race (the booking app's t1WhoShort): listed to everyone, registered by members and tag holders
+    t100r: kind === "t100r" ? t100Words(tx).who : undefined,
   }) : undefined;
   const [rating, quotes, weather, km] = await Promise.all([
     xpKindRating(kind),
@@ -119,6 +123,17 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "fees", label: tx("Race entry", "رسوم السباق"), value: fill(tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"), sar(KTRI_RACES[0].fee), sar(KTRI_RACES[2].fee), sar(KTRI_RACES[4].fee)) },
       { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م") },
       { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "لا تسكن في كاوست؟ بعد التسجيل، قدّم على تصريح الدخول عبر الرابط الذي يرسله المنظمون. بدونه لا يمكنك دخول كاوست.") },
+    ];
+  }
+  if (kind === "t100r") {
+    // the Saudi Arabia T100 race (2026-12-09; lib/t100.ts): the race weekend, where, the six races and the two
+    // triathlons' distances. T100 has published no start times or fees, so none is said.
+    const w = t100Words(tx);
+    return [
+      { k: "weekend", label: w.whenK, value: `${w.dates} · ${w.where}` },
+      { k: "races", label: w.racesK, value: T100_RACES.map((r) => w.races[r]).join(" · ") },
+      { k: "d100", label: w.races.t100, value: w.dist.t100 },
+      { k: "dspr", label: w.races.sprint, value: w.dist.sprint },
     ];
   }
   if (kind === "ktbus") {

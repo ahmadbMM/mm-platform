@@ -12,6 +12,8 @@ import { pendingRaceRegs, raceRegCandidates } from "@/lib/race-reg";
 import { loadSiteContent } from "@/lib/site";
 import { DEFE_RACE_URL, fmtClock, fmtDayDate, venueOf, venueText } from "@/lib/tickets";
 import { KTRI_REG_URL } from "@/lib/ktri";
+import { T100_REG_URL } from "@/lib/t100";
+import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
 
@@ -47,10 +49,14 @@ export async function GET(req: Request) {
   const L = asLocale(locale), tx = serverL(locale);
   const content = await loadSiteContent();
   const d = resolvePage(experiencesSchema, content, L).dates;
-  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين") };
-  const enNames = kindNames(resolvePage(experiencesSchema, content, "en").dates);
+  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), t100r: t100Name(tx) };
+  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), t100r: T100_NAME };
   const t = serverLocalize(TICKET, locale);
   const clock = (x: string) => fmtClock(x, locale);
+  // the T100 race (2026-12-09; lib/t100.ts): its own words, the server's, with the discount code and the way to T100's
+  // registration said first (`lead`); No is passed with Done for the visit, as on the Defe run. Its session reaches
+  // here only while staff have it switched on (lib/rides.ts sessionRows).
+  const t1 = s.kind === "t100r" ? t100Words(tx) : null;
   return json({
     signedIn: true,
     pending: {
@@ -61,9 +67,11 @@ export async function GET(req: Request) {
       time: timesText(s.times, s.gathers, clock, { gather: S(d.gather), start: S(d.start) }),
       venue: venueText(venueOf(s), t),
       // where the race itself is entered: Defe's page, or the KAUST Triathlon's registration website
-      url: s.kind === "ktri" ? KTRI_REG_URL : DEFE_RACE_URL,
+      url: t1 ? T100_REG_URL : s.kind === "ktri" ? KTRI_REG_URL : DEFE_RACE_URL,
       // the question's words in the page's language, as the ticket has them (tickets.text.ts)
-      t: s.kind === "ktri"
+      t: t1
+        ? { q: t1.regQ, sub: t1.regSub, noNote: "", code: "", lead: { k: t1.codeK, note: t1.codeNote }, link: t1.regGo, yes: t.yes, no: t.no, failed: t.rrFailed }
+        : s.kind === "ktri"
         ? { q: t.ktRegQ, sub: t.ktRegSub, noNote: t.ktRegNoNote, code: "", must: t.ktRegMust, link: t.ktRegLink, yes: t.yes, no: t.no, failed: t.rrFailed }
         : { q: t.defeRegQ, sub: t.defeRegSub, noNote: t.defeRegNoNote, code: t.defeRegCode, link: t.defeRegLink, yes: t.yes, no: t.no, failed: t.rrFailed },
     },

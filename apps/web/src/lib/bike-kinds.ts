@@ -11,12 +11,12 @@ import type { RideKind } from "./rides";
 /** The kinds ridden on a bike (the booking app's KIND_TRAITS). */
 export const BIKE_KINDS: ReadonlySet<RideKind> = new Set<RideKind>(["jcc", "saturday", "petromin", "snd96", "wed", "fri"]); // the Wednesday Community Ride (2026-11-25), the Friday Ride (2026-12-06)
 /** The kinds without a bike (the same list as lib/rides.ts rideKind's, lib/event-info.ts rentsBikes). */
-export const NON_BIKE_KINDS: ReadonlySet<string> = new Set<RideKind>(["swim", "workshop", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "ktbus"]);
+export const NON_BIKE_KINDS: ReadonlySet<string> = new Set<RideKind>(["swim", "workshop", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "ktbus", "t100r"]);
 /** A session id the booking app gives a kind without a bike (its _sessIdSuffix: '-tw' the workshop, '-ev' an
  *  event, '-rh' Run for Her; '-vl' Victory Lap, '-df' the DEFE 5KM Run, '-ah' Arena Heros, '-bd' the Blood Donation
- *  event, '-yg' yoga, '-fh' the Farm House Night, '-kt' the KAUST Triathlon, '-kb' and '-kv' the KAUST transport's bus and van, '-tp' the Tee Painting Workshop), which answers when the session itself did not load. The pool's sessions carry no suffix of their own:
+ *  event, '-yg' yoga, '-fh' the Farm House Night, '-kt' the KAUST Triathlon, '-kb' and '-kv' the KAUST transport's bus and van, '-tp' the Tee Painting Workshop, '-t1' the Saudi Arabia T100 race), which answers when the session itself did not load. The pool's sessions carry no suffix of their own:
  *  only their kind tells. */
-const NON_BIKE_ID = /^\d{4}-\d\d-\d\d-(tw|ev|rh|vl|df|ah|bd|yg|fh|kt|kb|kv|tp)(-|$)/;
+const NON_BIKE_ID = /^\d{4}-\d\d-\d\d-(tw|ev|rh|vl|df|ah|bd|yg|fh|kt|kb|kv|tp|t1)(-|$)/;
 
 /** Whether a session still offers a bike type: no Road Carbon on a no-carbon ride, and no type staff closed on it (the
  *  booking app's bikeTypeOpts and _typeClosed; the owner, 2026-11-03). What is not offered is not priced. */

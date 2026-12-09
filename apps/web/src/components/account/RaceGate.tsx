@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { DEFE_RACE_CODE, DEFE_RACE_URL } from "@/lib/tickets";
 import { KTRI_REG_URL } from "@/lib/ktri";
+import { T100_CODE, T100_REG_URL } from "@/lib/t100";
 import type { RaceRegAnswer } from "@/lib/race-reg";
 import { signOut } from "./quiet";
 import Ltr from "@/components/site/Ltr";
@@ -29,7 +30,10 @@ export type PendingRaceReg = {
    *  (the KAUST Triathlon, 2026-11-22: "make sure to force them to register through kaust and pay the triathlon fees from
    *  there"): that registering and paying there is required, said with the link at once; No then keeps the pop-up up (no
    *  Done), Yes alone closes it, and it asks again on every visit until Yes. */
-  t: { q: string; sub: string; noNote: string; code: string; link: string; yes: string; no: string; failed: string; must?: string };
+  t: { q: string; sub: string; noNote: string; code: string; link: string; yes: string; no: string; failed: string; must?: string;
+    /** The Saudi Arabia T100 race (2026-12-09; lib/t100.ts): the discount code under its label `k`, its note and the way
+     *  to T100's registration, said at once before Yes or No; No is then passed with Done for this visit. */
+    lead?: { k: string; note: string } };
 };
 /** yes: answered Yes · later: No, passed with Done for this visit · stale: the place no longer asks (ask again). */
 export type RaceRegDone = "yes" | "later" | "stale";
@@ -93,10 +97,11 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
   );
   const code = w.t.code ? w.t.code.split("{0}") : null;
   // only the two addresses the site knows are ever linked: the organiser's page the server named, else Defe's
-  const url = w.url === KTRI_REG_URL ? KTRI_REG_URL : DEFE_RACE_URL;
+  const url = w.url === KTRI_REG_URL ? KTRI_REG_URL : w.url === T100_REG_URL ? T100_REG_URL : DEFE_RACE_URL;
+  const lead = w.t.lead;
 
   return (
-    <div className="rg-gate rr-gate">
+    <div className={`rg-gate rr-gate${lead ? " rr-t100" : ""}`}>
       <div ref={box} className="rg-box rr-box" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-sub`} tabIndex={-1}>
         <h2 id={`${id}-title`} className="rg-title">{w.t.q}</h2>
         <div className="wg-sess">
@@ -112,8 +117,15 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
             <a className="rr-link" href={url} target="_blank" rel="noopener">{w.t.link}</a>
           </div>
         )}
+        {lead && (
+          <div className="rr-no rr-lead">
+            <p className="rr-code">{lead.k} <strong dir="ltr">{T100_CODE}</strong></p>
+            <p className="rr-note">{lead.note}</p>
+            <a className="rr-link" href={url} target="_blank" rel="noopener">{w.t.link}</a>
+          </div>
+        )}
         <div className="rr-yn">{btn("yes", w.t.yes)}{btn("no", w.t.no)}</div>
-        {answer === "no" && !w.t.must && (
+        {answer === "no" && !w.t.must && !lead && (
           <div className="rr-no">
             <p className="rr-note">{w.t.noNote}</p>
             {/* the discount code, bold and left to right in every language (none on the KAUST Triathlon) */}

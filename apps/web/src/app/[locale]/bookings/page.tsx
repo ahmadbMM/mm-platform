@@ -29,6 +29,8 @@ import { accountSchema } from "@/content/pages/account";
 import { bloodName, bloodWords, BLOOD_NAME } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
+import { isT100Id, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -121,14 +123,17 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   // the bookings; when they could not be read, the page says so rather than that there are none
   const booked = await readBookings(acct);
   const unread = booked === null;
-  const rows = booked ?? [];
+  // never a booking on the Saudi Arabia T100 race while staff have it switched off (lib/t100.ts): its session is not
+  // read then either (lib/rides.ts sessionRows), so nothing of it is on the page
+  const t1On = t100On(content);
+  const rows = (booked ?? []).filter((r) => t1On || !isT100Id((r as { session_id?: unknown }).session_id));
   const tryAgain = tx("Try again", "حاول مرة أخرى");
   const now = riyadhClock(new Date());
   const today = now.slice(0, 10);
   const d = resolvePage(experiencesSchema, content, L).dates;
   // (the Farm House Night's name is the server's, content/farm-words.ts: on a member's own ticket)
-  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx) };
-  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME };
+  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), t100r: t100Name(tx) };
+  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, t100r: T100_NAME };
   const ticketText = serverLocalize(TICKET, locale);
   const typeName = (ty: string) => (TYPE_NAME[ty] ? tx(TYPE_NAME[ty].en, TYPE_NAME[ty].ar) : ty);
   const groups = ticketGroups(rows, today);
@@ -238,7 +243,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const bikeNames = new Map(await Promise.all(brpBikes.map(async (id) => [id, await bikeName(id)] as const)));
   // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; Reschedule and
   // Cancel open its My Bookings. (Victory Lap's and Arena Heros' details change in My Bookings there.)
-  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community" };
+  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community" };
   const appLink = (params: Record<string, string>) => {
     try { const u = new URL(app); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return bookingLink(u.toString(), locale); }
     catch { return book; }
@@ -288,7 +293,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
           live: g.date === today && (s ? s.bikes : !isNonBike(null, g.sessionId)) ? localHref(`/live?session=${encodeURIComponent(g.sessionId)}`, locale) : null,
           share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
-        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags}/>
+        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t100Words(tx) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags}/>
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an

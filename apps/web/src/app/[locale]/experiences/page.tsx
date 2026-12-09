@@ -42,6 +42,7 @@ import { KTRI_REG_URL, KTRI_REPORT, KTRI_RACES, ktriOut, ktriTitle } from "@/lib
 import { igUrl } from "@/lib/instagram";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
 import { FRI_NAME, friAbout, friName } from "@/content/fri-words";
+import { T100_NAME, t100Words } from "@/content/t100-words";
 import { ridesForViewer } from "@/lib/rides-viewer";
 import { ArrowIcon } from "@/components/site/Icons";
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
@@ -232,8 +233,11 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const fw = farmWords(tx);
   // the Friday Ride's words only to a member listed a date of it: its tag's holders (lib/fri.ts, lib/rides-viewer.ts)
   const fri = member && (rides?.sessions ?? []).some((s) => s.kind === "fri");
-  const kindName = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: fw.name, fri: fri ? friName(tx) : "" };
-  const enName = L !== "en" ? { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "" } : kindName;
+  // the Saudi Arabia T100 race's words only with a date of it, which the sessions read gives only while staff have it
+  // switched on (lib/t100.ts)
+  const t1w = (rides?.sessions ?? []).some((s) => s.kind === "t100r") ? t100Words(tx) : null;
+  const kindName = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: fw.name, fri: fri ? friName(tx) : "", t100r: t1w?.name ?? "" };
+  const enName = L !== "en" ? { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "", t100r: t1w ? T100_NAME : "" } : kindName;
   const routes = routeNames(content, L); // a ride that follows a route on the Routes page is named after it
   const routeKm = routeItems(content, L);
   // What a ride costs before anything is picked (_sessFromPrice): the cheapest bike it offers.
@@ -268,7 +272,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // "About this event" and "Details" (the owner, 2026-10-05; lib/event-info.ts): what each date is
   // and its facts, in the booking app's words - Experiences' own texts, which the booking app reads too.
   const dateTexts: DateTexts = {
-    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "",
+    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "",
     sndAbout: S(e.sndAbout), evAbout: S(e.evAbout),
   };
   const whoWords = {
@@ -279,6 +283,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."), // infoWhoArenaAll (2026-11-02)
     farm: fw.who, // the Farm House Night (the booking app's fhWho, 2026-11-13)
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."), // the KAUST Triathlon (the booking app's ktWho, 2026-11-22)
+    t100r: t1w?.who, // the Saudi Arabia T100 race (the booking app's t1WhoShort, 2026-12-09)
   };
   // Victory Lap's races and divisions, in the booking app's words (vlRace_*, vlDiv_*)
   const vlWords = {
@@ -388,7 +393,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // a run and Victory Lap have no bikes, so never the bike prices
       // (nor the pool, the workshop or an event: "Per bike" prices only where bikes are rented, 2026-10-18)
       // (the Blood Donation event, free as it is, never says so: no price and no free word, as the booking app)
-      members: s.members, free: s.free && s.kind !== "blood", full: s.full, paid: !s.free && rentsBikes(s.kind), noCarbon: s.noCarbon, closedTypes: s.closedTypes ?? [],
+      members: s.members, free: s.free && s.kind !== "blood" && s.kind !== "t100r", full: s.full, paid: !s.free && rentsBikes(s.kind), noCarbon: s.noCarbon, closedTypes: s.closedTypes ?? [],
       // a Saturday ride booked with a ride code: anyone with a code, member or not, books it on its own page
       ...(satLink && s.kind === "saturday" ? { members: false, satLink: `/saturday?lang=${locale}` } : {}),
       // a kind booked on this site: its booking steps on this date (BookingFlow), in place of the booking app
@@ -452,7 +457,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       info: {
         text: dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
         // a session for one gender open to everyone: its chip says who, never "Everyone" beside it
-        who: s.gender && !s.members ? "" : infoWho(s, whoWords), price: infoPrice(s, { free: S(d.free), seat: seatPrice && fill(S(d.perSeat), { price: seatPrice }), from, athlete: athletePrice(s) }),
+        who: s.gender && !s.members ? "" : infoWho(s, whoWords), price: s.kind === "t100r" ? null : infoPrice(s, { free: S(d.free), seat: seatPrice && fill(S(d.perSeat), { price: seatPrice }), from, athlete: athletePrice(s) }),
         collect, place: place.name, map: place.map,
         // the Saturday ride: when the sun rises, after when it is, and its two routes drawn above the facts
         ...(sr ? { sunrise: sr } : {}), ...(route ? { route } : {}),

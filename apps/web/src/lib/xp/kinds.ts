@@ -34,7 +34,7 @@ import { TAGGED_KINDS, type RideKind } from "@/lib/rides";
 
 export const XP_SLUGS = [
   "open-sports-day", "saturday-ride", "wednesday-ride", "pool", "yoga", "tee-painting", "farm-night", "kaust-triathlon", "kaust-transport", "defe-run",
-  "petromin", "run-for-her", "victory-lap", "arena-heros", "blood-donation", "t100", "national-day", "events", "friday-ride",
+  "petromin", "run-for-her", "victory-lap", "arena-heros", "blood-donation", "t100", "national-day", "events", "friday-ride", "saudi-arabia-t100",
 ] as const;
 export type XpSlug = (typeof XP_SLUGS)[number];
 
@@ -58,15 +58,15 @@ export type XpKind = {
 const SLUG_OF: Record<RideKind, XpSlug> = {
   jcc: "open-sports-day", saturday: "saturday-ride", wed: "wednesday-ride", swim: "pool", yoga: "yoga", paint: "tee-painting", farm: "farm-night",
   ktri: "kaust-triathlon", defe5k: "defe-run", petromin: "petromin", runher: "run-for-her", vlap: "victory-lap", arena: "arena-heros",
-  blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events", ktbus: "kaust-transport", fri: "friday-ride",
+  blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events", ktbus: "kaust-transport", fri: "friday-ride", t100r: "saudi-arabia-t100",
 };
 const NAME_KEY: Record<RideKind, XpNameKey | null> = {
   jcc: "jccName", saturday: "satName", wed: "wedName", swim: "swimName", yoga: "yogaName", paint: "paintName", farm: null, ktri: "ktriName", defe5k: "defeName",
-  petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName", fri: null,
+  petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName", fri: null, t100r: null,
 };
 const COLOR: Record<RideKind, string> = {
   jcc: "#2f63ad", saturday: "#077a4b", wed: "#077a4b", swim: "#0d7d8f", yoga: "#b4532f", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63",
-  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#c2410c", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#077a4b",
+  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#c2410c", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#077a4b", t100r: "#02162d",
 };
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
 const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);

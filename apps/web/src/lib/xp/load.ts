@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { BLOOD_NAME, bloodName } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { T100_NAME, t100Name } from "@/content/t100-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { accountBookings, communityMember, rpcServer } from "@/lib/account";
@@ -78,10 +79,12 @@ async function read(locale: string): Promise<XpPage | null> {
   const site = resolvePage(siteSchema, content, L);
   // the Friday Ride's words only to a member listed a date of it (its tag's holders: lib/fri.ts)
   const fri = member && all.some((s) => s.kind === "fri");
-  const facts = xpFacts(content, L, { member, fri });
+  // the Saudi Arabia T100 race's only with a date of it, which is read only while staff have it switched on (lib/t100.ts)
+  const t100 = all.some((s) => s.kind === "t100r");
+  const facts = xpFacts(content, L, { member, fri, t100 });
   // each kind's name, the three the public schema does not hold added here (the old page's kindName and enName)
-  const names: Record<RideKind, string> = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: fri ? friName(tx) : "" };
-  const enNames: Record<RideKind, string> = L === "en" ? names : { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "" };
+  const names: Record<RideKind, string> = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: fri ? friName(tx) : "", t100r: t100 ? t100Name(tx) : "" };
+  const enNames: Record<RideKind, string> = L === "en" ? names : { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "", t100r: t100 ? T100_NAME : "" };
   const drawn = new Date();
   const now = riyadhClock(drawn);
   const viewer = { member, petromin, vlap, held, signedIn };

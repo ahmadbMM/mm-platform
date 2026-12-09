@@ -34,6 +34,7 @@ const KIND_GLYPH: Record<string, string> = {
   wed: "people", // the Wednesday Community Ride: the Saturday ride's people (2026-11-25)
   ktbus: "bus", // KAUST Triathlon Transport: a bus (2026-12-02)
   fri: "bike", // the Friday Ride: the bike, as the booking app marks it (2026-12-06)
+  t100r: "flag", // the Saudi Arabia T100 race: the flag, as the booking app marks it (2026-12-09)
 };
 
 export function KindIcon({ kind, size = 16 }: { kind: string; size?: number }) {

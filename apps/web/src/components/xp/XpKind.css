@@ -204,3 +204,10 @@ html:is([lang="ar"], [lang="ur"]) .xpk-h { letter-spacing: 0; line-height: 1.5; 
   .xpk-faq summary svg { transition: none; }
   .xpk-strip { scroll-behavior: auto; }
 }
+
+/* The Saudi Arabia T100 race's page (2026-12-09; lib/t100.ts, the tokens in xp.css): its cover in navy with the lines
+   along the foot, the name heavy and slanted. */
+.xpk[data-kind="t100r"] .xpk-cover { color: var(--t1-aqua); border-top: 3px solid var(--t1-aqua);
+  background: var(--t1-lines) bottom / 100% 40px no-repeat, linear-gradient(135deg, var(--t1-navy) 0%, var(--t1-navy-2) 100%); }
+.xpk[data-kind="t100r"] .xpk-cover-mk { color: var(--t1-navy); background: var(--t1-aqua); }
+.xpk[data-kind="t100r"] .xpk-title { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: var(--t1-navy); }

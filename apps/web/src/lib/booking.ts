@@ -115,7 +115,7 @@ export type BookAccount = {
 /** The kinds with no bike to ride (the booking app's KIND_TRAITS bike:false): the pool, the workshop, an event, the runs,
  *  the races, the Blood Donation event, yoga, the Farm House Night, and the KAUST Triathlon (a place in the group; the
  *  bike a member rents or brings for the race is asked on its own step, lib/booking-kinds.ts). */
-const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint", "ktri", "ktbus"];
+const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint", "ktri", "ktbus", "t100r"];
 export const needsBike = (s: Pick<BookSession, "kind">) => !NO_BIKE.includes(s.kind);
 /** A run (Run for Her, the DEFE 5KM Run: _isRun) and a race (Victory Lap, Arena Heros: _isRace). */
 export const isRun = (s: Pick<BookSession, "kind">) => s.kind === "runher" || s.kind === "defe5k";

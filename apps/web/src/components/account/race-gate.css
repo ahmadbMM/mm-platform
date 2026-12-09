@@ -16,3 +16,12 @@
 .rr-gate .wg-btn { margin-top: 14px; background: #a22b63; }
 .rr-gate :focus-visible { outline: 2px solid #a22b63; outline-offset: 2px; }
 .rr-gate .rr-note.rr-must { font-weight: 700; color: #0f2540; } /* the KAUST Triathlon: registering and paying there is required (2026-11-22) */
+
+/* The Saudi Arabia T100 race's question (2026-12-09; lib/t100.ts): the code and the way to T100's registration first, in
+   T100's navy and aqua. */
+.rr-gate.rr-t100 .rr-lead { margin: 12px 0; padding: 12px; background: #02162d; border-inline-start: 3px solid #00ffca; }
+.rr-gate.rr-t100 .rr-code { background: transparent; border: 0; padding: 0; color: #00ffca; }
+.rr-gate.rr-t100 .rr-code strong { color: #fff; }
+.rr-gate.rr-t100 .rr-note { color: rgba(255, 255, 255, .86); }
+.rr-gate.rr-t100 .rr-link { background: #00ffca; border-color: #00ffca; color: #02162d; }
+.rr-gate.rr-t100 .rr-link:hover { background: #00ffff; border-color: #00ffff; }

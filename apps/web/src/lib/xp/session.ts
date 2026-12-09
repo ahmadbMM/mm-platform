@@ -177,7 +177,7 @@ export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "member
   if (s.kind === "blood") return nothing; // never a price, not even the free word
   // The KAUST Triathlon: the place in our group costs nothing, the race itself has an entry fee paid on the organiser's
   // site (lib/ktri.ts KTRI_RACES), so a row that said "Free" would mislead. It says no price, as today's card does.
-  if (s.kind === "ktri") return nothing;
+  if (s.kind === "ktri" || s.kind === "t100r") return nothing; // the T100 race the same: its entry is paid on T100's site (lib/t100.ts)
   // KAUST Triathlon Transport (2026-12-02): priced by the option booked, never the session's own (lib/ktbus.ts KTB_PRICE),
   // said from the lowest (the van, 50 SAR) to a member, who alone is shown the date
   if (s.kind === "ktbus") return { priceFrom: Math.min(...Object.values(KTB_PRICE)), from: true, unit: null, free: false };
@@ -198,7 +198,7 @@ export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "member
 
 const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist", rsv: "reserved" };
 /** The kinds that never say how few places are left from a count (lib/event-info.ts infoPlaces). */
-const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus", "fri"]);
+const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus", "fri", "t100r"]);
 
 /** A date's status for this visitor, and what goes with it (see the head of this file). Never a number of places. */
 export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | "fbk" | "few" | "left" | "approval" | "published" | "publicAt">, c: Pick<XpBuildInput, "now" | "nowMs" | "window" | "viewer">): Pick<XpSession, "status" | "held" | "opensAt" | "everyoneAt" | "early" | "bookable"> {

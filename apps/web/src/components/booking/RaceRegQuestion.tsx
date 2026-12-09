@@ -75,7 +75,7 @@ export default function RaceRegQuestion({ entryId, initial, url, t }: { entryId:
         </div>
       )}
       <div className="tk-rr-yn">{btn("yes", t.yes)}{btn("no", t.no)}</div>
-      {view === "askNo" && !t.must && (
+      {view === "askNo" && !t.must && t.noNote && (
         <div className="tk-rr-no">
           <p className="tk-rr-sub">{t.noNote}</p>
           {/* the discount code, bold and left to right in every language (the booking app's defe-reg-code); none on the KAUST
