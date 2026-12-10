@@ -2015,7 +2015,7 @@
   "Join a team": "Rejoindre une équipe",
   "Enter the team code a teammate shared with you.": "Saisissez le code d’équipe qu’un coéquipier vous a donné.",
   "Your legs": "Vos segments",
-  "Pick one leg, or two if you do two. Each leg is done once in the team.": "Choisissez un segment, ou deux si vous en faites deux. Chaque segment est fait une seule fois dans l’équipe.",
+  "A team is 2 or 3 athletes. In a team of 2, one athlete does two legs. Each leg is done once in the team.": "Une équipe compte 2 ou 3 athlètes. Dans une équipe de 2, un athlète fait deux segments. Chaque segment est fait une seule fois dans l’équipe.",
   "Swim": "Natation",
   "Bike": "Vélo",
   "Run": "Course",
