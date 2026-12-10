@@ -123,7 +123,7 @@ describe("the Wednesday Community Ride's kind", () => {
     expect(waiverKind(ticketSession(WC)!)).toBe("ride"); // the ride waiver, as on every bike ride
     expect(EVENT_OF.wed).toBe("community");
     expect(KIND_ORDER.at(-2)).toBe("wed"); // the Friday Ride after it (2026-12-06)
-    expect(hasKindArt("wed")).toBe(false); // the Saturday ride's colours, no drawing of its own
+    expect(hasKindArt("wed")).toBe(true); // its own night skyline since 2026-12-10
     expect(LM_KINDS).toContain("wed");
     expect(isWed(s)).toBe(true);
     expect(membersOnlyDate(s)).toBe(true);
@@ -268,7 +268,7 @@ describe("the Wednesday Community Ride on Experiences, to a member", () => {
   it("draws its date card in the community rides' look: its kind's mark, its name, gathering and start, its fare from", async () => {
     const p = await experiences([WC, JCC]);
     const html = draw(p, 2, comm(p));
-    const card = /<button type="button" class="sc-card ev-wed"[^>]*>.*?<\/button>/.exec(html)?.[0] ?? "";
+    const card = /<button type="button" class="sc-card ev-wed has-motif"[^>]*>.*?<\/button>/.exec(html)?.[0] ?? "";
     expect(card).toContain("Wednesday Community Ride");
     expect(card).toContain("6:30 PM");
     expect(card).toContain("7 PM");
@@ -281,7 +281,7 @@ describe("the Wednesday Community Ride on Events, to a member", () => {
   it("is listed in the Saturday ride's green with its gathering and start, booked on the community card", async () => {
     const html = await eventsPage([WC, JCC]);
     expect(html).toContain("Wednesday Community Ride");
-    expect(html).toContain("--kind:#077a4b");
+    expect(html).toContain("--kind:#1f5fa8");
     expect(html).toMatch(/Gathering <bdi>6:30 PM<\/bdi> · Start <bdi>7 PM<\/bdi>/);
     expect(html).toContain("ev=community&amp;session=2099-11-25-wc");
   });

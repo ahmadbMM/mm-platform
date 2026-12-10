@@ -178,14 +178,14 @@ describe("the date step", () => {
   it("draws the plain card on any kind, never the kind's own: yoga says See you at the next session", async () => {
     const html = dateStep((await experiences([YG_FB, SAT])).props);
     const [card] = fbkCards(html);
-    expect(card).toMatch(/^<div class="sc-card fbk ev-yoga">/);
+    expect(card).toMatch(/^<div class="sc-card fbk ev-yoga has-motif">/);
     expect(card).not.toContain("sc-yoga");
     expect(text(card)).toMatch(/Fully booked .*See you at the next session$/);
   });
   it("keeps its Details beside it, which say Fully booked for its places and offer no Choose this date", async () => {
     const { props } = await experiences([JCC_FB, JCC]);
     const html = dateStep(props, "jcc");
-    expect(html).toMatch(new RegExp(`<div class="sc-wrap ev-jcc has-about"><div class="sc-card fbk ev-jcc">.*?</div><button type="button" class="sc-about"`));
+    expect(html).toMatch(new RegExp(`<div class="sc-wrap ev-jcc has-about"><div class="sc-card fbk ev-jcc has-motif">.*?</div><button type="button" class="sc-about"`));
     const ev = props.events.find((e) => e.key === "jcc")!;
     const fb = ev.sessions.find((s) => s.id === JCC_FB.id)!, open = ev.sessions.find((s) => s.id === JCC.id)!;
     const dialog = (s: StepSession) => /<dialog .*<\/dialog>/.exec(draw(props, 2, ev, null, null, { ev, s }))?.[0] ?? "";

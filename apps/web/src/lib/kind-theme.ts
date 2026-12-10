@@ -11,7 +11,7 @@ export const KIND_ORDER = ["saturday", "swim", "petromin", "yoga", "farm", "defe
 
 /** The kinds that have a drawing of their own (the booking app's KIND_ART): the Saturday ride's dawn, the pool's water,
  *  a Petromin night's stripes, across the top of a date's Details and as the motif along its row's foot. */
-export const KIND_ART: readonly string[] = ["saturday", "swim", "petromin"];
+export const KIND_ART: readonly string[] = ["saturday", "swim", "petromin", "wed", "fri", "workshop", "yoga", "farm", "paint", "blood", "ktbus", "snd96", "runher", "vlap", "defe5k", "ktri", "jcc", "t100r"]; // a drawing per kind (the owner's picks, 2026-12-10); Arena and Event keep none
 export const hasKindArt = (kind: string): boolean => KIND_ART.includes(kind);
 
 const rank = (k: string) => {

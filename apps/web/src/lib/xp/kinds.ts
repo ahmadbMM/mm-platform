@@ -64,8 +64,8 @@ const NAME_KEY: Record<RideKind, XpNameKey | null> = {
   petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName", fri: null, t100r: null,
 };
 const COLOR: Record<RideKind, string> = {
-  jcc: "#2f63ad", saturday: "#077a4b", wed: "#077a4b", swim: "#0d7d8f", yoga: "#b4532f", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63",
-  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#c2410c", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#077a4b", t100r: "#02162d",
+  jcc: "#2f63ad", saturday: "#077a4b", wed: "#1f5fa8", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63",
+  petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#0f766e", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d",
 };
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
 const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);
