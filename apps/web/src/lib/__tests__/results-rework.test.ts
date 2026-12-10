@@ -62,6 +62,11 @@ describe("a race's card since the rework", () => {
     expect(card({ fav: "yes" }).fav).toBeNull();
     // result_get's card names the sport and no favourite
     expect(readPost({ ...OLD, sport: "running", city: "Jeddah", body: "", standings: [] })).toMatchObject({ sport: "running", city: "Jeddah", fav: null, rework: true });
+    // result_get's item says the favourite too (the star on the top of a race)
+    expect(readPost({ ...OLD, sport: null, fav: true, body: "", standings: [] })?.fav).toBe(true);
+    // a list picture is 8,000 bytes at most
+    expect(card({ thumb: `data:image/jpeg;base64,${"A".repeat(7900)}` }).thumb).not.toBeNull();
+    expect(card({ thumb: `data:image/jpeg;base64,${"A".repeat(8000)}` }).thumb).toBeNull();
     expect(readList({ ok: true, items: [{ ...OLD, fav: true }] })?.[0].fav).toBe(true);
   });
 });
@@ -197,8 +202,9 @@ describe("a race's further filters", () => {
     expect(rowPasses(R.rows[3], { tmax: 999999 })).toBe(false);
     expect(rowPasses(R.rows[3], { pmin: 0 })).toBe(false);
     expect(moreOn({})).toBe(0);
-    expect(moreOn({ tmin: 0, tmax: 9, pmin: null, st: "", tm: " " })).toBe(1);
-    expect(moreOn({ tmin: 1, pmax: 2, st: "dnf", tm: "x" })).toBe(4);
+    // the badge counts each value set: a From and a To are two
+    expect(moreOn({ tmin: 0, tmax: 9, pmin: null, st: "", tm: " " })).toBe(2);
+    expect(moreOn({ tmin: 1, tmax: 2, pmin: 3, pmax: 4, st: "dnf", tm: "x" })).toBe(6);
     // sorted by a leg and filtered: the places are the list's own count
     const placed = { ...R.rows[1], legs: [{ ...R.rows[1].legs[0], place: 9 }] };
     expect(placeAt({ k: "run", g: "", ag: "", sort: "s1" }, placed, 0, 2)).toBe(9);
@@ -215,6 +221,8 @@ describe("a race's further filters", () => {
     expect(moreFilters([], R.contests[0], big, true, false)).toEqual({ time: false, pace: false, st: false, tm: false });
     expect(moreFilters([], R.contests[0], big, true, true)).toEqual({ time: true, pace: true, st: true, tm: false });
     expect(moreFilters(R.rows, R.contests[0], { ...big, p: false, avg: null }, true, true)).toEqual({ time: false, pace: false, st: true, tm: true });
+    // a relay (team) contest is never offered the team or club
+    expect(moreFilters(R.rows, { k: "run", team: true }, st, false, true).tm).toBe(false);
   });
 
   it("hands them to result_rows only when asked for, each checked", () => {
@@ -274,24 +282,25 @@ describe("two finishers compared", () => {
 });
 
 describe("the reworked pages as they are drawn", () => {
-  const words = { find: "Search races by name or event", none: "No race matches your search.", races: "Races" };
+  const words = { find: "Search races by name or event", none: "No race matches your search." };
   it("the races: compact rows under their years, the favourites on top, the star, four menus, and no count of people", () => {
     const html = intl(createElement(RacesList, { list: LIST, w: words, rw: RR_WORDS.en, sports: sportNames("en") }));
     const at = (x: string) => { const i = html.indexOf(x); expect(i, x).toBeGreaterThan(-1); return i; };
     const year = (y: number) => at(`<bdi dir="ltr">${y}</bdi>`);
     expect(at("Favourites</h2>")).toBeLessThan(year(2026));
     expect(year(2026)).toBeLessThan(year(2025));
-    expect(year(2025)).toBeLessThan(at("No date</h2>"));
+    expect(year(2025)).toBeLessThan(at("Other</h2>"));
+    expect(html).toContain(">Yours<");
+    expect(html).not.toContain("No date");
     // the favourite once only, with its picture; the others their sport's icon
     expect(html.split("KAUST Triathlon").length - 1).toBe(1);
     expect(html).toContain(`src="${JPG}"`);
     expect(html.match(/rs-thumb-ic/g)).toHaveLength(4);
     expect(html).toContain("Triathlon · Thuwal · 28 Nov 2026");
-    expect(html).toContain("Your result");
     expect(html.match(/aria-label="Add to favourites"/g)).toHaveLength(4);
     expect(html.match(/aria-label="Remove from favourites"/g)).toHaveLength(1);
     for (const m of ["Sport", "Year", "Organiser", "City"]) expect(html).toContain(`<span>${m}</span>`);
-    expect(html).toContain("Search races and finishers");
+    expect(html).toContain("Search races, names or bibs");
     // the tabs wait for a search; no numbers of people anywhere
     expect(html).not.toContain(">Finishers<");
     expect(html).not.toMatch(/\d+ (finishers|results|races)/i);
@@ -301,7 +310,7 @@ describe("the reworked pages as they are drawn", () => {
     const old = [readCard(OLD)!, readCard({ ...OLD, id: 8, title: "Newer", date: "2026-01-05" })!];
     const html = intl(createElement(RacesList, { list: old, w: words, rw: RR_WORDS.en, sports: sportNames("en") }));
     expect(html).not.toContain("rs-star");
-    expect(html).not.toContain("<span>Sport</span>");
+    for (const m of ["Sport", "Organiser", "City"]) expect(html).not.toContain(`<span>${m}</span>`);
     expect(html).toContain("<span>Year</span>");
     expect(html).toContain("Search races by name or event");
     expect(html).toContain("Race Arabia · 1 Mar 2025");
@@ -451,5 +460,9 @@ describe("the rework's words", () => {
     expect(rrWords("xx")).toBe(RR_WORDS.en);
     expect(sportName("cycling", RR_WORDS.de)).toBe("Radsport");
     expect(sportNames("fr").running).toBe("Course à pied Running الجري");
+    // the booking app's own wording where it has the word
+    expect(RR_WORDS.en).toMatchObject({ yours: "Yours", races: "Races", findAll: "Search races, names or bibs", cancel: "Stop comparing", comparing: "Comparing with {0}" });
+    expect(RR_WORDS.fr.finishers).toBe("Participants");
+    expect(RR_WORDS.pt.sport).toBe("Desporto");
   });
 });

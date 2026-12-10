@@ -24,7 +24,9 @@ import {
 //   - the rows sit under their years, the newest first, the races without a date last; the starred ones in a Favourites
 //     group above the years and not again under their year. The star stars the race at once (/api/account/results/fav)
 //     and goes back when the database refuses.
-//   - four menus over the list: Sport, Year, Organiser, City, each from the races present, each with All; they combine.
+//   - four menus over the list: Sport, Year, Organiser, City, each from the races present, each with All; they combine,
+//     and narrow the Finishers to the races they leave. A menu no race has a value for is not drawn. Undated races go
+//     last under "Other".
 //   - the master search over the menus. From two letters (or a bib's digits) two tabs, never with a count: Races (the
 //     races whose title, event, organiser, city or sport hold every word, in either language) and Finishers (a name, team
 //     or bib in every race: /api/account/results/search, asked once the typing rests, an answer to an older search
@@ -32,7 +34,7 @@ import {
 // A database before the rework (no card names a sport, none says whether it is a favourite): the Year menu and the races'
 // own search alone, no star and no Finishers; a database that loses a function on the way hides that part.
 // No count of people anywhere (the owner's rule).
-export type RacesWords = { find: string; none: string; races: string };
+export type RacesWords = { find: string; none: string };
 type Hits = { q: string; rows: FinisherHit[]; more: boolean; bad: boolean };
 
 export default function RacesList({ list, w, rw, sports }: { list: ResultCard[]; w: RacesWords; rw: RrWords; sports: Record<Sport, string> }) {
@@ -76,6 +78,10 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
     return () => clearTimeout(t);
   }, [onFin, ask]);
   const found = onFin && hits && hits.q === ask ? hits : null;
+  // the menus also narrow the finishers: only the races they leave
+  const menuOn = !!(menus.sport || menus.year || menus.organiser || menus.city);
+  const kept = useMemo(() => new Set(menuPosts(list, menus).map((c) => c.id)), [list, menus]);
+  const foundRows = found ? (menuOn ? found.rows.filter((h) => kept.has(h.rid)) : found.rows) : [];
 
   const star = (id: number) => {
     if (busy.current.has(id)) return;
@@ -116,7 +122,7 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
             <strong dir="auto">{titleOf(c, locale)}</strong>
             {line && <span className="rs-item-m"><bdi>{line}</bdi></span>}
           </span>
-          {c.ran && <span className="rs-tag">{tw.yours}</span>}
+          {c.ran && <span className="rs-tag">{rw.yours}</span>}
           <ArrowIcon size={16} className="rs-go" />
         </Link>
         {starOk && (
@@ -128,6 +134,16 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
     );
   };
 
+  // a menu is drawn only when a race has a value for it
+  const menuBar = (opts.sports.length > 0 || opts.years.length > 0 || opts.organisers.length > 0 || opts.cities.length > 0) && (
+    <div className="rs-menus">
+      {opts.sports.length > 0 && menu("sport", rw.sport, opts.sports.map((s) => [s, sportName(s, rw)]))}
+      {opts.years.length > 0 && menu("year", rw.year, opts.years.map((y) => [String(y), String(y)]))}
+      {opts.organisers.length > 0 && menu("organiser", rw.organiser, opts.organisers.map((o) => [o.k, o.name]))}
+      {opts.cities.length > 0 && menu("city", rw.city, opts.cities.map((o) => [o.k, o.name]))}
+    </div>
+  );
+
   return (
     <div className="rs-races">
       <label className="rs-find">
@@ -137,17 +153,18 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
       </label>
       {tabs && (
         <div className="rs-seg rs-stabs" role="group" aria-label={rework ? rw.findAll : w.find}>
-          <button type="button" aria-pressed={!onFin} onClick={() => setTab("races")}>{w.races}</button>
+          <button type="button" aria-pressed={!onFin} onClick={() => setTab("races")}>{rw.races}</button>
           <button type="button" aria-pressed={onFin} onClick={() => setTab("fin")}>{rw.finishers}</button>
         </div>
       )}
+      {menuBar}
       {onFin ? (
         !found ? <p className="rs-note" role="status">{tw.loading}</p>
           : found.bad ? <p className="rs-note" role="alert">{tw.errLoad}</p>
-            : found.rows.length === 0 ? <p className="rs-note" role="status">{rw.noFin}</p> : (
+            : foundRows.length === 0 ? <p className="rs-note" role="status">{rw.noFin}</p> : (
               <>
                 <ul className="rs-list rs-hits">
-                  {found.rows.map((h) => (
+                  {foundRows.map((h) => (
                     <li key={`${h.rid}:${h.row}`}>
                       <Link className="rs-item rs-hit" href={resultRowHref(h.rid, h.row)}>
                         <span className="rs-item-tx">
@@ -165,14 +182,6 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
             )
       ) : (
         <>
-          {(rework || opts.years.length > 1) && (
-            <div className={`rs-menus${rework ? "" : " rs-menus-1"}`}>
-              {rework && menu("sport", rw.sport, opts.sports.map((s) => [s, sportName(s, rw)]))}
-              {menu("year", rw.year, opts.years.map((y) => [String(y), String(y)]))}
-              {rework && menu("organiser", rw.organiser, opts.organisers.map((o) => [o.k, o.name]))}
-              {rework && menu("city", rw.city, opts.cities.map((o) => [o.k, o.name]))}
-            </div>
-          )}
           {shown.length === 0 ? <p className="rs-note" role="status">{w.none}</p> : (
             <>
               {groups.fav.length > 0 && (
@@ -182,8 +191,8 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
                 </section>
               )}
               {groups.years.map((g) => (
-                <section key={g.year ?? "none"} className="rs-grp" aria-label={g.year === null ? rw.noDate : String(g.year)}>
-                  <h2 className="rs-yr">{g.year === null ? rw.noDate : <bdi dir="ltr">{g.year}</bdi>}</h2>
+                <section key={g.year ?? "none"} className="rs-grp" aria-label={g.year === null ? rw.sp_other : String(g.year)}>
+                  <h2 className="rs-yr">{g.year === null ? rw.sp_other : <bdi dir="ltr">{g.year}</bdi>}</h2>
                   <ul className="rs-list">{g.items.map(row)}</ul>
                 </section>
               ))}

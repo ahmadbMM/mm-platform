@@ -50,8 +50,8 @@ import { accountName, readNameRows, readResult, readResults, readRowsById } from
 //                                    board reads the rest a page at a time (/api/account/results/rows).
 // The rework (the user, 2026-12-10; rentals 20261210220000; the booking app's rider-results.js): Races is compact rows
 // under their years with the favourites on top, four menus and the master search of races and finishers (RacesList.tsx);
-// a race's top is its photo as a banner, the title with the favourite's star (the list's `fav`: result_get does not say
-// it), chips Sport / City / date, then the board; &row= opens the board on a finisher (a big race's row is read for it).
+// a race's top is its photo as a banner, the title with the favourite's star (result_get's `fav`; none when the database does
+// not say it), chips Sport / City / date, then the board; &row= opens the board on a finisher (a big race's row is read for it).
 // My results (personal bests and the account's own results) moved to the account: /account/results.
 // It opens by its link whatever the site's state (proxy.ts, RESULTS_PAGE), as the testimonials do: alone while the site
 // is Coming Soon (TmFrame).
@@ -89,10 +89,10 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   if (!session) return signIn();
 
   if (id !== null) {
-    // the list beside the post: only it says whether the race is a favourite of the account's
-    const [got, cards] = await Promise.all([readResult(id, session), readResults(session)]);
+    const got = await readResult(id, session);
     if ("error" in got && got.error === "signin") return signIn();
-    const fav = Array.isArray(cards) ? cards.find((c) => c.id === id)?.fav ?? null : null;
+    // the star: result_get's item says whether the race is a favourite (none from a database before the rework)
+    const fav = "post" in got ? got.post.fav : null;
     const want = rowParam(sp.row);
     let detail = "post" in got ? got.post.detail : null;
     const links = "post" in got ? got.post.mine : null;
@@ -175,7 +175,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
       ) : list.length === 0 ? (
         <p className="rs-note">{t.empty}</p>
       ) : (
-        <RacesList list={list} w={{ find: rw.findRace, none: rw.noRace, races: rw.races }} rw={xw} sports={sportNames(locale)} />
+        <RacesList list={list} w={{ find: rw.findRace, none: rw.noRace }} rw={xw} sports={sportNames(locale)} />
       )}
     </div>,
   );

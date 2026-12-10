@@ -41,7 +41,7 @@ export type ResultCard = {
    *  and Arabic ("" when none), and a small picture for its row (a data: URL; null when none) */
   sport: Sport | null; organiser: string; organiserAr: string; city: string; cityAr: string; thumb: string | null;
   /** a favourite of the account's (results_list's `fav`); null when the database does not say (before that migration,
-   *  or result_get's and the pop-up's card): no star is drawn then */
+   *  or the pop-up's card): no star is drawn then. result_get's item says it too */
   fav: boolean | null;
   /** the database has the rework (its card names a `sport`, even an empty one): the menus, the finishers' search and a big
    *  race's further filters are drawn only then */
@@ -98,7 +98,7 @@ export function readCard(v: unknown): ResultCard | null {
     ran: v.mine === true,
     sport: sportOf(v.sport), organiser: cell(v.organiser).slice(0, 80), organiserAr: cell(v.organiser_ar).slice(0, 80),
     city: cell(v.city).slice(0, 60), cityAr: cell(v.city_ar).slice(0, 60),
-    thumb: typeof v.thumb === "string" && v.thumb.length <= 28000 ? safePhoto(v.thumb) : null,
+    thumb: typeof v.thumb === "string" && v.thumb.length <= 8000 ? safePhoto(v.thumb) : null,
     fav: typeof v.fav === "boolean" ? v.fav : null,
     rework: "sport" in v,
   };
@@ -548,9 +548,9 @@ export type BoardView = { k: string; g: RaceGender; ag: string; sort: string; na
 export type BoardMore = { tmin?: number | null; tmax?: number | null; pmin?: number | null; pmax?: number | null; st?: "" | "fin" | "dnf"; tm?: string };
 /** A pace's seconds ("3:13 min/km" is 193); null when the row has none. */
 export const paceSecs = (row: Pick<RaceRow, "p">): number | null => timeSecs(row.p.split(" ")[0]);
-/** How many of the further filters are on (the finish time's two ends count once, as the pace's). */
+/** How many of the further filters are set, each value counted (a From and a To are two), as the booking app's badge. */
 export const moreOn = (v: BoardMore): number =>
-  Number(v.tmin != null || v.tmax != null) + Number(v.pmin != null || v.pmax != null) + Number(!!v.st) + Number(!!fold(v.tm ?? "").trim());
+  [v.tmin, v.tmax, v.pmin, v.pmax].filter((x) => x != null).length + Number(!!v.st) + Number(!!fold(v.tm ?? "").trim());
 /** Does a row pass the further filters? A row without a time (or a pace) never passes a filter on it; a team or club is
  *  found by its words anywhere in either, folded as a search is. */
 export function rowPasses(row: Pick<RaceRow, "r" | "secs" | "p" | "tm" | "cl">, v: BoardMore): boolean {
@@ -574,10 +574,10 @@ export function clockIn(s: string): number | null {
 }
 /** Which further filters a contest's data has (data driven: one shows only when the race has it). A small race: its own
  *  rows say. A big race (its rows are in the database): only with the rework there; the finish time and the pace by its
- *  numbers, a team or club when a row read so far names one. */
-export function moreFilters(rows: RaceRow[], c: Pick<RaceContest, "k">, st: ContestStats | undefined, big: boolean, rework: boolean): { time: boolean; pace: boolean; st: boolean; tm: boolean } {
+ *  numbers, a team or club when a row read so far names one. A relay (team) contest is never offered the team or club. */
+export function moreFilters(rows: RaceRow[], c: Pick<RaceContest, "k" | "team">, st: ContestStats | undefined, big: boolean, rework: boolean): { time: boolean; pace: boolean; st: boolean; tm: boolean } {
   const own = rows.filter((r) => r.k === c.k);
-  const tm = own.some((r) => !!r.tm || !!r.cl);
+  const tm = !c.team && own.some((r) => !!r.tm || !!r.cl);
   if (big) return { time: rework && st?.avg != null, pace: rework && !!st?.p, st: rework, tm: rework && tm };
   const done = own.filter(isFinisher).length;
   return { time: own.filter((r) => r.secs !== null).length > 1, pace: !!st?.p, st: done > 0 && done < own.length, tm };
@@ -1181,7 +1181,7 @@ export type CompareLine = { k: string; a: CompareSide | null; b: CompareSide | n
 function compareLine(k: string, a: CompareSide | null, b: CompareSide | null): CompareLine {
   const x = a?.secs ?? null, y = b?.secs ?? null;
   if (x === null || y === null) return { k, a, b, gap: null, faster: null, wa: a ? 1 : 0, wb: b ? 1 : 0 };
-  const best = Math.min(x, y), w = (s: number) => (s > 0 ? Math.max(0.06, best / s) : 1);
+  const best = Math.min(x, y), w = (s: number) => (s > 0 ? best / s : 1);
   return { k, a, b, gap: Math.round(Math.abs(x - y) * 100) / 100, faster: x < y ? "a" : y < x ? "b" : null, wa: w(x), wb: w(y) };
 }
 /** Two finishers side by side: the finish, then every leg either has, matched by its key (the first one's order, then

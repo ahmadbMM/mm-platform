@@ -86,7 +86,8 @@ import type { RrWords } from "./ResultsRework.words";
 // not finish; a big race hands them to the database (tmin, tmax, pmin, pmax, st, tm), and only one that has the rework.
 // Compare: an opened row has Compare; the first one pressed is marked ("Comparing with <name>", a chip under the search
 // with a cross that cancels it, never a bar at the bottom), Compare on a second row opens the two side by side in a
-// centred pop-up (CompareDialog.tsx).
+// centred pop-up (CompareDialog.tsx); the mark stays when the pop-up closes, so one finisher is compared against several.
+// The Filters badge counts each value set (a From and a To are two), as the booking app's.
 
 /** Each leg's colour on the bar: swim blue, bike the brand's green, run orange; a race's other legs the rest. */
 const SPLIT_COLOURS = ["#2f6fd6", "#1f9a5a", "#e07a26", "#8b5cf6", "#0e959a", "#c2410c", "#be185d", "#64748b"];
@@ -586,7 +587,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         )}
       </div>
       {pair && reg[pair[0]] && reg[pair[1]] && (
-        <CompareDialog a={reg[pair[0]]} b={reg[pair[1]]} contests={contests} w={w} rw={rw} locale={locale} onClose={() => { setPair(null); setCmp(null); }} />
+        <CompareDialog a={reg[pair[0]]} b={reg[pair[1]]} contests={contests} w={w} rw={rw} locale={locale} onClose={() => setPair(null)} />
       )}
     </section>
   );
