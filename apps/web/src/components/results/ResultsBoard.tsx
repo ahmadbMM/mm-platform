@@ -6,10 +6,14 @@ import {
   behindAgeFirst, behindFirst, certUrl, clockText, contestName, contestStats, lapCountText, lapLines, lapsText, legKeys, legShares, searchRows, strongestLeg,
   CHIP_SORT, ageRank, countryList, countryOf, rowClock, sortTime, mayClaim, readClaim, viewRows, vsAverage, contestTab, groupContest, groupName, podiumSteps, raceGroups, countryName, type ClaimError, type ResultLink,
   BOARD_PAGE, boardSorts, kmMark, mergeRows, placeAt, readRowsPage, type SortDir,
+  clockIn, moreFilters, moreOn, type BoardMore,
   type BoardView, type ContestStats, type RaceContest, type RaceDetail, type RaceGender, type RaceRow, type ShownRow,
 } from "@/lib/results";
 import { OutIcon, SearchIcon } from "./ResultView";
 import { T, legName, type ResultsWords } from "./Results.text";
+import CompareDialog from "./CompareDialog";
+import { CrossIcon } from "./RaceBits";
+import type { RrWords } from "./ResultsRework.words";
 
 // A post's results board (the user, 2026-12-06, KAUST Triathlon: "best UI to show and display the results and allow
 // people to search by name and by bib number"; lib/results.ts readDetail): /results?id=N for a post with the race's whole
@@ -74,6 +78,15 @@ import { T, legName, type ResultsWords } from "./Results.text";
 // contest with more than five legs keeps them out of the columns and the numbers (they stay in an opened row and in Sort
 // by); an opened row also says the speed, the two halves, the time of day at the start and the finish, and each leg's
 // time at that point.
+// The rework (the user, 2026-12-10: "make all results searchable by a master search and an inner search inside each
+// race, add more filters and categorizations"; the owner's picks; the booking app's rider-results.js; rentals migration
+// 20261210220000): under the race's top (page.tsx: banner, title, star, chips) the board leads with the podium, then the
+// search and Filters. Filters has more, each only when the race has that data (lib/results.ts moreFilters): a team or
+// club's words, the finish time from / to, the pace from / to ("1:30:00", "45:00", or minutes alone), finished or did
+// not finish; a big race hands them to the database (tmin, tmax, pmin, pmax, st, tm), and only one that has the rework.
+// Compare: an opened row has Compare; the first one pressed is marked ("Comparing with <name>", a chip under the search
+// with a cross that cancels it, never a bar at the bottom), Compare on a second row opens the two side by side in a
+// centred pop-up (CompareDialog.tsx).
 
 /** Each leg's colour on the bar: swim blue, bike the brand's green, run orange; a race's other legs the rest. */
 const SPLIT_COLOURS = ["#2f6fd6", "#1f9a5a", "#e07a26", "#8b5cf6", "#0e959a", "#c2410c", "#be185d", "#64748b"];
@@ -118,7 +131,21 @@ type Props = {
   legacyMine?: number[];
   /** a row's id to open the board on (?row=) */
   want?: string | null;
+  /** the rework's words (page.tsx hands them over in the page's language) */
+  rw: RrWords;
+  /** the database has the rework: a big race's further filters are asked of it only then */
+  rework?: boolean;
 };
+/** The further filters as they are typed (the times as text). */
+type Flt = { tmin: string; tmax: string; pmin: string; pmax: string; st: "" | "fin" | "dnf"; tm: string };
+const NO_FLT: Flt = { tmin: "", tmax: "", pmin: "", pmax: "", st: "", tm: "" };
+/** Compare, handed to an opened row: the row marked so far, and the press. */
+type CmpUi = { on: number | null; pick: (i: number) => void; label: string };
+/** A text with its "{0}" filled by a node (a name, kept in its own direction). */
+const fill = (text: string, node: ReactNode): ReactNode => { const [a, b = ""] = text.split("{0}"); return <>{a}{node}{b}</>; };
+const CompareIcon = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 20V9M12 20V4M19 20v-7" /></svg>
+);
 /** A note under a row's "This is me": what the ask came to. */
 type Note = { i: number; bad: boolean; msg: string };
 const CLAIM_ERR: Record<ClaimError, keyof ResultsWords> = { taken: "eTaken", declined: "eDeclined", limit: "eLimit", legs: "eLegs", gone: "gone", members: "gone", signin: "errLoad", generic: "errLoad" };
@@ -126,7 +153,7 @@ const CLAIM_ERR: Record<ClaimError, keyof ResultsWords> = { taken: "eTaken", dec
  *  the view has, whether more are on their way and whether the last ask failed. */
 type Page = { key: string; rows: number[]; total: number; busy: boolean; bad: boolean };
 
-export default function ResultsBoard({ detail, rid, links: links0 = null, ask = [], legacyMine = [], want = null }: Props) {
+export default function ResultsBoard({ detail, rid, links: links0 = null, ask = [], legacyMine = [], want = null, rw, rework = false }: Props) {
   const w = useLocalize(T);
   const locale = useTxLocale();
   const uid = useId();
@@ -141,6 +168,16 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   const [g, setG] = useState<RaceGender>("");
   const [ag, setAg] = useState("");
   const [nat, setNat] = useState("");
+  // the further filters: as typed, and as they rest (the list follows once the typing stops)
+  const [flt, setFlt] = useState<Flt>(NO_FLT);
+  const [fr, setFr] = useState<Flt>(NO_FLT);
+  useEffect(() => {
+    const t = setTimeout(() => setFr(flt), 350);
+    return () => clearTimeout(t);
+  }, [flt]);
+  // Compare: the row marked first, and the two a pop-up shows
+  const [cmp, setCmp] = useState<number | null>(null);
+  const [pair, setPair] = useState<[number, number] | null>(null);
   const [sort, setSort] = useState("finish");
   const [dir, setDir] = useState<SortDir>("asc");
   const [q, setQ] = useState("");
@@ -185,8 +222,14 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   const sortBy = sorts.includes(sort) ? sort : "finish";
   const dirOn: SortDir = sortBy === sort ? dir : "asc";
   // the filters that are on (the button's count): what narrows the list, never how it is ordered
-  const onN = [gOn, agOn, natOn].filter(Boolean).length;
-  const view = useMemo<BoardView>(() => ({ k: contest.k, g: gOn, ag: agOn, nat: natOn, sort: sortBy, dir: dirOn }), [contest.k, gOn, agOn, natOn, sortBy, dirOn]);
+  const has = useMemo(() => moreFilters(reg, contest, st, big, rework), [reg, contest, st, big, rework]);
+  const moreV = useMemo<BoardMore>(() => ({
+    tmin: has.time ? clockIn(fr.tmin) : null, tmax: has.time ? clockIn(fr.tmax) : null,
+    pmin: has.pace ? clockIn(fr.pmin) : null, pmax: has.pace ? clockIn(fr.pmax) : null,
+    st: has.st ? fr.st : "", tm: has.tm ? fr.tm.trim() : "",
+  }), [has, fr]);
+  const onN = [gOn, agOn, natOn].filter(Boolean).length + moreOn(moreV);
+  const view = useMemo<BoardView>(() => ({ k: contest.k, g: gOn, ag: agOn, nat: natOn, sort: sortBy, dir: dirOn, ...moreV }), [contest.k, gOn, agOn, natOn, sortBy, dirOn, moreV]);
 
   // a small race: every row is here, sorted and filtered in the page
   const all = useMemo<ShownRow[]>(() => {
@@ -195,7 +238,8 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     return viewRows(d, view, locale);
   }, [big, d, query, view, locale]);
   // a big race: the page the database sorted and filtered (result_rows), kept until the view changes
-  const bigKey = !big ? "" : JSON.stringify(query ? { q: query } : { k: view.k, g: view.g, ag: view.ag, nat: view.nat, sort: view.sort, dir: view.dir });
+  const bigKey = !big ? "" : JSON.stringify(query ? { q: query } : { k: view.k, g: view.g, ag: view.ag, nat: view.nat, sort: view.sort, dir: view.dir,
+    ...Object.fromEntries(Object.entries(moreV).filter(([, x]) => x !== null && x !== "")) });
   const askPage = useCallback(async (key: string, off: number): Promise<{ total: number; rows: number[] } | null> => {
     let a: ReturnType<typeof readRowsPage> | null = null;
     try {
@@ -243,7 +287,11 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   /** The list starts over: its first hundred, nothing open, nothing leading it. */
   const restart = () => { setLim(BOARD_PAGE); setOpen(new Set()); setPin(null); };
   const noSearch = () => { setQ(""); setQRested(""); };
-  const pickContest = (to: string) => { setK(to); setG(""); setAg(""); setNat(""); setSort("finish"); setDir("asc"); noSearch(); restart(); };
+  const noMore = () => { setFlt(NO_FLT); setFr(NO_FLT); };
+  /** A further filter typed (it rests before the list follows) or pressed (at once). */
+  const typeFlt = (patch: Partial<Flt>) => { setFlt((f) => ({ ...f, ...patch })); restart(); };
+  const pressFlt = (patch: Partial<Flt>) => { setFlt((f) => ({ ...f, ...patch })); setFr((f) => ({ ...f, ...patch })); restart(); };
+  const pickContest = (to: string) => { setK(to); setG(""); setAg(""); setNat(""); noMore(); setSort("finish"); setDir("asc"); noSearch(); restart(); };
   /** Another group: the same division there when it has one, else the group's first contest; nothing filtered or open. */
   const pickGroup = (grp: string) => {
     const to = grp === contest.grp ? undefined : groupContest(detail, grp, contest);
@@ -255,7 +303,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     setDir(sortBy === to && dirOn === "asc" ? "desc" : "asc");
     restart();
   };
-  const clearFilters = () => { setG(""); setAg(""); setNat(""); restart(); };
+  const clearFilters = () => { setG(""); setAg(""); setNat(""); noMore(); restart(); };
   const showMore = () => {
     if (!big) { setLim((n) => n + BOARD_PAGE); return; }
     if (!page || page.busy) return;
@@ -270,7 +318,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   const goTo = useRef<number | null>(wantRow ? wantRow.i : null);
   /** Your result: its contest, unfiltered by place, the row open, in sight and leading the list until its page is here. */
   const openMine = (r: RaceRow) => {
-    noSearch(); setK(r.k); setG(""); setAg(""); setNat(""); setSort("finish"); setDir("asc"); setLim(BOARD_PAGE);
+    noSearch(); setK(r.k); setG(""); setAg(""); setNat(""); noMore(); setSort("finish"); setDir("asc"); setLim(BOARD_PAGE);
     setOpen((s) => new Set(s).add(r.i));
     setPin(r.i);
     goTo.current = r.i;
@@ -311,6 +359,14 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     setNote(null);
     setPick((p) => { const cur = p && p.i === i ? p.legs : []; return { i, legs: cur.includes(leg) ? cur.filter((x) => x !== leg) : [...cur, leg] }; });
   }, []);
+  /** Compare on an opened row: the first marks it, the same again takes the mark back, a second opens the two. */
+  const pickCmp = useCallback((i: number) => {
+    if (cmp === null) setCmp(i);
+    else if (cmp === i) setCmp(null);
+    else setPair([cmp, i]);
+  }, [cmp]);
+  const cmpUi = useMemo<CmpUi>(() => ({ on: cmp, pick: pickCmp, label: rw.compare }), [cmp, pickCmp, rw.compare]);
+  const cmpRow = cmp !== null ? reg[cmp] : undefined;
   const claimUi: ClaimUi | null = useMemo(() => (links ? { detail: d, links, note, pick, claim, pickLeg } : null), [d, links, note, pick, claim, pickLeg]);
 
   // the contests as a tab list is worked: one stop for Tab, the arrow keys (mirrored right to left), Home and End
@@ -342,6 +398,20 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     );
   };
 
+  /** A filter between two times: From and To, each as a time typed ("1:30:00", "45:00", or minutes alone). */
+  const range = (label: string, lo: "tmin" | "pmin", hi: "tmax" | "pmax", eg: string) => (
+    <div className="rs-fl rs-range" role="group" aria-label={label}>
+      <span className="rs-fk">{label}</span>
+      {([[lo, rw.from], [hi, rw.to]] as const).map(([key, name]) => (
+        <label key={key} className="rs-rg">
+          <span>{name}</span>
+          <input type="text" inputMode="numeric" dir="ltr" value={flt[key]} placeholder={eg} maxLength={9} autoComplete="off"
+            aria-invalid={!!flt[key].trim() && clockIn(flt[key]) === null} onChange={(e) => typeFlt({ [key]: e.target.value })} />
+        </label>
+      ))}
+    </div>
+  );
+
   return (
     <section className="rs-board" aria-labelledby={`${uid}h`}>
       <h2 id={`${uid}h`} className="rs-vh">{w.title}</h2>
@@ -363,13 +433,6 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         </section>
       )}
 
-      <div className="rs-search">
-        <label htmlFor={`${uid}q`} className="rs-vh">{w.search}</label>
-        <SearchIcon />
-        <input id={`${uid}q`} type="search" value={q} onChange={(e) => { setQ(e.target.value); setLim(BOARD_PAGE); }} placeholder={w.search}
-          autoComplete="off" spellCheck={false} enterKeyHint="search" maxLength={60} />
-      </div>
-
       {grps.length > 0 && (
         <div className="rs-grps" role="group">
           {grps.map((x) => {
@@ -389,9 +452,36 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         </div>
       )}
 
-      <div id={`${uid}p`} role={detail.contests.length > 1 ? "tabpanel" : undefined}
+      <div id={`${uid}p`} className="rs-pn" role={detail.contests.length > 1 ? "tabpanel" : undefined}
         aria-labelledby={detail.contests.length > 1 ? `${uid}t${contest.k}` : undefined}>
-        {!query && <Numbers st={st} w={w} />}
+        {/* the top of the board (2026-12-10): the podium, then the search and Filters */}
+        {podium.length > 0 && (
+          <ol className="rs-podium" aria-label={w.podium}>
+            {podium.map((step, i) => {
+              const { row, place } = step[0];
+              return (
+                <li key={row.i} className={`rs-pod rs-pod-${i + 1}`}>
+                  <span className="rs-pod-place" dir="ltr">{place ?? i + 1}</span>
+                  <strong>{step.map((x, n) => <Fragment key={x.row.i}>{n ? " & " : ""}<bdi>{x.row.n}</bdi></Fragment>)}</strong>
+                  <bdi className="rs-time" dir="ltr">{sortBy === "finish" ? row.t : sortTime(row, sortBy)}</bdi>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+
+        <div className="rs-search">
+          <label htmlFor={`${uid}q`} className="rs-vh">{w.search}</label>
+          <SearchIcon />
+          <input id={`${uid}q`} type="search" value={q} onChange={(e) => { setQ(e.target.value); setLim(BOARD_PAGE); }} placeholder={w.search}
+            autoComplete="off" spellCheck={false} enterKeyHint="search" maxLength={60} />
+        </div>
+        {cmpRow && (
+          <p className="rs-cmpchip" role="status">
+            <span>{fill(rw.comparing, <bdi>{cmpRow.n}</bdi>)}</span>
+            <button type="button" aria-label={rw.cancel} title={rw.cancel} onClick={() => setCmp(null)}><CrossIcon /></button>
+          </p>
+        )}
         {/* everything that narrows or orders the list sits behind one button (its count: the filters that are on) */}
         {!query && (
           <div className="rs-ctl">
@@ -427,6 +517,24 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
                   </select>
                 </label>
               )}
+              {has.tm && (
+                <label className="rs-fl rs-sel rs-tm">
+                  <span className="rs-fk">{rw.teamClub}</span>
+                  <input type="search" value={flt.tm} maxLength={60} autoComplete="off" spellCheck={false} onChange={(e) => typeFlt({ tm: e.target.value })} />
+                </label>
+              )}
+              {has.time && range(rw.finTime, "tmin", "tmax", "1:30:00")}
+              {has.pace && range(w.pace, "pmin", "pmax", "5:00")}
+              {has.st && (
+                <div className="rs-fl">
+                  <span className="rs-fk">{rw.status}</span>
+                  <div className="rs-seg rs-st" role="group" aria-label={rw.status}>
+                    {([["", w.allG], ["fin", rw.finished], ["dnf", rw.dnf]] as const).map(([x, label]) => (
+                      <button key={x || "all"} type="button" aria-pressed={flt.st === x} onClick={() => pressFlt({ st: x })}>{label}</button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <label className="rs-fl rs-sel rs-sortsel">
                 <span className="rs-fk">{w.sortBy}</span>
                 <select value={sortBy} onChange={(e) => { setSort(e.target.value); setDir(dirOn); restart(); }}>
@@ -445,24 +553,10 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
             </div>
           </div>
         )}
+        {!query && <Numbers st={st} w={w} />}
 
         {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? <p className="rs-note" role="alert">{w.errLoad}</p> : (
           <p className="rs-count" aria-live="polite">{shown.length === 0 && query ? w.noMatch : ""}</p>
-        )}
-
-        {podium.length > 0 && (
-          <ol className="rs-podium" aria-label={w.podium}>
-            {podium.map((step, i) => {
-              const { row, place } = step[0];
-              return (
-                <li key={row.i} className={`rs-pod rs-pod-${i + 1}`}>
-                  <span className="rs-pod-place" dir="ltr">{place ?? i + 1}</span>
-                  <strong>{step.map((x, n) => <Fragment key={x.row.i}>{n ? " & " : ""}<bdi>{x.row.n}</bdi></Fragment>)}</strong>
-                  <bdi className="rs-time" dir="ltr">{sortBy === "finish" ? row.t : sortTime(row, sortBy)}</bdi>
-                </li>
-              );
-            })}
-          </ol>
         )}
 
         {shown.length > 0 && (
@@ -484,13 +578,16 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
             )}
             <List shown={shown} open={open} toggle={toggle} contests={contests} stats={stats} label={!!query}
               sort={query ? "finish" : sortBy} legSort={legSort} cols={cols} chip={!query && chip} gun={gunCol} paced={!query && paced} lapped={!query && lapped}
-              allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} />
+              allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} cmpUi={cmpUi} />
           </div>
         )}
         {more && !loading && (
           <button type="button" className="rs-more" disabled={moreBusy} onClick={showMore}>{moreBusy ? w.loading : w.more}</button>
         )}
       </div>
+      {pair && reg[pair[0]] && reg[pair[1]] && (
+        <CompareDialog a={reg[pair[0]]} b={reg[pair[1]]} contests={contests} w={w} rw={rw} locale={locale} onClose={() => { setPair(null); setCmp(null); }} />
+      )}
     </section>
   );
 }
@@ -502,7 +599,7 @@ type ListProps = {
   sort: string; legSort: boolean;
   /** the table has a Chip time / a Gun time / a Pace / a Laps column (never in a search) */
   chip: boolean; gun: boolean; paced: boolean; lapped: boolean;
-  claimUi: ClaimUi | null;
+  claimUi: ClaimUi | null; cmpUi: CmpUi;
 };
 const List = memo(function List(p: ListProps) {
   if (!p.shown.length) return null;
@@ -511,7 +608,7 @@ const List = memo(function List(p: ListProps) {
       {p.shown.map(({ row, place }) => (
         <Row key={row.i} row={row} place={place} open={p.open.has(row.i)} toggle={p.toggle} contest={p.contests.get(row.k)}
           stats={p.stats.get(row.k)} label={p.label} sort={p.sort} legSort={p.legSort} cols={p.cols} chip={p.chip} gun={p.gun} paced={p.paced} lapped={p.lapped} allLegs={p.allLegs} w={p.w} locale={p.locale} uid={p.uid}
-          claimUi={p.open.has(row.i) ? p.claimUi : null} />
+          claimUi={p.open.has(row.i) ? p.claimUi : null} cmpUi={p.open.has(row.i) ? p.cmpUi : null} />
       ))}
     </ul>
   );
@@ -523,11 +620,13 @@ type RowProps = {
   sort: string; legSort: boolean; chip: boolean; gun: boolean; paced: boolean; lapped: boolean;
   /** the viewer's links and the ask, for an opened row only (null: signed out, or closed) */
   claimUi: ClaimUi | null;
+  /** Compare, for an opened row only */
+  cmpUi: CmpUi | null;
 };
 // A finisher's row: on a phone (and in a search) the place, the name, bib, age group, country and doubles partner, and one time - the
 // sorted leg's (or the chip or gun time) when the view is sorted by it, else the finish; in the wide table also each leg's time,
 // a run's chip time and pace, a lap race's laps, the finish and the gap.
-const Row = memo(function Row({ row, place, open, toggle, contest, stats, label, sort, legSort, cols, chip, gun, paced, lapped, allLegs, w, locale, uid, claimUi }: RowProps) {
+const Row = memo(function Row({ row, place, open, toggle, contest, stats, label, sort, legSort, cols, chip, gun, paced, lapped, allLegs, w, locale, uid, claimUi, cmpUi }: RowProps) {
   const id = `${uid}r${row.i}`;
   const time = legSort ? sortTime(row, sort) || "—" : row.t;
   const co = countryOf(row);
@@ -556,14 +655,14 @@ const Row = memo(function Row({ row, place, open, toggle, contest, stats, label,
         {!label && <span className="rs-c rs-c-gap" dir="ltr">{gap}</span>}
         <ChevronIcon />
       </button>
-      {open && <RowDetail row={row} contest={contest} stats={stats} allLegs={allLegs} w={w} locale={locale} id={`${id}d`} claimUi={claimUi} />}
+      {open && <RowDetail row={row} contest={contest} stats={stats} allLegs={allLegs} w={w} locale={locale} id={`${id}d`} claimUi={claimUi} cmpUi={cmpUi} />}
     </li>
   );
 });
 
 // A finisher opened: the places (never "of N") and gaps, the finish against the average, the share of time on each leg, each
 // leg's pace, time, places and gap to the field's average (the strongest marked), the certificate and the organiser's page.
-function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { row: RaceRow; contest: RaceContest | undefined; stats: ContestStats | undefined; allLegs: string[]; w: ResultsWords; locale: string; id: string; claimUi: ClaimUi | null }) {
+function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi, cmpUi }: { row: RaceRow; contest: RaceContest | undefined; stats: ContestStats | undefined; allLegs: string[]; w: ResultsWords; locale: string; id: string; claimUi: ClaimUi | null; cmpUi: CmpUi | null }) {
   const shares = legShares(row);
   const team = !!contest?.team;
   const gap = behindFirst(row, stats), gapAg = team ? "" : behindAgeFirst(row, stats);
@@ -605,11 +704,9 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
         </dl>
       )}
       {dAvg !== null && <p className="rs-sum">{vs(dAvg)}</p>}
-      {(row.tm || row.w) && (
+      {(row.tm || row.cl || row.w) && (
         <p className="rs-sum rs-pair">
-          {row.tm && <bdi>{row.tm}</bdi>}
-          {row.tm && row.w && " · "}
-          {row.w && <bdi>{withText(row, w)}</bdi>}
+          {[row.tm, row.cl, withText(row, w)].filter(Boolean).map((x, n) => <Fragment key={n}>{n ? " · " : ""}<bdi>{x}</bdi></Fragment>)}
         </p>
       )}
       {facts.length > 0 && (
@@ -654,6 +751,11 @@ function RowDetail({ row, contest, stats, allLegs, w, locale, id, claimUi }: { r
             );
           })}
         </ul>
+      )}
+      {cmpUi && (row.secs !== null || row.legs.length > 0) && (
+        <div className="rs-cmpbox">
+          <button type="button" className="rs-claim rs-cmpbtn" aria-pressed={cmpUi.on === row.i} onClick={() => cmpUi.pick(row.i)}><CompareIcon />{cmpUi.label}</button>
+        </div>
       )}
       {claimUi && contest && <ClaimBox row={row} contest={contest} ui={claimUi} w={w} legName={(k) => legName(k, w)} />}
       {(cert || contest?.link) && (

@@ -12,7 +12,7 @@ const who = (s: Session | null) => ({ p_id: s?.id ?? null, p_token: s?.token ?? 
 
 /** Every post the account may read, newest first (each saying whether the account ran in it, `mine`); "signin" without a
  *  session or for one the database no longer takes; null when they could not be read. */
-export async function readResults(s: Session | null, limit = 50): Promise<ResultCard[] | "signin" | null> {
+export async function readResults(s: Session | null, limit = 200): Promise<ResultCard[] | "signin" | null> {
   if (!s) return "signin";
   const r = await rpcServer<unknown>("results_list", { ...who(s), p_limit: limit });
   if (r.status !== 200) return null;
@@ -53,6 +53,15 @@ export async function readNameRows(id: number, s: Session | null, name: string):
   const fs = fsKey(name);
   if (!s || !fs) return [];
   const r = await rpcServer<unknown>("result_rows", { p_rid: id, ...who(s), p: { fs } });
+  const page = r.status === 200 ? readRowsPage(r.data) : null;
+  return page?.ok ? cleanRows(page.rows) : [];
+}
+
+/** A big race's row by its id, for a board opened on it (?row=: a finisher the master search found, 2026-12-10): as the
+ *  database keeps it (lib/results.ts mergeRows reads it); [] when there is no session or no answer. */
+export async function readRowsById(id: number, s: Session | null, ids: string[]): Promise<unknown[]> {
+  if (!s || !ids.length) return [];
+  const r = await rpcServer<unknown>("result_rows", { p_rid: id, ...who(s), p: { ids } });
   const page = r.status === 200 ? readRowsPage(r.data) : null;
   return page?.ok ? cleanRows(page.rows) : [];
 }

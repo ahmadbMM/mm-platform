@@ -1,5 +1,8 @@
-import { bodyOf, contestName, eventOf, resultDate, standingCols, type ResultPost } from "@/lib/results";
+import type { ReactNode } from "react";
+import { bodyOf, contestName, eventOf, pick, resultDate, standingCols, type ResultPost } from "@/lib/results";
+import { SportIcon } from "./RaceBits";
 import type { ResultsWords } from "./Results.text";
+import { sportName, type RrWords } from "./ResultsRework.words";
 
 // One race-results post, as the booking app draws it (rider-results.js _rsfPostHtml): the photo or poster, the event and
 // its date (and "Community members" on a members-only post), the text, the list of places - only the columns some place
@@ -8,6 +11,10 @@ import type { ResultsWords } from "./Results.text";
 // (the page's heading, the pop-up's).
 // On its page, a post with the race's whole results (`board`, lib/results.ts readDetail) leaves its list of places to the
 // results board under it (ResultsBoard.tsx) and adds Original results: the organiser's page of each contest, in a new tab.
+// The top of a race (the Results rework, 2026-12-10, the owner's pick "banner and podium"; the booking app's
+// rider-results.js): on its page (`top`: the title and the star, `rw`: the rework's words) the photo is a banner, then
+// the title with the star, then chips: the sport, the city, the date (and Community members); the event's name stays a
+// line of its own. The podium, the search and Filters follow in the board.
 
 /** The booking app's flag (its _cuIc('flag')): what marks a results post. */
 export const FlagIcon = ({ size = 16 }: { size?: number }) => (
@@ -27,15 +34,29 @@ export const OutIcon = ({ size = 15 }: { size?: number }) => (
   </svg>
 );
 
-export default function ResultView({ post, locale, w, board = false }: { post: ResultPost; locale: string; w: ResultsWords; board?: boolean }) {
+export default function ResultView({ post, locale, w, board = false, top, rw }: { post: ResultPost; locale: string; w: ResultsWords; board?: boolean; top?: ReactNode; rw?: RrWords }) {
+  const city = pick(locale, post.city, post.cityAr);
   const ev = eventOf(post, locale), dt = resultDate(post.date, locale), body = bodyOf(post, locale);
   const orig = board && post.detail ? post.detail.contests.filter((c) => c.link) : [];
   const cols = board && post.detail ? [] : standingCols(post.standings);
   const head = { p: w.place, n: w.name, c: w.cat, t: w.time };
   return (
     <div className="rs-post">
-      {post.photoUrl && <img className="rs-photo" src={post.photoUrl} alt="" decoding="async" />}
-      {(ev || dt || post.membersOnly) && (
+      {post.photoUrl && <img className={top ? "rs-photo rs-banner" : "rs-photo"} src={post.photoUrl} alt="" decoding="async" />}
+      {top}
+      {top && rw ? (
+        <>
+          {(post.sport || city || dt || post.membersOnly) && (
+            <ul className="rs-chips">
+              {post.sport && <li><SportIcon sport={post.sport} size={15} />{sportName(post.sport, rw)}</li>}
+              {city && <li><bdi>{city}</bdi></li>}
+              {dt && <li><bdi>{dt}</bdi></li>}
+              {post.membersOnly && <li className="rs-chip-mem">{w.members}</li>}
+            </ul>
+          )}
+          {ev && <p className="rs-ev"><FlagIcon /><span><bdi>{ev}</bdi></span></p>}
+        </>
+      ) : (ev || dt || post.membersOnly) && (
         <p className="rs-ev">
           <FlagIcon />
           <span>
