@@ -36,6 +36,6 @@ export const farmForMembers = <T extends { kind?: string | null }>(sessions: rea
 /** The kinds a signed-in community member alone sees (farmForMembers): the Farm House Night, the Tee Painting Workshop
  *  since 2026-11-23 (the user: exclusively for community members; the booking app hides it from anyone else), and the
  *  Wednesday Community Ride since 2026-11-25 (the user: "community exclusive event"; lib/wed.ts), and KAUST Triathlon
- *  Transport since 2026-12-02 (members only; lib/ktbus.ts), and the Friday Ride since 2026-12-06 (its tag's holders who are
- *  members: the tag is checked by the database's own read, lib/rides.ts taggedRides, and membership here; lib/fri.ts). */
-export const MEMBERS_EYES: ReadonlySet<string> = new Set(["farm", "paint", "wed", "ktbus", "fri"]);
+ *  Transport since 2026-12-02 (members only; lib/ktbus.ts). Not the Friday Ride: everyone sees it since 2026-12-10, its tag's
+ *  holders alone book it (lib/fri.ts). */
+export const MEMBERS_EYES: ReadonlySet<string> = new Set(["farm", "paint", "wed", "ktbus"]);

@@ -15,8 +15,8 @@ import { Sar } from "./Sar";
 
 export type LockerLine = { rowId: string; who: string | null; text: string; amount: number | null };
 
-export default function TicketLockers({ sessionId, day, ids, locale, lines, heading, w, sarWord }: {
-  sessionId: string; day: string; ids: string[]; locale: string; lines: LockerLine[]; heading: string; w: ManageWords; sarWord: string;
+export default function TicketLockers({ sessionId, day, ids, locale, lines, w, sarWord }: {
+  sessionId: string; day: string; ids: string[]; locale: string; lines: LockerLine[]; w: ManageWords; sarWord: string;
 }) {
   const router = useRefresh();
   const { ctx, reload } = useManage(sessionId, true);
@@ -46,7 +46,8 @@ export default function TicketLockers({ sessionId, day, ids, locale, lines, head
         const can = !!r && !!row && !row.paid;
         return (
           <div key={`lk-${rowId}`} className="tk-addons tk-lk-line">
-            <p className="tk-addons-h">{mine[0].who && <><bdi>{mine[0].who}</bdi> · </>}{heading}</p>
+            {/* the chip names the locker; a party's says whose it is (bk9 item 3) */}
+            {mine[0].who && <p className="tk-addons-h"><bdi>{mine[0].who}</bdi></p>}
             {mine.map((l, i) => (
               <div key={i} className="tk-ad">
                 <span className="tk-ad-n"><bdi>{l.text}</bdi></span>

@@ -50,7 +50,7 @@ export default function XpHero({ session: s, locale, today, words }: XpHeroProps
         {(s.status !== "open" || s.early || s.members || who) && (
           <p className="xpl-hero-marks">
             <StatusWord s={s} words={words} />
-            {s.members && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
+            {s.members && s.kind !== "t100r" && s.kind !== "fri" && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
             {who && <span className="xpl-mark">{who}</span>}
           </p>
         )}

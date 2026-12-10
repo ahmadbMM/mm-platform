@@ -8,6 +8,8 @@ import ManageEdit, { FarmDrop } from "./ManageEdit";
 import ManageAddons from "./ManageAddons";
 import ManageMove from "./ManageMove";
 import { LockerDialog } from "./LockerPick";
+import { ManageDialog } from "./ManageDialog";
+import { TicketShare } from "./TicketParts";
 import { announce, useManage, useRefresh, type BookingChange } from "./manage-client";
 
 // The ticket's own changes, made on the website (the user, 2026-11-19: "make sure all customers can do everything they want
@@ -20,19 +22,43 @@ import { announce, useManage, useRefresh, type BookingChange } from "./manage-cl
 // through the booking app's token-checked functions (app/api/booking/*). After a change the page is drawn again
 // (router.refresh) and a page that drew the ticket itself hears of it ("mm:booking-changed"); the ticket says what happened
 // in its own place: a cancelled booking turns into one Cancelled chip with nothing to press.
+// After the booking app's Bookings research (bk9, 2026-12-09, the owner's Q2): the ticket's face keeps Directions (and the
+// Live map, and the Wallet where it is offered) and one More button; More opens a centred pop-up titled with the booking's
+// event and date holding Calendar (not on a waitlist), Share, then the changes above under the rules they had, Cancel (or
+// Leave waitlist) last. A tap on a change closes the pop-up and opens its own dialog; Share stays and says Copied. The cancel
+// dialog names the booking it cancels (event, date and time, the party's names).
 
-export type ManageText = { edit: string; reschedule: string; cancel: string; leaveWl: string; vlEdit: string; cancelled: string; sarWord: string };
+export type ManageText = { edit: string; reschedule: string; cancel: string; leaveWl: string; vlEdit: string; cancelled: string; sarWord: string;
+  more: string; calendar: string; share: string; copied: string; close: string };
 
+const Dots = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5.5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="18.5" cy="12" r="1.8" /></svg>
+);
+const CalIc = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+  </svg>
+);
 const Again = () => (
   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
   </svg>
 );
 
-type Open = null | "cancel" | "edit" | "farm" | "addons" | "move" | "locker";
+type Open = null | "menu" | "cancel" | "edit" | "farm" | "addons" | "move" | "locker";
 
-export default function TicketManage({ sessionId, day, ids, locale, allWl, noBike, can, vlEdit, t, w, typeNames, cancel = null }: {
+export default function TicketManage({ sessionId, day, ids, locale, allWl, noBike, can, vlEdit, t, w, typeNames, change = true, title, who = "", cal = null, share = null, cancel = null }: {
   sessionId: string; day: string; ids: string[]; locale: string; allWl: boolean; noBike: boolean;
+  /** Whether the booking can still be changed (a seat or a waitlist place ahead): the changes and Cancel in the pop-up. */
+  change?: boolean;
+  /** The pop-up's title and the cancel dialog's first line: the event, its date and time. */
+  title: string;
+  /** The party's names, for the cancel dialog. */
+  who?: string;
+  /** Calendar: the .ics as a data link and its file name; none on a waitlist. */
+  cal?: { href: string; download: string } | null;
+  /** Share: what is said and the link sent; none for no Share. */
+  share?: { text: string; url: string } | null;
   /** What this ticket offers (TicketCard decides it by the kind, as the booking app's ticket does). */
   can: { edit: boolean; farm: boolean; move: boolean; extras: boolean };
   vlEdit: string | null; t: ManageText; w: ManageWords; typeNames: Record<string, string>;
@@ -42,7 +68,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
 }) {
   const router = useRefresh();
   const box = useRef<HTMLDivElement>(null);
-  const { ctx, error, reload } = useManage(sessionId, true);
+  const { ctx, error, reload } = useManage(sessionId, change);
   const [open, setOpen] = useState<Open>(null);
   const [wait, setWait] = useState<Open>(null);
   const [done, setDone] = useState<null | "cancelled" | "moved" | "movedWl">(null);
@@ -59,7 +85,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   }
   const mark = (state: string) => box.current?.closest(".tk-card")?.setAttribute("data-state", state);
 
-  if (done === "cancelled") return <div className="tk-manage" ref={box}><span className="tk-cx-chip" role="status">{t.cancelled}</span></div>;
+  if (done === "cancelled") return <div className="tk-manage" ref={box}><span className="tk-cx-chip you" role="status">{t.cancelled}</span></div>;
   if (done) return <div className="tk-manage" ref={box}><span className="tk-stc-ok" role="status"><TickIcon size={16} />{done === "movedWl" ? w.rsWl : w.rsDone}</span></div>;
 
   // the session's live rows that are this ticket's (a Victory Lap Singles and Doubles place on one session are two tickets)
@@ -74,19 +100,28 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   const editOn = can.farm ? (ctx ? ctx.rows.length > 1 : ids.length > 1) : can.edit && (!ctx || ctx.session.bike || ctx.party);
   const busy = (x: Open) => (wait === x ? { "aria-busy": true as const } : {});
 
+  if (!change && !cal && !share) return null;
   return (
     <div className="tk-manage" ref={box}>
-      {vlEdit && <a className="tk-btn solid" href={vlEdit}>{t.vlEdit}</a>}
-      {editOn && <button type="button" className="tk-btn solid" aria-haspopup="dialog" {...busy(can.farm ? "farm" : "edit")} onClick={() => show(can.farm ? "farm" : "edit")}>{t.edit}</button>}
-      {can.move && <button type="button" className="tk-btn" aria-haspopup="dialog" {...busy("move")} onClick={() => show("move")}><Again /> {t.reschedule}</button>}
-      {extras && <button type="button" className="tk-btn" aria-haspopup="dialog" onClick={() => show("addons")}>{w.adBtn}</button>}
-      {lkOn && <button type="button" className="tk-btn" aria-haspopup="dialog" onClick={() => show("locker")}>{w.lkAdd}</button>}
-      {cancel ?? <button type="button" className="tk-btn red" aria-haspopup="dialog" {...busy("cancel")} onClick={() => show("cancel")}>{allWl ? t.leaveWl : t.cancel}</button>}
-      {/* the booking could not be read: said under the buttons (nothing of it is live any more, or no answer) */}
-      {open && !ctx && error && <p className="tk-stc-err" role="alert">{error === "gone" ? w.notLive : error === "signin" ? w.signin : w.failed}</p>}
-      {ctx && (
+      <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onClick={() => setOpen("menu")}><Dots />{t.more}</button>
+      {/* the booking could not be read: said under the button (nothing of it is live any more, or no answer) */}
+      {open && open !== "menu" && !ctx && error && <p className="tk-stc-err" role="alert">{error === "gone" ? w.notLive : error === "signin" ? w.signin : w.failed}</p>}
+      <ManageDialog open={open === "menu"} onClose={() => setOpen((o) => (o === "menu" ? null : o))} title={title} closeLabel={t.close} className="tk-acts-dlg" keep>
+        <div className="tk-acts-list">
+          {cal && <a className="tk-act" href={cal.href} download={cal.download} onClick={() => setTimeout(() => setOpen(null), 0)}><CalIc /><span>{t.calendar}</span></a>}
+          {share && <TicketShare wide text={share.text} url={share.url} label={t.share} copied={t.copied} />}
+          {change && vlEdit && <a className="tk-act" href={vlEdit}><span>{t.vlEdit}</span></a>}
+          {change && editOn && <button type="button" className="tk-act" {...busy(can.farm ? "farm" : "edit")} onClick={() => show(can.farm ? "farm" : "edit")}><span>{t.edit}</span></button>}
+          {change && can.move && <button type="button" className="tk-act" {...busy("move")} onClick={() => show("move")}><Again /><span>{t.reschedule}</span></button>}
+          {change && extras && <button type="button" className="tk-act" onClick={() => show("addons")}><span>{w.adBtn}</span></button>}
+          {change && lkOn && <button type="button" className="tk-act" onClick={() => show("locker")}><span>{w.lkAdd}</span></button>}
+          {/* staging: a place paid online is cancelled by its own button (TicketPayCancel) */}
+          {change && (cancel ?? <button type="button" className="tk-act tk-act-red" {...busy("cancel")} onClick={() => show("cancel")}><span>{allWl ? t.leaveWl : t.cancel}</span></button>)}
+        </div>
+      </ManageDialog>
+      {ctx && change && (
         <>
-          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length} allWl={allWl} noBike={noBike}
+          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length} allWl={allWl} noBike={noBike} what={title} who={who}
             reasons={ctx.reasons} w={w} onDone={() => { setOpen(null); setDone("cancelled"); mark("cancelled"); changed("cancel"); }} />
           {can.edit && <ManageEdit open={open === "edit"} onClose={() => setOpen(null)} ctx={ctx} reload={reload} w={w} typeNames={typeNames} sarWord={t.sarWord} locale={locale}
             onDone={() => { setOpen(null); changed("edit"); }} />}

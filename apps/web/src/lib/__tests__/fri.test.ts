@@ -1,57 +1,63 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 import ExperienceSteps from "@/components/experiences/ExperienceSteps";
-import { EVENT_OF, rentsBikes } from "../event-info";
-import { FEATURE_OK, FEATURED_KINDS, featuredOf, kindNames, loadRides, resetRides, rideKind, TAGGED_KINDS, taggedRides, toSession, withTagged, withoutTagged, type RideSession } from "../rides";
+import { EVENT_OF, infoDistance, infoWho, membersOnlyDate, rentsBikes } from "../event-info";
+import { FEATURE_OK, FEATURED_KINDS, featuredOf, kindNames, loadRides, resetRides, rideKind, toSession, type RideSession } from "../rides";
 import { resetSiteContent } from "../site";
 import { BIKE_KINDS } from "../bike-kinds";
 import { KIND_ORDER, hasKindArt } from "../kind-theme";
-import { gathers, hasRideGroups, maxRiders } from "../booking";
-import { liveSession, payableOnline } from "../booking-server";
+import { gathers, hasRideGroups, maxRiders, needsBike, refusalOf, regSteps, waiverKind } from "../booking";
+import { moveRefusal } from "../booking-manage";
+import { bookingAccount, liveSession, makeBooking, payableOnline, type BookInput } from "../booking-server";
 import { kindById, meetsAt, ticketSession } from "../tickets";
 import { WED_MEET_URL, wedMeetUrl } from "../wed";
-import { FRI_TAG, isFri } from "../fri";
+import { FRI_KM, FRI_TAG, friKm, isFri } from "../fri";
 import { farmForMembers, MEMBERS_EYES } from "../farm";
 import { xpKindFor, xpSeenBy } from "../xp/kinds";
 import { buildXpSessions, resolveXp, xpKindShown, xpPublic } from "../xp/session";
 import { xpFacts } from "../xp/facts";
 import { xpSitemapPaths } from "../xp/kind-sitemap";
-import { FRI_NAME, friAbout, friName } from "@/content/fri-words";
+import { FRI_NAME, friAbout, friName, friWho } from "@/content/fri-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { xpSchema } from "@/content/pages/xp";
 import { serverL } from "@/i18n/dicts";
 import ExperiencesPage from "../../app/[locale]/experiences/page";
 
-// The Friday Ride (the booking app, 2026-12-06; lib/fri.ts): the Wednesday Community Ride's twin for the holders of the
-// Friday Ride tag who are community members. The database gives a tag-gated row to its holders alone (list_sessions with
-// the account's token; the table's RLS to staff alone), so the site lists one only from the account's own read and never
-// from the public copy kept for everyone; and to a holder who is not a member, nothing.
+// The Friday Ride (the booking app, 2026-12-06; lib/fri.ts), as the user changed it on 2026-12-10: "for the friday ride i
+// want it to under the micromobility experiences card and only people with the tag to be able to register for it", and
+// "don't add the bike step". Its sessions carry no required_tag_id, so the public read gives them to everyone; the
+// database refuses a booking on one from anyone but a Friday Ride tag holder (FRI_TAG), member or not, and fri_holder
+// answers whether an account may book it. Riders bring their own bikes: no bike step, nothing rented, no charge.
 
-// cookies() holds the account's cookie a test sets, or none; community_member answers `member`, and list_sessions with the
-// account's token gives the Friday rows to a holder alone, as the database does.
+// cookies() holds the account's cookie a test sets, or none; community_member answers `member`.
 const jar = vi.hoisted(() => ({ account: "", member: false, holder: false }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
 
 const MAP = "https://maps.app.goo.gl/pdcMn1mGcCdabia7A?g_st=ic";
+const FRI_MAP = "https://maps.app.goo.gl/C9xTPm2dJPRsnoXk8?g_st=ic";
+// a Friday Ride as the booking app saves one since 2026-12-10: no tag on the row, free, its own times, 60 km, its own point
 const FR = {
   id: "2099-12-11-fr", session_date: "2099-12-11", day: "Friday", status: "open", event_kind: "community", ride_kind: "fri", title: "Friday Ride",
-  title_ar: "جولة الجمعة", open_to_all: false, paid_ride: true, needs_approval: false, hide_queue: true, price: null, capacity: 500, spots: null,
-  bike_slots: '{"_time":"06:00 - 06:30"}', location: null, meet_url: null, description: null, required_tag_id: FRI_TAG,
+  title_ar: "جولة الجمعة", open_to_all: false, paid_ride: false, needs_approval: false, hide_queue: true, price: null, capacity: 500, spots: null,
+  bike_slots: '{"_time":"05:30 - 06:00","_km":{"all":60}}', location: null, meet_url: FRI_MAP, description: null, required_tag_id: null,
 };
 const SAT = { id: "2099-12-12", session_date: "2099-12-12", day: "Saturday", status: "open", event_kind: "community", ride_kind: "saturday", title: null, open_to_all: false, paid_ride: false, needs_approval: true, capacity: 40, bike_slots: '{"_time":"05:45 - 06:15"}', location: null, meet_url: null };
 const ACCOUNT = "c1~a1b2c3d4e5f6a7b8c9d0";
 const PRICES = [{ type: "Road", price: 75 }, { type: "Hybrid", price: 57.5 }, { type: "Mountain", price: 57.5 }, { type: "Kids", price: 57.5 }];
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 
-/** The database as the site reads it: `pub` is what list_sessions gives with no account (or the table to the public key),
- *  and with the account's token the Friday rows come back only while `jar.holder` is set. */
-const db = (pub: unknown[], gated: unknown[] = [FR]) => vi.fn(async (url: string, init?: RequestInit) => {
-  if (url.includes("/rpc/list_sessions")) {
-    const body = JSON.parse(String(init?.body ?? "{}")) as { p_id?: string | null };
-    if (body.p_id && url.includes("required_tag_id=not.is.null")) return json(jar.holder ? gated : []);
-    return json(pub);
-  }
+/** The database as the site reads it: the sessions to everyone; community_member answers `jar.member`, fri_holder
+ *  `jar.holder`; a booking is stored and its entries kept in `made`. */
+const made: Record<string, unknown>[][] = [];
+const db = (pub: unknown[]) => vi.fn(async (url: string, init?: RequestInit) => {
+  if (url.includes("/rpc/list_sessions")) return json(pub);
   if (url.includes("/rpc/community_member")) return json(!!jar.account && jar.member);
+  if (url.includes("/rpc/fri_holder")) return json(jar.holder);
+  if (url.includes("/rpc/customer_create_booking")) {
+    const b = JSON.parse(String(init?.body ?? "{}")) as { p_entries: Record<string, unknown>[] };
+    made.push(b.p_entries);
+    return json([{ id: "b1", status: "waiting" }]);
+  }
   if (url.includes("/ride_prices")) return json(PRICES);
   if (init?.method === "HEAD") return new Response(null, { status: 200, headers: { "content-range": "0-0/0" } });
   return json([]);
@@ -75,57 +81,83 @@ const friOf = (p: Props) => p.events.flatMap((e) => e.sessions).find((s) => s.ki
 beforeEach(() => {
   resetRides(); resetSiteContent();
   jar.account = ""; jar.member = false; jar.holder = false;
+  made.length = 0;
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("the Friday Ride's kind", () => {
-  it("is a community bike ride of its own, members only, paid by the bike, gathering then starting, never featured as made", () => {
+  it("is a community ride of its own on the riders' own bikes: free, gathering then starting, never featured as made", () => {
     expect(rideKind({ ride_kind: "fri", event_kind: "community" })).toBe("fri");
-    expect(rideKind({ ride_kind: "fri", event_kind: null })).toBe("jcc");
     const s = toSession(FR)!;
-    expect(s).toMatchObject({ kind: "fri", members: true, free: false, price: null, gather: true, collect: null, approval: false, featured: false, times: ["06:00", "06:30"], noCarbon: true });
+    expect(s).toMatchObject({ kind: "fri", members: true, free: true, price: null, gather: true, collect: null, approval: false, featured: false, times: ["05:30", "06:00"], km: 60, meetUrl: FRI_MAP });
     expect(isFri(s)).toBe(true);
-    expect(FEATURE_OK).toContain("fri"); // staff's switch alone, as the Wednesday ride
+    expect(FEATURE_OK).toContain("fri");
     expect(FEATURED_KINDS).not.toContain("fri");
-    expect(featuredOf("fri", '{"_time":"06:00 - 06:30"}')).toBe(false);
+    expect(featuredOf("fri", FR.bike_slots)).toBe(false);
+    // still a ride (it counts towards Your rides), but no bike is rented on it
     expect(BIKE_KINDS.has("fri")).toBe(true);
-    expect(rentsBikes("fri")).toBe(true);
+    expect(rentsBikes("fri")).toBe(false);
     expect(EVENT_OF.fri).toBe("community");
     expect(KIND_ORDER.at(-1)).toBe("fri");
     expect(hasKindArt("fri")).toBe(false);
-    expect(MEMBERS_EYES.has("fri")).toBe(true);
-    expect(TAGGED_KINDS).toEqual(["fri"]);
+    expect(MEMBERS_EYES.has("fri")).toBe(false);
     expect(FRI_TAG).toBe("tag_friday");
   });
-  it("meets at the Saturday ride's start point when its row names no map, and at its own when it does", () => {
+  it("rides the distance staff set, 60 km when none is", () => {
+    expect(FRI_KM).toBe(60);
+    expect(friKm(FR.bike_slots)).toBe(60);
+    expect(friKm('{"_km":{"all":45}}')).toBe(45);
+    expect(friKm({ _km: { all: 70 } })).toBe(70);
+    expect(friKm(null)).toBe(60);
+    expect(friKm('{"_km":{"all":0}}')).toBe(60);
+    expect(toSession({ ...FR, bike_slots: '{"_time":"05:30 - 06:00"}' })?.km).toBe(60);
+    expect(infoDistance("fri", "{0} km", 60)).toBe("60 km");
+    expect(infoDistance("wed", "{0} km", 60)).toBeNull();
+  });
+  it("meets at its own point, and at the Saturday ride's start point when its row names no map", () => {
     expect(toSession({ ...FR, location: null, meet_url: null })?.meetUrl).toBe(MAP);
     expect(WED_MEET_URL).toBe(MAP);
     expect(wedMeetUrl("fri", null)).toBe(MAP);
-    expect(wedMeetUrl("fri", "https://maps.example.test/x")).toBe("https://maps.example.test/x");
+    expect(wedMeetUrl("fri", FRI_MAP)).toBe(FRI_MAP);
   });
-  it("is booked as the Wednesday ride: one place a member, no ride groups, paid at the desk, never online", () => {
+  it("is booked with no bike step: one place, straight to the review, the activity waiver, never paid online", () => {
     const live = liveSession({ ...FR, day: "Friday" }, "2099-12-01")!;
-    expect(live).toMatchObject({ kind: "fri", community: true, members: true, free: false, approval: false });
+    expect(live).toMatchObject({ kind: "fri", community: true, members: true, free: true, approval: false });
+    expect(needsBike(live)).toBe(false);
+    expect(regSteps(live)).toEqual([1, 3]);
+    expect(waiverKind(live)).toBe("activity");
     expect(gathers(live)).toBe(true);
     expect(hasRideGroups(live)).toBe(false);
     expect(maxRiders(live, 0)).toBe(1);
     expect(payableOnline(live)).toBe(false);
   });
-  it("is told by its id's mark, and its ticket gathers, rides a bike and meets at the meeting point", () => {
+  it("is told by its id's mark, and its ticket gathers and meets at the meeting point, with no bike handed out", () => {
     expect(kindById(FR.id)).toBe("fri");
     const t = ticketSession(FR)!;
-    expect(t).toMatchObject({ kind: "fri", bikes: true, gathers: true, free: false, meetUrl: MAP });
+    expect(t).toMatchObject({ kind: "fri", bikes: false, gathers: true, free: true, meetUrl: FRI_MAP });
     expect(meetsAt(t)).toBe(true);
   });
-  it("is named by the server's words alone: never a field of the Website editor, whose schema is public", () => {
+  it("says who books it (its tag's holders) and reads its Details to everyone", () => {
+    const w = { all: "Everyone", members: "Community members", members18: "", petromin: "", vlap: "", fri: "Friday Ride tag holders" };
+    expect(infoWho(toSession(FR)!, w)).toBe("Friday Ride tag holders");
+    expect(infoWho({ kind: "fri", members: false }, w)).toBe("Friday Ride tag holders");
+    expect(membersOnlyDate(toSession(FR)!)).toBe(false);
+  });
+  it("is named by the server's words alone, never a field of the Website editor", () => {
     const tx = serverL("en"), ar = serverL("ar");
     expect(friName(tx)).toBe("Friday Ride");
     expect(FRI_NAME).toBe("Friday Ride");
     expect(friName(ar)).toBe("جولة الجمعة");
     expect(friName(serverL("fr"))).toBe("Sortie du vendredi");
-    expect(friAbout(tx)).toMatch(/^A Friday ride with the community .* We meet at \{gather\} and ride at \{start\}\./);
+    expect(friWho(tx)).toBe("Friday Ride tag holders");
+    expect(friWho(ar)).toBe("حاملو وسم جولة الجمعة");
+    expect(friWho(serverL("es"))).toBe("Titulares de la etiqueta Recorrido del viernes");
+    expect(friAbout(tx)).toBe("A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.");
+    for (const l of ["de", "ja", "zh", "ur"]) expect(friAbout(serverL(l)), l).toMatch(/\{gather\}.*\{start\}/s);
+    // nothing about bikes or their rental (the user, 2026-12-10)
+    for (const l of ["en", "ar", "de", "fr"]) expect(friAbout(serverL(l)), l).not.toMatch(/bike|rent|دراج|Rad|vélo/i);
     expect(kindNames({}).fri).toBe("");
     for (const schema of [experiencesSchema, xpSchema]) {
       const s = JSON.stringify(schema);
@@ -136,76 +168,68 @@ describe("the Friday Ride's kind", () => {
 });
 
 describe("the public read", () => {
-  it("never holds a Friday Ride, even one saved without its tag", async () => {
-    const f = db([SAT, { ...FR, required_tag_id: null }]);
+  it("holds the Friday Ride's dates, for everyone", async () => {
+    const f = db([SAT, FR]);
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2099-12-01T09:00:00Z"));
-    expect(r?.sessions.map((s) => s.id)).toEqual([SAT.id]);
-    expect(withoutTagged([{ kind: "fri" }, { kind: "wed" }])).toEqual([{ kind: "wed" }]);
+    expect(r?.sessions.map((s) => s.id).sort()).toEqual([FR.id, SAT.id].sort());
   });
 });
 
-describe("the account's own read (taggedRides)", () => {
-  const at = Date.parse("2099-12-01T09:00:00Z");
-  it("is never made without an account", async () => {
-    const f = db([SAT]);
-    expect(await taggedRides(null, f as unknown as typeof fetch, at)).toEqual([]);
-    expect(f).not.toHaveBeenCalled();
-  });
-  it("asks list_sessions with the account's token for the gated Friday dates ahead, and keeps only those", async () => {
+describe("booking the Friday Ride", () => {
+  const acct = { id: "c1", token: "t1", name: "Sara Ali", profile: { name: "Sara Ali" } };
+  const input: BookInput = { sessionId: FR.id, riders: [{ name: "", height: "", type: "" }], group: null, addons: [], promo: null, waiver: true, payNow: false, wallet: false, seatOnly: true };
+  it("tells the steps whether the account may book it (fri_holder)", async () => {
     jar.holder = true;
-    const f = db([SAT], [FR, SAT]); // a row of another kind the answer should not carry is dropped all the same
-    const got = await taggedRides({ id: "c1", token: "t1" }, f as unknown as typeof fetch, at);
-    expect(got.map((s) => s.id)).toEqual([FR.id]);
-    const [url, init] = f.mock.calls[0] as [string, RequestInit];
-    expect(url).toContain("/rest/v1/rpc/list_sessions?");
-    expect(url).toContain("ride_kind=in.(fri)");
-    expect(url).toContain("required_tag_id=not.is.null");
-    expect(url).toContain("session_date=gte.2099-12-01");
-    expect(JSON.parse(String(init.body))).toEqual({ p_id: "c1", p_token: "t1" });
+    expect((await bookingAccount(acct, db([FR]) as unknown as typeof fetch)).fri).toBe(true);
+    jar.holder = false;
+    expect((await bookingAccount(acct, db([FR]) as unknown as typeof fetch)).fri).toBe(false);
   });
-  it("gives a non-holder nothing, and a failed read reads as nothing", async () => {
-    expect(await taggedRides({ id: "c1", token: "t1" }, db([SAT]) as unknown as typeof fetch, at)).toEqual([]);
-    const down = vi.fn(async () => json({ message: "down" }, 500));
-    expect(await taggedRides({ id: "c1", token: "t1" }, down as unknown as typeof fetch, at)).toEqual([]);
+  it("is refused to an account without the tag, member or not, and nothing is booked", async () => {
+    for (const member of [true, false]) {
+      jar.account = ACCOUNT; jar.member = member; jar.holder = false;
+      const f = db([FR]);
+      const r = await makeBooking(acct, input, "2099-12-01", f as unknown as typeof fetch);
+      expect(r).toEqual({ ok: false, error: "fri_tag" });
+      expect(made).toEqual([]);
+      expect(f.mock.calls.some(([u]) => String(u).includes("/rpc/fri_holder"))).toBe(true);
+    }
   });
-  it("is added to the public copy, once, in date order, for that request alone", () => {
-    const sat = toSession(SAT)!, fri = toSession(FR)!, stray = { ...fri, id: "2099-12-04-fr", date: "2099-12-04" };
-    expect(withTagged({ prices: [], sessions: [sat] }, [])).toEqual({ prices: [], sessions: [sat] });
-    expect(withTagged({ prices: [], sessions: [sat, stray] }, [fri])?.sessions.map((s) => s.id)).toEqual([FR.id, SAT.id]);
-    expect(withTagged(null, [fri])?.sessions.map((s) => s.id)).toEqual([FR.id]);
+  it("is booked by a holder who is not a member, on their own bike: no type, no height, no price", async () => {
+    jar.account = ACCOUNT; jar.member = false; jar.holder = true;
+    const r = await makeBooking(acct, input, "2099-12-01", db([FR]) as unknown as typeof fetch);
+    expect(r.ok).toBe(true);
+    expect(made).toHaveLength(1);
+    expect(made[0]).toHaveLength(1);
+    expect(made[0][0]).toMatchObject({ name: "Sara Ali", type_preference: "None", size: "", height: null, session_id: FR.id, status: "waiting" });
+    expect(made[0][0]).not.toHaveProperty("price");
+  });
+  it("words the database's own refusal as the booking app does", () => {
+    const e = { code: "P0001", message: "The Friday Ride is for Friday Ride tag holders.", details: "FRI_TAG" };
+    expect(refusalOf(e)).toBe("fri_tag");
+    expect(moveRefusal(e)).toBe("fri_tag");
   });
 });
 
 describe("the Friday Ride on Experiences", () => {
-  it("is nowhere for a visitor not signed in, a member without the tag, or a holder who is not a member", async () => {
-    for (const [account, member, holder] of [["", false, false], [ACCOUNT, true, false], [ACCOUNT, false, true], [ACCOUNT, false, false]] as const) {
+  it("is a date inside MicroMobility Experiences for every visitor, signed in or not, member or holder or neither", async () => {
+    for (const [account, member, holder] of [["", false, false], [ACCOUNT, true, false], [ACCOUNT, false, true], [ACCOUNT, false, false], [ACCOUNT, true, true]] as const) {
       jar.account = account; jar.member = member; jar.holder = holder;
-      const p = await experiences([SAT]);
-      expect(friOf(p), `${account} ${member} ${holder}`).toBeUndefined();
-      const all = JSON.stringify(p);
-      expect(all).not.toContain("Friday Ride");
-      expect(all).not.toContain(FR.id);
-      expect(all).not.toContain("A Friday ride");
+      const p = await experiences([SAT, FR]);
+      const s = friOf(p);
+      expect(s, `${account} ${member} ${holder}`).toBeDefined();
+      expect(p.featured).toEqual([]);
+      expect(s).toMatchObject({ kind: "fri", name: "Friday Ride", members: true, free: false, paid: false, left: null }); // no Free chip (the user, 2026-12-10: "hide the free chip on the friday ride")
+      expect(s!.when).toEqual({ gather: true, a: "5:30 AM", b: "6 AM" });
+      expect(s!.here).toMatch(/\/experiences\?ev=community&session=2099-12-11-fr$/);
+      expect(s!.info.text).toBe("A Friday ride with the community. We meet at 5:30 AM at the meeting point and set off at 6 AM.");
+      expect(s!.info).toMatchObject({ who: "Friday Ride tag holders", place: "Meeting point", map: FRI_MAP, distance: "60 km", places: null });
     }
   });
-  it("is a date inside MicroMobility Experiences for a member who holds the tag: not featured, booked here, gathering then starting", async () => {
-    jar.account = ACCOUNT; jar.member = true; jar.holder = true;
-    const p = await experiences([SAT]);
-    expect(p.featured).toEqual([]);
-    const s = friOf(p)!;
-    expect(s).toMatchObject({ kind: "fri", name: "Friday Ride", members: true, free: false, paid: true, left: null });
-    expect(s.when).toEqual({ gather: true, a: "6 AM", b: "6:30 AM" });
-    expect(s.here).toMatch(/\/experiences\?ev=community&session=2099-12-11-fr$/);
-    expect(s.info.text).toBe("A Friday ride with the community from the Saturday Social Ride’s start point. We meet at 6 AM and ride at 6:30 AM. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.");
-    expect(s.info).toMatchObject({ place: "Meeting point", map: MAP, distance: null, places: null });
-  });
   it("is named in Arabic by its Arabic title, and in German from the dictionary", async () => {
-    jar.account = ACCOUNT; jar.member = true; jar.holder = true;
-    expect(friOf(await experiences([SAT], "ar"))?.name).toBe("جولة الجمعة");
-    resetRides();
-    vi.stubGlobal("fetch", db([SAT], [{ ...FR, title: null }]));
-    const de = (findAll(await ExperiencesPage({ params: Promise.resolve({ locale: "de" }) }), ExperienceSteps)[0] as ReactElement<Props>).props;
-    expect(friOf(de)?.name).toBe("Freitagsausfahrt");
+    expect(friOf(await experiences([SAT, FR], "ar"))?.name).toBe("جولة الجمعة");
+    const de = friOf(await experiences([SAT, { ...FR, title: null }], "de"));
+    expect(de?.name).toBe("Freitagsausfahrt");
+    expect(de?.info.who).toBe("Inhaber des Freitagsausfahrt-Tags");
   });
 });
 
@@ -217,41 +241,32 @@ describe("the Friday Ride in the rebuilt Experiences", () => {
     names, enNames: names, venue: { meetingPoint: "Meeting point", venueCircuit: "Jeddah Corniche Circuit", venueJyc: "Jeddah Yacht Club" }, circuitMap: "https://maps.example/jcc",
   });
   const fri = toSession(FR)!, sat = toSession(SAT)!;
-  it("lists a holder's date to a member alone, at its own address, never featured or public", () => {
-    expect(build([sat, fri], false).map((s) => s.kind)).toEqual(["saturday"]);
-    const xs = build([sat, fri], true);
-    const s = xs.find((x) => x.kind === "fri")!;
-    expect(s).toMatchObject({ slug: "friday-ride", href: "/experiences/friday-ride/2099-12-11", bookHref: "/experiences/friday-ride/2099-12-11/book", featured: false, members: true, gather: "06:00", start: "06:30" });
-    expect(xpPublic(s)).toBe(false);
+  it("lists its date to everyone, at its own address, never featured, with nothing to choose before the review", () => {
+    for (const member of [false, true]) {
+      const s = build([sat, fri], member).find((x) => x.kind === "fri")!;
+      expect(s).toMatchObject({ slug: "friday-ride", href: "/experiences/friday-ride/2099-12-11", bookHref: "/experiences/friday-ride/2099-12-11/book", featured: false, members: true, gather: "05:30", start: "06:00" });
+      expect(xpPublic(s)).toBe(false); // open_to_all false: no share preview or schema.org data, as any members' date
+    }
+    expect(xpKindFor("fri")).toMatchObject({ seen: "all", riders: false, here: true, unit: null });
   });
-  it("has a kind page only for a member listed a date of it: never for anyone else, nor between dates", () => {
-    const member = { member: true, petromin: false }, nobody = { member: false, petromin: false };
-    const withDate = resolveXp(build([sat, fri], true), "friday-ride")!;
-    expect(xpKindShown(withDate, member)).toBe(true);
-    const noDate = resolveXp(build([sat], true), "friday-ride")!;
-    expect(noDate.kind.kind).toBe("fri");
-    expect(xpKindShown(noDate, member)).toBe(false);
-    expect(xpKindShown(resolveXp(build([sat, fri], false), "friday-ride")!, nobody)).toBe(false);
-    expect(xpSeenBy(xpKindFor("fri"), nobody)).toBe(false);
-    // the Wednesday ride, a members' kind with a name of its own, keeps its page between dates
-    expect(xpKindShown(resolveXp(build([sat], true), "wednesday-ride")!, member)).toBe(true);
+  it("has a kind page for anyone while a date of it is listed, and none between dates (its name is the server's)", () => {
+    const nobody = { member: false, petromin: false };
+    expect(xpSeenBy(xpKindFor("fri"), nobody)).toBe(true);
+    expect(xpKindShown(resolveXp(build([sat, fri], false), "friday-ride")!, nobody)).toBe(true);
+    expect(xpKindShown(resolveXp(build([sat], false), "friday-ride")!, nobody)).toBe(false);
   });
   it("is never in the sitemap", () => {
     const content = { "experiences.v2": true } as never;
     const yoga = toSession({ ...SAT, id: "2099-12-13-yg", ride_kind: "yoga", open_to_all: true })!;
-    // even a Friday date open to all (never saved so) names no page: its kind is no public kind
-    const open = { ...fri, members: false };
-    expect(xpSitemapPaths(content, [sat, yoga, open], NOW)).toEqual(["/experiences/yoga"]);
+    expect(xpSitemapPaths(content, [sat, yoga, { ...fri, members: false }], NOW)).toEqual(["/experiences/yoga"]);
   });
-  it("says its About only to a member listed a date of it, and a helmet with every bike", () => {
+  it("says its About with a date of it listed, to anyone, and promises nothing with a bike", () => {
     expect(xpFacts(null, "en").kinds.fri.about).toBe("");
-    expect(xpFacts(null, "en", { member: true }).kinds.fri.about).toBe("");
-    expect(xpFacts(null, "en", { member: false, fri: true }).kinds.fri.about).toBe("");
-    expect(xpFacts(null, "en", { member: true, fri: true }).kinds.fri.about).toMatch(/^A Friday ride with the community/);
-    expect(xpFacts(null, "en").kinds.fri.included).toEqual(["Helmet"]);
-    expect(xpFacts(null, "ar").kinds.fri.included).toEqual(["خوذة"]);
+    expect(xpFacts(null, "en", { member: false, fri: true }).kinds.fri.about).toBe("A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.");
+    expect(xpFacts(null, "en").kinds.fri.included).toEqual([]);
   });
-  it("leaves the members' lists as they were for the other kinds", () => {
-    expect(farmForMembers([{ id: "a", kind: "fri" }, { id: "b", kind: "saturday" }], false).map((x) => x.id)).toEqual(["b"]);
+  it("is no longer in the members' lists", () => {
+    expect(farmForMembers([{ id: "a", kind: "fri" }, { id: "b", kind: "saturday" }], false).map((x) => x.id)).toEqual(["a", "b"]);
+    expect(farmForMembers([{ id: "a", kind: "wed" }], false)).toEqual([]);
   });
 });

@@ -51,7 +51,7 @@ export default function WalletButton({ bookingId, groupIds }: { bookingId: strin
   async function add() {
     setMsg(""); setBusy(true);
     try {
-      const r = await fetch("/api/google-wallet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bookingId, groupIds }) });
+      const r = await fetch("/api/google-wallet", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bookingId, groupIds, lang: document.documentElement.lang.slice(0, 2) }) });
       if (r.status === 501) { setHidden(true); return; }
       const b = (await r.json().catch(() => null)) as { ok?: boolean; url?: string } | null;
       if (r.ok && b?.ok && b.url) { window.location.assign(b.url); return; }

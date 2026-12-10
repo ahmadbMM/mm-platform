@@ -7,6 +7,10 @@
 .bdg-m .s { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* The T100 / T50 / T25 finisher medals (Medal's RACE): the race's name in a condensed bold face. */
 .bdg-race .bdg-rt { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; }
+/* The T100 medals' name in T100's lettering: Archivo's wide cut standing in for T100's licensed Transducer Extended (the
+   booking app's .bdg-t1t, 2026-12-09). The faces are stated here too, since a medal shows on pages without booking.css. */
+@font-face { font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/fonts/Archivo-var-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+.bdg-race .bdg-t1t { font-family: "Archivo", "Barlow Condensed", "Arial Narrow", sans-serif; font-stretch: 125%; font-weight: 900; }
 /* The pink ribbon's two bands (Run for Her), drawn thick as in the booking app. */
 .bdg-m .rb { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linejoin: round; }
 .bdc-green { --bc: #077a4b; } .bdc-gold { --bc: #e0a414; } .bdc-blue { --bc: #3d8bfd; } .bdc-red { --bc: #f0525f; }

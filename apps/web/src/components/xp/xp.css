@@ -58,3 +58,20 @@ html:is([lang="ar"], [lang="ur"]) .xp-row-name { letter-spacing: 0; line-height:
 .mm-site .xp-go { color: #fbf9f4; }
 .xp-go:hover { background: #06603b; }
 .xp-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+
+/* The Saudi Arabia T100 race (the booking app's SAUDI ARABIA T100 block, 2026-12-09; lib/t100.ts): T100's own colours -
+   navy #02162d and #05274f, aqua #00ffca, cyan #00ffff, white on navy 18.5:1, aqua on navy 15.6:1 - the name heavy,
+   slanted and in capitals in the site's own type (never T100's typeface or logo), and a row of fine aqua lines along the
+   foot (the booking app's _t1LinesSvg, the same hundred lines). Nothing here shows before staff switch the race on: no
+   page is given a date of it until then. */
+:root { --t1-navy: #02162d; --t1-navy-2: #05274f; --t1-aqua: #00ffca; --t1-cyan: #00ffff;
+  --t1-lines: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 40' preserveAspectRatio='none'%3E%3Cpath d='M1.5 35V40M4.5 25V40M7.5 15V40M10.5 8V40M13.5 4V40M16.5 5V40M19.5 10V40M22.5 19V40M25.5 30V40M28.5 30V40M31.5 21V40M34.5 15V40M37.5 13V40M40.5 15V40M43.5 19V40M46.5 25V40M49.5 31V40M52.5 35V40M55.5 33V40M58.5 34V40M61.5 33V40M64.5 30V40M67.5 27V40M70.5 26V40M73.5 27V40M76.5 32V40M79.5 31V40M82.5 23V40M85.5 15V40M88.5 9V40M91.5 7V40M94.5 9V40M97.5 15V40M100.5 24V40M103.5 35V40M106.5 24V40M109.5 14V40M112.5 9V40M115.5 7V40M118.5 10V40M121.5 16V40M124.5 24V40M127.5 32V40M130.5 32V40M133.5 28V40M136.5 27V40M139.5 28V40M142.5 32V40M145.5 35V40M148.5 33V40M151.5 33V40M154.5 35V40M157.5 30V40M160.5 24V40M163.5 18V40M166.5 14V40M169.5 12V40M172.5 15V40M175.5 21V40M178.5 30V40M181.5 29V40M184.5 18V40M187.5 10V40M190.5 5V40M193.5 5V40M196.5 9V40M199.5 16V40M202.5 26V40M205.5 34V40M208.5 26V40M211.5 21V40M214.5 19V40M217.5 20V40M220.5 24V40M223.5 28V40M226.5 32V40M229.5 35V40M232.5 35V40M235.5 32V40M238.5 28V40M241.5 24V40M244.5 21V40M247.5 20V40M250.5 22V40M253.5 28V40M256.5 34V40M259.5 25V40M262.5 15V40M265.5 8V40M268.5 5V40M271.5 6V40M274.5 11V40M277.5 20V40M280.5 31V40M283.5 29V40M286.5 19V40M289.5 14V40M292.5 11V40M295.5 13V40M298.5 18V40' fill='none' stroke='%2300ffca' stroke-width='1' opacity='.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+.xp-row[data-kind="t100r"] { position: relative; overflow: hidden; padding-bottom: 26px; color: #fff; border-color: var(--t1-navy);
+  background: var(--t1-lines) bottom / 100% 20px no-repeat, linear-gradient(135deg, var(--t1-navy) 0%, var(--t1-navy-2) 100%); }
+.xp-row[data-kind="t100r"]:hover { border-color: var(--t1-aqua); }
+.xp-row[data-kind="t100r"]:focus-visible { outline-color: var(--t1-navy); }
+.xp-row[data-kind="t100r"][aria-current="true"] { border-color: var(--t1-aqua); }
+.xp-row[data-kind="t100r"] .xp-row-mark { color: var(--t1-navy); background: var(--t1-aqua); }
+.xp-row[data-kind="t100r"] .xp-row-name { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: #fff; }
+.xp-row[data-kind="t100r"] :is(.xp-row-sub, .xp-row-sub *, .xp-row-end, .xp-row-end *) { color: rgba(255, 255, 255, .86); }
+html:is([lang="ar"], [lang="ur"]) :is(.xp-row, .xpl-hero)[data-kind="t100r"] :is(.xp-row-name, .xpl-hero-name), html:is([lang="ar"], [lang="ur"]) .xpk[data-kind="t100r"] .xpk-title { font-style: normal; }

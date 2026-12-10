@@ -348,7 +348,7 @@ describe("a Farm House Night ticket (My Account)", () => {
     const html = card(family);
     expect(html).toMatch(/^<article class="tk-card ev-farm">/); // waiting on staff: the paper ticket, cream in every state
     expect(html).toContain(`<span class="tk-logo tk-logo-farm" aria-hidden="true"><img src="${FARM_MARK}" alt="" width="${FARM_MARK_SIZE.width}" height="${FARM_MARK_SIZE.height}" decoding="async"/></span>`);
-    expect(html).toContain('<p class="tk-num small">Nawar Farm House Night</p>');
+    expect(html).toContain('<p class="tk-num small tk-title">Nawar Farm House Night</p>');
     expect(html).toContain('<bdi dir="ltr" translate="no">Arrival 4:30 PM · Dinner 8:30 PM</bdi>');
     expect(html).toContain('<span class="tk-venue">Little Farmhouse, Dhahban</span>');
     expect(html).not.toContain("Gathering");
@@ -359,7 +359,8 @@ describe("a Farm House Night ticket (My Account)", () => {
     expect(html).not.toContain("tk-rider-pay"); // a ride staff approve: no price for each place
     // the member takes family members off by name on the website (its Edit, the booking app's _fhDropOpen, 2026-11-19), and
     // cancels; never Reschedule: a ride staff approve is never moved (the database refuses a move off one)
-    expect(html).toContain('<div class="tk-manage"><button type="button" class="tk-btn solid" aria-haspopup="dialog">Edit</button><button type="button" class="tk-btn red" aria-haspopup="dialog">Cancel</button></div>');
+    // in More's pop-up since the booking app's Bookings research (bk9, 2026-12-09)
+    expect(html).toContain('<button type="button" class="tk-act"><span>Edit</span></button><button type="button" class="tk-act tk-act-red"><span>Cancel</span></button></div></div></dialog>');
     expect(html).not.toContain("Reschedule");
     expect(html).toContain(`href="${MAP}"`);
     expect(html.replace(/<[^>]*>/g, " ")).not.toMatch(BIKE_WORDS);

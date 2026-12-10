@@ -13,8 +13,10 @@ const XIc = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" /></svg>
 );
 
-export function ManageDialog({ open, onClose, title, className = "", closeLabel, sub, children }: {
+export function ManageDialog({ open, onClose, title, className = "", closeLabel, sub, children, keep = false }: {
   open: boolean; onClose: () => void; title: string; className?: string; closeLabel: string; sub?: ReactNode; children: ReactNode;
+  /** Drawn while closed too (a closed dialog is not shown): the ticket's More pop-up, whose links are the page's own. */
+  keep?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -28,7 +30,7 @@ export function ManageDialog({ open, onClose, title, className = "", closeLabel,
     // a dialog inside this one (the locker terms) closing is not this one closing: React passes its close event up the tree
     <dialog ref={ref} className={`tk-dlg mg-dlg ${className}`} aria-labelledby={`${id}-t`} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      {open && (
+      {(open || keep) && (
         <div className="tk-dlg-in">
           <h2 id={`${id}-t`} className="tk-dlg-t">{title}</h2>
           <button type="button" className="tk-dlg-x" aria-label={closeLabel} onClick={onClose}><XIc /></button>
@@ -59,6 +61,7 @@ export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extr
     case "members_first": return extra.members ? fillN(w.mfRefused, extra.members) : w.rsNotOpen;
     case "not_open": return w.rsNotOpen;
     case "members": return w.members;
+    case "fri_tag": return w.friLock;
     case "paid_move": return w.rsPaid;
     case "no_room": return w.rsNoRoom;
     case "handed": return w.adHanded;

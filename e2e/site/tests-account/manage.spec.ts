@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // A ticket's own changes on Bookings, made on the website (the user, 2026-11-19: "make sure all customers can do everything
 // they want in the booking app to do it on the main website"; components/booking/TicketManage.tsx): Cancel with the booking
@@ -23,17 +23,31 @@ const writes = async (page: Page, fn: string) => (await state(page)).writes.filt
 const party = (page: Page) => page.locator("article.tk-card", { hasText: "Omar Khalid" });
 const waitlisted = (page: Page) => page.locator("article.tk-card", { hasText: "Leave waitlist" });
 const dialog = (page: Page) => page.locator("dialog[open]");
+// the changes sit in the ticket's More pop-up since the booking app's Bookings research (bk9, 2026-12-09): open it, press one
+// a later booking is a row that opens its ticket in place (bk9, the owner's Q1): open the party's and the waitlist's
+async function unfold(page: Page) {
+  for (const who of ["Omar Khalid", "Leave waitlist"]) {
+    const shut = page.locator("details.xpt-fold:not([open])", { hasText: who });
+    if (await shut.count()) await shut.first().locator("summary").click();
+  }
+}
+async function act(card: Locator, name: string) {
+  await card.locator(".tk-acts-btn").click();
+  await card.locator(".tk-acts-dlg").getByRole("button", { name, exact: true }).click();
+}
 async function open(page: Page) {
   await page.goto("/bookings");
-  await expect(party(page).locator(".tk-manage")).toBeVisible();
+  await unfold(page);
+  await expect(party(page).locator(".tk-acts-btn")).toBeVisible();
   // the booking's read lands: the buttons that wait for it (Add-ons, Add a locker) show
-  await expect(party(page).getByRole("button", { name: "Add-ons" })).toBeVisible();
+  await expect(party(page).locator(".tk-acts-dlg").getByRole("button", { name: "Add-ons", includeHidden: true })).toHaveCount(1);
 }
 
 test("Cancel asks why, says the party goes with it, needs Other's words, and cancels every rider with the reason", async ({ page }) => {
   await signIn(page);
   await open(page);
-  await party(page).locator(".tk-manage").getByRole("button", { name: "Cancel", exact: true }).click();
+  await act(party(page), "Cancel");
+  await expect(dialog(page)).toContainText("Omar Khalid"); // the dialog names the booking and its party
   const d = dialog(page);
   await expect(d.getByRole("heading", { name: "Why are you cancelling?" })).toBeVisible();
   await expect(d).toContainText("This cancels the booking for all 2 riders.");
@@ -60,7 +74,7 @@ test("Cancel asks why, says the party goes with it, needs Other's words, and can
 test("Leave waitlist on a booking all on the waitlist: the same reasons, the button says so, nothing goes back to stock", async ({ page }) => {
   await signIn(page);
   await open(page);
-  await waitlisted(page).locator(".tk-manage").getByRole("button", { name: "Leave waitlist" }).click();
+  await act(waitlisted(page), "Leave waitlist");
   const d = dialog(page);
   await expect(d).not.toContainText("This cancels the booking for all");
   await d.getByRole("radio", { name: "Change of plans" }).check();
@@ -73,7 +87,7 @@ test("Leave waitlist on a booking all on the waitlist: the same reasons, the but
 test("Edit: names on the booking stay read-only, heights and bike types change, a rider added needs a name and the waiver", async ({ page }) => {
   await signIn(page);
   await open(page);
-  await party(page).locator(".tk-manage").getByRole("button", { name: "Edit" }).click();
+  await act(party(page), "Edit");
   const d = dialog(page);
   await expect(d.getByRole("heading", { name: "Update booking" })).toBeVisible();
   const names = d.getByLabel("Rider’s full name");
@@ -116,7 +130,7 @@ test("Edit: names on the booking stay read-only, heights and bike types change, 
 test("Add-ons: whose, then each item's stepper, saved one tap at a time with the stock following", async ({ page }) => {
   await signIn(page);
   await open(page);
-  await party(page).getByRole("button", { name: "Add-ons" }).click();
+  await act(party(page), "Add-ons");
   const d = dialog(page);
   await expect(d.getByRole("heading", { name: "Edit add-ons" })).toBeVisible();
   await expect(d.getByRole("radio")).toHaveCount(2); // Sara and Omar
@@ -139,7 +153,7 @@ test("The locker: Change its time and door on the cabinet, Remove it, then Add a
   await signIn(page);
   await open(page);
   const line = party(page).locator(".tk-lk-line");
-  await expect(line).toContainText("9 PM - 11 PM · 7");
+  await expect(line).toContainText("Locker 7 · 9 PM - 11 PM"); // one chip (bk9)
   await line.getByRole("button", { name: "Change" }).click();
   let d = dialog(page);
   await expect(d.getByRole("radio", { name: /9 PM - 11 PM/ })).toHaveAttribute("aria-checked", "true");
@@ -154,7 +168,7 @@ test("The locker: Change its time and door on the cabinet, Remove it, then Add a
   await d.getByRole("button", { name: "Save" }).click();
   await expect(dialog(page)).toHaveCount(0);
   expect(await writes(page, "customer_locker_change")).toEqual([expect.objectContaining({ p_period: "both", p_code: "5" })]);
-  await expect(line).toContainText("6 PM - 11 PM · 5");
+  await expect(line).toContainText("Locker 5 · 6 PM - 11 PM");
   await line.getByRole("button", { name: "Remove" }).click();
   d = dialog(page);
   await expect(d.getByRole("heading", { name: "Remove the locker from this booking?" })).toBeVisible();
@@ -162,7 +176,7 @@ test("The locker: Change its time and door on the cabinet, Remove it, then Add a
   await expect(dialog(page)).toHaveCount(0);
   expect(await writes(page, "customer_locker_cancel")).toEqual([expect.objectContaining({ p_booking_ids: ["e-jcc1"] })]);
   await expect(party(page).locator(".tk-lk-line")).toHaveCount(0);
-  await party(page).getByRole("button", { name: "Add a locker" }).click();
+  await act(party(page), "Add a locker");
   d = dialog(page);
   await d.getByRole("radio", { name: /6 PM - 8 PM/ }).click();
   await d.locator(".tk-lk-cab").getByRole("button", { name: "Locker 2", exact: true }).click();
@@ -173,13 +187,13 @@ test("The locker: Change its time and door on the cabinet, Remove it, then Add a
   await d.getByRole("button", { name: "Add", exact: true }).click();
   await expect(dialog(page)).toHaveCount(0);
   expect(await writes(page, "customer_locker_reserve")).toEqual([expect.objectContaining({ p_booking_ids: ["e-jcc1"], p_period: "early", p_codes: ["2"] })]);
-  await expect(party(page).locator(".tk-lk-line")).toContainText("6 PM - 8 PM · 2");
+  await expect(party(page).locator(".tk-lk-line")).toContainText("Locker 2 · 6 PM - 8 PM");
 });
 
 test("Reschedule lists the other open circuit nights and moves the whole booking", async ({ page }) => {
   await signIn(page);
   await open(page);
-  await party(page).getByRole("button", { name: "Reschedule" }).click();
+  await act(party(page), "Reschedule");
   const d = dialog(page);
   await expect(d.getByRole("heading", { name: "Move your booking" })).toBeVisible();
   await expect(d).toContainText("Pick another session to move all your riders to.");
@@ -195,7 +209,8 @@ test("Reschedule lists the other open circuit nights and moves the whole booking
 test("Arabic: the dialogs speak the booking app's Arabic", async ({ page }) => {
   await signIn(page, "ar");
   await page.goto("/bookings");
-  await party(page).locator(".tk-manage").getByRole("button", { name: "إلغاء", exact: true }).click();
+  await unfold(page);
+  await act(party(page), "إلغاء");
   await expect(dialog(page).getByRole("heading", { name: "ما سبب الإلغاء؟" })).toBeVisible();
   await expect(dialog(page)).toContainText("سيُلغى الحجز لجميع المشاركين (2).");
   await expect(dialog(page).getByRole("button", { name: "إبقاء الحجز" })).toBeVisible();

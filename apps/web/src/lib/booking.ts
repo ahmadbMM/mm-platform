@@ -90,6 +90,8 @@ export type BookAccount = {
   house: "all" | string[] | null;
   /** Holds the community tag (community_member). */
   member: boolean;
+  /** May book the Friday Ride (fri_holder: holds its tag, 2026-12-10; lib/fri.ts). Absent reads as no. */
+  fri?: boolean;
   /** Sessions staff turned this account down for (a booking with approval 'rejected'). */
   rejected: string[];
   /** Live rows (waiting, on the bike, waitlisted) this account holds, per session. */
@@ -114,8 +116,9 @@ export type BookAccount = {
 // ── What a session involves (KIND_TRAITS) ────────────────────────────────────────────────────
 /** The kinds with no bike to ride (the booking app's KIND_TRAITS bike:false): the pool, the workshop, an event, the runs,
  *  the races, the Blood Donation event, yoga, the Farm House Night, and the KAUST Triathlon (a place in the group; the
- *  bike a member rents or brings for the race is asked on its own step, lib/booking-kinds.ts). */
-const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint", "ktri", "ktbus"];
+ *  bike a member rents or brings for the race is asked on its own step, lib/booking-kinds.ts); and the Friday Ride, ridden
+ *  on the riders' own bikes with no bike step (the booking app's KIND_TRAITS fri bike:false, 2026-12-10). */
+const NO_BIKE: RideKind[] = ["swim", "workshop", "event", "runher", "vlap", "arena", "defe5k", "blood", "yoga", "farm", "paint", "ktri", "ktbus", "t100r", "fri"];
 export const needsBike = (s: Pick<BookSession, "kind">) => !NO_BIKE.includes(s.kind);
 /** A run (Run for Her, the DEFE 5KM Run: _isRun) and a race (Victory Lap, Arena Heros: _isRace). */
 export const isRun = (s: Pick<BookSession, "kind">) => s.kind === "runher" || s.kind === "defe5k";
@@ -445,7 +448,7 @@ export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "
   "waitlist_full", "not_open", "waiver", "invalid", "generic", "offline", "origin", "slow", "men_only", "women_only",
   "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "place_gone", "saturday_link", "waiver_outdated",
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
-  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full"] as const;
+  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
 /** A session for one gender that this account may not book (lib/session-gender.ts genderOk; the booking app's _sgOk):
@@ -496,6 +499,8 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
     const k = vl.toLowerCase() as Refusal;
     return (REFUSALS as readonly string[]).includes(k) ? k : "vl_details";
   }
+  // the Friday Ride is its tag's holders' to book (2026-12-10: the database's FRI_TAG)
+  if (/FRI_TAG/.test(md)) return "fri_tag";
   if (d === "MEMBERS_ONLY" || /community members only/i.test(m)) return "members";
   if (d === "ONE_PER_SESSION" || /One place per person/i.test(m)) return "one_per_session";
   if (d === "GROUP_CAP" || /riders per booking/i.test(m)) return "group_cap";

@@ -151,3 +151,14 @@ a.xpl-cal-nav:hover { background: rgba(26, 25, 25, .07); }
 .xpl-score { display: flex; align-items: center; gap: 8px; color: #2e352f; margin: -6px 0 14px; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .xpl-score svg { flex: none; }
 .xpl-score svg { color: #077a4b; }
+
+/* The Saudi Arabia T100 race's card (2026-12-09; lib/t100.ts, the tokens in xp.css): navy, the name heavy and slanted, the
+   lines along its foot, the button in aqua. */
+.xpl-hero[data-kind="t100r"] { padding-bottom: 38px; color: #fff; border-color: var(--t1-navy); border-top: 3px solid var(--t1-aqua);
+  background: var(--t1-lines) bottom / 100% 30px no-repeat, linear-gradient(135deg, var(--t1-navy) 0%, var(--t1-navy-2) 100%); }
+.xpl-hero[data-kind="t100r"] .xpl-hero-media { color: var(--t1-aqua); background: rgba(255, 255, 255, .06); }
+.xpl-hero[data-kind="t100r"] .xpl-hero-day { color: var(--t1-aqua); }
+.mm-site .xpl-hero[data-kind="t100r"] .xpl-hero-name { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: #fff; }
+.xpl-hero[data-kind="t100r"] :is(.xpl-hero-facts, .xpl-hero-facts *, .xpl-hero-marks, .xpl-hero-marks *) { color: rgba(255, 255, 255, .86); }
+.mm-site .xpl-hero[data-kind="t100r"] .xpl-hero-go.xp-go { background: var(--t1-aqua); border-color: var(--t1-aqua); color: var(--t1-navy); }
+.mm-site .xpl-hero[data-kind="t100r"] .xpl-hero-go.xp-go:hover { background: var(--t1-cyan); border-color: var(--t1-cyan); }

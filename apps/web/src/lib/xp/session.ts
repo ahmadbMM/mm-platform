@@ -174,10 +174,10 @@ export function xpDateOf(dateSlug: string | null | undefined): { date: string; n
 /** What a date costs this visitor, as it is said (see the head of this file). */
 export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "members" | "noCarbon" | "closedTypes">, prices: readonly RidePrice[], v: Pick<XpViewer, "member" | "vlap">): Pick<XpSession, "priceFrom" | "from" | "unit" | "free"> {
   const nothing = { from: false, unit: null, free: false };
-  if (s.kind === "blood") return nothing; // never a price, not even the free word
+  if (s.kind === "blood" || s.kind === "fri") return nothing; // never a price, not even the free word (the Friday Ride: the user, 2026-12-10, "hide the free chip on the friday ride")
   // The KAUST Triathlon: the place in our group costs nothing, the race itself has an entry fee paid on the organiser's
   // site (lib/ktri.ts KTRI_RACES), so a row that said "Free" would mislead. It says no price, as today's card does.
-  if (s.kind === "ktri") return nothing;
+  if (s.kind === "ktri" || s.kind === "t100r") return nothing; // the T100 race the same: its entry is paid on T100's site (lib/t100.ts)
   // KAUST Triathlon Transport (2026-12-02): priced by the option booked, never the session's own (lib/ktbus.ts KTB_PRICE),
   // said from the lowest (the van, 50 SAR) to a member, who alone is shown the date
   if (s.kind === "ktbus") return { priceFrom: Math.min(...Object.values(KTB_PRICE)), from: true, unit: null, free: false };
@@ -198,7 +198,7 @@ export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "member
 
 const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist", rsv: "reserved" };
 /** The kinds that never say how few places are left from a count (lib/event-info.ts infoPlaces). */
-const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus", "fri"]);
+const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus", "fri", "t100r"]);
 
 /** A date's status for this visitor, and what goes with it (see the head of this file). Never a number of places. */
 export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | "fbk" | "few" | "left" | "approval" | "published" | "publicAt">, c: Pick<XpBuildInput, "now" | "nowMs" | "window" | "viewer">): Pick<XpSession, "status" | "held" | "opensAt" | "everyoneAt" | "early" | "bookable"> {
@@ -293,11 +293,10 @@ export function resolveXp(sessions: readonly XpSession[], slug: string, dateSlug
 
 /** Whether a kind's page exists for a visitor: a kind they are listed (lib/xp/kinds.ts xpSeenBy), and, for the kinds
  *  whose names are the server's words alone (a Petromin night, the Blood Donation event, the Farm House Night, the Friday
- *  Ride), only while they are listed a date of it - nothing names those before that. A tag's kind (the Friday Ride) never
- *  without one, whatever its name: its dates are listed to its holders alone. Every other kind keeps its page between
+ *  Ride), only while they are listed a date of it - nothing names those before that. Every other kind keeps its page between
  *  dates. */
 export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin">): boolean =>
-  xpSeenBy(at.kind, v) && (at.dates.length > 0 || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
+  xpSeenBy(at.kind, v) && (at.dates.length > 0 || at.kind.nameKey !== null);
 
 /** Where an old address goes (/experiences?ev=<card>&session=<id>): the date's own address when the visitor is listed
  *  it; else, for a card that is one kind the visitor may see, that kind's page on the day the id starts with (which says

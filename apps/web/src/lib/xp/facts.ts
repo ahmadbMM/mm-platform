@@ -2,6 +2,7 @@ import { experiencesSchema } from "@/content/pages/experiences";
 import { XP_FACT_KINDS, xpSchema } from "@/content/pages/xp";
 import { farmWords } from "@/content/farm-words";
 import { friAbout } from "@/content/fri-words";
+import { t100About } from "@/content/t100-words";
 import { resolvePage, resolveSection, type Locale } from "@/lib/content";
 import type { RideKind } from "@/lib/rides";
 import type { SiteContent } from "@/lib/site";
@@ -91,9 +92,9 @@ function kindFacts(sec: Sec, about: string): XpKindFacts {
 }
 
 /** Every kind's facts and the general ones, in one language. The Farm House Night's About is given for a Community
- *  member alone (`viewer.member`): for anyone else the facts hold no word of it (lib/farm.ts). The Friday Ride's for a
- *  member listed a date of it alone (`viewer.fri`: its tag's holders, lib/fri.ts). */
-export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { member?: boolean; fri?: boolean } = {}): XpFacts {
+ *  member alone (`viewer.member`): for anyone else the facts hold no word of it (lib/farm.ts). The Friday Ride's with a
+ *  date of it listed (`viewer.fri`: every visitor since 2026-12-10, lib/fri.ts). */
+export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { member?: boolean; fri?: boolean; t100?: boolean } = {}): XpFacts {
   const x = resolvePage(experiencesSchema, content, locale);
   const d = x.dates, e = x.events;
   // what each kind's Details say today (lib/event-info.ts dateText's table)
@@ -101,16 +102,17 @@ export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { m
     jcc: d.aboutJcc, saturday: d.aboutSat, petromin: d.aboutPetro, swim: d.aboutSwim, workshop: d.aboutWs, runher: d.aboutRun, vlap: d.aboutVl, defe5k: d.aboutDefe,
     arena: d.aboutAr, yoga: d.aboutYoga, ktri: d.aboutKtri, paint: d.aboutPaint, wed: d.aboutWed, ktbus: d.aboutKtbus, snd96: e.sndAbout, event: e.evAbout,
     farm: viewer.member ? farmWords(serverL(locale)).about : "", blood: "",
-    fri: viewer.member && viewer.fri ? friAbout(serverL(locale)) : "",
+    fri: viewer.fri ? friAbout(serverL(locale)) : "",
+    // the Saudi Arabia T100 race's, the server's words too, only with a date of it listed (`viewer.t100`: staff's switch, lib/t100.ts)
+    t100r: viewer.t100 ? t100About(serverL(locale)) : "",
   };
   const kinds = Object.fromEntries((Object.keys(details) as RideKind[]).map((k) => [k, { ...EMPTY_KIND_FACTS, about: details[k] }])) as Record<RideKind, XpKindFacts>;
   for (const [id] of XP_FACT_KINDS) {
     const section = xpSchema.sections.find((s) => s.id === id);
     if (section) kinds[id] = kindFacts(resolveSection(xpSchema.page, section, content, locale) as Sec, details[id]);
   }
-  // the Friday Ride is no field of the public schema (its words are the server's, content/fri-words.ts): a helmet comes
-  // with every bike, as on the Wednesday ride it mirrors, and nothing else is said until staff's details come
-  kinds.fri = { ...kinds.fri, included: [serverL(locale)("Helmet", "خوذة")] };
+  // the Friday Ride's facts say nothing it includes: no bike is rented on it, and nothing about bikes is said (the user,
+  // 2026-12-10: "dont mention anything about bike rentals")
   const g = resolveSection(xpSchema.page, xpSchema.sections[0], content, locale) as Sec;
   return {
     general: {

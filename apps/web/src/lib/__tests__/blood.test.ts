@@ -400,7 +400,7 @@ describe("its ticket on Bookings", () => {
     expect(html.indexOf("/site/blood-partners.webp")).toBeGreaterThan(-1);
     expect(html.indexOf("bld-plate")).toBeLessThan(html.indexOf("tk-head"));
     expect(html).toContain('alt="MicroMobility, Health Services at the Ministry of Defense');
-    for (const w of ["Donor number", "Donor · ", "#12", "Test Donor", ...bw.rules, bw.rewardNote]) expect(html, w).toContain(w);
+    for (const w of ["Donor number", "#12", "Test Donor", ...bw.rules, bw.rewardNote]) expect(html, w).toContain(w);
     expect(html).not.toContain("Queue number");
     expect(html).not.toContain("tk-logo");
   });
@@ -456,7 +456,7 @@ describe("its ticket on Bookings", () => {
     const ar = card([entry()], { locale: "ar" });
     for (const w of ["/site/blood-partners-rtl.webp", "رقم المتبرع", "المتبرع", "العمر 18 سنة فأكثر", "حلبة كورنيش جدة"]) expect(ar, w).toContain(w);
     const es = card([entry()], { locale: "es" });
-    for (const w of ["Número de donante", "Donante", "18 años o más"]) expect(es, w).toContain(w);
+    for (const w of ["Número de donante", "18 años o más"]) expect(es, w).toContain(w);
     const d = de as Record<string, string>;
     const html = card([entry()], { locale: "de" });
     for (const w of ["Donor number", "Age 18 or over"]) expect(html, w).toContain(d[w]);

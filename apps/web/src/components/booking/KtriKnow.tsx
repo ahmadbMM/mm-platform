@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { isTriRelay, type KtriRaceOpt, type TriRace, type TriTeam } from "@/lib/ktri";
 import KtriTeam, { type KtriTeamText } from "./KtriTeam";
+import { ManageDialog } from "./ManageDialog";
 
 // The KAUST Triathlon's place on the ticket (2026-11-22; the booking app's _ktKnowHtml, _ktRaceEdit, _ktRaceSet): when to
 // report and where, the member's race with its start and distances and Change, or "Pick your race" with the five races
@@ -17,7 +18,7 @@ import KtriTeam, { type KtriTeamText } from "./KtriTeam";
 // customer_tri_teams, else the row's own code and legs); a new race leaves the team, as the database does
 // (customer_set_tri_race), so the box asks again.
 export type KtriKnowText = {
-  reportK: string; report: string; bikeK: string; bike: string; yourK: string; raceK: string; gateK: string; gateV: string; pick: string; saved: string; change: string; failed: string;
+  reportK: string; report: string; bikeK: string; bike: string; yourK: string; raceK: string; gateK: string; gateV: string; pick: string; saved: string; change: string; failed: string; close: string;
   comeK: string; visV: string; team: KtriTeamText;
 };
 
@@ -32,7 +33,9 @@ export default function KtriKnow({ entryId, race, done, races, yours = "", rent 
   const [note, setNote] = useState<"" | "saved" | "failed">("");
   const known = race !== undefined;
   const sel = races.find((r) => r.key === cur) ?? null;
-  const picking = known && !done && (editing || !sel);
+  // the five races are picked in a centred pop-up, off the ticket (the booking app's _ktPickOpen, bk9 2026-12-09): "Pick your
+  // race" (no race yet) or Change opens it, a pick saves and closes it
+  const picking = known && !done && editing;
 
   async function set(k: TriRace) {
     if (busy) return;
@@ -70,13 +73,13 @@ export default function KtriKnow({ entryId, race, done, races, yours = "", rent 
           <p className="tk-kt-race">
             <span className="tk-kt-k">{t.raceK}</span>
             <span className="tk-kt-v"><b>{sel.name}</b> · <bdi>{sel.start}</bdi><span className="tk-kt-d">{sel.dist}</span></span>
-            {!done && <button type="button" className="tk-kt-chg" aria-expanded={picking} onClick={() => setEditing((x) => !x)} disabled={busy}>{t.change}</button>}
+            {!done && <button type="button" className="tk-kt-chg" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={busy}>{t.change}</button>}
           </p>
         )}
-        {picking && (
+        {known && !sel && !done && <button type="button" className="tk-btn solid tk-kt-btn" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={busy}>{t.pick}</button>}
+        <ManageDialog open={picking} onClose={() => setEditing(false)} title={t.pick} closeLabel={t.close} className="tk-kt-dlg" keep>
           <div className="tk-kt-pick">
-            <p className="tk-kt-k" id={id}>{t.pick}</p>
-            <div className="tk-kt-races" role="radiogroup" aria-labelledby={id}>
+            <div className="tk-kt-races" role="radiogroup" aria-label={t.pick} id={id}>
               {races.map((r) => (
                 <button key={r.key} type="button" role="radio" aria-checked={cur === r.key} className={`tk-kt-opt${cur === r.key ? " on" : ""}`} disabled={busy} onClick={() => set(r.key)}>
                   <span className="tk-kt-dot" aria-hidden="true" />
@@ -89,7 +92,7 @@ export default function KtriKnow({ entryId, race, done, races, yours = "", rent 
               ))}
             </div>
           </div>
-        )}
+        </ManageDialog>
         {/* the member's bike, then where and when a rented one is collected until the place is done (2026-11-22) */}
         {yours && <p><span className="tk-kt-k">{t.yourK}</span><span className="tk-kt-v tk-kt-bike">{yours}</span></p>}
         {rent && !done && <p><span className="tk-kt-k">{t.bikeK}</span><span className="tk-kt-v">{t.bike}</span></p>}

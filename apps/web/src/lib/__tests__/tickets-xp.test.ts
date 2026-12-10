@@ -376,11 +376,11 @@ describe("Bookings under the rebuilt Experiences (/bookings)", () => {
     const p = await BookingsPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) });
     expect(findAll(p, TicketRecap).map((e) => (e.props as { recap?: Recap }).recap).filter(Boolean)).toEqual([{ line: "Your 2nd Saturday ride", book: null }]);
   });
-  it("off: every ticket whole, no day word past tomorrow, no recap, the page as it was", async () => {
+  it("off: the next ticket whole and later ones as rows (bk9, the owner's Q1), no day word past tomorrow, no recap", async () => {
     jar.account = "c1~a1b2c3d4e5f6a7b8c9d0";
     stub([]);
     const p = await BookingsPage({ params: Promise.resolve({ locale: "en" }), searchParams: Promise.resolve({}) });
-    expect(findAll(p, TicketFold)).toHaveLength(0);
+    expect(findAll(p, TicketFold).length).toBeGreaterThan(0);
     const cards = findAll(p, TicketCard).map((e) => e.props as CardProps);
     expect(cards.map((c) => c.rows[0].id)).toEqual(["w1abcdef", "w2abcdef", "w3abcdef"]);
     expect(cards.every((c) => c.xp == null)).toBe(true);

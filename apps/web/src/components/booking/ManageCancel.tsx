@@ -17,8 +17,10 @@ const REASON_KEY: Record<string, keyof ManageWords> = {
 };
 export const reasonLabel = (r: Reason, w: ManageWords) => r.label ?? (REASON_KEY[r.code] ? w[REASON_KEY[r.code]] : r.code);
 
-export default function ManageCancel({ open, onClose, onDone, booking, count, allWl, noBike, reasons, w }: {
+export default function ManageCancel({ open, onClose, onDone, booking, count, allWl, noBike, reasons, w, what = "", who = "" }: {
   open: boolean; onClose: () => void; onDone: () => void; booking: string; count: number; allWl: boolean; noBike: boolean; reasons: Reason[]; w: ManageWords;
+  /** Which booking (the booking app's #cr-bk, bk9 2026-12-09): the event with its date and time, and the party's names. */
+  what?: string; who?: string;
 }) {
   const id = useId();
   const [pick, setPick] = useState<string | null>(null);
@@ -41,7 +43,10 @@ export default function ManageCancel({ open, onClose, onDone, booking, count, al
 
   return (
     <ManageDialog open={open} onClose={close} title={w.crTitle} closeLabel={w.close} className="mg-cr-dlg"
-      sub={count > 1 ? <p className="mg-sub">{fillN(noBike ? w.crPartySess : w.crParty, count)}</p> : null}>
+      sub={<>
+        {what && <p className="mg-cr-bk"><bdi>{what}</bdi>{who && <><br /><bdi className="mg-cr-who">{who}</bdi></>}</p>}
+        {count > 1 && <p className="mg-sub">{fillN(noBike ? w.crPartySess : w.crParty, count)}</p>}
+      </>}>
       <div className="mg-cr-opts" role="radiogroup" aria-label={w.crTitle}>
         {reasons.map((r) => (
           <label key={r.code} className="mg-cr-opt">

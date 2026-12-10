@@ -550,7 +550,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   // the Petromin tag, never both): its dates carry no Members tag and no word about joining the Club.
   // Nor do Victory Lap's, which its tag holders book too (its rules say who, vlNote).
   // Nor the KAUST Triathlon's, shown to everyone: a member books, anyone else registers on the race's website (2026-11-22).
-  const clubOnly = (s: StepSession) => s.members && ev?.key !== "petromin" && s.kind !== "vlap" && s.kind !== "ktri";
+  const clubOnly = (s: StepSession) => s.members && ev?.key !== "petromin" && s.kind !== "vlap" && s.kind !== "ktri" && s.kind !== "t100r" && s.kind !== "fri";
   const noBike = (s: StepSession) => isNonBike(s.kind, s.id);
   // men only, women only or mixed: the booking app's .sg-chip
   const chip = (s: StepSession) => (s.sg ? <span className={`sg-chip sg-${s.sg.cls}`}>{s.sg.label}</span> : null);
@@ -582,7 +582,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
       {chip(s)}
       {clubOnly(s) && <em>{t.members}</em>}
       {s.event && !s.members && <em>{t.everyone}</em>}
-      {s.free && <em>{t.free}</em>}
+      {s.free && s.kind !== "fri" && <em>{t.free}</em>}
       {s.full && <em className="warn">{t.full}</em>}
     </span>
   );
@@ -1049,7 +1049,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                           {chip(s)}
                           {clubOnly(s) && <span className="sc-tag">{t.members}</span>}
                           {s.event && !s.members && <span className="sc-tag">{t.everyone}</span>}
-                          {s.free && <span className="sc-tag">{t.free}</span>}
+                          {s.free && s.kind !== "fri" && <span className="sc-tag">{t.free}</span>}
                         </span>
                       )}
                       <span className="sc-head">

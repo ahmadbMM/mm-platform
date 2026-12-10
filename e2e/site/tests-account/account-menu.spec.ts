@@ -144,7 +144,8 @@ test("Bookings: every booking ahead in one list, soonest first, then the rides d
   await expect(page.locator("h1")).toHaveText("Bookings");
   // ride tickets and the other appointments together, by day: the Saturday ride (2 days), the workshop (3), the locker
   // (4), the circuit night (5), the volunteer shift (8)
-  const kinds = await page.locator(".bk-grid").evaluate((g) => [...g.children].map((c) => {
+  // (the day headings over them, bk9's h3.bk-day, left out; a later ride is a row that opens its ticket in place)
+  const kinds = await page.locator(".bk-grid").evaluate((g) => [...g.children].filter((c) => !c.matches("h3.bk-day")).map((c) => {
     if (c.matches(".bk-appt")) return (c.querySelector(".bk-appt-k")?.textContent ?? "").trim();
     if (c.matches(".tk-cx-list")) return "cancelled";
     return "ticket";

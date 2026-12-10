@@ -9,6 +9,7 @@ import { experiencesSchema } from "@/content/pages/experiences";
 import { bloodName, BLOOD_NAME } from "@/content/blood-words";
 import { farmWords, FARM_NAME } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { T100_NAME, t100Name } from "@/content/t100-words";
 import { MEMBERS_EYES } from "@/lib/farm";
 import { notOpenYet, opensAt, siteBookingWindow } from "@/lib/booking-window";
 import { mfAt } from "@/lib/members-first";
@@ -47,8 +48,8 @@ const back = (req: Request) => {
 function nameOf(s: RideSession, locale: string, content: SiteContent | null): string {
   if (s.kind === "jcc") return remindWords(locale).ride;
   const L = asLocale(locale), tx = serverL(locale);
-  const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmWords(tx).name, fri: friName(tx) };
-  const en = L !== "en" ? { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME } : names;
+  const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmWords(tx).name, fri: friName(tx), t100r: t100Name(tx) };
+  const en = L !== "en" ? { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, t100r: T100_NAME } : names;
   return sessionName(s, names, en, L !== "en", L === "ar") || names[s.kind] || remindWords(locale).ride;
 }
 

@@ -33,7 +33,7 @@ import type { Locale } from "@/i18n/locales";
 // adDec invQtyDec · adInc invQtyInc · wl waitlistLabel · rsTitle rescheduleTitle · rsSub rescheduleSub ·
 // rsNone rescheduleNoSessions · rsFull statusFull · rsAvail availLabel · rsNotOpen rsNotOpenYet · rsPaid rsPaidMove ·
 // rsTyClosed rsTypeClosed · rsTyFull rsTypeFull · rsNoRoom rescheduleFull · rsSplit rsSplitMoved ·
-// rsDone toastRescheduled · rsWl toastWaitlisted · members commMembersTitle · lkTitle lkTitle · lkAdd lkAddOne ·
+// rsDone toastRescheduled · rsWl toastWaitlisted · members commMembersTitle · friLock friLockMsg · lkTitle lkTitle · lkAdd lkAddOne ·
 // lkAddGo lkAddGo · lkChange lkChange · lkRemove lkRemove · lkRemoveQ lkRemoveQ · lkPeriod lkPeriod ·
 // lkPickPeriod lkPickPeriod · lkPickDoor lkPickDoor · lkDoor lkSheetTitle · lkOut lkOutSvc · lkFull lkFull ·
 // lkErrFull lkErrFull · lkPickGone lkPickGone · lkErrJustTaken lkErrJustTaken · lkErrEnded lkErrEnded ·
@@ -53,7 +53,7 @@ export type ManageWords = { close: string; failed: string; closed: string; signi
   adTitle: string; adLeft: string; adOut: string; adNone: string; total: string; adHanded: string; adDec: string;
   adInc: string; wl: string; rsTitle: string; rsSub: string; rsNone: string; rsFull: string; rsAvail: string;
   rsNotOpen: string; rsPaid: string; rsTyClosed: string; rsTyFull: string; rsNoRoom: string; rsSplit: string;
-  rsDone: string; rsWl: string; members: string; lkTitle: string; lkAdd: string; lkAddGo: string; lkChange: string;
+  rsDone: string; rsWl: string; members: string; friLock: string; lkTitle: string; lkAdd: string; lkAddGo: string; lkChange: string;
   lkRemove: string; lkRemoveQ: string; lkPeriod: string; lkPickPeriod: string; lkPickDoor: string; lkDoor: string;
   lkOut: string; lkFull: string; lkErrFull: string; lkPickGone: string; lkErrJustTaken: string; lkErrEnded: string;
   lkErrNotOpen: string; lkErrOffline: string; lkGotOther: string; lkTermsLine: string; lkTermsLink: string; };
@@ -150,6 +150,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Booking moved to the new session",
     rsWl: "Added to the waitlist",
     members: "Community members only",
+    friLock: "Only Friday Ride tag holders can register for this ride.",
     lkTitle: "Locker",
     lkAdd: "Add a locker",
     lkAddGo: "Add",
@@ -263,6 +264,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "تم نقل الحجز إلى الجلسة الجديدة",
     rsWl: "تمت إضافتك إلى قائمة الانتظار",
     members: "لأعضاء المجتمع فقط",
+    friLock: "التسجيل في هذه الجولة لحاملي وسم جولة الجمعة فقط.",
     lkTitle: "خزانة",
     lkAdd: "إضافة خزانة",
     lkAddGo: "إضافة",
@@ -376,6 +378,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Pemesanan dipindahkan ke sesi baru",
     rsWl: "Ditambahkan ke daftar tunggu",
     members: "Khusus anggota komunitas",
+    friLock: "Hanya pemegang tag Gowes Jumat yang dapat mendaftar untuk gowes ini.",
     lkTitle: "Loker",
     lkAdd: "Tambah loker",
     lkAddGo: "Tambah",
@@ -489,6 +492,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Tempahan dipindahkan ke sesi baharu",
     rsWl: "Ditambah ke senarai menunggu",
     members: "Khas untuk ahli komuniti",
+    friLock: "Hanya pemegang tag Kayuhan Jumaat boleh mendaftar untuk kayuhan ini.",
     lkTitle: "Loker",
     lkAdd: "Tambah loker",
     lkAddGo: "Tambah",
@@ -602,6 +606,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Buchung in die neue Session verschoben",
     rsWl: "Auf die Warteliste gesetzt",
     members: "Nur für Community-Mitglieder",
+    friLock: "Nur Inhaber des Freitagsausfahrt-Tags können sich für diese Ausfahrt anmelden.",
     lkTitle: "Schließfach",
     lkAdd: "Schließfach hinzufügen",
     lkAddGo: "Hinzufügen",
@@ -715,6 +720,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Reserva movida a la nueva sesión",
     rsWl: "Añadido a la lista de espera",
     members: "Solo para miembros de la comunidad",
+    friLock: "Solo los titulares de la etiqueta Recorrido del viernes pueden registrarse en este recorrido.",
     lkTitle: "Taquilla",
     lkAdd: "Añadir una taquilla",
     lkAddGo: "Añadir",
@@ -828,6 +834,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Réservation déplacée vers la nouvelle session",
     rsWl: "Ajouté à la liste d'attente",
     members: "Réservé aux membres de la communauté",
+    friLock: "Seuls les titulaires du tag Sortie du vendredi peuvent s'inscrire à cette sortie.",
     lkTitle: "Casier",
     lkAdd: "Ajouter un casier",
     lkAddGo: "Ajouter",
@@ -941,6 +948,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Reserva movida para a nova sessão",
     rsWl: "Adicionado à lista de espera",
     members: "Somente para membros da comunidade",
+    friLock: "Só quem tem a etiqueta Passeio de sexta-feira pode se inscrever neste passeio.",
     lkTitle: "Cacifo",
     lkAdd: "Adicionar um cacifo",
     lkAddGo: "Adicionar",
@@ -1054,6 +1062,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Nailipat ang booking sa bagong sesyon",
     rsWl: "Naidagdag sa waitlist",
     members: "Para sa mga miyembro lang ng komunidad",
+    friLock: "Ang mga may tag na Ride tuwing Biyernes lang ang puwedeng magparehistro sa ride na ito.",
     lkTitle: "Locker",
     lkAdd: "Magdagdag ng locker",
     lkAddGo: "Idagdag",
@@ -1167,6 +1176,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "Бронирование перенесено на новую сессию",
     rsWl: "Добавлено в лист ожидания",
     members: "Только для участников сообщества",
+    friLock: "Зарегистрироваться на этот заезд могут только обладатели тега «Пятничный заезд».",
     lkTitle: "Шкафчик",
     lkAdd: "Добавить шкафчик",
     lkAddGo: "Добавить",
@@ -1280,6 +1290,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "بکنگ نئے سیشن میں منتقل ہو گئی",
     rsWl: "ویٹ لسٹ میں شامل ہو گئے",
     members: "صرف کمیونٹی ممبران کے لیے",
+    friLock: "اس رائیڈ کے لیے صرف جمعہ کی رائیڈ ٹیگ رکھنے والے رجسٹر کر سکتے ہیں۔",
     lkTitle: "لاکر",
     lkAdd: "لاکر شامل کریں",
     lkAddGo: "شامل کریں",
@@ -1393,6 +1404,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "बुकिंग नए सेशन में स्थानांतरित",
     rsWl: "प्रतीक्षा सूची में जोड़ा गया",
     members: "केवल समुदाय के सदस्यों के लिए",
+    friLock: "इस राइड के लिए सिर्फ़ शुक्रवार राइड टैग वाले लोग रजिस्ट्रेशन कर सकते हैं।",
     lkTitle: "लॉकर",
     lkAdd: "लॉकर जोड़ें",
     lkAddGo: "जोड़ें",
@@ -1506,6 +1518,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "बुकिङ नयाँ सेसनमा सारियो",
     rsWl: "प्रतीक्षा सूचीमा थपियो",
     members: "समुदायका सदस्यहरूका लागि मात्र",
+    friLock: "यो राइडमा शुक्रबार राइड ट्याग भएकाहरूले मात्र दर्ता गर्न सक्छन्।",
     lkTitle: "लकर",
     lkAdd: "लकर थप्नुहोस्",
     lkAddGo: "थप्नुहोस्",
@@ -1619,6 +1632,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "বুকিং নতুন সেশনে সরানো হয়েছে",
     rsWl: "ওয়েটিং লিস্টে যোগ হয়েছে",
     members: "শুধু কমিউনিটি সদস্যদের জন্য",
+    friLock: "শুধু শুক্রবারের রাইড ট্যাগধারীরাই এই রাইডে নিবন্ধন করতে পারেন।",
     lkTitle: "লকার",
     lkAdd: "লকার যোগ করুন",
     lkAddGo: "যোগ করুন",
@@ -1732,6 +1746,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "预订已改到新场次",
     rsWl: "已加入候补名单",
     members: "仅限社区会员",
+    friLock: "只有周五骑行标签持有者才能报名参加此次骑行。",
     lkTitle: "储物柜",
     lkAdd: "添加储物柜",
     lkAddGo: "添加",
@@ -1845,6 +1860,7 @@ export const MANAGE_WORDS: Record<Locale, ManageWords> = {
     rsDone: "予約を新しいセッションに移しました",
     rsWl: "キャンセル待ちに登録しました",
     members: "コミュニティメンバー限定",
+    friLock: "このライドに登録できるのは金曜ライドタグ保持者のみです。",
     lkTitle: "ロッカー",
     lkAdd: "ロッカーを追加",
     lkAddGo: "追加",

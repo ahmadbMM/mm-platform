@@ -41,7 +41,9 @@ export function TicketMore({ label, children }: { label: string; children: React
 /** The rider's own booking as words and a link: what, when and where, and the booking app's page for the same date.
  *  Never a picture of the code (a code in someone else's hand is a ticket) and nobody's name. Without a share sheet the
  *  words are copied and the button wears a tick for two seconds; nothing else is said. */
-export function TicketShare({ text, url, label, copied }: { text: string; url: string; label: string; copied: string }) {
+export function TicketShare({ text, url, label, copied, wide = false }: { text: string; url: string; label: string; copied: string;
+  /** In the More pop-up (bk9, 2026-12-09): a full-width row with its word beside the mark; the pop-up stays open. */
+  wide?: boolean }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
     if (!done) return;
@@ -57,6 +59,7 @@ export function TicketShare({ text, url, label, copied }: { text: string; url: s
     setDone(true);
   }
   const name = done ? copied : label;
+  if (wide) return <button type="button" className="tk-act tk-act-share" onClick={share}>{done ? <TickIc /> : <ShareIc />}<span role={done ? "status" : undefined}>{name}</span></button>;
   return (
     <button type="button" className="tk-btn tk-share" aria-label={name} title={name} onClick={share}>{done ? <TickIc /> : <ShareIc />}</button>
   );
@@ -123,4 +126,25 @@ export function TicketWake() {
     };
   }, []);
   return null;
+}
+
+/** A live mark under the ride day's large code (the booking app's _tkClockHtml, bk9 2026-12-09, the owner's Q6): the time
+ *  in Riyadh, hh:mm:ss, ticking each second, so the booth can tell a live phone from a screenshot. A web page cannot stop
+ *  a screenshot; a frozen clock gives one away. Not read out each second (aria-live off); the dot's blink stops under
+ *  reduced motion (booking.css). Drawn after the page loads, so the server's time never shows stale. */
+const RIYADH_CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23", timeZone: "Asia/Riyadh", numberingSystem: "latn" });
+export function TicketClock() {
+  const [now, setNow] = useState<string>("");
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) setNow(RIYADH_CLOCK.format(new Date())); };
+    tick();
+    const id = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", tick); };
+  }, []);
+  return (
+    <p className="tk-clock" role="timer" aria-live="off">
+      <span className="tk-clock-dot" aria-hidden="true" /><bdi dir="ltr" className="tk-clock-t">{now || "\u00a0"}</bdi>
+    </p>
+  );
 }

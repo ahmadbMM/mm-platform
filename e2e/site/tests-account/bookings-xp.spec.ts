@@ -30,7 +30,8 @@ async function signIn(page: Page, lang = "en") {
 const grid = (page: Page) => page.locator(".bk-grid");
 const rows = (page: Page) => grid(page).locator("> details.xpt-fold");
 /** What stands in the list ahead, in order: a whole ticket, a row, or an appointment by its kind's word. */
-const kinds = (page: Page) => grid(page).evaluate((g) => [...g.children].map((c) => {
+// the day headings over the bookings ahead (bk9, h3.bk-day) are left out: what is listed, in its order
+const kinds = (page: Page) => grid(page).evaluate((g) => [...g.children].filter((c) => !c.matches("h3.bk-day")).map((c) => {
   if (c.matches(".bk-appt")) return (c.querySelector(".bk-appt-k")?.textContent ?? "").trim();
   if (c.matches(".tk-cx-list")) return "cancelled";
   return c.matches("details.xpt-fold") ? "row" : c.matches("article.tk-card") ? "ticket" : c.tagName;
@@ -87,7 +88,7 @@ test.describe("with the switch on", () => {
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await expect(ticket.locator(".tk-num")).toContainText("#11");
     await expect(ticket.locator(".tk-when-d .tk-dw")).toHaveText("In 5 days");
-    await expect(ticket.getByRole("button", { name: "Cancel" })).toBeVisible();
+    await expect(ticket.getByRole("button", { name: "More" })).toBeVisible(); // Cancel is in its pop-up (bk9)
     const row = (await night.locator("summary").boundingBox())!, card = (await ticket.boundingBox())!;
     expect(card.y).toBeGreaterThanOrEqual(row.y + row.height);
     expect(await kinds(page)).toEqual(["ticket", "Workshop", "Your lockers", "row", "row", "Volunteering", "cancelled"]);
@@ -176,13 +177,15 @@ test.describe("with the switch on", () => {
 });
 
 test.describe("with the switch off", () => {
-  test("the page is as it is today: every ticket whole, no day word past tomorrow, no recap, the desk's words", async ({ page }) => {
+  test("the next ticket whole and later ones as rows (bk9, the owner's Q1), no day word past tomorrow, no recap, the desk's words", async ({ page }) => {
     await signIn(page);
     await page.goto("/bookings");
     await expect(page.locator("h1")).toHaveText("Bookings");
-    expect(await kinds(page)).toEqual(["ticket", "Workshop", "Your lockers", "ticket", "ticket", "Volunteering", "cancelled"]);
-    await expect(page.locator(".xpt-fold, .xpt-row, .xpt-soon, .xpt-recap, .xpt-on")).toHaveCount(0);
-    await expect(grid(page).locator("> article.tk-card")).toHaveCount(3);
+    expect(await kinds(page)).toEqual(["ticket", "Workshop", "Your lockers", "row", "row", "Volunteering", "cancelled"]);
+    await expect(page.locator(".xpt-soon, .xpt-recap, .xpt-on")).toHaveCount(0);
+    await expect(grid(page).locator("> article.tk-card")).toHaveCount(1);
+    // the bookings ahead under day headings, each keeping its date
+    await expect(grid(page).locator("> h3.bk-day").first()).toBeVisible();
     await expect(page.locator(".tk-dw")).toHaveCount(0); // none of the three is today or tomorrow
     await expect(page.locator(".bk")).not.toContainText(/In \d+ days/);
     await expect(page.locator(".bk-past > li")).toHaveCount(3);

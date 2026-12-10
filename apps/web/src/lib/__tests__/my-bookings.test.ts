@@ -50,7 +50,8 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
     const draw = (by: "staff" | "customer" | "", t = TICKET.en, locale = "en") => renderToStaticMarkup(createElement(TicketCancelled, { locale, date: "2099-03-01", session: jcc, name: "Open Sports Day", by, t, gather: "Gathering", start: "Start" }));
     const html = draw("customer");
     expect(html).toContain("Open Sports Day");
-    expect(html).toContain('<span class="tk-cx-chip">Cancelled by you</span>');
+    expect(html).toContain('<span class="tk-cx-chip you">Cancelled by you</span>'); // quiet: grey for the rider's, amber for ours (bk9)
+    expect(draw("staff")).toContain('<span class="tk-cx-chip us">');
     expect(html).toContain("<bdi>Sunday 1 Mar 2099</bdi> · <bdi>9 PM – 11 PM</bdi>");
     expect(draw("staff")).toContain(">Cancelled by us<");
     // when it was cancelled, in Riyadh time (2026-11-20); nothing when the row carries no stamp
@@ -78,11 +79,13 @@ describe("the ticket's date and code", () => {
   });
   it("draws today's code large under the number, named with what it says; other days keep the corner code", () => {
     const today = card([row({})]);
-    expect(today).toMatch(/<div class="tk-qr-big"><span class="tk-qr"><svg role="img" aria-label="Booking QR code MMC-4-q1abcd" width="224" height="224"/);
+    expect(today).toMatch(/<div class="tk-qr-big"><span class="tk-qr"><svg role="img" aria-label="Check-in code to scan at the booth MMC-4-q1abcd" width="224" height="224"/);
+    // the reference under it, and the live Riyadh clock (bk9 items 12, 13)
+    expect(today).toContain('<p class="tk-ref"><bdi dir="ltr">MMC-4-q1abcd</bdi></p><p class="tk-clock" role="timer" aria-live="off">');
     expect(today).not.toContain("tk-right");
     const later = card([row({})], { today: "2099-02-28" });
     expect(later).not.toContain("tk-qr-big");
-    expect(later).toMatch(/<div class="tk-right"><span class="tk-qr"><svg role="img" aria-label="Booking QR code MMC-4-q1abcd" width="132" height="132"/);
+    expect(later).toMatch(/<div class="tk-right"><span class="tk-qr"><svg role="img" aria-label="Check-in code to scan at the booth MMC-4-q1abcd" width="132" height="132"/);
     // a waitlisted rider brings the same code when a place opens; a rider on the bike keeps it; a past card has none
     expect(card([row({ status: "waitlist", queueNum: 9 })])).toContain("tk-qr-big");
     expect(card([row({ status: "active" })])).toContain("tk-qr-big");
@@ -114,30 +117,35 @@ describe("the ticket's Details, buttons and words", () => {
   it("keeps a locker on the booking in view, its period and number under Locker", () => {
     const html = card([row({ addonLines: [{ id: "locker", qty: 1, p: 15 }] })], { lockers: new Map([["q1abcdef", { period: "both", code: "L7", status: "reserved" }]]) });
     expect(html).not.toContain("tk-more");
-    expect(html).toContain('<p class="tk-addons-h">Locker</p>');
-    expect(html).toContain("6 PM - 11 PM · L7");
+    // one chip, "Locker L7 · 6 PM - 11 PM", no heading over a one-rider ticket's (bk9 item 3)
+    expect(html).not.toContain('<p class="tk-addons-h">Locker</p>');
+    expect(html).toContain("<bdi>Locker L7 · 6 PM - 11 PM</bdi>");
   });
-  it("puts Calendar and Directions side by side, Share square at the end of their row, the Live map on its own", () => {
+  it("puts Directions and More side by side, the Live map on its own; Calendar, Share and Cancel in More's pop-up (bk9)", () => {
     const html = card([row({})], { links: { live: "/live?session=j1" } });
-    const acts = /<div class="tk-actions tk-go">(.*?)<\/div>(?=<div class="tk-manage">)/.exec(html)?.[1] ?? "";
-    expect(acts).toMatch(/^<a class="tk-btn tk-cal" href="data:text\/calendar[^"]*" download="micromobility-20990301\.ics"><svg[^>]*>.*?<\/svg>Add to calendar<\/a><a class="tk-btn tk-dir" href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=21\.624565%2C39\.106812" target="_blank" rel="noopener"><svg[^>]*>.*?<\/svg>Get directions<\/a><dialog class="tk-dlg"/);
+    const acts = /<div class="tk-actions tk-go">(.*)/.exec(html)?.[1] ?? "";
+    expect(acts).toMatch(/^<a class="tk-btn tk-dir" href="https:\/\/www\.google\.com\/maps\/dir\/\?api=1&amp;destination=21\.624565%2C39\.106812" target="_blank" rel="noopener"><svg[^>]*>.*?<\/svg>Get directions<\/a><dialog class="tk-dlg"/);
     expect(acts).toContain(`<a class="tk-dlg-a" href="${BOOTH_APPLE.replace(/&/g, "&amp;")}" target="_blank" rel="noopener">Apple Maps</a>`);
     expect(acts).toContain(">Google Maps</a>");
-    expect(acts).toMatch(/<\/dialog><button type="button" class="tk-btn tk-share" aria-label="Share" title="Share"><svg[^>]*>.*?<\/svg><\/button><a class="tk-btn solid tk-map" href="\/live\?session=j1">/);
-    // a meeting point's link stays as it was, with no choice of maps
+    expect(acts).toMatch(/<\/dialog><div class="tk-manage"><button type="button" class="tk-btn tk-acts-btn" aria-haspopup="dialog"><svg[^>]*>.*?<\/svg>More<\/button>/);
+    expect(acts).toMatch(/<\/dialog><\/div><a class="tk-btn solid tk-map" href="\/live\?session=j1">/);
+    // the pop-up: titled with the booking, Calendar, Share, then the changes and Cancel last
+    const menu = /<dialog class="tk-dlg mg-dlg tk-acts-dlg"[^>]*>(.*?)<\/dialog>/.exec(html)?.[1] ?? "";
+    expect(menu).toMatch(/<a class="tk-act" href="data:text\/calendar[^"]*" download="micromobility-20990301\.ics"><svg[^>]*>.*?<\/svg><span>Add to calendar<\/span><\/a><button type="button" class="tk-act tk-act-share">/);
+    expect(menu).toMatch(/<span>Cancel<\/span><\/button><\/div><\/div>$/);
     const meet = card([row({})], { links: { place: "https://maps.app.goo.gl/x" } });
     expect(meet).toContain('href="https://maps.app.goo.gl/x"');
-    expect(meet).not.toContain("tk-dlg");
+    expect(meet).not.toContain('class="tk-dlg"');
     // no Share without its link; drawn icons only, never an emoji
     expect(card([row({})], { links: { share: null } })).not.toContain("tk-share");
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
   });
   it("says Leave waitlist on a waitlist's ticket, Cancel on a booking", () => {
     // on the website itself since 2026-11-19 (TicketManage): a button that opens the reasons, never a link to the booking app
-    expect(card([row({ status: "waitlist" })])).toContain('<button type="button" class="tk-btn red" aria-haspopup="dialog">Leave waitlist</button>');
-    expect(card([row({ status: "waitlist" })], { t: TICKET.ar, locale: "ar" })).toContain(">مغادرة قائمة الانتظار</button>");
-    expect(card([row({ status: "waitlist" }), row({ id: "q2abcdef", queueNum: 5 })])).toContain(">Cancel</button>"); // a place is held
-    expect(card([row({})])).toContain(">Cancel</button>");
+    expect(card([row({ status: "waitlist" })])).toContain('<button type="button" class="tk-act tk-act-red"><span>Leave waitlist</span></button>');
+    expect(card([row({ status: "waitlist" })], { t: TICKET.ar, locale: "ar" })).toContain(">مغادرة قائمة الانتظار</span></button>");
+    expect(card([row({ status: "waitlist" }), row({ id: "q2abcdef", queueNum: 5 })])).toContain(">Cancel</span></button>"); // a place is held
+    expect(card([row({})])).toContain(">Cancel</span></button>");
     expect(card([row({})])).not.toContain("?tab=bookings");
   });
   it("makes the countdown a timer", () => {
