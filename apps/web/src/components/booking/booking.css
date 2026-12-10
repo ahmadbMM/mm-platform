@@ -389,8 +389,8 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    moon, deep earth for ink; calm and low in saturation, no neon. Its tokens, then the ticket (the booking app's
    .ticket-card.tk-th.th-yoga): cream in every state with the low sun's glow along its foot (mirrored right to left), the
    mark as its logo, its number in Marcellus, clay where the night ticket is neon, and what to know before arriving. */
-:root { --yg-clay: #B4532F; --yg-clay-dk: #93401F; --yg-sage: #6E8266; --yg-sage-ink: #55684E; --yg-ink: #3B2A20; --yg-ink-2: #6B5446; --yg-sand: #F8F0E5; --yg-cream: #FFFBF5; --yg-glow: 236, 150, 96; }
-.tk-card.ev-yoga, .tk-card.ev-yoga.tk-live { border: 1px solid rgba(180, 83, 47, .3); color: var(--yg-ink);
+:root { --yg-clay: #7E3F98; --yg-clay-dk: #65307B; --yg-sage: #6E8266; --yg-sage-ink: #55684E; --yg-ink: #40204F; --yg-ink-2: #6B5078; --yg-sand: #F5ECF7; --yg-cream: #FDF9FE; --yg-glow: 208, 168, 252; }
+.tk-card.ev-yoga, .tk-card.ev-yoga.tk-live { border: 1px solid rgba(126, 63, 152, .3); color: var(--yg-ink);
   background: radial-gradient(120% 55% at 100% 100%, rgba(var(--yg-glow), .3) 0%, rgba(var(--yg-glow), .1) 38%, rgba(255, 251, 245, 0) 66%) var(--yg-cream); }
 [dir="rtl"] .tk-card.ev-yoga, [dir="rtl"] .tk-card.ev-yoga.tk-live { background: radial-gradient(120% 55% at 0% 100%, rgba(var(--yg-glow), .3) 0%, rgba(var(--yg-glow), .1) 38%, rgba(255, 251, 245, 0) 66%) var(--yg-cream); }
 .tk-card.ev-yoga.tk-wl { border: 1.5px dashed #b98a1a; }
@@ -404,27 +404,27 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-card.ev-yoga :focus-visible { outline-color: var(--yg-clay); }
 .tk-card.ev-yoga .tk-qr .tk-qr-live rect { stroke: var(--yg-clay); }
 .tk-card.ev-yoga.tk-live :is(.tk-name, .tk-when .tk-when-d, .tk-when .tk-venue, .tk-when .tk-route, .tk-stages li.cur .tk-st-l, .tk-rt-n) { color: var(--yg-ink); }
-.tk-card.ev-yoga.tk-live :is(.tk-label, .tk-when, .tk-riders-h, .tk-total > span, .tk-line, .tk-qr-hold span, .tk-addons-h, .tk-ad-q, .tk-rider-pay > .tk-amt, .tk-stages li, .tk-st-s, .tk-rt-k, .tk-rt-m, .tk-rt-osm, .tk-reveal) { color: rgba(59, 42, 32, .68); }
+.tk-card.ev-yoga.tk-live :is(.tk-label, .tk-when, .tk-riders-h, .tk-total > span, .tk-line, .tk-qr-hold span, .tk-addons-h, .tk-ad-q, .tk-rider-pay > .tk-amt, .tk-stages li, .tk-st-s, .tk-rt-k, .tk-rt-m, .tk-rt-osm, .tk-reveal) { color: rgba(64, 32, 79, .68); }
 .tk-card.ev-yoga.tk-live :is(.tk-num, .tk-dw, .tk-when .go, .tk-total strong, .tk-pay.paid, .tk-rider-pay > .tk-amt.paid, .tk-cd, .tk-note.go, .tk-ok, .tk-rt-a) { color: var(--yg-clay); }
 .tk-card.ev-yoga.tk-live .tk-pay.due, .tk-card.ev-yoga.tk-live .tk-note.warn, .tk-card.ev-yoga.tk-live .tk-wallet-msg { color: #8a5300; }
-.tk-card.ev-yoga.tk-live :is(.tk-head, .tk-when, .tk-rider, .tk-addons, .tk-rt, .tk-more-btn) { border-color: rgba(180, 83, 47, .2); }
-.tk-card.ev-yoga.tk-live :is(.tk-q, .tk-type) { background: #f6eadc; color: var(--yg-ink); border-color: rgba(180, 83, 47, .2); }
-.tk-card.ev-yoga.tk-live :is(.tk-note, .tk-ok) { background: var(--yg-sand); border-color: rgba(180, 83, 47, .2); }
+.tk-card.ev-yoga.tk-live :is(.tk-head, .tk-when, .tk-rider, .tk-addons, .tk-rt, .tk-more-btn) { border-color: rgba(126, 63, 152, .2); }
+.tk-card.ev-yoga.tk-live :is(.tk-q, .tk-type) { background: #f6eadc; color: var(--yg-ink); border-color: rgba(126, 63, 152, .2); }
+.tk-card.ev-yoga.tk-live :is(.tk-note, .tk-ok) { background: var(--yg-sand); border-color: rgba(126, 63, 152, .2); }
 .tk-card.ev-yoga.tk-live .tk-note:not(.go):not(.warn) { color: var(--yg-ink); }
 .tk-card.ev-yoga.tk-live .tk-ok-tick { background: var(--yg-clay); color: #fff; }
-.tk-card.ev-yoga.tk-live .tk-btn { background: transparent; color: var(--yg-ink) !important; border-color: rgba(180, 83, 47, .3); }
-.tk-card.ev-yoga.tk-live .tk-btn:hover { background: var(--yg-sand); border-color: rgba(180, 83, 47, .62); }
+.tk-card.ev-yoga.tk-live .tk-btn { background: transparent; color: var(--yg-ink) !important; border-color: rgba(126, 63, 152, .3); }
+.tk-card.ev-yoga.tk-live .tk-btn:hover { background: var(--yg-sand); border-color: rgba(126, 63, 152, .62); }
 .tk-card.ev-yoga.tk-live .tk-btn.solid { background: var(--yg-clay); border-color: var(--yg-clay); color: #fff !important; }
 .tk-card.ev-yoga.tk-live .tk-btn.solid:hover { background: var(--yg-clay-dk); border-color: var(--yg-clay-dk); }
 .tk-card.ev-yoga.tk-live .tk-btn.red { color: #b42318 !important; border-color: rgba(180, 35, 24, .35); }
 .tk-card.ev-yoga.tk-live :focus-visible { outline-color: var(--yg-clay); }
-.tk-card.ev-yoga.tk-live .tk-qr { border-color: rgba(180, 83, 47, .2); }
-.tk-card.ev-yoga.tk-live .tk-stages li::before { background: rgba(180, 83, 47, .16); }
+.tk-card.ev-yoga.tk-live .tk-qr { border-color: rgba(126, 63, 152, .2); }
+.tk-card.ev-yoga.tk-live .tk-stages li::before { background: rgba(126, 63, 152, .16); }
 .tk-card.ev-yoga.tk-live .tk-stages li.on::before, .tk-card.ev-yoga.tk-live .tk-stages li.on .tk-st-dot { background: var(--yg-clay); border-color: var(--yg-clay); }
-.tk-card.ev-yoga.tk-live .tk-st-dot { background: #fff; border-color: rgba(59, 42, 32, .4); }
-.tk-card.ev-yoga.tk-live .tk-stages li.cur .tk-st-dot { box-shadow: 0 0 0 3px rgba(180, 83, 47, .14); }
+.tk-card.ev-yoga.tk-live .tk-st-dot { background: #fff; border-color: rgba(64, 32, 79, .4); }
+.tk-card.ev-yoga.tk-live .tk-stages li.cur .tk-st-dot { box-shadow: 0 0 0 3px rgba(126, 63, 152, .14); }
 /* who leads it, the level, what to bring (the booking app's .yg-know): sand, a sage edge at the start */
-.tk-yg-know { display: grid; gap: 6px; margin: 12px 0; padding: 10px 12px; background: var(--yg-sand); border: 1px solid rgba(180, 83, 47, .2); border-inline-start: 3px solid var(--yg-sage); color: var(--yg-ink); }
+.tk-yg-know { display: grid; gap: 6px; margin: 12px 0; padding: 10px 12px; background: var(--yg-sand); border: 1px solid rgba(126, 63, 152, .2); border-inline-start: 3px solid var(--yg-sage); color: var(--yg-ink); }
 .tk-yg-know p { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; line-height: 1.4; min-width: 0; }
 .tk-yg-k { font-weight: 800; color: var(--yg-clay-dk); min-width: 76px; }
 .tk-yg-v { min-width: 0; overflow-wrap: anywhere; }
@@ -860,15 +860,16 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    2026-11-13; its styles.css --k-*), one set a kind wherever it shows on Experiences: the accent (4.5:1 or more on
    white), its tint, and the ink that reads 4.5:1 or more on that tint (the pool's accent is 4.2:1 on its tint, so its
    ink is a shade deeper). experiences.css draws the tile, the marks, the switch, the motif and the drawings with them. */
-:root { --k-sat: #077A4B; --k-sat-tint: #E6F2EC; --k-sat-ink: #077A4B; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
+:root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #1F5FA8; --k-wed-tint: #E6EEF8; --k-wed-ink: #1F5FA8; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D;
+  --k-sat: #077A4B; --k-sat-tint: #E6F2EC; --k-sat-ink: #077A4B; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
 /* Each kind's colour, on its card, on the card's wrapper (for its Details link beside the card), on
    the Details dialog, on a featured date's card above the event cards and on its dot in the date step's calendar
    (experiences.css). */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-saturday { --ev: var(--k-sat); }
-:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk):is(.ev-wed, .ev-fri) { --ev: var(--k-sat); } /* the Wednesday Community Ride (2026-11-25) and the Friday Ride (2026-12-06): the Saturday ride's green */
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-wed { --ev: #1f5fa8; } :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-fri { --ev: #c2410c; } /* their own colours (the owner's picks on the session themes page, 2026-12-10): the night blue, and the Friday tag's coral; before: /* the Wednesday Community Ride (2026-11-25) and the Friday Ride (2026-12-06): the Saturday ride's green */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-jcc { --ev: #2f63ad; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-swim { --ev: var(--k-pool); }
-:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-workshop { --ev: #c2410c; }
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-workshop { --ev: #0f766e; } /* teal since 2026-12-10: coral is the Friday Ride's */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-snd96 { --ev: #00894a; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-event { --ev: #6d28d9; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-runher { --ev: #c2416e; } /* Run for Her: the booking app's pink (--rf-pink-dk) */
@@ -877,7 +878,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-defe5k { --ev: #a22b63; } /* the DEFE 5KM Run: Defe's berry (2026-10-18) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-arena { --ev: #c81e27; } /* Arena Heros: its red, as the booking app's .ev-arena (2026-10-28) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-blood { --ev: #0b1f16; } /* the donation event: its crimson (2026-11-03) */
-:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-yoga { --ev: #b4532f; } /* yoga: its clay (2026-11-12) */
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-yoga { --ev: #7e3f98; } /* yoga: its clay (2026-11-12) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-farm { --ev: #8a3f27; } /* the Farm House Night: the venue's rust (2026-11-13) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-ktri { --ev: #1565b4; } /* the KAUST Triathlon: the poster's blue (2026-11-22) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-paint { --ev: #3d34a5; } /* the Tee Painting Workshop: its indigo ink (2026-11-23) */
@@ -913,14 +914,14 @@ html:is([lang="ar"], [lang="ur"]) .sc-defe-title { letter-spacing: 0; text-trans
    who leads it in sage along the foot. */
 .sc-card.sc-yoga { overflow: hidden; isolation: isolate; gap: 6px; padding-top: 14px; color: var(--yg-ink);
   background-color: var(--yg-cream); background-image: radial-gradient(110% 130% at 100% 100%, rgba(var(--yg-glow), .3) 0%, rgba(var(--yg-glow), .12) 38%, rgba(255, 251, 245, 0) 66%);
-  border: 1px solid rgba(180, 83, 47, .28); border-inline-start: 3px solid var(--yg-clay); }
+  border: 1px solid rgba(126, 63, 152, .28); border-inline-start: 3px solid var(--yg-clay); }
 [dir="rtl"] .sc-card.sc-yoga { background-image: radial-gradient(110% 130% at 0% 100%, rgba(var(--yg-glow), .3) 0%, rgba(var(--yg-glow), .12) 38%, rgba(255, 251, 245, 0) 66%); }
-.sc-card.sc-yoga:hover { background-color: #fff6ec; border-color: rgba(180, 83, 47, .6); box-shadow: 0 0 14px rgba(180, 83, 47, .12); }
+.sc-card.sc-yoga:hover { background-color: #f9f2fc; border-color: rgba(126, 63, 152, .6); box-shadow: 0 0 14px rgba(126, 63, 152, .12); }
 .sc-card.sc-yoga:focus-visible { outline-color: var(--yg-clay); }
-.sc-card.sc-yoga[aria-checked="true"] { background-color: #fbebdd; border-color: rgba(180, 83, 47, .6); border-inline-start-color: var(--yg-clay); box-shadow: inset 0 0 0 2px var(--yg-clay); }
+.sc-card.sc-yoga[aria-checked="true"] { background-color: #eeddf3; border-color: rgba(126, 63, 152, .6); border-inline-start-color: var(--yg-clay); box-shadow: inset 0 0 0 2px var(--yg-clay); }
 .sc-card.sc-yoga[aria-checked="true"] .sc-dot { background: var(--yg-clay); border-color: var(--yg-clay); }
 .sc-yg-scene { position: absolute; z-index: -1; bottom: -1px; inset-inline-end: -24px; width: 168px; height: 84px; pointer-events: none; }
-.sc-yg-ring { fill: none; stroke: rgba(180, 83, 47, .16); stroke-width: 1.2; }
+.sc-yg-ring { fill: none; stroke: rgba(126, 63, 152, .16); stroke-width: 1.2; }
 .sc-yg-sun { fill: rgba(var(--yg-glow), .34); }
 .sc-yg-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sc-yg-mark { height: 30px; width: auto; display: block; flex: none; }
@@ -930,7 +931,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-yg-title { font-family: var(--cs-font-ar),
 .sc-card.sc-yoga .sc-dw { color: var(--yg-clay-dk); }
 .sc-yg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: 13px; font-weight: 600; color: var(--yg-ink-2); min-width: 0; }
 .sc-yg-meta > span { display: inline-flex; align-items: center; gap: 9px; }
-.sc-yg-meta i { width: 1px; height: 12px; background: rgba(180, 83, 47, .35); display: inline-block; flex: none; }
+.sc-yg-meta i { width: 1px; height: 12px; background: rgba(126, 63, 152, .35); display: inline-block; flex: none; }
 .sc-yg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .sc-yg-with { font-size: 12.5px; font-weight: 700; color: var(--yg-sage-ink); min-width: 0; overflow-wrap: anywhere; }
 .sc-card.sc-yoga .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: var(--yg-clay-dk); }

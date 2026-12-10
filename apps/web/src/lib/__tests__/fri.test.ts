@@ -101,7 +101,7 @@ describe("the Friday Ride's kind", () => {
     expect(rentsBikes("fri")).toBe(false);
     expect(EVENT_OF.fri).toBe("community");
     expect(KIND_ORDER.at(-1)).toBe("fri");
-    expect(hasKindArt("fri")).toBe(false);
+    expect(hasKindArt("fri")).toBe(true); // speed lines in its tag's coral since 2026-12-10
     expect(MEMBERS_EYES.has("fri")).toBe(false);
     expect(FRI_TAG).toBe("tag_friday");
   });

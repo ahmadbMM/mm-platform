@@ -265,7 +265,7 @@ describe.skip("the Farm House Night on Experiences, to a signed-in community mem
     const p = await experiences([FH]);
     const ev = comm(p), s = farmOf(p);
     const dialog = /<dialog .*<\/dialog>/.exec(draw(p, 2, ev, null, null, { ev, s }))?.[0] ?? "";
-    expect(dialog).toMatch(/^<dialog class="xs-info ev-farm"/);
+    expect(dialog).toMatch(/^<dialog class="xs-info ev-farm has-art"/);
     expect(text(dialog)).toContain("Who Community members and their families");
     expect(text(dialog)).toContain("When Thursday · 19 Nov 2099 Arrival 4:30 PM · Dinner 8:30 PM");
     expect(dialog).toContain(`Little Farmhouse, Dhahban · <a href="${MAP}" target="_blank" rel="noopener">Map</a>`);

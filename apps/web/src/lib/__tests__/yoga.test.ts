@@ -107,7 +107,7 @@ describe("yoga on Events", () => {
   it("is listed in its clay with how long it runs and where, booked on the community card", async () => {
     const html = await eventsPage([YG, JCC]);
     expect(html).toContain("Hatha Yoga for Cyclists");
-    expect(html).toContain("--kind:#b4532f");
+    expect(html).toContain("--kind:#7e3f98");
     expect(html).toContain("<span>90 min</span>");
     expect(html).toContain("<span><bdi>SILKDEER</bdi></span>");
     expect(html).toContain("ev=community&amp;session=2099-11-21-yg");
@@ -118,7 +118,7 @@ describe("yoga's look", () => {
   const css = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
   it("draws its date card, summary and ticket in the booking app's Sunset Hatha tokens, the name in Marcellus", () => {
     const booking = css("../../components/booking/booking.css"), xp = css("../../components/experiences/experiences.css");
-    for (const t of ["--yg-clay: #B4532F", "--yg-clay-dk: #93401F", "--yg-sage: #6E8266", "--yg-sage-ink: #55684E", "--yg-ink: #3B2A20", "--yg-ink-2: #6B5446", "--yg-sand: #F8F0E5", "--yg-cream: #FFFBF5", "--yg-glow: 236, 150, 96"]) expect(booking, t).toContain(t);
+    for (const t of ["--yg-clay: #7E3F98", "--yg-clay-dk: #65307B", "--yg-sage: #6E8266", "--yg-sage-ink: #55684E", "--yg-ink: #40204F", "--yg-ink-2: #6B5078", "--yg-sand: #F5ECF7", "--yg-cream: #FDF9FE", "--yg-glow: 208, 168, 252"]) expect(booking, t).toContain(t);
     for (const sel of [".sc-card.sc-yoga", '[dir="rtl"] .sc-card.sc-yoga', ".sc-yg-scene", ".sc-yg-title", ".tk-card.ev-yoga", '[dir="rtl"] .tk-card.ev-yoga', ".tk-yg-know", ".tk-logo.tk-logo-yoga"]) expect(booking, sel).toContain(sel);
     for (const sel of [".xs .xs-go.ev-yoga", ".xs-info.ev-yoga .xs-info-go", ".xs-logo.xs-yoga-logo"]) expect(xp, sel).toContain(sel);
     // the face the titles ask for is the one the layout loads
@@ -130,6 +130,6 @@ describe("yoga's look", () => {
     expect(YOGA_MARK).toBe("/site/yoga-mark.svg");
     const svg = readFileSync(new URL("../../../public/site/yoga-mark.svg", import.meta.url), "utf8");
     expect(svg).toMatch(/^<svg[^>]*viewBox="0 0 64 40"/);
-    for (const c of ["#B4532F", "#6E8266", "#3B2A20"]) expect(svg, c).toContain(c);
+    for (const c of ["#7E3F98", "#6E8266", "#40204F"]) expect(svg, c).toContain(c);
   });
 });
