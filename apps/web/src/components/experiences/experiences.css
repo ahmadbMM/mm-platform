@@ -589,24 +589,24 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind):is(.ev-wed, .ev-fri) { --k-tint: var(--k-sat-tint); --k-ink: var(--k-sat-ink); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint: var(--k-pool-tint); --k-ink: var(--k-pool-ink); --k-art: var(--art-pool); --k-motif: var(--motif-pool); }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint: var(--k-pm-tint); --k-ink: var(--k-pm-ink); --k-art: var(--art-pm); --k-motif: var(--motif-pm); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-fri { --k-tint:var(--k-fri-tint); --k-ink:var(--k-fri-ink); --k-art:var(--art2-fri); --k-motif:var(--motif2-fri); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-wed { --k-tint:var(--k-wed-tint); --k-ink:var(--k-wed-ink); --k-art:var(--art2-wed); --k-motif:var(--motif2-wed); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint:var(--k-pool-tint); --k-ink:var(--k-pool-ink); --k-art:var(--art2-pool); --k-motif:var(--motif2-pool); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-workshop { --k-tint:var(--k-prep-tint); --k-ink:var(--k-prep-ink); --k-art:var(--art2-prep); --k-motif:var(--motif2-prep); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-yoga { --k-tint:var(--k-yoga-tint); --k-ink:var(--k-yoga-ink); --k-art:var(--art2-yoga); --k-motif:var(--motif2-yoga); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-farm { --k-tint:var(--k-farm-tint); --k-ink:var(--k-farm-ink); --k-art:var(--art2-farm); --k-motif:var(--motif2-farm); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-paint { --k-tint:var(--k-paint-tint); --k-ink:var(--k-paint-ink); --k-art:var(--art2-paint); --k-motif:var(--motif2-paint); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-blood { --k-tint:var(--k-blood-tint); --k-ink:var(--k-blood-ink); --k-art:var(--art2-blood); --k-motif:var(--motif2-blood); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktbus { --k-tint:var(--k-bus-tint); --k-ink:var(--k-bus-ink); --k-art:var(--art2-bus); --k-motif:var(--motif2-bus); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint:var(--k-pm-tint); --k-ink:var(--k-pm-ink); --k-art:var(--art2-pm); --k-motif:var(--motif2-pm); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-snd96 { --k-tint:var(--k-snd-tint); --k-ink:var(--k-snd-ink); --k-art:var(--art2-snd); --k-motif:var(--motif2-snd); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-runher { --k-tint:var(--k-run-tint); --k-ink:var(--k-run-ink); --k-art:var(--art2-run); --k-motif:var(--motif2-run); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-vlap { --k-tint:var(--k-vl-tint); --k-ink:var(--k-vl-ink); --k-art:var(--art2-vl); --k-motif:var(--motif2-vl); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-defe5k { --k-tint:var(--k-defe-tint); --k-ink:var(--k-defe-ink); --k-art:var(--art2-defe); --k-motif:var(--motif2-defe); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktri { --k-tint:var(--k-ktri-tint); --k-ink:var(--k-ktri-ink); --k-art:var(--art2-ktri); --k-motif:var(--motif2-ktri); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-jcc { --k-tint:var(--k-jcc-tint); --k-ink:var(--k-jcc-ink); --k-art:var(--art2-jcc); --k-motif:var(--motif2-jcc); }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-t100r { --k-tint:var(--k-race-tint); --k-ink:var(--k-race-ink); --k-art:var(--art2-race); --k-motif:var(--motif2-race); }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-fri { --k-tint:var(--k-fri-tint); --k-ink:var(--k-fri-ink); --k-art:var(--art2-fri); --k-motif:var(--motif2-fri); --kb:#C2410C; --ko:#FFFFFF; --k-tr:uppercase; --k-fst:italic; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-saturday { --k-tint:var(--k-sat-tint); --k-ink:var(--k-sat-ink); --k-art:var(--art2-sat); --k-motif:var(--motif2-sat); --kb:#077A4B; --ko:#FFFFFF; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-wed { --k-tint:var(--k-wed-tint); --k-ink:var(--k-wed-ink); --k-art:var(--art2-wed); --k-motif:var(--motif2-wed); --kb:#0B1F3F; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-swim { --k-tint:var(--k-pool-tint); --k-ink:var(--k-pool-ink); --k-art:var(--art2-pool); --k-motif:var(--motif2-pool); --kb:#0D7D8F; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-workshop { --k-tint:var(--k-prep-tint); --k-ink:var(--k-prep-ink); --k-art:var(--art2-prep); --k-motif:var(--motif2-prep); --kb:#134E4A; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-yoga { --k-tint:var(--k-yoga-tint); --k-ink:var(--k-yoga-ink); --k-art:var(--art2-yoga); --k-motif:var(--motif2-yoga); --kb:#F5ECF7; --ko:#40204F; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-farm { --k-tint:var(--k-farm-tint); --k-ink:var(--k-farm-ink); --k-art:var(--art2-farm); --k-motif:var(--motif2-farm); --kb:#1C1410; --ko:#FFFFFF; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-paint { --k-tint:var(--k-paint-tint); --k-ink:var(--k-paint-ink); --k-art:var(--art2-paint); --k-motif:var(--motif2-paint); --kb:#FFFFFF; --ko:#1F1F1F; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-blood { --k-tint:var(--k-blood-tint); --k-ink:var(--k-blood-ink); --k-art:var(--art2-blood); --k-motif:var(--motif2-blood); --kb:#FFFFFF; --ko:#4C0519; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktbus { --k-tint:var(--k-bus-tint); --k-ink:var(--k-bus-ink); --k-art:var(--art2-bus); --k-motif:var(--motif2-bus); --kb:#EEF5FC; --ko:#0B2F57; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-petromin { --k-tint:var(--k-pm-tint); --k-ink:var(--k-pm-ink); --k-art:var(--art2-pm); --k-motif:var(--motif2-pm); --kb:#111111; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-snd96 { --k-tint:var(--k-snd-tint); --k-ink:var(--k-snd-ink); --k-art:var(--art2-snd); --k-motif:var(--motif2-snd); --kb:#03301C; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-runher { --k-tint:var(--k-run-tint); --k-ink:var(--k-run-ink); --k-art:var(--art2-run); --k-motif:var(--motif2-run); --kb:#C2416E; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-vlap { --k-tint:var(--k-vl-tint); --k-ink:var(--k-vl-ink); --k-art:var(--art2-vl); --k-motif:var(--motif2-vl); --kb:#0D0D0D; --ko:#FFFFFF; --k-tr:uppercase; --k-fst:italic; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-defe5k { --k-tint:var(--k-defe-tint); --k-ink:var(--k-defe-ink); --k-art:var(--art2-defe); --k-motif:var(--motif2-defe); --kb:#FBEAF2; --ko:#4A1230; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktri { --k-tint:var(--k-ktri-tint); --k-ink:var(--k-ktri-ink); --k-art:var(--art2-ktri); --k-motif:var(--motif2-ktri); --kb:#F8FAFC; --ko:#0B2F57; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-jcc { --k-tint:var(--k-jcc-tint); --k-ink:var(--k-jcc-ink); --k-art:var(--art2-jcc); --k-motif:var(--motif2-jcc); --kb:#0B1B3F; --ko:#FFFFFF; --k-tr:uppercase; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-t100r { --k-tint:var(--k-race-tint); --k-ink:var(--k-race-ink); --k-art:var(--art2-race); --k-motif:var(--motif2-race); --kb:#02162D; --ko:#FFFFFF; --k-tr:uppercase; }
 [dir="rtl"] .k-art { transform: scaleX(-1); }
 [dir="rtl"] .ev-workshop .k-art { transform: none; } /* its drawing holds the T100 name */
 /* The card (Q1 c, Q2 c): the brand pattern fading in from its far top corner, no lockup, and what it holds as marks on
@@ -641,9 +641,24 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sc-chip.has-ic::before { content: none; }
 .k-tile { flex: none; width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center;
   background: var(--k-tint, color-mix(in srgb, var(--ev) 12%, #fff)); color: var(--k-ink, var(--ev)); }
-.sc-card.has-motif:not(.sc-yoga, .sc-farm, .sc-paint, .sc-ktri, .sc-defe) { overflow: hidden; padding-bottom: 20px; }
-/* a kind with a card of its own keeps that card's foot: its drawing shows on its Details alone (2026-12-10) */
-.sc-card:is(.sc-yoga, .sc-farm, .sc-paint, .sc-ktri, .sc-defe) > .sc-motif { display: none; }
+.sc-card.has-motif.ev-jcc { overflow: hidden; padding-bottom: 20px; }
+/* The drawing as a band across the card's top, the session's name over it (the owner, 2026-12-10: "make the cards look
+   like the mock-ups i picked"; the booking app's .sess-band). Every themed kind but the circuit, whose rows are time
+   slots and keep the strip along the foot. A veil in the band's colour (--kb) runs under the name, set in the band's ink
+   (--ko). A kind with a card of its own wears the band above that card, without a name (.sc-band). */
+.sc-card.has-motif:not(.ev-jcc) { overflow: hidden; padding-top: 98px; }
+.sc-card:not(.ev-jcc) > .sc-motif, .sc-card > .sc-band { position: absolute; inset: 0 0 auto 0; height: 84px; background: var(--k-art); pointer-events: none; }
+.sc-wrap > .sc-card:is(.sc-yoga, .sc-farm, .sc-paint, .sc-ktri, .sc-defe) { padding-top: 98px; }
+.sc-card:not(.ev-jcc):has(> .sc-kicker) > .sc-motif::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
+[dir="rtl"] .ev-workshop > .sc-motif::after { transform: scaleX(-1); }
+.sc-card.has-motif:not(.ev-jcc) > .sc-kicker { position: absolute; z-index: 1; inset: 0 0 auto 0; box-sizing: border-box; height: 84px; padding: 10px 16px; align-items: flex-end; flex-wrap: nowrap; }
+.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { min-width: 0; color: var(--ko); font-size: 17px; line-height: 1.2; font-weight: 700; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
+.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic > .k-tile { flex: none; }
+/* its Details button sits beside the card's own text, under the band */
+.sc-wrap:has(> .sc-card.has-motif:not(.ev-jcc)) > .sc-about, .sc-wrap:has(> .sc-card > .sc-band) > .sc-about { top: calc(50% + 42px); }
+:is([lang="ar"], [lang="ur"]) .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { font-size: 17px; transform: none; }
+.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-tag { flex: none; background: rgba(255, 255, 255, .9); color: #1a1919; }
 .sc-card > .sc-motif { position: absolute; inset: auto 0 0 0; height: 7px; background: var(--k-motif); pointer-events: none; }
 /* A date's Details (C3, D1): its kind's drawing across the top, under the dialog's own edge; the Saturday ride's dawn
    shows its pink band, the sea and the lamps. Its two routes above the facts. */
