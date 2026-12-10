@@ -393,7 +393,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // a run and Victory Lap have no bikes, so never the bike prices
       // (nor the pool, the workshop or an event: "Per bike" prices only where bikes are rented, 2026-10-18)
       // (the Blood Donation event, free as it is, never says so: no price and no free word, as the booking app)
-      members: s.members, free: s.free && s.kind !== "blood" && s.kind !== "t100r", full: s.full, paid: !s.free && rentsBikes(s.kind), noCarbon: s.noCarbon, closedTypes: s.closedTypes ?? [],
+      members: s.members, free: s.free && s.kind !== "blood" && s.kind !== "t100r" && s.kind !== "fri", full: s.full, paid: !s.free && rentsBikes(s.kind), noCarbon: s.noCarbon, closedTypes: s.closedTypes ?? [],
       // a Saturday ride booked with a ride code: anyone with a code, member or not, books it on its own page
       ...(satLink && s.kind === "saturday" ? { members: false, satLink: `/saturday?lang=${locale}` } : {}),
       // a kind booked on this site: its booking steps on this date (BookingFlow), in place of the booking app
@@ -457,7 +457,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       info: {
         text: dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
         // a session for one gender open to everyone: its chip says who, never "Everyone" beside it
-        who: s.gender && !s.members ? "" : infoWho(s, whoWords), price: s.kind === "t100r" ? null : infoPrice(s, { free: S(d.free), seat: seatPrice && fill(S(d.perSeat), { price: seatPrice }), from, athlete: athletePrice(s) }),
+        who: s.gender && !s.members ? "" : infoWho(s, whoWords), price: s.kind === "t100r" || s.kind === "fri" ? null : infoPrice(s, { free: S(d.free), seat: seatPrice && fill(S(d.perSeat), { price: seatPrice }), from, athlete: athletePrice(s) }),
         collect, place: place.name, map: place.map,
         // the Saturday ride: when the sun rises, after when it is, and its two routes drawn above the facts
         ...(sr ? { sunrise: sr } : {}), ...(route ? { route } : {}),

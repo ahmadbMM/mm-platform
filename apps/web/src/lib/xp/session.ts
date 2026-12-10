@@ -174,7 +174,7 @@ export function xpDateOf(dateSlug: string | null | undefined): { date: string; n
 /** What a date costs this visitor, as it is said (see the head of this file). */
 export function xpPrice(s: Pick<RideSession, "kind" | "free" | "price" | "members" | "noCarbon" | "closedTypes">, prices: readonly RidePrice[], v: Pick<XpViewer, "member" | "vlap">): Pick<XpSession, "priceFrom" | "from" | "unit" | "free"> {
   const nothing = { from: false, unit: null, free: false };
-  if (s.kind === "blood") return nothing; // never a price, not even the free word
+  if (s.kind === "blood" || s.kind === "fri") return nothing; // never a price, not even the free word (the Friday Ride: the user, 2026-12-10, "hide the free chip on the friday ride")
   // The KAUST Triathlon: the place in our group costs nothing, the race itself has an entry fee paid on the organiser's
   // site (lib/ktri.ts KTRI_RACES), so a row that said "Free" would mislead. It says no price, as today's card does.
   if (s.kind === "ktri" || s.kind === "t100r") return nothing; // the T100 race the same: its entry is paid on T100's site (lib/t100.ts)

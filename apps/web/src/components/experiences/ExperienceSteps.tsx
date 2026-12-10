@@ -582,7 +582,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
       {chip(s)}
       {clubOnly(s) && <em>{t.members}</em>}
       {s.event && !s.members && <em>{t.everyone}</em>}
-      {s.free && <em>{t.free}</em>}
+      {s.free && s.kind !== "fri" && <em>{t.free}</em>}
       {s.full && <em className="warn">{t.full}</em>}
     </span>
   );
@@ -1049,7 +1049,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                           {chip(s)}
                           {clubOnly(s) && <span className="sc-tag">{t.members}</span>}
                           {s.event && !s.members && <span className="sc-tag">{t.everyone}</span>}
-                          {s.free && <span className="sc-tag">{t.free}</span>}
+                          {s.free && s.kind !== "fri" && <span className="sc-tag">{t.free}</span>}
                         </span>
                       )}
                       <span className="sc-head">

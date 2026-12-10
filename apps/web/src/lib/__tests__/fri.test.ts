@@ -218,7 +218,7 @@ describe("the Friday Ride on Experiences", () => {
       const s = friOf(p);
       expect(s, `${account} ${member} ${holder}`).toBeDefined();
       expect(p.featured).toEqual([]);
-      expect(s).toMatchObject({ kind: "fri", name: "Friday Ride", members: true, free: true, paid: false, left: null });
+      expect(s).toMatchObject({ kind: "fri", name: "Friday Ride", members: true, free: false, paid: false, left: null }); // no Free chip (the user, 2026-12-10: "hide the free chip on the friday ride")
       expect(s!.when).toEqual({ gather: true, a: "5:30 AM", b: "6 AM" });
       expect(s!.here).toMatch(/\/experiences\?ev=community&session=2099-12-11-fr$/);
       expect(s!.info.text).toBe("A Friday ride with the community. We meet at 5:30 AM at the meeting point and set off at 6 AM.");

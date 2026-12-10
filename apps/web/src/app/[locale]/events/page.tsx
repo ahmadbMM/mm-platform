@@ -212,7 +212,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                         <em>{s.kind === "jcc" || s.kind === "snd96" ? S(c.hero.rideTag) : s.kind === "event" || s.kind === "blood" ? S(c.hero.eventTag) : S(c.hero.communityTag)}</em>
                         {s.members && s.kind !== "ktri" && s.kind !== "t100r" && s.kind !== "fri" && <em>{S(d.members)}</em>}
                         {(s.kind === "event" || s.kind === "blood") && !s.members && <em>{S(d.everyone)}</em>}
-                        {s.free && s.kind !== "blood" && s.kind !== "t100r" && <em>{S(d.free)}</em>}
+                        {s.free && s.kind !== "blood" && s.kind !== "t100r" && s.kind !== "fri" && <em>{S(d.free)}</em>}
                         {s.full && <em className="warn">{S(d.full)}</em>}
                         {s.fbk && <em className="fbk">{fbkWord}</em>}
                         {mfMs(s) > 0 && <em className={member ? "mf" : "mf warn"}>{member ? mfW.mark : mfW.status}</em>}
