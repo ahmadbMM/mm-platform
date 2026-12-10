@@ -956,7 +956,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                 // the mark, its name, when, how long and where, and who leads it along the foot with its state
                 if (s.yoga) return (
                   <Fragment key={s.id}>{head}<div className={`sc-wrap ev-${s.kind}${details ? " has-about" : ""}${ring ? " has-orm" : ""}`}>
-                    <button type="button" className={`sc-card sc-yoga ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}>
+                    <button type="button" className={`sc-card sc-yoga ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}><span className="k-art sc-band" aria-hidden="true" />
                       <YogaScene />
                       <span className="sc-yg-top"><span className="sc-dot" aria-hidden="true" /><img className="sc-yg-mark" src={YOGA_MARK} alt="" width={YOGA_MARK_SIZE.width} height={YOGA_MARK_SIZE.height} decoding="async" /></span>
                       <span className="sc-yg-title">{s.name}</span>
@@ -973,7 +973,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                 // the foot with its state
                 if (s.paint) return (
                   <Fragment key={s.id}>{head}<div className={`sc-wrap ev-${s.kind}${details ? " has-about" : ""}${ring ? " has-orm" : ""}`}>
-                    <button type="button" className={`sc-card sc-paint ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}>
+                    <button type="button" className={`sc-card sc-paint ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}><span className="k-art sc-band" aria-hidden="true" />
                       <PaintScene />
                       <span className="sc-tp-top"><span className="sc-dot" aria-hidden="true" /><img className="sc-tp-mark" src={PAINT_MARK} alt="" width={PAINT_MARK_SIZE.width} height={PAINT_MARK_SIZE.height} decoding="async" /></span>
                       <span className="sc-tp-title">{s.name}</span>
@@ -990,7 +990,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                 // the foot; its state (full, few left) to a member alone, who may book it
                 if (s.ktri) return (
                   <Fragment key={s.id}>{head}<div className={`sc-wrap ev-${s.kind}${details ? " has-about" : ""}${ring ? " has-orm" : ""}`}>
-                    <button type="button" className={`sc-card sc-ktri ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}>
+                    <button type="button" className={`sc-card sc-ktri ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}><span className="k-art sc-band" aria-hidden="true" />
                       <KtScene />
                       <span className="sc-kt-top"><span className="sc-dot" aria-hidden="true" /><img className="sc-kt-mark" src={KTRI_MARK} alt="" width={KTRI_MARK_SIZE.width} height={KTRI_MARK_SIZE.height} decoding="async" /></span>
                       <KtTitle t={s.ktri.title} className="sc-kt-title" />
@@ -1009,7 +1009,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                 // every card of a ride staff approve in the booking app
                 if (s.farm) return (
                   <Fragment key={s.id}>{head}<div className={`sc-wrap ev-${s.kind}${details ? " has-about" : ""}${ring ? " has-orm" : ""}`}>
-                    <button type="button" className={`sc-card sc-farm ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}>
+                    <button type="button" className={`sc-card sc-farm ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}><span className="k-art sc-band" aria-hidden="true" />
                       <FarmScene />
                       <span className="sc-fh-top"><span className="sc-dot" aria-hidden="true" /><img className="sc-fh-mark" src={FARM_MARK} alt="" width={FARM_MARK_SIZE.width} height={FARM_MARK_SIZE.height} decoding="async" /></span>
                       <span className="sc-fh-title">{s.name}</span>
@@ -1028,7 +1028,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                 // cause along the foot with its state
                 if (s.defe) return (
                   <Fragment key={s.id}>{head}<div className={`sc-wrap ev-${s.kind}${details ? " has-about" : ""}${ring ? " has-orm" : ""}`}>
-                    <button type="button" className={`sc-card sc-defe ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}>
+                    <button type="button" className={`sc-card sc-defe ev-${s.kind}${s.full ? " full" : ""}${opens ? " closed" : ""}`} {...radio} onClick={() => pickDate(s)}><span className="k-art sc-band" aria-hidden="true" />
                       <span className="sc-defe-top"><span className="sc-dot" aria-hidden="true" /><img className="sc-defe-logo" src={DEFE_LOGO} alt="" width={977} height={660} decoding="async" /></span>
                       <span className="sc-defe-title">{s.name}</span>
                       {s.sg && <span className="sc-kicker">{chip(s)}</span>}

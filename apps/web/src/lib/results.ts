@@ -37,7 +37,20 @@ export type ResultCard = {
   detailed: boolean;
   /** the signed-in account ran in it: a linked or claimed row (results_list's `mine`, rentals 20261208160000) */
   ran: boolean;
+  /** the Results rework (rentals 20261210220000): the race's sport (null: none said), its organiser and city in English
+   *  and Arabic ("" when none), and a small picture for its row (a data: URL; null when none) */
+  sport: Sport | null; organiser: string; organiserAr: string; city: string; cityAr: string; thumb: string | null;
+  /** a favourite of the account's (results_list's `fav`); null when the database does not say (before that migration,
+   *  or the pop-up's card): no star is drawn then. result_get's item says it too */
+  fav: boolean | null;
+  /** the database has the rework (its card names a `sport`, even an empty one): the menus, the finishers' search and a big
+   *  race's further filters are drawn only then */
+  rework: boolean;
 };
+/** The sports a race is filed under (race_results.sport's check). */
+export const SPORTS = ["triathlon", "duathlon", "aquathlon", "running", "cycling", "swimming", "fitness", "other"] as const;
+export type Sport = (typeof SPORTS)[number];
+const sportOf = (v: unknown): Sport | null => (SPORTS as readonly string[]).includes(S(v).toLowerCase()) ? (S(v).toLowerCase() as Sport) : null;
 /** A whole post (result_get, results_popup's item): the card with its text, its places and its photo, and the race's whole
  *  results when it has them (result_get's item only; null for a post without). */
 export type ResultPost = ResultCard & {
@@ -83,6 +96,11 @@ export function readCard(v: unknown): ResultCard | null {
     publishedAt: S(v.published_at) || null,
     detailed: v.detailed === true,
     ran: v.mine === true,
+    sport: sportOf(v.sport), organiser: cell(v.organiser).slice(0, 80), organiserAr: cell(v.organiser_ar).slice(0, 80),
+    city: cell(v.city).slice(0, 60), cityAr: cell(v.city_ar).slice(0, 60),
+    thumb: typeof v.thumb === "string" && v.thumb.length <= 8000 ? safePhoto(v.thumb) : null,
+    fav: typeof v.fav === "boolean" ? v.fav : null,
+    rework: "sport" in v,
   };
 }
 
@@ -109,10 +127,15 @@ export function readList(raw: unknown): ResultCard[] | null {
 
 /** Races' search (Results > Races): the posts whose title or event, in either language, hold every word typed (letters
  *  folded as the board's search folds them); every post for an empty search. */
-export function filterPosts<C extends Pick<ResultCard, "title" | "titleAr" | "event" | "eventAr">>(list: C[], q: string): C[] {
+export function filterPosts<C extends Pick<ResultCard, "title" | "titleAr" | "event" | "eventAr"> & Partial<Pick<ResultCard, "organiser" | "organiserAr" | "city" | "cityAr" | "sport">>>(list: C[], q: string, sportNames: Partial<Record<Sport, string>> = {}): C[] {
   const want = fold(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   if (!want.length) return list;
-  return list.filter((c) => { const hay = fold(`${c.title} ${c.titleAr} ${c.event} ${c.eventAr}`); return want.every((w) => hay.includes(w)); });
+  // since the rework (2026-12-10) also the organiser, the city and the sport, in both languages (sportNames: each
+  // sport's names as the page says them)
+  return list.filter((c) => {
+    const hay = fold([c.title, c.titleAr, c.event, c.eventAr, c.organiser, c.organiserAr, c.city, c.cityAr, c.sport, c.sport && sportNames[c.sport]].filter(Boolean).join(" "));
+    return want.every((w) => hay.includes(w));
+  });
 }
 
 /** Why a read was refused, in the words the page knows. */
@@ -248,6 +271,8 @@ export type RaceRow = {
   lc: number | null;
   /** a leg's laps, each lap's time ({run: ["01:07", "01:11"]}; the booking app's lp, 2026-12-08); {} when none */
   lp: Record<string, string[]>;
+  /** the club the row rode or ran for, as the organiser names it; "" when none (the team or club filter, 2026-12-10) */
+  cl: string;
   /** a big run's own (2026-12-08, the Riyadh Marathon): the speed as the organiser words it ("17.3 km/h"), the first and
    *  second half's times, and the time of day at the start and the finish ("06:25:43"); "" each when none */
   sp: string; h1: string; h2: string; st: string; ft: string;
@@ -361,7 +386,7 @@ function readRow(r: unknown, c: RaceContest, i: number): RaceRow | null {
     i, id: txt(r.id, 40), x: txt(r.x, 40), k: c.k, b: txt(r.b, 12), n, ag: txt(r.ag, 24), g: g === "F" || g === "M" ? g : "",
     r: placeOf(r.r), gr: placeOf(r.gr), ar: placeOf(r.ar), t, secs: timeSecs(t), legs: readLegs(r.legs, c.legs),
     // the partner and the team: a doubles race (pair), or pairs timed and placed one by one (Hybrid One Bahar)
-    w: c.team ? "" : txt(r.w, 120), tm: c.team ? "" : txt(r.tm, 40),
+    w: c.team ? "" : txt(r.w, 120), tm: c.team ? "" : txt(r.tm, 40), cl: txt(r.cl, 60),
     gt: txt(r.gt, 20),
     ct, ctSecs: timeSecs(ct), p: txt(r.p, 30), nat: countryCode(r.nat), an: placeOf(r.an), lc: placeOf(r.lc), lp: readLaps(r.lp),
     sp: txt(r.sp, 20), h1: txt(r.h1, 20), h2: txt(r.h2, 20), st: AT.test(S(r.st)) ? S(r.st) : "", ft: AT.test(S(r.ft)) ? S(r.ft) : "",
@@ -517,7 +542,46 @@ const byPlace = (a: RaceRow, b: RaceRow) => big(a.r) - big(b.r) || (b.lc ?? 0) -
 /** What the board is showing: a contest, the gender, age group and country it is filtered to, what it is sorted by (a
  *  sort key: boardSorts) and which way round ("asc" when none is given). */
 export type SortDir = "asc" | "desc";
-export type BoardView = { k: string; g: RaceGender; ag: string; sort: string; nat?: string; dir?: SortDir };
+export type BoardView = { k: string; g: RaceGender; ag: string; sort: string; nat?: string; dir?: SortDir } & BoardMore;
+/** The further filters of a race (the rework, 2026-12-10; result_rows' tmin, tmax, pmin, pmax, st, tm): the finish time
+ *  and the pace between two numbers of seconds, who finished or did not, and a team or club's words. */
+export type BoardMore = { tmin?: number | null; tmax?: number | null; pmin?: number | null; pmax?: number | null; st?: "" | "fin" | "dnf"; tm?: string };
+/** A pace's seconds ("3:13 min/km" is 193); null when the row has none. */
+export const paceSecs = (row: Pick<RaceRow, "p">): number | null => timeSecs(row.p.split(" ")[0]);
+/** How many of the further filters are set, each value counted (a From and a To are two), as the booking app's badge. */
+export const moreOn = (v: BoardMore): number =>
+  [v.tmin, v.tmax, v.pmin, v.pmax].filter((x) => x != null).length + Number(!!v.st) + Number(!!fold(v.tm ?? "").trim());
+/** Does a row pass the further filters? A row without a time (or a pace) never passes a filter on it; a team or club is
+ *  found by its words anywhere in either, folded as a search is. */
+export function rowPasses(row: Pick<RaceRow, "r" | "secs" | "p" | "tm" | "cl">, v: BoardMore): boolean {
+  if (v.tmin != null || v.tmax != null) {
+    if (row.secs === null || (v.tmin != null && row.secs < v.tmin) || (v.tmax != null && row.secs > v.tmax)) return false;
+  }
+  if (v.pmin != null || v.pmax != null) {
+    const p = paceSecs(row);
+    if (p === null || (v.pmin != null && p < v.pmin) || (v.pmax != null && p > v.pmax)) return false;
+  }
+  if (v.st && isFinisher(row) !== (v.st === "fin")) return false;
+  const tm = fold(v.tm ?? "").trim();
+  return !tm || fold(`${row.tm} ${row.cl}`).includes(tm);
+}
+/** A time as a rider types it into a filter: "1:02:09", "45:00", or minutes alone ("45"); null when it does not read. */
+export function clockIn(s: string): number | null {
+  const x = fold(s).trim();
+  if (/^\d{1,4}$/.test(x)) return Number(x) * 60;
+  const n = timeSecs(x);
+  return n === null ? null : Math.floor(n);
+}
+/** Which further filters a contest's data has (data driven: one shows only when the race has it). A small race: its own
+ *  rows say. A big race (its rows are in the database): only with the rework there; the finish time and the pace by its
+ *  numbers, a team or club when a row read so far names one. A relay (team) contest is never offered the team or club. */
+export function moreFilters(rows: RaceRow[], c: Pick<RaceContest, "k" | "team">, st: ContestStats | undefined, big: boolean, rework: boolean): { time: boolean; pace: boolean; st: boolean; tm: boolean } {
+  const own = rows.filter((r) => r.k === c.k);
+  const tm = !c.team && own.some((r) => !!r.tm || !!r.cl);
+  if (big) return { time: rework && st?.avg != null, pace: rework && !!st?.p, st: rework, tm: rework && tm };
+  const done = own.filter(isFinisher).length;
+  return { time: own.filter((r) => r.secs !== null).length > 1, pace: !!st?.p, st: done > 0 && done < own.length, tm };
+}
 /** The sort by a run's chip time. */
 export const CHIP_SORT = "ct";
 /** A row as the list draws it, with the place that fits the view. */
@@ -565,7 +629,7 @@ export function sortValue(row: RaceRow, k: string): number | string | null {
  *  turned round - and always for a kilometre mark, whose place is the race's place at that point. By a time or the pace:
  *  the list's count. By a name, a bib, a gender, an age group or a country: the row's own place in the contest. */
 export function placeAt(v: BoardView, row: RaceRow, n: number, total: number): number | null {
-  const filtered = !!(v.g || v.ag || v.nat), asc = v.dir !== "desc", at = asc ? n + 1 : total - n;
+  const filtered = !!(v.g || v.ag || v.nat) || moreOn(v) > 0, asc = v.dir !== "desc", at = asc ? n + 1 : total - n;
   const sort = v.sort || "finish";
   if (sort === "finish") return v.nat ? at : v.ag ? row.ar ?? at : v.g ? row.gr ?? at : row.r;
   const leg = row.legs.find((l) => l.k === sort);
@@ -577,7 +641,7 @@ export function placeAt(v: BoardView, row: RaceRow, n: number, total: number): n
  *  is the same list reversed; by anything else, the rows without that value come last either way, and equal values keep
  *  the order of the places. Text is compared as the page's language orders it. */
 export function viewRows(d: RaceDetail, v: BoardView, locale = "en"): ShownRow[] {
-  const rows = d.rows.filter((r) => r.k === v.k && (!v.g || r.g === v.g) && (!v.ag || r.ag === v.ag) && (!v.nat || countryOf(r) === v.nat));
+  const rows = d.rows.filter((r) => r.k === v.k && (!v.g || r.g === v.g) && (!v.ag || r.ag === v.ag) && (!v.nat || countryOf(r) === v.nat) && rowPasses(r, v));
   const sort = v.sort || "finish", desc = v.dir === "desc";
   if (sort === "finish") {
     rows.sort(byPlace);
@@ -972,7 +1036,19 @@ export function rowsAsk(b: unknown): { rid: number; p: Record<string, unknown> }
   const k = S(b.k), g = S(b.g).toUpperCase(), ag = S(b.ag), natRaw = S(b.nat), sort = S(b.sort) || "finish", dir = S(b.dir) || "asc";
   if (!KEY.test(k) || !(g === "" || g === "F" || g === "M") || ag.length > 30 || !LEG_KEY.test(sort) || !(dir === "asc" || dir === "desc")) return null;
   if (natRaw && !countryCode(natRaw)) return null;
-  return { rid, p: { k, g, ag, nat: countryCode(natRaw), sort: sort.toLowerCase(), dir, off, lim: BOARD_PAGE } };
+  // the further filters (2026-12-10): only the ones asked for go to the database
+  const more: Record<string, unknown> = {};
+  for (const key of ["tmin", "tmax", "pmin", "pmax"] as const) {
+    const x = b[key];
+    if (x === undefined || x === null) continue;
+    if (typeof x !== "number" || !Number.isInteger(x) || x < 0 || x > 1000000) return null;
+    more[key] = x;
+  }
+  const st = S(b.st), tm = S(b.tm).slice(0, 60);
+  if (!(st === "" || st === "fin" || st === "dnf")) return null;
+  if (st) more.st = st;
+  if (tm) more.tm = tm;
+  return { rid, p: { k, g, ag, nat: countryCode(natRaw), sort: sort.toLowerCase(), dir, off, lim: BOARD_PAGE, ...more } };
 }
 /** result_rows' answer: how many rows the view has and this page's rows as the database keeps them (read by mergeRows);
  *  or why there is none. */
@@ -1004,4 +1080,117 @@ export function mergeRows(have: RaceRow[], contests: RaceContest[], raw: unknown
     got.push(row);
   }
   return { rows, got };
+}
+
+// ---- The rework (the user, 2026-12-10: "make all results searchable by a master search and an inner search inside each
+// race, add more filters and categorizations ... a massive rework and enhacement on this page and the results page that
+// shows to the customers too"; rentals migration 20261210220000; the booking app's rider-results.js) ----
+// The races as compact rows under their years with the favourites on top, four menus (Sport, Year, Organiser, City), a
+// master search of races and finishers (results_search), favourites (result_fav), a race's further filters, and two
+// finishers compared. No count of people anywhere.
+
+/** The year a race is filed under: its event's date's; null without one. */
+export const postYear = (c: Pick<ResultCard, "date">): number | null => (c.date ? Number(c.date.slice(0, 4)) : null);
+const byDay = (a: Pick<ResultCard, "id" | "date">, b: Pick<ResultCard, "id" | "date">) =>
+  Number(!a.date) - Number(!b.date) || (b.date ?? "").localeCompare(a.date ?? "") || b.id - a.id;
+/** The races as the list groups them: the favourites first (never again under their year), then a group a year, the
+ *  newest first, the races without a date last (year: null). Inside a group the newest race first. */
+export function groupPosts<C extends Pick<ResultCard, "id" | "date">>(list: C[], favs: ReadonlySet<number>): { fav: C[]; years: { year: number | null; items: C[] }[] } {
+  const sorted = [...list].sort(byDay);
+  const years: { year: number | null; items: C[] }[] = [];
+  for (const c of sorted) {
+    if (favs.has(c.id)) continue;
+    const year = postYear(c), g = years.find((x) => x.year === year);
+    if (g) g.items.push(c); else years.push({ year, items: [c] });
+  }
+  return { fav: sorted.filter((c) => favs.has(c.id)), years };
+}
+/** What the four menus are set to ("" each: All). An organiser and a city by their folded name (menuKey). */
+export type PostMenus = { sport: string; year: string; organiser: string; city: string };
+export const NO_MENUS: PostMenus = { sport: "", year: "", organiser: "", city: "" };
+/** A menu's value for an organiser or a city: its English name folded, else its Arabic. */
+export const menuKey = (en: string, ar: string): string => fold(en || ar).replace(/\s+/g, " ").trim();
+type MenuCard = Pick<ResultCard, "date" | "sport" | "organiser" | "organiserAr" | "city" | "cityAr">;
+/** The menus' choices, from the races present: the sports in their own order, the years newest first, the organisers and
+ *  the cities by name in the page's language. */
+export function menuOptions(list: MenuCard[], locale: string): { sports: Sport[]; years: number[]; organisers: { k: string; name: string }[]; cities: { k: string; name: string }[] } {
+  const named = (get: (c: MenuCard) => [string, string]) => {
+    const m = new Map<string, string>();
+    for (const c of list) { const [en, ar] = get(c), k = menuKey(en, ar); if (k && !m.has(k)) m.set(k, pick(locale, en, ar)); }
+    return [...m].map(([k, name]) => ({ k, name })).sort((a, b) => a.name.localeCompare(b.name, locale === "ar" ? "ar" : "en"));
+  };
+  return {
+    sports: SPORTS.filter((s) => list.some((c) => c.sport === s)),
+    years: [...new Set(list.map(postYear).filter((y): y is number => y !== null))].sort((a, b) => b - a),
+    organisers: named((c) => [c.organiser, c.organiserAr]),
+    cities: named((c) => [c.city, c.cityAr]),
+  };
+}
+/** The races the menus keep: every menu that is set must hold (they combine). */
+export function menuPosts<C extends MenuCard>(list: C[], m: PostMenus): C[] {
+  return list.filter((c) => (!m.sport || c.sport === m.sport) && (!m.year || String(postYear(c)) === m.year)
+    && (!m.organiser || menuKey(c.organiser, c.organiserAr) === m.organiser) && (!m.city || menuKey(c.city, c.cityAr) === m.city));
+}
+
+/** What the master search may ask the database for: two letters or more, or digits alone (a bib), at most sixty
+ *  characters; "" for less. Digits go in Latin. */
+export function searchText(q: unknown): string {
+  const s = S(q).slice(0, 60), f = fold(s);
+  if (/^\d+$/.test(f)) return f;
+  return [...f.replace(/[^\p{L}\p{N}]+/gu, "")].length >= 2 ? s : "";
+}
+/** A finisher the master search found: the race, the row (its id, contest, place, bib, name and time). */
+export type FinisherHit = {
+  rid: number; title: string; titleAr: string; event: string; eventAr: string; date: string | null;
+  row: string; k: string; kn: string; knAr: string; pos: number | null; b: string; n: string; t: string;
+};
+/** results_search's answer (and /api/account/results/search's): the finishers, and whether there are others (`more`:
+ *  never how many); or why there is none. */
+export function readSearch(raw: unknown): { ok: true; rows: FinisherHit[]; more: boolean } | { ok: false; error: "signin" | "generic" } {
+  if (!isObj(raw) || raw.ok !== true || !Array.isArray(raw.rows)) return { ok: false, error: isObj(raw) && raw.error === "signin" ? "signin" : "generic" };
+  const rows: FinisherHit[] = [];
+  for (const x of raw.rows.slice(0, 100)) {
+    if (!isObj(x)) continue;
+    const rid = int(x.rid), row = S(x.row), n = txt(x.n, 120), title = txt(x.title, 200), titleAr = txt(x.title_ar, 200);
+    if (rid === null || !ROW_ID.test(row) || !n || (!title && !titleAr)) continue;
+    const d = S(x.date).slice(0, 10);
+    rows.push({ rid, title, titleAr, event: txt(x.event, 200), eventAr: txt(x.event_ar, 200), date: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null,
+      row, k: S(x.k).slice(0, 24), kn: txt(x.kn, 80), knAr: txt(x.kn_ar, 80), pos: placeOf(x.pos), b: txt(x.b, 12), n, t: txt(x.t, 20) });
+  }
+  return { ok: true, rows, more: raw.more === true };
+}
+/** What a page posts to /api/account/results/fav ({rid, on}); null for anything else. */
+export function favAsk(b: unknown): { rid: number; on: boolean } | null {
+  if (!isObj(b) || typeof b.on !== "boolean") return null;
+  const rid = int(b.rid);
+  return rid === null ? null : { rid, on: b.on };
+}
+/** result_fav's answer: the race is a favourite or not; or why not (many: two hundred favourites already). */
+export type FavError = "signin" | "gone" | "many" | "generic";
+export function readFav(raw: unknown): { ok: true; fav: boolean } | { ok: false; error: FavError } {
+  if (isObj(raw) && raw.ok === true && typeof raw.fav === "boolean") return { ok: true, fav: raw.fav };
+  const e = isObj(raw) ? raw.error : null;
+  return { ok: false, error: e === "signin" || e === "gone" || e === "many" ? e : "generic" };
+}
+
+/** One line of two finishers compared (the finish, or a leg): each one's time, the gap between them in seconds and who
+ *  was faster (null: one has no time, or the same time), and each one's bar from 0 to 1 - the faster one's is full and
+ *  the slower one's is shorter by as much as it was slower (a longer bar is a faster time). A side without the leg: null. */
+export type CompareSide = { time: string; secs: number | null };
+export type CompareLine = { k: string; a: CompareSide | null; b: CompareSide | null; gap: number | null; faster: "a" | "b" | null; wa: number; wb: number };
+function compareLine(k: string, a: CompareSide | null, b: CompareSide | null): CompareLine {
+  const x = a?.secs ?? null, y = b?.secs ?? null;
+  if (x === null || y === null) return { k, a, b, gap: null, faster: null, wa: a ? 1 : 0, wb: b ? 1 : 0 };
+  const best = Math.min(x, y), w = (s: number) => (s > 0 ? best / s : 1);
+  return { k, a, b, gap: Math.round(Math.abs(x - y) * 100) / 100, faster: x < y ? "a" : y < x ? "b" : null, wa: w(x), wb: w(y) };
+}
+/** Two finishers side by side: the finish, then every leg either has, matched by its key (the first one's order, then
+ *  the other's own legs); a leg only one has is that one's alone. */
+export function compareRows(a: Pick<RaceRow, "t" | "secs" | "legs">, b: Pick<RaceRow, "t" | "secs" | "legs">): { total: CompareLine; legs: CompareLine[] } {
+  const side = (r: Pick<RaceRow, "legs">, k: string): CompareSide | null => { const l = r.legs.find((x) => x.k === k); return l ? { time: l.time, secs: l.secs } : null; };
+  const keys = [...new Set([...a.legs.map((l) => l.k), ...b.legs.map((l) => l.k)])];
+  return {
+    total: compareLine("finish", a.t ? { time: a.t, secs: a.secs } : null, b.t ? { time: b.t, secs: b.secs } : null),
+    legs: keys.map((k) => compareLine(k, side(a, k), side(b, k))),
+  };
 }
