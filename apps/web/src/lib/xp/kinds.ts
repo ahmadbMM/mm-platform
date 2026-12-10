@@ -1,6 +1,6 @@
 import { EVENT_OF, rentsBikes } from "@/lib/event-info";
 import { MEMBERS_EYES } from "@/lib/farm";
-import { TAGGED_KINDS, type RideKind } from "@/lib/rides";
+import type { RideKind } from "@/lib/rides";
 
 // The kinds of session the rebuilt Experiences know (the owner's picks of 2026-12-01, XB03-B and XF20): one entry for each
 // kind the booking system makes (lib/rides.ts RideKind), under the fixed English word its addresses carry
@@ -19,8 +19,7 @@ import { TAGGED_KINDS, type RideKind } from "@/lib/rides";
 //   seen     who the kind is listed to, as today's page decides (app/[locale]/experiences/page.tsx): "all" every
 //            visitor; "members" a signed-in Community member alone (lib/farm.ts MEMBERS_EYES: the Farm House Night, the
 //            Tee Painting Workshop, the Wednesday Community Ride); "petromin" a Petromin tag holder alone (lib/event-info.ts
-//            eventCards); "tag" the holders of the kind's tag who are Community members (the Friday Ride, 2026-12-06:
-//            lib/fri.ts), never named before a date of it is listed to them. A date marked for members inside a kind everyone sees stays listed and is gated at booking,
+//            eventCards). A date marked for members inside a kind everyone sees stays listed and is gated at booking,
 //            as today (XpSession.members);
 //   public   whether a date of it may carry a share preview and schema.org Event data (XF01): only a kind every
 //            visitor sees, and then only its dates open to everyone (lib/xp/session.ts xpPublic);
@@ -39,7 +38,7 @@ export const XP_SLUGS = [
 export type XpSlug = (typeof XP_SLUGS)[number];
 
 export type XpUnit = "bike" | "person";
-export type XpSeen = "all" | "members" | "petromin" | "tag";
+export type XpSeen = "all" | "members" | "petromin";
 export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName" | "ktbusName";
 
 export type XpKind = {
@@ -71,7 +70,7 @@ const COLOR: Record<RideKind, string> = {
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
 const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);
 /** The kinds with nothing to choose before the review (XL08-C). */
-const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint"]);
+const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint", "fri"]); // the Friday Ride: own bikes, nothing to choose (2026-12-10)
 /** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the
  *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run, Run for Her and the KAUST Triathlon; and a Petromin night, its tag
  *  holders' own, which books through the riders step as it is. */
@@ -85,7 +84,7 @@ export const xpHeld = (kind: RideKind, today: string): boolean => { const until 
 const LIVE = process.env.NODE_ENV === "production" && process.env.MM_TEST_SITE_OPEN !== "1";
 const todayRiyadh = (): string => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
 
-const seenOf = (kind: RideKind): XpSeen => (kind === "petromin" ? "petromin" : TAGGED_KINDS.includes(kind) ? "tag" : MEMBERS_EYES.has(kind) ? "members" : "all");
+const seenOf = (kind: RideKind): XpSeen => (kind === "petromin" ? "petromin" : MEMBERS_EYES.has(kind) ? "members" : "all");
 
 const entry = (kind: RideKind): XpKind => ({
   slug: SLUG_OF[kind],
@@ -119,9 +118,7 @@ export const xpSlug = (kind: RideKind | string): XpSlug => xpKindFor(kind).slug;
  *  card, none for a word that is no card. */
 export const xpKindsOfCard = (card: string | null | undefined): XpKind[] => XP_KINDS.filter((k) => k.card === card);
 
-/** Whether a visitor is listed a kind (XpKind.seen): everyone, a Community member, or a Petromin tag holder; a kind for a
- *  tag's holders ("tag", the Friday Ride) to a Community member, and then only with a date of it listed to them
- *  (lib/xp/session.ts xpKindShown): its dates reach the list only through the account's own read, which a holder alone
- *  is given (lib/rides.ts taggedRides). */
+/** Whether a visitor is listed a kind (XpKind.seen): everyone, a Community member, or a Petromin tag holder. The Friday
+ *  Ride is everyone's to see since 2026-12-10, its tag's holders' alone to book (lib/fri.ts). */
 export const xpSeenBy = (k: Pick<XpKind, "seen">, v: { member: boolean; petromin: boolean }): boolean =>
-  k.seen === "all" || (k.seen === "members" || k.seen === "tag" ? v.member : v.petromin);
+  k.seen === "all" || (k.seen === "members" ? v.member : v.petromin);

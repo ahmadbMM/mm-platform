@@ -2072,7 +2072,6 @@
   "Women": "女子",
   "Your result": "あなたのリザルト",
   "Friday Ride": "金曜ライド",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "土曜ソーシャルライドと同じスタート地点から、コミュニティと走る金曜のライドです。{gather}に集合し、{start}に出発します。予約時に自転車を選び、通常のライド料金を受付でお支払いください。自分の自転車なら無料で、どの自転車にもヘルメットが付きます。",
   "Average finish": "平均フィニッシュタイム",
   "Behind age group first": "年代別トップとの差",
   "Certificate": "完走証",
@@ -2129,7 +2128,6 @@
   "This week": "今週",
   "Saudi Arabia T100": "サウジアラビア T100",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "T100 トライアスロン・ワールドツアーが 2027 年 4 月 16-17 日にジェッダで開催されます。100km トライアスロン、スプリントトライアスロン（どちらもリレーあり）、5 km ランと 1 km ランがあります。コミュニティのみんなで一緒に出場します。こちらで MicroMobility に登録し、バイクをレンタルするかご自身のバイクをお持ちのうえ、当コミュニティの割引コードを使って T100 のウェブサイトでレースにエントリーしてください。",
-  "Community members and T100 tag holders": "コミュニティメンバーと T100 タグ保持者",
   "Race weekend": "レース週末",
   "16-17 April 2027": "2027 年 4 月 16-17 日",
   "Jeddah, Saudi Arabia": "サウジアラビア、ジェッダ",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "T100 のウェブサイトで登録しましたか？",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "MicroMobility への登録は保存されました。レース自体のエントリーとお支払いは T100 のウェブサイトで行います。その際は割引コードをご利用ください。",
   "After you register with us, enter and pay for your race on the T100 website.": "当方への登録後、T100 のウェブサイトでレースにエントリーし、お支払いください。",
-  "You said that you registered for the race on the T100 website.": "T100 のウェブサイトでレースに登録済みとのご回答をいただきました。"
+  "You said that you registered for the race on the T100 website.": "T100 のウェブサイトでレースに登録済みとのご回答をいただきました。",
+  "Friday Ride tag holders": "金曜ライドタグ保持者",
+  "Only Friday Ride tag holders can register for this ride.": "このライドに登録できるのは金曜ライドタグ保持者のみです。",
+  "Open to everyone: register here, then enter the race on the T100 website.": "どなたでも参加可能：ここで登録してから、T100 のウェブサイトでレースにエントリーしてください。",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "コミュニティと走る金曜のライドです。{gather}に集合場所へ集まり、{start}に出発します。"
 }

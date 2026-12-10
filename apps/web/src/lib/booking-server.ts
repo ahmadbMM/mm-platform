@@ -88,15 +88,17 @@ export function accountFrom(name: string, profile: Row, rows: Row[], member: boo
   };
 }
 
-/** The signed-in account's booking context: three reads beside the profile getAccount made. */
+/** The signed-in account's booking context: four reads beside the profile getAccount made (fri_holder: whether it may
+ *  book the Friday Ride, 2026-12-10; lib/fri.ts). */
 export async function bookingAccount(acct: Session & { name: string; profile?: Row }, fetchImpl: typeof fetch = fetch): Promise<BookAccount> {
   const args = { p_id: acct.id, p_token: acct.token };
-  const [rows, member, fix] = await Promise.all([
+  const [rows, member, fix, fri] = await Promise.all([
     rpcCall<Row[]>("my_bookings", args, fetchImpl),
     rpcCall<boolean>("community_member", args, fetchImpl),
     rpcCall<string[]>("customer_fix_fields", args, fetchImpl),
+    rpcCall<boolean>("fri_holder", args, fetchImpl),
   ]);
-  return accountFrom(acct.name, acct.profile ?? {}, Array.isArray(rows.data) ? rows.data : [], member.data === true, fix.data);
+  return { ...accountFrom(acct.name, acct.profile ?? {}, Array.isArray(rows.data) ? rows.data : [], member.data === true, fix.data), fri: fri.data === true };
 }
 
 // ── The booking ──────────────────────────────────────────────────────────────────────────────
@@ -345,7 +347,11 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   // all on their own bikes takes no place (the database books it as on a session that is not full; bug hunt 2026-11-18)
   if (input.seatOnly && s.full && need > 0) return { ok: false, error: "place_gone" };
   let member = false;
-  if (s.members) {
+  if (s.kind === "fri") {
+    // the Friday Ride (2026-12-10; lib/fri.ts): its tag's holders book it, member or not (fri_holder, the database's FRI_TAG)
+    const h = await rpcCall<boolean>("fri_holder", args, fetchImpl);
+    if (h.data !== true) return { ok: false, error: h.status === 0 || h.error ? "generic" : "fri_tag" };
+  } else if (s.members) {
     const m = await rpcCall<boolean>("community_member", args, fetchImpl);
     // a Petromin night is its tag holders' too (petromin_member; the database's _community_booking_gate lets a holder
     // onto a ride whose kind is petromin, and nowhere else members-only)

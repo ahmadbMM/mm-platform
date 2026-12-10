@@ -13,6 +13,8 @@ import { RUN_KMS } from "@/lib/booking-kinds";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
 import { T100_RACES } from "@/lib/t100";
 import { t100Words } from "@/content/t100-words";
+import { friWho } from "@/content/fri-words";
+import { FRI_KM } from "@/lib/fri";
 import { KTB_OPTS, KTB_PRICE } from "@/lib/ktbus";
 import { ktbusWords } from "./Ktbus.words";
 import { fmtClock, kmText } from "@/lib/tickets";
@@ -53,7 +55,7 @@ export type XpKindProps = {
 
 /** The kinds whose "Who" is more than members or everyone, in the words today's Details say (lib/event-info.ts infoWho;
  *  every text here is one the site's dictionaries already hold). */
-const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena", "ktri", "t100r"]);
+const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena", "ktri", "t100r", "fri"]);
 
 /** The shared lines when the request's Experiences cannot be read: nothing is said. */
 const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, ridersOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
@@ -79,8 +81,10 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."),
     // the KAUST Triathlon (the booking app's ktWho): a members' date is listed to everyone, and says who books what
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."),
-    // the Saudi Arabia T100 race (the booking app's t1WhoShort): listed to everyone, registered by members and tag holders
-    t100r: kind === "t100r" ? t100Words(tx).who : undefined,
+    // the Saudi Arabia T100 race (the booking app's t1Who): listed to everyone, registered by anyone (2026-12-10)
+    t100r: kind === "t100r" ? t100Words(tx).whoLong : undefined,
+    // the Friday Ride (the booking app's friWho): listed to everyone, booked by its tag's holders (2026-12-10)
+    fri: kind === "fri" ? friWho(tx) : undefined,
   }) : undefined;
   const [rating, quotes, weather, km] = await Promise.all([
     xpKindRating(kind),
@@ -89,6 +93,8 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already)
     kind === "saturday" && src ? loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.groupKm ?? RIDE_GROUP_KM, () => RIDE_GROUP_KM) : null,
   ]);
+  // the Friday Ride's distance, as staff set it on the date (lib/fri.ts friKm; 60 km as made)
+  const friKmV = kind === "fri" && src ? await loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.km ?? FRI_KM, () => FRI_KM) : null;
   return {
     general,
     today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
@@ -104,7 +110,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     } : null,
     // a calendar to follow only for a kind every visitor sees and the public texts name
     calHref: at.kind.public && at.kind.nameKey ? `/api/xp/cal/${at.kind.slug}${locale === "en" ? "" : `?lang=${locale}`}` : null,
-    own: ownFacts(kind, locale),
+    own: friKmV ? [{ k: "distance", label: xpKindsWords(locale).distance, value: serverLocalize(TICKET, locale).rtKm(kmText(friKmV)) }] : ownFacts(kind, locale),
   };
 }
 

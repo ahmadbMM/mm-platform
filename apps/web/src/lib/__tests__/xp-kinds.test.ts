@@ -64,11 +64,11 @@ describe("the kinds", () => {
       if (rentsBikes(k.kind)) expect(k.unit, k.kind).toBe("bike");
       else expect(k.unit, k.kind).toBe(["event", "vlap", "arena", "paint"].includes(k.kind) ? "person" : null);
     }
-    expect(XP_KINDS.filter((k) => k.unit === "bike").map((k) => k.kind).sort()).toEqual(["fri", "jcc", "petromin", "saturday", "snd96", "wed"]);
+    expect(XP_KINDS.filter((k) => k.unit === "bike").map((k) => k.kind).sort()).toEqual(["jcc", "petromin", "saturday", "snd96", "wed"]); // not the Friday Ride: own bikes (2026-12-10)
   });
   it("go straight to the review where there is nothing to choose (XL08-C)", () => {
     // the DEFE 5KM Run is not one of them: its runner step asks the runner's details, as the booking app's does (XB02-A)
-    expect(XP_KINDS.filter((k) => !k.riders).map((k) => k.kind).sort()).toEqual(["paint", "swim", "workshop", "yoga"]);
+    expect(XP_KINDS.filter((k) => !k.riders).map((k) => k.kind).sort()).toEqual(["fri", "paint", "swim", "workshop", "yoga"]); // the Friday Ride: no bike step (2026-12-10)
   });
   it("hold a kind back to the booking app until its day: the KAUST Triathlon through its registration week", () => {
     expect(XP_HOLD).toEqual({ ktri: "2026-12-05" });
@@ -82,7 +82,7 @@ describe("the kinds", () => {
   });
   it("hide the members' kinds and the Petromin nights as today's page does, and keep them out of anything public", () => {
     for (const k of XP_KINDS) {
-      expect(k.seen, k.kind).toBe(k.kind === "petromin" ? "petromin" : k.kind === "fri" ? "tag" : MEMBERS_EYES.has(k.kind) ? "members" : "all");
+      expect(k.seen, k.kind).toBe(k.kind === "petromin" ? "petromin" : MEMBERS_EYES.has(k.kind) ? "members" : "all");
       expect(k.public, k.kind).toBe(k.seen === "all");
     }
     expect(XP_KINDS.filter((k) => k.seen === "members").map((k) => k.kind).sort()).toEqual(["farm", "ktbus", "paint", "wed"]);
@@ -93,11 +93,11 @@ describe("the kinds", () => {
     expect(xpSeenBy(xpKindFor("petromin"), member)).toBe(false);
     expect(xpSeenBy(xpKindFor("petromin"), holder)).toBe(true);
     expect(xpSeenBy(xpKindFor("yoga"), nobody)).toBe(true);
-    // the Friday Ride: its tag's holders who are members (2026-12-06; lib/fri.ts), never anything public
-    expect(XP_KINDS.filter((k) => k.seen === "tag").map((k) => k.kind)).toEqual(["fri"]);
-    expect(xpSeenBy(xpKindFor("fri"), nobody)).toBe(false);
-    expect(xpSeenBy(xpKindFor("fri"), holder)).toBe(false);
-    expect(xpKindFor("fri").public).toBe(false);
+    // the Friday Ride: seen by everyone since 2026-12-10, booked by its tag's holders alone (lib/fri.ts)
+    expect(xpKindFor("fri").seen).toBe("all");
+    expect(xpSeenBy(xpKindFor("fri"), nobody)).toBe(true);
+    expect(xpSeenBy(xpKindFor("fri"), holder)).toBe(true);
+    expect(xpKindFor("fri").riders).toBe(false);
   });
   it("take their names from Experiences' own fields, but for the four whose names are the server's", () => {
     expect(XP_KINDS.filter((k) => k.nameKey === null).map((k) => k.kind).sort()).toEqual(["blood", "farm", "fri", "petromin", "t100r"]);

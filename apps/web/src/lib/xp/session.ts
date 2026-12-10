@@ -293,11 +293,10 @@ export function resolveXp(sessions: readonly XpSession[], slug: string, dateSlug
 
 /** Whether a kind's page exists for a visitor: a kind they are listed (lib/xp/kinds.ts xpSeenBy), and, for the kinds
  *  whose names are the server's words alone (a Petromin night, the Blood Donation event, the Farm House Night, the Friday
- *  Ride), only while they are listed a date of it - nothing names those before that. A tag's kind (the Friday Ride) never
- *  without one, whatever its name: its dates are listed to its holders alone. Every other kind keeps its page between
+ *  Ride), only while they are listed a date of it - nothing names those before that. Every other kind keeps its page between
  *  dates. */
 export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin">): boolean =>
-  xpSeenBy(at.kind, v) && (at.dates.length > 0 || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
+  xpSeenBy(at.kind, v) && (at.dates.length > 0 || at.kind.nameKey !== null);
 
 /** Where an old address goes (/experiences?ev=<card>&session=<id>): the date's own address when the visitor is listed
  *  it; else, for a card that is one kind the visitor may see, that kind's page on the day the id starts with (which says

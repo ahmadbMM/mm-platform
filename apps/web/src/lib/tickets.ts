@@ -466,7 +466,8 @@ export function ticketSession(r: Row): TicketSession | null {
     meetUrl: wedMeetUrl(kind, /^https:\/\//i.test(meet) ? meet : null),
     free: community && kind !== "snd96" && r.paid_ride !== true,
     freeRide: community && r.paid_ride !== true,
-    bikes: kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r",
+    // no bike is handed out on the Friday Ride: riders bring their own (2026-12-10)
+    bikes: kind !== "fri" && kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r",
     routeSlug: routeSlugOf(r.route_slug),
     location: S(r.location).trim() || null,
     breakfast: S(r.breakfast_name).trim()

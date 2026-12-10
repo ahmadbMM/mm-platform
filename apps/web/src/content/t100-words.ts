@@ -22,8 +22,9 @@ export const t100About = (tx: L): string =>
 
 export type T100Words = {
   name: string; about: string;
-  /** Who registers (t1WhoShort), the race weekend's label and days (t1WhenK, t1LandDates), where (t1WhereV). */
-  who: string; whenK: string; dates: string; where: string;
+  /** Who registers: everyone since 2026-12-10, said short (t1WhoShort) and in full in its Details (t1Who); the race
+   *  weekend's label and days (t1WhenK, t1LandDates), where (t1WhereV). */
+  who: string; whoLong: string; whenK: string; dates: string; where: string;
   /** The races' heading, each race's name and each distance line (t1RacesK, t1R*, t1R*D). */
   racesK: string; races: Record<T100Race, string>; dist: Record<T100Dist, string>;
   /** The discount code's label and note, the way to T100's registration, and the question with its lines (t1CodeK,
@@ -35,7 +36,8 @@ export type T100Words = {
 export const t100Words = (tx: L): T100Words => ({
   name: t100Name(tx),
   about: t100About(tx),
-  who: tx("Community members and T100 tag holders", "أعضاء المجتمع وحاملو وسم T100"),
+  who: tx("Open to everyone", "مفتوح للجميع"),
+  whoLong: tx("Open to everyone: register here, then enter the race on the T100 website.", "مفتوح للجميع: سجّل هنا، ثم سجّل في السباق على موقع T100."),
   whenK: tx("Race weekend", "عطلة السباق"),
   dates: tx("16-17 April 2027", "16-17 أبريل 2027"),
   where: tx("Jeddah, Saudi Arabia", "جدة، المملكة العربية السعودية"),

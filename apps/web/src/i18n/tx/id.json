@@ -2072,7 +2072,6 @@
   "Women": "Wanita",
   "Your result": "Hasil Anda",
   "Friday Ride": "Gowes Jumat",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Gowes Jumat bersama komunitas dari titik start Gowes Santai Sabtu. Kita berkumpul pukul {gather} dan berangkat pukul {start}. Pilih sepeda Anda saat memesan dan bayar tarif gowes standarnya di meja layanan; dengan sepeda sendiri gratis, dan setiap sepeda sudah termasuk helm.",
   "Average finish": "Rata-rata finis",
   "Behind age group first": "Selisih dari juara kelompok umur",
   "Certificate": "Sertifikat",
@@ -2129,7 +2128,6 @@
   "This week": "Minggu ini",
   "Saudi Arabia T100": "Saudi Arabia T100",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "T100 Triathlon World Tour hadir di Jeddah pada 16-17 April 2027: Triathlon 100km, Triathlon Sprint, keduanya dengan pilihan estafet, serta lari 5 km dan 1 km. Komunitas kami berlomba bersama. Daftar ke MicroMobility di sini, sewa sepeda atau bawa sepeda sendiri, lalu daftarkan lomba Anda di situs web T100 dengan kode diskon kami.",
-  "Community members and T100 tag holders": "Anggota komunitas dan pemegang tag T100",
   "Race weekend": "Akhir pekan lomba",
   "16-17 April 2027": "16-17 April 2027",
   "Jeddah, Saudi Arabia": "Jeddah, Arab Saudi",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "Sudahkah Anda mendaftar di situs web T100?",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "Pendaftaran Anda di MicroMobility sudah tersimpan. Pendaftaran dan pembayaran lomba itu sendiri dilakukan di situs web T100. Gunakan kode diskon saat mendaftar.",
   "After you register with us, enter and pay for your race on the T100 website.": "Setelah mendaftar ke kami, daftar dan bayar lomba Anda di situs web T100.",
-  "You said that you registered for the race on the T100 website.": "Anda menyatakan sudah mendaftar lomba di situs web T100."
+  "You said that you registered for the race on the T100 website.": "Anda menyatakan sudah mendaftar lomba di situs web T100.",
+  "Friday Ride tag holders": "Pemegang tag Gowes Jumat",
+  "Only Friday Ride tag holders can register for this ride.": "Hanya pemegang tag Gowes Jumat yang dapat mendaftar untuk gowes ini.",
+  "Open to everyone: register here, then enter the race on the T100 website.": "Terbuka untuk semua: daftar di sini, lalu daftarkan diri ke lomba di situs web T100.",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "Gowes Jumat bersama komunitas. Kita berkumpul pukul {gather} di titik kumpul dan berangkat pukul {start}."
 }

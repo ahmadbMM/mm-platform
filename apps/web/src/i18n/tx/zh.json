@@ -2072,7 +2072,6 @@
   "Women": "女子",
   "Your result": "您的成绩",
   "Friday Ride": "周五骑行",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "与社区一起的周五骑行，从周六社交骑行的出发点出发。我们于 {gather} 集合，{start} 出发。预订时选择您的自行车，并在服务台支付该车型的标准骑行费用；骑自己的自行车免费，每辆自行车都配有头盔。",
   "Average finish": "平均完赛时间",
   "Behind age group first": "落后年龄组第一名",
   "Certificate": "证书",
@@ -2129,7 +2128,6 @@
   "This week": "本周",
   "Saudi Arabia T100": "沙特阿拉伯 T100",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "T100 铁人三项世界巡回赛将于 2027 年 4 月 16-17 日来到吉达：100km 铁人三项、短距离铁人三项（两项均可接力参赛），以及 5 km 和 1 km 跑。我们的社区一起参赛。请在此向 MicroMobility 报名，租一辆自行车或自带车辆，然后使用我们的折扣码在 T100 网站报名参加您的比赛。",
-  "Community members and T100 tag holders": "社区成员和 T100 标签持有者",
   "Race weekend": "比赛周末",
   "16-17 April 2027": "2027 年 4 月 16-17 日",
   "Jeddah, Saudi Arabia": "沙特阿拉伯吉达",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "您已在 T100 网站报名了吗？",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "您在 MicroMobility 的报名已保存。比赛本身的报名和付款在 T100 网站完成。报名时请使用折扣码。",
   "After you register with us, enter and pay for your race on the T100 website.": "在我们这里报名后，请在 T100 网站报名并支付您的比赛费用。",
-  "You said that you registered for the race on the T100 website.": "您表示已在 T100 网站报名参加比赛。"
+  "You said that you registered for the race on the T100 website.": "您表示已在 T100 网站报名参加比赛。",
+  "Friday Ride tag holders": "周五骑行标签持有者",
+  "Only Friday Ride tag holders can register for this ride.": "只有周五骑行标签持有者才能报名参加此次骑行。",
+  "Open to everyone: register here, then enter the race on the T100 website.": "面向所有人：先在这里报名，再到 T100 官网报名参赛。",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "与社区一起的周五骑行。我们于 {gather} 在集合地点集合，{start} 出发。"
 }

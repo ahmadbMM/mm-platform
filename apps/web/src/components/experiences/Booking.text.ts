@@ -226,6 +226,8 @@ export const T = {
       // database before this site did (bug hunt 2026-11-11)
       saturday_link: "Saturday Social Ride places are booked at micromobility.sa/saturday, with the ride code you were given.",
       waiver_outdated: "The waiver has just been updated. Please try again later.",
+      // friLockMsg: the Friday Ride is its tag's holders' to book (2026-12-10; the database's FRI_TAG)
+      fri_tag: "Only Friday Ride tag holders can register for this ride.",
     } as Record<string, string>,
   },
   ar: {
@@ -415,6 +417,7 @@ export const T = {
       blood_code_session: "هذه الركوبة المجانية غير صالحة لهذه الجلسة.",
       saturday_link: "يكون حجز مقاعد جولة السبت الاجتماعية عبر micromobility.sa/saturday، باستخدام رمز الجولة الذي حصلت عليه.",
       waiver_outdated: "تم تحديث الإقرار للتو. حاول مرة أخرى لاحقاً من فضلك.",
+      fri_tag: "التسجيل في هذه الجولة لحاملي وسم جولة الجمعة فقط.",
     } as Record<string, string>,
   },
 };

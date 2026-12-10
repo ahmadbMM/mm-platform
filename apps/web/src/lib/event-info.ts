@@ -35,8 +35,8 @@ export const infoShown = (membersOnly: boolean, member: boolean): boolean => !me
 
 /** Whether a date's Details are for members alone: a members-only date, but never Victory Lap's, which
  *  everyone may read (only its price is held back, lib/vlap.ts), nor the KAUST Triathlon's, shown to everyone (the booking
- *  app's _infoShowSess, 2026-11-22). */
-export const membersOnlyDate = (s: { members: boolean; kind: string }): boolean => s.members && s.kind !== "vlap" && s.kind !== "ktri" && s.kind !== "t100r";
+ *  app's _infoShowSess, 2026-11-22), nor the Friday Ride's, seen by everyone and booked by its tag's holders (2026-12-10). */
+export const membersOnlyDate = (s: { members: boolean; kind: string }): boolean => s.members && s.kind !== "vlap" && s.kind !== "ktri" && s.kind !== "t100r" && s.kind !== "fri";
 
 /** The times a date's text is filled with, in the page's clock: a ride that gathers has its gathering
  *  and its start, any other its start and its end, and {collect} is when bikes go out. A time that
@@ -73,16 +73,19 @@ export function dateText(s: Pick<RideSession, "kind" | "description">, texts: Da
  *  Her, with Petromin's team on a Petromin night (2026-10-12, infoWhoPetromin), with the Victory Lap
  *  athletes, 16 and over, on Victory Lap (infoWhoVlap), in teams of two on Arena Heros (infoWhoArena), and with their
  *  families on the Farm House Night (fhWho, 2026-11-13); on the KAUST Triathlon that members book a place in the group and
- *  anyone enters the race on its website (ktWho, 2026-11-22). */
-export function infoWho(s: Pick<RideSession, "members" | "kind">, t: { all: string; members: string; members18: string; petromin: string; vlap: string; arena?: string; arenaAll?: string; farm?: string; ktri?: string; t100r?: string }): string {
+ *  anyone enters the race on its website (ktWho, 2026-11-22); on the Friday Ride its tag's holders, member or not (friWho,
+ *  2026-12-10). */
+export function infoWho(s: Pick<RideSession, "members" | "kind">, t: { all: string; members: string; members18: string; petromin: string; vlap: string; arena?: string; arenaAll?: string; farm?: string; ktri?: string; t100r?: string; fri?: string }): string {
+  if (s.kind === "fri" && t.fri) return t.fri;
   if (!s.members) return s.kind === "arena" && t.arenaAll ? t.arenaAll : t.all;
   return s.kind === "runher" ? t.members18 : s.kind === "petromin" ? t.petromin : s.kind === "vlap" ? t.vlap : s.kind === "arena" ? t.arena || t.members : s.kind === "farm" ? t.farm || t.members : s.kind === "ktri" ? t.ktri || t.members : s.kind === "t100r" ? t.t100r || t.members : t.members;
 }
 
 /** A kind of ride that hands out bikes, priced by the bike (the booking app's _needsBike): not the
  *  pool, the T100 day, a ticketed event, a run (Run for Her, the DEFE 5KM Run), Victory Lap, Arena Heros, the
- *  Blood Donation event, yoga, the Farm House Night, the KAUST Triathlon or the Tee Painting Workshop. */
-export const rentsBikes = (kind: RideKind): boolean => kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r";
+ *  Blood Donation event, yoga, the Farm House Night, the KAUST Triathlon or the Tee Painting Workshop; nor the Friday Ride,
+ *  whose riders bring their own bikes (2026-12-10). */
+export const rentsBikes = (kind: RideKind): boolean => kind !== "fri" && kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r";
 
 /** What a date costs (_sessFromPrice): the free word on a free ride, an event's price per seat, and
  *  on a paid ride with bikes the cheapest bike ("from SAR 57.5"); null when there is nothing to say.
@@ -145,9 +148,9 @@ export function infoPlace(s: Pick<RideSession, "kind" | "approval" | "location" 
 }
 
 /** A run's distances, "3 km · 5 km" from the template "{0} km" (the booking app's RUN_KMS); the DEFE
- *  5KM Run's one, "5 km" (2026-10-18); null on anything else. */
-export const infoDistance = (kind: RideKind, km: string): string | null =>
-  (kind === "runher" ? RUN_KMS.map((n) => fillAt(km, n)).join(" · ") : kind === "defe5k" ? fillAt(km, 5) : null);
+ *  5KM Run's one, "5 km" (2026-10-18); the Friday Ride's, as staff set it (`rideKm`, lib/fri.ts friKm); null on anything else. */
+export const infoDistance = (kind: RideKind, km: string, rideKm?: number | null): string | null =>
+  (kind === "runher" ? RUN_KMS.map((n) => fillAt(km, n)).join(" · ") : kind === "defe5k" ? fillAt(km, 5) : kind === "fri" && rideKm ? fillAt(km, rideKm) : null);
 
 /** The places a date has (_infoFacts): Fully booked on one closed as Full, no waitlist (`t.fbk`, approval ride or not, as
  *  the booking app says it, 2026-11-13); never counted on a ride staff approve (they choose who rides);

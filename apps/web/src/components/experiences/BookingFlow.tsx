@@ -137,6 +137,8 @@ export type FlowV2 = {
 
 type Modal =
   | { kind: "signin" } | { kind: "members" } | { kind: "rejected"; s: BookSession } | { kind: "fix" }
+  /** The Friday Ride to an account without its tag (2026-12-10; the booking app's _friLockModal): only holders register. */
+  | { kind: "fri"; s: BookSession }
   | { kind: "gone" }
   | { kind: "gender"; s: BookSession; refusal: Refusal }
   | { kind: "profile"; community: boolean; ask: PgField[]; next: string | null }
@@ -343,7 +345,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       setSelId(s.id);
       if (a) pick(s, a, true);
       // v2: no sign-in pop-up (Your details is the first step); a members' date says so at once, before it (XG19)
-      else if (a === null && v2) { setSawDetails(true); if (s.members) setModal({ kind: "members" }); }
+      else if (a === null && v2) { setSawDetails(true); if (s.members && s.kind !== "fri") setModal({ kind: "members" }); }
       else if (a === null) setModal({ kind: "signin" });
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the steps open once, on the date the address names
@@ -600,6 +602,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     // v2: Your details stands in the page again; whoever signs in next has their own saved riders
     if (e === "signin") { setAcctNow(null); if (v2) { setSaved(undefined); focusTop(); return; } keepRide(sel); setModal({ kind: "signin" }); return; }
     if (e === "members") { setModal({ kind: "members" }); return; }
+    if (e === "fri_tag" && sel) { setModal({ kind: "fri", s: sel }); return; }
     if (e === "rejected" && sel) { setModal({ kind: "rejected", s: sel }); return; }
     if (e === "fix_first") { void loadAcct().then(() => setModal({ kind: "fix" })); return; }
     if (e === "already" || e === "one_per_session") { setAlready(true); return; }
@@ -1453,6 +1456,8 @@ function gateFor(s: BookSession, a: BookAccount, holder = false): Modal {
   const sg = genderRefused(s, a.gender);
   if (sg) return { kind: "gender", s, refusal: sg };
   if (a.rejected.includes(s.id)) return { kind: "rejected", s };
+  // the Friday Ride is its tag's holders' to book, member or not (2026-12-10; lib/fri.ts): the server asks fri_holder
+  if (s.kind === "fri") return a.fri ? null : { kind: "fri", s };
   // a Petromin night is its tag holders' as it is a Community member's
   if (s.members && !a.member && !(s.kind === "petromin" && holder)) return { kind: "members" };
   return null;
@@ -1546,6 +1551,14 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
         <a className="bk-btn wide" href={links.apply}>{t.membersApply}</a>
         {/* a member who is not signed in yet: the sign-in is the first line of Your details, behind this pop-up */}
         {!acct && <button type="button" className="bk-btn2 wide xpb-pop-signin" onClick={close}>{have.have} {have.signIn}</button>}
+      </div>
+    );
+  } else if (modal.kind === "fri") {
+    inner = (
+      <div className="bk-pop-body">
+        <div className="bk-pop-head"><span className="bk-lock"><Ic name="lock" size={16} /></span><div><h2 id={label} className="bk-pop-title">{modal.s.name}</h2></div>{x}</div>
+        <p className="bk-pop-msg">{t.err.fri_tag}</p>
+        <div className="bk-pop-foot"><button type="button" className="bk-btn" onClick={close}>{t.rejOk}</button></div>
       </div>
     );
   } else if (modal.kind === "rejected") {

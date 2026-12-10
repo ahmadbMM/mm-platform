@@ -3,6 +3,7 @@ import { riyadhClock } from "./workshop-days";
 import { priceRows, type PriceRow } from "./biz";
 import { sessionGender, type SessionGender } from "./session-gender";
 import { rideGroupKm } from "./kind-theme";
+import { friKm } from "./fri";
 import { igOf } from "./instagram";
 import { wedMeetUrl } from "./wed";
 import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
@@ -83,11 +84,9 @@ import { isT100Row, t100On, withoutT100, withoutT100Rows } from "./t100";
 //            only and shown to them alone, one place per account, no approval and no place limit said; a gathering time
 //            announced later (no _time: "To be announced"), at the Saturday ride's start point; priced by the option
 //            booked (bus 100, van 50, both 135 SAR), paid by bank transfer and a picture staff confirm.
-//   fri      The Friday Ride (ride_kind 'fri', 2026-12-06; lib/fri.ts): the Wednesday Community Ride's twin for the holders of
-//            the Friday Ride tag (sessions.required_tag_id 'tag_friday'), a date inside MicroMobility Experiences, never
-//            featured as made; shown only to a signed-in Community member who holds the tag. The public read never holds
-//            one (list_sessions gives a tag-gated row to its holders alone, the table to staff alone): it comes from the
-//            account's own read (taggedRides) and nowhere else, and a fri row the public read does give is dropped.
+//   fri      The Friday Ride (ride_kind 'fri', 2026-12-06; lib/fri.ts): a date inside MicroMobility Experiences, never
+//            featured as made; since 2026-12-10 shown to every visitor and booked by the Friday Ride tag's holders alone
+//            (member or not; the database's FRI_TAG, fri_holder), on their own bikes, free, over its distance (km).
 //   t100r    The Saudi Arabia T100 race registration (ride_kind 't100r', 2026-12-09; lib/t100.ts): the KAUST Triathlon's
 //            sibling, a date inside MicroMobility Experiences every visitor sees, registered in the booking app by a
 //            community member or a T100 tag holder. Hidden until staff switch it on (site_content 't100.on'): while that
@@ -220,6 +219,8 @@ export type RideSession = {
   /** The Saturday ride's two groups' distances in km (bike_slots._km, the usual 20 and 40 when unset; lib/kind-theme.ts
    *  rideGroupKm): its Details draw the two routes with them. Only on the Saturday ride. */
   groupKm?: { beg: number; int: number };
+  /** The Friday Ride's distance in km (bike_slots._km.all, 60 as made; lib/fri.ts friKm). Only on the Friday Ride. */
+  km?: number;
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
@@ -547,6 +548,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" || kind === "fri" || kind === "t100r" ? null : collectTime(r.bike_slots),
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
+    ...(kind === "fri" ? { km: friKm(r.bike_slots) } : {}),
     ...placeOf(r),
     ...breakfastOf(r),
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),
@@ -589,8 +591,7 @@ export const withoutPetromin = (sessions: RideSession[]): RideSession[] => sessi
 /** The names a page gives each kind of session (Experiences > Next dates). The Blood Donation event's is no field of
  *  the Website editor, whose schema anyone may read (api/site-schema): a page that may show one adds its name
  *  (content/blood-words.ts bloodName), as it adds Petromin's; nor the Farm House Night's, which is for community members'
- *  eyes alone (content/farm-words.ts farmName, 2026-11-13), nor the Friday Ride's, for its tag holders alone (content/fri-words.ts
- *  friName, 2026-12-06). */
+ *  eyes alone (content/farm-words.ts farmName, 2026-11-13), nor the Friday Ride's (content/fri-words.ts friName, 2026-12-06). */
 export function kindNames(d: Record<string, unknown>): Record<RideKind, string> {
   const S = (v: unknown) => (typeof v === "string" ? v : "");
   return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "", fri: "", t100r: "" };
@@ -898,9 +899,8 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
       // the Petromin nights too: Experiences shows them to Petromin tag holders, under Petromin Days
       // (2026-10-12), and the other pages leave them out (withoutPetromin)
       // KAUST Triathlon Transport's van is booked from the bus's entry: one entry for riders (lib/ktbus.ts ktbOneEntry)
-      // never a Friday Ride from this read, kept for everyone: it is its tag holders' alone (taggedRides), so a fri row
-      // the public read does give (one saved without its tag) is shown to nobody rather than to everyone
-      sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null))), fetchImpl, url, key);
+      // the Friday Ride's dates too, for everyone since 2026-12-10 (lib/fri.ts): its tag's holders alone book one
+      sessions = await withPlacesLeft(ktbOneEntry((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null)), fetchImpl, url, key);
     }
   }
   return prices || sessions ? { prices: prices ?? [], sessions: sessions ?? [] } : null;
@@ -919,42 +919,6 @@ export async function loadRides(fetchImpl: typeof fetch = fetch, now: number = D
   // kept a minute and stands in for a failed read, the switch is asked each time (itself kept a minute, lib/site.ts)
   if (!data?.sessions.some((s) => s.kind === "t100r")) return data;
   return t100On(await loadSiteContent(fetchImpl, now)) ? data : { ...data, sessions: withoutT100(data.sessions) };
-}
-
-/** The kinds whose dates are for the holders of a tag alone (sessions.required_tag_id, read through list_sessions with the
- *  account's token): the Friday Ride (2026-12-06; lib/fri.ts). The site lists such a date only from the account's own
- *  read (taggedRides), never from the public one (loadRides drops them). */
-export const TAGGED_KINDS: readonly RideKind[] = ["fri"];
-export const withoutTagged = <T extends { kind: string }>(sessions: readonly T[]): T[] => sessions.filter((s) => !TAGGED_KINDS.includes(s.kind as RideKind));
-
-/** The tag-gated dates ahead (TAGGED_KINDS) that this signed-in account may see: list_sessions with its token gives a
- *  gated row only to a live holder of its tag (or one holding a booking on it), and a row of such a kind saved without
- *  its tag is not asked for (required_tag_id=not.is.null), so it is shown to nobody. Read for this request alone, never
- *  kept where another visitor could see it; empty with no account, and on any failure. */
-export async function taggedRides(account: SessionReader | null, fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<RideSession[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key || !account) return [];
-  try {
-    const today = riyadhClock(new Date(now)).slice(0, 10);
-    const rows = await sessionRows(fetchImpl, url, key,
-      `ride_kind=in.(${TAGGED_KINDS.join(",")})&required_tag_id=not.is.null&session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=50`, SESSION_COLS, now,
-      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS], account });
-    if (!Array.isArray(rows)) return [];
-    return (rows as Row[]).map((r) => toSession(r)).filter((x): x is RideSession => x !== null && TAGGED_KINDS.includes(x.kind));
-  } catch {
-    return [];
-  }
-}
-
-/** The public rides with this account's tag-gated dates (taggedRides) added, soonest first; the public copy as it is when
- *  there are none. */
-export function withTagged(data: RideData | null, tagged: readonly RideSession[]): RideData | null {
-  if (!tagged.length) return data;
-  const pub = withoutTagged(data?.sessions ?? []);
-  const ids = new Set(pub.map((s) => s.id));
-  const sessions = [...pub, ...tagged.filter((s) => !ids.has(s.id))]
-    .sort((a, b) => a.date.localeCompare(b.date) || (a.times?.[0] ?? "").localeCompare(b.times?.[0] ?? "") || a.id.localeCompare(b.id));
-  return { prices: data?.prices ?? [], sessions };
 }
 
 /** For tests: forget the cached copy. */

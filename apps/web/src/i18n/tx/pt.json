@@ -2072,7 +2072,6 @@
   "Women": "Mulheres",
   "Your result": "Seu resultado",
   "Friday Ride": "Passeio de sexta-feira",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Um passeio de sexta-feira com a comunidade, saindo do mesmo ponto do Passeio social de sábado. Nos reunimos às {gather} e saímos às {start}. Escolha sua bicicleta ao reservar e pague a tarifa normal dela no balcão; com a sua própria bicicleta o passeio é grátis, e toda bicicleta vem com capacete.",
   "Average finish": "Tempo médio",
   "Behind age group first": "Atrás do primeiro da faixa etária",
   "Certificate": "Certificado",
@@ -2129,7 +2128,6 @@
   "This week": "Esta semana",
   "Saudi Arabia T100": "T100 Arábia Saudita",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "O T100 Triathlon World Tour chega a Jidá em 16-17 abril 2027: o Triatlo 100km, o Triatlo Sprint, ambos com opção de revezamento, e as corridas de 5 km e 1 km. Nossa comunidade compete unida. Registre-se aqui com a MicroMobility, alugue uma bicicleta ou traga a sua, e depois inscreva-se na sua prova no site do T100 com o nosso código de desconto.",
-  "Community members and T100 tag holders": "Membros da comunidade e quem tem a etiqueta T100",
   "Race weekend": "Fim de semana da prova",
   "16-17 April 2027": "16-17 abril 2027",
   "Jeddah, Saudi Arabia": "Jidá, Arábia Saudita",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "Você já se inscreveu no site do T100?",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "O seu registro na MicroMobility está salvo. A inscrição na prova e o pagamento são feitos no site do T100. Use o código de desconto ao se inscrever.",
   "After you register with us, enter and pay for your race on the T100 website.": "Depois de se registrar conosco, inscreva-se e pague a sua prova no site do T100.",
-  "You said that you registered for the race on the T100 website.": "Você informou que se inscreveu na prova no site do T100."
+  "You said that you registered for the race on the T100 website.": "Você informou que se inscreveu na prova no site do T100.",
+  "Friday Ride tag holders": "Quem tem a etiqueta Passeio de sexta-feira",
+  "Only Friday Ride tag holders can register for this ride.": "Só quem tem a etiqueta Passeio de sexta-feira pode se inscrever neste passeio.",
+  "Open to everyone: register here, then enter the race on the T100 website.": "Aberto a todos: inscreva-se aqui e depois na prova no site da T100.",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "Um passeio de sexta-feira com a comunidade. Nos reunimos às {gather} no ponto de encontro e saímos às {start}."
 }

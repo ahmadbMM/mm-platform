@@ -2072,7 +2072,6 @@
   "Women": "Babae",
   "Your result": "Ang resulta mo",
   "Friday Ride": "Friday Ride",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Isang ride tuwing Biyernes kasama ang community, mula sa simulang lugar ng Saturday Social Ride. Magkikita kami sa {gather} at aalis sa {start}. Piliin ang iyong bisikleta sa pag-book at bayaran ang karaniwang pamasahe nito sa desk; libre kung sariling bisikleta mo, at may helmet ang bawat bisikleta.",
   "Average finish": "Karaniwang oras ng pagtapos",
   "Behind age group first": "Agwat sa una sa age group",
   "Certificate": "Sertipiko",
@@ -2129,7 +2128,6 @@
   "This week": "Ngayong linggo",
   "Saudi Arabia T100": "Saudi Arabia T100",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "Darating ang T100 Triathlon World Tour sa Jeddah sa 16-17 Abril 2027: ang 100km Triathlon, ang Sprint Triathlon, parehong may opsyong relay, at ang mga takbong 5 km at 1 km. Sama-samang sasali ang ating komunidad. Magparehistro po rito sa MicroMobility, umupa ng bisikleta o magdala ng sarili, at pagkatapos ay sumali sa inyong karera sa website ng T100 gamit ang aming discount code.",
-  "Community members and T100 tag holders": "Mga miyembro ng komunidad at mga may T100 tag",
   "Race weekend": "Weekend ng karera",
   "16-17 April 2027": "16-17 Abril 2027",
   "Jeddah, Saudi Arabia": "Jeddah, Saudi Arabia",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "Nakapagparehistro na po ba kayo sa website ng T100?",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "Naka-save na ang inyong rehistrasyon sa MicroMobility. Ang pagsali sa karera at ang bayad nito ay ginagawa sa website ng T100. Gamitin po ang discount code kapag ginawa ninyo ito.",
   "After you register with us, enter and pay for your race on the T100 website.": "Pagkatapos ninyong magparehistro sa amin, sumali at magbayad po para sa inyong karera sa website ng T100.",
-  "You said that you registered for the race on the T100 website.": "Sinabi ninyong nakapagparehistro na kayo para sa karera sa website ng T100."
+  "You said that you registered for the race on the T100 website.": "Sinabi ninyong nakapagparehistro na kayo para sa karera sa website ng T100.",
+  "Friday Ride tag holders": "Mga may tag na Ride tuwing Biyernes",
+  "Only Friday Ride tag holders can register for this ride.": "Ang mga may tag na Ride tuwing Biyernes lang ang puwedeng magparehistro sa ride na ito.",
+  "Open to everyone: register here, then enter the race on the T100 website.": "Bukas sa lahat: magparehistro dito, saka mag-enroll sa karera sa website ng T100.",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "Isang ride tuwing Biyernes kasama ang community. Magkikita kami sa {gather} sa meeting point at aalis sa {start}."
 }

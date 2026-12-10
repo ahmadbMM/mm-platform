@@ -1,10 +1,11 @@
 // The Saudi Arabia T100 race registration (the booking app, 2026-12-09): the T100 Triathlon World Tour's Jeddah race,
 // 16-17 April 2027. ride_kind 't100r', event_kind 'community', session id '<date>-t1', open_to_all false with no
 // required tag, so the sessions read gives it to everyone. The KAUST Triathlon's sibling (lib/ktri.ts): a date inside
-// MicroMobility Experiences that every visitor sees; a community member or a holder of the T100 tag registers with
-// MicroMobility in the booking app (which asks the race and the bike, and decides who may: t100_member), then enters and
-// pays for the race itself on T100's own registration website with the community's discount code. The website has no
-// booking step for it: its date hands over to the booking app, for everyone.
+// MicroMobility Experiences that every visitor sees; since 2026-12-10 anyone registers with MicroMobility in the booking
+// app (the user: "allow everyone to be able to register in the t100 race in the website"; the database's gate lets anyone
+// onto a t100r date, t100_member is no longer asked), which asks the race and the bike, then enters and pays for the race
+// itself on T100's own registration website with the community's discount code, said to everyone who registers. The
+// website has no booking step for it: its date hands over to the booking app, for everyone.
 //
 // HIDDEN UNTIL STAFF SWITCH IT ON. site_content 't100.on' (an admin's switch in the booking app's Sessions > T100 race;
 // false as made). While it is not an explicit true the website shows nothing of this kind to anyone: every sessions read

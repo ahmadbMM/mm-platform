@@ -12,7 +12,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum, fmtSar } from "@/lib/fill";
 import { bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
-import { kindNames, oneTime, sessionName, timesText, upcoming, withoutPetromin, type RideKind, type RideSession } from "@/lib/rides";
+import { kindNames, loadRides, oneTime, sessionName, timesText, upcoming, withoutPetromin, type RideKind, type RideSession } from "@/lib/rides";
 import { routeNameOf, routeNames } from "@/lib/route-names";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -30,7 +30,6 @@ import { KTRI_REG_URL, KTRI_REPORT, KTRI_VENUE, ktriOut } from "@/lib/ktri";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
-import { ridesForViewer } from "@/lib/rides-viewer";
 import { ArrowIcon, CalendarIcon } from "@/components/site/Icons";
 import OpensIn from "@/components/site/OpensIn";
 import { mfAt } from "@/lib/members-first";
@@ -87,7 +86,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   if (rebuilt) return <XpListPage xp={rebuilt} query={(await searchParams) ?? {}} home="/events" />;
   const L = asLocale(locale);
   const tx = serverL(locale);
-  const [{ content, previewing, hidden }, rides, gv] = await Promise.all([pageState("events"), ridesForViewer(), genderViewer()]);
+  const [{ content, previewing, hidden }, rides, gv] = await Promise.all([pageState("events"), loadRides(), genderViewer()]);
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(eventsSchema, content, L);
   const xp = resolvePage(experiencesSchema, content, L);
@@ -100,7 +99,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
     try { const u = new URL(book); u.searchParams.set("ev", EVENT_OF[s.kind]); u.searchParams.set("session", s.id); return u.toString(); } catch { return book; }
   };
   const fw = farmWords(tx); // the Farm House Night's words, the server's (content/farm-words.ts)
-  // the Friday Ride's name only where a date of it is read, which is its tag's holders' own (lib/rides-viewer.ts)
+  // the Friday Ride's name with a date of it, which every visitor sees since 2026-12-10 (lib/fri.ts)
   const friOn = (rides?.sessions ?? []).some((s) => s.kind === "fri");
   // the Saudi Arabia T100 race's the same: only with a date of it, read only while staff have it switched on (lib/t100.ts)
   const t1On = (rides?.sessions ?? []).some((s) => s.kind === "t100r");
@@ -211,7 +210,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                         {s.kind === "blood" && <span>{tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة")}</span>}
                         {/* Run for Her is a community event (members only, free), tagged as one */}
                         <em>{s.kind === "jcc" || s.kind === "snd96" ? S(c.hero.rideTag) : s.kind === "event" || s.kind === "blood" ? S(c.hero.eventTag) : S(c.hero.communityTag)}</em>
-                        {s.members && s.kind !== "ktri" && s.kind !== "t100r" && <em>{S(d.members)}</em>}
+                        {s.members && s.kind !== "ktri" && s.kind !== "t100r" && s.kind !== "fri" && <em>{S(d.members)}</em>}
                         {(s.kind === "event" || s.kind === "blood") && !s.members && <em>{S(d.everyone)}</em>}
                         {s.free && s.kind !== "blood" && s.kind !== "t100r" && <em>{S(d.free)}</em>}
                         {s.full && <em className="warn">{S(d.full)}</em>}

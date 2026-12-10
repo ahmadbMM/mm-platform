@@ -61,6 +61,7 @@ export function sayError(w: ManageWords, a: Extract<Answer, { ok: false }>, extr
     case "members_first": return extra.members ? fillN(w.mfRefused, extra.members) : w.rsNotOpen;
     case "not_open": return w.rsNotOpen;
     case "members": return w.members;
+    case "fri_tag": return w.friLock;
     case "paid_move": return w.rsPaid;
     case "no_room": return w.rsNoRoom;
     case "handed": return w.adHanded;

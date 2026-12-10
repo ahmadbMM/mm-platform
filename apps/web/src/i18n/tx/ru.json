@@ -2072,7 +2072,6 @@
   "Women": "Женщины",
   "Your result": "Ваш результат",
   "Friday Ride": "Пятничный заезд",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "Пятничный заезд вместе с сообществом от места старта Субботнего дружеского заезда. Собираемся в {gather}, стартуем в {start}. Выберите велосипед при бронировании и оплатите обычный тариф за него на стойке; на своём велосипеде участие бесплатное, а к каждому велосипеду прилагается шлем.",
   "Average finish": "Среднее время",
   "Behind age group first": "Отставание от лидера группы",
   "Certificate": "Сертификат",
@@ -2129,7 +2128,6 @@
   "This week": "На этой неделе",
   "Saudi Arabia T100": "T100 Саудовская Аравия",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "Мировой тур T100 Triathlon World Tour приезжает в Джидду 16-17 апреля 2027 года: триатлон 100km, спринт-триатлон, оба с эстафетой, и забеги на 5 km и 1 km. Наше сообщество выступает вместе. Зарегистрируйтесь в MicroMobility здесь, возьмите велосипед напрокат или привезите свой, а затем зарегистрируйтесь на свою гонку на сайте T100 с нашим промокодом.",
-  "Community members and T100 tag holders": "Участники сообщества и обладатели тега T100",
   "Race weekend": "Гоночные выходные",
   "16-17 April 2027": "16-17 апреля 2027",
   "Jeddah, Saudi Arabia": "Джидда, Саудовская Аравия",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "Вы зарегистрировались на сайте T100?",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "Ваша регистрация в MicroMobility сохранена. Регистрация на саму гонку и оплата проходят на сайте T100. Используйте при этом промокод.",
   "After you register with us, enter and pay for your race on the T100 website.": "После регистрации у нас зарегистрируйтесь на свою гонку и оплатите её на сайте T100.",
-  "You said that you registered for the race on the T100 website.": "Вы сообщили, что зарегистрировались на гонку на сайте T100."
+  "You said that you registered for the race on the T100 website.": "Вы сообщили, что зарегистрировались на гонку на сайте T100.",
+  "Friday Ride tag holders": "Обладатели тега «Пятничный заезд»",
+  "Only Friday Ride tag holders can register for this ride.": "Зарегистрироваться на этот заезд могут только обладатели тега «Пятничный заезд».",
+  "Open to everyone: register here, then enter the race on the T100 website.": "Открыто для всех: зарегистрируйтесь здесь, затем запишитесь на гонку на сайте T100.",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "Пятничный заезд вместе с сообществом. Собираемся в {gather} на месте сбора, стартуем в {start}."
 }

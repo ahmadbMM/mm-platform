@@ -2072,7 +2072,6 @@
   "Women": "নারী",
   "Your result": "আপনার ফলাফল",
   "Friday Ride": "শুক্রবারের রাইড",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "শনিবারের সোশ্যাল রাইডের শুরুর জায়গা থেকে কমিউনিটির সঙ্গে শুক্রবারের রাইড। আমরা {gather}-এ মিলিত হই এবং {start}-এ রওনা দিই। বুক করার সময় আপনার বাইক বেছে নিন এবং তার সাধারণ রাইড ভাড়া ডেস্কে পরিশোধ করুন; নিজের বাইকে রাইড বিনামূল্যে, আর প্রতিটি বাইকের সঙ্গে একটি হেলমেট থাকে।",
   "Average finish": "গড় ফিনিশ সময়",
   "Behind age group first": "বয়সভিত্তিক গ্রুপের প্রথম থেকে ব্যবধান",
   "Certificate": "সনদ",
@@ -2129,7 +2128,6 @@
   "This week": "এই সপ্তাহে",
   "Saudi Arabia T100": "সৌদি আরব T100",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "T100 ট্রায়াথলন ওয়ার্ল্ড ট্যুর 16-17 এপ্রিল 2027 তারিখে জেদ্দায় আসছে: 100km ট্রায়াথলন, স্প্রিন্ট ট্রায়াথলন, দুটিতেই রিলের সুযোগ, এবং 5 km ও 1 km দৌড়। আমাদের কমিউনিটি একসঙ্গে রেস করে। এখানে MicroMobility এর সঙ্গে নিবন্ধন করুন, সাইকেল ভাড়া নিন বা নিজেরটি আনুন, তারপর আমাদের ডিসকাউন্ট কোড দিয়ে T100 ওয়েবসাইটে আপনার রেসে নাম লেখান।",
-  "Community members and T100 tag holders": "কমিউনিটির সদস্য এবং T100 ট্যাগধারীরা",
   "Race weekend": "রেসের সপ্তাহান্ত",
   "16-17 April 2027": "16-17 এপ্রিল 2027",
   "Jeddah, Saudi Arabia": "জেদ্দা, সৌদি আরব",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "আপনি কি T100 ওয়েবসাইটে নিবন্ধন করেছেন?",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "MicroMobility এর সঙ্গে আপনার নিবন্ধন সংরক্ষিত হয়েছে। রেসে নাম লেখানো ও পেমেন্ট T100 ওয়েবসাইটে হয়। তখন ডিসকাউন্ট কোডটি ব্যবহার করুন।",
   "After you register with us, enter and pay for your race on the T100 website.": "আমাদের সঙ্গে নিবন্ধনের পর, T100 ওয়েবসাইটে আপনার রেসে নাম লেখান এবং পেমেন্ট করুন।",
-  "You said that you registered for the race on the T100 website.": "আপনি জানিয়েছেন যে আপনি T100 ওয়েবসাইটে রেসের জন্য নিবন্ধন করেছেন।"
+  "You said that you registered for the race on the T100 website.": "আপনি জানিয়েছেন যে আপনি T100 ওয়েবসাইটে রেসের জন্য নিবন্ধন করেছেন।",
+  "Friday Ride tag holders": "শুক্রবারের রাইড ট্যাগধারীরা",
+  "Only Friday Ride tag holders can register for this ride.": "শুধু শুক্রবারের রাইড ট্যাগধারীরাই এই রাইডে নিবন্ধন করতে পারেন।",
+  "Open to everyone: register here, then enter the race on the T100 website.": "সবার জন্য উন্মুক্ত: এখানে নিবন্ধন করুন, তারপর T100 ওয়েবসাইটে রেসে নাম লেখান।",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "কমিউনিটির সঙ্গে শুক্রবারের রাইড। আমরা {gather}-এ মিলনস্থলে মিলিত হই এবং {start}-এ রওনা দিই।"
 }

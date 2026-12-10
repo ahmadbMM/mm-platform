@@ -20,7 +20,7 @@ import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { typeOffered } from "@/lib/bike-kinds";
 import { dateText, eventCards, featuredDates, infoArena, infoBreakfast, infoDistance, infoPlace, infoPlaces, infoPrice, infoTimes, infoVl, infoWho, nextOpen, rentsBikes, type DateTexts } from "@/lib/event-info";
 import { bizOf, faresOf } from "@/lib/biz";
-import { kindNames, oneTime, sessionName, timesText, upcoming, type RideKind, type RideSession } from "@/lib/rides";
+import { kindNames, loadRides, oneTime, sessionName, timesText, upcoming, type RideKind, type RideSession } from "@/lib/rides";
 import { routeItems, routeNameOf, routeNames } from "@/lib/route-names";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import ExperienceSteps, { type StepEvent, type StepSession, type StepText } from "@/components/experiences/ExperienceSteps";
@@ -41,9 +41,8 @@ import { farmForMembers } from "@/lib/farm";
 import { KTRI_REG_URL, KTRI_REPORT, KTRI_RACES, ktriOut, ktriTitle } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
-import { FRI_NAME, friAbout, friName } from "@/content/fri-words";
+import { FRI_NAME, friAbout, friName, friWho } from "@/content/fri-words";
 import { T100_NAME, t100Words } from "@/content/t100-words";
-import { ridesForViewer } from "@/lib/rides-viewer";
 import { ArrowIcon } from "@/components/site/Icons";
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
 import { kindMarks, sunriseHhmm } from "@/lib/kind-theme";
@@ -193,7 +192,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   if (xp) return <XpListPage xp={xp} query={q} score={score} />;
   const L = asLocale(locale);
   const tx = serverL(locale);
-  const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), ridesForViewer(), communityMember(), petrominMember(), genderViewer(), heldDates()]);
+  const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), loadRides(), communityMember(), petrominMember(), genderViewer(), heldDates()]);
   // a signed-in visitor (the account's cookie): a date's Remind me offers "Tell me in Updates" too
   const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   // asked only while a Victory Lap date is on the books: its price is said to those who may book it
@@ -231,8 +230,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // (the Farm House Night's words are the server's, content/farm-words.ts: they reach the page only with a farm date it
   // shows a member)
   const fw = farmWords(tx);
-  // the Friday Ride's words only to a member listed a date of it: its tag's holders (lib/fri.ts, lib/rides-viewer.ts)
-  const fri = member && (rides?.sessions ?? []).some((s) => s.kind === "fri");
+  // the Friday Ride's words with a date of it, which every visitor sees since 2026-12-10 (lib/fri.ts)
+  const fri = (rides?.sessions ?? []).some((s) => s.kind === "fri");
   // the Saudi Arabia T100 race's words only with a date of it, which the sessions read gives only while staff have it
   // switched on (lib/t100.ts)
   const t1w = (rides?.sessions ?? []).some((s) => s.kind === "t100r") ? t100Words(tx) : null;
@@ -283,7 +282,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."), // infoWhoArenaAll (2026-11-02)
     farm: fw.who, // the Farm House Night (the booking app's fhWho, 2026-11-13)
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."), // the KAUST Triathlon (the booking app's ktWho, 2026-11-22)
-    t100r: t1w?.who, // the Saudi Arabia T100 race (the booking app's t1WhoShort, 2026-12-09)
+    t100r: t1w?.whoLong, // the Saudi Arabia T100 race, open to everyone since 2026-12-10 (the booking app's t1Who)
+    fri: fri ? friWho(tx) : undefined, // the Friday Ride: its tag's holders book it (the booking app's friWho, 2026-12-10)
   };
   // Victory Lap's races and divisions, in the booking app's words (vlRace_*, vlDiv_*)
   const vlWords = {
@@ -461,7 +461,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         collect, place: place.name, map: place.map,
         // the Saturday ride: when the sun rises, after when it is, and its two routes drawn above the facts
         ...(sr ? { sunrise: sr } : {}), ...(route ? { route } : {}),
-        distance: infoDistance(s.kind, kmWord), places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
+        distance: infoDistance(s.kind, kmWord, s.km), places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
         ...((v) => (v ? { races: v.races, divs: v.divs } : {}))(infoVl(s, vlWords)),
         ...((v) => (v ? { races: v.races, divs: v.divs, guide: v.guide, format: ahFormat, whenNote: ahWhen, link: { label: tx("Race details", "تفاصيل السباق"), text: tx("The workout and standards, from the organisers", "التمارين والمعايير من المنظمين"), url: AH_INFO_URL } } : {}))(infoArena(s, ahWords)),
         // the DEFE 5KM Run: when the kits go out, and where the race itself is entered (the booking app's _infoFacts)

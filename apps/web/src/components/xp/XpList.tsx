@@ -46,7 +46,7 @@ export function XpRows({ sessions, all, locale, today, words, own, q, current, p
             <SessionRow s={s} locale={locale} words={words} href={xpRowHref(s)} current={picked && s.id === current} />
             {(s.members || who) && (
               <p className="xpl-under xpl-for">
-                {s.members && s.kind !== "t100r" && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
+                {s.members && s.kind !== "t100r" && s.kind !== "fri" && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
                 {who && <span className="xpl-mark">{who}</span>}
               </p>
             )}

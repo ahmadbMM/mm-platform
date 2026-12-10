@@ -2072,7 +2072,6 @@
   "Women": "خواتین",
   "Your result": "آپ کا نتیجہ",
   "Friday Ride": "جمعہ کی رائیڈ",
-  "A Friday ride with the community from the Saturday Social Ride’s start point. We meet at {gather} and ride at {start}. Pick your bike when you book and pay its standard ride fare at the desk; your own bike rides free, and a helmet comes with every bike.": "ہفتے کی سوشل رائیڈ کے آغاز کی جگہ سے کمیونٹی کے ساتھ جمعہ کی رائیڈ۔ ہم {gather} پر ملتے ہیں اور {start} پر روانہ ہوتے ہیں۔ بکنگ کرتے وقت اپنی بائیک چنیں اور اس کا معمول کا رائیڈ کرایہ ڈیسک پر ادا کریں؛ اپنی بائیک پر رائیڈ مفت ہے، اور ہر بائیک کے ساتھ ہیلمٹ ملتا ہے۔",
   "Average finish": "اوسط فنش وقت",
   "Behind age group first": "عمر گروپ کے پہلے سے فرق",
   "Certificate": "سرٹیفکیٹ",
@@ -2129,7 +2128,6 @@
   "This week": "اس ہفتے",
   "Saudi Arabia T100": "سعودی عرب T100",
   "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.": "T100 ٹرائیتھلون ورلڈ ٹور 16-17 اپریل 2027 کو جدہ آ رہا ہے: 100km ٹرائیتھلون، اسپرنٹ ٹرائیتھلون، دونوں میں ریلے کا اختیار، اور 5 km اور 1 km کی دوڑیں۔ ہماری کمیونٹی ایک ساتھ حصہ لیتی ہے۔ یہاں MicroMobility کے ساتھ رجسٹر ہوں، سائیکل کرائے پر لیں یا اپنی لائیں، پھر ہمارے رعایتی کوڈ کے ساتھ T100 ویب سائٹ پر اپنی ریس میں داخلہ لیں۔",
-  "Community members and T100 tag holders": "کمیونٹی کے ارکان اور T100 ٹیگ رکھنے والے",
   "Race weekend": "ریس کا ویک اینڈ",
   "16-17 April 2027": "16-17 اپریل 2027",
   "Jeddah, Saudi Arabia": "جدہ، سعودی عرب",
@@ -2149,5 +2147,9 @@
   "Have you registered on the T100 website?": "کیا آپ نے T100 ویب سائٹ پر رجسٹر کر لیا ہے؟",
   "Your registration with MicroMobility is saved. The race itself is entered and paid on the T100 website. Use the discount code when you do.": "MicroMobility کے ساتھ آپ کی رجسٹریشن محفوظ ہو گئی ہے۔ ریس میں داخلہ اور ادائیگی T100 ویب سائٹ پر ہوتی ہے۔ اس وقت رعایتی کوڈ استعمال کریں۔",
   "After you register with us, enter and pay for your race on the T100 website.": "ہمارے ساتھ رجسٹر ہونے کے بعد، T100 ویب سائٹ پر اپنی ریس میں داخلہ لیں اور ادائیگی کریں۔",
-  "You said that you registered for the race on the T100 website.": "آپ نے بتایا کہ آپ نے T100 ویب سائٹ پر ریس کے لیے رجسٹر کر لیا ہے۔"
+  "You said that you registered for the race on the T100 website.": "آپ نے بتایا کہ آپ نے T100 ویب سائٹ پر ریس کے لیے رجسٹر کر لیا ہے۔",
+  "Friday Ride tag holders": "جمعہ کی رائیڈ ٹیگ رکھنے والے",
+  "Only Friday Ride tag holders can register for this ride.": "اس رائیڈ کے لیے صرف جمعہ کی رائیڈ ٹیگ رکھنے والے رجسٹر کر سکتے ہیں۔",
+  "Open to everyone: register here, then enter the race on the T100 website.": "سب کے لیے کھلا: یہاں رجسٹر کریں، پھر T100 کی ویب سائٹ پر ریس میں نام درج کریں۔",
+  "A Friday ride with the community. We meet at {gather} at the meeting point and set off at {start}.": "کمیونٹی کے ساتھ جمعہ کی رائیڈ۔ ہم {gather} پر ملاقات کی جگہ پر ملتے ہیں اور {start} پر روانہ ہوتے ہیں۔"
 }

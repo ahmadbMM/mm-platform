@@ -290,9 +290,10 @@ export function rsTarget(s: { id: string; kind: string; full: boolean; fbk?: boo
 }
 /** A move the server refused, as the booking app says it (_rsRefused): a members-only ride, one not open yet, members book
  *  first, a paid booking onto a ride with another fare (PAID_MOVE), a type closed or full there. */
-export type MoveRefusal = "members" | "not_open" | "members_first" | "paid_move" | "type_closed" | "type_full" | "no_room" | "closed" | "generic";
+export type MoveRefusal = "members" | "fri_tag" | "not_open" | "members_first" | "paid_move" | "type_closed" | "type_full" | "no_room" | "closed" | "generic";
 export function moveRefusal(err: { code?: string; message?: string; details?: string } | null | undefined): MoveRefusal {
   const m = `${err?.code ?? ""} ${err?.message ?? ""} ${err?.details ?? ""}`;
+  if (/FRI_TAG/.test(m)) return "fri_tag"; // the Friday Ride, its tag's holders' alone (2026-12-10)
   if (/MEMBERS_ONLY|community members only/i.test(m)) return "members";
   if (/NOT_OPEN_YET/.test(m)) return "not_open";
   if (/MEMBERS_FIRST/.test(m)) return "members_first";
@@ -406,5 +407,5 @@ export function lockerBody(b: unknown): LockerBody | null {
 export type ManageError =
   | "origin" | "signin" | "invalid" | "busy" | "generic" | "closed" | "over" | "gone" | "changed" | "waiver" | "waiver_outdated"
   | "fix_first" | "waitlist_full" | "type_closed" | "type_full" | "paid_type" | "own_full" | "cap" | "members_first" | "not_open"
-  | "members" | "paid_move" | "no_room" | "split" | "out" | "paid" | "max" | "handed" | "off" | "none"
+  | "members" | "fri_tag" | "paid_move" | "no_room" | "split" | "out" | "paid" | "max" | "handed" | "off" | "none"
   | "lk_full" | "lk_taken" | "lk_ended" | "lk_not_open";
