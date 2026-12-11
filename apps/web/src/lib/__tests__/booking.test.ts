@@ -170,7 +170,8 @@ describe("validation", () => {
     expect(validateRiders(base, [r("Road"), r("", "160", "Omar")], null, "Sara")).toEqual({ i: 1, field: "type" });
     expect(validateRiders(base, [r("Road", "170", "Sara"), r("Road", "160")], null, "Sara")).toEqual({ i: 1, field: "name" });
     expect(validateRiders(sat, [r("Road")], null, "Sara")).toEqual({ i: -1, field: "group" });
-    expect(validateRiders(sat, [r("Road")], "beg", "Sara")).toBeNull();
+    // the Saturday ride asks "Do you own a bike?" in place of a type (2026-12-11; saturday-own-bike.test.ts)
+    expect(validateRiders(sat, [r("Own")], "beg", "Sara")).toBeNull();
     expect(validateRiders({ ...base, kind: "workshop" }, [r("")], null, "Sara")).toBeNull();
   });
   it("keeps the Kids bike to riders of 144 cm and under (the owner, 2026-11-10)", () => {

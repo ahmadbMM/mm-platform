@@ -549,6 +549,10 @@ export const bfForRows = <T extends { id: string; bfMembers?: boolean; kind?: st
   bfFor(s, member, rows.some((r) => !!r && r.sessionId === s.id && bfIn(r)));
 
 /** The rides with a breakfast stop: the Saturday ride, and Run for Her (the owner, 2026-10-14). */
+/** Whether a ticket's rider shows a bike-type chip: never for no bike, and never the word "Any" on a Saturday ride, where
+ *  it is the rider's "No" to "Do you own a bike?" (the owner, 2026-12-11; lib/booking.ts ownQ). */
+export const ticketTypeShown = (kind: string | null | undefined, type: string | null | undefined): boolean =>
+  !!type && type !== "None" && !(type === "Any" && kind === "saturday");
 export const hasBreakfast = (kind: string | null | undefined): boolean => kind === "saturday" || kind === "runher";
 
 /** The breakfast stop as a rider reads it: the Arabic name on the Arabic page, and the offer in

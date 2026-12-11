@@ -3,7 +3,7 @@
 // app's own token-checked functions with the id and token from the account cookie only.
 import type { Session } from "./account-core";
 import {
-  EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered,
+  EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered, ownQ,
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
@@ -137,7 +137,8 @@ export function readInput(b: unknown): BookInput | null {
     if (!x || typeof x !== "object") return null;
     const r = x as Record<string, unknown>;
     const type = S(r.type);
-    if (type && !isRiderType(type)) return null;
+    // "Any" is the Saturday ride's "No" to "Do you own a bike?" (checkBooking refuses it on every other ride)
+    if (type && type !== "Any" && !isRiderType(type)) return null;
     riders.push({ name: cleanName(S(r.name)).slice(0, 60), height: String(r.height ?? "").trim().slice(0, 3), type: (type || "") as Rider["type"] });
   }
   const group = rgOk(o.group) ? o.group : null;
@@ -202,9 +203,12 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
     for (const [i, r] of riders.entries()) {
       if (!heightOk(r.height)) return { ok: false, error: "invalid" };
       if (!r.type) return { ok: false, error: "pick_type" };
+      // "Any" is staff's to give, but for the Saturday ride's "No, I do not own a bike" (ownQ), which staff turn into a
+      // real bike at check-in: no type of its own to be closed
+      if (r.type === "Any" && !ownQ(s)) return { ok: false, error: "pick_type" };
       if (r.type === "Own" && !ownOffered(s)) return { ok: false, error: "pick_type" };
       // a type staff closed on this date (sessions.closed_types), as _type_closed_guard refuses it
-      if (r.type !== "Own" && !typeOffered({ noCarbon: noCarbon(s), closedTypes: s.closedTypes }, r.type) && !(noCarbon(s) && r.type === "Road Carbon")) return { ok: false, error: "type_closed" };
+      if (r.type !== "Own" && r.type !== "Any" && !typeOffered({ noCarbon: noCarbon(s), closedTypes: s.closedTypes }, r.type) && !(noCarbon(s) && r.type === "Road Carbon")) return { ok: false, error: "type_closed" };
       if (riders.length > 1 && !(r.name || (i === 0 ? acct.name : ""))) return { ok: false, error: "invalid" };
     }
     // carbon is off every community ride but Petromin (the app turns a carried-over pick into Road)

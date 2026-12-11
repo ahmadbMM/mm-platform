@@ -474,7 +474,11 @@ test("a member's Saturday ride takes one rider: no list to tick, the group asked
   await expect(page.locator("h1")).toHaveText("Riders");
   await expect(page.locator(".xpb-riders, .sx6-party")).toHaveCount(0);
   await expect(page.locator(".sx6-fact-v")).toHaveText("168 cm");
-  await page.locator('.bk-pill[data-ty="Hybrid"]').click();
+  // "Do you own a bike?" in place of the bike types (the owner, 2026-12-11): Yes books her own bike
+  await expect(page.locator("#bk-type-l-0")).toHaveText("Do you own a bike?");
+  await expect(page.locator('#bk-type-0 .bk-pill[aria-checked="true"]')).toHaveCount(0); // her account's Hybrid answers nothing
+  await page.locator('#bk-type-0 .bk-pill[data-ty="Own"]').click();
+  await expect(page.locator("#bk-type-0 .bk-note")).toHaveCount(0);
   await page.locator(".bk-foot .bk-btn").click();
   await expect(page.locator(".bk-ferr")).toHaveText("Choose your group");
   await page.locator('.bk-pill[data-g="beg"]').click();
@@ -486,7 +490,7 @@ test("a member's Saturday ride takes one rider: no list to tick, the group asked
   await expect(page.locator("h1")).toHaveText("Reservation received");
   await expect(page.locator('.xpb-next [data-row="pay"]')).toHaveCount(0);
   await expect(page.locator('.xpb-next [data-row="gather"]')).toHaveText("Gathering6 AM");
-  expect((await entries(page))[0]).toMatchObject({ session_id: "t-sat", ride_group: "beg", approval: "pending" });
+  expect((await entries(page))[0]).toMatchObject({ session_id: "t-sat", ride_group: "beg", approval: "pending", type_preference: "Own" });
 });
 
 test("a saved rider is removed from the account after a centred confirm", async ({ page }) => {

@@ -9,7 +9,7 @@ import TicketCard from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
   EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
-  refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, RIDE_GROUPS, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
+  ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, RIDE_GROUPS, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step,
 } from "@/lib/booking";
 import { funnel, funnelDone } from "@/lib/funnel";
@@ -294,7 +294,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const rs = (riders.length > cap ? riders.slice(0, cap) : riders).map((r, i) => ({
       ...r,
       // "my own bike" and carbon are not on every ride; a pick carried over is made again
-      type: r.type && typeOptions(s, a.hidden).includes(r.type as BikeType) && !s.typesFull?.includes(r.type) ? r.type : ("" as const),
+      // the Saturday ride's "Do you own a bike?" starts unanswered: no type carried from another ride answers it (ownQ)
+      type: ownQ(s) ? (selId === s.id && (r.type === "Own" || r.type === "Any") ? r.type : ("" as const))
+        : r.type && typeOptions(s, a.hidden).includes(r.type as BikeType) && !s.typesFull?.includes(r.type) ? r.type : ("" as const),
       height: r.height || ((v2 && ticksRiders(s, jccCap, seatMax) ? r.you : i === 0) && a.height ? String(a.height) : ""),
     }));
     setRiders(rs);
@@ -445,12 +447,12 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     setRiders((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
     if (fieldErr?.key.endsWith(`-${i}`)) setFieldErr(null);
   };
-  const setType = (i: number, ty: BikeType) => setRider(i, { type: ty });
+  const setType = (i: number, ty: Rider["type"]) => setRider(i, { type: ty });
   // The height as typed, its Arabic-Indic digits read as ASCII; a height of 144 cm or under picks the Kids bike where the
   // ride offers it (the owner, 2026-11-10).
   const setHeight = (i: number, raw: string) => {
     const v = asciiDigits(raw).replace(/\D/g, "").slice(0, 3);
-    const kids = !!sel && kidsHeight(v) && typeOptions(sel, acctNow?.hidden ?? []).includes("Kids") && !sel.typesFull?.includes("Kids");
+    const kids = !!sel && !ownQ(sel) && kidsHeight(v) && typeOptions(sel, acctNow?.hidden ?? []).includes("Kids") && !sel.typesFull?.includes("Kids");
     setRider(i, kids ? { height: v, type: "Kids" } : { height: v });
   };
   // ── v2: the riders ticked from the ones the account keeps (XK03-B) ────────────────────────
@@ -1117,7 +1119,29 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         </div>
       );
     };
+    // the Saturday ride: "Do you own a bike?" Yes (Own) or No (Any), and No says to come early (ownQ, 2026-12-11)
+    const ownField = (r: XpPartyRider, i: number) => (
+      <div className="bk-field" id={`bk-type-${i}`}>
+        <span className="bk-label" id={`bk-type-l-${i}`}>{m.ownQ}</span>
+        <div className="bk-types two" role="radiogroup" aria-labelledby={`bk-type-l-${i}`} aria-describedby={fDesc(`type-${i}`, r.type === "Any" ? `bk-own-n-${i}` : undefined)} aria-invalid={fieldErr?.key === `type-${i}` || undefined}
+          onKeyDown={(e) => { const ty = radioKey(e, rtl)?.dataset.ty; if (ty === "Own" || ty === "Any") setType(i, ty); }}>
+          {OWN_Q_TYPES.map((ty, n) => {
+            const on = r.type === ty;
+            return (
+              <span key={ty} className={`bk-pick solo${on ? " on" : ""}`}>
+                <button type="button" className={`bk-pill${on ? " on" : ""}`} role="radio" aria-checked={on} tabIndex={(r.type === "Own" || r.type === "Any" ? on : n === 0) ? 0 : -1} data-ty={ty} onClick={() => setType(i, ty)}>
+                  <span className="bk-pill-n">{ty === "Own" ? m.ownYes : m.ownNo}</span>
+                </button>
+              </span>
+            );
+          })}
+        </div>
+        {r.type === "Any" && <p className="bk-note" id={`bk-own-n-${i}`} role="status">{m.ownNoMsg}</p>}
+        {fErr(`type-${i}`)}
+      </div>
+    );
     const typeField = (r: XpPartyRider, i: number) => {
+      if (ownQ(sel)) return ownField(r, i);
       const tstop = tabStop(opts, (ty) => r.type === ty);
       return (
         <div className="bk-field" id={`bk-type-${i}`}>
@@ -1301,7 +1325,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
                   <p className="bk-rv-name">{who}</p>
                   {needsBike(sel) && (
                     <p className="bk-rv-meta">
-                      {r.type && <span className={`tk-type t-${r.type.toLowerCase().replace(/\s+/g, "")}`}>{typeName(r.type)}</span>}
+                      {r.type && r.type !== "Any" && <span className={`tk-type t-${r.type.toLowerCase().replace(/\s+/g, "")}`}>{typeName(r.type)}</span>}
                       {r.height && <bdi>{r.height} {t.cm}</bdi>}
                       {i === 0 && hasRideGroups(sel) && group && <span>{t.groups[group]} · <bdi>{fill(t.km, sel.km[group])}</bdi></span>}
                     </p>

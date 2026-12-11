@@ -127,18 +127,27 @@ test("a Saturday Social Ride as a member: the group, no price, Reservation recei
   // one place per member: no party on a community ride, and no price on a free ride
   await expect(page.locator(".sx6-party")).toHaveCount(0);
   await expect(page.locator(".bk-pill-p .tk-amt")).toHaveCount(0);
-  await page.locator('.bk-pill[data-ty="Hybrid"]').click();
-  await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator(".bk-ferr")).toHaveText("Choose your group");
+  // "Do you own a bike?" in place of the bike types (the owner, 2026-12-11): nothing answered for her, No says to come early
+  await expect(page.locator("#bk-type-l-0")).toHaveText("Do you own a bike?");
+  await expect(page.locator("#bk-type-0 .bk-pill")).toHaveText(["Yes", "No"]);
+  await expect(page.locator('#bk-type-0 .bk-pill[aria-checked="true"]')).toHaveCount(0);
+  await expect(page.locator('.bk-pill[data-ty="Hybrid"]')).toHaveCount(0);
   await page.locator('.bk-pill[data-g="beg"]').click();
   await page.locator(".bk-foot .bk-btn").click();
+  await expect(page.locator(".bk-ferr")).toBeVisible(); // unanswered: the step stays
+  await expect(page.locator("#bk-riders-h")).toBeVisible();
+  await expect(page.locator("#bk-type-0 .bk-note")).toHaveCount(0);
+  await page.locator('#bk-type-0 .bk-pill[data-ty="Any"]').click();
+  await expect(page.locator("#bk-type-0 .bk-note")).toHaveText("Come early to get the bike of your preference.");
+  await page.locator(".bk-foot .bk-btn").click();
+  await expect(page.locator(".bk-rv-meta .tk-type")).toHaveCount(0); // the review never says "Any"
   await expect(page.locator(".bk-promo")).toHaveCount(0); // a free ride shows no pay controls
   await expect(page.locator(".bk-sum-tot")).toContainText("Free");
   await page.locator("#bk-wv-cb").check();
   await page.locator(".bk-foot .bk-btn.grow").click();
   await expect(page.locator("#bk-done-h")).toHaveText("Reservation received");
   const made = (await state(page)).writes.find((w) => w.fn === "customer_create_booking")!.a.p_entries as Record<string, unknown>[];
-  expect(made[0]).toMatchObject({ session_id: "t-sat", ride_group: "beg", approval: "pending", type_preference: "Hybrid" });
+  expect(made[0]).toMatchObject({ session_id: "t-sat", ride_group: "beg", approval: "pending", type_preference: "Any" });
 });
 
 test("a Saturday Social Ride for someone who is not a member: the members' pop-up, and nothing is sent", async ({ page }) => {

@@ -166,6 +166,12 @@ export const ownOffered = (s: Pick<BookSession, "community" | "kind">) => s.comm
 export const noCarbon = (s: Pick<BookSession, "community" | "kind">) => s.community && s.kind !== "petromin" && s.kind !== "ktri";
 /** The Saturday ride's two groups (RIDE_GROUPS). */
 export const hasRideGroups = (s: Pick<BookSession, "kind">) => s.kind === "saturday";
+/** The Saturday Social Ride asks "Do you own a bike?" in place of a bike type (the owner, 2026-12-11; the booking app's
+ *  _ownQ): Yes is the type Own, No is Any, which the database takes from a rider on a Saturday ride alone
+ *  (customer_create_booking, rentals 20261211230000) and staff turn into a real bike at check-in. */
+export const ownQ = (s: Pick<BookSession, "kind">) => s.kind === "saturday";
+/** The two answers to "Do you own a bike?", Yes first. */
+export const OWN_Q_TYPES = ["Own", "Any"] as const;
 export type RideGroup = "beg" | "int";
 export const RIDE_GROUPS: RideGroup[] = ["beg", "int"];
 export const rgOk = (g: unknown): g is RideGroup => g === "beg" || g === "int";
@@ -247,7 +253,8 @@ export const houseSelf = (acctName: string, rider0Name: string | undefined) => {
   return !nm || nm.toLowerCase() === acctName.trim().toLowerCase();
 };
 
-export type Rider = { name: string; height: string; type: BikeType | "" };
+/** `type`: "Any" is the Saturday ride's "No" to "Do you own a bike?" (ownQ) and nothing a rider picks anywhere else. */
+export type Rider = { name: string; height: string; type: BikeType | "Any" | "" };
 /** Which rider is the account holder, whose height the account keeps (the booking app's 2026-11-11 rule): the one rider
  *  of a booking for one; else rider 1 with no name, or the rider named as the account; -1 for none. */
 export function holderIndex(acctName: string, riders: readonly Pick<Rider, "name">[]): number {
@@ -407,7 +414,8 @@ export function validateRiders(s: Pick<BookSession, "kind" | "community">, rider
   if (hasRideGroups(s) && !rgOk(group)) return { i: -1, field: "group" };
   for (let i = 0; i < riders.length; i++) if (!heightOk(riders[i].height)) return { i, field: "height" };
   for (let i = 0; i < riders.length; i++) {
-    if (!riders[i].type) return { i, field: "type" };
+    // the Saturday ride's question has two answers (ownQ); "Any" is no rider's pick anywhere else
+    if (!riders[i].type || (ownQ(s) ? riders[i].type !== "Own" && riders[i].type !== "Any" : riders[i].type === "Any")) return { i, field: "type" };
     if (riders[i].type === "Kids" && !kidsHeight(riders[i].height)) return { i, field: "kids" };
     if (riders.length > 1 && !(riders[i].name.trim() || (i === 0 ? acctName : "")).trim()) return { i, field: "name" };
   }
