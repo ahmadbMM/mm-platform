@@ -46,7 +46,7 @@ import { RATE_FROM, formOf, pendingRating, ratingNoBike, rideWord, unratedRides 
 import { tmAboutOfKind } from "@/lib/testimonials";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadAddonItems } from "@/lib/ticket-addons";
-import { BOOTH_DIR, bfFor, bloodDone, breakfastFor, cancelledGroups, countNoun, doneToday, fmtClock, fmtDayDate, fmtDayShort, fmtDayTile, lockersOf, lockerStart, lockerText, ownCounts, ownLockersOf, placeLink, rowTime,
+import { BOOTH_DIR, bfForRows, bloodDone, breakfastFor, cancelledGroups, countNoun, doneToday, fmtClock, fmtDayDate, fmtDayShort, fmtDayTile, lockersOf, lockerStart, lockerText, ownCounts, ownLockersOf, placeLink, rowTime,
   shareLink, soonOf, dayHeading, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
@@ -186,9 +186,11 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   // the ticket that says it: the soonest booking ahead that holds a place (never a waitlist)
   const careKey = careMine ? [...groups].sort((x, y) => x.date.localeCompare(y.date)).find((g) => g.rows.some((r) => r.status === "waiting" || r.status === "active"))?.key ?? null : null;
   // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone.
-  if ([...sessions.values()].some((x) => x.bfMembers)) {
-    const mem = (await rpcServer<boolean>("community_member", a)).data === true;
-    for (const [k, v] of sessions) sessions.set(k, bfFor(v, mem));
+  // A Saturday ride tells it only to a rider checked in on it, or one staff let in (2026-12-11; lib/tickets.ts bfIn).
+  {
+    const mem = [...sessions.values()].some((x) => x.bfMembers) ? (await rpcServer<boolean>("community_member", a)).data === true : false;
+    const mine = rows.map(ticketRow);
+    for (const [k, v] of sessions) sessions.set(k, bfForRows(v, mem, mine));
   }
   const lockers = lockersRaw == null ? null : lockersOf(lockersRaw);
   const own = ownLockersOf(lockersRaw, today);

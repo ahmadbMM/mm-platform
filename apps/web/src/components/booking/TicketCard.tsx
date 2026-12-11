@@ -39,7 +39,7 @@ import { KTRI_MARK, KTRI_MARK_SIZE, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBik
 import { igUrl } from "@/lib/instagram";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
 import { genderChip } from "@/lib/session-gender";
-import { DEFE_RACE_URL, raceRegAsked, rowCodes, type CodeKind, addonLines, addonsCost, lockerText, type TicketLocker, type OwnLocker, bookingRef, breakfastFor, cdLine, codeReady, qrTone, countdownMoments, dayWord, fmtClock, icsFor, icsPlace, kmText, meetsAt, partnerPlace, meetHeld, queueNumbers, revealWhen, spotHeld, ticketLook, wlCollectTime, ticketStages, venueOf, venueText, type AddonItem, type Cue, type TicketRoute, type TicketRow, type TicketSession, satNumOk, BOOTH_APPLE, BOOTH_DIR, todayCode, lockerChip } from "@/lib/tickets";
+import { DEFE_RACE_URL, raceRegAsked, rowCodes, type CodeKind, addonLines, addonsCost, lockerText, type TicketLocker, type OwnLocker, bookingRef, bfIn, breakfastFor, cdLine, codeReady, qrTone, countdownMoments, dayWord, fmtClock, icsFor, icsPlace, kmText, meetsAt, partnerPlace, meetHeld, queueNumbers, revealWhen, spotHeld, ticketLook, wlCollectTime, ticketStages, venueOf, venueText, type AddonItem, type Cue, type TicketRoute, type TicketRow, type TicketSession, satNumOk, BOOTH_APPLE, BOOTH_DIR, todayCode, lockerChip } from "@/lib/tickets";
 import { TickIcon } from "@/components/site/Icons";
 import { Sar, sarText } from "./Sar";
 import { TicketClock, TicketDir, TicketMore } from "./TicketParts";
@@ -277,6 +277,11 @@ const CodeMark = ({ k }: { k: CodeKind }) => (
   <svg className="tk-code-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{CODE_MARK[k]}</svg>
 );
 
+const Cup = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8z" /><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" /><path d="M8 2v3M12 2v3" />
+  </svg>
+);
 const Clock = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6" /><path d="M12 7.4V12l3.2 2" /></svg>
 );
@@ -314,6 +319,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   // a Saturday ride or Run for Her whose breakfast spot is told later says when (spotHeld); held without its
   // meeting point's link, it still meets at a point, never the circuit (meetHeld); Run for Her at the Jeddah Yacht Club
   const held = !past && spotHeld(s, now);
+  // A Saturday ride's breakfast is for the riders who rode (the owner, 2026-12-11; lib/tickets.ts bfIn, bfFor): a rider
+  // who is in holds the pass; one with a place on a published ride reads that the spot shows after the check-in.
+  const bfPass = s?.kind === "saturday" && !s.bfOff && rows.some(bfIn);
+  const bfWait = s?.kind === "saturday" && !!s.bfLater && !past && s.published && primary.date >= today && !rows.some(bfIn) && rows.some((r) => r.status === "waiting");
   const venue = held && meetHeld(s, now) ? ({ kind: "meet" } as const) : venueOf(s);
   // n3: a one- or two-digit number ("#7", "#45"), which the circuit's ticket draws larger still (the booking app's cu-num-3,
   // 2026-11-15; components/booking/booking.css)
@@ -560,6 +569,11 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           <TicketBikeReport now={now} reported={brp.reported} words={brpW}
             options={brp.options.map((o, i) => ({ ...o, name: bikeNames?.get(o.bike) || `${brpW.bike} ${i + 1}` }))} />
         )}
+        {bfWait && (
+          // a Saturday ride's breakfast is for the riders who rode (2026-12-11; the booking app's bfp-wait): a held place on
+          // a published ride reads one line where the stop will be, nothing of the stop itself
+          <p className="tk-reveal tk-bfp-wait"><Cup /><bdi>{t.bfAfterCi}</bdi></p>
+        )}
         {held && !s?.bfOff && (
           // the breakfast spot is told at staff's time: when, in its place (_revealNoteHtml); never to a rider who will not
           // be told, when it is for members only (bfFor, 2026-11-13)
@@ -567,9 +581,12 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         )}
         {(() => {
           // The Saturday ride's (and Run for Her's) breakfast stop, as the booking app's card shows it (_commInfoHtml).
-          const bf = past ? null : breakfastFor(s, locale);
+          // On a Saturday ride it is the rider's pass at the restaurant's door (2026-12-11; the booking app's bfp): framed,
+          // headed "Breakfast pass" with the rider's name, and kept on the day's card after the bike is back.
+          const bf = past && !(bfPass && primary.date === today) ? null : breakfastFor(s, locale);
           return bf && (
-            <div className="tk-rt tk-bf">
+            <div className={`tk-rt tk-bf${bfPass ? " tk-bfp" : ""}`}>
+              {bfPass && <p className="tk-bfp-h"><Cup /><span>{t.bfPass}</span>{primary.name && <bdi className="tk-bfp-nm">{primary.name}</bdi>}</p>}
               <div className="tk-rt-txt">
                 <p className="tk-rt-k">{t.breakfastSpot}</p>
                 <p className="tk-rt-n"><bdi>{bf.name}</bdi></p>

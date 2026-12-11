@@ -9,7 +9,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { loadAddonItems } from "../ticket-addons";
 import { vlDivName } from "../vlap";
-import { bfFor, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
+import { bfFor, bfForRows, bfIn, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
 import { QR_DARK, QR_INK } from "../qr-paint";
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
@@ -442,24 +442,103 @@ describe("the breakfast spot for members only (bike_slots._bfm; the booking app'
   it("reads the switch from the ride's settings; every booking is the default", () => {
     expect(told.bfMembers).toBe(true);
     expect(sat.bfMembers).toBeUndefined();
-    expect(bfFor(sat, false)).toBe(sat);
-    expect(bfFor(told, true)).toBe(told);
-    expect(bfFor(told, false).bfOff).toBe(true);
+    // a rider who is in on the ride (checked in, or let in by staff: bfIn) is the one the Saturday rule lets through
+    expect(bfFor(sat, false, true)).toBe(sat);
+    expect(bfFor(told, true, true)).toBe(told);
+    expect(bfFor(told, false, true).bfOff).toBe(true);
+    expect(bfFor(told, false, true).bfLater).toBeUndefined();
   });
   it("a member is told it; anyone else reads no stop and no \"announced at\" line, and keeps the meeting point", () => {
-    expect(breakfastFor(bfFor(told, true), "en")).toMatchObject({ name: "Bean Box" });
-    expect(card(bfFor(told, true))).toContain("Bean Box");
-    const off = bfFor(told, false);
+    expect(breakfastFor(bfFor(told, true, true), "en")).toMatchObject({ name: "Bean Box" });
+    expect(card(bfFor(told, true, true))).toContain("Bean Box");
+    const off = bfFor(told, false, true);
     expect(breakfastFor(off, "en")).toBeNull();
     expect(card(off)).not.toContain("Bean Box");
     expect(card(off)).toContain('href="https://maps.app.goo.gl/x"');
-    expect(card(bfFor(held, true))).toContain("Breakfast spot: announced Tomorrow · 8 PM");
-    const hidden = bfFor(held, false);
+    expect(card(bfFor(held, true, true))).toContain("Breakfast spot: announced Tomorrow · 8 PM");
+    const hidden = bfFor(held, false, true);
     expect(card(hidden)).not.toContain("Breakfast spot: announced");
+    // nor the line that says it shows after the check-in: it never will for this rider
+    expect(card(bfFor(told, false))).not.toContain("shown here after you check in");
     expect(card(hidden)).toContain("tk-venue\">Meeting point<");
     const ics = icsFor(hidden, "Saturday Social Ride - Wednesday", icsPlace(hidden), new Date(NOW));
     expect(ics).not.toContain("Breakfast spot: announced");
     expect(ics).toContain("LOCATION:https://maps.app.goo.gl/x");
+  });
+});
+
+describe("the Saturday ride's breakfast only for the riders who rode (the owner, 2026-12-11; the booking app's _bfIn, _bfOff)", () => {
+  const NOW = Date.parse("2099-03-02T09:00:00Z");
+  const pub = { ...satRow, hide_queue: false };
+  // what list_sessions gives: the stop to an account that is in, nothing of it to anyone else
+  const given = ticketSession({ ...pub, breakfast_name: "Bean Box", breakfast_url: "https://maps.example.test/bean" })!;
+  const blank = ticketSession(pub)!;
+  const later = ticketSession({ ...pub, reveal_at: "2099-03-03T17:00:00Z" })!;
+  const row = (more: Record<string, unknown> = {}) => ticketRow({ id: "s1abcdef", session_id: given.id, session_date: given.date, session_day: "Wednesday", status: "waiting", approval: "approved", queue_num: 3, price: 0, paid: false, name: "Ann Lee", type_preference: "Road", ...more })!;
+  const IN = { status: "active", checked_in_at: "2099-03-04T02:50:00Z" };
+  const card = (s: TicketSession, rows: TicketRow[], more: Record<string, unknown> = {}) => renderToStaticMarkup(createElement(TicketCard, {
+    locale: "en", today: "2099-03-02", rows, session: s, name: "Saturday Social Ride", cue: null, t: TICKET.en, gather: "Gathering", start: "Start", typeName: (x: string) => x,
+    links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: s.meetUrl }, now: NOW, ...more,
+  }));
+  it("counts a booking in once checked in and riding or done, or let in by staff; a cancelled one never", () => {
+    expect(row().bfPassAt).toBeUndefined();
+    expect(row({ bf_pass_at: "2099-03-04T04:00:00Z" }).bfPassAt).toBe("2099-03-04T04:00:00Z");
+    expect(bfIn(row())).toBe(false);
+    expect(bfIn(row(IN))).toBe(true);
+    expect(bfIn(row({ ...IN, status: "done" }))).toBe(true);
+    expect(bfIn(row({ checked_in_at: "2099-03-04T02:50:00Z" }))).toBe(false); // back to waiting
+    expect(bfIn(row({ bf_pass_at: "2099-03-04T04:00:00Z" }))).toBe(true);
+    expect(bfIn(row({ status: "waitlist", bf_pass_at: "2099-03-04T04:00:00Z" }))).toBe(true);
+    expect(ticketRow({ id: "x", session_id: given.id, session_date: given.date, status: "cancelled", bf_pass_at: "2099-03-04T04:00:00Z", checked_in_at: "2099-03-04T02:50:00Z" })).toBeNull();
+    for (const status of ["cancelled", "removed"]) expect(bfIn({ status, checkedInAt: "2099-03-04T02:50:00Z", bfPassAt: "2099-03-04T04:00:00Z" })).toBe(false);
+    expect(bfIn(null)).toBe(false);
+  });
+  it("tells a rider who is not in nothing of the stop, on this ride alone", () => {
+    expect(bfFor(given, true)).toMatchObject({ bfOff: true, bfLater: true });
+    expect(bfFor(given, true, true)).toBe(given);
+    expect(bfForRows(given, true, [row(), null])).toMatchObject({ bfOff: true, bfLater: true });
+    expect(bfForRows(given, true, [row(), row(IN)])).toBe(given);
+    expect(bfForRows(given, true, [row({ bf_pass_at: "2099-03-04T04:00:00Z" })])).toBe(given);
+    // a booking that is in on another session opens nothing here
+    expect(bfForRows(given, true, [row({ ...IN, session_id: "2099-03-11-ss", session_date: "2099-03-11" })]).bfOff).toBe(true);
+    expect(breakfastFor(bfFor(given, true), "en")).toBeNull();
+    // Run for Her is as it was
+    const run = ticketSession({ ...satRow, id: "2099-03-04-rh", ride_kind: "runher", breakfast_name: "Bean Box" })!;
+    expect(bfFor(run, false)).toBe(run);
+  });
+  it("says on a held place of a published ride that the spot shows after the check-in, and nothing else of it", () => {
+    const html = card(bfForRows(blank, false, [row()]), [row()]);
+    expect(html).toContain("Breakfast spot: shown here after you check in at the ride");
+    expect(html).not.toContain("Breakfast pass");
+    const ar = renderToStaticMarkup(createElement(TicketCard, { locale: "ar", today: "2099-03-02", rows: [row()], session: bfFor(blank, false), name: "x", cue: null, t: TICKET.ar, gather: "g", start: "s", typeName: (x: string) => x, links: { edit: null, manage: "https://book.example.test/", place: null }, now: NOW }));
+    expect(ar).toContain("مكان الإفطار: يظهر هنا بعد تسجيل حضورك في الجولة");
+    // the time the spot is announced is not said, on the ticket or in its calendar file
+    const held = bfFor(later, false);
+    expect(card(held, [row()])).not.toContain("Breakfast spot: announced");
+    expect(card(held, [row()])).toContain("shown here after you check in");
+    expect(icsFor(held, "Saturday Social Ride - Wednesday", icsPlace(held), new Date(NOW))).not.toContain("Breakfast spot");
+    // not on a waitlisted place, a ride whose list is not out, or a past card
+    expect(card(bfFor(blank, false), [row({ status: "waitlist", waitlist_num: 2 })])).not.toContain("shown here after you check in");
+    expect(card(bfFor(ticketSession(satRow)!, false), [row()])).not.toContain("shown here after you check in");
+    expect(card(bfFor(blank, false), [row({ status: "done" })], { past: true })).not.toContain("shown here after you check in");
+  });
+  it("frames the stop as the rider's breakfast pass, with the name, once the rider is in", () => {
+    for (const mine of [[row(IN)], [row({ bf_pass_at: "2099-03-04T04:00:00Z" })]]) {
+      const html = card(bfForRows(given, false, mine), mine);
+      expect(html).toContain("tk-bfp");
+      expect(html).toMatch(/<span>Breakfast pass<\/span><bdi class="tk-bfp-nm">Ann Lee<\/bdi>/);
+      expect(html).toContain("Bean Box");
+      expect(html).toContain('href="https://maps.example.test/bean"');
+      expect(html).not.toContain("shown here after you check in");
+    }
+    expect(renderToStaticMarkup(createElement(TicketCard, { locale: "ar", today: "2099-03-02", rows: [row(IN)], session: given, name: "x", cue: null, t: TICKET.ar, gather: "g", start: "s", typeName: (x: string) => x, links: { edit: null, manage: "https://book.example.test/", place: null }, now: NOW }))).toContain("تذكرة الإفطار");
+    // the day's card keeps the pass after the bike is back; an earlier day's does not
+    const done = [row({ ...IN, status: "done" })];
+    expect(card(given, done, { past: true, today: given.date })).toContain("Breakfast pass");
+    expect(card(given, done, { past: true, today: "2099-03-09" })).not.toContain("Bean Box");
+    // Run for Her's stop is no pass
+    const run = ticketSession({ ...satRow, id: "2099-03-04-rh", ride_kind: "runher", breakfast_name: "Bean Box" })!;
+    expect(card(run, [row({ ...IN, session_id: run.id })])).not.toContain("Breakfast pass");
   });
 });
 

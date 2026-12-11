@@ -35,6 +35,9 @@ export type TicketRow = {
   payMethod?: string | null; walletPaid?: number;
   /** The desk's check-in and return (ISO), the minutes it timed on the bike, and the bike handed over. */
   checkedInAt: string | null; checkedOutAt: string | null; rideDuration: number | null; bikeId: string | null;
+  /** When staff let the rider in to the Saturday ride's breakfast without a check-in (queue_entries.bf_pass_at, rentals
+   *  20261211210000; bfIn), else none. */
+  bfPassAt?: string;
   /** The add-ons bought with the booking. */
   addonLines: TicketAddon[];
   /** The distance a Run for Her runner picked (queue_entries.run_km: 3 or 5 km), else null. Never
@@ -173,6 +176,8 @@ export type TicketSession = {
   bfMembers?: boolean;
   /** This visitor is not told the breakfast spot (bfFor): no stop (breakfastFor) and no "announced at" line. */
   bfOff?: boolean;
+  /** A Saturday ride's breakfast spot this visitor is told once checked in at the ride (bfFor, 2026-12-11). */
+  bfLater?: boolean;
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
@@ -223,6 +228,7 @@ export function ticketRow(r: Row): TicketRow | null {
     ...(r.blood_role === "visitor" ? { bloodVisitor: true } : {}), ...(S(r.blood_club) ? { bloodClub: S(r.blood_club) } : {}),
     ...(S(r.led_at) ? { ledAt: S(r.led_at) } : {}), // the ride's lead, as staff marked it on Bookings (2026-11-06)
     checkedInAt: S(r.checked_in_at) || null, checkedOutAt: S(r.checked_out_at) || null, rideDuration: N(r.ride_duration), bikeId: bike || null,
+    ...(S(r.bf_pass_at) ? { bfPassAt: S(r.bf_pass_at) } : {}),
     addonLines: entryAddons(r.addons),
     runKm: km !== null && RUN_KMS.includes(km) ? km : null,
     rideGroup: r.ride_group === "beg" || r.ride_group === "int" ? r.ride_group : null,
@@ -520,12 +526,27 @@ export function revealWhen(iso: string | null | undefined, locale: string, today
   return `${w === "today" ? words.today : w === "tomorrow" ? words.tomorrow : fmtDayDate(date, locale)} · ${fmtClock(k.slice(11, 16), locale)}`;
 }
 
-/** The session as this visitor reads it (the booking app's _bfOff, 2026-11-13): when its breakfast spot is for community
- *  members only (bfMembers) and the visitor is not one, bfOff: no breakfast stop and no "announced at" line. The row's own
- *  fields stay, so the meeting point and the route read as they did (spotHeld). */
-export function bfFor<T extends { bfMembers?: boolean }>(s: T, member: boolean): T & { bfOff?: boolean } {
-  return s.bfMembers && !member ? { ...s, bfOff: true } : s;
+/** A booking that is in on the Saturday ride's breakfast (the booking app's _bfIn; the owner, 2026-12-11: the breakfast is
+ *  only for the riders who rode): checked in at the ride and riding or done, or let in by staff (bf_pass_at) while the
+ *  booking stands. A cancelled or removed booking never is: ticketRow keeps none, and a raw status is refused here too. */
+export function bfIn(r: Pick<TicketRow, "checkedInAt" | "bfPassAt"> & { status: string } | null | undefined): boolean {
+  if (!r) return false;
+  return ((r.status === "active" || r.status === "done") && !!r.checkedInAt) || (!!r.bfPassAt && r.status !== "cancelled" && r.status !== "removed");
 }
+
+/** The session as this visitor reads it (the booking app's _bfOff): bfOff, no breakfast stop and no "announced at" line,
+ *  when its breakfast spot is for community members only (bfMembers, 2026-11-13) and the visitor is not one, and on a
+ *  Saturday ride unless the visitor holds a booking on it that is in (`inn`: bfIn of one of the account's rows on this
+ *  session; 2026-12-11, list_sessions gives nobody else the stop). Run for Her is as it was. The row's own fields stay, so
+ *  the meeting point and the route read as they did (spotHeld). */
+export function bfFor<T extends { bfMembers?: boolean; kind?: string | null }>(s: T, member: boolean, inn = false): T & { bfOff?: boolean; bfLater?: boolean } {
+  if (s.bfMembers && !member) return { ...s, bfOff: true };
+  // bfLater: the one thing between this visitor and the stop is the check-in at the ride (the ticket's line says so)
+  return s.kind === "saturday" && !inn ? { ...s, bfOff: true, bfLater: true } : s;
+}
+/** bfFor for the account's own rows: in when one of them on this session is (bfIn). */
+export const bfForRows = <T extends { id: string; bfMembers?: boolean; kind?: string | null }>(s: T, member: boolean, rows: readonly (TicketRow | null)[]): T & { bfOff?: boolean; bfLater?: boolean } =>
+  bfFor(s, member, rows.some((r) => !!r && r.sessionId === s.id && bfIn(r)));
 
 /** The rides with a breakfast stop: the Saturday ride, and Run for Her (the owner, 2026-10-14). */
 export const hasBreakfast = (kind: string | null | undefined): boolean => kind === "saturday" || kind === "runher";

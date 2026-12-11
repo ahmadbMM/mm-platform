@@ -227,6 +227,12 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 /* The Saturday ride's meeting point and breakfast spot, told at staff's time: when, in their place. */
 .tk-reveal { display: flex; align-items: flex-start; justify-content: center; gap: 6px; margin: 12px 0; font-size: 13px; line-height: 1.45; font-weight: 600; color: #4a4843; text-align: center; }
 .tk-reveal svg { flex: none; margin-top: 2px; }
+/* The Saturday ride's breakfast pass (2026-12-11; the booking app's .bfp): the stop framed in green and headed with the
+   rider's name, for the restaurant's door */
+.tk-rt.tk-bfp { display: block; border: 2px solid #077a4b; border-radius: 12px; }
+.tk-bfp-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #077a4b; text-align: center; }
+.tk-bfp-h svg { flex: none; }
+.tk-bfp-nm { font-weight: 600; color: #1a1919; }
 .tk-live .tk-cd { color: #03ff89; }
 .tk-live .tk-stages li { color: rgba(251, 249, 244, .66); }
 .tk-live .tk-stages li::before { background: rgba(251, 249, 244, .16); }
@@ -240,6 +246,9 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-live :is(.tk-rt-k, .tk-rt-m, .tk-rt-osm) { color: rgba(251, 249, 244, .66); }
 .tk-live .tk-rt-n { color: #fbf9f4; }
 .tk-live .tk-reveal { color: rgba(251, 249, 244, .66); }
+.tk-live .tk-rt.tk-bfp { border-color: #03ff89; }
+.tk-live .tk-bfp-h { color: #03ff89; }
+.tk-live .tk-bfp-nm { color: #fbf9f4; }
 .tk-live .tk-rt-a { color: #03ff89; }
 /* The venue's Instagram under the ticket's place (the booking app's .tk-ig-row, .tk-ig; bike_slots._ig, 2026-11-13): its
    mark and the handle in the ticket's accent, a 32px target, underlined on hover */

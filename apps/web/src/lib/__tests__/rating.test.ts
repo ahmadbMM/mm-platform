@@ -310,14 +310,22 @@ describe("api/account/pending-rating", () => {
   const done = { id: "q1", session_id: "s1", session_date: "2026-10-03", status: "done", queue_num: 1, type_preference: "Road", rating_exp: null, rating_bike: null, rating_detail: null };
   const sat = { id: "s1", session_date: "2026-10-03", event_kind: "community", ride_kind: "saturday", needs_approval: true, hide_queue: false, bike_slots: '{"_time":"05:45 - 06:15"}',
     meet_url: null, paid_ride: null, open_to_all: null, status: "closed", title: null, location: null, breakfast_name: "Bean Box", breakfast_url: null, breakfast_name_ar: "بين بوكس", breakfast_offer_en: null, breakfast_offer_ar: null };
-  const db = (session: Record<string, unknown>) => vi.fn(async (url: string) =>
-    url.includes("/rpc/my_bookings") ? json([done]) : url.includes("/rpc/list_sessions?") ? json([session]) : json([]));
+  // a Saturday ride's restaurant is named only to a rider who was checked in on it, or let in by staff (2026-12-11)
+  const rode = { ...done, checked_in_at: "2026-10-03T02:50:00Z" };
+  const db = (session: Record<string, unknown>, row: Record<string, unknown> = rode) => vi.fn(async (url: string) =>
+    url.includes("/rpc/my_bookings") ? json([row]) : url.includes("/rpc/list_sessions?") ? json([session]) : json([]));
 
   it("hands the form the restaurant a Saturday ride's breakfast was at, by its Arabic name on the Arabic page (2026-10-05)", async () => {
     vi.stubGlobal("fetch", db(sat));
     expect((await (await get("en")).json()).pending).toMatchObject({ entryId: "q1", form: "social", restaurant: "Bean Box" });
     expect((await (await get("ar")).json()).pending).toMatchObject({ entryId: "q1", form: "social", restaurant: "بين بوكس" });
     expect((await (await get("fr")).json()).pending).toMatchObject({ restaurant: "Bean Box" });
+    vi.stubGlobal("fetch", db(sat, { ...done, bf_pass_at: "2026-10-03T04:00:00Z" }));
+    expect((await (await get("en")).json()).pending).toMatchObject({ restaurant: "Bean Box" });
+  });
+  it("names no restaurant to a rider who was never checked in on the ride (2026-12-11)", async () => {
+    vi.stubGlobal("fetch", db(sat, done));
+    expect((await (await get("en")).json()).pending).toMatchObject({ entryId: "q1", form: "social", restaurant: null });
   });
   it("hands none for a ride with no stop yet, or any other ride", async () => {
     vi.stubGlobal("fetch", db({ ...sat, breakfast_name: null, breakfast_name_ar: null }));

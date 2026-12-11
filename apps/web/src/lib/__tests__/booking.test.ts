@@ -455,16 +455,18 @@ describe("api/booking", () => {
     let b = await (await post(book, "/api/booking", { ...body, group: "beg", addons: [] })).json();
     expect(b.ok).toBe(true);
     expect(b.session).toMatchObject({ bfMembers: true, bfOff: true });
+    expect(b.session).not.toHaveProperty("bfLater");
     expect(calls.filter((c) => c.fn === "community_member")).toHaveLength(1);
+    // a member is kept from it by one thing only, the check-in at the ride (2026-12-11: a Saturday ride's breakfast is for
+    // the riders who rode, never told on a booking just made)
     db({}, bfm);
     b = await (await post(book, "/api/booking", { ...body, group: "beg", addons: [] })).json();
-    expect(b.session.bfMembers).toBe(true);
-    expect(b.session).not.toHaveProperty("bfOff");
+    expect(b.session).toMatchObject({ bfMembers: true, bfOff: true, bfLater: true });
     // a ride whose spot is for everyone asks nothing more
     calls = db({ community_member: () => json(false) }, { ...SAT, bike_slots: '{"_time":"05:45 - 06:15"}' });
     b = await (await post(book, "/api/booking", { ...body, group: "beg", addons: [] })).json();
     expect(b.session).not.toHaveProperty("bfMembers");
-    expect(b.session).not.toHaveProperty("bfOff");
+    expect(b.session).toMatchObject({ bfOff: true, bfLater: true });
     expect(calls.some((c) => c.fn === "community_member")).toBe(false);
   });
 });

@@ -368,7 +368,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     const from = !s.free && rentsBikes(s.kind) ? fromPrice(s) : null;
     // a breakfast spot for community members only (bike_slots._bfm; the booking app's _bfOff, 2026-11-13) is told to a
     // member alone: no stop and no "announced at" line for anyone else; the meeting point shows as it did
-    const bfOff = !!s.bfMembers && !member;
+    // A Saturday ride's is for the riders who rode (2026-12-11): told on the ticket after the check-in, never here.
+    const bfOff = (!!s.bfMembers && !member) || s.kind === "saturday";
     const held = bfOff ? null : heldWhen(s);
     const place = meetHeld(s) ? { name: venueWords.meetingPoint, map: null } : infoPlace(s, venueWords, directions);
     // what the visitor already holds on it (lib/held.ts): Booked, On the waitlist or Reserved, null when nothing

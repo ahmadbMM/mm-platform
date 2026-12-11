@@ -99,6 +99,9 @@ export const T = {
     riderOffer: (n: string) => `Offer for riders: ${n}`,
     participantOffer: (n: string) => `Offer for participants: ${n}`,
     revealSpotsAt: (n: string) => `Breakfast spot: announced ${n}`,
+    // a Saturday ride's breakfast is for the riders who rode (2026-12-11; the booking app's bfAfterCi, bfPassLbl)
+    bfAfterCi: "Breakfast spot: shown here after you check in at the ride",
+    bfPass: "Breakfast pass",
     // what was bought with the booking (addonsLabel)
     addons: "Add-ons",
     // a locker on the booking (lkTitle, 2026-11-09)
@@ -360,6 +363,8 @@ export const T = {
     riderOffer: (n: string) => `عرض للراكبين: ${n}`,
     participantOffer: (n: string) => `عرض للمشاركين: ${n}`,
     revealSpotsAt: (n: string) => `موقع الفطور: يُعلَن عنه ${n}`,
+    bfAfterCi: "مكان الإفطار: يظهر هنا بعد تسجيل حضورك في الجولة",
+    bfPass: "تذكرة الإفطار",
     addons: "الإضافات",
     locker: "خزانة",
     lockerPaid: "مدفوعة من محفظتك",

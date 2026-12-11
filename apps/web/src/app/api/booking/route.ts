@@ -5,7 +5,7 @@ import { triTeamsOf } from "@/lib/ktri";
 import { savedRidersOn } from "@/lib/xp/riders-on";
 import { cookieValue } from "@/lib/live";
 import { loadTicketSessions } from "@/lib/tickets-data";
-import { bfFor, ticketRoute, ticketRow, type TicketRow } from "@/lib/tickets";
+import { bfForRows, ticketRoute, ticketRow, type TicketRow } from "@/lib/tickets";
 import { loadSiteContent } from "@/lib/site";
 import { routeItems } from "@/lib/route-names";
 import { asLocale } from "@/lib/content";
@@ -65,11 +65,12 @@ export async function POST(req: Request) {
     : null;
   // read with the account's token (list_sessions), as My Account's tickets are: a private ride keeps its name
   const sessions = await loadTicketSessions([input.sessionId], acct);
-  // A breakfast spot for community members only (bike_slots._bfm, 2026-11-13; lib/tickets.ts bfFor) is told on the
+  // A breakfast spot for community members only (bike_slots._bfm, 2026-11-13; lib/tickets.ts bfForRows) is told on the
   // confirmation's ticket to a member alone, as My Account's ticket tells it: the members gate's own answer, asked only
   // for such a ride; a failed check reads as no.
   const read = sessions.get(input.sessionId) ?? null;
-  const session = read?.bfMembers ? bfFor(read, (await rpcCall<boolean>("community_member", { p_id: acct.id, p_token: acct.token })).data === true) : read;
+  // A Saturday ride's is told only after the check-in at the ride (2026-12-11; bfIn): never on a booking just made.
+  const session = read ? bfForRows(read, read.bfMembers ? (await rpcCall<boolean>("community_member", { p_id: acct.id, p_token: acct.token })).data === true : false, tickets) : read;
   // the ride's route on the confirmation's ticket, as My Bookings draws it (a Routes page item, or the circuit drawn), in the
   // page's language
   const lang = typeof (body as Record<string, unknown> | null)?.lang === "string" ? String((body as Record<string, unknown>).lang) : "en";
