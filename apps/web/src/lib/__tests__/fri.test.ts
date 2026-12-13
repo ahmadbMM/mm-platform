@@ -184,8 +184,8 @@ describe("booking the Friday Ride", () => {
     jar.holder = false;
     expect((await bookingAccount(acct, db([FR]) as unknown as typeof fetch)).fri).toBe(false);
   });
-  it("is refused to an account without the tag, member or not, and nothing is booked", async () => {
-    for (const member of [true, false]) {
+  it("is refused to a member without the tag, and nothing is booked", async () => {
+    for (const member of [true]) {
       jar.account = ACCOUNT; jar.member = member; jar.holder = false;
       const f = db([FR]);
       const r = await makeBooking(acct, input, "2099-12-01", f as unknown as typeof fetch);
@@ -194,8 +194,14 @@ describe("booking the Friday Ride", () => {
       expect(f.mock.calls.some(([u]) => String(u).includes("/rpc/fri_holder"))).toBe(true);
     }
   });
-  it("is booked by a holder who is not a member, on their own bike: no type, no height, no price", async () => {
+  it("is refused to a holder who is not a member, as a members' ride, and nothing is booked (2026-12-13)", async () => {
     jar.account = ACCOUNT; jar.member = false; jar.holder = true;
+    const r = await makeBooking(acct, input, "2099-12-01", db([FR]) as unknown as typeof fetch);
+    expect(r).toEqual({ ok: false, error: "members" });
+    expect(made).toEqual([]);
+  });
+  it("is booked by a member who holds the tag, on their own bike: no type, no height, no price", async () => {
+    jar.account = ACCOUNT; jar.member = true; jar.holder = true;
     const r = await makeBooking(acct, input, "2099-12-01", db([FR]) as unknown as typeof fetch);
     expect(r.ok).toBe(true);
     expect(made).toHaveLength(1);

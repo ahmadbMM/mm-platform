@@ -12,6 +12,10 @@
 // bikes or their rental (the user, 2026-12-10: "dont mention anything about bike rentals"; paid_ride false), booked as the other kinds without a bike are (type "None"). It gathers, then starts (its _time,
 // "05:30 - 06:00" as made), at its own meeting point (sessions.meet_url; WED_MEET_URL when a row names none), over the
 // distance staff set (bike_slots._km.all, 60 km as made). Its words are the server's (content/fri-words.ts).
+//
+// 2026-12-13, the user: "whenever a non communtiy members when he clicks a community session to register show the him the
+// community application button as we used to do": a members' ride again (20261213150000). A non-member is shown the members
+// pop-up with the application (MEMBERS_ONLY), a member without the tag the lock (FRI_TAG); a member holding it books.
 
 /** The Friday Ride tag (public.tags id). */
 export const FRI_TAG = "tag_friday";

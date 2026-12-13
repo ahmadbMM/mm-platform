@@ -352,7 +352,11 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   if (input.seatOnly && s.full && need > 0) return { ok: false, error: "place_gone" };
   let member = false;
   if (s.kind === "fri") {
-    // the Friday Ride (2026-12-10; lib/fri.ts): its tag's holders book it, member or not (fri_holder, the database's FRI_TAG)
+    // the Friday Ride (lib/fri.ts): a Community member who holds its tag books it (2026-12-13, the user: a non-member is
+    // shown the community application; the database's MEMBERS_ONLY, then FRI_TAG, 20261213150000)
+    const m = await rpcCall<boolean>("community_member", args, fetchImpl);
+    if (m.data !== true) return { ok: false, error: m.status === 0 || m.error ? "generic" : "members" };
+    member = true;
     const h = await rpcCall<boolean>("fri_holder", args, fetchImpl);
     if (h.data !== true) return { ok: false, error: h.status === 0 || h.error ? "generic" : "fri_tag" };
   } else if (s.members) {
