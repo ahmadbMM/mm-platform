@@ -39,8 +39,13 @@ describe("the site's Permissions-Policy", () => {
     expect(p).toContain("geolocation=(self)");
     expect(p).not.toContain("geolocation=()");
   });
-  it("keeps the camera, the microphone and payments off", async () => {
+  it("keeps the microphone and payments off", async () => {
     const p = await policy();
-    for (const f of ["camera=()", "microphone=()", "payment=()"]) expect(p).toContain(f);
+    for (const f of ["microphone=()", "payment=()"]) expect(p).toContain(f);
+  });
+  it("lets the site itself, and no frame of another site, open the camera: a Saturday ride's self check-in scans the poster (2026-12-13)", async () => {
+    const p = await policy();
+    expect(p).toContain("camera=(self)");
+    expect(p).not.toMatch(/camera=\*|camera=\(\)/);
   });
 });

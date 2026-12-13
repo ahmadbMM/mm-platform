@@ -292,6 +292,29 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-live:not(.ev-vlap):not(.ev-defe5k):not(.ev-blood):not(.ev-yoga):not(.ev-farm):not(.ev-ktri):not(.ev-paint) .tk-rl-chip { border-color: #f2c66d; background: transparent; color: #f2c66d; }
 .tk-live:not(.ev-vlap):not(.ev-defe5k):not(.ev-blood):not(.ev-yoga):not(.ev-farm):not(.ev-ktri):not(.ev-paint) .tk-rl-chip:hover { background: #262524; }
 .tk-rl-dlg .tk-dlg-in { padding-top: 22px; }
+/* The Saturday ride, round three (2026-12-13; the booking app's .tk-rs, .sr3w-tk-rt and .sr3m-*): the ride called off (red)
+   or moved (amber) on an outlined chip beside its place; the route line (flag, distance · note, Route map); Check in, a
+   whole-width button, and its centred pop-up with the camera square, what it says and Done or Close */
+.tk-rs { display: inline-block; margin-inline-start: 6px; padding: 1px 8px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 700;
+  line-height: 1.5; color: #8a5c14; vertical-align: middle; }
+.tk-rs.tk-rs-cx { color: #a33b2e; }
+.tk-live .tk-rs { color: #f2c66d; }
+.tk-live .tk-rs.tk-rs-cx { color: #ff9a8c; }
+.tk-srt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; font-size: 13px; line-height: 1.4; }
+.tk-srt svg { flex: none; }
+.tk-srt-a { display: inline-flex; align-items: center; min-height: 32px; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.tk-sci { display: grid; margin: 12px 0 4px; }
+.tk-sci > .tk-btn { min-width: 0; height: auto; min-height: 48px; padding: 6px 10px; white-space: normal; line-height: 1.2; text-align: center; font-size: 14px; }
+.tk-sci-dlg { width: min(420px, calc(100vw - 24px)); }
+.tk-sci-cam { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: #000; }
+.tk-sci-cam[hidden] { display: none; }
+.tk-sci-cam video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tk-sci-msg { min-height: 20px; margin: 0; font-size: 14px; font-weight: 500; line-height: 1.45; color: #1a1919; }
+.tk-sci-msg.ok { color: #077a4b; font-weight: 600; }
+.tk-sci-msg.bad { color: #a33b2e; font-weight: 600; }
+.tk-sci-end { align-self: flex-end; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 1px solid #077a4b; background: #077a4b; color: #fff; font: inherit;
+  font-size: 15px; font-weight: 600; cursor: pointer; }
+.tk-sci-end:hover { background: #06603b; }
 .tk-rl-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tk-rl-acts button { min-width: 0; min-height: 48px; padding: 0 6px; border-radius: 10px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919;
   font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }

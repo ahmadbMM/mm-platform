@@ -17,6 +17,7 @@ import { KTRI_VENUE, triLegsOf, triRaceOf, triTeamOf, type TriLeg, type TriRace 
 import { PAINT_VENUE } from "./paint";
 import { wedMeetUrl } from "./wed";
 import { sessionGender, type SessionGender } from "./session-gender";
+import { satRouteOf } from "./sat-selfci";
 
 export type TicketStatus = "waiting" | "waitlist" | "active" | "done";
 /** An add-on line on a booking (the booking app's entryAddons): the inventory item, how many, and
@@ -199,6 +200,16 @@ export type TicketSession = {
   /** Called off (sessions.cancelled_at, or the staff status ride_status 'cancelled' of rentals 20261114000100): "Still
    *  coming?" asks nothing (the booking app's _stcHtml). Absent when the read had neither column. */
   calledOff?: boolean;
+  /** The Saturday ride called off by its admins (sessions.cancelled_at alone; the booking app's _sr3wTk): its ticket's
+   *  "Ride cancelled" chip, no route and no self check-in. Absent when the read had no such column. */
+  rideCancelled?: boolean;
+  /** The date a Saturday ride was moved from (sessions.moved_from, the Saturday ride's round three, 2026-12-13): "Ride
+   *  moved to {date}" when it differs from its own date. Absent when unset or not read. */
+  movedFrom?: string;
+  /** The Saturday ride's route as its admins set it (sessions.route_url, route_km, route_note, route_note_ar;
+   *  lib/sat-selfci.ts satRouteOf): the map's link (https only), the distance and a short note in English and Arabic.
+   *  Absent when the read had none of the columns. */
+  satRoute?: { url: string | null; km: number | null; note: string | null; noteAr: string | null };
 };
 
 type Row = Record<string, unknown>;
@@ -495,6 +506,9 @@ export function ticketSession(r: Row): TicketSession | null {
     gender: sessionGender(r.gender_only),
     ...(kind === "ktbus" ? { veh: ktbVehOf(r.bike_slots) } : {}),
     ...("cancelled_at" in r || "ride_status" in r ? { calledOff: r.cancelled_at != null || r.ride_status === "cancelled" } : {}),
+    ...("cancelled_at" in r ? { rideCancelled: r.cancelled_at != null && r.cancelled_at !== "" } : {}),
+    ...(/^\d{4}-\d{2}-\d{2}/.test(S(r.moved_from)) ? { movedFrom: S(r.moved_from).slice(0, 10) } : {}),
+    ...((x) => (x ? { satRoute: x } : {}))(satRouteOf(r)),
   };
 }
 

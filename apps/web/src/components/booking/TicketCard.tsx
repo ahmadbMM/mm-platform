@@ -62,6 +62,9 @@ import { routePageWords } from "./RoutePage.words";
 import { gpxFileName, type RoutePage } from "@/lib/route-track";
 import TicketRecap, { type Recap } from "./TicketRecap";
 import Ltr from "@/components/site/Ltr";
+import TicketSelfCheckIn from "./TicketSelfCheckIn";
+import { satRideWords } from "./SatRide.words";
+import { satTkChip, satTkRoute } from "@/lib/sat-selfci";
 
 // The booking app's ticket (renderBookingTicket), for My Account: the same card, the same rules.
 // Its actions are the booking app's own, made here on the website since 2026-11-19 (the user: "make sure all customers
@@ -211,6 +214,10 @@ type Props = {
   care?: CareMine | null;
   /** The rider's own ride codes' tag pictures (codeTagsOf): drawn beside the code. */
   codeTags?: Record<string, string> | null;
+  /** Self check-in on a Saturday ride (2026-12-13, lib/sat-selfci.ts): the booking it checks in and the window on the
+   *  ride's day (ms), given by the page only to a Community member with an approved place today while sat_selfci_window
+   *  is on; none, no button. */
+  selfci?: { booking: string; from: number; to: number } | null;
 };
 
 /** The team's promise and code on the rider's next ticket (Care): "From our team: Hold a Road M · Code CR7K2M9Q: half price". */
@@ -277,6 +284,12 @@ const CodeMark = ({ k }: { k: CodeKind }) => (
   <svg className="tk-code-ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{CODE_MARK[k]}</svg>
 );
 
+// the route's flag (the booking app's _cuIc flag on its ticket's route line)
+const Flag = () => (
+  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" />
+  </svg>
+);
 const Cup = () => (
   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8z" /><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" /><path d="M8 2v3M12 2v3" />
@@ -300,7 +313,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null, selfci = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -324,6 +337,11 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const bfPass = s?.kind === "saturday" && !s.bfOff && rows.some(bfIn);
   const bfWait = s?.kind === "saturday" && !!s.bfLater && !past && s.published && primary.date >= today && !rows.some(bfIn) && rows.some((r) => r.status === "waiting");
   const venue = held && meetHeld(s, now) ? ({ kind: "meet" } as const) : venueOf(s);
+  // The Saturday ride, round three (2026-12-13; the booking app's _sr3wTk, _sr3wTkRoute): the ride called off or moved, on
+  // a chip beside its place, and its route once the breakfast spot is told while the ride is on
+  const srw = s?.kind === "saturday" ? satRideWords(locale) : null;
+  const srChip = past ? null : satTkChip(s);
+  const srRoute = past ? null : satTkRoute(s, held, locale);
   // n3: a one- or two-digit number ("#7", "#45"), which the circuit's ticket draws larger still (the booking app's cu-num-3,
   // 2026-11-15; components/booking/booking.css)
   const big = num.length <= 4 ? (num.length <= 3 ? "big n3" : "big") : num.length <= 9 ? "mid" : "small";
@@ -515,6 +533,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             {!past && <span className="tk-venue">{venueSaid}</span>}
             {!past && green && <><span className="tk-sep" aria-hidden="true">·</span><span className="go tk-seg">{green}</span></>}
             {sg && <span className={`sg-chip sg-${sg.cls}`}>{sg.label}</span>}
+            {srChip && srw && <span className={`tk-rs${"cancelled" in srChip ? " tk-rs-cx" : ""}`}><bdi>{"cancelled" in srChip ? srw.cancelled : srw.moved.replace("{0}", fmtShort(srChip.moved))}</bdi></span>}
           </p>
         )}
         {/* a Petromin night's invitation into the circuit, to show at the gate (the booking app's _pmInvTkHtml, 2026-10-23) */}
@@ -531,6 +550,18 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
               <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false"><path d={SOCIAL_ICONS.instagram} /></svg>
               <bdi dir="ltr">@{s.ig}</bdi>
             </a>
+          </p>
+        )}
+        {/* the Saturday ride's route: distance · note · Route map (https only) */}
+        {srRoute && srw && (
+          <p className="tk-srt">
+            <Flag />
+            <span>
+              {srRoute.km > 0 && <bdi>{t.rtKm(kmText(srRoute.km))}</bdi>}
+              {srRoute.km > 0 && srRoute.note && " · "}
+              {srRoute.note && <bdi>{srRoute.note}</bdi>}
+            </span>
+            {srRoute.url && <a className="tk-srt-a" href={srRoute.url} target="_blank" rel="noopener noreferrer">{srw.routeMap}</a>}
           </p>
         )}
       </div>
@@ -550,6 +581,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           </div>
         ) : null}
         {stc && <TicketComing sessionId={stc.sessionId} ask={stc.ask} ok={stc.ok} late={stc.late} lateOn={stc.lateOn} cancel={comingCancelLink(links.bookings, stc.bookingId, locale) ?? links.manage} words={comingWords(locale)} failed={t.rrFailed} />}
+        {selfci && srw && !past && <TicketSelfCheckIn booking={selfci.booking} from={selfci.from} to={selfci.to} now={now} locale={locale} words={srw} />}
         {partnerPlace(rows) === "defe" && !past && <p className="tk-line tk-partner">{t.withDefe}</p>}
         {care && !past && <CareLine care={care} locale={locale} />}
         {night && (
