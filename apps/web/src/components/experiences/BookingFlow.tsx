@@ -1480,9 +1480,10 @@ function gateFor(s: BookSession, a: BookAccount, holder = false): Modal {
   const sg = genderRefused(s, a.gender);
   if (sg) return { kind: "gender", s, refusal: sg };
   if (a.rejected.includes(s.id)) return { kind: "rejected", s };
-  // the Friday Ride (lib/fri.ts): a non-member gets the members pop-up with the community application, a member without
-  // its tag the tag's lock (2026-12-13, the user: "show the him the community application button as we used to do")
-  if (s.kind === "fri") return !a.member ? { kind: "members" } : a.fri ? null : { kind: "fri", s };
+  // the Friday Ride (lib/fri.ts): a holder of its tag books it, member or not; anyone else who is not a member gets the
+  // members pop-up with the community application, a member without the tag the tag's lock (2026-12-13, the user: "allow
+  // the friday tag even if no community tag to enter the friday ride and book it")
+  if (s.kind === "fri") return a.fri ? null : !a.member ? { kind: "members" } : { kind: "fri", s };
   // a Petromin night is its tag holders' as it is a Community member's
   if (s.members && !a.member && !(s.kind === "petromin" && holder)) return { kind: "members" };
   return null;

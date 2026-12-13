@@ -14,8 +14,9 @@
 // distance staff set (bike_slots._km.all, 60 km as made). Its words are the server's (content/fri-words.ts).
 //
 // 2026-12-13, the user: "whenever a non communtiy members when he clicks a community session to register show the him the
-// community application button as we used to do": a members' ride again (20261213150000). A non-member is shown the members
-// pop-up with the application (MEMBERS_ONLY), a member without the tag the lock (FRI_TAG); a member holding it books.
+// community application button as we used to do", then "allow the friday tag even if no community tag to enter the friday
+// ride and book it" (20261213190000): a holder books it, member or not; a non-member without the tag is shown the members
+// pop-up with the application (MEMBERS_ONLY), a member without it the lock (FRI_TAG).
 
 /** The Friday Ride tag (public.tags id). */
 export const FRI_TAG = "tag_friday";

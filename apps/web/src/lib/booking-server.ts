@@ -352,13 +352,16 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   if (input.seatOnly && s.full && need > 0) return { ok: false, error: "place_gone" };
   let member = false;
   if (s.kind === "fri") {
-    // the Friday Ride (lib/fri.ts): a Community member who holds its tag books it (2026-12-13, the user: a non-member is
-    // shown the community application; the database's MEMBERS_ONLY, then FRI_TAG, 20261213150000)
-    const m = await rpcCall<boolean>("community_member", args, fetchImpl);
-    if (m.data !== true) return { ok: false, error: m.status === 0 || m.error ? "generic" : "members" };
-    member = true;
+    // the Friday Ride (lib/fri.ts): a holder of its tag books it, member or not; anyone else is told what they lack, a
+    // non-member the membership (the community application) and a member the tag (2026-12-13; the database's
+    // MEMBERS_ONLY and FRI_TAG, 20261213190000)
     const h = await rpcCall<boolean>("fri_holder", args, fetchImpl);
-    if (h.data !== true) return { ok: false, error: h.status === 0 || h.error ? "generic" : "fri_tag" };
+    if (h.data !== true) {
+      if (h.status === 0 || h.error) return { ok: false, error: "generic" };
+      const m = await rpcCall<boolean>("community_member", args, fetchImpl);
+      if (m.status === 0 || m.error) return { ok: false, error: "generic" };
+      return { ok: false, error: m.data === true ? "fri_tag" : "members" };
+    }
   } else if (s.members) {
     const m = await rpcCall<boolean>("community_member", args, fetchImpl);
     // a Petromin night is its tag holders' too (petromin_member; the database's _community_booking_gate lets a holder
