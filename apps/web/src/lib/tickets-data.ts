@@ -19,6 +19,9 @@ const BF_COLS = "breakfast_name_ar,breakfast_offer_en,breakfast_offer_ar";
 // A session called off, by staff's cancel or the status ride_status (rentals 20261114000100): "Still coming?" asks
 // nothing there (lib/still-coming.ts). Each its own group, so a database without the newer column keeps the older.
 const OFF_COLS = ["cancelled_at", "ride_status"];
+// The Saturday ride's route and the date it was moved from (the Saturday ride's round three, 2026-12-13; lib/sat-selfci.ts):
+// one group, left out while the database does not have the columns yet.
+const SAT_COLS = "route_url,route_km,route_note,route_note_ar,moved_from";
 
 /** The booked sessions by id, whatever their state (a closed night still shows its ticket), as
  *  `account` may see them (every public session, and the private ones it holds a booking on). */
@@ -27,7 +30,7 @@ export async function loadTicketSessions(ids: string[], account: SessionReader |
   const clean = [...new Set(ids)].filter((x) => ID.test(x)).slice(0, 120); // room for a regular's finished sessions too: the recap on a past ticket counts them (ids are short, the address stays under 3 KB)
   if (!url || !key || !clean.length) return new Map();
   try {
-    const rows = await sessionRows(fetchImpl, url, key, `id=in.(${clean.join(",")})`, COLS, Date.now(), { optional: [BF_COLS, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, SESSION_COLS_TITLE_AR, ...OFF_COLS], account });
+    const rows = await sessionRows(fetchImpl, url, key, `id=in.(${clean.join(",")})`, COLS, Date.now(), { optional: [BF_COLS, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, SESSION_COLS_TITLE_AR, ...OFF_COLS, SAT_COLS], account });
     const list = Array.isArray(rows) ? rows.map((r) => ticketSession(r as Record<string, unknown>)).filter((x): x is TicketSession => x !== null) : [];
     return new Map(list.map((s) => [s.id, s]));
   } catch {

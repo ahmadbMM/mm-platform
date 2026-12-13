@@ -45,6 +45,8 @@ export const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // geolocation for the site itself: the ticket's Need help? pop-up adds the rider's location to the WhatsApp message
-  // when they allow it (components/booking/TicketHelp.tsx), as the booking app's _headers allow (bug hunt 2026-11-18)
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=(self), usb=(), geolocation=(self)" },
+  // when they allow it (components/booking/TicketHelp.tsx), as the booking app's _headers allow (bug hunt 2026-11-18).
+  // The camera for the site itself too (2026-12-13): a Saturday ride's self check-in scans the poster's code and sends
+  // the rider's position with it (components/booking/TicketSelfCheckIn.tsx), as the booking app's own does.
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), payment=(self), usb=(), geolocation=(self)" },
 ];

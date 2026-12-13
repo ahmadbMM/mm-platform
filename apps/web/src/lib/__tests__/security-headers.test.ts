@@ -48,9 +48,14 @@ describe("the site's Permissions-Policy", () => {
     expect(p).not.toContain("geolocation=()");
   });
   // staging: payments stay with the site's own pages (payment=(self): Apple Pay on its payment page), never off
-  it("keeps the camera and the microphone off, and payments to the site itself", async () => {
+  it("keeps the microphone off, and payments to the site itself", async () => {
     const p = await policy();
-    for (const f of ["camera=()", "microphone=()", "payment=(self)"]) expect(p).toContain(f);
+    for (const f of ["microphone=()", "payment=(self)"]) expect(p).toContain(f);
     expect(p).not.toContain("payment=()");
+  });
+  it("lets the site itself, and no frame of another site, open the camera: a Saturday ride's self check-in scans the poster (2026-12-13)", async () => {
+    const p = await policy();
+    expect(p).toContain("camera=(self)");
+    expect(p).not.toMatch(/camera=\*|camera=\(\)/);
   });
 });

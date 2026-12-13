@@ -70,6 +70,7 @@ import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { bizOf } from "@/lib/biz";
 import { asksGotBooked, careMineOf } from "@/lib/care";
+import { selfCiEntry, selfCiWindow } from "@/lib/sat-selfci";
 import { ArrowIcon } from "@/components/site/Icons";
 import AccIcon from "@/components/account/AccIcon";
 import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
@@ -201,6 +202,16 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     const mine = rows.map(ticketRow);
     for (const [k, v] of sessions) sessions.set(k, bfForRows(v, mem, mine));
   }
+  // Self check-in on a Saturday ride (2026-12-13; lib/sat-selfci.ts, the booking app's _sr3mTkHtml): an approved place on
+  // today's ride, for a Community member, while the window admins set is on (sat_selfci_window); asked only when such a
+  // place is on the page, and nothing on a database without the functions
+  const sciWant = groups.map((g) => [g.key, selfCiEntry(g.rows, sessions.get(g.sessionId), today)] as const).filter((x): x is readonly [string, string] => !!x[1]);
+  const selfciOf = new Map<string, { booking: string; from: number; to: number }>();
+  if (sciWant.length) {
+    const [memR, winR] = await Promise.all([rpcServer<boolean>("community_member", a), rpcServer<unknown>("sat_selfci_window", {})]);
+    const win = memR.data === true && winR.status === 200 ? selfCiWindow(winR.data, today) : null;
+    if (win) for (const [k, booking] of sciWant) selfciOf.set(k, { booking, from: win.from, to: win.to });
+  }
   const lockers = lockersRaw == null ? null : lockersOf(lockersRaw);
   const own = ownLockersOf(lockersRaw, today);
   // The Blood Donation event (2026-11-03): a donor's free ride, asked only when a ticket is on the event. The event over,
@@ -307,7 +318,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
         wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t100Words(tx) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames}
         online={payOnline ? { open: payCfg.bookings !== "off", refundDays: payCfg.refundDays, today } : null} account={acct.name} typePrices={typePrices}
-        ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} />
+        ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} selfci={selfciOf.get(g.key) ?? null} />
     ) };
   });
   // the lockers taken without a booking, each evening with the QR the desk scans to hand the keys (2026-11-09); an
