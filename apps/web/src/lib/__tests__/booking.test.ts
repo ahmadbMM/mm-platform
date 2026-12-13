@@ -170,7 +170,8 @@ describe("validation", () => {
     expect(validateRiders(base, [r("Road"), r("", "160", "Omar")], null, "Sara")).toEqual({ i: 1, field: "type" });
     expect(validateRiders(base, [r("Road", "170", "Sara"), r("Road", "160")], null, "Sara")).toEqual({ i: 1, field: "name" });
     expect(validateRiders(sat, [r("Road")], null, "Sara")).toEqual({ i: -1, field: "group" });
-    expect(validateRiders(sat, [r("Road")], "beg", "Sara")).toBeNull();
+    // the Saturday ride asks "Do you own a bike?" in place of a type (2026-12-11; saturday-own-bike.test.ts)
+    expect(validateRiders(sat, [r("Own")], "beg", "Sara")).toBeNull();
     expect(validateRiders({ ...base, kind: "workshop" }, [r("")], null, "Sara")).toBeNull();
   });
   it("keeps the Kids bike to riders of 144 cm and under (the owner, 2026-11-10)", () => {
@@ -460,16 +461,18 @@ describe("api/booking", () => {
     let b = await (await post(book, "/api/booking", { ...body, group: "beg", addons: [] })).json();
     expect(b.ok).toBe(true);
     expect(b.session).toMatchObject({ bfMembers: true, bfOff: true });
+    expect(b.session).not.toHaveProperty("bfLater");
     expect(calls.filter((c) => c.fn === "community_member")).toHaveLength(1);
+    // a member is kept from it by one thing only, the check-in at the ride (2026-12-11: a Saturday ride's breakfast is for
+    // the riders who rode, never told on a booking just made)
     db({}, bfm);
     b = await (await post(book, "/api/booking", { ...body, group: "beg", addons: [] })).json();
-    expect(b.session.bfMembers).toBe(true);
-    expect(b.session).not.toHaveProperty("bfOff");
+    expect(b.session).toMatchObject({ bfMembers: true, bfOff: true, bfLater: true });
     // a ride whose spot is for everyone asks nothing more
     calls = db({ community_member: () => json(false) }, { ...SAT, bike_slots: '{"_time":"05:45 - 06:15"}' });
     b = await (await post(book, "/api/booking", { ...body, group: "beg", addons: [] })).json();
     expect(b.session).not.toHaveProperty("bfMembers");
-    expect(b.session).not.toHaveProperty("bfOff");
+    expect(b.session).toMatchObject({ bfOff: true, bfLater: true });
     expect(calls.some((c) => c.fn === "community_member")).toBe(false);
   });
 });

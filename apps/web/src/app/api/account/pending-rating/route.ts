@@ -15,7 +15,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { loadSiteContent } from "@/lib/site";
 import { bizOf } from "@/lib/biz";
 import { asksGotBooked } from "@/lib/care";
-import { bfFor, breakfastFor, fmtDayDate } from "@/lib/tickets";
+import { bfForRows, breakfastFor, fmtDayDate, ticketRow } from "@/lib/tickets";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
 
@@ -43,8 +43,9 @@ export async function GET(req: Request) {
   // the session as the account sees it (its token): a private ride keeps its name and its kind's form
   const [sessions, content] = await Promise.all([loadTicketSessions([gate.sessionId], acct), loadSiteContent()]);
   const s0 = sessions.get(gate.sessionId);
-  // a breakfast spot for community members only is named to a member alone (bike_slots._bfm, 2026-11-13; bfFor)
-  const s = s0?.bfMembers ? bfFor(s0, (await rpcServer<boolean>("community_member", { p_id: acct.id, p_token: acct.token })).data === true) : s0;
+  // a breakfast spot for community members only is named to a member alone (bike_slots._bfm, 2026-11-13; bfForRows)
+  // and a Saturday ride's only to a rider who was checked in on it, or let in by staff (2026-12-11; bfIn)
+  const s = s0 ? bfForRows(s0, s0.bfMembers ? (await rpcServer<boolean>("community_member", { p_id: acct.id, p_token: acct.token })).data === true : false, rows.map(ticketRow)) : s0;
   const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), t100r: t100Name(tx) };
   const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, t100r: T100_NAME };
   // a run says run, the pool, the workshop, an event and Victory Lap say session, never ride (2026-10-18)

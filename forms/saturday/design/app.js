@@ -771,7 +771,10 @@
   function pickRadio(groupSel, v) { $$("[role=radio]", $(groupSel)).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); }
   radios("#genders", "f-gender", function (v) { gender = v; });
   radios("#groups", "f-group", function (v) { group = v; paintReview(); });
-  radios("#bikes", "f-bike", function (v) { bike = v; paintReview(); });
+  // "Do you own a bike?" (the owner, 2026-12-11): Yes is the type Own, No is Any, which saturday_book takes on a Saturday
+  // ride and staff turn into a real bike at check-in; No says to come early. Never answered for the rider.
+  function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; }
+  radios("#bikes", "f-bike", function (v) { bike = v; paintOwnNote(); paintReview(); });
   radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintReview(); });
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
@@ -1121,7 +1124,7 @@
       $("#" + p + "-rel").value = ""; $("#" + p + "-rel").classList.add("ph");
     });
     if ($("#xem2-box")) emOpen2("xem", false);
-    bike = null; group = null; pickRadio("#bikes", null); pickRadio("#groups", null);
+    bike = null; group = null; pickRadio("#bikes", null); pickRadio("#groups", null); paintOwnNote();
   }
   async function enterDetails() {
     var a = await readAccount();
@@ -1172,7 +1175,6 @@
       if (a.em.emergency2_name) { fillEm("xem2", a.em.emergency2_name, a.em.emergency2_phone, a.em.emergency2_relation); emOpen2("xem", true); }
     }
     if (need.em2) emOpen2("xem", true);
-    if (prof.type_preference && ["Road", "Hybrid", "Mountain", "Own"].indexOf(prof.type_preference) >= 0 && !bike) { bike = prof.type_preference; pickRadio("#bikes", bike); }
     paintDetails();
     goStep(2);
     if (acct.made) $("#acct-made").focus({ preventScroll: true });
@@ -1286,7 +1288,8 @@
     paintWho();
   }
   function groupName(g) { return g === "beg" ? tr("Beginners · 20 km") : g === "int" ? tr("Intermediates · 40 km") : "—"; }
-  function bikeName(b) { return b === "Own" ? tr("My own bike") : b ? tr("{bike} + helmet", { bike: tr(b) }) : "—"; }
+  // The bike's row: "My own bike" for Yes, no row at all for No (never the word "Any" to a rider).
+  function bikeRow(b) { return b === "Any" ? "" : row(tr("Bike"), esc(b === "Own" ? tr("My own bike") : "—")); }
   function rideWhen(r) {
     var p = pickupOf(r), d = dateOf(r, { weekday: "short", day: "numeric", month: "short" });
     return d ? esc(d) + (p ? ' · <bdi dir="ltr">' + esc(p[0]) + "</bdi>" : "") : "—";
@@ -1294,12 +1297,12 @@
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
   function codeCell(c) { return c ? '<bdi dir="ltr">' + esc(c.toUpperCase()) + "</bdi>" : "—"; }
   function paintReview() {
-    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + row(tr("Bike"), esc(bikeName(bike))) + row(tr("Price"), esc(priceTxt(ride)));
+    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + bikeRow(bike) + row(tr("Price"), esc(priceTxt(ride)));
     paintFee();
   }
   // The frame size that suits the rider (the booking app's SIZE_CHART, the owner's 2026-09-29 chart):
   // Road XS -159, S -172, M -179, L -189, XL 190+; Hybrid and Mountain XS -159, S -170, M -185, L 186+;
-  // 144 cm and under a Kids bike (no frame size); their own bike and any other type read Road's.
+  // 144 cm and under a Kids bike (no frame size); their own bike and no bike of their own (Any) read Road's.
   var SIZE_CHART = { Road: [[159, "XS"], [172, "S"], [179, "M"], [189, "L"], [Infinity, "XL"]], Hybrid: [[159, "XS"], [170, "S"], [185, "M"], [Infinity, "L"]] };
   SIZE_CHART.Mountain = SIZE_CHART.Hybrid;
   function sizeFor(h, ty) {
@@ -1372,7 +1375,7 @@
     $("#done-text").textContent = wl ? tr("This ride is full. If a place opens, it goes to the waitlist in order, and My Bookings shows it.") : tr("The team chooses the riders for every Saturday ride. Once the list is published, My Bookings shows whether your place is confirmed.");
     $("#done-sum").innerHTML = row(tr("Date"), esc(dateOf(booked.ride, { weekday: "long", day: "numeric", month: "long" }) || "—")) +
       (p ? row(tr("Bike pickup"), '<bdi dir="ltr">' + esc(p.join(" – ")) + "</bdi>") : "") +
-      row(tr("Group"), esc(groupName(booked.group))) + row(tr("Bike"), esc(bikeName(booked.bike))) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
+      row(tr("Group"), esc(groupName(booked.group))) + bikeRow(booked.bike) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
     paintHub();
   }
   function showDone() {

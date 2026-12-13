@@ -1189,10 +1189,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "مجموعة المتوسطين · 40 كم",
   "To just before the Marine Sciences roundabout and back.": "إلى ما قبل دوار علوم البحار بقليل والعودة.",
   "Bike": "الدراجة",
-  "Road": "طريق",
-  "Hybrid": "هجين",
-  "Mountain": "جبلي",
   "My own bike": "دراجتي الخاصة",
+  "Do you own a bike?": "هل لديك دراجة؟",
+  "Come early to get the bike of your preference.": "احضر مبكرًا لتحصل على الدراجة التي تفضّلها.",
   "A helmet comes with every bike.": "تأتي الخوذة مع كل دراجة.",
   "Your booking": "حجزك",
   "Book my place": "احجز مكاني",
@@ -1222,7 +1221,6 @@ var FORM_T = {
   "Places open": "الأماكن متاحة",
   "Beginners · 20 km": "المبتدئون · 20 كم",
   "Intermediates · 40 km": "المتوسطون · 40 كم",
-  "{bike} + helmet": "{bike} + خوذة",
   "Ride": "الرحلة",
   "Group": "المجموعة",
   "Price": "السعر",
@@ -1361,10 +1359,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Grup menengah · 40 km",
   "To just before the Marine Sciences roundabout and back.": "Sampai sedikit sebelum bundaran Marine Sciences, lalu kembali.",
   "Bike": "Sepeda",
-  "Road": "Balap",
-  "Hybrid": "Hybrid",
-  "Mountain": "Gunung",
   "My own bike": "Sepeda saya sendiri",
+  "Do you own a bike?": "Apakah Anda punya sepeda sendiri?",
+  "Come early to get the bike of your preference.": "Datanglah lebih awal untuk mendapatkan sepeda pilihan Anda.",
   "A helmet comes with every bike.": "Setiap sepeda sudah termasuk helm.",
   "Your booking": "Pemesanan Anda",
   "Book my place": "Pesan tempat saya",
@@ -1394,7 +1391,6 @@ var FORM_T = {
   "Places open": "Tempat tersedia",
   "Beginners · 20 km": "Pemula · 20 km",
   "Intermediates · 40 km": "Menengah · 40 km",
-  "{bike} + helmet": "{bike} + helm",
   "Ride": "Sesi bersepeda",
   "Group": "Grup",
   "Price": "Harga",
@@ -1533,10 +1529,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Kumpulan pertengahan · 40 km",
   "To just before the Marine Sciences roundabout and back.": "Hingga sedikit sebelum bulatan Marine Sciences, kemudian kembali.",
   "Bike": "Basikal",
-  "Road": "Jalan raya",
-  "Hybrid": "Hibrid",
-  "Mountain": "Gunung",
   "My own bike": "Basikal saya sendiri",
+  "Do you own a bike?": "Adakah anda mempunyai basikal sendiri?",
+  "Come early to get the bike of your preference.": "Datang awal untuk mendapatkan basikal pilihan anda.",
   "A helmet comes with every bike.": "Setiap basikal disertakan dengan topi keledar.",
   "Your booking": "Tempahan anda",
   "Book my place": "Tempah tempat saya",
@@ -1566,7 +1561,6 @@ var FORM_T = {
   "Places open": "Tempat dibuka",
   "Beginners · 20 km": "Pemula · 20 km",
   "Intermediates · 40 km": "Pertengahan · 40 km",
-  "{bike} + helmet": "{bike} + topi keledar",
   "Ride": "Kayuhan",
   "Group": "Kumpulan",
   "Price": "Harga",
@@ -1705,10 +1699,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Fortgeschrittenengruppe · 40 km",
   "To just before the Marine Sciences roundabout and back.": "Bis kurz vor den Kreisverkehr „Marine Sciences“ und zurück.",
   "Bike": "Rad",
-  "Road": "Rennrad",
-  "Hybrid": "Trekkingrad",
-  "Mountain": "Mountainbike",
   "My own bike": "Mein eigenes Rad",
+  "Do you own a bike?": "Hast du ein eigenes Fahrrad?",
+  "Come early to get the bike of your preference.": "Komm früh, um dein Wunschrad zu bekommen.",
   "A helmet comes with every bike.": "Zu jedem Rad gibt es einen Helm.",
   "Your booking": "Deine Buchung",
   "Book my place": "Platz buchen",
@@ -1738,7 +1731,6 @@ var FORM_T = {
   "Places open": "Plätze frei",
   "Beginners · 20 km": "Einsteiger · 20 km",
   "Intermediates · 40 km": "Fortgeschrittene · 40 km",
-  "{bike} + helmet": "{bike} + Helm",
   "Ride": "Fahrt",
   "Group": "Gruppe",
   "Price": "Preis",
@@ -1877,10 +1869,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Grupo intermedio · 40 km",
   "To just before the Marine Sciences roundabout and back.": "Hasta justo antes de la rotonda de Ciencias Marinas y vuelta.",
   "Bike": "Bicicleta",
-  "Road": "Carretera",
-  "Hybrid": "Híbrida",
-  "Mountain": "Montaña",
   "My own bike": "Mi propia bici",
+  "Do you own a bike?": "¿Tienes bicicleta?",
+  "Come early to get the bike of your preference.": "Llega temprano para conseguir la bicicleta que prefieras.",
   "A helmet comes with every bike.": "Cada bici incluye casco.",
   "Your booking": "Tu reserva",
   "Book my place": "Reservar mi plaza",
@@ -1910,7 +1901,6 @@ var FORM_T = {
   "Places open": "Plazas disponibles",
   "Beginners · 20 km": "Principiantes · 20 km",
   "Intermediates · 40 km": "Intermedios · 40 km",
-  "{bike} + helmet": "{bike} + casco",
   "Ride": "Recorrido",
   "Group": "Grupo",
   "Price": "Precio",
@@ -2049,10 +2039,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Groupe intermédiaires · 40 km",
   "To just before the Marine Sciences roundabout and back.": "Jusqu’un peu avant le rond-point des Sciences marines et retour.",
   "Bike": "Vélo",
-  "Road": "Route",
-  "Hybrid": "Hybride",
-  "Mountain": "VTT",
   "My own bike": "Mon propre vélo",
+  "Do you own a bike?": "Avez-vous un vélo ?",
+  "Come early to get the bike of your preference.": "Venez tôt pour avoir le vélo que vous préférez.",
   "A helmet comes with every bike.": "Un casque est fourni avec chaque vélo.",
   "Your booking": "Votre réservation",
   "Book my place": "Réserver ma place",
@@ -2082,7 +2071,6 @@ var FORM_T = {
   "Places open": "Places disponibles",
   "Beginners · 20 km": "Débutants · 20 km",
   "Intermediates · 40 km": "Intermédiaires · 40 km",
-  "{bike} + helmet": "{bike} + casque",
   "Ride": "Sortie",
   "Group": "Groupe",
   "Price": "Prix",
@@ -2221,10 +2209,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Grupo intermediário · 40 km",
   "To just before the Marine Sciences roundabout and back.": "Até pouco antes da rotatória de Ciências Marinhas e volta.",
   "Bike": "Bicicleta",
-  "Road": "Speed",
-  "Hybrid": "Híbrida",
-  "Mountain": "Mountain bike",
   "My own bike": "Minha própria bicicleta",
+  "Do you own a bike?": "Você tem bicicleta?",
+  "Come early to get the bike of your preference.": "Chegue cedo para pegar a bicicleta de sua preferência.",
   "A helmet comes with every bike.": "Toda bicicleta vem com capacete.",
   "Your booking": "Sua reserva",
   "Book my place": "Reservar minha vaga",
@@ -2254,7 +2241,6 @@ var FORM_T = {
   "Places open": "Vagas abertas",
   "Beginners · 20 km": "Iniciantes · 20 km",
   "Intermediates · 40 km": "Intermediários · 40 km",
-  "{bike} + helmet": "{bike} + capacete",
   "Ride": "Passeio",
   "Group": "Grupo",
   "Price": "Preço",
@@ -2393,10 +2379,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Grupo ng mga intermediate · 40 km",
   "To just before the Marine Sciences roundabout and back.": "Hanggang bago ang Marine Sciences roundabout at pabalik.",
   "Bike": "Bisikleta",
-  "Road": "Road",
-  "Hybrid": "Hybrid",
-  "Mountain": "Mountain",
   "My own bike": "Sarili kong bisikleta",
+  "Do you own a bike?": "May sarili ka bang bisikleta?",
+  "Come early to get the bike of your preference.": "Dumating nang maaga para makuha ang bisikletang gusto mo.",
   "A helmet comes with every bike.": "May kasamang helmet ang bawat bisikleta.",
   "Your booking": "Ang booking mo",
   "Book my place": "I-book ang puwesto ko",
@@ -2426,7 +2411,6 @@ var FORM_T = {
   "Places open": "May puwesto pa",
   "Beginners · 20 km": "Mga baguhan · 20 km",
   "Intermediates · 40 km": "Mga intermediate · 40 km",
-  "{bike} + helmet": "{bike} + helmet",
   "Ride": "Ride",
   "Group": "Grupo",
   "Price": "Presyo",
@@ -2565,10 +2549,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "Группа среднего уровня · 40 км",
   "To just before the Marine Sciences roundabout and back.": "Почти до кольцевой развязки «Морские науки» и обратно.",
   "Bike": "Велосипед",
-  "Road": "Шоссейный",
-  "Hybrid": "Гибрид",
-  "Mountain": "Горный",
   "My own bike": "Свой велосипед",
+  "Do you own a bike?": "У вас есть свой велосипед?",
+  "Come early to get the bike of your preference.": "Приходите пораньше, чтобы получить велосипед по вашему выбору.",
   "A helmet comes with every bike.": "Шлем выдаётся с каждым велосипедом.",
   "Your booking": "Ваше бронирование",
   "Book my place": "Забронировать место",
@@ -2598,7 +2581,6 @@ var FORM_T = {
   "Places open": "Есть места",
   "Beginners · 20 km": "Новички · 20 км",
   "Intermediates · 40 km": "Средний уровень · 40 км",
-  "{bike} + helmet": "{bike} + шлем",
   "Ride": "Заезд",
   "Group": "Группа",
   "Price": "Стоимость",
@@ -2737,10 +2719,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "درمیانہ گروپ · 40 کلومیٹر",
   "To just before the Marine Sciences roundabout and back.": "میرین سائنسز راؤنڈ اباؤٹ سے ذرا پہلے تک اور واپس۔",
   "Bike": "سائیکل",
-  "Road": "روڈ",
-  "Hybrid": "ہائبرڈ",
-  "Mountain": "ماؤنٹین",
   "My own bike": "میری اپنی سائیکل",
+  "Do you own a bike?": "کیا آپ کے پاس اپنی سائیکل ہے؟",
+  "Come early to get the bike of your preference.": "اپنی پسند کی سائیکل لینے کے لیے جلدی آئیں۔",
   "A helmet comes with every bike.": "ہر سائیکل کے ساتھ ہیلمٹ ملتا ہے۔",
   "Your booking": "آپ کی بکنگ",
   "Book my place": "میری جگہ بک کریں",
@@ -2770,7 +2751,6 @@ var FORM_T = {
   "Places open": "جگہیں دستیاب ہیں",
   "Beginners · 20 km": "ابتدائی · 20 کلومیٹر",
   "Intermediates · 40 km": "درمیانہ · 40 کلومیٹر",
-  "{bike} + helmet": "{bike} + ہیلمٹ",
   "Ride": "رائیڈ",
   "Group": "گروپ",
   "Price": "قیمت",
@@ -2909,10 +2889,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "मध्यम ग्रुप · 40 किमी",
   "To just before the Marine Sciences roundabout and back.": "मरीन साइंसेज़ राउंडअबाउट से ठीक पहले तक और वापस।",
   "Bike": "साइकिल",
-  "Road": "रोड",
-  "Hybrid": "हाइब्रिड",
-  "Mountain": "माउंटेन",
   "My own bike": "मेरी अपनी साइकिल",
+  "Do you own a bike?": "क्या आपके पास अपनी साइकिल है?",
+  "Come early to get the bike of your preference.": "अपनी पसंद की साइकिल पाने के लिए जल्दी आएँ।",
   "A helmet comes with every bike.": "हर साइकिल के साथ हेलमेट मिलता है।",
   "Your booking": "आपकी बुकिंग",
   "Book my place": "मेरी जगह बुक करें",
@@ -2942,7 +2921,6 @@ var FORM_T = {
   "Places open": "जगहें उपलब्ध हैं",
   "Beginners · 20 km": "शुरुआती · 20 किमी",
   "Intermediates · 40 km": "मध्यम · 40 किमी",
-  "{bike} + helmet": "{bike} + हेलमेट",
   "Ride": "राइड",
   "Group": "ग्रुप",
   "Price": "कीमत",
@@ -3081,10 +3059,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "मध्यम समूह · 40 किमी",
   "To just before the Marine Sciences roundabout and back.": "मरिन साइन्सेस राउन्डअबाउटभन्दा अलि अघिसम्म गएर फर्किने।",
   "Bike": "साइकल",
-  "Road": "रोड",
-  "Hybrid": "हाइब्रिड",
-  "Mountain": "माउन्टेन",
   "My own bike": "मेरो आफ्नै साइकल",
+  "Do you own a bike?": "के तपाईंसँग आफ्नै साइकल छ?",
+  "Come early to get the bike of your preference.": "आफूलाई मन पर्ने साइकल पाउन चाँडै आउनुहोस्।",
   "A helmet comes with every bike.": "हरेक साइकलसँग एउटा हेलमेट दिइन्छ।",
   "Your booking": "तपाईंको बुकिङ",
   "Book my place": "मेरो ठाउँ बुक गर्नुहोस्",
@@ -3114,7 +3091,6 @@ var FORM_T = {
   "Places open": "ठाउँ उपलब्ध छन्",
   "Beginners · 20 km": "सुरुवाती · 20 किमी",
   "Intermediates · 40 km": "मध्यम · 40 किमी",
-  "{bike} + helmet": "{bike} + हेलमेट",
   "Ride": "राइड",
   "Group": "समूह",
   "Price": "मूल्य",
@@ -3253,10 +3229,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "মাঝারি গ্রুপ · 40 কিমি",
   "To just before the Marine Sciences roundabout and back.": "মেরিন সায়েন্সেস রাউন্ডঅ্যাবাউটের ঠিক আগে পর্যন্ত গিয়ে ফেরা।",
   "Bike": "সাইকেল",
-  "Road": "রোড",
-  "Hybrid": "হাইব্রিড",
-  "Mountain": "মাউন্টেন",
   "My own bike": "আমার নিজের সাইকেল",
+  "Do you own a bike?": "আপনার কি নিজের সাইকেল আছে?",
+  "Come early to get the bike of your preference.": "পছন্দের সাইকেল পেতে আগে আগে আসুন।",
   "A helmet comes with every bike.": "প্রতিটি সাইকেলের সাথে একটি হেলমেট দেওয়া হয়।",
   "Your booking": "আপনার বুকিং",
   "Book my place": "আমার জায়গা বুক করুন",
@@ -3286,7 +3261,6 @@ var FORM_T = {
   "Places open": "জায়গা খালি আছে",
   "Beginners · 20 km": "শিক্ষানবিশ · 20 কিমি",
   "Intermediates · 40 km": "মাঝারি · 40 কিমি",
-  "{bike} + helmet": "{bike} + হেলমেট",
   "Ride": "রাইড",
   "Group": "গ্রুপ",
   "Price": "দাম",
@@ -3425,10 +3399,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "中级组 · 40 公里",
   "To just before the Marine Sciences roundabout and back.": "骑到海洋科学环岛前不远处再折返。",
   "Bike": "自行车",
-  "Road": "公路车",
-  "Hybrid": "城市休闲车",
-  "Mountain": "山地车",
   "My own bike": "我自己的自行车",
+  "Do you own a bike?": "您有自己的自行车吗？",
+  "Come early to get the bike of your preference.": "请早点到场，以便选到您喜欢的自行车。",
   "A helmet comes with every bike.": "每辆自行车都配有头盔。",
   "Your booking": "您的预订",
   "Book my place": "预订我的名额",
@@ -3458,7 +3431,6 @@ var FORM_T = {
   "Places open": "名额开放中",
   "Beginners · 20 km": "初级 · 20 公里",
   "Intermediates · 40 km": "中级 · 40 公里",
-  "{bike} + helmet": "{bike} + 头盔",
   "Ride": "骑行",
   "Group": "分组",
   "Price": "价格",
@@ -3597,10 +3569,9 @@ var FORM_T = {
   "Intermediates' group · 40 km": "中級グループ · 40 km",
   "To just before the Marine Sciences roundabout and back.": "海洋科学ラウンドアバウトの少し手前まで往復します。",
   "Bike": "自転車",
-  "Road": "ロードバイク",
-  "Hybrid": "クロスバイク",
-  "Mountain": "マウンテンバイク",
   "My own bike": "自分の自転車",
+  "Do you own a bike?": "ご自分の自転車をお持ちですか？",
+  "Come early to get the bike of your preference.": "ご希望の自転車を選べるよう、お早めにお越しください。",
   "A helmet comes with every bike.": "どの自転車にもヘルメットが付いています。",
   "Your booking": "あなたの予約",
   "Book my place": "参加枠を予約する",
@@ -3630,7 +3601,6 @@ var FORM_T = {
   "Places open": "参加枠受付中",
   "Beginners · 20 km": "初級 · 20 km",
   "Intermediates · 40 km": "中級 · 40 km",
-  "{bike} + helmet": "{bike} + ヘルメット",
   "Ride": "ライド",
   "Group": "グループ",
   "Price": "料金",
@@ -4681,7 +4651,10 @@ var MMAccount = (function () {
   function pickRadio(groupSel, v) { $$("[role=radio]", $(groupSel)).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); }
   radios("#genders", "f-gender", function (v) { gender = v; });
   radios("#groups", "f-group", function (v) { group = v; paintReview(); });
-  radios("#bikes", "f-bike", function (v) { bike = v; paintReview(); });
+  // "Do you own a bike?" (the owner, 2026-12-11): Yes is the type Own, No is Any, which saturday_book takes on a Saturday
+  // ride and staff turn into a real bike at check-in; No says to come early. Never answered for the rider.
+  function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; }
+  radios("#bikes", "f-bike", function (v) { bike = v; paintOwnNote(); paintReview(); });
   radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintReview(); });
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
@@ -5031,7 +5004,7 @@ var MMAccount = (function () {
       $("#" + p + "-rel").value = ""; $("#" + p + "-rel").classList.add("ph");
     });
     if ($("#xem2-box")) emOpen2("xem", false);
-    bike = null; group = null; pickRadio("#bikes", null); pickRadio("#groups", null);
+    bike = null; group = null; pickRadio("#bikes", null); pickRadio("#groups", null); paintOwnNote();
   }
   async function enterDetails() {
     var a = await readAccount();
@@ -5082,7 +5055,6 @@ var MMAccount = (function () {
       if (a.em.emergency2_name) { fillEm("xem2", a.em.emergency2_name, a.em.emergency2_phone, a.em.emergency2_relation); emOpen2("xem", true); }
     }
     if (need.em2) emOpen2("xem", true);
-    if (prof.type_preference && ["Road", "Hybrid", "Mountain", "Own"].indexOf(prof.type_preference) >= 0 && !bike) { bike = prof.type_preference; pickRadio("#bikes", bike); }
     paintDetails();
     goStep(2);
     if (acct.made) $("#acct-made").focus({ preventScroll: true });
@@ -5196,7 +5168,8 @@ var MMAccount = (function () {
     paintWho();
   }
   function groupName(g) { return g === "beg" ? tr("Beginners · 20 km") : g === "int" ? tr("Intermediates · 40 km") : "—"; }
-  function bikeName(b) { return b === "Own" ? tr("My own bike") : b ? tr("{bike} + helmet", { bike: tr(b) }) : "—"; }
+  // The bike's row: "My own bike" for Yes, no row at all for No (never the word "Any" to a rider).
+  function bikeRow(b) { return b === "Any" ? "" : row(tr("Bike"), esc(b === "Own" ? tr("My own bike") : "—")); }
   function rideWhen(r) {
     var p = pickupOf(r), d = dateOf(r, { weekday: "short", day: "numeric", month: "short" });
     return d ? esc(d) + (p ? ' · <bdi dir="ltr">' + esc(p[0]) + "</bdi>" : "") : "—";
@@ -5204,12 +5177,12 @@ var MMAccount = (function () {
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
   function codeCell(c) { return c ? '<bdi dir="ltr">' + esc(c.toUpperCase()) + "</bdi>" : "—"; }
   function paintReview() {
-    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + row(tr("Bike"), esc(bikeName(bike))) + row(tr("Price"), esc(priceTxt(ride)));
+    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + bikeRow(bike) + row(tr("Price"), esc(priceTxt(ride)));
     paintFee();
   }
   // The frame size that suits the rider (the booking app's SIZE_CHART, the owner's 2026-09-29 chart):
   // Road XS -159, S -172, M -179, L -189, XL 190+; Hybrid and Mountain XS -159, S -170, M -185, L 186+;
-  // 144 cm and under a Kids bike (no frame size); their own bike and any other type read Road's.
+  // 144 cm and under a Kids bike (no frame size); their own bike and no bike of their own (Any) read Road's.
   var SIZE_CHART = { Road: [[159, "XS"], [172, "S"], [179, "M"], [189, "L"], [Infinity, "XL"]], Hybrid: [[159, "XS"], [170, "S"], [185, "M"], [Infinity, "L"]] };
   SIZE_CHART.Mountain = SIZE_CHART.Hybrid;
   function sizeFor(h, ty) {
@@ -5282,7 +5255,7 @@ var MMAccount = (function () {
     $("#done-text").textContent = wl ? tr("This ride is full. If a place opens, it goes to the waitlist in order, and My Bookings shows it.") : tr("The team chooses the riders for every Saturday ride. Once the list is published, My Bookings shows whether your place is confirmed.");
     $("#done-sum").innerHTML = row(tr("Date"), esc(dateOf(booked.ride, { weekday: "long", day: "numeric", month: "long" }) || "—")) +
       (p ? row(tr("Bike pickup"), '<bdi dir="ltr">' + esc(p.join(" – ")) + "</bdi>") : "") +
-      row(tr("Group"), esc(groupName(booked.group))) + row(tr("Bike"), esc(bikeName(booked.bike))) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
+      row(tr("Group"), esc(groupName(booked.group))) + bikeRow(booked.bike) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
     paintHub();
   }
   function showDone() {

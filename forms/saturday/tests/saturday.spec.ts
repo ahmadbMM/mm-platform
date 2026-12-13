@@ -94,7 +94,7 @@ async function signIn(page: Page) {
 async function book(page: Page, o: { group?: string; bike?: string } = {}) {
   await expect(page.locator('#s-book')).toBeVisible();
   await page.click(`#groups .opt[data-v="${o.group ?? 'beg'}"]`);
-  await page.click(`#bikes .pill[data-v="${o.bike ?? 'Hybrid'}"]`);
+  await page.click(`#bikes .pill[data-v="${o.bike ?? 'Any'}"]`); // "Do you own a bike?": Own is Yes, Any is No
   await page.click('#waiver .tick-box');
   await page.click('#book');
 }
@@ -287,7 +287,7 @@ test('a new rider: code, account, details, booking, then the booking app signed 
   await expect(page.locator('#f-ig')).toBeHidden();
   await expect(page.locator('#xheight')).toHaveValue('165');
   await page.click('#d-next');
-  await book(page, { group: 'int', bike: 'Road' });
+  await book(page, { group: 'int', bike: 'Own' });
   await expect(page.locator('#done-title')).toHaveText('Your request is in');
   await expect(page.locator('#done-text')).toContainText('Once the list is published, My Bookings shows whether your place is confirmed.');
   await expect(page.locator('#done-sum')).toContainText('IMC26');
@@ -296,7 +296,7 @@ test('a new rider: code, account, details, booking, then the booking app signed 
   expect(b.p_code).toBe('imc26');
   expect(b.p_token).toBe('tok-new');
   const e = b.p_entry as Body;
-  expect(e).toMatchObject({ type_preference: 'Road', ride_group: 'int', height: 165, size: 'S' });
+  expect(e).toMatchObject({ type_preference: 'Own', ride_group: 'int', height: 165, size: 'S' });
   expect(String(e.waiver_version)).toMatch(/^\d{4}-\d{2}-v\d+$/);
   expect(e).not.toHaveProperty('ask');
   expect(of('customer_set_socials')).toEqual([]);
@@ -412,6 +412,42 @@ test('a booking the window refuses (not open yet) says the day it opens, not tha
   await expect(page.locator('#b-notice')).toContainText('Booking opens Thursday 12 November.');
   await expect(page.locator('#b-notice')).not.toContainText('closed');
   await expect(page.locator('#book')).toBeDisabled();
+});
+
+// The owner, 2026-12-11: "dont ask them for the bike type, change it to a question that asks do you own a bike? yes or no,
+// if no just show them a message under it that says come early to get the bike to your preference".
+test('"Do you own a bike?" in place of the bike types: nothing answered for the rider, No says to come early and books Any, Yes books Own', async ({ page }) => {
+  const { of } = await open(page);
+  await code(page);
+  await signIn(page); // her account's usual type is Hybrid: it answers nothing here
+  await page.click('#d-next');
+  await expect(page.locator('#s-book')).toBeVisible();
+  await expect(page.locator('#bike-label')).toHaveText('Do you own a bike?');
+  await expect(page.locator('#bikes .pill')).toHaveText(['Yes', 'No']);
+  await expect(page.locator('#bikes .pill[aria-checked="true"]')).toHaveCount(0);
+  await expect(page.locator('#own-note')).toBeHidden();
+  // unanswered: the step stays, as a missing bike did
+  await page.click('#groups .opt[data-v="beg"]');
+  await page.click('#waiver .tick-box');
+  await page.click('#book');
+  await expect(page.locator('#f-bike .err')).toHaveText('Choose a bike');
+  expect(of('saturday_book')).toHaveLength(0);
+  // Yes: her own bike, no note
+  await page.click('#bikes .pill[data-v="Own"]');
+  await expect(page.locator('#own-note')).toBeHidden();
+  await expect(page.locator('#review')).toContainText('My own bike');
+  // No: the note right under the two buttons, and no bike row in the review (never the word "Any")
+  await page.click('#bikes .pill[data-v="Any"]');
+  await expect(page.locator('#own-note')).toBeVisible();
+  await expect(page.locator('#own-note')).toHaveText('Come early to get the bike of your preference.');
+  expect(await page.locator('#bikes + *').getAttribute('id')).toBe('own-note');
+  await expect(page.locator('#review')).not.toContainText('My own bike');
+  await expect(page.locator('#review')).not.toContainText('Any');
+  await expect(page.locator('#review dt')).toHaveText(['Ride', 'Ride code', 'Group', 'Price']);
+  await page.click('#book');
+  await expect(page.locator('#done-title')).toHaveText('Your request is in');
+  await expect(page.locator('#done-sum')).not.toContainText('Any');
+  expect(of('saturday_book')[0].p_entry).toMatchObject({ type_preference: 'Any', ride_group: 'beg', height: 165, size: 'S' });
 });
 
 test('our bikes taken (the members limit): the bike box says to come with your own', async ({ page }) => {

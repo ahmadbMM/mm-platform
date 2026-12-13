@@ -33,6 +33,10 @@ its own, whose header has a menu of the sixteen languages (the user, 2026-11-09)
    `BAD_CODE`, `CODE_USED_UP`) is answered as a row, not an error, and sends the rider back to the code box; every
    other refusal is an error with its words (`SESSION_CLOSED`, `ONE_PER_SESSION`, `FIX_FIRST`, `WAIVER_*`,
    `PICK_TYPE`, `TYPE_CLOSED`, `MEMBER_BIKES_FULL`, `STALE_SESSION`, `RATE_LIMITED`).
+   The bike is one question, "Do you own a bike?" (the owner, 2026-12-11), never a list of bike types: Yes books
+   `type_preference` `Own`, No books `Any` (rentals `20261211230000_saturday_no_type.sql`: the database takes `Any` from
+   a rider on a Saturday ride alone; staff give the bike at check-in) and shows "Come early to get the bike of your
+   preference." under the two buttons. Nothing is answered for the rider, and a No shows no bike row in the review.
 5. **Sent**: "Your request is in" (or "You're on the waitlist" when the ride was full), then the booking app, signed
    in by a one-time code: `customer_handoff_create`, then `<booking app>?signin=<code>&tab=bookings&lang=`.
    A Community member's request (not a waitlisted one) also shows their month's challenge under the title, as the
