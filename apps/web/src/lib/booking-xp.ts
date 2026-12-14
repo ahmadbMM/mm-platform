@@ -12,7 +12,7 @@ import type { RideSession } from "./rides";
  *  page makes its own (app/[locale]/experiences/page.tsx toBook), less what only its date step used: it is bookable
  *  here and now, so it never opens later, is never handed elsewhere and is never closed as fully booked. `said` is how
  *  the page says it: its name, its day without the year, its times. */
-export function bookSessionOf(s: RideSession, said: { name: string; day: string; time: string; typesFull?: string[] }): BookSession {
+export function bookSessionOf(s: RideSession, said: { name: string; day: string; time: string; typesFull?: string[]; struckFree?: string }): BookSession {
   const community = s.kind !== "jcc" && s.kind !== "snd96";
   return {
     id: s.id, date: s.date, kind: s.kind, name: said.name, full: s.full, community, members: s.members, free: s.free, approval: !!s.approval,
@@ -25,6 +25,8 @@ export function bookSessionOf(s: RideSession, said: { name: string; day: string;
     description: s.kind === "event" ? s.description ?? null : null,
     gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: false,
     ...(said.typesFull?.length ? { typesFull: said.typesFull } : {}),
+    // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
+    ...(s.kind === "tyouth" && said.struckFree ? { struckFree: said.struckFree } : {}),
   };
 }
 

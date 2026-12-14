@@ -78,6 +78,10 @@ export type BookSession = {
   mf?: { held: boolean; label: string; everyone: string };
   /** The bike types whose own places are taken (lib/booking-server.ts typesFull): said Full on their pills, never picked. */
   typesFull?: string[];
+  /** The Triathlon Youth Session (lib/tyouth.ts, 2026-12-14): its bike step shows each type's fare (ride_prices, the JCC
+   *  night's) crossed out with these words beside it ("Free · 100% discount", the server's: content/tyouth-words.ts). The
+   *  session is free all the same (`free`): nothing is charged. */
+  struckFree?: string;
 };
 
 /** The signed-in account, as the wizard needs it (lib/booking-server.ts bookingAccount). */

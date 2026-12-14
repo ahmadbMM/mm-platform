@@ -55,7 +55,7 @@ export const fillTimes = (text: string, t: InfoTimes): string => fill(text, t);
 
 /** The Experiences texts a date's Details start with: the dates section's about* fields, and the
  *  events section's own for the National Day ride and the ticketed events. */
-export type DateTexts = { aboutJcc: string; aboutSat: string; aboutPetro: string; aboutSwim: string; aboutWs: string; aboutRun: string; aboutVl: string; aboutDefe: string; aboutAr: string; aboutYoga: string; aboutFarm: string; aboutKtri: string; aboutPaint: string; aboutWed: string; aboutKtbus?: string; aboutFri?: string; aboutT100?: string; sndAbout: string; evAbout: string };
+export type DateTexts = { aboutJcc: string; aboutSat: string; aboutPetro: string; aboutSwim: string; aboutWs: string; aboutRun: string; aboutVl: string; aboutDefe: string; aboutAr: string; aboutYoga: string; aboutFarm: string; aboutKtri: string; aboutPaint: string; aboutWed: string; aboutKtbus?: string; aboutFri?: string; aboutT100?: string; aboutTyouth?: string; sndAbout: string; evAbout: string };
 
 /** Which text a date's Details say (the booking app's INFO_DT): its kind's own, filled with its
  *  times, and the circuit's for any kind without one; a ticketed event says its own description
@@ -64,7 +64,7 @@ export function dateText(s: Pick<RideSession, "kind" | "description">, texts: Da
   if (s.kind === "event" && s.description) return s.description;
   const of: Partial<Record<RideKind, string>> = {
     jcc: texts.aboutJcc, saturday: texts.aboutSat, petromin: texts.aboutPetro, swim: texts.aboutSwim, workshop: texts.aboutWs,
-    runher: texts.aboutRun, vlap: texts.aboutVl, defe5k: texts.aboutDefe, arena: texts.aboutAr, yoga: texts.aboutYoga, farm: texts.aboutFarm, ktri: texts.aboutKtri, paint: texts.aboutPaint, wed: texts.aboutWed, ktbus: texts.aboutKtbus ?? "", fri: texts.aboutFri ?? "", t100r: texts.aboutT100 ?? "", snd96: texts.sndAbout, event: texts.evAbout, blood: "",
+    runher: texts.aboutRun, vlap: texts.aboutVl, defe5k: texts.aboutDefe, arena: texts.aboutAr, yoga: texts.aboutYoga, farm: texts.aboutFarm, ktri: texts.aboutKtri, paint: texts.aboutPaint, wed: texts.aboutWed, ktbus: texts.aboutKtbus ?? "", fri: texts.aboutFri ?? "", t100r: texts.aboutT100 ?? "", tyouth: texts.aboutTyouth ?? "", snd96: texts.sndAbout, event: texts.evAbout, blood: "",
   };
   return fillTimes(of[s.kind] ?? texts.aboutJcc, times);
 }
@@ -74,9 +74,10 @@ export function dateText(s: Pick<RideSession, "kind" | "description">, texts: Da
  *  athletes, 16 and over, on Victory Lap (infoWhoVlap), in teams of two on Arena Heros (infoWhoArena), and with their
  *  families on the Farm House Night (fhWho, 2026-11-13); on the KAUST Triathlon that members book a place in the group and
  *  anyone enters the race on its website (ktWho, 2026-11-22); on the Friday Ride its tag's holders, member or not (friWho,
- *  2026-12-10). */
-export function infoWho(s: Pick<RideSession, "members" | "kind">, t: { all: string; members: string; members18: string; petromin: string; vlap: string; arena?: string; arenaAll?: string; farm?: string; ktri?: string; t100r?: string; fri?: string }): string {
+ *  2026-12-10); on the Triathlon Youth Session the national team, its tag's holders (2026-12-14). */
+export function infoWho(s: Pick<RideSession, "members" | "kind">, t: { all: string; members: string; members18: string; petromin: string; vlap: string; arena?: string; arenaAll?: string; farm?: string; ktri?: string; t100r?: string; fri?: string; tyouth?: string }): string {
   if (s.kind === "fri" && t.fri) return t.fri;
+  if (s.kind === "tyouth" && t.tyouth) return t.tyouth;
   if (!s.members) return s.kind === "arena" && t.arenaAll ? t.arenaAll : t.all;
   return s.kind === "runher" ? t.members18 : s.kind === "petromin" ? t.petromin : s.kind === "vlap" ? t.vlap : s.kind === "arena" ? t.arena || t.members : s.kind === "farm" ? t.farm || t.members : s.kind === "ktri" ? t.ktri || t.members : s.kind === "t100r" ? t.t100r || t.members : t.members;
 }
@@ -189,7 +190,7 @@ export function infoBreakfast(s: Pick<RideSession, "kind" | "breakfast" | "break
  *  Victory Lap, Arena Heros (ev=arena) and the Blood Donation event (ev=blood), which have cards of their own while they have dates. A Petromin night counts as a community ride
  *  here; Petromin Days takes its own (eventCards). The DEFE 5KM Run (2026-10-18), yoga (2026-11-12) and the Farm House
  *  Night (2026-11-13) and the KAUST Triathlon (2026-11-22) and the Tee Painting Workshop (2026-11-23) and the Wednesday Community Ride (2026-11-25) are dates inside MicroMobility Experiences, the community card, never cards of their own. */
-export const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community" };
+export const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community" };
 
 /** The event cards in the order the page shows them, each with its texts' prefix in Experiences'
  *  events section and whether it shows with no date. MicroMobility Experiences, the community card, leads (the owner's

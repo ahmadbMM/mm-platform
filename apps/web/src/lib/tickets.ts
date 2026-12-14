@@ -686,7 +686,7 @@ export function dayWord(date: string, today: string): "today" | "tomorrow" | nul
 export type Venue = { kind: "meet" } | { kind: "circuit" } | { kind: "jyc" } | { kind: "gym" } | { kind: "text"; text: string };
 export function venueOf(s: (Pick<TicketSession, "approval" | "meetUrl" | "location"> & { kind?: string }) | undefined): Venue {
   if (s?.approval && s.meetUrl && !(s.kind === "farm" && s.location)) return { kind: "meet" };
-  if ((s?.kind === "wed" || s?.kind === "ktbus" || s?.kind === "fri") && !s.location && s.meetUrl) return { kind: "meet" };
+  if ((s?.kind === "wed" || s?.kind === "ktbus" || s?.kind === "fri" || s?.kind === "tyouth") && !s.location && s.meetUrl) return { kind: "meet" };
   if (s?.kind === "yoga" && !s.location && s.meetUrl) return { kind: "meet" };
   const loc = s?.location || (s?.kind === "runher" ? "JYC" : s?.kind === "arena" ? AH_VENUE : s?.kind === "blood" ? "JCC" : s?.kind === "ktri" ? KTRI_VENUE : s?.kind === "t100r" ? T100_VENUE : s?.kind === "paint" ? PAINT_VENUE : "");
   return !loc || loc === "JCC" ? { kind: "circuit" } : loc === "JYC" ? { kind: "jyc" } : loc === AH_VENUE ? { kind: "gym" } : { kind: "text", text: loc };
@@ -703,7 +703,7 @@ export function venueText(v: Venue, t: { meetingPoint: string; venueCircuit: str
  *  Ride, at the Saturday ride's start point (2026-11-25). The
  *  ticket's place button opens that point and says so ("Meeting point"), and the calendar file puts it
  *  as the place. */
-export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k" || s.kind === "wed" || s.kind === "ktbus" || s.kind === "fri");
+export const meetsAt = (s: Pick<TicketSession, "approval" | "kind"> | undefined): boolean => !!s && (s.approval || s.kind === "runher" || s.kind === "defe5k" || s.kind === "wed" || s.kind === "ktbus" || s.kind === "fri" || s.kind === "tyouth");
 
 /** The map a ticket's place button opens (My Account): a ride that meets at a point (meetsAt) opens that point;
  *  Arena Heros (2026-10-28), at a venue of its own, opens the venue's map staff set (sessions.meet_url), or none
@@ -1039,9 +1039,9 @@ export function rowTime(s: Pick<TicketSession, "times" | "gathers"> | undefined,
 /** The kind a session's id carries (the booking app's _sessIdSuffix: '<date>-kt' the KAUST Triathlon, '-pw' a Petromin
  *  night, '-tw' the workshop, '-nd' the National Day ride, '-ev' an event, '-rh' Run for Her, '-vl' Victory Lap, '-ah'
  *  Arena Heros, '-df' the DEFE 5KM Run, '-bd' the Blood Donation event, '-yg' yoga, '-fh' the Farm House Night, '-tp' the
- *  Tee Painting Workshop, '-wc' the Wednesday Community Ride, '-fr' the Friday Ride), or null: a circuit night, a Saturday ride and a pool
+ *  Tee Painting Workshop, '-wc' the Wednesday Community Ride, '-fr' the Friday Ride, '-ty' the Triathlon Youth Session), or null: a circuit night, a Saturday ride and a pool
  *  session carry none, and only the session itself tells them apart. */
-const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", fr: "fri", t1: "t100r", kb: "ktbus", kv: "ktbus" };
+const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", fr: "fri", ty: "tyouth", t1: "t100r", kb: "ktbus", kv: "ktbus" };
 const ID_MARK = /^\d{4}-\d\d-\d\d-([a-z][a-z0-9])(?:-|$)/; // a letter then a letter or a digit: '-t1' the Saudi Arabia T100 race
 export function kindById(sessionId: string | null | undefined): RideKind | null {
   return ID_KIND[ID_MARK.exec(sessionId ?? "")?.[1] ?? ""] ?? null;
@@ -1079,5 +1079,5 @@ export function ownCounts(rows: Row[], today: string, kindOf: (sessionId: string
  *  there: the owner, 2026-10-18). */
 export type CountNoun = "sat" | "wed" | "jcc" | "ride" | "session";
 export function countNoun(kind: RideKind): CountNoun {
-  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" || kind === "fri" ? "ride" : "session";
+  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" || kind === "fri" || kind === "tyouth" ? "ride" : "session";
 }

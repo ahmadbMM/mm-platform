@@ -20,7 +20,7 @@ import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { typeOffered } from "@/lib/bike-kinds";
 import { dateText, eventCards, featuredDates, infoArena, infoBreakfast, infoDistance, infoPlace, infoPlaces, infoPrice, infoTimes, infoVl, infoWho, nextOpen, rentsBikes, type DateTexts } from "@/lib/event-info";
 import { bizOf, faresOf } from "@/lib/biz";
-import { kindNames, loadRides, oneTime, sessionName, timesText, upcoming, type RideKind, type RideSession } from "@/lib/rides";
+import { kindNames, oneTime, sessionName, timesText, upcoming, type RideKind, type RideSession } from "@/lib/rides";
 import { routeItems, routeNameOf, routeNames } from "@/lib/route-names";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import ExperienceSteps, { type StepEvent, type StepSession, type StepText } from "@/components/experiences/ExperienceSteps";
@@ -43,6 +43,8 @@ import { igUrl } from "@/lib/instagram";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
 import { FRI_NAME, friAbout, friName, friWho } from "@/content/fri-words";
 import { T100_NAME, t100Words } from "@/content/t100-words";
+import { TYOUTH_NAME, tyouthAbout, tyouthFree, tyouthName, tyouthWho } from "@/content/tyouth-words";
+import { ridesForViewer } from "@/lib/rides-viewer";
 import { ArrowIcon } from "@/components/site/Icons";
 import { kindThemeWords } from "@/components/experiences/KindTheme.words";
 import { kindMarks, sunriseHhmm } from "@/lib/kind-theme";
@@ -179,7 +181,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 // step (Victory Lap, Arena Heros), the Blood Donation event's donor step, and the Petromin nights (micromobility.sa/petromin
 // and the booking app's Petromin Days). The Wednesday Community Ride (2026-11-25; lib/wed.ts) is booked here as a Saturday ride
 // is, with no ride groups: each member picks a bike type at its standard fare, paid at the desk, or their own bike, free.
-const HERE = new Set<RideKind>(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "fri"]);
+const HERE = new Set<RideKind>(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "fri", "tyouth"]);
 const ID = (v: string | string[] | undefined) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
 
 export default async function ExperiencesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
@@ -192,7 +194,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   if (xp) return <XpListPage xp={xp} query={q} score={score} />;
   const L = asLocale(locale);
   const tx = serverL(locale);
-  const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), loadRides(), communityMember(), petrominMember(), genderViewer(), heldDates()]);
+  const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), ridesForViewer(), communityMember(), petrominMember(), genderViewer(), heldDates()]);
   // a signed-in visitor (the account's cookie): a date's Remind me offers "Tell me in Updates" too
   const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   // asked only while a Victory Lap date is on the books: its price is said to those who may book it
@@ -235,8 +237,10 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // the Saudi Arabia T100 race's words only with a date of it, which the sessions read gives only while staff have it
   // switched on (lib/t100.ts)
   const t1w = (rides?.sessions ?? []).some((s) => s.kind === "t100r") ? t100Words(tx) : null;
-  const kindName = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: fw.name, fri: fri ? friName(tx) : "", t100r: t1w?.name ?? "" };
-  const enName = L !== "en" ? { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "", t100r: t1w ? T100_NAME : "" } : kindName;
+  // the Triathlon Youth Session's words only to a visitor listed a date of it: its tag's holders (lib/tyouth.ts, lib/rides-viewer.ts)
+  const ty = (rides?.sessions ?? []).some((s) => s.kind === "tyouth");
+  const kindName = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: fw.name, fri: fri ? friName(tx) : "", t100r: t1w?.name ?? "", tyouth: ty ? tyouthName(tx) : "" };
+  const enName = L !== "en" ? { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "", t100r: t1w ? T100_NAME : "", tyouth: ty ? TYOUTH_NAME : "" } : kindName;
   const routes = routeNames(content, L); // a ride that follows a route on the Routes page is named after it
   const routeKm = routeItems(content, L);
   // What a ride costs before anything is picked (_sessFromPrice): the cheapest bike it offers.
@@ -271,7 +275,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // "About this event" and "Details" (the owner, 2026-10-05; lib/event-info.ts): what each date is
   // and its facts, in the booking app's words - Experiences' own texts, which the booking app reads too.
   const dateTexts: DateTexts = {
-    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "",
+    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "", aboutTyouth: ty ? tyouthAbout(tx) : "",
     sndAbout: S(e.sndAbout), evAbout: S(e.evAbout),
   };
   const whoWords = {
@@ -283,6 +287,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     farm: fw.who, // the Farm House Night (the booking app's fhWho, 2026-11-13)
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."), // the KAUST Triathlon (the booking app's ktWho, 2026-11-22)
     t100r: t1w?.whoLong, // the Saudi Arabia T100 race, open to everyone since 2026-12-10 (the booking app's t1Who)
+    tyouth: ty ? tyouthWho(tx) : undefined, // the Triathlon Youth Session: the national team, its tag's holders (2026-12-14)
     fri: fri ? friWho(tx) : undefined, // the Friday Ride: its tag's holders book it (the booking app's friWho, 2026-12-10)
   };
   // Victory Lap's races and divisions, in the booking app's words (vlRace_*, vlDiv_*)
@@ -603,6 +608,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       description: s.kind === "event" ? s.description ?? null : null,
       gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: !!s.fbk,
       ...(HERE.has(s.kind) ? {} : { handoff: bookingAt(book, EVENT_OF[s.kind], s.id) }),
+      // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
+      ...(s.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}),
     };
   };
   // a card kept with no dates (jcc, community: `always`) shows the page itself, never steps with no date to sign up for
