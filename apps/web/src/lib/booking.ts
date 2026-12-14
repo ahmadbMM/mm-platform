@@ -164,8 +164,9 @@ export const prevStep = (s: Pick<BookSession, "kind">, cur: Step): Step => {
 };
 /** A ride that gathers then sets off (the Saturday and National Day rides, and the Wednesday Community Ride, 2026-11-25). */
 export const gathers = (s: Pick<BookSession, "kind">) => s.kind === "saturday" || s.kind === "snd96" || s.kind === "wed" || s.kind === "fri";
-/** "I have my own bike" is offered on every community ride and the National Day ride (_ownOffered). */
-export const ownOffered = (s: Pick<BookSession, "community" | "kind">) => s.community || s.kind === "snd96";
+/** "I have my own bike" is offered on every community ride and the National Day ride (_ownOffered), never on the
+ *  Triathlon Youth Session: our bikes only (the user, 2026-12-14). */
+export const ownOffered = (s: Pick<BookSession, "community" | "kind">) => s.kind !== "tyouth" && (s.community || s.kind === "snd96");
 /** No Road Carbon on a community ride but Petromin, and the KAUST Triathlon's rental (_noCarbon, 2026-11-25). */
 export const noCarbon = (s: Pick<BookSession, "community" | "kind">) => s.community && s.kind !== "petromin" && s.kind !== "ktri";
 /** The Saturday ride's two groups (RIDE_GROUPS). */

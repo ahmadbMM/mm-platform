@@ -241,3 +241,11 @@ describe("the Triathlon Youth Session in the rebuilt Experiences", () => {
     expect(xpFacts(null, "en", { tyouth: true }).kinds.tyouth.about).toMatch(/^A training session for the national team/);
   });
 });
+
+describe("own bike", () => {
+  it("is never offered on the Triathlon Youth Session, still on other community rides", async () => {
+    const { ownOffered } = await import("../booking");
+    expect(ownOffered({ community: true, kind: "tyouth" })).toBe(false);
+    expect(ownOffered({ community: true, kind: "wed" })).toBe(true);
+  });
+});
