@@ -20,7 +20,9 @@ import { resolvePage } from "@/lib/content";
 import { bookingAt } from "@/lib/event-info";
 import { FIX_PAGES } from "@/lib/fix-pages";
 import { bookingLink, localHref } from "@/lib/links";
-import { loadRides, timesText } from "@/lib/rides";
+import { timesText } from "@/lib/rides";
+import { ridesForViewer } from "@/lib/rides-viewer";
+import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import { ktbOfferDate } from "@/lib/ktbus";
@@ -62,7 +64,7 @@ export default async function XpBookPage({ params }: Params) {
   if (s.out) redirect(s.out);
   if (!at.kind.here) redirect(bookingAt(bookingLink(S(c.hero.bookHref), locale), at.kind.card, s.id));
   if (!s.bookable) redirect(s.href);
-  const rides = await loadRides();
+  const rides = await ridesForViewer(); // the account's own tag-gated dates too (the Triathlon Youth Session: lib/tyouth.ts)
   const ride = rides?.sessions.find((x) => x.id === s.id);
   if (!ride) redirect(s.href);
 
@@ -81,7 +83,7 @@ export default async function XpBookPage({ params }: Params) {
   // transport date is open to book; its own address, as every date's
   // (lib/ktbus.ts ktbOfferDate: a member alone, the transport found by its kind, open, before the bus leaves)
   const bus = ride.kind === "ktri" ? ktbOfferDate(xp.sessions, { member: xp.viewer.member }, xp.nowMs) : null;
-  const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typesFull: full })] }];
+  const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typesFull: full, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
   const biz = bizOf(xp.content);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
   const typeNames = {

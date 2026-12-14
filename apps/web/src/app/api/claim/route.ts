@@ -1,6 +1,7 @@
 import { BLOOD_NAME, bloodName } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { serverL } from "@/i18n/dicts";
@@ -41,8 +42,8 @@ export async function GET(req: Request) {
     // the ride by name, as every page of the site names it (lib/rides.ts sessionName)
     const content = await loadSiteContent();
     const L = asLocale(locale);
-    const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), blood: bloodName(serverL(locale)), farm: farmName(serverL(locale)), fri: friName(serverL(locale)), t100r: t100Name(serverL(locale)) };
-    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, t100r: T100_NAME };
+    const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), blood: bloodName(serverL(locale)), farm: farmName(serverL(locale)), fri: friName(serverL(locale)), tyouth: tyouthName(serverL(locale)), t100r: t100Name(serverL(locale)) };
+    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
     const kind = rideKind({ ride_kind: got.session.ride_kind, event_kind: got.session.event_kind });
     view.title = sessionName({ kind, title: view.title }, names, enNames, L !== "en") || view.title || "Micromobility";
     view.bikes = !isNonBike(kind);

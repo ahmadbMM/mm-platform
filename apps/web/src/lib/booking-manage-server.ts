@@ -12,7 +12,7 @@ import { bookingEntries, liveSession, rpcCall, waitlistRefused, waiverVersionFor
 import { bizOf, loadFares } from "./biz";
 import { siteBookingWindow, notOpenYet } from "./booking-window";
 import { mfHeld } from "./members-first";
-import { loadRides, placesTaken, sessionRows, slotTimes, timesText, upcoming, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, SESSION_COLS_PUBLIC_AT, type RideSession } from "./rides";
+import { loadRides, placesTaken, taggedRides, withTagged, sessionRows, slotTimes, timesText, upcoming, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, SESSION_COLS_PUBLIC_AT, type RideSession } from "./rides";
 import { genderOk, sessionGender } from "./session-gender";
 import { loadSiteContent } from "./site";
 import { fmtClock, fmtDayDate } from "./tickets";
@@ -381,7 +381,9 @@ export async function moveTargets(acct: Session, from: string, locale: string, w
   const c = await moveContext(acct, from, f);
   if ("ok" in c) return c;
   const now = nowRiyadh(), nowMs = Date.now();
-  const [fromRow, rides, content] = await Promise.all([sessionRow(acct, from, f), loadRides(f), loadSiteContent()]);
+  // the account's own tag-gated dates too (the Triathlon Youth Session, lib/tyouth.ts): a holder's booking moves between them
+  const [fromRow, pub, tagged, content] = await Promise.all([sessionRow(acct, from, f), loadRides(f), taggedRides(acct, f), loadSiteContent()]);
+  const rides = withTagged(pub, tagged);
   if (!fromRow) return fail("generic");
   const fs = liveSession(fromRow, "0000-00-00");
   // the National Day ride is never moved, in or out; nor a ride staff approve

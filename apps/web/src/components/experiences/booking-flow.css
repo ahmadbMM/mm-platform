@@ -118,6 +118,10 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-pill.on::before { content: ""; position: absolute; top: 8px; inset-inline-start: 8px; width: 8px; height: 8px; border-radius: 50%; background: #1a1919; }
 .bk-pill-n { overflow-wrap: anywhere; }
 .bk-pill-p { font-size: 13px; font-weight: 500; opacity: .7; font-variant-numeric: tabular-nums; }
+/* the Triathlon Youth Session (lib/tyouth.ts): the type's fare crossed out, then "Free · 100% discount" */
+.bk-pill-struck { opacity: 1; }
+.bk-pill-struck s { opacity: .6; }
+.bk-pill-struck > span { font-weight: 700; color: #006c35; }
 .bk-info { flex: 0 0 40px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; padding: 0; margin-inline-start: -1px; background: #fff; color: #4a4843;
   border: 1px solid rgba(26, 25, 25, .24); border-radius: 10px; border-start-start-radius: 0; border-end-start-radius: 0; cursor: pointer; }
 .bk-info:hover { color: #1a1919; background: #f4f1ea; }

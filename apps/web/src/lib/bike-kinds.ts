@@ -9,7 +9,7 @@ import type { RideKind } from "./rides";
 // Plain logic, so it can be tested.
 
 /** The kinds ridden on a bike (the booking app's KIND_TRAITS). */
-export const BIKE_KINDS: ReadonlySet<RideKind> = new Set<RideKind>(["jcc", "saturday", "petromin", "snd96", "wed", "fri"]); // the Wednesday Community Ride (2026-11-25), the Friday Ride (2026-12-06)
+export const BIKE_KINDS: ReadonlySet<RideKind> = new Set<RideKind>(["jcc", "saturday", "petromin", "snd96", "wed", "fri", "tyouth"]); // the Wednesday Community Ride (2026-11-25), the Friday Ride (2026-12-06), the Triathlon Youth Session (2026-12-14)
 /** The kinds without a bike (the same list as lib/rides.ts rideKind's, lib/event-info.ts rentsBikes). */
 export const NON_BIKE_KINDS: ReadonlySet<string> = new Set<RideKind>(["swim", "workshop", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "ktbus", "t100r"]);
 /** A session id the booking app gives a kind without a bike (its _sessIdSuffix: '-tw' the workshop, '-ev' an

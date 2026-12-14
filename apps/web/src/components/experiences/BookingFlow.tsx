@@ -1162,9 +1162,11 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
               // booking app's typeFullPill)
               const shut = !on && !!sel.typesFull?.includes(ty);
               const showPrice = !free && sel.seat == null && ty !== "Own";
+              // the Triathlon Youth Session (lib/tyouth.ts): the type's fare crossed out, then "Free · 100% discount"
+              const struck = !!sel.struckFree && ty !== "Own";
               const pill = (
                 <button type="button" className={`bk-pill${on ? " on" : ""}${shut ? " shut" : ""}`} role="radio" aria-checked={on} aria-disabled={shut || undefined} tabIndex={n === tstop ? 0 : -1} data-ty={ty} onClick={() => { if (!shut) setType(i, ty); }}>
-                  <span className="bk-pill-n">{pillName(ty)}</span>{shut ? <span className="bk-pill-p">{m.typeFullPill}</span> : showPrice && <span className="bk-pill-p"><Money n={prices[ty] ?? 0} word={word} /></span>}
+                  <span className="bk-pill-n">{pillName(ty)}</span>{shut ? <span className="bk-pill-p">{m.typeFullPill}</span> : struck ? <span className="bk-pill-p bk-pill-struck"><s><Money n={prices[ty] ?? 0} word={word} /></s> <span>{sel.struckFree}</span></span> : showPrice && <span className="bk-pill-p"><Money n={prices[ty] ?? 0} word={word} /></span>}
                 </button>
               );
               return BIKE_IMG[ty] ? (

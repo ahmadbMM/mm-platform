@@ -296,7 +296,7 @@ export function resolveXp(sessions: readonly XpSession[], slug: string, dateSlug
  *  Ride), only while they are listed a date of it - nothing names those before that. Every other kind keeps its page between
  *  dates. */
 export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin">): boolean =>
-  xpSeenBy(at.kind, v) && (at.dates.length > 0 || at.kind.nameKey !== null);
+  xpSeenBy(at.kind, v) && (at.dates.length > 0 || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
 
 /** Where an old address goes (/experiences?ev=<card>&session=<id>): the date's own address when the visitor is listed
  *  it; else, for a card that is one kind the visitor may see, that kind's page on the day the id starts with (which says

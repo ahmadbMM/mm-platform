@@ -32,6 +32,7 @@ import { accountSchema } from "@/content/pages/account";
 import { bloodName, bloodWords, BLOOD_NAME } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
 import { isT100Id, isT100Relay, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
@@ -142,8 +143,8 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const payOnline = payCfg.enabled && payReady();
   const d = resolvePage(experiencesSchema, content, L).dates;
   // (the Farm House Night's name is the server's, content/farm-words.ts: on a member's own ticket)
-  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), t100r: t100Name(tx) };
-  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, t100r: T100_NAME };
+  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), t100r: t100Name(tx) };
+  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
   const ticketText = serverLocalize(TICKET, locale);
   const typeName = (ty: string) => (TYPE_NAME[ty] ? tx(TYPE_NAME[ty].en, TYPE_NAME[ty].ar) : ty);
   const groups = ticketGroups(rows, today);
