@@ -65,7 +65,25 @@ export const rideWord = (kind: string | null | undefined, sessionId?: string | n
 export const ratingNoBike = (ownBike: boolean, s: { kind?: string; bikes?: boolean } | null | undefined, sessionId: string): boolean =>
   ownBike || (s ? s.bikes === false || isNonBike(s.kind, sessionId) : isNonBike(null, sessionId));
 
+/** The Saturday ride's rating in two (the user, 2026-12-15; the booking app's g.part): until the session's restaurant time
+ *  (bike_slots._bfr, 10:30 when staff set none) the ride alone ("ride"); from then on the restaurant alone ("bf") for a
+ *  rider who rated the ride, and the whole form (no part) for one who did not. All of it is one rating_detail: one with
+ *  neither a breakfast score nor skip_bf is a rating whose restaurant is still to ask. */
+export type RatingPart = "ride" | "bf";
+export const BFR_DEF = "10:30";
+export function bfRateOf(slots: unknown): string {
+  let o: unknown = slots;
+  if (typeof o === "string") { try { o = JSON.parse(o); } catch { return BFR_DEF; } }
+  const v = o && typeof o === "object" ? (o as { _bfr?: unknown })._bfr : null;
+  return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : BFR_DEF;
+}
+/** The restaurant's time has come: `clock` is riyadhClock's "YYYY-MM-DDTHH:MM". */
+export const bfRateDue = (date: string, hm: string | undefined, clock: string): boolean => clock >= `${date}T${hm ?? BFR_DEF}`;
+/** The form's groups this part asks. */
+export const partGroups = (form: RatingForm, part?: RatingPart | null) => RG_FORMS[form].filter(([k]) => !part || (k === "breakfast") === (part === "bf"));
+
 export type TreeOpts = {
+  part?: RatingPart | null;
   noBike?: boolean; skipBf?: boolean;
   /** The scores so far: a group at or under `low` opens its RG_IF_LOW parts. */
   s?: Record<string, unknown>;
@@ -79,7 +97,7 @@ export type TreeOpts = {
 export function questionTree(form: RatingForm, o: TreeOpts = {}): Array<[string, string[]]> {
   const low = o.low ?? rgLowFor(form);
   const out: Array<[string, string[]]> = [];
-  for (const [k, sub] of RG_FORMS[form]) {
+  for (const [k, sub] of partGroups(form, o.part)) {
     if ((o.noBike && k === "bike") || (o.skipBf && k === "breakfast")) continue;
     const v = o.s?.[k];
     const isLow = typeof v === "number" && v >= 1 && v <= low;
@@ -137,8 +155,9 @@ export function cleanRating(body: unknown, low: number = RG_LOW, careLow: number
   if (b.form !== "rental" && b.form !== "social") return null;
   const form: RatingForm = b.form;
   low = rgLowFor(form, low);
-  const skipBf = form === "social" && b.skipBf === true;
-  const any = new Set(RG_FORMS[form].flatMap(([k, sub]) => [k, ...sub]).filter((k) => !(skipBf && BREAKFAST_KEYS.has(k))));
+  const part: RatingPart | null = form === "social" && b.part === "ride" ? "ride" : null; // the ride alone (2026-12-15)
+  const skipBf = form === "social" && !part && b.skipBf === true;
+  const any = new Set(partGroups(form, part).flatMap(([k, sub]) => [k, ...sub]).filter((k) => !(skipBf && BREAKFAST_KEYS.has(k))));
   const sIn = isObj(b.s) ? b.s : {}, whyIn = isObj(b.why) ? b.why : {};
   const s: Record<string, number> = {}, why: Record<string, string> = {};
   for (const [k, v] of Object.entries(sIn).slice(0, 20)) {
@@ -148,7 +167,7 @@ export function cleanRating(body: unknown, low: number = RG_LOW, careLow: number
     s[k] = n;
   }
   // A part whose group scored high was not asked (RG_IF_LOW, 2026-11-18): a page from before sends it, and it is dropped.
-  const asked = new Set(questionKeys(form, { skipBf, s, low }));
+  const asked = new Set(questionKeys(form, { part, skipBf, s, low }));
   for (const k of Object.keys(s)) if (!asked.has(k)) delete s[k];
   for (const [k, v] of Object.entries(whyIn).slice(0, 20)) {
     const w = cleanText(v, REASON_MAX);
@@ -168,6 +187,34 @@ export function cleanRating(body: unknown, low: number = RG_LOW, careLow: number
   };
   return { entryId: b.entryId, patch: { rating_bike: s.bike ?? s.ride_bike ?? null, rating_exp: exp, feedback: note, rating_detail: detail } };
 }
+
+/** The restaurant's part as the browser sent it ({entryId, form: "social", part: "bf", s, why, skipBf}), checked as
+ *  cleanRating checks the whole; null when it is not one. */
+export type BfAnswer = { s: Record<string, number>; why: Record<string, string>; skip_bf?: true };
+export function cleanBf(body: unknown, low: number = RG_LOW): { entryId: string; bf: BfAnswer } | null {
+  const b = isObj(body) ? body : null;
+  if (!b || b.part !== "bf" || b.form !== "social" || typeof b.entryId !== "string" || !ENTRY_ID.test(b.entryId)) return null;
+  if (b.skipBf === true) return { entryId: b.entryId, bf: { s: {}, why: {}, skip_bf: true } };
+  const sIn = isObj(b.s) ? b.s : {}, whyIn = isObj(b.why) ? b.why : {}, s: Record<string, number> = {}, why: Record<string, string> = {};
+  const first = score(sIn.breakfast);
+  if (first === null) return null;
+  for (const k of questionKeys("social", { part: "bf", s: { breakfast: first }, low })) {
+    const n = score(sIn[k]), w = cleanText(whyIn[k], REASON_MAX);
+    if (n === null || (n <= low && !w)) return null;
+    s[k] = n;
+    if (n <= low) why[k] = w;
+  }
+  return { entryId: b.entryId, bf: { s, why } };
+}
+/** The stored rating with the restaurant's answers beside the ride's, or null when there is no ride rating still
+ *  waiting for them. */
+export function withBf(detail: unknown, bf: BfAnswer): RatingDetail | null {
+  if (!bfOpen(detail)) return null;
+  const d = detail as RatingDetail;
+  return { ...d, s: { ...d.s, ...bf.s }, why: { ...(d.why ?? {}), ...bf.why }, ...(bf.skip_bf ? { skip_bf: true as const } : {}) };
+}
+/** A Saturday ride's rating whose restaurant is still to ask. */
+export const bfOpen = (d: unknown): boolean => isObj(d) && d.form === "social" && isObj(d.s) && d.s.breakfast == null && !d.skip_bf;
 
 /** Where the Google Wallet passes are made, the rider's session token going with the request: the
  *  booking app's own origin, fixed in the code (BOOKING_URL). Never the address staff can edit
@@ -221,3 +268,10 @@ export function unratedRides(rows: Array<Record<string, unknown>>, today: string
  *  oldest unrated ride from RATE_FROM to today, or null. */
 export const pendingRating = (rows: Array<Record<string, unknown>>, today: string): UnratedRide | null =>
   unratedRides(rows, today).find((r) => r.date >= RATE_FROM) ?? null;
+
+/** The account's rated Saturday rides whose restaurant is still to ask, oldest first, the ride closed by staff or not.
+ *  Whether each one's time has come is the session's to say (bfRateDue). */
+export const bfWaiting = (rows: Array<Record<string, unknown>>, today: string): UnratedRide[] =>
+  rows.filter((r) => (r.status === "done" || r.status === "active") && typeof r.id === "string" && ENTRY_ID.test(r.id) && /^\d{4}-\d{2}-\d{2}$/.test(dayOf(r)) && dayOf(r) <= today && bfOpen(r.rating_detail))
+    .map((r) => ({ entryId: S(r.id), sessionId: S(r.session_id) || dayOf(r), date: dayOf(r), ownBike: r.type_preference === "Own" }))
+    .sort((a, b) => a.date.localeCompare(b.date));

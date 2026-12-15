@@ -8,7 +8,7 @@ import { serverL } from "@/i18n/dicts";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { accountBookings, rpcServer } from "@/lib/account";
 import { asLocale, resolvePage } from "@/lib/content";
-import { formOf, pendingRating, ratingNoBike, rideWord } from "@/lib/rating";
+import { bfRateDue, bfWaiting, formOf, pendingRating, ratingNoBike, rideWord, type RatingPart } from "@/lib/rating";
 import { tmAboutOfKind } from "@/lib/testimonials";
 import { kindNames, sessionName } from "@/lib/rides";
 import { cookieValue } from "@/lib/live";
@@ -38,11 +38,15 @@ export async function GET(req: Request) {
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);
   const locale = new URL(req.url).searchParams.get("locale") || "en";
   const rows = await accountBookings(acct);
-  const gate = pendingRating(rows, riyadhClock(new Date()).slice(0, 10));
-  if (!gate) return json({ signedIn: true, pending: null });
+  const clock = riyadhClock(new Date()), ride = pendingRating(rows, clock.slice(0, 10));
+  // no ride to rate: a rated Saturday ride whose restaurant is still to ask, once its session's time has come (2026-12-15)
+  const bf = ride ? [] : bfWaiting(rows, clock.slice(0, 10)).slice(0, 5);
+  if (!ride && !bf.length) return json({ signedIn: true, pending: null });
   const L = asLocale(locale), tx = serverL(locale);
   // the session as the account sees it (its token): a private ride keeps its name and its kind's form
-  const [sessions, content] = await Promise.all([loadTicketSessions([gate.sessionId], acct), loadSiteContent()]);
+  const [sessions, content] = await Promise.all([loadTicketSessions(ride ? [ride.sessionId] : bf.map((r) => r.sessionId), acct), loadSiteContent()]);
+  const gate = ride ?? bf.find((r) => bfRateDue(r.date, sessions.get(r.sessionId)?.bfRate, clock));
+  if (!gate) return json({ signedIn: true, pending: null });
   const s0 = sessions.get(gate.sessionId);
   // a breakfast spot for community members only is named to a member alone (bike_slots._bfm, 2026-11-13; bfForRows)
   // and a Saturday ride's only to a rider who was checked in on it, or let in by staff (2026-12-11; bfIn)
@@ -58,7 +62,8 @@ export async function GET(req: Request) {
       entryId: gate.entryId,
       name: s ? sessionName(s, names, enNames, L !== "en") : word === "ride" ? tx("Ride", "جولة") : tx("Session", "الفعالية"),
       when: fmtDayDate(gate.date, locale),
-      form: formOf(s?.kind),
+      form: ride ? formOf(s?.kind) : "social",
+      part: (!ride ? "bf" : formOf(s?.kind) === "social" && !bfRateDue(gate.date, s0?.bfRate, clock) ? "ride" : null) satisfies RatingPart | null,
       noBike,
       run: word === "run",
       session: word === "session",

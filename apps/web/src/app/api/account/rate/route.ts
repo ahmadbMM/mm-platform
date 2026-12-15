@@ -1,7 +1,7 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
-import { rpcServer } from "@/lib/account";
+import { readBookings, rpcServer } from "@/lib/account";
 import { cookieValue } from "@/lib/live";
-import { cleanRating } from "@/lib/rating";
+import { cleanBf, cleanRating, withBf } from "@/lib/rating";
 import { bizOf } from "@/lib/biz";
 import { loadSiteContent } from "@/lib/site";
 
@@ -22,6 +22,19 @@ export async function POST(req: Request) {
   // A rating at all (no reason asked of any score yet), before the site's content is read; then
   // checked again with the booking app's rg_low: a score at or under it needs its reason (Settings >
   // Business, lib/biz.ts).
+  // The restaurant alone (part "bf", 2026-12-15), put beside the ride's answers already stored: those are read back here,
+  // never taken from the page.
+  if ((body as { part?: unknown } | null)?.part === "bf") {
+    const ans = cleanBf(body, 0) && cleanBf(body, bizOf(await loadSiteContent()).rgLow);
+    if (!ans) return json({ ok: false, error: "invalid" }, 400);
+    const mine = await readBookings(acct);
+    if (!mine) return json({ ok: false, error: "generic" }, 502);
+    const detail = withBf(mine.find((x) => x.id === ans.entryId)?.rating_detail, ans.bf);
+    if (!detail) return json({ ok: false, error: "refused" }, 409);
+    const w = await rpcServer<unknown>("customer_booking_update", { p_id: acct.id, p_token: acct.token, p_entry_id: ans.entryId, p_patch: { rating_detail: detail } });
+    if (w.status === 0 || w.status >= 500) return json({ ok: false, error: "generic" }, 502);
+    return w.status >= 400 || w.data === false ? json({ ok: false, error: "refused" }, 409) : json({ ok: true });
+  }
   if (!cleanRating(body, 0)) return json({ ok: false, error: "invalid" }, 400);
   // Care (2026-12-03): what went wrong is kept under a score at or under care_low, as the booking app keeps it
   const biz = bizOf(await loadSiteContent());

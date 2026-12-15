@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WALLET_ORIGIN, cleanRating, formOf, isRated, isRun, pendingRating, questionKeys, ratingErrors, relayStatus, rgLowFor, unratedRides } from "../rating";
+import { WALLET_ORIGIN, cleanRating, formOf, isRated, isRun, pendingRating, questionKeys, ratingErrors, relayStatus, rgLowFor, unratedRides, bfRateOf, cleanBf, withBf } from "../rating";
 import { ticketSession } from "../tickets";
 import { resetSessionColumns } from "../rides";
 import { POST as rate } from "../../app/api/account/rate/route";
@@ -332,6 +332,63 @@ describe("api/account/pending-rating", () => {
     expect((await (await get("en")).json()).pending).toMatchObject({ form: "social", restaurant: null });
     vi.stubGlobal("fetch", db({ ...sat, event_kind: null, ride_kind: null, needs_approval: null }));
     expect((await (await get("en")).json()).pending).toMatchObject({ form: "rental", restaurant: null });
+  });
+});
+
+// The Saturday ride's rating in two (the user, 2026-12-15): the ride alone until the session's restaurant time, then the
+// restaurant alone for a rider who rated the ride, the whole form for one who did not.
+describe("the restaurant apart from the ride", () => {
+  const RODE = { form: "social", s: { ride: 10, ride_bike: 9, overall: 10 }, why: {} };
+  it("splits the questions and writes the ride's without the breakfast", () => {
+    expect(questionKeys("social", { part: "ride" })).toEqual(["ride", "ride_bike", "overall"]);
+    expect(questionKeys("social", { part: "bf" })).toEqual(["breakfast"]);
+    expect(questionKeys("social")).toEqual(["ride", "ride_bike", "breakfast", "overall"]);
+    expect(cleanRating({ entryId: "q1", form: "social", part: "ride", s: { ...RODE.s, breakfast: 9 } })!.patch).toMatchObject({ rating_exp: 10, rating_bike: 9, rating_detail: RODE });
+    expect(cleanRating({ entryId: "q1", form: "social", s: RODE.s })).toBeNull(); // the whole form still wants the breakfast
+  });
+  it("reads the session's own time, 10:30 when staff set none", () => {
+    expect([bfRateOf('{"_bfr":"11:15"}'), bfRateOf({ _bfr: "9:5" }), bfRateOf(null), bfRateOf("x")]).toEqual(["11:15", "10:30", "10:30", "10:30"]);
+  });
+  it("checks the restaurant's answers and puts them beside the ride's, once", () => {
+    const b = (x: object) => cleanBf({ entryId: "q1", form: "social", part: "bf", ...x });
+    expect(b({ s: { breakfast: 9, ride: 1 } })).toEqual({ entryId: "q1", bf: { s: { breakfast: 9 }, why: {} } });
+    expect(b({ s: { breakfast: 6 }, why: { breakfast: "Cold" } })).toBeNull(); // a low one wants its parts
+    expect(b({ skipBf: true })).toEqual({ entryId: "q1", bf: { s: {}, why: {}, skip_bf: true } });
+    expect(withBf(RODE, { s: { breakfast: 9 }, why: {} })).toEqual({ ...RODE, s: { ...RODE.s, breakfast: 9 } });
+    expect(withBf({ ...RODE, s: { ...RODE.s, breakfast: 4 } }, { s: { breakfast: 9 }, why: {} })).toBeNull();
+    expect(withBf(null, { s: { breakfast: 9 }, why: {} })).toBeNull();
+  });
+  describe("the two routes", () => {
+    beforeEach(() => { resetSiteContent(); resetSessionColumns(); vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); vi.useFakeTimers({ toFake: ["Date"] }); });
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+    const row = (x: object = {}) => ({ id: "q1", session_id: "s1", session_date: "2026-12-19", status: "done", queue_num: 1, type_preference: "Road", rating_detail: null, ...x });
+    const sess = (slots: string) => ({ id: "s1", session_date: "2026-12-19", event_kind: "community", ride_kind: "saturday", needs_approval: true, bike_slots: slots, status: "closed" });
+    const asks = async (hm: string, r: object, slots = '{"_time":"06:00 - 06:30"}') => {
+      vi.setSystemTime(new Date(`2026-12-19T${hm}:00+03:00`));
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => (url.includes("/rpc/my_bookings") ? json([r]) : url.includes("/rpc/list_sessions?") ? json([sess(slots)]) : json([]))));
+      const p = (await (await pendingGet(new Request("https://micromobility.sa/api/account/pending-rating?locale=en", { headers: HEADERS }))).json()).pending;
+      return p && [p.form, p.part];
+    };
+    it("asks at the session's time, and the whole form of a rider who had not rated the ride", async () => {
+      expect(await asks("10:29", row())).toEqual(["social", "ride"]);
+      expect(await asks("10:30", row())).toEqual(["social", null]);
+      const rated = row({ rating_detail: RODE, rating_exp: 10, status: "active" });
+      expect(await asks("10:29", rated)).toBeNull();
+      expect(await asks("10:30", rated)).toEqual(["social", "bf"]);
+      expect(await asks("11:00", rated, '{"_time":"06:00 - 06:30","_bfr":"11:15"}')).toBeNull();
+      expect(await asks("11:15", rated, '{"_time":"06:00 - 06:30","_bfr":"11:15"}')).toEqual(["social", "bf"]);
+      expect(await asks("12:00", row({ rating_detail: { ...RODE, skip_bf: true } }))).toBeNull();
+    });
+    it("saves the restaurant's answers beside the stored ride's, and sends nothing else", async () => {
+      const f = vi.fn(async (...[url]: [string, RequestInit?]) => (url.includes("/rpc/my_bookings") ? json([row({ rating_detail: RODE })]) : url.includes("/rpc/") ? json(true) : json([])));
+      vi.stubGlobal("fetch", f);
+      const send = (x: object) => post(rate, "/api/account/rate", { entryId: "q1", form: "social", part: "bf", ...x });
+      expect((await send({ s: { breakfast: 9 } })).status).toBe(200);
+      const call = f.mock.calls.find((c) => c[0].includes("customer_booking_update"))!;
+      expect(JSON.parse(String(call[1]!.body)).p_patch).toEqual({ rating_detail: { ...RODE, s: { ...RODE.s, breakfast: 9 } } });
+      expect((await send({ entryId: "other", s: { breakfast: 9 } })).status).toBe(409); // not this account's booking
+      expect((await send({})).status).toBe(400);
+    });
   });
 });
 

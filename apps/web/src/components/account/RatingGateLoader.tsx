@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import RatingGate from "./RatingGate";
 import FixGateLoader from "./FixGateLoader";
 import { RATE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
-import type { RatingForm as Form } from "@/lib/rating";
+import type { RatingForm as Form, RatingPart } from "@/lib/rating";
 
 // The post-ride rating on every page (the owner, 2026-10-03: "open whenever a customer opens the
 // website or signs in immediately"). The account cookie is HttpOnly, so the page cannot tell who is
@@ -27,6 +27,7 @@ import type { RatingForm as Form } from "@/lib/rating";
 // Care (2026-12-03, lib/care.ts): `careLow`, `askBooked` and `googleReviewUrl` go to the pop-up (RatingGate); an answer
 // without them reads as the defaults (6, not asked, no Google line).
 type Pending = {
+  part?: RatingPart | null; // the Saturday ride alone or its restaurant alone (2026-12-15)
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
   careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null;
 };
@@ -69,5 +70,5 @@ export default function RatingGateLoader({ locale }: { locale: string }) {
   }, [path, locale, pending, round, retry]);
 
   if (!pending) return clear ? <FixGateLoader locale={locale} /> : null;
-  return <RatingGate key={pending.entryId} {...pending} onDone={() => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); }} />;
+  return <RatingGate key={`${pending.entryId}-${pending.part ?? ""}`} {...pending} onDone={() => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); }} />;
 }

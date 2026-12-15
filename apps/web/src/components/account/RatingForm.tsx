@@ -4,7 +4,7 @@ import "./rating.css";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useL, useTxLocale } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
-import { NOTE_MAX, REASON_MAX, RG_FORMS, RG_IF_LOW, RG_LOW, questionKeys, questionTree, ratingErrors, rgLowFor, type RatingForm as Form } from "@/lib/rating";
+import { NOTE_MAX, REASON_MAX, RG_IF_LOW, RG_LOW, partGroups, questionKeys, questionTree, ratingErrors, rgLowFor, type RatingForm as Form, type RatingPart } from "@/lib/rating";
 import { ratingWords, type RatingWords } from "./RatingForm.words";
 import { CARE_CAUSES, CARE_LOW, anyLow, isLowRating, type CareCause } from "@/lib/care";
 import { careWords } from "@/components/care/Care.words";
@@ -26,6 +26,8 @@ import { careWords } from "@/components/care/Care.words";
 // opening to send go with it. onRated says whether the rating is low (lib/care.ts isLowRating), for the thank-you.
 type Props = {
   entryId: string; form: Form; noBike: boolean;
+  /** The Saturday ride alone or its restaurant alone (2026-12-15, lib/rating.ts RatingPart); left out, the whole form. */
+  part?: RatingPart | null;
   /** The restaurant the ride's breakfast was at, by name in the page's language (lib/tickets.ts
    *  breakfastFor: the Arabic name on the Arabic page when it has one); null or left out, the
    *  heading stays "Breakfast". */
@@ -51,7 +53,7 @@ type Props = {
 /** Whole seconds since the form opened (secs); null before it has. */
 const secsSince = (from: number): number | null => (from ? Math.round((Date.now() - from) / 1000) : null);
 
-export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, careLow = CARE_LOW, askBooked = false, run, session, onRated, footer }: Props) {
+export default function RatingForm({ entryId, form, noBike, part, restaurant, rgLow, careLow = CARE_LOW, askBooked = false, run, session, onRated, footer }: Props) {
   const low = rgLowFor(form, rgLow ?? RG_LOW);
   const locale = useTxLocale();
   const t = ratingWords(locale), cw = careWords(locale);
@@ -71,11 +73,11 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, c
   // a card), and an id must name one element only.
   const inst = useId();
   const id = (k: string) => `rg${inst}-${entryId}-${k}`;
-  const opts = { noBike, skipBf, s, low };
+  const opts = { part, noBike, skipBf, s, low };
   const tree = questionTree(form, opts);
   // "What went wrong?" shows on a low score of a question still asked: the same rule the send uses, so a pick on screen
   // is never dropped (bug hunt 2026-12-09: a low breakfast score kept the chips after "I did not stay for breakfast")
-  const askedLow = anyLow(Object.fromEntries(questionKeys(form, opts).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])), careLow);
+  const askedLow = part !== "bf" && anyLow(Object.fromEntries(questionKeys(form, opts).filter((k) => s[k] !== undefined).map((k) => [k, s[k]])), careLow);
   // A question's heading. The breakfast box's names the restaurant, the name where the language puts
   // it and in its own direction (a <bdi>): a name in English reads right on an Arabic page, and an
   // Arabic one on any other.
@@ -128,11 +130,12 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, c
       const r = await fetch("/api/account/rate", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          entryId, form, s: sent, why: reasons, skipBf: form === "social" && skipBf, note: note.trim(),
+          entryId, form, ...(part ? { part } : {}), s: sent, why: reasons, skipBf: form === "social" && skipBf, note: note.trim(),
           ...(anyLow(sent, careLow) && causes.length ? { causes } : {}), ...(askBooked && gotBooked !== null ? { gotBooked } : {}), ...(secs !== null ? { secs } : {}),
         }),
       });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (b.ok && part === "bf") { onRated({ ...t, thanks: skipBf ? t.thanks : t.bf.thanks }, { score: 0, note: "", low: false }); return; }
       if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim(), low: isLowRating(form, sent, careLow) }); return; }
       setFail(t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
     } catch {
@@ -168,7 +171,7 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, c
   return (
     <form className="rg-form" onSubmit={submit} noValidate>
       <div className="rg-list">
-        {RG_FORMS[form].flatMap(([k, sub]) => [k, ...sub.filter((x) => !RG_IF_LOW.has(x))]).map((k) => {
+        {partGroups(form, part).flatMap(([k, sub]) => [k, ...sub.filter((x) => !RG_IF_LOW.has(x))]).map((k) => {
           const q = tree.find((x) => x[0] === k);
           const skip = k === "breakfast" ? (
             <button type="button" className={`rg-skip${skipBf ? " on" : ""}`} aria-pressed={skipBf} onClick={() => setSkipBf((x) => !x)}>
@@ -201,7 +204,7 @@ export default function RatingForm({ entryId, form, noBike, restaurant, rgLow, c
           </div>
         </div>
       )}
-      <label className="rr-note">{t.note}<textarea value={note} onChange={(ev) => setNote(ev.target.value)} maxLength={NOTE_MAX} rows={3} /></label>
+      {part !== "bf" && <label className="rr-note">{t.note}<textarea value={note} onChange={(ev) => setNote(ev.target.value)} maxLength={NOTE_MAX} rows={3} /></label>}
       {fail && <p className="ac-err" role="alert">{fail}</p>}
       <button type="submit" className="rr-send" disabled={busy}>{busy ? t.sending : t.send}</button>
       {footer}
