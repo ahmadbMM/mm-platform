@@ -7,12 +7,12 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "./account-core";
 import { cookieValue } from "./live";
 import { withinLimit } from "./rate-limit";
-import { maxRiders, needsBike, partyRide, refusalOf, typeOptions, type BookSession, type Refusal, type Rider } from "./booking";
-import { bookingEntries, liveSession, rpcCall, waitlistRefused, waiverVersionFor, type LiveSession, type RpcAnswer } from "./booking-server";
+import { maxRiders, needsBike, partyRide, refusalOf, typeOptions, waitPlan, type BookSession, type Refusal, type Rider } from "./booking";
+import { bookingEntries, liveSession, rpcCall, typesLeft, waitlistRefused, waiverVersionFor, type LiveSession, type RpcAnswer } from "./booking-server";
 import { bizOf, loadFares } from "./biz";
 import { siteBookingWindow, notOpenYet } from "./booking-window";
 import { mfHeld } from "./members-first";
-import { loadRides, placesTaken, taggedRides, withTagged, sessionRows, slotTimes, timesText, upcoming, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, SESSION_COLS_PUBLIC_AT, type RideSession } from "./rides";
+import { loadRides, placesTaken, taggedRides, withTagged, sessionRows, slotTimes, timesText, typeCounts, typeLeftOf, upcoming, waitingByType, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, SESSION_COLS_OUT, SESSION_COLS_PUBLIC_AT, SESSION_COLS_SVC, type RideSession } from "./rides";
 import { genderOk, sessionGender } from "./session-gender";
 import { loadSiteContent } from "./site";
 import { fmtClock, fmtDayDate } from "./tickets";
@@ -40,7 +40,7 @@ async function sessionRow(acct: Session, id: string, f: typeof fetch): Promise<R
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key || !ID.test(id)) return null;
   try {
-    const rows = await sessionRows(f, url, key, `id=eq.${id}`, SESS_COLS, Date.now(), { optional: [SESSION_COLS_GENDER, SESSION_COLS_CLOSED, SESSION_COLS_PUBLIC_AT, "addons"], account: acct });
+    const rows = await sessionRows(f, url, key, `id=eq.${id}`, SESS_COLS, Date.now(), { optional: [SESSION_COLS_GENDER, SESSION_COLS_CLOSED, SESSION_COLS_PUBLIC_AT, SESSION_COLS_OUT, SESSION_COLS_SVC, "addons"], account: acct });
     return Array.isArray(rows) && rows[0] && typeof rows[0] === "object" ? (rows[0] as Row) : null;
   } catch { return null; }
 }
@@ -141,7 +141,9 @@ export async function manageContext(acct: Session, sessionId: string, f: typeof 
     const every: string[] = typeOptions({ community: s.community, kind: s.kind, closedTypes: [] }, []);
     // a type staff hid from the account stays for the row that holds it (_regTyKept)
     for (const r of rows) if (every.includes(r.type) && !offered.includes(r.type)) offered.push(r.type);
-    types = offered.map((t) => ({ type: t, closed: s.closed.includes(t), price: s.free || s.seat != null || t === "Own" ? null : fares.price[t] ?? null }));
+    // the places each counted type has left: a rider added waits for a full one, a rider kept cannot change to it (2026-12-15)
+    const left = s.typePlaces ? await typesLeft(s, f) : {};
+    types = offered.map((t) => ({ type: t, closed: s.closed.includes(t), price: s.free || s.seat != null || t === "Own" ? null : fares.price[t] ?? null, ...(left[t] != null ? { left: left[t] } : {}) }));
   }
   // the add-ons the session sells (none on a free ride or one staff approve), and what the rows hold that it no longer does
   const sells = !s.free && !s.approval ? s.addons : [];
@@ -262,8 +264,11 @@ export async function editBooking(acct: Session, body: { session: string; key: s
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     const seats = bike ? plan.added.filter((r) => r.type !== "Own").length : plan.added.length;
     if (url && key && seats > 0) {
-      const [taken, wl] = await Promise.all([placesTaken(f, url, key, s.id, s.kind === "petromin"), waitlistCount(s.id, f)]);
-      if (waitlistRefused(s, seats, taken, wl)) return fail("waitlist_full");
+      const own = s.kind === "petromin";
+      const [all, wl, ty] = await Promise.all([placesTaken(f, url, key, s.id, own), waitlistCount(s.id, f), s.typePlaces && bike ? typeCounts(f, url, key, s.id, own) : null]);
+      // the riders added who wait for a full type, and the ones already waiting so, ask for no place on the ride (2026-12-15)
+      const waits = ty && !s.full ? waitPlan({ kind: s.kind, typeLeft: typeLeftOf(s, ty) }, plan.added.map((r) => ({ type: r.type as Rider["type"] }))).tw.filter(Boolean).length : 0;
+      if (waitlistRefused(s, seats, ty ? ty.taken - waitingByType(s, ty) : all, wl, waits)) return fail("waitlist_full");
     }
   }
   // the writes, as the app sends them: the rows kept, the rows removed, then the riders added (one call for the set). A row

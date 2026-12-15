@@ -83,8 +83,8 @@ describe("saved riders (XK03-B)", () => {
     expect(startType(jcc, [], "180", "Kids")).toBe(""); // Kids is for riders up to 144 cm
     expect(startType(jcc, [], "180", null)).toBe("");
     expect(startType({ ...jcc, closedTypes: ["Mountain"] }, [], "180", "Mountain")).toBe(""); // closed on this date
-    expect(startType({ ...jcc, typesFull: ["Mountain"] }, [], "180", "Mountain")).toBe(""); // its places are taken
-    expect(startType({ ...jcc, typesFull: ["Kids"] }, [], "138", "Hybrid")).toBe("Hybrid");
+    expect(startType({ ...jcc, typeLeft: { Mountain: 0 } }, [], "180", "Mountain")).toBe(""); // its places are taken
+    expect(startType({ ...jcc, typeLeft: { Kids: 0 } }, [], "138", "Hybrid")).toBe("Hybrid");
     expect(startType(jcc, ["Road Carbon"], "180", "Road Carbon")).toBe(""); // hidden on the account
     expect(startType(jcc, [], "180", "Own")).toBe(""); // no own bike on a circuit night
     expect(riderOfSaved({ id: ID1, name: "Omar", heightCm: null, bikeType: "Road" }, jcc, [])).toEqual({ name: "Omar", height: "", type: "Road", sid: ID1 });
@@ -142,12 +142,12 @@ describe("the date as the steps read it", () => {
     price: null, seats: null, routeSlug: null, collect: "20:15", capacity: 40, left: 2, addons: ["g1"], closedTypes: ["Kids"], gender: null,
   } as unknown as RideSession;
   it("is today's booking session, bookable here and now, said without the year", () => {
-    const s = bookSessionOf(ride, { name: "Open Sports Day", day: "Tuesday · 8 Dec", time: "9 PM – 11 PM", typesFull: ["Road"] });
-    expect(s).toMatchObject({ id: "s1", kind: "jcc", name: "Open Sports Day", community: false, free: false, seat: null, capacity: 40, addons: ["g1"], closedTypes: ["Kids"], typesFull: ["Road"],
+    const s = bookSessionOf(ride, { name: "Open Sports Day", day: "Tuesday · 8 Dec", time: "9 PM – 11 PM", typeLeft: { Road: 0 } });
+    expect(s).toMatchObject({ id: "s1", kind: "jcc", name: "Open Sports Day", community: false, free: false, seat: null, capacity: 40, addons: ["g1"], closedTypes: ["Kids"], typeLeft: { Road: 0 },
       day: "Tuesday · 8 Dec", time: "9 PM – 11 PM", opens: null, fbk: false, near: null });
     expect(s).not.toHaveProperty("handoff");
     expect(s).not.toHaveProperty("satLink");
-    expect(bookSessionOf(ride, { name: "x", day: "d", time: "t" })).not.toHaveProperty("typesFull");
+    expect(bookSessionOf(ride, { name: "x", day: "d", time: "t" })).not.toHaveProperty("typeLeft");
   });
   it("prices a seat only where the session carries its own price, and counts a ride staff approve by its own places", () => {
     expect(bookSessionOf({ ...ride, kind: "paint", price: 130 } as RideSession, { name: "x", day: "d", time: "t" })).toMatchObject({ seat: 130, community: true });

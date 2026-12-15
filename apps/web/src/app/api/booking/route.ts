@@ -39,7 +39,7 @@ export async function POST(req: Request) {
   if (!profile) return json({ ok: false, error: prof.status === 0 || prof.status >= 500 ? "generic" : "signin" }, prof.status === 0 || prof.status >= 500 ? 502 : 401);
   const today = riyadhClock(new Date()).slice(0, 10);
   const r = await makeBooking({ ...acct, name: String(profile.name ?? ""), profile }, input, today);
-  if (!r.ok) return json({ ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}) }, STATUS[r.error] ?? 409);
+  if (!r.ok) return json({ ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}), ...(r.typeLeft ? { typeLeft: r.typeLeft } : {}) }, STATUS[r.error] ?? 409);
 
   // The tickets as My Account draws them: my_bookings' rows, and the session as the ticket reads it.
   const order = new Map(r.booked.map((b, i) => [b.id, i]));

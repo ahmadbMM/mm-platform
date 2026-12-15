@@ -509,7 +509,7 @@ describe("men only, women only or mixed (the owner, 2026-10-27)", () => {
     expect(calls.some((c) => c.fn === "customer_create_booking")).toBe(false);
     const f = globalThis.fetch as unknown as { mock: { calls: [string, RequestInit | undefined][] } };
     const read = f.mock.calls.find(([u]) => String(u).includes("/rpc/list_sessions"))!;
-    expect(String(read[0])).toContain(",gender_only,closed_types&id=eq.");
+    expect(String(read[0])).toContain(",gender_only,closed_types,out_bikes,svc_out&id=eq.");
     expect(JSON.parse(String(read[1]?.body))).toEqual({ p_id: "c1", p_token: TOKEN });
   });
   it("books a session for the account's own gender, and says the database's refusal in the same words", async () => {

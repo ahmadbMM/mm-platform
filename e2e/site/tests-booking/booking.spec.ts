@@ -174,16 +174,69 @@ test("a refusal the database gives is said in the booking app's words: a bike ty
   expect((await state(page)).bookings).toEqual([]);
 });
 
-test("a bike type whose own places are taken says Full on its pill and cannot be picked", async ({ page }) => {
+// the user, 2026-12-15: "show on the bike type that it is waitlist and whatever is available make it available"
+test("a full bike type says Waitlist and can be picked: its rider joins the waitlist, the other types book as usual", async ({ page }) => {
   await scene(page, { fullTypes: ["Road"] });
   await page.goto("/experiences?ev=jcc&session=t-jcc&lang=en");
   const road = page.locator('.bk-pill[data-ty="Road"]');
-  await expect(road).toHaveAttribute("aria-disabled", "true");
-  await expect(road.locator(".bk-pill-p")).toHaveText("Full");
-  await road.click({ force: true });
-  await expect(road).toHaveAttribute("aria-checked", "false");
+  await expect(road.locator(".bk-pill-p")).toHaveText("Waitlist");
   await expect(page.locator('.bk-pill[data-ty="Hybrid"] .bk-pill-p')).toContainText("57.50");
-  await shot(page, "type-full");
+  await road.click();
+  await expect(road).toHaveAttribute("aria-checked", "true");
+  await shot(page, "type-waitlist");
+  await page.locator(".bk-foot .bk-btn").click();
+  await page.locator("#bk-wv-cb").check();
+  const go = page.locator(".bk-foot .bk-btn.grow");
+  await expect(go).toHaveText("Join waitlist");
+  await shot(page, "type-waitlist-review");
+  expect(await axe(page)).toEqual([]);
+  await go.click();
+  await expect.poll(async () => (await state(page)).bookings.map((b) => [b.type_preference, b.status])).toEqual([["Road", "waitlist"]]);
+});
+
+test("a bike type that fills while the rider is booking is said on the review, and the next tap joins its waitlist", async ({ page }) => {
+  await scene(page);
+  await page.goto("/experiences?ev=jcc&session=t-jcc&lang=en");
+  await page.locator('.bk-pill[data-ty="Road"]').click();
+  await page.locator(".bk-foot .bk-btn").click();
+  await page.locator("#bk-wv-cb").check();
+  await page.request.post(`${STUB}/__scene`, { data: { fullTypes: ["Road"] } });
+  const go = page.locator(".bk-foot .bk-btn.grow");
+  await go.click();
+  await expect(page.locator(".bk-err")).toContainText("That bike type is full on this ride.");
+  await expect(go).toHaveText("Join waitlist");
+  expect((await state(page)).bookings).toEqual([]);
+  await go.click();
+  await expect.poll(async () => (await state(page)).bookings.map((b) => b.status)).toEqual(["waitlist"]);
+});
+
+// the user, 2026-12-15: "on small screens the booking number overlaps"
+test("a ticket's number is one line that ends before its code at every phone width", async ({ page }) => {
+  for (const nums of [[7], [45], [128], [128, 129, 130]]) {
+    await scene(page);
+    await page.goto("/experiences?ev=jcc&session=t-jcc&lang=en");
+    await page.locator('.bk-pill[data-ty="Road"]').click();
+    await page.locator(".bk-foot .bk-btn").click();
+    await page.locator("#bk-wv-cb").check();
+    await page.locator(".bk-foot .bk-btn.grow").click();
+    await expect.poll(async () => (await state(page)).bookings.length).toBe(1);
+    const one = (await state(page)).bookings[0];
+    await page.request.post(`${STUB}/__scene`, { data: { bookings: nums.map((n, i) => ({ ...one, id: `n-${n}`, queue_num: n, name: ["Sara Khalid", "Lina", "Omar"][i] })) } });
+    for (const lang of ["en", "ar"]) {
+      await page.goto(`/bookings?lang=${lang}`);
+      for (const width of [320, 360, 390, 430]) {
+        await page.setViewportSize({ width, height: 800 });
+        const m = await page.locator(".tk-card .tk-head").first().evaluate((h) => {
+          const n = h.querySelector(".tk-num")!, q = h.querySelector(".tk-right > *"), r = document.createRange();
+          r.selectNodeContents(n);
+          const a = r.getBoundingClientRect(), b = q?.getBoundingClientRect(), size = parseFloat(getComputedStyle(n).fontSize);
+          return { text: n.textContent, size, lines: a.height / size, clear: !b || a.right <= b.left || a.left >= b.right, inside: a.left >= -0.5 && a.right <= innerWidth + 0.5 };
+        });
+        expect(m.clear && m.inside && m.lines < 1.6 && m.size >= 22, `${lang} ${width} ${JSON.stringify(m)}`).toBe(true);
+      }
+      if (nums.length > 1) await shot(page, `ticket-num-${lang}`);
+    }
+  }
 });
 
 test("members book first: the database's MEMBERS_FIRST says when everyone may book", async ({ page }) => {

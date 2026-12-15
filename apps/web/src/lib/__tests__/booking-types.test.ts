@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { typesFull } from "../booking-server";
-import { toSession, typePlacesOf } from "../rides";
+import { waitPlan } from "../booking";
+import { typesLeft } from "../booking-server";
+import { mainTypesFull, toSession, typePlacesOf, waitingByType } from "../rides";
 import { GET as account } from "../../app/api/booking/account/route";
 
-// The booking steps on the website (the user, 2026-11-19): a bike type whose own places are taken says Full (the booking
-// app's type caps, the database's _type_full_guard), and the account is read for the steps with the cookie's id and token.
-const head = (n: number) => new Response(null, { status: 200, headers: { "content-range": `*/${n}` } });
+// The booking steps on the website (the user, 2026-11-19): a bike type whose own places are taken is its own waitlist (the
+// booking app, 2026-12-15; the database's _type_full_guard), and the account is read for the steps with the cookie's id and token.
 beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
@@ -22,17 +22,34 @@ describe("each type's own places", () => {
     // a ride staff approve counts no type
     expect(toSession({ id: "2099-01-02", session_date: "2099-01-02", status: "open", bike_slots: '{"Road":10}', event_kind: "community", ride_kind: "saturday" })!.typePlaces).toBeUndefined();
   });
-  it("are full once the bookings and the bikes out take them all, and only while another type is still open", async () => {
-    const f = vi.fn(async (url: string) => head(String(url).includes("type_preference=eq.Road") ? 8 : 1));
-    expect(await typesFull({ id: "s1", typePlaces: { Road: 10, Hybrid: 5 }, outBy: { Road: 2 } }, f as unknown as typeof fetch)).toEqual(["Road"]);
+  const rows = (...l: [string, string, number][]) => new Response(JSON.stringify(l.flatMap(([ty, st, n]) => Array.from({ length: n }, () => ({ type_preference: ty, status: st })))), { status: 200 });
+  it("are left less the bookings, the waitlist and the bikes out, read in one request", async () => {
+    const f = vi.fn<(url: string) => Promise<Response>>(async () => rows(["Road", "waiting", 6], ["Road", "waitlist", 3], ["Hybrid", "active", 1], ["Own", "waiting", 4]));
+    expect(await typesLeft({ id: "s1", typePlaces: { Road: 10, Hybrid: 5, Kids: 0 }, outBy: { Road: 2 } }, f as unknown as typeof fetch)).toEqual({ Road: 0, Hybrid: 4 });
+    expect(f).toHaveBeenCalledTimes(1);
     expect(String(f.mock.calls[0][0])).toContain("status=not.in.(cancelled,removed,noshow)");
-    // every type full: the ride is its waitlist for all of them, so none is shut
-    const all = vi.fn(async () => head(99));
-    expect(await typesFull({ id: "s1", typePlaces: { Road: 10, Hybrid: 5 } }, all as unknown as typeof fetch)).toEqual([]);
-    // a session staff marked full, or a count not read: nothing shut here (the database still refuses)
-    expect(await typesFull({ id: "s1", typePlaces: { Road: 1 }, full: true }, all as unknown as typeof fetch)).toEqual([]);
+    // a session staff marked full, or a count not read: nothing said here (the database still decides)
+    expect(await typesLeft({ id: "s1", typePlaces: { Road: 1 }, full: true }, f as unknown as typeof fetch)).toEqual({});
     const down = vi.fn(async () => { throw new Error("down"); });
-    expect(await typesFull({ id: "s1", typePlaces: { Road: 1, Hybrid: 1 } }, down as unknown as typeof fetch)).toEqual([]);
+    expect(await typesLeft({ id: "s1", typePlaces: { Road: 1, Hybrid: 1 } }, down as unknown as typeof fetch)).toEqual({});
+  });
+  // the user, 2026-12-15: "show on the bike type that it is waitlist and whatever is available make it available"
+  it("keep their waiting riders off the ride's total, and the date says Waitlist only when Hybrid, Mountain and Road are full", () => {
+    const s = { typePlaces: { Road: 10, Hybrid: 5 }, outBy: { Road: 2 } };
+    const c = { taken: 31, by: { Road: { n: 2, w: 1 }, Hybrid: { n: 25, w: 20 } } };
+    expect(waitingByType(s, c)).toBe(20); // Road's one waits for the ride, not for a full type
+    expect(mainTypesFull({ Hybrid: 0, Mountain: 0, Road: 1 })).toBe(false);
+    expect(mainTypesFull({ Hybrid: 0, Mountain: 0, Road: 0, Kids: 3 })).toBe(true);
+    expect(mainTypesFull({ Hybrid: 0, Road: 0 })).toBe(false); // Mountain is not counted, so never full
+    expect(mainTypesFull({ Hybrid: 0, Road: 0 }, ["Mountain"])).toBe(true); // staff closed it
+  });
+  it("make the rider who picks a full one wait while the party's others are booked", () => {
+    const s = { kind: "jcc" as const, typeLeft: { Hybrid: 1, Road: 4 } };
+    const r = (...types: ("Hybrid" | "Road" | "Own" | "")[]) => types.map((type) => ({ type }));
+    expect(waitPlan(s, r("Hybrid", "Hybrid", "Road"))).toEqual({ tw: [false, true, false], all: false }); // the last Hybrid is the first rider's
+    expect(waitPlan({ ...s, typeLeft: { Hybrid: 0 } }, r("Hybrid", "Own"))).toEqual({ tw: [true, false], all: true });
+    expect(waitPlan({ ...s, typeLeft: { Hybrid: 0 } }, r("Own"))).toEqual({ tw: [false], all: false });
+    expect(waitPlan({ kind: "petromin", typeLeft: { Hybrid: 0 } }, r("Hybrid")).tw).toEqual([false]); // never waited for there
   });
 });
 
