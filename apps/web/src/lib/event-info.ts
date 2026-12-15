@@ -158,11 +158,11 @@ export const infoDistance = (kind: RideKind, km: string, rideKm?: number | null)
  *  the waitlist on a full date or one with none left; else how many are left, when they were counted
  *  (lib/rides.ts counts the soonest open dates), and nothing when they were not. Few spots left (`t.few`, lib/rides.ts
  *  fewOf, 2026-11-15) where staff said so and no count of three or fewer is said, approval ride or not. */
-export function infoPlaces(s: Pick<RideSession, "full" | "left" | "approval" | "fbk" | "few"> & { kind?: RideKind }, t: { waitlist: string; left1: string; leftN: string; fbk?: string; few?: string }): string | null {
+export function infoPlaces(s: Pick<RideSession, "full" | "left" | "approval" | "fbk" | "few" | "wait"> & { kind?: RideKind }, t: { waitlist: string; left1: string; leftN: string; fbk?: string; few?: string }): string | null {
   if (s.fbk && t.fbk) return t.fbk;
   const few = s.few && t.few ? t.few : null;
   if (s.approval) return few;
-  if (s.full) return t.waitlist;
+  if (s.full || s.wait) return t.waitlist;
   if (typeof s.left !== "number") return few;
   // Victory Lap never says how many places are left, only the waitlist once it is full (the owner, 2026-10-17);
   // nor Arena Heros, whose places are an athlete's each while a team books two, nor the Blood Donation event, which

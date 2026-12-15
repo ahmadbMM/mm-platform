@@ -167,7 +167,9 @@ const WRITES = {
       const no = guard(s, e);
       if (no) return { status: 400, body: no };
       const id = `b-${st.seq++}`;
-      const status = s && s.status === "full" ? "waitlist" : "waiting";
+      // a full bike type is its own waitlist (rentals 20261215150000), asked rider by rider: one who asked for a place is refused
+      const status = (s && s.status === "full") || st.fullTypes.includes(e.type_preference) ? "waitlist" : "waiting";
+      if (status === "waitlist" && e.seat_only === true) return { status: 400, body: refusal("PLACE_GONE") };
       const price = s && s.event_kind === "community" && !s.paid_ride ? 0 : e.type_preference === "Road" ? 75 : e.type_preference === "Road Carbon" ? 250 : e.type_preference === "Own" ? 0 : 57.5;
       const row = { ...e, ...kindCols(s, e), id, customer_id: "c-test", status, queue_num: status === "waitlist" ? 0 : 10 + st.seq, waitlist_num: status === "waitlist" ? st.seq : null, price, paid: false };
       st.bookings.push(row);
@@ -316,6 +318,8 @@ createServer((req, res) => {
       const ty = /type_preference=eq\.([^&]+)/.exec(url.search)?.[1];
       return send(res, 200, undefined, { "Content-Range": `*/${ty && st.fullTypes.includes(decodeURIComponent(ty)) ? 99 : 0}` });
     }
+    // the bookings by bike type (queue_public, type and status alone): a type the scene says is full holds its 20
+    if (url.pathname === "/rest/v1/queue_public") return send(res, 200, st.fullTypes.flatMap((ty) => Array.from({ length: 20 }, () => ({ type_preference: ty, status: "waiting" }))));
     if (url.pathname.startsWith("/rest/v1/")) return send(res, 200, []);
     return send(res, 404, { message: "not here" });
   });

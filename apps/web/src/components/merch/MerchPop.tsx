@@ -4,6 +4,7 @@ import "@/components/account/rating.css";
 import "./merch.css";
 import { useEffect, useRef, useState } from "react";
 import { merchWords } from "./Merch.words";
+import { markPopShown, popShown } from "@/lib/pop-once";
 import { MERCH_ART, MERCH_PATH, NO_LOOK, POP_QUIET_COOKIE, accentStyle, lookText, popKey, type MerchLook } from "@/lib/merch";
 
 // The MMC x KAUST pop-up on Home (the owner, 2026-12-02): centred, once per person - per device before sign-in, per
@@ -27,7 +28,9 @@ export default function MerchPop({ locale, who, look = NO_LOOK }: { locale: stri
       tries++;
       if (document.querySelector(".rg-gate")) { if (tries > 20) window.clearInterval(t); return; }
       window.clearInterval(t);
+      if (popShown()) return; // one pop-up a visit: a survey's was shown on this load (lib/pop-once.ts)
       try { localStorage.setItem(key, SHOWN); } catch { return; }
+      markPopShown();
       setOpen(true);
     }, 600);
     return () => window.clearInterval(t);

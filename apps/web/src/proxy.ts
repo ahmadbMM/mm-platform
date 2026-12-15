@@ -5,7 +5,7 @@ import { hiddenPageTarget, isComingSoon, loadSiteContent, siteCanOpen } from "./
 import { comingSoonTarget } from "./lib/coming-soon-route";
 import { PREVIEW_COOKIE, isStaffToken } from "./lib/preview";
 import { askedLang } from "./lib/lang-url";
-import { STORE_URL } from "./lib/links";
+import { BOOKING_URL, STORE_URL } from "./lib/links";
 import { storeOpen } from "./lib/store-core";
 import { NO_PAGE_CACHE } from "./lib/page-cache";
 import { apexTarget, movedStatus } from "./lib/canonical-host";
@@ -60,6 +60,29 @@ export async function storeTarget(pathname: string, req: NextRequest): Promise<s
   const lang = m[1] || askedLang(req.nextUrl.searchParams) || req.cookies.get(LANG_COOKIE.name)?.value;
   const known = !!lang && (routing.locales as readonly string[]).includes(lang);
   return `${base}/${known && lang !== "ar" ? "en" : "ar"}`;
+}
+
+// The Saturday ride's posters (the user, 2026-12-15: the codes "under micromobility.sa not the experiences subdomain").
+// PRINTED on A3 posters, so these three never change or go; each opens the booking app, whatever the site's state:
+//   /ride/check-in?satci=<code>   checks a member in, sends anyone else to the staff. The code stays in the query as
+//                                 ?satci=, which the ticket's own scanners (the app's and the site's) read off the poster.
+//   /ride/route                   the ride's route: the Google Maps link and the Garmin file
+//   /ride/feedback                the rating of the account's latest Saturday ride
+// Temporary (307) and never kept, so the app's side can move without a phone remembering the old one.
+const RIDE_PAGE = /^\/ride\/(check-in|route|feedback)\/?$/i;
+export function rideTarget(pathname: string, params: URLSearchParams): string | null {
+  const m = RIDE_PAGE.exec(pathname);
+  if (!m) return null;
+  const to = new URL("my-bookings", BOOKING_URL), page = m[1].toLowerCase();
+  if (page === "route") to.searchParams.set("route", "saturday");
+  else if (page === "feedback") to.searchParams.set("rate", "saturday");
+  else {
+    const code = params.get("satci") ?? "";
+    if (/^[A-Za-z0-9-]{4,40}$/.test(code)) to.searchParams.set("satci", code);
+  }
+  const lang = askedLang(params);
+  if (lang) to.searchParams.set("lang", lang);
+  return to.toString();
 }
 
 // The staff preview page; the staff page still opens it as /en/preview or /ar/preview.
@@ -168,6 +191,12 @@ export default async function proxy(req: NextRequest) {
   // (/Petromin, /community/Registration/) is sent there, as their own Workers did.
   const defe = defeTarget(pathname, searchParams);
   if (defe) return NextResponse.redirect(new URL(defe, req.url), 307);
+  const ride = rideTarget(pathname, searchParams);
+  if (ride) {
+    const res = NextResponse.redirect(ride, 307);
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  }
   const ask = askLower(pathname);
   if (ask) return NextResponse.redirect(new URL(ask + req.nextUrl.search, req.url), 307);
   const form = formAddress(pathname);

@@ -389,3 +389,26 @@ describe("www.micromobility.sa", () => {
     expect((await proxy(new NextRequest("https://staging.micromobility.sa/"))).headers.get("location")).toBeNull();
   });
 });
+
+describe("the Saturday ride's posters (printed: these addresses never change)", () => {
+  const APP = "https://experiences.micromobility.sa/my-bookings";
+  const go = async (path: string) => {
+    const { default: run } = await import("../../proxy");
+    const { NextRequest } = await import("next/server");
+    const res = await run(new NextRequest("https://micromobility.sa" + path));
+    return [res.status, res.headers.get("location"), res.headers.get("cache-control")];
+  };
+  it("opens the booking app's check-in, route and rating", async () => {
+    expect(await go("/ride/check-in?satci=MM-SAT-08CDA3C4")).toEqual([307, APP + "?satci=MM-SAT-08CDA3C4", "private, no-store"]);
+    expect(await go("/ride/route")).toEqual([307, APP + "?route=saturday", "private, no-store"]);
+    expect(await go("/ride/feedback")).toEqual([307, APP + "?rate=saturday", "private, no-store"]);
+  });
+  it("reads capitals and a closing slash, keeps the language, and passes on no other text", async () => {
+    expect((await go("/Ride/Route/?lang=ar"))[1]).toBe(APP + "?route=saturday&lang=ar");
+    expect((await go("/ride/check-in?satci=%3Cb%3E&to=https://x.sa"))[1]).toBe(APP);
+  });
+  it("the poster's check-in link is one the ticket's scanner reads", async () => {
+    const { selfCiCode } = await import("../sat-selfci");
+    expect(selfCiCode("https://micromobility.sa/ride/check-in?satci=MM-SAT-08CDA3C4")).toBe("MM-SAT-08CDA3C4");
+  });
+});

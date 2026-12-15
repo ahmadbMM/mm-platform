@@ -41,7 +41,7 @@ export async function POST(req: Request) {
   if (!profile) return json({ ok: false, error: prof.status === 0 || prof.status >= 500 ? "generic" : "signin" }, prof.status === 0 || prof.status >= 500 ? 502 : 401);
   const today = riyadhClock(new Date()).slice(0, 10);
   const r = await makeBooking({ ...acct, name: String(profile.name ?? ""), profile }, input, today);
-  if (!r.ok) return json({ ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}) }, STATUS[r.error] ?? 409);
+  if (!r.ok) return json({ ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}), ...(r.typeLeft ? { typeLeft: r.typeLeft } : {}) }, STATUS[r.error] ?? 409);
 
   // The steps at /experiences/<kind>/<date>/book (the owner's picks of 2026-12-01) send two things more, both saved once
   // the booking stands, before a payment starts (bug hunt 2026-12-09: the pay answer returns early), and neither able to

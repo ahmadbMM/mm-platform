@@ -10,7 +10,7 @@ import { T as TICKET } from "@/components/booking/tickets.text";
 import {
   EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
   ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, RIDE_GROUPS, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
-  type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step,
+  type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step, typeTaken, typeWaits, waitPlan,
 } from "@/lib/booking";
 import { funnel, funnelDone } from "@/lib/funnel";
 import { radioKey, tabStop } from "@/lib/radio-keys";
@@ -32,6 +32,7 @@ import { BOOTH_APPLE, BOOTH_DIR, codeReady, icsFor, icsPlace, meetHeld, meetsAt,
 import XpBookBar from "@/components/xp/XpBookBar";
 import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
 import KtbusOffer from "@/components/xp/KtbusOffer";
+import SurveyBooked from "@/components/survey/SurveyBooked";
 import { ktbusWords } from "@/components/xp/Ktbus.words";
 import XpDetails from "@/components/xp/XpDetails";
 import XpRiders from "@/components/xp/XpRiders";
@@ -240,6 +241,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // Sessions whose last place went to another device while this rider was booking (PLACE_GONE): read as full from then on.
   const [gone, setGone] = useState<string[]>([]);
   const isFull = (s: BookSession) => s.full || gone.includes(s.id);
+  // The places of each type as the server last said them, when one filled while this rider was booking (2026-12-15).
+  const [leftNow, setLeftNow] = useState<Record<string, Record<string, number>>>({});
+  const withLeft = (s: BookSession): BookSession => (leftNow[s.id] ? { ...s, typeLeft: leftNow[s.id] } : s);
   // v2: a kind with questions of its own (a run's runner details) asks them as its second step (XB02-A)
   const kind = useXpKind({
     on: !!v2 && !!acctNow && acctState === "ready", sel: v2 ? sel : null, locale, today,
@@ -296,7 +300,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       // "my own bike" and carbon are not on every ride; a pick carried over is made again
       // the Saturday ride's "Do you own a bike?" starts unanswered: no type carried from another ride answers it (ownQ)
       type: ownQ(s) ? (selId === s.id && (r.type === "Own" || r.type === "Any") ? r.type : ("" as const))
-        : r.type && typeOptions(s, a.hidden).includes(r.type as BikeType) && !s.typesFull?.includes(r.type) ? r.type : ("" as const),
+        : r.type && typeOptions(s, a.hidden).includes(r.type as BikeType) && !typeTaken(withLeft(s), [], 0, r.type) ? r.type : ("" as const),
       height: r.height || ((v2 && ticksRiders(s, jccCap, seatMax) ? r.you : i === 0) && a.height ? String(a.height) : ""),
     }));
     setRiders(rs);
@@ -452,7 +456,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // ride offers it (the owner, 2026-11-10).
   const setHeight = (i: number, raw: string) => {
     const v = asciiDigits(raw).replace(/\D/g, "").slice(0, 3);
-    const kids = !!sel && !ownQ(sel) && kidsHeight(v) && typeOptions(sel, acctNow?.hidden ?? []).includes("Kids") && !sel.typesFull?.includes("Kids");
+    const kids = !!sel && !ownQ(sel) && kidsHeight(v) && typeOptions(sel, acctNow?.hidden ?? []).includes("Kids") && !typeTaken(withLeft(sel), riders, i, "Kids");
     setRider(i, kids ? { height: v, type: "Kids" } : { height: v });
   };
   // ── v2: the riders ticked from the ones the account keeps (XK03-B) ────────────────────────
@@ -598,8 +602,10 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // ── Confirm (submitReg) ──────────────────────────────────────────────────────────────────
   // A refusal in the booking app's words: its own (Booking.text.ts) and the ones it has added since (BookMore.words.ts).
   const errText = (e: Refusal | string, detail?: string): string => errWords(e, detail, t, m, locale, cap);
-  const refused = (e: Refusal | string, detail?: string) => {
+  const refused = (e: Refusal | string, detail?: string, typeLeft?: Record<string, number>) => {
     funnel(e === "place_gone" ? "place_gone" : "refused", fk(), e === "place_gone" ? undefined : e);
+    // the type filled, not the ride: said on the review, where that rider now reads Waitlist, and the button books it so
+    if (e === "place_gone" && sel && typeLeft && typeof typeLeft === "object") { setLeftNow((m0) => ({ ...m0, [sel.id]: typeLeft })); setErr(errText("type_full")); return; }
     if (e === "place_gone" && sel) { setGone((g) => (g.includes(sel.id) ? g : [...g, sel.id])); setModal({ kind: "gone" }); return; }
     // v2: Your details stands in the page again; whoever signs in next has their own saved riders
     if (e === "signin") { setAcctNow(null); if (v2) { setSaved(undefined); focusTop(); return; } keepRide(sel); setModal({ kind: "signin" }); return; }
@@ -636,13 +642,14 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (v2?.invite && sel.kind === "petromin" && invSeen.current !== sel.id) { setModal({ kind: "invite", wl: waitlist }); return; }
     funnel("confirm", fk());
     setBusy(true); setErr(""); setRetryWl(null);
+    const { tw } = needsBike(sel) && !isFull(sel) ? waitPlan(withLeft(sel), riders) : { tw: [] };
     try {
       const res = await fetch("/api/booking", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           sessionId: sel.id,
-          riders: riders.map((r) => ({ name: r.name.trim(), height: needsBike(sel) ? r.height : "", type: needsBike(sel) ? r.type : "" })),
+          riders: riders.map((r, i) => ({ name: r.name.trim(), height: needsBike(sel) ? r.height : "", type: needsBike(sel) ? r.type : "", ...(tw[i] ? { wait: true } : {}) })),
           group: hasRideGroups(sel) ? group : null,
           addons: free ? [] : addons,
           promo: promo ? { code: promo.code, appliesTo: promo.appliesTo } : null,
@@ -656,6 +663,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       });
       const b = (await res.json().catch(() => ({}))) as {
         ok?: boolean; error?: string; detail?: string; tickets?: TicketRow[]; booked?: { id: string; status: string; price?: number | null }[]; session?: TicketSession | null; addonsSaved?: boolean; route?: TicketRoute | null;
+        typeLeft?: Record<string, number>;
         noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
         pay?: { id: string; url: string };
       };
@@ -696,7 +704,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         });
         focusTop();
       } else {
-        refused(b.error ?? "generic", b.detail);
+        refused(b.error ?? "generic", b.detail, b.typeLeft);
         // a server that failed (no answer it could read, or a 5xx) is worth a second try; a refusal is not
         if (!b.error || b.error === "generic" || res.status >= 500) setRetryWl(waitlist);
       }
@@ -734,7 +742,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   const head = (title: string, id: string) => (v2 ? (
     <div className="bk-head xpb-head">
       <p className="xpb-sess">
-        <span className="xpb-sess-t"><strong>{v2.name}</strong><span className="xpb-sess-w">{v2.day}{v2.time && <> · <Ltr>{v2.time}</Ltr></>}</span>{sel && chip(sel)}{sel && isFull(sel) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
+        <span className="xpb-sess-t"><strong>{v2.name}</strong><span className="xpb-sess-w">{v2.day}{v2.time && <> · <Ltr>{v2.time}</Ltr></>}</span>{sel && chip(sel)}{sel && (isFull(sel) || sel.wait) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
         <a className="xpb-change" href={v2.kindHref}>{t.change}</a>
       </p>
       {xpList.length > 1 && (view === "details" || view === "riders" || view === "review") && (
@@ -801,7 +809,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     }
     const on = selId === s.id;
     const rej = !!acctNow?.rejected.includes(s.id);
-    const full = isFull(s);
+    const full = isFull(s) || !!s.wait; // every main bike type full says Waitlist too, and is booked as an open date
     const low = !full && !s.approval && s.left != null && s.left > 0 && s.left <= 3;
     const fewOn = !rej && !full && !low && !!s.few;
     const mfMark = !rej && !full && !low && !fewOn && !!s.mf;
@@ -1045,7 +1053,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             {sel && (
               <span className="bk-foot-sum">
                 <span className="bk-foot-k">{sel.near ?? sel.day}</span>
-                <span className="bk-foot-v"><Ltr>{sel.time}</Ltr>{isFull(sel) && wlChip}</span>
+                <span className="bk-foot-v"><Ltr>{sel.time}</Ltr>{(isFull(sel) || sel.wait) && wlChip}</span>
               </span>
             )}
             {live1 && <button type="button" className="bk-btn grow" disabled={!sel} onClick={() => { if (sel) { if (!acctNow || gateFor(sel, acctNow, holder)) { pick(sel); return; } go(ret && reviewReady() ? 3 : nextStep(sel, 1)); } }}>{t.cont}</button>}
@@ -1155,18 +1163,21 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         <div className="bk-field" id={`bk-type-${i}`}>
           <span className="bk-label" id={`bk-type-l-${i}`}>{t.typePref}</span>
           <div className="bk-types" role="radiogroup" aria-labelledby={`bk-type-l-${i}`} aria-describedby={fDesc(`type-${i}`)} aria-invalid={fieldErr?.key === `type-${i}` || undefined}
-            onKeyDown={(e) => { const ty = radioKey(e, rtl)?.dataset.ty; if (ty && !sel.typesFull?.includes(ty)) setType(i, ty as BikeType); }}>
+            onKeyDown={(e) => { const ty = radioKey(e, rtl)?.dataset.ty; if (ty && (typeWaits(sel) || !typeTaken(withLeft(sel), riders, i, ty))) setType(i, ty as BikeType); }}>
             {opts.map((ty, n) => {
               const on = r.type === ty;
-              // a type whose own places are taken says Full where its price would be, and is not picked (the
-              // booking app's typeFullPill)
-              const shut = !on && !!sel.typesFull?.includes(ty);
+              // a type whose own places are taken says Waitlist where its price would be and can be picked: that rider
+              // waits for it while the other types book as usual (the user, 2026-12-15). On a Petromin night it cannot be
+              // waited for: it says Full and is not picked (the booking app's typeFullPill)
+              const taken = ty !== "Own" && !isFull(sel) && typeTaken(withLeft(sel), riders, i, ty);
+              const shut = !on && taken && !typeWaits(sel);
+              const wl = ty !== "Own" && typeWaits(sel) && (taken || isFull(sel));
               const showPrice = !free && sel.seat == null && ty !== "Own";
               // the Triathlon Youth Session (lib/tyouth.ts): the type's fare crossed out, then "Free · 100% discount"
               const struck = !!sel.struckFree && ty !== "Own";
               const pill = (
                 <button type="button" className={`bk-pill${on ? " on" : ""}${shut ? " shut" : ""}`} role="radio" aria-checked={on} aria-disabled={shut || undefined} tabIndex={n === tstop ? 0 : -1} data-ty={ty} onClick={() => { if (!shut) setType(i, ty); }}>
-                  <span className="bk-pill-n">{pillName(ty)}</span>{shut ? <span className="bk-pill-p">{m.typeFullPill}</span> : struck ? <span className="bk-pill-p bk-pill-struck"><s><Money n={prices[ty] ?? 0} word={word} /></s> <span>{sel.struckFree}</span></span> : showPrice && <span className="bk-pill-p"><Money n={prices[ty] ?? 0} word={word} /></span>}
+                  <span className="bk-pill-n">{pillName(ty)}</span>{shut ? <span className="bk-pill-p">{m.typeFullPill}</span> : wl ? <span className="bk-pill-p">{t.waitlist}</span> : struck ? <span className="bk-pill-p bk-pill-struck"><s><Money n={prices[ty] ?? 0} word={word} /></s> <span>{sel.struckFree}</span></span> : showPrice && <span className="bk-pill-p"><Money n={prices[ty] ?? 0} word={word} /></span>}
                 </button>
               );
               return BIKE_IMG[ty] ? (
@@ -1268,7 +1279,10 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       );
     };
     const isAlready = already || booked > 0;
-    const full = isFull(sel);
+    const soldOut = isFull(sel);
+    // of a party, the riders who wait for a full type; when nobody who needs a place gets one, the booking is the waitlist's
+    const plan = !soldOut && needsBike(sel) ? waitPlan(withLeft(sel), riders) : { tw: [], all: false };
+    const full = soldOut || plan.all;
     const wvAsk = needsWaiver(sel) && !isAlready;
     const wvOk = waiverOk === sel.id;
     const w = waiverWords(sel, t, m);
@@ -1338,6 +1352,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
                       {r.type && r.type !== "Any" && <span className={`tk-type t-${r.type.toLowerCase().replace(/\s+/g, "")}`}>{typeName(r.type)}</span>}
                       {r.height && <bdi>{r.height} {t.cm}</bdi>}
                       {i === 0 && hasRideGroups(sel) && group && <span>{t.groups[group]} · <bdi>{fill(t.km, sel.km[group])}</bdi></span>}
+                      {!plan.all && plan.tw[i] && wlChip}
                     </p>
                   )}
                 </div>
@@ -1417,7 +1432,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             )}
             {/* the button says the outcome: Join waitlist on a full session, else Book; it rests until the waiver is ticked */}
             {v2 && !free && <span className="bk-foot-sum tot xpb-tot"><span className="bk-foot-k">{t.total}</span><span className="bk-foot-v">{grand}</span></span>}
-            <button type="button" className="bk-btn grow" disabled={busy || (wvAsk && !wvOk) || !lk.ready || kind?.lastReady === false} aria-busy={busy} onClick={() => void submit(full)}>
+            <button type="button" className="bk-btn grow" disabled={busy || (wvAsk && !wvOk) || !lk.ready || kind?.lastReady === false} aria-busy={busy} onClick={() => void submit(soldOut)}>
               {busy ? <span className="bk-spin" aria-hidden="true" /> : null}{full ? t.joinWl : t.book}
             </button>
           </>
@@ -1430,6 +1445,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   return (
     <div className={`xs bk${rtl ? " rtl" : ""}${v2 ? " xpb" : ""}`} ref={top} data-view={view ?? undefined}>
       {wide ? <div className="bk-layout"><div className="bk-main">{body}</div>{side()}</div> : body}
+      {/* a survey whose pop-up waits for a booking (staff's pop_when after_booking, 2026-12-07): once, on the booked screen */}
+      {done && <SurveyBooked locale={locale} />}
       {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} links={links} locale={locale} sel={sel} acct={acctNow}
         onGone={(wl) => {
           setModal(null);

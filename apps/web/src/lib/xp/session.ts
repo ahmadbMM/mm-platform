@@ -201,7 +201,7 @@ const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist"
 const NO_COUNT: ReadonlySet<RideKind> = new Set(["vlap", "arena", "blood", "wed", "ktbus", "fri", "t100r"]);
 
 /** A date's status for this visitor, and what goes with it (see the head of this file). Never a number of places. */
-export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | "fbk" | "few" | "left" | "approval" | "published" | "publicAt">, c: Pick<XpBuildInput, "now" | "nowMs" | "window" | "viewer">): Pick<XpSession, "status" | "held" | "opensAt" | "everyoneAt" | "early" | "bookable"> {
+export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | "fbk" | "few" | "left" | "approval" | "published" | "publicAt" | "wait">, c: Pick<XpBuildInput, "now" | "nowMs" | "window" | "viewer">): Pick<XpSession, "status" | "held" | "opensAt" | "everyoneAt" | "early" | "bookable"> {
   const own = heldState(c.viewer.held.get(s.id) ?? [], s);
   const held = own ? { held: HELD[own] } : {};
   if (s.fbk) return { status: "full", bookable: false, ...held };
@@ -210,7 +210,7 @@ export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | 
   if (mf && !c.viewer.member) return { status: "membersFirst", everyoneAt: mf, bookable: false, ...held };
   const early = mf ? { everyoneAt: mf, early: true as const } : {};
   const counted = !s.approval && typeof s.left === "number" ? s.left : null;
-  const status: XpStatus = s.full || (counted !== null && counted <= 0) ? "waitlist"
+  const status: XpStatus = s.full || s.wait || (counted !== null && counted <= 0) ? "waitlist"
     : counted !== null && counted <= 3 && !NO_COUNT.has(s.kind) ? "few"
     : s.few ? "few" : "open";
   return { status, bookable: true, ...early, ...held };

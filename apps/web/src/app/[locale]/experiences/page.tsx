@@ -55,7 +55,7 @@ import { remindable, remindAt, remindWhen } from "@/lib/open-remind";
 import { remindWords } from "@/components/site/Remind.words";
 import BookingFlow, { type FlowEvent } from "@/components/experiences/BookingFlow";
 import { priceMap, type BookSession } from "@/lib/booking";
-import { bookingAddonItems, typesFull } from "@/lib/booking-server";
+import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
 import { fmtDayDate } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
@@ -399,7 +399,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // a run and Victory Lap have no bikes, so never the bike prices
       // (nor the pool, the workshop or an event: "Per bike" prices only where bikes are rented, 2026-10-18)
       // (the Blood Donation event, free as it is, never says so: no price and no free word, as the booking app)
-      members: s.members, free: s.free && s.kind !== "blood" && s.kind !== "t100r" && s.kind !== "fri", full: s.full, paid: !s.free && rentsBikes(s.kind), noCarbon: s.noCarbon, closedTypes: s.closedTypes ?? [],
+      members: s.members, free: s.free && s.kind !== "blood" && s.kind !== "t100r" && s.kind !== "fri", full: s.full || !!s.wait, paid: !s.free && rentsBikes(s.kind), noCarbon: s.noCarbon, closedTypes: s.closedTypes ?? [],
       // a Saturday ride booked with a ride code: anyone with a code, member or not, books it on its own page
       ...(satLink && s.kind === "saturday" ? { members: false, satLink: `/saturday?lang=${locale}` } : {}),
       // a kind booked on this site: its booking steps on this date (BookingFlow), in place of the booking app
@@ -606,6 +606,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       ...(mfMs ? { mf: { held: !member && !step.opens, label: member ? mfW.mark : mfW.status, everyone: step.mf?.everyone ?? "" } } : {}),
       ...(s.few ? { few: true as const } : {}),
       description: s.kind === "event" ? s.description ?? null : null,
+      ...(s.wait ? { wait: true as const } : {}),
       gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: !!s.fbk,
       ...(HERE.has(s.kind) ? {} : { handoff: bookingAt(book, EVENT_OF[s.kind], s.id) }),
       // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
@@ -619,14 +620,14 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   }] : [];
   const flowOn = flowEvents.length > 0;
   const flowItems = flowOn ? await bookingAddonItems(flowCard!.onBooks.filter((x) => !x.free && HERE.has(x.kind)).flatMap((x) => x.addons ?? [])) : [];
-  // the bike types whose own places are taken, on the date asked for and the next few that cap types (the booking app's
-  // type Full; the database's TYPE_FULL refuses the rest)
+  // the places left of each bike type, on the date asked for and the next few that cap types: a full one says Waitlist
+  // and its rider waits for it (the booking app, 2026-12-15); the database decides the rest
   if (flowOn) {
     const capped = flowCard!.onBooks.filter((x) => x.typePlaces && HERE.has(x.kind));
     const ask = [...capped.filter((x) => x.id === flowSess), ...capped.filter((x) => x.id !== flowSess)].slice(0, 4);
-    const full = await Promise.all(ask.map((x) => typesFull(x)));
-    const byId = new Map(ask.map((x, i) => [x.id, full[i]]));
-    flowEvents[0].sessions = flowEvents[0].sessions.map((x) => (byId.get(x.id)?.length ? { ...x, typesFull: byId.get(x.id) } : x));
+    const left = await Promise.all(ask.map((x) => typesLeft(x)));
+    const byId = new Map(ask.map((x, i) => [x.id, left[i]]));
+    flowEvents[0].sessions = flowEvents[0].sessions.map((x) => (Object.keys(byId.get(x.id) ?? {}).length ? { ...x, typeLeft: byId.get(x.id) } : x));
   }
 
   const good = list(c.good.items).filter((g) => S(g.title));

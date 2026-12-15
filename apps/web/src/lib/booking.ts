@@ -76,8 +76,11 @@ export type BookSession = {
   /** Members book first (lib/members-first.ts, 2026-11-18) while it lasts: `held` for a visitor who is not a member, whose
    *  `opens` then says when everyone may (`everyone`); `label` is "Members book first" held, else a member's "Members first". */
   mf?: { held: boolean; label: string; everyone: string };
-  /** The bike types whose own places are taken (lib/booking-server.ts typesFull): said Full on their pills, never picked. */
-  typesFull?: string[];
+  /** The places left of each bike type the session counts (lib/booking-server.ts typesLeft): one with none says Waitlist on
+   *  its pill and its rider waits for it (2026-12-15); on a Petromin night it says Full and is never picked. */
+  typeLeft?: Record<string, number>;
+  /** Hybrid, Mountain and Road are all full (lib/rides.ts mainTypesFull): its card says Waitlist. */
+  wait?: true;
   /** The Triathlon Youth Session (lib/tyouth.ts, 2026-12-14): its bike step shows each type's fare (ride_prices, the JCC
    *  night's) crossed out with these words beside it ("Free · 100% discount", the server's: content/tyouth-words.ts). The
    *  session is free all the same (`free`): nothing is charged. */
@@ -259,7 +262,8 @@ export const houseSelf = (acctName: string, rider0Name: string | undefined) => {
 };
 
 /** `type`: "Any" is the Saturday ride's "No" to "Do you own a bike?" (ownQ) and nothing a rider picks anywhere else. */
-export type Rider = { name: string; height: string; type: BikeType | "Any" | "" };
+/** `wait`: the rider chose a full type and waits for it (waitPlan), so no place is asked for them. */
+export type Rider = { name: string; height: string; type: BikeType | "Any" | ""; wait?: true };
 /** Which rider is the account holder, whose height the account keeps (the booking app's 2026-11-11 rule): the one rider
  *  of a booking for one; else rider 1 with no name, or the rider named as the account; -1 for none. */
 export function holderIndex(acctName: string, riders: readonly Pick<Rider, "name">[]): number {
@@ -556,4 +560,21 @@ export function datesLive(sessions: { opens?: string | null; satLink?: string | 
 export function unnamedPlace(riders: Pick<Rider, "name">[], acctName: string): number {
   if (riders.length < 2) return -1;
   return riders.findIndex((r, i) => !(r.name.trim() || (i === 0 ? acctName : "")).trim());
+}
+
+// ── A full bike type (the booking app's _regTyFull, _regTyWaits and _regPlan, 2026-12-15) ────────────────────────────────
+type TypeSess = Pick<BookSession, "kind" | "typeLeft">;
+/** Whether a type has no place left for rider `i`: the riders before them who picked it count too. */
+export function typeTaken(s: TypeSess, riders: readonly Pick<Rider, "type">[], i: number, ty: string): boolean {
+  const left = s.typeLeft?.[ty];
+  return left != null && left - riders.slice(0, i).filter((r) => r.type === ty).length <= 0;
+}
+/** Whether a full type can be waited for: everywhere but a Petromin night, where the database refuses it (TYPE_FULL). */
+export const typeWaits = (s: Pick<BookSession, "kind">): boolean => s.kind !== "petromin";
+/** Which riders wait for their full type, the others being booked; `all` when nobody who needs a place gets one. An own
+ *  bike takes none (but on a Petromin night). */
+export function waitPlan(s: TypeSess, riders: readonly Pick<Rider, "type">[]): { tw: boolean[]; all: boolean } {
+  const tw = riders.map((r, i) => !!r.type && r.type !== "Own" && typeWaits(s) && typeTaken(s, riders, i, r.type));
+  const need = riders.filter((r) => r.type !== "Own").length;
+  return { tw, all: need > 0 && tw.filter(Boolean).length === need };
 }

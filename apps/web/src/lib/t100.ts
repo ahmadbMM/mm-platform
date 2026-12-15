@@ -65,3 +65,25 @@ export const withoutT100Rows = <T>(rows: readonly T[]): T[] => rows.filter((r) =
 /** The same for sessions and bookings already read: by `kind`, or by the session's id. */
 export const withoutT100 = <T extends { kind?: string | null; id?: string | null }>(sessions: readonly T[]): T[] =>
   sessions.filter((s) => s.kind !== "t100r" && !isT100Id(s.id));
+
+// ── The countdown on Home (the booking app's _t1Cd, _t1At, _t1LandOn) ────────────────────────────────────────────────────
+/** T100's own page of the race (the booking app's T1_INFO_URL). */
+export const T100_INFO_URL = "https://t100triathlon.com/saudi-arabia/participate/";
+/** The countdown's own switch, and the moment it counts to, as staff set them (Sessions > T100 race). */
+export const T100_CD_KEY = "t100.countdown", T100_AT_KEY = "t100.at";
+const T100_AT = "2027-04-16T00:00:00+03:00";
+export type T100HomeData = { at: number; now: number; open: boolean };
+/** What Home's card is drawn from, or null: shown while the countdown or the race is switched on, until two days past the
+ *  moment it counts to. `open`: registration is on. */
+export function t100Home(content: Record<string, unknown> | null | undefined, now: number): T100HomeData | null {
+  const open = t100On(content);
+  if (!open && content?.[T100_CD_KEY] !== true) return null;
+  const v = content?.[T100_AT_KEY], set = typeof v === "string" ? Date.parse(v) : NaN;
+  const at = Number.isNaN(set) ? Date.parse(T100_AT) : set;
+  return now < at + 2 * 864e5 ? { at, now, open } : null;
+}
+/** Days, hours, minutes and seconds left, none below zero. */
+export function t100Parts(at: number, now: number): [number, number, number, number] {
+  const s = Math.max(0, Math.floor((at - now) / 1000));
+  return [Math.floor(s / 86400), Math.floor((s % 86400) / 3600), Math.floor((s % 3600) / 60), s % 60];
+}

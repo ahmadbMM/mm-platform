@@ -12,7 +12,7 @@ import type { RideSession } from "./rides";
  *  page makes its own (app/[locale]/experiences/page.tsx toBook), less what only its date step used: it is bookable
  *  here and now, so it never opens later, is never handed elsewhere and is never closed as fully booked. `said` is how
  *  the page says it: its name, its day without the year, its times. */
-export function bookSessionOf(s: RideSession, said: { name: string; day: string; time: string; typesFull?: string[]; struckFree?: string }): BookSession {
+export function bookSessionOf(s: RideSession, said: { name: string; day: string; time: string; typeLeft?: Record<string, number>; struckFree?: string }): BookSession {
   const community = s.kind !== "jcc" && s.kind !== "snd96";
   return {
     id: s.id, date: s.date, kind: s.kind, name: said.name, full: s.full, community, members: s.members, free: s.free, approval: !!s.approval,
@@ -24,7 +24,8 @@ export function bookSessionOf(s: RideSession, said: { name: string; day: string;
     ...(s.few ? { few: true as const } : {}),
     description: s.kind === "event" ? s.description ?? null : null,
     gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: false,
-    ...(said.typesFull?.length ? { typesFull: said.typesFull } : {}),
+    ...(said.typeLeft && Object.keys(said.typeLeft).length ? { typeLeft: said.typeLeft } : {}),
+    ...(s.wait ? { wait: true as const } : {}),
     // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
     ...(s.kind === "tyouth" && said.struckFree ? { struckFree: said.struckFree } : {}),
   };
@@ -86,16 +87,16 @@ export function ticksRiders(s: Pick<BookSession, "kind" | "community">, jccCap?:
 /** The bike type a rider starts on for this date: Kids for a height of 144 cm or under where the ride has it (the
  *  owner's chart, as the height field picks it), else their usual type when the date offers it and its places are not
  *  taken, else none, and the rider chooses. Never Kids for a taller rider. */
-export function startType(s: Pick<BookSession, "community" | "kind" | "closedTypes" | "typesFull">, hidden: string[], height: string, usual: string | null): BikeType | "" {
+export function startType(s: Pick<BookSession, "community" | "kind" | "closedTypes" | "typeLeft">, hidden: string[], height: string, usual: string | null): BikeType | "" {
   const opts = typeOptions(s, hidden);
-  const open = (t: string): t is BikeType => (opts as string[]).includes(t) && !s.typesFull?.includes(t);
+  const open = (t: string): t is BikeType => (opts as string[]).includes(t) && (s.typeLeft?.[t] ?? 1) > 0;
   if (kidsHeight(height) && open("Kids")) return "Kids";
   if (usual && open(usual) && (usual !== "Kids" || kidsHeight(height))) return usual;
   return "";
 }
 
 /** A saved rider as a rider of this booking. */
-export function riderOfSaved(r: SavedRider, s: Pick<BookSession, "community" | "kind" | "closedTypes" | "typesFull">, hidden: string[]): XpPartyRider {
+export function riderOfSaved(r: SavedRider, s: Pick<BookSession, "community" | "kind" | "closedTypes" | "typeLeft">, hidden: string[]): XpPartyRider {
   const height = r.heightCm ? String(r.heightCm) : "";
   return { name: r.name, height, type: startType(s, hidden, height, r.bikeType), sid: r.id };
 }

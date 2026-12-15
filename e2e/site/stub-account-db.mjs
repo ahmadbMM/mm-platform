@@ -36,6 +36,12 @@
 // Sara's linked rows}, and result_rows a page of them as the database would - {k, g, ag, nat, sort, dir, off, lim} sorted
 // and filtered (rows without the sorted value last either way), {q} a search by name or bib, {fs} the rows of a name,
 // {ids} these rows. Sara Khalid is its row m88.
+// Surveys (rentals 20261208100000; tests-account/survey.spec.ts): survey_public, customer_survey_mine, customer_survey,
+// customer_survey_mark and customer_survey_save answer for one survey, id 7, with a questionnaire of every question type
+// for everyone else and a short one for Community members. It is OFF until a spec switches it on, so no other spec ever
+// sees its card or pop-up: POST /__survey {on, status, featured, audience, split, member, settings, def, resp, rate}
+// changes the scene and answers it (with the marks and the saves made: `marks`, `saves`). The checks on a save follow the
+// database's in outline (the version's questions only, show_if, option ids, ranges, required on Send, done, autosave).
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
@@ -76,11 +82,140 @@ function fresh() {
     stock: {},
     // the distance leaderboards (rentals 20261127180000, 20261128150000): Sara's own distances, one staff entered with no date
     merch: merchFresh(),
+    survey: surveyFresh(),
     rrLinks: [], // Sara's race results links: {link, row, legs, status} (POST /__rr {links} sets them)
     claims: [{ id: 5, kind: "ride", km: 64, d: day(-20), from: null, status: "approved", source: "staff", reply: null, at: `${day(-19)}T10:00:00Z` },
       { id: 4, kind: "total", km: 1500, d: null, from: null, status: "approved", source: "staff", reply: null, at: `${day(-30)}T10:00:00Z` }],
   };
 }
+// ── Surveys ──
+const T2 = (en, ar = "") => ({ en, ar });
+const SURVEY_DEF = () => ({
+  title: T2("Rider survey 2026", "استبيان الدرّاجين 2026"), intro: T2("Tell us how we are doing.", "أخبرنا عن تجربتك معنا."), thanks: T2("Thanks, Sara. See you on the road.", ""),
+  outcome: T2("You asked for more helmets in small sizes. They are in.", "طلبتم خوذات أكثر بمقاسات صغيرة. وصلت."),
+  card: { kick: T2("", ""), title: T2("", ""), meta: T2("", "") }, pop: { title: T2("", ""), text: T2("", "") },
+  versions: {
+    other: { questions: [
+      { id: "q1", type: "single", label: T2("How did you hear about us?", "كيف سمعت عنا؟"), options: [{ id: "o1", label: T2("Instagram", "إنستغرام") }, { id: "o2", label: T2("A friend", "صديق") }, { id: "o3", label: T2("Passing by", "") }], other: true, pnts: true },
+      { id: "q2", type: "text", label: T2("Which friend?"), maxlen: 60, show_if: { q: "q1", any: ["o2"] } },
+      { id: "q3", type: "multi", label: T2("What do you ride for?"), help: T2("Choose up to two."), options: [{ id: "o1", label: T2("Fitness") }, { id: "o2", label: T2("Fun") }, { id: "o3", label: T2("Commuting") }, { id: "o4", label: T2("Racing") }], max: 2 },
+      { id: "q4", type: "dropdown", label: T2("Which branch do you visit?"), options: [{ id: "o1", label: T2("Sharafeyah") }, { id: "o2", label: T2("JCC") }], other: true },
+      { id: "q5", type: "yesno", label: T2("Would you ride with us again?", "هل ستركب معنا مرة أخرى؟"), required: true },
+      { id: "q6", type: "scale", label: T2("How easy was booking?", "ما مدى سهولة الحجز؟"), min: 1, max: 5, lo: T2("Very hard", "صعب جدًا"), hi: T2("Very easy", "سهل جدًا"), labels: [T2("Very hard"), T2("Hard"), T2("Neutral"), T2("Easy"), T2("Very easy")] },
+      { id: "q7", type: "nps", label: T2("How likely are you to recommend us?"), lo: T2("Not at all"), hi: T2("Extremely") },
+      { id: "q8", type: "text", label: T2("What should we fix first?"), show_if: { q: "q7", lte: 6 } },
+      { id: "q9", type: "stars", label: T2("Rate the bikes") },
+      { id: "q10", type: "number", label: T2("How many rides a month?"), min: 0, max: 60 },
+      { id: "q11", type: "rank", label: T2("Rank what matters most"), options: [{ id: "o1", label: T2("Price") }, { id: "o2", label: T2("Bikes") }, { id: "o3", label: T2("Staff") }] },
+      { type: "note", label: T2("Almost done"), help: T2("One last question.") },
+      { id: "q12", type: "long", label: T2("Anything else?") },
+    ] },
+    member: { questions: [
+      { id: "q5", type: "yesno", label: T2("Would you ride with us again?"), required: true },
+      { id: "q20", type: "single", label: T2("Which ride do you join most?"), options: [{ id: "o1", label: T2("Saturday") }, { id: "o2", label: T2("Wednesday") }] },
+    ] },
+  },
+});
+function surveyFresh() {
+  return { on: false, id: 7, status: "open", featured: true, audience: "all", split: true, member: false, settings: {}, def: SURVEY_DEF(), resp: null, reach: { pop_n: 0, pop_at: null }, marks: [], saves: [], rate: false };
+}
+const svVersion = () => (st.survey.member ? "member" : "other");
+const svQs = () => { const s = st.survey; return (s.split ? s.def.versions[svVersion()] : s.def.versions.other).questions; };
+const svAsk = (q) => q.type !== "note" && !!q.id;
+const svHas = (v) => !(v == null || v === "" || (Array.isArray(v) && !v.length));
+const svEst = (qs) => { const a = qs.filter(svAsk), w = a.filter((q) => q.type === "text" || q.type === "long").length; return Math.max(1, Math.ceil((a.length - w) / 4 + w)); };
+const svEligible = () => { const s = st.survey; return s.audience === "all" || (s.audience === "members") === s.member; };
+const svLive = () => st.survey.on && st.survey.status === "open";
+function svShown(q, a) {
+  const si = q.show_if;
+  if (!si || !si.q) return true;
+  const v = a[si.q];
+  if (!svHas(v)) return false;
+  if (Array.isArray(si.any)) { if (typeof v === "string") { if (!si.any.includes(v)) return false; } else if (Array.isArray(v)) { if (!v.some((x) => si.any.includes(x))) return false; } else return false; }
+  if (typeof si.gte === "number" && !(typeof v === "number" && v >= si.gte)) return false;
+  if (typeof si.lte === "number" && !(typeof v === "number" && v <= si.lte)) return false;
+  return true;
+}
+function svValid(q, v) {
+  const ids = (q.options ?? []).map((o) => o.id);
+  switch (q.type) {
+    case "single": case "dropdown": return typeof v === "string" && (ids.includes(v) || (v === "other" && q.other === true) || (v === "pnts" && q.pnts === true));
+    case "yesno": return v === "yes" || v === "no" || (v === "pnts" && q.pnts === true);
+    case "multi": return Array.isArray(v) && (v.includes("pnts") ? q.pnts === true && v.length === 1 : v.every((x) => ids.includes(x) || (x === "other" && q.other === true)) && (!q.max || v.length <= q.max));
+    case "rank": return Array.isArray(v) && new Set(v).size === v.length && v.every((x) => ids.includes(x)) && (!q.max || v.length <= q.max);
+    case "scale": return Number.isInteger(v) && v >= (q.min ?? 1) && v <= (q.max ?? 5);
+    case "nps": return Number.isInteger(v) && v >= 0 && v <= 10;
+    case "stars": return Number.isInteger(v) && v >= 1 && v <= 5;
+    case "number": return typeof v === "number" && (q.min == null || v >= q.min) && (q.max == null || v <= q.max);
+    case "text": return typeof v === "string" && v.length <= (q.maxlen ?? 200);
+    case "long": return typeof v === "string" && v.length <= (q.maxlen ?? 2000);
+    default: return false;
+  }
+}
+const SURVEY = {
+  survey_public: () => {
+    const s = st.survey;
+    if (!s.on) return null;
+    if (s.status === "closed") {
+      return s.settings.outcome_card === true && s.def.outcome?.en ? { id: s.id, closed: true, title: s.def.title, card: s.def.card, outcome: s.def.outcome, audience: s.audience, signed_out: s.settings.signed_out !== false, accent: s.settings.accent ?? null } : null;
+    }
+    if (s.status !== "open" || !s.featured) return null;
+    const m = s.def.versions.member.questions, o = s.def.versions.other.questions;
+    return { id: s.id, title: s.def.title, card: s.def.card, pop: s.def.pop, est_min: s.settings.est_min ?? null, est_member: svEst(s.split ? m : o), est_other: svEst(o),
+      n_member: (s.split ? m : o).filter(svAsk).length, n_other: o.filter(svAsk).length, closes_at: null, audience: s.audience, split: s.split,
+      popup: s.settings.popup !== false, pop_again_days: s.settings.pop_again_days ?? 0, pop_when: s.settings.pop_when === "after_booking" ? "after_booking" : "home",
+      signed_out: s.settings.signed_out !== false, card_after: s.settings.card_after === true, accent: s.settings.accent ?? null };
+  },
+  customer_survey_mine: () => {
+    const s = st.survey, p = SURVEY.survey_public();
+    if (!p) return { ok: true, id: null };
+    return { ok: true, id: s.id, state: s.resp?.status ?? "new", eligible: svEligible(), version: svVersion(), allow_edit: s.settings.allow_edit === true, closed: p.closed === true, pop_n: s.reach.pop_n, pop_at: s.reach.pop_at };
+  },
+  customer_survey: (a) => {
+    const s = st.survey;
+    if (!s.on || s.status === "draft" || (a.p_survey == null ? !s.featured : Number(a.p_survey) !== s.id)) return { ok: false, error: "none" };
+    if (s.status === "closed") return { ok: false, error: "closed", id: s.id, title: s.def.title, outcome: s.settings.outcome_card === true ? s.def.outcome : null };
+    if (!svEligible()) return { ok: false, error: "audience" };
+    const qs = svQs();
+    return { ok: true, version: svVersion(), state: s.resp?.status ?? "new", answers: s.resp?.answers ?? {}, closes_at: null,
+      survey: { id: s.id, title: s.def.title, intro: s.def.intro, thanks: s.def.thanks, questions: qs,
+        settings: { layout: s.settings.layout === "page" ? "page" : "steps", progress: s.settings.progress ?? "count", back: s.settings.back !== false, est_min: s.settings.est_min ?? svEst(qs),
+          anonymous: s.settings.anonymous === true, allow_edit: s.settings.allow_edit === true, autosave: s.settings.autosave !== false } } };
+  },
+  customer_survey_mark: (a) => {
+    const s = st.survey;
+    if (!svLive() || Number(a.p_survey) !== s.id || !["seen", "pop", "skip", "open"].includes(a.p_what)) return { ok: false };
+    s.marks.push(a.p_what);
+    if (a.p_what === "pop") { s.reach.pop_n++; s.reach.pop_at = new Date().toISOString(); }
+    return { ok: true };
+  },
+  customer_survey_save: (a) => {
+    const s = st.survey;
+    if (!s.on || s.status === "draft" || Number(a.p_survey) !== s.id) return { ok: false, error: "none" };
+    if (s.status === "closed") return { ok: false, error: "closed" };
+    if (!svEligible()) return { ok: false, error: "audience" };
+    if (s.resp?.status === "done" && s.settings.allow_edit !== true) return { ok: false, error: "done" };
+    if (s.rate) return { ok: false, error: "rate" };
+    const inp = a.p_answers && typeof a.p_answers === "object" && !Array.isArray(a.p_answers) ? a.p_answers : null;
+    if (!inp) return { ok: false, error: "invalid" };
+    const kept = {};
+    for (const q of svQs()) {
+      if (!svAsk(q)) continue;
+      const v = inp[q.id];
+      if (!svShown(q, kept) || !svHas(v)) continue;
+      if (!svValid(q, v)) return { ok: false, error: "invalid", q: q.id };
+      kept[q.id] = typeof v === "string" ? v.trim() : v;
+      const other = inp[`${q.id}:o`];
+      if ((v === "other" || (Array.isArray(v) && v.includes("other"))) && typeof other === "string" && other.trim()) kept[`${q.id}:o`] = other.trim().slice(0, 200);
+    }
+    if (a.p_done) for (const q of svQs()) if (svAsk(q) && q.required === true && svShown(q, kept) && !svHas(kept[q.id])) return { ok: false, error: "required", q: q.id };
+    s.saves.push({ done: !!a.p_done, answers: kept, lang: a.p_lang ?? null, secs: a.p_secs ?? null, notice: a.p_notice ?? null });
+    if (!a.p_done && s.settings.autosave === false) return { ok: true, state: s.resp?.status ?? "new" };
+    if (s.resp?.status === "done" && !a.p_done) return { ok: true, state: "done" }; // a sent sheet changes only on another Send
+    s.resp = { status: a.p_done ? "done" : "partial", version: svVersion(), answers: kept };
+    return { ok: true, state: s.resp.status };
+  },
+};
 // ── The MMC x KAUST collection ──
 const MERCH_ITEMS = [{ id: "tee", name: "T-shirt", name_ar: "تيشيرت", price_full: 165, price_member: 132, price_event: 82.5, sort: 1 },
   { id: "hoodie", name: "Hoodie", name_ar: "هودي", price_full: 275, price_member: 220, price_event: 137.5, sort: 2 }];
@@ -573,6 +708,17 @@ createServer((req, res) => {
       } catch { /* the scene as it was */ }
       return send(res, 200, st.merch);
     }
+    if (url.pathname === "/__survey") {
+      try {
+        const o = JSON.parse(raw || "{}"), sv = st.survey;
+        for (const k of ["on", "status", "featured", "audience", "split", "member", "rate"]) if (k in o) sv[k] = o[k];
+        if (o.settings && typeof o.settings === "object") sv.settings = o.settings;
+        if (o.def && typeof o.def === "object") sv.def = { ...sv.def, ...o.def };
+        if ("resp" in o) sv.resp = o.resp;
+        if (o.reach && typeof o.reach === "object") sv.reach = { ...sv.reach, ...o.reach };
+      } catch { /* the scene as it was */ }
+      return send(res, 200, st.survey);
+    }
     const m = /^\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url.pathname);
     if (m) {
       let a = {};
@@ -581,6 +727,7 @@ createServer((req, res) => {
       if (fn in WRITES) { st.writes.push({ fn, a }); return send(res, 200, WRITES[fn](a)); }
       if (fn in RR_WRITES) { st.writes.push({ fn, a }); return send(res, 200, RR_WRITES[fn](a)); }
       if (fn in MERCH) { if (fn.includes("_order") || fn.includes("_cancel")) st.writes.push({ fn, a: { ...a, p_proof: a.p_proof ? "<proof>" : a.p_proof } }); return send(res, 200, MERCH[fn](a)); }
+      if (fn in SURVEY) return send(res, 200, SURVEY[fn](a));
       if (fn in MANAGE_WRITES) { st.writes.push({ fn, a }); return send(res, 200, MANAGE_WRITES[fn](a)); }
       if (fn in MANAGE_READS) return send(res, 200, MANAGE_READS[fn](a));
       if (fn in READS) return send(res, 200, READS[fn](a, url.search));

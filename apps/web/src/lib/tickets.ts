@@ -5,6 +5,7 @@
 import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
 import { fill as fillNamed } from "./fill";
+import { BFR_DEF, bfRateOf } from "./rating";
 import { bfMembersOf, collectTime, inviteOf, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
 import { riyadhClock } from "./workshop-days";
 import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
@@ -178,6 +179,9 @@ export type TicketSession = {
   revealAt: string | null;
   /** The breakfast spot is for community members only (bike_slots._bfm, 2026-11-13; rides.ts bfMembersOf). Set only when it is. */
   bfMembers?: boolean;
+  /** When its riders are asked about the restaurant, "HH:MM" (bike_slots._bfr, 2026-12-15; rating.ts bfRateOf). Set only
+   *  when staff changed it from 10:30. */
+  bfRate?: string;
   /** This visitor is not told the breakfast spot (bfFor): no stop (breakfastFor) and no "announced at" line. */
   bfOff?: boolean;
   /** A Saturday ride's breakfast spot this visitor is told once checked in at the ride (bfFor, 2026-12-11). */
@@ -502,6 +506,7 @@ export function ticketSession(r: Row): TicketSession | null {
       : null,
     revealAt: Number.isFinite(Date.parse(S(r.reveal_at))) ? S(r.reveal_at) : null,
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),
+    ...(bfRateOf(r.bike_slots) !== BFR_DEF ? { bfRate: bfRateOf(r.bike_slots) } : {}),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
     ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
     vl: kind === "vlap" ? vlConfig(r.vl) : null,

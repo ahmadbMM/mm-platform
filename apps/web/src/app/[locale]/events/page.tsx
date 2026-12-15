@@ -140,7 +140,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const bookLink = (s: RideSession) => (s.kind === "ktri" && ktriOut(s, member)
     // the KAUST Triathlon to anyone but a member: the race's own registration, in a new tab (the booking app's ktCardReg)
     ? <a href={KTRI_REG_URL} target="_blank" rel="noopener">{tx("Register on the race website", "سجّل عبر موقع السباق")}</a>
-    : <a href={bookAt(s)}>{s.full ? S(d.waitlist) : S(d.book)}</a>);
+    : <a href={bookAt(s)}>{s.full || s.wait ? S(d.waitlist) : S(d.book)}</a>);
   // Full, no waitlist: the booking app's sessFbk, sessFbkSat and sessFbkNext
   const fbkWord = tx("Fully booked", "محجوز بالكامل");
   const fbkLine = (s: RideSession) => (s.kind === "saturday" ? tx("See you next Saturday", "نراك السبت القادم") : tx("See you at the next session", "نراك في الجلسة القادمة"));
@@ -172,7 +172,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
               <div key={m.key} style={{ display: "contents" }}>
                 <p className="pg-month">{m.label}</p>
                 {m.items.map((s) => (
-                  <div key={s.id} className={`pg-event${s.full ? " is-full" : ""}${s.fbk ? " is-fbk" : opens(s) || (mfMs(s) && !member) ? " is-closed" : ""}`} style={{ ["--kind" as string]: KIND_COLOUR[s.kind] }}>
+                  <div key={s.id} className={`pg-event${s.full || s.wait ? " is-full" : ""}${s.fbk ? " is-fbk" : opens(s) || (mfMs(s) && !member) ? " is-closed" : ""}`} style={{ ["--kind" as string]: KIND_COLOUR[s.kind] }}>
                     <div className="pg-date"><strong>{fmt(s.date, { day: "numeric" })}</strong><span>{fmt(s.date, { weekday: "short" })}</span></div>
                     <div className="pg-event-body">
                       <strong>{name(s)}</strong>
@@ -217,7 +217,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                         {s.members && s.kind !== "ktri" && s.kind !== "t100r" && s.kind !== "fri" && <em>{S(d.members)}</em>}
                         {(s.kind === "event" || s.kind === "blood") && !s.members && <em>{S(d.everyone)}</em>}
                         {s.free && s.kind !== "blood" && s.kind !== "t100r" && s.kind !== "fri" && <em>{S(d.free)}</em>}
-                        {s.full && <em className="warn">{S(d.full)}</em>}
+                        {(s.full || s.wait) && <em className="warn">{S(d.full)}</em>}
                         {s.fbk && <em className="fbk">{fbkWord}</em>}
                         {mfMs(s) > 0 && <em className={member ? "mf" : "mf warn"}>{member ? mfW.mark : mfW.status}</em>}
                         {((g) => g && <span className={`sg-chip sg-${g.cls}`}>{g.label}</span>)(genderChip(s, sgWords))}

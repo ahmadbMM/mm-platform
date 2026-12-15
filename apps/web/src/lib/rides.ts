@@ -132,6 +132,9 @@ export type RideSession = {
   addons?: string[];
   /** The waitlist's cap in riders (bike_slots._wl, the booking app's waitlistCap), null for none. */
   wlCap?: number | null;
+  /** Hybrid, Mountain and Road are all full (mainTypesFull): the date says Waitlist, though another type may be free. Set by
+   *  withPlacesLeft; absent otherwise. Never `full`: the date is booked as an open one, each full type its own waitlist. */
+  wait?: true;
   /** Each bike type's own places where staff cap them (bike_slots by type, the booking app's _n6rTypePlaces; the database's
    *  _type_full_guard), and the bikes of each type out of service (out_bikes by type): the booking steps say a type Full
    *  once its places are taken. Absent where nothing is capped by type. */
@@ -491,7 +494,7 @@ export function typePlacesOf(slots: unknown): Record<string, number> | null {
 }
 /** The bikes out by type: out of service (out_bikes) and booked for service that day (svc_out, when the read has it), the
  *  larger of the two for each type, whole positive counts only (the booking app's _n6rOut, the server's _out_eff). */
-function outByOf(r: Row): Record<string, number> {
+export function outByOf(r: Row): Record<string, number> {
   const out: Record<string, number> = {};
   for (let o of [r.out_bikes, r.svc_out]) {
     if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = null; } }
@@ -824,6 +827,65 @@ export async function placesTaken(fetchImpl: typeof fetch, url: string, key: str
   }
 }
 
+// ── Each bike type's own places (the booking app's _capLeft, _wlTyOver and _sessWl; the database's _type_full_guard) ──
+// Since 2026-12-15 a full type is its own waitlist (the user: "show on the bike type that it is waitlist and whatever is
+// available make it available"; rentals 20261215150000): a new booking of it waits for that type, and those riders take
+// nothing from the ride's total, so a Hybrid waitlist never closes Road.
+type TypeCaps = { typePlaces?: Record<string, number>; outBy?: Record<string, number> };
+/** The bookings holding a place on a session, by bike type: how many (`n`) and how many of them wait (`w`). */
+export type TypeCounts = { by: Record<string, { n: number; w: number }>; taken: number };
+/** The counts of one session in one read (queue_public: the type and the status alone); null when it could not be read. */
+export async function typeCounts(fetchImpl: typeof fetch, url: string, key: string, sessionId: string, ownTakesPlace = false): Promise<TypeCounts | null> {
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(sessionId)) return null;
+  try {
+    const res = await fetchImpl(`${url}/rest/v1/queue_public?select=type_preference,status&session_id=eq.${sessionId}&status=not.in.(cancelled,removed,noshow)`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(2500),
+    });
+    const rows: unknown = res.ok ? await res.json() : null;
+    if (!Array.isArray(rows)) return null;
+    const by: TypeCounts["by"] = {};
+    let taken = 0;
+    for (const r of rows as { type_preference?: unknown; status?: unknown }[]) {
+      const ty = typeof r.type_preference === "string" ? r.type_preference : "";
+      if (ty !== "Own" || ownTakesPlace) taken++;
+      if (!ty || ty === "Any" || ty === "Own") continue;
+      const b = (by[ty] ??= { n: 0, w: 0 });
+      b.n++;
+      if (r.status === "waitlist") b.w++;
+    }
+    return { by, taken };
+  } catch {
+    return null;
+  }
+}
+/** The places left of each type the session counts, never below none. A type given no place with no bike out is not
+ *  counted (the database lets it pass). */
+export function typeLeftOf(s: TypeCaps, c: TypeCounts): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [ty, p] of Object.entries(s.typePlaces ?? {})) {
+    const o = s.outBy?.[ty] ?? 0;
+    if (p <= 0 && o <= 0) continue;
+    out[ty] = Math.max(0, p - o - (c.by[ty]?.n ?? 0));
+  }
+  return out;
+}
+/** The waiting riders who wait for a type with no place left, not for a place on the ride (_wl_type_over). */
+export function waitingByType(s: TypeCaps, c: TypeCounts): number {
+  let sum = 0;
+  for (const [ty, p] of Object.entries(s.typePlaces ?? {})) {
+    const o = s.outBy?.[ty] ?? 0, b = c.by[ty];
+    if (!b?.w || (p <= 0 && o <= 0)) continue;
+    sum += Math.min(b.w, Math.max(0, b.n - Math.max(0, p - o)));
+  }
+  return sum;
+}
+/** Whether Hybrid, Mountain and Road are all full, the only time a date with places says Waitlist (the user, 2026-12-15);
+ *  a type staff closed on it is not asked, one it does not count is never full. */
+export function mainTypesFull(left: Record<string, number>, closed: readonly string[] = []): boolean {
+  const ask = ["Hybrid", "Mountain", "Road"].filter((t) => !closed.includes(t));
+  return ask.length > 0 && ask.every((t) => (left[t] ?? 1) <= 0);
+}
+
 /** The places left on the soonest open sessions nobody approves (at most 12 counts a read): the booking app's spotsLeft,
  *  capacity (12 when unset) less the bikes out of service, less the bookings holding a place. Never on one closed as
  *  fully booked, which takes no booking.
@@ -835,8 +897,16 @@ async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, 
   // never the Wednesday Community Ride, which has no place limit to say (the user, 2026-11-25)
   const ask = sessions.filter((s) => !s.full && !s.fbk && !s.approval && s.kind !== "wed" && s.kind !== "ktbus" && s.kind !== "fri" && s.kind !== "t100r").slice(0, 12);
   const auto = sessions.filter((s) => s.approval && !s.full && !s.fbk && s.fewAt && (s.spots || s.capacity)).slice(0, 6);
+  // a date that counts its bike types is read by type: the riders waiting for a full type take no place (2026-12-15)
+  const wait = new Set<string>();
   const [counts, autoCounts] = await Promise.all([
-    Promise.all(ask.map((s) => placesTaken(fetchImpl, url, key, s.id, s.kind === "petromin"))),
+    Promise.all(ask.map(async (s) => {
+      const own = s.kind === "petromin";
+      const c = s.typePlaces ? await typeCounts(fetchImpl, url, key, s.id, own) : null;
+      if (!c) return placesTaken(fetchImpl, url, key, s.id, own);
+      if (mainTypesFull(typeLeftOf(s, c), s.closedTypes)) wait.add(s.id);
+      return c.taken - waitingByType(s, c);
+    })),
     Promise.all(auto.map((s) => placesTaken(fetchImpl, url, key, s.id, s.kind === "petromin", true))),
   ]);
   const left = new Map(ask.map((s, i) => [s.id, counts[i] == null ? null : Math.max(0, (s.capacity || 12) - (s.out ?? 0) - (counts[i] as number))]));
@@ -845,7 +915,7 @@ async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, 
     const n = left.has(s.id) ? left.get(s.id) ?? null : null;
     const now = s.approval ? autoLeft.get(s.id) ?? null : s.capacity ? n : null;
     const few = !s.few && !!s.fewAt && now != null && now <= s.fewAt;
-    return left.has(s.id) || few ? { ...s, ...(left.has(s.id) ? { left: n } : {}), ...(few ? { few: true as const } : {}) } : s;
+    return left.has(s.id) || few ? { ...s, ...(left.has(s.id) ? { left: n } : {}), ...(few ? { few: true as const } : {}), ...(wait.has(s.id) ? { wait: true as const } : {}) } : s;
   });
 }
 

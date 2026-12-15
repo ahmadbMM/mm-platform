@@ -14,7 +14,7 @@ import { experiencesSchema } from "@/content/pages/experiences";
 import { serverL } from "@/i18n/dicts";
 import { bizOf, faresOf } from "@/lib/biz";
 import { priceMap } from "@/lib/booking";
-import { bookingAddonItems, typesFull } from "@/lib/booking-server";
+import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { bookSessionOf } from "@/lib/booking-xp";
 import { resolvePage } from "@/lib/content";
 import { bookingAt } from "@/lib/event-info";
@@ -76,14 +76,14 @@ export default async function XpBookPage({ params }: Params) {
   const said = { gather: fw ? fw.arrive : S(c.dates.gather), start: fw ? fw.dinner : S(c.dates.start) };
   const day = xpDayLabel(s.date, locale, xp.today, words.day);
   const time = timesText(ride.times, ride.gather, clock, said);
-  // the bike types whose own places are taken (the booking app's type Full; the database's TYPE_FULL refuses the rest),
+  // the places left of each bike type (a full one says Waitlist and can be picked, 2026-12-15; the database decides),
   // and the add-ons the date sells (none on a free one)
-  const [full, items] = await Promise.all([ride.typePlaces ? typesFull(ride) : [], ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
+  const [typeLeft, items] = await Promise.all([ride.typePlaces ? typesLeft(ride) : {}, ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
   // the KAUST Triathlon's booked screen offers the transport (2026-12-02: "Need a ride to KAUST?"), to a member while a
   // transport date is open to book; its own address, as every date's
   // (lib/ktbus.ts ktbOfferDate: a member alone, the transport found by its kind, open, before the bus leaves)
   const bus = ride.kind === "ktri" ? ktbOfferDate(xp.sessions, { member: xp.viewer.member }, xp.nowMs) : null;
-  const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typesFull: full, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
+  const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typeLeft, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
   const biz = bizOf(xp.content);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
   const typeNames = {

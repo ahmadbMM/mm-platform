@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { Link } from "@/i18n/navigation";
-import { checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type EditError, type EditRider } from "@/lib/booking-manage";
+import { checkEdit, cleanRiderName, KIDS_MAX_CM, nameLocked, type EditError, type EditRider, type EditType } from "@/lib/booking-manage";
 import type { ManageCtx } from "@/lib/booking-manage-server";
 import type { ManageWords } from "./Manage.words";
 import { ManageDialog, mfWhen, sayError } from "./ManageDialog";
@@ -101,13 +101,15 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
     setErr({ msg: sayError(w, a, { members: mfWhen(a.detail, locale) }), i: a.i, field: a.error === "paid_type" || a.error === "own_full" || a.error === "type_closed" ? "t" : undefined });
   }
 
-  const typePill = (i: number, t: { type: string; price: number | null; closed: boolean }) => {
-    const on = riders[i].type === t.type, kept = i < existing && ctx.rows[i].type === t.type, shut = t.closed && !kept;
+  const typePill = (i: number, t: EditType) => {
+    const on = riders[i].type === t.type, kept = i < existing && ctx.rows[i].type === t.type, taken = t.left != null && t.left - riders.slice(0, i).filter((r, j) => r.type === t.type && !(j < existing && ctx.rows[j].type === t.type)).length <= 0;
+    // a full type: a rider added waits for it (not on a Petromin night), a rider already booked keeps or leaves it only
+    const wl = taken && !kept && i >= existing && ctx.session.kind !== "petromin", full = taken && !kept && !wl, shut = (t.closed && !kept) || full;
     return (
       <label key={t.type} className={`mg-ty${shut ? " shut" : ""}`}>
         <input type="radio" name={`${id}-ty-${i}`} value={t.type} checked={on} disabled={shut} onChange={() => set(i, "type", t.type)} />
         <span className="mg-ty-n">{typeNames[t.type] ?? t.type}</span>
-        {shut ? <span className="mg-ty-p">{w.tyClosed}</span> : t.price != null && t.price > 0 && <Sar n={t.price} word={sarWord} className="mg-ty-p" />}
+        {shut ? <span className="mg-ty-p">{t.closed ? w.tyClosed : w.rsFull}</span> : wl ? <span className="mg-ty-p">{w.wl}</span> : t.price != null && t.price > 0 && <Sar n={t.price} word={sarWord} className="mg-ty-p" />}
       </label>
     );
   };

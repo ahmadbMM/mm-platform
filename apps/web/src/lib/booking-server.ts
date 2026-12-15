@@ -4,7 +4,7 @@
 import type { Session } from "./account-core";
 import {
   EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered, ownQ,
-  partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup,
+  partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup, waitPlan,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
 import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runnerAccountOf, triAfter, triEntry, triRefusal, type KindInput } from "./booking-kinds";
@@ -13,7 +13,9 @@ import { ktbBikeAsk, ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
 import { cleanName } from "./rpc-client";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
-import { addonIds, placesTaken, rideKind, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, sessionRows, waitlistCap } from "./rides";
+import {
+  addonIds, outByOf, placesTaken, rideKind, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, SESSION_COLS_OUT, SESSION_COLS_SVC, sessionRows, typeCounts, typeLeftOf, typePlacesOf, waitingByType, waitlistCap,
+} from "./rides";
 import { sessionGender } from "./session-gender";
 
 export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string } | null };
@@ -139,7 +141,7 @@ export function readInput(b: unknown): BookInput | null {
     const type = S(r.type);
     // "Any" is the Saturday ride's "No" to "Do you own a bike?" (checkBooking refuses it on every other ride)
     if (type && type !== "Any" && !isRiderType(type)) return null;
-    riders.push({ name: cleanName(S(r.name)).slice(0, 60), height: String(r.height ?? "").trim().slice(0, 3), type: (type || "") as Rider["type"] });
+    riders.push({ name: cleanName(S(r.name)).slice(0, 60), height: String(r.height ?? "").trim().slice(0, 3), type: (type || "") as Rider["type"], ...(r.wait === true ? { wait: true as const } : {}) });
   }
   const group = rgOk(o.group) ? o.group : null;
   const addons: BookInput["addons"] = [];
@@ -159,7 +161,7 @@ export function readInput(b: unknown): BookInput | null {
 }
 
 /** The session the booking is for, read fresh (never the page's cached copy). */
-export type LiveSession = Pick<BookSession, "id" | "date" | "kind" | "community" | "members" | "free" | "approval" | "seat" | "capacity" | "wlCap" | "addons" | "gender" | "closedTypes"> & { full: boolean; open: boolean; day: string };
+export type LiveSession = Pick<BookSession, "id" | "date" | "kind" | "community" | "members" | "free" | "approval" | "seat" | "capacity" | "wlCap" | "addons" | "gender" | "closedTypes"> & { full: boolean; open: boolean; day: string; typePlaces?: Record<string, number>; outBy?: Record<string, number> };
 export function liveSession(r: Row, today: string): LiveSession | null {
   if (!ID.test(S(r.id)) || !/^\d{4}-\d{2}-\d{2}$/.test(S(r.session_date))) return null;
   const kind = rideKind(r);
@@ -178,6 +180,8 @@ export function liveSession(r: Row, today: string): LiveSession | null {
     gender: sessionGender(r.gender_only), // men only, women only or mixed (null; the owner, 2026-10-27)
     // the bike types staff closed on it (2026-11-03): read fresh, so a type closed since the page was drawn is refused here
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
+    // each type's own places and its bikes out, where the session counts them (never on a ride staff approve)
+    ...((tp) => (tp && !approval ? { typePlaces: tp, outBy: outByOf(r) } : {}))(typePlacesOf(r.bike_slots)),
   };
 }
 
@@ -246,7 +250,8 @@ export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession
     if (s.approval) row.approval = "pending";
     // a place asked for (seatOnly): a database with 20261111030000 refuses PLACE_GONE instead of seating it on the waitlist;
     // an older one ignores the key
-    if (input.seatOnly && !s.full) row.seat_only = true;
+    // never for a rider who chose a full type's waitlist: asked rider by rider (rentals 20261215150000)
+    if (input.seatOnly && !s.full && !r.wait) row.seat_only = true;
     if (waiverVersion) row.waiver_version = waiverVersion;
     if (i === 0 && hasRideGroups(s) && rgOk(input.group)) row.ride_group = input.group;
     // a kind's own answers on its row (lib/booking-kinds.ts): a run's distance, its runner's agreement
@@ -294,10 +299,13 @@ async function counts(sessionId: string, fetchImpl: typeof fetch): Promise<{ tak
  *  nobody approves) when the places left cannot seat every rider who needs a bike. Only those
  *  riders go on it: a rider on their own bike takes no place (submitReg's _needSeats; bug hunt
  *  2026-11-10, app12-1: a party with an own bike was refused as "waitlist full"). */
-export function waitlistRefused(s: Pick<LiveSession, "full" | "approval" | "capacity" | "wlCap">, need: number, taken: number | null, waitlisted: number | null): boolean {
+export function waitlistRefused(s: Pick<LiveSession, "full" | "approval" | "capacity" | "wlCap">, need: number, taken: number | null, waitlisted: number | null, waits = 0): boolean {
   if (s.wlCap == null) return false;
-  const toWaitlist = need > 0 && (s.full || (!s.approval && taken != null && s.capacity - taken < need));
-  return toWaitlist && waitlisted != null && s.wlCap - waitlisted < need;
+  // `waits`: the riders among them who wait for their full type (2026-12-15); only the others ask for a place
+  const seats = need - waits;
+  const toWaitlist = seats > 0 && (s.full || (!s.approval && taken != null && s.capacity - taken < seats));
+  const join = waits + (toWaitlist ? seats : 0);
+  return join > 0 && waitlisted != null && s.wlCap - waitlisted < join;
 }
 
 export type Booked = { id: string; queue_num: number | null; status: string; waitlist_num: number | null; price: number | null };
@@ -306,7 +314,8 @@ export type TriAfterResult = { op: "new" | "join"; team: string } | { op: "new" 
 export type BookResult =
   | { ok: true; booked: Booked[]; rows: Row[]; addonsSaved: boolean; session: LiveSession; lockerSay?: string; tri?: TriAfterResult }
   /** `detail`: the database's own detail where the words need it (MEMBERS_FIRST's time, GROUP_CAP's number). */
-  | { ok: false; error: Refusal; detail?: string };
+  /** `typeLeft`: a place refused because a bike type filled, not the ride: the places of each type as they are now. */
+  | { ok: false; error: Refusal; detail?: string; typeLeft?: Record<string, number> };
 
 /** Books the ride: the checks, the booking (customer_create_booking), then the add-ons on the
  *  account holder's row and their stock (customer_booking_update, customer_addon_stock), the
@@ -323,7 +332,7 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
       // read for the account (list_sessions with its token): a session for men only or women only is the
       // database's to hand out, to that gender alone or an account holding a booking on it (2026-10-27)
       sessionRows(fetchImpl, url, key, `id=eq.${input.sessionId}`, "id,session_date,day,status,title,ride_kind,event_kind,bike_slots,open_to_all,paid_ride,capacity,needs_approval,spots,addons", Date.now(),
-        { optional: [SESSION_COLS_GENDER, SESSION_COLS_CLOSED], account: acct }),
+        { optional: [SESSION_COLS_GENDER, SESSION_COLS_CLOSED, SESSION_COLS_OUT, SESSION_COLS_SVC], account: acct }),
     ]);
     if (!Array.isArray(rows.data)) {
       // my_bookings answers no rows (never an error) for a token it no longer takes, and the route checked the token
@@ -390,8 +399,10 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     if (no) return { ok: false, error: no };
   }
   if (s.wlCap != null) {
-    const c = await counts(s.id, fetchImpl);
-    if (waitlistRefused(s, need, c.taken, c.waitlisted)) return { ok: false, error: "waitlist_full" };
+    const [c, ty] = await Promise.all([counts(s.id, fetchImpl), s.typePlaces ? typeCounts(fetchImpl, url, key, s.id, s.kind === "petromin") : null]);
+    const { tw } = ty ? waitPlan({ kind: s.kind, typeLeft: typeLeftOf(s, ty) }, riders) : { tw: [] };
+    const taken = ty ? ty.taken - waitingByType(s, ty) : c.taken;
+    if (waitlistRefused(s, need, taken, c.waitlisted, s.full ? 0 : tw.filter(Boolean).length)) return { ok: false, error: "waitlist_full" };
   }
   let booked: Booked[];
   if (kindStep(s) === "ktbus") {
@@ -406,6 +417,17 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   } else {
     const entries = bookingEntries(input, riders, s, a, waiverVersionFor(s));
     const made = await rpcCall<Booked[]>("customer_create_booking", { ...args, p_entries: entries }, fetchImpl);
+    if (made.error && made.status !== 0 && refusalOf(made.error) === "place_gone" && s.typePlaces) {
+      // The type filled, not the ride (the booking app's submitReg, 2026-12-15): said with the places as they are now, so the
+      // review marks who waits and Book books it so.
+      const ty = await typeCounts(fetchImpl, url, key, s.id, s.kind === "petromin");
+      if (ty) {
+        const typeLeft = typeLeftOf(s, ty), { tw } = waitPlan({ kind: s.kind, typeLeft }, riders);
+        const seats = riders.filter((r, i) => r.type !== "Own" && !tw[i]).length;
+        const out = Object.values(s.outBy ?? {}).reduce((a, n) => a + n, 0);
+        if (tw.some((w, i) => w && !riders[i].wait) && s.capacity - out - (ty.taken - waitingByType(s, ty)) >= seats) return { ok: false, error: "place_gone", typeLeft };
+      }
+    }
     if (made.error) return { ok: false, error: made.status === 0 ? "generic" : refusalOf(made.error), ...(made.error.details ? { detail: String(made.error.details).slice(0, 80) } : {}) };
     booked = Array.isArray(made.data) ? made.data : [];
   }
@@ -505,24 +527,13 @@ export async function bookingAddonItems(ids: string[], fetchImpl: typeof fetch =
   }
 }
 
-/** The bike types whose own places are all taken on a session that caps them by type (the booking app's _capLeft and
- *  _regTyFull; the database's _type_full_guard): each type's places, less its bikes out of service, less every booking of it
- *  that holds a place (the waitlist too: the desk's figure), counted on queue_public. None on a session staff marked full
- *  (its waitlist takes any type), and none when every type is full (the ride is then its waitlist for all of them). A count
- *  that could not be read leaves that type open: the database still refuses it (TYPE_FULL). */
-export async function typesFull(s: { id: string; typePlaces?: Record<string, number>; outBy?: Record<string, number>; full?: boolean; fbk?: boolean }, fetchImpl: typeof fetch = fetch): Promise<string[]> {
+/** The places left of each bike type on a session that counts them (the booking app's _capLeft; the database's
+ *  _type_full_guard): each type's places, less its bikes out of service, less every booking of it that is not cancelled,
+ *  removed or a no-show (the waitlist too). None on a session staff marked full (its waitlist takes any type), nor where the
+ *  count could not be read: the database still decides who waits. */
+export async function typesLeft(s: { id: string; kind?: string; typePlaces?: Record<string, number>; outBy?: Record<string, number>; full?: boolean; fbk?: boolean }, fetchImpl: typeof fetch = fetch): Promise<Record<string, number>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key || !s.typePlaces || s.full || s.fbk || !ID.test(s.id)) return [];
-  const types = Object.keys(s.typePlaces);
-  const held = await Promise.all(types.map(async (ty) => {
-    try {
-      const res = await fetchImpl(`${url}/rest/v1/queue_public?select=id&session_id=eq.${s.id}&type_preference=eq.${encodeURIComponent(ty)}&status=not.in.(cancelled,removed,noshow)`, {
-        method: "HEAD", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "count=exact" }, cache: "no-store", signal: AbortSignal.timeout(2500),
-      });
-      const m = /\/(\d+)$/.exec(res.headers.get("content-range") ?? "");
-      return res.ok && m ? Number(m[1]) : null;
-    } catch { return null; }
-  }));
-  const full = types.filter((ty, i) => held[i] != null && (s.typePlaces![ty] ?? 0) - (s.outBy?.[ty] ?? 0) - (held[i] as number) <= 0);
-  return full.length && full.length < types.length ? full : [];
+  if (!url || !key || !s.typePlaces || s.full || s.fbk) return {};
+  const c = await typeCounts(fetchImpl, url, key, s.id, s.kind === "petromin");
+  return c ? typeLeftOf(s, c) : {};
 }

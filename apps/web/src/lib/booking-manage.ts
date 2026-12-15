@@ -159,7 +159,8 @@ export const riderNameOk = (s: string) => /\p{L}/u.test(s) && s.split(/[\s.]+/).
 
 /** What the edit form shows for the session (the manage read): the bike to size or not, whether the party's size may
  *  change (_partyRide or a ride nobody approves), the most riders it may hold, and the pills. */
-export type EditType = { type: string; price: number | null; closed: boolean };
+/** `left`: the places the type has left, where the session counts it (lib/rides.ts typeLeftOf). */
+export type EditType = { type: string; price: number | null; closed: boolean; left?: number };
 export type EditError =
   | { i: number; field: "height" | "type" | "kids" | "name" | "paid" | "closed" }
   | { i: -1; field: "cap" | "changed" | "waiver" };

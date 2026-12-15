@@ -353,7 +353,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const srRoute = past ? null : satTkRoute(s, held, locale);
   // n3: a one- or two-digit number ("#7", "#45"), which the circuit's ticket draws larger still (the booking app's cu-num-3,
   // 2026-11-15; components/booking/booking.css)
-  const big = num.length <= 4 ? (num.length <= 3 ? "big n3" : "big") : num.length <= 9 ? "mid" : "small";
+  // nw and nw3..10: how wide the number is, so it is drawn on one line no larger than the room beside its code (the booking
+  // app's cu-nw, 2026-12-15: "on small screens the booking number overlaps"); a longer list has none and wraps.
+  const big = (num.length <= 4 ? (num.length <= 3 ? "big n3" : "big") : num.length <= 9 ? "mid" : "small") + (!hideNum && num.length <= 10 ? ` nw nw${Math.max(3, num.length)}` : "");
   // a session that did not load reads by its id: a kind without a bike never shows bike words (2026-10-18)
   const bikes = s ? s.bikes : !isNonBike(null, primary.sessionId);
   const run = s?.kind === "runher" || s?.kind === "defe5k"; // Run for Her, the DEFE 5KM Run: a runner's number, a distance, cancel only
