@@ -1,3 +1,6 @@
+import { T100_HOME_LANGS, t100HomeWords } from "../../components/t100/T100Home.words";
+import { t100Home, t100Parts } from "../t100";
+import { routing } from "../../i18n/routing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENT_OF, infoWho, membersOnlyDate, rentsBikes } from "../event-info";
 import { FEATURE_OK, FEATURED_KINDS, kindNames, loadRides, resetRides, rideKind, sessionRows, toSession, type RideSession } from "../rides";
@@ -251,5 +254,23 @@ describe("the T100 race's words", () => {
     const { strings, client } = await collect();
     expect(strings).toContain("Saudi Arabia T100");
     for (const text of ["Saudi Arabia T100", "Have you registered on the T100 website?", "Go to T100 registration", "100km Triathlon Relay"]) expect(client, text).not.toContain(text);
+  });
+});
+
+describe("the countdown on Home", () => {
+  const now = Date.parse("2026-12-15T12:00:00+03:00");
+  it("shows on its own switch or the race's, counts to the moment staff set, and goes two days after it", () => {
+    expect(t100Home({}, now)).toBeNull();
+    expect(t100Home({ "t100.countdown": "true" }, now)).toBeNull();
+    expect(t100Home({ "t100.countdown": true }, now)).toEqual({ at: Date.parse("2027-04-16T00:00:00+03:00"), now, open: false });
+    expect(t100Home({ "t100.on": true, "t100.at": "2027-04-17T06:00:00+03:00" }, now)).toEqual({ at: Date.parse("2027-04-17T06:00:00+03:00"), now, open: true });
+    expect(t100Home({ "t100.on": true, "t100.at": "soon" }, now)!.at).toBe(Date.parse("2027-04-16T00:00:00+03:00"));
+    expect(t100Home({ "t100.on": true }, Date.parse("2027-04-18T00:00:00+03:00"))).toBeNull();
+    expect(t100Parts(now + 90061000, now)).toEqual([1, 1, 1, 1]);
+    expect(t100Parts(now - 5, now)).toEqual([0, 0, 0, 0]);
+  });
+  it("speaks all the site's languages, with Latin digits", () => {
+    expect([...T100_HOME_LANGS].sort()).toEqual([...routing.locales].sort());
+    for (const l of T100_HOME_LANGS) for (const v of Object.values(t100HomeWords(l))) { expect(v).toBeTruthy(); expect(v).not.toMatch(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF]/); }
   });
 });

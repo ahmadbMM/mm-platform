@@ -25,6 +25,7 @@ import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { storeKey } from "@/lib/badge-cheer";
 import { merchHome } from "@/lib/merch-server";
 import { surveyHome } from "@/lib/survey-server";
+import { t100Home } from "@/lib/t100";
 
 // micromobility.sa. While the site is closed (Coming Soon on in the staff page, or Home not
 // released yet) visitors get the Coming Soon screen and staff previewing get the real Home.
@@ -108,7 +109,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   return (
     <>
       <JsonLd data={companyData(site as Record<string, Record<string, unknown>>, locale)} />
-      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} xp={await xpOn(s.content)} merch={merch} survey={survey} />
+      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} featured={featured} xp={await xpOn(s.content)} merch={merch} survey={survey} t100={t100Home(s.content, new Date().getTime())} />
     </>
   );
 }
