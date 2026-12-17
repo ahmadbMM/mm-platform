@@ -210,3 +210,14 @@ html:has(.ln-grid) { scroll-padding-top: 72px; }
 .ln-skip { font-size: 13px; }
 .ln-link { padding: 0; border: 0; background: none; color: #077a4b; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ln-flag { color: #8a5c14; font-weight: 700; margin-top: 4px; }
+
+/* A sign-up's status (LearnTrack, ?track=) and the links to it. */
+.ln-track h2:focus { outline: none; }
+.ln-tk { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: rgba(7, 122, 75, .08); margin: 0 0 14px; font-size: 14.5px; line-height: 1.5; }
+.ln-tk b { font-size: 16px; }
+.ln-tk-cancelled { background: rgba(0, 0, 0, .05); }
+.ln-tk-fix { background: #fff7e6; border: 1px solid #f0d9a8; }
+.ln-tk-fix .ln-btn { margin-top: 10px; }
+.ln-tk-note { color: #5f6862; font-style: italic; white-space: pre-line; }
+.ln-done .ln-btn-green { text-decoration: none; }
+.ln-open .ln-link { white-space: nowrap; }
