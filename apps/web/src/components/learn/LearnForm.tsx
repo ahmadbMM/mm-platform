@@ -18,6 +18,9 @@ import { EM_EMPTY, emAbsent, emReadBoth, emRefusal, emState, type EmContact, typ
 import { accountPlan, sameAsHeld } from "@/lib/account-step";
 import { emergencyWords } from "@/components/account/Emergency.words";
 import LearnClosed from "./LearnClosed";
+import LearnTrack from "./LearnTrack";
+import { openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
+import { fmtDayDate } from "@/lib/tickets";
 import { AR_F, T } from "./LearnForm.text";
 import { ArrowIcon, TickIcon } from "@/components/site/Icons";
 
@@ -174,6 +177,38 @@ export default function LearnForm(p: LearnFormProps) {
   }, [stage]);
   const [done, setDone] = useState(false);
   const [closed, setClosed] = useState(false);
+  // Where a sign-up is (?track=, LearnTrack; the user, 2026-12-17): the newest one sent from here, for the thank-you's
+  // link; a sign-up still open on the signed-in account, named on the first step (the account cookie) or the lesson
+  // step (signed in here); and the status opened in this page, with the page's session, so its owner sees the changes
+  // asked (a new page would start signed out of the form). Back comes back to the form.
+  const [sent, setSent] = useState<TrackItem | null>(null);
+  const [open, setOpen] = useState<TrackItem | null>(null);
+  const [track, setTrack] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true;
+    fetch("/api/account/learn-track").then((r) => r.json()).then((b: { items?: unknown }) => {
+      if (on && b && Array.isArray(b.items)) setOpen((x) => x ?? openItem(trackItems({ ok: true, items: b.items })));
+    }).catch(() => { /* signed out, or offline: nothing to name */ });
+    return () => { on = false; };
+  }, []);
+  useEffect(() => {
+    const back = () => { if (!new URLSearchParams(window.location.search).has("track")) setTrack(null); };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
+  async function signups(who: { id: string; token: string }): Promise<TrackItem[] | null> {
+    const r = await rpcResult<unknown>("customer_learn_track", { p_id: who.id, p_token: who.token });
+    return "data" in r ? trackItems(r.data) : null;
+  }
+  /** A status link: opened here while the form holds a session (its owner then sees the changes asked), else a page. */
+  function openTrack(e: React.MouseEvent, tok: string) {
+    if (!acct) return;
+    e.preventDefault();
+    try { window.history.pushState(null, "", trackPath(tok, p.locale)); } catch { /* the view opens all the same */ }
+    setTrack(tok);
+    window.scrollTo({ top: 0 });
+  }
+  const sentDay = (x: TrackItem) => fmtDayDate(riyadhParts(x.sentAt).day, p.locale);
   // Where the keyboard goes once the page has drawn: a new card's first choice, a card with a
   // problem (brought into view), or the add button after a card goes. `n` tells two moves apart.
   const [focus, setFocus] = useState<{ to: string; first?: boolean; n: number } | null>(null);
@@ -253,6 +288,7 @@ export default function LearnForm(p: LearnFormProps) {
     const st = "data" in e ? emState(Array.isArray(e.data) ? e.data[0] : null) : null;
     const em = st ? { need: !st.has, two: st.two } : { need: !("error" in e && emAbsent(e.error)), two: true };
     toLesson({ id, token, name: me?.name || name, email: me?.email || email, phone: me?.phone || "", made: false }, me, due, em);
+    void signups({ id, token }).then((items) => setOpen(openItem(items)));
     // the contacts the account holds, which a flagged one is checked against
     const row = "data" in e && Array.isArray(e.data) && e.data[0] && typeof e.data[0] === "object" ? (e.data[0] as Record<string, unknown>) : null;
     const contact = (n: string) => (row ? { name: row[`${n}_name`], phone: row[`${n}_phone`], relation: row[`${n}_relation`] } : null);
@@ -392,6 +428,7 @@ export default function LearnForm(p: LearnFormProps) {
       return setErr({ text: t.errors.consents });
     }
     made.current = null;
+    setOpen(null); // a new account has no sign-up yet: one named from another account on this device is not theirs
     setA((x) => ({ ...x, password: "" }));
     // Then the emergency contact typed with the sign-up. Should it not save, the account stays made:
     // step 2 asks for it again, with what was typed and why, and saves it before the lesson is sent.
@@ -491,7 +528,12 @@ export default function LearnForm(p: LearnFormProps) {
       const payload = { ...r.payload, ...(need.privacy ? { privacy_version: p.privacyVersion } : {}), ...(emSaved.current ? { emergency_saved: true } : {}) };
       const res = await rpcResult<{ ok: boolean; error?: string; index?: number }>("customer_learn_apply", { p_id: acct.id, p_token: acct.token, p: payload });
       if (!("data" in res) || !res.data) return setErr({ text: t.errors.generic });
-      if (res.data.ok) return setDone(true);
+      if (res.data.ok) {
+        setDone(true);
+        setSent(null);
+        void signups(acct).then((items) => setSent(items?.[0] ?? null));
+        return;
+      }
       const code = res.data.error || "";
       if (code === "signed_out") { setAcct(null); setStage("signin"); return setErr({ text: t.errors.signed_out }); }
       if (code === "closed") return setClosed(true);
@@ -507,6 +549,7 @@ export default function LearnForm(p: LearnFormProps) {
     } finally { setBusy(false); }
   }
 
+  if (track) return <LearnTrack token={track} locale={p.locale} session={acct} />;
   if (closed) return <LearnClosed title={p.closedTitle} text={p.closedText} />;
 
   if (done) {
@@ -516,6 +559,7 @@ export default function LearnForm(p: LearnFormProps) {
         <h2>{p.doneTitle}</h2>
         <p>{p.doneText}</p>
         <p>{t.surge}</p>
+        {sent && <a className="ln-btn ln-btn-green" href={trackPath(sent.track, p.locale)} onClick={(e) => openTrack(e, sent.track)}>{t.trackLink}</a>}
         {/* A new sign-up from the same person, still signed in: their details stay; the learners
             start again from one empty card. */}
         <button type="button" className="ln-btn ln-btn-line" onClick={() => { setF((x) => ({ ...x, learners: [{ key: next.current++, ...EMPTY }], notes: "" })); setDone(false); }}>{t.again}</button>
@@ -545,6 +589,10 @@ export default function LearnForm(p: LearnFormProps) {
       <li className={lesson ? "on" : ""} aria-current={lesson ? "step" : undefined}>{t.step2}</li>
     </ol>
   );
+  // A sign-up still open on the signed-in account: named, a tap from its status.
+  const openSeen = open && (
+    <p className="ln-who-am ln-open">{t.openSeen(sentDay(open))} <a className="ln-link" href={trackPath(open.track, p.locale)} onClick={(e) => openTrack(e, open.track)}>{t.trackOpen}</a></p>
+  );
   const back = <button type="button" className="ln-back" onClick={() => { setErr(null); setStage("ask"); }}>{t.back}</button>;
   const head = (
     <>
@@ -560,6 +608,7 @@ export default function LearnForm(p: LearnFormProps) {
         {head}
         {stage === "loading" ? <p className="ln-hint" role="status">{t.loading}</p> : (
           <>
+            {openSeen}
             <span className="ln-label" id={`${id}have`}>{t.haveQ}</span>
             {/* Each answer opens its step at once, so they are buttons, not radio buttons. */}
             <div className="ln-have" role="group" aria-labelledby={`${id}have`}>
@@ -670,6 +719,7 @@ export default function LearnForm(p: LearnFormProps) {
             <span><b>{t.madeTitle}</b><span>{t.madeText}</span></span>
           </div>
         ) : acct?.name ? <p className="ln-who-am">{t.signedAs(acct.name)}{acct.email ? ` · ⁦${acct.email}⁩` : ""}</p> : null}
+        {openSeen}
       </div>
 
       <span className="ln-label">{t.who}</span>

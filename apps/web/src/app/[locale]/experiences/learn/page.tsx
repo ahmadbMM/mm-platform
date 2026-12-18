@@ -5,6 +5,7 @@ import PageShell from "@/components/site/PageShell";
 import LearnAlone from "@/components/learn/LearnAlone";
 import LearnClosed from "@/components/learn/LearnClosed";
 import LearnForm from "@/components/learn/LearnForm";
+import LearnTrack from "@/components/learn/LearnTrack";
 import NoticeDialog from "@/components/privacy/NoticeDialog";
 import "@/components/learn/learn.css";
 import { experiencesSchema } from "@/content/pages/experiences";
@@ -12,6 +13,7 @@ import { siteSchema } from "@/content/pages/site";
 import { PRIVACY_ASK_FROM, PRIVACY_VERSION } from "@/content/privacy-notice";
 import { asLocale, resolvePage } from "@/lib/content";
 import { learnFrame } from "@/lib/learn-page";
+import { isTrackToken } from "@/lib/learn-track";
 import { pageState } from "@/lib/page-state";
 
 // micromobility.sa/experiences/learn - the Learn to ride sign-up, received by the staff page
@@ -25,23 +27,29 @@ import { pageState } from "@/lib/page-state";
 // Experiences that leads here is gone too. While staff are not taking sign-ups ("Taking sign-ups"
 // off; owner, 2026-10-04), the page stays and says so in place of the form (LearnClosed). No photo on the page (owner, 2026-09-28): the intro is
 // words alone beside the form; its photo setting is only the picture a shared link shows.
+// ?track=<token> (the user, 2026-12-17): a sign-up's status in place of the form (LearnTrack), whether or not staff
+// are taking sign-ups or the lessons are on, so a link sent earlier keeps working; kept out of search engines.
 const NOTICE = "ln-notice";
+type Search = Promise<Record<string, string | string[] | undefined>>;
+const trackOf = async (sp: Search | undefined) => { const v = (await sp)?.track; return typeof v === "string" ? v : null; };
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }): Promise<Metadata> {
   const { locale } = await params;
+  const track = await trackOf(searchParams);
   const { content, closed } = await pageState("experiences");
   const l = resolvePage(experiencesSchema, content, asLocale(locale)).learn;
   // Its own title, text and photo, for a link shared on WhatsApp or Instagram; kept out of search
   // engines while the site is closed.
-  return pageMeta({ path: "/experiences/learn", locale, title: `${l.title.replace(/[.。।۔!]\s*$/, "")} · Micromobility`, description: l.text, image: l.image || undefined, closed: closed || !l.on });
+  return pageMeta({ path: "/experiences/learn", locale, title: `${l.title.replace(/[.。।۔!]\s*$/, "")} · Micromobility`, description: l.text, image: l.image || undefined, closed: closed || !l.on, noindex: track !== null });
 }
 
-export default async function LearnPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function LearnPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }) {
   const { locale } = await params;
+  const track = await trackOf(searchParams);
   const L = asLocale(locale);
   const { content, previewing, hidden } = await pageState("experiences");
   const l = resolvePage(experiencesSchema, content, L).learn;
-  if (!l.on) redirect("/experiences");
+  if (!l.on && track === null) redirect("/experiences");
   const site = resolvePage(siteSchema, content, L);
   const page = (
     <>
@@ -51,7 +59,9 @@ export default async function LearnPage({ params }: { params: Promise<{ locale: 
           <h1>{l.title}</h1>
           <p className="ln-lead">{l.text}</p>
         </div>
-        {l.taking
+        {track !== null
+          ? <LearnTrack token={isTrackToken(track) ? track : ""} locale={locale} />
+          : l.taking
           ? <LearnForm locale={locale} formTitle={l.formTitle} formSub={l.formSub} doneTitle={l.doneTitle} doneText={l.doneText} closedTitle={l.closedTitle} closedText={l.closedText}
               privacyVersion={PRIVACY_VERSION} privacyAskFrom={PRIVACY_ASK_FROM} notice={NOTICE} />
           : <LearnClosed title={l.closedTitle} text={l.closedText} />}
