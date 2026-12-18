@@ -49,7 +49,7 @@ async function open(page: Page, qs = '', answers: Answers = {}) {
   };
   await page.route('**/rest/v1/rpc/*', async (r) => {
     if (r.request().method() === 'OPTIONS') return r.fulfill(json({}));
-    const fn = r.request().url().split('/rpc/')[1];
+    const fn = r.request().url().split('/rpc/')[1].split('?')[0];
     const body = JSON.parse(r.request().postData() || '{}');
     calls.push({ fn, body });
     const a = answers[fn] || base[fn];
@@ -170,6 +170,57 @@ test('an open ride the booking window has not reached says when booking opens, w
   await expect(page.locator('#land-notice')).toContainText('Booking opens Thursday 12 November at 20:00.');
   await expect(page.locator('#f-code')).toBeHidden();
   await expect(page.locator('#go')).toBeDisabled();
+});
+
+// A ride that asks each rider's T-shirt size (the user, 2026-12-18; sessions.ask_shirt read through list_sessions, the
+// size held through customer_shirt): asked on the booking step, required, saved with customer_set_shirt before saturday_book.
+test('a ride that asks the T-shirt size asks it, required, and saves it to the account before the booking', async ({ page }) => {
+  const { of } = await open(page, '', {
+    list_sessions: () => json([{ id: RIDE.session_id, ask_shirt: true }]),
+    customer_shirt: () => json([{ size: null, asked: false }]),
+    customer_set_shirt: () => json(true),
+  });
+  await code(page);
+  await signIn(page);
+  await page.click('#d-next');
+  await expect(page.locator('#f-shirt')).toBeVisible();
+  await expect(page.locator('#shirts .pill')).toHaveText(['XS', 'S', 'M', 'L', 'XL', '2XL']);
+  await book(page);
+  await expect(page.locator('#f-shirt .err')).toHaveText('Choose your T-shirt size');
+  expect(of('saturday_book')).toHaveLength(0);
+  await page.click('#shirts .pill[data-v="2XL"]');
+  await expect(page.locator('#review')).toContainText('T-shirt size');
+  await page.click('#book');
+  await expect(page.locator('#done-title')).toHaveText('Your request is in');
+  expect(of('customer_set_shirt')).toEqual([{ p_id: 'c-sara', p_token: 'tok-in', p_size: '2XL' }]);
+  expect(of('list_sessions')).toEqual([{ p_id: 'c-sara', p_token: 'tok-in' }]);
+  await expect(page.locator('#done-sum')).toContainText('2XL');
+});
+
+test('the size the account holds is picked already, and a ride that does not ask it shows none', async ({ page }) => {
+  const held = await open(page, '', {
+    list_sessions: () => json([{ id: RIDE.session_id, ask_shirt: true }]),
+    customer_shirt: () => json([{ size: 'L', asked: false }]),
+  });
+  await code(page);
+  await signIn(page);
+  await page.click('#d-next');
+  await expect(page.locator('#shirts .pill[data-v="L"]')).toHaveAttribute('aria-checked', 'true');
+  await book(page);
+  await expect(page.locator('#done-title')).toHaveText('Your request is in');
+  expect(held.of('customer_set_shirt')).toHaveLength(0);
+});
+
+test('a ride the database says nothing of asks no size', async ({ page }) => {
+  const { of } = await open(page);
+  await code(page);
+  await signIn(page);
+  await page.click('#d-next');
+  await expect(page.locator('#s-book')).toBeVisible();
+  await expect(page.locator('#f-shirt')).toBeHidden();
+  await book(page);
+  await expect(page.locator('#done-title')).toHaveText('Your request is in');
+  expect(of('customer_set_shirt')).toHaveLength(0);
 });
 
 test('a full ride takes the waitlist, and the booking says so', async ({ page }) => {

@@ -11,8 +11,9 @@ export type AccView = "account" | "stats" | "badges";
 /** The pages, by the booking app's ids (ACC_PAGES), and the website's own: workshop (its appointments), calendar (the
  *  calendar address, the app's Settings row), password and language (the app's two Settings pop-ups), learn (the app's
  *  Learn to ride, a pop-up from its menu row there). Notifications holds Ride news and the way to Updates (2026-11-19).
- *  My results (2026-12-08, the app's Activity > My results): only the account owner's own results, bests and places. */
-export const ACC_PAGES = ["personal", "contact", "residence", "emergency", "riding", "sport", "about", "wallet", "invite", "ambassador",
+ *  My results (2026-12-08, the app's Activity > My results): only the account owner's own results, bests and places.
+ *  T-shirt size (2026-12-18, lib/shirt.ts): the booking app's account field, optional here. */
+export const ACC_PAGES = ["personal", "contact", "residence", "emergency", "riding", "sport", "shirt", "about", "wallet", "invite", "ambassador",
   "volunteer", "purchases", "workshop", "company", "learn", "results", "notifications", "updates", "calendar", "language", "password", "delete"] as const;
 export type AccPage = (typeof ACC_PAGES)[number];
 /** The page a wide screen shows beside the menu when none is picked (the app's _accDefPg). */
@@ -28,13 +29,13 @@ export function accountRoute(seg: string[] | undefined): { view: AccView; page: 
 }
 export const accHref = (to: AccView | AccPage): string => (to === "account" ? "/account" : `/account/${to}`);
 
-/** The titles of the pages whose words are not the menu's own (Calendar.words, Notify.words, LearnLadder.words). */
-export type PageTitles = { calendar: string; notifications: string; updates: string; learn: string; results: string };
+/** The titles of the pages whose words are not the menu's own (Calendar.words, Notify.words, LearnLadder.words, Shirt.words). */
+export type PageTitles = { calendar: string; notifications: string; updates: string; learn: string; results: string; shirt: string };
 /** A page's title, as its row and its heading say it. */
 export function pageTitle(p: AccPage, w: AccWords, extra: PageTitles): string {
   switch (p) {
     case "delete": return w.del;
-    case "calendar": case "notifications": case "updates": case "learn": case "results": return extra[p];
+    case "calendar": case "notifications": case "updates": case "learn": case "results": case "shirt": return extra[p];
     default: return w[p];
   }
 }

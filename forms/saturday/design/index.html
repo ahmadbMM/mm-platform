@@ -284,6 +284,20 @@
           <p class="hint" data-t="A helmet comes with every bike.">A helmet comes with every bike.</p>
           <p class="err" aria-live="polite"></p>
         </div>
+        <!-- A ride that asks each rider's T-shirt size (sessions.ask_shirt, 2026-12-18): required, shown on that ride alone. -->
+        <div id="f-shirt" class="field" hidden>
+          <span class="label" id="shirt-label" data-t="T-shirt size">T-shirt size</span>
+          <p class="hint" data-t="This ride asks every rider for their T-shirt size.">This ride asks every rider for their T-shirt size.</p>
+          <div id="shirts" class="pills sizes" role="radiogroup" aria-labelledby="shirt-label">
+            <button type="button" class="pill" role="radio" aria-checked="false" data-v="XS">XS</button>
+            <button type="button" class="pill" role="radio" aria-checked="false" data-v="S">S</button>
+            <button type="button" class="pill" role="radio" aria-checked="false" data-v="M">M</button>
+            <button type="button" class="pill" role="radio" aria-checked="false" data-v="L">L</button>
+            <button type="button" class="pill" role="radio" aria-checked="false" data-v="XL">XL</button>
+            <button type="button" class="pill" role="radio" aria-checked="false" data-v="2XL">2XL</button>
+          </div>
+          <p class="err" aria-live="polite"></p>
+        </div>
         <dl id="review" class="review" aria-label="Your booking" data-t-aria="Your booking"></dl>
         <p class="small start" data-t="The team chooses the riders for every Saturday ride. Your place is confirmed in My Bookings once the list is published.">The team chooses the riders for every Saturday ride. Your place is confirmed in My Bookings once the list is published.</p>
         <div id="f-waiver" class="field consent">

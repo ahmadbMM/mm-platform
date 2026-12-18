@@ -24,6 +24,7 @@ export function bookSessionOf(s: RideSession, said: { name: string; day: string;
     ...(s.few ? { few: true as const } : {}),
     description: s.kind === "event" ? s.description ?? null : null,
     gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: false,
+    ...(s.askShirt ? { askShirt: true as const } : {}),
     ...(said.typeLeft && Object.keys(said.typeLeft).length ? { typeLeft: said.typeLeft } : {}),
     ...(s.wait ? { wait: true as const } : {}),
     // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)

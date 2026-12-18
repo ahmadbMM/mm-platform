@@ -181,6 +181,9 @@ html[dir="rtl"] .mmf-saturday .opt { padding: 11px 12px 11px 40px; }
 .mmf-saturday .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .mmf-saturday .pill { min-height: 40px; padding: 7px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); font-weight: 600; font-size: 14px; }
 .mmf-saturday .pill[aria-checked="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.mmf-saturday .pills.sizes { direction: ltr; justify-content: flex-start; }
+.mmf-saturday [dir="rtl"] .pills.sizes { justify-content: flex-end; }
+.mmf-saturday .pills.sizes .pill { min-width: 56px; }
 .mmf-saturday .review { display: grid; margin: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); overflow: hidden; }
 .mmf-saturday .review div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .mmf-saturday .review div:last-child { border-bottom: 0; }

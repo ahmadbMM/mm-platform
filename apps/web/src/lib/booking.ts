@@ -85,6 +85,9 @@ export type BookSession = {
    *  night's) crossed out with these words beside it ("Free · 100% discount", the server's: content/tyouth-words.ts). The
    *  session is free all the same (`free`): nothing is charged. */
   struckFree?: string;
+  /** The ride asks each rider's T-shirt size (sessions.ask_shirt, lib/shirt.ts; the user, 2026-12-18): the review asks it,
+   *  required, and the booking saves it to the account first (/api/booking, customer_set_shirt). */
+  askShirt?: true;
 };
 
 /** The signed-in account, as the wizard needs it (lib/booking-server.ts bookingAccount). */
@@ -465,7 +468,7 @@ export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "
   "waitlist_full", "not_open", "waiver", "invalid", "generic", "offline", "origin", "slow", "men_only", "women_only",
   "ref_code_carbon", "ref_code_session", "blood_code_carbon", "blood_code_session", "place_gone", "saturday_link", "waiver_outdated",
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
-  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag"] as const;
+  "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag", "shirt_size"] as const;
 export type Refusal = (typeof REFUSALS)[number];
 
 /** A session for one gender that this account may not book (lib/session-gender.ts genderOk; the booking app's _sgOk):
@@ -488,6 +491,8 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
   if (/GENDER_ONLY/.test(m)) return /\bmale\b/.test(d) ? "men_only" : "women_only";
   if (/WAIVER_OUTDATED/.test(md)) return "waiver_outdated";
   if (/WAIVER_REQUIRED/.test(m)) return "waiver";
+  // a ride that asks each rider's T-shirt size, booked without one (customer_create_booking's SHIRT_SIZE, 2026-12-18)
+  if (/SHIRT_SIZE/.test(m)) return "shirt_size";
   if (/FIX_FIRST/.test(m)) return "fix_first";
   // staff switched micromobility.sa/saturday on after this page was drawn (the queue guard's SATURDAY_LINK)
   if (d === "SATURDAY_LINK" || /SATURDAY_LINK|micromobility\.sa\/saturday/.test(m)) return "saturday_link";

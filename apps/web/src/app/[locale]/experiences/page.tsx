@@ -608,6 +608,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       description: s.kind === "event" ? s.description ?? null : null,
       ...(s.wait ? { wait: true as const } : {}),
       gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: !!s.fbk,
+      ...(s.askShirt ? { askShirt: true as const } : {}),
       ...(HERE.has(s.kind) ? {} : { handoff: bookingAt(book, EVENT_OF[s.kind], s.id) }),
       // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
       ...(s.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}),

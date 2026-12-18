@@ -209,6 +209,10 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pill { min-height: 40px; padding: 7px 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); font-weight: 600; font-size: 14px; }
 .pill[aria-checked="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+/* the six T-shirt sizes, the same letters in every language, left to right */
+.pills.sizes { direction: ltr; justify-content: flex-start; }
+[dir="rtl"] .pills.sizes { justify-content: flex-end; }
+.pills.sizes .pill { min-width: 56px; }
 .review { display: grid; margin: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); overflow: hidden; }
 .review div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .review div:last-child { border-bottom: 0; }
