@@ -1237,6 +1237,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "يتكوّن اسم المستخدم في Instagram من حروف وأرقام ونقاط وشرطات سفلية فقط",
   "Tick the box to accept the ride waiver": "ضع علامة في المربع للموافقة على إقرار الركوب",
   "Choose a bike": "اختر دراجة",
+  "T-shirt size": "مقاس التيشيرت",
+  "This ride asks every rider for their T-shirt size.": "تطلب هذه الرحلة مقاس التيشيرت من كل راكب.",
+  "Choose your T-shirt size": "اختر مقاس التيشيرت",
   "Choose your ride group": "اختر مجموعة الرحلة",
   "This sign-in link has expired. Sign in again to continue.": "انتهت صلاحية رابط تسجيل الدخول هذا. سجّل الدخول مرة أخرى للمتابعة.",
   "You were signed out. Sign in again to book.": "تم تسجيل خروجك. سجّل الدخول مجددًا لتحجز.",
@@ -1407,6 +1410,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Nama pengguna Instagram hanya berisi huruf, angka, titik, dan garis bawah",
   "Tick the box to accept the ride waiver": "Centang kotak untuk menerima pernyataan risiko bersepeda",
   "Choose a bike": "Pilih sepeda",
+  "T-shirt size": "Ukuran kaus",
+  "This ride asks every rider for their T-shirt size.": "Perjalanan ini menanyakan ukuran kaus setiap pesepeda.",
+  "Choose your T-shirt size": "Pilih ukuran kaus Anda",
   "Choose your ride group": "Pilih grup gowes Anda",
   "This sign-in link has expired. Sign in again to continue.": "Tautan masuk ini sudah kedaluwarsa. Masuk lagi untuk melanjutkan.",
   "You were signed out. Sign in again to book.": "Anda telah keluar dari akun. Masuk lagi untuk memesan.",
@@ -1577,6 +1583,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Nama pengguna Instagram hanya mengandungi huruf, nombor, titik dan garis bawah",
   "Tick the box to accept the ride waiver": "Tandakan kotak untuk menerima penepian liabiliti kayuhan",
   "Choose a bike": "Pilih basikal",
+  "T-shirt size": "Saiz baju-T",
+  "This ride asks every rider for their T-shirt size.": "Kayuhan ini meminta saiz baju-T setiap penunggang.",
+  "Choose your T-shirt size": "Pilih saiz baju-T anda",
   "Choose your ride group": "Pilih kumpulan kayuhan anda",
   "This sign-in link has expired. Sign in again to continue.": "Pautan log masuk ini telah tamat tempoh. Log masuk semula untuk meneruskan.",
   "You were signed out. Sign in again to book.": "Anda telah dilog keluar. Log masuk semula untuk menempah.",
@@ -1747,6 +1756,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Ein Instagram-Benutzername besteht nur aus Buchstaben, Ziffern, Punkten und Unterstrichen",
   "Tick the box to accept the ride waiver": "Setz das Häkchen, um die Haftungserklärung zur Ausfahrt zu akzeptieren",
   "Choose a bike": "Wähle ein Rad",
+  "T-shirt size": "T-Shirt-Größe",
+  "This ride asks every rider for their T-shirt size.": "Diese Fahrt fragt alle Teilnehmenden nach ihrer T-Shirt-Größe.",
+  "Choose your T-shirt size": "Wähle deine T-Shirt-Größe",
   "Choose your ride group": "Wähle deine Fahrgruppe",
   "This sign-in link has expired. Sign in again to continue.": "Dieser Anmeldelink ist abgelaufen. Melde dich erneut an, um fortzufahren.",
   "You were signed out. Sign in again to book.": "Du wurdest abgemeldet. Melde dich erneut an, um zu buchen.",
@@ -1917,6 +1929,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Un usuario de Instagram solo tiene letras, números, puntos y guiones bajos",
   "Tick the box to accept the ride waiver": "Marca la casilla para aceptar la exención de responsabilidad",
   "Choose a bike": "Elige una bici",
+  "T-shirt size": "Talla de camiseta",
+  "This ride asks every rider for their T-shirt size.": "Esta salida pide a cada ciclista su talla de camiseta.",
+  "Choose your T-shirt size": "Elige tu talla de camiseta",
   "Choose your ride group": "Elige tu grupo de ruta",
   "This sign-in link has expired. Sign in again to continue.": "Este enlace de inicio de sesión ha caducado. Vuelve a iniciar sesión para continuar.",
   "You were signed out. Sign in again to book.": "Se cerró tu sesión. Vuelve a iniciar sesión para reservar.",
@@ -2087,6 +2102,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Un nom d’utilisateur Instagram ne contient que des lettres, des chiffres, des points et des tirets bas",
   "Tick the box to accept the ride waiver": "Cochez la case pour accepter la décharge de responsabilité",
   "Choose a bike": "Choisissez un vélo",
+  "T-shirt size": "Taille de T-shirt",
+  "This ride asks every rider for their T-shirt size.": "Cette sortie demande à chaque cycliste sa taille de T-shirt.",
+  "Choose your T-shirt size": "Choisissez votre taille de T-shirt",
   "Choose your ride group": "Choisissez votre groupe de sortie",
   "This sign-in link has expired. Sign in again to continue.": "Ce lien de connexion a expiré. Reconnectez-vous pour continuer.",
   "You were signed out. Sign in again to book.": "Vous avez été déconnecté. Reconnectez-vous pour réserver.",
@@ -2257,6 +2275,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Um nome de usuário do Instagram tem apenas letras, números, pontos e sublinhados",
   "Tick the box to accept the ride waiver": "Marque a caixa para aceitar o termo de responsabilidade",
   "Choose a bike": "Escolha uma bicicleta",
+  "T-shirt size": "Tamanho da camiseta",
+  "This ride asks every rider for their T-shirt size.": "Este passeio pede a cada ciclista o tamanho da camiseta.",
+  "Choose your T-shirt size": "Escolha o tamanho da camiseta",
   "Choose your ride group": "Escolha o grupo do passeio",
   "This sign-in link has expired. Sign in again to continue.": "Este link de acesso expirou. Entre de novo para continuar.",
   "You were signed out. Sign in again to book.": "Sua sessão foi encerrada. Entre de novo para reservar.",
@@ -2427,6 +2448,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Mga titik, numero, tuldok at underscore lang ang nasa Instagram username",
   "Tick the box to accept the ride waiver": "I-tsek ang kahon para tanggapin ang ride waiver",
   "Choose a bike": "Pumili ng bisikleta",
+  "T-shirt size": "Sukat ng T-shirt",
+  "This ride asks every rider for their T-shirt size.": "Hinihingi ng ride na ito ang sukat ng T-shirt ng bawat rider.",
+  "Choose your T-shirt size": "Piliin ang sukat ng T-shirt mo",
   "Choose your ride group": "Piliin ang grupo mo sa ride",
   "This sign-in link has expired. Sign in again to continue.": "Nag-expire na ang sign-in link na ito. Mag-sign in ulit para magpatuloy.",
   "You were signed out. Sign in again to book.": "Na-sign out ka. Mag-sign in ulit para mag-book.",
@@ -2597,6 +2621,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Имя пользователя в Instagram может содержать только буквы, цифры, точки и подчёркивания",
   "Tick the box to accept the ride waiver": "Отметьте флажок, чтобы принять отказ от ответственности для заезда",
   "Choose a bike": "Выберите велосипед",
+  "T-shirt size": "Размер футболки",
+  "This ride asks every rider for their T-shirt size.": "На этом заезде мы спрашиваем у каждого участника размер футболки.",
+  "Choose your T-shirt size": "Выберите размер футболки",
   "Choose your ride group": "Выберите группу заезда",
   "This sign-in link has expired. Sign in again to continue.": "Срок действия этой ссылки для входа истёк. Войдите снова, чтобы продолжить.",
   "You were signed out. Sign in again to book.": "Вы вышли из аккаунта. Войдите снова, чтобы забронировать.",
@@ -2767,6 +2794,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Instagram یوزر نیم میں صرف حروف، نمبر، نقطے اور انڈر اسکور ہوتے ہیں",
   "Tick the box to accept the ride waiver": "رائیڈ ویور قبول کرنے کے لیے خانے پر نشان لگائیں",
   "Choose a bike": "سائیکل منتخب کریں",
+  "T-shirt size": "ٹی شرٹ کا سائز",
+  "This ride asks every rider for their T-shirt size.": "یہ رائیڈ ہر رائیڈر سے ٹی شرٹ کا سائز پوچھتی ہے۔",
+  "Choose your T-shirt size": "اپنی ٹی شرٹ کا سائز منتخب کریں",
   "Choose your ride group": "اپنا رائیڈ گروپ منتخب کریں",
   "This sign-in link has expired. Sign in again to continue.": "سائن اِن کا یہ لنک ختم ہو چکا ہے۔ جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
   "You were signed out. Sign in again to book.": "آپ سائن آؤٹ ہو گئے ہیں۔ بک کرنے کے لیے دوبارہ سائن اِن کریں۔",
@@ -2937,6 +2967,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Instagram यूज़रनेम में केवल अक्षर, अंक, बिंदु और अंडरस्कोर होते हैं",
   "Tick the box to accept the ride waiver": "राइड छूट-पत्र स्वीकार करने के लिए बॉक्स पर टिक करें",
   "Choose a bike": "साइकिल चुनें",
+  "T-shirt size": "टी-शर्ट का साइज़",
+  "This ride asks every rider for their T-shirt size.": "यह राइड हर राइडर से टी-शर्ट का साइज़ पूछती है।",
+  "Choose your T-shirt size": "अपनी टी-शर्ट का साइज़ चुनें",
   "Choose your ride group": "अपना राइड ग्रुप चुनें",
   "This sign-in link has expired. Sign in again to continue.": "साइन इन का यह लिंक खत्म हो गया है। जारी रखने के लिए फिर से साइन इन करें।",
   "You were signed out. Sign in again to book.": "आप साइन आउट हो गए हैं। बुक करने के लिए फिर से साइन इन करें।",
@@ -3107,6 +3140,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Instagram प्रयोगकर्ता नाममा अक्षर, अङ्क, थोप्ला र अन्डरस्कोर मात्र हुन्छन्",
   "Tick the box to accept the ride waiver": "राइड छुट-पत्र स्वीकार गर्न बाकसमा चिनो लगाउनुहोस्",
   "Choose a bike": "साइकल छान्नुहोस्",
+  "T-shirt size": "टी-सर्टको साइज",
+  "This ride asks every rider for their T-shirt size.": "यो राइडले हरेक राइडरसँग टी-सर्टको साइज सोध्छ।",
+  "Choose your T-shirt size": "आफ्नो टी-सर्टको साइज छान्नुहोस्",
   "Choose your ride group": "आफ्नो राइड समूह छान्नुहोस्",
   "This sign-in link has expired. Sign in again to continue.": "यो साइन इन लिङ्कको म्याद सकियो। जारी राख्न फेरि साइन इन गर्नुहोस्।",
   "You were signed out. Sign in again to book.": "तपाईं साइन आउट हुनुभयो। बुक गर्न फेरि साइन इन गर्नुहोस्।",
@@ -3277,6 +3313,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Instagram ইউজারনেমে শুধু অক্ষর, সংখ্যা, ডট আর আন্ডারস্কোর থাকে",
   "Tick the box to accept the ride waiver": "রাইড দায়মুক্তিপত্র মেনে নিতে বক্সে টিক দিন",
   "Choose a bike": "একটি সাইকেল বেছে নিন",
+  "T-shirt size": "টি-শার্টের সাইজ",
+  "This ride asks every rider for their T-shirt size.": "এই রাইড প্রত্যেক রাইডারের কাছে টি-শার্টের সাইজ জানতে চায়।",
+  "Choose your T-shirt size": "আপনার টি-শার্টের সাইজ বেছে নিন",
   "Choose your ride group": "আপনার রাইড গ্রুপ বেছে নিন",
   "This sign-in link has expired. Sign in again to continue.": "এই সাইন ইন লিংকের মেয়াদ শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
   "You were signed out. Sign in again to book.": "আপনি সাইন আউট হয়ে গেছেন। বুক করতে আবার সাইন ইন করুন।",
@@ -3447,6 +3486,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Instagram 用户名只能包含字母、数字、点和下划线",
   "Tick the box to accept the ride waiver": "请勾选方框以接受骑行免责声明",
   "Choose a bike": "请选择自行车",
+  "T-shirt size": "T恤尺码",
+  "This ride asks every rider for their T-shirt size.": "本次骑行需要每位骑手提供T恤尺码。",
+  "Choose your T-shirt size": "请选择T恤尺码",
   "Choose your ride group": "请选择您的骑行分组",
   "This sign-in link has expired. Sign in again to continue.": "该登录链接已过期。请重新登录以继续。",
   "You were signed out. Sign in again to book.": "您已退出登录。请重新登录以预订。",
@@ -3617,6 +3659,9 @@ var FORM_T = {
   "An Instagram username has only letters, numbers, dots and underscores": "Instagramのユーザー名に使えるのは、英字、数字、ピリオド、アンダースコアのみです",
   "Tick the box to accept the ride waiver": "チェックボックスにチェックを入れて、ライドの免責同意書に同意してください",
   "Choose a bike": "自転車を選択してください",
+  "T-shirt size": "Tシャツのサイズ",
+  "This ride asks every rider for their T-shirt size.": "このライドでは参加者全員にTシャツのサイズをお聞きしています。",
+  "Choose your T-shirt size": "Tシャツのサイズを選んでください",
   "Choose your ride group": "ライドグループを選択してください",
   "This sign-in link has expired. Sign in again to continue.": "このログインリンクは有効期限が切れています。続けるには、もう一度ログインしてください。",
   "You were signed out. Sign in again to book.": "ログアウトされました。予約するには、もう一度ログインしてください。",
@@ -3892,8 +3937,9 @@ var MMAccount = (function () {
       what the account is missing (an Instagram only when the account owes one), the height always (customer_profile, customer_emergency, customer_whatsapp,
       customer_fix_fields; saved with customer_set_birth_nat, customer_set_whatsapp, customer_set_socials,
       customer_set_height);
-   4. the booking: which Saturday (when the code takes more than one), the group, the bike, the review and the
-      ride waiver (saturday_book);
+   4. the booking: which Saturday (when the code takes more than one), the group, the bike, the T-shirt size on a ride
+      that asks it (sessions.ask_shirt read through list_sessions; customer_shirt, saved with customer_set_shirt before
+      the booking), the review and the ride waiver (saturday_book);
    5. sent: then the booking in the app, signed in there by a one-time code (customer_handoff_create).
    The session lives in this page only, never in storage. */
 (function () {
@@ -4641,7 +4687,7 @@ var MMAccount = (function () {
 
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
-  var gender = null, ack = false, news = false, waiverOk = false, group = null, bike = null;
+  var gender = null, ack = false, news = false, waiverOk = false, group = null, bike = null, shirt = null;
   function radios(groupSel, fieldId, onPick) {
     $(groupSel).addEventListener("click", function (e) {
       var b = e.target.closest("[role=radio]"); if (!b) return;
@@ -4655,7 +4701,8 @@ var MMAccount = (function () {
   // ride and staff turn into a real bike at check-in; No says to come early. Never answered for the rider.
   function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; }
   radios("#bikes", "f-bike", function (v) { bike = v; paintOwnNote(); paintReview(); });
-  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintReview(); });
+  radios("#shirts", "f-shirt", function (v) { shirt = v; paintReview(); });
+  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintShirt(); paintReview(); });
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
     function toggle() { set(!get()); el.setAttribute("aria-checked", String(get())); if (field) clearMsg(field); }
@@ -4718,7 +4765,7 @@ var MMAccount = (function () {
     create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-pwd2", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
     details: ["f-birth", "f-nat", "f-wa", "f-wanum", "f-ig", "f-xheight"].concat(emFieldIds("xem")),
-    book: ["f-ride", "f-group", "f-bike", "f-waiver"]
+    book: ["f-ride", "f-group", "f-bike", "f-shirt", "f-waiver"]
   };
   // A rider password (the booking app's rule since 2026-11-11, migration 20261111130000): 8 or more characters and not one
   // of the common ones (the database's _pwd_common list, also forms/community's); the message key, or "" when it passes.
@@ -4789,6 +4836,7 @@ var MMAccount = (function () {
       if (!ride) hard["f-ride"] = ["Choose the Saturday you want to ride"];
       if (!group) hard["f-group"] = ["Choose your ride group"];
       if (!bike) hard["f-bike"] = ["Choose a bike"];
+      if (shirtAsked(ride) && !shirt) hard["f-shirt"] = ["Choose your T-shirt size"];
       if (!waiverOk) hard["f-waiver"] = ["Tick the box to accept the ride waiver"];
     }
     return { hard: hard, soft: soft };
@@ -4951,7 +4999,7 @@ var MMAccount = (function () {
   }
 
   function signedOut() {
-    acct = null; prof = null; emRetry = false;
+    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null;
     showBanner("You were signed out. Sign in again to book.");
     paintWho(); openAccount("signin");
   }
@@ -5144,7 +5192,38 @@ var MMAccount = (function () {
   /* ── Step 3: the booking ──────────────────────────────────────────────── */
   var bookState = null; // null, "closed", "already", "opens" (then bookOpens: when booking opens, as said)
   var bookOpens = "", opensTimer = 0;
-  function enterBook() { bookState = null; paintRides(); paintBookState(); paintReview(); goStep(3); }
+  function enterBook() { bookState = null; paintRides(); paintBookState(); paintShirt(); paintReview(); goStep(3); shirtRead = loadShirt(); }
+
+  /* ── The T-shirt size, on a ride that asks it ────────────────────────────
+     The user, 2026-12-18: "ask all saturday social ride that is held on 26/12/2026 for their t shirt sizes XS S M L XL
+     2XL add it as a step in registration for that specific saturday social ride"; then: "force them to add the size it's
+     not optional" (rentals 20261218160000). Whether a ride asks it is the session's own (sessions.ask_shirt, read through
+     list_sessions with the account's token, the rides of the code at once); the size the account holds is picked already
+     (customer_shirt). Required on that ride, and saved to the account (customer_set_shirt) before saturday_book. A
+     database without the column or the functions asks nothing. */
+  var shirtAsks = {}, shirtRead = null, shirtHeld = null;
+  function shirtAsked(r) { return !!(r && shirtAsks[r.session_id]); }
+  function paintShirt() {
+    var on = shirtAsked(ride);
+    $("#f-shirt").hidden = !on;
+    if (!on) clearMsg("f-shirt");
+    pickRadio("#shirts", shirt);
+  }
+  async function loadShirt() {
+    if (!acct) return;
+    var ids = (codeRides && codeRides.length ? codeRides : ride ? [ride] : []).map(function (x) { return x.session_id; })
+      .filter(function (x) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(x || "")); });
+    if (!ids.length) return;
+    var a = { p_id: acct.id, p_token: acct.token };
+    var got = await Promise.all([rpc("list_sessions?select=id,ask_shirt&id=in.(" + ids.join(",") + ")", a), rpc("customer_shirt", a)]);
+    var asks = {};
+    if (!got[0].error && Array.isArray(got[0].data)) got[0].data.forEach(function (x) { if (x && x.ask_shirt === true) asks[x.id] = true; });
+    shirtAsks = asks;
+    var row = !got[1].error && Array.isArray(got[1].data) ? got[1].data[0] : null;
+    shirtHeld = row && /^(XS|S|M|L|XL|2XL)$/.test(String(row.size || "")) ? row.size : null;
+    if (!shirt && shirtHeld) shirt = shirtHeld;
+    if (step === 3) { paintShirt(); paintReview(); }
+  }
   // Which Saturday, when the code books more than one: each with whether it is open or takes the waitlist now.
   function paintRides() {
     var list = codeRides || [], box = $("#rides");
@@ -5175,9 +5254,10 @@ var MMAccount = (function () {
     return d ? esc(d) + (p ? ' · <bdi dir="ltr">' + esc(p[0]) + "</bdi>" : "") : "—";
   }
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
+  function shirtRow(s) { return s ? row(tr("T-shirt size"), '<bdi dir="ltr">' + esc(s) + "</bdi>") : ""; }
   function codeCell(c) { return c ? '<bdi dir="ltr">' + esc(c.toUpperCase()) + "</bdi>" : "—"; }
   function paintReview() {
-    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + bikeRow(bike) + row(tr("Price"), esc(priceTxt(ride)));
+    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + bikeRow(bike) + shirtRow(shirtAsked(ride) ? shirt : null) + row(tr("Price"), esc(priceTxt(ride)));
     paintFee();
   }
   // The frame size that suits the rider (the booking app's SIZE_CHART, the owner's 2026-09-29 chart):
@@ -5192,7 +5272,24 @@ var MMAccount = (function () {
   function entryId() { var a = new Uint8Array(12); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); } return "sr" + Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
   $("#s-book").addEventListener("submit", async function (e) {
     e.preventDefault(); hideBanner(); if (busy || !acct || bookState) return;
+    // whether this ride asks the T-shirt size is read when the step opens: never booked before that answer is in
+    if (shirtRead) { setLoading("#book", true); try { await shirtRead; } finally { setLoading("#book", false); } paintShirt(); }
     if (!passStep("book")) return;
+    var shirtNow = shirtAsked(ride) ? shirt : null;
+    if (shirtNow && shirtNow !== shirtHeld) {
+      setLoading("#book", true);
+      var sv;
+      try { sv = await rpc("customer_set_shirt", { p_id: acct.id, p_token: acct.token, p_size: shirtNow }); }
+      finally { setLoading("#book", false); }
+      if (sv.error && !absent(sv.error)) {
+        if (/BAD_INPUT/.test(errText(sv.error))) { setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); }
+        else if (/STALE_SESSION/.test(errText(sv.error))) signedOut();
+        else showBanner(NET);
+        return;
+      }
+      if (!sv.error && sv.data === false) { signedOut(); return; }
+      if (!sv.error) shirtHeld = shirtNow;
+    }
     var h = Number(prof && prof.height) || parseInt(toAscii($("#xheight").value), 10);
     var entry = { id: entryId(), type_preference: bike, height: h, size: sizeFor(h, bike), ride_group: group, waiver_version: SH.WAIVER_VERSION };
     setLoading("#book", true);
@@ -5204,7 +5301,7 @@ var MMAccount = (function () {
     // The code's own answers come as a row, not an error (the meter of wrong codes keeps them): back to the code.
     if (b && b.refused) { codeRefused(b.refused); return; }
     if (!b || !b.id) { showBanner(NET); return; }
-    booked = { id: b.id, status: b.status, group: group, bike: bike, ride: ride, code: code };
+    booked = { id: b.id, status: b.status, group: group, bike: bike, shirt: shirtNow, ride: ride, code: code };
     showDone();
   });
   function codeRefused(k) {
@@ -5230,6 +5327,7 @@ var MMAccount = (function () {
     }
     else if (/SESSION_CLOSED/.test(m)) { bookState = "closed"; paintBookState(); loadRides(); $("#b-notice").scrollIntoView({ block: "center" }); }
     else if (/ONE_PER_SESSION|One place per person/.test(m)) { bookState = "already"; paintBookState(); $("#b-notice").scrollIntoView({ block: "center" }); }
+    else if (/SHIRT_SIZE/.test(m)) { shirtHeld = null; setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); }
     else if (/FIX_FIRST/.test(m)) { showBanner("Your account still needs a few details before it can book."); enterDetails(); }
     else if (/WAIVER_OUTDATED/.test(m)) showBanner("The ride waiver has changed. Reload this page to read the new one.");
     else if (/WAIVER_REQUIRED/.test(m)) { waiverOk = false; $("#waiver").setAttribute("aria-checked", "false"); setErr("f-waiver", "Tick the box to accept the ride waiver"); focusField("f-waiver"); }
@@ -5255,7 +5353,7 @@ var MMAccount = (function () {
     $("#done-text").textContent = wl ? tr("This ride is full. If a place opens, it goes to the waitlist in order, and My Bookings shows it.") : tr("The team chooses the riders for every Saturday ride. Once the list is published, My Bookings shows whether your place is confirmed.");
     $("#done-sum").innerHTML = row(tr("Date"), esc(dateOf(booked.ride, { weekday: "long", day: "numeric", month: "long" }) || "—")) +
       (p ? row(tr("Bike pickup"), '<bdi dir="ltr">' + esc(p.join(" – ")) + "</bdi>") : "") +
-      row(tr("Group"), esc(groupName(booked.group))) + bikeRow(booked.bike) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
+      row(tr("Group"), esc(groupName(booked.group))) + bikeRow(booked.bike) + shirtRow(booked.shirt) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
     paintHub();
   }
   function showDone() {

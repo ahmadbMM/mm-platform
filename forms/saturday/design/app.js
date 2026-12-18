@@ -12,8 +12,9 @@
       what the account is missing (an Instagram only when the account owes one), the height always (customer_profile, customer_emergency, customer_whatsapp,
       customer_fix_fields; saved with customer_set_birth_nat, customer_set_whatsapp, customer_set_socials,
       customer_set_height);
-   4. the booking: which Saturday (when the code takes more than one), the group, the bike, the review and the
-      ride waiver (saturday_book);
+   4. the booking: which Saturday (when the code takes more than one), the group, the bike, the T-shirt size on a ride
+      that asks it (sessions.ask_shirt read through list_sessions; customer_shirt, saved with customer_set_shirt before
+      the booking), the review and the ride waiver (saturday_book);
    5. sent: then the booking in the app, signed in there by a one-time code (customer_handoff_create).
    The session lives in this page only, never in storage. */
 (function () {
@@ -761,7 +762,7 @@
 
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
-  var gender = null, ack = false, news = false, waiverOk = false, group = null, bike = null;
+  var gender = null, ack = false, news = false, waiverOk = false, group = null, bike = null, shirt = null;
   function radios(groupSel, fieldId, onPick) {
     $(groupSel).addEventListener("click", function (e) {
       var b = e.target.closest("[role=radio]"); if (!b) return;
@@ -775,7 +776,8 @@
   // ride and staff turn into a real bike at check-in; No says to come early. Never answered for the rider.
   function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; }
   radios("#bikes", "f-bike", function (v) { bike = v; paintOwnNote(); paintReview(); });
-  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintReview(); });
+  radios("#shirts", "f-shirt", function (v) { shirt = v; paintReview(); });
+  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintShirt(); paintReview(); });
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
     function toggle() { set(!get()); el.setAttribute("aria-checked", String(get())); if (field) clearMsg(field); }
@@ -838,7 +840,7 @@
     create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-pwd2", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
     details: ["f-birth", "f-nat", "f-wa", "f-wanum", "f-ig", "f-xheight"].concat(emFieldIds("xem")),
-    book: ["f-ride", "f-group", "f-bike", "f-waiver"]
+    book: ["f-ride", "f-group", "f-bike", "f-shirt", "f-waiver"]
   };
   // A rider password (the booking app's rule since 2026-11-11, migration 20261111130000): 8 or more characters and not one
   // of the common ones (the database's _pwd_common list, also forms/community's); the message key, or "" when it passes.
@@ -909,6 +911,7 @@
       if (!ride) hard["f-ride"] = ["Choose the Saturday you want to ride"];
       if (!group) hard["f-group"] = ["Choose your ride group"];
       if (!bike) hard["f-bike"] = ["Choose a bike"];
+      if (shirtAsked(ride) && !shirt) hard["f-shirt"] = ["Choose your T-shirt size"];
       if (!waiverOk) hard["f-waiver"] = ["Tick the box to accept the ride waiver"];
     }
     return { hard: hard, soft: soft };
@@ -1071,7 +1074,7 @@
   }
 
   function signedOut() {
-    acct = null; prof = null; emRetry = false;
+    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null;
     showBanner("You were signed out. Sign in again to book.");
     paintWho(); openAccount("signin");
   }
@@ -1264,7 +1267,38 @@
   /* ── Step 3: the booking ──────────────────────────────────────────────── */
   var bookState = null; // null, "closed", "already", "opens" (then bookOpens: when booking opens, as said)
   var bookOpens = "", opensTimer = 0;
-  function enterBook() { bookState = null; paintRides(); paintBookState(); paintReview(); goStep(3); }
+  function enterBook() { bookState = null; paintRides(); paintBookState(); paintShirt(); paintReview(); goStep(3); shirtRead = loadShirt(); }
+
+  /* ── The T-shirt size, on a ride that asks it ────────────────────────────
+     The user, 2026-12-18: "ask all saturday social ride that is held on 26/12/2026 for their t shirt sizes XS S M L XL
+     2XL add it as a step in registration for that specific saturday social ride"; then: "force them to add the size it's
+     not optional" (rentals 20261218160000). Whether a ride asks it is the session's own (sessions.ask_shirt, read through
+     list_sessions with the account's token, the rides of the code at once); the size the account holds is picked already
+     (customer_shirt). Required on that ride, and saved to the account (customer_set_shirt) before saturday_book. A
+     database without the column or the functions asks nothing. */
+  var shirtAsks = {}, shirtRead = null, shirtHeld = null;
+  function shirtAsked(r) { return !!(r && shirtAsks[r.session_id]); }
+  function paintShirt() {
+    var on = shirtAsked(ride);
+    $("#f-shirt").hidden = !on;
+    if (!on) clearMsg("f-shirt");
+    pickRadio("#shirts", shirt);
+  }
+  async function loadShirt() {
+    if (!acct) return;
+    var ids = (codeRides && codeRides.length ? codeRides : ride ? [ride] : []).map(function (x) { return x.session_id; })
+      .filter(function (x) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(x || "")); });
+    if (!ids.length) return;
+    var a = { p_id: acct.id, p_token: acct.token };
+    var got = await Promise.all([rpc("list_sessions?select=id,ask_shirt&id=in.(" + ids.join(",") + ")", a), rpc("customer_shirt", a)]);
+    var asks = {};
+    if (!got[0].error && Array.isArray(got[0].data)) got[0].data.forEach(function (x) { if (x && x.ask_shirt === true) asks[x.id] = true; });
+    shirtAsks = asks;
+    var row = !got[1].error && Array.isArray(got[1].data) ? got[1].data[0] : null;
+    shirtHeld = row && /^(XS|S|M|L|XL|2XL)$/.test(String(row.size || "")) ? row.size : null;
+    if (!shirt && shirtHeld) shirt = shirtHeld;
+    if (step === 3) { paintShirt(); paintReview(); }
+  }
   // Which Saturday, when the code books more than one: each with whether it is open or takes the waitlist now.
   function paintRides() {
     var list = codeRides || [], box = $("#rides");
@@ -1295,9 +1329,10 @@
     return d ? esc(d) + (p ? ' · <bdi dir="ltr">' + esc(p[0]) + "</bdi>" : "") : "—";
   }
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
+  function shirtRow(s) { return s ? row(tr("T-shirt size"), '<bdi dir="ltr">' + esc(s) + "</bdi>") : ""; }
   function codeCell(c) { return c ? '<bdi dir="ltr">' + esc(c.toUpperCase()) + "</bdi>" : "—"; }
   function paintReview() {
-    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + bikeRow(bike) + row(tr("Price"), esc(priceTxt(ride)));
+    $("#review").innerHTML = row(tr("Ride"), rideWhen(ride)) + row(tr("Ride code"), codeCell(code)) + row(tr("Group"), esc(groupName(group))) + bikeRow(bike) + shirtRow(shirtAsked(ride) ? shirt : null) + row(tr("Price"), esc(priceTxt(ride)));
     paintFee();
   }
   // The frame size that suits the rider (the booking app's SIZE_CHART, the owner's 2026-09-29 chart):
@@ -1312,7 +1347,24 @@
   function entryId() { var a = new Uint8Array(12); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); } return "sr" + Array.prototype.map.call(a, function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); }
   $("#s-book").addEventListener("submit", async function (e) {
     e.preventDefault(); hideBanner(); if (busy || !acct || bookState) return;
+    // whether this ride asks the T-shirt size is read when the step opens: never booked before that answer is in
+    if (shirtRead) { setLoading("#book", true); try { await shirtRead; } finally { setLoading("#book", false); } paintShirt(); }
     if (!passStep("book")) return;
+    var shirtNow = shirtAsked(ride) ? shirt : null;
+    if (shirtNow && shirtNow !== shirtHeld) {
+      setLoading("#book", true);
+      var sv;
+      try { sv = await rpc("customer_set_shirt", { p_id: acct.id, p_token: acct.token, p_size: shirtNow }); }
+      finally { setLoading("#book", false); }
+      if (sv.error && !absent(sv.error)) {
+        if (/BAD_INPUT/.test(errText(sv.error))) { setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); }
+        else if (/STALE_SESSION/.test(errText(sv.error))) signedOut();
+        else showBanner(NET);
+        return;
+      }
+      if (!sv.error && sv.data === false) { signedOut(); return; }
+      if (!sv.error) shirtHeld = shirtNow;
+    }
     var h = Number(prof && prof.height) || parseInt(toAscii($("#xheight").value), 10);
     var entry = { id: entryId(), type_preference: bike, height: h, size: sizeFor(h, bike), ride_group: group, waiver_version: SH.WAIVER_VERSION };
     setLoading("#book", true);
@@ -1324,7 +1376,7 @@
     // The code's own answers come as a row, not an error (the meter of wrong codes keeps them): back to the code.
     if (b && b.refused) { codeRefused(b.refused); return; }
     if (!b || !b.id) { showBanner(NET); return; }
-    booked = { id: b.id, status: b.status, group: group, bike: bike, ride: ride, code: code };
+    booked = { id: b.id, status: b.status, group: group, bike: bike, shirt: shirtNow, ride: ride, code: code };
     showDone();
   });
   function codeRefused(k) {
@@ -1350,6 +1402,7 @@
     }
     else if (/SESSION_CLOSED/.test(m)) { bookState = "closed"; paintBookState(); loadRides(); $("#b-notice").scrollIntoView({ block: "center" }); }
     else if (/ONE_PER_SESSION|One place per person/.test(m)) { bookState = "already"; paintBookState(); $("#b-notice").scrollIntoView({ block: "center" }); }
+    else if (/SHIRT_SIZE/.test(m)) { shirtHeld = null; setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); }
     else if (/FIX_FIRST/.test(m)) { showBanner("Your account still needs a few details before it can book."); enterDetails(); }
     else if (/WAIVER_OUTDATED/.test(m)) showBanner("The ride waiver has changed. Reload this page to read the new one.");
     else if (/WAIVER_REQUIRED/.test(m)) { waiverOk = false; $("#waiver").setAttribute("aria-checked", "false"); setErr("f-waiver", "Tick the box to accept the ride waiver"); focusField("f-waiver"); }
@@ -1375,7 +1428,7 @@
     $("#done-text").textContent = wl ? tr("This ride is full. If a place opens, it goes to the waitlist in order, and My Bookings shows it.") : tr("The team chooses the riders for every Saturday ride. Once the list is published, My Bookings shows whether your place is confirmed.");
     $("#done-sum").innerHTML = row(tr("Date"), esc(dateOf(booked.ride, { weekday: "long", day: "numeric", month: "long" }) || "—")) +
       (p ? row(tr("Bike pickup"), '<bdi dir="ltr">' + esc(p.join(" – ")) + "</bdi>") : "") +
-      row(tr("Group"), esc(groupName(booked.group))) + bikeRow(booked.bike) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
+      row(tr("Group"), esc(groupName(booked.group))) + bikeRow(booked.bike) + shirtRow(booked.shirt) + row(tr("Ride code"), codeCell(booked.code)) + row(tr("Price"), esc(priceTxt(booked.ride)));
     paintHub();
   }
   function showDone() {

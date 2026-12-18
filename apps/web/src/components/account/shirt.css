@@ -1,0 +1,20 @@
+/* A T-shirt size (lib/shirt.ts, 2026-12-18): six buttons, XS to 2XL, one picked (ShirtSizes), as the sport question's Yes
+   and No are drawn (sport.css .sp-yn); in My Account's card (ShirtCard), the check-up (FixGateLoader) and the booking step
+   of the ride that asks it (BookingFlow). */
+.sh-sizes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 420px) { .sh-sizes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sh-sizes button { min-height: 50px; border-radius: 14px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; background: #fff; color: #1a1919; border: 1.5px solid rgba(0, 0, 0, .18); direction: ltr; }
+.sh-sizes button:hover { border-color: #077a4b; }
+.sh-sizes button[aria-pressed="true"] { background: rgba(7, 122, 75, .08); border-color: #077a4b; color: #06603b; box-shadow: inset 0 0 0 1px #077a4b; }
+.sh-sizes button:disabled { opacity: .6; cursor: default; }
+.sh-sizes button:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
+.sh-sizes.sh-bad button { border-color: #b3261e; }
+.sh-why { margin: 0; color: #57605a; font-size: 14px; line-height: 1.45; }
+.sh-opt { margin: 0; color: #57605a; font-size: 13px; font-weight: 600; }
+.sh-held { margin: 0; font-size: 20px; font-weight: 800; color: #1a1919; direction: ltr; unicode-bidi: isolate; }
+.sh-form { display: flex; flex-direction: column; gap: 12px; }
+.sh-gate-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; text-align: start; }
+.sh-err { margin: 0; color: #b3261e; font-size: 13px; font-weight: 600; line-height: 1.45; }
+/* the booking's review card */
+.xpb-shirt { display: flex; flex-direction: column; gap: 10px; }
+.xpb-shirt .bk-h3 { margin: 0; }

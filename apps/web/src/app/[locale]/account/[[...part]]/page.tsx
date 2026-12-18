@@ -25,6 +25,8 @@ import { walletOf } from "@/lib/wallet";
 import { referralOf, referralRodeOf } from "@/lib/referral";
 import { bloodTypeWords } from "@/components/account/BloodType.words";
 import SportCard from "@/components/account/SportCard";
+import ShirtCard from "@/components/account/ShirtCard";
+import { shirtWords } from "@/components/account/Shirt.words";
 import CalendarFeed from "@/components/account/CalendarFeed";
 import { calendarWords } from "@/components/account/Calendar.words";
 import { calfHost, calfLang, calfPeekOn } from "@/lib/calendar-feed";
@@ -44,6 +46,7 @@ import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
 import { btOf } from "@/lib/blood-type";
 import { spName, spOf, spOptionsOf } from "@/lib/sport";
+import { shirtOf } from "@/lib/shirt";
 import { emAbsent, emState } from "@/lib/emergency";
 import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
@@ -143,7 +146,7 @@ const TECH_WA = "966579543997";
 /** The titles of the pages whose words are not the menu's own. */
 const titlesOf = (locale: string): PageTitles => {
   const n = notifyWords(locale);
-  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT };
+  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title };
 };
 const TECH_SHOWN = "+966 57 954 3997";
 
@@ -209,10 +212,12 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const cal = calendarWords(locale);
     // Everything the rows say, read at once with the account's own session; each read that fails, or a database without
     // the function, leaves its row out (or says nothing on it), as the booking app hides what the server cannot answer for.
-    const [aboutR, emR, spR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calOn, delR, rnR, unR, llR, updR, orders, shopR] = await Promise.all([
+    const [aboutR, emR, spR, shR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calOn, delR, rnR, unR, llR, updR, orders, shopR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
       rpcServer<unknown>("customer_sport", a),
+      // the T-shirt size (rentals 20261218160000): optional, its row once the database has the function
+      rpcServer<unknown>("customer_shirt", a),
       rpcServer<unknown>("customer_wallet", a),
       referralP,
       rpcServer<Record<string, unknown>>("ambassador_mine", a),
@@ -246,6 +251,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const emOf = (p: "" | "2"): EmRow | null => (emRow && S(emRow[`emergency${p}_name`]) ? { name: S(emRow[`emergency${p}_name`]), phone: S(emRow[`emergency${p}_phone`]), rel: S(emRow[`emergency${p}_relation`]) } : null);
     // the sport question (rentals 20261110233000): its row once answered or asked
     const sp = spR.status === 200 && Array.isArray(spR.data) ? spOf(spR.data[0]) : null;
+    const shirtV = shR.status === 200 && Array.isArray(shR.data) ? shirtOf(shR.data[0]) : null;
     const wallet = walletR.status === 200 ? walletOf(walletR.data) : null;
     const referral = referralOf(referralRaw, today);
     const ambD = ambR.data;
@@ -295,6 +301,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         ...(emOn ? [row("emergency", "people", em?.has ? { text: S(emRow?.emergency_name), add: false } : { text: w.addContact, add: true })] : []),
         row("riding", "bike", v(dv.riding)),
         ...(sp ? [row("sport", "run", spValue)] : []),
+        // optional: "Add" in amber only while a booked ride asks it
+        ...(shirtV ? [row("shirt", "shirt", shirtV.size ? { text: shirtV.size, add: false, ltr: true } : shirtV.asked ? { text: w.addX.replace("{0}", lcLabel(shirtWords(locale).title, locale)), add: true } : null)] : []),
         row("about", "info", v(dv.about)),
       ] },
       { id: "activity", title: w.grpActivity, rows: [
@@ -388,6 +396,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           const added = o.status === 200 ? spOptionsOf(o.data) : sp.feds.filter((k) => k.startsWith("x_")).map((code) => ({ code, en: code, ar: null }));
           return <div className="acm-card acm-host"><SportCard initial={{ competes: sp.competes, feds: sp.feds, other: sp.other }} added={added} /></div>;
         }
+        case "shirt":
+          return shirtV ? <div className="acm-card acm-host"><ShirtCard initial={shirtV.size} asked={shirtV.asked} /></div> : empty;
         case "about":
           return <AccAbout w={w} aboutOn={aboutOn} initial={{ profession: S(about?.profession), workplace: S(about?.workplace), heard: S(about?.heard_from), socials: prof.socials ?? null }} />;
         case "wallet":

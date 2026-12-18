@@ -217,6 +217,9 @@ export type RideSession = {
    *  Riders cannot book them, so they are not priced (bike-kinds.ts typeOffered). toSession always sets it, empty when
    *  the read did not ask for it (SESSION_COLS_CLOSED); a copy kept at the edge from before has none, and reads as open. */
   closedTypes?: string[];
+  /** The ride asks each rider's T-shirt size (sessions.ask_shirt, rentals 20261218160000; lib/shirt.ts): its booking asks
+   *  it, required. Set only when it does; a read without the column (SESSION_COLS_SHIRT) asks nothing. */
+  askShirt?: true;
   /** Featured (the booking app's _featured, 2026-11-13; featuredOf): Experiences lists it first among its event's dates,
    *  under "Featured", and gives it a card above the event cards. toSession always sets it; a copy kept at the edge from
    *  before has none, and reads as not featured. */
@@ -253,7 +256,7 @@ type Row = {
   event_kind?: unknown; bike_slots?: unknown; open_to_all?: unknown; paid_ride?: unknown;
   description?: unknown; price?: unknown; capacity?: unknown; route_slug?: unknown; needs_approval?: unknown;
   spots?: unknown; addons?: unknown; location?: unknown; meet_url?: unknown; breakfast_name?: unknown; breakfast_name_ar?: unknown; reveal_at?: unknown; vl?: unknown;
-  gender_only?: unknown; closed_types?: unknown;
+  gender_only?: unknown; closed_types?: unknown; ask_shirt?: unknown;
   out_bikes?: unknown; svc_out?: unknown; hide_queue?: unknown;
   cancelled_at?: unknown; draft?: unknown; opens_at?: unknown; public_at?: unknown;
 };
@@ -582,6 +585,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
     featured: featuredOf(kind, r.bike_slots),
     ...(r.ride_kind === "testride" ? { testRide: true as const } : {}), // staging
+    ...(r.ask_shirt === true ? { askShirt: true as const } : {}),
     ...(kind === "ktbus" ? { veh: ktbVehOf(r.bike_slots) } : {}),
   };
 }
@@ -677,6 +681,9 @@ export const SESSION_COLS_SPOTS = "spots";
 // members may book the session. Riders may read it with the row; a group of its own, so a database without it reads as
 // before: nobody held.
 export const SESSION_COLS_PUBLIC_AT = "public_at";
+// Whether a ride asks each rider's T-shirt size (the user, 2026-12-18; rentals 20261218160000; lib/shirt.ts). A group of
+// its own, so a database without it reads as before: no ride asks it.
+export const SESSION_COLS_SHIRT = "ask_shirt";
 /** The add-ons a session sells (sessions.addons), for the booking wizard's review. */
 export const SESSION_COLS_ADDONS = "addons";
 /** The sessions the lists of the sessions ahead show (a PostgREST filter): open and full ones, and the closed ones whose
@@ -952,7 +959,7 @@ async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, 
     // and the bikes out of service, which the places left count (withPlacesLeft), and whether each rider list is out;
     // the closed sessions marked Full, no waitlist too, with what tells one from a night called off (SESSION_COLS_FBK)
     const page = await sessionRows(fetchImpl, url, key, `session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=${AHEAD_PAGE}&offset=${i * AHEAD_PAGE}`, SESSION_COLS, now,
-      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS] });
+      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS, SESSION_COLS_SHIRT] });
     if (!Array.isArray(page)) throw new Error("sessions");
     out.push(...(page as Row[]));
     if (page.length < AHEAD_PAGE) break;
@@ -1019,7 +1026,7 @@ export async function taggedRides(account: SessionReader | null, fetchImpl: type
     const today = riyadhClock(new Date(now)).slice(0, 10);
     const rows = await sessionRows(fetchImpl, url, key,
       `ride_kind=in.(${TAGGED_KINDS.join(",")})&required_tag_id=not.is.null&session_date=gte.${today}&${SESSION_STATUS_SHOWN}&order=session_date.asc,id.asc&limit=50`, SESSION_COLS, now,
-      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS], account });
+      { optional: [...SESSION_GROUPS, SESSION_COLS_OUT, SESSION_COLS_SVC, SESSION_COLS_PUBLISHED, SESSION_COLS_FBK, SESSION_COLS_SPOTS, SESSION_COLS_PUBLIC_AT, SESSION_COLS_ADDONS, SESSION_COLS_SHIRT], account });
     if (!Array.isArray(rows)) return [];
     return (rows as Row[]).map((r) => toSession(r)).filter((x): x is RideSession => x !== null && TAGGED_KINDS.includes(x.kind));
   } catch {

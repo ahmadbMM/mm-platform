@@ -14,6 +14,7 @@ import { bfForRows, ticketRoute, ticketRow, type TicketRow } from "@/lib/tickets
 import { routeItems } from "@/lib/route-names";
 import { asLocale } from "@/lib/content";
 import { riyadhClock } from "@/lib/workshop-days";
+import { shirtClean, shirtRefused } from "@/lib/shirt";
 
 // POST /api/booking: a rider books a ride on the website (the owner, 2026-10-03: full booking on
 // the website), through the booking app's own customer_create_booking with the id and token from
@@ -39,6 +40,16 @@ export async function POST(req: Request) {
   const prof = await rpcCall<Record<string, unknown>[]>("customer_profile", { p_id: acct.id, p_token: acct.token });
   const profile = Array.isArray(prof.data) ? prof.data[0] : null;
   if (!profile) return json({ ok: false, error: prof.status === 0 || prof.status >= 500 ? "generic" : "signin" }, prof.status === 0 || prof.status >= 500 ? 502 : 401);
+  // A ride that asks each rider's T-shirt size (sessions.ask_shirt, lib/shirt.ts; the user, 2026-12-18): the size picked on
+  // the review is saved to the account first (customer_set_shirt), as the booking app saves it, so the database's own check
+  // (customer_create_booking's SHIRT_SIZE) finds it. A database without the function books as before; a size it refuses
+  // is said as the booking's own refusal.
+  const shirt = shirtClean((body as Record<string, unknown> | null)?.shirt);
+  if (shirt) {
+    const sv = await rpcCall<boolean>("customer_set_shirt", { p_id: acct.id, p_token: acct.token, p_size: shirt });
+    if (sv.error && shirtRefused(sv.error)) return json({ ok: false, error: "shirt_size" }, 409);
+    if (!sv.error && sv.data === false) return json({ ok: false, error: "signin" }, 401);
+  }
   const today = riyadhClock(new Date()).slice(0, 10);
   const r = await makeBooking({ ...acct, name: String(profile.name ?? ""), profile }, input, today);
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}), ...(r.typeLeft ? { typeLeft: r.typeLeft } : {}) }, STATUS[r.error] ?? 409);

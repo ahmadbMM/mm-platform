@@ -46,6 +46,9 @@ import type { TriTeam } from "@/lib/ktri";
 import { signupWords } from "@/components/account/Signup.words";
 import "./booking-flow.css";
 import Ltr from "@/components/site/Ltr";
+import ShirtSizes from "@/components/account/ShirtSizes";
+import { shirtWords } from "@/components/account/Shirt.words";
+import { shirtClean, type ShirtSize } from "@/lib/shirt";
 
 // Booking on micromobility.sa itself (the owner, 2026-10-03: "full booking on the website"; the user, 2026-11-19: "make
 // sure all customers can do everything they want in the booking app to do it on the main website"), as the booking app's
@@ -223,6 +226,21 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // components/booking/LockerPick.tsx), reserved once the booking is made (_lkAfterBook)
   const NO_LOCKER: LockerState = { period: "", codes: [], fee: 0, ready: true, offered: false };
   const [lk, setLk] = useState<LockerState>(NO_LOCKER);
+  // A ride that asks each rider's T-shirt size (sessions.ask_shirt; the user, 2026-12-18: "force them to add the size it's
+  // not optional"): picked on the review, required, the account's own size picked already (/api/account/shirt), and saved
+  // to the account by /api/booking before the booking is made. `shirtErr`: the card says it is still to pick.
+  const [shirt, setShirt] = useState<ShirtSize | null>(null);
+  const [shirtErr, setShirtErr] = useState(false);
+  const shirtAsk = !!sel?.askShirt && !!acctNow;
+  useEffect(() => {
+    if (!shirtAsk) return;
+    let live = true;
+    fetch("/api/account/shirt", { cache: "no-store", credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: { size?: unknown } | null) => { const s = shirtClean(b?.size); if (live && s) setShirt((v) => v ?? s); })
+      .catch(() => { /* picked by hand */ });
+    return () => { live = false; };
+  }, [shirtAsk]);
   const [fieldErr, setFieldErr] = useState<{ key: string; msg: string } | null>(null);
   const [err, setErr] = useState("");
   // The booking app's one notice (_errNote, UX round 2026-12-08): the step's problem stays above its buttons until the rider
@@ -613,6 +631,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (e === "fri_tag" && sel) { setModal({ kind: "fri", s: sel }); return; }
     if (e === "rejected" && sel) { setModal({ kind: "rejected", s: sel }); return; }
     if (e === "fix_first") { void loadAcct().then(() => setModal({ kind: "fix" })); return; }
+    // the ride's T-shirt size: its card on the review says it is still to pick
+    if (e === "shirt_size" && sel) { setShirtErr(true); if (step !== 3) go(3); requestAnimationFrame(() => document.getElementById("bk-shirt")?.scrollIntoView({ behavior: "smooth", block: "center" })); return; }
     if (e === "already" || e === "one_per_session") { setAlready(true); return; }
     // a type closed or full since this page was read, or none picked: back to the riders, that rider's type to choose again
     // a kind's own step words what it asked for, or puts it right
@@ -634,6 +654,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     if (kind && !kind.ready) { go(2); return; }
     // a kind's last question, on the review (KAUST Triathlon Transport's gate access): answered before anything is sent
     if (kind?.lastReady === false) { document.getElementById("xpb-last")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (sel.askShirt && !shirt) { setShirtErr(true); document.getElementById("bk-shirt")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     if (needsWaiver(sel) && waiverOk !== sel.id) { document.getElementById("bk-waiver")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     // a session for the other gender is refused here, before anything is sent (the server and the database refuse it too)
     const sg = genderRefused(sel, acctNow.gender);
@@ -659,6 +680,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           // v2: the note for the booth, and the riders added in place, kept on the account once the booking stands
           ...(v2 ? { note: note.trim(), saveRiders: ticks ? ridersToSave(riders) : [] } : {}),
           ...(kind ? { kind: kind.payload } : {}),
+          ...(sel.askShirt && shirt ? { shirt } : {}),
         }),
       });
       const b = (await res.json().catch(() => ({}))) as {
@@ -1408,6 +1430,17 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           )}
         </div>
         {kind?.last && <div className="bk-card xpb-last" id="xpb-last">{kind.last}</div>}
+        {sel.askShirt && !isAlready && (() => {
+          const sw = shirtWords(locale);
+          return (
+            <div className="bk-card xpb-shirt" id="bk-shirt">
+              <h3 className="bk-h3" id="bk-shirt-h">{sw.title}</h3>
+              <p className="sh-why">{sw.why}</p>
+              <ShirtSizes value={shirt} labelledBy="bk-shirt-h" disabled={busy} bad={shirtErr && !shirt} onPick={(s) => { setShirt(s); setShirtErr(false); }} />
+              {shirtErr && !shirt && <p className="sh-err" role="alert">{sw.bookErr}</p>}
+            </div>
+          );
+        })()}
         {wvAsk && !v2 && (
           <div className="bk-card sx6-wv" id="bk-waiver">
             <h3 className="bk-h3 sx6-fold-h">
@@ -1481,6 +1514,7 @@ function waiverWords(s: Pick<BookSession, "kind">, t: BookingText, m: BookMoreWo
 
 /** A refusal in the booking app's words. `detail`: MEMBERS_FIRST's moment everyone may book, GROUP_CAP's number. */
 function errWords(e: string, detail: string | undefined, t: BookingText, m: BookMoreWords, locale: string, cap: number): string {
+  if (e === "shirt_size") return shirtWords(locale).bookErr;
   if (e === "type_closed") return m.typeClosed;
   if (e === "type_full") return m.typeFull;
   if (e === "member_bikes_full") return m.mbFull;

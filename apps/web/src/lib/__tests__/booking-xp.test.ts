@@ -277,6 +277,26 @@ describe("api/booking, with what the rebuilt steps add", () => {
     expect(b.tickets).toHaveLength(1);
     expect(b.tickets[0].riderNote ?? null).toBeNull();
   });
+  it("saves the T-shirt size to the account before the booking on a ride that asks it, and says a size refused (2026-12-18)", async () => {
+    let calls = db();
+    expect((await (await book(req("POST", "/api/booking", { ...body, shirt: "xxl" }))).json()).ok).toBe(true);
+    const fns = calls.map((c) => c.fn);
+    expect(fns.indexOf("customer_set_shirt")).toBeGreaterThanOrEqual(0);
+    expect(fns.indexOf("customer_set_shirt")).toBeLessThan(fns.indexOf("customer_create_booking"));
+    expect(calls.find((c) => c.fn === "customer_set_shirt")!.body).toEqual({ p_id: "c1", p_token: TOKEN, p_size: "2XL" });
+    // nothing sent, or nothing that is a size: nothing saved
+    calls = db();
+    await book(req("POST", "/api/booking", { ...body, shirt: "huge" }));
+    expect(calls.map((c) => c.fn)).not.toContain("customer_set_shirt");
+    calls = db({ customer_set_shirt: () => json({ code: "22023", message: "BAD_INPUT", details: "shirt" }, 400) });
+    expect(await (await book(req("POST", "/api/booking", { ...body, shirt: "M" }))).json()).toEqual({ ok: false, error: "shirt_size" });
+    expect(calls.map((c) => c.fn)).not.toContain("customer_create_booking");
+    // a database without the function books as before; one that refuses the booking for want of a size says so
+    db({ customer_set_shirt: () => json({ code: "PGRST202", message: "Could not find the function" }, 404) });
+    expect((await (await book(req("POST", "/api/booking", { ...body, shirt: "M" }))).json()).ok).toBe(true);
+    db({ customer_create_booking: () => json({ code: "P0001", message: "SHIRT_SIZE" }, 400) });
+    expect(await (await book(req("POST", "/api/booking", body))).json()).toMatchObject({ ok: false, error: "shirt_size" });
+  });
   it("saves nothing of either when the booking is refused", async () => {
     const calls = db({ customer_create_booking: () => json({ code: "P0001", message: "PLACE_GONE" }, 400) });
     const b = await (await book(req("POST", "/api/booking", { ...body, seatOnly: true, note: "hello", saveRiders: [{ name: "Lina Mai" }] }))).json();

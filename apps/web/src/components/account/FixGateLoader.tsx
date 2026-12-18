@@ -1,10 +1,15 @@
 "use client";
 
 import "./rating.css";
+import "./emergency.css";
+import "./shirt.css";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import TestimonialAskLoader from "./TestimonialAskLoader";
 import { fixGateWords } from "./FixGate.words";
+import { shirtWords } from "./Shirt.words";
+import ShirtSizes from "./ShirtSizes";
+import type { ShirtSize } from "@/lib/shirt";
 import { BUSY, BUSY_RETRY_MS, FIX_QUIET, isQuiet, signOut } from "./quiet";
 import { fixPageFor, onFixPage } from "@/lib/fix-pages";
 
@@ -19,6 +24,8 @@ import { fixPageFor, onFixPage } from "@/lib/fix-pages";
 // can put it right there; the next page asks again. No close, no backdrop, no Escape; the rest of the page is inert while it is up.
 // It comes once no other pop-up waits (RatingGateLoader mounts it once no ride waits to be rated); nothing owed is kept
 // ten minutes in this tab (quiet.ts), and with nothing owed the one-time ask about an old comment may follow.
+// A T-shirt size owed (the ask 'shirt', 2026-12-18: a booked ride asks it, lib/shirt.ts; "force them to add the size it's
+// not optional") is asked in the pop-up itself: the six sizes and Save (/api/account/shirt), then the check-up asks again.
 const QUIET_MS = 10 * 60_000;
 
 async function check(): Promise<string[] | typeof BUSY | null> {
@@ -56,13 +63,36 @@ export default function FixGateLoader({ locale }: { locale: string }) {
   if (owed.length && got.at !== (path ?? "") && onFixPage(got.at, owed)) return null;
   if (!owed.length) return <TestimonialAskLoader locale={locale} />;
   if (onFixPage(path ?? "", owed)) return null;
-  return <FixGate locale={locale} to={fixPageFor(owed)} />;
+  return <FixGate locale={locale} to={fixPageFor(owed)} shirt={owed.includes("shirt")} onSaved={() => {
+    try { sessionStorage.removeItem(FIX_QUIET); } catch { /* storage off */ }
+    setRetry((k) => k + 1);
+  }} />;
 }
 
-function FixGate({ locale, to }: { locale: string; to: string | null }) {
+function FixGate({ locale, to, shirt, onSaved }: { locale: string; to: string | null; shirt: boolean; onSaved: () => void }) {
   const w = fixGateWords(locale);
+  const sw = shirtWords(locale);
   const box = useRef<HTMLDivElement>(null);
   const [out, setOut] = useState(false);
+  const [size, setSize] = useState<ShirtSize | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function saveShirt(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (!size) return setErr(sw.pick);
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch("/api/account/shirt", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ size }) });
+      const b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+      if (b?.ok) { onSaved(); return; }
+      if (b?.error === "signin") { window.location.reload(); return; }
+      setErr(b?.error === "refused" ? sw.pick : sw.failed);
+    } catch {
+      setErr(sw.failed);
+    }
+    setBusy(false);
+  }
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -85,8 +115,20 @@ function FixGate({ locale, to }: { locale: string; to: string | null }) {
           </span>
           {w.kicker}
         </p>
-        <h2 id="fx-gate-h" className="rg-title">{w.title}</h2>
-        <a className="rr-send fx-gate-go" href={to ?? `/api/account/app-signin?lang=${encodeURIComponent(locale)}`}>{w.add}</a>
+        {shirt ? (
+          <form className="sh-gate-form" onSubmit={saveShirt} noValidate>
+            <h2 id="fx-gate-h" className="rg-title">{sw.ask}</h2>
+            <p className="sh-why">{sw.gateText}</p>
+            <ShirtSizes value={size} labelledBy="fx-gate-h" disabled={busy} bad={!!err && !size} onPick={(s) => { setSize(s); setErr(""); }} />
+            {err && <p className="eg-err" role="alert">{err}</p>}
+            <button type="submit" className="rr-send fx-gate-go" disabled={busy} aria-busy={busy}>{sw.save}</button>
+          </form>
+        ) : (
+          <>
+            <h2 id="fx-gate-h" className="rg-title">{w.title}</h2>
+            <a className="rr-send fx-gate-go" href={to ?? `/api/account/app-signin?lang=${encodeURIComponent(locale)}`}>{w.add}</a>
+          </>
+        )}
         <button type="button" className="rg-out" onClick={() => { setOut(true); signOut(); }} disabled={out}>{w.logOut}</button>
       </div>
     </div>
