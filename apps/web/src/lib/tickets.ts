@@ -45,8 +45,9 @@ export type TicketRow = {
   /** The distance a Run for Her runner picked (queue_entries.run_km: 3 or 5 km), else null. Never
    *  a bike type: `type` stays the row's own ('None' on a run). */
   runKm: number | null;
-  /** The Saturday ride's group (queue_entries.ride_group): 'beg' or 'int', else none. */
-  rideGroup?: "beg" | "int" | null;
+  /** The ride's group (queue_entries.ride_group): the Saturday ride's 'beg' or 'int', the Friday Ride's 'f60' or 'f80'
+   *  (2026-12-20), else none. */
+  rideGroup?: "beg" | "int" | "f60" | "f80" | null;
   /** A partner's place on the ride (queue_entries.partner, rentals 20261017120000: 'defe'), else none.
    *  partner_book makes it approved at once: a confirmed place, its code out, whatever the list says. */
   partner?: string | null;
@@ -246,7 +247,7 @@ export function ticketRow(r: Row): TicketRow | null {
     ...(S(r.bf_pass_at) ? { bfPassAt: S(r.bf_pass_at) } : {}),
     addonLines: entryAddons(r.addons),
     runKm: km !== null && RUN_KMS.includes(km) ? km : null,
-    rideGroup: r.ride_group === "beg" || r.ride_group === "int" ? r.ride_group : null,
+    rideGroup: r.ride_group === "beg" || r.ride_group === "int" || r.ride_group === "f60" || r.ride_group === "f80" ? r.ride_group : null,
     partner: typeof r.partner === "string" && /^[a-z0-9]{2,20}$/.test(r.partner) ? r.partner : null,
     vl: ah === undefined ? vlEntry(r.vl) : null,
     ...(ah !== undefined ? { ah } : {}),

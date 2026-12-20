@@ -202,8 +202,10 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
   // family, a Petromin night's guest), up to its cap, as the booking app and the database's _group_ride_cap allow
   if (s.community && !partyRide(s)) riders = riders.slice(0, 1);
   if (riders.length > maxRiders(s, booked, cap, seatMax, groupMax)) return { ok: false, error: s.kind === "petromin" ? "group_cap" : "cap" };
+  // a ride with groups (the Saturday ride's, the Friday Ride's two options since 2026-12-20) takes one of its own: the
+  // database refuses a Friday booking without one (BAD_INPUT, ride_group)
+  if (hasRideGroups(s) && !rgOk(input.group, s)) return { ok: false, error: "invalid" };
   if (needsBike(s)) {
-    if (hasRideGroups(s) && !rgOk(input.group)) return { ok: false, error: "invalid" };
     for (const [i, r] of riders.entries()) {
       if (!heightOk(r.height)) return { ok: false, error: "invalid" };
       if (!r.type) return { ok: false, error: "pick_type" };
@@ -253,7 +255,7 @@ export function bookingEntries(input: BookInput, riders: Rider[], s: LiveSession
     // never for a rider who chose a full type's waitlist: asked rider by rider (rentals 20261215150000)
     if (input.seatOnly && !s.full && !r.wait) row.seat_only = true;
     if (waiverVersion) row.waiver_version = waiverVersion;
-    if (i === 0 && hasRideGroups(s) && rgOk(input.group)) row.ride_group = input.group;
+    if (i === 0 && hasRideGroups(s) && rgOk(input.group, s)) row.ride_group = input.group;
     // a kind's own answers on its row (lib/booking-kinds.ts): a run's distance, its runner's agreement
     Object.assign(row, runEntry(s, input.kind ?? NO_KIND), triEntry(s, input.kind ?? NO_KIND));
     return row;

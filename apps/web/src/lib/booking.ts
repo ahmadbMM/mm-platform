@@ -38,8 +38,9 @@ export type BookSession = {
   left: number | null;
   /** The waitlist's cap in riders (waitlistCap), null for none. */
   wlCap: number | null;
-  /** The Saturday ride's two distances (_rgKm), km. */
-  km: { beg: number; int: number };
+  /** The Saturday ride's two distances (_rgKm), km; and the Friday Ride's two options' (f60, f80: lib/fri.ts friGroupKm,
+   *  2026-12-20), where the date is one (groupKmOf reads them, with their usual distances). */
+  km: { beg: number; int: number; f60?: number; f80?: number };
   /** Add-on items this session sells (inventory ids, sessions.addons). */
   addons: string[];
   meetUrl: string | null;
@@ -142,10 +143,10 @@ export const waiverKind = (s: Pick<BookSession, "kind">): WaiverKind =>
  *  agreeing"; the database refuses one without: WAIVER_REQUIRED). */
 export const needsWaiver = (s: Pick<BookSession, "kind">) => Boolean(waiverKind(s));
 /** The wizard's path (_regSteps): a second step where there is a bike to size, an event's seats, the Farm House Night's
- *  family, a runner's or an athlete's details and the donor's; then the review, where the waiver is ticked right above
+ *  family, a runner's or an athlete's details, the donor's and the Friday Ride's Ride group (2026-12-20); then the review, where the waiver is ticked right above
  *  the button (the booking app's review since 2026-10-10). 2.5 stays in the type for an older address only. */
 export type Step = 1 | 2 | 2.5 | 3;
-export const hasDetailsStep = (s: Pick<BookSession, "kind">) => needsBike(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
+export const hasDetailsStep = (s: Pick<BookSession, "kind">) => needsBike(s) || s.kind === "fri" || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
 export function regSteps(s: Pick<BookSession, "kind">): Step[] {
   const st: Step[] = [1];
   if (hasDetailsStep(s)) st.push(2);
@@ -175,17 +176,30 @@ export const gathers = (s: Pick<BookSession, "kind">) => s.kind === "saturday" |
 export const ownOffered = (s: Pick<BookSession, "community" | "kind">) => s.kind !== "tyouth" && (s.community || s.kind === "snd96");
 /** No Road Carbon on a community ride but Petromin, and the KAUST Triathlon's rental (_noCarbon, 2026-11-25). */
 export const noCarbon = (s: Pick<BookSession, "community" | "kind">) => s.community && s.kind !== "petromin" && s.kind !== "ktri";
-/** The Saturday ride's two groups (RIDE_GROUPS). */
-export const hasRideGroups = (s: Pick<BookSession, "kind">) => s.kind === "saturday";
+/** The Saturday ride's two groups (RIDE_GROUPS), and the Friday Ride's two options (FRI_GROUPS; the user, 2026-12-20: "add 2
+ *  options 60km avg of 28km/h and 80km avg of 32km/h"). */
+export const hasRideGroups = (s: Pick<BookSession, "kind">) => s.kind === "saturday" || s.kind === "fri";
 /** The Saturday Social Ride asks "Do you own a bike?" in place of a bike type (the owner, 2026-12-11; the booking app's
  *  _ownQ): Yes is the type Own, No is Any, which the database takes from a rider on a Saturday ride alone
  *  (customer_create_booking, rentals 20261211230000) and staff turn into a real bike at check-in. */
 export const ownQ = (s: Pick<BookSession, "kind">) => s.kind === "saturday";
 /** The two answers to "Do you own a bike?", Yes first. */
 export const OWN_Q_TYPES = ["Own", "Any"] as const;
-export type RideGroup = "beg" | "int";
+export type RideGroup = "beg" | "int" | "f60" | "f80";
+/** The Saturday ride's groups: Beginners and Intermediates. */
 export const RIDE_GROUPS: RideGroup[] = ["beg", "int"];
-export const rgOk = (g: unknown): g is RideGroup => g === "beg" || g === "int";
+/** The Friday Ride's options (queue_entries.ride_group, 2026-12-20): 60 km at an average of 28 km/h, 80 km at 32 km/h. */
+export const FRI_GROUPS: RideGroup[] = ["f60", "f80"];
+/** The groups a date's rider picks from: the Friday Ride's two options on one, else the Saturday ride's two groups. */
+export const rideGroupsOf = (s: Pick<BookSession, "kind">): RideGroup[] => (s.kind === "fri" ? FRI_GROUPS : RIDE_GROUPS);
+/** A ride group, and with a date one of that date's own (the database takes 'f60' and 'f80' on a Friday Ride alone, and
+ *  the Saturday groups on any other date). */
+export const rgOk = (g: unknown, s?: Pick<BookSession, "kind">): g is RideGroup =>
+  typeof g === "string" && (s ? rideGroupsOf(s) : [...RIDE_GROUPS, ...FRI_GROUPS]).includes(g as RideGroup);
+/** A group's usual distance in km: Beginners 20, Intermediates 40, the Friday Ride's options 60 and 80. */
+export const GROUP_KM: Record<RideGroup, number> = { beg: 20, int: 40, f60: 60, f80: 80 };
+/** A group's distance on a date (its `km`), else the usual one. */
+export const groupKmOf = (km: Partial<Record<RideGroup, number>> | null | undefined, g: RideGroup): number => km?.[g] ?? GROUP_KM[g];
 
 /** One account books at most three riders on a circuit night (JCC_ACCOUNT_CAP), drawn from the
  *  rows it already holds there; one on a community ride. Admins change the three in the booking
@@ -422,8 +436,9 @@ export type RiderError = { i: number; field: "height" | "type" | "name" | "kids"
 /** The riders step's checks, in the app's order (validateRegInputs): the group, each height,
  *  then each type (a Kids bike only up to 144 cm) and (in a party) each name. Null when all is well. */
 export function validateRiders(s: Pick<BookSession, "kind" | "community">, riders: Rider[], group: RideGroup | null, acctName: string): RiderError | null {
+  // the group first: the Friday Ride has one to pick and no bike (2026-12-20)
+  if (hasRideGroups(s) && !rgOk(group, s)) return { i: -1, field: "group" };
   if (!needsBike(s)) return null;
-  if (hasRideGroups(s) && !rgOk(group)) return { i: -1, field: "group" };
   for (let i = 0; i < riders.length; i++) if (!heightOk(riders[i].height)) return { i, field: "height" };
   for (let i = 0; i < riders.length; i++) {
     // the Saturday ride's question has two answers (ownQ); "Any" is no rider's pick anywhere else

@@ -149,9 +149,11 @@ export function infoPlace(s: Pick<RideSession, "kind" | "approval" | "location" 
 }
 
 /** A run's distances, "3 km · 5 km" from the template "{0} km" (the booking app's RUN_KMS); the DEFE
- *  5KM Run's one, "5 km" (2026-10-18); the Friday Ride's, as staff set it (`rideKm`, lib/fri.ts friKm); null on anything else. */
-export const infoDistance = (kind: RideKind, km: string, rideKm?: number | null): string | null =>
-  (kind === "runher" ? RUN_KMS.map((n) => fillAt(km, n)).join(" · ") : kind === "defe5k" ? fillAt(km, 5) : kind === "fri" && rideKm ? fillAt(km, rideKm) : null);
+ *  5KM Run's one, "5 km" (2026-10-18); the Friday Ride's two options, as staff set them, "60 km · 80 km" (`friKm`, lib/fri.ts
+ *  friGroupKm, 2026-12-20); null on anything else. */
+export const infoDistance = (kind: RideKind, km: string, friKm?: { f60: number; f80: number } | null): string | null =>
+  (kind === "runher" ? RUN_KMS.map((n) => fillAt(km, n)).join(" · ") : kind === "defe5k" ? fillAt(km, 5)
+    : kind === "fri" && friKm ? [friKm.f60, friKm.f80].map((n) => fillAt(km, n)).join(" · ") : null);
 
 /** The places a date has (_infoFacts): Fully booked on one closed as Full, no waitlist (`t.fbk`, approval ride or not, as
  *  the booking app says it, 2026-11-13); never counted on a ride staff approve (they choose who rides);

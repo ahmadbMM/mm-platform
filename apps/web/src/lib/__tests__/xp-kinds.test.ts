@@ -68,7 +68,7 @@ describe("the kinds", () => {
   });
   it("go straight to the review where there is nothing to choose (XL08-C)", () => {
     // the DEFE 5KM Run is not one of them: its runner step asks the runner's details, as the booking app's does (XB02-A)
-    expect(XP_KINDS.filter((k) => !k.riders).map((k) => k.kind).sort()).toEqual(["fri", "paint", "swim", "workshop", "yoga"]); // the Friday Ride: no bike step (2026-12-10)
+    expect(XP_KINDS.filter((k) => !k.riders).map((k) => k.kind).sort()).toEqual(["paint", "swim", "workshop", "yoga"]); // not the Friday Ride since 2026-12-20: its Ride group is chosen
   });
   it("hold a kind back to the booking app until its day: the KAUST Triathlon through its registration week", () => {
     expect(XP_HOLD).toEqual({ ktri: "2026-12-05" });
@@ -97,7 +97,7 @@ describe("the kinds", () => {
     expect(xpKindFor("fri").seen).toBe("all");
     expect(xpSeenBy(xpKindFor("fri"), nobody)).toBe(true);
     expect(xpSeenBy(xpKindFor("fri"), holder)).toBe(true);
-    expect(xpKindFor("fri").riders).toBe(false);
+    expect(xpKindFor("fri").riders).toBe(true); // its Ride group (2026-12-20)
   });
   it("take their names from Experiences' own fields, but for the four whose names are the server's", () => {
     expect(XP_KINDS.filter((k) => k.nameKey === null).map((k) => k.kind).sort()).toEqual(["blood", "farm", "fri", "petromin", "t100r", "tyouth"]);

@@ -14,7 +14,7 @@ import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
 import { T100_RACES } from "@/lib/t100";
 import { t100Words } from "@/content/t100-words";
 import { friWho } from "@/content/fri-words";
-import { FRI_KM } from "@/lib/fri";
+import { FRI_GROUP_KM } from "@/lib/fri";
 import { KTB_OPTS, KTB_PRICE } from "@/lib/ktbus";
 import { ktbusWords } from "./Ktbus.words";
 import { fmtClock, kmText } from "@/lib/tickets";
@@ -93,8 +93,8 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already)
     kind === "saturday" && src ? loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.groupKm ?? RIDE_GROUP_KM, () => RIDE_GROUP_KM) : null,
   ]);
-  // the Friday Ride's distance, as staff set it on the date (lib/fri.ts friKm; 60 km as made)
-  const friKmV = kind === "fri" && src ? await loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.km ?? FRI_KM, () => FRI_KM) : null;
+  // the Friday Ride's two options' distances, as staff set them on the date (lib/fri.ts friGroupKm; 60 and 80 km as made, 2026-12-20)
+  const friKmV = kind === "fri" && src ? await loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.friGroupKm ?? FRI_GROUP_KM, () => FRI_GROUP_KM) : null;
   return {
     general,
     today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
@@ -110,7 +110,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     } : null,
     // a calendar to follow only for a kind every visitor sees and the public texts name
     calHref: at.kind.public && at.kind.nameKey ? `/api/xp/cal/${at.kind.slug}${locale === "en" ? "" : `?lang=${locale}`}` : null,
-    own: friKmV ? [{ k: "distance", label: xpKindsWords(locale).distance, value: serverLocalize(TICKET, locale).rtKm(kmText(friKmV)) }] : ownFacts(kind, locale),
+    own: friKmV ? [{ k: "distance", label: xpKindsWords(locale).distance, value: [friKmV.f60, friKmV.f80].map((n) => serverLocalize(TICKET, locale).rtKm(kmText(n))).join(" · ") }] : ownFacts(kind, locale),
   };
 }
 

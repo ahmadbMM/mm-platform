@@ -3,7 +3,7 @@ import { riyadhClock } from "./workshop-days";
 import { priceRows, type PriceRow } from "./biz";
 import { sessionGender, type SessionGender } from "./session-gender";
 import { rideGroupKm } from "./kind-theme";
-import { friKm } from "./fri";
+import { friGroupKm } from "./fri";
 import { igOf } from "./instagram";
 import { wedMeetUrl } from "./wed";
 import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
@@ -230,8 +230,9 @@ export type RideSession = {
   /** The Saturday ride's two groups' distances in km (bike_slots._km, the usual 20 and 40 when unset; lib/kind-theme.ts
    *  rideGroupKm): its Details draw the two routes with them. Only on the Saturday ride. */
   groupKm?: { beg: number; int: number };
-  /** The Friday Ride's distance in km (bike_slots._km.all, 60 as made; lib/fri.ts friKm). Only on the Friday Ride. */
-  km?: number;
+  /** The Friday Ride's two options' distances in km (bike_slots._km {f60, f80}, 60 and 80 as made; lib/fri.ts friGroupKm,
+   *  2026-12-20). Only on the Friday Ride. */
+  friGroupKm?: { f60: number; f80: number };
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
@@ -559,7 +560,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" || kind === "fri" || kind === "t100r" || kind === "tyouth" ? null : collectTime(r.bike_slots),
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
-    ...(kind === "fri" ? { km: friKm(r.bike_slots) } : {}),
+    ...(kind === "fri" ? { friGroupKm: friGroupKm(r.bike_slots) } : {}),
     ...placeOf(r),
     ...breakfastOf(r),
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),

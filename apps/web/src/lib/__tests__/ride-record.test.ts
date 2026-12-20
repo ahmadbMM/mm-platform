@@ -191,6 +191,18 @@ describe("the distance ladder (the booking app, 2026-10-16)", () => {
     expect(one("jcc", 45, "noshow")).toEqual([0, "0/20"]);
     expect(one("runher", 30)).toEqual([0, "0/20"]);
   });
+  it("counts a Friday Ride by its option's distance, the ride's own, else 60 or 80 km, never the Saturday 20 (2026-12-20)", () => {
+    const fri = (g: string | null, own?: { f60: number; f80: number }, km?: number) => {
+      const r = recordRows([row({ session_id: "2026-09-04", ride_group: g })]);
+      const top = badgeList(r, new Map([[r[0].sessionId, { kind: "fri" as const, freeRide: true, approval: true, friGroupKm: own, km }]]), empty, today, null).find((x) => x.slug.startsWith("km"))!;
+      return [top.lvN, top.p];
+    };
+    expect(fri("f60")).toEqual([2, "60/70"]);
+    expect(fri("f80")).toEqual([3, "80/100"]);
+    expect(fri("f80", { f60: 60, f80: 100 })).toEqual([4, null]);
+    expect(fri(null)).toEqual([0, "0/20"]); // booked before the options, with no distance of its own
+    expect(fri(null, undefined, 45)).toEqual([2, "45/70"]);
+  });
 });
 
 describe("badge ladders (the booking app's _bdgFold, 2026-10-09)", () => {

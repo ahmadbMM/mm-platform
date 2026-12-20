@@ -467,7 +467,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         collect, place: place.name, map: place.map,
         // the Saturday ride: when the sun rises, after when it is, and its two routes drawn above the facts
         ...(sr ? { sunrise: sr } : {}), ...(route ? { route } : {}),
-        distance: infoDistance(s.kind, kmWord, s.km), places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
+        distance: infoDistance(s.kind, kmWord, s.friGroupKm), places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
         ...((v) => (v ? { races: v.races, divs: v.divs } : {}))(infoVl(s, vlWords)),
         ...((v) => (v ? { races: v.races, divs: v.divs, guide: v.guide, format: ahFormat, whenNote: ahWhen, link: { label: tx("Race details", "تفاصيل السباق"), text: tx("The workout and standards, from the organisers", "التمارين والمعايير من المنظمين"), url: AH_INFO_URL } } : {}))(infoArena(s, ahWords)),
         // the DEFE 5KM Run: when the kits go out, and where the race itself is entered (the booking app's _infoFacts)
@@ -597,7 +597,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       id: s.id, date: s.date, kind: s.kind, name: s.kind === "jcc" ? "" : step.name, full: s.full, community, members: s.members, free: s.free, approval: !!s.approval,
       // the Tee Painting Workshop's place is priced as a seat (2026-11-23): its own price, one per account
       seat: s.kind === "event" || s.kind === "paint" ? s.price ?? 0 : null, capacity: places, left: s.left ?? null, wlCap: s.wlCap ?? null,
-      km: s.groupKm ?? { beg: 20, int: 40 }, addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
+      // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20)
+      km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
       day: fmtDayDate(s.date, locale), near: step.near,
       time: s.times ? timesText(s.times, s.gather, clock, s.kind === "farm" ? { gather: fw.arrive, start: fw.dinner } : { gather: S(d.gather), start: S(d.start) }) : "",
       collect: s.collect ? fillAt(tx("Collect bikes from {0}", "استلام الدراجات من {0}"), clock(s.collect)) : null,

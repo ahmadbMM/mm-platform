@@ -19,7 +19,8 @@ export function bookSessionOf(s: RideSession, said: { name: string; day: string;
     // an event's seat, and the Tee Painting Workshop's place, at the session's own price
     seat: s.kind === "event" || s.kind === "paint" ? s.price ?? 0 : null,
     capacity: (s.approval ? s.spots || s.capacity : s.capacity) || 12, left: s.left ?? null, wlCap: s.wlCap ?? null,
-    km: s.groupKm ?? { beg: 20, int: 40 }, addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
+    // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20)
+    km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
     day: said.day, near: null, time: said.time, collect: null, opens: null,
     ...(s.few ? { few: true as const } : {}),
     description: s.kind === "event" ? s.description ?? null : null,

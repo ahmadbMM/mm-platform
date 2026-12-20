@@ -72,7 +72,7 @@ const COLOR: Record<RideKind, string> = {
 /** The kinds whose price is the session's own, per place (lib/rides.ts toSession keeps `price` for these alone). */
 const PER_PERSON: ReadonlySet<RideKind> = new Set(["event", "vlap", "arena", "paint"]);
 /** The kinds with nothing to choose before the review (XL08-C). */
-const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint", "fri"]); // the Friday Ride: own bikes, nothing to choose (2026-12-10)
+const STRAIGHT: ReadonlySet<RideKind> = new Set(["swim", "yoga", "workshop", "paint"]); // the Friday Ride left it on 2026-12-20: its Ride group is chosen
 /** The kinds the website books itself: the old page's own (app/[locale]/experiences/page.tsx HERE), and each kind the
  *  owner's pick XB02-A has since brought here with its own step (lib/booking-kinds.ts): the DEFE 5KM Run, Run for Her and the KAUST Triathlon; and a Petromin night, its tag
  *  holders' own, which books through the riders step as it is. */
