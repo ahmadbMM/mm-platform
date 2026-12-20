@@ -47,7 +47,7 @@ export default function SignIn({ locale }: { locale: string }) {
     if (next) window.location.assign(next);
     else window.location.reload();
   };
-  return <SignInBox locale={locale} onSignedIn={signedIn} head={<p className="su-switch">{w.newTo} <a href={withNext(SIGNUP_PATH, page)}>{w.create}</a></p>} />;
+  return <SignInBox locale={locale} onSignedIn={signedIn} head={<a className="su-switch" href={withNext(SIGNUP_PATH, page)}><span className="su-switch-head">{w.newTo}</span> <span className="su-switch-link">{w.create}<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="su-switch-go"><path d="M9.4 5.4L16 12l-6.4 6.6" /></svg></span></a>} />;
 }
 
 /** The sign-in's form, on /account and unfolded in place on Experiences' Your details (components/xp/XpDetails.tsx). */
