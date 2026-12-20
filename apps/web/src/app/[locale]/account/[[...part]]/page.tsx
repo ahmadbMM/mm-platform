@@ -27,6 +27,8 @@ import { bloodTypeWords } from "@/components/account/BloodType.words";
 import SportCard from "@/components/account/SportCard";
 import ShirtCard from "@/components/account/ShirtCard";
 import { shirtWords } from "@/components/account/Shirt.words";
+import CakeCard from "@/components/account/CakeCard";
+import { cakeWords } from "@/components/account/Cake.words";
 import CalendarFeed from "@/components/account/CalendarFeed";
 import { calendarWords } from "@/components/account/Calendar.words";
 import { calfHost, calfLang, calfPeekOn } from "@/lib/calendar-feed";
@@ -47,6 +49,7 @@ import { readAccount, readBookings, rpcServer } from "@/lib/account";
 import { btOf } from "@/lib/blood-type";
 import { spName, spOf, spOptionsOf } from "@/lib/sport";
 import { shirtOf } from "@/lib/shirt";
+import { cakeOf, cakeShown } from "@/lib/cake";
 import { emAbsent, emState } from "@/lib/emergency";
 import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
@@ -146,7 +149,7 @@ const TECH_WA = "966579543997";
 /** The titles of the pages whose words are not the menu's own. */
 const titlesOf = (locale: string): PageTitles => {
   const n = notifyWords(locale);
-  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title };
+  return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title, cake: cakeWords(locale).title };
 };
 const TECH_SHOWN = "+966 57 954 3997";
 
@@ -212,12 +215,14 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const cal = calendarWords(locale);
     // Everything the rows say, read at once with the account's own session; each read that fails, or a database without
     // the function, leaves its row out (or says nothing on it), as the booking app hides what the server cannot answer for.
-    const [aboutR, emR, spR, shR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calOn, delR, rnR, unR, llR, updR, orders, shopR] = await Promise.all([
+    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calOn, delR, rnR, unR, llR, updR, orders, shopR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
       rpcServer<unknown>("customer_sport", a),
       // the T-shirt size (rentals 20261218160000): optional, its row once the database has the function
       rpcServer<unknown>("customer_shirt", a),
+      // the birthday cake (rentals 20261218190000): its row for a member who is asked or anyone who has answered
+      rpcServer<unknown>("customer_cake", a),
       rpcServer<unknown>("customer_wallet", a),
       referralP,
       rpcServer<Record<string, unknown>>("ambassador_mine", a),
@@ -252,6 +257,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     // the sport question (rentals 20261110233000): its row once answered or asked
     const sp = spR.status === 200 && Array.isArray(spR.data) ? spOf(spR.data[0]) : null;
     const shirtV = shR.status === 200 && Array.isArray(shR.data) ? shirtOf(shR.data[0]) : null;
+    const ck0 = ckR.status === 200 && Array.isArray(ckR.data) ? cakeOf(ckR.data[0]) : null;
+    const ck = cakeShown(ck0) ? ck0 : null;
+    const ckw = cakeWords(locale);
     const wallet = walletR.status === 200 ? walletOf(walletR.data) : null;
     const referral = referralOf(referralRaw, today);
     const ambD = ambR.data;
@@ -301,6 +309,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         ...(emOn ? [row("emergency", "people", em?.has ? { text: S(emRow?.emergency_name), add: false } : { text: w.addContact, add: true })] : []),
         row("riding", "bike", v(dv.riding)),
         ...(sp ? [row("sport", "run", spValue)] : []),
+        // "Add" in amber while the member is asked; else what they chose
+        ...(ck ? [row("cake", "cake", ck.choice ? { text: ck.choice === "pic" ? ckw.optPic : ckw.optName, add: false } : { text: w.addX.replace("{0}", lcLabel(ckw.title, locale)), add: true })] : []),
         // optional: "Add" in amber only while a booked ride asks it
         ...(shirtV ? [row("shirt", "shirt", shirtV.size ? { text: shirtV.size, add: false, ltr: true } : shirtV.asked ? { text: w.addX.replace("{0}", lcLabel(shirtWords(locale).title, locale)), add: true } : null)] : []),
         row("about", "info", v(dv.about)),
@@ -396,6 +406,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           const added = o.status === 200 ? spOptionsOf(o.data) : sp.feds.filter((k) => k.startsWith("x_")).map((code) => ({ code, en: code, ar: null }));
           return <div className="acm-card acm-host"><SportCard initial={{ competes: sp.competes, feds: sp.feds, other: sp.other }} added={added} /></div>;
         }
+        case "cake":
+          return ck ? <div className="acm-card acm-host"><CakeCard initial={{ choice: ck.choice, pic: ck.pic }} name={acct.name} /></div> : empty;
         case "shirt":
           return shirtV ? <div className="acm-card acm-host"><ShirtCard initial={shirtV.size} asked={shirtV.asked} /></div> : empty;
         case "about":

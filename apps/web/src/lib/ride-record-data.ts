@@ -7,6 +7,7 @@ import { rpcServer, type Account } from "./account";
 import { getJson, missingColumn, readSessions, rideKind, routeSlugOf, type RideKind, type SessionReader } from "./rides";
 import type { BadgeData, BadgeRow, RecordSession } from "./ride-record";
 import { badgeReqs } from "./badge-request";
+import { friGroupKm } from "./fri";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const env = () => ({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY });
@@ -30,6 +31,7 @@ export async function loadRecordSessions(ids: string[], account: SessionReader |
         // a community ride as the booking app's _isCommunity reads it: the National Day ride (snd96) is not one
         const comm = r.event_kind === "community" && r.ride_kind !== "snd96";
         if (typeof r.id === "string") out.set(r.id, { kind: rideKind(r), freeRide: comm && r.paid_ride !== true, approval: comm && r.needs_approval !== false, groupKm: groupKm(r.bike_slots), km: rideKm(r.bike_slots),
+          ...(rideKind(r) === "fri" ? { friGroupKm: friGroupKm(r.bike_slots) } : {}),
           ...("route_slug" in r ? { route: routeSlugOf(r.route_slug) } : {}) });
       }
     } catch { /* that chunk counts as unknown sessions */ }

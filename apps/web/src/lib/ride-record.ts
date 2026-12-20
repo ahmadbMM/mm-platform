@@ -5,10 +5,11 @@
 import { rideCompleted, ticketRow, type TicketRow } from "./tickets";
 import type { RideKind } from "./rides";
 import { BIKE_KINDS, isNonBike } from "./bike-kinds";
+import { FRI_GROUP_KM } from "./fri";
 import type { BadgeReq } from "./badge-request";
 
 /** What the record needs of a session: its kind, and whether it costs nothing (_isFreeRide). */
-export type RecordSession = { kind: RideKind; freeRide: boolean; approval?: boolean; groupKm?: { beg: number; int: number }; km?: number;
+export type RecordSession = { kind: RideKind; freeRide: boolean; approval?: boolean; groupKm?: { beg: number; int: number }; friGroupKm?: { f60: number; f80: number }; km?: number;
   /** The route it followed (sessions.route_slug; My records' Routes ridden, lib/my-records.ts), null for none; absent when not read. */
   route?: string | null };
 /** A night on a bike (lib/bike-kinds.ts BIKE_KINDS): the only nights Your rides and the ride badges count
@@ -381,7 +382,11 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   for (const r of completed) {
     const x = ses(r.sessionId); if (!x || !BIKE_KINDS.has(x.kind)) continue;
     const g = x.groupKm ?? { beg: 20, int: 40 };
-    const v = x.kind === "saturday" ? (r.rideGroup === "int" ? g.int : g.beg) : (x.km ?? 0);
+    // a Friday Ride is its option's distance (2026-12-20: 60 km or 80 km, the ride's own), one booked before the options
+    // the one distance staff gave it
+    const f = x.friGroupKm ?? FRI_GROUP_KM;
+    const v = x.kind === "saturday" ? (r.rideGroup === "int" ? g.int : g.beg)
+      : x.kind === "fri" && (r.rideGroup === "f60" || r.rideGroup === "f80") ? f[r.rideGroup] : (x.km ?? 0);
     if (v > 0) kmN.set(r.sessionId, Math.max(kmN.get(r.sessionId) ?? 0, v));
   }
   const km = Math.max(0, ...kmN.values());

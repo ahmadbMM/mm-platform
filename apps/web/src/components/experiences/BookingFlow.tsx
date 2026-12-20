@@ -9,7 +9,7 @@ import TicketCard from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
   EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
-  ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, RIDE_GROUPS, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
+  ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, rideGroupsOf, rgOk, groupKmOf, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step, typeTaken, typeWaits, waitPlan,
 } from "@/lib/booking";
 import { funnel, funnelDone } from "@/lib/funnel";
@@ -176,7 +176,8 @@ const BIKE_IMG: Record<string, { img: string; model: string; easy?: boolean }> =
   Road: { img: "road", model: "Climax" }, "Road Carbon": { img: "road-carbon", model: "DA54" }, Hybrid: { img: "hybrid", model: "Cross", easy: true },
   Mountain: { img: "mountain", model: "Strom · Monsoon" }, Kids: { img: "kids", model: "Beta" },
 };
-const GROUP_IMG: Record<RideGroup, string> = { beg: "group-jyc", int: "group-msr" };
+// the Saturday groups' turning points; the Friday Ride's two options have no picture, nor an "i" (2026-12-20)
+const GROUP_IMG: Partial<Record<RideGroup, string>> = { beg: "group-jyc", int: "group-msr" };
 const imgOf = (name: string) => `/site/experiences/bikes/${name}.webp`;
 
 type AcctState = "loading" | "ready" | "error";
@@ -392,7 +393,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   }, [modal]);
 
   const steps = sel ? regSteps(sel) : (ev && eventSteps(ev.sessions)) || ([1, 2, 3] as Step[]);
-  const stepLabel = (v: Step) => (v === 1 ? t.stepRide : v === 2 ? (sel && !needsBike(sel) ? t.participants : t.stepRiders) : t.stepConfirm);
+  // the Friday Ride's second step is its Ride group (2026-12-20)
+  const stepLabel = (v: Step) => (v === 1 ? t.stepRide : v === 2 ? (sel?.kind === "fri" ? t.groupLabel : sel && !needsBike(sel) ? t.participants : t.stepRiders) : t.stepConfirm);
   // ── v2: which screen stands (one set of steps, XK01-B) ─────────────────────────────────────
   // The gate in front of the date for the signed-in account, as long as it stands: its pop-up opens at once (pick), and
   // the page under it says the same in place of the step, so closing the pop-up never leaves a step that cannot go on.
@@ -405,7 +407,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     : step === 1 ? "wait"
     : step === 2 && hasDetailsStep(sel) ? (ticksRiders(sel, jccCap, seatMax) && saved === undefined ? "wait" : "riders")
     : "review";
-  const ridersWord = (s: BookSession) => (s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
+  const ridersWord = (s: BookSession) => (s.kind === "fri" ? t.groupLabel : s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
   const xpName = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (kind?.name ?? (sel ? ridersWord(sel) : t.stepRiders)) : xw.review);
   const gateTitle = (g: NonNullable<Modal>) => (g.kind === "members" ? t.membersTitle : g.kind === "gender" ? t.err[g.refusal as "men_only" | "women_only"] : g.kind === "rejected" ? t.rejTitle
     : g.kind === "fix" ? t.fixTitle : g.kind === "profile" ? (g.community && g.ask.length !== 1 ? t.pgCommTitle : g.ask.length === 1 ? t.pgTitleOne : t.pgTitle) : "");
@@ -523,6 +525,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   };
   const riderErr = (): RiderError | null => {
     if (!sel) return null;
+    // a ride with groups takes one of its own first (the Friday Ride's two options, which has no bike: 2026-12-20)
+    if (hasRideGroups(sel) && !rgOk(group, sel)) return { i: -1, field: "group" };
     if (needsBike(sel)) {
       const e = validateRiders(sel, riders, group, acctNow?.name ?? "");
       if (e || !ticks) return e;
@@ -897,6 +901,34 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   );
 
   // ── The steps ────────────────────────────────────────────────────────────────────────────
+  // A ride's groups as pills (the Saturday ride's two groups, each with its "i"; the Friday Ride's two options, name and
+  // distance, with none: 2026-12-20); a group picked on another date reads as none here.
+  const groupField = (s: BookSession) => {
+    const gs = rideGroupsOf(s), on = rgOk(group, s) ? group : null;
+    const pickG = (g: RideGroup) => { setGroup(g); if (fieldErr?.key === "group") setFieldErr(null); };
+    return (
+      <div className="bk-field" id="bk-group">
+        <span className="bk-label" id="bk-group-l">{t.groupLabel}</span>
+        <div className="bk-types one" role="radiogroup" aria-labelledby="bk-group-l" aria-describedby={fDesc("group")} aria-invalid={fieldErr?.key === "group" || undefined}
+          onKeyDown={(e) => { const g = radioKey(e, rtl)?.dataset.g; if (rgOk(g, s)) pickG(g); }}>
+          {gs.map((g, n) => {
+            const pill = (
+              <button type="button" className={`bk-pill${on === g ? " on" : ""}`} role="radio" aria-checked={on === g} tabIndex={(on ? on === g : n === 0) ? 0 : -1} data-g={g}
+                onClick={() => pickG(g)}>
+                <span className="bk-pill-n">{t.groups[g]}</span><span className="bk-pill-p">{fill(t.km, groupKmOf(s.km, g))}</span>
+              </button>
+            );
+            return GROUP_IMG[g] ? (
+              <span key={g} className={`bk-pick${on === g ? " on" : ""}`}>{pill}
+                <button type="button" className="bk-info" aria-haspopup="dialog" aria-label={fill(t.groupAria, t.groups[g])} onClick={() => setModal({ kind: "group", g })}><Ic name="info" size={15} /></button>
+              </span>
+            ) : <span key={g} className={`bk-pick solo${on === g ? " on" : ""}`}>{pill}</span>;
+          })}
+        </div>
+        {fErr("group")}
+      </div>
+    );
+  };
   let body: React.ReactNode = null;
   // Back on every step goes to the step before it; from the first step (or a step the date opened on), to Experiences.
   const back = (from: Step) => {
@@ -1092,6 +1124,16 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         {bar(2, <button type="button" className="bk-btn grow" disabled={kind.busy} aria-busy={kind.busy} onClick={() => kind.next(() => go(3))}>{kind.busy ? <span className="bk-spin" aria-hidden="true" /> : null}{t.toReview}</button>)}
       </section>
     );
+  } else if (step === 2 && sel.kind === "fri") {
+    // the Friday Ride's Ride group (the user, 2026-12-20: "add 2 options 60km avg of 28km/h and 80km avg of 32km/h"): its
+    // one question, on a step of its own; ridden on the rider's own bike, so nothing else is asked
+    body = (
+      <section aria-labelledby="bk-group-h">
+        {head(t.groupLabel, "bk-group-h")}
+        <div className="bk-card">{groupField(sel)}</div>
+        {bar(2, <button type="button" className="bk-btn grow" onClick={() => { if (ridersOk()) go(3); }}>{t.toReview}</button>)}
+      </section>
+    );
   } else if (step === 2 && !needsBike(sel)) {
     // the places a party books where there is no bike (the booking app's riders step for an event and the Farm House
     // Night): how many, and each one's name, the first the account holder's
@@ -1213,24 +1255,6 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         </div>
       );
     };
-    const groupField = () => (
-      <div className="bk-field" id="bk-group">
-        <span className="bk-label" id="bk-group-l">{t.groupLabel}</span>
-        <div className="bk-types one" role="radiogroup" aria-labelledby="bk-group-l" aria-describedby={fDesc("group")} aria-invalid={fieldErr?.key === "group" || undefined}
-          onKeyDown={(e) => { const g = radioKey(e, rtl)?.dataset.g; if (g === "beg" || g === "int") { setGroup(g); if (fieldErr?.key === "group") setFieldErr(null); } }}>
-          {RIDE_GROUPS.map((g, n) => (
-            <span key={g} className={`bk-pick${group === g ? " on" : ""}`}>
-              <button type="button" className={`bk-pill${group === g ? " on" : ""}`} role="radio" aria-checked={group === g} tabIndex={(group ? group === g : n === 0) ? 0 : -1} data-g={g}
-                onClick={() => { setGroup(g); if (fieldErr?.key === "group") setFieldErr(null); }}>
-                <span className="bk-pill-n">{t.groups[g]}</span><span className="bk-pill-p">{fill(t.km, sel.km[g])}</span>
-              </button>
-              <button type="button" className="bk-info" aria-haspopup="dialog" aria-label={fill(t.groupAria, t.groups[g])} onClick={() => setModal({ kind: "group", g })}><Ic name="info" size={15} /></button>
-            </span>
-          ))}
-        </div>
-        {fErr("group")}
-      </div>
-    );
     const lines2 = ticks && !free ? riderPrices(sel, riders, prices, acctLite, maxPrices) : [];
     body = (
       <section aria-labelledby="bk-riders-h">
@@ -1263,7 +1287,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
                   {qty > 1 && nameField(r, i)}
                   {heightField(r, i)}
                   {typeField(r, i)}
-                  {i === 0 && hasRideGroups(sel) && groupField()}
+                  {i === 0 && hasRideGroups(sel) && groupField(sel)}
                 </div>}
               </div>
             );
@@ -1369,11 +1393,11 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
                 <span className="bk-num">{i + 1}</span>
                 <div className="bk-rv-mid">
                   <p className="bk-rv-name">{who}</p>
-                  {needsBike(sel) && (
+                  {(needsBike(sel) || hasRideGroups(sel)) && (
                     <p className="bk-rv-meta">
                       {r.type && r.type !== "Any" && <span className={`tk-type t-${r.type.toLowerCase().replace(/\s+/g, "")}`}>{typeName(r.type)}</span>}
                       {r.height && <bdi>{r.height} {t.cm}</bdi>}
-                      {i === 0 && hasRideGroups(sel) && group && <span>{t.groups[group]} · <bdi>{fill(t.km, sel.km[group])}</bdi></span>}
+                      {i === 0 && hasRideGroups(sel) && rgOk(group, sel) && <span>{t.groups[group]} · <bdi>{fill(t.km, groupKmOf(sel.km, group))}</bdi></span>}
                       {!plan.all && plan.tw[i] && wlChip}
                     </p>
                   )}
@@ -1701,10 +1725,10 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
     const g = modal.g;
     inner = (
       <>
-        <div className="bk-sheet-media"><img src={imgOf(GROUP_IMG[g])} alt={t.groupPlace[g]} decoding="async" /></div>
+        {GROUP_IMG[g] && <div className="bk-sheet-media"><img src={imgOf(GROUP_IMG[g])} alt={t.groupPlace[g]} decoding="async" /></div>}
         <div className="bk-pop-body">
           <div className="bk-pop-head"><div><p className="bk-kick">{t.turnPoint} · {t.groupPlace[g]}</p><h2 id={label} className="bk-pop-title">{t.groups[g]}</h2></div>{x}</div>
-          <span className={`bk-level${g === "beg" ? " easy" : ""}`}>{fill(t.km, sel?.km[g] ?? (g === "beg" ? 20 : 40))}</span>
+          <span className={`bk-level${g === "beg" ? " easy" : ""}`}>{fill(t.km, groupKmOf(sel?.km, g))}</span>
           <p className="bk-pop-msg">{t.groupBrief[g]}</p>
           <div className="bk-pop-foot">
             <button type="button" className="bk-btn2" onClick={close}>{t.close}</button>
