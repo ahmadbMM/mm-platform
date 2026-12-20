@@ -85,13 +85,16 @@ test("a circuit night for two, one saved rider ticked and one added in place: ri
   page.on("pageerror", (e) => errors.push(e.message));
   await scene(page, { riders: [OMAR] });
   await page.goto(`${JCC()}?lang=en`);
-  // one set of steps: no date step, no numbered bar; the session named on one line; one h1, the step's plain name
-  await expect(page.locator("h1")).toHaveText("Riders");
+  // one set of steps, drawn as the booking app's (S-A): its progress counted on from the date picked on the event page
+  // (step one), the step's heading as the one h1, the session named on one line under it
+  await expect(page.locator("h1")).toHaveText("Rider details");
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(page).toHaveTitle(/^Riders · Open Sports Day · Micromobility/);
   await expect(page.locator(".bk-stepper, .sc-list, .sx6-party")).toHaveCount(0);
-  await expect(page.locator(".xpb-steps li")).toHaveText(["Riders", "Review"]);
-  await expect(page.locator(".xpb-steps li[aria-current=step]")).toHaveText("Riders");
+  await expect(page.locator(".xa-prog")).toHaveAttribute("aria-label", "Step 2 of 3");
+  await expect(page.locator(".xa-prog ol li")).toHaveText(["Ride", "Riders", "Confirm"]);
+  await expect(page.locator(".xa-prog ol li[aria-current=step]")).toHaveText("Riders");
+  await expect(page.locator(".xa-prog-l")).toContainText("Riders");
   const sess = page.locator(".xpb-sess");
   await expect(sess).toContainText("Open Sports Day");
   await expect(sess).toContainText("8 PM – 10 PM");
@@ -146,7 +149,7 @@ test("a circuit night for two, one saved rider ticked and one added in place: ri
 
   await mark(page);
   await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator("h1")).toHaveText("Review");
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
   await expect(page).toHaveTitle(/^Review · Open Sports Day · Micromobility/);
   // the booking's card: the session, who booked, each rider with type, height and price, then the two fact rows
   const card = page.locator(".bk-card").filter({ has: page.locator(".bk-rv-head") });
@@ -225,7 +228,7 @@ test("on a phone the waiver's tick and Book are in view on the review without sc
   expect(await barFixed(page)).toBe(true);
 
   await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator("h1")).toHaveText("Review");
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
   await expect.poll(() => barFixed(page)).toBe(true);
   // as the review opens, with no scrolling: the tick and Book are both on the screen, the tick right above the button
   const view = page.viewportSize()!;
@@ -254,8 +257,8 @@ test("the whole path in Arabic: mirrored, Arabic words, Western digits", async (
   await scene(page, { riders: [OMAR] });
   await page.goto(`${JCC()}?lang=ar`);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("h1")).toHaveText("الركّاب");
-  await expect(page.locator(".xpb-steps li")).toHaveText(["الركّاب", "المراجعة"]);
+  await expect(page.locator("h1")).toHaveText("بيانات الراكب");
+  await expect(page.locator(".xa-prog ol li")).toHaveText(["الرحلة", "الركّاب", "التأكيد"]);
   await expect(page.locator(".xpb-sess")).toContainText("يوم الرياضة المفتوح");
   await expect(page.locator('.xpb-rd[data-rider="you"] .xpb-rd-n')).toHaveText("أنت");
   await expect(page.locator('.xpb-rd[data-rider="you"] .xpb-rd-m')).toHaveText("168 سم");
@@ -268,7 +271,7 @@ test("the whole path in Arabic: mirrored, Arabic words, Western digits", async (
   expect(await page.locator(".xs.bk").innerText()).not.toMatch(/[٠-٩]/);
   expect(await noSideScroll(page)).toBe(true);
   await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator("h1")).toHaveText("المراجعة");
+  await expect(page.locator("h1")).toHaveText("المراجعة والتأكيد");
   await expect(page.locator('.xpb-facts [data-row="pay"]')).toHaveText("الدفععند الكشك، لدى الوصول");
   await expect(page.locator('.xpb-facts [data-row="cancel"]')).toHaveText("الإلغاءمجانًا، في أي وقت قبل البداية");
   expect(await page.locator(".xs.bk").innerText()).not.toMatch(/[٠-٩]/);
@@ -288,9 +291,10 @@ test("the whole path in Arabic: mirrored, Arabic words, Western digits", async (
 test("yoga opens straight on the review: free, so no Pay row before or after, and no cycling words", async ({ page }) => {
   await scene(page);
   await page.goto(`/experiences/yoga/${day(5)}/book?lang=en`);
-  await expect(page.locator("h1")).toHaveText("Review");
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
   await expect(page).toHaveTitle(/^Review · Hatha Yoga for Cyclists · Micromobility/);
-  await expect(page.locator(".xpb-steps")).toHaveCount(0); // one step: nothing to list
+  await expect(page.locator(".xa-prog ol li")).toHaveText(["Session", "Confirm"]); // the date, then the review: no cycling word
+  await expect(page.locator(".xa-prog")).toHaveAttribute("aria-label", "Step 2 of 2");
   await expect(page.locator(".xpb-sess")).toContainText("5 PM – 6 PM");
   // a free session: Free for its total, no Pay row, no promo code; how it is cancelled is still said
   await expect(page.locator(".bk-sum-tot")).toContainText("Free");
@@ -327,7 +331,7 @@ test("a visitor who is not signed in makes an account inside the steps and books
   await expect(page.locator("h1")).toHaveText("Your details");
   await expect(page).toHaveTitle(/^Your details · Open Sports Day · Micromobility/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.locator(".xpb-steps li")).toHaveText(["Your details", "Riders", "Review"]);
+  await expect(page.locator(".xa-prog ol li")).toHaveText(["Ride", "Your details", "Riders", "Confirm"]);
   await expect(page.locator(".xpb-bar")).toHaveCount(0);
   await expect(page.locator(".xpb-have")).toContainText("Already have an account?");
   expect(await sizes(page)).toEqual({ small: [], tiny: [] });
@@ -364,10 +368,10 @@ test("a visitor who is not signed in makes an account inside the steps and books
   await form.getByRole("button", { name: "Continue" }).click();
 
   // the account is made and the booking goes on in place, on the riders, with the height just given
-  await expect(page.locator("h1")).toHaveText("Riders");
+  await expect(page.locator("h1")).toHaveText("Rider details");
   expect(await stayed(page)).toBe(true);
   expect(new URL(page.url()).pathname).toBe(JCC());
-  await expect(page.locator(".xpb-steps li")).toHaveText(["Your details", "Riders", "Review"]);
+  await expect(page.locator(".xa-prog ol li")).toHaveText(["Ride", "Your details", "Riders", "Confirm"]);
   await expect(page.locator('.xpb-rd[data-rider="you"] .xpb-rd-m')).toHaveText("165 cm");
   let st = await state(page);
   expect(st.writes.map((w) => w.fn)).toEqual(["customer_signup", "customer_consents", "customer_set_emergency"]);
@@ -377,7 +381,7 @@ test("a visitor who is not signed in makes an account inside the steps and books
 
   await page.locator('.bk-pill[data-ty="Hybrid"]').click();
   await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator("h1")).toHaveText("Review");
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
   await expect(page.locator(".bk-rv-by .bk-rv-name")).toHaveText("Nora Hassan");
   await page.locator("#bk-wv-cb").check();
   await page.locator(".bk-foot .bk-btn.grow").click();
@@ -419,7 +423,7 @@ test("\"Sign in\" at the top of Your details unfolds the sign-in in place, and t
   await form.locator('input[type="password"]').fill("ride-safe-2026");
   await form.getByRole("button", { name: "Sign in" }).click();
   // signed in as Sara: on to the riders, same page, same address
-  await expect(page.locator("h1")).toHaveText("Riders");
+  await expect(page.locator("h1")).toHaveText("Rider details");
   expect(await stayed(page)).toBe(true);
   expect(new URL(page.url()).pathname).toBe(JCC());
   await expect(page.locator('.xpb-rd[data-rider="you"] .xpb-rd-m')).toHaveText("168 cm");
@@ -471,7 +475,7 @@ test("a members' date says so at once to anyone who is not a member, before Your
 test("a member's Saturday ride takes one rider: no list to tick, the group asked, Reservation received", async ({ page }) => {
   await scene(page, { riders: [OMAR] });
   await page.goto(`/experiences/saturday-ride/${day(2)}/book?lang=en`);
-  await expect(page.locator("h1")).toHaveText("Riders");
+  await expect(page.locator("h1")).toHaveText("Rider details");
   await expect(page.locator(".xpb-riders, .sx6-party")).toHaveCount(0);
   await expect(page.locator(".sx6-fact-v")).toHaveText("168 cm");
   // "Do you own a bike?" in place of the bike types (the owner, 2026-12-11): Yes books her own bike
@@ -483,7 +487,7 @@ test("a member's Saturday ride takes one rider: no list to tick, the group asked
   await expect(page.locator(".bk-ferr")).toHaveText("Choose your group");
   await page.locator('.bk-pill[data-g="beg"]').click();
   await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator("h1")).toHaveText("Review");
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
   await expect(page.locator('.xpb-facts [data-row="pay"]')).toHaveCount(0); // a free ride
   await page.locator("#bk-wv-cb").check();
   await page.locator(".bk-foot .bk-btn.grow").click();
@@ -518,7 +522,7 @@ test("a saved rider is removed from the account after a centred confirm", async 
 test("a database without the riders functions: the riders are typed as they always were, and nothing is said", async ({ page }) => {
   await scene(page, { ridersOff: true });
   await page.goto(`${JCC()}?lang=en`);
-  await expect(page.locator("h1")).toHaveText("Riders");
+  await expect(page.locator("h1")).toHaveText("Rider details");
   await expect(page.locator(".xpb-riders")).toHaveCount(0);
   await expect(page.locator(".sx6-party")).toBeVisible(); // the adults and children counters
   await page.locator(".sx6-party-row").first().getByRole("button", { name: "One adult more" }).click();
@@ -529,7 +533,7 @@ test("a database without the riders functions: the riders are typed as they alwa
   await page.locator("#bk-h-1").fill("180");
   await page.locator('#bk-rb-1 .bk-pill[data-ty="Mountain"]').click();
   await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator("h1")).toHaveText("Review");
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
   await page.locator("#bk-wv-cb").check();
   await page.locator(".bk-foot .bk-btn.grow").click();
   await expect(page.locator("h1")).toHaveText("You’re booked");

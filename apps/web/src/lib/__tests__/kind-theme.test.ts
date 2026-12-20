@@ -266,7 +266,9 @@ describe("the look", () => {
     expect(booking).toContain(":is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-petromin { --ev: var(--k-pm); }"); // the Featured card and the calendar's dot too
   });
   it("draws the tile, the marks, the switch, the motifs, the band and the Details' drawing, turned round right to left", () => {
-    const xp = css("../../components/experiences/experiences.css");
+    // the drawings themselves sit in kind-art.css, which experiences.css imports (the event page loads them on their own)
+    const xp = css("../../components/experiences/experiences.css") + css("../../components/experiences/kind-art.css");
+    expect(xp).toContain('@import "./kind-art.css";');
     for (const sel of [".xs-event.ev-community", '[dir="rtl"] .xs-event.ev-community', ".xs-mk", ".xs-band", '[dir="rtl"] .xs-band', ".xs-kind[aria-pressed=\"true\"]", ".k-tile", ".sc-card > .sc-motif", ".xs-info > .xs-info-art", '[dir="rtl"] .k-art { transform: scaleX(-1); }', ".sr-route"]) expect(xp, sel).toContain(sel);
     for (const t of ["--art-dawn:", "--art-pool:", "--art-pm:", "--motif-sat: linear-gradient(to bottom, #E2AEAF 0 50%, #A7B2C8 50% 100%)", "--motif-pool:", "--motif-pm:"]) expect(xp, t).toContain(t);
     expect(xp).toContain("url(/site/mm-pattern.svg)");

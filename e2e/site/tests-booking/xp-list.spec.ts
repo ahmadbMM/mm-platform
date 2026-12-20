@@ -62,7 +62,8 @@ test.describe("the list, with the switch on", () => {
     // XL02-B: a heading per day, with the weekday and no year
     const days = await page.locator(".xpl-list .xp-day-h").allTextContents();
     expect(days).toHaveLength(11);
-    for (const d of days) expect(d).toMatch(/^(?:(?:Today|Tomorrow) · )?[A-Z][a-z]+day · \d{1,2} [A-Z][a-z]{2}$/);
+    // (a day in another year than today's says its year: the stub's dates run past New Year from mid-December)
+    for (const d of days) expect(d).toMatch(/^(?:(?:Today|Tomorrow) · )?[A-Z][a-z]+day · \d{1,2} [A-Z][a-z]{2}(?: \d{4})?$/);
 
     // a row: name, time, then price and unit, or Free
     const jcc = page.locator('.xpl-list a.xp-row[data-session="t-jcc"]');
