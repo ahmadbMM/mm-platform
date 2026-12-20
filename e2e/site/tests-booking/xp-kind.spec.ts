@@ -2,8 +2,9 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { XP_V2 } from "../xp-state";
 
 // A kind's page of the rebuilt Experiences, and the same page with one date picked (the owner's picks of 2026-12-01:
-// XD01-C, XD02-A, XD03-B, XD04-B, XB03-B, XF01, XF04, XF14, XG04, XG19; apps/web/src/components/xp/XpKind*.tsx,
-// XpDates.tsx), walked in a real browser against the stub database (stub-booking-db.mjs: a circuit night in 3 days, a
+// XB03-B, XF01, XF04, XF14, XG04, XG19; drawn since 2026-12-20 as the booking app draws a kind, the owner's E-B: the
+// kind's card, a short block of facts, the rest folded, then the app's step one with the dates as cards to pick and its
+// Continue bar; apps/web/src/components/xp/XpKind*.tsx, XpPick.tsx), walked in a real browser against the stub database (stub-booking-db.mjs: a circuit night in 3 days, a
 // members' Saturday Social Ride in 2, a men-only pool session in 4, yoga in 5, a Farm House Night in 6; one rider, Sara
 // Khalid, a Community member). On a phone and on a computer, in English and in Arabic. Nothing real is read or written;
 // the one thing asked of the outside world is the free forecast the server may read for the circuit night, which no
@@ -28,17 +29,17 @@ async function scene(page: Page, signedIn = false) {
 const phone = () => test.info().project.name === "phone";
 const noSideScroll = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 /** The facts as the page lists them: each row's name, label and value, in order. */
-const facts = (page: Page, list = ".xpk-main .xpk-facts") => page.locator(`${list} .xpk-fact`).evaluateAll((els) => els.map((e) => [e.getAttribute("data-fact"), e.querySelector("dt")!.textContent, e.querySelector("dd")!.textContent!.replace(/\s+/g, " ").trim()]));
+const facts = (page: Page, list = ".xa-facts") => page.locator(`${list} .xpk-fact`).evaluateAll((els) => els.map((e) => [e.getAttribute("data-fact"), e.querySelector("dt")!.textContent, e.querySelector("dd")!.textContent!.replace(/\s+/g, " ").trim()]));
 /** The schema.org Event blocks on the page. */
 const eventData = (page: Page) => page.locator('script[type="application/ld+json"]').evaluateAll((els) => els.map((e) => JSON.parse(e.textContent || "{}") as Record<string, unknown>).filter((d) => d["@type"] === "Event"));
-/** Nothing in the kind's page is fixed to the screen, at its foot or anywhere else. */
+/** Nothing in the kind's page is fixed to the screen (the Continue bar floats by sticking inside the page, never fixed). */
 const fixedParts = (page: Page) => page.locator(".xpk, .xpk *").evaluateAll((els) => els.filter((e) => getComputedStyle(e).position === "fixed").map((e) => e.className));
 /** No digit beside a word for places or people. */
 const COUNT = /\d+\s*(?:spots?|places?|seats?|riders?|people|going|left)\b/i;
 
 test.use({ storageState: XP_V2 });
 
-test("a date's own page: facts first, its row picked with its own Book, a share preview and Event data", async ({ page }) => {
+test("a date's own page: the kind's card, short facts, its card picked with Continue, a share preview and Event data", async ({ page }) => {
   const errors: string[] = [], asked: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => asked.push(r.url()));
@@ -58,34 +59,57 @@ test("a date's own page: facts first, its row picked with its own Book, a share 
   expect(pic.headers()["content-type"]).toContain("image/jpeg");
   expect((await pic.body()).length).toBeLessThan(300_000);
 
-  // the title, then the facts as labelled rows, in order; an empty fact has no row
+  // the title on the kind's card, then the short facts as labelled rows, in order; an empty fact has no row
   await expect(page.locator("h1.xpk-title")).toHaveText("Open Sports Day");
+  await expect(page.locator(".xa-hero")).toContainText("Jeddah Corniche Circuit");
   const rows = await facts(page);
-  expect(rows.map((r) => r[0])).toEqual(["when", "collect", "howLong", "where", "price", "who"]);
-  expect(rows.map((r) => r[1])).toEqual(["When", "Bike collection", "How long", "Where", "Price", "Who"]);
-  expect(rows[0][2]).toMatch(/^\w+day · \d{1,2} \w{3,4} · 8 PM – 10 PM$/);
-  expect(rows[1][2]).toBe("7:15 PM");
-  expect(rows[2][2]).toBe("2 h");
-  expect(rows[3][2]).toBe("Jeddah Corniche Circuit");
-  expect(rows[4][2]).toMatch(/^from .*57\.50 per bike$/);
-  expect(rows[5][2]).toBe("Everyone");
-  expect(await facts(page, ".xpk-rest .xpk-facts.more")).toEqual([["included", "Included", "Helmet"]]);
-  expect(await facts(page, ".xpk-rest .xpk-facts.terms")).toEqual([["cancel", "Cancel", "Free, any time before the start"], ["pay", "Pay", "At the booth, on arrival"]]);
+  expect(rows.map((r) => r[0])).toEqual(["collect", "howLong", "price", "who", "pay"]);
+  expect(rows.map((r) => r[1])).toEqual(["Bike collection", "How long", "Price", "Who", "Pay"]);
+  expect(rows[0][2]).toBe("7:15 PM");
+  expect(rows[1][2]).toBe("2 h");
+  expect(rows[2][2]).toMatch(/^from .*57\.50 per bike$/);
+  expect(rows[3][2]).toBe("Everyone");
+  expect(rows[4][2]).toBe("At the booth, on arrival");
+  // the rest behind one disclosure, folded until asked for
+  const more = page.locator("details.xa-more");
+  await expect(more.locator("summary")).toHaveText("Meeting point · Route · About");
+  await expect(page.locator(".xpk-route")).toBeHidden();
+  await more.locator("summary").click();
+  expect(await facts(page, ".xa-more .xpk-facts.more")).toEqual([["included", "Included", "Helmet"]]);
+  expect(await facts(page, ".xa-more .xpk-facts.terms")).toEqual([["cancel", "Cancel", "Free, any time before the start"]]);
   await expect(page.locator(".xpk-route")).toContainText("6.17 km a lap");
   await expect(page.locator(".xpk-about")).toContainText("An evening on the circuit.");
 
-  // the dates card: the picked date first and marked, with its day, time, price and its own Book
-  const card = page.locator('.xpk-dates[data-card="top"]');
-  const row = card.locator(".xpk-date").first();
-  await expect(row).toHaveAttribute("data-session", "t-jcc");
-  await expect(row).toHaveAttribute("aria-current", "true");
-  await expect(row).toContainText("This date");
-  await expect(row).toContainText("8 PM – 10 PM");
-  await expect(row).toContainText("per bike");
-  const book = row.locator("a.xpk-book");
-  await expect(book).toHaveText("Book");
+  // step one, as the app draws it: its progress, its heading, the line every date shares, the dates as cards to pick
+  const step = page.locator(".xa-step");
+  await expect(step.locator(".xa-prog")).toHaveAttribute("aria-label", "Step 1 of 4");
+  await expect(step.locator(".xa-prog ol li")).toHaveText(["Ride", "Your details", "Riders", "Confirm"]);
+  await expect(step.locator("h2")).toHaveText("Your ride");
+  await expect(step.locator(".xa-meta")).toHaveText(/^Collect bikes from 7:15 PM · from .*57\.50 per bike$/);
+  const card = step.locator('.xa-card[data-id="t-jcc"]');
+  await expect(card).toHaveAttribute("role", "radio");
+  await expect(card).toHaveAttribute("aria-checked", "true"); // the address' own date, picked as the page opens
+  await expect(card).toContainText("8 PM – 10 PM");
+  expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(step.locator(".xa-day-h").first()).toHaveText(/^\w+day · \d{1,2} \w{3,4}$/);
+  // no Book a row: the Continue bar names the date picked and goes on to its booking
+  await expect(page.locator(".xpk a.xpk-book")).toHaveCount(0);
+  const bar = page.locator('[data-bar="continue"]');
+  await expect(bar).toContainText("8 PM – 10 PM");
+  const book = bar.locator("a.xa-go");
+  await expect(book).toHaveText("Continue");
   await expect(book).toHaveAttribute("href", `${addr}/book`);
-  expect((await book.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  // its Details: a pop-up in the middle of the screen with that date's facts
+  await step.locator('.xa-wrap[data-session="t-jcc"] .xa-i').click();
+  const dlg = page.locator("dialog.xa-dlg");
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator("h2")).toHaveText("Open Sports Day");
+  await expect(dlg.locator('[data-row="collect"] dd')).toHaveText("7:15 PM");
+  const [db, vw, vh] = [(await dlg.boundingBox())!, page.viewportSize()!.width, page.viewportSize()!.height];
+  expect(Math.abs(db.x + db.width / 2 - vw / 2)).toBeLessThan(4);
+  expect(Math.abs(db.y + db.height / 2 - vh / 2)).toBeLessThan(4);
+  await dlg.getByRole("button", { name: "Close" }).last().click();
+  await expect(dlg).toBeHidden();
 
   // the meeting point: the site's own drawn map card, and Directions to the pin; no map service is asked for anything
   const meet = page.locator(".xpk-meet");
@@ -113,30 +137,15 @@ test("a date's own page: facts first, its row picked with its own Book, a share 
   expect(await fixedParts(page)).toEqual([]);
   expect(await noSideScroll(page)).toBe(true);
 
-  if (phone()) {
-    // one column: the dates card under the facts, its first Book inside the first screen (844 px), and the card once more at the end
-    const b = (await book.boundingBox())!;
-    expect(b.y + b.height).toBeLessThanOrEqual(844);
-    const [factsBox, cardBox] = [(await page.locator(".xpk-main .xpk-facts").boundingBox())!, (await card.boundingBox())!];
-    expect(cardBox.y).toBeGreaterThanOrEqual(factsBox.y + factsBox.height);
-    await expect(page.locator('.xpk-dates[data-card="end"]')).toBeVisible();
-    await expect(page.locator('.xpk-dates[data-card="end"] a.xpk-book')).toHaveAttribute("href", `${addr}/book`);
-  } else {
-    // two columns: what the kind is on the left, the dates card at the side, in view all the way down the page
-    const [main, side] = [(await page.locator(".xpk-main").boundingBox())!, (await page.locator(".xpk-side").boundingBox())!];
-    expect(side.x).toBeGreaterThanOrEqual(main.x + main.width);
-    expect(Math.abs(side.y - main.y)).toBeLessThan(2);
-    expect(await page.locator(".xpk-side").evaluate((e) => getComputedStyle(e).position)).toBe("sticky");
-    await expect(page.locator('.xpk-dates[data-card="end"]')).toBeHidden();
-    await page.locator(".xpk-back").scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollBy(0, 200));
-    await expect(book).toBeInViewport();
-    const stuck = (await page.locator(".xpk-side").boundingBox())!;
-    expect(stuck.y).toBeGreaterThan(40); // under the header, never over it
-    expect(stuck.y).toBeLessThan(140);
-  }
+  // one centred column at every width, the cards under the facts, and Continue on the first screen (it floats at the foot)
+  const [factsBox, cardBox] = [(await page.locator(".xa-facts").boundingBox())!, (await card.boundingBox())!];
+  expect(cardBox.y).toBeGreaterThanOrEqual(factsBox.y + factsBox.height);
+  expect((await page.locator(".xpk").boundingBox())!.width).toBeLessThanOrEqual(680);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(book).toBeInViewport();
+  expect(await bar.evaluate((e) => getComputedStyle(e).position)).toBe("sticky");
 
-  // Book goes to the date's booking address
+  // Continue goes to the date's booking address
   await book.click();
   await expect(page).toHaveURL(new RegExp(`${addr}/book$`));
   expect(errors).toEqual([]);
@@ -149,26 +158,31 @@ test("a kind's own page: no date picked, the next date's facts, its calendar, an
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /5 PM – 6 PM · .* · Free$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\/yoga\?lang=en$/);
   await expect(page.locator("h1.xpk-title")).toHaveText("Hatha Yoga for Cyclists");
-  // never a date picked for the visitor: no row marked, in either showing of the card
-  await expect(page.locator(".xpk-date.is-picked, .xp-picked, .xpk-date[aria-current]")).toHaveCount(0);
+  // never a date picked for the visitor: no card ticked, and Continue waits for one
+  await expect(page.locator('.xa-card[aria-checked="true"]')).toHaveCount(0);
+  await expect(page.locator('[data-bar="continue"] button.xa-go')).toBeDisabled();
   const rows = await facts(page);
-  expect(rows.map((r) => r[0])).toEqual(["when", "howLong", "where", "price", "who", "host"]);
-  expect(rows[0][2]).toMatch(/· 5 PM – 6 PM$/);
-  expect(rows[1][2]).toBe("1 h");
-  expect(rows[3][2]).toBe("Free");
-  expect(rows[5]).toEqual(["host", "Host", "Jassim Alsaady"]);
-  expect(await facts(page, ".xpk-rest .xpk-facts.more")).toEqual([["bring", "Bring", "Your yoga mat, and wear comfortable clothing"]]);
+  expect(rows.map((r) => r[0])).toEqual(["howLong", "price", "who", "host"]);
+  expect(rows[0][2]).toBe("1 h");
+  expect(rows[1][2]).toBe("Free");
+  expect(rows[3]).toEqual(["host", "Host", "Jassim Alsaady"]);
+  await page.locator("details.xa-more summary").click();
+  expect(await facts(page, ".xa-more .xpk-facts.more")).toEqual([["bring", "Bring", "Your yoga mat, and wear comfortable clothing"]]);
   // a free session says its cancel rule and has no pay row; and no Event data on a kind's own address
-  expect((await facts(page, ".xpk-rest .xpk-facts.terms")).map((r) => r[0])).toEqual(["cancel"]);
+  expect((await facts(page, ".xa-more .xpk-facts.terms")).map((r) => r[0])).toEqual(["cancel"]);
+  // a session without bikes: "Session" and "Choose your session"'s words, never the ride's
+  await expect(page.locator(".xa-step .xa-prog ol li").first()).toHaveText("Session");
+  await expect(page.locator(".xa-step h2")).toHaveText("Your session");
   expect(await eventData(page)).toEqual([]);
   // a session without bikes says no cycling word in the page's own words (its name and staff's About text are theirs)
   const text = (await page.locator(".xpk").evaluate((e) => { const c = e.cloneNode(true) as HTMLElement; c.querySelector(".xpk-about")?.remove(); return c.textContent || ""; })).replace(/Hatha Yoga for Cyclists/g, " ");
   expect(text).not.toMatch(/\b(?:rid(?:e|ers?|ing)|bikes?|cycl\w+)\b/i);
-  // its one date as a row with its own Book, to that date's booking address
-  const row = page.locator('.xpk-dates[data-card="top"] .xpk-date');
+  // its one date as a card: picked, Continue goes to that date's booking address
+  const row = page.locator(".xa-card");
   await expect(row).toHaveCount(1);
-  await expect(row.locator("a.xpk-date-when")).toHaveAttribute("href", `/experiences/yoga/${day(5)}`);
-  await expect(row.locator("a.xpk-book")).toHaveAttribute("href", `/experiences/yoga/${day(5)}/book`);
+  await row.click();
+  await expect(row).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('[data-bar="continue"] a.xa-go')).toHaveAttribute("href", `/experiences/yoga/${day(5)}/book`);
   // the kind's calendar to follow: a feed of its dates open to everyone
   const cal = page.locator("a.xpk-cal");
   await expect(cal).toHaveText("Follow in my calendar");
@@ -185,7 +199,7 @@ test("a kind's own page: no date picked, the next date's facts, its calendar, an
   const sat = await page.request.get("/api/xp/cal/saturday-ride");
   expect(sat.status()).toBe(200);
   expect(await sat.text()).not.toContain("BEGIN:VEVENT");
-  // the way back to every experience
+  // the way back to every experience, at the top as the app's Back
   await page.locator("a.xpk-back").click();
   await expect(page).toHaveURL(/\/experiences$/);
 });
@@ -198,29 +212,30 @@ test("a date that is gone says so above the title and lists what is next", async
   await expect(gone).toHaveText("This date is no longer open.");
   expect((await gone.boundingBox())!.y).toBeLessThan((await page.locator("h1.xpk-title").boundingBox())!.y);
   await expect(page.locator("h1.xpk-title")).toHaveText("Open Sports Day");
-  // no date is picked; the kind's next date is listed with its own Book
-  await expect(page.locator(".xpk-date.is-picked")).toHaveCount(0);
-  const next = page.locator('.xpk-dates[data-card="top"] .xpk-date[data-session="t-jcc"]');
-  await expect(next.locator("a.xpk-book")).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}/book`);
+  // no date is picked; the kind's next date is a card that goes on to its booking
+  await expect(page.locator('.xa-card[aria-checked="true"]')).toHaveCount(0);
+  await page.locator('.xa-card[data-id="t-jcc"]').click();
+  await expect(page.locator('[data-bar="continue"] a.xa-go')).toHaveAttribute("href", `/experiences/open-sports-day/${day(3)}/book`);
   // never in search engines under the dead address, and no Event data
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\/open-sports-day\?lang=en$/);
   expect(await eventData(page)).toEqual([]);
 });
 
-test("a members' date for a signed-out visitor: the Members mark and Join the Community, no Book; a member books it", async ({ page }) => {
+test("a members' date for a signed-out visitor: the Members mark and Join the Community, no Book; a member goes on to book it", async ({ page }) => {
   await scene(page);
   const addr = `/experiences/saturday-ride/${day(2)}`;
   await page.goto(`${addr}?lang=en`);
   await expect(page.locator("h1.xpk-title")).toHaveText("Saturday Social Ride");
-  const row = page.locator('.xpk-dates[data-card="top"] .xpk-date[data-session="t-sat"]');
-  await expect(row).toHaveAttribute("data-act", "join");
-  await expect(row.locator(".xpk-tag.members")).toHaveText("Community members");
-  expect(await row.locator(".xpk-tag.members").evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
-  const join = row.locator("a.xpk-join");
+  const row = page.locator('.xa-card[data-id="t-sat"]');
+  await expect(row.locator(".xa-tag.members")).toHaveText("Community members");
+  expect(await row.locator(".xa-tag.members").evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
+  // the date's own address picks it, and the bar says Join the Community, on the first tap (XG19)
+  await expect(row).toHaveAttribute("aria-checked", "true");
+  const join = page.locator('[data-bar="continue"] a.xa-go');
   await expect(join).toHaveText("Join the Community");
   await expect(join).toHaveAttribute("href", "/community/registration");
-  // no Book anywhere on the page, in either showing of the card
+  // no Book anywhere on the page
   await expect(page.locator(".xpk a.xpk-book")).toHaveCount(0);
   await expect(page.locator(".xpk").getByRole("link", { name: "Book", exact: true })).toHaveCount(0);
   expect((await facts(page)).find((r) => r[0] === "who")?.[2]).toBe("Community members");
@@ -235,9 +250,9 @@ test("a members' date for a signed-out visitor: the Members mark and Join the Co
   // signed in as a Community member: the same date has its Book
   await scene(page, true);
   await page.goto(`${addr}?lang=en`);
-  const mine = page.locator('.xpk-dates[data-card="top"] .xpk-date[data-session="t-sat"]');
-  await expect(mine.locator("a.xpk-book")).toHaveAttribute("href", `${addr}/book`);
-  await expect(page.locator(".xpk a.xpk-join")).toHaveCount(0);
+  await expect(page.locator('.xa-card[data-id="t-sat"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator('[data-bar="continue"] a.xa-go')).toHaveText("Continue");
+  await expect(page.locator('[data-bar="continue"] a.xa-go')).toHaveAttribute("href", `${addr}/book`);
   expect(await eventData(page)).toEqual([]);
   // and the members' kind has its page, drawn by the same parts
   expect((await page.goto(`/experiences/farm-night/${day(6)}?lang=en`))?.status()).toBe(200);
@@ -252,16 +267,18 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("h1.xpk-title")).toHaveText("يوم الرياضة المفتوح");
   const rows = await facts(page);
-  expect(rows.map((r) => r[1])).toEqual(["الموعد", "استلام الدراجات", "المدة", "المكان", "السعر", "لمن"]);
-  expect(rows[2][2]).toBe("2 س");
-  expect(rows[3][2]).toBe("حلبة كورنيش جدة");
-  expect(rows[4][2]).toContain("57.50");
-  expect(rows[4][2]).toContain("للدراجة");
-  expect(rows[5][2]).toBe("الجميع");
-  const card = page.locator('.xpk-dates[data-card="top"]');
-  await expect(card.locator(".xpk-dates-h")).toHaveText("المواعيد القادمة");
-  await expect(card.locator(".xpk-date").first()).toContainText("هذا الموعد");
-  await expect(card.locator("a.xpk-book").first()).toHaveText("احجز");
+  expect(rows.map((r) => r[1])).toEqual(["استلام الدراجات", "المدة", "السعر", "لمن", "الدفع"]);
+  expect(rows[1][2]).toBe("2 س");
+  expect(rows[2][2]).toContain("57.50");
+  expect(rows[2][2]).toContain("للدراجة");
+  expect(rows[3][2]).toBe("الجميع");
+  await expect(page.locator(".xa-hero")).toContainText("حلبة كورنيش جدة");
+  const card = page.locator(".xa-step");
+  await expect(card.locator(".xa-prog ol li")).toHaveText(["الرحلة", "بياناتك", "الركّاب", "التأكيد"]);
+  await expect(card.locator("h2")).toHaveText("جولتك");
+  await expect(card.locator('.xa-card[aria-checked="true"]')).toHaveCount(1);
+  await expect(page.locator('[data-bar="continue"] a.xa-go')).toHaveText("متابعة");
+  await page.locator("details.xa-more summary").click();
   await expect(page.locator(".xpk-meet a.xpk-dir")).toHaveText("الاتجاهات");
   await expect(page.locator("a.xpk-back")).toHaveText("كل التجارب");
   // Western digits and a Gregorian month everywhere on the page
@@ -269,17 +286,17 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   expect(text).not.toMatch(/[٠-٩]/);
   expect(text).toMatch(/يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر/);
   expect(text).not.toMatch(/\b(?:When|Where|Price|Book|Directions|Included|Route|Cancel|Pay)\b/);
-  // mirrored: a fact's label is to the right of its value, and a date's Book is at the row's left end
-  const [label, value] = await page.locator('.xpk-fact[data-fact="where"]').evaluate((e) => [e.querySelector("dt")!.getBoundingClientRect().left, e.querySelector("dd")!.getBoundingClientRect().left]);
+  // mirrored: a fact's label is to the right of its value, a card's tick at its left end, Continue at the bar's left
+  const [label, value] = await page.locator('.xpk-fact[data-fact="price"]').evaluate((e) => [e.querySelector("dt")!.getBoundingClientRect().left, e.querySelector("dd")!.getBoundingClientRect().left]);
   expect(label).toBeGreaterThan(value);
-  const [when, act] = await card.locator(".xpk-date").first().evaluate((e) => [e.querySelector(".xpk-date-main")!.getBoundingClientRect().left, e.querySelector(".xpk-date-act")!.getBoundingClientRect().left]);
-  expect(when).toBeGreaterThan(act);
+  const [time, tick] = await card.locator(".xa-card").first().evaluate((e) => [e.querySelector(".xa-card-time")!.getBoundingClientRect().left, e.querySelector(".xa-tick")!.getBoundingClientRect().left]);
+  expect(time).toBeGreaterThan(tick);
+  const [sum, go] = await page.locator('[data-bar="continue"]').evaluate((e) => [e.querySelector(".xa-bar-sum")!.getBoundingClientRect().left, e.querySelector(".xa-go")!.getBoundingClientRect().left]);
+  expect(sum).toBeGreaterThan(go);
   await expect(page).toHaveTitle(/^يوم الرياضة المفتوح · .* · Micromobility$/);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/xp\/open-sports-day-ar\.jpg$/);
   expect(await fixedParts(page)).toEqual([]);
   expect(await noSideScroll(page)).toBe(true);
-  if (phone()) {
-    const b = (await card.locator("a.xpk-book").first().boundingBox())!;
-    expect(b.y + b.height).toBeLessThanOrEqual(844);
-  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator('[data-bar="continue"] a.xa-go')).toBeInViewport();
 });

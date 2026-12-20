@@ -16,7 +16,7 @@ import { xpBookHref, xpNextBooking } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
 import { xpDayLabel, xpTime, type XpSession } from "@/lib/xp/session";
 import "@/components/experiences/experiences.css";
-import "./xp-app.css";
+import "./xp-home.css";
 import { xpAppHomeWords, xpGreeting } from "./XpAppHome.words";
 import { xpListWords } from "./XpList.words";
 import { xpWords } from "./xp.words";
@@ -133,35 +133,35 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   const colA = (
     <>
       {mine && (
-        <Link className="xa-next" href="/bookings" data-session={mine.id}>
-          <span className="xa-next-k">{own.yourNext}</span>
-          <span className="xa-next-t"><bdi>{mine.name}</bdi></span>
-          <span className="xa-next-m"><bdi>{when(mine, locale, today, words.day)}</bdi></span>
+        <Link className="xh-next" href="/bookings" data-session={mine.id}>
+          <span className="xh-next-k">{own.yourNext}</span>
+          <span className="xh-next-t"><bdi>{mine.name}</bdi></span>
+          <span className="xh-next-m"><bdi>{when(mine, locale, today, words.day)}</bdi></span>
         </Link>
       )}
       {!osd && nx && (
-        <a className="xa-next" href={xpBookHref(nx)} data-session={nx.id}>
-          <span className="xa-next-k">{w.nextRide}</span>
-          <span className="xa-next-t"><bdi>{xpDayLabel(nx.date, locale, today, words.day)}</bdi></span>
-          <span className="xa-next-m"><bdi>{xpTime(nx, locale)}</bdi>{price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
+        <a className="xh-next" href={xpBookHref(nx)} data-session={nx.id}>
+          <span className="xh-next-k">{w.nextRide}</span>
+          <span className="xh-next-t"><bdi>{xpDayLabel(nx.date, locale, today, words.day)}</bdi></span>
+          <span className="xh-next-m"><bdi>{xpTime(nx, locale)}</bdi>{price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
         </a>
       )}
       {up.length > 0 && (
         <>
-          <h2 className="xa-h" id="xa-up-h">{w.up}</h2>
-          <ul className="xa-up" aria-labelledby="xa-up-h">
+          <h2 className="xh-h" id="xh-up-h">{w.up}</h2>
+          <ul className="xh-up" aria-labelledby="xh-up-h">
             {up.map((s) => {
               const { wd, dn } = dayBlock(s.date, locale);
               const sg = s.gender && s.gender !== "mixed" ? words.gender[s.gender] : "";
               return (
                 <li key={s.id}>
-                  <a className={`xa-d ev-${s.kind}`} href={s.href} data-session={s.id}>
-                    <span className="xa-d-day"><span>{wd}</span><b>{dn}</b></span>
-                    <span className="xa-d-c">
-                      <span className="xa-d-t">{s.name}</span>
-                      <span className="xa-d-s"><bdi>{xpTime(s, locale)}</bdi>{sg && <span className="xa-chip">{sg}</span>}</span>
+                  <a className={`xh-d ev-${s.kind}`} href={s.href} data-session={s.id}>
+                    <span className="xh-d-day"><span>{wd}</span><b>{dn}</b></span>
+                    <span className="xh-d-c">
+                      <span className="xh-d-t">{s.name}</span>
+                      <span className="xh-d-s"><bdi>{xpTime(s, locale)}</bdi>{sg && <span className="xh-chip">{sg}</span>}</span>
                     </span>
-                    <span className="xa-d-k"><KindIcon kind={s.kind} size={18} /></span>
+                    <span className="xh-d-k"><KindIcon kind={s.kind} size={18} /></span>
                   </a>
                 </li>
               );
@@ -173,41 +173,41 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   );
 
   return (
-    <div className="xa">
-      {greet ? <h1 className="xa-greet"><bdi>{greet}</bdi></h1> : <h1 className="xa-greet">{title}</h1>}
-      {extras.t100 && <div className="xa-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
+    <div className="xh">
+      {greet ? <h1 className="xh-greet"><bdi>{greet}</bdi></h1> : <h1 className="xh-greet">{title}</h1>}
+      {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
       {osd && heroS && (
-        <div className={`xa-hero-w ev-jcc${nx ? " has-go" : ""}`}>
-          <a className="xa-hero ev-jcc" href={kindHref(heroS)} data-session={heroS.id}>
+        <div className={`xh-hero-w ev-jcc${nx ? " has-go" : ""}`}>
+          <a className="xh-hero ev-jcc" href={kindHref(heroS)} data-session={heroS.id}>
             {hasKindArt("jcc") && <span className="k-art" aria-hidden="true" />}
-            <span className="xa-hero-t">{heroS.name}</span>
-            <span className="xa-hero-s"><bdi>{when(heroS, locale, today, words.day)}</bdi>{nx && price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
+            <span className="xh-hero-t">{heroS.name}</span>
+            <span className="xh-hero-s"><bdi>{when(heroS, locale, today, words.day)}</bdi>{nx && price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
           </a>
-          {nx && <a className="xa-hero-go" href={xpBookHref(nx)} aria-label={`${words.book} · ${heroS.name} · ${when(nx, locale, today, words.day)}`}>{words.book}</a>}
-          <a className="xa-i" href={`${kindHref(heroS)}#about`} aria-label={`${w.details} · ${heroS.name}`}><Info /></a>
+          {nx && <a className="xh-hero-go" href={xpBookHref(nx)} aria-label={`${words.book} · ${heroS.name} · ${when(nx, locale, today, words.day)}`}>{words.book}</a>}
+          <a className="xh-i" href={`${kindHref(heroS)}#about`} aria-label={`${w.details} · ${heroS.name}`}><Info /></a>
         </div>
       )}
-      <div className={`xa-cols${hasA && rows.length ? "" : " one"}`}>
-        {hasA && <div className="xa-a">{colA}</div>}
+      <div className={`xh-cols${hasA && rows.length ? "" : " one"}`}>
+        {hasA && <div className="xh-a">{colA}</div>}
         {rows.length > 0 && (
-          <div className="xa-b">
-            <h2 className="xa-h" id="xa-xp-h">{w.xp}</h2>
-            <ul className="xa-xs" aria-labelledby="xa-xp-h">
+          <div className="xh-b">
+            <h2 className="xh-h" id="xh-xp-h">{w.xp}</h2>
+            <ul className="xh-xs" aria-labelledby="xh-xp-h">
               {rows.map((r) => (
-                <li key={r.kind} className="xa-xw">
-                  <a className={`xa-x ev-${r.kind}${r.lock ? " lock" : ""}${r.lead ? " lead" : ""}`} href={r.href} data-kind={r.kind}>
+                <li key={r.kind} className="xh-xw">
+                  <a className={`xh-x ev-${r.kind}${r.lock ? " lock" : ""}${r.lead ? " lead" : ""}`} href={r.href} data-kind={r.kind}>
                     {hasKindArt(r.kind) && <span className="k-art" aria-hidden="true" />}
-                    <span className="xa-x-c">
-                      <span className="xa-x-t">{r.name}</span>
+                    <span className="xh-x-c">
+                      <span className="xh-x-t">{r.name}</span>
                       {(r.s && !r.lock) || r.s?.members ? (
-                        <span className="xa-x-s">
+                        <span className="xh-x-s">
                           {r.s && !r.lock && <bdi>{when(r.s, locale, today, words.day)}</bdi>}
-                          {r.s?.members && r.kind !== "fri" && <span className="xa-mo"><Ic name="lock" size={13} />{words.members}</span>}
+                          {r.s?.members && r.kind !== "fri" && <span className="xh-mo"><Ic name="lock" size={13} />{words.members}</span>}
                         </span>
                       ) : null}
                     </span>
                   </a>
-                  {r.s && <a className={`xa-i ev-${r.kind}`} href={`${kindHref(r.s)}#about`} aria-label={`${w.details} · ${r.name}`}><Info /></a>}
+                  {r.s && <a className={`xh-i ev-${r.kind}`} href={`${kindHref(r.s)}#about`} aria-label={`${w.details} · ${r.name}`}><Info /></a>}
                 </li>
               ))}
             </ul>
@@ -216,19 +216,19 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
       </div>
       {extras.merch?.look.show.popup && <MerchPop locale={locale} who={extras.merch.who} look={extras.merch.look} />}
       {fy && (
-        <section className="xa-fy" aria-labelledby="xa-fy-h">
-          <h2 className="xa-h" id="xa-fy-h">{w.fy}</h2>
-          <div className="xa-fy-row" tabIndex={0} role="group" aria-labelledby="xa-fy-h">
+        <section className="xh-fy" aria-labelledby="xh-fy-h">
+          <h2 className="xh-h" id="xh-fy-h">{w.fy}</h2>
+          <div className="xh-fy-row" tabIndex={0} role="group" aria-labelledby="xh-fy-h">
             {extras.merch?.look.show.home_card && (
               // the app's own card for the collection (_mchCardHtml): the T-shirt on white, its words, the arrow
-              <a className="xa-mch" href={MERCH_PATH} data-merch-card="">
-                <span className="xa-mch-pic"><img src="/site/merch/tee-black-back.webp" alt="" width={72} height={72} decoding="async" /></span>
-                <span className="xa-mch-copy">
-                  <span className="xa-mch-kick">{lookText(extras.merch.look.text.badge, locale) ?? w.mchKick}</span>
-                  <span className="xa-mch-title">{lookText(extras.merch.look.text.card_title, locale) ? <bdi>{lookText(extras.merch.look.text.card_title, locale)}</bdi> : <bdi dir="ltr">MMC x KAUST</bdi>}</span>
-                  <span className="xa-mch-meta">{lookText(extras.merch.look.text.card_text, locale) ?? w.mchMeta}</span>
+              <a className="xh-mch" href={MERCH_PATH} data-merch-card="">
+                <span className="xh-mch-pic"><img src="/site/merch/tee-black-back.webp" alt="" width={72} height={72} decoding="async" /></span>
+                <span className="xh-mch-copy">
+                  <span className="xh-mch-kick">{lookText(extras.merch.look.text.badge, locale) ?? w.mchKick}</span>
+                  <span className="xh-mch-title">{lookText(extras.merch.look.text.card_title, locale) ? <bdi>{lookText(extras.merch.look.text.card_title, locale)}</bdi> : <bdi dir="ltr">MMC x KAUST</bdi>}</span>
+                  <span className="xh-mch-meta">{lookText(extras.merch.look.text.card_text, locale) ?? w.mchMeta}</span>
                 </span>
-                <svg className="xa-mch-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
+                <svg className="xh-mch-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
               </a>
             )}
             {extras.survey && <SurveyHome locale={locale} data={extras.survey} />}

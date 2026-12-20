@@ -1,38 +1,53 @@
-import type { CSSProperties } from "react";
-import { KindIcon, SatRoute, type RouteWords } from "@/components/experiences/KindArt";
-import { BackIcon } from "@/components/site/Icons";
+import type { CSSProperties, ReactNode } from "react";
+import { T as BOOKING } from "@/components/experiences/Booking.text";
+import { Ic } from "@/components/experiences/BookIcons";
+import { SatRoute, type RouteWords } from "@/components/experiences/KindArt";
+import { remindWords } from "@/components/site/Remind.words";
+import RemindBell from "@/components/site/RemindBell";
+import { serverL, serverLocalize } from "@/i18n/dicts";
 import { fill } from "@/i18n/tx";
 import { isRtl } from "@/i18n/locales";
+import { hasKindArt } from "@/lib/kind-theme";
 import { localHref } from "@/lib/links";
-import { fmtClock } from "@/lib/tickets";
+import { membersOnlyDate } from "@/lib/event-info";
+import { xpSteps } from "@/lib/booking-xp";
+import { remindIcsHref, remindWhen } from "@/lib/open-remind";
+import { fmtClock, fmtDayNoYear } from "@/lib/tickets";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import type { XpQuote } from "@/lib/xp/kind-proof";
-import { xpDuration, xpRides, xpWhen, xpWho } from "@/lib/xp/kind-view";
-import { xpFill, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
+import { xpDateAct, xpDayHead, xpDuration, xpRides, xpWho } from "@/lib/xp/kind-view";
+import { xpDayLabel, xpFill, xpTime, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
 import Price from "./Price";
-import XpDates from "./XpDates";
+import StatusWord from "./StatusWord";
 import XpFacts, { type XpFact } from "./XpFacts";
 import XpFaq from "./XpFaq";
 import XpKindCal from "./XpKindCal";
 import XpkIcon from "./XpKindIcons";
 import XpKindPhotos from "./XpKindPhotos";
 import XpMeet from "./XpMeet";
+import XpPick, { type XpPickItem } from "./XpPick";
+import { xpPickWords } from "./XpPick.words";
 import XpProof, { XpQuotes } from "./XpProof";
+import XpStepHead from "./XpStepHead";
 import XpSteps from "./XpSteps";
+import { xpBookWords } from "./XpBook.words";
 import type { XpKindWords } from "./XpKind.words";
 import type { XpWords } from "./xp.words";
 import "./XpKind.css";
+import "./xp-app.css";
 
-// A kind's page as it is drawn (the owner's picks XD01-C, XD02-A, XD03-B, XD04-B, 2026-12-01), from what
-// components/xp/XpKind.tsx read for it: nothing here reads anything, so it can be drawn in a test. Facts first, in
-// this order: the kind's photos (or its drawn cover), the line a dead address says, the title and its one line, the
-// proof line, the weather at the start (a date's own page), the facts as labelled rows (When, Gathering, Bike
-// collection, How long, Where, Price, Who, Host); then the dates card; what is included and what to bring; the meeting
-// point; the route; the cancel and pay rows; the About paragraph; "What you'll do"; the questions; riders' words; the
-// dates card once more; the kind's calendar and the way back to every experience. Every fact is a labelled row and an
-// empty one is left out; no sentence sits under another thing; no number of people or places is said anywhere.
-// Two columns from 900 px, the dates card in view at the side (XpKind.css); one column on a phone and inside the
-// list's pane (`inPane`), where the dates card follows the facts.
+// A kind's page, and the same page with one date picked, drawn as the booking app draws a kind once it is tapped (the
+// owner's picks of 2026-12-20: E-B for this page, L-B "the app as it is" for the look). From the top: the way back to
+// every experience; the kind's own card in its colours with its drawing (the app's osd-hero), its name, where it is and
+// how riders rate it; a short card of facts (gathering, bike collection, how long, price, who, host, how it is paid);
+// everything else - photos, the one line, what is included, the meeting point, the route, the cancel rule, the About,
+// "What you'll do", the questions, riders' words, the kind's calendar - folded behind one disclosure; then the app's
+// step one, "Choose your ride · Step 1 of 3", with the dates under their day as cards to pick and the app's Continue
+// bar (XpPick.tsx). The steps that follow are the booking's own at /book (BookingFlow.tsx), counted on from this one.
+// From what components/xp/XpKind.tsx read for it: nothing here reads anything, so it can be drawn in a test. Every
+// fact is a labelled row and an empty one is left out; no number of people or places is said anywhere (XL06-B).
+// One centred column at every width, as the app's own on a computer; inside the list's pane (`inPane`) the same
+// column with no way back and an h2 for the name.
 
 export type XpKindExtra = {
   general: XpGeneral;
@@ -68,91 +83,173 @@ export type XpKindViewProps = {
   inPane?: boolean;
 };
 
+/** The same value for every date, or null when they differ (the app says a shared line once above the cards). */
+function shared<T>(list: readonly XpSession[], f: (s: XpSession) => T): T | null {
+  if (!list.length) return null;
+  const k = JSON.stringify(f(list[0]));
+  return list.every((s) => JSON.stringify(f(s)) === k) ? f(list[0]) : null;
+}
+
 export default function XpKindView({ at, name, facts, locale, words, kw, x, inPane = false }: XpKindViewProps) {
   const picked = at.session;
   // the date the facts are read from: the picked one; on the kind's own address its next date, never marked as picked
   const src = picked ?? at.next ?? at.dates[0] ?? null;
-  const rides = xpRides(at.kind.kind);
+  const kind = at.kind.kind;
+  const rides = xpRides(kind);
   const H = inPane ? "h2" : "h1";
+  const rtl = isRtl(locale);
+  const t = serverLocalize(BOOKING, locale);
+  const tx = serverL(locale);
+  const xw = xpBookWords(locale);
+  const pw = xpPickWords(locale);
+  const details = tx("Details", "التفاصيل");
   const clock = (v: string | null | undefined) => (v ? <bdi>{fmtClock(v, locale)}</bdi> : null);
-  const when = xpWhen({ picked, dates: at.dates, next: at.next, locale, today: x.today, every: kw.every });
   const priced = !!src && (src.free || src.priceFrom != null);
+  const place = src?.place?.name ? src.place : facts.placeName ? { name: facts.placeName, map: null, pin: facts.pin || null } : undefined;
+  const art = hasKindArt(kind);
 
+  // the short block (E-B): what a rider needs before picking a date; the rest is folded below it
   const top: XpFact[] = [
-    { k: "when", label: kw.when, value: when ? <bdi>{when}</bdi> : null },
     { k: "gathering", label: kw.gathering, value: clock(src?.gather) },
     { k: "collect", label: kw.collect, value: clock(src?.collect) },
     { k: "howLong", label: kw.howLong, value: xpDuration(src?.minutes ?? facts.minutes, kw) },
-    { k: "where", label: kw.where, value: src?.place?.name || facts.placeName },
     { k: "price", label: kw.price, value: priced ? <Price s={src} words={words} /> : null },
     { k: "who", label: kw.who, value: src ? x.who || xpWho(src, { everyone: kw.everyone, members: words.members, gender: words.gender }) : null },
     { k: "host", label: kw.host, value: src?.host || facts.host },
+    // where it is paid is this site's own booking's, said where a price is (a free session has nothing to pay)
+    { k: "pay", label: kw.pay, value: at.kind.here && src?.priceFrom != null && !src.free ? x.general.payRow : "" },
   ];
   const more: XpFact[] = [
     { k: "included", label: kw.included, value: facts.included },
     { k: "bring", label: kw.bring, value: facts.bring },
   ];
-  // the cancel rule and where to pay are this site's own booking's: said for the kinds booked here, the pay row only
-  // where a price is said (a free session has nothing to pay)
-  const terms: XpFact[] = at.kind.here ? [
-    { k: "cancel", label: kw.cancel, value: x.general.cancelRow },
-    { k: "pay", label: kw.pay, value: src?.priceFrom != null && !src.free ? x.general.payRow : "" },
-  ] : [];
+  // the cancel rule is this site's own booking's: said for the kinds booked here
+  const terms: XpFact[] = at.kind.here ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
   // the About's {start} and friends are a date's times: with no date to read them from, a text that needs them is left out
   const about = facts.about && (src || !/\{(?:gather|start|end|collect)\}/.test(facts.about)) ? xpFill(facts.about, src ?? { start: null, end: null }, locale) : "";
-  const dates = (again: boolean) => (
-    <XpDates dates={at.dates} picked={picked} locale={locale} words={words} kw={kw} kind={at.kind} viewer={x.viewer} today={x.today} handoff={x.handoff} next={at.next} again={again} />
-  );
-  const place = src?.place?.name ? src.place : facts.placeName ? { name: facts.placeName, map: null, pin: facts.pin || null } : undefined;
+  const hasRoute = !!(facts.route || x.satRoute);
+  const hasAbout = !!(about || picked?.description);
+  // the disclosure names what it holds (the owner's pick: "Meeting point, route and about"), in the page's own words
+  const moreName = [place ? kw.meet : "", hasRoute ? kw.route : "", hasAbout ? kw.about : ""].filter(Boolean).join(" · ") || details;
+
+  // ── step one: the app's "Choose your ride" ──
+  // its steps by name: this one (the date), then the booking's at /book for this visitor (lib/booking-xp.ts xpSteps)
+  const later = src ? xpSteps(src, !x.viewer.signedIn) : (["review"] as const);
+  const steps = [rides ? t.stepRide : xw.session, ...later.map((s) => (s === "details" ? xw.details : s === "riders" ? (rides ? t.stepRiders : t.participants) : t.stepConfirm))];
+  const one = at.dates.length === 1;
+  const title = rides ? (one ? pw.one : t.rideTitle) : one ? pw.oneSess : pw.chooseSess;
+  // a line every date shares is said once above the cards (the app's sess-meta-once); one that differs, on each card
+  const sameCollect = shared(at.dates, (s) => s.collect ?? "");
+  const sameGather = shared(at.dates, (s) => s.gather ?? "");
+  const samePrice = shared(at.dates, (s) => [s.free, s.priceFrom ?? null, s.from, s.unit]) !== null;
+  const meta: ReactNode[] = [];
+  if (sameCollect) meta.push(<bdi key="c">{xw.collect} {fmtClock(sameCollect, locale)}</bdi>);
+  else if (sameGather) meta.push(<bdi key="g">{kw.gathering} {fmtClock(sameGather, locale)}</bdi>);
+  if (samePrice && at.dates[0] && (at.dates[0].free || at.dates[0].priceFrom != null)) meta.push(<Price key="p" s={at.dates[0]} words={words} />);
+  // the picked date with no place to book: its kind's next date with places is pointed out (XF05)
+  const pointTo = picked && at.next && !(picked.bookable && (picked.status === "open" || picked.status === "few")) ? at.next.id : null;
+  const rem = remindWords(locale);
+  const items: XpPickItem[] = at.dates.map((s) => {
+    const act = xpDateAct(s, at.kind, x.viewer, x.handoff);
+    const go: XpPickItem["go"] = act.k === "book" ? (act.out ? { href: act.href, label: kw.register, out: true } : { href: act.href, label: t.cont })
+      : act.k === "waitlist" ? { href: act.href, label: kw.joinWl }
+      : act.k === "join" ? { href: localHref(act.href, locale), label: kw.join }
+      : undefined;
+    const head = xpDayHead(s.date, locale, x.today, words.day);
+    const sub = [
+      s.id === pointTo && <span key="n" className="xa-tag">{kw.nextPlaces}</span>,
+      membersOnlyDate(s) && <span key="m" className="xa-tag members"><Ic name="lock" size={13} />{words.members}</span>,
+      <StatusWord key="s" s={s} words={words} />,
+      !sameCollect && s.collect && <bdi key="c">{xw.collect} {fmtClock(s.collect, locale)}</bdi>,
+      !sameCollect && !sameGather && !s.collect && s.gather && <bdi key="g">{kw.gathering} {fmtClock(s.gather, locale)}</bdi>,
+      !samePrice && <Price key="p" s={s} words={words} />,
+    ].filter(Boolean);
+    const when = [fmtDayNoYear(s.date, locale, x.today), xpTime(s, locale)].filter(Boolean).join(" · ");
+    const where = s.place?.name || facts.placeName;
+    return {
+      id: s.id, day: s.date, near: head.near, dayRest: head.rest,
+      time: xpTime(s, locale) || fmtDayNoYear(s.date, locale, x.today), barDay: xpDayLabel(s.date, locale, x.today, words.day),
+      // the kind's drawing across the card with the date's name on it, as the app draws every themed kind but the
+      // circuit, whose cards are time slots with its stripe along the foot
+      band: art && kind !== "jcc" ? s.name : null,
+      sub: sub.length ? <>{sub}</> : null,
+      extra: act.k === "remind" ? <RemindBell id={s.id} at={act.at} when={remindWhen(act.at, locale)} label={`${s.name} · ${fmtDayNoYear(s.date, locale, x.today)}`} href={remindIcsHref(s.id, locale)} signedIn={x.viewer.signedIn} words={rem} /> : undefined,
+      go,
+      info: {
+        title: s.name,
+        rows: [
+          { k: "when", label: kw.when, value: <bdi>{when}</bdi> },
+          ...(s.gather ? [{ k: "gathering", label: kw.gathering, value: clock(s.gather) }] : []),
+          ...(s.collect ? [{ k: "collect", label: kw.collect, value: clock(s.collect) }] : []),
+          ...(where ? [{ k: "where", label: kw.where, value: where }] : []),
+          ...(s.free || s.priceFrom != null ? [{ k: "price", label: kw.price, value: <Price s={s} words={words} /> }] : []),
+          { k: "who", label: kw.who, value: x.who || xpWho(s, { everyone: kw.everyone, members: words.members, gender: words.gender }) },
+          ...(s.host ? [{ k: "host", label: kw.host, value: s.host }] : []),
+        ],
+        text: s.description || (facts.about ? xpFill(facts.about, s, locale) : "") || undefined,
+      },
+    };
+  });
+  const pickedId = picked && items.some((i) => i.id === picked.id && i.go) ? picked.id : null;
 
   return (
-    <article className={`xpk xp-kind-page${inPane ? " pane" : ""}`} data-kind={at.kind.kind} style={{ "--xpk-c": at.kind.color } as CSSProperties}>
-      <div className="xpk-main">
-        {facts.photos.length > 0
-          ? <XpKindPhotos photos={facts.photos} words={{ photos: kw.photos, photoOf: kw.photoOf, prev: kw.prevPhoto, next: kw.nextPhoto }} />
-          : <div className="xpk-cover" aria-hidden="true"><span className="xpk-cover-big"><KindIcon kind={at.kind.kind} size={132} /></span><span className="xpk-cover-mk"><KindIcon kind={at.kind.kind} size={28} /></span></div>}
-        {at.gone && <p className="xpk-gone" data-gone="1">{words.gone}</p>}
-        <header className="xpk-head">
-          <H className="xpk-title">{picked?.name ?? name}</H>
+    <article className={`xpk xa xa-k ev-${kind} xp-kind-page${inPane ? " pane" : ""}`} data-kind={kind} style={{ "--xpk-c": at.kind.color } as CSSProperties}>
+      {!inPane && <a className="xa-back xpk-back" href={localHref("/experiences", locale)}><Ic name="back" size={20} flip />{kw.back}</a>}
+      {at.gone && <p className="xpk-gone" data-gone="1">{words.gone}</p>}
+      <header className={`xa-hero${art ? " has-art" : ""}`}>
+        {art && <span className="k-art xa-hero-art" aria-hidden="true" />}
+        <H className="xpk-title xa-hero-t">{picked?.name ?? name}</H>
+        {place?.name && <p className="xa-hero-s"><bdi>{place.name}</bdi></p>}
+        <XpProof general={x.general} rating={x.rating} rides={rides} words={kw} />
+      </header>
+      {picked && x.weather && picked.start && (
+        // MET Norway's forecast, credited where the chip is, as its licence (CC BY 4.0) asks
+        <p className="xpk-chips"><span className="xpk-chip" data-weather={x.weather.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, x.weather.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
+      )}
+      <XpFacts rows={top} className="xa-facts" />
+
+      <details className="xa-more">
+        <summary><span>{moreName}</span><XpkIcon name="down" size={18} /></summary>
+        <div className="xa-more-in xpk-rest">
           {facts.pitch && <p className="xpk-pitch">{facts.pitch}</p>}
-          <XpProof general={x.general} rating={x.rating} rides={rides} words={kw} />
-          {picked && x.weather && picked.start && (
-            // MET Norway's forecast, credited where the chip is, as its licence (CC BY 4.0) asks
-            <p className="xpk-chips"><span className="xpk-chip" data-weather={x.weather.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, x.weather.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
+          {facts.photos.length > 0 && <XpKindPhotos photos={facts.photos} words={{ photos: kw.photos, photoOf: kw.photoOf, prev: kw.prevPhoto, next: kw.nextPhoto }} />}
+          <XpFacts rows={more} className="more" />
+          {x.own && x.own.length > 0 && <XpFacts rows={x.own} className="more own" />}
+          <XpMeet place={place} title={kw.meet} words={kw} />
+          {hasRoute && (
+            <section className="xpk-sec xpk-route">
+              <h2 className="xpk-h">{kw.route}</h2>
+              {facts.route && <p className="xpk-route-line"><XpkIcon name="route" size={18} /><bdi>{facts.route}</bdi></p>}
+              {x.satRoute && <SatRoute w={x.satRoute} rtl={rtl} />}
+            </section>
           )}
-        </header>
-        <XpFacts rows={top} />
-      </div>
-      <aside className="xpk-side">{dates(false)}</aside>
-      <div className="xpk-rest">
-        <XpFacts rows={more} className="more" />
-        {x.own && x.own.length > 0 && <XpFacts rows={x.own} className="more own" />}
-        <XpMeet place={place} title={kw.meet} words={kw} />
-        {(facts.route || x.satRoute) && (
-          <section className="xpk-sec xpk-route">
-            <h2 className="xpk-h">{kw.route}</h2>
-            {facts.route && <p className="xpk-route-line"><XpkIcon name="route" size={18} /><bdi>{facts.route}</bdi></p>}
-            {x.satRoute && <SatRoute w={x.satRoute} rtl={isRtl(locale)} />}
-          </section>
-        )}
-        <XpFacts rows={terms} className="terms" />
-        {(about || picked?.description) && (
-          <section className="xpk-sec xpk-about">
-            <h2 className="xpk-h">{kw.about}</h2>
-            {picked?.description && <p>{picked.description}</p>}
-            {about && <p>{about}</p>}
-          </section>
-        )}
-        <XpSteps steps={facts.steps} title={kw.steps} />
-        <XpFaq items={facts.faq} title={kw.faq} />
-        <XpQuotes quotes={x.quotes} rides={rides} words={kw} />
-        {dates(true)}
-        {(x.calHref || !inPane) && (
-          <p className="xpk-foot">
-            {x.calHref && <XpKindCal path={x.calHref}><XpkIcon name="calPlus" size={17} />{kw.follow}</XpKindCal>}
-            {!inPane && <a className="xpk-back" href={localHref("/experiences", locale)}><BackIcon size={16} />{kw.back}</a>}
-          </p>
-        )}
+          <XpFacts rows={terms} className="terms" />
+          {hasAbout && (
+            <section className="xpk-sec xpk-about">
+              <h2 className="xpk-h">{kw.about}</h2>
+              {picked?.description && <p>{picked.description}</p>}
+              {about && <p>{about}</p>}
+            </section>
+          )}
+          <XpSteps steps={facts.steps} title={kw.steps} />
+          <XpFaq items={facts.faq} title={kw.faq} />
+          <XpQuotes quotes={x.quotes} rides={rides} words={kw} />
+          {x.calHref && <p className="xpk-foot"><XpKindCal path={x.calHref}><XpkIcon name="calPlus" size={17} />{kw.follow}</XpKindCal></p>}
+        </div>
+      </details>
+
+      {/* drawn as boxes of the article's own (display: contents), so the Continue bar floats over the whole page from its
+          first screen and settles under the last date, as the app's does */}
+      <div className="xa-step" data-card="top">
+        <XpStepHead names={steps} at={0} of={t.stepOf} />
+        <h2 className="xa-h1" id="xa-pick-h">{title}</h2>
+        {at.dates.length === 0
+          ? <p className="xa-none">{kw.noDates}</p>
+          : <>
+            {meta.length > 0 && <p className="xa-meta">{meta.map((m, i) => <span key={i}>{i > 0 && " · "}{m}</span>)}</p>}
+            <XpPick key={`${kind}:${pickedId ?? ""}`} items={items} picked={pickedId} kind={kind} labelledBy="xa-pick-h" rtl={rtl}
+              words={{ cont: t.cont, details, close: kw.close, chooseDate: pw.chooseDate }} />
+          </>}
       </div>
     </article>
   );

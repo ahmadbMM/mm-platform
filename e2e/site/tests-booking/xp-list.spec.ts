@@ -49,7 +49,7 @@ test.describe("the list, with the switch on", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     await scene(page);
     await page.goto("/experiences?lang=en");
-    await expect(page.locator("h1.xa-greet")).toHaveText("Experiences");
+    await expect(page.locator("h1.xh-greet")).toHaveText("Experiences");
     await expect(page).toHaveTitle("Experiences · Micromobility");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\?lang=en$/);
     await expect(page.locator("#mm-main")).not.toContainText(/booking app/i);
@@ -57,37 +57,37 @@ test.describe("the list, with the switch on", () => {
     await expect(page.locator(".xpl-chips, .xpl-view, .xpl-list, .xpl-hero, .xpl-score")).toHaveCount(0);
 
     // anyone outside the community: Open Sports Day's own card, its next open date, Book straight to its booking
-    const hero = page.locator(".xa-hero");
+    const hero = page.locator(".xh-hero");
     await expect(hero).toHaveAttribute("data-session", "t-jcc");
-    await expect(hero.locator(".xa-hero-t")).toHaveText("Open Sports Day");
-    await expect(hero.locator(".xa-hero-s")).toContainText("8 PM");
-    await expect(hero.locator(".xa-hero-s")).toContainText("57.50");
-    await expect(page.locator(".xa-hero-go")).toHaveText("Book");
-    await expect(page.locator(".xa-hero-go")).toHaveAttribute("href", new RegExp(`/experiences/[a-z-]+/${day(3)}/book$`));
-    expect((await page.locator(".xa-hero-go").boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(hero.locator(".xh-hero-t")).toHaveText("Open Sports Day");
+    await expect(hero.locator(".xh-hero-s")).toContainText("8 PM");
+    await expect(hero.locator(".xh-hero-s")).toContainText("57.50");
+    await expect(page.locator(".xh-hero-go")).toHaveText("Book");
+    await expect(page.locator(".xh-hero-go")).toHaveAttribute("href", new RegExp(`/experiences/[a-z-]+/${day(3)}/book$`));
+    expect((await page.locator(".xh-hero-go").boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
     // Coming up: the next three dates they can book now, not the card's date, never a members' date
-    await expect(page.locator(".xa-h")).toHaveText(["Coming up", "Experiences"]);
-    expect(await ids(page, ".xa-up a.xa-d")).toEqual(["t-swim", "t-yg", "t-ev2"]);
-    const swim = page.locator('a.xa-d[data-session="t-swim"]');
-    await expect(swim.locator(".xa-d-t")).toHaveText("Triathlon Pool Session");
-    await expect(swim.locator(".xa-chip")).toHaveText("Men only");
-    await expect(swim.locator(".xa-d-day b")).toHaveText(String(Number(day(4).slice(8))));
+    await expect(page.locator(".xh-h")).toHaveText(["Coming up", "Experiences"]);
+    expect(await ids(page, ".xh-up a.xh-d")).toEqual(["t-swim", "t-yg", "t-ev2"]);
+    const swim = page.locator('a.xh-d[data-session="t-swim"]');
+    await expect(swim.locator(".xh-d-t")).toHaveText("Triathlon Pool Session");
+    await expect(swim.locator(".xh-chip")).toHaveText("Men only");
+    await expect(swim.locator(".xh-d-day b")).toHaveText(String(Number(day(4).slice(8))));
 
     // Experiences: one row a kind in its theme; the circuit has its card above; a kind all the members' wears the lock
     // and no date; the Farm House Night is a member's alone
-    const kinds = await page.locator("a.xa-x").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
+    const kinds = await page.locator("a.xh-x").evaluateAll((els) => els.map((e) => e.getAttribute("data-kind")));
     expect(kinds).not.toContain("jcc");
     expect(kinds).not.toContain("farm");
-    const sat = page.locator('a.xa-x[data-kind="saturday"]');
+    const sat = page.locator('a.xh-x[data-kind="saturday"]');
     await expect(sat).toHaveClass(/lock/);
-    await expect(sat.locator(".xa-mo")).toHaveText("Community members");
+    await expect(sat.locator(".xh-mo")).toHaveText("Community members");
     await expect(sat.locator("bdi")).toHaveCount(0);
     await expect(sat).toHaveAttribute("href", /\/experiences\/[a-z-]+$/);
-    await expect(page.locator('a.xa-x[data-kind="yoga"]')).toHaveAttribute("href", new RegExp(`/experiences/yoga/${day(5)}$`));
-    for (const r of await page.locator("a.xa-x").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('a.xh-x[data-kind="yoga"]')).toHaveAttribute("href", new RegExp(`/experiences/yoga/${day(5)}$`));
+    for (const r of await page.locator("a.xh-x").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // locked rows come after the ones with a date
-    const locked = await page.locator("a.xa-x").evaluateAll((els) => els.map((e) => e.classList.contains("lock")));
+    const locked = await page.locator("a.xh-x").evaluateAll((els) => els.map((e) => e.classList.contains("lock")));
     expect(locked.indexOf(true)).toBeGreaterThan(locked.lastIndexOf(false));
     // in the app's look: Rubik, 14 px round, the kind's colour behind white words
     expect(await sat.evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/Rubik/);
@@ -95,10 +95,10 @@ test.describe("the list, with the switch on", () => {
     expect(await hero.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(255, 255, 255)");
 
     // never a count of places or of people
-    await expect(page.locator(".xa")).not.toContainText(/\d+\s+(spots?|places?|seats?|left|going|riders)\b/i);
+    await expect(page.locator(".xh")).not.toContainText(/\d+\s+(spots?|places?|seats?|left|going|riders)\b/i);
     // the site's own parts follow under it, as the owner asked
     const below = async (a: string, b: string) => (await page.locator(a).boundingBox())!.y >= (await page.locator(b).boundingBox())!.y + (await page.locator(b).boundingBox())!.height;
-    expect(await below(".xpl-after .ln-tz", ".xa")).toBe(true);
+    expect(await below(".xpl-after .ln-tz", ".xh")).toBe(true);
     expect(await below(".xpl-good", ".xpl-after .ln-tz")).toBe(true);
     expect(await below(".xpl-private", ".xpl-good")).toBe(true);
     expect(await fixedAtFoot(page)).toEqual([]);
@@ -109,7 +109,7 @@ test.describe("the list, with the switch on", () => {
   test("a phone: the card and Coming up in one column; a computer: Coming up beside Experiences, as the app", async ({ page }) => {
     await scene(page);
     await page.goto("/experiences?lang=en");
-    const a = (await page.locator(".xa-a").boundingBox())!, b = (await page.locator(".xa-b").boundingBox())!;
+    const a = (await page.locator(".xh-a").boundingBox())!, b = (await page.locator(".xh-b").boundingBox())!;
     if (phone()) {
       expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
       expect(Math.round(a.width)).toBe(Math.round(b.width));
@@ -124,13 +124,13 @@ test.describe("the list, with the switch on", () => {
   test("a link that narrows the list still shows the list: a kind, a session beside it, the calendar", async ({ page }) => {
     await scene(page);
     await page.goto("/experiences?kind=yoga&lang=en");
-    await expect(page.locator(".xa")).toHaveCount(0);
+    await expect(page.locator(".xh")).toHaveCount(0);
     await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(1);
     await page.goto(`/experiences?s=yoga/${day(5)}&lang=en`);
-    await expect(page.locator(".xa")).toHaveCount(0);
+    await expect(page.locator(".xh")).toHaveCount(0);
     await page.goto("/experiences?view=calendar&lang=en");
     await expect(page.locator(".xpl-cal")).toBeVisible();
-    await expect(page.locator(".xa")).toHaveCount(0);
+    await expect(page.locator(".xh")).toHaveCount(0);
   });
 
   test("works without JavaScript: every card and row is a link", async ({ browser }) => {
@@ -138,7 +138,7 @@ test.describe("the list, with the switch on", () => {
     const page = await ctx.newPage();
     await scene(page);
     await page.goto("/experiences?lang=en");
-    await page.locator('a.xa-d[data-session="t-yg"]').click();
+    await page.locator('a.xh-d[data-session="t-yg"]').click();
     await expect(page).toHaveURL(new RegExp(`/experiences/yoga/${day(5)}`));
     await ctx.close();
   });
@@ -146,49 +146,49 @@ test.describe("the list, with the switch on", () => {
   test("a signed-in member: the greeting with their first name, their next booking, the next open ride, their row leading", async ({ page }) => {
     await scene(page, true, { bookings: [booking()] });
     await page.goto("/experiences?lang=en");
-    await expect(page.locator("h1.xa-greet")).toHaveText(/^Good (morning|afternoon|evening), Sara$/);
+    await expect(page.locator("h1.xh-greet")).toHaveText(/^Good (morning|afternoon|evening), Sara$/);
     // no Open Sports Day card for a member: their next booking, then the next ride they can book
-    await expect(page.locator(".xa-hero")).toHaveCount(0);
-    const next = page.locator("a.xa-next");
+    await expect(page.locator(".xh-hero")).toHaveCount(0);
+    const next = page.locator("a.xh-next");
     await expect(next.first()).toHaveAttribute("href", "/bookings");
-    await expect(next.first().locator(".xa-next-k")).toHaveText("Your next booking");
-    await expect(next.first().locator(".xa-next-t")).toHaveText("Open Sports Day");
+    await expect(next.first().locator(".xh-next-k")).toHaveText("Your next booking");
+    await expect(next.first().locator(".xh-next-t")).toHaveText("Open Sports Day");
     // the stub's one circuit night is the one they hold, so no ride is offered (the app's _hxNext skips a date held)
     await expect(next).toHaveCount(1);
     expect((await next.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
     // the members' kinds are theirs: no lock, the Farm House Night listed; the circuit's row leads, as they hold a date of it
-    await expect(page.locator("a.xa-x.lock")).toHaveCount(0);
-    await expect(page.locator('a.xa-x[data-kind="farm"]')).toHaveCount(1);
-    await expect(page.locator("a.xa-x").first()).toHaveAttribute("data-kind", "jcc");
-    await expect(page.locator("a.xa-x").first()).toHaveClass(/lead/);
+    await expect(page.locator("a.xh-x.lock")).toHaveCount(0);
+    await expect(page.locator('a.xh-x[data-kind="farm"]')).toHaveCount(1);
+    await expect(page.locator("a.xh-x").first()).toHaveAttribute("data-kind", "jcc");
+    await expect(page.locator("a.xh-x").first()).toHaveClass(/lead/);
     // Coming up never names a date they hold
-    expect(await ids(page, ".xa-up a.xa-d")).not.toContain("t-jcc");
+    expect(await ids(page, ".xh-up a.xh-d")).not.toContain("t-jcc");
     // with nothing booked, the next circuit night they can book is offered, straight to its booking
     await scene(page, true);
     await page.goto("/experiences?lang=en");
-    await expect(page.locator("a.xa-next")).toHaveCount(1);
-    await expect(page.locator("a.xa-next .xa-next-k")).toHaveText("Next open ride");
-    await expect(page.locator("a.xa-next")).toHaveAttribute("href", new RegExp(`/experiences/[a-z-]+/${day(3)}/book$`));
+    await expect(page.locator("a.xh-next")).toHaveCount(1);
+    await expect(page.locator("a.xh-next .xh-next-k")).toHaveText("Next open ride");
+    await expect(page.locator("a.xh-next")).toHaveAttribute("href", new RegExp(`/experiences/[a-z-]+/${day(3)}/book$`));
     // nobody else is greeted
     await page.context().clearCookies({ name: "mm_acct" });
     await page.goto("/experiences?lang=en");
-    await expect(page.locator("h1.xa-greet")).toHaveText("Experiences");
-    await expect(page.locator("a.xa-next")).toHaveCount(0);
+    await expect(page.locator("h1.xh-greet")).toHaveText("Experiences");
+    await expect(page.locator("a.xh-next")).toHaveCount(0);
   });
 
   test("in Arabic: mirrored, Arabic words, Western digits", async ({ page }) => {
     await scene(page);
     await page.goto("/experiences?lang=ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    await expect(page.locator("h1.xa-greet")).toHaveText("التجارب");
-    await expect(page.locator(".xa-h")).toHaveText(["القادم", "التجارب"]);
-    await expect(page.locator(".xa-hero-go")).toHaveText("احجز");
-    await expect(page.locator('a.xa-x[data-kind="saturday"] .xa-mo')).toHaveText("أعضاء المجتمع");
-    const text = await page.locator(".xa").innerText();
+    await expect(page.locator("h1.xh-greet")).toHaveText("التجارب");
+    await expect(page.locator(".xh-h")).toHaveText(["القادم", "التجارب"]);
+    await expect(page.locator(".xh-hero-go")).toHaveText("احجز");
+    await expect(page.locator('a.xh-x[data-kind="saturday"] .xh-mo')).toHaveText("أعضاء المجتمع");
+    const text = await page.locator(".xh").innerText();
     expect(text).not.toMatch(/[٠-٩]/);
     expect(text).not.toMatch(/Coming up|Community members|Book\b|Experiences/);
     // the Book button sits at the right, as the words start there
-    const card = (await page.locator(".xa-hero").boundingBox())!, go = (await page.locator(".xa-hero-go").boundingBox())!;
+    const card = (await page.locator(".xh-hero").boundingBox())!, go = (await page.locator(".xh-hero-go").boundingBox())!;
     expect(go.x + go.width).toBeGreaterThan(card.x + card.width / 2);
     expect(await noSideScroll(page)).toBe(true);
     // the calendar: Arabic month and weekdays, Gregorian, Western digits

@@ -29,6 +29,7 @@ import { manageWords } from "@/components/booking/Manage.words";
 import { fillN } from "@/components/booking/manage-client";
 import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders, xpSteps, NOTE_MAX, type SavedRider, type XpPartyRider, type XpStep } from "@/lib/booking-xp";
 import { BOOTH_APPLE, BOOTH_DIR, codeReady, icsFor, icsPlace, meetHeld, meetsAt, placeLink } from "@/lib/tickets";
+import XpStepHead from "@/components/xp/XpStepHead";
 import XpBookBar from "@/components/xp/XpBookBar";
 import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
 import KtbusOffer from "@/components/xp/KtbusOffer";
@@ -754,19 +755,20 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       </div>
     );
   };
-  // v2 (XK01-B, XG18): a line that names the session with Change back to the kind's page, the steps by name alone (no
-  // numbers, no bar), and the step's own name as the page's one h1
+  // v2 (XK01-B, XG18; the owner's pick S-A, 2026-12-20): the booking app's progress over the step - its short name and
+  // "Step 2 of 3" over the green bar, counted on from the date picked on the event page (step one, XpKindView.tsx) - then
+  // the step's own heading, large, then the line that names the session with Change back to the kind's page
   const xpList = v2 && sel ? xpSteps(sel, sawDetails) : [];
+  const xpShort = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (kind?.name ?? (sel ? ridersWord(sel) : t.stepRiders)) : t.stepConfirm);
+  const xpAt = view === "details" || view === "riders" || view === "review" ? xpList.indexOf(view) : -1;
   const head = (title: string, id: string) => (v2 ? (
     <div className="bk-head xpb-head">
+      {xpAt >= 0 && <XpStepHead names={[sel && needsBike(sel) ? t.stepRide : xw.session, ...xpList.map(xpShort)]} at={xpAt + 1} of={t.stepOf} />}
+      <h1 id={id} className="bk-title xa-h1" tabIndex={-1} data-step-title>{title}</h1>
       <p className="xpb-sess">
         <span className="xpb-sess-t"><strong>{v2.name}</strong><span className="xpb-sess-w">{v2.day}{v2.time && <> · <Ltr>{v2.time}</Ltr></>}</span>{sel && chip(sel)}{sel && (isFull(sel) || sel.wait) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
         <a className="xpb-change" href={v2.kindHref}>{t.change}</a>
       </p>
-      {xpList.length > 1 && (view === "details" || view === "riders" || view === "review") && (
-        <ol className="xpb-steps">{xpList.map((x) => <li key={x} aria-current={x === view ? "step" : undefined}>{xpName(x)}</li>)}</ol>
-      )}
-      <h1 id={id} className="bk-title" tabIndex={-1} data-step-title>{title}</h1>
     </div>
   ) : (
     <div className="bk-head">
@@ -1250,7 +1252,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const lines2 = ticks && !free ? riderPrices(sel, riders, prices, acctLite, maxPrices) : [];
     body = (
       <section aria-labelledby="bk-riders-h">
-        {head(v2 ? t.stepRiders : t.ridersTitle, "bk-riders-h")}
+        {head(t.ridersTitle, "bk-riders-h")}
         <div className="bk-card">
           {ticks ? (
             // XK03-B: the account holder, the riders the account keeps and the ones added here, ticked to bring them
@@ -1342,7 +1344,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     );
     body = (
       <section aria-labelledby="bk-review-h">
-        {head(v2 ? xw.review : t.reviewTitle, "bk-review-h")}
+        {head(t.reviewTitle, "bk-review-h")}
         {sellable.length > 0 && (
           <div className="bk-card">
             <h3 className="bk-h3 sx6-fold-h">
