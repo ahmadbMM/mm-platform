@@ -15,7 +15,11 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum, fmtSar } from "@/lib/fill";
 import { BOOKING_URL, bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
-import { accountBookings, communityMember, genderViewer, rpcServer } from "@/lib/account";
+import { accountBookings, communityMember, genderViewer, getAccount, rpcServer } from "@/lib/account";
+import { storeKey } from "@/lib/badge-cheer";
+import { merchHome } from "@/lib/merch-server";
+import { surveyHome } from "@/lib/survey-server";
+import { t100Home } from "@/lib/t100";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { typeOffered } from "@/lib/bike-kinds";
 import { dateText, eventCards, featuredDates, infoArena, infoBreakfast, infoDistance, infoPlace, infoPlaces, infoPrice, infoTimes, infoVl, infoWho, nextOpen, rentsBikes, type DateTexts } from "@/lib/event-info";
@@ -191,7 +195,21 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // request, the list of sessions stands in place of everything below. Off (null), the page is as it was.
   // Care (2026-12-03, W04): last month's share of 9s and 10s, read at most once an hour (lib/care-server.ts); hidden when null
   const [xp, score] = await Promise.all([loadXp(locale), riderScore()]);
-  if (xp) return <XpListPage xp={xp} query={q} score={score} />;
+  if (xp) {
+    // Drawn as the booking app's Home (components/xp/XpAppHome.tsx; the owner, 2026-12-20): what it adds to the list's
+    // reads, each the one Home already makes (app/[locale]/page.tsx): the account's first name for the greeting (one
+    // read, only with the account's cookie), the T100 countdown, the collection's card and pop-up, the featured survey.
+    const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+    const [account, mLook, survey] = await Promise.all([acct ? getAccount() : null, merchHome(), surveyHome(acct)]);
+    const app = {
+      firstName: acct ? String(account?.name ?? "").trim().split(/\s+/)[0] ?? "" : null,
+      t100: t100Home(xp.content, xp.nowMs),
+      t100Href: xp.hidden.includes("experiences") ? null : "/experiences/saudi-arabia-t100",
+      merch: mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null,
+      survey,
+    };
+    return <XpListPage xp={xp} query={q} score={score} app={app} />;
+  }
   const L = asLocale(locale);
   const tx = serverL(locale);
   const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), ridesForViewer(), communityMember(), petrominMember(), genderViewer(), heldDates()]);

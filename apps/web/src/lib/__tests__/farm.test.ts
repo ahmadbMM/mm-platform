@@ -408,8 +408,9 @@ describe("the Farm House Night's look", () => {
     for (const sel of [".tk-card.ev-farm, .tk-card.ev-farm.tk-live", '[dir="rtl"] .tk-card.ev-farm', ".tk-logo.tk-logo-farm", ".sc-fh-scene", ":is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-farm { --ev: #8a3f27; }"]) expect(booking, sel).toContain(sel);
     expect(booking).toMatch(/\.tk-card\.ev-farm \.tk-num \{ font-family: var\(--cs-font-fh\)[^}]*font-weight: 800; \}/);
     for (const sel of [".xs-feat-card.xs-feat-fh", '[dir="rtl"] .xs-feat-card.xs-feat-fh', ".xs-sum-head.xs-fh-head", ".xs .xs-go.ev-farm", ".xs-info.ev-farm .xs-info-go"]) expect(xp, sel).toContain(sel);
-    // the face the names ask for is the one the layout loads: Rubik, its heaviest weight here, its Arabic letters too
-    expect(css("../../app/[locale]/layout.tsx")).toMatch(/Rubik\(\{ subsets: \["latin", "arabic"\], weight: \["800", "900"\],[^}]*variable: "--cs-font-fh", preload: false \}\)/);
+    // the face the names ask for is the one the layout loads: Rubik, the variable face (every weight to 900 since
+    // 2026-12-20, when Experiences took the booking app's look), its Arabic letters too
+    expect(css("../../app/[locale]/layout.tsx")).toMatch(/Rubik\(\{ subsets: \["latin", "arabic"\], display: "swap", variable: "--cs-font-fh", preload: false \}\)/);
   });
   it("gives cream its contrast on rust and peach its own at the title's size, as the booking app's block says", () => {
     const lum = (hex: string) => {

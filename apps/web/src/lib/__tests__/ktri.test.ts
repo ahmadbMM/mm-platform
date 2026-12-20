@@ -435,8 +435,8 @@ describe("the KAUST Triathlon's look", () => {
     for (const t of ["--kt-blue: #1565B4", "--kt-blue-dk: #0D4B8C", "--kt-navy: #0F2540", "--kt-ink-2: #3C5470", "--kt-sky: #E6F1FB", "--kt-sky-2: #F5F9FD", "--kt-sea: #0E959A"]) expect(booking, t).toContain(t);
     for (const sel of [".sc-card.sc-ktri", ".sc-kt-scene", ".sc-kt-k", ".sc-kt-sbr", ".tk-card.ev-ktri", ".tk-kt-know", ".tk-kt-opt", ".tk-logo.tk-logo-ktri"]) expect(booking, sel).toContain(sel);
     for (const sel of [".xs-feat-card.xs-feat-kt", ".xs-kt-head", ".xs .xs-go.ev-ktri", ".xs-info.ev-ktri .xs-info-go"]) expect(xp, sel).toContain(sel);
-    // KAUST in Rubik's heaviest weight: the layout loads it
-    expect(css("../../app/[locale]/layout.tsx")).toMatch(/Rubik\(\{[^}]*weight: \["800", "900"\]/);
+    // KAUST in Rubik's heaviest weight: the layout loads the variable face, every weight to 900 (since 2026-12-20)
+    expect(css("../../app/[locale]/layout.tsx")).toMatch(/Rubik\(\{ subsets: \["latin", "arabic"\], display: "swap", variable: "--cs-font-fh", preload: false \}\)/);
   });
   it("has the booking app's mark", () => {
     expect(KTRI_MARK).toBe("/site/ktri-mark.svg");

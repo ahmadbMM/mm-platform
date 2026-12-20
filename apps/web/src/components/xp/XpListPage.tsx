@@ -20,6 +20,7 @@ import type { XpPage } from "@/lib/xp/load";
 import { xpDayLabel, xpOldAddress } from "@/lib/xp/session";
 import RiderScore from "@/components/care/RiderScore";
 import type { RiderScore as RiderScoreValue } from "@/lib/care";
+import XpAppHome, { type XpAppExtras } from "./XpAppHome";
 import XpCalendar from "./XpCalendar";
 import XpHero from "./XpHero";
 import XpList from "./XpList";
@@ -67,8 +68,11 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
   });
 }
 
-/** `score`: the live rider score (Care, 2026-12-03, W04), under the heading; Experiences hands it, Events does not. */
-export default function XpListPage({ xp, query, home = "/experiences", score = null }: { xp: XpPage; query: Query; home?: XpHome; score?: RiderScoreValue | null }) {
+/** `score`: the live rider score (Care, 2026-12-03, W04), under the heading; Experiences hands it, Events does not.
+ *  `app`: what the booking app's Home adds (XpAppHome.tsx: the greeting's name, the T100 countdown, the collection, the
+ *  survey). Given, /experiences with nothing narrowed is drawn as the app's Home (the owner, 2026-12-20); a kind, a day,
+ *  a month or a session named in the address, ?view=list, the calendar, and /events keep the list below. */
+export default function XpListPage({ xp, query, home = "/experiences", score = null, app = null }: { xp: XpPage; query: Query; home?: XpHome; score?: RiderScoreValue | null; app?: XpAppExtras | null }) {
   const ev = ID(query.ev), session = ID(query.session);
   const old = home === "/experiences" && (ev || session) ? xpOldAddress(xp.sessions, ev, session, xp.viewer) : null;
   if (old) redirect(old);
@@ -97,11 +101,15 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   const whatsapp = general.privateOn && general.privateText
     ? xpWhatsApp(S(xp.site.social.whatsapp) || (phone ? `https://wa.me/${phone}` : ""), xpPrivateMessage(locale, chosenName)) : "";
 
+  // ?view=list asks for the whole list as it was, and keeps it (the calendar's List, an old link)
+  const asApp = !!app && home === "/experiences" && q.view === "list" && query.view === undefined && !q.kind && !q.s && !q.day && !q.month;
+
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
-      <div className="xp-page xpl-page">
+      <div className={`xp-page xpl-page${asApp ? " xp-app-page" : ""}`}>
         <XpListNav picked={picked ? picked.href : null} chip={q.kind}>
           <div className="xp-col xpl-col">
+            {asApp && app ? <XpAppHome xp={xp} extras={app} title={tx("Experiences", "التجارب")} /> : (<>
             <header className="xpl-top">
               <h1>{tx("Experiences", "التجارب")}</h1>
               {mine && (
@@ -149,6 +157,8 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
                 <XpPane xp={xp} session={pane} />
               </div>
             )}
+
+            </>)}
 
             <div className="xpl-after">
               {learn && <LearnTeaser locale={locale} t={learn} place="experiences" />}
