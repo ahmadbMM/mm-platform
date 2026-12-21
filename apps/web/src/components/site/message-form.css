@@ -13,4 +13,4 @@ textarea.mf-input { min-height: 110px; resize: vertical; }
 .mf-done span { color: #57605a; font-size: 15px; line-height: 1.6; }
 .mf-done small { color: #57605a; font-size: 13px; }
 .mf-again { margin-top: 8px; cursor: pointer; border: 1px solid rgba(0, 0, 0, .2); background: #fff; border-radius: 999px; padding: 10px 20px; font-weight: 700; font-family: inherit; color: #1a1919; min-height: 44px; }
-@media (max-width: 760px) { .mf-fields { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .mf-fields { grid-template-columns: 1fr; } .mf-input { font-size: 16px; } } /* 16px on phones: iOS zooms the page into a smaller field */
