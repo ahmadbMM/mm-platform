@@ -59,6 +59,9 @@ html[dir="rtl"] .xa .bk-ic-flip { transform: scaleX(-1); }
 .xa-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 148px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px;
   margin: 0; padding: 18px 20px; padding-inline-end: 58px; border-radius: var(--xa-r-hero); background: var(--kb, #0B1B3F); color: var(--ko, #fff); box-shadow: var(--xa-pl-2); }
 .xa-hero-art { position: absolute; z-index: -1; inset: 0; background: var(--k-art); pointer-events: none; }
+/* the words one layer above the drawing, as they already paint: axe, inside the calendar's sticky pane (/events, a
+   computer), otherwise reads the paper behind the card for their background and reports white on paper (CI, 2026-12-21) */
+.xa-hero > :not(.xa-hero-art) { position: relative; z-index: 1; }
 .xa-hero-art::after { content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
 .xa .xa-hero-t { margin: 0; font-family: var(--xa-fh); font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: 0; color: inherit; overflow-wrap: anywhere;
