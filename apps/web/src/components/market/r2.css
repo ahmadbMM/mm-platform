@@ -20,7 +20,7 @@
 .mk-r2-view { flex: none; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--mk-well); }
 .mk-r2-view button { width: 44px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--mk-ink-3); cursor: pointer; }
 .mk-r2-view button[aria-pressed="true"] { background: #fff; color: var(--mk-ink); box-shadow: var(--mk-sh-1); }
-@media (max-width: 420px) { .mk-r2-view { display: none; } }
+@media (max-width: 479px) { .mk-r2-view { display: none; } }
 
 /* "Save this search" */
 .mk-r2-savesearch-wrap { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }

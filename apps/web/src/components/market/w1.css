@@ -29,6 +29,8 @@
 .mk-w1-bar .mk-field { flex-direction: row; }
 .mk-w1-bar .mk-field select { min-height: 44px; padding-block: 8px; padding-inline: 14px 30px; border-radius: 999px; font-size: 14px; font-weight: 600; background-position: right 12px center; }
 [dir="rtl"] .mk-w1-bar .mk-field select { background-position: left 12px center; }
+/* 16px on a phone, so iOS does not zoom the page when the city or the order is picked */
+@media (max-width: 599px) { .mk-w1-bar .mk-field select { font-size: 16px; } }
 /* the city pill: at the start (top right in Arabic), its pin inside it */
 .mk-w1-city { position: relative; flex: 1 1 auto; min-width: 116px; }
 .mk-w1-city > .mk-ic { position: absolute; inset-inline-start: 12px; inset-block-start: 14px; color: var(--mk-ink-3); pointer-events: none; }
