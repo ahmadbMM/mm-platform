@@ -6,6 +6,8 @@ import { test, expect } from '@playwright/test';
 test('the dial-code and nationality pickers search by name, English name or digits, and the form hears the pick', async ({ page }) => {
   await page.route(/supabase\.co|cloudflareinsights\.com/, (r) => r.abort());
   await page.goto('/saturday');
+  // the website's copy installs the search once its scripts are up (components/site/CountrySearch.tsx); the static page at once
+  await page.waitForFunction(() => [...document.querySelectorAll('style')].some((s) => s.textContent!.includes('.cpk-back')));
   await page.evaluate(() => {
     const seen: string[] = ((window as unknown as { _seen: string[] })._seen = []);
     for (const id of ['cc', 'nat']) {
