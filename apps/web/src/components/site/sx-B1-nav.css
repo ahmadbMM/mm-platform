@@ -7,6 +7,7 @@
 /* below 360px the globe leaves the bar (site.css) and the menu holds the languages instead: one Language row that opens */
 .mm-nav-sheet-lang { display: none; }
 @media (max-width: 359px) { .mm-nav-sheet-lang { display: block; } }
+@media (min-width: 360px) and (max-width: 419px) { .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-sheet-lang { display: block; } }
 .mm-nav-sheet-lang summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 14px 0; border-bottom: 1px solid rgba(255, 255, 255, .08); font-size: 22px; font-weight: 700; cursor: pointer; list-style: none; }
 .mm-nav-sheet-lang summary::-webkit-details-marker { display: none; }
 .mm-nav-sheet-lang summary bdi { font-size: 15px; font-weight: 500; color: rgba(251, 249, 244, .65); }

@@ -117,6 +117,13 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   .mm-nav-end { gap: 0; }
   .mm-lang { display: none; }
 }
+/* With the ticket icon as well, the Saved heart makes seven 44px icons: 410px of bar, so on a 360-411px phone the menu
+   button ran off the screen's edge. While the heart is in the bar the same compact bar starts below 420px. */
+@media (min-width: 360px) and (max-width: 419px) {
+  .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { gap: 8px; }
+  .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-end { gap: 0; }
+  .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-lang { display: none; }
+}
 
 /* ── Announcement bar ── */
 .mm-ann { background: #1a1919; color: #d5dbd6; font-size: 13px; display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; padding: 9px 16px; text-align: center; }
