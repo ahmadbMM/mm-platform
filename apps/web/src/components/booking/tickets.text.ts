@@ -22,7 +22,8 @@
 // sgMale, sgFemale, sgMixed, the booking app's own keys. Arena Heros (2026-10-28): athleteNumber, vlRaces wd/md,
 // vlTeamCode, vlWithPartner and vlPairWait as on Victory Lap, and the site's own ahTeamCode and ahHeat.
 // My Bookings after the research round (2026-11-10): qrLabel ticketQrLabel · details infoDetails · share tcShare ·
-// leaveWl leaveWlBtn · cxByYou/cxByUs/cancelled mrCxByYou/mrCxByUs/statusCancelled · mapsApple/mapsGoogle.
+// leaveWl leaveWlBtn · cxByYou/cxByUs/cancelled mrCxByYou/mrCxByUs/statusCancelled · mapsApple/mapsGoogle. The booking app's
+// ticket of 2026-12-20: confirmedSub commConfirmedSub · payPending pendingLabel · stOnBike/stComplete statusActive/statusDone · cm cmUnit · sizeWord sizeWord.
 export const T = {
   en: {
     queueNumber: "Queue number",
@@ -41,6 +42,12 @@ export const T = {
     underReview: "Reserved - the rider list is being finalised",
     underReviewNb: "Reserved - the participant list is being finalised",
     confirmed: "Your place is confirmed",
+    confirmedSub: "Show this code at the gathering point when you arrive.",
+    payPending: "Pending",
+    stOnBike: "On bike",
+    stComplete: "Complete",
+    cm: "cm",
+    sizeWord: "Size",
     pending: "Reserved. Waiting for confirmation.",
     waitlistCue: "On the waitlist.",
     riders: "Riders",
@@ -308,6 +315,12 @@ export const T = {
     underReview: "تم الحجز - يجري إعداد قائمة المشاركين",
     underReviewNb: "تم الحجز - يجري إعداد قائمة المشاركين",
     confirmed: "تم تأكيد مقعدك",
+    confirmedSub: "اعرض هذا الرمز عند الوصول إلى نقطة التجمع.",
+    payPending: "غير مدفوع",
+    stOnBike: "على الدراجة",
+    stComplete: "مكتمل",
+    cm: "سم",
+    sizeWord: "المقاس",
     pending: "تم الحجز، بانتظار التأكيد.",
     waitlistCue: "على قائمة الانتظار.",
     riders: "الركّاب",

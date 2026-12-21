@@ -297,7 +297,7 @@ describe("a KAUST Triathlon ticket (My Account)", () => {
   it("wears its look: the mark, when to report, the race and Change, the gate pass, Free, cancel only", () => {
     const html = card([ticketRow({ ...base, tri_race: "spr", race_reg: "yes" })!]);
     expect(html).toMatch(/^<article class="tk-card ev-ktri/);
-    expect(html).toContain(`<span class="tk-logo tk-logo-ktri" aria-hidden="true"><img src="${KTRI_MARK}"`);
+    expect(html).toContain(`<span class="tk-logo" aria-hidden="true"><img class="tk-logo-ktri" src="${KTRI_MARK}"`);
     expect(html).toContain('<span class="tk-kt-k">Report</span><span class="tk-kt-v">6 AM · KAUST Urban Beach</span>');
     expect(html).toContain("<b>Sprint</b> · <bdi>Starts 7:30 AM</bdi>");
     expect(html).toContain('<span class="tk-kt-k">Gate pass</span>');
@@ -305,7 +305,7 @@ describe("a KAUST Triathlon ticket (My Account)", () => {
     expect(html).not.toContain("Your bike");
     expect(html).not.toContain("Bike collection");
     expect(html).toContain("You told us you registered on the KAUST Triathlon website.");
-    expect(html).toMatch(/<div class="tk-total"><span>Total<\/span><strong>Free<\/strong>/);
+    expect(html).toMatch(/<div class="tk-total"><span class="tk-total-k">Total<\/span><strong>Free<\/strong>/);
     expect(html).not.toContain("tk-rider-pay"); // no price of 0 for the participant
     expect(html).not.toMatch(/>Edit<|>Reschedule</);
   });

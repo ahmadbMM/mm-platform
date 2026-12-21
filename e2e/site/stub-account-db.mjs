@@ -324,6 +324,7 @@ function xpScene() {
   return s;
 }
 const sessionsNow = () => {
+  if (st.tix) return st.tix; // POST /__tix: the sessions given, alone
   const list = SESSIONS();
   // with the manage scene's two nights as well: the site keeps the sessions ahead for a minute, and the Reschedule test
   // that follows (manage.spec.ts) must find its nights in a list first read here
@@ -687,6 +688,11 @@ createServer((req, res) => {
       let scene = "";
       try { scene = raw ? JSON.parse(raw).scene ?? "" : ""; } catch { scene = ""; }
       st = scene === "manage" ? manageScene() : scene === "xp" ? xpScene() : fresh();
+      return send(res, 200, { ok: true });
+    }
+    // POST /__tix {sessions, bookings}: these sessions and bookings alone (the ticket look compared with the booking app's)
+    if (url.pathname === "/__tix") {
+      try { const o = JSON.parse(raw || "{}"); st = fresh(); st.tix = o.sessions || []; st.bookings = o.bookings || []; st.lockers = []; } catch { /* as it was */ }
       return send(res, 200, { ok: true });
     }
     if (url.pathname === "/__scene") { try { Object.assign(st.scene, JSON.parse(raw || "{}")); } catch { /* the scene as it was */ } return send(res, 200, st.scene); }

@@ -36,7 +36,6 @@
   "Add parts (optional)": "पार्टपुर्जा थप्नुहोस् (वैकल्पिक)",
   "Add the pickup address.": "लिन आउने ठेगाना थप्नुहोस्।",
   "Add to Google Wallet": "Google Wallet मा थप्नुहोस्",
-  "Adding…": "थपिँदैछ…",
   "Age": "उमेर",
   "Al-Balad heritage ride": "अल-बलद सम्पदा राइड",
   "All": "सबै",
@@ -771,7 +770,6 @@
   "The most bike per riyal in our road range.": "हाम्रो रोड शृङ्खलामा हरेक रियालको सबैभन्दा बढी मोल दिने साइकल।",
   "The next rides open soon - follow us for the dates.": "आगामी राइडहरू चाँडै खुल्नेछन् — मितिहरूका लागि हामीलाई फलो गर्नुहोस्।",
   "The page you're looking for doesn't exist or has moved.": "तपाईंले खोजेको पृष्ठ छैन वा अन्यत्र सारिएको छ।",
-  "The pass could not be made. Try again in a moment.": "पास बनाउन सकिएन। केही क्षणमा फेरि प्रयास गर्नुहोस्।",
   "The right bike is the one that suits where you actually ride.\n\n## Road\nLight and fast on smooth tarmac - made for longer rides along the coast and on the circuit.\n\n## Hybrid\nAn upright, comfortable position for city streets and relaxed rides. A good first bike for most riders.\n\n## Mountain\nWider tyres and suspension for gravel, sand and rough tracks.\n\n## Not sure yet?\nTry them first: Road, Hybrid and Mountain bikes are all in the rental fleet on our evening sessions at the Corniche Circuit. Or visit the store and we'll help you choose.": "सही साइकल त्यही हो, जुन तपाईं वास्तवमा जहाँ चलाउनुहुन्छ, त्यहाँका लागि उपयुक्त हुन्छ।\n\n## रोड\nचिल्लो पिच सडकमा हल्का र छिटो — तटको किनारै-किनार र सर्किटमा लामा राइडका लागि बनेको।\n\n## हाइब्रिड\nसहरका सडक र आरामदायी राइडका लागि सिधा र सहज बसाइ। धेरैजसो राइडरका लागि राम्रो पहिलो साइकल।\n\n## माउन्टेन\nग्राभेल, बालुवा र खाल्डाखुल्डी बाटोका लागि फराकिला टायर र सस्पेन्सन।\n\n## अझै निश्चित हुनुहुन्न?\nपहिले चलाएर हेर्नुहोस्: कोर्निश सर्किटमा हुने हाम्रा साँझका सेसनहरूको भाडाको फ्लिटमा रोड, हाइब्रिड र माउन्टेन तीनै थरी साइकल छन्। वा स्टोरमा आउनुहोस्, छनोटमा हामी सहयोग गर्छौं।",
   "The store": "स्टोर",
   "The store team in Jeddah replies Saturday to Thursday, 2pm to 10pm.": "जेद्दाको स्टोर टोलीले शनिबारदेखि बिहीबारसम्म, दिउँसो 2 बजेदेखि राति 10 बजेसम्म जवाफ दिन्छ।",
@@ -2120,7 +2118,6 @@
   "Second half": "दोस्रो आधा",
   "Time at this point": "यस बिन्दुमा समय",
   "Bib number": "बिब नम्बर",
-  "Transition {0}": "ट्रान्जिसन {0}",
   "Summer Splash Finisher": "Summer Splash फिनिसर",
   "Finished Summer Splash Jeddah 2026": "Summer Splash Jeddah 2026 पूरा गर्नुभयो",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "Summer Splash Jeddah 2026 को 5 किमी वा 2 किमी दौड पूरा गरेकोमा। हाम्रो टोलीले तपाईंको दौडको नतिजा तपाईंको खातासँग जोडेपछि दिइन्छ।",
@@ -2177,5 +2174,11 @@
   "We could not find this sign-up. The link may be incomplete.": "हामीले यो साइन अप भेटाउन सकेनौं। लिंक अधुरो हुन सक्छ।",
   "You have a sign-up from {0}.": "तपाईंको {0} को एउटा साइन अप छ।",
   "Your sign-up": "तपाईंको साइन अप",
-  "{0}, your sign-up": "{0}, तपाईंको साइन अप"
+  "{0}, your sign-up": "{0}, तपाईंको साइन अप",
+  "Add to Apple Wallet": "Apple Wallet मा थप्नुहोस्",
+  "Complete": "पूरा",
+  "Could not create the Wallet pass.": "Wallet पास बनाउन सकिएन।",
+  "On bike": "साइकलमा",
+  "Preparing pass…": "पास तयार हुँदैछ…",
+  "Show this code at the gathering point when you arrive.": "आइपुग्दा यो कोड भेट्ने ठाउँमा देखाउनुहोस्।"
 }

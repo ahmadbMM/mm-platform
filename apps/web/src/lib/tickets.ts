@@ -33,6 +33,9 @@ export type TicketRow = {
   waitlistNum: number | null; approval: string | null; price: number; paid: boolean; name: string; type: string;
   /** The bike size staff or the rider set (queue_entries.size), when the read carries one: a KAUST Triathlon rental says it. */
   size?: string;
+  /** The rider's height in cm (queue_entries.height), when the read carries one: the circuit's ticket says it with the bike
+   *  type and the size that suits it, as the booking app's _osdFitTxt (2026-12-20). */
+  height?: number;
   /** How the desk or the wallet took it, and how much of it the wallet holds (rentals 20261103140000). */
   payMethod?: string | null; walletPaid?: number;
   /** The desk's check-in and return (ISO), the minutes it timed on the bike, and the bike handed over. */
@@ -240,6 +243,7 @@ export function ticketRow(r: Row): TicketRow | null {
     waitlistNum: N(r.waitlist_num), approval: S(r.approval) || null, price: N(r.price) ?? 0, paid: r.paid === true, payMethod: S(r.pay_method) || null, walletPaid: N(r.wallet_paid) ?? 0,
     name: S(r.name), type: S(r.type_preference),
     ...(/^[A-Za-z0-9 .-]{1,12}$/.test(S(r.size).trim()) ? { size: S(r.size).trim() } : {}),
+    ...((N(r.height) ?? 0) >= 50 && (N(r.height) ?? 0) <= 250 ? { height: N(r.height) as number } : {}),
     // the Blood Donation event: a visitor, and the club or community they gave (rentals 20261105140000, 20261105150000)
     ...(r.blood_role === "visitor" ? { bloodVisitor: true } : {}), ...(S(r.blood_club) ? { bloodClub: S(r.blood_club) } : {}),
     ...(S(r.led_at) ? { ledAt: S(r.led_at) } : {}), // the ride's lead, as staff marked it on Bookings (2026-11-06)
@@ -831,7 +835,7 @@ export function ticketStages(rows: TicketRow[], bikes: boolean, bikeName: string
   const hm = (iso: string | undefined) => {
     if (!iso) return "";
     try {
-      return new Intl.DateTimeFormat(locale === "en" ? "en-US" : intlOf(locale), { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+      return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(new Date(iso)); // as the booking app writes it (its en-GB): 18:23
     } catch { return ""; }
   };
   const handed = rows.some((r) => !!r.bikeId); // a bike the public key cannot name still counts

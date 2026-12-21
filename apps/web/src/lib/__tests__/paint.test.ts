@@ -273,12 +273,14 @@ describe("a Tee Painting Workshop ticket (My Account)", () => {
   it("wears its look: the mark, what it is, Red Mug Caffe and its map, its price and total, never how or where to pay", () => {
     const html = card([ticketRow(base)!]);
     expect(html).toMatch(/^<article class="tk-card ev-paint/);
-    expect(html).toContain(`<span class="tk-logo tk-logo-paint" aria-hidden="true"><img src="${PAINT_MARK}"`);
+    expect(html).toContain('<span class="tk-logo" aria-hidden="true"><img class="tk-logo-paint" src="/site/tk/paint-mark.svg"');
     expect(html).toContain('<div class="tk-tp-know"><p><span class="tk-tp-k">What</span><span class="tk-tp-v">Paint and colour your own MicroMobility T-shirt</span></p></div>');
     expect(html).toContain("Red Mug Caffe");
     expect(html).toContain(`href="${MAP}"`);
-    expect(html).toMatch(/<div class="tk-total"><span>Total<\/span><strong><bdi class="tk-amt" dir="ltr">.*?SAR<\/span> 130<\/bdi><\/strong>/);
-    expect(html).not.toContain(TICKET.en.payDue); // no "Pay at the booth"
+    expect(html).toMatch(/<div class="tk-total"><span class="tk-total-k">Total<\/span><strong><bdi class="tk-amt" dir="ltr">.*?SAR<\/span> 130<\/bdi><\/strong>/);
+    // "Pending", never "Pay at the booth": how it is paid is told later (the booking app's _payWord for the workshop, 2026-12-20)
+    expect(html).toContain(`<span class="tk-pay due"><span class="dot" aria-hidden="true"></span>${TICKET.en.payPending}</span>`);
+    expect(html).not.toContain(TICKET.en.payDue);
     expect(html).not.toMatch(/tk-wallet|Wallet|bank transfer|receipt/i); // no Wallet switch, no pass, no transfer
     expect(html).not.toMatch(/>Edit<|>Reschedule</);
     // its calendar entry says Red Mug Caffe

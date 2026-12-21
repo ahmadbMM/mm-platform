@@ -221,7 +221,7 @@ describe("a session's venue on Instagram (bike_slots._ig)", () => {
     };
     it("links the venue's Instagram under the place, in a new tab, named for a screen reader", () => {
       const html = card(rows);
-      expect(html).toMatch(/<span class="tk-venue">Little Farmhouse, Dhahban<\/span><\/p><p class="tk-ig-row"><a class="tk-ig" href="https:\/\/www\.instagram\.com\/thefarmhouse\.jed" target="_blank" rel="noopener noreferrer" aria-label="Instagram @thefarmhouse\.jed"><svg [^>]*aria-hidden="true"[^>]*><path d="M12 2\.2[^"]*"><\/path><\/svg><bdi dir="ltr">@thefarmhouse\.jed<\/bdi><\/a><\/p>/);
+      expect(html).toMatch(/<span class="tk-venue">Little Farmhouse, Dhahban<\/span><\/p><p class="tk-ig-row"><a class="tk-ig" href="https:\/\/www\.instagram\.com\/thefarmhouse\.jed" target="_blank" rel="noopener noreferrer" aria-label="Instagram @thefarmhouse\.jed"><svg [^>]*aria-hidden="true"[^>]*><rect [^>]*><\/rect><circle [^>]*><\/circle><circle [^>]*><\/circle><\/svg><bdi dir="ltr">@thefarmhouse\.jed<\/bdi><\/a><\/p>/);
       expect(card(rows, { ar: true })).toContain('aria-label="إنستغرام @thefarmhouse.jed"');
       expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
     });

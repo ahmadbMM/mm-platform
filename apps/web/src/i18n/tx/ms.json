@@ -36,7 +36,6 @@
   "Add parts (optional)": "Tambah alat ganti (pilihan)",
   "Add the pickup address.": "Masukkan alamat pengambilan.",
   "Add to Google Wallet": "Tambah ke Google Wallet",
-  "Adding…": "Menambah…",
   "Age": "Umur",
   "Al-Balad heritage ride": "Kayuhan warisan Al-Balad",
   "All": "Semua",
@@ -771,7 +770,6 @@
   "The most bike per riyal in our road range.": "Nilai terbaik bagi setiap riyal dalam rangkaian basikal jalan raya kami.",
   "The next rides open soon - follow us for the dates.": "Kayuhan seterusnya akan dibuka tidak lama lagi – ikuti kami untuk mengetahui tarikhnya.",
   "The page you're looking for doesn't exist or has moved.": "Halaman yang anda cari tidak wujud atau telah dipindahkan.",
-  "The pass could not be made. Try again in a moment.": "Pas tidak dapat dibuat. Cuba lagi sebentar nanti.",
   "The right bike is the one that suits where you actually ride.\n\n## Road\nLight and fast on smooth tarmac - made for longer rides along the coast and on the circuit.\n\n## Hybrid\nAn upright, comfortable position for city streets and relaxed rides. A good first bike for most riders.\n\n## Mountain\nWider tyres and suspension for gravel, sand and rough tracks.\n\n## Not sure yet?\nTry them first: Road, Hybrid and Mountain bikes are all in the rental fleet on our evening sessions at the Corniche Circuit. Or visit the store and we'll help you choose.": "Basikal yang tepat ialah basikal yang sesuai dengan tempat anda benar-benar berkayuh.\n\n## Jalan raya\nRingan dan laju di atas jalan berturap yang licin – dibuat untuk kayuhan lebih jauh di sepanjang pantai dan di litar.\n\n## Hibrid\nPosisi tegak dan selesa untuk jalan-jalan bandar dan kayuhan santai. Basikal pertama yang baik untuk kebanyakan penunggang.\n\n## Gunung\nTayar lebih lebar dan suspensi untuk kelikir, pasir dan trek kasar.\n\n## Masih belum pasti?\nCuba dahulu: basikal jalan raya, hibrid dan gunung semuanya ada dalam armada sewaan semasa sesi malam kami di Litar Corniche. Atau kunjungi kedai kami dan kami akan membantu anda memilih.",
   "The store": "Kedai",
   "The store team in Jeddah replies Saturday to Thursday, 2pm to 10pm.": "Pasukan kedai di Jeddah membalas dari Sabtu hingga Khamis, 2.00 petang hingga 10.00 malam.",
@@ -2120,7 +2118,6 @@
   "Second half": "Separuh kedua",
   "Time at this point": "Masa di titik ini",
   "Bib number": "Nombor bib",
-  "Transition {0}": "Peralihan {0}",
   "Summer Splash Finisher": "Penamat Summer Splash",
   "Finished Summer Splash Jeddah 2026": "Menamatkan Summer Splash Jeddah 2026",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "Kerana menamatkan Summer Splash Jeddah 2026, acara 5 km atau 2 km. Diberikan apabila pasukan kami memautkan keputusan perlumbaan anda kepada akaun anda.",
@@ -2177,5 +2174,11 @@
   "We could not find this sign-up. The link may be incomplete.": "Kami tidak dapat menemui pendaftaran ini. Pautan mungkin tidak lengkap.",
   "You have a sign-up from {0}.": "Anda mempunyai pendaftaran dari {0}.",
   "Your sign-up": "Pendaftaran anda",
-  "{0}, your sign-up": "{0}, pendaftaran anda"
+  "{0}, your sign-up": "{0}, pendaftaran anda",
+  "Add to Apple Wallet": "Tambah ke Apple Wallet",
+  "Complete": "Selesai",
+  "Could not create the Wallet pass.": "Tidak dapat membuat pas Wallet.",
+  "On bike": "Sedang berkayuh",
+  "Preparing pass…": "Menyediakan pas…",
+  "Show this code at the gathering point when you arrive.": "Tunjukkan kod ini di tempat berkumpul apabila anda tiba."
 }

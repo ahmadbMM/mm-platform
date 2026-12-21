@@ -1,14 +1,17 @@
 import qrcode from "qrcode-generator";
 import QrCanvas from "./QrCanvas";
-import { QR_DARK, QR_INK, type QrTone } from "@/lib/qr-paint";
+import { QR_DARK, QR_INK, QR_TICKET_DARK, qrTicketEyes, qrTicketRects, type QrTone } from "@/lib/qr-paint";
 
 // A ticket's code: the booking app's own payload (lib/tickets.ts bookingRef), in the box the booking
 // app draws. The server works the code out once and draws it as an svg, which is what shows until
 // the browser has painted the same modules on a canvas (QrCanvas.tsx; the library never reaches the
 // browser, only the modules do): the svg is the code with no script, or before the page has woken.
 // tone: the booking's money (lib/tickets.ts qrTone): green once paid, orange once checked in and still owing.
-export default function Qr({ payload, size = 120, label, tone = null }: { payload: string; size?: number; label: string; tone?: QrTone | null }) {
-  const ink = tone ? QR_INK[tone] : QR_DARK;
+export default function Qr({ payload, size = 120, label, tone = null, look = "plain" }: { payload: string; size?: number; label: string; tone?: QrTone | null;
+  /** "ticket": the booking app's ticket code (2026-12-20): a quiet zone of four modules inside the 6px pad, its ink #0b2018 and
+   *  rounded finder eyes (lib/qr-paint.ts paintTicketQr); the tile is size + 12 px, as ever. */
+  look?: "plain" | "ticket" }) {
+  const ink = tone ? QR_INK[tone] : look === "ticket" ? QR_TICKET_DARK : QR_DARK;
   const qr = qrcode(0, "M");
   qr.addData(payload);
   qr.make();
@@ -40,11 +43,22 @@ export default function Qr({ payload, size = 120, label, tone = null }: { payloa
   // Its corner follows the night ticket's tile, rounded at 10px, which would clip a tighter one.
   return (
     <span className="tk-qr" data-tone={tone ?? undefined}>
-      <svg role="img" aria-label={label} width={size + 12} height={size + 12} viewBox={`${-m} ${-m} ${n + 2 * m} ${n + 2 * m}`} shapeRendering="crispEdges">
-        <rect x={-m} y={-m} width={n + 2 * m} height={n + 2 * m} fill="#fff" />
-        <path d={d} fill={ink} />
-      </svg>
-      <QrCanvas n={n} bits={bits} label={label} ink={ink} />
+      {look === "ticket" ? (() => {
+        const T = size + 12;
+        return (
+          <svg role="img" aria-label={label} width={T} height={T} viewBox={`0 0 ${T} ${T}`}>
+            <rect width={T} height={T} fill="#fff" />
+            <path d={qrTicketRects(n, bits, T, 6, false).map(([x, y, w, h]) => `M${x.toFixed(2)} ${y.toFixed(2)}h${w.toFixed(2)}v${h.toFixed(2)}h${(-w).toFixed(2)}z`).join("")} fill={ink} shapeRendering="crispEdges" />
+            {qrTicketEyes(n, T, 6, false).map(([x, y, w, r, dark], i) => <rect key={i} x={x.toFixed(2)} y={y.toFixed(2)} width={w.toFixed(2)} height={w.toFixed(2)} rx={r.toFixed(2)} fill={dark ? ink : "#fff"} />)}
+          </svg>
+        );
+      })() : (
+        <svg role="img" aria-label={label} width={size + 12} height={size + 12} viewBox={`${-m} ${-m} ${n + 2 * m} ${n + 2 * m}`} shapeRendering="crispEdges">
+          <rect x={-m} y={-m} width={n + 2 * m} height={n + 2 * m} fill="#fff" />
+          <path d={d} fill={ink} />
+        </svg>
+      )}
+      <QrCanvas n={n} bits={bits} label={label} ink={ink} look={look} />
       <svg className="tk-qr-live" aria-hidden="true" focusable="false" viewBox="0 0 100 100" preserveAspectRatio="none">
         <rect x="1.5" y="1.5" width="97" height="97" rx="6" pathLength={100} fill="none" stroke="#077a4b" strokeWidth={Math.round(30000 / (size + 12)) / 100} strokeLinecap="round" />
       </svg>

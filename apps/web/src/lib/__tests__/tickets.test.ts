@@ -10,7 +10,7 @@ import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { loadAddonItems } from "../ticket-addons";
 import { vlDivName } from "../vlap";
 import { bfFor, bfForRows, bfIn, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
-import { QR_DARK, QR_INK } from "../qr-paint";
+import { QR_INK, QR_TICKET_DARK } from "../qr-paint";
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
@@ -258,13 +258,13 @@ describe("the ride night", () => {
     expect(at([{}]).cur).toBe(0);
     const inn = at([{ status: "active", checkedInAt: "2099-03-01T17:40:00Z" }]);
     expect(inn.cur).toBe(1);
-    expect(inn.stages[1].sub).toBe("8:40 PM");
+    expect(inn.stages[1].sub).toBe("20:40"); // as the booking app writes it (en-GB)
     expect(at([{ status: "active", bikeId: "b1" }], true, "B-12").stages[2]).toEqual({ key: "bike", on: true, sub: "B-12" });
     expect(at([{ status: "active", bikeId: "b1" }]).stages[2].on).toBe(true); // a bike the site cannot name still counts
     const done = at([{ status: "done", bikeId: "b1", checkedOutAt: "2099-03-01T19:05:00Z" }], true, "B-12");
     expect(done.cur).toBe(3);
     expect(done.stages[2].sub).toBe("");
-    expect(done.stages[3].sub).toBe("10:05 PM");
+    expect(done.stages[3].sub).toBe("22:05");
     expect(at([{}], false).stages.map((x) => x.key)).toEqual(["booked", "in", "done"]);
   });
   it("keeps tonight's finished ride, and nothing still ahead", () => {
@@ -831,15 +831,15 @@ describe("a yoga ticket (ride_kind 'yoga', 2026-11-12)", () => {
   it("draws the Sunset Hatha ticket: the mark, a start and an end at SILKDEER, who leads it, the level and what to bring, Free", () => {
     const html = card([at()]);
     expect(html).toContain("tk-card ev-yoga tk-live");
-    expect(html).toContain('src="/site/yoga-mark.svg"');
+    expect(html).toContain('src="/site/tk/yoga-mark.svg"'); // the booking app's mark of today
     expect(html).toContain("Queue number");
-    expect(html).toMatch(/<bdi dir="ltr" translate="no">4 PM – 5:30 PM<\/bdi>/);
+    expect(html).toMatch(/<bdi dir="ltr" translate="no">4 PM - 5:30 PM<\/bdi>/);
     expect(html).toContain('<span class="tk-venue">SILKDEER</span>');
     expect(html).toContain('<p><span class="tk-yg-k">Led by</span><span class="tk-yg-v">Jassim Alsaady</span></p>');
     expect(html).toContain('<span class="tk-yg-k">Level</span><span class="tk-yg-v">All levels, no yoga experience needed</span>');
     expect(html).toContain('<span class="tk-yg-k">Bring</span><span class="tk-yg-v">Your yoga mat, and wear comfortable clothing</span>');
     // a free place: Free for its total, never a price of 0 for each participant
-    expect(html).toMatch(/class="tk-total"><span>Total<\/span><strong>Free<\/strong>/);
+    expect(html).toMatch(/class="tk-total"><span class="tk-total-k">Total<\/span><strong>Free<\/strong>/);
     expect(html).not.toContain("tk-rider-pay");
     expect(html).not.toContain("Riders"); // a ticket for one has no party heading (bk9): its number is said once
     // no bike anywhere in what it says (its markup's class names aside), nor in its calendar entry
@@ -1072,7 +1072,7 @@ describe("the code's colour says paid or owed", () => {
   });
 
   it("paints the corner code and the day's big one in that ink", () => {
-    expect(ink(card([row({ status: "waiting" })]))).toBe(QR_DARK);
+    expect(ink(card([row({ status: "waiting" })]))).toBe(QR_TICKET_DARK); // the ticket's own ink, as the booking app draws it
     const due = card([row({ status: "active" })]);
     expect(due).toContain('data-tone="due"');
     expect(ink(due)).toBe(QR_INK.due);

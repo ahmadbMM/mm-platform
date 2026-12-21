@@ -36,7 +36,6 @@
   "Add parts (optional)": "Adicionar peças (opcional)",
   "Add the pickup address.": "Informe o endereço de coleta.",
   "Add to Google Wallet": "Adicionar ao Google Wallet",
-  "Adding…": "Adicionando…",
   "Age": "Idade",
   "Al-Balad heritage ride": "Passeio histórico por Al-Balad",
   "All": "Tudo",
@@ -771,7 +770,6 @@
   "The most bike per riyal in our road range.": "A que mais entrega por cada rial na nossa linha speed.",
   "The next rides open soon - follow us for the dates.": "Os próximos passeios abrem em breve — siga-nos para saber as datas.",
   "The page you're looking for doesn't exist or has moved.": "A página que você procura não existe ou foi movida.",
-  "The pass could not be made. Try again in a moment.": "Não foi possível criar o passe. Tente novamente em instantes.",
   "The right bike is the one that suits where you actually ride.\n\n## Road\nLight and fast on smooth tarmac - made for longer rides along the coast and on the circuit.\n\n## Hybrid\nAn upright, comfortable position for city streets and relaxed rides. A good first bike for most riders.\n\n## Mountain\nWider tyres and suspension for gravel, sand and rough tracks.\n\n## Not sure yet?\nTry them first: Road, Hybrid and Mountain bikes are all in the rental fleet on our evening sessions at the Corniche Circuit. Or visit the store and we'll help you choose.": "A bicicleta certa é a que combina com os lugares onde você realmente pedala.\n\n## Speed\nLeve e rápida no asfalto liso — feita para passeios mais longos pela costa e no circuito.\n\n## Híbrida\nUma posição ereta e confortável para as ruas da cidade e passeios tranquilos. Uma boa primeira bicicleta para a maioria dos ciclistas.\n\n## Mountain bike\nPneus mais largos e suspensão para cascalho, areia e trilhas irregulares.\n\n## Ainda em dúvida?\nExperimente antes: bicicletas speed, híbridas e mountain bikes estão todas na frota de aluguel das nossas sessões noturnas no Circuito da Corniche. Ou visite a loja e ajudamos você a escolher.",
   "The store": "A loja",
   "The store team in Jeddah replies Saturday to Thursday, 2pm to 10pm.": "A equipe da loja em Jeddah responde de sábado a quinta, das 14h às 22h.",
@@ -2120,7 +2118,6 @@
   "Second half": "Segunda metade",
   "Time at this point": "Tempo neste ponto",
   "Bib number": "Dorsal",
-  "Transition {0}": "Transição {0}",
   "Summer Splash Finisher": "Finisher do Summer Splash",
   "Finished Summer Splash Jeddah 2026": "Concluiu o Summer Splash Jeddah 2026",
   "For finishing Summer Splash Jeddah 2026, the 5 KM or the 2 KM. Given when our team links your race result to your account.": "Por concluir o Summer Splash Jeddah 2026, nos 5 km ou nos 2 km. Atribuído quando nossa equipe vincula o resultado da sua prova à sua conta.",
@@ -2177,5 +2174,11 @@
   "We could not find this sign-up. The link may be incomplete.": "Não encontramos esta inscrição. O link pode estar incompleto.",
   "You have a sign-up from {0}.": "Você tem uma inscrição de {0}.",
   "Your sign-up": "Sua inscrição",
-  "{0}, your sign-up": "{0}, sua inscrição"
+  "{0}, your sign-up": "{0}, sua inscrição",
+  "Add to Apple Wallet": "Adicionar à Apple Wallet",
+  "Complete": "Concluído",
+  "Could not create the Wallet pass.": "Não foi possível criar o passe da Wallet.",
+  "On bike": "Pedalando",
+  "Preparing pass…": "Preparando o passe…",
+  "Show this code at the gathering point when you arrive.": "Mostre este código no ponto de encontro quando chegar."
 }

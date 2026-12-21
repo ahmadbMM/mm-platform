@@ -65,8 +65,8 @@ test.describe("with the switch on", () => {
     // never a number of people or a place in a line on a row
     await expect(night.locator("summary")).not.toContainText(/#|\bgoing\b|spots?/i);
 
-    // XF15: the day words, on the whole ticket and on each row
-    await expect(grid(page).locator("> article.tk-card .tk-when-d .tk-dw")).toHaveText("In 2 days");
+    // XF15: the day words on each row; the ticket itself says Today and Tomorrow only, as the booking app's (2026-12-20)
+    await expect(grid(page).locator("> article.tk-card .tk-when-d .tk-dw")).toHaveCount(0);
     await expect(night.locator("summary .xpt-soon")).toHaveText("In 5 days");
     await expect(yoga.locator("summary .xpt-soon")).toHaveText("In 7 days");
 
@@ -87,7 +87,7 @@ test.describe("with the switch on", () => {
     await expect(ticket).toBeVisible();
     await expect(page.locator("dialog[open]")).toHaveCount(0);
     await expect(ticket.locator(".tk-num")).toContainText("#11");
-    await expect(ticket.locator(".tk-when-d .tk-dw")).toHaveText("In 5 days");
+    await expect(ticket.locator(".tk-when-d .tk-dw")).toHaveCount(0);
     await expect(ticket.getByRole("button", { name: "More" })).toBeVisible(); // Cancel is in its pop-up (bk9)
     const row = (await night.locator("summary").boundingBox())!, card = (await ticket.boundingBox())!;
     expect(card.y).toBeGreaterThanOrEqual(row.y + row.height);
@@ -153,7 +153,7 @@ test.describe("with the switch on", () => {
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     expect(await kinds(page)).toEqual(["ticket", "الورشة", "خزائنك", "row", "row", "التطوع", "cancelled"]);
     // two days is its own word, 3 to 10 take the plural
-    await expect(grid(page).locator("> article.tk-card .tk-when-d .tk-dw")).toHaveText("بعد يومين");
+    await expect(grid(page).locator("> article.tk-card .tk-when-d .tk-dw")).toHaveCount(0);
     await expect(rows(page).nth(0).locator("summary .xpt-soon")).toHaveText("بعد 5 أيام");
     await expect(rows(page).nth(1).locator("summary .xpt-soon")).toHaveText("بعد 7 أيام");
     await expect(rows(page).nth(0).locator("summary .xp-status")).toHaveText("محجوز");
