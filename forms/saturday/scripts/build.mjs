@@ -3,7 +3,7 @@
 // Usage: npm run build (in forms/saturday). Never edit src/page.html (or the website's copy) by hand.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ACCOUNT_JS, writeAccountForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, COUNTRY_SEARCH_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
 import { emitSite } from '../../shared/site-form.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -21,6 +21,7 @@ sameNoticeAsSite(SHARED, 'saturday'); // the notice the website shows, never an 
 // The account step every account form shares (forms/shared/account.js), inlined before the page's script;
 // the website's Learn to ride form gets the same file as apps/web/src/lib/account-shared.ts.
 writeAccountForWeb();
+writeCountrySearchForWeb();
 
 // Every language carries every string the page shows, with the same {placeholders}, and nothing it does not.
 // The page's strings: data-t in the page, and in the script tr("..."), the messages kept as keys
@@ -86,7 +87,7 @@ html = html.replace(/(src|href)="([^"]+\.(png|svg|webp))"/g, (m, attr, file, ext
 html = html.replace('<link rel="stylesheet" href="styles.css">',
   () => '<meta name="robots" content="noindex">\n<link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">\n<style>\n' + css + '\n</style>');
 html = html.replace('<script src="shared.js"></script>\n<script src="i18n.js"></script>\n<script src="app.js"></script>',
-  () => '<script>\n' + shared + '\n' + i18n + '\n' + ACCOUNT_JS + '\n</script>\n<script>\n' + js + '\n</script>');
+  () => '<script>\n' + shared + '\n' + i18n + '\n' + ACCOUNT_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
 if (/href="styles\.css"|src="(app|i18n|shared)\.js"/.test(html)) { console.error('could not inline the styles or scripts'); process.exit(1); }
 new Function(js); new Function(i18n); // syntax
 writeFileSync(resolve(root, 'src/page.html'), html);

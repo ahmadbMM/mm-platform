@@ -8,6 +8,19 @@ const here = import.meta.dirname;
 export const ACCOUNT_JS = readFileSync(resolve(here, 'account.js'), 'utf8');
 new Function(ACCOUNT_JS + ';return MMAccount;')(); // it parses, and names MMAccount
 
+// The search in the country pickers (forms/shared/country-search.js): what the static pages inline, installed with the
+// booking app's dial codes when the page has them (shared.js), and the website's copy of it (lib/country-search-shared.ts).
+const CS_SRC = readFileSync(resolve(here, 'country-search.js'), 'utf8');
+new Function(CS_SRC + ';return MMCountrySearch.install;')(); // it parses, and names MMCountrySearch
+export const COUNTRY_SEARCH_JS = CS_SRC + '\nMMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES || []);\n';
+export function writeCountrySearchForWeb() {
+  writeFileSync(resolve(here, '../../apps/web/src/lib/country-search-shared.ts'),
+    '/* eslint-disable */\n// @ts-nocheck\n' +
+    '// GENERATED from forms/shared/country-search.js by `npm run build` in any form. Do not edit here: change\n' +
+    '// forms/shared/country-search.js, then rebuild the forms. Installed by components/site/CountrySearch.tsx.\n' +
+    CS_SRC + '\nexport default MMCountrySearch;\n');
+}
+
 export function writeAccountForWeb() {
   writeFileSync(resolve(here, '../../apps/web/src/lib/account-shared.ts'),
     '/* eslint-disable */\n// @ts-nocheck\n' +

@@ -131,7 +131,7 @@ export function emState(row: unknown): { has: boolean; two: boolean } {
 
 /** A dial code as a picker lists it: the code, the country's name, and both as the open list reads ("Saudi Arabia +966",
  *  the booking app's named pickers, UX round 2026-12-08). A closed picker shows the code alone (DialSelect). */
-export type DialOption = { value: string; label: string; name: string };
+export type DialOption = { value: string; label: string; name: string; en: string; iso: string };
 /**
  * The dial codes as a picker lists them: the Gulf's six first (Saudi Arabia at the top), then every
  * other country by its name in the page's language (each labelled "Saudi Arabia +966"), Saudi Arabia again in its place (the owner's
@@ -146,8 +146,8 @@ export function dialOptions(locale: string): DialOption[] {
     try { names = new Intl.DisplayNames([intl], { type: "region" }); } catch { /* the English names stand */ }
   }
   const label = (iso: string, name: string) => (locale === "en" ? name : (locale === "ar" && COUNTRY_AR[name]) || names?.of(iso) || name);
-  const named = ([code, iso, name]: readonly [string, string, string]) => ({ code, name: label(iso, name) });
-  const opt = ({ code, name }: { code: string; name: string }) => ({ value: code, label: `${name} ${code}`, name });
+  const named = ([code, iso, name]: readonly [string, string, string]) => ({ code, name: label(iso, name), en: name, iso });
+  const opt = ({ code, name, en, iso }: { code: string; name: string; en: string; iso: string }) => ({ value: code, label: `${name} ${code}`, name, en, iso });
   const gulf = DIAL_CODES.slice(0, 6).map(named);
   const rest = [...DIAL_CODES.slice(6), DIAL_CODES[0]].map(named);
   // Sorted by the country's name, not the label (which begins with the code).
