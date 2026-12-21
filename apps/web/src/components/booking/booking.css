@@ -1400,3 +1400,12 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Arc
 /* Arabic and Urdu: the booking app's Arabic face comes in two weights, 400 and 600, and its heavier words take the 600 */
 :is(html[lang="ar"], html[lang="ur"]) .tk-card.tk-card :is(.tk-num.tk-num, .tk-name, .tk-q, .tk-label.wl, .tk-ref, .tk-clock, .tk-ok strong, .tk-note > span, .tk-total > strong,
   .tk-pay, .tk-status, .tk-ad-n, .tk-ad > .tk-amt, .tk-wallet-txt b, .tk-wl-collect, .tk-dw, .tk-qr-hold span, .tk-ig, .tk-kt-k, .tk-yg-k, .tk-tp-k, .tk-defe-k, .tk-w, .tk-cd) { font-weight: 600; }
+
+/* Who a ride suits (the booking app's .lvl-line / .lvl-meter, 2026-12-21): the line on a date's card, and the meter in Details */
+.lvl-line { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; }
+.lvl-line bdi { min-width: 0; overflow-wrap: anywhere; }
+.lvl-meter { display: inline-flex; align-items: flex-end; gap: 2px; flex: none; height: 12px; margin-inline-end: 6px; vertical-align: -1px; }
+.lvl-line .lvl-meter { margin-inline-end: 0; }
+.lvl-meter i { display: block; width: 3px; background: currentColor; opacity: .25; }
+.lvl-meter i:nth-child(1) { height: 4px; } .lvl-meter i:nth-child(2) { height: 6px; } .lvl-meter i:nth-child(3) { height: 8px; } .lvl-meter i:nth-child(4) { height: 10px; } .lvl-meter i:nth-child(5) { height: 12px; }
+.lvl-meter i.on { opacity: 1; }

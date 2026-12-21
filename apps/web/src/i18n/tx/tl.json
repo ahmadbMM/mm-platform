@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "Hindi magawa ang Wallet pass.",
   "On bike": "Nakasakay",
   "Preparing pass…": "Inihahanda ang pass…",
-  "Show this code at the gathering point when you arrive.": "Ipakita ang code na ito sa meeting point pagdating mo."
+  "Show this code at the gathering point when you arrive.": "Ipakita ang code na ito sa meeting point pagdating mo.",
+  "About {0} km/h": "Mga {0} km/h",
+  "Beginners": "Baguhan",
+  "Challenging": "Mahirap-hirap",
+  "Difficulty": "Hirap",
+  "Experts": "Eksperto",
+  "First-timers": "Unang beses",
+  "Intermediates": "Katamtaman",
+  "Suitable for": "Para sa",
+  "Very hard": "Napakahirap",
+  "{0} to {1}": "{0} hanggang {1}"
 }

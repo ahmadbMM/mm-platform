@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "Der Wallet-Pass konnte nicht erstellt werden.",
   "On bike": "Auf dem Rad",
   "Preparing pass…": "Pass wird vorbereitet …",
-  "Show this code at the gathering point when you arrive.": "Zeige diesen Code bei deiner Ankunft am Treffpunkt."
+  "Show this code at the gathering point when you arrive.": "Zeige diesen Code bei deiner Ankunft am Treffpunkt.",
+  "About {0} km/h": "Etwa {0} km/h",
+  "Beginners": "Einsteiger",
+  "Challenging": "Anspruchsvoll",
+  "Difficulty": "Schwierigkeit",
+  "Experts": "Experten",
+  "First-timers": "Erstmals Fahrende",
+  "Intermediates": "Mittleres Niveau",
+  "Suitable for": "Geeignet für",
+  "Very hard": "Sehr schwer",
+  "{0} to {1}": "{0} bis {1}"
 }

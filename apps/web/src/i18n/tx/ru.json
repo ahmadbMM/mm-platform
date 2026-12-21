@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "Не удалось создать карту Wallet.",
   "On bike": "На велосипеде",
   "Preparing pass…": "Готовим карту…",
-  "Show this code at the gathering point when you arrive.": "Покажите этот код на месте сбора, когда приедете."
+  "Show this code at the gathering point when you arrive.": "Покажите этот код на месте сбора, когда приедете.",
+  "About {0} km/h": "Около {0} км/ч",
+  "Beginners": "Новички",
+  "Challenging": "Непростой",
+  "Difficulty": "Сложность",
+  "Experts": "Эксперты",
+  "First-timers": "Впервые на велосипеде",
+  "Intermediates": "Средний уровень",
+  "Suitable for": "Подходит для",
+  "Very hard": "Очень сложный",
+  "{0} to {1}": "{0} — {1}"
 }

@@ -4,6 +4,7 @@ import { priceRows, type PriceRow } from "./biz";
 import { sessionGender, type SessionGender } from "./session-gender";
 import { rideGroupKm } from "./kind-theme";
 import { friGroupKm } from "./fri";
+import { lvlSlotsOf } from "./level";
 import { igOf } from "./instagram";
 import { wedMeetUrl } from "./wed";
 import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
@@ -233,6 +234,9 @@ export type RideSession = {
   /** The Friday Ride's two options' distances in km (bike_slots._km {f60, f80}, 60 and 80 as made; lib/fri.ts friGroupKm,
    *  2026-12-20). Only on the Friday Ride. */
   friGroupKm?: { f60: number; f80: number };
+  /** Who it suits (bike_slots._lvl and _lvlh, the booking app's _lvl*, 2026-12-21; lib/level.ts lvlView reads it): the two
+   *  keys as stored, set only when the session carries a level. */
+  lvl?: { _lvl: unknown; _lvlh?: number };
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
@@ -561,6 +565,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
     ...(kind === "fri" ? { friGroupKm: friGroupKm(r.bike_slots) } : {}),
+    ...((l) => (l ? { lvl: l } : {}))(lvlSlotsOf(kind, r.bike_slots)),
     ...placeOf(r),
     ...breakfastOf(r),
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),

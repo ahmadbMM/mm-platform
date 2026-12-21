@@ -41,6 +41,8 @@ export type BookSession = {
   /** The Saturday ride's two distances (_rgKm), km; and the Friday Ride's two options' (f60, f80: lib/fri.ts friGroupKm,
    *  2026-12-20), where the date is one (groupKmOf reads them, with their usual distances). */
   km: { beg: number; int: number; f60?: number; f80?: number };
+  /** Who it suits (bike_slots._lvl / _lvlh as stored, lib/level.ts): each group's pill says its difficulty after its distance. */
+  lvl?: { _lvl: unknown; _lvlh?: number };
   /** Add-on items this session sells (inventory ids, sessions.addons). */
   addons: string[];
   meetUrl: string | null;

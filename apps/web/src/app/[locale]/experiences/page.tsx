@@ -39,6 +39,7 @@ import { bg } from "@/lib/img";
 import { vlConfig, vlDivNames, vlPayLine } from "@/lib/vlap";
 import { AH_INFO_URL, ahConfig, ahPayLine } from "@/lib/arena";
 import { genderBlock, genderChip, genderText } from "@/lib/session-gender";
+import { lvlView, type LvlWords } from "@/lib/level";
 import { yogaKnow, yogaLength } from "@/lib/yoga";
 import { paintKnow } from "@/lib/paint";
 import { farmForMembers } from "@/lib/farm";
@@ -383,6 +384,15 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     : null);
   // the booking steps on a date (BookingFlow): this page again, on that event's card and that date
   const flowHref = (s: RideSession) => localHref(`/experiences?ev=${EVENT_OF[s.kind]}&session=${encodeURIComponent(s.id)}`, locale);
+  // Who a ride suits (the booking app's _lvl*, 2026-12-21): its words, said on a date's card and in its Details
+  const lvlW: LvlWords = {
+    tiers: { first: tx("First-timers", "لأول مرة"), beg: tx("Beginners", "المبتدئون"), int: tx("Intermediates", "المتوسطون"), adv: tx("Advanced", "المتقدمون"), exp: tx("Experts", "المحترفون") },
+    diff: ["", tx("Easy", "سهلة"), tx("Moderate", "متوسطة"), tx("Challenging", "فيها تحدٍّ"), tx("Hard", "صعبة"), tx("Very hard", "صعبة جدًا")],
+    range: tx("{0} to {1}", "من {0} إلى {1}"), pace: tx("About {0} km/h", "نحو {0} كم/س"),
+    suits: tx("Suitable for", "مناسبة لـ"), difficulty: tx("Difficulty", "الصعوبة"), paceK: tx("Pace", "السرعة"), note: tx("Good to know", "معلومة تهمّك"),
+    intl: locale === "en" ? "en-GB" : intlOf(locale), ar: locale === "ar",
+  };
+  const lvlGroupNames = { beg: tx("Beginners’ group", "مجموعة المبتدئين"), int: tx("Intermediates’ group", "مجموعة المتوسطين"), f60: tx("Avg 28 km/h", "متوسط 28 كم/س"), f80: tx("Avg 32 km/h", "متوسط 32 كم/س") };
   const toStep = (s: RideSession): StepSession => {
     const seatPrice = s.kind === "event" && s.price != null ? sar(s.price) : null;
     const sr = sunrise(s), route = routeOf(s);
@@ -478,6 +488,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       ...(ormMs ? { orm: { at: ormMs, when: remindWhen(ormMs, locale) } } : {}),
       // its Details: staff's own line for the date shows under the text, except on an event, whose
       // description is the text
+      ...((v) => (v ? { level: v } : {}))(s.lvl ? lvlView(s.kind, s.lvl, lvlW, lvlGroupNames) : null),
       info: {
         text: dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
         // a session for one gender open to everyone: its chip says who, never "Everyone" beside it
@@ -491,7 +502,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         // the DEFE 5KM Run: when the kits go out, and where the race itself is entered (the booking app's _infoFacts)
         ...(s.kind === "defe5k" ? { kit: { label: defeWords.kitLabel, text: defeWords.kit }, race: { label: defeWords.regLabel, link: defeWords.regLink, url: DEFE_RACE_URL } } : {}),
         // yoga: who leads it, how long, the level and what to bring, after where (the booking app's _infoFacts)
-        ...(s.kind === "yoga" ? { more: yogaKnow(ygWords, yogaLength(s.times, ygWords.min)).map(([k, v]) => ({ k, v })) } : {}),
+        ...(s.kind === "yoga" ? { more: yogaKnow(ygWords, yogaLength(s.times, ygWords.min)).filter(([k]) => !(s.lvl && k === ygWords.levelK)).map(([k, v]) => ({ k, v })) } : {}), // staff's own level replaces yoga's fixed one (2026-12-21)
         // the Tee Painting Workshop: what it is, after where (2026-11-23)
         ...(s.kind === "paint" ? { more: paintKnow(tpWords).map(([k, v]) => ({ k, v })) } : {}),
         // the KAUST Triathlon: when to report, the races and their starts, the entry fees, when entries close, the race's
@@ -616,7 +627,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // the Tee Painting Workshop's place is priced as a seat (2026-11-23): its own price, one per account
       seat: s.kind === "event" || s.kind === "paint" ? s.price ?? 0 : null, capacity: places, left: s.left ?? null, wlCap: s.wlCap ?? null,
       // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20)
-      km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
+      km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, ...(s.lvl ? { lvl: s.lvl } : {}), addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
       day: fmtDayDate(s.date, locale), near: step.near,
       time: s.times ? timesText(s.times, s.gather, clock, s.kind === "farm" ? { gather: fw.arrive, start: fw.dinner } : { gather: S(d.gather), start: S(d.start) }) : "",
       collect: s.collect ? fillAt(tx("Collect bikes from {0}", "استلام الدراجات من {0}"), clock(s.collect)) : null,

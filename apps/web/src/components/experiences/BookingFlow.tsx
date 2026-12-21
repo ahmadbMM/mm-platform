@@ -1,5 +1,6 @@
 "use client";
 
+import { lvlView } from "@/lib/level";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
@@ -899,6 +900,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // distance, with none: 2026-12-20); a group picked on another date reads as none here.
   const groupField = (s: BookSession) => {
     const gs = rideGroupsOf(s), on = rgOk(group, s) ? group : null;
+    // each group's difficulty after its distance, where staff set one (lib/level.ts; the booking app's _lvlPillTxt, 2026-12-21)
+    const lvlPill = s.lvl ? lvlView(s.kind, s.lvl, { ...t.lvl, diff: ["", ...t.lvl.diff], intl: intlOf(locale), ar: locale === "ar" })?.pills ?? {} : {};
     const pickG = (g: RideGroup) => { setGroup(g); if (fieldErr?.key === "group") setFieldErr(null); };
     return (
       <div className="bk-field" id="bk-group">
@@ -909,7 +912,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             const pill = (
               <button type="button" className={`bk-pill${on === g ? " on" : ""}`} role="radio" aria-checked={on === g} tabIndex={(on ? on === g : n === 0) ? 0 : -1} data-g={g}
                 onClick={() => pickG(g)}>
-                <span className="bk-pill-n">{t.groups[g]}</span><span className="bk-pill-p">{fill(t.km, groupKmOf(s.km, g))}</span>
+                <span className="bk-pill-n">{t.groups[g]}</span><span className="bk-pill-p">{[fill(t.km, groupKmOf(s.km, g)), lvlPill[g]].filter(Boolean).join(" · ")}</span>
               </button>
             );
             return GROUP_IMG[g] ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import type { LvlView } from "@/lib/level";
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { isRtl } from "@/i18n/locales";
 import { fill } from "@/lib/fill";
@@ -143,6 +144,8 @@ export type StepSession = {
   opensAt?: number | null;
   /** What its Details say, every word ready in the page's language. */
   info: StepInfo;
+  /** Who it suits (lib/level.ts lvlView, the booking app's _lvl*, 2026-12-21): the card's line and its Details rows. */
+  level?: LvlView;
   /** The DEFE 5KM Run's own date card (the booking app's _defeSessCard, 2026-10-18): when, how far and
    *  where ("7 PM · 5 km · Jeddah Corniche Circuit") and the cause along its foot; absent on any other date. */
   defe?: { meta: string[]; cause: string };
@@ -617,6 +620,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
     // the venue's Instagram (the booking app's ev-info-ig, 2026-11-13): its mark and the handle, in a new tab
     if (i.ig) out.push({ k: i.ig.label, v: <a className="xs-info-ig" href={i.ig.url} target="_blank" rel="noopener noreferrer" aria-label={`${i.ig.label} @${i.ig.handle}`}><IgMark /><bdi dir="ltr">@{i.ig.handle}</bdi></a> });
     if (i.distance) out.push({ k: t.info.distance, v: <bdi>{i.distance}</bdi> });
+    for (const f of s.level?.facts ?? []) out.push({ k: f.k, v: <>{f.d > 0 && <LvlMeter d={f.d} />}<bdi>{f.v}</bdi>{f.note && <><br /><bdi>{f.note}</bdi></>}</> });
     for (const m of i.more ?? []) out.push({ k: m.k, v: m.v });
     if (i.format) out.push({ k: t.info.format, v: i.format });
     if (i.races) out.push({ k: t.info.races, v: i.races });
@@ -1064,6 +1068,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       {s.route && <span className="sc-time">{t.route}: {s.route}</span>}
                       {s.breakfast && <span className="sc-meta">{breakfastAt(s.breakfast)}</span>}
                       {s.reveal && <span className="sc-meta">{s.reveal}</span>}
+                      {s.level?.card && <span className="sc-meta lvl-line"><LvlMeter d={s.level.max} /><bdi>{s.level.card}</bdi></span>}
                       {s.event && s.description && <span className="sc-desc">{s.description}</span>}
                       {facts(s)}
                       {/* the kind's motif along the foot: the Saturday ride's dawn band, the pool's water, Petromin's stripes */}
@@ -1196,4 +1201,10 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
       </dialog>
     </div>
   );
+}
+
+/** Five bars filled to a difficulty (1-5), as the booking app's _lvlMeter; the words beside it say it to a screen reader. */
+export function LvlMeter({ d }: { d: number }) {
+  if (!d) return null;
+  return <span className="lvl-meter" aria-hidden="true">{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= d ? "on" : undefined} />)}</span>;
 }

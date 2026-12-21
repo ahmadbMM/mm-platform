@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "Tidak dapat membuat pas Wallet.",
   "On bike": "Sedang berkayuh",
   "Preparing pass…": "Menyediakan pas…",
-  "Show this code at the gathering point when you arrive.": "Tunjukkan kod ini di tempat berkumpul apabila anda tiba."
+  "Show this code at the gathering point when you arrive.": "Tunjukkan kod ini di tempat berkumpul apabila anda tiba.",
+  "About {0} km/h": "Kira-kira {0} km/j",
+  "Beginners": "Pemula",
+  "Challenging": "Mencabar",
+  "Difficulty": "Kesukaran",
+  "Experts": "Pakar",
+  "First-timers": "Kali pertama",
+  "Intermediates": "Pertengahan",
+  "Suitable for": "Sesuai untuk",
+  "Very hard": "Sangat sukar",
+  "{0} to {1}": "{0} hingga {1}"
 }

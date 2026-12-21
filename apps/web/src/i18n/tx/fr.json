@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "Impossible de créer le pass Wallet.",
   "On bike": "Sur le vélo",
   "Preparing pass…": "Préparation du pass…",
-  "Show this code at the gathering point when you arrive.": "Présentez ce code au point de rendez-vous à votre arrivée."
+  "Show this code at the gathering point when you arrive.": "Présentez ce code au point de rendez-vous à votre arrivée.",
+  "About {0} km/h": "Environ {0} km/h",
+  "Beginners": "Débutants",
+  "Challenging": "Exigeante",
+  "Difficulty": "Difficulté",
+  "Experts": "Experts",
+  "First-timers": "Premières fois",
+  "Intermediates": "Intermédiaires",
+  "Suitable for": "Pour",
+  "Very hard": "Très difficile",
+  "{0} to {1}": "{0} à {1}"
 }

@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "无法生成 Wallet 卡券。",
   "On bike": "骑行中",
   "Preparing pass…": "正在准备卡券…",
-  "Show this code at the gathering point when you arrive.": "到达后请在集合点出示此二维码。"
+  "Show this code at the gathering point when you arrive.": "到达后请在集合点出示此二维码。",
+  "About {0} km/h": "约 {0} 公里/小时",
+  "Beginners": "初学者",
+  "Challenging": "有挑战",
+  "Difficulty": "难度",
+  "Experts": "专家",
+  "First-timers": "首次骑行者",
+  "Intermediates": "中级",
+  "Suitable for": "适合",
+  "Very hard": "非常难",
+  "{0} to {1}": "{0}至{1}"
 }

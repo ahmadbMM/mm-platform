@@ -90,6 +90,12 @@ export const T = {
     } as Record<string, { brief: string; good: string; level: string }>,
     // the Saturday groups: rgLabel rgBeg rgInt rg*Brief rg*Place rgTurnLbl rgPickBtn rgInfoAria rtKm errPickGroup
     groupLabel: "Ride group",
+    // who a group suits (lib/level.ts, the booking app's _lvl*, 2026-12-21): its pill says the difficulty after its distance
+    lvl: {
+      tiers: { first: "First-timers", beg: "Beginners", int: "Intermediates", adv: "Advanced", exp: "Experts" },
+      diff: ["Easy", "Moderate", "Challenging", "Hard", "Very hard"],
+      range: "{0} to {1}", pace: "About {0} km/h", suits: "Suitable for", difficulty: "Difficulty", paceK: "Pace", note: "Good to know",
+    },
     groups: { beg: "Beginners’ group", int: "Intermediates’ group", f60: "Avg 28 km/h", f80: "Avg 32 km/h" } as Record<string, string>, // and the Friday Ride's two options (2026-12-20)
     groupBrief: { beg: "From the meeting point to the Jeddah Yacht Club (JYC) and back to the meeting point, at an average speed of about 20 km/h.", int: "From the meeting point to just before the Marine Sciences roundabout, and back to the meeting point." } as Record<string, string>,
     groupPlace: { beg: "Jeddah Yacht Club", int: "Marine Sciences roundabout" } as Record<string, string>,
@@ -303,6 +309,11 @@ export const T = {
       Kids: { brief: "هيكل ألمنيوم خفيف، تروس سهلة، مكابح قرصية، ومقابض وسرج بمقاس الأطفال، بمقاسات تناسب طفلك. فريقنا يختار المقاس المناسب عند المنصة.", good: "الصغار من عمر 5 سنوات، للركوب مع العائلة.", level: "للراكبين الصغار" },
     } as Record<string, { brief: string; good: string; level: string }>,
     groupLabel: "مجموعة الجولة",
+    lvl: {
+      tiers: { first: "لأول مرة", beg: "المبتدئون", int: "المتوسطون", adv: "المتقدمون", exp: "المحترفون" },
+      diff: ["سهلة", "متوسطة", "فيها تحدٍّ", "صعبة", "صعبة جدًا"],
+      range: "من {0} إلى {1}", pace: "نحو {0} كم/س", suits: "مناسبة لـ", difficulty: "الصعوبة", paceK: "السرعة", note: "معلومة تهمّك",
+    },
     groups: { beg: "مجموعة المبتدئين", int: "مجموعة المتوسطين", f60: "متوسط 28 كم/س", f80: "متوسط 32 كم/س" } as Record<string, string>,
     groupBrief: { beg: "من نقطة التجمع إلى نادي جدة لليخوت ثم العودة إلى نقطة التجمع، بمتوسط سرعة يقارب 20 كم/ساعة.", int: "من نقطة التجمع حتى ما قبل دوار علوم البحار ثم العودة إلى نقطة التجمع." } as Record<string, string>,
     groupPlace: { beg: "نادي جدة لليخوت", int: "دوار علوم البحار" } as Record<string, string>,

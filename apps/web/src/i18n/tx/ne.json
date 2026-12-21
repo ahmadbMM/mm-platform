@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "Wallet पास बनाउन सकिएन।",
   "On bike": "साइकलमा",
   "Preparing pass…": "पास तयार हुँदैछ…",
-  "Show this code at the gathering point when you arrive.": "आइपुग्दा यो कोड भेट्ने ठाउँमा देखाउनुहोस्।"
+  "Show this code at the gathering point when you arrive.": "आइपुग्दा यो कोड भेट्ने ठाउँमा देखाउनुहोस्।",
+  "About {0} km/h": "करिब {0} किमी/घण्टा",
+  "Beginners": "सुरुआती",
+  "Challenging": "चुनौतीपूर्ण",
+  "Difficulty": "कठिनाइ",
+  "Experts": "विशेषज्ञ",
+  "First-timers": "पहिलो पटक",
+  "Intermediates": "मध्यम तह",
+  "Suitable for": "कसका लागि",
+  "Very hard": "धेरै कठिन",
+  "{0} to {1}": "{0} देखि {1}"
 }

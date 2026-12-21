@@ -2180,5 +2180,15 @@
   "Could not create the Wallet pass.": "Walletパスを作成できませんでした。",
   "On bike": "乗車中",
   "Preparing pass…": "パスを準備しています…",
-  "Show this code at the gathering point when you arrive.": "到着したら集合場所でこのコードを見せてください。"
+  "Show this code at the gathering point when you arrive.": "到着したら集合場所でこのコードを見せてください。",
+  "About {0} km/h": "時速約{0} km",
+  "Beginners": "初心者",
+  "Challenging": "やや難しい",
+  "Difficulty": "難易度",
+  "Experts": "上級者以上",
+  "First-timers": "初めての方",
+  "Intermediates": "中級者",
+  "Suitable for": "対象",
+  "Very hard": "とても難しい",
+  "{0} to {1}": "{0}〜{1}"
 }
