@@ -41,28 +41,26 @@ export default function TicketLockers({ sessionId, day, ids, locale, lines, w, s
 
   return (
     <>
-      {by.map((rowId) => {
-        const mine = lines.filter((l) => l.rowId === rowId), r = rental(rowId), row = live(rowId);
-        const can = !!r && !!row && !row.paid;
-        return (
-          <div key={`lk-${rowId}`} className="tk-addons tk-lk-line">
-            {/* the chip names the locker; a party's says whose it is (bk9 item 3) */}
-            {mine[0].who && <p className="tk-addons-h"><bdi>{mine[0].who}</bdi></p>}
-            {mine.map((l, i) => (
-              <div key={i} className="tk-ad">
-                <span className="tk-ad-n"><bdi>{l.text}</bdi></span>
-                {can && i === 0 && (
-                  <span className="tk-lk-acts">
-                    {!r.billPaid && <button type="button" className="tk-lk-x" aria-haspopup="dialog" onClick={() => setChange(rowId)}>{w.lkChange}</button>}
-                    <button type="button" className="tk-lk-x" aria-haspopup="dialog" onClick={() => { setErr(""); setRemove(rowId); }}>{w.lkRemove}</button>
-                  </span>
-                )}
-                {l.amount !== null && <Sar n={l.amount} word={sarWord} />}
-              </div>
-            ))}
-          </div>
-        );
-      })}
+      {/* each locker on one line, as the booking app's _lkTkHtml: a party's rider's name, then the locker's chip (its number and
+          period), Change and Remove while it can be changed, the amount at the end */}
+      <div className="tk-addons tk-lk-line">
+        {by.map((rowId) => {
+          const mine = lines.filter((l) => l.rowId === rowId), r = rental(rowId), row = live(rowId);
+          const can = !!r && !!row && !row.paid;
+          return mine.map((l, i) => (
+            <div key={`lk-${rowId}-${i}`} className="tk-ad">
+              <span className="tk-ad-n">{l.who && <><bdi>{l.who}</bdi> </>}<span className="tk-lk-chip"><bdi>{l.text}</bdi></span></span>
+              {can && i === 0 && (
+                <span className="tk-lk-acts">
+                  {!r.billPaid && <button type="button" className="tk-lk-x" aria-haspopup="dialog" onClick={() => setChange(rowId)}>{w.lkChange}</button>}
+                  <button type="button" className="tk-lk-x" aria-haspopup="dialog" onClick={() => { setErr(""); setRemove(rowId); }}>{w.lkRemove}</button>
+                </span>
+              )}
+              {l.amount !== null && <Sar n={l.amount} word={sarWord} />}
+            </div>
+          ));
+        })}
+      </div>
       {ch && (
         <LockerDialog open={!!change} onClose={() => setChange(null)} onDone={done} mode={{ kind: "change", rental: ch.id, current: { period: ch.period, code: ch.code } }}
           sessionId={sessionId} day={day} locale={locale} words={w} sarWord={sarWord} />

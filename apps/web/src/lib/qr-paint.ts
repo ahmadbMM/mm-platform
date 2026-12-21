@@ -62,3 +62,60 @@ export function paintQr(
   for (const [x, y, w, h] of rects) pen.fillRect(x, y, w, h);
   return true;
 }
+
+// ── The ticket's code as the booking app draws it (its QR.svg and QR.paint, 2026-12-20: "make sure even booking cards ...
+// look exactly the same"): a white tile with a 6px pad, a quiet zone of four modules inside it, the modules in the
+// code's ink (#0b2018 unless paid or owed) and the three finder eyes as rounded squares (corners 1.8, 1.2 and 0.8 of a module).
+export const QR_TICKET_DARK = "#0b2018";
+/** The quiet zone, in modules, inside the 6px pad (the booking app's margin: 4). */
+export const QR_TICKET_Q = 4;
+const inFinder = (n: number, r: number, c: number) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+/** Where module edge k (0 to n) falls on a tile px wide with a pad of pad, both in the same unit; whole units when round. */
+export function qrTicketEdge(n: number, k: number, px: number, pad: number, round = true): number {
+  const v = pad + ((k + QR_TICKET_Q) * (px - 2 * pad)) / (n + 2 * QR_TICKET_Q);
+  return round ? Math.round(v) : v;
+}
+/** The dark modules outside the finder eyes, a row's run as one rectangle, on whole units (round) or exact ones. */
+export function qrTicketRects(n: number, bits: string, px: number, pad: number, round = true): QrRect[] {
+  if (!Number.isInteger(n) || n < 21 || bits.length !== n * n || !(px > 0)) return [];
+  const e = (k: number) => qrTicketEdge(n, k, px, pad, round);
+  const out: QrRect[] = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; ) {
+      if (bits.charCodeAt(r * n + c) !== 49 || inFinder(n, r, c)) { c++; continue; }
+      let end = c + 1;
+      while (end < n && bits.charCodeAt(r * n + end) === 49 && !inFinder(n, r, end)) end++;
+      out.push([e(c), e(r), e(end) - e(c), e(r + 1) - e(r)]);
+      c = end;
+    }
+  }
+  return out;
+}
+/** The three eyes: for each, the outer dark square, the light ring's inside and the dark centre, as [x, y, size, radius, dark]. */
+export function qrTicketEyes(n: number, px: number, pad: number, round = true): [number, number, number, number, boolean][] {
+  const e = (k: number) => qrTicketEdge(n, k, px, pad, round), cell = (px - 2 * pad) / (n + 2 * QR_TICKET_Q);
+  const out: [number, number, number, number, boolean][] = [];
+  for (const [r, c] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+    for (const [d, span, rad, dark] of [[0, 7, 1.8, true], [1, 5, 1.2, false], [2, 3, 0.8, true]] as const) {
+      out.push([e(c + d), e(r + d), e(c + d + span) - e(c + d), rad * cell, dark]);
+    }
+  }
+  return out;
+}
+type TicketPen = Pick<CanvasRenderingContext2D, "fillStyle" | "fillRect"> & Partial<Pick<CanvasRenderingContext2D, "beginPath" | "roundRect" | "fill">>;
+/** Paints the ticket's code on a canvas px device pixels square with a pad of pad device pixels. */
+export function paintTicketQr(canvas: { width: number; height: number }, pen: TicketPen, n: number, bits: string, px: number, pad: number, ink: string = QR_TICKET_DARK): boolean {
+  const rects = qrTicketRects(n, bits, px, pad);
+  if (!rects.length) return false;
+  canvas.width = px;
+  canvas.height = px;
+  pen.fillStyle = QR_LIGHT;
+  pen.fillRect(0, 0, px, px);
+  pen.fillStyle = ink;
+  for (const [x, y, w, h] of rects) pen.fillRect(x, y, w, h);
+  for (const [x, y, s, rad, dark] of qrTicketEyes(n, px, pad)) {
+    pen.fillStyle = dark ? ink : QR_LIGHT;
+    if (pen.beginPath && pen.roundRect && pen.fill) { pen.beginPath(); pen.roundRect(x, y, s, s, rad); pen.fill(); } else pen.fillRect(x, y, s, s);
+  }
+  return true;
+}

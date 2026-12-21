@@ -345,8 +345,8 @@ describe("a Farm House Night ticket (My Account)", () => {
   });
   it("draws Harvest Supper's ticket: the mark, its name, arrival and dinner at the farm, the family by name, Free, Edit to add family", () => {
     const html = card(family);
-    expect(html).toMatch(/^<article class="tk-card ev-farm">/); // waiting on staff: the paper ticket, cream in every state
-    expect(html).toContain(`<span class="tk-logo tk-logo-farm" aria-hidden="true"><img src="${FARM_MARK}" alt="" width="${FARM_MARK_SIZE.width}" height="${FARM_MARK_SIZE.height}" decoding="async"/></span>`);
+    expect(html).toMatch(/^<article class="tk-card ev-farm" data-session=/); // waiting on staff: the paper ticket, cream in every state
+    expect(html).toContain(`<span class="tk-logo" aria-hidden="true"><img class="tk-logo-farm" src="${FARM_MARK}" alt="" decoding="async"/></span>`);
     expect(html).toContain('<p class="tk-num small tk-title">Nawar Farm House Night</p>');
     expect(html).toContain('<bdi dir="ltr" translate="no">Arrival 4:30 PM · Dinner 8:30 PM</bdi>');
     expect(html).toContain('<span class="tk-venue">Little Farmhouse, Dhahban</span>');
@@ -354,7 +354,7 @@ describe("a Farm House Night ticket (My Account)", () => {
     for (const n of ["Sara Haddad", "Lina Haddad", "Omar Haddad"]) expect(html).toContain(`<span class="tk-name">${n}</span>`);
     expect(html).toContain("Participants");
     expect(html).toContain("Reserved - the participant list is being finalised");
-    expect(html).toMatch(/class="tk-total"><span>Total<\/span><strong>Free<\/strong>/);
+    expect(html).toMatch(/class="tk-total"><span class="tk-total-k">Total<\/span><strong>Free<\/strong>/);
     expect(html).not.toContain("tk-rider-pay"); // a ride staff approve: no price for each place
     // the member takes family members off by name on the website (its Edit, the booking app's _fhDropOpen, 2026-11-19), and
     // cancels; never Reschedule: a ride staff approve is never moved (the database refuses a move off one)
@@ -368,7 +368,7 @@ describe("a Farm House Night ticket (My Account)", () => {
   it("is live once staff publish the list and approve the family, and says it in Arabic in the booking app's words", () => {
     const ok = family.map((r) => ({ ...r, approval: "approved" }));
     const live = card(ok, { s: { ...fh, published: true } });
-    expect(live).toMatch(/^<article class="tk-card ev-farm tk-live">/);
+    expect(live).toMatch(/^<article class="tk-card ev-farm tk-live" data-session=/);
     expect(live).toContain("Your place is confirmed");
     const ar = card(family, { ar: true });
     expect(ar).toMatch(/<bdi translate="no">الوصول [^<]+ · العشاء [^<]+<\/bdi>/);
@@ -406,7 +406,8 @@ describe("the Farm House Night's look", () => {
     expect(booking).toMatch(/\.sc-fh-line \{[^}]*color: var\(--fh-peach-lt\);/);
     expect(booking).toMatch(/\.sc-card\.sc-farm \.sc-spots, \.xs-feat-card\.xs-feat-fh \.sc-spots \{[^}]*background: var\(--fh-milk\); color: var\(--fh-rust-dk\); \}/);
     for (const sel of [".tk-card.ev-farm, .tk-card.ev-farm.tk-live", '[dir="rtl"] .tk-card.ev-farm', ".tk-logo.tk-logo-farm", ".sc-fh-scene", ":is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-farm { --ev: #8a3f27; }"]) expect(booking, sel).toContain(sel);
-    expect(booking).toMatch(/\.tk-card\.ev-farm \.tk-num \{ font-family: var\(--cs-font-fh\)[^}]*font-weight: 800; \}/);
+    // every ticket's number in Rubik 800, the farm's too (the booking app's ticket, 2026-12-20)
+    expect(booking).toMatch(/\.tk-card\.tk-card \.tk-num\.tk-num \{[^}]*font-family: inherit; font-weight: 800;/);
     for (const sel of [".xs-feat-card.xs-feat-fh", '[dir="rtl"] .xs-feat-card.xs-feat-fh', ".xs-sum-head.xs-fh-head", ".xs .xs-go.ev-farm", ".xs-info.ev-farm .xs-info-go"]) expect(xp, sel).toContain(sel);
     // the face the names ask for is the one the layout loads: Rubik, its heaviest weight here, its Arabic letters too
     expect(css("../../app/[locale]/layout.tsx")).toMatch(/Rubik\(\{ subsets: \["latin", "arabic"\], weight: \["800", "900"\],[^}]*variable: "--cs-font-fh", preload: false \}\)/);

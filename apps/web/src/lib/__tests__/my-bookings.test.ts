@@ -71,7 +71,7 @@ describe("the cancelled bookings (the booking app's _mrCancelled)", () => {
 describe("the ticket's date and code", () => {
   it("says the date on one line and the place on one more, start-aligned under the number", () => {
     const html = card([row({})]);
-    expect(html).toContain('<p class="tk-when-d"><strong class="tk-dw">Today</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Sunday 1 Mar 2099</bdi><span class="tk-sep" aria-hidden="true">·</span><bdi dir="ltr" translate="no">9 PM – 11 PM</bdi></p>');
+    expect(html).toContain('<p class="tk-when-d"><strong class="tk-dw">Today</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Sunday 1 Mar 2099</bdi><span class="tk-sep" aria-hidden="true">·</span><bdi dir="ltr" translate="no">9 PM - 11 PM</bdi></p>'); // the range as the booking app writes it on its ticket
     expect(html).toContain('<p class="tk-when-p"><span class="tk-venue">Jeddah Corniche Circuit</span><span class="tk-sep" aria-hidden="true">·</span><span class="go tk-seg">Collect bikes from 8:15 PM</span></p>');
     expect(html).not.toContain("<br");
     expect(card([row({})], { today: "2099-02-28" })).toContain('<strong class="tk-dw">Tomorrow</strong>');
@@ -128,7 +128,7 @@ describe("the ticket's Details, buttons and words", () => {
     expect(acts).toContain(`<a class="tk-dlg-a" href="${BOOTH_APPLE.replace(/&/g, "&amp;")}" target="_blank" rel="noopener">Apple Maps</a>`);
     expect(acts).toContain(">Google Maps</a>");
     expect(acts).toMatch(/<\/dialog><div class="tk-manage"><button type="button" class="tk-btn tk-acts-btn" aria-haspopup="dialog"><svg[^>]*>.*?<\/svg>More<\/button>/);
-    expect(acts).toMatch(/<\/dialog><\/div><a class="tk-btn solid tk-map" href="\/live\?session=j1">/);
+    expect(acts).toMatch(/<\/dialog><\/div><a class="tk-btn tk-map" href="\/live\?session=j1">/); // drawn first, on its own row (booking.css order)
     // the pop-up: titled with the booking, Calendar, Share, then the changes and Cancel last
     const menu = /<dialog class="tk-dlg mg-dlg tk-acts-dlg"[^>]*>(.*?)<\/dialog>/.exec(html)?.[1] ?? "";
     expect(menu).toMatch(/<a class="tk-act" href="data:text\/calendar[^"]*" download="micromobility-20990301\.ics"><svg[^>]*>.*?<\/svg><span>Add to calendar<\/span><\/a><button type="button" class="tk-act tk-act-share">/);
