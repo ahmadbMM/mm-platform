@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node
 import { resolve, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { emitSite } from '../../shared/site-form.mjs';
-import { ACCOUNT_JS } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, COUNTRY_SEARCH_JS } from '../../shared/emit.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const d = (f) => resolve(root, 'design', f);
@@ -144,7 +144,7 @@ html = html.replace('<link rel="stylesheet" href="styles.css">',
 const qrlib = readFileSync(resolve(root, 'vendor/qrcode-generator-1.4.4.js'), 'utf8');
 // A function replacer: a plain string would have $& and $' inside the scripts read as patterns.
 html = html.replace('<script src="app.js"></script>',
-  () => '<script>\n' + qrlib + '\n</script>\n<script>\n' + ACCOUNT_JS + '\n</script>\n<script>\n' + IMG_REFS + '\n' + js + '\n</script>');
+  () => '<script>\n' + qrlib + '\n</script>\n<script>\n' + ACCOUNT_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + IMG_REFS + '\n' + js + '\n</script>');
 
 // 5. Sanity: the ids the live submit relies on must exist.
 for (const id of ['form', 'card', 'banner', 'edit', 'cancel-edit', 'qr', 'riders', 'add-rider', 'chip-riders', 'chip-riders-value', 'riders-note', 'ticket', 'tk-name', 'sessions', 'f-session', 'companies', 'f-company', 'badge', 'name', 'cc', 'phone', 'height', 'types', 'submit', 'next', 'back', 'success', 'result', 'chip-booking-value', 'chip-value', 'chip-company-value', 'chip-session-value', 'f-badge', 'f-name', 'f-phone', 'f-height', 'f-type', 'f-waiver', 'waiver', 'another', 'others', 'others-list',

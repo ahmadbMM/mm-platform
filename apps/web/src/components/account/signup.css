@@ -2,9 +2,19 @@
    (SignIn.tsx): the sign-in card's look (account.css), with the booking app's arrangement - the switch line centred
    above the form, Forgot password? at the end of the Password label's row, the gender pills, the required marks. */
 
-/* "New to MicroMobility? Create account" / "Already have an account? Sign in" */
-.su-switch { margin: 0 0 4px; text-align: center; font-size: 15px; font-weight: 600; line-height: 1.5; color: #077a4b; }
-.su-switch a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; color: #05603b; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* "New to MicroMobility? Create account" / "Already have an account? Sign in": one outlined, tinted link, the whole
+   line clickable (as the booking app, 2026-12-20: "more distinguishable and clear and for it all to be clickable") */
+.su-switch {
+  box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 8px; row-gap: 2px;
+  width: 100%; min-height: 56px; margin: 0 0 4px; padding: 10px 16px; border: 1.5px solid #05603b; border-radius: 12px;
+  background: rgba(7, 122, 75, .08); color: #05603b; font-size: 16px; font-weight: 600; line-height: 1.4; text-align: center;
+  text-decoration: none; cursor: pointer; transition: background .15s;
+}
+.su-switch:hover { background: rgba(7, 122, 75, .14); }
+.su-switch:active { background: rgba(7, 122, 75, .2); }
+.su-switch-head { color: #2e352f; }
+.su-switch-link { display: inline-flex; align-items: center; gap: 4px; color: #05603b; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+[dir="rtl"] .su-switch-go { transform: scaleX(-1); }
 .su-card > h1 + .su-switch { margin-top: 6px; margin-bottom: 14px; }
 
 /* The sign-in's Password row */
@@ -13,7 +23,7 @@
 .su-pwd-lbl > label { font-size: 13px; font-weight: 700; color: #2e352f; }
 .su-forgot { min-height: 44px; margin: -12px 0; padding: 0 4px; border: 0; background: none; color: #077a4b; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .su-forgot:hover { text-decoration: underline; text-underline-offset: 3px; }
-.su-forgot:focus-visible, .su-switch a:focus-visible, .su-back:focus-visible, .su-pill:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; border-radius: 6px; }
+.su-forgot:focus-visible, .su-switch:focus-visible, .su-back:focus-visible, .su-pill:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; border-radius: 6px; }
 
 /* The form */
 .su-form { display: flex; flex-direction: column; gap: 14px; }

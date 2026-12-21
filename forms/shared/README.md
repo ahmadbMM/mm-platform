@@ -29,3 +29,12 @@ Who uses it:
 
 Change `account.js`, then `npm run build` in `forms/community`, `forms/saturday`, `forms/lockers` **and** `forms/farmhouse`, and commit the generated files:
 CI rebuilds the forms and refuses a stale copy.
+
+# The search in the country pickers
+
+`country-search.js` (`MMCountrySearch`): a tap, click or Enter on a nationality, country or dial-code select opens a
+centred pop-up with a search box (by the name in the page's language, the English name, or the code's digits), the
+booking app's own since 2026-12-20. The static pages inline it (`COUNTRY_SEARCH_JS` in `emit.mjs`, in each form's build,
+Petromin's `merge-design.mjs` too); the website imports its copy, `apps/web/src/lib/country-search-shared.ts` (written by
+any form's build), from `components/site/CountrySearch.tsx` in the page layout, which also covers the forms the site draws.
+A select opts out with `data-no-search`.

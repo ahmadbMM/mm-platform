@@ -62,7 +62,7 @@ for (const lang of ["en", "ar"] as const) {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     // "Already have an account? Sign in", to the site's sign-in, carrying next
     await expect(page.locator(".su-card > .su-switch")).toHaveText(`${w.have} ${w.signIn}`);
-    await expect(page.getByRole("link", { name: w.signIn, exact: true })).toHaveAttribute("href", "/account?next=%2Flive");
+    await expect(page.locator(".su-card > a.su-switch")).toHaveAttribute("href", "/account?next=%2Flive");
     // no Google or Apple sign-in, no emoji
     await expect(page.locator(".su-card")).not.toContainText(/Google|Apple/);
     expect(await page.locator(".su-card").innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
@@ -135,7 +135,7 @@ for (const lang of ["en", "ar"] as const) {
     const form = page.locator("form.ac-form");
     // "New to MicroMobility? Create account" right above the form, to the site's own sign-up
     await expect(form.locator(".su-switch")).toHaveText(`${w.newTo} ${w.create}`);
-    await expect(form.locator(".su-switch a")).toHaveAttribute("href", "/signup");
+    await expect(form.locator("a.su-switch")).toHaveAttribute("href", "/signup");
     await form.getByRole("button", { name: w.forgot }).click();
     const h = page.getByRole("heading", { name: w.reset });
     await expect(h).toBeVisible();
@@ -154,7 +154,7 @@ test("the sign-in's own Create account and the forgot page come back where they 
   await stub(page);
   await page.goto("/live?lang=en", { waitUntil: "networkidle" });
   await expect(page.locator(".ac-notes")).toHaveCount(0);
-  await expect(page.locator("form.ac-form .su-switch a")).toHaveAttribute("href", "/signup?next=%2Flive");
+  await expect(page.locator("form.ac-form a.su-switch")).toHaveAttribute("href", "/signup?next=%2Flive");
   // the booking app's hand-over for a forgotten password (HandoffLink, still on pages that pass one) lands here
   await page.goto("/forgot-password?next=%2Flive&lang=en");
   await expect(page.locator("h1")).toHaveText("Reset your password");
@@ -167,7 +167,7 @@ test("the sign-in's own Create account and the forgot page come back where they 
 test("a second emergency contact waits behind its button, and a next that leaves the site is not followed", async ({ page }) => {
   const sent = await stub(page);
   await page.goto("/signup?lang=en&next=%2F%2Fevil.example", { waitUntil: "networkidle" });
-  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveAttribute("href", "/account");
+  await expect(page.locator("a.su-switch")).toHaveAttribute("href", "/account");
   const form = page.locator("form.su-form");
   await expect(form.locator("[data-em='2-name']")).toHaveCount(0);
   await form.getByRole("button", { name: "Add a second contact" }).click();
