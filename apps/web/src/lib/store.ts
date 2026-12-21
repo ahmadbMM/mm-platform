@@ -24,7 +24,7 @@ import { edgeStore, memo, resetMemo } from "./memo";
 import { isStaging } from "./staging";
 import { BUILTIN_TREE, catTree, inShownCat, topOf, type CatTree } from "./store-cats";
 import { bestIds, collsOf, type StoreColl } from "./store-colls";
-import { reviewsOf, storeOf, type Store, type StoreReview } from "./store-core";
+import { reviewsOf, storeOf, type Store, type StoreProduct, type StoreReview } from "./store-core";
 import { visibleProducts } from "./store-rules";
 
 export * from "./store-core";
@@ -179,6 +179,11 @@ export async function loadStore(fetchImpl: typeof fetch = fetch, now: number = D
   ]);
   return raw ? { products: inShownCat(cats, visibleProducts(raw.products, now, isStaging())).map((p) => ({ ...p, top: topOf(cats, p.category) })) } : null;
 }
+
+/** The store's gift cards a shopper can buy (kind "gift_card"; a Preview one, staging only, is never sold), in staff's
+ *  order: what /store/gift-card offers, and whether Account > Gift cards is shown at all. */
+export const giftCards = (products: readonly StoreProduct[]): StoreProduct[] =>
+  products.filter((p) => p.kind === "gift_card" && !p.preview).sort((a, b) => a.sort - b.sort || a.name_en.localeCompare(b.name_en));
 
 /** The store's categories (store_categories, kept a minute like the products); the six built-in ones while there are
  *  none (the table is missing or empty). Never read at all (a failed read with no copy kept, asked again after a few

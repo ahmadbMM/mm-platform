@@ -55,6 +55,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
 import { MK_INBOX, MK_MINE, MK_MY_SHOP, MK_SHOP_APPLY } from "@/lib/market/core";
 import { storeOpen } from "@/lib/store-core";
+import { giftCards, loadStore } from "@/lib/store";
 import { T as SHOP } from "@/components/site/shop.text";
 import { mkShopMine } from "@/lib/market/server";
 import { w4State } from "@/lib/market/w4";
@@ -301,6 +302,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const marketShop = serverLocalize(MARKET_SHOP, locale);
     const myShop = shopR && shopR.ok ? shopR.data.shop ?? null : null;
     const shopOn = storeOpen(content);
+    // Gift cards only while the store sells one: /store/gift-card is not found without one (loadStore is kept a minute)
+    const giftOn = shopOn && giftCards((await loadStore())?.products ?? []).length > 0;
     const sh = serverLocalize(SHOP, locale);
     const purchRow = row("purchases", "doc", purch?.rows.length ? { text: String(purch.total), add: false, node: <Sar n={purch.total} word={sar} /> } : null);
     const groups: MenuGroup[] = [
@@ -348,7 +351,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           { ...purchRow, label: sh.orders },
           // with the Marketplace on, a dot while any saved search has new listings (K12; MkSavedDot reads the account's searches)
           { id: "saved", label: sh.saved, icon: "heart" as const, href: localHref("/saved", locale), out: true, ...(!hidden.includes("marketplace") ? { value: { text: "", add: false, node: <MkSavedDot /> } } : {}) },
-          { id: "gift-cards", label: sh.giftCards, icon: "gift" as const, href: localHref("/store/gift-card", locale), out: true },
+          ...(giftOn ? [{ id: "gift-cards", label: sh.giftCards, icon: "gift" as const, href: localHref("/store/gift-card", locale), out: true }] : []),
         ] },
         ...(!hidden.includes("marketplace") ? [{ id: "selling", title: sh.grpSelling, rows: [
           { id: "mk-listings", label: sh.myListings, icon: "tag" as const, href: localHref(MK_MINE, locale), out: true },

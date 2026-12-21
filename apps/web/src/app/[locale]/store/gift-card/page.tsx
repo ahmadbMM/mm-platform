@@ -7,7 +7,7 @@ import { openOr404, storeState } from "@/components/store/store-data";
 import { T as W } from "@/components/store/w4.text";
 import { Link } from "@/i18n/navigation";
 import { serverLocalize } from "@/i18n/dicts";
-import { categoryHref, paragraphs, pick, type StoreProduct } from "@/lib/store";
+import { categoryHref, giftCards, paragraphs, pick } from "@/lib/store";
 import { catName, catOf } from "@/lib/store-cats";
 import { StoreBannerLine } from "@/components/store/spm-parts";
 import "@/components/experiences/experiences.css";
@@ -20,8 +20,6 @@ import "@/components/store/store.css";
 // (checkout's "digital"). /store/<a gift card's slug> comes here (productHref).
 type Props = { params: Promise<{ locale: string }> };
 
-// a Preview gift card (the staging site only) is never sold, so this page never offers one
-const giftCards = (products: StoreProduct[]) => products.filter((p) => p.kind === "gift_card" && !p.preview).sort((a, b) => a.sort - b.sort || a.name_en.localeCompare(b.name_en));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
