@@ -2190,5 +2190,13 @@
   "Intermediates": "中级",
   "Suitable for": "适合",
   "Very hard": "非常难",
-  "{0} to {1}": "{0}至{1}"
+  "{0} to {1}": "{0}至{1}",
+  "About 1 hour": "约 1 小时",
+  "About {0} hours": "约 {0} 小时",
+  "Elevation gain": "累计爬升",
+  "Important": "重要",
+  "Ride time": "骑行时长",
+  "What to bring": "需携带",
+  "{0} m": "{0} 米",
+  "{0} m elevation gain": "累计爬升 {0} 米"
 }

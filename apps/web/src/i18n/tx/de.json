@@ -2190,5 +2190,13 @@
   "Intermediates": "Mittleres Niveau",
   "Suitable for": "Geeignet für",
   "Very hard": "Sehr schwer",
-  "{0} to {1}": "{0} bis {1}"
+  "{0} to {1}": "{0} bis {1}",
+  "About 1 hour": "Etwa 1 Stunde",
+  "About {0} hours": "Etwa {0} Stunden",
+  "Elevation gain": "Höhenmeter",
+  "Important": "Wichtig",
+  "Ride time": "Fahrzeit",
+  "What to bring": "Mitzubringen",
+  "{0} m": "{0} m",
+  "{0} m elevation gain": "{0} Höhenmeter"
 }

@@ -5,6 +5,7 @@ import { sessionGender, type SessionGender } from "./session-gender";
 import { rideGroupKm } from "./kind-theme";
 import { friGroupKm } from "./fri";
 import { lvlSlotsOf } from "./level";
+import { isOneRide, kmAllOf, moreOf, type More } from "./more";
 import { igOf } from "./instagram";
 import { wedMeetUrl } from "./wed";
 import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
@@ -236,7 +237,16 @@ export type RideSession = {
   friGroupKm?: { f60: number; f80: number };
   /** Who it suits (bike_slots._lvl and _lvlh, the booking app's _lvl*, 2026-12-21; lib/level.ts lvlView reads it): the two
    *  keys as stored, set only when the session carries a level. */
-  lvl?: { _lvl: unknown; _lvlh?: number };
+  lvl?: { _lvl: unknown; _lvlh?: number; _one?: number };
+  /** A Friday Ride date that is one ride, no options to pick (bike_slots._one, lib/more.ts isOneRide, 2026-12-21): booked
+   *  with no ride group, over its one distance (kmAll). Only on the Friday Ride. */
+  one?: true;
+  /** The one distance staff gave the ride in km (bike_slots._km.all, lib/more.ts kmAllOf): said in its Details on a ride
+   *  without groups. Set only when given. */
+  kmAll?: number;
+  /** More about it (bike_slots._more, lib/more.ts, 2026-12-21): the elevation gain, the ride time, what to bring, the
+   *  meeting point's note and what is important, cleaned; set only when the session carries any. */
+  more?: More;
   /** The venue's Instagram handle (bike_slots._ig, the booking app's _sessIg, 2026-11-13; lib/instagram.ts igOf): a row on
    *  its Details and a link on its ticket. Set only when the session carries one Instagram allows. */
   ig?: string;
@@ -564,8 +574,11 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" || kind === "fri" || kind === "t100r" || kind === "tyouth" ? null : collectTime(r.bike_slots),
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
-    ...(kind === "fri" ? { friGroupKm: friGroupKm(r.bike_slots) } : {}),
+    // a one-ride Friday date has no options, so no options' distances (2026-12-21)
+    ...(kind === "fri" ? (isOneRide(kind, r.bike_slots) ? { one: true as const } : { friGroupKm: friGroupKm(r.bike_slots) }) : {}),
+    ...((k) => (k ? { kmAll: k } : {}))(kmAllOf(r.bike_slots)),
     ...((l) => (l ? { lvl: l } : {}))(lvlSlotsOf(kind, r.bike_slots)),
+    ...((m) => (m ? { more: m } : {}))(moreOf(r.bike_slots)),
     ...placeOf(r),
     ...breakfastOf(r),
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),

@@ -9,7 +9,7 @@ import SignIn from "@/components/account/SignIn";
 import TicketCard from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
-  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
+  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasFriGroupStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
   ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, rideGroupsOf, rgOk, groupKmOf, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step, typeTaken, typeWaits, waitPlan,
 } from "@/lib/booking";
@@ -396,7 +396,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
 
   const steps = sel ? regSteps(sel) : (ev && eventSteps(ev.sessions)) || ([1, 2, 3] as Step[]);
   // the Friday Ride's second step is its Ride group (2026-12-20)
-  const stepLabel = (v: Step) => (v === 1 ? t.stepRide : v === 2 ? (sel?.kind === "fri" ? t.groupLabel : sel && !needsBike(sel) ? t.participants : t.stepRiders) : t.stepConfirm);
+  const stepLabel = (v: Step) => (v === 1 ? t.stepRide : v === 2 ? (sel && hasFriGroupStep(sel) ? t.groupLabel : sel && !needsBike(sel) ? t.participants : t.stepRiders) : t.stepConfirm);
   // ── v2: which screen stands (one set of steps, XK01-B) ─────────────────────────────────────
   // The gate in front of the date for the signed-in account, as long as it stands: its pop-up opens at once (pick), and
   // the page under it says the same in place of the step, so closing the pop-up never leaves a step that cannot go on.
@@ -409,7 +409,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     : step === 1 ? "wait"
     : step === 2 && hasDetailsStep(sel) ? (ticksRiders(sel, jccCap, seatMax) && saved === undefined ? "wait" : "riders")
     : "review";
-  const ridersWord = (s: BookSession) => (s.kind === "fri" ? t.groupLabel : s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
+  const ridersWord = (s: BookSession) => (hasFriGroupStep(s) ? t.groupLabel : s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
   const xpName = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (kind?.name ?? (sel ? ridersWord(sel) : t.stepRiders)) : xw.review);
   const gateTitle = (g: NonNullable<Modal>) => (g.kind === "members" ? t.membersTitle : g.kind === "gender" ? t.err[g.refusal as "men_only" | "women_only"] : g.kind === "rejected" ? t.rejTitle
     : g.kind === "fix" ? t.fixTitle : g.kind === "profile" ? (g.community && g.ask.length !== 1 ? t.pgCommTitle : g.ask.length === 1 ? t.pgTitleOne : t.pgTitle) : "");
@@ -1121,7 +1121,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         {bar(2, <button type="button" className="bk-btn grow" disabled={kind.busy} aria-busy={kind.busy} onClick={() => kind.next(() => go(3))}>{kind.busy ? <span className="bk-spin" aria-hidden="true" /> : null}{t.toReview}</button>)}
       </section>
     );
-  } else if (step === 2 && sel.kind === "fri") {
+  } else if (step === 2 && hasFriGroupStep(sel)) {
     // the Friday Ride's Ride group (the user, 2026-12-20: "add 2 options 60km avg of 28km/h and 80km avg of 32km/h"): its
     // one question, on a step of its own; ridden on the rider's own bike, so nothing else is asked
     body = (

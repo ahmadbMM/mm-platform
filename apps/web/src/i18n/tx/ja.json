@@ -2190,5 +2190,13 @@
   "Intermediates": "中級者",
   "Suitable for": "対象",
   "Very hard": "とても難しい",
-  "{0} to {1}": "{0}〜{1}"
+  "{0} to {1}": "{0}〜{1}",
+  "About 1 hour": "約1時間",
+  "About {0} hours": "約{0}時間",
+  "Elevation gain": "獲得標高",
+  "Important": "重要",
+  "Ride time": "走行時間",
+  "What to bring": "持ち物",
+  "{0} m": "{0} m",
+  "{0} m elevation gain": "獲得標高 {0} m"
 }

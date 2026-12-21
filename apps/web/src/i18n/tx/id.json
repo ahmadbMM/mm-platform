@@ -2190,5 +2190,13 @@
   "Intermediates": "Menengah",
   "Suitable for": "Cocok untuk",
   "Very hard": "Sangat sulit",
-  "{0} to {1}": "{0} hingga {1}"
+  "{0} to {1}": "{0} hingga {1}",
+  "About 1 hour": "Sekitar 1 jam",
+  "About {0} hours": "Sekitar {0} jam",
+  "Elevation gain": "Total tanjakan",
+  "Important": "Penting",
+  "Ride time": "Durasi bersepeda",
+  "What to bring": "Yang perlu dibawa",
+  "{0} m": "{0} m",
+  "{0} m elevation gain": "Total tanjakan {0} m"
 }

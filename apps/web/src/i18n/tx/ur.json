@@ -2190,5 +2190,13 @@
   "Intermediates": "درمیانے",
   "Suitable for": "کس کے لیے",
   "Very hard": "بہت مشکل",
-  "{0} to {1}": "{0} سے {1}"
+  "{0} to {1}": "{0} سے {1}",
+  "About 1 hour": "تقریباً 1 گھنٹہ",
+  "About {0} hours": "تقریباً {0} گھنٹے",
+  "Elevation gain": "کل چڑھائی",
+  "Important": "اہم",
+  "Ride time": "سواری کا وقت",
+  "What to bring": "ساتھ کیا لائیں",
+  "{0} m": "{0} میٹر",
+  "{0} m elevation gain": "{0} میٹر کل چڑھائی"
 }

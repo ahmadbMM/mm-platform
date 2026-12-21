@@ -6,8 +6,11 @@
  *         (f60, f80), else one entry "all". t: tiers from LVL_TIERS; d: difficulty 1-5; p: average pace km/h; ce/ca: the
  *         card's own words (said on the cards instead of tiers and difficulty); en/ar: a note for Details. All optional.
  *   _lvlh 1 keeps it off the cards (Details only).
+ * A Friday Ride date that is one ride (_one, lib/more.ts, 2026-12-21) has no options: its one entry is "all".
  * The words are given by the caller (the page's tx), so this file stays pure.
  */
+import { isOneRide } from "./more";
+
 export const LVL_TIERS = ["first", "beg", "int", "adv", "exp"] as const;
 export type LvlTier = (typeof LVL_TIERS)[number];
 export type Lvl = { t: LvlTier[]; d: number; p: number; ce: string; ca: string; en: string; ar: string };
@@ -58,16 +61,16 @@ function slotsOf(slots: unknown): Record<string, unknown> {
   return o && typeof o === "object" ? (o as Record<string, unknown>) : {};
 }
 
-/** A session's groups for its levels: the ride's own, else the one "all". */
-export function lvlGroups(kind: string): string[] {
-  return kind === "saturday" ? ["beg", "int"] : kind === "fri" ? ["f60", "f80"] : ["all"];
+/** A session's groups for its levels: the ride's own, else the one "all" (a one-ride Friday date's too). */
+export function lvlGroups(kind: string, slots?: unknown): string[] {
+  return kind === "saturday" ? ["beg", "int"] : kind === "fri" && !isOneRide(kind, slots) ? ["f60", "f80"] : ["all"];
 }
 
 /** The entries staff set, in the ride's group order. */
 export function lvlList(kind: string, slots: unknown): [string, Lvl][] {
   const L = slotsOf(slots)._lvl;
   if (!L || typeof L !== "object") return [];
-  return lvlGroups(kind).map((g) => [g, lvlClean((L as Record<string, unknown>)[g])] as [string, Lvl | null]).filter((x): x is [string, Lvl] => !!x[1]);
+  return lvlGroups(kind, slots).map((g) => [g, lvlClean((L as Record<string, unknown>)[g])] as [string, Lvl | null]).filter((x): x is [string, Lvl] => !!x[1]);
 }
 
 const pick = (w: LvlWords, en: string, ar: string) => (w.ar ? ar || en : en || ar);
@@ -101,7 +104,7 @@ export function lvlView(kind: string, slots: unknown, w: LvlWords, groupNames: R
   }
   const facts: LvlView["facts"] = [];
   const pace = (p: number) => (p ? fill(w.pace, String(p)) : "");
-  if (kind === "saturday" || kind === "fri") {
+  if (lvlGroups(kind, slots).length > 1) {
     for (const [g, L] of l) {
       const parts = [lvlTiersText(L.t, w), L.d ? w.diff[L.d] : "", pace(L.p)].filter(Boolean);
       const v = parts.length ? parts.join(" · ") : pick(w, L.ce, L.ca), note = pick(w, L.en, L.ar) || null;
@@ -124,9 +127,10 @@ export function lvlView(kind: string, slots: unknown, w: LvlWords, groupNames: R
   return { card, max, facts, pills };
 }
 
-/** The two keys a session keeps for its level, for a page to read later (lib/rides.ts); null when staff set none. */
-export function lvlSlotsOf(kind: string, slots: unknown): { _lvl: unknown; _lvlh?: number } | null {
+/** The keys a session keeps for its level, for a page to read later (lib/rides.ts): with _one on a one-ride Friday date, so
+ *  its one entry is read; null when staff set none. */
+export function lvlSlotsOf(kind: string, slots: unknown): { _lvl: unknown; _lvlh?: number; _one?: number } | null {
   if (!lvlList(kind, slots).length) return null;
   const o = slotsOf(slots);
-  return { _lvl: o._lvl, ...(o._lvlh ? { _lvlh: 1 } : {}) };
+  return { _lvl: o._lvl, ...(o._lvlh ? { _lvlh: 1 } : {}), ...(isOneRide(kind, slots) ? { _one: 1 } : {}) };
 }

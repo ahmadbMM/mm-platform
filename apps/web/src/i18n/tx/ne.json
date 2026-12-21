@@ -2190,5 +2190,13 @@
   "Intermediates": "मध्यम तह",
   "Suitable for": "कसका लागि",
   "Very hard": "धेरै कठिन",
-  "{0} to {1}": "{0} देखि {1}"
+  "{0} to {1}": "{0} देखि {1}",
+  "About 1 hour": "करिब 1 घण्टा",
+  "About {0} hours": "करिब {0} घण्टा",
+  "Elevation gain": "कुल उकालो",
+  "Important": "महत्त्वपूर्ण",
+  "Ride time": "राइडको समय",
+  "What to bring": "के ल्याउने",
+  "{0} m": "{0} मिटर",
+  "{0} m elevation gain": "{0} मिटर कुल उकालो"
 }

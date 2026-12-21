@@ -40,6 +40,7 @@ import { vlConfig, vlDivNames, vlPayLine } from "@/lib/vlap";
 import { AH_INFO_URL, ahConfig, ahPayLine } from "@/lib/arena";
 import { genderBlock, genderChip, genderText } from "@/lib/session-gender";
 import { lvlView, type LvlWords } from "@/lib/level";
+import { moreView, type MoreWords } from "@/lib/more";
 import { yogaKnow, yogaLength } from "@/lib/yoga";
 import { paintKnow } from "@/lib/paint";
 import { farmForMembers } from "@/lib/farm";
@@ -392,6 +393,15 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     suits: tx("Suitable for", "مناسبة لـ"), difficulty: tx("Difficulty", "الصعوبة"), paceK: tx("Pace", "السرعة"), note: tx("Good to know", "معلومة تهمّك"),
     intl: locale === "en" ? "en-GB" : intlOf(locale), ar: locale === "ar",
   };
+  // More about a ride (the booking app's _more, 2026-12-21): its distance with the elevation gain, the ride time, what to
+  // bring, the meeting point's note and what is important, in its Details alone (never a line on its card)
+  const moreW: MoreWords = {
+    km: kmWord, elevGain: tx("{0} m elevation gain", "ارتفاع تراكمي {0} م"), elevK: tx("Elevation gain", "الارتفاع التراكمي"), metres: tx("{0} m", "{0} م"),
+    timeK: tx("Ride time", "مدة الجولة"), hour1: tx("About 1 hour", "ساعة واحدة تقريبًا"), hours: tx("About {0} hours", "{0} ساعة تقريبًا"),
+    // Arabic's own forms for two hours and a whole 3 to 10
+    ...(locale === "ar" ? { hour2: "ساعتان تقريبًا", hoursFew: "{0} ساعات تقريبًا" } : {}),
+    bring: tx("What to bring", "ماذا تحضر"), important: tx("Important", "مهم"), ar: locale === "ar",
+  };
   const lvlGroupNames = { beg: tx("Beginners’ group", "مجموعة المبتدئين"), int: tx("Intermediates’ group", "مجموعة المتوسطين"), f60: tx("Avg 28 km/h", "متوسط 28 كم/س"), f80: tx("Avg 32 km/h", "متوسط 32 كم/س") };
   const toStep = (s: RideSession): StepSession => {
     const seatPrice = s.kind === "event" && s.price != null ? sar(s.price) : null;
@@ -496,7 +506,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         collect, place: place.name, map: place.map,
         // the Saturday ride: when the sun rises, after when it is, and its two routes drawn above the facts
         ...(sr ? { sunrise: sr } : {}), ...(route ? { route } : {}),
-        distance: infoDistance(s.kind, kmWord, s.friGroupKm), places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
+        ...((m) => ({ distance: m.distance, ...(m.meet ? { meetNote: m.meet } : {}), ...(m.facts.length ? { trip: m.facts } : {}), ...(m.after.length ? { after: m.after } : {}) }))(
+          moreView(s.more ?? null, { groups: s.kind === "saturday" || (s.kind === "fri" && !s.one), km: s.kmAll ?? null, distance: infoDistance(s.kind, kmWord, s.friGroupKm) }, moreW)),
+        places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
         ...((v) => (v ? { races: v.races, divs: v.divs } : {}))(infoVl(s, vlWords)),
         ...((v) => (v ? { races: v.races, divs: v.divs, guide: v.guide, format: ahFormat, whenNote: ahWhen, link: { label: tx("Race details", "تفاصيل السباق"), text: tx("The workout and standards, from the organisers", "التمارين والمعايير من المنظمين"), url: AH_INFO_URL } } : {}))(infoArena(s, ahWords)),
         // the DEFE 5KM Run: when the kits go out, and where the race itself is entered (the booking app's _infoFacts)
@@ -626,8 +638,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       id: s.id, date: s.date, kind: s.kind, name: s.kind === "jcc" ? "" : step.name, full: s.full, community, members: s.members, free: s.free, approval: !!s.approval,
       // the Tee Painting Workshop's place is priced as a seat (2026-11-23): its own price, one per account
       seat: s.kind === "event" || s.kind === "paint" ? s.price ?? 0 : null, capacity: places, left: s.left ?? null, wlCap: s.wlCap ?? null,
-      // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20)
-      km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, ...(s.lvl ? { lvl: s.lvl } : {}), addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
+      // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20); a one-ride Friday date has none (2026-12-21)
+      km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, ...(s.lvl ? { lvl: s.lvl } : {}), ...(s.one ? { one: true as const } : {}), addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
       day: fmtDayDate(s.date, locale), near: step.near,
       time: s.times ? timesText(s.times, s.gather, clock, s.kind === "farm" ? { gather: fw.arrive, start: fw.dinner } : { gather: S(d.gather), start: S(d.start) }) : "",
       collect: s.collect ? fillAt(tx("Collect bikes from {0}", "استلام الدراجات من {0}"), clock(s.collect)) : null,

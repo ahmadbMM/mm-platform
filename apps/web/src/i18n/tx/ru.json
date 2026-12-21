@@ -2190,5 +2190,13 @@
   "Intermediates": "Средний уровень",
   "Suitable for": "Подходит для",
   "Very hard": "Очень сложный",
-  "{0} to {1}": "{0} — {1}"
+  "{0} to {1}": "{0} — {1}",
+  "About 1 hour": "Около 1 часа",
+  "About {0} hours": "Около {0} ч",
+  "Elevation gain": "Набор высоты",
+  "Important": "Важно",
+  "Ride time": "Время в пути",
+  "What to bring": "Что взять с собой",
+  "{0} m": "{0} м",
+  "{0} m elevation gain": "Набор высоты {0} м"
 }

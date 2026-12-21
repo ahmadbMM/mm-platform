@@ -214,6 +214,12 @@ export type StepInfo = {
   place: string; map: string | null;
   /** A run's distances ("3 km · 5 km") and the places it has (said when counted); null when not said. */
   distance: string | null; places: string | null;
+  /** More about a ride (bike_slots._more, lib/more.ts moreView, 2026-12-21): the meeting point's note, a second line under
+   *  where it is; the elevation gain (on a ride with groups) and the ride time, before the level's rows; what to bring and
+   *  what is important (strong), after them. Absent when the session carries none. */
+  meetNote?: string;
+  trip?: { k: string; v: string }[];
+  after?: { k: string; v: string; strong?: boolean }[];
   /** Victory Lap's and Arena Heros' races and divisions open to book, in the page's words; absent on any other kind. */
   races?: string; divs?: string;
   /** Arena Heros: each division's level and what it asks; the race's format (teams, stations, medals); and the line
@@ -616,11 +622,13 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
     if (i.price) out.push({ k: t.info.price, v: <bdi>{i.price}</bdi> });
     out.push({ k: next ? t.info.next : t.info.when, v: <>{s.day}{s.when && <><br />{when(s)}</>}{i.collect && <><br />{i.collect}</>}{i.whenNote && <><br />{i.whenNote}</>}</> });
     if (i.sunrise && !next) out.push({ k: t.info.sunrise, v: <bdi>{i.sunrise}</bdi> }); // the Saturday ride's sunrise
-    out.push({ k: t.info.where, v: <>{i.place}{i.map && <> · <a href={i.map} target="_blank" rel="noopener">{t.info.map}</a></>}</> });
+    out.push({ k: t.info.where, v: <>{i.place}{i.map && <> · <a href={i.map} target="_blank" rel="noopener">{t.info.map}</a></>}{i.meetNote && <><br /><bdi>{i.meetNote}</bdi></>}</> });
     // the venue's Instagram (the booking app's ev-info-ig, 2026-11-13): its mark and the handle, in a new tab
     if (i.ig) out.push({ k: i.ig.label, v: <a className="xs-info-ig" href={i.ig.url} target="_blank" rel="noopener noreferrer" aria-label={`${i.ig.label} @${i.ig.handle}`}><IgMark /><bdi dir="ltr">@{i.ig.handle}</bdi></a> });
     if (i.distance) out.push({ k: t.info.distance, v: <bdi>{i.distance}</bdi> });
+    for (const m of i.trip ?? []) out.push({ k: m.k, v: <bdi>{m.v}</bdi> });
     for (const f of s.level?.facts ?? []) out.push({ k: f.k, v: <>{f.d > 0 && <LvlMeter d={f.d} />}<bdi>{f.v}</bdi>{f.note && <><br /><bdi>{f.note}</bdi></>}</> });
+    for (const m of i.after ?? []) out.push({ k: m.k, v: m.strong ? <strong><bdi>{m.v}</bdi></strong> : <bdi>{m.v}</bdi> });
     for (const m of i.more ?? []) out.push({ k: m.k, v: m.v });
     if (i.format) out.push({ k: t.info.format, v: i.format });
     if (i.races) out.push({ k: t.info.races, v: i.races });

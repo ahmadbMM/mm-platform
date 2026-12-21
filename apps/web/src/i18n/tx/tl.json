@@ -2190,5 +2190,13 @@
   "Intermediates": "Katamtaman",
   "Suitable for": "Para sa",
   "Very hard": "Napakahirap",
-  "{0} to {1}": "{0} hanggang {1}"
+  "{0} to {1}": "{0} hanggang {1}",
+  "About 1 hour": "Mga 1 oras",
+  "About {0} hours": "Mga {0} oras",
+  "Elevation gain": "Kabuuang akyat",
+  "Important": "Mahalaga",
+  "Ride time": "Tagal ng ride",
+  "What to bring": "Ano ang dadalhin",
+  "{0} m": "{0} m",
+  "{0} m elevation gain": "{0} m kabuuang akyat"
 }

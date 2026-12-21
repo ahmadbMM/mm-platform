@@ -42,7 +42,9 @@ export type BookSession = {
    *  2026-12-20), where the date is one (groupKmOf reads them, with their usual distances). */
   km: { beg: number; int: number; f60?: number; f80?: number };
   /** Who it suits (bike_slots._lvl / _lvlh as stored, lib/level.ts): each group's pill says its difficulty after its distance. */
-  lvl?: { _lvl: unknown; _lvlh?: number };
+  lvl?: { _lvl: unknown; _lvlh?: number; _one?: number };
+  /** A Friday Ride date that is one ride (bike_slots._one, lib/more.ts, 2026-12-21): no ride group to pick, booked with none. */
+  one?: true;
   /** Add-on items this session sells (inventory ids, sessions.addons). */
   addons: string[];
   meetUrl: string | null;
@@ -148,26 +150,29 @@ export const needsWaiver = (s: Pick<BookSession, "kind">) => Boolean(waiverKind(
  *  family, a runner's or an athlete's details, the donor's and the Friday Ride's Ride group (2026-12-20); then the review, where the waiver is ticked right above
  *  the button (the booking app's review since 2026-10-10). 2.5 stays in the type for an older address only. */
 export type Step = 1 | 2 | 2.5 | 3;
-export const hasDetailsStep = (s: Pick<BookSession, "kind">) => needsBike(s) || s.kind === "fri" || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
-export function regSteps(s: Pick<BookSession, "kind">): Step[] {
+/** The Friday Ride's Ride group step: none on a date that is one ride (bike_slots._one, 2026-12-21), which goes straight to
+ *  the review as the Friday Ride did before its two options. */
+export const hasFriGroupStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => s.kind === "fri" && !s.one;
+export const hasDetailsStep = (s: Pick<BookSession, "kind"> & { one?: boolean }) => needsBike(s) || hasFriGroupStep(s) || s.kind === "event" || s.kind === "farm" || s.kind === "ktri" || s.kind === "ktbus" || isRun(s) || isRace(s) || s.kind === "blood";
+export function regSteps(s: Pick<BookSession, "kind" | "one">): Step[] {
   const st: Step[] = [1];
   if (hasDetailsStep(s)) st.push(2);
   st.push(3);
   return st;
 }
-export const nextStep = (s: Pick<BookSession, "kind">, cur: Step): Step => {
+export const nextStep = (s: Pick<BookSession, "kind" | "one">, cur: Step): Step => {
   const st = regSteps(s), i = st.indexOf(cur);
   return i >= 0 && i < st.length - 1 ? st[i + 1] : 3;
 };
 /** An event's path before a date is picked (the research's row 15, 2026-11-10: "Step 1 of 3" must not turn into "of 2"
  *  when a date is picked): its dates' path when they all share one, else null (an event mixing rides and sessions
  *  without a bike, whose count can only follow the date picked). */
-export function eventSteps(sessions: Pick<BookSession, "kind">[]): Step[] | null {
+export function eventSteps(sessions: Pick<BookSession, "kind" | "one">[]): Step[] | null {
   if (!sessions.length) return null;
   const first = regSteps(sessions[0]).join();
   return sessions.every((s) => regSteps(s).join() === first) ? regSteps(sessions[0]) : null;
 }
-export const prevStep = (s: Pick<BookSession, "kind">, cur: Step): Step => {
+export const prevStep = (s: Pick<BookSession, "kind" | "one">, cur: Step): Step => {
   const st = regSteps(s), i = st.indexOf(cur);
   return i > 0 ? st[i - 1] : 1;
 };
@@ -179,8 +184,9 @@ export const ownOffered = (s: Pick<BookSession, "community" | "kind">) => s.kind
 /** No Road Carbon on a community ride but Petromin, and the KAUST Triathlon's rental (_noCarbon, 2026-11-25). */
 export const noCarbon = (s: Pick<BookSession, "community" | "kind">) => s.community && s.kind !== "petromin" && s.kind !== "ktri";
 /** The Saturday ride's two groups (RIDE_GROUPS), and the Friday Ride's two options (FRI_GROUPS; the user, 2026-12-20: "add 2
- *  options 60km avg of 28km/h and 80km avg of 32km/h"). */
-export const hasRideGroups = (s: Pick<BookSession, "kind">) => s.kind === "saturday" || s.kind === "fri";
+ *  options 60km avg of 28km/h and 80km avg of 32km/h"), but on a Friday date that is one ride (`one`, bike_slots._one,
+ *  2026-12-21: "25 Dec is one 75 km ride"), which books with no group. */
+export const hasRideGroups = (s: Pick<BookSession, "kind"> & { one?: boolean }) => s.kind === "saturday" || (s.kind === "fri" && !s.one);
 /** The Saturday Social Ride asks "Do you own a bike?" in place of a bike type (the owner, 2026-12-11; the booking app's
  *  _ownQ): Yes is the type Own, No is Any, which the database takes from a rider on a Saturday ride alone
  *  (customer_create_booking, rentals 20261211230000) and staff turn into a real bike at check-in. */
@@ -192,11 +198,12 @@ export type RideGroup = "beg" | "int" | "f60" | "f80";
 export const RIDE_GROUPS: RideGroup[] = ["beg", "int"];
 /** The Friday Ride's options (queue_entries.ride_group, 2026-12-20): 60 km at an average of 28 km/h, 80 km at 32 km/h. */
 export const FRI_GROUPS: RideGroup[] = ["f60", "f80"];
-/** The groups a date's rider picks from: the Friday Ride's two options on one, else the Saturday ride's two groups. */
-export const rideGroupsOf = (s: Pick<BookSession, "kind">): RideGroup[] => (s.kind === "fri" ? FRI_GROUPS : RIDE_GROUPS);
+/** The groups a date's rider picks from: the Friday Ride's two options on one (none on a one-ride Friday date), else the
+ *  Saturday ride's two groups. */
+export const rideGroupsOf = (s: Pick<BookSession, "kind"> & { one?: boolean }): RideGroup[] => (s.kind === "fri" ? (s.one ? [] : FRI_GROUPS) : RIDE_GROUPS);
 /** A ride group, and with a date one of that date's own (the database takes 'f60' and 'f80' on a Friday Ride alone, and
  *  the Saturday groups on any other date). */
-export const rgOk = (g: unknown, s?: Pick<BookSession, "kind">): g is RideGroup =>
+export const rgOk = (g: unknown, s?: Pick<BookSession, "kind"> & { one?: boolean }): g is RideGroup =>
   typeof g === "string" && (s ? rideGroupsOf(s) : [...RIDE_GROUPS, ...FRI_GROUPS]).includes(g as RideGroup);
 /** A group's usual distance in km: Beginners 20, Intermediates 40, the Friday Ride's options 60 and 80. */
 export const GROUP_KM: Record<RideGroup, number> = { beg: 20, int: 40, f60: 60, f80: 80 };

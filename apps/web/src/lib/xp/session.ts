@@ -97,6 +97,8 @@ export type XpSession = {
   out?: string;
   /** A Saturday ride taken by ride code: `bookHref` is /saturday. */
   byCode?: true;
+  /** A Friday Ride date that is one ride (bike_slots._one, 2026-12-21): no Ride group step in its booking. */
+  one?: true;
 };
 
 export type XpViewer = {
@@ -252,6 +254,7 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       ...(s.description ? { description: s.description } : {}),
       ...(out ? { out } : {}),
       ...(byCode ? { byCode: true as const } : {}),
+      ...(s.one ? { one: true as const } : {}),
     };
   });
 }
