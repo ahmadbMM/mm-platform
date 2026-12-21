@@ -103,7 +103,11 @@ new Function(js); new Function(i18n); // syntax
 writeFileSync(resolve(root, 'src/page.html'), html);
 // The website's own page for it (forms/shared/site-form.mjs): the site draws the header (its logo and language picker
 // among it), so the page's header is left out; the rest of the body as designed, its scripts run by the page.
-const siteBody = sitePage.slice(sitePage.indexOf('<main'), sitePage.indexOf('<script src="shared.js">')).trim();
+// The icon sprite (<svg class="defs">) sits before <main>, so it is carried in front of the cut: without it every
+// <use href="#i-..."> on the website's page draws nothing.
+const defsAt = sitePage.indexOf('<svg width="0" height="0" class="defs"');
+const siteDefs = defsAt >= 0 ? sitePage.slice(defsAt, sitePage.indexOf('</svg>', defsAt) + 6) + '\n' : '';
+const siteBody = (siteDefs + sitePage.slice(sitePage.indexOf('<main'), sitePage.indexOf('<script src="shared.js">'))).trim();
 const siteImages = [...new Set([...siteBody.matchAll(/(?:src|href)="([^":#]+\.(?:png|svg|webp))"/g)].map((m) => m[1]))];
 emitSite({ name: 'lockers', design: resolve(root, 'design'), body: siteBody, css, scripts: [shared, i18n, ACCOUNT_JS, QR_JS, js], images: siteImages }); // the QR encoder too: the desk card draws its code on the website's page as on its own
 // The website serves this page (apps/web/src/app/lockers/route.ts): it bundles this module.
