@@ -36,7 +36,8 @@ describe("the circuit's booking number", () => {
   });
   it("is sized by the head's width less the code's column, up to 120px on the circuit's held tickets", () => {
     expect(CSS).toContain(".tk-card:not(.tk-wl) .tk-head { container-type: inline-size; --tk-qr: 156px; }");
-    expect(CSS).toContain("font-size: min(var(--tk-cap), calc((100cqw - var(--tk-qr)) / var(--nw)))");
+    // never under 22px, so "#128–130" stays readable on a 320px phone (2026-12-20)
+    expect(CSS).toContain("font-size: max(22px, min(var(--tk-cap), calc((100cqw - var(--tk-qr)) / var(--nw))))");
     expect(CSS).toContain(".tk-card.ev-jcc:not(.tk-wl, .tk-past) .tk-num.big { --tk-cap: 120px; }");
     for (let n = 3; n <= 10; n++) expect(CSS).toContain(`.nw${n} { --nw: `);
     // the ride day's ticket has no code beside the number: the whole width is its own, on a phone too
