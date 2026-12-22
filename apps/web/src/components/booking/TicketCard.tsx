@@ -1,4 +1,5 @@
 import Qr from "./Qr";
+import LiveQr from "./LiveQr";
 import { careWords } from "@/components/care/Care.words";
 import type { CareMine } from "@/lib/care";
 import Countdown from "./Countdown";
@@ -576,7 +577,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
                 (the booking app's statusBadge; a no-show is not on the page, a dot and a word in the accent) */}
             {badge && <span className={`tk-status st-${badge}`} aria-hidden="true">{badge === "active" ? (bikes ? t.stOnBike : t.stIn) : t.stComplete}</span>}
             {!past && !largeQr && (ready
-              ? <><Qr payload={ref} label={qrName} tone={tone} look="ticket" /><p className="tk-ref"><bdi dir="ltr">{refShown}</bdi></p></>
+              ? <>{primary.ticketKey ? <LiveQr ticketRef={ref} bookingId={primary.id} secret={primary.ticketKey} at={now} label={qrName} tone={tone} look="ticket" /> : <Qr payload={ref} label={qrName} tone={tone} look="ticket" />}<p className="tk-ref"><bdi dir="ltr">{refShown}</bdi></p></>
               : hold ? <div className="tk-qr-hold tk-appr"><Clock /><span>{t.awaitAppr}</span></div>
               : <div className="tk-qr-hold"><span>{ahHeld ? t.ahHoldNote : ktbHeld && kbw ? kbw.holdNote : t.qrHold}</span></div>)}
           </div>
@@ -585,7 +586,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
       {/* today's code: 224px, centred under the number (Qr's size is the code inside its 6px white tile) */}
       {largeQr && (
         <div className="tk-qr-big">
-          <Qr payload={ref} size={212} label={qrName} tone={tone} look="ticket" />
+          {primary.ticketKey ? <LiveQr ticketRef={ref} bookingId={primary.id} secret={primary.ticketKey} at={now} size={212} label={qrName} tone={tone} look="ticket" /> : <Qr payload={ref} size={212} label={qrName} tone={tone} look="ticket" />}
           <p className="tk-ref"><bdi dir="ltr">{refShown}</bdi></p>
           {/* a live mark: a screenshot's clock stands still (the owner's Q6) */}
           <TicketClock />

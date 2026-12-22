@@ -1,6 +1,7 @@
 // Reading a ticket's QR code with the phone's camera. The browser's own reader where it has one
 // (BarcodeDetector), else jsQR, fetched the first time and only then (iPhones). The booking app's
-// ticket reads MMC-<number>-<ref>, or MMC-<ref> without a number.
+// ticket reads MMC-<number>-<ref>, or MMC-<ref> without a number; the live ticket (2026-12-22) adds .<window>.<mac>,
+// which the portal does not check (the desk does) and drops.
 
 type Detector = { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> };
 type JsQr = (d: Uint8ClampedArray, w: number, h: number, o?: { inversionAttempts?: string }) => { data: string } | null;
@@ -10,7 +11,7 @@ declare global {
 
 /** A ticket's reference and number, or null for anything else. */
 export function parseTicket(txt: string): { ref: string; num: number | null } | null {
-  const m = /^MMC-(?:(\d+)-)?([0-9a-zA-Z][0-9a-zA-Z-]{3,7})$/i.exec(txt.trim());
+  const m = /^MMC-(?:(\d+)-)?([0-9a-zA-Z][0-9a-zA-Z-]{3,7})(?:\.[0-9a-z]+\.[0-9a-f]{8})?$/i.exec(txt.trim());
   return m ? { ref: m[2].toLowerCase(), num: m[1] == null ? null : Number(m[1]) } : null;
 }
 

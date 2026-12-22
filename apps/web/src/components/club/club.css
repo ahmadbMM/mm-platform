@@ -387,6 +387,8 @@ html:is([lang="ar"], [lang="ur"]) .club-rsg-k { text-transform: none; letter-spa
 .club-chat-fab:focus-visible { outline: 3px solid #077a4b; outline-offset: 3px; }
 .club-chat-fab svg { display: block; }
 body:has(.club-chat-fab) .mm-foot { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+/* the ride day's large ticket code is never under the button (the booking app's, 2026-12-22, C12) */
+body:has(.tk-qr-big) .club-chat-fab { display: none; }
 @media (prefers-reduced-motion: reduce) { .club-chat-fab { transition: none; } .club-chat-fab:active { transform: none; } }
 @media (forced-colors: active) { .club-chat-fab { border: 2px solid LinkText; } }
 @media print { .club-chat-fab { display: none; } }

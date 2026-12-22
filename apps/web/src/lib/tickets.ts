@@ -2,6 +2,7 @@
 // (renderBookingTicket, bookingRef, downloadBookingICS in the rentals app), read from the rows the
 // account's own my_bookings returns. Plain logic here, so it can be tested; the card is
 // components/booking/TicketCard.tsx.
+import { ticketKeyOf } from "./ticket-code";
 import { intlOf } from "@/i18n/locales";
 import { fill as fillAt } from "@/i18n/tx";
 import { fill as fillNamed } from "./fill";
@@ -114,6 +115,9 @@ export type TicketRow = {
   bikeReportAt?: string | null;
   /** Every bike on the row when it holds more than one (assigned_bike_id as a JSON list); bikeId is the first. */
   bikeIds?: string[];
+  /** The live ticket code's secret (queue_entries.ticket_key, rentals 20261222232000), only from my_bookings' own rows;
+   *  the code then turns every 30 s (lib/ticket-code.ts). */
+  ticketKey?: string;
 };
 /** The kinds of code a booking used (the booking app's _codeKindOf): the friend's referral discount (RW-), the referrer's
  *  free ride (RF-) and bonus (RB-), the blood donation free ride (BD-), a volunteer's free ride for an event worked (VL-,
@@ -282,6 +286,8 @@ export function ticketRow(r: Row): TicketRow | null {
     ...("rider_note" in r ? { riderNote: S(r.rider_note).trim().slice(0, 200) || null } : {}),
     ...("bike_report_at" in r ? { bikeReportAt: S(r.bike_report_at) || null } : {}),
     ...(bikes.length > 1 && bikes[0] === bike ? { bikeIds: bikes } : {}),
+    // the live ticket code's secret (2026-12-22), only from a read that carries it
+    ...(ticketKeyOf(r.ticket_key) ? { ticketKey: ticketKeyOf(r.ticket_key) as string } : {}),
   };
 }
 
