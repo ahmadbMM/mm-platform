@@ -339,12 +339,12 @@ export function progressOf(list: Question[], step: number): { at: number; of: nu
 
 export type CardState = "new" | "partial" | "done" | "note";
 
-/** What Home's card shows, or null for no card (the booking app's _svyShow). Signed out: only a survey for everyone
- *  that says it shows before sign-in. Signed in: nothing outside the audience or before the account's own answer is
+/** What Home's card shows, or null for no card (the booking app's _svyShow). Signed out: nothing, no card and no
+ *  pop-up before sign-in (the user, 2026-12-22: "hide the survey from the sign in page"). Signed in: nothing outside the audience or before the account's own answer is
  *  read; nothing once answered unless the survey keeps its card as a thank-you; a closed survey its result note. */
 export function cardState(pub: SurveyPublic | null, mine: SurveyMine | null, signedIn: boolean): CardState | null {
   if (!pub) return null;
-  if (!signedIn) return pub.signedOut && pub.audience === "all" ? (pub.closed ? "note" : "new") : null;
+  if (!signedIn) return null;
   if (!mine || mine.id !== pub.id || !mine.eligible) return null;
   if (pub.closed) return "note";
   if (mine.state === "done") return pub.cardAfter ? "done" : null;
