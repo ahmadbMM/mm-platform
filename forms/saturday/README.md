@@ -20,6 +20,10 @@ its own, whose header has a menu of the sixteen languages (the user, 2026-11-09)
    A paid code (rentals `20261207140000_saturday_code_fee.sql`, 2026-12-07): `saturday_rides` gives `code_fee` (SAR,
    null = free) for each ride the code is good on; the price then shows under the step's title, on each Saturday,
    in the review and on the done screen. Only shown: nothing is paid on this page or recorded as owed.
+   A partner's code (rentals `20261222150000_saturday_code_theme.sql`, 2026-12-22): `saturday_rides` gives `code_theme`
+   (`saturday_codes.theme`) on each ride the code is good on; `imc` puts IMC's blue in place of the green and IMC's logo
+   (`design/imc.png`) above the steps (`html[data-partner="imc"]`), until the code is cleared. The page names only the
+   looks it draws, never a code.
 2. **The account**: the booking site's own sign-up and sign-in, exactly as the Defe page asked them.
    Google, Apple and a forgotten password go through the booking app (`?handoff=saturday&lang=`), which sends the
    rider back to `/saturday?code=<one-time code>`; the ride code waits for the way back in this tab's sessionStorage

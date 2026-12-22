@@ -649,3 +649,22 @@ test('an ordinary code keeps the MicroMobility look', async ({ page }) => {
   await expect(page.locator('#main')).not.toHaveClass(/\bth-sa\b/);
   await expect(page.locator('#partner')).toBeHidden();
 });
+
+test("a code whose look is IMC's (saturday_rides.code_theme imc) puts IMC's blue and MicroMobility × IMC over the page; another code leaves MicroMobility's green", async ({ page }) => {
+  const brand = () => page.locator('#main').evaluate((m) => getComputedStyle(m).getPropertyValue('--brand').trim().toUpperCase());
+  const { errs } = await open(page);
+  await code(page, 'imc26');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#partner-imc')).toBeHidden();
+  expect(await brand()).toBe('#077A4B');
+  await page.goto('about:blank');
+  const second = await open(page, '', { saturday_rides: (b: Body) => json([b.p_code ? { ...RIDE, code_ok: true, code_open: true, code_theme: 'imc' } : RIDE]) });
+  await code(page, 'partner1');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#main')).toHaveClass(/th-imc/);
+  await expect(page.locator('#partner-imc img')).toBeVisible();
+  await expect(page.locator('#partner')).toBeHidden();
+  expect(await brand()).toBe('#0E5592');
+  await page.screenshot({ path: test.info().outputPath('imc.png'), fullPage: true });
+  expect([...errs, ...second.errs]).toEqual([]);
+});
