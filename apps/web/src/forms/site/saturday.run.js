@@ -4150,7 +4150,18 @@ var MMAccount = (function () {
     if (!bookable(r)) return "opens";
     return r.status === "full" ? "full" : "open";
   }
+  // A partner's look for its code (the user, 2026-12-22: "theme the /saturday website the same as sweat army theme after
+  // entering the code"): MMXSA, the MicroMobility × Sweat Army ride of 9 Jan 2027 (rentals session 2027-01-09), wears
+  // Sweat Army's black and yellow on every view once the code is accepted, with both names over the page; the code
+  // refused or dropped, the page is MicroMobility's again. No words of its own: the two names are brands.
+  var CODE_THEMES = { MMXSA: "sa" };
+  function paintTheme() {
+    var th = code ? CODE_THEMES[code.toUpperCase()] || "" : "";
+    $("#main").classList.toggle("th-sa", th === "sa");
+    $("#partner").hidden = th !== "sa";
+  }
   function paintLanding() {
+    paintTheme();
     var r = landRide(), eb = $("#eyebrow");
     eb.textContent = tr("MicroMobility community") + (dateOf(r, { day: "numeric" }) ? " · " + dateOf(r, { day: "numeric", month: "short", year: "numeric" }) : "");
     var f = "";

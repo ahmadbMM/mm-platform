@@ -625,3 +625,27 @@ test('Urdu takes the Arabic-script faces: no letter-spacing on the small labels,
   expect(st.tf).toMatch(/IBM Plex Sans Arabic/);
   expect(st.lh).toBeGreaterThan(1.3);
 });
+
+test("the Sweat Army code (MMXSA) puts the page in Sweat Army's black and yellow with both names; another code leaves it MicroMobility's", async ({ page }) => {
+  await open(page, '', { saturday_rides: ridesFor([RIDE], { MMXSA: [true, true], IMC26: [true, true] }) });
+  await expect(page.locator('#partner')).toBeHidden();
+  await code(page, 'mmxsa');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#main')).toHaveClass(/\bth-sa\b/);
+  await expect(page.locator('#partner')).toBeVisible();
+  await expect(page.locator('#partner')).toHaveText(/MicroMobility\s*×\s*Sweat Army/i);
+  expect(await page.locator('#main').evaluate((m) => getComputedStyle(m).backgroundColor)).toBe('rgb(5, 5, 5)');
+  if (process.env.SA_SHOT) await page.screenshot({ path: process.env.SA_SHOT, fullPage: true });
+  await page.click('#back-land');
+  await expect(page.locator('#v-landing')).toBeVisible();
+  await expect(page.locator('#partner')).toBeVisible();
+  if (process.env.SA_SHOT) await page.screenshot({ path: process.env.SA_SHOT.replace('.png', '-land.png'), fullPage: true });
+});
+
+test('an ordinary code keeps the MicroMobility look', async ({ page }) => {
+  await open(page);
+  await code(page, 'IMC26');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#main')).not.toHaveClass(/\bth-sa\b/);
+  await expect(page.locator('#partner')).toBeHidden();
+});
