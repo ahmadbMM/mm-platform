@@ -4155,10 +4155,16 @@ var MMAccount = (function () {
   // Sweat Army's black and yellow on every view once the code is accepted, with both names over the page; the code
   // refused or dropped, the page is MicroMobility's again. No words of its own: the two names are brands.
   var CODE_THEMES = { MMXSA: "sa" };
+  // A look can also come from the database (saturday_rides.code_theme = saturday_codes.theme, rentals 20261222150000),
+  // so a code need not be named in this public page: imc, IMC's blue and logo (IMC's code; the user, 2026-12-22:
+  // "theme the /saturday website as imc theme whenever the code is used"). Only the looks drawn here are taken.
+  var LOOKS = { sa: 1, imc: 1 };
   function paintTheme() {
-    var th = code ? CODE_THEMES[code.toUpperCase()] || "" : "";
+    var db = code && ride && ride.code_theme, th = code ? (db && LOOKS[db] ? db : CODE_THEMES[code.toUpperCase()] || "") : "";
     $("#main").classList.toggle("th-sa", th === "sa");
+    $("#main").classList.toggle("th-imc", th === "imc");
     $("#partner").hidden = th !== "sa";
+    $("#partner-imc").hidden = th !== "imc";
   }
   function paintLanding() {
     paintTheme();

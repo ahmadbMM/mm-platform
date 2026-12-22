@@ -119,6 +119,19 @@ select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; 
 .main.th-sa .hero { background: linear-gradient(180deg, #000, var(--bg)); }
 .main.th-sa .wheel { color: var(--brand); opacity: .14; }
 .main.th-sa .tile[aria-checked="true"], .main.th-sa .steps li.on { color: var(--on-brand); }
+/* IMC's code (saturday_rides.code_theme imc; the user, 2026-12-22): IMC's blue (#0E5592, from IMC's logo, as the booking
+   app's IMC tag) in place of MicroMobility's green, on the light page, and MicroMobility × IMC's logo over it. */
+.main.th-imc {
+  --wash: #EAF1F8; --line: #DCE3EA; --brand: #0E5592; --brand-2: #2F7FC4; --on-brand: #FFFFFF; --accent: #0E5592; --ok: #0E5592;
+  color-scheme: light; --bg: #FBF9F4; --surface: #FFFFFF; --ink: #1A1919; --mute: #57605A;
+  background: var(--bg); color: var(--ink); padding-bottom: 24px;
+}
+.partner-imc { background: #FFFFFF; border-bottom-color: #0E5592; }
+.partner-imc .partner-mm { color: #0E5592; }
+.partner-imc .partner-x { color: #0E5592; }
+.partner-imc img { display: block; height: 34px; width: auto; }
+@media (min-width: 860px) { .partner-imc img { height: 40px; } }
+.main.th-imc .hero { background: linear-gradient(180deg, #FFFFFF, var(--wash)); }
 .banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 8px 16px; padding: 10px 14px; border: 1px solid var(--err); border-radius: var(--r-ctl); color: var(--err); background: var(--surface); font-weight: 600; font-size: 14px;
@@ -562,6 +575,12 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
     <span class="partner-mm" dir="ltr">MicroMobility</span>
     <span class="partner-x" aria-hidden="true">×</span>
     <span class="partner-sa" dir="ltr">Sweat Army<svg class="partner-chev" viewBox="0 0 30 12" aria-hidden="true" focusable="false"><path d="M1 1l5 5-5 5M11 1l5 5-5 5M21 1l5 5-5 5"/></svg></span>
+  </div>
+  <!-- IMC's code (saturday_rides.code_theme imc): MicroMobility × IMC's logo, the page in IMC's blue. -->
+  <div id="partner-imc" class="partner partner-imc" hidden>
+    <span class="partner-mm" dir="ltr">MicroMobility</span>
+    <span class="partner-x" aria-hidden="true">×</span>
+    <img src="data:image/png;base64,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" alt="IMC" width="124" height="48">
   </div>
 
   <!-- 1. The landing: the ride, and the ride code that books it (a valid code is needed and is enough: the owner, 2026-11-08). -->
@@ -5245,10 +5264,16 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // Sweat Army's black and yellow on every view once the code is accepted, with both names over the page; the code
   // refused or dropped, the page is MicroMobility's again. No words of its own: the two names are brands.
   var CODE_THEMES = { MMXSA: "sa" };
+  // A look can also come from the database (saturday_rides.code_theme = saturday_codes.theme, rentals 20261222150000),
+  // so a code need not be named in this public page: imc, IMC's blue and logo (IMC's code; the user, 2026-12-22:
+  // "theme the /saturday website as imc theme whenever the code is used"). Only the looks drawn here are taken.
+  var LOOKS = { sa: 1, imc: 1 };
   function paintTheme() {
-    var th = code ? CODE_THEMES[code.toUpperCase()] || "" : "";
+    var db = code && ride && ride.code_theme, th = code ? (db && LOOKS[db] ? db : CODE_THEMES[code.toUpperCase()] || "") : "";
     $("#main").classList.toggle("th-sa", th === "sa");
+    $("#main").classList.toggle("th-imc", th === "imc");
     $("#partner").hidden = th !== "sa";
+    $("#partner-imc").hidden = th !== "imc";
   }
   function paintLanding() {
     paintTheme();

@@ -83,6 +83,19 @@ body.modal-open { overflow: hidden; }
 .mmf-saturday .main.th-sa .hero { background: linear-gradient(180deg, #000, var(--bg)); }
 .mmf-saturday .main.th-sa .wheel { color: var(--brand); opacity: .14; }
 .mmf-saturday .main.th-sa .tile[aria-checked="true"], .mmf-saturday .main.th-sa .steps li.on { color: var(--on-brand); }
+.mmf-saturday .main.th-imc {
+  --wash: #EAF1F8; --line: #DCE3EA; --brand: #0E5592; --brand-2: #2F7FC4; --on-brand: #FFFFFF; --accent: #0E5592; --ok: #0E5592;
+  color-scheme: light; --bg: #FBF9F4; --surface: #FFFFFF; --ink: #1A1919; --mute: #57605A;
+  background: var(--bg); color: var(--ink); padding-bottom: 24px;
+}
+.mmf-saturday .partner-imc { background: #FFFFFF; border-bottom-color: #0E5592; }
+.mmf-saturday .partner-imc .partner-mm { color: #0E5592; }
+.mmf-saturday .partner-imc .partner-x { color: #0E5592; }
+.mmf-saturday .partner-imc img { display: block; height: 34px; width: auto; }
+@media (min-width: 860px) {
+.mmf-saturday .partner-imc img { height: 40px; }
+}
+.mmf-saturday .main.th-imc .hero { background: linear-gradient(180deg, #FFFFFF, var(--wash)); }
 .mmf-saturday .banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 8px 16px; padding: 10px 14px; border: 1px solid var(--err); border-radius: var(--r-ctl); color: var(--err); background: var(--surface); font-weight: 600; font-size: 14px;
