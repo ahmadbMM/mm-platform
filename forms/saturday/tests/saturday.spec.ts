@@ -633,7 +633,8 @@ test("the Sweat Army code (MMXSA) puts the page in Sweat Army's black and yellow
   await expect(page.locator('#p-ask')).toBeVisible();
   await expect(page.locator('#main')).toHaveClass(/\bth-sa\b/);
   await expect(page.locator('#partner')).toBeVisible();
-  await expect(page.locator('#partner')).toHaveText(/MicroMobility\s*×\s*Sweat Army/i);
+  await expect(page.locator('#partner')).toContainText("MicroMobility");
+  await expect(page.locator("#partner img")).toHaveAttribute("alt", "Sweat Army");
   expect(await page.locator('#main').evaluate((m) => getComputedStyle(m).backgroundColor)).toBe('rgb(5, 5, 5)');
   if (process.env.SA_SHOT) await page.screenshot({ path: process.env.SA_SHOT, fullPage: true });
   await page.click('#back-land');

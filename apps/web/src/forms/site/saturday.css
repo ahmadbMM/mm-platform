@@ -70,15 +70,17 @@ body.modal-open { overflow: hidden; }
   color-scheme: dark; background: var(--bg); color: var(--ink); padding-bottom: 24px;
 }
 .mmf-saturday .partner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; padding: 16px; background: #000; border-bottom: 3px solid var(--brand); }
-.mmf-saturday .partner-mm, .mmf-saturday .partner-sa { display: inline-flex; align-items: center; gap: 8px; font: 900 17px var(--f-display); font-stretch: 125%; letter-spacing: .03em; text-transform: uppercase; color: #FFF; white-space: nowrap; }
+.mmf-saturday .partner-mm { display: inline-flex; align-items: center; gap: 8px; font: 900 17px var(--f-display); font-stretch: 125%; letter-spacing: .03em; text-transform: uppercase; color: #FFF; white-space: nowrap; }
 .mmf-saturday .partner-x { color: var(--brand); font: 700 22px var(--f-body); line-height: 1; }
-.mmf-saturday .partner-chev { width: 30px; height: 12px; fill: none; stroke: var(--brand); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mmf-saturday .partner-logo { display: block; height: 30px; width: auto; filter: contrast(1.6); }
 @media (min-width: 860px) {
 .mmf-saturday .partner { padding: 20px 28px; gap: 16px; }
-.mmf-saturday .partner-mm, .mmf-saturday .partner-sa { font-size: 21px; }
+.mmf-saturday .partner-mm { font-size: 21px; }
+.mmf-saturday .partner-logo { height: 36px; }
 }
 @media (max-width: 359px) {
-.mmf-saturday .partner-mm, .mmf-saturday .partner-sa { font-size: 14px; }
+.mmf-saturday .partner-mm { font-size: 14px; }
+.mmf-saturday .partner-logo { height: 24px; }
 }
 .mmf-saturday .main.th-sa .hero { background: linear-gradient(180deg, #000, var(--bg)); }
 .mmf-saturday .main.th-sa .wheel { color: var(--brand); opacity: .14; }
