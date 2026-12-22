@@ -63,6 +63,26 @@ body.modal-open { overflow: hidden; }
 .mmf-saturday .mm svg { height: 40px; }
 }
 .mmf-saturday .main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; }
+.mmf-saturday .main.th-sa {
+  --bg: #050505; --wash: #17160C; --surface: #111110; --ink: #FFFFFF; --mute: #B5B4AA; --line: #2E2D27;
+  --brand: #EEDC4A; --brand-2: #FFF06A; --on-brand: #050505; --accent: #EEDC4A; --ok: #EEDC4A; --warn: #F2B36B; --err: #FF8A80;
+  --amber-bg: #2E2610;
+  color-scheme: dark; background: var(--bg); color: var(--ink); padding-bottom: 24px;
+}
+.mmf-saturday .partner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; padding: 16px; background: #000; border-bottom: 3px solid var(--brand); }
+.mmf-saturday .partner-mm, .mmf-saturday .partner-sa { display: inline-flex; align-items: center; gap: 8px; font: 900 17px var(--f-display); font-stretch: 125%; letter-spacing: .03em; text-transform: uppercase; color: #FFF; white-space: nowrap; }
+.mmf-saturday .partner-x { color: var(--brand); font: 700 22px var(--f-body); line-height: 1; }
+.mmf-saturday .partner-chev { width: 30px; height: 12px; fill: none; stroke: var(--brand); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 860px) {
+.mmf-saturday .partner { padding: 20px 28px; gap: 16px; }
+.mmf-saturday .partner-mm, .mmf-saturday .partner-sa { font-size: 21px; }
+}
+@media (max-width: 359px) {
+.mmf-saturday .partner-mm, .mmf-saturday .partner-sa { font-size: 14px; }
+}
+.mmf-saturday .main.th-sa .hero { background: linear-gradient(180deg, #000, var(--bg)); }
+.mmf-saturday .main.th-sa .wheel { color: var(--brand); opacity: .14; }
+.mmf-saturday .main.th-sa .tile[aria-checked="true"], .mmf-saturday .main.th-sa .steps li.on { color: var(--on-brand); }
 .mmf-saturday .banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   margin: 8px 16px; padding: 10px 14px; border: 1px solid var(--err); border-radius: var(--r-ctl); color: var(--err); background: var(--surface); font-weight: 600; font-size: 14px;
