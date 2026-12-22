@@ -198,9 +198,9 @@ describe("Home's card and pop-up", () => {
 
   it("shows the card to a visitor the survey is for, and says Continue on a kept answer sheet", () => {
     expect(cardState(null, null, false)).toBeNull();
-    expect(cardState(pub, null, false)).toBe("new");
+    expect(cardState(pub, null, false)).toBeNull(); // never before sign-in (2026-12-22)
     expect(cardState({ ...pub, signedOut: false }, null, false)).toBeNull();
-    expect(cardState({ ...pub, audience: "members" }, null, false)).toBeNull(); // before sign-in only a survey for everyone
+    expect(cardState({ ...pub, audience: "members" }, null, false)).toBeNull(); 
     expect(cardState(pub, mine(), true)).toBe("new");
     expect(cardState(pub, mine({ state: "partial" }), true)).toBe("partial");
     expect(cardState(pub, mine({ eligible: false }), true)).toBeNull(); // outside the audience
@@ -209,7 +209,7 @@ describe("Home's card and pop-up", () => {
     expect(cardState(pub, mine({ state: "done" }), true)).toBeNull(); // answered: the card goes
     expect(cardState({ ...pub, cardAfter: true }, mine({ state: "done" }), true)).toBe("done");
     expect(cardState({ ...pub, closed: true }, mine({ state: "done" }), true)).toBe("note");
-    expect(cardState({ ...pub, closed: true }, null, false)).toBe("note");
+    expect(cardState({ ...pub, closed: true }, null, false)).toBeNull();
   });
 
   it("counts the member's questions for a member of a split survey, and uses staff's own estimate when set", () => {
@@ -223,7 +223,8 @@ describe("Home's card and pop-up", () => {
     const d = homeData(pub, mine({ state: "partial", pop_n: 1 }), true, "k1")!;
     expect(d).toMatchObject({ id: 7, state: "partial", signedIn: true, who: "k1", accent: "orange", n: 11, min: 3, popup: true, popWhen: "home", popAgainDays: 3, popN: 1 });
     expect(homeData(pub, mine({ eligible: false }), true, "k1")).toBeNull();
-    expect(homeData({ ...pub, closed: true }, null, false, null)).toMatchObject({ state: "note", popup: false }); // a result note never pops
+    expect(homeData({ ...pub, closed: true }, null, false, null)).toBeNull(); // nothing before sign-in (2026-12-22)
+    expect(homeData({ ...pub, closed: true }, mine(), true, "k1")).toMatchObject({ state: "note", popup: false }); // a result note never pops
     expect(homeHref(d)).toBe("/survey");
     expect(homeHref({ signedIn: false, state: "new" })).toBe("/account?next=%2Fsurvey");
     expect(homeHref({ signedIn: false, state: "note" })).toBe("/survey");
