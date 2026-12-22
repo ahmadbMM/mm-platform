@@ -92,11 +92,11 @@ select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; 
   color-scheme: dark; background: var(--bg); color: var(--ink); padding-bottom: 24px;
 }
 .partner { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; padding: 16px; background: #000; border-bottom: 3px solid var(--brand); }
-.partner-mm, .partner-sa { display: inline-flex; align-items: center; gap: 8px; font: 900 17px var(--f-display); font-stretch: 125%; letter-spacing: .03em; text-transform: uppercase; color: #FFF; white-space: nowrap; }
+.partner-mm { display: inline-flex; align-items: center; gap: 8px; font: 900 17px var(--f-display); font-stretch: 125%; letter-spacing: .03em; text-transform: uppercase; color: #FFF; white-space: nowrap; }
 .partner-x { color: var(--brand); font: 700 22px var(--f-body); line-height: 1; }
-.partner-chev { width: 30px; height: 12px; fill: none; stroke: var(--brand); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-@media (min-width: 860px) { .partner { padding: 20px 28px; gap: 16px; } .partner-mm, .partner-sa { font-size: 21px; } }
-@media (max-width: 359px) { .partner-mm, .partner-sa { font-size: 14px; } }
+.partner-logo { display: block; height: 30px; width: auto; filter: contrast(1.6); } /* their Instagram picture cut to the mark; the contrast takes its JPEG greys to the bar's black */
+@media (min-width: 860px) { .partner { padding: 20px 28px; gap: 16px; } .partner-mm { font-size: 21px; } .partner-logo { height: 36px; } }
+@media (max-width: 359px) { .partner-mm { font-size: 14px; } .partner-logo { height: 24px; } }
 .main.th-sa .hero { background: linear-gradient(180deg, #000, var(--bg)); }
 .main.th-sa .wheel { color: var(--brand); opacity: .14; }
 .main.th-sa .tile[aria-checked="true"], .main.th-sa .steps li.on { color: var(--on-brand); }
