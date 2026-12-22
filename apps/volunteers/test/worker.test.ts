@@ -263,6 +263,8 @@ describe("a ticket", () => {
     expect(parseTicket("mmc-AbC123")).toEqual({ ref: "abc123", num: null });
     expect(parseTicket("https://evil.test")).toBeNull();
     expect(parseTicket("MMP-A-001")).toBeNull();
+    expect(parseTicket("MMC-12-ab12cd.z203k.f2714d9d")).toEqual({ ref: "ab12cd", num: 12 }); // the live ticket
+    expect(parseTicket("MMC-12-ab12cd.z203k.xyz")).toBeNull();
   });
 });
 
