@@ -168,9 +168,12 @@ test("Experiences says last month's share of 9s and 10s", async ({ page }) => {
 
 test.describe("the rebuilt Experiences", () => {
   test.use({ storageState: XP_V2 });
-  test("say it under the heading", async ({ page }) => {
+  test("say it under the list's heading; the booking app's Home has no such line (the owner, 2026-12-20)", async ({ page }) => {
     await start(page);
-    await page.goto("/experiences");
+    await page.goto("/experiences?view=list");
     await expect(page.locator(".xpl-score")).toHaveText("94% of riders gave us 9 or 10 last month · from 180 ratings");
+    await page.goto("/experiences");
+    await expect(page.locator(".xh")).toBeVisible();
+    await expect(page.locator(".xpl-score")).toHaveCount(0);
   });
 });

@@ -17,6 +17,7 @@ import {
   addonIds, outByOf, placesTaken, rideKind, SESSION_COLS_CLOSED, SESSION_COLS_GENDER, SESSION_COLS_OUT, SESSION_COLS_SVC, sessionRows, typeCounts, typeLeftOf, typePlacesOf, waitingByType, waitlistCap,
 } from "./rides";
 import { sessionGender } from "./session-gender";
+import { isOneRide } from "./more";
 
 export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string } | null };
 
@@ -161,7 +162,7 @@ export function readInput(b: unknown): BookInput | null {
 }
 
 /** The session the booking is for, read fresh (never the page's cached copy). */
-export type LiveSession = Pick<BookSession, "id" | "date" | "kind" | "community" | "members" | "free" | "approval" | "seat" | "capacity" | "wlCap" | "addons" | "gender" | "closedTypes"> & { full: boolean; open: boolean; day: string; typePlaces?: Record<string, number>; outBy?: Record<string, number> };
+export type LiveSession = Pick<BookSession, "id" | "date" | "kind" | "community" | "members" | "free" | "approval" | "seat" | "capacity" | "wlCap" | "addons" | "gender" | "closedTypes" | "one"> & { full: boolean; open: boolean; day: string; typePlaces?: Record<string, number>; outBy?: Record<string, number> };
 export function liveSession(r: Row, today: string): LiveSession | null {
   if (!ID.test(S(r.id)) || !/^\d{4}-\d{2}-\d{2}$/.test(S(r.session_date))) return null;
   const kind = rideKind(r);
@@ -182,6 +183,8 @@ export function liveSession(r: Row, today: string): LiveSession | null {
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
     // each type's own places and its bikes out, where the session counts them (never on a ride staff approve)
     ...((tp) => (tp && !approval ? { typePlaces: tp, outBy: outByOf(r) } : {}))(typePlacesOf(r.bike_slots)),
+    // a Friday Ride date that is one ride (bike_slots._one, 2026-12-21): no option to pick, booked with no ride group
+    ...(isOneRide(kind, r.bike_slots) ? { one: true as const } : {}),
   };
 }
 
@@ -203,7 +206,7 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
   if (s.community && !partyRide(s)) riders = riders.slice(0, 1);
   if (riders.length > maxRiders(s, booked, cap, seatMax, groupMax)) return { ok: false, error: s.kind === "petromin" ? "group_cap" : "cap" };
   // a ride with groups (the Saturday ride's, the Friday Ride's two options since 2026-12-20) takes one of its own: the
-  // database refuses a Friday booking without one (BAD_INPUT, ride_group)
+  // database refuses a Friday booking without one (BAD_INPUT, ride_group), but on a one-ride Friday date (_one, 2026-12-21)
   if (hasRideGroups(s) && !rgOk(input.group, s)) return { ok: false, error: "invalid" };
   if (needsBike(s)) {
     for (const [i, r] of riders.entries()) {

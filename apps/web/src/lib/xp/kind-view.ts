@@ -3,7 +3,7 @@ import { fill as fillAt } from "@/i18n/tx";
 import { membersOnlyDate, rentsBikes } from "@/lib/event-info";
 import { fmtSar } from "@/lib/fill";
 import type { RideKind } from "@/lib/rides";
-import { fmtDayNoYear } from "@/lib/tickets";
+import { dayWord, fmtDayNoYear } from "@/lib/tickets";
 import type { XpKind } from "./kinds";
 import { xpTime, type XpSession } from "./session";
 
@@ -31,6 +31,16 @@ export function xpShortDay(date: string, locale: string, today?: string): string
   return locale === "en" ? day.replace(",", "") : day; // "Sat, 2 Jan 2027" reads "Sat 2 Jan 2027", as the short form does
 }
 
+/** A day as the booking app heads its dates on "Choose your ride" (its sess-day-h, 2026-12-20): "Today", "Tomorrow" or
+ *  nothing (`near`, drawn in green), then the weekday in full and the day: "Sunday · 20 Dec" (the year only when it is
+ *  not `today`'s). Western digits and the Gregorian calendar in every language. */
+export function xpDayHead(date: string, locale: string, today: string, words: { today: string; tomorrow: string }): { near: string | null; rest: string } {
+  const near = dayWord(date, today);
+  const year = date.slice(0, 4) !== today.slice(0, 4);
+  const wd = fmt(date, locale, { weekday: "long" });
+  const dm = fmt(date, locale, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
+  return { near: near ? words[near] : null, rest: wd === date ? date : `${wd} · ${dm}` };
+}
 /** A month and its year, as a quote is signed: "November 2026". "" for anything that is not a date. */
 export function xpMonthYear(iso: string | null | undefined, locale: string): string {
   const day = /^\d{4}-\d{2}-\d{2}/.exec(iso ?? "")?.[0];

@@ -68,7 +68,7 @@ html:is([lang="ar"], [lang="ur"]) .xpk-title { letter-spacing: 0; line-height: 1
 .xpk-pitch { margin: 6px 0 0; font-size: 16px; line-height: 1.45; color: #3d423e; }
 .xpk-proof { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 2px; margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; color: #57605a; }
 .xpk-proof > * { display: inline-flex; align-items: center; gap: 4px; }
-.xpk-proof > * + *::before { content: "·"; margin-inline-end: 4px; color: #8b918c; }
+.xpk-proof > :not(:last-child)::after { content: "·"; margin-inline-start: 4px; color: #8b918c; } /* trails its item, so a wrapped line never starts with it */
 .xpk .xpk-proof a { color: #06603b; font-weight: 700; text-decoration: none; }
 .xpk .xpk-proof a:hover { text-decoration: underline; }
 .xpk-proof-own { color: #1a1919; font-weight: 700; }

@@ -297,7 +297,7 @@ describe("a KAUST Triathlon ticket (My Account)", () => {
   it("wears its look: the mark, when to report, the race and Change, the gate pass, Free, cancel only", () => {
     const html = card([ticketRow({ ...base, tri_race: "spr", race_reg: "yes" })!]);
     expect(html).toMatch(/^<article class="tk-card ev-ktri/);
-    expect(html).toContain(`<span class="tk-logo tk-logo-ktri" aria-hidden="true"><img src="${KTRI_MARK}"`);
+    expect(html).toContain(`<span class="tk-logo" aria-hidden="true"><img class="tk-logo-ktri" src="${KTRI_MARK}"`);
     expect(html).toContain('<span class="tk-kt-k">Report</span><span class="tk-kt-v">6 AM · KAUST Urban Beach</span>');
     expect(html).toContain("<b>Sprint</b> · <bdi>Starts 7:30 AM</bdi>");
     expect(html).toContain('<span class="tk-kt-k">Gate pass</span>');
@@ -305,7 +305,7 @@ describe("a KAUST Triathlon ticket (My Account)", () => {
     expect(html).not.toContain("Your bike");
     expect(html).not.toContain("Bike collection");
     expect(html).toContain("You told us you registered on the KAUST Triathlon website.");
-    expect(html).toMatch(/<div class="tk-total"><span>Total<\/span><strong>Free<\/strong>/);
+    expect(html).toMatch(/<div class="tk-total"><span class="tk-total-k">Total<\/span><strong>Free<\/strong>/);
     expect(html).not.toContain("tk-rider-pay"); // no price of 0 for the participant
     expect(html).not.toMatch(/>Edit<|>Reschedule</);
   });
@@ -435,8 +435,8 @@ describe("the KAUST Triathlon's look", () => {
     for (const t of ["--kt-blue: #1565B4", "--kt-blue-dk: #0D4B8C", "--kt-navy: #0F2540", "--kt-ink-2: #3C5470", "--kt-sky: #E6F1FB", "--kt-sky-2: #F5F9FD", "--kt-sea: #0E959A"]) expect(booking, t).toContain(t);
     for (const sel of [".sc-card.sc-ktri", ".sc-kt-scene", ".sc-kt-k", ".sc-kt-sbr", ".tk-card.ev-ktri", ".tk-kt-know", ".tk-kt-opt", ".tk-logo.tk-logo-ktri"]) expect(booking, sel).toContain(sel);
     for (const sel of [".xs-feat-card.xs-feat-kt", ".xs-kt-head", ".xs .xs-go.ev-ktri", ".xs-info.ev-ktri .xs-info-go"]) expect(xp, sel).toContain(sel);
-    // KAUST in Rubik's heaviest weight: the layout loads it
-    expect(css("../../app/[locale]/layout.tsx")).toMatch(/Rubik\(\{[^}]*weight: \["800", "900"\]/);
+    // KAUST in Rubik's heaviest weight: the layout loads the variable face, every weight to 900 (since 2026-12-20)
+    expect(css("../../app/[locale]/layout.tsx")).toMatch(/Rubik\(\{ subsets: \["latin", "arabic"\], display: "swap", variable: "--cs-font-fh", preload: false \}\)/);
   });
   it("has the booking app's mark", () => {
     expect(KTRI_MARK).toBe("/site/ktri-mark.svg");

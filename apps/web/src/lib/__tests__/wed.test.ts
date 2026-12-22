@@ -308,7 +308,7 @@ describe("a Wednesday Community Ride ticket (My Account)", () => {
     expect(html).toContain(`href="${MAP.replace(/&/g, "&amp;")}"`);
     expect(html).toContain("#4");
     expect(html).toMatch(/SAR<\/span> 75/);
-    expect(html).not.toMatch(/Jeddah Corniche Circuit|km|Beginners|Intermediates/);
+    expect(html).not.toMatch(/Jeddah Corniche Circuit|\d km|Beginners|Intermediates/);
     expect(decodeURIComponent(/href="data:text\/calendar;charset=utf-8,([^"]*)"/.exec(html)?.[1] ?? "")).toContain(`LOCATION:${MAP}`);
   });
   it("an own bike costs nothing", () => {

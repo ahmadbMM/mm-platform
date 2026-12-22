@@ -198,3 +198,7 @@ html:is([lang="ar"], [lang="ur"]) .mch-k { letter-spacing: 0; font-size: 12.5px;
 .mch-ac.mch-card:hover .mch-go { background: color-mix(in srgb, var(--mc-ac-dk) 85%, #fff); }
 .mch-ac.mch-card:focus-visible { outline-color: var(--mc-ac-dk); }
 .mch-ac .mch-pop-go { background: var(--mc-ac); border-color: var(--mc-ac); color: #fbf9f4; }
+
+/* "See the collection" is a link, so the site's `.mm-site a { color: inherit }` gave it the dark ink on the green: white,
+   as the booking app's pop-up and every other .rr-send button (rating.css; axe, 2026-12-21) */
+.mm-site a.rr-send.mch-pop-go { color: #fbf9f4; }

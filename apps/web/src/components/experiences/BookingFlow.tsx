@@ -1,5 +1,6 @@
 "use client";
 
+import { lvlView } from "@/lib/level";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
@@ -8,7 +9,7 @@ import SignIn from "@/components/account/SignIn";
 import TicketCard from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
-  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
+  EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasFriGroupStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
   ownQ, OWN_Q_TYPES, refCodeKind, refCodeSessOk, regSteps, rentalTotal, riderDone, riderPrices, rideGroupsOf, rgOk, groupKmOf, sessionAddons, setParty, typeOptions, unnamedPlace, validateRiders, waiverKind, datesLive,
   type AddonItem, type AddonPick, type BikeType, type BookAccount, type BookSession, type PgField, type Prices, type Promo, type Refusal, type Rider, type RiderError, type RideGroup, type Step, typeTaken, typeWaits, waitPlan,
 } from "@/lib/booking";
@@ -29,6 +30,7 @@ import { manageWords } from "@/components/booking/Manage.words";
 import { fillN } from "@/components/booking/manage-client";
 import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders, xpSteps, NOTE_MAX, type SavedRider, type XpPartyRider, type XpStep } from "@/lib/booking-xp";
 import { BOOTH_APPLE, BOOTH_DIR, codeReady, icsFor, icsPlace, meetHeld, meetsAt, placeLink } from "@/lib/tickets";
+import XpStepHead from "@/components/xp/XpStepHead";
 import XpBookBar from "@/components/xp/XpBookBar";
 import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
 import KtbusOffer from "@/components/xp/KtbusOffer";
@@ -394,7 +396,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
 
   const steps = sel ? regSteps(sel) : (ev && eventSteps(ev.sessions)) || ([1, 2, 3] as Step[]);
   // the Friday Ride's second step is its Ride group (2026-12-20)
-  const stepLabel = (v: Step) => (v === 1 ? t.stepRide : v === 2 ? (sel?.kind === "fri" ? t.groupLabel : sel && !needsBike(sel) ? t.participants : t.stepRiders) : t.stepConfirm);
+  const stepLabel = (v: Step) => (v === 1 ? t.stepRide : v === 2 ? (sel && hasFriGroupStep(sel) ? t.groupLabel : sel && !needsBike(sel) ? t.participants : t.stepRiders) : t.stepConfirm);
   // ── v2: which screen stands (one set of steps, XK01-B) ─────────────────────────────────────
   // The gate in front of the date for the signed-in account, as long as it stands: its pop-up opens at once (pick), and
   // the page under it says the same in place of the step, so closing the pop-up never leaves a step that cannot go on.
@@ -407,7 +409,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     : step === 1 ? "wait"
     : step === 2 && hasDetailsStep(sel) ? (ticksRiders(sel, jccCap, seatMax) && saved === undefined ? "wait" : "riders")
     : "review";
-  const ridersWord = (s: BookSession) => (s.kind === "fri" ? t.groupLabel : s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
+  const ridersWord = (s: BookSession) => (hasFriGroupStep(s) ? t.groupLabel : s.kind === "farm" ? m.people : needsBike(s) ? t.stepRiders : t.participants);
   const xpName = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (kind?.name ?? (sel ? ridersWord(sel) : t.stepRiders)) : xw.review);
   const gateTitle = (g: NonNullable<Modal>) => (g.kind === "members" ? t.membersTitle : g.kind === "gender" ? t.err[g.refusal as "men_only" | "women_only"] : g.kind === "rejected" ? t.rejTitle
     : g.kind === "fix" ? t.fixTitle : g.kind === "profile" ? (g.community && g.ask.length !== 1 ? t.pgCommTitle : g.ask.length === 1 ? t.pgTitleOne : t.pgTitle) : "");
@@ -762,19 +764,20 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       </div>
     );
   };
-  // v2 (XK01-B, XG18): a line that names the session with Change back to the kind's page, the steps by name alone (no
-  // numbers, no bar), and the step's own name as the page's one h1
+  // v2 (XK01-B, XG18; the owner's pick S-A, 2026-12-20): the booking app's progress over the step - its short name and
+  // "Step 2 of 3" over the green bar, counted on from the date picked on the event page (step one, XpKindView.tsx) - then
+  // the step's own heading, large, then the line that names the session with Change back to the kind's page
   const xpList = v2 && sel ? xpSteps(sel, sawDetails) : [];
+  const xpShort = (x: XpStep) => (x === "details" ? xw.details : x === "riders" ? (kind?.name ?? (sel ? ridersWord(sel) : t.stepRiders)) : t.stepConfirm);
+  const xpAt = view === "details" || view === "riders" || view === "review" ? xpList.indexOf(view) : -1;
   const head = (title: string, id: string) => (v2 ? (
     <div className="bk-head xpb-head">
+      {xpAt >= 0 && <XpStepHead names={[sel && needsBike(sel) ? t.stepRide : xw.session, ...xpList.map(xpShort)]} at={xpAt + 1} of={t.stepOf} />}
+      <h1 id={id} className="bk-title xa-h1" tabIndex={-1} data-step-title>{title}</h1>
       <p className="xpb-sess">
         <span className="xpb-sess-t"><strong>{v2.name}</strong><span className="xpb-sess-w">{v2.day}{v2.time && <> · <Ltr>{v2.time}</Ltr></>}</span>{sel && chip(sel)}{sel && (isFull(sel) || sel.wait) && <span className="bk-wl-chip">{t.waitlist}</span>}</span>
         <a className="xpb-change" href={v2.kindHref}>{t.change}</a>
       </p>
-      {xpList.length > 1 && (view === "details" || view === "riders" || view === "review") && (
-        <ol className="xpb-steps">{xpList.map((x) => <li key={x} aria-current={x === view ? "step" : undefined}>{xpName(x)}</li>)}</ol>
-      )}
-      <h1 id={id} className="bk-title" tabIndex={-1} data-step-title>{title}</h1>
     </div>
   ) : (
     <div className="bk-head">
@@ -905,6 +908,8 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // distance, with none: 2026-12-20); a group picked on another date reads as none here.
   const groupField = (s: BookSession) => {
     const gs = rideGroupsOf(s), on = rgOk(group, s) ? group : null;
+    // each group's difficulty after its distance, where staff set one (lib/level.ts; the booking app's _lvlPillTxt, 2026-12-21)
+    const lvlPill = s.lvl ? lvlView(s.kind, s.lvl, { ...t.lvl, diff: ["", ...t.lvl.diff], intl: intlOf(locale), ar: locale === "ar" })?.pills ?? {} : {};
     const pickG = (g: RideGroup) => { setGroup(g); if (fieldErr?.key === "group") setFieldErr(null); };
     return (
       <div className="bk-field" id="bk-group">
@@ -915,7 +920,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
             const pill = (
               <button type="button" className={`bk-pill${on === g ? " on" : ""}`} role="radio" aria-checked={on === g} tabIndex={(on ? on === g : n === 0) ? 0 : -1} data-g={g}
                 onClick={() => pickG(g)}>
-                <span className="bk-pill-n">{t.groups[g]}</span><span className="bk-pill-p">{fill(t.km, groupKmOf(s.km, g))}</span>
+                <span className="bk-pill-n">{t.groups[g]}</span><span className="bk-pill-p">{[fill(t.km, groupKmOf(s.km, g)), lvlPill[g]].filter(Boolean).join(" · ")}</span>
               </button>
             );
             return GROUP_IMG[g] ? (
@@ -1124,7 +1129,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         {bar(2, <button type="button" className="bk-btn grow" disabled={kind.busy} aria-busy={kind.busy} onClick={() => kind.next(() => go(3))}>{kind.busy ? <span className="bk-spin" aria-hidden="true" /> : null}{t.toReview}</button>)}
       </section>
     );
-  } else if (step === 2 && sel.kind === "fri") {
+  } else if (step === 2 && hasFriGroupStep(sel)) {
     // the Friday Ride's Ride group (the user, 2026-12-20: "add 2 options 60km avg of 28km/h and 80km avg of 32km/h"): its
     // one question, on a step of its own; ridden on the rider's own bike, so nothing else is asked
     body = (
@@ -1258,7 +1263,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     const lines2 = ticks && !free ? riderPrices(sel, riders, prices, acctLite, maxPrices) : [];
     body = (
       <section aria-labelledby="bk-riders-h">
-        {head(v2 ? t.stepRiders : t.ridersTitle, "bk-riders-h")}
+        {head(t.ridersTitle, "bk-riders-h")}
         <div className="bk-card">
           {ticks ? (
             // XK03-B: the account holder, the riders the account keeps and the ones added here, ticked to bring them
@@ -1350,7 +1355,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
     );
     body = (
       <section aria-labelledby="bk-review-h">
-        {head(v2 ? xw.review : t.reviewTitle, "bk-review-h")}
+        {head(t.reviewTitle, "bk-review-h")}
         {sellable.length > 0 && (
           <div className="bk-card">
             <h3 className="bk-h3 sx6-fold-h">

@@ -15,7 +15,11 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum, fmtSar } from "@/lib/fill";
 import { BOOKING_URL, bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
-import { accountBookings, communityMember, genderViewer, rpcServer } from "@/lib/account";
+import { accountBookings, communityMember, genderViewer, getAccount, rpcServer } from "@/lib/account";
+import { storeKey } from "@/lib/badge-cheer";
+import { merchHome } from "@/lib/merch-server";
+import { surveyHome } from "@/lib/survey-server";
+import { t100Home } from "@/lib/t100";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { typeOffered } from "@/lib/bike-kinds";
 import { dateText, eventCards, featuredDates, infoArena, infoBreakfast, infoDistance, infoPlace, infoPlaces, infoPrice, infoTimes, infoVl, infoWho, nextOpen, rentsBikes, type DateTexts } from "@/lib/event-info";
@@ -35,6 +39,8 @@ import { bg } from "@/lib/img";
 import { vlConfig, vlDivNames, vlPayLine } from "@/lib/vlap";
 import { AH_INFO_URL, ahConfig, ahPayLine } from "@/lib/arena";
 import { genderBlock, genderChip, genderText } from "@/lib/session-gender";
+import { lvlView, type LvlWords } from "@/lib/level";
+import { moreView, type MoreWords } from "@/lib/more";
 import { yogaKnow, yogaLength } from "@/lib/yoga";
 import { paintKnow } from "@/lib/paint";
 import { farmForMembers } from "@/lib/farm";
@@ -191,7 +197,21 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // request, the list of sessions stands in place of everything below. Off (null), the page is as it was.
   // Care (2026-12-03, W04): last month's share of 9s and 10s, read at most once an hour (lib/care-server.ts); hidden when null
   const [xp, score] = await Promise.all([loadXp(locale), riderScore()]);
-  if (xp) return <XpListPage xp={xp} query={q} score={score} />;
+  if (xp) {
+    // Drawn as the booking app's Home (components/xp/XpAppHome.tsx; the owner, 2026-12-20): what it adds to the list's
+    // reads, each the one Home already makes (app/[locale]/page.tsx): the account's first name for the greeting (one
+    // read, only with the account's cookie), the T100 countdown, the collection's card and pop-up, the featured survey.
+    const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+    const [account, mLook, survey] = await Promise.all([acct ? getAccount() : null, merchHome(), surveyHome(acct)]);
+    const app = {
+      firstName: acct ? String(account?.name ?? "").trim().split(/\s+/)[0] ?? "" : null,
+      t100: t100Home(xp.content, xp.nowMs),
+      t100Href: xp.hidden.includes("experiences") ? null : "/experiences/saudi-arabia-t100",
+      merch: mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null,
+      survey,
+    };
+    return <XpListPage xp={xp} query={q} score={score} app={app} />;
+  }
   const L = asLocale(locale);
   const tx = serverL(locale);
   const [{ content, previewing, hidden }, rides, member, petromin, gv, mine] = await Promise.all([pageState("experiences"), ridesForViewer(), communityMember(), petrominMember(), genderViewer(), heldDates()]);
@@ -365,6 +385,24 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     : null);
   // the booking steps on a date (BookingFlow): this page again, on that event's card and that date
   const flowHref = (s: RideSession) => localHref(`/experiences?ev=${EVENT_OF[s.kind]}&session=${encodeURIComponent(s.id)}`, locale);
+  // Who a ride suits (the booking app's _lvl*, 2026-12-21): its words, said on a date's card and in its Details
+  const lvlW: LvlWords = {
+    tiers: { first: tx("First-timers", "لأول مرة"), beg: tx("Beginners", "المبتدئون"), int: tx("Intermediates", "المتوسطون"), adv: tx("Advanced", "المتقدمون"), exp: tx("Experts", "المحترفون") },
+    diff: ["", tx("Easy", "سهلة"), tx("Moderate", "متوسطة"), tx("Challenging", "فيها تحدٍّ"), tx("Hard", "صعبة"), tx("Very hard", "صعبة جدًا")],
+    range: tx("{0} to {1}", "من {0} إلى {1}"), pace: tx("About {0} km/h", "نحو {0} كم/س"),
+    suits: tx("Suitable for", "مناسبة لـ"), difficulty: tx("Difficulty", "الصعوبة"), paceK: tx("Pace", "السرعة"), note: tx("Good to know", "معلومة تهمّك"),
+    intl: locale === "en" ? "en-GB" : intlOf(locale), ar: locale === "ar",
+  };
+  // More about a ride (the booking app's _more, 2026-12-21): its distance with the elevation gain, the ride time, what to
+  // bring, the meeting point's note and what is important, in its Details alone (never a line on its card)
+  const moreW: MoreWords = {
+    km: kmWord, elevGain: tx("{0} m elevation gain", "ارتفاع تراكمي {0} م"), elevK: tx("Elevation gain", "الارتفاع التراكمي"), metres: tx("{0} m", "{0} م"),
+    timeK: tx("Ride time", "مدة الجولة"), hour1: tx("About 1 hour", "ساعة واحدة تقريبًا"), hours: tx("About {0} hours", "{0} ساعة تقريبًا"),
+    // Arabic's own forms for two hours and a whole 3 to 10
+    ...(locale === "ar" ? { hour2: "ساعتان تقريبًا", hoursFew: "{0} ساعات تقريبًا" } : {}),
+    bring: tx("What to bring", "ماذا تحضر"), important: tx("Important", "مهم"), ar: locale === "ar",
+  };
+  const lvlGroupNames = { beg: tx("Beginners’ group", "مجموعة المبتدئين"), int: tx("Intermediates’ group", "مجموعة المتوسطين"), f60: tx("Avg 28 km/h", "متوسط 28 كم/س"), f80: tx("Avg 32 km/h", "متوسط 32 كم/س") };
   const toStep = (s: RideSession): StepSession => {
     const seatPrice = s.kind === "event" && s.price != null ? sar(s.price) : null;
     const sr = sunrise(s), route = routeOf(s);
@@ -460,6 +498,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       ...(ormMs ? { orm: { at: ormMs, when: remindWhen(ormMs, locale) } } : {}),
       // its Details: staff's own line for the date shows under the text, except on an event, whose
       // description is the text
+      ...((v) => (v ? { level: v } : {}))(s.lvl ? lvlView(s.kind, s.lvl, lvlW, lvlGroupNames) : null),
       info: {
         text: dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
         // a session for one gender open to everyone: its chip says who, never "Everyone" beside it
@@ -467,13 +506,15 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         collect, place: place.name, map: place.map,
         // the Saturday ride: when the sun rises, after when it is, and its two routes drawn above the facts
         ...(sr ? { sunrise: sr } : {}), ...(route ? { route } : {}),
-        distance: infoDistance(s.kind, kmWord, s.friGroupKm), places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
+        ...((m) => ({ distance: m.distance, ...(m.meet ? { meetNote: m.meet } : {}), ...(m.facts.length ? { trip: m.facts } : {}), ...(m.after.length ? { after: m.after } : {}) }))(
+          moreView(s.more ?? null, { groups: s.kind === "saturday" || (s.kind === "fri" && !s.one), km: s.kmAll ?? null, distance: infoDistance(s.kind, kmWord, s.friGroupKm) }, moreW)),
+        places: infoPlaces(s, { waitlist: waitWord, left1, leftN, fbk: fbkWord, few: fewWord }),
         ...((v) => (v ? { races: v.races, divs: v.divs } : {}))(infoVl(s, vlWords)),
         ...((v) => (v ? { races: v.races, divs: v.divs, guide: v.guide, format: ahFormat, whenNote: ahWhen, link: { label: tx("Race details", "تفاصيل السباق"), text: tx("The workout and standards, from the organisers", "التمارين والمعايير من المنظمين"), url: AH_INFO_URL } } : {}))(infoArena(s, ahWords)),
         // the DEFE 5KM Run: when the kits go out, and where the race itself is entered (the booking app's _infoFacts)
         ...(s.kind === "defe5k" ? { kit: { label: defeWords.kitLabel, text: defeWords.kit }, race: { label: defeWords.regLabel, link: defeWords.regLink, url: DEFE_RACE_URL } } : {}),
         // yoga: who leads it, how long, the level and what to bring, after where (the booking app's _infoFacts)
-        ...(s.kind === "yoga" ? { more: yogaKnow(ygWords, yogaLength(s.times, ygWords.min)).map(([k, v]) => ({ k, v })) } : {}),
+        ...(s.kind === "yoga" ? { more: yogaKnow(ygWords, yogaLength(s.times, ygWords.min)).filter(([k]) => !(s.lvl && k === ygWords.levelK)).map(([k, v]) => ({ k, v })) } : {}), // staff's own level replaces yoga's fixed one (2026-12-21)
         // the Tee Painting Workshop: what it is, after where (2026-11-23)
         ...(s.kind === "paint" ? { more: paintKnow(tpWords).map(([k, v]) => ({ k, v })) } : {}),
         // the KAUST Triathlon: when to report, the races and their starts, the entry fees, when entries close, the race's
@@ -597,8 +638,8 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       id: s.id, date: s.date, kind: s.kind, name: s.kind === "jcc" ? "" : step.name, full: s.full, community, members: s.members, free: s.free, approval: !!s.approval,
       // the Tee Painting Workshop's place is priced as a seat (2026-11-23): its own price, one per account
       seat: s.kind === "event" || s.kind === "paint" ? s.price ?? 0 : null, capacity: places, left: s.left ?? null, wlCap: s.wlCap ?? null,
-      // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20)
-      km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
+      // the Saturday ride's groups' distances, and the Friday Ride's two options' (2026-12-20); a one-ride Friday date has none (2026-12-21)
+      km: { ...(s.groupKm ?? { beg: 20, int: 40 }), ...s.friGroupKm }, ...(s.lvl ? { lvl: s.lvl } : {}), ...(s.one ? { one: true as const } : {}), addons: s.addons ?? [], meetUrl: s.meetUrl ?? null, location: s.location ?? null, routeSlug: s.routeSlug,
       day: fmtDayDate(s.date, locale), near: step.near,
       time: s.times ? timesText(s.times, s.gather, clock, s.kind === "farm" ? { gather: fw.arrive, start: fw.dinner } : { gather: S(d.gather), start: S(d.start) }) : "",
       collect: s.collect ? fillAt(tx("Collect bikes from {0}", "استلام الدراجات من {0}"), clock(s.collect)) : null,

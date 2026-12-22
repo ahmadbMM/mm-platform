@@ -9,7 +9,7 @@ import { XP_KIND_WORDS, xpKindWords } from "@/components/xp/XpKind.words";
 import { xpWords } from "@/components/xp/xp.words";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { xpKindFor } from "../xp/kinds";
-import { XP_DATES_CAP, XP_JOIN_HREF, xpDateAct, xpDatesOrder, xpDuration, xpMonthYear, xpPriceText, xpShortDay, xpUsual, xpWhen, xpWho } from "../xp/kind-view";
+import { XP_DATES_CAP, XP_JOIN_HREF, xpDateAct, xpDatesOrder, xpDayHead, xpDuration, xpMonthYear, xpPriceText, xpShortDay, xpUsual, xpWhen, xpWho } from "../xp/kind-view";
 import type { XpSession } from "../xp/session";
 import { at, FACTS, free, GENERAL, xs } from "./xp-kind-fixtures";
 
@@ -263,18 +263,29 @@ describe("the page (XpKindView)", () => {
   }));
   const order = (html: string, parts: string[]) => parts.map((p) => html.indexOf(p));
 
-  it("puts facts first, then the dates, then the rest, and repeats the dates card once at the end", () => {
+  it("draws the app's event page: the way back, the kind's card, the short facts, the rest folded, then step one with the dates as cards", () => {
     const html = page();
-    const pos = order(html, ['class="xpk-cover"', "<h1", 'data-fact="when"', 'data-fact="collect"', 'data-fact="howLong"', 'data-fact="where"', 'data-fact="price"', 'data-fact="who"',
-      'data-card="top"', 'data-fact="included"', "xpk-meet", "xpk-route", 'data-fact="cancel"', 'data-fact="pay"', "xpk-about", 'data-card="end"', "xpk-back"]);
-    expect(pos.every((p) => p >= 0)).toBe(true);
+    const pos = order(html, ["xa-back", 'class="xa-hero', "<h1", 'data-fact="collect"', 'data-fact="howLong"', 'data-fact="price"', 'data-fact="who"', 'data-fact="pay"',
+      '<details class="xa-more"', 'data-fact="included"', "xpk-meet", "xpk-route", 'data-fact="cancel"', "xpk-about", 'class="xa-step"', "Step 1 of 4", "Choose your ride", 'role="radiogroup"', 'data-bar="continue"']);
+    expect(pos.map((p, i) => (p >= 0 ? '' : String(i))).join('')).toBe('');
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
-    expect(html.match(/data-card=/g)).toHaveLength(2);
-    expect(html).toContain("Sunday · 6 Dec · 8 PM – 10 PM");
+    // one way to pick a date: the cards, never a Book button a row, and no second dates card
+    expect(html).not.toContain("xpk-book");
+    expect(html.match(/data-card=/g)).toHaveLength(1);
+    expect(html.match(/role="radio"/g)).toHaveLength(2);
+    expect(html).toMatch(/id="xa-c-j1"[^>]*aria-checked="true"|aria-checked="true"[^>]*id="xa-c-j1"/);
+    expect(html).toContain("Sunday · 6 Dec");
+    expect(html).toContain("Tuesday · 8 Dec");
     expect(html).toContain("2 h");
     expect(html).toContain("Collect from 7:15 PM; runs 8 PM to 10 PM.");
     expect(html).toContain("Free, any time before the start");
     expect(html).toContain("At the booth, on arrival");
+    expect(html).toContain('href="/experiences/open-sports-day/2026-12-06/book"');
+    // the count runs on into the booking's steps: Your details only for a visitor not signed in
+    expect(html).toContain("Your details");
+    const signed = page({ x: extra({ viewer: { member: false, petromin: false, signedIn: true } }) });
+    expect(signed).toContain("Step 1 of 3");
+    expect(signed).not.toContain("Your details");
   });
   it("leaves out every empty fact and section, and never fixes anything to the screen", () => {
     const html = page({ facts: FACTS, at: at("yoga", [free({ id: "y1", date: "2026-12-06", kind: "yoga", start: "17:00", end: "18:00", minutes: 60, place: undefined })], "y1") });
@@ -336,8 +347,8 @@ describe("the page (XpKindView)", () => {
   });
   it("inside the list's pane is one column with a second-level title and no way back", () => {
     const html = page({ inPane: true });
-    expect(html).toContain('class="xpk xp-kind-page pane"');
-    expect(html).toContain("<h2 class=\"xpk-title\"");
+    expect(html).toContain('class="xpk xa xa-k ev-jcc xp-kind-page pane"');
+    expect(html).toContain("<h2 class=\"xpk-title xa-hero-t\"");
     expect(html).not.toContain("<h1");
     expect(html).not.toContain("xpk-back");
   });
@@ -352,5 +363,20 @@ describe("the page (XpKindView)", () => {
   it("never says a number of places or people anywhere on the page", () => {
     const html = page({ at: at("jcc", [xs({ id: "a", date: "2026-12-06", status: "few" }), xs({ id: "b", date: "2026-12-08", status: "waitlist" })], "a") });
     expect(html.replace(/<[^>]+>/g, " ")).not.toMatch(COUNT);
+  });
+});
+
+describe("the day over the cards (xpDayHead)", () => {
+  const w = { today: "Today", tomorrow: "Tomorrow" };
+  it("says Today or Tomorrow apart, then the weekday in full and the day, as the booking app heads its dates", () => {
+    expect(xpDayHead("2026-12-20", "en", "2026-12-20", w)).toEqual({ near: "Today", rest: "Sunday · 20 Dec" });
+    expect(xpDayHead("2026-12-21", "en", "2026-12-20", w)).toEqual({ near: "Tomorrow", rest: "Monday · 21 Dec" });
+    expect(xpDayHead("2026-12-22", "en", "2026-12-20", w)).toEqual({ near: null, rest: "Tuesday · 22 Dec" });
+    expect(xpDayHead("2027-01-05", "en", "2026-12-20", w).rest).toBe("Tuesday · 5 Jan 2027");
+  });
+  it("in Arabic, with Western digits", () => {
+    const d = xpDayHead("2026-12-22", "ar", "2026-12-20", { today: "اليوم", tomorrow: "غداً" });
+    expect(d.rest).toContain("الثلاثاء");
+    expect(d.rest).not.toMatch(/[٠-٩]/);
   });
 });

@@ -34,7 +34,7 @@ test.describe("with the switch on", () => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await scene(page);
-    await page.goto("/experiences?lang=en");
+    await page.goto("/experiences?view=list&lang=en");
     await expect(page.locator(".xpl-top h1")).toHaveText("Experiences");
     // the list in place of the old picker: every session a visitor is listed, under its day, the featured ones first
     // and each part soonest first
@@ -62,12 +62,12 @@ test.describe("with the switch on", () => {
     await page.goto(`/experiences/yoga/${day(5)}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Hatha Yoga for Cyclists");
     await expect(page).toHaveTitle(/Hatha Yoga for Cyclists · .*· Micromobility/);
-    await expect(page.locator(".xp-picked")).toContainText("5 PM – 6 PM");
-    await expect(page.locator(".xp-picked")).toContainText("Free");
+    await expect(page.locator('.xa-card[aria-checked="true"]')).toContainText("5 PM – 6 PM");
+    await expect(page.locator(".xa-meta")).toContainText("Free");
     await expect(page.locator("[data-gone]")).toHaveCount(0);
 
     // and its booking address
-    await page.locator(".xp-picked a.xp-go").click();
+    await page.locator('[data-bar="continue"] a.xa-go').click();
     await expect(page).toHaveURL(new RegExp(`/experiences/yoga/${day(5)}/book$`));
     // the booking steps (tests-booking/xp-book.spec.ts walks them): the session named on one line, and for a visitor who
     // is not signed in the first step, Your details, as the page's one heading
@@ -83,12 +83,12 @@ test.describe("with the switch on", () => {
     const res = await page.goto("/experiences/open-sports-day?lang=en");
     expect(res?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Open Sports Day");
-    // its dates card (components/xp/XpDates.tsx), no date picked for the visitor
-    await expect(page.locator('.xpk-dates[data-card="top"] .xpk-date[data-session="t-jcc"]')).toHaveCount(1);
-    await expect(page.locator(".xp-picked")).toHaveCount(0);
+    // its dates as cards to pick (components/xp/XpPick.tsx), no date picked for the visitor
+    await expect(page.locator('.xa-card[data-id="t-jcc"]')).toHaveCount(1);
+    await expect(page.locator('.xa-card[aria-checked="true"]')).toHaveCount(0);
     // a kind with no date ahead keeps its page
     expect((await page.goto("/experiences/t100?lang=en"))?.status()).toBe(200);
-    await expect(page.locator(".xpk-date")).toHaveCount(0);
+    await expect(page.locator(".xa-card")).toHaveCount(0);
     await page.goto("/experiences/learn?lang=en");
     await expect(page.locator(".ln-grid h1")).toBeVisible();
     await expect(page.locator(".xp-kind-page")).toHaveCount(0);
@@ -98,20 +98,20 @@ test.describe("with the switch on", () => {
     await scene(page);
     await page.goto("/experiences?ev=jcc&session=t-jcc&lang=en");
     await expect(page).toHaveURL(new RegExp(`/experiences/open-sports-day/${day(3)}$`));
-    await expect(page.locator(".xp-picked")).toHaveAttribute("data-session", "t-jcc");
+    await expect(page.locator('.xa-card[aria-checked="true"]')).toHaveAttribute("data-id", "t-jcc");
     await page.goto("/experiences?ev=community&session=t-yg");
     await expect(page).toHaveURL(new RegExp(`/experiences/yoga/${day(5)}$`));
-    // an address that names nothing listed: the list, as it always answered
+    // an address that names nothing listed: the page, as it always answered (since 2026-12-20 the booking app's Home)
     await page.goto("/experiences?ev=community&session=nothing-here");
     await expect(page).toHaveURL(/\/experiences\?ev=community&session=nothing-here$/);
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(11);
+    await expect(page.locator(".xh")).toBeVisible();
 
     for (const dead of ["2020-01-01", `${day(5)}-2`, "not-a-date"]) {
       const res = await page.goto(`/experiences/yoga/${dead}?lang=en`);
       expect(res?.status(), dead).toBe(200);
       await expect(page.locator("[data-gone]")).toHaveText("This date is no longer open.");
-      await expect(page.locator(".xp-picked")).toHaveCount(0);
-      await expect(page.locator('.xpk-dates[data-card="top"] .xpk-date[data-session="t-yg"]')).toHaveCount(1); // its next date
+      await expect(page.locator('.xa-card[aria-checked="true"]')).toHaveCount(0);
+      await expect(page.locator('.xa-card[data-id="t-yg"]')).toHaveCount(1); // its next date
     }
     // booking a dead date goes back to the date's address, which says so
     await page.goto("/experiences/yoga/2020-01-01/book");
@@ -125,7 +125,7 @@ test.describe("with the switch on", () => {
 
   test("a members' kind is a member's alone: not listed, and not found, for anyone else", async ({ page }) => {
     await scene(page);
-    await page.goto("/experiences?lang=en");
+    await page.goto("/experiences?view=list&lang=en");
     await expect(page.locator('a.xp-row[data-session="t-fh"]')).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/Farm House/i);
     for (const hidden of ["/experiences/farm-night", `/experiences/farm-night/${day(6)}`, `/experiences/farm-night/${day(6)}/book`, "/experiences/petromin", "/experiences/blood-donation"]) {
@@ -135,13 +135,14 @@ test.describe("with the switch on", () => {
     }
     // old addresses of it lead nowhere that names it either
     await page.goto("/experiences?ev=community&session=t-fh");
-    await expect(page.locator('a.xp-row[data-session="t-fh"]')).toHaveCount(0);
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(11);
+    await expect(page.locator(".xh")).toBeVisible();
+    await expect(page.locator('[data-session="t-fh"], a.xh-x[data-kind="farm"]')).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/Farm House/i);
   });
 
   test("a Community member is listed it, at its own address", async ({ page }) => {
     await scene(page, true);
-    await page.goto("/experiences?lang=en");
+    await page.goto("/experiences?view=list&lang=en");
     const fh = page.locator('.xpl-list a.xp-row[data-session="t-fh"]');
     await expect(fh).toHaveAttribute("href", `/experiences/farm-night/${day(6)}`);
     await expect(fh.locator(".xp-row-name")).toHaveText("Farm House Night");
@@ -152,7 +153,7 @@ test.describe("with the switch on", () => {
 
   test("in Arabic: mirrored, Arabic words, Western digits", async ({ page }) => {
     await scene(page);
-    await page.goto("/experiences?lang=ar");
+    await page.goto("/experiences?view=list&lang=ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.locator(".xpl-top h1")).toHaveText("التجارب");
     const jcc = page.locator('.xpl-list a.xp-row[data-session="t-jcc"]');
@@ -174,7 +175,7 @@ test.describe("with the switch off", () => {
 
   test("Experiences is the page visitors have today, and the new addresses are not found", async ({ page }) => {
     await scene(page);
-    await page.goto("/experiences?lang=en");
+    await page.goto("/experiences?view=list&lang=en");
     await expect(page.locator(".xp-hero h1")).toBeVisible();
     await expect(page.locator(".xs")).toBeVisible(); // the three-step picker
     await expect(page.locator("a.xp-row")).toHaveCount(0);

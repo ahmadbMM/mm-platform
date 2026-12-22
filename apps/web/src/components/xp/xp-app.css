@@ -1,0 +1,192 @@
+@import "../experiences/kind-art.css";
+
+/* The booking app's look on the rebuilt Experiences (the owner's picks of 2026-12-20: L-B "the app as it is", E-B the
+   event page, S-A the booking steps). Every class here starts xa-. The values are the app's own (rentals styles.css,
+   its round-two tokens): paper #fbf9f4, ink #1a1919 / #4a4843 / #6e6b63, the action green #077a4b (#06603b pressed),
+   the bar's track #ece8df, cards 26px round with its ring-and-drop shadow (--pl-1), controls 14px, buttons a pill, the
+   floating bar 32px over its layered shadow (--lq-2). Everything is set in Rubik, the app's face (the site loads
+   it as --cs-font-fh, the variable face, since 2026-12-20), at the app's own weights: headings and times 700.
+   Arabic and Urdu take the site's Arabic face. Logical properties throughout, so Arabic and Urdu mirror with no rule of
+   their own; the kind's drawing turns round as an empty element (.k-art), never a word. */
+
+.xa, .xpb {
+  --xa-paper: #fbf9f4; --xa-ink: #1a1919; --xa-ink-2: #4a4843; --xa-ink-3: #6e6b63; --xa-go: #077a4b; --xa-go-2: #06603b; --xa-go-wash: rgba(7, 122, 75, .08);
+  --xa-track: #ece8df; --xa-line: rgba(26, 25, 25, .12); --xa-line-2: rgba(26, 25, 25, .24); --xa-line-3: rgba(26, 25, 25, .48);
+  --xa-r-card: 26px; --xa-r-ctl: 14px; --xa-r-hero: 24px; --xa-r-bar: 32px;
+  --xa-pl-1: 0 0 0 1px rgba(26, 25, 25, .06), 0 1px 2px rgba(64, 52, 44, .08), 0 8px 20px -8px rgba(64, 52, 44, .16);
+  --xa-pl-2: 0 0 0 1px rgba(26, 25, 25, .06), 0 2px 4px rgba(64, 52, 44, .08), 0 18px 36px -12px rgba(64, 52, 44, .22);
+  --xa-lq-2: 0 0 0 1px rgba(26, 25, 25, .08), 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
+  --xa-fh: var(--cs-font-fh), var(--cs-font-en), sans-serif;
+  font-family: var(--xa-fh);
+}
+html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), var(--cs-font-en), sans-serif; }
+
+/* Each kind's colours and drawing (the app's .ev-<kind> block, 2026-12-10/14): the card's ground (--kb), its ink (--ko),
+   the drawing (--k-art), the stripe along a card's foot (--k-motif), and the slant of a kind whose name leans. */
+.xa-k.ev-jcc { --kb: #0B1B3F; --ko: #FFFFFF; --k-art: var(--art2-jcc); --k-motif: var(--motif2-jcc); }
+.xa-k.ev-saturday { --kb: #077A4B; --ko: #FFFFFF; --k-art: var(--art2-sat); --k-motif: var(--motif2-sat); }
+.xa-k.ev-wed { --kb: #0B1F3F; --ko: #FFFFFF; --k-art: var(--art2-wed); --k-motif: var(--motif2-wed); }
+.xa-k.ev-fri { --kb: #C2410C; --ko: #FFFFFF; --k-art: var(--art2-fri); --k-motif: var(--motif2-fri); --k-lean: -9deg; }
+.xa-k.ev-swim { --kb: #0D7D8F; --ko: #FFFFFF; --k-art: var(--art2-pool); --k-motif: var(--motif2-pool); }
+.xa-k.ev-workshop { --kb: #134E4A; --ko: #FFFFFF; --k-art: var(--art2-prep); --k-motif: var(--motif2-prep); }
+.xa-k.ev-yoga { --kb: #F5ECF7; --ko: #40204F; --k-art: var(--art2-yoga); --k-motif: var(--motif2-yoga); }
+.xa-k.ev-farm { --kb: #1C1410; --ko: #FFFFFF; --k-art: var(--art2-farm); --k-motif: var(--motif2-farm); }
+.xa-k.ev-paint { --kb: #FFFFFF; --ko: #1F1F1F; --k-art: var(--art2-paint); --k-motif: var(--motif2-paint); }
+.xa-k.ev-blood { --kb: #FFFFFF; --ko: #4C0519; --k-art: var(--art2-blood); --k-motif: var(--motif2-blood); }
+.xa-k.ev-ktbus { --kb: #EEF5FC; --ko: #0B2F57; --k-art: var(--art2-bus); --k-motif: var(--motif2-bus); }
+.xa-k.ev-petromin { --kb: #111111; --ko: #FFFFFF; --k-art: var(--art2-pm); --k-motif: var(--motif2-pm); }
+.xa-k.ev-snd96 { --kb: #03301C; --ko: #FFFFFF; --k-art: var(--art2-snd); --k-motif: var(--motif2-snd); }
+.xa-k.ev-runher { --kb: #C2416E; --ko: #FFFFFF; --k-art: var(--art2-run); --k-motif: var(--motif2-run); }
+.xa-k.ev-vlap { --kb: #0D0D0D; --ko: #FFFFFF; --k-art: var(--art2-vl); --k-motif: var(--motif2-vl); --k-lean: -9deg; }
+.xa-k.ev-defe5k { --kb: #FBEAF2; --ko: #4A1230; --k-art: var(--art2-defe); --k-motif: var(--motif2-defe); }
+.xa-k.ev-ktri { --kb: #F8FAFC; --ko: #0B2F57; --k-art: var(--art2-ktri); --k-motif: var(--motif2-ktri); }
+.xa-k.ev-t100r { --kb: #02162D; --ko: #FFFFFF; --k-art: var(--art2-race); --k-motif: var(--motif2-race); }
+.xa-k.ev-tyouth { --kb: #006C35; --ko: #FFFFFF; }
+[dir="rtl"] .xa .k-art { transform: scaleX(-1); }
+[dir="rtl"] .xa.ev-workshop .k-art { transform: none; } /* its drawing holds the T100 name */
+
+/* ── The event page (E-B): one centred column at every width, as the app's own on a computer ── */
+.xpk.xa, .xpk.xa:not(.pane) { display: block; max-width: 680px; margin-inline: auto; color: var(--xa-ink); }
+.xa :is(a, button, summary):focus-visible { outline: 3px solid var(--xa-go); outline-offset: 2px; }
+
+/* the way back, as the app's Back over a step */
+.xpk.xa .xa-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 8px; padding-inline: 0 6px; color: var(--xa-ink-2);
+  font-size: 15px; font-weight: 600; text-decoration: none; }
+.xpk.xa .xa-back:hover { color: var(--xa-ink); text-decoration: none; }
+html[dir="rtl"] .xa .bk-ic-flip { transform: scaleX(-1); }
+
+/* the kind's own card (the app's osd-hero): its ground, its drawing under a veil of its own colour, the name over it */
+.xa-hero { position: relative; isolation: isolate; overflow: hidden; min-height: 148px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px;
+  margin: 0; padding: 18px 20px; padding-inline-end: 58px; border-radius: var(--xa-r-hero); background: var(--kb, #0B1B3F); color: var(--ko, #fff); box-shadow: var(--xa-pl-2); }
+.xa-hero-art { position: absolute; z-index: -1; inset: 0; background: var(--k-art); pointer-events: none; }
+/* the words one layer above the drawing, as they already paint: axe, inside the calendar's sticky pane (/events, a
+   computer), otherwise reads the paper behind the card for their background and reports white on paper (CI, 2026-12-21) */
+.xa-hero > :not(.xa-hero-art) { position: relative; z-index: 1; }
+.xa-hero-art::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
+.xa .xa-hero-t { margin: 0; font-family: var(--xa-fh); font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: 0; color: inherit; overflow-wrap: anywhere;
+  transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
+html:is([lang="ar"], [lang="ur"]) .xa .xa-hero-t { transform: none; line-height: 1.45; }
+.xa-hero-s { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; opacity: .92; }
+.xa-hero .xpk-proof { margin: 0; font-size: 13.5px; color: inherit; opacity: .92; }
+.xa-hero .xpk-proof-own { color: inherit; }
+.xa-hero .xpk-proof svg { color: #f5c451; }
+.xa-hero .xpk-proof { flex-direction: column; align-items: flex-start; row-gap: 2px; }
+.xa-hero .xpk-proof > * + *::before { content: none; }
+.xa .xa-hero .xpk-proof a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.xa .xpk-chips { margin: 12px 0 0; }
+
+/* the short block of facts: a white card of rows, the label at the start and the value at the end (the app's side card) */
+.xa .xa-facts { margin: 14px 0 0; padding: 2px 18px; background: #fff; border: 0; border-radius: var(--xa-r-card); box-shadow: var(--xa-pl-1); }
+.xa .xa-facts .xpk-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--xa-line); font-size: 15px; line-height: 1.4; }
+.xa .xa-facts .xpk-fact:last-child { border-bottom: 0; }
+.xa .xa-facts .xpk-fact dt { flex: none; max-width: 45%; color: var(--xa-ink-2); font-weight: 400; }
+.xa .xa-facts .xpk-fact dd { min-width: 0; font-weight: 600; text-align: end; }
+
+/* everything else, behind one disclosure */
+.xa-more { margin: 10px 0 0; border-bottom: 1px solid var(--xa-line); }
+.xa-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px; list-style: none; cursor: pointer;
+  font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--xa-ink); border-radius: 8px; }
+.xa-more > summary::-webkit-details-marker { display: none; }
+.xa-more > summary svg { flex: none; color: var(--xa-ink-2); transition: transform .15s ease; }
+.xa-more[open] > summary svg { transform: rotate(180deg); }
+.xa .xa-more-in { margin: 0; padding: 4px 0 24px; }
+.xa .xa-more-in > :first-child { margin-top: 4px; }
+.xa .xa-more-in .xpk-pitch { margin: 0 0 16px; }
+.xa .xa-more-in .xpk-photos { margin: 0 0 8px; border-radius: 20px; }
+.xa .xa-more-in .xpk-facts.more:first-child, .xa .xa-more-in .xpk-pitch + .xpk-facts.more { margin-top: 8px; }
+
+/* ── Step one: the app's "Choose your ride" ── */
+/* the step and its picker draw no box of their own: the Continue bar's sticky container is the whole article */
+.xa-step, .xa-pick { display: contents; }
+.xa-step > .xa-prog { margin-top: 26px; }
+.xa .xa-h1, .xpb .xa-h1 { margin: 0 0 4px; font-family: var(--xa-fh); font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: 0; color: var(--xa-ink); }
+html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) .xa-h1 { line-height: 1.4; }
+.xa-meta { margin: 14px 0 12px; font-size: 13px; line-height: 1.6; color: var(--xa-ink-2); }
+.xa-meta .xp-price { white-space: normal; }
+.xa-none { margin: 14px 0 0; font-size: 15px; color: var(--xa-ink-2); }
+
+/* the progress (the app's reg-stepper cu-prog): the step's name and "Step 1 of 3" over a green bar */
+.xa-prog { display: grid; gap: 8px; margin: 2px 0 18px; }
+.xa-prog-l { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 1.15; }
+.xa-prog-k { font-weight: 600; color: var(--xa-ink); }
+.xa-prog-n { color: var(--xa-ink-2); white-space: nowrap; }
+.xa-prog-b { position: relative; display: block; height: 6px; border-radius: 999px; background: var(--xa-track); overflow: hidden; }
+.xa-prog-b > i { position: absolute; inset-block: 0; inset-inline-start: 0; border-radius: 999px; background: var(--xa-go); }
+
+/* the dates under their day */
+.xa-days { display: grid; gap: 20px; }
+.xa-day-h { margin: 0 0 8px; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--xa-ink-2); }
+.xa-day-h strong { font-weight: 700; color: var(--xa-go); }
+.xa-day-list { display: grid; overflow: hidden; background: #fff; border-radius: var(--xa-r-card); box-shadow: var(--xa-pl-1); }
+.xa-wrap { position: relative; display: flex; flex-direction: column; }
+.xa-wrap + .xa-wrap { border-top: 1px solid var(--xa-line); }
+/* the card: a radio as big as the row, its tick at the end, the (i) under the tick */
+.xa-card { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; width: 100%; min-height: 78px; margin: 0;
+  padding: 14px 16px 20px; border: 0; border-radius: 0; background: #fff; color: var(--xa-ink); font: inherit; text-align: start; cursor: pointer; }
+.xa-card.on { background: var(--xa-go-wash); }
+.xa-card[aria-disabled="true"] { cursor: default; }
+.xa-card[aria-disabled="true"] .xa-card-time { color: var(--xa-ink-2); }
+.xa-card:focus-visible { outline: 3px solid var(--xa-go); outline-offset: -3px; }
+@media (hover: hover) { .xa-card:not(.on):not([aria-disabled="true"]):hover { background: #f8f6f0; } }
+.xa-card-head { display: flex; align-items: center; gap: 10px; }
+.xa-card-time { flex: 1; min-width: 0; font-family: var(--xa-fh); font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.2px; }
+html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
+.xa-tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--xa-line-3); }
+.xa-tick svg { fill: none; stroke: transparent; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.xa-card.on .xa-tick { background: var(--xa-go); box-shadow: none; }
+.xa-card.on .xa-tick svg { stroke: #fff; }
+.xa-card-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-inline-end: 34px; font-size: 13px; line-height: 1.35; color: var(--xa-ink-2); }
+.xa-card-sub .xp-price:not(.free) { font-weight: 700; color: var(--xa-ink); }
+.xa-card-sub .xp-price.free { font-weight: 700; }
+.xa-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--xa-ink-2); }
+.xa-i { position: absolute; z-index: 2; bottom: 3px; inset-inline-end: 6px; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--xa-ink-2); cursor: pointer; }
+.xa-i:hover { color: var(--xa-ink); }
+.xa-wrap:has(.xa-extra) .xa-i { bottom: auto; top: 38px; }
+.xa-extra { display: block; padding: 0 16px 14px; }
+/* the circuit's stripe along the foot (its cards are time slots) */
+.xa-motif { position: absolute; inset: auto 0 0 0; height: 7px; background: var(--k-motif, none); pointer-events: none; }
+.xa-card.has-band .xa-motif { display: none; }
+/* every other themed kind: its drawing as a band across the top, the date's name on it in the band's ink */
+.xa-card.has-band { padding-top: 98px; }
+.xa-band { position: absolute; inset: 0 0 auto 0; height: 84px; background: var(--k-art); pointer-events: none; }
+.xa-band::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
+.xa-band-t { position: absolute; z-index: 1; inset: 0 0 auto 0; height: 84px; display: flex; align-items: flex-end; padding: 10px 16px; padding-inline-end: 46px; box-sizing: border-box;
+  color: var(--ko, #fff); font-family: var(--xa-fh); font-size: 20px; font-weight: 800; line-height: 1.1; overflow: hidden; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
+html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: 17px; transform: none; line-height: 1.35; }
+.xa-wrap:has(.xa-band) .xa-i { bottom: auto; top: 92px; }
+
+/* the Continue bar (the app's mm-reg-foot): it floats over the screen's foot while the dates are on it and settles under
+   the last one; the day and time picked at its start, the green Continue at its end */
+.xa-bar { position: sticky; z-index: 30; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; margin: 20px 0 0; padding: 10px 14px;
+  border-radius: var(--xa-r-bar); background: var(--xa-paper); box-shadow: var(--xa-lq-2); }
+.xa-bar-sum { flex: 1; min-width: 0; display: grid; gap: 1px; padding-inline-start: 6px; font-size: 13px; line-height: 1.3; color: var(--xa-ink-2); }
+.xa-bar-sum strong { font-family: var(--xa-fh); font-size: 15px; font-weight: 600; color: var(--xa-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xa-go, .xa a.xa-go, .xpb a.xa-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 26px; border: 0; border-radius: 999px;
+  background: var(--xa-go); color: var(--xa-paper); font: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+.xa-go:hover, .xa a.xa-go:hover { background: var(--xa-go-2); color: var(--xa-paper); }
+.xa-bar:not(.has-sum) .xa-go { flex: 1; }
+.xa-go:disabled { background: var(--xa-track); color: var(--xa-ink-2); cursor: default; }
+
+/* a date's Details: a pop-up in the middle of the screen at every width */
+.xa-dlg { inset: 0; margin: auto; padding: 0; border: 0; border-radius: var(--xa-r-card); width: min(420px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); overflow-y: auto;
+  background: #fff; color: var(--xa-ink); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+.xa-dlg::backdrop { background: rgba(26, 25, 25, .36); }
+.xa-dlg-in { position: relative; padding: 22px 20px 20px; }
+.xa-dlg-k { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--xa-ink-2); }
+.xa-dlg-t { margin: 0 0 12px; margin-inline-end: 40px; font-family: var(--xa-fh); font-size: 22px; font-weight: 800; line-height: 1.2; }
+.xa-dlg-x { position: absolute; top: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--xa-ink); cursor: pointer; }
+.xa-dlg-rows { margin: 0; }
+.xa-dlg-rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--xa-line); font-size: 15px; line-height: 1.4; }
+.xa-dlg-rows dt { flex: none; color: var(--xa-ink-2); }
+.xa-dlg-rows dd { margin: 0; font-weight: 600; text-align: end; overflow-wrap: anywhere; }
+.xa-dlg-p { margin: 14px 0 0; font-size: 15px; line-height: 1.55; white-space: pre-line; }
+.xa-dlg-acts { display: grid; gap: 10px; margin: 18px 0 0; }
+.xa-btn2 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 1px solid var(--xa-line-2); border-radius: var(--xa-r-ctl);
+  background: #fff; color: var(--xa-ink); font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.xa-btn2:hover { border-color: var(--xa-line-3); }
+
+@media (prefers-reduced-motion: reduce) { .xa-more > summary svg { transition: none; } }

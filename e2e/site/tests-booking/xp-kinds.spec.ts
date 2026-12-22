@@ -94,7 +94,7 @@ test.describe("the DEFE 5KM Run", () => {
     await page.goto(`${DEFE()}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Runner details");
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator(".xpb-steps li")).toHaveText(["Runner details", "Review"]);
+    await expect(page.locator(".xa-prog ol li")).toHaveText(["Session", "Runner details", "Confirm"]);
     await expect(page.locator(".xpb-sess strong")).toHaveText("DEFE 5KM Run");
     // the facts are labelled rows: everyone runs 5 km, when the kits go out, when the race starts
     const facts = page.locator(".xpb-k > .xpb-kfacts");
@@ -126,7 +126,7 @@ test.describe("the DEFE 5KM Run", () => {
     await expect(page.locator("[data-em='1-name']")).toHaveValue("Ali Saleh");
     await page.locator("[data-em='1-phone']").fill("0555000111");
     await page.getByRole("button", { name: "Review booking" }).click();
-    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
     const saved = await wrote(page, "customer_update_profile");
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ p_name: "Sara Khalid Omar", p_email: "sara.k@example.com", p_birth_date: "1994-03-02", p_phone: "+966500000001", p_height: 168 });
@@ -197,7 +197,7 @@ test.describe("the DEFE 5KM Run", () => {
     await scene(page, { bookings: [{ id: "b-0", session_id: "t-df", session_date: day(11), session_day: "", status: "waiting", customer_id: "c-test", name: "Sara Khalid", type_preference: "None", price: 0, paid: false, queue_num: 4, run_km: 5, race_reg: "yes" }] });
     await page.goto(`${DEFE()}?lang=en`);
     await page.getByRole("button", { name: "Review booking" }).click();
-    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
     await expect(page.locator(".bk-already")).toContainText("You already have a booking for this session.");
     await expect(page.getByRole("button", { name: "Book", exact: true })).toHaveCount(0);
     const base = test.info().project.use.baseURL as string;
@@ -250,7 +250,7 @@ test.describe("Run for Her", () => {
     await page.getByRole("button", { name: "Review booking" }).click();
     await page.getByRole("dialog").getByRole("checkbox").check();
     await page.getByRole("dialog").getByRole("button", { name: "Agree and continue" }).click();
-    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
     await expect(page.locator(".xpb-kfacts [data-row=km]")).toHaveText("Distance5 km");
     await expect(page.locator(".xpb-facts [data-row=pay]")).toHaveCount(0);
     expect(await stepText(page)).not.toMatch(CYCLING);
@@ -340,7 +340,7 @@ test.describe("the KAUST Triathlon", () => {
     await scene(page, {}, { asks: ["pending-race-reg"] });
     await page.goto(`${KTRI()}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Your race");
-    await expect(page.locator(".xpb-steps li")).toHaveText(["Your race", "Review"]);
+    await expect(page.locator(".xa-prog ol li")).toHaveText(["Session", "Your race", "Confirm"]);
     // the five races, each with its distances, start and entry fee on the organiser's site, and a visitor's place for a member
     await expect(race(page).getByRole("radio")).toHaveCount(6);
     await expect(race(page).locator("[data-opt=oly_team]")).toContainText("Olympic relay team");
@@ -377,7 +377,7 @@ test.describe("the KAUST Triathlon", () => {
     if (phone()) expect(await barFixed(page)).toBe(true);
     await shot(page, "ktri-race-en");
     await page.getByRole("button", { name: "Review booking" }).click();
-    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
     await expect(page.locator(".xpb-kfacts [data-row=race]")).toHaveText("Your raceSprint");
     await expect(page.locator(".xpb-kfacts [data-row=bike]")).toContainText(/Road · 168 cm · .*75.*paid at the Sharafeyah branch/);
     // the place in the group never says a price, nor Free: the race entry is the organiser's
@@ -434,7 +434,7 @@ test.describe("the KAUST Triathlon", () => {
     await expect(page.locator("#xpb-tri-team [role=status]")).toHaveText("This team races the Sprint relay team. Your race is set to it.");
     await expect(race(page).locator("[data-opt=spr_team]")).toHaveAttribute("aria-checked", "true");
     await page.getByRole("button", { name: "Review booking" }).click();
-    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
     await expect(page.locator(".xpb-kfacts [data-row=race]")).toHaveText("Your raceSprint relay team");
     await expect(page.locator(".xpb-kfacts [data-row=team]")).toHaveText("Relay teamKT-AB12");
     await expect(page.locator(".xpb-kfacts [data-row=legs]")).toHaveText("Your legsBike · Run");
@@ -459,7 +459,7 @@ test.describe("the KAUST Triathlon", () => {
     await expect(page.locator("#xpb-tri-bike")).toHaveCount(0);
     await page.locator("#xpb-tri-must input").check();
     await page.getByRole("button", { name: "Review booking" }).click();
-    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
     await page.locator("#bk-wv-cb").check();
     await page.getByRole("button", { name: "Book", exact: true }).click();
     await expect(page.locator("h1")).toHaveText("You’re booked");
@@ -532,7 +532,7 @@ test.describe("a Petromin night", () => {
     await scene(page, HOLDER);
     await page.route(INVITE, (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: PIXEL }));
     await page.goto(`${PETROMIN()}?lang=en`);
-    await expect(page.locator("h1")).toHaveText("Riders");
+    await expect(page.locator("h1")).toHaveText("Rider details");
     await expect(page.locator(".xpb-sess strong")).toHaveText("Petromin");
     await expect(page.locator(".xs.bk")).not.toHaveAttribute("data-view", "blocked"); // a holder is not asked to join the Community
     // Road Carbon is offered on a Petromin night, and so is the rider's own bike
@@ -549,7 +549,7 @@ test.describe("a Petromin night", () => {
     expect(await noSideScroll(page)).toBe(true);
     await shot(page, "petromin-riders-en");
     await page.getByRole("button", { name: "Review booking" }).click();
-    await expect(page.locator("h1")).toHaveText("Review");
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
     await expect(page.locator(".xpb-facts [data-row=pay]")).toHaveText("PayAt the booth, on arrival");
     await expect(page.locator(".bk-sum-tot")).toContainText("250");
     await shot(page, "petromin-review-en");

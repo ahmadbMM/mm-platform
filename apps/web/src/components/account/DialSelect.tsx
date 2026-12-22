@@ -7,7 +7,8 @@ import { dialOptions } from "@/lib/emergency";
 // its countries in the reader's language, "Egypt +20", Saudi Arabia first and again in its place, never Israel
 // (lib/emergency.ts dialOptions). The closed box has room for the code alone, so each option reads "+20" until the
 // picker is touched or focused, and its name with the code while it is open. The names are the browser's own, so the
-// list is drawn once the page is up (the server draws +966 alone).
+// list is drawn once the page is up (the server draws +966 alone). Each option carries its names (data-n, data-en) for the
+// search pop-up every country picker opens (components/site/CountrySearch.tsx).
 const never = () => () => {};
 
 type Props = Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange" | "children"> & {
@@ -18,7 +19,7 @@ type Props = Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "value" | "onCh
 
 export default function DialSelect({ locale, value, onChange, onFocus, onBlur, ...rest }: Props) {
   const onClient = useSyncExternalStore(never, () => true, () => false);
-  const dials = useMemo(() => (onClient ? dialOptions(locale) : [{ value: "+966", label: "+966", name: "" }]), [onClient, locale]);
+  const dials = useMemo(() => (onClient ? dialOptions(locale) : [{ value: "+966", label: "+966", name: "", en: "", iso: "" }]), [onClient, locale]);
   const [named, setNamed] = useState(false);
   const on = () => setNamed(true);
   return (
@@ -27,7 +28,7 @@ export default function DialSelect({ locale, value, onChange, onFocus, onBlur, .
       onFocus={(e) => { on(); onFocus?.(e); }}
       onBlur={(e) => { setNamed(false); onBlur?.(e); }}
       onChange={(e) => { setNamed(false); onChange(e.target.value); }}>
-      {dials.map((o, i) => <option key={`${i}-${o.value}`} value={o.value}>{named && o.name ? o.label : o.value}</option>)}
+      {dials.map((o, i) => <option key={`${i}-${o.value}`} value={o.value} data-n={o.name || undefined} data-en={o.en || undefined} data-iso={o.iso || undefined}>{named && o.name ? o.label : o.value}</option>)}
     </select>
   );
 }

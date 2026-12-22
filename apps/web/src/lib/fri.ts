@@ -23,6 +23,10 @@
 // saved with needs_approval and hide_queue from then on, which the site reads as on any approval ride (no booking number,
 // a reservation staff decide, no edit); the rider picks one of two options (FRI_GROUPS, lib/booking.ts) on a step of its
 // own, the Ride group, distances bike_slots._km {f60, f80} (friGroupKm). Still on the riders' own bikes, no bike step.
+//
+// 2026-12-21, the user, for 25 December: one 75 km ride, no options to pick, on that date alone. A date saved with
+// bike_slots._one (lib/more.ts isOneRide) has no Ride group step, books with no ride_group (the database takes that on such a
+// date alone), and its one distance is _km.all; it is never said as 60 or 80 km. Later dates without it keep the two options.
 
 /** The Friday Ride tag (public.tags id). */
 export const FRI_TAG = "tag_friday";

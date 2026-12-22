@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { ACCOUNT_JS, writeAccountForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, COUNTRY_SEARCH_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
 import { emitSite } from '../../shared/site-form.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -22,6 +22,7 @@ sameNoticeAsSite(SHARED, 'lockers'); // the notice the website shows, never an o
 // The account step every account form shares (forms/shared/account.js), inlined before the page's script;
 // the website's Learn to ride form gets the same file as apps/web/src/lib/account-shared.ts.
 writeAccountForWeb();
+writeCountrySearchForWeb();
 // The code the desk scans is drawn with the website's own QR encoder (qrcode-generator, MIT, apps/web's dependency, as
 // the tickets on micromobility.sa/account draw theirs), inlined as it ships: it defines the global qrcode.
 let QR_JS;
@@ -96,13 +97,17 @@ html = html.replace(/(src|href)="([^"]+\.(png|svg|webp))"/g, (m, attr, file, ext
 html = html.replace('<link rel="stylesheet" href="styles.css">',
   () => '<meta name="robots" content="noindex">\n<link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">\n<style>\n' + css + '\n</style>');
 html = html.replace('<script src="shared.js"></script>\n<script src="i18n.js"></script>\n<script src="app.js"></script>',
-  () => '<script>\n' + shared + '\n' + i18n + '\n' + ACCOUNT_JS + '\n' + QR_JS + '\n</script>\n<script>\n' + js + '\n</script>');
+  () => '<script>\n' + shared + '\n' + i18n + '\n' + ACCOUNT_JS + '\n' + QR_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
 if (/href="styles\.css"|src="(app|i18n|shared)\.js"/.test(html)) { console.error('could not inline the styles or scripts'); process.exit(1); }
 new Function(js); new Function(i18n); // syntax
 writeFileSync(resolve(root, 'src/page.html'), html);
 // The website's own page for it (forms/shared/site-form.mjs): the site draws the header (its logo and language picker
 // among it), so the page's header is left out; the rest of the body as designed, its scripts run by the page.
-const siteBody = sitePage.slice(sitePage.indexOf('<main'), sitePage.indexOf('<script src="shared.js">')).trim();
+// The icon sprite (<svg class="defs">) sits before <main>, so it is carried in front of the cut: without it every
+// <use href="#i-..."> on the website's page draws nothing.
+const defsAt = sitePage.indexOf('<svg width="0" height="0" class="defs"');
+const siteDefs = defsAt >= 0 ? sitePage.slice(defsAt, sitePage.indexOf('</svg>', defsAt) + 6) + '\n' : '';
+const siteBody = (siteDefs + sitePage.slice(sitePage.indexOf('<main'), sitePage.indexOf('<script src="shared.js">'))).trim();
 const siteImages = [...new Set([...siteBody.matchAll(/(?:src|href)="([^":#]+\.(?:png|svg|webp))"/g)].map((m) => m[1]))];
 emitSite({ name: 'lockers', design: resolve(root, 'design'), body: siteBody, css, scripts: [shared, i18n, ACCOUNT_JS, QR_JS, js], images: siteImages }); // the QR encoder too: the desk card draws its code on the website's page as on its own
 // The website serves this page (apps/web/src/app/lockers/route.ts): it bundles this module.

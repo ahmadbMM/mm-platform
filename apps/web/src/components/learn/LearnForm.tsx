@@ -21,6 +21,7 @@ import LearnClosed from "./LearnClosed";
 import LearnTrack from "./LearnTrack";
 import { openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
 import { fmtDayDate } from "@/lib/tickets";
+import { latinDigits } from "@/lib/ask";
 import { AR_F, T } from "./LearnForm.text";
 import { ArrowIcon, TickIcon } from "@/components/site/Icons";
 
@@ -689,7 +690,7 @@ export default function LearnForm(p: LearnFormProps) {
         </label>
         <label className="ln-field">
           <span>{t.height}</span>
-          <input className="ln-input" value={a.height} onChange={(e) => setAcc("height", e.target.value)} inputMode="numeric" maxLength={3} placeholder={range(...ACCOUNT_HEIGHT)} {...bad("acct_height")} />
+          <input className="ln-input" value={a.height} onChange={(e) => setAcc("height", latinDigits(e.target.value).replace(/\D/g, ""))} inputMode="numeric" maxLength={3} placeholder={range(...ACCOUNT_HEIGHT)} {...bad("acct_height")} />
         </label>
         <div ref={emBox}>
           <EmergencyFields one={em1} two={em2} onChange={onEm} offerTwo problem={emErr} look={EM_LOOK} />
@@ -752,11 +753,11 @@ export default function LearnForm(p: LearnFormProps) {
                 <div className="ln-row">
                   <label className="ln-field">
                     <span>{t.age}</span>
-                    <input className="ln-input" value={c.age} onChange={(e) => setLearner(i, { age: e.target.value })} inputMode="numeric" maxLength={3} placeholder={range(...AGE)} {...bad("age", i)} />
+                    <input className="ln-input" value={c.age} onChange={(e) => setLearner(i, { age: latinDigits(e.target.value).replace(/\D/g, "") })} inputMode="numeric" maxLength={3} placeholder={range(...AGE)} {...bad("age", i)} />
                   </label>
                   <label className="ln-field">
                     <span>{t.height}</span>
-                    <input className="ln-input" value={c.height} onChange={(e) => setLearner(i, { height: e.target.value })} inputMode="numeric" maxLength={3} placeholder={range(...HEIGHT)} {...bad("height", i)} />
+                    <input className="ln-input" value={c.height} onChange={(e) => setLearner(i, { height: latinDigits(e.target.value).replace(/\D/g, "") })} inputMode="numeric" maxLength={3} placeholder={range(...HEIGHT)} {...bad("height", i)} />
                   </label>
                 </div>
                 {i === rowAt && <p className="ln-hint ln-hint-row">{t.heightHint}</p>}
@@ -841,7 +842,7 @@ export default function LearnForm(p: LearnFormProps) {
         {need.height && (
           <label className="ln-field">
             <span>{t.height}</span>
-            <input className="ln-input" value={f.height} onChange={(e) => setContact("height", e.target.value)} inputMode="numeric" maxLength={3} placeholder={range(...HEIGHT)} {...bad("height")} />
+            <input className="ln-input" value={f.height} onChange={(e) => setContact("height", latinDigits(e.target.value).replace(/\D/g, ""))} inputMode="numeric" maxLength={3} placeholder={range(...HEIGHT)} {...bad("height")} />
             {rowAt < 0 && <small className="ln-hint">{t.heightHint}</small>}
           </label>
         )}

@@ -125,3 +125,34 @@ describe("the ticket's code on the page", () => {
     expect(readFileSync(new URL("../qr-paint.ts", import.meta.url), "utf8")).not.toMatch(/^import /m);
   });
 });
+
+// The ticket's code as the booking app draws it (QR.svg / QR.paint, 2026-12-20): the 6px pad, four modules of quiet zone,
+// no module inside a finder eye drawn square, the eyes as rounded squares.
+import { paintTicketQr, qrTicketEdge, qrTicketEyes, qrTicketRects, QR_TICKET_DARK } from "../qr-paint";
+describe("the ticket's code", () => {
+  const n = 21;
+  const bits = Array.from({ length: n * n }, (_, i) => ((i * 7) % 3 === 0 ? "1" : "0")).join("");
+  it("lays the modules inside the pad and the quiet zone, the eyes left to their own shapes", () => {
+    expect(qrTicketEdge(n, 0, 132, 6)).toBe(Math.round(6 + (4 * 120) / 29));
+    expect(qrTicketEdge(n, n, 132, 6)).toBe(Math.round(6 + (25 * 120) / 29));
+    const rects = qrTicketRects(n, bits, 132, 6);
+    const lo = qrTicketEdge(n, 0, 132, 6), hi = qrTicketEdge(n, n, 132, 6), eye = qrTicketEdge(n, 7, 132, 6);
+    for (const [x, y, w, h] of rects) {
+      expect(x >= lo && y >= lo && x + w <= hi && y + h <= hi).toBe(true);
+      expect(x < eye && y < eye).toBe(false); // nothing in the top-left eye
+    }
+    const eyes = qrTicketEyes(n, 132, 6);
+    expect(eyes).toHaveLength(9);
+    expect(eyes.map((e) => e[4])).toEqual([true, false, true, true, false, true, true, false, true]);
+  });
+  it("paints white, then the modules and the eyes, in the code's ink", () => {
+    const fills: string[] = [];
+    const pen = { fillStyle: "" as string | CanvasGradient | CanvasPattern, fillRect: () => { fills.push(String(pen.fillStyle)); } };
+    const canvas = { width: 0, height: 0 };
+    expect(paintTicketQr(canvas, pen as never, n, bits, 396, 18)).toBe(true);
+    expect(canvas.width).toBe(396);
+    expect(fills[0]).toBe("#fff");
+    expect(fills).toContain(QR_TICKET_DARK);
+    expect(paintTicketQr(canvas, pen as never, n, "0".repeat(n * n), 396, 18)).toBe(false);
+  });
+});

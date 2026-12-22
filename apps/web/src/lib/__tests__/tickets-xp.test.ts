@@ -246,8 +246,11 @@ describe("the ticket and its row under the rebuilt Experiences", () => {
     locale: "en", today: o.today ?? "2099-03-01", rows, session: jcc, name: "Open Sports Day", cue: null, t: TICKET.en, gather: "Gathering", start: "Start", typeName: (x: string) => x, past: o.past,
     links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: null }, now: Date.parse("2099-03-01T09:00:00Z"), xp: o.xp,
   }));
-  it("says In N days where Today and Tomorrow stand, and keeps those two as they were", () => {
-    expect(card([row()], { xp: { soon: "In 4 days" } })).toContain('<p class="tk-when-d"><strong class="tk-dw">In 4 days</strong><span class="tk-sep" aria-hidden="true">·</span><bdi class="tk-seg">Thursday 5 Mar 2099</bdi>');
+  // the ticket says Today and Tomorrow and nothing further off, as the booking app's (_dayWord, 2026-12-20); "In 4 days"
+  // stays on the booking's row (TicketFold)
+  it("says Today and Tomorrow where they stand, never In N days on the ticket itself", () => {
+    expect(card([row()], { xp: { soon: "In 4 days" } })).toContain('<p class="tk-when-d"><bdi class="tk-seg">Thursday 5 Mar 2099</bdi>');
+    expect(card([row()], { xp: { soon: "In 4 days" } })).not.toContain("In 4 days");
     expect(card([row()], { today: "2099-03-04", xp: {} })).toContain('<strong class="tk-dw">Tomorrow</strong>');
     expect(card([row()], { today: "2099-03-05", xp: { soon: "In 4 days" } })).toContain('<strong class="tk-dw">Today</strong>');
     expect(card([row()])).not.toContain("tk-dw"); // the switch off: nothing past tomorrow

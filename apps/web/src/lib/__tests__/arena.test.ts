@@ -232,7 +232,7 @@ describe("its ticket on My Account", () => {
     expect(html).toContain("Athlete number");
     expect(html).not.toContain("Queue number");
     expect(html).toContain("ev-arena");
-    expect(html).toMatch(/class="tk-logo tk-logo-ah" aria-hidden="true"><img src="\/site\/arena-heros-logo\.webp"/);
+    expect(html).toMatch(/class="tk-logo" aria-hidden="true"><img class="tk-logo-arena" src="\/site\/arena-heros-logo\.webp"/);
     expect(html).toMatch(/class="tk-type tk-ah">Women’s Doubles · Open</);
     expect(html).toContain("Team code");
     expect(html).toContain(">AH-4K7Q<");

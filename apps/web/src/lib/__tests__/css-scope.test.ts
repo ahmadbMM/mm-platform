@@ -13,14 +13,14 @@ describe("stylesheets that must not leak", () => {
     for (const sel of selectors(css("components/bikes/bike.css").replace(/@media[^{]*\{/g, "")))
       for (const one of sel.split(/,(?![^(]*\))/)) expect(one, sel).toMatch(/\.bk-root/);
   });
-  it("the night colours of the Running late chip skip the light event tickets", () => {
+  // every ticket wears its event's colours in every state (the booking app's th-* tokens, 2026-12-20): the night colours are
+  // the ticket's own variables, so no rule paints a state's colours over a light event's ticket
+  it("the Running late chip and the route's labels take the ticket's own colours, never a night colour over a light ticket", () => {
     const s = css("components/booking/booking.css");
     expect(s).not.toMatch(/(^|\n)\.tk-live \.tk-rl-chip/);
-    expect(s).toMatch(/\.tk-live:not\(\.ev-vlap\)[^{]*:not\(\.ev-blood\)[^{]*\.tk-rl-chip \{/);
-  });
-  it("the blood ticket colours its route and desk-note labels dark", () => {
-    const s = css("components/booking/booking.css");
-    expect(s).toMatch(/\.tk-card\.ev-blood\.tk-live :is\([^)]*\.tk-rt-k, \.tk-rt-m, \.tk-rt-osm[^{]*\{ color: rgba\(11, 31, 22/);
+    expect(s).toMatch(/\.tk-card\.tk-card \.tk-rl-chip \{ border-color: var\(--night-amber\); background: transparent; color: var\(--night-amber\); \}/);
+    expect(s).toMatch(/\.tk-card\.tk-card :is\(\.tk-rt-k, \.tk-rt-m, \.tk-rt-osm\) \{ color: var\(--night-ink-2\); \}/);
+    expect(s).toMatch(/\.tk-card\.tk-card\.tk-card\.ev-blood \{[^}]*--night-ink-2: rgba\(11,31,22,\.7\);/);
   });
   it("form pop-ups inside the site sit above the fixed header, and the forms' script cannot leave body.modal-open behind", () => {
     expect(css("components/forms/forms.css")).toMatch(/\.modal,\s*\.mmf-page \.mmf-community \.pv-backdrop \{ z-index: 80; \}/);
