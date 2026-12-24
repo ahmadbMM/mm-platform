@@ -16,6 +16,7 @@ import {
 import { BLOOD_TYPES, btShow } from "@/lib/blood-type";
 import type { AccWords } from "./AccountMenu.words";
 import { CitySelect, CountrySelect, DobPicker, PhoneInput, uploadPhoto, useNatOptions } from "./fields";
+import { cakeWords } from "./Cake.words";
 import { SaveRow, postAcc, profileProblem, reloadSignedOut, useDirty, useSave } from "./AccForm";
 import AnswerList from "./AnswerList";
 
@@ -85,7 +86,8 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
     setPhotoBusy(false);
     if ("photo" in r) { setPhoto(r.photo); router.refresh(); }
     else if (r.error === "signin") signedOut();
-    else setPhotoErr(w.errConn);
+    // a file the browser could not read, or one the route refused as no picture: the picture is the problem, not the network
+    else setPhotoErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? cakeWords(locale).errRead : w.errConn);
   }
   async function removePhoto() {
     setPhotoBusy(true); setPhotoErr("");
@@ -220,7 +222,8 @@ export function AccContact({ w, initial, wa }: { w: AccWords; initial: { email: 
           autoComplete="email" inputMode="email" dir="ltr" maxLength={254} placeholder="your@email.com" {...errProps("acm-email", errs["acm-email"])} />
       </Field>
       <Field id="acm-phone" label={w.phone} err={errs["acm-phone"]}>
-        <PhoneInput id="acm-phone" cc={f.cc} num={f.num} onCc={(v) => set({ cc: v })} onNum={(v) => set({ num: v })} ccLabel={w.dialCode} />
+        <PhoneInput id="acm-phone" cc={f.cc} num={f.num} onCc={(v) => set({ cc: v })} onNum={(v) => set({ num: v })} ccLabel={w.dialCode}
+          onBlur={() => blur("acm-phone")} inputProps={errProps("acm-phone", errs["acm-phone"])} />
       </Field>
       {wa && (
         <div className="acm-f acm-wa" role="group" aria-labelledby="acm-wa-k">
@@ -228,18 +231,19 @@ export function AccContact({ w, initial, wa }: { w: AccWords; initial: { email: 
           {wa.phone && (
             <>
               <p className="acm-q">{w.waAsk.split("{0}")[0]}<bdi dir="ltr">{wa.phone}</bdi>{w.waAsk.split("{0}")[1] ?? ""}</p>
-              <div className="acm-seg" role="group" aria-label={w.wa} id="acm-wa" tabIndex={-1}>
+              <div className="acm-seg" role="group" aria-label={w.wa} id="acm-wa" tabIndex={-1} aria-describedby={errs["acm-wa"] ? "acm-wa-err" : undefined}>
                 {([true, false] as const).map((x) => (
                   <button key={String(x)} type="button" className={f.same === x ? "on" : undefined} aria-pressed={f.same === x} onClick={() => set({ same: x })}>{x ? w.yes : w.no}</button>
                 ))}
               </div>
-              {errs["acm-wa"] && <p className="acm-f-err">{errs["acm-wa"]}</p>}
+              {errs["acm-wa"] && <p className="acm-f-err" id="acm-wa-err" role="alert">{errs["acm-wa"]}</p>}
             </>
           )}
           {f.same === false && (
             <>
-              <PhoneInput id="acm-wa-num" cc={f.waCc} num={f.waNum} onCc={(v) => set({ waCc: v })} onNum={(v) => set({ waNum: v })} ccLabel={w.dialCode} />
-              {errs["acm-wa-num"] && <p className="acm-f-err">{errs["acm-wa-num"]}</p>}
+              <PhoneInput id="acm-wa-num" cc={f.waCc} num={f.waNum} onCc={(v) => set({ waCc: v })} onNum={(v) => set({ waNum: v })} ccLabel={w.dialCode}
+                onBlur={() => blur("acm-wa-num")} inputProps={errProps("acm-wa-num", errs["acm-wa-num"])} />
+              {errs["acm-wa-num"] && <p className="acm-f-err" id="acm-wa-num-err">{errs["acm-wa-num"]}</p>}
             </>
           )}
         </div>

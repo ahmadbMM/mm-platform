@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { SP_OTHER, spClean, spKnown, spOf, spOptionsOf, spOtherClean, spRefusal } from "@/lib/sport";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/sport: whether the signed-in account competes in a sport (lib/sport.ts), read through customer_sport
 // with the account cookie's id and token, for the pop-up every page shows a Community member who has not answered
@@ -45,8 +46,9 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   if (typeof b.competes !== "boolean") return json({ ok: false, error: "refused", problem: "pick" }, 400);
   const raw = Array.isArray(b.federations) ? b.federations.slice(0, 200) : [];

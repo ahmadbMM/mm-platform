@@ -3,8 +3,8 @@
 import "@/components/account/rating.css";
 import "./merch.css";
 import { useEffect, useRef, useState } from "react";
-import { merchWords } from "./Merch.words";
-import { markPopShown, popShown } from "@/lib/pop-once";
+import type { MerchPopWords } from "./Merch.words";
+import { markPopShown, onOtherGate, popShown, releasePage } from "@/lib/pop-once";
 import { MERCH_ART, MERCH_PATH, NO_LOOK, POP_QUIET_COOKIE, accentStyle, lookText, popKey, type MerchLook } from "@/lib/merch";
 
 // The MMC x KAUST pop-up on Home (the owner, 2026-12-02): centred, once per person - per device before sign-in, per
@@ -12,10 +12,12 @@ import { MERCH_ART, MERCH_PATH, NO_LOOK, POP_QUIET_COOKIE, accentStyle, lookText
 // collection" (to /merch) and "Not now"; Escape and a tap outside close it too. It is marked shown the moment it shows.
 // It waits for any other pop-up already up (a .rg-gate: the rating, the waiver ...) and gives up when one stays; a
 // browser with storage switched off never sees it (it could not be kept to once). A browser test that is not about it
-// carries the cookie POP_QUIET_COOKIE (e2e/site/xp-state.ts).
+// carries the cookie POP_QUIET_COOKIE (e2e/site/xp-state.ts). A gate that comes up after it (they mount after their own
+// loads) takes its place: it closes, unmarked, and shows on the next visit (lib/pop-once.ts).
+// `words`: its few words, picked by the server (Merch.words.ts merchPopWords), so the table of every language stays there.
 const SHOWN = "1";
 
-export default function MerchPop({ locale, who, look = NO_LOOK }: { locale: string; who: string | null; look?: MerchLook }) {
+export default function MerchPop({ locale, who, look = NO_LOOK, words }: { locale: string; who: string | null; look?: MerchLook; words: MerchPopWords }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const key = popKey(who);
@@ -36,15 +38,15 @@ export default function MerchPop({ locale, who, look = NO_LOOK }: { locale: stri
     return () => window.clearInterval(t);
   }, [who]);
   if (!open) return null;
-  return <Pop locale={locale} look={look} onClose={() => setOpen(false)} />;
+  const giveWay = () => { try { localStorage.removeItem(popKey(who)); } catch { /* it stays marked */ } setOpen(false); };
+  return <Pop locale={locale} look={look} w={words} onClose={() => setOpen(false)} onGate={giveWay} />;
 }
 
-function Pop({ locale, look, onClose }: { locale: string; look: MerchLook; onClose: () => void }) {
-  const w = merchWords(locale);
+function Pop({ locale, look, w, onClose, onGate }: { locale: string; look: MerchLook; w: MerchPopWords; onClose: () => void; onGate: () => void }) {
   const title = lookText(look.text.popup_title, locale);
   const box = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => { close.current = onClose; });
+  const close = useRef(onClose), gate = useRef(onGate);
+  useEffect(() => { close.current = onClose; gate.current = onGate; });
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -60,11 +62,12 @@ function Pop({ locale, look, onClose }: { locale: string; look: MerchLook; onClo
     el.querySelector<HTMLElement>(".mch-pop-go")?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
     document.addEventListener("keydown", onKey);
+    const own = el.closest(".rg-gate");
+    const stop = onOtherGate(own, () => gate.current());
     return () => {
+      stop();
       document.removeEventListener("keydown", onKey);
-      for (const sib of made) sib.removeAttribute("inert");
-      document.documentElement.classList.remove("rg-lock");
-      back?.focus({ preventScroll: true });
+      if (releasePage(own, made)) back?.focus({ preventScroll: true });
     };
   }, []);
   return (

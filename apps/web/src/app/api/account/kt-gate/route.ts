@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { ktbGateBody } from "@/lib/ktbus";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/kt-gate {entryId, yes}: a member on KAUST Triathlon Transport says on their ticket that they have KAUST
 // gate access now ("I have it now", 2026-12-02), through the booking app's customer_set_kt_gate(p_id, p_token, p_entry,
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = ktbGateBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("customer_set_kt_gate", { p_id: acct.id, p_token: acct.token, p_entry: b.entryId, p_yes: b.yes });

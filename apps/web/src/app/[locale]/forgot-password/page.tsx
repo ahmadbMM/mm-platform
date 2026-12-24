@@ -18,7 +18,7 @@ import { SIGNIN_PATH, safeNext } from "@/lib/signup";
 // search engines.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/forgot-password", locale, title: `${signupWords(locale).forgotTitle} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/forgot-password", locale, title: `${signupWords(locale).forgotTitle} · MicroMobility`, noindex: true });
 }
 
 export default async function ForgotPasswordPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

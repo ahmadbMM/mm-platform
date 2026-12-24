@@ -4,6 +4,8 @@ import { cookieValue } from "@/lib/live";
 import { cleanBf, cleanRating, withBf } from "@/lib/rating";
 import { bizOf } from "@/lib/biz";
 import { loadSiteContent } from "@/lib/site";
+import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/rate {entryId, form, s, why, skipBf?, note?, causes?, gotBooked?, secs?}: a rider rates a completed booking,
 // as the booking app's own post-ride rating does (lib/rating.ts cleanRating), through
@@ -17,8 +19,9 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   // A rating at all (no reason asked of any score yet), before the site's content is read; then
   // checked again with the booking app's rg_low: a score at or under it needs its reason (Settings >
   // Business, lib/biz.ts).

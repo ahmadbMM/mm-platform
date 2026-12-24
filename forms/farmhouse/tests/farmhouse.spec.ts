@@ -26,6 +26,9 @@ const nightFor = (n: Partial<typeof NIGHT> = {}, held: string[] = []) => (b: Bod
     : json({ ok: false, error: 'code' });
 
 async function open(page: Page, qs = '', answers: Answers = {}) {
+  // a hand-over code in the address: as after the form's own link to the booking site (forms/shared/account.js notes the
+  // tab went for it), so it signs in at once; a code nobody here went for asks "Continue as <name>?" first
+  if (/[?&]code=/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem('mm_form_handoff', String(Date.now())); } catch (e) { /* no storage */ } });
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   const calls: { fn: string; body: Body }[] = [];
@@ -81,11 +84,10 @@ async function signUp(page: Page) {
   await page.fill('#email', 'Sara.Alharbi@Gmail.com');
   await page.fill('#phone', '0552468013');
   await page.fill('#pwd', 'Ride2Work');
-  await page.fill('#pwd2', 'Ride2Work');
   await page.fill('#em-name', 'Layla Alharbi');
   await page.fill('#em-phone', '0551234567');
   await page.selectOption('#em-rel', 'sibling');
-  await page.click('#ack .tick-box');
+  await page.click('#ack');
   await page.click('#create');
 }
 async function signIn(page: Page) {

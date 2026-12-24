@@ -52,6 +52,18 @@ export function emPhone(cc: string, raw: string): string {
   return "+" + code + (d.startsWith("0") ? d.slice(1) : d);
 }
 
+/** A stored number as the picker's dial code and the rest (the longest code it starts with). A number stored with no
+ *  "+" (the database takes one) that is long enough to carry its own code, "00..." or eleven digits and more not begun
+ *  with a trunk 0, is read as written with it, so a foreign contact is never put under +966 and saved so. */
+export function emSplit(phone: string): { cc: string; phone: string } {
+  let p = (phone || "").replace(/[^\d+]/g, "");
+  if (/^00\d/.test(p)) p = "+" + p.slice(2);
+  else if (/^[1-9]\d{10,}$/.test(p)) p = "+" + p;
+  if (!p.startsWith("+")) return { cc: "+966", phone: p };
+  const code = [...new Set(DIAL_CODES.map((d) => d[0]))].filter((c) => p.startsWith(c)).sort((a, b) => b.length - a.length)[0];
+  return code ? { cc: code, phone: p.slice(code.length) } : { cc: "+966", phone: p.replace(/^\+/, "") };
+}
+
 /** A contact all left empty (the optional second one). */
 export const emBlank = (f: EmFields) => !f.name.trim() && !f.phone.trim() && !f.rel;
 

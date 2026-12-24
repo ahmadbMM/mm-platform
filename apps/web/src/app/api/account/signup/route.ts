@@ -4,6 +4,7 @@ import { passesCheck, withinTries } from "@/lib/sign-in-guard";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { newCustomerId, signupCheck, signupFieldsOf, signupRefusal } from "@/lib/signup";
+import { jsonBody } from "@/lib/capped-body";
 
 // Create account on micromobility.sa (POST, components/account/SignupForm.tsx at /signup): the booking app's own
 // sign-up (its doSignup), made here so the new account's session goes into the site's HttpOnly account cookie, as a
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   if (!(await withinTries(req))) return json({ ok: false, error: "slow" }, 429, [], { "retry-after": "60" });
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* an empty body is checked like any other */ }
+  try { body = await jsonBody(req); } catch { /* an empty body is checked like any other */ }
   const f = signupFieldsOf(body);
   const v = signupCheck(f);
   if ("error" in v) return json({ ok: false, ...v }, 400);
@@ -45,12 +46,19 @@ export async function POST(req: Request) {
   if (byPhone.data === true) return json({ ok: false, error: "phone_taken", field: "phone" }, 409);
 
   const id = newCustomerId();
-  const made = await rpcServer<{ session_token?: unknown }[]>("customer_signup", forVisitor(req, { p_id: id, ...v.args }), 10000);
+  let made = await rpcServer<{ id?: unknown; session_token?: unknown }[]>("customer_signup", forVisitor(req, { p_id: id, ...v.args }), 10000);
+  // No answer (or a server error) is not "not made": the database may have made the account and the answer been lost,
+  // and the next try then read "this email already has an account" with nobody signed in and no contacts stored. One
+  // sign-in with what was just typed tells: the account under the id made here is this one, and the steps below go on.
+  if (down(made.status)) {
+    const back = await rpcServer<{ id?: unknown; session_token?: unknown }[]>("customer_login", forVisitor(req, { p_identifier: v.args.p_email, p_pwd: v.args.p_pwd }));
+    if (Array.isArray(back.data) && back.data[0]?.id === id && typeof back.data[0].session_token === "string") made = back;
+  }
   if (made.status < 200 || made.status >= 300) {
     const no = signupRefusal(made, v.args.p_pwd);
     let status = down(made.status) ? 502 : 400;
     if (no.error === "rate_limited") status = 429;
-    else if (no.error === "email_taken") status = 409;
+    else if (no.error === "email_taken" || no.error === "phone_taken" || no.error === "account_taken") status = 409;
     return json({ ok: false, ...no }, status);
   }
   const token = Array.isArray(made.data) ? made.data[0]?.session_token : null;

@@ -1,5 +1,5 @@
 import { rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 
 // POST /api/account/consents {rideNews?: boolean, privacy?: true}: the rider's yes or no to ride news (WhatsApp: new
@@ -11,7 +11,7 @@ import { PRIVACY_VERSION } from "@/content/privacy-notice";
 type Consents = { privacy_version?: string | null; ride_news?: boolean; ride_news_at?: string | null };
 
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const b = await bodyOf(req);
   const privacy = b.privacy === true ? PRIVACY_VERSION : null;

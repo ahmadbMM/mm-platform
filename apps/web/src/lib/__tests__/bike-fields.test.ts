@@ -105,6 +105,10 @@ describe("the price is the one the rider is actually charged", () => {
     expect(ridePrice(bike({ type: "Road", rental_price: 95 }))).toBe(75);
     expect(ridePrice(bike({ type: "Mountain", rental_price: 95 }))).toBe(57.5);
     expect(ridePrice(bike({ type: "Hybrid", rental_price: 95 }))).toBe(57.5);
+    // a Gravel bike staff count as Road or Hybrid is charged that type's fare; one not counted keeps its own price
+    expect(ridePrice(bike({ type: "Gravel", counts_as: "Road", rental_price: 95 }))).toBe(75);
+    expect(ridePrice(bike({ type: "Gravel", counts_as: "Hybrid", rental_price: null }))).toBe(57.5);
+    expect(ridePrice(bike({ type: "Gravel", counts_as: null, rental_price: 95 }))).toBe(95);
     // a premium tier is booked and charged at its own fare (PREMIUM_TIERS), whatever the bike's price says
     expect(ridePrice(bike({ type: "Road Carbon", rental_price: 150 }))).toBe(250);
   });

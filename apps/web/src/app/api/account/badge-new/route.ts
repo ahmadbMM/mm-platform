@@ -2,6 +2,7 @@ import { T as RECORD } from "@/components/account/RideRecord.text";
 import { bloodWords } from "@/content/blood-words";
 import { farmBadge } from "@/content/farm-words";
 import { paintBadge } from "@/content/paint-words";
+import { buBadge } from "@/content/rm10k-words";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
@@ -15,12 +16,13 @@ import { referralRodeOf } from "@/lib/referral";
 import { badgeList, recordRows, type BadgeItem } from "@/lib/ride-record";
 import { loadBadgeData, loadRecordSessions } from "@/lib/ride-record-data";
 import { riyadhClock } from "@/lib/workshop-days";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/badge-new?locale=xx: what My Account's new-badge pop-up may show (components/account/BadgeCelebrate.tsx;
 // lib/badge-cheer.ts has the rules, the booking app's _bdgCelebrate, _bdgProfCheer and _plsCheer). Read with the account's
 // own session: its bookings and their sessions, its badges (as Stats and Badges read them), the friends who rode with its
-// invite, its profile (Race Ready) and hub_pulse, whose Community badges not yet seen come as `community` (the newest,
-// with every one brought in `seen`). Answers {signedIn: false}, or {ok: true, who, items, rode, pulse, community, seen,
+// invite, its profile (Race Ready) and hub_pulse, whose Community badges not yet seen come as `community` (the newest
+// this page can draw, with every one brought in `seen`, so one it cannot draw is marked seen and holds no other back). Answers {signedIn: false}, or {ok: true, who, items, rode, pulse, community, seen,
 // close}: who is the account's key in the browser's storage (a hash of its id), the words already in the page's language.
 // {ok: false} when the bookings could not be read (no badge is judged from a part of them).
 // POST /api/account/badge-new {seen: [slug]}: the Community badges just shown, marked seen on the server (hub_seen), so
@@ -59,7 +61,8 @@ export async function GET(req: Request) {
     ...(items.some((x) => x.slug === "blood_visitor") ? { blood_visitor: bloodWords(tx).visitorBadge } : {}),
     ...(items.some((x) => x.slug === "farmhouse_night" && x.on) ? { farmhouse_night: farmBadge(tx) } : {}),
       // the Tee Painting Workshop's too (content/paint-words.ts, 2026-11-24): for community members' eyes alone
-      ...(items.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}) };
+      ...(items.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}),
+      ...(items.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}) };
   const words = (x: BadgeItem): [string, string, string] => {
     const own = names[x.slug];
     if (own && (!x.row || x.row.system !== false)) return [String(own[0] ?? ""), String(own[1] ?? ""), String(own[2] ?? "")];
@@ -79,12 +82,15 @@ export async function GET(req: Request) {
   const seen = p?.member ? p.fresh : [];
   let community: Cheer | null = null;
   if (seen.length) {
-    const top = seen[seen.length - 1];
-    const x = items.flatMap((y) => [y, ...(y.lv ?? [])]).find((y) => y.slug === top && y.on);
+    // the newest one the list can draw: a fresh slug it cannot (no such badge here, or not on) is passed over, never the
+    // end of the search, and is marked seen with the rest so it does not hold the others back on every later visit
+    const all = items.flatMap((y) => [y, ...(y.lv ?? [])]);
+    let x: BadgeItem | undefined;
+    for (let i = seen.length - 1; i >= 0 && !x; i--) x = all.find((y) => y.slug === seen[i] && y.on);
     if (x) { const [name, how, about] = words(x); community = { slug: x.slug, icon: x.icon, color: x.color, name, how, about, kind: "community", at: null }; }
   }
   return json({
-    ok: true, who: storeKey(acct.id), rode, pulse: !!p, community, seen: community ? seen.slice(-40) : [],
+    ok: true, who: storeKey(acct.id), rode, pulse: !!p, community, seen: seen.slice(-40),
     // while the pulse answers, the Community badges are its own (the app's _bdgCelebrate leaves them to it)
     items: p ? list.filter((c) => !isCommunityBadge(c.slug) && !seen.includes(c.slug)) : list,
     close: base.close,
@@ -97,7 +103,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: { seen?: unknown } | null = null;
-  try { body = (await req.json()) as { seen?: unknown }; } catch { /* empty body */ }
+  try { body = (await jsonBody(req)) as { seen?: unknown }; } catch { /* empty body */ }
   const slugs = (Array.isArray(body?.seen) ? body.seen : []).filter((s): s is string => typeof s === "string" && SLUG.test(s)).slice(0, 40);
   if (!slugs.length) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("hub_seen", { p_id: acct.id, p_token: acct.token, p_slugs: slugs });

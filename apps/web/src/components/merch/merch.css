@@ -56,7 +56,7 @@ html:is([lang="ar"], [lang="ur"]) .mc-kicker { letter-spacing: 0; font-size: 13p
 .mc-said { margin: 0; font-size: 13px; color: #4a4843; }
 .mc-said:empty { display: none; }
 
-.mc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; text-decoration: none; box-sizing: border-box; }
+.mc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; box-sizing: border-box; }
 .mc-go { background: #077a4b; border: 1px solid #077a4b; color: #fbf9f4 !important; }
 .mc-go:hover { background: #06603b; }
 .mc-ghost { background: #fff; border: 1px solid rgba(26, 25, 25, .24); color: #1a1919; }

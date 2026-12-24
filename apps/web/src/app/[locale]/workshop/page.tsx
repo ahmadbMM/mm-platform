@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("workshop");
   const w = resolvePage(workshopSchema, content, asLocale(locale));
-  return pageMeta({ path: "/workshop", locale, title: `${S(w.intro.title).replace(/[.。।۔!]\s*$/, "")} · Micromobility`, description: S(w.intro.text), closed });
+  return pageMeta({ path: "/workshop", locale, title: `${S(w.intro.title).replace(/[.。।۔!]\s*$/, "")} · MicroMobility`, description: S(w.intro.text), closed, image: S(w.intro.image) || undefined });
 }
 
 export default async function WorkshopPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

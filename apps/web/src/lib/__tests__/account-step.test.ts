@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { accountPlan, sameAsHeld, signinIdent } from "../account-step";
 import MMAccount from "../account-shared";
 
@@ -35,6 +35,33 @@ describe("the shared account step", () => {
     expect(await MMAccount.signIn(none, "(+20) 100 123 4567", "pw")).toEqual({ error: "wrong", cc: false });
     expect(await MMAccount.signIn(none, "966 050 123 4567", "pw")).toEqual({ error: "wrong", cc: false });
     expect(await MMAccount.signIn(none, "1001234567", "pw")).toEqual({ error: "wrong", cc: true });
+  });
+
+  // A wrong password is an answer with no row. A refusal with a body (a statement timeout, the schema cache, a 5xx)
+  // is "try again", never "wrong password" (2026-12-24 review).
+  it("does not call a server error a wrong password", async () => {
+    const fails = (error: object) => async () => ({ error });
+    expect(await MMAccount.signIn(fails({ code: "57014", message: "canceling statement due to statement timeout" }), "0551234567", "pw")).toEqual({ error: "network" });
+    expect(await MMAccount.signIn(fails({ code: "PGRST002", message: "Could not query the database for the schema cache" }), "0551234567", "pw")).toEqual({ error: "network" });
+    expect(await MMAccount.signIn(fails({ message: "network" }), "0551234567", "pw")).toEqual({ error: "network" });
+    expect(await MMAccount.signIn(fails({ code: "P0001", message: "LOCKED" }), "0551234567", "pw")).toEqual({ error: "locked" });
+    expect(await MMAccount.signIn(fails({ code: "P0001", message: "RATE_LIMITED" }), "0551234567", "pw")).toEqual({ error: "busy" });
+  });
+
+  // A hand-over code is "expired" only when the server answered with no row; an error is asked once more.
+  it("calls a hand-over code expired only when the server said so", async () => {
+    const code = "a".repeat(48), row = { id: "c1", session_token: "t1" };
+    // the tab went for the hand-over itself (the form's own link noted it), so the code signs in with no "Continue as"
+    // question: that pop-up needs a page
+    vi.stubGlobal("sessionStorage", { getItem: () => String(Date.now()), setItem: () => undefined, removeItem: () => undefined });
+    let calls = 0;
+    const once = async () => (++calls === 1 ? { error: { code: "57014", message: "timeout" } } : { data: [row] });
+    expect(await MMAccount.redeem(once, code)).toEqual({ row });
+    expect(calls).toBe(2);
+    expect(await MMAccount.redeem(async () => ({ error: { code: "57014", message: "timeout" } }), code)).toEqual({ error: "network" });
+    expect(await MMAccount.redeem(async () => ({ data: [] }), code)).toEqual({ error: "expired" });
+    expect(await MMAccount.redeem(async () => ({ data: [row] }), "not-a-code")).toEqual({ error: "expired" });
+    vi.unstubAllGlobals();
   });
 
   it("skips what the account holds, asks what it lacks, and asks again what staff flagged", () => {

@@ -4,15 +4,21 @@
 //
 //   POST /api/login       {login, password} -> customer_login; sets the mm_volunteer cookie
 //   POST /api/handoff     {code} -> customer_handoff_redeem: My Account's button, and the way back from
-//                         the booking app after creating an account or a forgotten password
+//                         the booking app after creating an account or a forgotten password. With {ask: true}
+//                         (a code this browser did not go and fetch itself: any link can carry one) nobody is
+//                         signed in or out: the session waits in its own HttpOnly cookie and the answer names
+//                         the account, for the page to ask "Continue as <name>?" (the website's hand-back rule)
+//   POST /api/handoff/take   yes: the waiting session becomes the sign-in
+//   POST /api/handoff/drop   no: the waiting session is forgotten
 //   POST /api/logout      clears the cookie. The token stays: it is the account's, and ending it would
 //                         also sign the rider out of the booking app.
 //   GET  /cal/<session>.ics  the volunteer's own shift as a calendar file (text/calendar, with a reminder a day before and
 //                         two hours before), from volunteer_me with the session cookie: Add to calendar (the
 //                         enhancements, 2026-11-11). Signed out it goes to the sign-in.
 //   POST /api/rpc/<name>  one of RPCS below, with p_id / p_token taken from the cookie. Nobody reads the
-//                         portal signed out (the owner, 2026-11-05): volunteer_opportunities takes no
-//                         arguments, so its session is checked here first. The one exception is
+//                         portal signed out (the owner, 2026-11-05): volunteer_opportunities is asked with the
+//                         session too, and where the database still has the one that takes no arguments its
+//                         session is checked here first (rpc below). The one exception is
 //                         volunteer_cert_check {p_code}: an employer or a university checks a certificate
 //                         with the code printed on it (the staff review, 2026-11-06), metered like a sign-in.
 //                         Phone notifications use the booking app's own customer_push_subscribe / _unsubscribe,
@@ -26,7 +32,7 @@
 import { calEventOf, icsText } from "../client/ics";
 import { gathers, sessionNameEn } from "../client/i18n";
 import { cacheFor, secure } from "./headers";
-import { clearCookie, sessionOf, setCookie } from "./session";
+import { clearCookie, dropHeldCookie, heldOf, holdCookie, sessionOf, setCookie } from "./session";
 
 type RateLimit = { limit(o: { key: string }): Promise<{ success: boolean }> };
 type AssetFetcher = { fetch(req: Request): Promise<Response> };
@@ -36,6 +42,8 @@ export type Env = {
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
   LOGIN_LIMIT?: RateLimit;
+  /** Sign-ins from one connection whatever the account, far above what an event's volunteers on one Wi-Fi need. */
+  SIGNIN_WIDE_LIMIT?: RateLimit;
 };
 
 /** The only database functions the page may call through /api/rpc. */
@@ -127,9 +135,9 @@ export function knownStatus(code: string): number | null {
 export const LOGIN_BODY_LIMIT = 2 * 1024;
 export const RPC_BODY_LIMIT = 4 * 1024;
 
-const json = (data: unknown, status = 200, cookie?: string): Response => {
+const json = (data: unknown, status = 200, cookie?: string | string[]): Response => {
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-  if (cookie) headers.append("Set-Cookie", cookie);
+  for (const c of cookie ? [cookie].flat() : []) headers.append("Set-Cookie", c);
   return new Response(JSON.stringify(data), { status, headers });
 };
 const fail = (error: string, status: number, cookie?: string, detail?: string) => json(detail ? { error, detail } : { error }, status, cookie);
@@ -158,12 +166,42 @@ async function readBody(req: Request, limit: number): Promise<{ body: Record<str
   }
 }
 
-/** False once this connection has used its sign-in tries; true when there is no limiter (local). */
-export async function withinTries(req: Request, env: Env): Promise<boolean> {
-  const ip = req.headers.get("cf-connecting-ip") || "";
-  if (!env.LOGIN_LIMIT || !ip) return true;
-  try { return (await env.LOGIN_LIMIT.limit({ key: `volunteer-sign-in:${ip}` })).success; } catch { return true; }
+/** What the tries are counted against: an IPv4 address whole, an IPv6 address's /64 (the website's ipNet, lib/sign-in-guard.ts).
+ *  A phone or a server is handed a whole /64, so a script giving every try a new address in it was never counted twice.
+ *  An address that cannot be read is used as it is. */
+export function ipNet(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  if (ip.includes(".")) return ip.slice(ip.lastIndexOf(":") + 1); // an IPv4 address written as IPv6 (::ffff:203.0.113.9)
+  const [head, tail] = ip.toLowerCase().split("::");
+  const a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  const net = groups.slice(0, 4);
+  return net.length === 4 && net.every((g) => /^[0-9a-f]{1,4}$/.test(g)) ? `${net.map((g) => parseInt(g, 16).toString(16)).join(":")}::/64` : ip;
 }
+
+/** False once this connection has used its tries at one thing; true when there is no limiter (local). Each thing has a
+ *  meter of its own (the full review, 2026-12-24): volunteers at an event share one address, and their sign-ins, the
+ *  hand-overs from the booking app and the public certificate checks all spent one budget of 20 a minute. A sign-in is
+ *  counted per account on that address (the database locks an account itself), with a wide count over the address. */
+export async function withinTries(req: Request, env: Env, scope: "sign-in" | "handoff" | "cert-check", who = ""): Promise<boolean> {
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  if (!ip) return true;
+  const net = ipNet(ip);
+  try {
+    if (scope === "sign-in" && env.SIGNIN_WIDE_LIMIT && !(await env.SIGNIN_WIDE_LIMIT.limit({ key: `volunteer-sign-in-wide:${net}` })).success) return false;
+    if (!env.LOGIN_LIMIT) return true;
+    // without the wide meter (a deploy before its binding), a sign-in stays counted per address as before
+    const key = scope !== "sign-in" ? `volunteer-${scope}:${net}`
+      : env.SIGNIN_WIDE_LIMIT && who ? `volunteer-sign-in:${net}:${who.slice(0, 200)}` : `volunteer-sign-in:${net}`;
+    return (await env.LOGIN_LIMIT.limit({ key })).success;
+  } catch { return true; }
+}
+
+/** How long one database call may take. A stalled connection never fails by itself, so the Worker and the page both hung. */
+export const DB_TIMEOUT_MS = 8000;
+// SQLSTATEs (and PostgREST's own codes) that say "try again": a cancelled or timed-out statement, a serialization
+// failure or deadlock, no resources, a connection fault, the database going down or coming up.
+const TRANSIENT_PG = /^(57014|57P0\d|40001|40P01|53|08|PGRST00)/;
 
 type DbAnswer = { ok: true; data: unknown } | { ok: false; status: number; code: string; detail?: string };
 
@@ -178,16 +216,18 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
   const ip = req.headers.get("cf-connecting-ip");
   if (ip) headers["X-Forwarded-For"] = ip;
   let res: Response;
+  let text: string;
   try {
     res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${name}`, {
       method: "POST",
       headers,
       body: JSON.stringify(args),
+      signal: AbortSignal.timeout(DB_TIMEOUT_MS),
     });
+    text = await res.text();
   } catch {
     return { ok: false, status: 502, code: "UNREACHABLE" };
   }
-  const text = await res.text();
   let data: unknown = null;
   if (text) {
     try { data = JSON.parse(text); } catch { data = null; }
@@ -204,8 +244,17 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
   if (pg.startsWith("22") || pg.startsWith("23") || pg.startsWith("PGRST1") || pg.startsWith("PGRST2")) {
     return { ok: false, status: 400, code: "BAD_INPUT" };
   }
-  return { ok: false, status: 502, code: "SERVER" };
+  // A fault that may pass (the gateway's own 5xx or 429 with no database code, or a code that says try again) is a
+  // server fault, which the page sends again. Anything else the database refused for good (a trigger or a constraint
+  // with other words, a permission, a broken function): answered as a refusal, so a mark is taken back and said rather
+  // than kept as "Not sent" and sent again every 15 seconds in front of every other mark.
+  if (pg ? TRANSIENT_PG.test(pg) : res.status >= 500 || res.status === 429) return { ok: false, status: 502, code: "SERVER" };
+  return { ok: false, status: 409, code: "REFUSED" };
 }
+
+// Where the database still has the volunteer_opportunities that takes no arguments (before the migration that gives it
+// the session): until when, per database, so the newer call is not tried and missed on every load.
+const oppsOld = new Map<string, number>();
 
 /** A sign-in name as the database stores it: an email in lower case, or a mobile in its +966 form
  *  (the booking app's _normPhone). A number typed without its country is read as Saudi. */
@@ -229,14 +278,15 @@ const validSession = (id: unknown, token: unknown): id is string =>
   typeof id === "string" && typeof token === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id) && /^[A-Za-z0-9_-]{16,200}$/.test(token);
 
 async function login(req: Request, env: Env): Promise<Response> {
-  if (!(await withinTries(req, env))) return fail("RATE_LIMIT", 429);
   const read = await readBody(req, LOGIN_BODY_LIMIT);
   if ("error" in read) return read.error;
   const { login: who, password } = read.body;
+  const name = typeof who === "string" && who.length <= 200 ? normalizeLogin(who) : "";
+  if (!(await withinTries(req, env, "sign-in", name))) return fail("RATE_LIMIT", 429);
   if (typeof who !== "string" || typeof password !== "string" || !who.trim() || !password || who.length > 200 || password.length > 200) {
     return fail("BAD_LOGIN", 400);
   }
-  const r = await callDb(env, req, "customer_login", { p_identifier: normalizeLogin(who), p_pwd: password });
+  const r = await callDb(env, req, "customer_login", { p_identifier: name, p_pwd: password });
   if (!r.ok) return fail(r.code, r.status);
   // A wrong password answers no row, so the database keeps its count of failed tries.
   const row = Array.isArray(r.data) ? (r.data[0] as { id?: unknown; session_token?: unknown } | undefined) : undefined;
@@ -246,23 +296,38 @@ async function login(req: Request, env: Env): Promise<Response> {
 }
 
 async function handoff(req: Request, env: Env): Promise<Response> {
-  if (!(await withinTries(req, env))) return fail("RATE_LIMIT", 429);
+  if (!(await withinTries(req, env, "handoff"))) return fail("RATE_LIMIT", 429);
   const read = await readBody(req, LOGIN_BODY_LIMIT);
   if ("error" in read) return read.error;
   const code = read.body.code;
   if (typeof code !== "string" || !/^[0-9a-f]{48}$/.test(code)) return fail("BAD_CODE", 400);
+  // A code the page did not go and fetch itself (a link from anywhere can carry one, and any rider can make one for
+  // their own account): it signs nobody in and nobody out until the person has said yes to the account's name.
+  const ask = read.body.ask === true;
   const r = await callDb(env, req, "customer_handoff_redeem", { p_code: code });
-  // A hand-over that fails leaves nobody signed in: the last person's session on this phone is never shown to the one
-  // handed over.
-  if (!r.ok) return fail(r.code, r.status, clearCookie());
-  const row = Array.isArray(r.data) ? (r.data[0] as { id?: unknown; session_token?: unknown } | undefined) : undefined;
-  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400, clearCookie());
-  return json({ ok: true }, 200, setCookie({ id: row.id, token: row.session_token as string }));
+  // A hand-over this browser started and that fails leaves nobody signed in: the last person's session on this phone
+  // is never shown to the one handed over.
+  if (!r.ok) return fail(r.code, r.status, ask ? undefined : clearCookie());
+  const row = Array.isArray(r.data) ? (r.data[0] as { id?: unknown; name?: unknown; session_token?: unknown } | undefined) : undefined;
+  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400, ask ? undefined : clearCookie());
+  const session = { id: row.id, token: row.session_token as string };
+  // the account already signed in here: nothing to ask
+  if (ask && sessionOf(req)?.id !== session.id) {
+    return json({ ok: true, ask: true, name: typeof row.name === "string" ? row.name.slice(0, 120) : "" }, 200, holdCookie(session));
+  }
+  return json({ ok: true }, 200, [setCookie(session), dropHeldCookie()]);
+}
+
+/** Yes to "Continue as <name>?": the session that waited becomes the sign-in. */
+function handoffTake(req: Request): Response {
+  const held = heldOf(req);
+  if (!held) return fail("BAD_CODE", 400, dropHeldCookie());
+  return json({ ok: true }, 200, [setCookie(held), dropHeldCookie()]);
 }
 
 /** A certificate's check: anyone holding the code, signed in or not; only the code goes to the database. */
 async function certCheck(req: Request, env: Env): Promise<Response> {
-  if (!(await withinTries(req, env))) return fail("RATE_LIMIT", 429);
+  if (!(await withinTries(req, env, "cert-check"))) return fail("RATE_LIMIT", 429);
   const read = await readBody(req, LOGIN_BODY_LIMIT);
   if ("error" in read) return read.error;
   const code = read.body.p_code;
@@ -278,8 +343,17 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   // Without a session, "who am I" is answered, not refused: the page asks it on every load.
   if (!s) return name === "volunteer_me" ? json({ signedIn: false }) : fail("VOL_TOKEN", 401, clearCookie());
   if (name === "volunteer_opportunities") {
-    // A cookie is not yet a sign-in: the token has to open an account.
-    const who = await callDb(env, req, "volunteer_me", { p_id: s.id, p_token: s.token });
+    // The list is asked with the session, for the database to check it itself (the full review, 2026-12-24). A database
+    // that still has the list without arguments says so (NOT_BUILT), and is then asked the older way for ten minutes.
+    if (Date.now() >= (oppsOld.get(env.SUPABASE_URL) ?? 0)) {
+      const r = await callDb(env, req, name, { p_id: s.id, p_token: s.token });
+      if (r.ok) return json(r.data ?? []);
+      if (r.code !== "NOT_BUILT") return fail(r.code, r.status, r.code === "VOL_TOKEN" ? clearCookie() : undefined);
+      oppsOld.set(env.SUPABASE_URL, Date.now() + 10 * 60 * 1000);
+    }
+    // A cookie is not yet a sign-in: the token has to open an account. volunteer_profile answers nothing for a token
+    // that opens none, and is a small read (volunteer_me, the portal's widest, was read here a second time on every load).
+    const who = await callDb(env, req, "volunteer_profile", { p_id: s.id, p_token: s.token });
     if (!who.ok) return fail(who.code, who.status);
     if (who.data === null || who.data === undefined) return fail("VOL_TOKEN", 401, clearCookie());
     const r = await callDb(env, req, name, {});
@@ -289,13 +363,10 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   if ("error" in read) return read.error;
   // Who is asking comes from the cookie only, whatever the body says.
   const args: Record<string, unknown> = { ...read.body, p_id: s.id, p_token: s.token };
-  // A certificate's initiative is the event's English name as the database gives this account the event, never text
-  // the page sends: the public check page shows it as genuine, and it is kept for good.
-  if (name === "volunteer_cert_issue_session") {
-    const who = await callDb(env, req, "volunteer_me", { p_id: s.id, p_token: s.token });
-    if (!who.ok) return fail(who.code, who.status);
-    args.p_initiative = initiativeOf(who.data, args.p_session);
-  }
+  // A certificate's initiative is never text the page sends: the public check page shows it as genuine, and it is kept
+  // for good. The database names the event itself (_vol_sess_name, rentals 20261110235400), so nothing is sent for it
+  // and volunteer_me is no longer read here only to name it.
+  if (name === "volunteer_cert_issue_session") args.p_initiative = null;
   const r = await callDb(env, req, name, args);
   if (!r.ok) return fail(r.code, r.status, r.code === "VOL_TOKEN" ? clearCookie() : undefined, r.detail);
   // A token that no longer opens the account answers nothing.
@@ -303,8 +374,8 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   return json(r.data ?? null);
 }
 
-/** The English name a certificate for this session is issued with (the page's sessionNameEn), from the session as
- *  volunteer_me gives it to this account; null when it is not theirs (the database then refuses or uses its own). */
+/** The English name of this session (the page's sessionNameEn), from the session as volunteer_me gives it to this
+ *  account; null when it is not theirs. The Worker no longer sends it with a certificate (the database names the event). */
 export function initiativeOf(me: unknown, session: unknown): string | null {
   if (typeof session !== "string" || !session || !me || typeof me !== "object") return null;
   type Named = { title?: string | null; ride_kind?: string | null };
@@ -347,6 +418,8 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (!sameOrigin(req)) return fail("ORIGIN", 403);
     if (url.pathname === "/api/login") return login(req, env);
     if (url.pathname === "/api/handoff") return handoff(req, env);
+    if (url.pathname === "/api/handoff/take") return handoffTake(req);
+    if (url.pathname === "/api/handoff/drop") return json({ ok: true }, 200, dropHeldCookie());
     if (url.pathname === "/api/logout") return json({ ok: true }, 200, clearCookie());
     const m = /^\/api\/rpc\/([a-z_]{1,40})$/.exec(url.pathname);
     if (m) return rpc(req, env, m[1]);

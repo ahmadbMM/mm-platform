@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ic } from "@/components/experiences/BookIcons";
 import { monthNames } from "@/lib/nationality";
+import { useTabLoop } from "@/components/site/use-dialog-focus";
 
 // The pieces the kinds' own steps of the booking share (the owner's pick XB02-A, 2026-12-01): what a kind's step hands
 // the booking steps (XpKindApi), a centred pop-up in the booking's own look (never a bottom sheet), a birth date as
@@ -34,14 +35,27 @@ export type XpKindApi = {
 };
 
 /** A centred pop-up in the booking steps' look (booking-flow.css .bk-backdrop, .bk-pop). Escape and the backdrop close
- *  it when `close` is given; the focus goes to its first control and back where it was. */
+ *  it when `close` is given; the focus goes to its first control and back where it was, and Tab stays inside it (it
+ *  says aria-modal: the steps behind are not to be reached while it is open). */
 export function KindPop({ title, close, closeLabel, children, alert = false }: { title: string; close?: () => void; closeLabel?: string; children: ReactNode; alert?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("input, button:not(.bk-x), select, a[href]")?.focus());
-    return () => { try { from?.focus(); } catch { /* gone */ } };
+    const tab = (e: KeyboardEvent) => {
+      const el = box.current;
+      if (e.key !== "Tab" || !el) return;
+      const all = Array.from(el.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+        .filter((x) => !x.hasAttribute("disabled") && x.tabIndex >= 0 && x.getClientRects().length > 0);
+      const at = all.indexOf(document.activeElement as HTMLElement);
+      if (!all.length) { e.preventDefault(); return; }
+      // from the last round to the first (and back), and from anywhere outside the pop-up into it
+      if (e.shiftKey ? at <= 0 : at < 0 || at === all.length - 1) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+    };
+    document.addEventListener("keydown", tab);
+    return () => { document.removeEventListener("keydown", tab); try { from?.focus(); } catch { /* gone */ } };
   }, []);
+  useTabLoop(box);
   useEffect(() => {
     if (!close) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };

@@ -101,7 +101,7 @@ export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { m
   const d = x.dates, e = x.events;
   // what each kind's Details say today (lib/event-info.ts dateText's table)
   const details: Record<RideKind, string> = {
-    jcc: d.aboutJcc, saturday: d.aboutSat, petromin: d.aboutPetro, swim: d.aboutSwim, workshop: d.aboutWs, runher: d.aboutRun, vlap: d.aboutVl, defe5k: d.aboutDefe,
+    jcc: d.aboutJcc, saturday: d.aboutSat, petromin: d.aboutPetro, swim: d.aboutSwim, workshop: d.aboutWs, runher: d.aboutRun, vlap: d.aboutVl, defe5k: d.aboutDefe, rm10k: d.aboutBu,
     arena: d.aboutAr, yoga: d.aboutYoga, ktri: d.aboutKtri, paint: d.aboutPaint, wed: d.aboutWed, ktbus: d.aboutKtbus, snd96: e.sndAbout, event: e.evAbout,
     farm: viewer.member ? farmWords(serverL(locale)).about : "", blood: "",
     fri: viewer.fri ? friAbout(serverL(locale)) : "",

@@ -44,6 +44,7 @@ import { FRI_NAME, friName } from "@/content/fri-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { paintBadge } from "@/content/paint-words";
+import { buBadge } from "@/content/rm10k-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -163,7 +164,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const view = route?.view ?? "account", page = route?.page ?? null;
   const name = page ? pageTitle(page, w, titlesOf(locale)) : view === "account" ? w.account : view === "stats" ? w.stats : w.badges;
   // Add to Home Screen is offered here (staging's N05, builder B4): the page names the site's manifest
-  return { ...pageMeta({ path: page ? accHref(page) : accHref(view), locale, title: `${name}${name === w.account ? "" : ` · ${w.account}`} · Micromobility`, noindex: true }), ...APP_META };
+  return { ...pageMeta({ path: page ? accHref(page) : accHref(view), locale, title: `${name}${name === w.account ? "" : ` · ${w.account}`} · MicroMobility`, noindex: true }), ...APP_META };
 }
 
 export default async function AccountPage({ params, searchParams }: { params: Promise<{ locale: string; part?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -207,7 +208,10 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   // Invite friends (rentals 20261108160000): the account's code is made the first time it is asked for; no tile while the
   // database has none, referrals are switched off, or it cannot be read. Stats and Badges ask too: the Recruiter badge
   // counts the friends who rode.
-  const referralP = rpcServer<unknown>("customer_referral", { ...a, p_make: true }).then((r) => (r.status === 200 ? r.data : null));
+  const referralR = rpcServer<unknown>("customer_referral", { ...a, p_make: true });
+  const referralP = referralR.then((r) => (r.status === 200 ? r.data : null));
+  // a read that did not answer (timed out, or the database failed): its open page says so with Try again, never "nothing here"
+  const down = (r: { status: number } | null | undefined) => !!r && (r.status === 0 || r.status >= 500);
   // paying online (staging, 2026-11-10): the wallet's top-up and a gift card into it, where payments are open here
   const payCfg = paySettings(content);
   const payOnline = payCfg.enabled && payReady();
@@ -218,10 +222,17 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const cal = calendarWords(locale);
     // Everything the rows say, read at once with the account's own session; each read that fails, or a database without
     // the function, leaves its row out (or says nothing on it), as the booking app hides what the server cannot answer for.
-    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calOn, delR, rnR, unR, llR, updR, orders, shopR] = await Promise.all([
+    // The sports riders added (sport_option_list), for the Sport row of a rider who competes and for the Sport page: asked
+    // once, as soon as the sport answer is in, beside the other reads.
+    const spP = rpcServer<unknown>("customer_sport", a);
+    const spListP = spP.then((r) => {
+      const x = r.status === 200 && Array.isArray(r.data) ? spOf(r.data[0]) : null;
+      return x && (x.competes || shown === "sport") ? rpcServer<unknown>("sport_option_list", {}) : null;
+    });
+    const [aboutR, emR, spR, shR, ckR, walletR, referralRaw, ambR, volR, purR, wsR, cochR, calOn, delR, rnR, unR, llR, updR, refR, merchRow, spListR, waR, btR, resR, orders, shopR] = await Promise.all([
       rpcServer<Record<string, unknown>[]>("customer_about", a),
       rpcServer<unknown[]>("customer_emergency", a),
-      rpcServer<unknown>("customer_sport", a),
+      spP,
       // the T-shirt size (rentals 20261218160000): optional, its row once the database has the function
       rpcServer<unknown>("customer_shirt", a),
       // the birthday cake (rentals 20261218190000): its row for a member who is asked or anyone who has answered
@@ -243,6 +254,14 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       // the learn-to-ride ladder (learn_ladder): its row only for an account whose sign-up has a lesson
       rpcServer<unknown>("learn_ladder", a),
       page === "updates" ? rpcServer<unknown>("customer_updates", { ...a, p_lang: updLang(locale) }) : Promise.resolve(null),
+      referralR, // (the one read above: how it answered, for the Invite page)
+      merchMenuRow(acct), // open: read once a minute (lib/merch-server.ts); closed: only riders with an order waiting or reserved
+      spListP,
+      // the open page's own reads, beside the menu's: Contact's WhatsApp number, Riding's blood type, My results
+      shown === "contact" ? rpcServer<unknown[]>("customer_whatsapp", a) : null,
+      shown === "riding" ? rpcServer<unknown>("customer_blood_type", a) : null,
+      // only the owner's own: my_results and my_board_places, read with the account's session
+      shown === "results" ? Promise.all([readMyResultsFor(acct), readBoardPlaces(acct)]) : null,
       // the online store's orders (staging; rentals 20261110150000): none listed while the database has none or cannot be read
       rpcServer<unknown>("customer_orders", a)
         .then((r) => (r.status === 200 && Array.isArray(r.data) ? r.data.map((x) => orderOf(x)).filter((x): x is Order => !!x && !!x.key) : [])),
@@ -287,13 +306,12 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const unread = updList ? 0 : unR.status === 200 ? unreadOf(unR.data) : null;
     const ladder = llR.status === 200 ? ladderOf(llR.data) : null;
     const learnOn = !!ladder && ladder.learners.length > 0;
-    const merchRow = await merchMenuRow(acct); // open: read once a minute (lib/merch-server.ts); closed: only riders with an order waiting or reserved
 
     // ── the menu ──
     const go = (p: AccPage) => localHref(accHref(p), locale);
     const dv = detailValues(prof, about as { profession?: string | null } | null, w, locale, (city) => city);
     const v = (x: RowValue | null | undefined) => (x && x.text ? x : null);
-    const spAdded = spR.status === 200 && sp?.competes ? await rpcServer<unknown>("sport_option_list", {}).then((o) => (o.status === 200 ? spOptionsOf(o.data) : [])) : [];
+    const spAdded = sp?.competes && spListR?.status === 200 ? spOptionsOf(spListR.data) : [];
     const spValue: RowValue | null = !sp ? null : sp.competes === null ? { text: w.addX.replace("{0}", lcLabel(w.sport, locale)), add: true }
       : sp.competes ? { text: sp.feds.map((k) => (k === "other" && sp.other ? sp.other : spName(k, locale, spAdded))).join(" · "), add: false } : { text: w.no, add: false };
     const titles = titlesOf(locale);
@@ -388,72 +406,72 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         case "personal":
           return <AccPersonal key="personal" w={w} locale={locale} initial={{ name: acct.name, birth: S(prof.birth_date), nationality: S(prof.nationality), gender: S(prof.gender), photo: S(prof.photo) || null, aboutOn }} />;
         case "contact": {
-          const waR = await rpcServer<unknown[]>("customer_whatsapp", a);
-          const wr = waR.status === 200 && Array.isArray(waR.data) ? ((waR.data[0] ?? {}) as Record<string, unknown>) : null;
+          const wr = waR && waR.status === 200 && Array.isArray(waR.data) ? ((waR.data[0] ?? {}) as Record<string, unknown>) : null;
           const wa: WaState = wr ? { phone: S(wr.phone) || acct.phone, same: wr.whatsapp_same === true ? true : wr.whatsapp_same === false ? false : null, wa: S(wr.whatsapp) } : null;
           return <AccContact w={w} initial={{ email: acct.email, phone: acct.phone }} wa={wa} />;
         }
         case "residence":
           return <AccResidence w={w} locale={locale} initial={{ country: S(prof.country), city: S(prof.city) }} />;
         case "emergency":
-          return emOn ? <AccEmergency w={w} initial={{ one: emOf(""), two: emOf("2") }} offerTwo={!!em?.two} own={acct.phone} /> : empty;
+          return emOn ? <AccEmergency w={w} initial={{ one: emOf(""), two: emOf("2") }} offerTwo={!!em?.two} own={acct.phone} /> : down(emR) ? failed : empty;
         case "riding": {
-          const bt = await rpcServer<unknown>("customer_blood_type", a);
+          const bt = btR;
           const bw = bloodTypeWords(locale);
-          const blood = bt.status === 200 && !emAbsent(bt) ? { label: bw.title, pick: bw.pick, unknown: bw.unknown, value: btOf(bt.data) ?? "" } : null;
+          const blood = bt && bt.status === 200 && !emAbsent(bt) ? { label: bw.title, pick: bw.pick, unknown: bw.unknown, value: btOf(bt.data) ?? "" } : null;
           const ty = S(prof.type_preference);
           return <AccRiding w={w} initial={{ type: ty === "Any" ? "" : ty, height: prof.height == null ? "" : String(prof.height) }} blood={blood} />;
         }
         case "sport": {
-          if (!sp) return empty;
+          if (!sp) return down(spR) ? failed : empty;
           // a list that cannot be read just now keeps the rider's own added sports: an empty one would drop them on Save
-          const o = await rpcServer<unknown>("sport_option_list", {});
-          const added = o.status === 200 ? spOptionsOf(o.data) : sp.feds.filter((k) => k.startsWith("x_")).map((code) => ({ code, en: code, ar: null }));
+          const o = spListR;
+          const added = o && o.status === 200 ? spOptionsOf(o.data) : sp.feds.filter((k) => k.startsWith("x_")).map((code) => ({ code, en: code, ar: null }));
           return <div className="acm-card acm-host"><SportCard initial={{ competes: sp.competes, feds: sp.feds, other: sp.other }} added={added} /></div>;
         }
         case "cake":
-          return ck ? <div className="acm-card acm-host"><CakeCard initial={{ choice: ck.choice, pic: ck.pic }} name={acct.name} /></div> : empty;
+          return ck ? <div className="acm-card acm-host"><CakeCard initial={{ choice: ck.choice, pic: ck.pic }} name={acct.name} /></div> : down(ckR) ? failed : empty;
         case "shirt":
-          return shirtV ? <div className="acm-card acm-host"><ShirtCard initial={shirtV.size} asked={shirtV.asked} /></div> : empty;
+          return shirtV ? <div className="acm-card acm-host"><ShirtCard initial={shirtV.size} asked={shirtV.asked} /></div> : down(shR) ? failed : empty;
         case "about":
           return <AccAbout w={w} aboutOn={aboutOn} initial={{ profession: S(about?.profession), workplace: S(about?.workplace), heard: S(about?.heard_from), socials: prof.socials ?? null }} />;
         case "wallet":
           return wallet ? <div className="acm-card acm-host"><WalletCard wallet={wallet} locale={locale} topup={payOnline && payCfg.topup ? { min: payCfg.topupMin, max: payCfg.topupMax } : null}
-            giftCard={payOnline && sxSettings(content).giftWallet} /></div> : empty;
+            giftCard={payOnline && sxSettings(content).giftWallet} /></div> : down(walletR) ? failed : empty;
         case "invite":
-          return referral ? <div className="acm-card acm-host"><ReferralCard r={referral} locale={locale} /></div> : empty;
+          return referral ? <div className="acm-card acm-host"><ReferralCard r={referral} locale={locale} /></div> : down(refR) ? failed : empty;
         case "ambassador":
-          return amb ? <AccAmbassador w={w} a={amb} locale={locale} /> : empty;
+          return amb ? <AccAmbassador w={w} a={amb} locale={locale} /> : down(ambR) ? failed : empty;
         case "volunteer":
-          return volunteerCardShows(volunteer) ? <div className="acm-card acm-host"><VolunteerCard me={volunteer} locale={locale} /></div> : empty;
+          return volunteerCardShows(volunteer) ? <div className="acm-card acm-host"><VolunteerCard me={volunteer} locale={locale} /></div> : down(volR) ? failed : empty;
         case "purchases":
           return (
             <>
               {orders.length > 0 && <div className="acm-card acm-host"><StoreOrders orders={orders} t={serverLocalize(STORE, locale)} w={serverLocalize(STORE_W5, locale)} today={riyadhToday()} locale={locale} /></div>}
-              {purch ? <AccPurchases rows={purch.rows} total={purch.total} w={w} locale={locale} sarWord={sar} /> : !orders.length && <p className="acm-card acm-empty">{w.purchEmpty}</p>}
+              {purch ? <AccPurchases rows={purch.rows} total={purch.total} w={w} locale={locale} sarWord={sar} /> : down(purR) ? failed : !orders.length && <p className="acm-card acm-empty">{w.purchEmpty}</p>}
             </>
           );
         case "workshop": {
+          if (down(wsR)) return failed;
           const t = serverLocalize(WS_TRACK, locale);
           return <AccWorkshop up={jobsUp} past={pastJobs(jobs, today)} w={w} locale={locale} sarWord={sar} empty={walletWords(locale).empty}
             t={{ stages: t.stages, scheduled: t.scheduled, price: t.price, cancelled: t.cancelled, reference: tx("Reference", "رقم الطلب") }}
             request={hidden.includes("workshop") ? null : { href: localHref("/workshop", locale), label: tx("Request a service", "اطلب صيانة") }} />;
         }
         case "company": {
+          if (down(cochR)) return failed;
           const when = Object.fromEntries(cochRows.map((r) => [r.id, [r.starts, r.ends].filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d)).map((d) => fmtDayDate(d.slice(0, 10), locale)).join(" – ")]));
           // with nothing to show the page says so, unless a join link's code is being joined with (AccCompany)
           return <AccCompany w={w} rows={cochOn ? cochRows : []} open={cochOn && coch?.open === true} when={when} empty={walletWords(locale).empty} />;
         }
         case "results": {
-          // only the owner's own: my_results and my_board_places, read with the account's session
-          const [items, places] = await Promise.all([readMyResultsFor(acct), readBoardPlaces(acct)]);
+          const [items, places] = resR ?? [null, null];
           if (items === null && places === null) return failed;
-          return <AccResults locale={locale} items={items} places={places} year={Number(today.slice(0, 4))} />;
+          return <AccResults locale={locale} items={items} places={places} year={Number(today.slice(0, 4))} failed={failed} />;
         }
         case "learn":
           return ladder && learnOn
             ? <AccLearn ladder={ladder} own={acct.name} w={lw} locale={locale} saturday={bookingLink(`${app.replace(/[?#].*$/, "")}?ev=community`, locale)} />
-            : empty;
+            : down(llR) ? failed : empty;
         case "notifications":
           // neither read answered: the page says so, never a blank
           if (unread === null && rideNews === null) return failed;
@@ -496,7 +514,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         case "password":
           return passkeys ? <><AccPassword w={w} /><div className="acm-card acm-host"><PasskeyCard /></div></> : <AccPassword w={w} />;
         case "delete":
-          return del ? <AccDelete w={w} locale={locale} requestedAt={del.at} /> : empty;
+          return del ? <AccDelete w={w} locale={locale} requestedAt={del.at} /> : down(delR) ? failed : empty;
       }
     };
     const title = pageTitle(shown, w, titles);
@@ -544,7 +562,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       ...(allBadges.some((x) => x.slug === "blood_visitor") ? { blood_visitor: bloodWords(tx).visitorBadge } : {}),
       ...(allBadges.some((x) => x.slug === "farmhouse_night" && x.on) ? { farmhouse_night: farmBadge(tx) } : {}),
       // the Tee Painting Workshop's too (content/paint-words.ts, 2026-11-24): for community members' eyes alone
-      ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}) } };
+      ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}),
+      // the Riyadh Marathon Build Up Race's too (content/rm10k-words.ts, 2026-12-24)
+      ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}) } };
     const dur = { h: ticketText.durH, hm: ticketText.durHM, m: ticketText.durM };
     if (p === "badges") return (allBadges.length > 0 || helper) && (
       <section className="ac-sec" aria-label={recordText.badges}>

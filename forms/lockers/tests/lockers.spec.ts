@@ -22,6 +22,9 @@ const SARA = { id: 'c-sara', name: 'Sara Alharbi', email: 'sara.alharbi@gmail.co
 const HANDED = `?code=${'ab'.repeat(24)}`;
 
 async function open(page: Page, qs = '', answers: Answers = {}) {
+  // a hand-over code in the address: as after the form's own link to the booking site (forms/shared/account.js notes the
+  // tab went for it), so it signs in at once; a code nobody here went for asks "Continue as <name>?" first
+  if (/[?&]code=/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem('mm_form_handoff', String(Date.now())); } catch (e) { /* no storage */ } });
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.clock.setFixedTime(NOW);
@@ -73,7 +76,6 @@ async function signUp(page: Page) {
   await page.fill('#email', 'Sara.Alharbi@Gmail.com');
   await page.fill('#phone', '0552468013');
   await page.fill('#pwd', 'Ride2Work');
-  await page.fill('#pwd2', 'Ride2Work');
   await page.fill('#height', '165');
   await page.fill('#em-name', 'Layla Alharbi');
   await page.fill('#em-phone', '0551234567');
@@ -171,10 +173,11 @@ test('a tag whose locker is taken all evening picks it on the next evening; 07 r
 test('a time that is over is not offered, and a full one is shut', async ({ page }) => {
   await open(page, '', { locker_board: (b) => json(board(String(b.p_day), { ended: { ...NOT_ENDED, early: true }, left: { ...LEFT, late: 0 } })) });
   await ready(page);
-  await expect(page.locator('#periods .opt')).toHaveCount(2);
+  // 6 PM - 11 PM goes with its first half: after 8 PM it would be the late time at the price of both
+  await expect(page.locator('#periods .opt')).toHaveCount(1);
   await expect(page.locator('#periods .opt[data-v="late"]')).toBeDisabled();
   await expect(page.locator('#periods .opt[data-v="late"]')).toContainText('Full');
-  await expect(page.locator('#periods .opt[data-v="both"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#periods .opt[data-v="both"]')).toHaveCount(0);
 });
 
 test('no evening with lockers, or an evening without them, says so', async ({ page }) => {

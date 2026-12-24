@@ -1,20 +1,22 @@
 "use client";
 
 import "./signup.css";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
-import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
+import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import { SIGNIN_PATH, nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
-import type { Gender } from "@/lib/learn";
+import { emailMeant, type Gender } from "@/lib/learn";
+import { cleanIdent } from "@/lib/account-profile";
 import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { enterNext } from "./enter-next";
 import PasswordBox from "./PasswordBox";
-import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
+import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { T as SIGNIN } from "./SignIn.text";
 import { forgetQuiet } from "./quiet";
 import { signupWords, type SignupWords } from "./Signup.words";
+import { glide } from "@/lib/motion";
 
 // Create account on micromobility.sa, as the booking app's (its signup mode and doSignup): first and last name, gender
 // (Male / Female), email, mobile under its dial code, password (with show/hide), height, the first emergency contact
@@ -33,6 +35,8 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
     case "name_chars": return w.errNameChars;
     case "name_short": return w.errNameShort;
     case "enter_name": return w.errEnterName;
+    case "name_alphabet": return w.errNameAlphabet;
+    case "name_real": return w.errNameReal;
     case "gender": return w.errGender;
     case "email_required": return w.errEmailRequired;
     case "email_invalid": return w.errEmail;
@@ -45,6 +49,7 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
     case "height": return w.errHeight;
     case "email_taken": return w.errEmailTaken;
     case "phone_taken": return w.errPhoneTaken;
+    case "account_taken": return w.errAccountTaken;
     case "rate_limited": case "slow": return w.errTooMany;
     case "check": return check;
     default: return w.errConnection;
@@ -52,6 +57,17 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
 }
 
 type Shown = { error: SignupError; field?: SignupField };
+
+// What is typed is kept for this tab (sessionStorage), never the password nor the two tick boxes: a reload, or a phone
+// that put the page away while the rider looked up a number, brings the boxes back as they were, as the community
+// form does. Gone once the account is made.
+const DRAFT_KEY = "mm-signup-draft";
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+function emKept(v: unknown): EmFields {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const rel = str(o.rel, 20);
+  return { name: str(o.name, 80), cc: /^\+\d{1,4}$/.test(str(o.cc, 5)) ? str(o.cc, 5) : EM_EMPTY.cc, phone: str(o.phone, 24), rel: (EM_RELS as readonly string[]).includes(rel) ? (rel as EmFields["rel"]) : "" };
+}
 
 export default function SignupForm({ locale, next, notice }: { locale: string; next: string | null; notice: string }) {
   const w = signupWords(useTxLocale());
@@ -73,17 +89,40 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   const [shown, setShown] = useState<Shown[]>([]);
   const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
-  const [check, setCheck] = useState("");
   const [again, setAgain] = useState(0);
-  const onToken = useCallback((tok: string) => setCheck(tok), []);
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
 
+  // The draft: saved as the boxes change (once the kept one is back), put back when the page opens.
+  const draftReady = useRef(false);
+  const [emKey, setEmKey] = useState(0);
+  useEffect(() => {
+    if (!draftReady.current) return;
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ first, last, gender, email, cc, phone, height, em1, em2 })); } catch { /* private mode, or full */ }
+  }, [first, last, gender, email, cc, phone, height, em1, em2]);
+  useEffect(() => {
+    let d: Record<string, unknown> | null = null;
+    try { d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") as Record<string, unknown> | null; } catch { /* nothing kept */ }
+    const kept = d && typeof d === "object" ? d : null;
+    const frame = requestAnimationFrame(() => {
+      draftReady.current = true;
+      if (!kept) return;
+      setFirst(str(kept.first, 80)); setLast(str(kept.last, 80));
+      setGender(kept.gender === "male" || kept.gender === "female" ? kept.gender : "");
+      setEmail(str(kept.email, 254));
+      if (/^\+\d{1,4}$/.test(str(kept.cc, 5))) setCc(str(kept.cc, 5));
+      setPhone(str(kept.phone, 24)); setHeight(str(kept.height, 3));
+      setEm1(emKept(kept.em1)); setEm2(emKept(kept.em2));
+      setEmKey(1); // the contacts' block opens its second contact from what it is given when it mounts
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   useEffect(() => {
     const el = focusAt ? form.current?.querySelector<HTMLElement>(target.current) : null;
     if (!el) return;
-    try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* an older browser */ }
+    try { el.scrollIntoView({ block: "center", behavior: glide() }); } catch { /* an older browser */ }
     el.focus({ preventScroll: true });
   }, [focusAt]);
 
@@ -96,6 +135,8 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     target.current = !p ? "" : "which" in p ? `[data-em="${p.which}-${EM_FIELD[p.error]}"]` : p.field ? `[data-su="${p.field}"]` : "[data-su=err]";
     setFocusAt((n) => n + 1);
   };
+  // the check's token; a submit made before it came waits for it and goes by itself (Turnstile.tsx useCheckToken)
+  const ck = useCheckToken(form, () => show([{ error: "check" }]));
   /** An edit clears the problem shown under that box (the booking app's _fieldOk). */
   const edited = (f: SignupField) => setShown((s) => s.filter((x) => x.field !== f));
   const nameBox = (f: "first" | "last", set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,14 +150,15 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || ck.held()) return;
     const f = fields();
     const all = signupProblems(f);
     if (all.length) return show(all);
     const r = signupCheck(f);
     if ("error" in r) return show([r]);
     setShown([]); setEmErr([]);
-    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); return show([{ error: "check" }]); } // a check that never loaded is fetched again
+    const check = ck.token();
+    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
       const res = await fetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
@@ -124,21 +166,24 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       if (b.ok) {
         // Signed in: the pop-ups' quiet minutes were another account's (./quiet.ts). The button stays held while the page goes.
         forgetQuiet();
+        try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing kept */ }
         window.location.assign(next || SIGNIN_PATH);
         return;
       }
       if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
       else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
       show([{ error: "connection" }]);
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }
     setBusy(false);
   }
 
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-  const text = (e: SignupError) => (e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  // a misspelt provider is asked about by name ("Did you mean sara@gmail.com?"): the address still stands in the box while the line shows
+  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m}\u2069`) : w.errEmail; };
+  const text = (e: SignupError) => (e === "email_meant" ? meant() : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
   const errId = (f: SignupField) => `${id}${f}-err`;
   const at = (f: SignupField) => shown.find((x) => x.field === f);
   const bad = (f: SignupField) => (at(f) ? { "aria-invalid": true as const, "aria-describedby": errId(f) } : {});
@@ -195,7 +240,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <input className="su-input" data-su="height" required aria-required="true" enterKeyHint="next" value={height} onChange={(e) => { setHeight(e.target.value); edited("height"); }} inputMode="numeric" maxLength={3} placeholder={w.phHeight} {...bad("height")} />
         {under("height")}
       </label>
-      <EmergencyFields one={em1} two={em2} onChange={(a, b) => { setEm1(a); setEm2(b); setEmErr([]); }} offerTwo problem={emErr} look={LOOK} />
+      <EmergencyFields key={emKey} one={em1} two={em2} onChange={(a, b) => { setEm1(a); setEm2(b); setEmErr([]); }} offerTwo problem={emErr} look={LOOK} />
       <label className="su-tick">
         <input type="checkbox" data-su="privacy" required checked={privacy} onChange={(e) => { setPrivacy(e.target.checked); edited("privacy"); }} aria-required="true" {...bad("privacy")} />
         <span>{before}<NoticeLink dialog={notice}>{w.privacyNotice}</NoticeLink>{after}{star}</span>
@@ -205,9 +250,9 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} />
         <span>{w.rideNews}</span>
       </label>
-      <Turnstile locale={locale} onToken={onToken} resetKey={again} />
+      <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
       {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
-      <button type="submit" className="ac-go su-go" disabled={busy}>{w.submit}</button>
+      <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting}>{w.submit}</button>
     </form>
   );
 }

@@ -58,6 +58,8 @@ export type XpKindExtra = {
   handoff: (s: XpSession) => string;
   /** Who the date is for, where its kind has its own words for it; else the page says it from the record. */
   who?: string;
+  /** The same for each of the kind's dates: the words of a members' date and of one open to everyone. */
+  whoOf?: { members: string; open: string };
   /** The kind's own average (XF10), null while too few have rated. */
   rating: number | null;
   quotes: readonly XpQuote[];
@@ -183,7 +185,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           ...(s.collect ? [{ k: "collect", label: kw.collect, value: clock(s.collect) }] : []),
           ...(where ? [{ k: "where", label: kw.where, value: where }] : []),
           ...(s.free || s.priceFrom != null ? [{ k: "price", label: kw.price, value: <Price s={s} words={words} /> }] : []),
-          { k: "who", label: kw.who, value: x.who || xpWho(s, { everyone: kw.everyone, members: words.members, gender: words.gender }) },
+          { k: "who", label: kw.who, value: (x.whoOf ? (s.members ? x.whoOf.members : x.whoOf.open) : x.who) || xpWho(s, { everyone: kw.everyone, members: words.members, gender: words.gender }) },
           ...(s.host ? [{ k: "host", label: kw.host, value: s.host }] : []),
         ],
         text: s.description || (facts.about ? xpFill(facts.about, s, locale) : "") || undefined,

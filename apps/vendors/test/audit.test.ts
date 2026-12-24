@@ -3,8 +3,8 @@
 import { describe, expect, it } from "vitest";
 import { plural, PLURALS, pluralForm } from "../src/client/plurals";
 import {
-  arrivalWindow, canCancelSeries, canEditVenue, canRequest, dayStatus, e164, emailOk, insights, passwordProblem, pickable, rideTimes, within48h,
-  type CalDay, type Mine, type SharedRatings, type Tier,
+  arrivalWindow, canCancelSeries, canEditVenue, canRequest, dayStatus, e164, emailOk, fullMonths, insights, limitsOf, passwordProblem, pickable, rideTimes, venueOpen, within48h,
+  type CalDay, type Me, type Mine, type SharedRatings, type Tier,
 } from "../src/client/model";
 import { LANGS, STRINGS } from "../src/client/strings";
 import { deviceLang } from "../src/client/app";
@@ -155,6 +155,28 @@ describe("the ride's times and the 48 hours", () => {
 
 describe("declined dates and roles", () => {
   const day = (o: Partial<CalDay>): CalDay => ({ day: "2026-11-07", state: "open", reason: "", mine: null, taken: false, riders: null, ...o });
+  it("Available means bookable: not in a month at the plan's limit, not for a paused venue", () => {
+    const venue = { status: "active" } as Me["venue"];
+    // Two live dates in November (the plan's limit), one in December, a cancelled one counting for nothing.
+    const held = [day({ day: "2026-11-14", mine: mine() }), day({ day: "2026-11-21", mine: mine({ status: "pending" }) }),
+      day({ day: "2026-12-05", mine: mine() }), day({ day: "2026-12-12", mine: mine({ status: "cancelled" }) })];
+    expect([...fullMonths(held, tier)]).toEqual(["2026-11"]);
+    expect(fullMonths(held, { ...tier, max_per_month: null }).size).toBe(0);
+    const limits = limitsOf({ venue, tier }, held);
+    expect(dayStatus("2026-11-07", day({}), "2026-10-04", tier, limits)).toBe("quota");
+    expect(pickable(day({}), "2026-10-04", tier, limits)).toBe(false);
+    expect(dayStatus("2026-12-19", day({ day: "2026-12-19" }), "2026-10-04", tier, limits)).toBe("available");
+    // The venue's own dates, a taken one and one inside the notice period read as before.
+    expect(dayStatus("2026-11-14", held[0], "2026-10-04", tier, limits)).toBe("confirmed");
+    expect(dayStatus("2026-11-07", day({ taken: true }), "2026-10-04", tier, limits)).toBe("taken");
+    expect(dayStatus("2026-10-08", day({ day: "2026-10-08" }), "2026-10-04", tier, limits)).toBe("soon");
+    // Paused by staff, or a plan no longer offered: the database refuses every date.
+    for (const me of [{ venue: { status: "paused" } as Me["venue"], tier }, { venue, tier: { ...tier, active: false } }]) {
+      expect(venueOpen(me)).toBe(false);
+      expect(dayStatus("2026-12-19", day({ day: "2026-12-19" }), "2026-10-04", tier, limitsOf(me, []))).toBe("paused");
+    }
+    expect(venueOpen({ venue, tier })).toBe(true);
+  });
   it("a request not chosen reads Declined; a cancelled one reads Cancelled unless it can be asked for again", () => {
     expect(dayStatus("2026-11-07", day({ mine: mine({ status: "declined" }), taken: true }), "2026-10-04", tier)).toBe("declined");
     expect(dayStatus("2026-11-07", day({ mine: mine({ status: "cancelled" }) }), "2026-10-04", tier)).toBe("available");

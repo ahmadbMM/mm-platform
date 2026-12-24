@@ -38,7 +38,7 @@ var MMCountrySearch = (function () {
     ".cpk-q::-webkit-search-cancel-button{-webkit-appearance:none}" +
     ".cpk-x{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;opacity:.6;font-size:26px;line-height:1;cursor:pointer;padding:0;margin:0}" +
     ".cpk-x:hover{opacity:1}" +
-    ".cpk-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0;margin:0}" +
+    ".cpk-list{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0;margin:0}" +
     ".cpk-opt{box-sizing:border-box;display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:none;border:0;border-radius:0;color:inherit;font:inherit;font-size:15px;text-align:start;cursor:pointer;margin:0}" +
     ".cpk-opt:hover,.cpk-opt.on{background:rgba(127,127,127,.12)}" +
     ".cpk-opt[aria-selected=\"true\"]{color:#008f52;font-weight:700}" +
@@ -94,10 +94,17 @@ var MMCountrySearch = (function () {
     return out;
   }
   function match(list, q) {
-    var d = q.replace(/[\s()-]/g, "");
+    // Digits typed in Arabic-Indic, Persian, Devanagari or Bengali numerals search by code as 0-9 do.
+    var d = q.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF]/g, function (ch) {
+      var n = ch.charCodeAt(0); return String(n - (n < 0x06F0 ? 0x0660 : n < 0x0966 ? 0x06F0 : n < 0x09E6 ? 0x0966 : 0x09E6));
+    }).replace(/[\s()-]/g, "");
     if (/^\+?\d+$/.test(d)) {
-      var c = "+" + d.replace(/^\+/, "");
-      return list.filter(function (r) { return r.c.indexOf(c) === 0; }).sort(function (a, b) { return a.c.length - b.c.length; });
+      var c = "+" + d.replace(/^\+/, ""), had = {};
+      return list.filter(function (r) {
+        if (r.c.indexOf(c) !== 0) return false;
+        var id = r.v + "|" + r.n; if (had[id]) return false; // Saudi Arabia is listed twice; a search shows it once
+        return (had[id] = true);
+      }).sort(function (a, b) { return a.c.length - b.c.length; });
     }
     var w = norm(q); if (!w) return list;
     var head = [], rest = [], seen = {};
@@ -134,9 +141,15 @@ var MMCountrySearch = (function () {
       '<div class="cpk-head"><label class="cpk-field">' + ICON + '<input class="cpk-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" role="combobox" aria-expanded="true" aria-controls="cpk-list" aria-autocomplete="list"></label>' +
       '<button type="button" class="cpk-x" aria-label="' + esc(W[3]) + '">&times;</button></div>' +
       '<div class="cpk-list" id="cpk-list" role="listbox"></div></div>';
-    document.body.appendChild(back);
+    // A select inside a modal <dialog>: the rest of the page is inert and painted under it, so the pop-up goes inside
+    // the dialog, and the dialog's own Escape closes the pop-up alone.
+    var host = sel.closest ? sel.closest("dialog[open]") : null;
+    (host || document.body).appendChild(back);
     var q = back.querySelector(".cpk-q"), box = back.querySelector(".cpk-list"), was = sel.selectedIndex;
     var st = { sel: sel, back: back, shown: list, at: -1 }; cur = st;
+    var held = function (e) { if (cur === st) { e.preventDefault(); close(true); } };
+    if (host) host.addEventListener("cancel", held);
+    st.unhost = function () { if (host) host.removeEventListener("cancel", held); };
     var vv = window.visualViewport, fit = function () { if (vv) { back.style.height = vv.height + "px"; back.style.top = vv.offsetTop + "px"; } };
     fit(); if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
     st.unfit = function () { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } };
@@ -166,13 +179,27 @@ var MMCountrySearch = (function () {
       else if (e.key === "ArrowUp") { e.preventDefault(); if (n) hi(Math.max(0, st.at - 1)); }
       else if (e.key === "Enter") { e.preventDefault(); var r = st.shown[st.at >= 0 ? st.at : 0]; if (r && (st.at >= 0 || n === 1)) pick(r); }
     });
+    // Tab stays in the pop-up: the search box and the close button are its two stops
+    back.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      var x = back.querySelector(".cpk-x");
+      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
+    });
     box.addEventListener("click", function (e) { var b = e.target.closest(".cpk-opt"); if (b) { var r = st.shown[+b.getAttribute("data-i")]; if (r) pick(r); } });
     back.addEventListener("click", function (e) { if (e.target === back || e.target.closest(".cpk-x")) close(true); });
+    // Tab stays inside the pop-up: its two stops are the search box and the close button.
+    back.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      var x = back.querySelector(".cpk-x");
+      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
+    });
     setTimeout(function () { if (cur === st) q.focus({ preventScroll: true }); }, 0);
   }
   function close(refocus) {
     var st = cur; if (!st) return; cur = null;
-    st.unfit(); st.back.remove();
+    st.unfit(); st.unhost(); st.back.remove();
     if (refocus && st.sel.isConnected) { try { st.sel.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
   }
   function pick(r) {

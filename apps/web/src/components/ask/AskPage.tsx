@@ -62,11 +62,17 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
   const edits = useRef(0);
   // a read that could not wait, asked for while another was on its way: made once that one ends
   const queued = useRef(false);
+  // a read that cannot wait, asked for inside the second and a half: made when that has passed, not dropped
+  const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const reread = useCallback(async function again(must = false): Promise<void> {
     const now = Date.now();
     if (reading.current) { if (must) queued.current = true; return; }
     // even a read that cannot wait keeps a second and a half from the last (a poll every 2 seconds may ask for it twice)
-    if (must && readAt.current && now - readAt.current < 1500) return;
+    // (not dropped: a reveal asks once, and its right answer and the reader's own result come only with this read)
+    if (must && readAt.current && now - readAt.current < 1500) {
+      soon.current ??= setTimeout(() => { soon.current = undefined; again(true); }, 1500 - (now - readAt.current));
+      return;
+    }
     if (!must && !rereadDue(readAt.current, now)) {
       later.current ??= setTimeout(() => { later.current = undefined; again(); }, REREAD_MS - (now - readAt.current));
       return;
@@ -84,7 +90,7 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
     // older than the reader's own change, or another read waits: the page is read once more, now
     if (stale || queued.current) { queued.current = false; readAt.current = 0; again(true); }
   }, [slug, pageKey]);
-  useEffect(() => () => clearTimeout(later.current), []);
+  useEffect(() => () => { clearTimeout(later.current); clearTimeout(soon.current); }, []);
 
   // The poll asked for right after the viewer's own answer: the version it brings moved because of that answer.
   const own = useRef(false);

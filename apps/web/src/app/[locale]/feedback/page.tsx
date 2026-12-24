@@ -17,7 +17,7 @@ import { riyadhClock } from "@/lib/workshop-days";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const w = careWords(locale).fb;
-  return pageMeta({ path: "/feedback", locale, title: `${w.title} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/feedback", locale, title: `${w.title} · MicroMobility`, noindex: true });
 }
 
 export default async function FeedbackPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -42,6 +42,9 @@ describe("toPosts", () => {
     expect(toPosts([post({ slug: "!!!" })], [post({ slug: "!!!" })])[0].slug).toBe("chain-care");
     // an address staff set that another article already has is numbered, like a repeated title
     expect(toPosts([post({}), post({ title: "Other", slug: "chain-care" })], [post({}), post({ title: "Other", slug: "chain-care" })]).map((p) => p.slug)).toEqual(["chain-care", "chain-care-2"]);
+    // a number never takes the address a later article has of its own: the second "Saturday ride" is -3, "Saturday ride 2" keeps -2
+    const three = [post({ title: "Saturday ride", date: "2026-09-03" }), post({ title: "Saturday ride", date: "2026-09-02" }), post({ title: "Saturday ride 2", date: "2026-09-01" })];
+    expect(toPosts(three, three).map((p) => [p.title, p.slug])).toEqual([["Saturday ride", "saturday-ride"], ["Saturday ride", "saturday-ride-3"], ["Saturday ride 2", "saturday-ride-2"]]);
   });
 });
 

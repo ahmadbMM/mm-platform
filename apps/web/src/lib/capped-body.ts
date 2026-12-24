@@ -35,3 +35,15 @@ export async function jsonCapped(req: Request, max: number): Promise<unknown> {
   if (!raw) return TOO_BIG;
   try { return JSON.parse(new TextDecoder().decode(raw)); } catch { return null; }
 }
+
+/** The most a JSON body of this site's routes holds: every one is a few fields (the photo and picture uploads are
+ *  bytes, read under their own caps). */
+export const BODY_MAX = 64 * 1024;
+
+/** req.json() with a cap: the body as JSON, read `max` bytes at most. Throws, as req.json() does, on a body that is
+ *  empty or not JSON, and on one longer than `max` - so a route treats all three as no body. */
+export async function jsonBody(req: Request, max: number = BODY_MAX): Promise<unknown> {
+  const raw = await readCapped(req, max);
+  if (!raw) throw new Error("body too large");
+  return JSON.parse(new TextDecoder().decode(raw)) as unknown;
+}

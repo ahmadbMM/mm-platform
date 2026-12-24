@@ -13,6 +13,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { kindNames, rideKind, sessionName } from "@/lib/rides";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadSiteContent } from "@/lib/site";
+import { jsonBody } from "@/lib/capped-body";
 
 // The waitlist claim page's two calls (components/claim/ClaimCard.tsx, lib/claim.ts), with the
 // public key - no sign-in: the token in the link is the key, as in the booking app.
@@ -39,13 +40,14 @@ export async function GET(req: Request) {
   const got = r.data && typeof r.data === "object" ? r.data : null;
   const view = claimView(got ?? (missing(r) ? { ok: false } : null), locale);
   if (view.state !== "net" && view.state !== "gone" && got?.session) {
-    // the ride by name, as every page of the site names it (lib/rides.ts sessionName)
+    // the ride by name, as every page of the site names it (lib/rides.ts sessionName): a Petromin night by its name, and
+    // on an Arabic page the Arabic name staff gave it, once customer_claim_get sends it (title_ar)
     const content = await loadSiteContent();
     const L = asLocale(locale);
-    const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), blood: bloodName(serverL(locale)), farm: farmName(serverL(locale)), fri: friName(serverL(locale)), tyouth: tyouthName(serverL(locale)), t100r: t100Name(serverL(locale)) };
-    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
+    const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: serverL(locale)("Petromin", "بترومين"), blood: bloodName(serverL(locale)), farm: farmName(serverL(locale)), fri: friName(serverL(locale)), tyouth: tyouthName(serverL(locale)), t100r: t100Name(serverL(locale)) };
+    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
     const kind = rideKind({ ride_kind: got.session.ride_kind, event_kind: got.session.event_kind });
-    view.title = sessionName({ kind, title: view.title }, names, enNames, L !== "en") || view.title || "Micromobility";
+    view.title = sessionName({ kind, title: view.title, titleAr: typeof got.session.title_ar === "string" ? got.session.title_ar.trim().slice(0, 120) : null }, names, enNames, L !== "en", L === "ar") || view.title || "Micromobility";
     view.bikes = !isNonBike(kind);
   }
   return json(view);
@@ -55,7 +57,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ error: "origin" }, 403);
   if (!(await withinLimit(req, "claim"))) return json({ error: "busy" }, 429);
   type Body = { t?: unknown; decline?: unknown };
-  const body: Body | null = await req.json().then((b: unknown) => (b && typeof b === "object" ? (b as Body) : null), () => null);
+  const body: Body | null = await jsonBody(req).then((b: unknown) => (b && typeof b === "object" ? (b as Body) : null), () => null);
   const t = claimToken(body?.t);
   if (!t) return json({ state: "gone" });
   const r = await rpcServer<ClaimSpot>("customer_claim_spot", { p_token: t, p_decline: body?.decline === true });

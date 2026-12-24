@@ -2,7 +2,7 @@ import { rpc } from "./rpc-client";
 
 // The names a rider is steered to while typing a profession or a company or school: the database's
 // answer_suggestions (the agreed names staff set on the booking app's Tidy answers page first, then common
-// answers, at most 400, in the order shown). Asked once per field per page load and kept on the device for a
+// answers, at most 400, in the order shown). Asked once per field per page load (again after a read that failed or brought nothing) and kept on the device for a
 // day (localStorage mm-ans-sugg-<field>). Any failure (the function not there yet, no network) gives [], so
 // the box is the plain box it always was.
 
@@ -59,6 +59,9 @@ export function answerSuggestions(field: AnswerField): Promise<string[]> {
       }
     })();
     asked.set(field, p);
+    // a read that failed or brought nothing is not remembered for the visit: the next box that opens asks again
+    const mine = p;
+    void mine.then((list) => { if (!list.length && asked.get(field) === mine) asked.delete(field); });
   }
   return p;
 }

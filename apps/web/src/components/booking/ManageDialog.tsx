@@ -13,12 +13,16 @@ const XIc = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" /></svg>
 );
 
-export function ManageDialog({ open, onClose, title, className = "", closeLabel, sub, children, keep = false }: {
+export function ManageDialog({ open, onClose, title, className = "", closeLabel, sub, children, keep = false, lock = false }: {
   open: boolean; onClose: () => void; title: string; className?: string; closeLabel: string; sub?: ReactNode; children: ReactNode;
   /** Drawn while closed too (a closed dialog is not shown): the ticket's More pop-up, whose links are the page's own. */
   keep?: boolean;
+  /** A request is on its way: Esc does not close the dialog (its buttons are the caller's to turn off). */
+  lock?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  // a tap outside closes it only when it began outside too: a drag from a field out onto the backdrop is no tap outside
+  const down = useRef(false);
   const id = useId();
   useEffect(() => {
     const d = ref.current;
@@ -28,8 +32,10 @@ export function ManageDialog({ open, onClose, title, className = "", closeLabel,
   }, [open]);
   return (
     // a dialog inside this one (the locker terms) closing is not this one closing: React passes its close event up the tree
-    <dialog ref={ref} className={`tk-dlg mg-dlg ${className}`} aria-labelledby={`${id}-t`} onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={ref} className={`tk-dlg mg-dlg ${className}`} aria-labelledby={`${id}-t`} onCancel={(e) => { if (lock && e.target === e.currentTarget) e.preventDefault(); }}
+      onClose={(e) => { if (e.target !== e.currentTarget) return; if (lock && open) { e.currentTarget.showModal(); return; } onClose(); }}
+      onPointerDown={(e) => { down.current = e.target === e.currentTarget; }}
+      onClick={(e) => { const out = down.current && e.target === e.currentTarget; down.current = false; if (out) onClose(); }}>
       {(open || keep) && (
         <div className="tk-dlg-in">
           <h2 id={`${id}-t`} className="tk-dlg-t">{title}</h2>

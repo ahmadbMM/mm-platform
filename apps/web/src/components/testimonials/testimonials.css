@@ -21,7 +21,7 @@
 .tm-pills a:focus-visible, .tm-radios label:has(input:focus-visible), .tm-starpick label:has(input:focus-visible) { outline: 2px solid #077a4b; outline-offset: 2px; }
 .tm-grid { columns: 3 300px; column-gap: 16px; }
 .tm-card { break-inside: avoid; margin: 0 0 16px; background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 60px rgba(9, 48, 26, .06); }
-.tm-photo { display: block; width: 100%; height: auto; max-height: 360px; object-fit: cover; border-radius: 14px; background: #eef1ec; }
+.tm-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 360px; object-fit: cover; border-radius: 14px; background: #eef1ec; }
 .tm-card blockquote { margin: 0; font-size: 16px; line-height: 1.6; color: #2b332d; white-space: pre-line; overflow-wrap: anywhere; }
 .tm-card figcaption { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 12px; }
 .tm-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -54,7 +54,7 @@
 .tm-starpick svg { fill: #e6e0d4; transition: fill .12s ease; }
 .tm-starpick label.on svg { fill: #f0a500; }
 .tm-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.tm-words { border: 1px solid rgba(0, 0, 0, .18); border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.55; resize: vertical; min-height: 120px; background: #fff; color: #1a1919; box-sizing: border-box; width: 100%; }
+.tm-words { border: 1px solid #7d857f; border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; line-height: 1.55; resize: vertical; min-height: 120px; background: #fff; color: #1a1919; box-sizing: border-box; width: 100%; }
 .tm-words:focus { outline: none; border-color: #077a4b; box-shadow: 0 0 0 3px rgba(7, 122, 75, .12); }
 .tm-words[aria-invalid="true"] { border-color: #b3261e; }
 .tm-count { align-self: flex-end; color: #57605a; font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -89,7 +89,6 @@
 /* the ask after a high rating: in the rating's pop-up (centred, as every pop-up) or under its card on My Account */
 .tm-ask { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .tm-ask .tm-words { min-height: 100px; }
-.tm-ask .tm-radios label { min-height: 38px; }
 .rr-card .tm-ask { margin-top: 14px; padding-top: 16px; border-top: 1px solid rgba(0, 0, 0, .08); }
 .rr-card .tm-ask .rg-title { font-size: 20px; }
 

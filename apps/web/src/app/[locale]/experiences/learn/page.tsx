@@ -40,7 +40,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const l = resolvePage(experiencesSchema, content, asLocale(locale)).learn;
   // Its own title, text and photo, for a link shared on WhatsApp or Instagram; kept out of search
   // engines while the site is closed.
-  return pageMeta({ path: "/experiences/learn", locale, title: `${l.title.replace(/[.。।۔!]\s*$/, "")} · Micromobility`, description: l.text, image: l.image || undefined, closed: closed || !l.on, noindex: track !== null });
+  return pageMeta({ path: "/experiences/learn", locale, title: `${l.title.replace(/[.。।۔!]\s*$/, "")} · MicroMobility`, description: l.text, image: l.image || undefined, closed: closed || !l.on, noindex: track !== null });
 }
 
 export default async function LearnPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }) {

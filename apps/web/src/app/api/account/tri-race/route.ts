@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { triRaceBody } from "@/lib/ktri";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/tri-race {entryId, race}: a member on the KAUST Triathlon picks or changes their race on their ticket
 // (TicketCard, KtriKnow): 'oly', 'spr', 'oly_team', 'spr_team' or 'champs', through the booking app's customer_set_tri_race
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = triRaceBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<boolean>("customer_set_tri_race", { p_id: acct.id, p_token: acct.token, p_entry_id: b.entryId, p_race: b.race });

@@ -34,21 +34,22 @@ const STORE_URL = "https://micromobility.sa/store";
 /** A tag's code: the sticker is a number, nothing else. */
 export const isFleetCode = (segment: string) => /^\d{1,6}$/.test(segment);
 
-// The metadata and the page both need the bike; one read serves both within a request.
-const lookup = cache(getBikeByNumber);
+// The metadata and the page both need the bike, and so does the route's own "no such bike" check
+// (app/[locale]/bikes/[category]/page.tsx); one read serves them all within a request.
+export const lookupBike = cache(getBikeByNumber);
 
 const langOf = (locale: string): BikeLang => (isBikeLang(locale) ? locale : "en");
 
 /** The tab title, in the rider's language; never indexed. */
 export async function fleetBikeMeta(code: string, locale: string): Promise<Metadata> {
-  const found = await lookup(code);
+  const found = await lookupBike(code);
   const name = found.status === "found" ? bikeTitle(found.row, tFor(langOf(locale))).title : `#${code}`;
   return { title: `${name} · MicroMobility`, robots: { index: false, follow: false } };
 }
 
 export default async function FleetBike({ code, locale }: { code: string; locale: string }) {
   const lang = langOf(locale);
-  const [found, content, fares] = await Promise.all([lookup(code), loadSiteContent(), loadFares()]);
+  const [found, content, fares] = await Promise.all([lookupBike(code), loadSiteContent(), loadFares()]);
   const t = tFor(lang);
 
   // A fleet we could not reach is a fault to retry, not a sticker to give up on. Saying
@@ -75,7 +76,8 @@ export default async function FleetBike({ code, locale }: { code: string; locale
           <BrandField />
           <h1>{t("unknownTitle")}</h1>
           <p className="lat">micromobility.sa/bikes/{code}</p>
-          <a className="bk-cta" href="https://micromobility.sa">{t("unknownCta")}</a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="bk-cta" href="/">{t("unknownCta")}</a>
         </main>
       </div>
     );

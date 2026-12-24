@@ -159,7 +159,7 @@ async function interest(id: string, on: boolean, role: string | null = null, mes
   const r = await rpc<{ status: string }>("volunteer_interest", { p_session: id, p_on: on, p_role: role, p_message: message.trim() || null });
   if (!r.ok) {
     noteErr(r);
-    if (r.code === "VOL_TOKEN") { S.me = null; render(); return; }
+    if (r.code === "VOL_TOKEN") { render(); return; } // noteErr signed the page out
     if (r.code === "VOL_PROFILE" || r.code === "VOL_PENDING") await load(); // what the server knows wins
     render();
     return;

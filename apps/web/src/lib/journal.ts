@@ -66,11 +66,17 @@ export function toPosts(items: Record<string, unknown>[], enItems: Record<string
   // publishing another never renames it, and a numbered address never collides with a real one.
   // An address staff set (the slug: one value in both languages) keeps the article's links
   // working when its title is edited.
+  // Every article's own address is set aside before any is numbered: a second "saturday-ride" used to take
+  // "saturday-ride-2" from a later article really called that, whose links then opened the wrong article.
+  const bases = items.map((it, i) => articleSlug(S(enItems[i]?.slug) || S(it.slug), "") || articleSlug(S(enItems[i]?.title) || S(it.title), `article-${i + 1}`));
+  const own = new Set(bases);
   const taken = new Set<string>();
-  const slugs = items.map((it, i) => {
-    const base = articleSlug(S(enItems[i]?.slug) || S(it.slug), "") || articleSlug(S(enItems[i]?.title) || S(it.title), `article-${i + 1}`);
+  const slugs = bases.map((base) => {
     let slug = base;
-    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+    for (let n = 2; taken.has(slug); n++) {
+      slug = `${base}-${n}`;
+      while (own.has(slug)) slug = `${base}-${++n}`; // another article's own address: the next number
+    }
     taken.add(slug);
     return slug;
   });

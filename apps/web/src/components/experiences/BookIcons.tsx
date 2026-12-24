@@ -33,7 +33,7 @@ export function Ic({ name, size = 16, flip = false, className = "" }: { name: Ic
  *  handed to the booking app (a run, a race, the donor, yoga, the farm, the KAUST Triathlon, the Tee Painting Workshop) have theirs too (bug hunt 2026-11-18). */
 const KIND_IC: Record<string, IconName> = {
   saturday: "people", petromin: "people", event: "ticket", workshop: "clock", swim: "wave", snd96: "flag", jcc: "bike",
-  runher: "people", defe5k: "people", vlap: "flag", arena: "flag", blood: "ticket", yoga: "people", farm: "people", ktri: "wave", paint: "shirt",
+  runher: "people", defe5k: "people", rm10k: "people", vlap: "flag", arena: "flag", blood: "ticket", yoga: "people", farm: "people", ktri: "wave", paint: "shirt",
   wed: "people", // the Wednesday Community Ride (2026-11-25): the Saturday ride's
   ktbus: "bus", // KAUST Triathlon Transport (2026-12-02)
   fri: "bike", // the Friday Ride (2026-12-06): the bike, as the booking app marks it

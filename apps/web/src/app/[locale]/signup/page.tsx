@@ -23,7 +23,7 @@ const NOTICE = "su-notice";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/signup", locale, title: `${signupWords(locale).title} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/signup", locale, title: `${signupWords(locale).title} · MicroMobility`, noindex: true });
 }
 
 export default async function SignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

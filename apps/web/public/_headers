@@ -34,3 +34,19 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
+# The Farmhouse Night's, the lockers page's and the Saturday ride's words, one file per language, named by their content as well.
+/forms/farmhouse/lang/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/forms/lockers/lang/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/forms/saturday/lang/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# The community form's words, one file per language, named by their content in the same way.
+/forms/community/lang/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+

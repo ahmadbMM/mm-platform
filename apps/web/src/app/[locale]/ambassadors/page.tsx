@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("ambassadors");
   const a = resolvePage(ambassadorsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/ambassadors", locale, title: `${S(a.hero.eyebrow)} · Micromobility`, description: fill(S(a.hero.text), { discount: fmtNum(N(a.rules.discount), locale) }), closed });
+  return pageMeta({ path: "/ambassadors", locale, title: `${S(a.hero.eyebrow)} · MicroMobility`, description: fill(S(a.hero.text), { discount: fmtNum(N(a.rules.discount), locale) }), closed });
 }
 
 export default async function AmbassadorsPage({ params }: { params: Promise<{ locale: string }> }) {

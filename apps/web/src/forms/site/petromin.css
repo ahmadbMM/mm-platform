@@ -73,7 +73,7 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-pe
 .mmf-petromin .lang-wrap svg { flex: none; }
 .mmf-petromin .lang {
   appearance: none; -webkit-appearance: none; border: 0; background: transparent; padding: 0; margin: 0;
-  color: inherit; font: inherit; font-weight: var(--w7); cursor: pointer; min-height: 42px; max-width: 132px;
+  color: inherit; font: inherit; font-size: 16px; font-weight: var(--w7); cursor: pointer; min-height: 42px; max-width: 132px;
 }
 .mmf-petromin .lang:focus { outline: none; }
 .mmf-petromin .lang option { font-weight: var(--w5); color: var(--ink); }
@@ -264,7 +264,7 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 .mmf-petromin .rv-head h3 { margin: 0; font-size: 15px; }
 .mmf-petromin .rv-change { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--green); font-weight: var(--w7); font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; }
 .mmf-petromin .rv-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
-.mmf-petromin .rv-row:first-of-type { border-top: 0; }
+.mmf-petromin .rv-head + .rv-row { border-top: 0; }
 .mmf-petromin .rv-k { color: var(--muted); flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
 .mmf-petromin .rv-v { font-weight: var(--w6); text-align: end; overflow-wrap: anywhere; }
 .mmf-petromin .success { display: flex; flex-direction: column; align-items: stretch; gap: 12px; padding-top: 4px; }

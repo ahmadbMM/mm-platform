@@ -3,14 +3,15 @@
 import "./claim.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clockSkew, clockText, type ClaimState, type ClaimView } from "@/lib/claim";
-import { claimWords } from "./ClaimCard.words";
+import type { ClaimWords } from "./ClaimCard.words";
 
 // The waitlist claim card (micromobility.sa/?claim=<token>; the booking app's #wl-claim): one card,
 // centred, that reads the offer (/api/claim), counts down the time to claim it on the device's clock
 // corrected by the server's, and sends the answer. The database decides: a claim after the time, or
 // once the place has gone, comes back as such, and the card says so. At 0 the card ends by itself
 // ("This offer has ended"), as the booking app's does.
-type Props = { token: string; locale: string; mine: string };
+// `words`: the card's words in the page's language, picked by the server (ClaimPage.tsx), so the table of every language stays there.
+type Props = { token: string; locale: string; mine: string; words: ClaimWords };
 
 /** /api/claim's view of the offer, or null when it did not come back. */
 async function readClaim(token: string, locale: string): Promise<ClaimView | null> {
@@ -22,8 +23,7 @@ async function readClaim(token: string, locale: string): Promise<ClaimView | nul
   }
 }
 
-export default function ClaimCard({ token, locale, mine }: Props) {
-  const w = claimWords(locale);
+export default function ClaimCard({ token, locale, mine, words: w }: Props) {
   const [view, setView] = useState<ClaimView | null>(null);
   const [state, setState] = useState<ClaimState>("load");
   const [busy, setBusy] = useState(false);
@@ -61,9 +61,12 @@ export default function ClaimCard({ token, locale, mine }: Props) {
   }, [state, view]);
 
   // the card takes focus once it has something to say (a screen reader reads it from the top)
-  const shown = useRef(false);
+  // and again when the question gives way to its outcome: the pressed button is gone, and the answer must be heard
+  const shown = useRef<ClaimState>("load");
   useEffect(() => {
-    if (state !== "load" && !shown.current) { shown.current = true; box.current?.focus({ preventScroll: true }); }
+    const was = shown.current;
+    shown.current = state;
+    if (state !== "load" && (was === "load" || was === "ask")) box.current?.focus({ preventScroll: true });
   }, [state]);
 
   async function answer(decline: boolean) {

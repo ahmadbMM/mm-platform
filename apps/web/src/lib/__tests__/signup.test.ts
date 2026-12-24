@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as signUp } from "../../app/api/account/signup/route";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { EM_EMPTY, type EmFields } from "../emergency";
+import { emailMeant } from "../learn";
 import { normalizePhone, toAsciiDigits } from "../rpc-client";
 import {
   FORGOT_WA_SHOWN, forgotWaHref, herePath, idDialShown, joinName, nameTyped, newCustomerId, safeNext, signinIdentifier, signupCheck, signupFieldsOf,
@@ -59,6 +60,13 @@ describe("signupCheck", () => {
   });
   it("refuses an email the booking app or the database would", () => {
     for (const e of ["sara", "sara@x", "sara @x.com", "sara@x.c", "a@privaterelay.appleid.com"]) expect(problem({ email: e })?.error).toBe("email_invalid");
+    // a misspelt provider is asked about, as the forms ask (their checkEmail): the account was made with it before
+    for (const [typed, meant] of [["sara@gmial.com", "sara@gmail.com"], ["sara@gmail.con", "sara@gmail.com"], ["sara@gmail.co", "sara@gmail.com"], ["sara@hotmail.co", "sara@hotmail.com"], ["sara@hotmial.co.uk", "sara@hotmail.co.uk"], ["sara@yahooo.com", "sara@yahoo.com"], ["sara@company.con", "sara@company.com"]]) {
+      expect(problem({ email: typed }), typed).toEqual({ error: "email_meant", field: "email" });
+      expect(signupProblems({ ...ok, email: typed }), typed).toEqual([{ error: "email_meant", field: "email" }]);
+      expect(emailMeant(typed), typed).toBe(meant);
+    }
+    for (const ok of ["sara@gmail.com", "sara@hotmail.co.uk", "sara@yahoo.fr", "sara@outlook.sa", "sara@mail.com", "sara@live.com", "sara@me.com", "sara@example.com", "sara@micromobility.sa", "s@x.co", "not an email"]) expect(emailMeant(ok), ok).toBeNull();
     // invisible marks an Arabic keyboard brings are taken out, not kept in the address
     const r = check({ email: "‏sara@example.com‎" });
     expect("args" in r && r.args.p_email).toBe("sara@example.com");
@@ -123,8 +131,11 @@ describe("signupRefusal", () => {
     expect(signupRefusal({ status: 400, message: "BAD_INPUT", details: "name_chars" }, "x")).toEqual({ error: "name_chars" });
     expect(signupRefusal({ status: 400, message: "name_short" }, "x")).toEqual({ error: "name_short" });
     expect(signupRefusal({ status: 400, message: "RATE_LIMITED" }, "x")).toEqual({ error: "rate_limited" });
-    expect(signupRefusal({ status: 409, code: "23505", message: "duplicate key" }, "x")).toEqual({ error: "email_taken", field: "email" });
-    expect(signupRefusal({ status: 400, message: "DUPLICATE" }, "x")).toEqual({ error: "email_taken", field: "email" });
+    // DUPLICATE is raised for a taken email OR a taken mobile: neither box is blamed unless the database says which
+    expect(signupRefusal({ status: 409, code: "23505", message: "duplicate key" }, "x")).toEqual({ error: "account_taken" });
+    expect(signupRefusal({ status: 400, message: "DUPLICATE" }, "x")).toEqual({ error: "account_taken" });
+    expect(signupRefusal({ status: 400, message: "DUPLICATE", details: "phone" }, "x")).toEqual({ error: "phone_taken", field: "phone" });
+    expect(signupRefusal({ status: 400, message: "DUPLICATE", details: "email" }, "x")).toEqual({ error: "email_taken", field: "email" });
     expect(signupRefusal({ status: 400, code: "22023", message: "BAD_INPUT", details: "phone" }, "x")).toEqual({ error: "phone_invalid", field: "phone" });
     expect(signupRefusal({ status: 500, message: "boom" }, "x")).toEqual({ error: "connection" });
     expect(signupRefusal({ status: 0 }, "x")).toEqual({ error: "connection" });
@@ -258,6 +269,34 @@ describe("api/account/signup", () => {
     res = await post(BODY);
     expect([res.status, await res.json(), res.headers.getSetCookie()]).toEqual([502, { ok: false, error: "connection" }, []]);
   });
+  // Full review 2026-12-24: the account made while its answer was lost; the next try read "email taken", signed out.
+  it("signs in to the account it just made when customer_signup's answer is lost, and goes on", async () => {
+    let made = "";
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      const fn = String(url).split("/rpc/")[1];
+      const a = JSON.parse(String(init?.body ?? "{}"));
+      if (fn === "customer_exists") return json(false);
+      if (fn === "customer_signup") { made = a.p_id; return json({ message: "timeout" }, 504); }
+      if (fn === "customer_login") return json([{ id: made, session_token: TOK }]);
+      return json(true);
+    });
+    vi.stubGlobal("fetch", f);
+    const res = await post(BODY);
+    expect([res.status, await res.json()]).toEqual([200, { ok: true, name: "Sara Al Harbi" }]);
+    const c = calls(f as unknown as ReturnType<typeof db>);
+    expect(c.map(([fn]) => fn)).toEqual(["customer_exists", "customer_exists", "customer_signup", "customer_login", "customer_consents", "customer_set_emergency", "customer_set_emergency2"]);
+    expect(c[3][1]).toEqual({ p_identifier: "sara@example.com", p_pwd: "ride the corniche" });
+    expect(res.headers.getSetCookie()[0]).toBe(`mm_acct=${made}~${TOK}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`);
+    // another account's session (the email was someone's all along) is never taken for the one made here
+    f.mockImplementation(async (url: string) => {
+      const fn = String(url).split("/rpc/")[1];
+      if (fn === "customer_exists") return json(false);
+      if (fn === "customer_signup") return json({ message: "timeout" }, 504);
+      return json([{ id: "someoneelse", session_token: TOK }]);
+    });
+    const no = await post(BODY);
+    expect([no.status, no.headers.getSetCookie()]).toEqual([502, []]);
+  });
   it("keeps the account made and signed in when a contact does not save, and saves no second one then", async () => {
     const f = db({ em: json({ message: "BAD_INPUT", details: "em_phone" }, 400) });
     const res = await post(BODY);
@@ -274,6 +313,19 @@ describe("api/account/signup", () => {
 
 // The booking app's UX round (2026-12-08): every mistake of Create account at once, each beside its box, and the
 // sign-in's dial-code picker for a number typed without its country code.
+describe("the form pages' name rules on the sign-up (full review 2026-12-24)", () => {
+  it("refuses a name in two alphabets and a placeholder word, under the box that has it", () => {
+    expect(problem({ first: "Test", last: "User" })).toEqual({ error: "name_real", field: "first" });
+    expect(problem({ last: "Unknown" })).toEqual({ error: "name_real", field: "last" });
+    expect(problem({ first: "محمد", last: "Ali" })).toEqual({ error: "name_alphabet", field: "last" });
+    expect(problem({ first: "Saraسارة" })).toEqual({ error: "name_alphabet", field: "first" });
+    expect(problem({ first: "محمد", last: "العلي" })).toBeNull();
+    expect(problem({ first: "Tessa", last: "Guestner" })).toBeNull(); // a word that only holds one
+    expect(signupProblems({ ...ok, first: "Test", last: "Admin" })).toEqual([{ error: "name_real", field: "first" }, { error: "name_real", field: "last" }]);
+    expect(signupProblems({ ...ok, first: "محمد", last: "Ali" })).toEqual([{ error: "name_alphabet", field: "last" }]);
+  });
+});
+
 describe("signupProblems", () => {
   it("is empty when signupCheck takes the fields", () => {
     expect(signupProblems(ok)).toEqual([]);

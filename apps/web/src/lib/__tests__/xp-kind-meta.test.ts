@@ -21,7 +21,7 @@ describe("a date's own address", () => {
   it("is titled with the name and the day, and described by its time, place and price", () => {
     const m = xpDateMeta(jcc, xpKindFor("jcc"), o);
     expect(m.path).toBe("/experiences/open-sports-day/2026-12-05");
-    expect(m.title).toBe("Open Sports Day · Sat 5 Dec · Micromobility");
+    expect(m.title).toBe("Open Sports Day · Sat 5 Dec · MicroMobility");
     expect(m.description).toBe("8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
     expect(m.description!.length).toBeLessThanOrEqual(110);
     expect(m.image).toBe("/share/xp/open-sports-day.jpg");
@@ -54,7 +54,7 @@ describe("a kind's own address", () => {
     const dates = [free({ id: "a", date: "2026-12-05", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null } }),
       free({ id: "b", date: "2026-12-12", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null } })];
     const m = xpKindMeta(at("saturday", dates), { name: "Saturday Social Ride", facts: FACTS, locale: "en", today: TODAY, every, words: EN });
-    expect(m).toEqual({ path: "/experiences/saturday-ride", title: "Saturday Social Ride · Micromobility", description: "Every Saturday · 6:30 AM – 8:30 AM · Meeting point · Free", image: "/share/xp/saturday-ride.jpg", noindex: false });
+    expect(m).toEqual({ path: "/experiences/saturday-ride", title: "Saturday Social Ride · MicroMobility", description: "Every Saturday · 6:30 AM – 8:30 AM · Meeting point · Free", image: "/share/xp/saturday-ride.jpg", noindex: false });
     const pitched = xpKindMeta(at("saturday", dates), { name: "Saturday Social Ride", facts: { ...FACTS, pitch: "A social ride along the Corniche" }, locale: "en", today: TODAY, every, words: EN });
     expect(pitched.description).toMatch(/^A social ride along the Corniche · Every Saturday/);
   });
@@ -78,11 +78,11 @@ describe("Event data (schema.org)", () => {
       "@context": "https://schema.org", "@type": "Event", name: "Open Sports Day", description: undefined,
       startDate: "2026-12-05T20:00:00+03:00", endDate: "2026-12-05T22:00:00+03:00",
       eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-      location: { "@type": "Place", name: "Jeddah Corniche Circuit", address: { "@type": "PostalAddress", addressCountry: "SA" }, geo: { "@type": "GeoCoordinates", latitude: 21.624565, longitude: 39.106812 } },
+      location: { "@type": "Place", name: "Jeddah Corniche Circuit", address: { "@type": "PostalAddress", addressLocality: "Jeddah", addressCountry: "SA" }, geo: { "@type": "GeoCoordinates", latitude: 21.624565, longitude: 39.106812 } },
       image: ["https://micromobility.sa/share/xp/open-sports-day.jpg"],
       url: "https://micromobility.sa/experiences/open-sports-day/2026-12-05?lang=en",
       offers: { "@type": "Offer", url: "https://micromobility.sa/experiences/open-sports-day/2026-12-05?lang=en", price: 57.5, priceCurrency: "SAR", availability: "https://schema.org/InStock" },
-      organizer: { "@type": "Organization", name: "Micromobility", url: "https://micromobility.sa" },
+      organizer: { "@type": "Organization", name: "MicroMobility", url: "https://micromobility.sa" },
     });
   });
   it("says 0 on a free date, sold out on a full one, no price where none is told, and the next day for an end past midnight", () => {

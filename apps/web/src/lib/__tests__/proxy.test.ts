@@ -90,6 +90,10 @@ describe("while the site is Coming Soon", () => {
     expect(res.status).toBe(307);
     expect(redirectedTo(res)).toBe("/bikes/42");
   });
+  it("keeps the language asked for when it sends /?bike= to the bike's page", async () => {
+    expect(redirectedTo(await call("/?bike=42&lang=ar"))).toBe("/bikes/42?lang=ar");
+    expect(redirectedTo(await call("/?bike=042&lang=xx"))).toBe("/bikes/42");
+  });
   it("still opens a fleet bike's tag page, in the language asked for", async () => {
     // A rider tapping a sticker must reach the bike whatever the site's state (the Bikes page
     // itself is a switched page and goes back to Home like the others).
@@ -234,6 +238,11 @@ describe("once the site is open", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 503 })));
     const res = await call("/");
     expect(res.headers.get("x-mm-no-page-cache")).toBe("1");
+    // the pages that open whatever the state, and a form's page of the website, draw themselves from it too
+    for (const p of ["/privacy", "/results", "/testimonials", "/experiences/learn", "/saturday"]) {
+      resetSiteContent();
+      expect((await call(p)).headers.get("x-mm-no-page-cache"), p).toBe("1");
+    }
   });
 });
 

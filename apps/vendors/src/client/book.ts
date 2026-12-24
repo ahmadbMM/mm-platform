@@ -4,10 +4,10 @@
 import { rpc } from "./api";
 import { announce, app, busy, button, dialog, errorNote, note, t, tn } from "./app";
 import { invalidateCalendar, loadRange } from "./calendar";
-import { addDays, defaultUntil, hijriLabel, longDate, patternArgs, patternValid, shortDate, type Iso, type Ordinal, type Pattern } from "./dates";
+import { addDays, defaultUntil, hijriLabel, longDate, monthStart, patternArgs, patternValid, shortDate, type Iso, type Ordinal, type Pattern } from "./dates";
 import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
-import { pickable, verdictText, type Checked, type Mode } from "./model";
+import { canRequest, limitsOf, pickable, venueOpen, verdictText, type Checked, type Mode } from "./model";
 import type { Key } from "./strings";
 
 const MODES: Mode[] = ["single", "multi", "recurring"];
@@ -29,13 +29,25 @@ export function afterBooking(fn: () => void): void {
   onDone = fn;
 }
 
-export function openBooking(preselect?: Iso): void {
+/** A request being built when the session ended (every dialog closes): kept in memory for the same login, and opened
+ *  again after the sign-in (main.ts). Never another login's on a shared device. */
+let kept: { user: number; draft: Draft } | null = null;
+export function dropKeptBooking(): void {
+  kept = null;
+}
+export function resumeBooking(): void {
+  const k = kept;
+  kept = null;
+  if (k && app.me && app.me.user.id === k.user && canRequest(app.me.user.role) && venueOpen(app.me)) openBooking(undefined, k.draft);
+}
+
+export function openBooking(preselect?: Iso, resume?: Draft): void {
   const me = app.me!;
   const tier = me.tier;
   const today = me.today;
   const allowed = (m: Mode) => tier.modes.includes(m);
   const first: Mode = allowed("single") ? "single" : tier.modes[0];
-  const d: Draft = {
+  const d: Draft = resume && allowed(resume.mode) ? resume : {
     mode: first,
     single: preselect || null,
     multi: new Set(preselect ? [preselect] : []),
@@ -45,6 +57,9 @@ export function openBooking(preselect?: Iso): void {
   if (preselect && !allowed("single") && allowed("multi")) d.mode = "multi";
 
   const dlg = dialog(t("bookTitle"));
+  let sent = false;
+  // Closed by a session that ended, not by the venue: the request waits for the sign-in.
+  dlg.el.addEventListener("close", () => { if (!sent && !app.me) kept = { user: me.user.id, draft: d }; }, { once: true });
   let available: Iso[] = [];
   /** The date the venue tapped, when it is no longer free by the time the dialog loads: said, not swapped silently. */
   let gone: Iso | null = null;
@@ -52,10 +67,15 @@ export function openBooking(preselect?: Iso): void {
   const loading = h("p", { class: "loading", role: "status" }, t("loading"));
   dlg.body.append(loading);
   const horizonEnd = addDays(today, tier.horizon_days); // read 400 days a call (loadRange)
-  void loadRange(today, horizonEnd).then((r) => {
+  // From the month's first day: the plan's monthly limit counts the month's earlier dates too.
+  void loadRange(monthStart(today), horizonEnd).then((r) => {
     loading.remove();
     if (!r.ok) { dlg.body.append(errorNote(r.code)); return; }
-    available = r.days.filter((x) => pickable(x, today, tier)).map((x) => x.day);
+    const limits = limitsOf(me, r.days);
+    available = r.days.filter((x) => pickable(x, today, tier, limits)).map((x) => x.day);
+    // A request opened again after a sign-in: dates that went meanwhile are dropped.
+    if (d.single && d.single !== preselect && !available.includes(d.single)) d.single = null;
+    for (const day of [...d.multi]) if (day !== preselect && !available.includes(day)) d.multi.delete(day);
     if (preselect && !available.includes(preselect)) {
       gone = preselect;
       d.single = null;
@@ -227,6 +247,7 @@ export function openBooking(preselect?: Iso): void {
       const r = await rpc<{ requested: number; days: Checked[] }>("vendor_request", { ...args(), p_note: d.note });
       busy(send, false, t("sendButton"));
       if (!r.ok) { msg.append(errorNote(r.code)); return; }
+      sent = true;
       invalidateCalendar();
       resultStage(r.data);
     });

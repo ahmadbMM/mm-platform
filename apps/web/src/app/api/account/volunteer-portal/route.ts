@@ -2,11 +2,14 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
 import { cookieValue } from "@/lib/live";
+import { withinLimit } from "@/lib/rate-limit";
 import { isStaging } from "@/lib/staging";
 
 // My Account's way to the volunteer portal (volunteer.micromobility.sa, apps/volunteers): a one-time code
 // (customer_handoff_create: two minutes, one use), traded there for the session. Signed out, or if the code cannot be made,
 // the portal still opens: its opportunities are for anyone, and it asks for a sign-in when one is needed.
+// A code is made only for this site's own link (a link on another site opens the portal with none: the browser says
+// where the visit came from, Sec-Fetch-Site), and within the account's requests a minute (lib/rate-limit.ts).
 export const dynamic = "force-dynamic";
 
 const PORTAL = "https://volunteer.micromobility.sa/";
@@ -31,6 +34,8 @@ export async function GET(req: Request) {
   const p = portal();
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s || !p.code) return away(p.to);
+  if (req.headers.get("sec-fetch-site") === "cross-site") return away(p.to);
+  if (!(await withinLimit(req, "account-check", undefined, s.id))) return away(p.to);
   const r = await rpcServer<string>("customer_handoff_create", { p_id: s.id, p_token: s.token });
   return away(typeof r.data === "string" && /^[0-9a-f]{48}$/.test(r.data) ? `${p.to}?signin=${r.data}` : p.to);
 }

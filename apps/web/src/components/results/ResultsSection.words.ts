@@ -87,9 +87,9 @@ export const RSEC_WORDS: Record<Locale, RsecWords> = {
     "40s": "40–49",
     "50p": "50+",
     ride1: "رحلة واحدة",
-    rides: "{0} رحلة",
+    rides: "{0} رحلة|{0} رحلات", // after "|": the form from 3 to 10 (lib/distance-board.ts figureText)
     sat1: "سبت واحد",
-    sats: "{0} سبت",
+    sats: "{0} سبت|{0} أيام سبت",
     nextKm: "{0} كم إضافية لتتجاوز المركز #{1}",
     nextRide1: "رحلة واحدة إضافية لتتجاوز المركز #{1}",
     nextRides: "{0} رحلات إضافية لتتجاوز المركز #{1}",

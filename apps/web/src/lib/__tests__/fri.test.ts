@@ -104,7 +104,7 @@ describe("the Friday Ride's kind", () => {
     expect(BIKE_KINDS.has("fri")).toBe(true);
     expect(rentsBikes("fri")).toBe(false);
     expect(EVENT_OF.fri).toBe("community");
-    expect(KIND_ORDER.at(-1)).toBe("fri");
+    expect(KIND_ORDER.indexOf("fri")).toBe(KIND_ORDER.indexOf("wed") + 1); // right after the Wednesday ride, as the booking app has it
     expect(hasKindArt("fri")).toBe(true); // speed lines in its tag's coral since 2026-12-10
     expect(MEMBERS_EYES.has("fri")).toBe(false);
     expect(FRI_TAG).toBe("tag_friday");

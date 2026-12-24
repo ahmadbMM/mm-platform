@@ -80,7 +80,7 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
   const fare = (t: string) => ctx.types.find((x) => x.type === t)?.price ?? (ctx.session.free || t === "Own" ? 0 : null);
   const errText = (e: EditError) =>
     e.field === "height" ? w.errHeight : e.field === "type" ? w.errType : e.field === "kids" ? fillN(w.errKids, KIDS_MAX_CM) : e.field === "name" ? w.errName
-      : e.field === "paid" ? w.errPaidType : e.field === "closed" ? w.typeClosed : e.field === "cap" ? fillN(w.capNote, ctx.acctCap) : "";
+      : e.field === "paid" ? w.errPaidType : e.field === "closed" ? w.typeClosed : e.field === "full" ? w.typeFull : e.field === "cap" ? fillN(w.capNote, ctx.acctCap) : "";
 
   async function save() {
     if (busy) return;
@@ -97,6 +97,7 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
     setBusy(false);
     if (a.ok) { setAgree(false); onDone(); return; }
     if (a.error === "changed") { onNote(w.changed); setErr({ msg: w.changed }); await reload(); return; }
+    if (a.moved) await reload(); // some riders' changes were saved before the refusal: the form shows the booking as it is now
     if (a.error === "waiver_outdated") setTimeout(() => { try { window.location.reload(); } catch { /* none */ } }, 2500);
     setErr({ msg: sayError(w, a, { members: mfWhen(a.detail, locale) }), i: a.i, field: a.error === "paid_type" || a.error === "own_full" || a.error === "type_closed" ? "t" : undefined });
   }

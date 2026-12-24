@@ -12,6 +12,8 @@ describe("normalizePhone, as the booking app reads a mobile", () => {
   it("drops direction marks from RTL contacts, reads Persian digits, and the trunk 0 after +966", () => {
     expect(normalizePhone("‪0551234567‬")).toBe("+966551234567");
     expect(normalizePhone("۰۵۵۱۲۳۴۵۶۷")).toBe("+966551234567");
+    expect(normalizePhone("０５５１２３４５６７")).toBe("+966551234567"); // full-width digits of a Japanese or Chinese keyboard (2026-12-24)
+    expect(normalizePhone("＋９６６ ５５１２３４５６７")).toBe("+966551234567");
     expect(normalizePhone("+966 055 123 4567")).toBe("+966551234567");
     expect(normalizePhone("00966 0551234567")).toBe("+966551234567");
     expect(normalizePhone("+966551234567")).toBe("+966551234567");
@@ -68,6 +70,18 @@ describe("the staff preview check", () => {
     expect(await isStaffToken("aaa.bbb.review1", down as unknown as typeof fetch, 0)).toBe(false);
     const up = vi.fn(async () => new Response("true", { status: 200, headers: { "content-type": "application/json" } }));
     expect(await isStaffToken("aaa.bbb.review1", up as unknown as typeof fetch, 1000)).toBe(true);
+    vi.unstubAllEnvs();
+  });
+  it("made-up tokens that fill the cache do not push out a staff member's answer", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    const yes = vi.fn(async () => new Response("true", { status: 200, headers: { "content-type": "application/json" } }));
+    expect(await isStaffToken("aaa.bbb.staff24", yes as unknown as typeof fetch, 2000)).toBe(true);
+    const no = vi.fn(async () => new Response("{}", { status: 401 }));
+    for (let i = 0; i < 520; i++) await isStaffToken(`aaa.bbb.fake${i}`, no as unknown as typeof fetch, 3000);
+    const never = vi.fn(async () => { throw new Error("asked again"); });
+    expect(await isStaffToken("aaa.bbb.staff24", never as unknown as typeof fetch, 4000)).toBe(true);
+    expect(never).not.toHaveBeenCalled();
     vi.unstubAllEnvs();
   });
 });

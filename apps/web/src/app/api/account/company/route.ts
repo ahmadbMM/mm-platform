@@ -1,11 +1,11 @@
 import { forVisitor, rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 
 // POST /api/account/company {code}: joins a company challenge by its code (the booking app's Account > Company challenge,
 // company_challenge_join of rentals 20261114082600). The database judges the code (unknown, ended, too many tries from
 // this network); the answer is {ok} or {ok: false, error: "code" | "ended" | "busy" | "signin" | "generic"}.
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const b = await bodyOf(req);
   const code = typeof b.code === "string" ? b.code.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12) : "";

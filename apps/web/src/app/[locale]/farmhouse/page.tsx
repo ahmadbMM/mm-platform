@@ -14,7 +14,9 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const tx = serverL(locale);
-  return pageMeta({ path: "/farmhouse", locale, noindex: true, title: tx("The Farmhouse Night | MicroMobility", "ليلة فارم هاوس | MicroMobility") });
+  return pageMeta({ path: "/farmhouse", locale, noindex: true, title: tx("The Farmhouse Night | MicroMobility", "ليلة فارم هاوس | MicroMobility"),
+    // a shared link's card says what the page is for, as the form page it replaced did
+    description: tx("Book your place at the Farmhouse Night with MicroMobility, with the code you were given.", "احجز مكانك في ليلة فارم هاوس مع MicroMobility بالرمز الذي حصلت عليه.") });
 }
 
 export default async function FarmhousePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

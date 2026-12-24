@@ -21,7 +21,7 @@ import { pageMeta } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(T, locale);
-  return pageMeta({ path: "/testimonials/write", locale, noindex: true, title: `${t.writeTitle} · Micromobility` });
+  return pageMeta({ path: "/testimonials/write", locale, noindex: true, title: `${t.writeTitle} · MicroMobility` });
 }
 
 export default async function TestimonialWritePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

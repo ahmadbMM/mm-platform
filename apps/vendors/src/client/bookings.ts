@@ -56,6 +56,12 @@ function section(main: HTMLElement, title: string, rows: Row[], empty: string): 
   return h("section", { "aria-labelledby": id }, h("h2", { id }, title), ul);
 }
 
+/** A card's button, told apart from the other cards' same-named ones by its date (the focus after its dialog, app.ts). */
+function keyed(btn: HTMLButtonElement, key: string): HTMLButtonElement {
+  btn.dataset.focusKey = key;
+  return btn;
+}
+
 function card(main: HTMLElement, r: Row): HTMLElement {
   const today = app.me!.today;
   const m = r.mine;
@@ -85,7 +91,7 @@ function card(main: HTMLElement, r: Row): HTMLElement {
     canRequest(role) ? feedbackBlock(main, r) : feedbackGiven(r),
     ridersSaid(r),
     cancellable(r.day, m, today) && canRequest(role)
-      ? h("div", { class: "actions" }, button(t("cancel"), { kind: "danger", small: true, onclick: () => cancelDialog(main, r) }))
+      ? h("div", { class: "actions" }, keyed(button(t("cancel"), { kind: "danger", small: true, onclick: () => cancelDialog(main, r) }), `cancel:${r.day}`))
       : null,
   );
 }
@@ -138,7 +144,7 @@ function feedbackBlock(main: HTMLElement, r: Row): HTMLElement | null {
   const today = app.me!.today;
   const after = () => { invalidateCalendar(); void renderBookings(main); };
   if (awaitsFeedback(r.day, r.mine, today)) {
-    return h("div", { class: "actions fb-ask" }, button(t("fbHowDidItGo"), { kind: "primary", icon: "star", onclick: () => openFeedback(r, after) }));
+    return h("div", { class: "actions fb-ask" }, keyed(button(t("fbHowDidItGo"), { kind: "primary", icon: "star", onclick: () => openFeedback(r, after) }), `fb:${r.day}`));
   }
   const f = feedbackOf(r.mine);
   if (!f) return null;
@@ -146,7 +152,7 @@ function feedbackBlock(main: HTMLElement, r: Row): HTMLElement | null {
     h("p", { class: "fb-rating" }, starRow(f.rating), h("span", {}, t("fbYourRating", { rating: ratingText(app.lang, f.rating) }))),
     f.turnout != null ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, t("fbRidersCame", { n: num(f.turnout, app.lang) }))) : null,
     feedbackOpen(r.day, r.mine, today)
-      ? h("div", { class: "actions" }, button(t("fbEdit"), { small: true, icon: "star", onclick: () => openFeedback(r, after) }))
+      ? h("div", { class: "actions" }, keyed(button(t("fbEdit"), { small: true, icon: "star", onclick: () => openFeedback(r, after) }), `fb:${r.day}`))
       : null);
 }
 

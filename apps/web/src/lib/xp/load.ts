@@ -92,8 +92,8 @@ async function read(locale: string): Promise<XpPage | null> {
   const now = riyadhClock(drawn);
   const viewer = { member, petromin, vlap, held, signedIn };
   const sessions = buildXpSessions({
-    sessions: all, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
-    venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية") },
+    sessions: all, others: rides?.others, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
+    venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") },
     circuitMap: site.contact.jccHref,
   });
   return { locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions };

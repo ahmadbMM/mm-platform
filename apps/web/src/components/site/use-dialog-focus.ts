@@ -33,3 +33,25 @@ export function useDialogFocus(box: RefObject<HTMLElement | null>, open: boolean
     };
   }, [box, open, first, back]);
 }
+
+/** The Tab loop alone, for a pop-up that moves the focus in and back itself (the booking steps' pop-ups): Tab and
+ *  Shift+Tab go round the box's own controls and never out to the page under the backdrop. Keys pressed outside the box
+ *  (a pop-up of its own above it, as the country search) are left alone. */
+export function useTabLoop(box: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const all = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((x) => x.getClientRects().length > 0);
+      if (!all.length) { e.preventDefault(); return; }
+      const at = document.activeElement;
+      if (at === (e.shiftKey ? all[0] : all[all.length - 1]) || at === el) {
+        e.preventDefault();
+        (e.shiftKey ? all[all.length - 1] : all[0]).focus();
+      }
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  }, [box]);
+}

@@ -3,6 +3,7 @@ import { sameOrigin } from "@/lib/account-core";
 import { sessionOf } from "@/lib/ask-server";
 import { withinLimit } from "@/lib/rate-limit";
 import { linkAsk, readClaim } from "@/lib/results";
+import { jsonBody } from "@/lib/capped-body";
 
 // Race results linked to the account (the user, 2026-12-06: "add a way to link each account with he's/she's ranking and
 // record from the list ... people can see their rankings and previous participations from their account page"; rentals
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   const s = sessionOf(req);
   if (!s) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const a = linkAsk(body);
   if (!a) return json({ ok: false, error: "invalid" }, 400);
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);

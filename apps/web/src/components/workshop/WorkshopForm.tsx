@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cleanName, nameOk, namePartsOk, normalizePhone, rpc } from "@/lib/rpc-client";
 import { dayOptions, riyadhClock, timesFor } from "@/lib/workshop-days";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
@@ -57,6 +57,19 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   // token through the site's server (/api/booking/promo, /api/booking/workshop), as the booking flow does
   const [promo, setPromo] = useState<{ code: string; kind: string; value: number; mine?: boolean } | null>(null);
   const [codeErr, setCodeErr] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  // The box a message is about is marked invalid, described by the message and takes the keyboard (LearnForm's way).
+  const errId = useId();
+  const fields = useRef<HTMLDivElement>(null);
+  const [bad, setBad] = useState<{ f: string } | null>(null);
+  useEffect(() => {
+    if (!bad) return;
+    const el = fields.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+    el?.scrollIntoView({ block: "center" });
+    el?.focus({ preventScroll: true });
+  }, [bad]);
+  const fail = (msg: string, f = "") => { setErr(msg); setBad(f ? { f } : null); };
+  const mark = (f: string) => (bad?.f === f ? { "aria-invalid": true as const, "aria-describedby": errId } : {});
   // The form gives way to its reference (and back again): focus follows, so it is not lost with
   // the button that was pressed.
   const doneBox = useRef<HTMLDivElement>(null);
@@ -104,7 +117,8 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   async function applyCode() {
     setCodeErr("");
     const v = codeIn.trim().replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
-    if (!v) return;
+    if (!v || codeBusy) return;
+    setCodeBusy(true);
     try {
       type Look = { ok: boolean; code?: string; kind?: string; value?: number; applies_to?: string | null; session_id?: string | null; ride_kind?: string | null; reason?: string };
       let r = await rpc<Look>("promo_lookup", { p_code: v });
@@ -112,6 +126,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       if (!r.ok && r.reason === "not_yours") {
         // a code that belongs to one account: asked again with the signed-in rider's own id and token (signed out: 401)
         const res = await fetch("/api/booking/promo", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: v }) });
+        if (res.status >= 500) throw new Error(`http ${res.status}`);
         const b = (await res.json().catch(() => null)) as Look | null;
         if (b?.ok === true) { r = b; mine = true; }
       }
@@ -120,7 +135,8 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       if (r.ok && r.code && (r.applies_to || r.session_id || r.ride_kind)) { setPromo(null); setCodeErr(t.errors.code); }
       else if (r.ok && r.code) setPromo({ code: r.code, kind: r.kind || "percent", value: Number(r.value) || 0, mine });
       else { setPromo(null); setCodeErr(t.codeBad); }
-    } catch { setCodeErr(t.codeBad); }
+    } catch { setCodeErr(t.codeFail); } // the lookup did not get through: not a verdict on the code
+    setCodeBusy(false);
   }
   const lanes: { id: Lane; label: string; sub: string }[] = [
     { id: "dropoff", label: t.dropoff, sub: t.dropoffSub },
@@ -129,19 +145,19 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   ];
 
   async function send() {
-    setErr("");
+    fail("");
     const nm = cleanName(name), ph = normalizePhone(phone);
-    if (!nameOk(nm)) return setErr(t.errors.name);
-    if (!namePartsOk(nm)) return setErr(t.errors.name_short); // every part two letters or more: "Ali K" is not a name
-    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return setErr(t.errors.phone);
-    if (!service) return setErr(t.errors.service);
-    if (!day) return setErr(t.errors.day);
+    if (!nameOk(nm)) return fail(t.errors.name, "name");
+    if (!namePartsOk(nm)) return fail(t.errors.name_short, "name"); // every part two letters or more: "Ali K" is not a name
+    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return fail(t.errors.phone, "phone");
+    if (!service) return fail(t.errors.service);
+    if (!day) return fail(t.errors.day);
     // The day and time are checked against the clock now, not when the page was made.
     const clock = later(riyadhClock(new Date()), now);
     if (clock !== now) setNow(clock);
-    if (!dayOptions(clock, p.days, p.fridayClosed, p.times, p.closeHour).includes(day)) { setDay(""); setTime(""); return setErr(t.errors.date); }
-    if (time && !timesFor(day, clock, p.times).includes(time)) { setTime(""); return setErr(t.errors.time); }
-    if (lane === "pickup" && !addr.trim()) return setErr(t.errors.pickup_address);
+    if (!dayOptions(clock, p.days, p.fridayClosed, p.times, p.closeHour).includes(day)) { setDay(""); setTime(""); return fail(t.errors.date); }
+    if (time && !timesFor(day, clock, p.times).includes(time)) { setTime(""); return fail(t.errors.time); }
+    if (lane === "pickup" && !addr.trim()) return fail(t.errors.pickup_address, "pickup_address");
     setBusy(true);
     try {
       type Sent = { ok: boolean; ref?: string; error?: string; repeat?: boolean };
@@ -157,7 +173,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       const r: Sent = promo?.mine
         ? ((await (await fetch("/api/booking/workshop", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(ask) })).json().catch(() => null)) as Sent | null) ?? { ok: false, error: "generic" }
         : await rpc<Sent>("workshop_request", ask);
-      if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) setErr(t.repeat(r.ref));
+      if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) fail(t.repeat(r.ref));
       else if (r.ok && r.ref) { shown.current.add(r.ref); setDone(r.ref); }
       else {
         // What the server refused is cleared, to be picked again: a day or time it no longer
@@ -166,10 +182,10 @@ export default function WorkshopForm(p: WorkshopFormProps) {
         if (r.error === "date") { setDay(""); setTime(""); }
         if (r.error === "time") setTime("");
         if (r.error === "code" || r.error === "code_bad") setPromo(null);
-        setErr(r.error === "code_bad" ? t.codeBad : t.errors[r.error || ""] || t.errors.generic);
+        fail(r.error === "code_bad" ? t.codeBad : t.errors[r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
       }
     } catch {
-      setErr(t.errors.generic);
+      fail(t.errors.generic);
     }
     setBusy(false);
   }
@@ -187,7 +203,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   }
 
   return (
-    <div className="ws-card">
+    <div ref={fields} className="ws-card">
       <h2 ref={formTitle} tabIndex={-1}>{p.formTitle}</h2>
       <p className="ws-sub">{p.formSub}</p>
 
@@ -201,7 +217,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
               </button>
             ))}
           </div>
-          {lane === "pickup" && <input className="ws-input" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.pickupAddr} aria-label={t.pickupAddr} maxLength={200} />}
+          {lane === "pickup" && <input className="ws-input" {...mark("pickup_address")} value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.pickupAddr} aria-label={t.pickupAddr} maxLength={200} />}
         </>
       )}
 
@@ -265,10 +281,10 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       )}
 
       <div className="ws-fields">
-        <input className="ws-input" value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
-        <input className="ws-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
-        <input className="ws-input" value={bike} onChange={(e) => setBike(e.target.value)} placeholder={t.bike} aria-label={t.bike} maxLength={80} />
-        <textarea className="ws-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t.notes} aria-label={t.notes} rows={3} maxLength={600} />
+        <input className="ws-input" {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
+        <input className="ws-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
+        <input className="ws-input" {...mark("bike")} value={bike} onChange={(e) => setBike(e.target.value)} placeholder={t.bike} aria-label={t.bike} maxLength={80} />
+        <textarea className="ws-input" {...mark("notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t.notes} aria-label={t.notes} rows={3} maxLength={600} />
       </div>
 
       {promo ? (
@@ -276,12 +292,12 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       ) : (
         <div className="ws-code">
           <input className="ws-input" value={codeIn} onChange={(e) => { setCodeIn(e.target.value); setCodeErr(""); }} placeholder={t.code} aria-label={t.code} dir="ltr" maxLength={40} autoCapitalize="characters" />
-          <button type="button" className="ws-btn ws-btn-line" onClick={applyCode} disabled={!codeIn.trim()}>{t.apply}</button>
+          <button type="button" className="ws-btn ws-btn-line" onClick={applyCode} disabled={!codeIn.trim() || codeBusy}>{t.apply}</button>
         </div>
       )}
       {codeErr && <p className="ws-err" role="alert">{codeErr}</p>}
       <div className="ws-total"><span>{t.total}</span><strong>{money(total)}</strong></div>
-      {err && <p className="ws-err" role="alert">{err}</p>}
+      {err && <p id={errId} className="ws-err" role="alert">{err}</p>}
       <button type="button" className="ws-btn ws-btn-green" onClick={send} disabled={busy}>{busy ? t.sending : t.send}</button>
     </div>
   );

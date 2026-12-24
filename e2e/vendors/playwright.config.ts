@@ -10,7 +10,9 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   workers: 1, // one stub database, with state
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: `http://localhost:${PORT}` },
+  // The portal registers a service worker (the page kept for a load without a connection): kept out of the way of
+  // page.route(), as in e2e/volunteers.
+  use: { baseURL: `http://localhost:${PORT}`, serviceWorkers: "block" },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "phone", use: { ...devices["Pixel 7"] } },

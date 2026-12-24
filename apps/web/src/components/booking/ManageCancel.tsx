@@ -27,7 +27,8 @@ export default function ManageCancel({ open, onClose, onDone, booking, count, al
   const [note, setNote] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const close = () => { setPick(null); setNote(""); setErr(""); onClose(); };
+  // while the cancel is on its way the dialog stays: its answer is acted on, and a refusal has to be seen
+  const close = () => { if (busy) return; setPick(null); setNote(""); setErr(""); onClose(); };
 
   async function go() {
     if (busy) return;
@@ -42,7 +43,7 @@ export default function ManageCancel({ open, onClose, onDone, booking, count, al
   }
 
   return (
-    <ManageDialog open={open} onClose={close} title={w.crTitle} closeLabel={w.close} className="mg-cr-dlg"
+    <ManageDialog open={open} onClose={close} title={w.crTitle} closeLabel={w.close} className="mg-cr-dlg" lock={busy}
       sub={<>
         {what && <p className="mg-cr-bk"><bdi>{what}</bdi>{who && <><br /><bdi className="mg-cr-who">{who}</bdi></>}</p>}
         {count > 1 && <p className="mg-sub">{fillN(noBike ? w.crPartySess : w.crParty, count)}</p>}
@@ -64,7 +65,7 @@ export default function ManageCancel({ open, onClose, onDone, booking, count, al
         <button type="button" className="mg-btn mg-red" disabled={busy} aria-busy={busy || undefined} onClick={go}>
           {allWl ? w.leaveWl : count > 1 ? fillN(w.cancelAll, count) : w.cancelOne}
         </button>
-        <button type="button" className="mg-btn" onClick={close}>{w.keep}</button>
+        <button type="button" className="mg-btn" disabled={busy} onClick={close}>{w.keep}</button>
       </div>
     </ManageDialog>
   );

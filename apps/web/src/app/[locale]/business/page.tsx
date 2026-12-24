@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("business");
   const b = resolvePage(businessSchema, content, asLocale(locale));
-  return pageMeta({ path: "/business", locale, title: `${S(b.hero.eyebrow)} · Micromobility`, description: S(b.hero.text), closed });
+  return pageMeta({ path: "/business", locale, title: `${S(b.hero.eyebrow)} · MicroMobility`, description: S(b.hero.text), closed, image: list(b.services.items).map((s) => S(s.image)).find(Boolean) }) // the first service's photo on a shared link;
 }
 
 export default async function BusinessPage({ params }: { params: Promise<{ locale: string }> }) {

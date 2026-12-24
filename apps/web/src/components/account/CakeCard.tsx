@@ -40,7 +40,8 @@ export default function CakeCard({ initial, name }: { initial: CakeAnswer; name:
     setUp(true); setErr(""); setBad(null); setOk(false);
     const r = await uploadCakePicture(file);
     setUp(false);
-    if ("pic" in r) return setV((x) => ({ ...x, choice: "pic", pic: r.pic }));
+    // the choice stays the rider's: Just my name tapped while the picture was on its way is not turned back
+    if ("pic" in r) return setV((x) => ({ ...x, pic: r.pic }));
     if (r.error === "signin") return window.location.reload();
     setErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? w.errRead : r.error === "busy" ? aw.errBusy : aw.errConn);
   }

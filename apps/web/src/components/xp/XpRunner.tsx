@@ -12,10 +12,12 @@ import { T as BOOK } from "@/components/experiences/Booking.text";
 import { nameTyped } from "@/lib/account-profile";
 import type { BookSession } from "@/lib/booking";
 import { RUN_KMS, RUN_MIN_AGE, isDefe, kindStep, runAgeOn, runNameParts, runShows, runnerCheck, type RunKm, type RunnerAccount, type RunnerField, type RunnerForm } from "@/lib/booking-kinds";
-import { EM_EMPTY, EM_RELS, emRead, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
+import { EM_EMPTY, EM_RELS, emRead, emSplit, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
+import { isRtl } from "@/i18n/locales";
 import { radioKey } from "@/lib/radio-keys";
 import { DobPick, KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
 import { xpKindsWords } from "./XpKinds.words";
+import { glide } from "@/lib/motion";
 
 // A run's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it (_runPanelHtml,
 // _runNext): the DEFE 5KM Run shows the runner's name, email and birth date filled in from the account, to keep or
@@ -26,6 +28,9 @@ import { xpKindsWords } from "./XpKinds.words";
 // through /api/account/emergency), then the review. Facts are labelled rows; nothing explains itself in a sentence.
 const LOOK: EmLook = { block: "xpb-k-em", head: "su-em-h", sub: "su-em-sub", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "" };
 const BLANK: EmFields = { ...EM_EMPTY };
+
+/** The account's contact as the boxes take it: its number under its own dial code (as the account's page splits it). */
+const emFill = (em: { name: string; phone: string; rel: string }): EmFields => ({ name: em.name, ...emSplit(em.phone), rel: (EM_RELS as readonly string[]).includes(em.rel) ? (em.rel as EmRel) : "" });
 
 type Load = { state: "loading" } | { state: "error" } | { state: "ready"; acct: RunnerAccount };
 
@@ -41,6 +46,7 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
   const tk = useLocalize(TICKET);
   const tx = useL();
   const w = xpKindsWords(locale);
+  const rtl = isRtl(locale);
   const su = signupWords(locale);
   const ew = emergencyWords(locale);
   const mine = !!sel && kindStep(sel) === "runner";
@@ -62,6 +68,8 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
       .then((r) => r.json())
       .then((b: { ok?: boolean; signedIn?: boolean; runner?: RunnerAccount }) => {
         if (!live) return;
+        // the sign-in ended (another device, a new password): the page is read again and asks for it, as the saves below do
+        if (b?.ok && b.signedIn === false) { window.location.reload(); return; }
         if (!b?.ok || !b.signedIn || !b.runner) { setLoad({ state: "error" }); return; }
         const a = b.runner, nm = runNameParts(a.name);
         setLoad({ state: "ready", acct: a });
@@ -90,7 +98,7 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
     setErr({ field, msg });
     requestAnimationFrame(() => {
       const el = document.getElementById(`xpb-run-${field}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView({ behavior: glide(), block: "center" });
       try { el?.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true }); } catch { /* stays */ }
     });
   };
@@ -108,7 +116,10 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
     if (form.em) {
       const r = emRead(form.em, acct.phone, "");
       if ("error" in r) { setEmErr({ error: r.error, which: 1 }); say("em", ""); return; }
-      if (!acct.em || r.contact.name !== acct.em.name || r.contact.phone !== acct.em.phone || r.contact.rel !== acct.em.rel) emNew = form.em;
+      // boxes left as Change filled them save nothing (a number stored in another shape is never written back changed)
+      const was = acct.em ? emFill(acct.em) : null;
+      const same = !!was && form.em.name === was.name && form.em.cc === was.cc && form.em.phone === was.phone && form.em.rel === was.rel;
+      if (!same && (!acct.em || r.contact.name !== acct.em.name || r.contact.phone !== acct.em.phone || r.contact.rel !== acct.em.rel)) emNew = form.em;
     }
     const changes = checked.changes;
     const after = () => {
@@ -177,7 +188,7 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
           <div className="bk-field" id="xpb-run-km">
             <span className="bk-label" id="xpb-run-km-l">{w.distance}</span>
             <div className="bk-types xpb-k-two" role="radiogroup" aria-labelledby="xpb-run-km-l"
-              onKeyDown={(e) => { const v = Number(radioKey(e, false)?.dataset.km); if (v === 3 || v === 5) set({ km: v }); }}>
+              onKeyDown={(e) => { const v = Number(radioKey(e, rtl)?.dataset.km); if (v === 3 || v === 5) set({ km: v }); }}>
               {RUN_KMS.map((k, n) => (
                 <span key={k} className={`bk-pick solo${form.km === k ? " on" : ""}`}>
                   <button type="button" className={`bk-pill${form.km === k ? " on" : ""}`} role="radio" aria-checked={form.km === k} tabIndex={(form.km ? form.km === k : n === 0) ? 0 : -1} data-km={k} onClick={() => set({ km: k })}>
@@ -230,7 +241,7 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
             <p className="sx6-fact xpb-k-emfact"><span className="sx6-fact-k">{ew.title}</span>
               <span className="sx6-fact-v xpb-k-emv"><span>{acct.em.name}</span><span>{(EM_RELS as readonly string[]).includes(acct.em.rel) ? ew.rel[acct.em.rel as EmRel] : acct.em.rel} · <bdi dir="ltr">{acct.em.phone}</bdi></span></span>
               <button type="button" className="bk-change" aria-label={`${t.change} · ${ew.title}`} disabled={busy}
-                onClick={() => set({ em: { name: acct.em!.name, cc: "+966", phone: acct.em!.phone, rel: (EM_RELS as readonly string[]).includes(acct.em!.rel) ? (acct.em!.rel as EmRel) : "" } })}>{t.change}</button></p>
+                onClick={() => set({ em: emFill(acct.em!) })}>{t.change}</button></p>
           )}
           {emErr && !form.em && <p className="bk-ferr" role="alert">{emMessage(ew, emErr.error)}</p>}
         </div>

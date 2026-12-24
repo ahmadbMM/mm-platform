@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { walletPayBody } from "@/lib/wallet";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/wallet-pay {ids, on}: the Wallet switch on a ticket (WalletPay). On pays what the balance can of the
 // rider's own bookings (customer_wallet_pay), off gives it back (customer_wallet_release, rentals 20261103140000), with
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = walletPayBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>(b.on ? "customer_wallet_pay" : "customer_wallet_release", { p_id: acct.id, p_token: acct.token, p_booking_ids: b.ids });

@@ -6,6 +6,8 @@
    website say it). */
 var FORM_T = {
  "ar": {
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور",
   "Dismiss": "إغلاق",
   "MicroMobility · Jeddah": "MicroMobility · جدة",
   "Reserve": "احجز",
@@ -94,6 +96,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "يمكن أن يحتوي الاسم على حروف ومسافات ونقاط فقط.",
   "An account with this email already exists. Sign in to book with it.": "يوجد حساب بهذا البريد الإلكتروني. سجّل الدخول لتحجز به.",
   "An account with this mobile number already exists. Sign in to book with it.": "يوجد حساب برقم الجوال هذا. سجّل الدخول لتحجز به.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "يوجد حساب بهذا البريد الإلكتروني أو برقم الجوال هذا. سجّل الدخول لتحجز به.",
   "Write your first and last name in full, not initials": "اكتب اسمك الأول واسم العائلة كاملين، لا الأحرف الأولى فقط",
   "Enter a valid mobile number": "أدخل رقم جوال صحيحًا",
   "Enter your height in cm (100 to 250)": "أدخل طولك بالسنتيمتر (من 100 إلى 250)",
@@ -155,6 +158,8 @@ var FORM_T = {
   "Language": "اللغة"
  },
  "id": {
+  "Show password": "Tampilkan kata sandi",
+  "Hide password": "Sembunyikan kata sandi",
   "Dismiss": "Tutup",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Pesan",
@@ -243,6 +248,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "Nama hanya boleh berisi huruf, spasi, dan titik.",
   "An account with this email already exists. Sign in to book with it.": "Sudah ada akun dengan email ini. Masuk untuk memesan dengan akun tersebut.",
   "An account with this mobile number already exists. Sign in to book with it.": "Sudah ada akun dengan nomor ponsel ini. Masuk untuk memesan dengan akun tersebut.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "Sudah ada akun dengan email atau nomor ponsel ini. Masuk untuk memesan dengan akun tersebut.",
   "Write your first and last name in full, not initials": "Tulis nama depan dan nama belakang Anda secara lengkap, bukan inisial",
   "Enter a valid mobile number": "Masukkan nomor ponsel yang valid",
   "Enter your height in cm (100 to 250)": "Masukkan tinggi badan Anda dalam cm (100 hingga 250)",
@@ -304,6 +310,8 @@ var FORM_T = {
   "Locker changed": "Loker diganti"
  },
  "ms": {
+  "Show password": "Tunjukkan kata laluan",
+  "Hide password": "Sembunyikan kata laluan",
   "Dismiss": "Tutup",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Tempah",
@@ -392,6 +400,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "Nama hanya boleh mengandungi huruf, ruang dan titik.",
   "An account with this email already exists. Sign in to book with it.": "Akaun dengan e-mel ini sudah wujud. Log masuk untuk menempah dengannya.",
   "An account with this mobile number already exists. Sign in to book with it.": "Akaun dengan nombor telefon ini sudah wujud. Log masuk untuk menempah dengannya.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "Akaun dengan e-mel atau nombor telefon ini sudah wujud. Log masuk untuk menempah dengannya.",
   "Write your first and last name in full, not initials": "Tulis nama pertama dan nama akhir anda dengan penuh, bukan inisial",
   "Enter a valid mobile number": "Masukkan nombor telefon yang sah",
   "Enter your height in cm (100 to 250)": "Masukkan ketinggian anda dalam cm (100 hingga 250)",
@@ -453,6 +462,8 @@ var FORM_T = {
   "Locker changed": "Loker ditukar"
  },
  "de": {
+  "Show password": "Passwort anzeigen",
+  "Hide password": "Passwort verbergen",
   "Dismiss": "Schließen",
   "MicroMobility · Jeddah": "MicroMobility · Dschidda",
   "Reserve": "Reservieren",
@@ -541,6 +552,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "Namen dürfen nur Buchstaben, Leerzeichen und Punkte enthalten.",
   "An account with this email already exists. Sign in to book with it.": "Mit dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an, um damit zu buchen.",
   "An account with this mobile number already exists. Sign in to book with it.": "Mit dieser Handynummer gibt es schon ein Konto. Melde dich an, um damit zu buchen.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "Mit dieser E-Mail-Adresse oder Handynummer gibt es schon ein Konto. Melde dich an, um damit zu buchen.",
   "Write your first and last name in full, not initials": "Schreib Vor- und Nachnamen vollständig aus, keine Initialen",
   "Enter a valid mobile number": "Gib eine gültige Handynummer ein",
   "Enter your height in cm (100 to 250)": "Gib deine Körpergröße in cm ein (100 bis 250)",
@@ -602,6 +614,8 @@ var FORM_T = {
   "Locker changed": "Schließfach geändert"
  },
  "es": {
+  "Show password": "Mostrar contraseña",
+  "Hide password": "Ocultar contraseña",
   "Dismiss": "Cerrar",
   "MicroMobility · Jeddah": "MicroMobility · Yeda",
   "Reserve": "Reserva",
@@ -690,6 +704,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "El nombre solo puede contener letras, espacios y puntos.",
   "An account with this email already exists. Sign in to book with it.": "Ya existe una cuenta con este correo. Inicia sesión para reservar con ella.",
   "An account with this mobile number already exists. Sign in to book with it.": "Ya existe una cuenta con este número de móvil. Inicia sesión para reservar con ella.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "Ya existe una cuenta con este correo o este número de móvil. Inicia sesión para reservar con ella.",
   "Write your first and last name in full, not initials": "Escribe tu nombre y apellido completos, no solo las iniciales",
   "Enter a valid mobile number": "Introduce un número de móvil válido",
   "Enter your height in cm (100 to 250)": "Introduce tu estatura en cm (de 100 a 250)",
@@ -751,6 +766,8 @@ var FORM_T = {
   "Locker changed": "Taquilla cambiada"
  },
  "fr": {
+  "Show password": "Afficher le mot de passe",
+  "Hide password": "Masquer le mot de passe",
   "Dismiss": "Fermer",
   "MicroMobility · Jeddah": "MicroMobility · Djeddah",
   "Reserve": "Réservez",
@@ -839,6 +856,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "Le nom ne peut contenir que des lettres, des espaces et des points.",
   "An account with this email already exists. Sign in to book with it.": "Un compte existe déjà avec cet e-mail. Connectez-vous pour réserver avec ce compte.",
   "An account with this mobile number already exists. Sign in to book with it.": "Un compte existe déjà avec ce numéro de mobile. Connectez-vous pour réserver avec ce compte.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "Un compte existe déjà avec cet e-mail ou ce numéro de mobile. Connectez-vous pour réserver avec ce compte.",
   "Write your first and last name in full, not initials": "Écrivez votre prénom et votre nom en entier, pas seulement les initiales",
   "Enter a valid mobile number": "Saisissez un numéro de mobile valide",
   "Enter your height in cm (100 to 250)": "Saisissez votre taille en cm (de 100 à 250)",
@@ -900,6 +918,8 @@ var FORM_T = {
   "Locker changed": "Casier changé"
  },
  "pt": {
+  "Show password": "Mostrar senha",
+  "Hide password": "Ocultar senha",
   "Dismiss": "Fechar",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Reserve",
@@ -988,6 +1008,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "O nome só pode conter letras, espaços e pontos.",
   "An account with this email already exists. Sign in to book with it.": "Já existe uma conta com este e-mail. Entre para reservar com ela.",
   "An account with this mobile number already exists. Sign in to book with it.": "Já existe uma conta com este número de celular. Entre para reservar com ela.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "Já existe uma conta com este e-mail ou número de celular. Entre para reservar com ela.",
   "Write your first and last name in full, not initials": "Escreva seu nome e sobrenome por extenso, não só as iniciais",
   "Enter a valid mobile number": "Informe um número de celular válido",
   "Enter your height in cm (100 to 250)": "Informe sua altura em cm (de 100 a 250)",
@@ -1049,6 +1070,8 @@ var FORM_T = {
   "Locker changed": "Cacifo mudado"
  },
  "tl": {
+  "Show password": "Ipakita ang password",
+  "Hide password": "Itago ang password",
   "Dismiss": "Isara",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Mag-reserve",
@@ -1137,6 +1160,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "Mga titik, espasyo at tuldok lamang ang puwede sa pangalan.",
   "An account with this email already exists. Sign in to book with it.": "May account na gamit ang email na ito. Mag-sign in para mag-book gamit ito.",
   "An account with this mobile number already exists. Sign in to book with it.": "May account na gamit ang mobile number na ito. Mag-sign in para mag-book gamit ito.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "May account na gamit ang email o mobile number na ito. Mag-sign in para mag-book gamit ito.",
   "Write your first and last name in full, not initials": "Isulat nang buo ang iyong pangalan at apelyido, hindi inisyal",
   "Enter a valid mobile number": "Maglagay ng tamang numero ng mobile",
   "Enter your height in cm (100 to 250)": "Ilagay ang iyong taas sa cm (100 hanggang 250)",
@@ -1198,6 +1222,8 @@ var FORM_T = {
   "Locker changed": "Napalitan ang locker"
  },
  "ru": {
+  "Show password": "Показать пароль",
+  "Hide password": "Скрыть пароль",
   "Dismiss": "Закрыть",
   "MicroMobility · Jeddah": "MicroMobility · Джидда",
   "Reserve": "Забронировать",
@@ -1286,6 +1312,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "Имя может содержать только буквы, пробелы и точки.",
   "An account with this email already exists. Sign in to book with it.": "Аккаунт с этой эл. почтой уже существует. Войдите в него, чтобы забронировать.",
   "An account with this mobile number already exists. Sign in to book with it.": "Аккаунт с этим номером мобильного уже существует. Войдите в него, чтобы забронировать.",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "Аккаунт с этой электронной почтой или номером мобильного уже существует. Войдите в него, чтобы забронировать.",
   "Write your first and last name in full, not initials": "Напишите имя и фамилию полностью, а не инициалы",
   "Enter a valid mobile number": "Введите корректный номер мобильного",
   "Enter your height in cm (100 to 250)": "Укажите свой рост в см (от 100 до 250)",
@@ -1347,6 +1374,8 @@ var FORM_T = {
   "Locker changed": "Шкафчик изменён"
  },
  "ur": {
+  "Show password": "پاس ورڈ دکھائیں",
+  "Hide password": "پاس ورڈ چھپائیں",
   "Dismiss": "بند کریں",
   "MicroMobility · Jeddah": "MicroMobility · جدہ",
   "Reserve": "بک کریں",
@@ -1435,6 +1464,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "نام میں صرف حروف، خالی جگہ اور نقطے (.) ہو سکتے ہیں۔",
   "An account with this email already exists. Sign in to book with it.": "اس ای میل سے ایک اکاؤنٹ پہلے سے موجود ہے۔ اسی سے بک کرنے کے لیے سائن اِن کریں۔",
   "An account with this mobile number already exists. Sign in to book with it.": "اس موبائل نمبر سے ایک اکاؤنٹ پہلے سے موجود ہے۔ اسی سے بک کرنے کے لیے سائن اِن کریں۔",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "اس ای میل یا موبائل نمبر سے ایک اکاؤنٹ پہلے سے موجود ہے۔ اسی سے بک کرنے کے لیے سائن اِن کریں۔",
   "Write your first and last name in full, not initials": "اپنا پہلا اور آخری نام پورا لکھیں، صرف ابتدائی حروف نہیں",
   "Enter a valid mobile number": "درست موبائل نمبر درج کریں",
   "Enter your height in cm (100 to 250)": "اپنا قد سینٹی میٹر میں درج کریں (100 سے 250 تک)",
@@ -1496,6 +1526,8 @@ var FORM_T = {
   "Locker changed": "لاکر تبدیل ہو گیا"
  },
  "hi": {
+  "Show password": "पासवर्ड दिखाएँ",
+  "Hide password": "पासवर्ड छिपाएँ",
   "Dismiss": "बंद करें",
   "MicroMobility · Jeddah": "MicroMobility · जेद्दाह",
   "Reserve": "बुक करें",
@@ -1584,6 +1616,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "नाम में केवल अक्षर, रिक्त स्थान और बिंदु (.) हो सकते हैं।",
   "An account with this email already exists. Sign in to book with it.": "इस ईमेल से एक खाता पहले से मौजूद है। उसी से बुक करने के लिए साइन इन करें।",
   "An account with this mobile number already exists. Sign in to book with it.": "इस मोबाइल नंबर से एक खाता पहले से मौजूद है। उसी से बुक करने के लिए साइन इन करें।",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "इस ईमेल या मोबाइल नंबर से एक खाता पहले से मौजूद है। उसी से बुक करने के लिए साइन इन करें।",
   "Write your first and last name in full, not initials": "अपना पहला और अंतिम नाम पूरा लिखें, सिर्फ़ आद्याक्षर नहीं",
   "Enter a valid mobile number": "सही मोबाइल नंबर दर्ज करें",
   "Enter your height in cm (100 to 250)": "अपनी लंबाई सेमी में दर्ज करें (100 से 250)",
@@ -1645,6 +1678,8 @@ var FORM_T = {
   "Locker changed": "लॉकर बदल गया"
  },
  "ne": {
+  "Show password": "पासवर्ड देखाउनुहोस्",
+  "Hide password": "पासवर्ड लुकाउनुहोस्",
   "Dismiss": "बन्द गर्नुहोस्",
   "MicroMobility · Jeddah": "MicroMobility · जेद्दा",
   "Reserve": "बुक गर्नुहोस्",
@@ -1733,6 +1768,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "नाममा अक्षर, खाली ठाउँ र बिन्दु (.) मात्र हुन सक्छन्।",
   "An account with this email already exists. Sign in to book with it.": "यो इमेलबाट पहिले नै खाता छ। त्यसैबाट बुक गर्न साइन इन गर्नुहोस्।",
   "An account with this mobile number already exists. Sign in to book with it.": "यो मोबाइल नम्बरबाट पहिले नै खाता छ। त्यसैबाट बुक गर्न साइन इन गर्नुहोस्।",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "यो इमेल वा मोबाइल नम्बरबाट पहिले नै खाता छ। त्यसैबाट बुक गर्न साइन इन गर्नुहोस्।",
   "Write your first and last name in full, not initials": "आफ्नो नाम र थर पूरा लेख्नुहोस्, छोटकरी अक्षर होइन",
   "Enter a valid mobile number": "मान्य मोबाइल नम्बर लेख्नुहोस्",
   "Enter your height in cm (100 to 250)": "आफ्नो उचाइ सेमीमा लेख्नुहोस् (100 देखि 250)",
@@ -1794,6 +1830,8 @@ var FORM_T = {
   "Locker changed": "लकर बदलियो"
  },
  "bn": {
+  "Show password": "পাসওয়ার্ড দেখান",
+  "Hide password": "পাসওয়ার্ড লুকান",
   "Dismiss": "বন্ধ করুন",
   "MicroMobility · Jeddah": "MicroMobility · জেদ্দা",
   "Reserve": "বুক করুন",
@@ -1882,6 +1920,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "নামে শুধু অক্ষর, ফাঁকা জায়গা ও বিন্দু (.) থাকতে পারে।",
   "An account with this email already exists. Sign in to book with it.": "এই ইমেইল দিয়ে আগেই একটি অ্যাকাউন্ট আছে। সেটি দিয়ে বুক করতে সাইন ইন করুন।",
   "An account with this mobile number already exists. Sign in to book with it.": "এই মোবাইল নম্বর দিয়ে আগেই একটি অ্যাকাউন্ট আছে। সেটি দিয়ে বুক করতে সাইন ইন করুন।",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "এই ইমেইল বা মোবাইল নম্বর দিয়ে আগেই একটি অ্যাকাউন্ট আছে। সেটি দিয়ে বুক করতে সাইন ইন করুন।",
   "Write your first and last name in full, not initials": "প্রথম ও শেষ নাম পুরোটা লিখুন, শুধু আদ্যক্ষর নয়",
   "Enter a valid mobile number": "একটি সঠিক মোবাইল নম্বর লিখুন",
   "Enter your height in cm (100 to 250)": "আপনার উচ্চতা সেমিতে লিখুন (100 থেকে 250)",
@@ -1943,6 +1982,8 @@ var FORM_T = {
   "Locker changed": "লকার বদলানো হয়েছে"
  },
  "zh": {
+  "Show password": "显示密码",
+  "Hide password": "隐藏密码",
   "Dismiss": "关闭",
   "MicroMobility · Jeddah": "MicroMobility · 吉达",
   "Reserve": "预订",
@@ -2031,6 +2072,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "姓名只能包含文字、空格和句点。",
   "An account with this email already exists. Sign in to book with it.": "该邮箱已注册账户。请登录后用该账户预订。",
   "An account with this mobile number already exists. Sign in to book with it.": "该手机号已注册账户。请登录后用该账户预订。",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "该邮箱或手机号已注册账户。请登录后用该账户预订。",
   "Write your first and last name in full, not initials": "请完整填写名和姓，不要只写首字母",
   "Enter a valid mobile number": "请输入有效的手机号",
   "Enter your height in cm (100 to 250)": "请输入您的身高（厘米，100 到 250）",
@@ -2092,6 +2134,8 @@ var FORM_T = {
   "Locker changed": "储物柜已更换"
  },
  "ja": {
+  "Show password": "パスワードを表示",
+  "Hide password": "パスワードを隠す",
   "Dismiss": "閉じる",
   "MicroMobility · Jeddah": "MicroMobility · ジェッダ",
   "Reserve": "予約する",
@@ -2180,6 +2224,7 @@ var FORM_T = {
   "Names can only contain letters, spaces and periods.": "名前に使えるのは、文字、スペース、ピリオドのみです。",
   "An account with this email already exists. Sign in to book with it.": "このメールアドレスのアカウントはすでにあります。ログインして、そのアカウントで予約してください。",
   "An account with this mobile number already exists. Sign in to book with it.": "この携帯電話番号のアカウントはすでにあります。ログインして、そのアカウントで予約してください。",
+  "An account with this email or mobile number already exists. Sign in to book with it.": "このメールアドレスまたは携帯電話番号のアカウントはすでにあります。ログインして、そのアカウントで予約してください。",
   "Write your first and last name in full, not initials": "姓と名はイニシャルではなく、省略せずに入力してください",
   "Enter a valid mobile number": "有効な携帯電話番号を入力してください",
   "Enter your height in cm (100 to 250)": "身長をcmで入力してください（100〜250）",

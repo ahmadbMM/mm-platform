@@ -83,7 +83,10 @@ self.addEventListener("fetch", (e) => {
       if (res.ok && !res.redirected) e.waitUntil(cache.put(req, res.clone()).catch(() => undefined));
       return res;
     } catch (err) {
-      const hit = await cache.match(req);
+      // offline: this release's copy, else the one the release before kept (its cache lives until the next release). A
+      // new release starts with the shell alone, so the first offline open after it had no words or font of the
+      // volunteer's language although the older cache still held them.
+      const hit = (await cache.match(req)) || (await caches.match(req));
       if (hit) return hit;
       throw err;
     }
@@ -114,7 +117,11 @@ self.addEventListener("notificationclick", (e) => {
   } catch { /* the Updates page */ }
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
     for (const w of wins) {
-      if ("focus" in w) {
+      // the portal's own page only: never the certificate's window (opened blank and written into), which a tap would
+      // have replaced with the portal
+      let own = false;
+      try { const at = new URL(w.url); own = at.origin === self.location.origin && at.pathname === "/"; } catch { own = false; }
+      if (own && "focus" in w) {
         let nav = null;
         try { nav = w.navigate ? w.navigate(target) : null; } catch { nav = null; }
         return Promise.resolve(nav).then((r) => (r || w).focus(), () => self.clients.openWindow(target));

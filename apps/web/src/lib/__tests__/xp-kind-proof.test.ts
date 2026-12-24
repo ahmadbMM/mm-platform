@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TmCard } from "../testimonials";
-import { quotesOf, ratingOf, XP_QUOTE_MAX } from "../xp/kind-proof";
+import { quotesOf, ratingMinOf, ratingOf, ratingsAfter, XP_QUOTE_MAX } from "../xp/kind-proof";
 
 // The proof a kind's page shows (lib/xp/kind-proof.ts; the owner's picks XD05-D and XF10): the kind's own average only
 // once enough ratings stand behind it, and riders' published words with nothing of who wrote them.
@@ -16,6 +16,20 @@ describe("a kind's average (xp_kind_ratings)", () => {
   });
   it("is nothing for an answer that is not the function's", () => {
     for (const bad of [null, undefined, {}, "x", [{ kind: "jcc", avg: 9, enough: true }], [{ kind: "jcc", avg: "x", enough: true }], [null]]) expect(ratingOf(bad, "jcc")).toBeNull();
+  });
+});
+
+describe("a ratings read that failed", () => {
+  const held = [{ kind: "jcc", avg: 4.8, enough: true }];
+  it("reads as none only when the database has no such function; any other refusal keeps the copy held", () => {
+    expect(ratingsAfter({ status: 404, code: "PGRST202" }, held)).toEqual([]);
+    expect(ratingsAfter({ status: 404 }, held)).toEqual([]);
+    for (const status of [401, 403, 408, 429, 500, 503, 0]) expect(ratingsAfter({ status, code: "" }, held), String(status)).toBe(held);
+    expect(ratingsAfter({ status: 429 }, null)).toBeNull();
+  });
+  it("sends staff's fewest ratings only as a whole number from 5 to 1000", () => {
+    expect([5, 20, 50, 1000].map(ratingMinOf)).toEqual([5, 20, 50, 1000]);
+    for (const bad of [0, 4, 1001, 7.5, NaN, "30", null, undefined]) expect(ratingMinOf(bad), String(bad)).toBe(20);
   });
 });
 

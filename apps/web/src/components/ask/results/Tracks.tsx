@@ -5,7 +5,7 @@ import { radar } from "@/lib/ask-charts";
 import { onColor, ramp } from "@/lib/ask-look";
 import type { AskWords } from "../Ask.text";
 import { Total } from "./Total";
-import { Legend, sortRows, useTween } from "./parts";
+import { Legend, sortRows, spokenCount, useTween } from "./parts";
 import { cssVars, type ResultProps } from "./types";
 
 // Scales, four ways. Tracks: each statement's average on a track from the lowest mark to the highest, with how many
@@ -14,12 +14,13 @@ import { cssVars, type ResultProps } from "./types";
 // cell darker the more people gave that mark. Every one says its numbers in words: a hidden list, a key, or the table
 // itself.
 
-/** What a screen reader reads of a scales chart: each statement, its average, and how many gave each mark. */
-function Spoken({ rows, min, t, locale }: { rows: ScaleRow[]; min: number; t: AskWords; locale: string }) {
+/** What a screen reader reads of a scales chart: each statement, its average, and how many gave each mark (on a
+ *  rider's page: what share of them, never how many). */
+function Spoken({ rows, min, t, locale, screen }: { rows: ScaleRow[]; min: number; t: AskWords; locale: string; screen: boolean }) {
   return (
     <ul className="mm-sr">
       {rows.map((r) => (
-        <li key={r.id}><span dir="auto">{r.label}</span>: {r.avg === null ? "" : `${t.average(askNum(r.avg, locale))}; `}{r.dist.map((count, i) => `${min + i}: ${count}`).join(", ")}</li>
+        <li key={r.id}><span dir="auto">{r.label}</span>: {r.avg === null ? "" : `${t.average(askNum(r.avg, locale))}; `}{r.dist.map((count, i) => `${min + i}: ${spokenCount(count, r.dist.reduce((a, b) => a + b, 0), screen, locale)}`).join(", ")}</li>
       ))}
     </ul>
   );
@@ -50,7 +51,7 @@ export function ScaleTracks({ q, result, locale, t, look, screen }: ResultProps)
             <Ends min={min} max={max} lo={lo} hi={hi} />
             <span className="ask-dist" data-wide={r.dist.length > 7 ? "" : undefined}>
               {r.dist.map((count, i) => (
-                <span key={i} className="ask-dist-col" title={`${min + i}: ${count}`}>
+                <span key={i} className="ask-dist-col" title={`${min + i}: ${spokenCount(count, r.dist.reduce((a, b) => a + b, 0), screen, locale)}`}>
                   <span className="ask-dist-bar" style={cssVars({ "--ask-h": r.most ? count / r.most : 0 })} data-none={count ? undefined : ""} />
                   <span className="ask-dist-mark">{min + i}</span>
                 </span>
@@ -59,7 +60,7 @@ export function ScaleTracks({ q, result, locale, t, look, screen }: ResultProps)
           </li>
         ))}
       </ul>
-      <Spoken rows={rows} min={min} t={t} locale={locale} />
+      <Spoken rows={rows} min={min} t={t} locale={locale} screen={screen} />
     </>
   );
 }
@@ -98,7 +99,7 @@ export function ScaleRadar(p: ResultProps) {
           <Ends min={min} max={max} lo={lo} hi={hi} />
         </div>
       </div>
-      <Spoken rows={rows} min={min} t={t} locale={locale} />
+      <Spoken rows={rows} min={min} t={t} locale={locale} screen={screen} />
     </>
   );
 }
@@ -132,7 +133,7 @@ export function ScaleStacked({ q, result, locale, t, look, screen, colors }: Res
                   const share = all ? count / all : 0;
                   const said = look.values === "none" ? "" : look.values === "count" ? String(count) : `${Math.round(share * 100)}%`;
                   return (
-                    <span key={i} className="ask-seg" title={`${min + i}: ${count}`} data-none={count ? undefined : ""} style={{ flexGrow: Math.round(share * 1000), background: steps[i], color: onColor(steps[i]) }}>
+                    <span key={i} className="ask-seg" title={`${min + i}: ${spokenCount(count, all, screen, locale)}`} data-none={count ? undefined : ""} style={{ flexGrow: Math.round(share * 1000), background: steps[i], color: onColor(steps[i]) }}>
                       {share >= 0.1 && said && <span className="mm-lat">{said}</span>}
                     </span>
                   );
@@ -142,7 +143,7 @@ export function ScaleStacked({ q, result, locale, t, look, screen, colors }: Res
           );
         })}
       </ul>
-      <Spoken rows={rows} min={min} t={t} locale={locale} />
+      <Spoken rows={rows} min={min} t={t} locale={locale} screen={screen} />
     </>
   );
 }
@@ -175,7 +176,8 @@ export function ScaleHeat({ q, result, locale, t, look, screen, colors }: Result
                   <th scope="row"><span dir="auto">{r.label}</span>{r.avg !== null && look.values !== "none" && <span className="ask-heat-avg">{t.average(askNum(r.avg, locale))}</span>}</th>
                   {r.dist.map((count, i) => {
                     const fill = count && most ? steps[Math.min(4, Math.max(0, Math.ceil((count / most) * 5) - 1))] : null;
-                    const said = look.values === "percent" ? `${Math.round((all ? count / all : 0) * 100)}%` : String(count);
+                    // a rider's page says shares, also to a screen reader when the look hides the numbers
+                    const said = look.values === "percent" || !screen ? `${Math.round((all ? count / all : 0) * 100)}%` : String(count);
                     return (
                       <td key={i} className="mm-lat" style={fill ? { background: fill, color: onColor(fill) } : undefined} data-none={count ? undefined : ""}>
                         {look.values === "none" ? <span className="mm-sr">{said}</span> : said}

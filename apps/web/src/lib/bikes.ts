@@ -12,7 +12,7 @@ import { filled } from "./filled";
 const PUBLIC_COLS = [
   "name", "size", "type", "status", "brand", "model", "groupset", "speeds",
   "colors", "color_names", "frame_type", "bike_number", "in_service_date", "rental_price",
-  "retired_date", "photo", "last_serviced_at", "wheel_size", "brake_type", "weight_kg",
+  "retired_date", "photo", "last_serviced_at", "wheel_size", "brake_type", "weight_kg", "counts_as",
 ].join(",");
 
 export type BikeRow = {
@@ -23,6 +23,8 @@ export type BikeRow = {
   rental_price: number | null;
   photo: string | null; last_serviced_at: string | null; wheel_size: string | null;
   brake_type: string | null; weight_kg: number | null;
+  /** A Gravel bike staff count as Road or Hybrid (bikes.counts_as, 2026-12-08): it is booked and charged as that type. */
+  counts_as?: string | null;
 };
 
 /** The five states the page can render. `hold` covers maintenance and retirement alike. */
@@ -149,7 +151,9 @@ export function priceForType(type: string, fares: Fares = APP_FARE_LIST): number
  * a bike rack, and a number assembled from a default is a guess wearing a price tag.
  */
 export function ridePrice(row: BikeRow, fares: Fares = APP_FARE_LIST): number | null {
-  const type = String(row.type ?? "").trim();
+  // a Gravel bike counted as Road or Hybrid is charged that type's fare (the booking app's _bkSlotType, priceForBike)
+  const own = String(row.type ?? "").trim(), as = String(row.counts_as ?? "").trim();
+  const type = own === "Gravel" && (as === "Road" || as === "Hybrid") ? as : own;
   if (TYPE_RATED.has(type)) return priceForType(type, fares);   // the app ignores rental_price for these
   if (typeof row.rental_price === "number") return row.rental_price > 0 ? row.rental_price : null;
   return priceForType(type, fares);

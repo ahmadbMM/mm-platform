@@ -1,3 +1,4 @@
+import { readCapped } from "@/lib/capped-body";
 import { sameOrigin } from "@/lib/account-core";
 import { withinLimit } from "@/lib/rate-limit";
 
@@ -13,7 +14,10 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return new Response(null, { status: 403 });
   if (!(await withinLimit(req, "log-error"))) return new Response(null, { status: 429, headers: { "cache-control": "no-store" } });
   let b: Record<string, unknown> = {};
-  try { b = JSON.parse((await req.text()).slice(0, 4000)) as Record<string, unknown>; } catch { return new Response(null, { status: 400 }); }
+  // a report is short: the body is read 16 KB at most (lib/capped-body.ts), never whole
+  const raw = await readCapped(req, 16_384);
+  if (!raw) return new Response(null, { status: 413 });
+  try { b = JSON.parse(new TextDecoder().decode(raw).slice(0, 4000)) as Record<string, unknown>; } catch { return new Response(null, { status: 400 }); }
   // a body of null, a number or a list is not a report (null threw below, a 500)
   if (!b || typeof b !== "object" || Array.isArray(b)) return new Response(null, { status: 400 });
   console.error(JSON.stringify({

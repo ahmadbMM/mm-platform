@@ -20,7 +20,7 @@
 
 /* one post */
 .rs-post { display: flex; flex-direction: column; gap: 12px; }
-.rs-photo { display: block; width: 100%; max-height: 520px; object-fit: contain; border-radius: 14px; background: #f1eee6; }
+.rs-photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 520px; object-fit: contain; border-radius: 14px; background: #f1eee6; }
 .rs-ev { margin: 0; display: flex; align-items: flex-start; gap: 8px; color: #077a4b; font-weight: 700; font-size: 14px; line-height: 1.45; }
 .rs-ev svg { flex: none; margin-top: 2px; }
 .rs-mem { color: #57605a; font-weight: 600; }
@@ -81,7 +81,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 /* the search */
 .rs-search { position: relative; display: flex; align-items: center; }
 .rs-search svg { position: absolute; inset-inline-start: 14px; color: #57605a; pointer-events: none; }
-.rs-search input { inline-size: 100%; box-sizing: border-box; min-height: 50px; padding-block: 0; padding-inline: 44px 14px; border-radius: 14px; border: 1px solid rgba(0, 0, 0, .18); background: #fff; color: #1a1919; font: inherit; font-size: 16px; }
+.rs-search input { inline-size: 100%; box-sizing: border-box; min-height: 50px; padding-block: 0; padding-inline: 44px 14px; border-radius: 14px; border: 1px solid #7d857f; background: #fff; color: #1a1919; font: inherit; font-size: 16px; }
 .rs-search input:focus-visible { outline: 2px solid #077a4b; outline-offset: 1px; border-color: #077a4b; }
 
 /* the contests and the filters */
@@ -115,7 +115,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; }
 .rs-seg button { min-height: 36px; padding: 0 13px; border: 0; border-radius: 999px; background: transparent; font-weight: 700; font-size: 13.5px; color: #2e352f; }
 .rs-seg button[aria-pressed="true"] { background: #1a1919; color: #fbf9f4; }
-.rs-sel select { min-height: 42px; padding-inline: 12px 30px; border-radius: 999px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; color: #1a1919; font: inherit; font-weight: 700; font-size: 13.5px; }
+.rs-sel select { min-height: 42px; padding-inline: 12px 30px; border-radius: 999px; border: 1px solid #7d857f; background: #fff; color: #1a1919; font: inherit; font-weight: 700; font-size: 13.5px; }
 .rs-count { margin: 0; color: #57605a; font-size: 14px; font-weight: 600; }
 
 /* the podium: the first in the middle on a wide screen */
@@ -305,9 +305,13 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rsa-you { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 16px 18px; background: #fff; border: 1px dashed rgba(7, 122, 75, .45); border-radius: 16px; }
 .rsa-you p { margin: 4px 0 0; color: #4a4843; font-size: 14px; }
 .rsa-go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #077a4b; color: #fbf9f4; font-weight: 700; text-decoration: none; }
+.mm-site a.rsa-go { color: #fbf9f4; } /* .mm-site a { color: inherit } outranks the one class above */
 .rsa-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .rsa-note { margin: 0; color: #57605a; font-size: 14px; }
 .rsa-link { color: #077a4b; font-weight: 700; }
+/* links inside the page: `.mm-site a` (site.css) would take their green, and the one inside a sentence its only mark */
+.mm-site a.rs-back, .mm-site a.rs-org, .mm-site a.rsa-link { color: #077a4b; }
+.mm-site a.rsa-link { text-decoration: underline; }
 .rsa .rsm { margin-block-end: 0; }
 .rsa .rsm-h { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: 0; }
 
@@ -337,7 +341,9 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 @media (min-width: 640px) { .rs-menus { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .rs-menu { display: grid; gap: 3px; min-width: 0; }
 .rs-menu span { font-size: 12px; font-weight: 700; color: #57605a; }
-.rs-menu select { inline-size: 100%; min-width: 0; min-height: 42px; padding-inline: 12px 28px; border-radius: 12px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; color: #1a1919; font: inherit; font-weight: 700; font-size: 14px; text-overflow: ellipsis; }
+.rs-menu select { inline-size: 100%; min-width: 0; min-height: 42px; padding-inline: 12px 28px; border-radius: 12px; border: 1px solid #7d857f; background: #fff; color: #1a1919; font: inherit; font-weight: 700; font-size: 14px; text-overflow: ellipsis; }
+/* 16px on a touch screen, or iOS zooms the page when one of the pickers is tapped */
+@media (pointer: coarse) { .rs-sel select, .rs-menu select { font-size: 16px; } }
 .rs-menu select:focus-visible, .rs-stabs button:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .rs-stabs { margin: 0 0 14px; }
 .rs-stabs button { font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; }
@@ -346,7 +352,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-narrow { margin-block-start: 12px; font-size: 14px; }
 
 /* the top of a race */
-.rs-banner { max-height: 340px; object-fit: cover; }
+.rs-banner { aspect-ratio: 16 / 9; max-height: 340px; object-fit: cover; }
 .rs-top { display: flex; align-items: flex-start; gap: 10px; }
 .rs-page .rs-top h1 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .rs-star-top { flex: none; border: 1px solid rgba(0, 0, 0, .14); background: #fff; }
@@ -357,7 +363,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 
 /* the board's top, the further filters, Compare */
 .rs-pn > .rs-podium, .rs-pn > .rs-search { margin-block-end: 12px; }
-.rs-tm input, .rs-rg input { min-height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(0, 0, 0, .14); background: #fff; color: #1a1919; font: inherit; font-size: 16px; }
+.rs-tm input, .rs-rg input { min-height: 42px; box-sizing: border-box; padding: 0 12px; border-radius: 12px; border: 1px solid #7d857f; background: #fff; color: #1a1919; font: inherit; font-size: 16px; }
 .rs-tm input { flex: 1 1 160px; min-width: 0; }
 .rs-rg { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: #57605a; }
 .rs-rg input { inline-size: 96px; font-variant-numeric: tabular-nums; }

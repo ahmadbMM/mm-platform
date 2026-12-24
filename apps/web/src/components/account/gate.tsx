@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import SignIn from "@/components/account/SignIn";
 import SignOut from "@/components/account/SignOut";
 import { decodeSession } from "@/lib/account-core";
-import { HANDOFF_COOKIE, accountLabel, sessionProfile } from "@/lib/handoff";
+import { HANDOFF_COOKIE, accountLabel, accountName, sessionProfile } from "@/lib/handoff";
 import { fill } from "@/lib/fill";
 import type { L } from "@/i18n/tx";
 
@@ -40,7 +40,7 @@ export async function signedOutView(o: { tx: L; locale: string; expired: boolean
       <div className="ac">
         <section className="ac-card" aria-labelledby="ac-ho-h">
           <img src="/site/logo-dark.png" alt="Micromobility" className="ac-logo" />
-          <h1 id="ac-ho-h">{fill(tx("Sign in as {name}?", "تسجيل الدخول باسم {name}؟"), { name: offered.name || offered.email || offered.phone })}</h1>
+          <h1 id="ac-ho-h">{fill(tx("Sign in as {name}?", "تسجيل الدخول باسم {name}؟"), { name: accountName(offered) })}</h1>
           <p className="ac-text">{fill(tx("This link signs this site in as {who}. Continue only if this is your account.", "يسجّل هذا الرابط الدخول إلى هذا الموقع باسم {who}. تابع فقط إن كان هذا حسابك."), { who: accountLabel(offered) })}</p>
           <form method="post" action="/api/account/handoff" className="ac-ho-btns">
             <button type="submit" name="do" value="switch" className="ac-go">{tx("Continue", "متابعة")}</button>
@@ -83,8 +83,8 @@ export async function handoffNotice(o: { tx: L; acct: { id: string; name: string
           { current: accountLabel(acct), next: accountLabel(handed) })}
         </p>
         <form method="post" action="/api/account/handoff" className="ac-ho-btns">
-          <button type="submit" name="do" value="switch" className="ac-go">{fill(tx("Switch to {name}", "التبديل إلى {name}"), { name: handed.name || handed.email || handed.phone })}</button>
-          <button type="submit" name="do" value="stay" className="ac-out">{fill(tx("Stay signed in as {name}", "البقاء مسجّلاً باسم {name}"), { name: acct.name || acct.email || acct.phone })}</button>
+          <button type="submit" name="do" value="switch" className="ac-go">{fill(tx("Switch to {name}", "التبديل إلى {name}"), { name: accountName(handed) })}</button>
+          <button type="submit" name="do" value="stay" className="ac-out">{fill(tx("Stay signed in as {name}", "البقاء مسجّلاً باسم {name}"), { name: accountName(acct) })}</button>
         </form>
       </section>
     );

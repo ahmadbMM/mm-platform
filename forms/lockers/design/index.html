@@ -118,8 +118,8 @@
           <p class="lead" data-t="This is the account you book rides with in the MicroMobility app. You sign in with your email or mobile number and your password.">This is the account you book rides with in the MicroMobility app. You sign in with your email or mobile number and your password.</p>
           <div id="f-name" class="field">
             <div class="name-row">
-              <span class="name-part"><label for="first" data-site="firstName">First Name</label><input id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
-              <span class="name-part"><label for="last" data-site="lastName">Last Name</label><input id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
+              <span class="name-part"><label for="first" data-site="firstName">First Name</label><input id="first" enterkeyhint="next" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
+              <span class="name-part"><label for="last" data-site="lastName">Last Name</label><input id="last" enterkeyhint="next" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -134,7 +134,7 @@
           </div>
           <div id="f-email" class="field">
             <label for="email" data-t="Email address">Email address</label>
-            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
+            <input id="email" enterkeyhint="next" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
             <button type="button" id="email-fix" class="fix" hidden></button>
@@ -147,31 +147,26 @@
                 <select id="cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
               </label>
-              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
+              <input id="phone" enterkeyhint="next" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
           <div id="f-pwd" class="field">
             <label for="pwd" data-site="authPassword">Password</label>
-            <input id="pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr">
+            <div class="pw-wrap" dir="ltr"><input id="pwd" enterkeyhint="next" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="pwd"></button></div>
             <p class="hint" data-site="fixPwHint">At least 8 characters, with an uppercase letter and a number.</p>
-            <p class="err" aria-live="polite"></p>
-          </div>
-          <div id="f-pwd2" class="field">
-            <label for="pwd2" data-site="authConfirmPassword">Confirm Password</label>
-            <input id="pwd2" name="password2" type="password" autocomplete="new-password" maxlength="72" dir="ltr">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-height" class="field">
             <label for="height" data-t="Height in cm">Height in cm</label>
-            <input id="height" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
+            <input id="height" enterkeyhint="next" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
           <div id="em-slot"></div>
           <div id="f-ack" class="field consent">
-            <div id="ack" class="tick" role="checkbox" aria-checked="false" aria-required="true" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" id="ack-lbl"></span></div>
+            <div class="tick-row"><div id="ack" class="tick" role="checkbox" aria-checked="false" aria-required="true" aria-labelledby="ack-lbl" tabindex="0"><span class="tick-box" aria-hidden="true"></span></div><span class="tick-lbl" id="ack-lbl"></span></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-news" class="field consent">
@@ -189,12 +184,12 @@
           <p class="lead" data-t="Sign in with the account you use in the MicroMobility app.">Sign in with the account you use in the MicroMobility app.</p>
           <div id="f-ident" class="field">
             <label for="ident" data-site="authIdentifier">Email or phone</label>
-            <input id="ident" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254">
+            <input id="ident" enterkeyhint="next" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-spwd" class="field">
             <label for="spwd" data-site="authPassword">Password</label>
-            <input id="spwd" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr">
+            <div class="pw-wrap" dir="ltr"><input id="spwd" enterkeyhint="go" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="spwd"></button></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="si-temp" class="notice" hidden>

@@ -6,5 +6,15 @@ import type { MouseEvent } from "react";
 export function onBackdrop(e: MouseEvent<HTMLDialogElement>): boolean {
   if (e.target !== e.currentTarget) return false;
   const r = e.currentTarget.getBoundingClientRect();
-  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  const out = (x: number, y: number) => x < r.left || x > r.right || y < r.top || y > r.bottom;
+  // The press began there too: a drag that selects the text of a field and is let go outside the box is a click on the
+  // dialog itself, and closing on it lost everything typed (full review 2026-12-24).
+  if (press && (press.target !== e.currentTarget || !out(press.x, press.y))) return false;
+  return out(e.clientX, e.clientY);
+}
+
+/** Where the last press began (its target and point), heard before any dialog's click. */
+let press: { target: EventTarget | null; x: number; y: number } | null = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (e) => { press = { target: e.target, x: e.clientX, y: e.clientY }; }, true);
 }

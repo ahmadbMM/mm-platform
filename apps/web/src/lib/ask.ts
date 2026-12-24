@@ -275,6 +275,9 @@ export type AskResults = "live" | "answered" | "closed" | "staff";
 export type AskQuestion = {
   id: number; pos: number; kind: string; title_en: string; title_ar: string; help_en: string; help_ar: string; image: string | null;
   config: Record<string, unknown>; moderated: boolean; results: AskResults; open: boolean; reveal: boolean; started_at: string | null; look: Look;
+  /** The question's change stamp, where the database sends one (ask_page and ask_live both): a poll whose stamp differs
+   *  means staff edited the question, and the page is read again. */
+  rev?: string;
 };
 /** `score`: a quiz answer's points (0 for a wrong one), null for every other kind. The page says it only once staff
  *  reveal the question (lib/ask-pace.ts). */
@@ -283,7 +286,7 @@ export type AskStats = { answers: number; people: number };
 /** ask_live's full answer (and `live` inside ask_page and ask_screen). */
 export type AskLive = {
   ver: number; state: "ok" | "closed"; open: boolean; pace: "self" | "live"; current_q: number | null; round: number;
-  q: Record<string, { open: boolean; reveal: boolean; started_at: string | null }>;
+  q: Record<string, { open: boolean; reveal: boolean; started_at: string | null; rev?: string }>;
   results: Record<string, unknown>;
   stats: AskStats | null;
   /** The database's own time when it answered: a quiz clock counts against it, never the device's. */
@@ -324,6 +327,7 @@ function questionOf(raw: unknown): AskQuestion | null {
     // a rule these pages do not know hides the results, as "staff" does
     results: RESULTS.includes(str(q.results)) ? (q.results as AskResults) : "staff",
     open: q.open !== false, reveal: q.reveal === true, started_at: when(q.started_at), look: lookOf(q.look),
+    ...(str(q.rev) ? { rev: str(q.rev) } : {}),
   };
 }
 
@@ -344,7 +348,7 @@ function liveOf(raw: unknown): AskLive | null {
   const q: AskLive["q"] = {};
   for (const [id, v] of Object.entries(obj(l.q) ?? {})) {
     const o = obj(v);
-    if (o) q[id] = { open: o.open !== false, reveal: o.reveal === true, started_at: when(o.started_at) };
+    if (o) q[id] = { open: o.open !== false, reveal: o.reveal === true, started_at: when(o.started_at), ...(str(o.rev) ? { rev: str(o.rev) } : {}) };
   }
   const stats = obj(l.stats);
   const reactions: AskLive["reactions"] = {};
@@ -457,10 +461,16 @@ export function applyLive(full: AskFull, live: AskLive): { full: AskFull; reload
   // any question no result comes with (its results kept for staff): its right answer is only in the question as the
   // page reads it again (_ask_public_q leaves it out until the reveal), never in a poll (bug hunt 2026-11-18)
   const revealed = full.questions.some((q) => !q.reveal && live.q[String(q.id)]?.reveal === true && (isQuiz(q.kind) || live.results[String(q.id)] == null));
-  const reload = Object.keys(live.q).some((id) => !held.has(id)) || live.round !== full.page.round || revealed;
+  // ... or deleted a question the page holds (the poll lists every question the page read lists, by the same rule, so one
+  // it no longer names is gone: its form took answers nobody could send), or edited one (its change stamp differs, where
+  // the database sends one)
+  const gone = full.questions.some((q) => !live.q[String(q.id)]);
+  const edited = full.questions.some((q) => { const now = live.q[String(q.id)]; return !!now && !!now.rev && !!q.rev && now.rev !== q.rev; });
+  const reload = Object.keys(live.q).some((id) => !held.has(id)) || live.round !== full.page.round || revealed || gone || edited;
   const questions = full.questions.map((q) => {
     const now = live.q[String(q.id)];
-    return now && (now.open !== q.open || now.reveal !== q.reveal || now.started_at !== q.started_at) ? { ...q, ...now } : q;
+    // the stamp stays the page's own until the page is read again: the reload is asked on every poll until it lands
+    return now && (now.open !== q.open || now.reveal !== q.reveal || now.started_at !== q.started_at) ? { ...q, open: now.open, reveal: now.reveal, started_at: now.started_at } : q;
   });
   return { full: { ...full, questions, live, page: { ...full.page, open: live.open && live.state === "ok", current_q: live.current_q, pace: live.pace } }, reload, revealed };
 }

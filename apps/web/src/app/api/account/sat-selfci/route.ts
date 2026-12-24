@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { selfCiAnswer, selfCiBody } from "@/lib/sat-selfci";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/sat-selfci {booking, code, lat, lng, acc}: self check-in on a Saturday ride's ticket (TicketCard,
 // TicketSelfCheckIn; the booking app's _sr3mGo, 2026-12-13), through customer_sat_selfci (rentals migration 20261213220000)
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = selfCiBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("customer_sat_selfci", {

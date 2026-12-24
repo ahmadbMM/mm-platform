@@ -8,8 +8,10 @@
   var RIDER_SHORT = "Write the rider's name in full, not initials";
   // A word with fewer than two letters (its marks count, as Hindi and Bengali vowel signs do). A
   // period ends a word as a space does: "Md. Rahman" is fine, "M. Rahman" is an initial.
+  // A word in Chinese characters, kana or Hangul may be one character: a family name often is.
+  var ONE_CHAR_OK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
   function nameShort(v) {
-    return String(v || "").split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2; });
+    return String(v || "").split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); });
   }
   /* Ride waiver (owner, 2026-10-03): nobody registers or saves an edit without agreeing to it.
      Title and text are the booking app's (micromobilityrentals app.src.html waiverTitle/waiverBody and
@@ -43,16 +45,23 @@
   /* The page loads no script from elsewhere (no supabase-js): the calls the form makes are plain POSTs to the database's
      /rest/v1/rpc, answered as supabase-js answered them ({data, error}, a refusal's code and message as PostgREST sends
      them, a network failure as an error, never thrown). */
+  // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
+  // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
+  // booking on the next try: rider_register and petromin_guest_book update it).
+  var RPC_WAIT = 20000;
   function rpcFetch(fn, args) {
-    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) })
+    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
+    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; };
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
         return res.text().then(function (txt) {
+          clearTimeout(timer);
           var body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
           if (res.ok) return { data: body, error: null, status: res.status };
           var err = body && typeof body === "object" ? body : { message: String(body || res.statusText) };
           return { data: null, error: { message: err.message || res.statusText, code: err.code || String(res.status), details: err.details || null, hint: err.hint || null }, status: res.status };
-        });
-      }, function (e) { return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; });
+        }, lost);
+      }, lost);
   }
   function sbClient() { if (!_sb) _sb = { rpc: rpcFetch }; return _sb; }
   // A call the database does not know yet (its migration not applied): 404, PGRST202.
@@ -128,14 +137,29 @@
 
   /* The second step checks what rider_register checks, so Continue says it there and then: a badge of the characters
      the database takes (letters, digits, space . _ / # ’ -, at least one letter or digit), a name of two words, none
-     of them an initial, and a number of 8 to 15 digits with its country code (the database's +E.164 rule). The third
+     of them an initial, and a number of 9 to 15 digits with its country code (9 is the fewest Find my booking, Edit and Cancel can prove a booking with). The third
      checks every companion, the fourth the two boxes. */
   var BADGE_OK = /^[A-Za-z0-9 ._\/#’-]{1,40}$/;
+  // The phone box takes every calling code the account step does (the booking site's list), not the design's 29 alone:
+  // each new code once in COUNTRIES (what a typed + code and a saved number are matched against), each country a row
+  // of the picker, the Gulf first and the rest A to Z as before.
+  (function () {
+    var haveCode = {}, haveRow = {}, rest = COUNTRIES.slice(6);
+    COUNTRIES.forEach(function (x) { haveCode[x[1]] = 1; haveRow[x[0] + x[1]] = 1; });
+    ACCT.COUNTRY_CODES.forEach(function (x) {
+      var code = x[0].slice(1), row = [x[1], code];
+      if (!/^\d{1,4}$/.test(code) || haveRow[x[1] + code]) return;
+      haveRow[x[1] + code] = 1; rest.push(row);
+      if (!haveCode[code]) { haveCode[code] = 1; COUNTRIES.push(row); }
+    });
+    CC_SHOWN = COUNTRIES.slice(0, 6).concat(rest.concat([COUNTRIES[0]]).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; }));
+    var was = cc.value; fillCC(cc); if (was) cc.value = was;
+  })();
   var _phoneValidDesign = phoneValid;
   phoneValid = function () {
     if (!_phoneValidDesign()) return false;
     var all = (cc.value + nationalDigits()).length;
-    return cc.value === "966" || (all >= 8 && all <= 15);
+    return cc.value === "966" || (all >= 9 && all <= 15);
   };
   var _validatePaneDesign = validatePane;
   validatePane = function (p) {
@@ -217,8 +241,15 @@
     try {
       var r = await sbClient().rpc("rider_sessions", { p_source: SOURCE });
       if (r.error) throw r.error;
-      if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setSessions(Array.isArray(r.data) ? r.data : []); }
-    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setSessions([]); showBanner("Could not reach the server"); } }
+      if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setNights(Array.isArray(r.data) ? r.data : []); }
+    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner("Could not reach the server"); } }
+  }
+  // An edit keeps its booking's night while it is the one picked, though the calendar did not answer or no longer lists
+  // it (collect() then takes the night from the booking): the list alone would unpick it and send the rider to step 1.
+  function setNights(list) {
+    var keep = editing && editing.session && editing.session.id === selectedSession ? selectedSession : null;
+    setSessions(list);
+    if (keep && !selectedSession) selectedSession = keep;
   }
   // The night step asks the calendar again when the last ask got no answer (a weak signal at boot).
   stepHooks.push(function (n) { if (paneAt(n) === "session" && sessionsFailed && !sessionsLoading) loadSessions(); });
@@ -443,15 +474,18 @@
   /* What each kind of ticket adds: Dukan's employee and a guest see the bike they asked for; a guest the fare paid at
      the desk and, on a full night, the booking's status (a status word only, never a place in the line). A guest's
      booking made on the old page has no account behind it: it can be cancelled here, not changed. */
+  // A guest waiting for a place has no place to save: no wallet pass and no calendar reminder (as the booking app).
+  function waitlisted(d) { return !!d && kindOfRecord(d) === "guest" && d.status === "waitlist"; }
   function paintBooking(d) {
     var k = kindOfRecord(d), ty = d && (d.type === "Hybrid" || d.type === "Mountain" || d.type === "Road") ? d.type : "";
     $("#tk-type").hidden = k === "emp" || !ty; if (ty) $("#tk-type-value").textContent = t(ty);
     var fare = k === "guest" && priced(d);
     $("#tk-price").hidden = !fare; $("#tk-price-value").innerHTML = fare ? priceHtml(d.price) : "";
-    var wl = k === "guest" && !!d && d.status === "waitlist", h = $("#success .title");
+    var wl = waitlisted(d), h = $("#success .title");
     h.setAttribute("data-t", wl ? "You're on the waitlist" : "You are registered"); render(h);
     $("#result").hidden = wl;
     $("#tk-status").hidden = !wl;
+    $("#calendar").hidden = wl;
     $("#edit").hidden = k === "guest" && !!d && d.account === false;
   }
   // The night's facts on the ticket: when bikes are handed out, where, and the way there (the circuit's map link).
@@ -676,7 +710,9 @@
     showSuccess(pick); // the phone's confirmation now (saved as it), the one before it kept
   });
   function startAnother() {
-    if (!current) return;
+    // While Edit is asking the server for the booking, a fresh form is not opened: the answer would fill it with
+    // that booking and make it an edit.
+    if (!current || editAsking) return;
     editing = null; another = true;
     guestForget(); // the next person signs in for themselves
     prefill({}); setSubmitLabels(false);
@@ -803,13 +839,15 @@
      are handed out. Neither needs an email or a text. */
   var APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   var walletOff = false;
-  function paintWallet() { $("#wallet").hidden = !APPLE || walletOff || !current; }
+  function paintWallet() { $("#wallet").hidden = !APPLE || walletOff || !current || waitlisted(current); }
   $("#wallet").addEventListener("click", async function () {
-    var btn = this; if (!current || btn.disabled) return;
+    var btn = this; if (!current || btn.disabled || waitlisted(current)) return;
     btn.disabled = true;
     try {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
-      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      // No pass route on this host (501, or a 404 that is not the route's own JSON answer) is not a missing booking.
+      var noRoute = res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "");
+      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
@@ -820,7 +858,7 @@
   function icsText(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
   function icsTime(iso) { return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
   $("#calendar").addEventListener("click", function () {
-    var d = current, s = d && d.session; if (!s || !s.start) return;
+    var d = current, s = d && d.session; if (!s || !s.start || waitlisted(d)) return;
     var from = collectIso(s) || s.start, to = s.end || new Date(new Date(s.start).getTime() + 2 * 3600000).toISOString();
     var k = kindOfRecord(d), dk = k === "dukan";
     var title = t(FORM_TITLE[k] || FORM_TITLE.emp) + " · " + d.bookingNo;
@@ -1049,6 +1087,8 @@
       if ((d.error === "rider_name_chars" || d.error === "rider_name_short") && companions[ri]) { goStep(stepOf("bike")); openRider(ri, true, { field: "name", msg: (short || d.error === "rider_name_short") ? RIDER_SHORT : NAME_CHARS }); return; }
       if ((d.error === "rider_name" || d.error === "rider_height" || d.error === "rider_type") && companions[ri]) { goStep(stepOf("bike")); openRider(ri, true); return; }
       if (d.error === "duplicate" && !dukan) { goStep(stepOf("details")); setError("f-badge", true, "This badge is already registered for that session"); focusInvalid(); return; }
+      // Dukan's registrations are told apart by the mobile (no badge): the number already has one that night.
+      if (d.error === "duplicate" && dukan) { goStep(stepOf("details")); setError("f-phone", true, "This mobile number is already registered for that session"); focusInvalid(); return; }
       if (FIELD_ERR[d.error] && !(dukan && d.error === "badge")) {
         goStep(stepOf(FIELD_PANE[d.error]) || 1);
         setError("f-" + d.error, true, FIELD_ERR[d.error]);

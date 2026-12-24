@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { normalizePhone, rpcResult } from "@/lib/rpc-client";
+import { rpcResult } from "@/lib/rpc-client";
 import {
-  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier,
-  type AccountFields, type Gender, type Heard, type LearnFields, type LearnerFields, type LearnPayload, type LearnProblem,
+  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, emailMeant, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier, typedPhone,
+  type AccountError, type AccountFields, type Gender, type Heard, type LearnFields, type LearnerFields, type LearnPayload, type LearnProblem,
 } from "@/lib/learn";
 import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
 import { useLocalize } from "@/i18n/TxProvider";
@@ -12,14 +12,17 @@ import NoticeLink from "@/components/privacy/NoticeLink";
 import ChangePassword, { type PwdLook } from "@/components/account/ChangePassword";
 import PasswordBox from "@/components/account/PasswordBox";
 import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/account/Turnstile";
+import { enterNext } from "@/components/account/enter-next";
+import DialSelect from "@/components/account/DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "@/components/account/EmergencyFields";
 import AnswerList from "@/components/account/AnswerList";
 import { EM_EMPTY, emAbsent, emReadBoth, emRefusal, emState, type EmContact, type EmFields } from "@/lib/emergency";
 import { accountPlan, sameAsHeld } from "@/lib/account-step";
 import { emergencyWords } from "@/components/account/Emergency.words";
+import { signupWords } from "@/components/account/Signup.words";
 import LearnClosed from "./LearnClosed";
 import LearnTrack from "./LearnTrack";
-import { openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
+import { isTrackToken, openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
 import { fmtDayDate } from "@/lib/tickets";
 import { latinDigits } from "@/lib/ask";
 import { AR_F, T } from "./LearnForm.text";
@@ -97,7 +100,9 @@ const FIELD_OF: Record<string, string> = { learner_who: "who", learner_name: "na
   level: "level", whatsapp: "whatsapp", birth_date: "birth", birth_young: "birth", gender: "gender", nationality: "nationality", height: "height",
   instagram: "instagram", linkedin: "linkedin", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
 const EMPTY: LearnerFields = { who: "", name: "", age: "", gender: "", height: "", level: "" };
-const NO_ACCOUNT: AccountFields = { first: "", last: "", gender: "", email: "", phone: "", password: "", height: "", privacy: false, news: false };
+const NO_ACCOUNT: AccountFields = { first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", height: "", privacy: false, news: false };
+// The box each of the sign-up step's problems sits under.
+const ACCT_BOX = (e: AccountError) => (e === "password_common" ? "password" : e);
 // Where the Privacy Notice's name goes in the translated sentence (LearnForm.text.ts, privacy).
 const SLOT = "\u0000";
 // A range as the box's hint, kept left to right in Arabic and Urdu too ("3–17", never "17–3").
@@ -129,6 +134,11 @@ export default function LearnForm(p: LearnFormProps) {
   // next press of Create account saves only those (the account exists - making it again would only
   // say the email is taken).
   const made = useRef<{ id: string; token: string; name: string; email: string; phone: string; gender: Gender; height: number } | null>(null);
+  // While it waits, the account's own boxes are kept as they were sent: an edit there would change nothing on the
+  // account that exists (the emergency contact, the notice and ride news are still to be saved, and stay open).
+  const [kept, setKept] = useState(false);
+  // The account step 2 was last filled for: another account's answers never stay in its boxes.
+  const lastId = useRef<string | null>(null);
   // The emergency contact: the two contacts as typed, the problem on show (under its box), whether
   // step 2 asks for it (a signed-in account without one, or one the account step could not save) and
   // whether the database takes a second one.
@@ -152,7 +162,7 @@ export default function LearnForm(p: LearnFormProps) {
   const held = useRef<Record<string, unknown>>({});
   const [ack, setAck] = useState(false);
   const ackBox = useRef<HTMLInputElement>(null);
-  const [f, setF] = useState<Form>({ learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", heard: "", notes: "", waSame: "", whatsapp: "" });
+  const [f, setF] = useState<Form>({ learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" });
   // The date of birth as three pickers; the form holds it as YYYY-MM-DD once all three are chosen.
   const [bd, setBd] = useState({ d: "", m: "", y: "" });
   // The Arabic speaks to no one gender until the person's own is known (neutral wording), then to a woman in the
@@ -167,8 +177,13 @@ export default function LearnForm(p: LearnFormProps) {
   // The one message on show; a learner's carries their card's place (from 0), and `field` names the box it is about.
   const [err, setErr] = useState<{ text: string; index?: number; field?: string } | null>(null);
   const errId = `${id}err`;
+  // The sign-up step's problems, every wrong box at once with its message under it (as /signup; SignupForm.tsx).
+  const [probs, setProbs] = useState<AccountError[]>([]);
+  const probAt = (field: string) => probs.find((x) => ACCT_BOX(x) === field);
   // The box the message is about: marked invalid and described by the message (WCAG 3.3.1).
-  const bad = (field: string, index?: number) => (err && err.field === field && err.index === index ? { "aria-invalid": true as const, "aria-describedby": errId } : {});
+  const bad = (field: string, index?: number) => (err && err.field === field && err.index === index ? { "aria-invalid": true as const, "aria-describedby": errId }
+    : index === undefined && probAt(field) ? { "aria-invalid": true as const, "aria-describedby": `${errId}-${field}` } : {});
+  const signupForm = useRef<HTMLFormElement>(null);
   // A step's heading, which takes the keyboard when the step opens (the fields it brings are read from there).
   const stageTop = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -192,8 +207,17 @@ export default function LearnForm(p: LearnFormProps) {
     }).catch(() => { /* signed out, or offline: nothing to name */ });
     return () => { on = false; };
   }, []);
+  // Back and Forward: the page follows the address both ways. A status address with no session in the form is the
+  // server's to draw (the page again).
+  const hasAcct = useRef(false);
+  useEffect(() => { hasAcct.current = !!acct; }, [acct]);
   useEffect(() => {
-    const back = () => { if (!new URLSearchParams(window.location.search).has("track")) setTrack(null); };
+    const back = () => {
+      const v = new URLSearchParams(window.location.search).get("track");
+      if (!v || !isTrackToken(v)) return setTrack(null);
+      if (hasAcct.current) setTrack(v);
+      else window.location.reload();
+    };
     window.addEventListener("popstate", back);
     return () => window.removeEventListener("popstate", back);
   }, []);
@@ -231,6 +255,13 @@ export default function LearnForm(p: LearnFormProps) {
       el?.scrollIntoView({ block: "center" }); el?.focus({ preventScroll: true });
       return;
     }
+    if (focus.to === "acct") {
+      // the first wrong box of the sign-up step (a group of choices: its first choice)
+      const el = signupForm.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+      const box = el && !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? el.querySelector<HTMLElement>("input") || el : el;
+      box?.scrollIntoView({ block: "center" }); box?.focus({ preventScroll: true });
+      return;
+    }
     if (focus.to === "step") { stepTop.current?.scrollIntoView({ block: "start" }); stepTop.current?.focus({ preventScroll: true }); return; }
     const card = document.getElementById(focus.to);
     if (!card) return;
@@ -244,7 +275,12 @@ export default function LearnForm(p: LearnFormProps) {
   // The account's mobile, which the WhatsApp question names.
   const [mobile, setMobile] = useState("");
   function toLesson(who: Acct, me: Me | null, due: boolean | null = false, em: { need: boolean; two: boolean } = { need: false, two: true }) {
-    setMobile(me?.phone || (who.made ? normalizePhone(a.phone) : ""));
+    setMobile(me?.phone || (who.made ? who.phone : "")); // a made account's is the one it was made with
+    // Another account than the one these boxes were last filled for (a session that ended, then someone else signed
+    // in on the same page): nothing of the first account's stays - its answers, its date of birth, its contacts.
+    const other = lastId.current !== null && lastId.current !== who.id;
+    lastId.current = who.id;
+    if (other) { setEm1(EM_EMPTY); setEm2(EM_EMPTY); setEmErr(null); }
     const waSame = me?.whatsapp_same === true ? "yes" : me?.whatsapp_same === false ? "no" : "";
     const g = me?.gender === "male" || me?.gender === "female" ? me.gender : "";
     // a height the form would refuse (an old row, a typo: 6, 300) is asked again, or step 2 could never be sent
@@ -252,9 +288,12 @@ export default function LearnForm(p: LearnFormProps) {
     const heard = (HEARD as readonly string[]).includes(me?.heard_from || "") ? (me?.heard_from as Heard) : "";
     const birth = /^\d{4}-\d{2}-\d{2}$/.test(me?.birth_date || "") ? me!.birth_date! : "";
     if (birth) setBd({ y: birth.slice(0, 4), m: birth.slice(5, 7), d: birth.slice(8, 10) });
-    setF((x) => ({ ...x, gender: g, height: h, birth: birth || x.birth, nationality: me?.nationality || x.nationality, instagram: me?.instagram || x.instagram,
-      linkedin: me?.linkedin || x.linkedin, profession: me?.profession || x.profession, workplace: me?.workplace || x.workplace, heard: heard || x.heard,
-      waSame: waSame || x.waSame, whatsapp: me?.whatsapp || x.whatsapp }));
+    else if (other) setBd({ d: "", m: "", y: "" });
+    const keep = <T,>(typed: T, none: T) => (other ? none : typed);
+    setF((x) => ({ ...x, gender: g, height: h, birth: birth || keep(x.birth, ""), nationality: me?.nationality || keep(x.nationality, ""), instagram: me?.instagram || keep(x.instagram, ""),
+      linkedin: me?.linkedin || keep(x.linkedin, ""), profession: me?.profession || keep(x.profession, ""), workplace: me?.workplace || keep(x.workplace, ""), heard: heard || keep(x.heard, ""),
+      waSame: waSame || keep(x.waSame, ""), whatsapp: me?.whatsapp || keep(x.whatsapp, ""), waCc: keep(x.waCc, "+966"), notes: keep(x.notes, ""),
+      learners: other ? [{ key: next.current++, ...EMPTY }] : x.learners }));
     // Signed in (not made here): what the account holds is not asked again, unless staff flagged it.
     const plan = who.made ? null : accountPlan(me, [...KNOWN]);
     const fl = me && Array.isArray(me.flags) ? me.flags.map(String) : [];
@@ -334,7 +373,12 @@ export default function LearnForm(p: LearnFormProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setAcc = <K extends keyof AccountFields>(k: K, v: AccountFields[K]) => { setA((x) => ({ ...x, [k]: v })); setErr(null); };
+  const setAcc = <K extends keyof AccountFields>(k: K, v: AccountFields[K]) => {
+    setA((x) => ({ ...x, [k]: v })); setErr(null);
+    // an edit clears the problem under that box
+    const box = k === "height" ? "acct_height" : k === "cc" ? "phone" : k;
+    setProbs((x) => (x.some((y) => ACCT_BOX(y) === box) ? x.filter((y) => ACCT_BOX(y) !== box) : x));
+  };
   const setContact = <K extends keyof Details>(k: K, v: Details[K]) => { setF((x) => ({ ...x, [k]: v })); setErr(null); };
   const setBirth = (k: "d" | "m" | "y", v: string) => {
     const n = { ...bd, [k]: v };
@@ -393,10 +437,21 @@ export default function LearnForm(p: LearnFormProps) {
     e.preventDefault();
     if (busy) return;
     setErr(null);
-    const r = accountArgs(a);
-    if ("error" in r) return setErr({ text: t.errors[r.error] || t.errors.generic, field: r.error === "password_common" ? "password" : r.error });
+    // Every wrong box at once, each with its message, and the keyboard on the first (as /signup does).
+    const all = accountProblems(a);
     // The emergency contact, before the account is made: required, the second when filled.
-    const ec = emReadBoth(em1, em2, r.args.p_phone);
+    const ec = emReadBoth(em1, em2, typedPhone(a.cc, a.phone));
+    setProbs(all);
+    if (all.length) {
+      setEmErr("error" in ec ? ec : null);
+      setFocus({ to: "acct", n: ++moves.current });
+      return;
+    }
+    const r = accountArgs(a);
+    if ("error" in r) return;
+    // a misspelt mail provider (gmial.com), asked about as /signup and the forms ask (lib/learn.ts emailMeant)
+    const meant = emailMeant(r.args.p_email);
+    if (meant) return setErr({ text: signupWords(p.locale).errEmailMeant.replace("{0}", `\u2068${meant}\u2069`), field: "email" });
     if ("error" in ec) return emShow(ec);
     setBusy(true);
     try {
@@ -426,9 +481,11 @@ export default function LearnForm(p: LearnFormProps) {
     const c = await rpcResult<{ ride_news?: unknown }>("customer_consents", { p_id: acc.id, p_token: acc.token, p_privacy: p.privacyVersion, p_ride_news: a.news });
     if (!("data" in c) || !c.data || typeof c.data.ride_news !== "boolean") {
       made.current = acc;
+      setKept(true);
       return setErr({ text: t.errors.consents });
     }
     made.current = null;
+    setKept(false);
     setOpen(null); // a new account has no sign-up yet: one named from another account on this device is not theirs
     setA((x) => ({ ...x, password: "" }));
     // Then the emergency contact typed with the sign-up. Should it not save, the account stays made:
@@ -580,6 +637,8 @@ export default function LearnForm(p: LearnFormProps) {
       <span>{label}</span>
     </label>
   );
+  // A sign-up box's own problem, under it.
+  const under = (field: string) => { const e = probAt(field); return e ? <p className="ln-err ln-err-at" role="alert" id={`${errId}-${field}`}>{t.errors[e] || t.errors.generic}</p> : null; };
   const problem = (i?: number) => err && err.index === i && <p className="ln-err" role="alert" id={errId}>{err.text}</p>;
   // The mobile number's form, in its label rather than a placeholder that goes on typing (left to right in Arabic too).
   const fmt = <bdi className="ln-fmt">05XXXXXXXX</bdi>;
@@ -624,16 +683,16 @@ export default function LearnForm(p: LearnFormProps) {
 
   if (stage === "signin") {
     return (
-      <form className="ln-card" onSubmit={signIn} noValidate>
+      <form className="ln-card" onSubmit={signIn} onKeyDown={enterNext} noValidate>
         {head}
         <h3 className="ln-step-title" ref={stageTop} tabIndex={-1}>{t.signinTitle}</h3>
         <label className="ln-field">
           <span>{t.identifier}</span>
-          <input className="ln-input" value={si.id} onChange={(e) => { setSi((x) => ({ ...x, id: e.target.value })); setErr(null); }} autoComplete="username" autoCapitalize="off" spellCheck={false} dir="ltr" maxLength={254} {...bad("signin")} />
+          <input className="ln-input" value={si.id} onChange={(e) => { setSi((x) => ({ ...x, id: e.target.value })); setErr(null); }} autoComplete="username" autoCapitalize="off" spellCheck={false} dir="ltr" maxLength={254} enterKeyHint="next" data-enter-go="" {...bad("signin")} />
         </label>
         <label className="ln-field">
           <span>{t.password}</span>
-          <input className="ln-input" type="password" value={si.password} onChange={(e) => { setSi((x) => ({ ...x, password: e.target.value })); setErr(null); }} autoComplete="current-password" dir="ltr" maxLength={72} {...bad("signin")} />
+          <input className="ln-input" type="password" value={si.password} onChange={(e) => { setSi((x) => ({ ...x, password: e.target.value })); setErr(null); }} autoComplete="current-password" dir="ltr" maxLength={72} enterKeyHint="go" {...bad("signin")} />
         </label>
         <Turnstile locale={p.locale} onToken={onToken} resetKey={again} />
         {problem(undefined)}
@@ -656,7 +715,7 @@ export default function LearnForm(p: LearnFormProps) {
 
   if (stage === "signup") {
     return (
-      <form className="ln-card" onSubmit={createAccount} noValidate>
+      <form className="ln-card" ref={signupForm} onSubmit={createAccount} onKeyDown={enterNext} noValidate>
         {head}
         <h3 className="ln-step-title" ref={stageTop} tabIndex={-1}>{t.createTitle}</h3>
         <p className="ln-hint">{t.createSub}</p>
@@ -664,33 +723,44 @@ export default function LearnForm(p: LearnFormProps) {
         <div className="ln-row">
           <label className="ln-field">
             <span>{t.first}</span>
-            <input className="ln-input" value={a.first} onChange={(e) => setAcc("first", dashless(e.target.value))} autoComplete="given-name" maxLength={60} {...bad("first")} />
+            <input className="ln-input" value={a.first} onChange={(e) => setAcc("first", dashless(e.target.value))} autoComplete="given-name" autoCapitalize="words" maxLength={60} readOnly={kept} enterKeyHint="next" {...bad("first")} />
+            {under("first")}
           </label>
           <label className="ln-field">
             <span>{t.last}</span>
-            <input className="ln-input" value={a.last} onChange={(e) => setAcc("last", dashless(e.target.value))} autoComplete="family-name" maxLength={60} {...bad("last")} />
+            <input className="ln-input" value={a.last} onChange={(e) => setAcc("last", dashless(e.target.value))} autoComplete="family-name" autoCapitalize="words" maxLength={60} readOnly={kept} enterKeyHint="next" {...bad("last")} />
+            {under("last")}
           </label>
         </div>
         <span className="ln-label" id={`${id}ag`}>{t.gender}</span>
         <div className="ln-pills" role="radiogroup" aria-labelledby={`${id}ag`} {...bad("gender")}>
-          {(["male", "female"] as Gender[]).map((g) => radio(`${id}ag`, a.gender === g, () => setAcc("gender", g), t[g], "ln-pill"))}
+          {(["male", "female"] as Gender[]).map((g) => radio(`${id}ag`, a.gender === g, () => setAcc("gender", g), t[g], "ln-pill", kept && a.gender !== g))}
         </div>
+        {under("gender")}
         <label className="ln-field">
           <span>{t.email}</span>
-          <input className="ln-input" value={a.email} onChange={(e) => setAcc("email", e.target.value)} type="email" autoComplete="email" dir="ltr" maxLength={254} {...bad("email")} />
+          <input className="ln-input" value={a.email} onChange={(e) => setAcc("email", e.target.value)} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} readOnly={kept} enterKeyHint="next" {...bad("email")} />
+          {under("email")}
         </label>
-        <label className="ln-field">
-          <span>{t.phone} {fmt}</span>
-          <input className="ln-input" value={a.phone} onChange={(e) => setAcc("phone", e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} {...bad("phone")} />
-        </label>
+        {/* the mobile under its dial code, which opens the country search (as /signup and every form) */}
+        <div className="ln-field">
+          <label htmlFor={`${id}ph`}>{t.phone} {fmt}</label>
+          <div className="em-phone" dir="ltr">
+            <DialSelect locale={p.locale} className="ln-input ln-select em-cc" aria-label={emergencyWords(p.locale).dialCode} value={a.cc || "+966"} onChange={(v) => setAcc("cc", v)} disabled={kept} />
+            <input id={`${id}ph`} className="ln-input" value={a.phone} onChange={(e) => setAcc("phone", e.target.value)} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} readOnly={kept} enterKeyHint="next" {...bad("phone")} />
+          </div>
+          {under("phone")}
+        </div>
         <label className="ln-field">
           <span>{t.password}</span>
-          <PasswordBox className="ln-input" value={a.password} onChange={(e) => setAcc("password", e.target.value)} autoComplete="new-password" dir="ltr" maxLength={72} {...bad("password")} />
+          <PasswordBox className="ln-input" value={a.password} onChange={(e) => setAcc("password", e.target.value)} autoComplete="new-password" dir="ltr" maxLength={72} readOnly={kept} enterKeyHint="next" {...bad("password")} />
           <small className="ln-hint">{t.pwdHint}</small>
+          {under("password")}
         </label>
         <label className="ln-field">
           <span>{t.height}</span>
-          <input className="ln-input" value={a.height} onChange={(e) => setAcc("height", latinDigits(e.target.value).replace(/\D/g, ""))} inputMode="numeric" maxLength={3} placeholder={range(...ACCOUNT_HEIGHT)} {...bad("acct_height")} />
+          <input className="ln-input" value={a.height} onChange={(e) => setAcc("height", latinDigits(e.target.value).replace(/\D/g, ""))} inputMode="numeric" maxLength={3} placeholder={range(...ACCOUNT_HEIGHT)} readOnly={kept} enterKeyHint="next" {...bad("acct_height")} />
+          {under("acct_height")}
         </label>
         <div ref={emBox}>
           <EmergencyFields one={em1} two={em2} onChange={onEm} offerTwo problem={emErr} look={EM_LOOK} />
@@ -699,6 +769,7 @@ export default function LearnForm(p: LearnFormProps) {
           <input type="checkbox" checked={a.privacy} onChange={(e) => setAcc("privacy", e.target.checked)} {...bad("privacy")} />
           <span>{before}<NoticeLink dialog={p.notice}>{t.privacyLink}</NoticeLink>{after}</span>
         </label>
+        {under("privacy")}
         <label className="ln-check">
           <input type="checkbox" checked={a.news} onChange={(e) => setAcc("news", e.target.checked)} />
           <span>{t.news}</span>
@@ -799,11 +870,14 @@ export default function LearnForm(p: LearnFormProps) {
           </>
         )}
         {!skip.includes("whatsapp") && (f.waSame === "no" || !mobile) && (
-          <label className="ln-field">
-            <span>{t.waLabel} {fmt}</span>
-            <input className="ln-input" value={f.whatsapp} onChange={(e) => { setF((x) => ({ ...x, waSame: "no", whatsapp: e.target.value })); setErr(null); }}
-              inputMode="tel" autoComplete="off" dir="ltr" maxLength={20} {...(f.waSame === "no" || !mobile ? bad("whatsapp") : {})} />
-          </label>
+          <div className="ln-field">
+            <label htmlFor={`${id}wan`}>{t.waLabel} {fmt}</label>
+            <div className="em-phone" dir="ltr">
+              <DialSelect locale={p.locale} className="ln-input ln-select em-cc" aria-label={emergencyWords(p.locale).dialCode} value={f.waCc || "+966"} onChange={(v) => { setF((x) => ({ ...x, waSame: "no", waCc: v })); setErr(null); }} />
+              <input id={`${id}wan`} className="ln-input" value={f.whatsapp} onChange={(e) => { setF((x) => ({ ...x, waSame: "no", whatsapp: e.target.value })); setErr(null); }}
+                type="tel" inputMode="tel" autoComplete="off" maxLength={20} {...(f.waSame === "no" || !mobile ? bad("whatsapp") : {})} />
+            </div>
+          </div>
         )}
         {!skip.includes("birth_date") && <div className="ln-field">
           <span className="ln-label" id={`${id}b`}>{t.birth}</span>

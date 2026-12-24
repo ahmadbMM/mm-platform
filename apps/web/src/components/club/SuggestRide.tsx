@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { intlOf } from "@/i18n/locales";
 import { RSG_ERR, RSG_KINDS, rsgAnswer, type RsgAnswer, type RsgKind, type RsgRow } from "@/lib/ride-suggestions";
+import { RSG_KEPT } from "@/components/account/quiet";
 import type { MemberHubWords } from "./MemberHub.words";
 
 // Suggest a ride in a member's area on /club (lib/ride-suggestions.ts; the booking app's _rsgCardHtml and its own page,
@@ -18,6 +19,17 @@ type Words = Pick<MemberHubWords, "err" | "rsgTitle" | "rsgGo" | "rsgKindQ" | "r
   | "rsgMine" | "rsgSent" | "rsgPlanned" | "rsgDone" | "rsgReply" | "rsgPickKind" | "rsgShort" | "rsgDay" | "rsgOpenMax" | "rsgMember" | "rsgClose">;
 
 const KIND_WORD: Record<RsgKind, keyof Words> = { route: "rsgKRoute", breakfast: "rsgKBreakfast", idea: "rsgKIdea", other: "rsgKOther" };
+// What was being written when the sign-in turned out to have ended: kept in this tab for a quarter of an hour, so the
+// reload to the sign-in does not lose it; a sign-out drops it (quiet.ts), and so does sending it.
+const KEEP_MS = 15 * 60_000;
+function kept(): { kind: RsgKind | ""; text: string } | null {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(RSG_KEPT) || "null") as { kind?: unknown; text?: unknown; at?: unknown } | null;
+    if (!v || typeof v.text !== "string" || typeof v.at !== "number" || Date.now() - v.at > KEEP_MS) { sessionStorage.removeItem(RSG_KEPT); return null; }
+    return { kind: (RSG_KINDS as readonly string[]).includes(v.kind as string) ? (v.kind as RsgKind) : "", text: v.text.slice(0, 500) };
+  } catch { return null; }
+}
+
 const STATUS_WORD = { sent: "rsgSent", planned: "rsgPlanned", done: "rsgDone" } as const;
 
 /** The kinds' marks (the app's pin, cup, bike and chat), drawn as the site's icons are: one line weight, round ends. */
@@ -52,6 +64,12 @@ export default function SuggestRide({ locale, rows: first, words: w }: { locale:
     const el = f === "kind" ? kinds.current?.querySelector<HTMLButtonElement>("button") : head.current;
     el?.focus({ preventScroll: true });
   });
+  useEffect(() => {
+    const k = kept();
+    if (!k) return;
+    const id = setTimeout(() => { setKind(k.kind); setText(k.text); setOpen(true); }, 0);
+    return () => clearTimeout(id);
+  }, []);
   const day = (d: string) => {
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`)); }
     catch { return d; }
@@ -71,11 +89,16 @@ export default function SuggestRide({ locale, rows: first, words: w }: { locale:
       a = rsgAnswer(await r.json().catch(() => null));
     } catch { /* said below */ }
     setBusy(false);
-    if (!a.ok && a.error === "signin") { window.location.reload(); return; }
+    if (!a.ok && a.error === "signin") {
+      try { sessionStorage.setItem(RSG_KEPT, JSON.stringify({ kind, text, at: Date.now() })); } catch { /* storage off: the reload loses it */ }
+      window.location.reload();
+      return;
+    }
     if (!a.ok) { setErr(RSG_ERR[a.error] ?? "err"); return; }
     const row = a.row;
     setRows((l) => [row, ...l.filter((x) => x.id !== row.id)]);
     setKind(""); setText("");
+    try { sessionStorage.removeItem(RSG_KEPT); } catch { /* storage off */ }
   }
 
   return (

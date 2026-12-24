@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import ShareGateLoader from "./ShareGateLoader";
-import WaiverGate, { type PendingWaiver, type WaiverDone } from "./WaiverGate";
+import type { PendingWaiver, WaiverDone } from "./WaiverGate";
+import { nothingWaits } from "./pending-any";
 import { WAIVER_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // A desk-added booking's waiver on every page (the owner, 2026-10-04), before the post-ride rating:
@@ -17,6 +19,8 @@ import { WAIVER_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // there), and a ride waiting puts up the pop-up the rider cannot skip. Once it is agreed, the next
 // ride (or nothing) is asked for at once.
 // The two quiet minutes are the signed-in account's: every sign-in and sign-out forgets them (./quiet.ts).
+// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
+const WaiverGate = dynamic<PendingWaiver & { onDone: (r: WaiverDone) => void }>(() => import("./WaiverGate").catch(() => import("./WaiverGate")).catch(() => ({ default: () => null })), { ssr: false });
 const KEY = WAIVER_QUIET;
 const QUIET_MS = 2 * 60_000;
 // For this page load: the rides agreed to (never asked again, even if the database did not stamp
@@ -28,6 +32,8 @@ let off = false;
 async function check(locale: string): Promise<PendingWaiver | typeof BUSY | null> {
   if (off) return null;
   if (isQuiet(KEY)) return null;
+  // one read of the bookings for the five pop-ups: its own route is asked only when something could wait (./pending-any.ts)
+  if (await nothingWaits("waiver", KEY, QUIET_MS)) return null;
   try {
     const skip = agreed.size ? `&skip=${encodeURIComponent([...agreed].join(","))}` : "";
     const r = await fetch(`/api/account/pending-waiver?locale=${encodeURIComponent(locale)}${skip}`, { cache: "no-store", credentials: "same-origin" });

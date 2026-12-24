@@ -14,6 +14,7 @@ import farmhousePage from "../../forms/farmhouse-page";
 import { WAIVER_VERSIONS, waiverCopy } from "../../content/waivers";
 import { farmWaiverCopy } from "../../content/farm-words";
 import { serverL } from "../../i18n/dicts";
+import { formPage } from "../../forms/headers";
 
 // The website serves the registration forms exactly as their builds leave them
 // (forms/community, forms/petromin), with the headers their own Workers sent. Dukan's employees and Petromin's guests
@@ -142,6 +143,23 @@ describe("the registration forms", () => {
     for (const f of fhNamed) expect(existsSync(resolve(__dirname, "../../../public/fonts/forms", f)), f).toBe(true);
     expect(farmhousePage).toContain('src="/site/farm-logo.jpg"');
     expect(existsSync(resolve(__dirname, "../../../public/site/farm-logo.jpg"))).toBe(true);
+  });
+
+  // Staging's site is built for the staging database and its headers allow that host alone, so a page still naming
+  // production's could reach nothing there (and must never write to production).
+  it("are pointed at the database the site is built for: host and key together, production's page as built", () => {
+    const live = "https://qpffkzmsfyilicwcsszz.supabase.co";
+    for (const page of [communityPage, petrominPage, saturdayPage, lockersPage, farmhousePage]) {
+      expect(page).toContain(live);
+      expect(formPage(page, live, "other-key")).toBe(page);
+      expect(formPage(page, "https://stagingproject.supabase.co", "")).toBe(page);
+      const out = formPage(page, "https://stagingproject.supabase.co", "staging-key$&");
+      expect(out).not.toContain("qpffkzmsfyilicwcsszz");
+      expect(out).not.toContain("InFwZmZrem1zZnlpbGljd2Nzc3p6"); // the project's name inside production's key
+      expect(out).toContain("https://stagingproject.supabase.co");
+      expect(out).toContain('"staging-key$&"');
+      expect(out.length).toBeLessThan(page.length);
+    }
   });
 
   it("have the community form's link-preview image where its page points", () => {

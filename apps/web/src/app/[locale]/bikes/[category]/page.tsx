@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cache } from "react";
 import { pageMeta } from "@/lib/seo";
 import CategoryPage, { categoryDescription } from "@/components/bikes/CategoryPage";
-import FleetBike, { fleetBikeMeta, isFleetCode } from "@/components/bikes/FleetBike";
+import FleetBike, { fleetBikeMeta, isFleetCode, lookupBike } from "@/components/bikes/FleetBike";
 import { bikesState, catalogOrThrow } from "@/components/bikes/catalog-data";
 import { bikesSchema } from "@/content/pages/bikes";
-import { getBikeByNumber } from "@/lib/bikes";
 import { findCategory, loadCatalog, pick } from "@/lib/catalog";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
@@ -19,14 +17,13 @@ import { serverL } from "@/i18n/dicts";
 // page's own friendly words (not-found.tsx beside this); a fleet that cannot be reached is not a 404,
 // it is FleetBike's "try again".
 type Params = Promise<{ locale: string; category: string }>;
-const tagLookup = cache(getBikeByNumber);
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, category } = await params;
   if (isFleetCode(category)) {
     // a sticker no bike carries is a 404 whose page names itself (not-found.tsx), and Next marks every
     // 404 noindex: no second title, no second robots tag
-    if ((await tagLookup(category)).status === "missing") return {};
+    if ((await lookupBike(category)).status === "missing") return {};
     return fleetBikeMeta(category, locale);
   }
   const [{ content, closed }, catalog] = await Promise.all([pageState("bikes"), loadCatalog()]);
@@ -34,13 +31,13 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!cat) return { robots: { index: false, follow: false } };
   const c = resolvePage(bikesSchema, content, asLocale(locale));
   const name = pick(locale, cat.name_en, cat.name_ar);
-  return pageMeta({ path: `/bikes/${cat.slug}`, locale, title: `${name} · ${c.hero.eyebrow} · Micromobility`, description: categoryDescription(cat, locale, serverL(locale)), closed, image: cat.cover || undefined });
+  return pageMeta({ path: `/bikes/${cat.slug}`, locale, title: `${name} · ${c.hero.eyebrow} · MicroMobility`, description: categoryDescription(cat, locale, serverL(locale)), closed, image: cat.cover || undefined });
 }
 
 export default async function Page({ params }: { params: Params }) {
   const { locale, category } = await params;
   if (isFleetCode(category)) {
-    if ((await tagLookup(category)).status === "missing") notFound();
+    if ((await lookupBike(category)).status === "missing") notFound();
     return <FleetBike code={category} locale={locale} />;
   }
   const s = await bikesState(locale);

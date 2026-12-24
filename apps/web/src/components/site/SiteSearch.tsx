@@ -68,7 +68,8 @@ const snippet = (text: string, needle: string) => {
 };
 
 // back: the button that opened the search, which takes the focus again when it closes.
-export default function SiteSearch({ locale, hidden, onClose, back }: { locale: string; hidden: string[]; onClose: () => void; back?: RefObject<HTMLElement | null> }) {
+// labels: the names staff set for the header's sections (SiteNav's), so a page is listed and found under the name the header shows.
+export default function SiteSearch({ locale, hidden, labels = {}, onClose, back }: { locale: string; hidden: string[]; labels?: Record<string, string>; onClose: () => void; back?: RefObject<HTMLElement | null> }) {
   const tx = useL();
   const w = useLocalize(W1);
   const info = localeInfo(locale);
@@ -89,7 +90,7 @@ export default function SiteSearch({ locale, hidden, onClose, back }: { locale: 
   }, [onClose]);
   const pages = [...NAV_LINKS, ...EXTRA].filter((p) => !hidden.includes(p.key));
   const needle = q.trim().toLowerCase();
-  const found = needle ? pages.filter((p) => holds(`${p.en} ${p.ar} ${tx(p.en, p.ar)} ${WORDS[p.key] ?? ""}`, needle)) : pages;
+  const found = needle ? pages.filter((p) => holds(`${labels[p.key] ?? ""} ${p.en} ${p.ar} ${tx(p.en, p.ar)} ${WORDS[p.key] ?? ""}`, needle)) : pages;
   const products = useMemo(() => findProducts(items.filter(inStore), q).slice(0, MAX_PRODUCTS), [items, q]);
   // B09-A (staging): the Marketplace's count for the same words, under the store's products (api/also), asked once the
   // typing pauses; only while the Marketplace's switch is on and the site's own store lists products here
@@ -119,7 +120,7 @@ export default function SiteSearch({ locale, hidden, onClose, back }: { locale: 
         </div>
         <div className="mm-search-list">
           {found.length === 0 && answers.length === 0 && products.length === 0 && !alsoShown(typed, alsoN) ? <p>{tx("Nothing found.", "لا نتائج.")}</p> : found.map((p) => (
-            <a key={p.key} href={p.href} onClick={onClose}>{tx(p.en, p.ar)}<ArrowIcon size={16} /></a>
+            <a key={p.key} href={p.href} onClick={onClose}>{labels[p.key] || tx(p.en, p.ar)}<ArrowIcon size={16} /></a>
           ))}
           {products.length > 0 && (
             <>

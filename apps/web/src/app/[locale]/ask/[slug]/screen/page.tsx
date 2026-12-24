@@ -9,6 +9,7 @@ import { localeInfo } from "@/i18n/locales";
 import { ASK_SHARE_IMAGE, askText } from "@/lib/ask";
 import { askKey, qrModules, readAskScreen } from "@/lib/ask-server";
 import { SITE_URL, pageMeta } from "@/lib/seo";
+import { isStaging } from "@/lib/staging";
 
 // micromobility.sa/ask/<slug>/screen?k=<key> - a page on a TV or a projector (components/ask/AskScreen.tsx): the
 // page as ask_screen answers it for the screen's own key, with no account, and nothing of the site around it - no
@@ -22,7 +23,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const [{ locale, slug }, sp] = await Promise.all([params, searchParams]);
   const full = await load(slug, askKey(sp.k) ?? "");
   const name = full ? askText(locale, full.page.title_en, full.page.title_ar) : "";
-  return pageMeta({ path: `/ask/${slug}/screen`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · Micromobility` });
+  return pageMeta({ path: `/ask/${slug}/screen`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · MicroMobility` });
 }
 
 export default async function AskScreenPage({ params, searchParams }: Props) {
@@ -32,7 +33,8 @@ export default async function AskScreenPage({ params, searchParams }: Props) {
   if (!full || !key) {
     return <main id="mm-main" className="mm-site ask ask-screen ask-screen-bad" dir={localeInfo(locale).dir}><h1>{serverLocalize(T, locale).screenBad}</h1></main>;
   }
-  // the link people answer at: the page's own address, on the site itself
-  const link = `${SITE_URL}/ask/${full.page.slug}`;
+  // the link people answer at: the page's own address, on the site itself (staging's own on staging, whose pages of
+  // questions are in its own database)
+  const link = `${isStaging() ? "https://staging.micromobility.sa" : SITE_URL}/ask/${full.page.slug}`;
   return <AskScreen locale={locale} slug={slug} screenKey={key} initial={full} asked={typeof sp.q === "string" ? sp.q : null} qr={qrModules(link)} link={link} />;
 }

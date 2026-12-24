@@ -86,6 +86,10 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
   const [found, setFound] = useState<{ k: string; rows: BoardRow[] | null } | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [said, setSaid] = useState("");
+  // Withdraw's own line, under the distances it sits in, and the distance being withdrawn (one request at a time)
+  const [saidMine, setSaidMine] = useState("");
+  const [wd, setWd] = useState<number | null>(null);
+  const wdBusy = useRef(false);
   const [shr, setShr] = useState<{ n: number; sub: ShareSubject } | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const addBtn = useRef<HTMLButtonElement>(null);
@@ -106,13 +110,14 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
   async function loadMine() {
     try {
       const r = await fetch("/api/account/distances", { credentials: "same-origin", cache: "no-store" });
-      const j = (await r.json().catch(() => null)) as { ok?: boolean; mine?: unknown } | null;
+      const j = (await r.json().catch(() => null)) as { ok?: boolean; mine?: unknown; error?: unknown } | null;
+      if (signin(r, j)) return;
       const m = j?.ok ? readMine({ ok: true, ...(j.mine as object) }) : null;
       if (m) setMine(m);
     } catch { /* the figures stay as they were */ }
   }
   const pick = (nb: Board, ng: BoardGender, na: BoardAge | null) => {
-    setB(nb); setG(ng); setA(na); setSaid("");
+    setB(nb); setG(ng); setA(na); setSaid(""); setSaidMine("");
     // the address keeps the board, so a reload or a shared link opens on it
     try { window.history.replaceState(window.history.state, "", window.location.pathname + boardHref({ b: nb, g: ng, a: na }).replace(/^\/results/, "")); } catch { /* the address stays */ }
     const hit = cache[key(nb, ng, na)];
@@ -158,15 +163,18 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
   const gName = g === "all" ? w.all : g === "female" ? w.women : w.men;
 
   async function withdraw(c: Claim) {
+    if (wdBusy.current) return; // a second tap while the first is on its way
+    wdBusy.current = true; setWd(c.id); setSaidMine("");
     try {
       const r = await fetch("/api/account/distances", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "withdraw", id: c.id }) });
       const j = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (signin(r, j)) return;
       // a refusal or a server that failed is said (the claim stays Waiting), and the list is read again: a claim staff
-      // decided meanwhile shows its new state
-      setSaid(j?.ok === true ? "" : w.eNet);
-    } catch { setSaid(w.eNet); return; }
-    void loadMine();
+      // decided meanwhile shows its new state. "gone": it is no longer waiting (withdrawn already), which the list shows
+      setSaidMine(j?.ok === true || j?.error === "gone" ? "" : w.eNet);
+      await loadMine();
+    } catch { setSaidMine(w.eNet); }
+    finally { wdBusy.current = false; setWd(null); }
   }
   const share = () => {
     if (!me || me.r == null || me.v == null) return;
@@ -200,6 +208,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
         body: JSON.stringify({ action: "claim", kind: f.kind, km: Math.round(readKm(f.km) * 10) / 10, date: f.d, from: f.kind === "total" ? f.from : null, note: f.note.trim() || null, proof: f.proof?.url, proofName: f.proof?.name ?? null }),
       });
       res = await r.json().catch(() => ({}));
+      if (signin(r, res)) return;
     } catch { /* no connection: said below */ }
     if (res.ok) {
       dlg.current?.close();
@@ -336,12 +345,12 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
                 <div className="lb-ci-s">
                   <span className="lb-pill">{status(x)}</span>
                   {x.reply && <bdi className="lb-reply">{x.reply}</bdi>}
-                  {x.status === "pending" && x.source === "claim" && <button type="button" className="lb-tb" onClick={() => void withdraw(x)}>{w.withdraw}</button>}
+                  {x.status === "pending" && x.source === "claim" && <button type="button" className="lb-tb" disabled={wd === x.id} onClick={() => void withdraw(x)}>{w.withdraw}</button>}
                 </div>
               </li>
             ))}
           </ul>
-          {!me && <p className="lb-said" aria-live="polite">{said}</p>}
+          <p className="lb-said" aria-live="polite">{saidMine || (me ? "" : said)}</p>
         </section>
       )}
 

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addonStep, cancelBody, cancelPatch, cancelReasons, checkEdit, cleanRiderName, editBody, editPlan, holderOf, liveRows, lkBoard, lkDoors, lkOffer, lkRefusal,
-  lkRentals, lkTaken, lockerBody, manageRow, moveRefusal, paidLock, paidOver, rawAddons, riderNameOk, rsTarget, sessionEnded, sizeFor, stockBack, titleCase,
+  addonStep, cancelBody, cancelPatch, cancelReasons, checkEdit, cleanRiderName, digits, editBody, editPlan, holderOf, liveRows, lkBoard, lkDoors, lkOffer, lkRefusal,
+  lkRentals, lkTaken, lockerBody, manageRow, moveRefusal, paidLock, paidOver, rawAddons, riderNameOk, rsTarget, sessionEnded, sizeFor, stockBack, stockChunks, titleCase, heightOkCm,
   type EditType, type ManageRow,
 } from "../booking-manage";
+import { typeShort } from "../booking-manage-server";
 import { POST as cancelPOST } from "../../app/api/booking/cancel/route";
 import { POST as updatePOST } from "../../app/api/booking/update/route";
 import { POST as addonsPOST } from "../../app/api/booking/addons/route";
@@ -66,6 +67,20 @@ describe("Cancel", () => {
     expect(cancelPatch("plans", null)).toEqual({ status: "cancelled", assigned_bike_id: null, cancel_reason: "plans" });
     const rows = [live({ addons: '[{"id":"gel","qty":2},{"id":"locker","qty":1,"p":10}]' }), live({ id: "e2", status: "waitlist", addons: '[{"id":"gel","qty":1}]' }), live({ id: "e3", addons: '[{"id":"gel","qty":1},{"id":"bar","qty":1}]' })];
     expect(stockBack(rows)).toEqual([{ id: "gel", delta: 3 }, { id: "bar", delta: 1 }]);
+    // a party holding more than 20 of one item gives it all back, in entries of at most 20 (the function skips a larger one)
+    const many = [live({ addons: '[{"id":"gel","qty":10}]' }), live({ id: "e2", addons: '[{"id":"gel","qty":10}]' }), live({ id: "e3", addons: '[{"id":"gel","qty":10}]' })];
+    expect(stockBack(many)).toEqual([{ id: "gel", delta: 20 }, { id: "gel", delta: 10 }]);
+    expect(stockChunks([{ id: "gel", delta: -15 }, { id: "gel", delta: -10 }, { id: "bar", delta: 2 }, { id: "bar", delta: -2 }])).toEqual([{ id: "gel", delta: -20 }, { id: "gel", delta: -5 }]);
+  });
+  it("reads a height in Devanagari or Bengali digits, as booking does", () => {
+    expect(digits("१६५")).toBe("165");
+    expect(digits("১৬৫")).toBe("165");
+    expect(heightOkCm("१६५")).toBe(true);
+  });
+  it("finds a move short of a bike type's own places, each rider of it counted", () => {
+    expect(typeShort([{ type: "Road" }, { type: "Hybrid" }], { Road: 3, Hybrid: 0 })).toBe(true);
+    expect(typeShort([{ type: "Road" }, { type: "Road" }], { Road: 1 })).toBe(true);
+    expect(typeShort([{ type: "Road" }, { type: "Own" }, { type: "Kids" }], { Road: 1, Own: 0 })).toBe(false); // an own bike and a type not counted are never short
   });
   it("refuses a paid ride that is over, never an unpaid one", () => {
     expect(paidOver([live({ paid: true })], true)).toBe(true);
@@ -92,6 +107,15 @@ describe("Edit", () => {
     expect(checkEdit({ ...base, riders: [...ok, { name: "Lina Khalid", height: "140", type: "Kids" }] })).toEqual({ i: -1, field: "waiver" });
     expect(checkEdit({ ...base, riders: [...ok, { name: "Lina Khalid", height: "140", type: "Kids" }], waiver: true })).toBeNull();
     expect(checkEdit({ ...base, riders: [...ok, ok[0], ok[0]], waiver: true })).toEqual({ i: -1, field: "cap" });
+  });
+  it("refuses a booked rider the type whose last place a rider before took in this edit, as the pill says Full", () => {
+    const left = types.map((t) => (t.type === "Road" ? { ...t, left: 1 } : t));
+    const r = (a: string, b: string) => [{ name: "", height: "168", type: a }, { name: "", height: "180", type: b }];
+    expect(checkEdit({ ...base, types: left, riders: r("Hybrid", "Road") })).toBeNull(); // the last place, taken once
+    expect(checkEdit({ ...base, types: left, riders: r("Road", "Road") })).toEqual({ i: 1, field: "full" });
+    // a rider who holds the type keeps it, and a rider added waits for it (the pill says Waitlist)
+    expect(checkEdit({ ...base, existing: [two[0], live({ id: "e2", type_preference: "Road" })], types: left.map((t) => (t.type === "Road" ? { ...t, left: 0 } : t)), riders: r("Hybrid", "Road") })).toBeNull();
+    expect(checkEdit({ ...base, types: left, riders: [...r("Road", "Mountain"), { name: "Lina Khalid", height: "170", type: "Road" }], waiver: true })).toBeNull();
   });
   it("refuses a paid row onto a dearer bike (errPaidTypeDesk), not one on the house nor a cheaper one", () => {
     const paid = [live({ paid: true, type_preference: "Hybrid", price: 57.5 })];

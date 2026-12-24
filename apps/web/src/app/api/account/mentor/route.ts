@@ -1,9 +1,10 @@
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { mentorCall, mentorFeedOf } from "@/lib/mentorship";
+import { withinLimit } from "@/lib/rate-limit";
 
 // The Mentorship programme's reads and writes for /club (components/club/Mentorship.tsx; the booking app's _mtFetch,
 // _mtSend and _mtCall), with the account cookie's id and token, never an id the browser sends:
@@ -31,11 +32,12 @@ async function feed(id: string, token: string) {
 export async function GET(req: Request) {
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   return feed(s.id, s.token);
 }
 
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const call = mentorCall(await bodyOf(req));
   if (!call) return json({ ok: false, error: "refused" }, 400);

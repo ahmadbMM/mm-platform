@@ -9,6 +9,7 @@ import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { fmtDayDate } from "@/lib/tickets";
 import { tmAskTitle, tmMine, tmOldArgs, tmOldAsk, tmOldEnded, tmRefusal } from "@/lib/testimonials";
+import { jsonBody } from "@/lib/capped-body";
 
 // The one-time ask about an old 9 or 10 comment (the booking app's _tstAskCheck and rider-testimonial.js _tstAskRun /
 // _tstAskAnswer, dfbfba44, fbd39da1, 294f2348), for the pop-up the site's pages show once nothing else waits
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
   if (!s) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const args = tmOldArgs(body);
   if (!args) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("testimonial_old_answer", forVisitor(req, { p_id: s.id, p_token: s.token, ...args }));

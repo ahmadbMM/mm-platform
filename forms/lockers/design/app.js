@@ -59,7 +59,18 @@
   var formEl = document.getElementById("v-landing");
   function gone() { if (formEl && !formEl.isConnected) { if (stopper) stopper.abort(); return true; } return false; }
 
-  var SH = window.SHARED, T = window.FORM_T || {};
+  var SH = window.SHARED;
+  // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs,
+  // as the Community form's does): its words are laid in here, before anything is painted.
+  window.FORM_T = window.FORM_T || {};
+  function applyPack(p) {
+    if (!p || !p.lang) return;
+    window.FORM_T[p.lang] = p.T || {}; SH.SITE_T[p.lang] = p.S || {};
+    if (p.N) SH.PRIVACY_NOTICE[p.lang] = p.N;
+    if (p.C) SH.COUNTRY_AR = p.C;
+  }
+  applyPack(window.MM_FORM_PACK);
+  var T = window.FORM_T;
   var html = document.documentElement;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -115,6 +126,12 @@
     return "en";
   }
   function setLang(code, save) {
+    // a language the page does not carry yet (the website's page): its file first
+    var P = window.MM_FORM_PACKS;
+    if (code !== "en" && !T[code] && P && P.files && P.files[code]) {
+      fetch(P.dir + P.files[code]).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { applyPack(p); if (!T[code]) T[code] = {}; setLang(code, save); }, function () { T[code] = {}; setLang(code, save); });
+      return;
+    }
     lang = code;
     html.lang = code; html.dir = langInfo(code).rtl ? "rtl" : "ltr";
     if (save) { try { localStorage.setItem(LANG_KEY, code); } catch (e) {} }
@@ -132,9 +149,13 @@
     setLang(next, true);
     try { var u = new URL(location.href); u.searchParams.set("lang", next); history.replaceState(null, "", u); } catch (e) {}
   });
+  var OBJECT_FIRST = ["ja", "hi", "ur", "ne", "bn"]; // "a locker" then "Reserve"
   function paint() {
+    paintEyes();
     document.title = tr("Lockers | MicroMobility");
-    $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
+    // The headline's two lines in the language's own order: the locker first where the verb comes last.
+    var h1 = $("#title"), h1a = h1 && $("span", h1), h1b = h1 && $("em", h1), h1br = h1 && $("br", h1);
+    if (h1a && h1b && h1br) { var objFirst = OBJECT_FIRST.indexOf(lang) >= 0; h1.appendChild(objFirst ? h1b : h1a); h1.appendChild(h1br); h1.appendChild(objFirst ? h1a : h1b); }
     $$("[data-t-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-t-aria"))); });
     $$("[data-site]").forEach(function (el) { el.textContent = site(el.getAttribute("data-site")); });
     $$("[data-site-aria]").forEach(function (el) { el.setAttribute("aria-label", site(el.getAttribute("data-site-aria"))); });
@@ -288,7 +309,10 @@
     return !!u && !u.out && !takenOf(b, p)[code];
   }
   // The times an evening still offers, in order.
-  function openPeriods(b, kind) { return (PERIODS[kind] || []).filter(function (p) { return !ended(b, p); }); }
+  // 6 PM - 11 PM goes with its first half: the database counts it open until 11 PM, at the price of both times,
+  // though after 8 PM only the late time is left of it. A locker held for both times keeps it while being changed.
+  function over(b, p) { return ended(b, p) || (p === "both" && ended(b, "early") && !(changing && changing.period === "both")); }
+  function openPeriods(b, kind) { return (PERIODS[kind] || []).filter(function (p) { return !over(b, p); }); }
   // The lockers this account already holds on the evening for an overlapping time (the page's, with no booking).
   function heldNow() {
     return mine.filter(function (r) { return !r.booking_id && r.day === day && (r.status === "reserved" || r.status === "in_use") && overlap(r.period, period); }).length;
@@ -322,6 +346,9 @@
     evenings = (Array.isArray(r.data.evenings) ? r.data.evenings : []).filter(function (e) { return e && isDay(e.day) && PERIODS[e.kind]; })
       .map(function (e) { return { day: e.day, kind: e.kind }; }).sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : 0; });
     if (day && !evOf(day)) { day = null; period = null; board = null; picked = []; }
+    // the evening picked went (tonight after its last time): the first one coming, as on a fresh load, never a row of
+    // evenings with none chosen and no cabinet under it
+    if (!day && evenings.length && !changing) day = evenings[0].day;
     paintPick();
     return true;
   }
@@ -333,13 +360,15 @@
   }
   // The picked evening's cabinet, read again; the time stays when it is still open, and a locker picked that is
   // no longer free is dropped (and said).
+  // Answers true when a pick went and that was said, false when the cabinet was read and nothing went, null when the
+  // read failed (nothing when there is no evening, or a newer read took its place).
   async function loadBoard() {
     if (!day) return;
     var seq = ++boardSeq, d = day;
     boardErr = false;
     var b = await readBoard(d);
     if (seq !== boardSeq || d !== day) return;
-    if (!b) { boardErr = true; paintPick(); return; }
+    if (!b) { boardErr = true; paintPick(); return null; }
     board = b; boardAt = Date.now();
     return settle(true);
   }
@@ -348,7 +377,10 @@
   function settle(tell) {
     var kind = kindNow(), open = openPeriods(board, kind), said = null, lost = false;
     if (period && open.indexOf(period) < 0) { period = null; lost = picked.length > 0; }
-    if (!period) period = open.filter(function (p) { return (changing || leftOf(board, p) !== 0) && !feeShut(p); })[0] || open[0] || null;
+    if (!period) period = open.filter(function (p) { return (changing || leftOf(board, p) !== 0) && !feeShut(p); })[0] || open.filter(function (p) { return !feeShut(p); })[0] || null;
+    // A locker paid by card whose own time is over while every time still open has another fee: none of them may be
+    // picked (feeShut), so none is shown as chosen with its doors to pick; the change is the desk's, said at once.
+    if (changing && !period && open.length) { leaveChange(); showBanner("This locker can't be changed now. Ask at the desk."); return false; }
     var gone = picked.filter(function (c) { return !period || !freeFor(board, period, c); });
     if (gone.length) {
       picked = picked.filter(function (c) { return gone.indexOf(c) < 0; });
@@ -376,7 +408,7 @@
     clearMsg("f-cab"); savePick(); paintPick(); loadBoard();
   }
   function pickPeriod(p) {
-    if (p === period || ended(board, p) || feeShut(p) || (!changing && leftOf(board, p) === 0)) return;
+    if (p === period || over(board, p) || feeShut(p) || (!changing && leftOf(board, p) === 0)) return;
     period = p; clearMsg("f-cab");
     var gone = picked.filter(function (c) { return !freeFor(board, p, c); });
     picked = picked.filter(function (c) { return gone.indexOf(c) < 0; }).slice(0, room());
@@ -418,7 +450,9 @@
     // settle() said something on the cabinet (a pick gone, or the time over and another one taken): the rider stays there
     var cut = false;
     try { cut = await loadBoard(); } finally { setLoading("#go", false); }
-    if (cut || !picked.length || picked.length < n) return;
+    // not read (no signal for a moment): said, and the rider stays to press again, never sent on with the old cabinet
+    if (cut === null) { showBanner(NET); return; }
+    if (cut !== false || !picked.length || picked.length < n) return;
     if (acct) enterReview(); else openAccount("ask");
   });
 
@@ -526,7 +560,7 @@
   function ccName(x) {
     if (lang === "en") return x[2];
     if (x[1] === "US") return regionName("US", "USA") + " / " + regionName("CA", "Canada");
-    if (SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
+    if (lang === "ar" && SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
     return regionName(x[1], x[2]);
   }
   // The list: the Gulf first, then every country by name, Saudi Arabia again in its place; never Israel (sync-shared checks).
@@ -559,16 +593,27 @@
   }
   function onPhoneInput() {
     var el = $(PK.input), raw = toAscii(el.value).trim(), d = raw.replace(/\D/g, "");
-    var ccd = ccDigits(), intl = raw[0] === "+" || d.slice(0, 2) === "00", plus = false;
+    var ccd = ccDigits(), intl = raw[0] === "+" || d.slice(0, 2) === "00", plus = false, all = d.length;
     if (d.slice(0, 2) === "00") d = d.slice(2);
     if (intl) {
       if (d.indexOf(ccd) !== 0) { var k = ccOf(d); if (k) { setCcDigits(k); ccd = k; } }
       if (d.indexOf(ccd) === 0) d = d.slice(ccd.length); else plus = true;
     } else if (ccIncluded(d, ccd)) d = d.slice(ccd.length);
+    var cut = all - d.length; // the digits taken off the front (00, the country code)
     d = d.slice(0, 15);
     var g = ccd === "966" && d[0] === "5" ? [2, 5] : [3, 6];
     var out = d.length > g[1] ? d.slice(0, g[0]) + " " + d.slice(g[0], g[1]) + " " + d.slice(g[1]) : d.length > g[0] ? d.slice(0, g[0]) + " " + d.slice(g[0]) : d;
-    el.value = (plus ? "+" : "") + out;
+    var next = (plus ? "+" : "") + out, was = el.value;
+    if (next === was) return;
+    // The caret stays after the digits it stood after (a digit fixed in the middle of the number), as the name fields
+    // keep theirs; at the end it stays at the end.
+    var at = el.selectionStart, k = -1;
+    if (at != null && at < was.length) k = Math.max(0, Math.min(d.length, toAscii(was.slice(0, at)).replace(/\D/g, "").length - cut));
+    el.value = next;
+    if (k < 0) return;
+    var pos = plus ? 1 : 0;
+    for (var seen = 0; pos < next.length && seen < k; pos++) if (/\d/.test(next[pos])) seen++;
+    try { el.setSelectionRange(pos, pos); } catch (e) {}
   }
   function e164() { return toE164(ccDigits(), $(PK.input).value); }
   // A number typed under the dial code `ccd`, as the database stores it (the booking site's _normPhone).
@@ -607,7 +652,7 @@
   var CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input id="' + p + '-name" type="text" enterkeyhint="next" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
@@ -761,7 +806,17 @@
   function fullName() { var n = nameParts(); return titleCase(n.first + " " + n.last); }
   $("#height").addEventListener("input", function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg("f-height"); acked.create = null; });
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  $("#pwd2").addEventListener("input", function () { clearMsg("f-pwd2"); });
+  // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
+  $$(".pw-eye").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
+      i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
+    });
+  });
+  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
   $("#ident").addEventListener("input", function () { clearMsg("f-ident"); });
   $("#spwd").addEventListener("input", function () { clearMsg("f-spwd"); });
 
@@ -777,6 +832,10 @@
     function toggleTick() { set(!get()); el.setAttribute("aria-checked", String(get())); if (field) clearMsg(field); }
     el.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggleTick(); });
     el.addEventListener("keydown", function (e) { if (e.target.closest(".d-link")) return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleTick(); } });
+    // A label beside the box (the notice's tick: its button is no part of the checkbox, so a screen reader names it
+    // as a button) ticks it as well, its button apart.
+    var lbl = document.getElementById(el.getAttribute("aria-labelledby") || "");
+    if (lbl && !el.contains(lbl)) lbl.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggleTick(); });
   }
   tick("ack", function () { return ack; }, function (v) { ack = v; }, "f-ack");
   tick("news", function () { return news; }, function (v) { news = v; });
@@ -843,7 +902,7 @@
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
   var acked = {};
   var FIELDS = {
-    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-pwd2", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
+    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"]
   };
   // A rider password (the booking app's rule since 2026-11-11, migration 20261111130000): 8 or more characters and not one
@@ -879,7 +938,6 @@
       if (r.hard) hard["f-phone"] = r.hard; else if (r.soft) soft["f-phone"] = r.soft;
       var pw = $("#pwd").value;
       if (passwordErr(pw)) hard["f-pwd"] = [passwordErr(pw), null, true];
-      else if ($("#pwd2").value !== pw) hard["f-pwd2"] = ["errPasswordMatch", null, true];
       var h = parseInt(toAscii($("#height").value), 10);
       if (!(h >= 100 && h <= 250)) hard["f-height"] = ["Enter your height in cm (100 to 250)"];
       else if (h < 140 || h > 209) soft["f-height"] = ["Is {n} cm right?", { n: h }];
@@ -923,6 +981,9 @@
   $$(".to-signin").forEach(function (b) { b.addEventListener("click", function () { setTab("signin"); $("#ident").focus(); }); });
   $$(".to-create").forEach(function (b) { b.addEventListener("click", function () { setTab("create"); $("#first").focus(); }); });
 
+  // Enter moves to the next box on the two account panels; in the last box it sends the panel (forms/shared/account.js)
+  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); }
+
   $("#p-create").addEventListener("submit", function (e) { e.preventDefault(); hideBanner(); if (busy) return; if (passStep("create")) createAccount(); });
   async function createAccount() {
     var email = clean($("#email").value).toLowerCase(), phone = e164(), name = fullName();
@@ -942,7 +1003,7 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
-      $("#pwd").value = ""; $("#pwd2").value = "";
+      $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
       var c = await rpc("customer_consents", body);
@@ -956,7 +1017,8 @@
     var m = errText(e);
     if (/name_chars/.test(m)) { setErr("f-name", "Names can only contain letters, spaces and periods."); focusField("f-name"); }
     else if (/name_short/.test(m)) { setErr("f-name", "Write your first and last name in full, not initials"); focusField("f-name"); }
-    else if (/23505|DUPLICATE/i.test(m)) { setErr("f-email", "An account with this email already exists. Sign in to book with it."); focusField("f-email"); }
+    // the database says "taken" for the email and the mobile number alike, and the two checks before it may not have answered
+    else if (/23505|DUPLICATE/i.test(m)) { setErr("f-email", "An account with this email or mobile number already exists. Sign in to book with it."); setErr("f-phone", "An account with this email or mobile number already exists. Sign in to book with it."); focusField("f-email"); }
     else if (/RATE_LIMITED/.test(m)) showBanner(SITE_TOO_MANY);
     else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#pwd").value; setErr("f-pwd", !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "errPasswordOld" : "errPasswordCommon", null, true); focusField("f-pwd"); } // a database before 2026-11-11 still asks for an upper-case letter and a digit
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) { setErr("f-phone", "Enter a valid mobile number"); focusField("f-phone"); }
@@ -1045,7 +1107,8 @@
       if (view !== "landing") backToPick();
       // the evenings as a guest sees them (a Petromin night of the account signed out goes), the first one shown
       // when the one picked went, as on a fresh load
-      loadEvenings().then(function (ok) { if (ok && !day && evenings.length) { day = evenings[0].day; loadBoard(); } });
+      var d0 = day;
+      loadEvenings().then(function (ok) { if (ok && day && day !== d0) loadBoard(); });
     });
   });
 
@@ -1075,12 +1138,21 @@
 
   /* ── The wallet and the rider's lockers ───────────────────────────────── */
   var wallet = undefined; // undefined: not read yet; null: none to show (signed out, or a database without it); else {balance}
-  async function loadWallet() {
-    if (!acct) { wallet = undefined; return; }
+  var walletErr = false;  // the last read failed: the balance is not known
+  async function loadWallet(again) {
+    if (!acct) { wallet = undefined; walletErr = false; return; }
     var who = acct, r = await rpc("customer_wallet", { p_id: acct.id, p_token: acct.token });
     if (r.error && /NOT_AUTHORIZED/.test(errText(r.error))) { if (acct === who) quietOut(); return; }
+    if (acct !== who) return;
+    // A read that failed (no signal, the server busy) is not "no wallet": read once more, and if that fails too the
+    // wallet stays unread (the review reads it again), never taken off the review with the desk chosen in its place.
+    // A database without a wallet says the function is unknown.
+    if (r.error && !/PGRST202|42883|Could not find the function/i.test(errText(r.error))) {
+      if (!again) return loadWallet(true);
+      wallet = undefined; walletErr = true; paintReview(); return;
+    }
     var b = !r.error && r.data && typeof r.data === "object" ? Number(r.data.balance) : NaN;
-    wallet = isFinite(b) ? { balance: b } : null;
+    wallet = isFinite(b) ? { balance: b } : null; walletErr = false;
     paintReview();
   }
   var mine = []; // customer_lockers: the rider's rentals from yesterday on
@@ -1112,12 +1184,48 @@
       : r.pay === "card" ? (r.paid ? tr("Paid by card") : tr("Card payment not finished"))
       : r.paid ? tr("Paid at the desk") : r.price === 0 ? tr("No charge") : tr("Pay at the desk");
   }
+  // Held for a card payment that was not finished: reserved for "Pay by card", no receipt yet.
+  function cardHeld(r) { return !r.booking_id && r.status === "reserved" && r.pay === "card" && !r.paid; }
+  // The card payment started again for lockers held for one (apps/web /api/pay/locker/resume: nothing is reserved
+  // there, the payment is for the account's own held lockers). The rider goes to the payment page, as on the first
+  // try; else the server's answer (null when none came).
+  async function payHeld(rows) {
+    var cr = null;
+    try {
+      var res = await fetch("/api/pay/locker/resume", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: acct.id, token: acct.token, rentals: rows.slice(0, 3).map(function (x) { return x.id; }), lang: lang }) });
+      cr = await res.json().catch(function () { return null; });
+    } catch (x) { cr = null; }
+    if (cr && cr.ok && /^\/pay\/[0-9a-f-]{36}$/.test(cr.url || "")) { window.location.assign(cr.url); return true; }
+    return cr;
+  }
+  // "Pay by card now" on a held locker's row: that locker and the account's others held for the same evening and time
+  // (reserved together, paid together, three at most).
+  async function payRow(r, b) {
+    if (busy || !acct || !cardHeld(r)) return;
+    hideBanner();
+    var rows = mine.filter(function (x) { return x.id !== r.id && cardHeld(x) && x.day === r.day && x.period === r.period; });
+    busy = true; b.disabled = true;
+    var cr;
+    try { cr = await payHeld([r].concat(rows)); }
+    finally { busy = false; }
+    if (cr === true) return;
+    b.disabled = false;
+    var m = cr ? String(cr.error || "") + " " + String(cr.detail || "") : "";
+    if (/signin|NOT_AUTHORIZED/.test(m)) { signedOut(); return; }
+    if (/busy|RATE_LIMITED/.test(m)) { showBanner(SITE_TOO_MANY); return; }
+    if (/pay_off|PAY_OFF/.test(m)) { showBanner("Card payment is not available now."); return; }
+    // no longer held for a card payment (let go unpaid, paid after all, removed): the lockers read again say which
+    if (/not_open|not_found|nothing|PAY_NOT_OPEN|NOT_FOUND/.test(m)) { loadMine(); return; }
+    showBanner(NET);
+  }
   function deskRow(r) {
     var mayChange = r.status === "reserved" && !(r.booking_id && r.billPaid), mayDrop = mayChange && !r.booking_id;
     return '<li class="desk-row"><span class="desk-n" aria-hidden="true">' + (r.code ? esc(r.code) : '<svg><use href="#i-lock"/></svg>') + "</span>" +
       '<span class="desk-t"><b>' + esc(r.code ? tr("Locker {n}", { n: r.code }) : tr("Locker")) + (r.name ? ' · <bdi>' + esc(r.name) + "</bdi>" : "") + "</b>" +
       "<small>" + esc(spanOf(r.period)) + " · " + esc(payText(r)) + "</small>" + (r.status === "in_use" ? '<span class="chip sm st-use">' + esc(tr("In use")) + "</span>" : "") + "</span>" +
-      (mayChange ? '<span class="desk-acts"><button type="button" class="mine-chg" data-id="' + esc(r.id) + '">' + esc(tr("Change")) + "</button>" +
+      (mayChange ? '<span class="desk-acts">' + (cardHeld(r) ? '<button type="button" class="mine-pay" data-id="' + esc(r.id) + '">' + esc(tr("Pay by card now")) + "</button>" : "") +
+        '<button type="button" class="mine-chg" data-id="' + esc(r.id) + '">' + esc(tr("Change")) + "</button>" +
         (mayDrop ? '<button type="button" class="mine-x" data-id="' + esc(r.id) + '">' + esc(tr("Remove")) + "</button>" : "") + "</span>" : "") + "</li>";
   }
   // One card per evening to show at the desk: the code the desk scans names the evening's first locker (the staff app
@@ -1142,8 +1250,9 @@
     drawCodes();
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest(".mine-x, .mine-chg"); if (!b || busy) return;
+    var b = e.target.closest(".mine-x, .mine-chg, .mine-pay"); if (!b || busy) return;
     var r = mine.filter(function (x) { return x.id === b.getAttribute("data-id"); })[0]; if (!r) return;
+    if (b.classList.contains("mine-pay")) { payRow(r, b); return; }
     if (b.classList.contains("mine-chg")) { enterChange(r); return; }
     dropping = r; paintRemove(); showModal("#rm", "#rm-keep");
   }, OWN);
@@ -1284,6 +1393,7 @@
     clearMsg("f-pay"); walletOff = false; namesKey = "";
     if (pay === "wallet" && !walletUsable()) pay = null;
     paintReview(); paintWho(); goStep(2);
+    if (acct && wallet === undefined && walletErr) loadWallet(); // not read before: once more, now that it is needed
     if (acct && acct.made) $("#acct-made").focus({ preventScroll: true });
   }
   function row(k, v) { return "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>"; }
@@ -1297,7 +1407,7 @@
     var wb = $('#pays [data-v="wallet"]'), useW = walletUsable();
     wb.hidden = wallet === null;
     wb.disabled = !useW;
-    $("#pay-bal").innerHTML = wallet === undefined ? esc(tr("Loading...")) : wallet ? esc(tr("Balance {amount}", { amount: "\u0000" })).replace("\u0000", amt(wallet.balance)) : "";
+    $("#pay-bal").innerHTML = wallet === undefined ? (walletErr ? "" : esc(tr("Loading..."))) : wallet ? esc(tr("Balance {amount}", { amount: "\u0000" })).replace("\u0000", amt(wallet.balance)) : "";
     if (pay === "wallet" && !useW) pay = null;
     // With the wallet out of reach, the desk is the one way, already chosen.
     if (!pay && wallet !== undefined && !useW) pay = "desk";
@@ -1365,17 +1475,28 @@
         cr = await res.json().catch(function () { return null; });
       } catch (x) { cr = null; }
       if (cr && cr.ok && /^\/pay\/[0-9a-f-]{36}$/.test(cr.url || "")) { clearPick(); window.location.assign(cr.url); return; }
-      // No answer, or refused as taken or over the limit: the server may have reserved them for this card payment
-      // though its answer never arrived. The rider's lockers are read again first; lockers held for a card payment
-      // not finished show under Your lockers with Remove, rather than "just taken" (bug hunt 2026-11-11).
-      if (!cr || (cr.detail && /LOCKER_TAKEN|LOCKER_LIMIT/.test(cr.detail))) {
+      // No answer, an answer that names no refusal ("generic": the server's own call to the database ran out of time,
+      // though the database may have reserved them), "held" (the payment could not start and the server could not let
+      // the lockers go either), or refused as taken or over the limit: the server may have reserved them for this card
+      // payment though its answer never arrived. The rider's lockers are read again first; lockers held for a card
+      // payment not finished are paid from here (their payment started again), and where that cannot start they show
+      // under Your lockers with Pay by card now and Remove, rather than "just taken" (bug hunt 2026-11-11; full review
+      // 2026-12-24).
+      if (!cr || cr.error === "generic" || cr.error === "held" || (cr.detail && /LOCKER_TAKEN|LOCKER_LIMIT/.test(cr.detail))) {
         await loadMine();
-        var held = mine.filter(function (x) { return !x.booking_id && x.day === d && x.period === p && x.status === "reserved" && x.pay === "card" && !x.paid && codes.indexOf(x.code) >= 0; });
-        if (held.length) { setLoading("#book", false); clearPick(); pay = null; backToPick(); showBanner("Card payment not finished"); return; }
+        var held = mine.filter(function (x) { return cardHeld(x) && x.day === d && x.period === p && codes.indexOf(x.code) >= 0; });
+        if (held.length) {
+          if (acct && (await payHeld(held)) === true) { clearPick(); return; }
+          setLoading("#book", false); clearPick(); pay = null; backToPick(); showBanner("Card payment not finished"); return;
+        }
       }
       setLoading("#book", false);
       if (cr && cr.detail) { bookRefused({ message: cr.detail }); return; }
       if (cr && cr.error === "signin") { signedOut(); return; }
+      // the route's own refusals name no detail: card payments not set up (or switched off), and too many tries, said
+      // as the desk and wallet path says them (bookRefused), never as a connection problem
+      if (cr && (cr.error === "pay_off" || cr.error === "not_open")) { bookRefused({ message: "PAY_OFF" }); return; }
+      if (cr && cr.error === "busy") { bookRefused({ message: "RATE_LIMITED" }); return; }
       showBanner(NET); return;
     }
     var r, made = null;
@@ -1384,6 +1505,10 @@
       if (r.error && mayBeMade(errText(r.error))) made = await madeAlready(d, p, codes);
     }
     finally { setLoading("#book", false); }
+    // The lockers are the rider's, but held for a card payment that was not finished (an earlier "Pay by card" whose
+    // answer was lost): they are not reserved for the desk or the wallet, and are let go unpaid. Said as the card path
+    // says it, with Pay by card now and Remove on their rows, never the Reserved screen.
+    if (made && made.some(cardHeld)) { clearPick(); pay = null; backToPick(); showBanner("Card payment not finished"); return; }
     if (made) {
       // reserved after all: the lockers read again are the rider's now (the done screen's cards come from them)
       var mp = made[0].pay || how;
@@ -1412,7 +1537,7 @@
   // A reservation the database made though its answer never arrived (a phone changing networks), and Reserve pressed
   // again: the second is refused because of the first (its lockers taken, the limit or the room used, the wallet paid),
   // or it had no answer either. Those refusals first read the rider's lockers again.
-  function mayBeMade(m) { return !/NOT_AUTHORIZED|RATE_LIMITED|PAY_OFF|WALLET_NOT_OPEN|LOCKER_(?:PAY|PICK|OUT|UNKNOWN|NOT_OPEN)/.test(m); }
+  function mayBeMade(m) { return !/NOT_AUTHORIZED|RATE_LIMITED|PAY_OFF|WALLET_NOT_OPEN|LOCKER_(?:PAY|PICK|OUT|UNKNOWN|NOT_OPEN)|name_chars/.test(m); }
   // The rider's lockers for that evening and time, read again: the ones reserved, when they are every locker asked for.
   async function madeAlready(d, p, codes) {
     await loadMine();
@@ -1441,6 +1566,13 @@
       return;
     }
     if (/LOCKER_NOT_OPEN/.test(m)) { backToPick(); showBanner("That time is over or closed. Pick another."); loadEvenings().then(loadBoard); return; }
+    // a name the database refuses (letters and spaces only), said on the names
+    if (/name_chars/.test(m)) {
+      var nc = namedCodes();
+      if (nc.length < 2) { showBanner("Names can only contain letters, spaces and periods."); return; }
+      nc.forEach(function (c) { setErr("f-nm-" + c, "Names can only contain letters, spaces and periods."); });
+      focusField("f-nm-" + nc[0]); return;
+    }
     if (/LOCKER_PICK/.test(m)) { backToPick(); setErr("f-cab", "Pick a locker"); return; }
     if (/LOCKER_PAY/.test(m)) { pay = null; paintReview(); setErr("f-pay", "Choose how to pay"); focusField("f-pay"); return; }
     if (/WALLET_SHORT/.test(m)) { pay = null; setErr("f-pay", "Not enough in the wallet."); loadWallet(); return; }
@@ -1477,9 +1609,38 @@
 
   /* ── The cabinet read again while the page is seen ────────────────────── */
   function live() { return document.visibilityState === "visible" && !busy && !!day && (view === "landing" || (view === "steps" && step === 2)); }
-  var poll = setInterval(function () { if (!gone() && live()) loadBoard(); }, POLL_MS);
-  onStop(function () { clearInterval(poll); });
-  document.addEventListener("visibilitychange", function () { if (!gone() && live() && Date.now() - boardAt > POLL_MS) loadBoard(); }, OWN);
+  // Every 15 seconds while the rider is at it; every minute once the page has been left alone for three (a desk tablet,
+  // a phone left open); and after a read that failed the wait doubles, up to two minutes.
+  var IDLE_MS = 180000, SLOW_MS = 60000, ERR_MAX_MS = 120000;
+  var poll = 0, actAt = Date.now(), errWait = 0;
+  function pollWait() {
+    if (boardErr) { errWait = Math.min(errWait ? errWait * 2 : POLL_MS * 2, ERR_MAX_MS); return errWait; }
+    errWait = 0;
+    return Date.now() - actAt < IDLE_MS ? POLL_MS : SLOW_MS;
+  }
+  function pollSoon(ms) { clearTimeout(poll); poll = setTimeout(pollTick, ms); }
+  async function pollTick() {
+    if (gone()) return;
+    if (live()) await loadBoard();
+    if (!gone()) pollSoon(pollWait());
+  }
+  // Back at it (a tap, a key, the tab seen again): the cabinet read now when it is older than 15 seconds, and the quick pace again.
+  function acted() {
+    var idle = Date.now() - actAt >= IDLE_MS;
+    actAt = Date.now();
+    if (!idle || gone()) return;
+    if (live() && Date.now() - boardAt > POLL_MS) loadBoard();
+    pollSoon(POLL_MS);
+  }
+  pollSoon(POLL_MS);
+  onStop(function () { clearTimeout(poll); });
+  document.addEventListener("pointerdown", acted, OWN);
+  document.addEventListener("keydown", acted, OWN);
+  document.addEventListener("visibilitychange", function () {
+    if (gone() || document.visibilityState !== "visible") return;
+    actAt = Date.now();
+    if (live() && Date.now() - boardAt > POLL_MS) loadBoard();
+  }, OWN);
   // Back from the card payment page, the browser may show this page as it was left (its back-forward cache): busy, with
   // Reserve spinning and the lockers handed to the payment. It is drawn again from what is true now: the cabinet, with
   // the lockers held for the card among the rider's own.

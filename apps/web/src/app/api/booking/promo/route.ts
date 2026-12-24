@@ -2,6 +2,7 @@ import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { forVisitor, rpcServer } from "@/lib/account";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/booking/promo {code}: a code that belongs to one account (promo_codes.customer_id),
 // looked up with the signed-in rider's own id and token from the cookie, as the booking app's
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, reason: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, reason: "busy" }, 429);
   let code = "";
-  try { code = String(((await req.json()) as { code?: unknown })?.code ?? "").trim(); } catch { /* empty body */ }
+  try { code = String(((await jsonBody(req)) as { code?: unknown })?.code ?? "").trim(); } catch { /* empty body */ }
   if (!code || code.length > 40) return json({ ok: false, reason: "invalid" });
   const r = await rpcServer<Record<string, unknown>>("promo_lookup", forVisitor(req, { p_code: code, p_id: acct.id, p_token: acct.token }));
   if (r.status !== 200 || !r.data || typeof r.data !== "object") return json({ ok: false, reason: "generic" }, 502);

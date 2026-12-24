@@ -5,9 +5,9 @@ import "./waiver.css";
 import "./race-gate.css";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
-import { DEFE_RACE_CODE, DEFE_RACE_URL } from "@/lib/tickets";
-import { KTRI_REG_URL } from "@/lib/ktri";
-import { T100_CODE, T100_REG_URL } from "@/lib/t100";
+import { DEFE_RACE_CODE, raceRegLink } from "@/lib/tickets";
+import { BU_RACE_URL } from "@/lib/rm10k";
+import { T100_CODE } from "@/lib/t100";
 import type { RaceRegAnswer } from "@/lib/race-reg";
 import { signOut } from "./quiet";
 import Ltr from "@/components/site/Ltr";
@@ -96,12 +96,13 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
     <button type="button" aria-pressed={answer === v} disabled={busy} onClick={() => set(v)}>{label}</button>
   );
   const code = w.t.code ? w.t.code.split("{0}") : null;
-  // only the two addresses the site knows are ever linked: the organiser's page the server named, else Defe's
-  const url = w.url === KTRI_REG_URL ? KTRI_REG_URL : w.url === T100_REG_URL ? T100_REG_URL : DEFE_RACE_URL;
+  // only the addresses the site knows are ever linked: the organiser's page the server named, else Defe's
+  const url = raceRegLink(w.url);
+  const bu = url === BU_RACE_URL; // the Riyadh Marathon Build Up Race: the race's orange (2026-12-24)
   const lead = w.t.lead;
 
   return (
-    <div className={`rg-gate rr-gate${lead ? " rr-t100" : ""}`}>
+    <div className={`rg-gate rr-gate${lead ? " rr-t100" : ""}${bu ? " rr-bu" : ""}`}>
       <div ref={box} className="rg-box rr-box" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-sub`} tabIndex={-1}>
         <h2 id={`${id}-title`} className="rg-title">{w.t.q}</h2>
         <div className="wg-sess">

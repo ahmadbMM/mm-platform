@@ -45,7 +45,9 @@
   function paintAcctNav() { if (paneAt(step) === "account") $("#next").hidden = acPanel !== "details"; }
   stepHooks.push(function (n, was) {
     if (paneAt(n) !== "account") return;
-    if (acct && acPanel !== "details") acShow("details");
+    // An account made here whose details were never read (the read did not answer) is read again, not shown empty.
+    if (acct && !prof) { if (acPanel !== "create") acShow("create"); enterDetails(); }
+    else if (acct && acPanel !== "details") acShow("details");
     else if (!acct && acPanel === "details") acShow("ask");
     paintAcctNav();
   });
@@ -311,7 +313,7 @@
   var CCTLD = {}; "ac ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et eu fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st su sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug uk um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw".split(" ").forEach(function (x) { CCTLD[x] = 1; });
   var PROVIDERS = ["gmail", "googlemail", "hotmail", "outlook", "icloud", "yahoo", "windowslive", "rocketmail"];
   var COM_ONLY = ["gmail", "googlemail", "icloud", "windowslive", "rocketmail"];
-  var REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud"];
+  var REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud", "pcloud", "myyahoo", "hostmail", "postmail", "fastmail", "protonmail", "zohomail"];
   var TLD_TYPO = ["con", "cmo", "coml", "comm", "comn", "cpm", "vom", "xom", "cim", "ocm", "cok", "clm", "ccom", "coom"];
   var FAKE_DOMAINS = ["example.com", "example.org", "example.net", "test.com", "domain.com", "mailinator.com", "yopmail.com", "10minutemail.com", "guerrillamail.com", "tempmail.com", "temp-mail.org", "trashmail.com", "sharklasers.com", "getnada.com", "dispostable.com", "maildrop.cc", "throwawaymail.com", "fakeinbox.com"];
   function dist(a, b) {
@@ -323,33 +325,35 @@
     }
     return d[a.length][b.length];
   }
-  // What is wrong with an email address: {hard: [message, values], fix: the address meant}, or {}.
+  // What is wrong with an email address: {hard: [message, values], fix: the address meant}, or {}. A domain that only
+  // looks like a big provider's may be a real one: {soft: ..., fix: ...}, asked once and kept if the rider says so.
   function checkEmail(em) {
     var at = em.split("@");
     if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: ["Please use your own email address, not an Apple hidden (relay) address"] };
-    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0])) return { hard: ["Please use your own, permanent email address"] };
-    var fix = null;
+    if (FAKE_DOMAINS.indexOf(dom) >= 0 || ((PROVIDERS.indexOf(root) >= 0 || REAL_NEAR.indexOf(root) >= 0) && /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0]))) return { hard: ["Please use your own, permanent email address"] };
+    var fix = null, guess = false;
     if (PROVIDERS.indexOf(root) >= 0) {
       if (COM_ONLY.indexOf(root) >= 0 && dom !== root + ".com") fix = root + ".com";
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (q) { return dist(root, q) <= (q.length >= 6 ? 2 : 1) || (root.indexOf(q) >= 0 && root.length <= q.length + 4); })[0];
+      if (p) guess = true;
       if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
-    if (fix && fix !== dom) return { hard: ["Did you mean {s}?", { s: at[0] + "@" + fix }], fix: at[0] + "@" + fix };
+    if (fix && fix !== dom) { var ask = ["Did you mean {s}?", { s: at[0] + "@" + fix }]; return guess ? { soft: ask, fix: at[0] + "@" + fix } : { hard: ask, fix: at[0] + "@" + fix }; }
     return {};
   }
-  var emailFix = null;
+  var emailFix = null, emailAsked = null; // emailAsked: the address the guess was shown for; Create account again keeps it
   function paintEmailFix() { var b = $("#ac-email-fix"); b.hidden = !emailFix; if (emailFix) b.textContent = t("Use {s}", { s: emailFix }); }
   langHooks.push(paintEmailFix);
   $("#ac-email-fix").addEventListener("click", function () { if (!emailFix) return; $("#ac-email").value = emailFix; emailFix = null; paintEmailFix(); setError("f-ac-email", false); $("#ac-email").focus(); });
   $("#ac-email").addEventListener("input", function () { emailFix = null; paintEmailFix(); setError("f-ac-email", false); });
 
   /* ── Names: letters, spaces and periods, first and last in full, in one alphabet ── */
-  function titleCase(v) { return acClean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toLocaleUpperCase(); }); }
+  function titleCase(v) { return acClean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toUpperCase(); }); }
   function fullName() { return titleCase(tidyName($("#ac-first").value) + " " + tidyName($("#ac-last").value)); }
   function nameFault(s) {
     if (!s) return "Enter your first and last name";
@@ -380,8 +384,10 @@
       var r = await MMAccount.signIn(arpc, $("#ac-ident").value, $("#ac-spwd").value);
       if (r.row) {
         acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false };
-        $("#ac-spwd").value = "";
         await enterDetails();
+        // The account could not be read (the banner says so): not signed in yet, so the button asks again and the
+        // details step never opens without what the account owes.
+        if (acct && !prof) acct = null; else $("#ac-spwd").value = "";
         return;
       }
       track(step, "error", "signin");
@@ -407,7 +413,11 @@
     if (!acGender) fail("f-ac-gender");
     var em = acClean($("#ac-email").value).toLowerCase(); emailFix = null;
     if (!em) fail("f-ac-email", "Enter your email address");
-    else { var ce = checkEmail(em); if (ce.hard) { fail("f-ac-email", ce.hard[0], ce.hard[1]); emailFix = ce.fix || null; } }
+    else {
+      var ce = checkEmail(em), ask = ce.hard || (ce.soft && emailAsked !== em ? ce.soft : null);
+      if (ask) { fail("f-ac-email", ask[0], ask[1]); emailFix = ce.fix || null; }
+      if (ce.soft) emailAsked = em;
+    }
     paintEmailFix();
     var phone = toE164(ccDigitsOf($("#ac-cc")), $("#ac-phone").value), mf = mobileFault($("#ac-phone").value, phone);
     if (mf) fail("f-ac-phone", mf[0], mf[1]);
@@ -444,6 +454,13 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: v.name, email: v.email, phone: v.phone, made: true };
+      // Another account was signed out on this page before: what its details step held goes now, before this
+      // account's own emergency contact is copied there (enterDetails would wipe the copy otherwise).
+      if (outId) {
+        ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (k) { $("#" + k).value = ""; });
+        var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+        outId = null;
+      }
       $("#ac-pwd").value = ""; $("#ac-pwd2").value = "";
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: ACCT.PRIVACY_VERSION, p_ride_news: $("#ac-news").checked };
@@ -500,9 +517,9 @@
   }
   async function enterDetails() {
     var a = await readAccount();
-    if (a.signedOut) { guestSignedOut(); return; }
+    if (a.signedOut) { guestSignedOut(); return false; }
     // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
-    if (a.error || a.emErr) { showBanner(NET); return; }
+    if (a.error || a.emErr) { showBanner(NET); return false; }
     prof = a.prof;
     if (outId && outId !== acct.id) {
       ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
@@ -528,7 +545,7 @@
     if (a.em && a.em !== "absent" && $("#xem-name").value === "") fillEm("xem", a.em.emergency_name, a.em.emergency_phone, a.em.emergency_relation);
     paintDetails();
     acShow("details");
-    acFocus(blocked ? "#ac-who" : "#ac-company");
+    acFocus(blocked ? "#ac-blocked" : "#ac-company");
   }
   function paintDetails() {
     $("#f-ac-xheight").hidden = !owe.height;
@@ -613,7 +630,7 @@
     if (fx.data == null) { guestSignedOut(); return false; }
     var left = Array.isArray(fx.data) ? fx.data.map(String) : [];
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); try { $("#ac-blocked").scrollIntoView({ block: "center" }); } catch (e) {} return false;
+      blocked = true; paintDetails(); try { $("#ac-blocked").scrollIntoView({ block: "center" }); } catch (e) {} acFocus("#ac-blocked"); return false;
     }
     if (left.length) { await enterDetails(); return false; }
     blocked = false; owe = { height: false, em: false, nat: false, birth: false }; paintDetails();
@@ -635,7 +652,7 @@
   /* ── What live-submit.js asks of this file ── */
   // Whether the account step is done, as Check and agree needs it: signed in, a company typed, nothing left to finish.
   function guestReady() {
-    if (!acct || blocked || owe.height || owe.em || owe.nat || owe.birth) return false;
+    if (!acct || !prof || blocked || owe.height || owe.em || owe.nat || owe.birth) return false;
     if (!companyOk()) { setError("f-ac-company", true); return false; }
     return true;
   }
@@ -660,7 +677,10 @@
     ["ac-cc", "em-cc", "xem-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
     $("#ac-ack").checked = false; $("#ac-news").checked = false; acGender = null;
     acGenders.querySelectorAll(".tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); }); syncRoving(acGenders);
-    $("#ac-temp").hidden = true; emailFix = null; paintEmailFix();
+    $("#ac-temp").hidden = true; emailFix = null; emailAsked = null; paintEmailFix();
+    // The last person's messages go with their answers (an "already exists" or a sign-in refusal stays until its own button is pressed).
+    ["f-ac-ident", "f-ac-spwd", "f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack",
+      "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
     acShow("ask"); paintDetails();
   }
   // The account in memory belongs to the ticket on screen: a ticket of another kind, or one booked with another mobile
@@ -728,7 +748,8 @@
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
       // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
       if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
-      if (d.error === "fix") { await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); showBanner("Your account still needs a few details before it can book."); } return; }
+      // (the account read again and failing leaves "Could not reach the server", not a panel that asks for nothing)
+      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(NET); else showBanner("Your account still needs a few details before it can book."); } return; }
       failBanner("We could not save this. Please try again."); return;
     }
     failures = 0; $("#banner-help").hidden = true;

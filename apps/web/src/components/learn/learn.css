@@ -20,7 +20,7 @@
 .ln-field > span { font-size: 13.5px; color: #57605a; font-weight: 600; }
 /* Outlines at 3:1 or more on white and on the page (WCAG 1.4.11, 2026-11-10): #7d857f is 3.8:1, the focus
    green #077a4b 5.4:1; grey words at 4.5:1 or more (#6f7771). */
-.ln-input { background: #fff; border: 1px solid #7d857f; border-radius: 12px; padding: 12px 15px; color: #1a1919; font-size: 15px; outline: none; font-family: inherit; width: 100%; min-height: 48px; box-sizing: border-box; }
+.ln-input { background: #fff; border: 1px solid #7d857f; border-radius: 12px; padding: 12px 15px; color: #1a1919; font-size: 16px; outline: none; font-family: inherit; width: 100%; min-height: 48px; box-sizing: border-box; } /* 16px: iOS zooms the page into a smaller field */
 .ln-input:focus { border-color: #077a4b; box-shadow: 0 0 0 1px #077a4b; }
 .ln-input[aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
 .ln-input::placeholder { color: #6f7771; }
@@ -202,6 +202,11 @@ html:has(.ln-grid) { scroll-padding-top: 72px; }
 .ln-em-opt { color: #6f7771; font-weight: 500; font-size: 13px; }
 .ln-em .ln-field > label { font-size: 13.5px; color: #57605a; font-weight: 600; }
 .ln-em .ln-err { margin: 0; }
+/* a sign-up box's own problem, under it; the mobile and WhatsApp boxes' labels as the other boxes' */
+.ln-err.ln-err-at { margin: 0; }
+.ln-pills + .ln-err-at { margin: -8px 0 14px; }
+.ln-check + .ln-err-at { margin: -4px 0 10px; }
+.ln-field > label { font-size: 13.5px; color: #57605a; font-weight: 600; }
 .ln-em-add { margin: 0 0 6px; }
 .ln-em-add span { font-size: inherit; line-height: inherit; }
 .ln-em [aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
@@ -219,5 +224,6 @@ html:has(.ln-grid) { scroll-padding-top: 72px; }
 .ln-tk-fix { background: #fff7e6; border: 1px solid #f0d9a8; }
 .ln-tk-fix .ln-btn { margin-top: 10px; }
 .ln-tk-note { color: #5f6862; font-style: italic; white-space: pre-line; }
-.ln-done .ln-btn-green { text-decoration: none; }
+/* as a link (the thank-you's status button, the status page's fix button): the site's own link colour would take its words */
+.mm-site a.ln-btn-green { color: #fbf9f4; text-decoration: none; }
 .ln-open .ln-link { white-space: nowrap; }

@@ -1,4 +1,4 @@
-import { edgeStore, memo, resetMemo } from "./memo";
+import { edgeStore, memo, peek, resetMemo } from "./memo";
 import { reviewUrl } from "./care";
 import type { SiteContent } from "./site";
 
@@ -182,6 +182,10 @@ const KEY = "fares";
  * read, the booking app's built-in fares.
  */
 export async function loadFares(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<Fares> {
+  // the rides' copy read the same table within the minute (lib/rides.ts readRides, kept under "rides"): its prices are
+  // these, so a page that takes fares from both never shows two, and the table is not read twice (full review 2026-12-24)
+  const rides = peek<{ prices?: PriceRow[] }>("rides", TTL_MS, now);
+  if (rides?.prices?.length) return faresOf(rides.prices);
   const rows = await memo<{ rows: PriceRow[] }>(KEY, {
     ttl: TTL_MS,
     now,

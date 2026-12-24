@@ -70,6 +70,26 @@ export const FORM_HEADERS = {
 
 export type FormName = keyof typeof FORM_HEADERS;
 
+// Each build writes its page with production's database in it (the host, and the public anon key beside it), and the
+// rule above lets the page talk to the database this site is built for alone. On staging that is another project, so
+// the page as built could reach nothing: no sessions, nothing sent. A site built for another database serves the page
+// pointed at its own, host and key together (never one without the other); production's page is served as it is.
+const BUILT_HOST = "https://qpffkzmsfyilicwcsszz.supabase.co";
+const BUILT_KEY = /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+/g;
+/** A form's page for a site built for `host`: the built page, or (another database) the same page pointed at it. */
+export function formPage(body: string, host: string = SUPABASE, key: string = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""): string {
+  if (!key || host === BUILT_HOST) return body;
+  return body.replaceAll(BUILT_HOST, host).replace(BUILT_KEY, () => key);
+}
+// Worked out once a form, not on every request (a page is some 700 KB).
+const served = new Map<FormName, { built: string; page: string }>();
+
 export function formResponse(form: FormName, body: string | null): Response {
-  return new Response(body, { headers: FORM_HEADERS[form] });
+  let page = body;
+  if (body !== null) {
+    let kept = served.get(form);
+    if (!kept || kept.built !== body) served.set(form, (kept = { built: body, page: formPage(body) }));
+    page = kept.page;
+  }
+  return new Response(page, { headers: FORM_HEADERS[form] });
 }

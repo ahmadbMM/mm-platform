@@ -23,6 +23,7 @@ import type { RemindWords } from "@/components/site/Remind.words";
 import { remindIcsHref } from "@/lib/open-remind";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
 import Ltr from "@/components/site/Ltr";
+import { glide } from "@/lib/motion";
 
 // Booking in steps, one at a time (owner, 2026-09-25): the event, as the booking app's own event
 // cards; then one of its dates, as the booking app's own session cards; then the ride - its prices
@@ -522,7 +523,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   const go = (n: number) => {
     setStep(n);
     requestAnimationFrame(() => {
-      top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      top.current?.scrollIntoView({ behavior: glide(), block: "start" });
       // the step's first heading: Featured, where the first step starts with it
       top.current?.querySelector<HTMLElement>(".xs-feat-h, .xs-title")?.focus({ preventScroll: true });
     });
@@ -923,6 +924,9 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                 const details = infoShown(membersOnlyDate(s), memberOn(ev.key, { member, petromin }));
                 const opens = opensOf(s);
                 const spots = stateOf(s) ?? <span className="sc-spots">{t.available}</span>;
+                // members book first: when everyone may, under the time or the card's own facts, to a visitor it holds (every
+                // card says it, a kind's own card too)
+                const mfLine = mfOn(s)?.held && !winOf(s) ? <span className="sc-meta sc-mf-l"><ClockIcon size={13} /><bdi>{mfOn(s)?.everyone}</bdi></span> : null;
                 // "Featured" over the featured dates, which come first, and "Upcoming" over the rest; none when nothing is
                 // featured, and no second one when every date is; none under the calendar's day
                 const head = plan || dates.featured.length === 0 ? null
@@ -975,6 +979,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       {s.sg && <span className="sc-kicker">{chip(s)}</span>}
                       <span className="sc-date">{s.near && <><strong className="sc-dw">{s.near}</strong> · </>}{s.day}</span>
                       <span className="sc-yg-meta">{s.yoga.meta.map((x, i) => <span key={i}>{i > 0 && <i aria-hidden="true" />}<bdi>{x}</bdi></span>)}</span>
+                      {mfLine}
                       <span className="sc-yg-foot"><span className="sc-yg-with">{s.yoga.with}</span>{spots}</span>
                     </button>
                     {about}{ring}
@@ -992,6 +997,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       {s.sg && <span className="sc-kicker">{chip(s)}</span>}
                       <span className="sc-date">{s.near && <><strong className="sc-dw">{s.near}</strong> · </>}{s.day}</span>
                       <span className="sc-tp-meta">{s.paint.meta.map((x, i) => <span key={i}>{i > 0 && <i aria-hidden="true" />}<bdi>{x}</bdi></span>)}</span>
+                      {mfLine}
                       <span className="sc-tp-foot"><span className="sc-tp-price">{s.paint.price && <bdi>{s.paint.price}</bdi>}</span>{spots}</span>
                     </button>
                     {about}{ring}
@@ -1010,6 +1016,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       {s.sg && <span className="sc-kicker">{chip(s)}</span>}
                       <span className="sc-date">{s.near && <><strong className="sc-dw">{s.near}</strong> · </>}{s.day}</span>
                       <span className="sc-kt-meta">{s.ktri.meta.map((x, i) => <span key={i}>{i > 0 && <i aria-hidden="true" />}<bdi>{x}</bdi></span>)}</span>
+                      {mfLine}
                       <span className="sc-kt-foot"><span className="sc-kt-with">{s.ktri.out && <ArrowIcon size={14} />}{s.ktri.foot}</span>{!s.ktri.out && spots}</span>
                     </button>
                     {about}{ring}
@@ -1030,6 +1037,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       {/* a rule before each part, cut where a line starts (.sc-fh-meta), so none starts a line when where it
                           is wraps under arrival and dinner on a phone */}
                       <span className="sc-fh-meta"><span className="sc-fh-mi">{s.farm.meta.map((x, i) => <span key={i}><i aria-hidden="true" /><bdi>{x}</bdi></span>)}</span></span>
+                      {mfLine}
                       <span className="sc-fh-foot"><span className="sc-fh-line">{s.farm.line}</span>{stateOf(s)}</span>
                     </button>
                     {about}{ring}
@@ -1046,6 +1054,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       {s.sg && <span className="sc-kicker">{chip(s)}</span>}
                       <span className="sc-date">{s.near && <><strong className="sc-dw">{s.near}</strong> · </>}{s.day}</span>
                       <span className="sc-defe-meta">{s.defe.meta.map((x, i) => <span key={i}>{i > 0 && <i aria-hidden="true" />}<bdi>{x}</bdi></span>)}</span>
+                      {mfLine}
                       <span className="sc-defe-foot"><span className="sc-defe-cause"><Ribbon /><span>{s.defe.cause}</span></span>{spots}</span>
                     </button>
                     {about}{ring}
@@ -1071,7 +1080,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
                       </span>
                       {s.when && <span className="sc-time">{when(s)}</span>}
                       {/* members book first (2026-11-18): when everyone may, under the time, to a visitor it holds */}
-                      {mfOn(s)?.held && !winOf(s) && <span className="sc-meta sc-mf-l"><ClockIcon size={13} /><bdi>{mfOn(s)?.everyone}</bdi></span>}
+                      {mfLine}
                       {!commonMeta && s.meta && s.meta.length > 0 && <span className="sc-meta">{s.meta.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</span>}
                       {s.route && <span className="sc-time">{t.route}: {s.route}</span>}
                       {s.breakfast && <span className="sc-meta">{breakfastAt(s.breakfast)}</span>}

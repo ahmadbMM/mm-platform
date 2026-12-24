@@ -1,3 +1,4 @@
+import { arFew } from "@/lib/ar-count";
 // The ticket's words, in English and Arabic, exactly as the booking app writes them (its LANG en/ar
 // keys named beside each); every other language translates the English (src/i18n/tx).
 // queueNumber queueNumLabel · waitlist waitlistLabel · qrHold ticketQrHold · next youreNext ·
@@ -107,6 +108,12 @@ export const T = {
     riderOffer: (n: string) => `Offer for riders: ${n}`,
     participantOffer: (n: string) => `Offer for participants: ${n}`,
     revealSpotsAt: (n: string) => `Breakfast spot: announced ${n}`,
+    // the calendar file's notes and reminder (lib/tickets.ts icsFor; the booking app's icsDesc* / icsAlarm)
+    icsBike: "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.",
+    icsMeet: "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.",
+    icsVisit: "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.",
+    icsAlarmRide: "MicroMobility ride reminder",
+    icsAlarmBooking: "MicroMobility booking reminder",
     // a Saturday ride's breakfast is for the riders who rode (2026-12-11; the booking app's bfAfterCi, bfPassLbl)
     bfAfterCi: "Breakfast spot: shown here after you check in at the ride",
     bfPass: "Breakfast pass",
@@ -130,6 +137,17 @@ export const T = {
     defeRegCode: "Use discount code {0} for 50% off, for the first 50 members.",
     defeRegLink: "Register for the race",
     defeRegYesNote: "You told us you are registered for the race through Defe website.",
+    // the Riyadh Marathon Build Up Race (2026-12-24; lib/rm10k.ts): where it is, when the race pack goes out and the race
+    // starts, and the race question in its words, with no discount code (the booking app's venueProm, buKitTxt, buRaceTxt,
+    // buRegQ, buRegSub, buRegNoNote, buRegYesNote, infoMap)
+    venueProm: "Jeddah Promenade",
+    buKitTxt: "Race Village, Jeddah Promenade · Fri 25 Dec · 2–10 PM",
+    buRaceTxt: "Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM",
+    buRegQ: "Have you registered for the race on its official page?",
+    buRegSub: "The race itself is entered on its official registration page. Your booking here is your place with the MicroMobility group.",
+    buRegNoNote: "Register on the official page to take part in the race. It is free.",
+    buRegYesNote: "You told us you registered for the race on its official page.",
+    mapWord: "Map",
     // yoga (2026-11-12): what to know before arriving (the booking app's ygLeadK, ygLeadV, ygLevelK, ygLevelV, ygBringK, ygBringV)
     ygLeadK: "Led by",
     ygLeadV: "Jassim Alsaady",
@@ -306,9 +324,9 @@ export const T = {
     waitlist: "قائمة الانتظار",
     wlOnList: "على قائمة الانتظار",
     bikes2: "دراجتان",
-    bikesN: (n: string) => `${n} دراجات`,
+    bikesN: (n: string) => `${n} ${arFew(n) ? "دراجات" : "دراجة"}`,
     party2: "مشاركان",
-    partyN: (n: string) => `${n} مشاركين`,
+    partyN: (n: string) => `${n} ${arFew(n) ? "مشاركين" : "مشاركًا"}`,
     qrHold: "يظهر رمزك هنا بعد تأكيد مقعدك.",
     next: "دورك التالي",
     inQueue: "أنت في الطابور",
@@ -378,6 +396,11 @@ export const T = {
     riderOffer: (n: string) => `عرض للراكبين: ${n}`,
     participantOffer: (n: string) => `عرض للمشاركين: ${n}`,
     revealSpotsAt: (n: string) => `موقع الفطور: يُعلَن عنه ${n}`,
+    icsBike: "حجز دراجتك من MicroMobility. احضر قبل الموعد بـ 10 دقائق واعرض تذكرتك عند الكشك.",
+    icsMeet: "حجزك مع MicroMobility. كن في نقطة التجمع بحلول وقت التجمع واعرض تذكرتك هناك.",
+    icsVisit: "حجزك مع MicroMobility. احضر قبل الموعد بـ 10 دقائق واعرض تذكرتك عند وصولك.",
+    icsAlarmRide: "تذكير بجولتك مع MicroMobility",
+    icsAlarmBooking: "تذكير بحجزك مع MicroMobility",
     bfAfterCi: "مكان الإفطار: يظهر هنا بعد تسجيل حضورك في الجولة",
     bfPass: "تذكرة الإفطار",
     addons: "الإضافات",
@@ -394,6 +417,14 @@ export const T = {
     defeRegCode: "استخدم كود الخصم {0} لخصم 50%، لأول 50 عضوًا.",
     defeRegLink: "سجّل في السباق",
     defeRegYesNote: "أخبرتنا أنك مسجّل في السباق عبر موقع دفء.",
+    venueProm: "بروميناد جدة",
+    buKitTxt: "قرية السباق، بروميناد جدة · الجمعة 25 ديسمبر · 2–10 م",
+    buRaceTxt: "بروميناد جدة · السبت 26 ديسمبر · الانطلاق على دفعات من 6:00 إلى 6:40 ص",
+    buRegQ: "هل سجّلت في السباق عبر صفحته الرسمية؟",
+    buRegSub: "التسجيل في السباق نفسه يكون عبر صفحة التسجيل الرسمية. حجزك هنا هو مكانك مع مجموعة مايكروموبيليتي.",
+    buRegNoNote: "سجّل عبر الصفحة الرسمية لتشارك في السباق. التسجيل مجاني.",
+    buRegYesNote: "أخبرتنا أنك سجّلت في السباق عبر صفحته الرسمية.",
+    mapWord: "الخريطة",
     ygLeadK: "يقدّمها",
     ygLeadV: "جاسم الساعدي",
     ygLevelK: "المستوى",

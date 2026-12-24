@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("gallery");
   const c = resolvePage(gallerySchema, content, asLocale(locale));
-  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · Micromobility`, description: S(c.hero.title), closed });
+  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.title), closed, image: list(c.photos.items).map((p) => S(p.image)).find(Boolean) }) // the first photo on a shared link;
 }
 
 export default async function GalleryPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -35,7 +35,8 @@ export default async function GalleryPage({ params }: { params: Promise<{ locale
         <p className="pg-eyebrow">{S(c.hero.eyebrow)}</p>
         <h1>{S(c.hero.title)}</h1>
         {photos.length > 0
-          ? <GalleryGrid photos={photos} allLabel={S(c.hero.all)} closeLabel={tx("Close", "إغلاق")} />
+          ? <GalleryGrid photos={photos} allLabel={S(c.hero.all)} closeLabel={tx("Close", "إغلاق")}
+              photoLabel={tx("Photo {n} of {total}", "الصورة {n} من {total}")} filterLabel={tx("Filters", "عوامل التصفية")} />
           : <p className="pg-empty">{tx("No photos yet - check back soon.", "لا توجد صور بعد، عُد قريباً.")}</p>}
       </div>
     </PageShell>

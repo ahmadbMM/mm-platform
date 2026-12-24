@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 // Cloudflare Turnstile, the sign-in's "are you a person" check - only when the site key is set
 // (NEXT_PUBLIC_TURNSTILE_SITE_KEY at build). Usually invisible; it asks for a tap only when
@@ -29,6 +29,47 @@ function loadScript(): Promise<void> {
   return loading;
 }
 
+/** How long a submit waits for a check that has not answered yet before the form says so. */
+export const CHECK_WAIT_MS = 8000;
+
+/** The form's side of the check: its token, and a submit made before the token came. Such a submit used to be refused
+ *  at once with "Please complete the check below" although the check is usually invisible and a second from done (a
+ *  password manager fills both boxes and the rider taps straight away): now it waits (`hold`), is sent by itself the
+ *  moment the token arrives, and only a check that stays silent for CHECK_WAIT_MS is said (`onLate`). */
+export function useCheckToken(form: RefObject<HTMLFormElement | null>, onLate: () => void) {
+  const [waiting, setWaiting] = useState(false);
+  const tok = useRef("");
+  const wait = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const late = useRef(onLate);
+  useEffect(() => { late.current = onLate; });
+  useEffect(() => () => clearTimeout(wait.current), []);
+  const onToken = useCallback((v: string) => {
+    tok.current = v;
+    if (!v || !wait.current) return;
+    clearTimeout(wait.current);
+    wait.current = undefined;
+    setWaiting(false);
+    setTimeout(() => {
+      const f = form.current;
+      if (!f) return;
+      if (typeof f.requestSubmit === "function") f.requestSubmit();
+      else f.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    }, 0);
+  }, [form]);
+  /** The token held now ("" for none). */
+  const token = useCallback(() => tok.current, []);
+  /** The token went with a try: a token is good for one. */
+  const clear = useCallback(() => { tok.current = ""; }, []);
+  /** Whether a submit is waiting for its token. */
+  const held = useCallback(() => wait.current !== undefined, []);
+  const hold = useCallback(() => {
+    if (wait.current !== undefined) return;
+    setWaiting(true);
+    wait.current = setTimeout(() => { wait.current = undefined; setWaiting(false); late.current(); }, CHECK_WAIT_MS);
+  }, []);
+  return { waiting, onToken, token, clear, held, hold };
+}
+
 /** Renders the check and reports its token (empty when it expires). `resetKey` asks for a new
  *  check, after a failed sign-in used the last token. */
 export default function Turnstile({ locale, onToken, resetKey }: { locale: string; onToken: (t: string) => void; resetKey: number }) {
@@ -38,18 +79,22 @@ export default function Turnstile({ locale, onToken, resetKey }: { locale: strin
   // try until a reload): a few times on its own, and again whenever the form asks for a new check.
   const [tries, setTries] = useState(0);
   const failed = useRef(false);
+  // A check still being worked out (drawn or reset, no answer yet) is left alone when the form asks for a new one: a
+  // submit a second before the token came used to restart it, and every quick tap restarted it again.
+  const solving = useRef(false);
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY || !box.current) return;
     let gone = false, wait: ReturnType<typeof setTimeout> | undefined;
     failed.current = false;
     loadScript().then(() => {
       if (gone || !box.current || !window.turnstile) return;
+      solving.current = true;
       id.current = window.turnstile.render(box.current, {
         sitekey: TURNSTILE_SITE_KEY,
         language: TS_LANG[locale] ?? "auto",
-        callback: (t: string) => onToken(t),
-        "expired-callback": () => onToken(""),
-        "error-callback": () => onToken(""),
+        callback: (t: string) => { solving.current = false; onToken(t); },
+        "expired-callback": () => { solving.current = false; onToken(""); },
+        "error-callback": () => { solving.current = false; onToken(""); },
       });
     }).catch(() => {
       onToken("");
@@ -57,11 +102,11 @@ export default function Turnstile({ locale, onToken, resetKey }: { locale: strin
       failed.current = true;
       if (tries < 3) wait = setTimeout(() => setTries((n) => n + 1), 3000 * (tries + 1));
     });
-    return () => { gone = true; clearTimeout(wait); if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; };
+    return () => { gone = true; clearTimeout(wait); if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; solving.current = false; };
   }, [locale, onToken, tries]);
   useEffect(() => {
     if (!resetKey) return;
-    if (id.current && window.turnstile) window.turnstile.reset(id.current);
+    if (id.current && window.turnstile) { if (!solving.current) { solving.current = true; window.turnstile.reset(id.current); } }
     else if (failed.current) setTries((n) => n + 1);
   }, [resetKey]);
   return TURNSTILE_SITE_KEY ? <div ref={box} className="ac-check" /> : null;

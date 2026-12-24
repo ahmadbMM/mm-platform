@@ -16,7 +16,7 @@ export const T = {
     pointsLeft: (n: number) => `${n} left`, fewer: (name: string) => `Fewer points for ${name}`, more: (name: string) => `More points for ${name}`,
     noAnswers: "No answers yet", oneAnswer: "1 answer", answers: (n: number) => `${n} answers`,
     average: (value: string) => `Average ${value}`, correct: "Correct answer",
-    upvote: (n: number) => `Upvote (${n})`, votes: (n: number) => `Votes: ${n}`,
+    upvote: (n: number) => `Upvote (${n})`, upvoteIt: "Upvote", votes: (n: number) => `Votes: ${n}`,
     screenBad: "This screen link is not valid", prev: "Previous question", next: "Next question",
     lowest: (value: string) => `Lowest ${value}`, highest: (value: string) => `Highest ${value}`, back: "Back", forward: "Next", step: (at: number, of: number) => `Question ${at} of ${of}`, fullScreen: "Full screen",
     // stage 2: a page staff pace, the quizzes, the form, the grid, the pin, reactions
@@ -47,7 +47,7 @@ export const T = {
     pointsLeft: (n: number) => `المتبقي: ${n}`, fewer: (name: string) => `نقاط أقل لـ ${name}`, more: (name: string) => `نقاط أكثر لـ ${name}`,
     noAnswers: "لا توجد إجابات بعد", oneAnswer: "إجابة واحدة", answers: (n: number) => `الإجابات: ${n}`,
     average: (value: string) => `المتوسط ${value}`, correct: "الإجابة الصحيحة",
-    upvote: (n: number) => `تأييد (${n})`, votes: (n: number) => `الأصوات: ${n}`,
+    upvote: (n: number) => `تأييد (${n})`, upvoteIt: "تأييد", votes: (n: number) => `الأصوات: ${n}`,
     screenBad: "رابط الشاشة غير صالح", prev: "السؤال السابق", next: "السؤال التالي",
     lowest: (value: string) => `الأدنى ${value}`, highest: (value: string) => `الأعلى ${value}`, back: "رجوع", forward: "التالي", step: (at: number, of: number) => `السؤال ${at} من ${of}`, fullScreen: "ملء الشاشة",
     // المرحلة الثانية

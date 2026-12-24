@@ -1,5 +1,8 @@
 "use client";
 
+// its own styles (they came with the other pop-ups while every pop-up was in every page; each is fetched alone now)
+import "./rating.css";
+import "./waiver.css";
 import { useEffect, useRef, useState } from "react";
 import { useL } from "@/i18n/TxProvider";
 import { signOut } from "./quiet";
@@ -74,14 +77,17 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
           <p className="wg-ln"><span>{w.when}</span></p>
         </div>
         <p id={`${id}-sub`} className="wg-sub">{d.sub}</p>
-        <input className="cg-in" type="text" maxLength={80} autoComplete="off" value={v} placeholder={d.ph} aria-label={d.q} disabled={busy}
+        {/* a form, as the other pop-ups a rider cannot skip: Enter, or the phone keyboard's Go, saves */}
+        <form className="cg-form" noValidate onSubmit={(e) => { e.preventDefault(); void send(false); }}>
+        <input className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={busy}
           onChange={(e) => { setV(e.target.value); setBad(false); setFail(false); }} />
         {bad && <p className="wg-err" role="alert">{d.err}</p>}
         {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.")}</p>}
-        <button type="button" className="wg-btn" disabled={busy} onClick={() => void send(false)}>
+        <button type="submit" className="wg-btn" disabled={busy}>
           {busy && <span className="sg-spin" aria-hidden="true" />}
           {busy ? tx("Sending…", "جارٍ الإرسال…") : d.save}
         </button>
+        </form>
         <button type="button" className="cg-none" disabled={busy} onClick={() => void send(true)}>{d.none}</button>
         <button type="button" className="wg-out" onClick={() => { setOut(true); signOut(); }} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

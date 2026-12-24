@@ -11,7 +11,8 @@
 .eg-sub { margin: 0 0 10px; color: #57605a; font-size: 13px; line-height: 1.45; }
 .eg-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; }
 .eg-field > span, .eg-field > label { font-size: 13.5px; font-weight: 600; color: #57605a; }
-.eg-input { box-sizing: border-box; width: 100%; min-height: 46px; border: 1px solid rgba(0, 0, 0, .16); border-radius: 12px; padding: 10px 14px; background: #fff; color: #1a1919; font: inherit; font-size: 15px; }
+/* 16px, as the account form's boxes: iOS zooms the page into a smaller field when it is tapped */
+.eg-input { box-sizing: border-box; width: 100%; min-height: 46px; border: 1px solid #7d857f; border-radius: 12px; padding: 10px 14px; background: #fff; color: #1a1919; font: inherit; font-size: 16px; }
 .eg-input:focus { outline: none; border-color: #077a4b; box-shadow: 0 0 0 3px rgba(7, 122, 75, .16); }
 .eg-input[aria-invalid="true"] { border-color: #b3261e; }
 select.eg-input { appearance: none; -webkit-appearance: none; cursor: pointer; padding-inline-end: 36px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b635d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; }

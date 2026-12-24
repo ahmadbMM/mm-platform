@@ -14,6 +14,7 @@
 //   - the bike type they ride (no "Any": that is staff's to give, 20261002160000).
 // The database checks the same again (customer_update_profile, customer_set_about,
 // customer_set_socials, the name trigger) and answers with the codes profileError reads.
+import { DIAL_CODES } from "@/content/dial-codes";
 import { NATIONALITIES } from "@/content/nationalities";
 import { HEARD, type Heard } from "./learn";
 import { passwordProblem, riyadhToday } from "./learn";
@@ -74,7 +75,7 @@ export function fullNameError(name: string): NameError | null {
 
 /** The booking app's email rule (saveAccount, customer_update_profile). */
 export const emailOk = (e: string) => e.length <= 254 && /^[^\s<>"'()@]+@[^\s<>"'()@]+\.[^\s<>"'()@]+$/.test(e);
-/** The country codes the account form offers (COUNTRY_CODES). */
+/** The Gulf's six codes, none ever followed by a trunk 0 (normPhone); the form's picker lists every country's (DIAL_CODES). */
 export const COUNTRY_CODES = ["+966", "+971", "+974", "+965", "+973", "+968"] as const;
 
 const asciiDigits = toAsciiDigits;
@@ -100,10 +101,12 @@ export function normPhone(raw: string, cc: string = "+966"): string {
   if (s[0] === "0") return cc + s.slice(1);
   return cc + s;
 }
-/** A stored mobile split for the form: its code when it is one the form offers, and the rest. */
+/** A stored mobile split for the form: the longest dial code it starts with (every country's, as the form's picker
+ *  lists them and the booking app splits it), and the rest; a number with no code the list knows keeps +966 beside it. */
 export function splitPhone(phone: string): { cc: string; num: string } {
   const p = phone || "";
-  const cc = COUNTRY_CODES.find((c) => p.startsWith(c));
+  let cc = "";
+  for (const [c] of DIAL_CODES) if (c.length > cc.length && p.startsWith(c)) cc = c;
   return cc ? { cc, num: p.slice(cc.length) } : { cc: "+966", num: p };
 }
 /** A stored mobile the database takes (customer_update_profile: +, then 8 to 15 digits). */

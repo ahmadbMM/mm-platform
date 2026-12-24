@@ -1643,6 +1643,8 @@
   $("#lid").addEventListener("input", function () { clearMsg("f-lid"); });
   $("#lpw").addEventListener("input", function () { clearMsg("f-lpw"); });
   $("#lpw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doLogin(); } });
+  // Enter in the email or mobile box moves to the password (forms/shared/account.js); it used to send an empty password
+  if (MMAccount.enterNext) MMAccount.enterNext($("#login-box"));
   $("#login").addEventListener("click", function () { doLogin(); });
   // The sign-in every account form shares (MMAccount.signIn: customer_login, then customer_pwd_state), said in
   // the booking site's own words. A temporary password is changed on the booking site first.

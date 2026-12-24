@@ -5,6 +5,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { cakeChoice, cakeOf, cakePicOk, cakeRefusal } from "@/lib/cake";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/cake: what goes on the signed-in account's birthday cake (lib/cake.ts), read through customer_cake with
 // the account cookie's id and token: {signedIn: true, asked, choice, pic}, asked being the database's own (a live
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const choice = cakeChoice(b.choice);
   if (!choice) return json({ ok: false, error: "refused", problem: "pick" }, 400);

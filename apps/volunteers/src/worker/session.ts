@@ -40,3 +40,16 @@ export function clearCookie(): string {
 export function sessionOf(req: Request): Session | null {
   return decodeSession(readCookie(req.headers.get("cookie"), COOKIE));
 }
+
+// A hand-over this browser did not start itself is not a sign-in yet: its session waits here, out of the page's reach,
+// until the person says yes to the account's name (/api/handoff/take), and is gone in ten minutes otherwise.
+export const HELD = "mm_volunteer_ho";
+export function holdCookie(s: Session): string {
+  return `${HELD}=${encodeSession(s)}; HttpOnly; Secure; SameSite=Strict; Path=/api/handoff; Max-Age=600`;
+}
+export function dropHeldCookie(): string {
+  return `${HELD}=; HttpOnly; Secure; SameSite=Strict; Path=/api/handoff; Max-Age=0`;
+}
+export function heldOf(req: Request): Session | null {
+  return decodeSession(readCookie(req.headers.get("cookie"), HELD));
+}

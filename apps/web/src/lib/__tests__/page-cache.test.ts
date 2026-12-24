@@ -1,5 +1,7 @@
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { BROWSER_CACHE, NO_PAGE_CACHE, PAGE_STALE, firstVisitKey, pageCacheKey, pageLang, plainCanonical, servePage } from "../page-cache";
+import { ACCOUNT_FREE_PAGES, BROWSER_CACHE, NO_PAGE_CACHE, PAGE_STALE, firstVisitKey, pageCacheKey, pageLang, plainCanonical, servePage } from "../page-cache";
 
 // The edge page cache (lib/page-cache.ts): which requests may be answered from a copy, and how.
 const SITE = "https://micromobility.sa";
@@ -30,7 +32,71 @@ describe("pageCacheKey", () => {
     expect(pageCacheKey(get("/club?fbclid=abc", "NEXT_LOCALE=ar"), "v1")).toBe("https://page-cache.micromobility.sa/club?lang=ar&v=v1");
     for (const q of ["gclid=1", "igshid=2", "mc_cid=3&mc_eid=4", "UTM_CAMPAIGN=x"]) expect(pageCacheKey(get(`/club?lang=en&${q}`), "v1"), q).toBe("https://page-cache.micromobility.sa/club?lang=en&v=v1");
     expect(pageCacheKey(get("/club?lang=en&utm=x"), "v1")).toBeNull(); // not one of them
+    // an ad click (Google adds gad_source beside gclid, gbraid/wbraid on an iPhone) and a link shared from Instagram (igsh), TikTok, X, Bing
+    for (const q of ["gclid=1&gad_source=1&gad_campaignid=22", "gbraid=x", "wbraid=x", "igsh=MzRlODBiNWFlZA==", "ttclid=1", "twclid=1", "msclkid=1", "srsltid=1", "sc_cid=1", "_gl=1*abc"]) {
+      expect(pageCacheKey(get(`/club?lang=en&${q}`), "v1"), q).toBe("https://page-cache.micromobility.sa/club?lang=en&v=v1");
+    }
+    expect(pageCacheKey(get("/club?lang=en&gad=x"), "v1")).toBeNull();
   });
+  it("draws a request with two language cookies: the key would read the first, the site the last", () => {
+    expect(pageCacheKey(get("/experiences", "NEXT_LOCALE=ar; NEXT_LOCALE=en"), "v1")).toBeNull();
+    expect(firstVisitKey(get("/experiences", "NEXT_LOCALE=ar; NEXT_LOCALE=en"), "v1")).toBeNull();
+    expect(pageCacheKey(get("/experiences?lang=ar", "NEXT_LOCALE=ar; NEXT_LOCALE=en"), "v1")).toContain("lang=ar"); // the address decides, on the page too
+  });
+  it("keeps a move inside the site (Next's ?_rsc= request) under a key of its own, by what Next's headers say", () => {
+    const rsc = (path: string, tree: string, headers: Record<string, string> = {}) => new Request(SITE + path, { headers: { cookie: "NEXT_LOCALE=ar", rsc: "1", "next-router-state-tree": tree, ...headers } });
+    const a = pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home"), "v1");
+    expect(a).toMatch(/^https:\/\/page-cache\.micromobility\.sa\/club\?lang=ar&v=v1&rsc=abc12\.[a-z0-9]+$/);
+    expect(a).not.toBe(pageCacheKey(get("/club", "NEXT_LOCALE=ar"), "v1")); // never the page's own copy
+    expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home"), "v1")).toBe(a);
+    expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-about"), "v1")).not.toBe(a); // asked from another page
+    expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home", { "next-router-prefetch": "1" }), "v1")).not.toBe(a);
+    expect(pageCacheKey(get("/club?_rsc=abc12", "NEXT_LOCALE=ar"), "v1")).toBeNull(); // the parameter without Next's header is another query
+    expect(pageCacheKey(rsc("/club?_rsc=abc12&tag=x", "t"), "v1")).toBeNull();
+    expect(pageCacheKey(new Request(SITE + "/club?_rsc=abc12", { headers: { cookie: "NEXT_LOCALE=ar; mm_acct=a~b", rsc: "1" } }), "v1")).toBeNull(); // signed in
+    expect(pageCacheKey(rsc("/account?_rsc=abc12", "t"), "v1")).toBeNull();
+    expect(firstVisitKey(new Request(SITE + "/club", { headers: { rsc: "1" } }), "v1")).toBeNull(); // a language is never learnt from data
+  });
+  it("answers a signed-in rider from everyone's copy on a page that never reads the account, and nowhere else", () => {
+    for (const p of ["/about", "/help", "/terms", "/privacy", "/journal", "/journal/chain-care", "/gallery", "/business", "/routes", "/bikes/road/carbon", "/ambassadors"]) {
+      expect(pageCacheKey(get(`${p}?lang=en`, "mm_acct=a~b"), "v1"), p).toBe(`https://page-cache.micromobility.sa${p}?lang=en&v=v1`);
+      expect(pageCacheKey(get(`${p}?lang=en`, "mm_acct=a~b; mm_preview=tok"), "v1"), p).toBeNull(); // a staff preview never
+      expect(pageCacheKey(get(`${p}?lang=en`, "mm_acct_next=c1~tok"), "v1"), p).toBeNull(); // nor a pending hand-off
+    }
+    for (const p of ["/", "/experiences", "/club", "/results", "/live", "/merch", "/survey", "/signup", "/testimonials", "/events", "/aboutus", "/bikes/42"]) {
+      expect(pageCacheKey(get(`${p}?lang=en`, "mm_acct=a~b"), "v1"), p).toBeNull();
+    }
+    expect(firstVisitKey(get("/about", "mm_acct=a~b"), "v1")).not.toBeNull();
+    expect(firstVisitKey(get("/club", "mm_acct=a~b"), "v1")).toBeNull();
+  });
+  it("lists as account-free only pages whose server side never reads the request's cookies (the staff preview's aside)", () => {
+    const src = resolve(__dirname, "../..");
+    const file = (base: string) => [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")].find((f) => existsSync(f) && statSync(f).isFile());
+    const pagesUnder = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? pagesUnder(join(dir, e.name)) : /^(?:page|layout)\.tsx$/.test(e.name) ? [join(dir, e.name)] : []));
+    // one walk over all of them: every file a server component of these pages can come to
+    const readers = (starts: string[]): string[] => {
+      const seen = new Set<string>(), found: string[] = [], todo = [...starts];
+      while (todo.length) {
+        const f = todo.pop() as string;
+        if (seen.has(f)) continue;
+        seen.add(f);
+        const code = readFileSync(f, "utf8");
+        if (/from\s*["']next\/headers["']/.test(code) && !f.endsWith(join("lib", "page-state.ts"))) found.push(f.slice(src.length + 1));
+        if (/^\s*["']use client["']/.test(code)) continue; // a browser component cannot read the request
+        for (const m of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|^import\s+)["']([@.][^"'\n]*)["']/gm)) {
+          const to = m[1].startsWith("@/") ? file(join(src, m[1].slice(2))) : m[1].startsWith(".") ? file(resolve(dirname(f), m[1])) : undefined;
+          if (to) todo.push(to);
+        }
+      }
+      return found;
+    };
+    // lib/page-state.ts reads the staff preview's cookie alone, which is never kept
+    expect(readFileSync(join(src, "lib/page-state.ts"), "utf8")).not.toMatch(/ACCOUNT_COOKIE|readAccount|getAccount/);
+    const pages = ACCOUNT_FREE_PAGES.flatMap((name) => { const p = pagesUnder(join(src, "app/[locale]", name)); expect(p.length, name).toBeGreaterThan(0); return p; });
+    expect(readers([join(src, "app/layout.tsx"), join(src, "app/[locale]/layout.tsx"), ...pages])).toEqual([]);
+    // the walk does find a reader where there is one: the Club's page reads the account
+    expect(readers([join(src, "app/[locale]/club/page.tsx")])).toContain("lib/account.ts");
+  }, 30_000);
   it("never keeps the account page, the API, media, bike tag pages, forms or files", () => {
     for (const p of ["/account", "/api/account", "/media/home/x.jpg", "/b/42", "/bikes/42", "/bikes/000042/", "/petromin", "/community/registration", "/preview", "/en/club", "/robots.txt", "/_next/static/x.js"]) {
       expect(pageCacheKey(get(`${p}${p.includes("?") ? "&" : "?"}lang=en`), "v1"), p).toBeNull();
@@ -158,8 +224,9 @@ describe("servePage", () => {
     expect(await draw(beforeMidnight, beforeMidnight + 20 * 60 * 1000)).toEqual({ state: null, drawn: 2 }); // 00:10 the next day
   });
   it("answers a date's page and its booking steps from the copy only while fresh: they say live places", async () => {
+    // ...and so do the lists that lead there (each date's places left, or fully booked): /experiences and a kind's dates
     // and a session's own page (/experiences/s/<id>), which says the same places and offers Book (full review 2026-12-24)
-    for (const path of ["/experiences/saturday-ride/2026-12-12", "/experiences/saturday-ride/2026-12-12/book", "/experiences/s/2026-12-12-sat"]) {
+    for (const path of ["/experiences/saturday-ride/2026-12-12", "/experiences/saturday-ride/2026-12-12/book", "/experiences/s/2026-12-12-sat", "/experiences", "/experiences/saturday-ride"]) {
       const cache = fakeCache();
       const handler = { fetch: vi.fn(async () => html()) };
       const c = ctx();
@@ -220,6 +287,113 @@ describe("servePage", () => {
     expect(firstVisitKey(get("/account"), "v1")).toBeNull();
     expect(firstVisitKey(get("/club", "mm_acct=x"), "v1")).toBeNull();
     expect(firstVisitKey(get("/club?tag=x"), "v1")).toBeNull();
+  });
+  it("draws a page that will be kept without the visitor's tracking parameters, and without the account on an account-free page", async () => {
+    const cache = fakeCache();
+    const handler = { fetch: vi.fn(async (r: Request) => html(undefined, { "x-asked": new URL(r.url).pathname })) };
+    const c = ctx();
+    await servePage(get("/club?lang=ar&fbclid=PERSON1&utm_source=ig&mc_eid=77"), env, c, handler, cache, T0);
+    await Promise.all(c.waits);
+    expect(handler.fetch.mock.calls[0][0].url).toBe(`${SITE}/club?lang=ar`);
+    // behind a stale answer too
+    const c2 = ctx();
+    await servePage(get("/club?lang=ar&gclid=PERSON2"), env, c2, handler, cache, T0 + 20 * 60 * 1000);
+    await Promise.all(c2.waits);
+    expect(handler.fetch.mock.calls[1][0].url).toBe(`${SITE}/club?lang=ar`);
+    // a page that is the visitor's own is asked for as it came
+    await servePage(get("/club?lang=ar&fbclid=PERSON3", "mm_acct=a~b"), env, ctx(), handler, cache, T0);
+    expect(handler.fetch.mock.calls[2][0].url).toContain("fbclid=PERSON3");
+    // an account-free page: a signed-in rider's request is drawn without the account, and kept for everyone
+    const c3 = ctx();
+    const about = await servePage(get("/about?lang=en", "NEXT_LOCALE=en; mm_acct=a~b; x=1"), env, c3, handler, cache, T0);
+    await Promise.all(c3.waits);
+    expect(handler.fetch.mock.calls[3][0].headers.get("cookie")).toBe("NEXT_LOCALE=en; x=1");
+    expect(about.headers.get("cache-control")).toBe(BROWSER_CACHE);
+    expect((await servePage(get("/about?lang=en"), env, ctx(), handler, cache, T0 + 1000)).headers.get("x-mm-page-cache")).toBe("hit");
+    expect((await servePage(get("/about?lang=en", "mm_acct=z~z"), env, ctx(), handler, cache, T0 + 1000)).headers.get("x-mm-page-cache")).toBe("hit");
+  });
+  it("keeps a move inside the site as its own copy: a page's data is never the answer to a request for the page", async () => {
+    const cache = fakeCache();
+    const handler = { fetch: vi.fn(async (r: Request) => (r.headers.get("rsc") === "1" ? new Response("0:data", { headers: { "content-type": "text/x-component" } }) : html())) };
+    const move = () => new Request(`${SITE}/club?_rsc=abc12`, { headers: { cookie: "NEXT_LOCALE=ar", rsc: "1", "next-router-state-tree": "tree" } });
+    const c = ctx();
+    expect(await (await servePage(move(), env, c, handler, cache, T0)).text()).toBe("0:data");
+    await Promise.all(c.waits);
+    const again = await servePage(move(), env, ctx(), handler, cache, T0 + 1000);
+    expect(again.headers.get("x-mm-page-cache")).toBe("hit");
+    expect(again.headers.get("content-type")).toBe("text/x-component");
+    expect(handler.fetch).toHaveBeenCalledTimes(1);
+    const page = await servePage(get("/club", "NEXT_LOCALE=ar"), env, ctx(), handler, cache, T0 + 1000);
+    expect(page.headers.get("x-mm-page-cache")).toBeNull();
+    expect(await page.text()).toBe("<html>page</html>");
+    // a whole page answered to a data request (or the reverse) is not kept
+    const odd = fakeCache(), c2 = ctx();
+    await servePage(move(), env, c2, { fetch: vi.fn(async () => html()) }, odd, T0);
+    await Promise.all(c2.waits);
+    expect(odd.m.size).toBe(0);
+  });
+  it("gives the copy in hand when the site cannot answer, and a plain page in English and Arabic when there is none", async () => {
+    const page = (path: string, accept = "text/html,application/xhtml+xml") => new Request(SITE + path, { headers: { accept } });
+    for (const fail of [async () => { throw new Error("Worker threw exception"); }, async () => new Response("error", { status: 500 })]) {
+      const cache = fakeCache();
+      let down = false;
+      const handler = { fetch: vi.fn(async () => (down ? fail() : html('<html lang="en">kept</html>'))) };
+      const c = ctx();
+      // a date's page (never answered stale while the site is well) and a page whose copy is from yesterday
+      await servePage(page("/experiences/saturday-ride/2026-12-12?lang=en"), env, c, handler, cache, T0);
+      await servePage(page("/club?lang=en"), env, c, handler, cache, T0);
+      await Promise.all(c.waits);
+      down = true;
+      const live = await servePage(page("/experiences/saturday-ride/2026-12-12?lang=en"), env, ctx(), handler, cache, T0 + 20 * 60 * 1000);
+      expect([live.status, live.headers.get("x-mm-page-cache"), await live.text()]).toEqual([200, "stale", '<html lang="en">kept</html>']);
+      const old = await servePage(page("/club?lang=en"), env, ctx(), handler, cache, T0 + 7 * 3600 * 1000);
+      expect(old.status).toBe(200);
+    }
+    // no copy: a throw is the plain page, never kept; the site's own 5xx page stands
+    const cache = fakeCache();
+    const thrower = { fetch: vi.fn(async (): Promise<Response> => { throw new Error("down"); }) };
+    const c = ctx();
+    const res = await servePage(page("/club?lang=en"), env, c, thrower, cache, T0);
+    await Promise.all(c.waits);
+    expect([res.status, res.headers.get("cache-control"), res.headers.get("retry-after")]).toEqual([503, "no-store", "30"]);
+    const text = await res.text();
+    expect(text).toContain("Something went wrong");
+    expect(text).toContain("حدث خطأ ما");
+    expect(cache.m.size).toBe(0);
+    expect((await servePage(page("/account"), env, ctx(), thrower, cache, T0)).status).toBe(503); // a page of the visitor's own too
+    const own = await servePage(page("/club?lang=en"), env, ctx(), { fetch: vi.fn(async () => new Response("<html>the site's error page</html>", { status: 500, headers: { "content-type": "text/html" } })) }, cache, T0);
+    expect([own.status, await own.text()]).toEqual([500, "<html>the site's error page</html>"]);
+    // the API, a script's fetch and anything but a GET fail as they did
+    await expect(servePage(get("/api/account"), env, ctx(), thrower, cache, T0)).rejects.toThrow("down");
+    await expect(servePage(page("/api/account"), env, ctx(), thrower, cache, T0)).rejects.toThrow("down");
+    await expect(servePage(new Request(`${SITE}/account`, { method: "POST" }), env, ctx(), thrower, cache, T0)).rejects.toThrow("down");
+  });
+  it("keeps a staff photo for an hour, by its address and size, so the site is not asked for each one", async () => {
+    const cache = fakeCache();
+    const CC = "public, max-age=3600, stale-while-revalidate=86400";
+    const handler = { fetch: vi.fn(async (r: Request) => new Response(`photo ${new URL(r.url).search}`, { headers: { "content-type": "image/webp", "cache-control": CC } })) };
+    const c = ctx();
+    const first = await servePage(get("/media/home/x.jpg?w=640"), env, c, handler, cache, T0);
+    expect(first.headers.get("x-mm-page-cache")).toBeNull();
+    await Promise.all(c.waits);
+    const [key, kept] = [...cache.m.entries()][0];
+    expect(key).toBe("https://page-cache.micromobility.sa/__media/micromobility.sa/media/home/x.jpg?w=640");
+    expect(kept.headers.get("cache-control")).toBe("public, max-age=3600");
+    const again = await servePage(get("/media/home/x.jpg?w=640&utm_source=ig", "mm_acct=a~b"), env, ctx(), handler, cache, T0);
+    expect([again.headers.get("x-mm-page-cache"), again.headers.get("cache-control"), again.headers.get("content-type"), await again.text()]).toEqual(["hit", CC, "image/webp", "photo ?w=640"]);
+    expect(handler.fetch).toHaveBeenCalledTimes(1);
+    await servePage(get("/media/home/x.jpg?w=1280"), env, ctx(), handler, cache, T0); // another size is another copy
+    await servePage(get("/media/home/x.jpg?w=999"), env, ctx(), handler, cache, T0); // any other width is the photo itself
+    expect(handler.fetch).toHaveBeenCalledTimes(3);
+    // a photo that is not there, one that could not be fetched, a part of a file and staging's photos are not this copy
+    const none = fakeCache(), c2 = ctx();
+    await servePage(get("/media/home/gone.jpg"), env, c2, { fetch: vi.fn(async () => new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=60" } })) }, none, T0);
+    await servePage(get("/media/home/slow.jpg"), env, c2, { fetch: vi.fn(async () => new Response("slow", { status: 504, headers: { "cache-control": "no-store" } })) }, none, T0);
+    await servePage(new Request(`${SITE}/media/home/x.pdf`, { headers: { range: "bytes=0-99" } }), env, c2, handler, none, T0);
+    await Promise.all(c2.waits);
+    expect(none.m.size).toBe(0);
+    const stg = await servePage(new Request("https://staging.micromobility.sa/media/home/x.jpg?w=640"), env, ctx(), handler, cache, T0);
+    expect(stg.headers.get("x-mm-page-cache")).toBeNull();
   });
   it("never keeps a page drawn without the site's state (the proxy marks it)", async () => {
     const cache = fakeCache();

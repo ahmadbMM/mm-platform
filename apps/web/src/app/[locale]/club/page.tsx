@@ -26,6 +26,7 @@ import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
+import { sessionEnded } from "@/lib/booking-manage";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import { kindNames, sessionName, sessionGenders, type RideKind } from "@/lib/rides";
 import { genderBlock, genderChip, genderText, sessionGender } from "@/lib/session-gender";
@@ -55,7 +56,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("club");
   const c = resolvePage(clubSchema, content, asLocale(locale));
-  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · Micromobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed });
 }
 
 export default async function ClubPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -76,7 +77,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   // the member's own bookings, read once for the Build-up plan, the first five rides and the recap
   const rowsP = acct && isMember ? readBookings(acct) : null;
   const bupP = acct && area?.ok && area.member
-    ? readBuildup(acct, riyadhClock(new Date()).slice(0, 10), sessionGender(acct.profile?.gender), (s) => !(bwin && notOpenYet(s.date, bwin, riyadhClock(new Date()), s.kind)), rowsP ?? undefined)
+    ? readBuildup(acct, riyadhClock(new Date()).slice(0, 10), sessionGender(acct.profile?.gender), (s) => !sessionEnded(s.date, s.times, riyadhClock(new Date())) && !(bwin && notOpenYet(s.date, bwin, riyadhClock(new Date()), s.kind)), rowsP ?? undefined)
     : null;
   // The Community tab's own cards (lib/hub-feed.ts; the booking app's member-hub.js): its one read (hub_feed), the
   // Mentorship programme (mentor_feed), the invitation's code (member_invite_code) and the first five rides (from the
@@ -93,10 +94,13 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   const ssnP = acct && area?.ok && area.member ? readSeason(acct) : null;
   // member_area lists every upcoming members' ride, whatever its rule, and does not say it: each ride's is read
   // through list_sessions for the account; when that cannot be read, the rides wear no chip and keep their Book
-  const genders = acct && area?.ok && area.member && area.upcoming.length ? await sessionGenders(area.upcoming.map((r) => r.id), acct) : null;
-  const title = acct && area?.ok && area.member ? memberTitle(await rpcServer<unknown>("customer_my_titles", { p_id: acct.id, p_token: acct.token })) : null;
-  // the open Ask pages for this member (ask_list, as micromobility.sa/ask lists them; the booking app's Community tab shows the same)
-  const asks = acct && area?.ok && area.member ? (await readAskList({ id: acct.id, token: acct.token })).pages : [];
+  // (the three reads below wait on nothing of each other: asked together)
+  const [genders, title, asks] = await Promise.all([
+    acct && area?.ok && area.member && area.upcoming.length ? sessionGenders(area.upcoming.map((r) => r.id), acct) : null,
+    acct && area?.ok && area.member ? rpcServer<unknown>("customer_my_titles", { p_id: acct.id, p_token: acct.token }).then(memberTitle) : null,
+    // the open Ask pages for this member (ask_list, as micromobility.sa/ask lists them; the booking app's Community tab shows the same)
+    acct && area?.ok && area.member ? readAskList({ id: acct.id, token: acct.token }).then((x) => x.pages) : [],
+  ]);
   const members = area?.ok ? (area.member && genders ? { ...area, upcoming: area.upcoming.map((r) => ({ ...r, gender: genders.get(r.id) ?? null })) } : area) : null;
   // who is looking, for the refusal: the account's gender (customer_profile, which readAccount read; null when none is on file)
   const viewer = acct ? { gender: sessionGender(acct.profile?.gender) } : null;

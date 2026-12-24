@@ -12,7 +12,8 @@
 // The scripts read window.MM_SITE_FORM = { lang, db: { url, key }, booking }: the page's language (the site's globe picks
 // it), the database the website itself talks to (staging's on staging), and the booking app that reads that database
 // ("https://<host>/", staging's copy on staging; "" when none is set: the form's own address, the live app).
-import { copyFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { resolve, basename } from 'node:path';
 
 const WEB = resolve(import.meta.dirname, '../../apps/web');
@@ -125,10 +126,36 @@ export function emitSite({ name, design, body, css, scripts, images = [], packs 
   const runBody = packs
     ? `  window.MM_SITE_FORM = site;\n  window.MM_FORM_PACKS = ${JSON.stringify(packs)};\n  var go = function (pack) {\n  window.MM_FORM_PACK = pack || null;\n${js}\n  };\n` +
       `  var file = site && window.MM_FORM_PACKS.files[site.lang];\n  if (!file) { go(null); return; }\n` +
-      `  return fetch(window.MM_FORM_PACKS.dir + file).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }).then(go, function () { go(null); });\n`
+      // A file that is gone (404) was named by a page from before a deploy (each build names the files by their
+      // content and removes the old ones): the page is loaded again once, which brings the page that names today's
+      // files, rather than showing the form in English. Once per file, never in a loop.
+      `  function stale(f) { try { var k = "mm-form-words"; if (sessionStorage.getItem(k) === f) return false; sessionStorage.setItem(k, f); location.reload(); return true; } catch (e) { return false; } }\n` +
+      `  return fetch(window.MM_FORM_PACKS.dir + file).then(function (r) { if (r.status === 404 && stale(file)) return; return (r.ok ? r.json() : Promise.resolve(null)).then(go, function () { go(null); }); }, function () { go(null); });\n`
     : `  window.MM_SITE_FORM = site;\n${js}\n`;
   writeFileSync(resolve(dir, `${name}.run.js`), head + '/* eslint-disable */\n// @ts-nocheck\nexport default function run(site) {\n' + runBody + '}\n');
   return { markupBytes: markup.length, cssBytes: css.length };
 }
 
 export const hasSite = () => existsSync(resolve(WEB, 'src/forms/site'));
+
+/** A form's words in each language but English as files of their own (public/forms/<name>/lang/<lang>.<hash>.json, named
+ *  by their content so a browser never keeps an old one), as forms/community/scripts/build.mjs writes its own: the form's
+ *  strings (T), the booking site's (S), the Privacy Notice where it is written in that language (N) and the Arabic
+ *  country names (C). Returns what emitSite takes as `packs`, and the SHARED script with English alone, to give it in
+ *  place of the whole one; the form's script lays the file in (applyPack) before it paints. */
+export function langPacks({ name, SHARED, FORM_T }) {
+  const dir = resolve(WEB, 'public/forms', name, 'lang');
+  rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+  const files = {};
+  for (const { code } of SHARED.LANGS) {
+    if (code === 'en') continue;
+    const pack = { lang: code, T: FORM_T[code] || {}, S: SHARED.SITE_T[code] || {} };
+    if (SHARED.PRIVACY_NOTICE[code]) pack.N = SHARED.PRIVACY_NOTICE[code];
+    if (code === 'ar') pack.C = SHARED.COUNTRY_AR;
+    const body = JSON.stringify(pack);
+    const file = `${code}.${createHash('sha256').update(body).digest('hex').slice(0, 10)}.json`;
+    writeFileSync(resolve(dir, file), body); files[code] = file;
+  }
+  const lean = { ...SHARED, SITE_T: { en: SHARED.SITE_T.en }, PRIVACY_NOTICE: { en: SHARED.PRIVACY_NOTICE.en }, COUNTRY_AR: {} };
+  return { packs: { dir: `/forms/${name}/lang/`, files }, shared: 'var SHARED = ' + JSON.stringify(lean) + ';\n' };
+}

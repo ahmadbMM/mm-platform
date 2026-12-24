@@ -66,21 +66,22 @@ export function liveQuestion(full: AskFull): AskQuestion | null {
 /* ------------------------------------------------------------------ the viewer's own score */
 
 /** The viewer's own quiz line: their points, and their place among how many. Only what staff have revealed is said:
- *  `score` adds the viewer's points on revealed questions, and the place (the database counts it over every answer)
- *  is given only when nothing of theirs is still unrevealed - so the line never tells whether an answer was right
- *  before staff do. Null with nothing to say: signed out, no quiz question, or no revealed answer of theirs. */
+ *  `score` adds the viewer's points on revealed questions, and the place is the database's, which ranks every player
+ *  on revealed questions only (ask_page, 20261119000600) - so it is given with an answer still unrevealed too, and
+ *  never tells whether that answer was right before staff do; only a `me` that does not match the points shown (an
+ *  older read) is left out. Null with nothing to say: signed out, no quiz question, or no revealed answer of theirs. */
 export type MeLine = { score: number; rank: number | null; players: number | null };
 export function meLine(full: AskFull): MeLine | null {
   if (!full.signed) return null;
-  let shown = 0, hidden = 0, any = false;
+  let shown = 0, any = false;
   for (const q of full.questions) {
     if (!isQuiz(q.kind)) continue;
     for (const m of full.mine[String(q.id)] ?? []) {
-      if (q.reveal) { shown += m.score ?? 0; any = true; } else hidden++;
+      if (q.reveal) { shown += m.score ?? 0; any = true; }
     }
   }
   if (!any) return null;
-  const whole = !hidden && full.me !== null && full.me.score === shown;
+  const whole = full.me !== null && full.me.score === shown;
   return { score: shown, rank: whole ? full.me!.rank : null, players: whole ? full.me!.players : null };
 }
 /** Whether one of the viewer's quiz answers was right, once staff reveal the question: its points are above 0. Null

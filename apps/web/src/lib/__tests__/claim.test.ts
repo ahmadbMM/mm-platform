@@ -163,7 +163,7 @@ describe("the card", () => {
     for (const code of ["id", "ms", "de", "ru", "zh", "ja"] as const) expect(CLAIM_WORDS[code].title, code).not.toBe(CLAIM_WORDS.en.title);
   });
   it("starts as a loading skeleton, with no emoji anywhere", () => {
-    const html = renderToStaticMarkup(createElement(ClaimCard, { token: TOK, locale: "en", mine: "https://book.example/?tab=bookings" }));
+    const html = renderToStaticMarkup(createElement(ClaimCard, { token: TOK, locale: "en", mine: "https://book.example/?tab=bookings", words: CLAIM_WORDS.en }));
     expect(html).toContain("wlc-skel");
     expect(html).toContain('aria-busy="true"');
     const all = JSON.stringify(CLAIM_WORDS);

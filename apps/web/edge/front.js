@@ -13,7 +13,8 @@ import { prefixTitles } from "../src/lib/staging";
 // search engines, and every page title starts with "[Staging]" so a tab is never mistaken for the real site: the pages
 // write it themselves (src/lib/staging.ts), so it stays once their script runs, and this adds it to any title that has
 // not (the registration forms, a plain document) - never twice.
-const isStaging = (env) => env && env.MM_ENV === "staging";
+// The hand-deployed preview (MM_ENV=preview, wrangler.jsonc: a public workers.dev copy) is marked the same way.
+const isStaging = (env) => env && (env.MM_ENV === "staging" || env.MM_ENV === "preview");
 
 // A page asked for at its plain address names that address as its canonical one (src/lib/page-cache.ts,
 // plainCanonical); the copy the edge keeps is untouched, so /club?lang=ar still names itself.

@@ -3,7 +3,8 @@ import { Sar } from "@/components/booking/Sar";
 import { Ic } from "@/components/experiences/BookIcons";
 import { KindIcon } from "@/components/experiences/KindArt";
 import MerchPop from "@/components/merch/MerchPop";
-import SurveyHome from "@/components/survey/SurveyHome";
+import { merchPopWords } from "@/components/merch/Merch.words";
+import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
 import T100Home from "@/components/t100/T100Home";
 import { intlOf } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -77,7 +78,9 @@ export function xpAppRows(sessions: readonly XpSession[], member: boolean, names
   const at = (r: Row) => `${r.s?.date ?? ""}${r.s?.start ?? ""}`;
   rows.sort((a, b) => (dated(a) ? 0 : 1) - (dated(b) ? 0 : 1) || (dated(a) ? at(a).localeCompare(at(b)) : 0));
   if (member) {
-    const i = rows.findIndex((r) => r.s?.held === "booked" || r.s?.held === "reserved");
+    // the app's `mine`: a member's next members-only session leads, held or not (_moMark: never Victory Lap, the KAUST
+    // Triathlon, the T100 race or the farm)
+    const i = rows.findIndex((r) => !!r.s && r.s.members && r.s.kind !== "vlap" && r.s.kind !== "ktri" && r.s.kind !== "t100r" && r.s.kind !== "farm");
     if (i >= 0) { const [r] = rows.splice(i, 1); rows.unshift({ ...r, lead: true }); }
   }
   return rows;
@@ -128,7 +131,8 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
     const [before, after = ""] = (s.from ? words.price.from : "{0}").split("{0}");
     return <>{before}<Sar n={s.priceFrom} word={words.sar} />{after}</>;
   };
-  const fy = !!(extras.merch?.look.show.home_card || extras.survey);
+  const svyTop = surveyFeatured(extras.survey); // a survey still to answer: first on the page, above the T100 countdown (2026-12-24)
+  const fy = !!(extras.merch?.look.show.home_card || (extras.survey && !svyTop));
 
   const hasA = !!mine || (!osd && !!nx) || up.length > 0;
   const colA = (
@@ -176,6 +180,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   return (
     <div className="xh">
       {greet ? <h1 className="xh-greet"><bdi>{greet}</bdi></h1> : <h1 className="xh-greet">{title}</h1>}
+      {extras.survey && svyTop && <div className="xh-svy"><SurveyHome locale={locale} data={extras.survey} /></div>}
       {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
       {osd && heroS && (
         <div className={`xh-hero-w ev-jcc${nx ? " has-go" : ""}`}>
@@ -215,7 +220,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
           </div>
         )}
       </div>
-      {extras.merch?.look.show.popup && <MerchPop locale={locale} who={extras.merch.who} look={extras.merch.look} />}
+      {extras.merch?.look.show.popup && <MerchPop locale={locale} who={extras.merch.who} look={extras.merch.look} words={merchPopWords(locale)} />}
       {fy && (
         <section className="xh-fy" aria-labelledby="xh-fy-h">
           <h2 className="xh-h" id="xh-fy-h">{w.fy}</h2>
@@ -232,7 +237,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
                 <svg className="xh-mch-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
               </a>
             )}
-            {extras.survey && <SurveyHome locale={locale} data={extras.survey} />}
+            {extras.survey && !svyTop && <SurveyHome locale={locale} data={extras.survey} />}
           </div>
         </section>
       )}

@@ -4,6 +4,7 @@ import { sessionOf } from "@/lib/ask-server";
 import { emAbsent } from "@/lib/emergency";
 import { withinLimit } from "@/lib/rate-limit";
 import { readSearch, searchText } from "@/lib/results";
+import { jsonBody } from "@/lib/capped-body";
 
 // The master search's finishers (the user, 2026-12-10, the Results rework: "make all results searchable by a master
 // search"; rentals migration 20261210220000, results_search; the booking app's rider-results.js): a name, a team or a bib
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   const s = sessionOf(req);
   if (!s) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const q = searchText(body && typeof body === "object" ? (body as { q?: unknown }).q : null);
   if (!q) return json({ ok: false, error: "short" }, 400);
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);

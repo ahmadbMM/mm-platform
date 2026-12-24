@@ -16,8 +16,8 @@ const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  const { j, closed } = await journalState(locale);
-  return pageMeta({ path: "/journal", locale, title: `${S(j.hero.eyebrow)} · Micromobility`, description: S(j.hero.text), closed });
+  const { j, closed, posts } = await journalState(locale);
+  return pageMeta({ path: "/journal", locale, title: `${S(j.hero.eyebrow)} · MicroMobility`, description: S(j.hero.text), closed, image: posts.find((p) => p.cover)?.cover }) // the newest article's cover on a shared link;
 }
 
 export default async function JournalPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ tag?: string }> }) {

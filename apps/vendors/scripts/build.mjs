@@ -5,9 +5,12 @@
 //                                         and apps/web/src/app/icon.png; never fetched from it)
 //   app.css                               @mm/design-tokens' tokens.css + static/app.css
 //   app.js                                src/client/main.ts bundled by esbuild (ES2022, minified)
+//   sw.js                                 the service worker (static/sw.js): the page kept for a load without a
+//                                         connection; its CACHE and SHELL are written here from what was built
 //   fonts/                                Space Grotesk + IBM Plex Sans Arabic, the website's two faces (self-hosted:
 //                                         the page's CSP allows nothing from elsewhere)
 import { build } from "esbuild";
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
@@ -53,5 +56,16 @@ await build({
   legalComments: "none",
   logLevel: "warning",
 });
+
+// The service worker's cache is named by what it keeps, so each release starts its own and the last one is dropped.
+const shell = ["/", "/app.js", "/app.css", "/favicon.png", "/site/logo-mark-dark.png", "/site/logo-dark.png", ...fonts.map(([, , out]) => `/fonts/${out}`)];
+const sw = readFileSync(join(root, "static", "sw.js"), "utf8");
+if (!sw.includes('const CACHE = "mmx-dev";') || !sw.includes('const SHELL = ["/"];')) throw new Error("vendors: sw.js no longer has its CACHE and SHELL lines");
+const kept = createHash("sha256");
+for (const f of ["index.html", "app.js", "app.css"]) kept.update(readFileSync(join(dist, f)));
+kept.update(sw);
+writeFileSync(join(dist, "sw.js"), sw
+  .replace('const CACHE = "mmx-dev";', `const CACHE = "mmx-${kept.digest("hex").slice(0, 12)}";`)
+  .replace('const SHELL = ["/"];', `const SHELL = ${JSON.stringify(shell)};`));
 
 console.log("vendors: dist/ built");

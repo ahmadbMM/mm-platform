@@ -46,6 +46,8 @@ echo "OLD = $OLD_REF (only read)   NEW = $NEW_REF ($n_cust customers now; its pu
 read -rp "Type the NEW project ref to go on: " ans
 [[ "$ans" == "$NEW_REF" ]] || die "nothing changed"
 work="$(mktemp -d)"; echo "working in $work"
+# The dumps hold every customer and the sign-in password hashes: they go when the script ends, however it ends.
+trap 'rm -rf "$work"' EXIT
 
 echo "1/6 dumping public schema + data"
 pg_dump "$OLD_DB_URL" --schema=public --no-owner --quote-all-identifiers -f "$work/public.sql"

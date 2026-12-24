@@ -10,6 +10,7 @@ import { loadRides, type RideKind } from "@/lib/rides";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import { fmtSar } from "@/lib/fill";
 import { RUN_KMS } from "@/lib/booking-kinds";
+import { BU_KM } from "@/lib/rm10k";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
 import { T100_RACES } from "@/lib/t100";
 import { t100Words } from "@/content/t100-words";
@@ -55,7 +56,7 @@ export type XpKindProps = {
 
 /** The kinds whose "Who" is more than members or everyone, in the words today's Details say (lib/event-info.ts infoWho;
  *  every text here is one the site's dictionaries already hold). */
-const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "petromin", "vlap", "arena", "ktri", "t100r", "fri"]);
+const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "rm10k", "petromin", "vlap", "arena", "ktri", "t100r", "fri"]);
 
 /** The shared lines when the request's Experiences cannot be read: nothing is said. */
 const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, ridersOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
@@ -73,8 +74,9 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     const set = xp ? resolvePage(experiencesSchema, xp.content, xp.locale).hero.bookHref : "";
     return bookingLink(typeof set === "string" && set.trim() ? set.trim() : BOOKING_URL, locale);
   })();
-  const who = src && OWN_WHO.has(kind) ? infoWho(src, {
+  const whoW = {
     all: tx("Everyone", "الجميع"), members: tx("Community members", "أعضاء المجتمع"), members18: tx("Community members, 18 and over", "أعضاء المجتمع ممن أتموا 18 عامًا"),
+    members17: tx("Community members, 17 and over", "أعضاء المجتمع ممن أتموا 17 عامًا"), // the Riyadh Marathon Build Up Race (2026-12-24)
     petromin: tx("Community members and Petromin's team", "أعضاء المجتمع وفريق بترومين"),
     vlap: tx("Community members and Victory Lap athletes, 16 and over", "أعضاء المجتمع ورياضيو فيكتوري لاب، من 16 عامًا فأكثر"),
     arena: tx("Community members, in teams of two", "أعضاء المجتمع، في فرق من شخصين"),
@@ -85,9 +87,13 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     t100r: kind === "t100r" ? t100Words(tx).whoLong : undefined,
     // the Friday Ride (the booking app's friWho): listed to everyone, booked by its tag's holders (2026-12-10)
     fri: kind === "fri" ? friWho(tx) : undefined,
-  }) : undefined;
+  };
+  const own = OWN_WHO.has(kind);
+  const who = src && own ? infoWho(src, whoW) : undefined;
+  // each date says its own audience in its Details: a members' date and one open to everyone of the same kind differ
+  const whoOf = own ? { members: infoWho({ members: true, kind }, whoW), open: infoWho({ members: false, kind }, whoW) } : undefined;
   const [rating, quotes, weather, km] = await Promise.all([
-    xpKindRating(kind),
+    xpKindRating(kind, general.ratingMin),
     xpQuotes(xp?.content ?? null, general.quotesOn, kind, locale),
     picked && xp ? xpWeather(picked, general.weatherDays, xp.nowMs) : null,
     // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already)
@@ -106,6 +112,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),
     who,
+    whoOf,
     rating,
     quotes,
     weather,
@@ -157,6 +164,11 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "trip", label: w.tripK, value: w.tripV },
       { k: "pay", label: w.payK, value: w.payV },
     ];
+  }
+  if (kind === "rm10k") {
+    // the Riyadh Marathon Build Up Race (2026-12-24): its one distance, the race pack and the race, as its ticket says them
+    const t = serverLocalize(TICKET, locale), w = xpKindsWords(locale);
+    return [{ k: "distance", label: w.distance, value: t.rtKm(String(BU_KM)) }, { k: "kit", label: t.defeKitLabel, value: t.buKitTxt }, { k: "race", label: t.defeRaceLabel, value: t.buRaceTxt }];
   }
   if (kind === "defe5k" || kind === "runher") {
     const t = serverLocalize(TICKET, locale), w = xpKindsWords(locale);

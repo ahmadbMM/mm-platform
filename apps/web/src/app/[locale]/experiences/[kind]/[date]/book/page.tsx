@@ -27,6 +27,8 @@ import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { resolveXp, xpDayLabel, xpKindShown } from "@/lib/xp/session";
+import { bookMoreWords } from "@/components/experiences/BookMore.words";
+import { xpBookWords } from "@/components/xp/XpBook.words";
 
 // micromobility.sa/experiences/<kind>/<date>/book - the booking steps for one date (the owner's picks of 2026-12-01).
 // One set of steps (XK01-B): the date is this address', so there is no "Pick a date" step and no summary screen. A
@@ -92,10 +94,10 @@ export default async function XpBookPage({ params }: Params) {
   };
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
-      <title>{`${s.name} · Micromobility`}</title>
+      <title>{`${s.name} · MicroMobility`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
-          <BookingFlow locale={locale} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
+          <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
             items={items} start={{ ev: at.kind.card, session: s.id }}
             text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
             links={{ apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}

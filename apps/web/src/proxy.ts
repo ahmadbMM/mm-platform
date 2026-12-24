@@ -225,7 +225,9 @@ export default async function proxy(req: NextRequest) {
   if (pathname === "/") {
     const code = searchParams.get("bike");
     if (code && /^\d{1,6}$/.test(code)) {
-      const to = new URL(`/bikes/${Number(code)}`, req.url);
+      // any ?lang= kept, as the locker's and the claim link's redirects keep it: the bike's page then sets the cookie
+      const asked = askedLang(searchParams);
+      const to = new URL(`/bikes/${Number(code)}${asked ? `?lang=${asked}` : ""}`, req.url);
       return NextResponse.redirect(to, 307);
     }
   }
@@ -247,6 +249,10 @@ export default async function proxy(req: NextRequest) {
   // race results open the same way (LEARN_PAGE, PRIVACY_PAGE, POLICY_PAGE, ASK_PAGE, TESTIMONIALS_PAGE, RESULTS_PAGE).
   // A form's page of the website (SITE_FORMS) carries the site's security headers from here: next.config.ts leaves its
   // address to the form's own page (?classic=1), which sends its own.
+  // The site's state is read before these pages too (kept a minute, so it costs nothing more): they draw themselves from
+  // it (lib/page-state.ts), so one drawn with no copy of it is marked like any other and the edge never keeps it.
+  const content = siteCanOpen() ? await loadSiteContent() : null;
+  unknownState = siteCanOpen() && content === null;
   if (form) {
     const res = keepLang(intl(req));
     for (const { key, value } of SECURITY_HEADERS) res.headers.set(key, value);
@@ -261,9 +267,7 @@ export default async function proxy(req: NextRequest) {
   // The state is the last good copy read (lib/memo.ts: this instance's, else the edge's), so a
   // database blip keeps the site as staff left it. Only with no copy anywhere is it read as Coming
   // Soon - and then the page is marked so the edge never keeps it for everyone (lib/page-cache.ts).
-  const content = siteCanOpen() ? await loadSiteContent() : null;
   const closed = siteCanOpen() ? isComingSoon(content) : true;
-  unknownState = siteCanOpen() && content === null;
   const soon = closed ? comingSoonTarget(pathname) : hiddenPageTarget(pathname, content);
   // A signed-in staff member previewing the site (lib/preview.ts) passes; the preview page itself
   // must always load, since it is how preview starts.

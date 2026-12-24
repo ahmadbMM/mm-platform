@@ -52,7 +52,19 @@
   var formEl = document.getElementById("v-landing");
   function gone() { if (formEl && !formEl.isConnected) { if (stopper) stopper.abort(); return true; } return false; }
 
-  var SH = window.SHARED, T = window.FORM_T || {};
+  var SH = window.SHARED;
+  // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs,
+  // as the community form's does): its words are laid in here, before anything is painted.
+  window.FORM_T = window.FORM_T || {};
+  function applyPack(p) {
+    if (!p || !p.lang) return;
+    window.FORM_T[p.lang] = p.T || {}; SH.SITE_T[p.lang] = p.S || {};
+    if (p.N) SH.PRIVACY_NOTICE[p.lang] = p.N;
+    if (p.W) SH.FARM_WAIVER[p.lang] = p.W;
+    if (p.C) SH.COUNTRY_AR = p.C;
+  }
+  applyPack(window.MM_FORM_PACK);
+  var T = window.FORM_T;
   var html = document.documentElement;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -103,6 +115,12 @@
     return "en";
   }
   function setLang(code, save) {
+    // a language the page does not carry yet (the website's page): its file first
+    var P = window.MM_FORM_PACKS;
+    if (code !== "en" && !T[code] && P && P.files && P.files[code]) {
+      fetch(P.dir + P.files[code]).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { applyPack(p); if (!T[code]) T[code] = {}; setLang(code, save); }, function () { T[code] = {}; setLang(code, save); });
+      return;
+    }
     lang = code;
     html.lang = code; html.dir = langInfo(code).rtl ? "rtl" : "ltr";
     if (save) { try { localStorage.setItem(LANG_KEY, code); } catch (e) {} }
@@ -121,6 +139,7 @@
     try { var u = new URL(location.href); u.searchParams.set("lang", next); history.replaceState(null, "", u); } catch (e) {}
   });
   function paint() {
+    paintEyes();
     document.title = tr("The Farmhouse Night | MicroMobility");
     $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
     $$("[data-t-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-t-aria"))); });
@@ -211,17 +230,20 @@
     var c = toAscii(clean($("#code").value)).replace(/\s+/g, ""); // a code typed with Arabic-Indic or Persian digits
     if (!c) { setErr("f-code", "Enter your booking code"); focusField("f-code"); return; }
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(c)) { setErr("f-code", "That code doesn't work. Check the code you were given."); focusField("f-code"); return; }
+    // Continue stays busy until the signed-in account's reads end too (enterDetails, then the night again): released
+    // after the code alone, a second press ran the whole chain twice.
     setLoading("#go", true);
-    var r;
-    try { r = await readNight(c); } finally { setLoading("#go", false); }
-    if (r.net) { showBanner(NET); return; }
-    if (r.err === "throttled") { setErr("f-code", "Too many wrong codes. Wait a few minutes, then try again."); focusField("f-code"); return; }
-    if (r.err === "code") { code = ""; night = null; landErr = null; paintLanding(); setErr("f-code", "That code doesn't work. Check the code you were given."); focusField("f-code"); return; }
-    if (r.err === "over") { code = c; night = null; landErr = "over"; paintLanding(); return; }
-    landErr = null; paintLanding();
-    if (night.state !== "open") { $("#land-notice").scrollIntoView({ block: "center" }); return; }
-    if (acct) { await enterDetails(); return; }
-    openAccount("ask");
+    try {
+      var r = await readNight(c);
+      if (r.net) { showBanner(NET); return; }
+      if (r.err === "throttled") { setErr("f-code", "Too many wrong codes. Wait a few minutes, then try again."); focusField("f-code"); return; }
+      if (r.err === "code") { code = ""; night = null; landErr = null; paintLanding(); setErr("f-code", "That code doesn't work. Check the code you were given."); focusField("f-code"); return; }
+      if (r.err === "over") { code = c; night = null; landErr = "over"; paintLanding(); return; }
+      landErr = null; paintLanding();
+      if (night.state !== "open") { $("#land-notice").scrollIntoView({ block: "center" }); return; }
+      if (acct) { await enterDetails(); return; }
+      openAccount("ask");
+    } finally { setLoading("#go", false); }
   }
   // farm_night with the code (and the account, once signed in: then each night says the names it already holds there):
   // {net} when it did not answer, {err} when it refused, else the night is set (the first one still open, else the first).
@@ -273,7 +295,11 @@
   function showBanner(k) {
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
-    $("#banner").hidden = false;
+    var b = $("#banner"), was = b.hidden;
+    b.hidden = false;
+    // It sits at the top of the page: raised from a button further down, it is brought on screen (as the community
+    // form brings its card), or a refused Book or Continue shows nothing. Not on a repaint (a language change).
+    if (was) { var at = b.getBoundingClientRect(); if (at.top < 0 || at.bottom > (window.innerHeight || document.documentElement.clientHeight)) b.scrollIntoView({ block: "center" }); }
   }
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
@@ -302,7 +328,13 @@
 
   /* ── Nationality: Saudi Arabia first and again in its alphabetical place (the owner, 2026-10-05) ── */
   function selOnce(cur) { var done = false; return function (v) { if (done || v !== cur) return false; return (done = true); }; }
-  function natLabel(name) { return lang === "ar" && SH.COUNTRY_AR[name] ? SH.COUNTRY_AR[name] : name; }
+  // Named in the page's language, as the calling codes beside it are (ccName) and as the community form names them.
+  var NAT_CODE = {}; SH.NATIONALITIES.forEach(function (x) { NAT_CODE[x[1]] = x[0]; });
+  function natLabel(name) {
+    if (lang === "en") return name;
+    if (lang === "ar" && SH.COUNTRY_AR[name]) return SH.COUNTRY_AR[name];
+    return NAT_CODE[name] ? regionName(NAT_CODE[name], name) : name; // no data for the language: English
+  }
   function buildNationalities() {
     var sel = $("#nat"), cur = sel.value;
     var all = SH.NATIONALITIES.map(function (x) { return x[1]; }), on = selOnce(cur);
@@ -372,7 +404,7 @@
   function ccName(x) {
     if (lang === "en") return x[2];
     if (x[1] === "US") return regionName("US", "USA") + " / " + regionName("CA", "Canada");
-    if (SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
+    if (lang === "ar" && SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
     return regionName(x[1], x[2]);
   }
   // The list: the Gulf first, then every country by name, Saudi Arabia again in its place; never Israel (sync-shared checks).
@@ -465,6 +497,7 @@
   function pickWa(same, typed) {
     waSame = same; acked.details = null;
     $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", String((x.getAttribute("data-v") === "yes") === same)); });
+    rove($("#was"));
     $("#f-wanum").hidden = same; clearMsg("f-wa");
     if (same) clearMsg("f-wanum"); else if (typed) $("#wa").focus({ preventScroll: true });
   }
@@ -478,7 +511,7 @@
   var CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input id="' + p + '-name" type="text" enterkeyhint="next" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
@@ -619,7 +652,7 @@
   var NAME_BAD = /[^\p{L}\p{M}\s.]/u;
   var DASHES = /[-‐-―−]/g;
   function nameDots(v) { return v.replace(/\.{2,}/g, ".").replace(/(^|\s)\.+/g, "$1"); }
-  function titleCase(v) { return clean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toLocaleUpperCase(); }); }
+  function titleCase(v) { return clean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toUpperCase(); }); }
   function checkName(s) {
     if (!s) return { hard: ["Enter your first and last name"] };
     if (NAME_BAD.test(s) || /(^|[\s.])\./.test(s)) return { hard: ["Names can only contain letters, spaces and periods."] };
@@ -654,26 +687,61 @@
   function heightInput(id, step) { return function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg(id); acked[step] = null; }; }
   $("#xheight").addEventListener("input", heightInput("f-xheight", "details"));
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  $("#pwd2").addEventListener("input", function () { clearMsg("f-pwd2"); });
+  // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
+  $$(".pw-eye").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
+      i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
+    });
+  });
+  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
   $("#ident").addEventListener("input", function () { clearMsg("f-ident"); });
   $("#spwd").addEventListener("input", function () { clearMsg("f-spwd"); });
 
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, ack = false, news = false, waiverOk = false;
+  // A group is one radio group (as the Community form's): one Tab stop (the picked one, or the first), the arrow keys
+  // move and pick, Left and Right the other way round in a right-to-left language.
+  function rove(g) {
+    var b = $$("[role=radio]", g), on = b.filter(function (x) { return x.getAttribute("aria-checked") === "true"; })[0] || b[0];
+    b.forEach(function (x) { x.tabIndex = x === on ? 0 : -1; });
+  }
+  function arrows(g) {
+    g.addEventListener("keydown", function (e) {
+      var rtl = getComputedStyle(g).direction === "rtl";
+      var keys = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 };
+      if (!(e.key in keys) || e.altKey || e.ctrlKey || e.metaKey) return;
+      var b = $$("[role=radio]", g), i = b.indexOf(document.activeElement); if (i < 0) return;
+      e.preventDefault();
+      var n = b[(i + keys[e.key] + b.length) % b.length];
+      n.focus(); n.click();
+    });
+    rove(g);
+  }
   function radios(groupSel, fieldId, onPick) {
-    $(groupSel).addEventListener("click", function (e) {
+    var g = $(groupSel);
+    g.addEventListener("click", function (e) {
       var b = e.target.closest("[role=radio]"); if (!b) return;
       pickRadio(groupSel, b.getAttribute("data-v")); onPick(b.getAttribute("data-v")); clearMsg(fieldId);
     });
+    arrows(g);
   }
-  function pickRadio(groupSel, v) { $$("[role=radio]", $(groupSel)).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); }
+  arrows($("#was")); // the WhatsApp question's Yes and No are a radio group too (its own click, above)
+  function pickRadio(groupSel, v) { var g = $(groupSel); $$("[role=radio]", g).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); rove(g); }
   radios("#genders", "f-gender", function (v) { gender = v; });
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
     function toggle() { set(!get()); el.setAttribute("aria-checked", String(get())); if (field) clearMsg(field); }
     el.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggle(); });
     el.addEventListener("keydown", function (e) { if (e.target.closest(".d-link")) return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+    // A box whose words sit beside it (aria-labelledby: the Privacy Notice's, whose button a screen reader must reach):
+    // a press on the words ticks it too, never one on the button.
+    var lbl = el.getAttribute("aria-labelledby") ? document.getElementById(el.getAttribute("aria-labelledby")) : null;
+    if (lbl) lbl.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggle(); });
   }
   tick("ack", function () { return ack; }, function (v) { ack = v; }, "f-ack");
   tick("news", function () { return news; }, function (v) { news = v; });
@@ -733,7 +801,7 @@
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
   var acked = {};
   var FIELDS = {
-    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-pwd2"].concat(emFieldIds("em"), ["f-ack"]),
+    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
     details: ["f-birth", "f-nat", "f-wa", "f-wanum", "f-ig", "f-xheight"].concat(emFieldIds("xem")),
     book: ["f-people", "f-waiver"]
@@ -786,7 +854,6 @@
       if (r.hard) hard["f-phone"] = r.hard; else if (r.soft) soft["f-phone"] = r.soft;
       var pw = $("#pwd").value;
       if (passwordErr(pw)) hard["f-pwd"] = [passwordErr(pw), null, true];
-      else if ($("#pwd2").value !== pw) hard["f-pwd2"] = ["errPasswordMatch", null, true];
       emCheck("em", e164(PK), hard, false);
       if (!ack) hard["f-ack"] = ["privacyAckRequired", null, true];
     } else if (n === "signin") {
@@ -882,12 +949,25 @@
   $$(".to-signin").forEach(function (b) { b.addEventListener("click", function () { setTab("signin"); $("#ident").focus(); }); });
   $$(".to-create").forEach(function (b) { b.addEventListener("click", function () { setTab("create"); $("#first").focus(); }); });
 
+  // Enter moves to the next box on the two account panels; in the last box it sends the panel (forms/shared/account.js)
+  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); }
+
   $("#p-create").addEventListener("submit", function (e) {
     e.preventDefault(); hideBanner(); if (busy) return;
     // The account is made already (its first read did not answer): Create account goes on to the details with it.
     if (acct && acct.made) { goOnMade(); return; }
     if (passStep("create")) createAccount();
   });
+  // The notice a new account confirmed and its news answer (customer_consents), when they did not save at sign-up
+  // (no answer twice, or null: the token refused): owed, and sent again before the details and before the booking.
+  var consentOwed = null;
+  async function sendConsents() {
+    var body = consentOwed;
+    if (!body || !acct || acct.id !== body.p_id) { consentOwed = null; return; }
+    var c = await rpc("customer_consents", body);
+    if (c.error) c = await rpc("customer_consents", body);
+    if (!c.error && c.data && consentOwed === body) consentOwed = null;
+  }
   async function goOnMade() {
     setLoading("#create", true);
     try { await enterDetails(); } finally { setLoading("#create", false); }
@@ -912,11 +992,11 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
-      $("#pwd").value = ""; $("#pwd2").value = "";
+      $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
-      var c = await rpc("customer_consents", body);
-      if (c.error) c = await rpc("customer_consents", body);
+      consentOwed = body;
+      await sendConsents();
       // Then the emergency contact typed with it. Should it not save, the details step asks again.
       var em = await emSave("em", false);
       if (!em.ok) { emCarry(); emRetry = true; }
@@ -973,6 +1053,11 @@
   async function arrive() {
     var code = MMAccount.takeCode();
     if (code == null) return false;
+    // Not a hand-over code (48 hex) but a booking code someone put in the link: it goes in the code box.
+    if (!/^[0-9a-f]{48}$/.test(code)) {
+      var bc = toAscii(clean(code)).replace(/\s+/g, "");
+      if (/^[A-Za-z0-9_-]{3,40}$/.test(bc)) { if (!$("#code").value) $("#code").value = bc; return false; }
+    }
     var r = await MMAccount.redeem(rpc, code);
     if (!r.row) { if (r.error === "network") showBanner(NET); else showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
     acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
@@ -998,14 +1083,20 @@
   // emRetry: a contact typed at sign-up did not save (the second one too): the details step asks for them again.
   var prof = null, need = {}, blocked = false, fixed = [], held = {}, emRetry = false;
   async function readAccount() {
+    var who = { p_id: acct.id, p_token: acct.token };
+    // The emergency contact and what the account owes: a read that did not answer is asked once more, and then it is
+    // the network's fault, never "no contact held" (the step asked for it again and the save replaced the one held).
+    var twice = async function (fn) { var x = await rpc(fn, who); return x.error && !absent(x.error) ? rpc(fn, who) : x; };
     var all = await Promise.all([
-      rpc("customer_profile", { p_id: acct.id, p_token: acct.token }),
-      rpc("customer_emergency", { p_id: acct.id, p_token: acct.token }),
-      rpc("customer_whatsapp", { p_id: acct.id, p_token: acct.token }),
-      rpc("customer_fix_fields", { p_id: acct.id, p_token: acct.token })
+      rpc("customer_profile", who),
+      twice("customer_emergency"),
+      rpc("customer_whatsapp", who),
+      twice("customer_fix_fields")
     ]);
     var p = all[0], em = all[1], wa = all[2], fx = all[3];
     if (p.error) return { error: p.error };
+    if (em.error && !absent(em.error)) return { error: em.error };
+    if (fx.error && !absent(fx.error)) return { error: fx.error };
     var row = Array.isArray(p.data) ? p.data[0] : null;
     if (!row || row.id !== acct.id) return { signedOut: true };
     var er = !em.error && Array.isArray(em.data) ? em.data[0] || null : null;
@@ -1018,6 +1109,7 @@
     };
   }
   async function enterDetails() {
+    if (consentOwed) await sendConsents();
     var a = await readAccount();
     if (a.signedOut) { signedOut(); return; }
     if (a.error) { showBanner(NET); return; }
@@ -1260,7 +1352,7 @@
     var body = { p_id: acct.id, p_token: acct.token, p_session: night.id, p_code: code, p_family: famNames(), p_waiver: SH.FARM_WAIVER.version };
     setLoading("#book", true);
     var r;
-    try { r = await rpc("farm_book", body); }
+    try { if (consentOwed) await sendConsents(); r = await rpc("farm_book", body); }
     finally { setLoading("#book", false); }
     if (r.error) { showBanner(/RATE_LIMITED/.test(errText(r.error)) ? SITE_TOO_MANY : NET); return; }
     var d = r.data && typeof r.data === "object" ? r.data : null;

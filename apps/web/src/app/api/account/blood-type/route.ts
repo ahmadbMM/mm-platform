@@ -4,6 +4,7 @@ import { btOf, btRefused, btValid } from "@/lib/blood-type";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/blood-type: the signed-in account's blood type (lib/blood-type.ts), read through
 // customer_blood_type with the account cookie's id and token: {signedIn: true, type} ("" when none),
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const t = body && typeof body === "object" ? (body as Record<string, unknown>).type : undefined;
   const type = typeof t === "string" ? t.slice(0, 10) : "";
   if (typeof t !== "string" || !btValid(type)) return json({ ok: false, error: "refused" }, 400);

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
+import JsonLd from "@/components/site/JsonLd";
+import { faqData } from "@/lib/structured-data";
 import HelpBody, { type HelpTab } from "@/components/help/HelpBody";
 import "@/components/help/help.css";
 import "@/components/site/message-form.css";
@@ -20,13 +22,13 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("help");
   const h = resolvePage(helpSchema, content, asLocale(locale));
-  return pageMeta({ path: "/help", locale, title: `${S(h.intro.eyebrow)} · Micromobility`, description: S(h.intro.text), closed });
+  return pageMeta({ path: "/help", locale, title: `${S(h.intro.eyebrow)} · MicroMobility`, description: S(h.intro.text), closed });
 }
 
 export default async function HelpPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const L = asLocale(locale);
-  const { content, previewing, hidden } = await pageState("help");
+  const { content, previewing, hidden, closed } = await pageState("help");
   const site = resolvePage(siteSchema, content, L);
   const h = resolvePage(helpSchema, content, L);
   const tabs: HelpTab[] = HELP_TOPICS.map((id) => ({
@@ -36,10 +38,13 @@ export default async function HelpPage({ params }: { params: Promise<{ locale: s
   const phone = S(site.contact.phone).replace(/[^\d+]/g, "");
   const wa = S(site.social.whatsapp) || (phone ? `https://wa.me/${phone.replace(/\D/g, "")}` : "");
   const tx = serverL(locale);
+  // the answers for search engines (FAQPage), while the page is open to them
+  const faq = closed ? null : faqData(tabs.flatMap((x) => x.items));
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <section className="hp">
-        <div className="hp-ghost" aria-hidden="true">SUPPORT</div>
+        {faq && <JsonLd data={faq} />}
+        <div className="hp-ghost" aria-hidden="true">{tx("SUPPORT", "الدعم")}</div>
         <p className="hp-eyebrow">{S(h.intro.eyebrow)}</p>
         <h1>{S(h.intro.title)}</h1>
         <p className="hp-lead">{S(h.intro.text)}</p>

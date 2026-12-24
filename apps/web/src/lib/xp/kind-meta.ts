@@ -88,7 +88,7 @@ export function xpEventLd(s: XpSession, o: { locale: string; image?: string; des
     eventStatus: "https://schema.org/EventScheduled",
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     location: s.place?.name
-      ? { "@type": "Place", name: s.place.name, address: { "@type": "PostalAddress", addressCountry: "SA" }, geo }
+      ? { "@type": "Place", name: s.place.name, address: { "@type": "PostalAddress", addressLocality: "Jeddah", addressCountry: "SA" }, geo }
       : undefined,
     image: o.image ? [abs(o.image)] : undefined,
     url,

@@ -36,9 +36,10 @@ export const isApple = (ua: string, touch = 0) =>
 const never = () => () => {};
 const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "other"), () => "");
 
-// One question per page; a request that fails is asked again by the next button.
+// One question per page; a request that fails is asked again by the next button - a lost connection, and an answer that
+// is no answer (429 from the meter, 502 from the relay): only yes and "no pass of this kind" (501) are kept.
 let ready: Promise<boolean> | null = null;
-const askReady = () => (ready ??= fetch("/api/google-wallet?ready", { cache: "no-store" }).then((r) => r.ok, () => { ready = null; return false; }));
+const askReady = () => (ready ??= fetch("/api/google-wallet?ready", { cache: "no-store" }).then((r) => { if (!r.ok && r.status !== 501) ready = null; return r.ok; }, () => { ready = null; return false; }));
 
 const lang = () => document.documentElement.lang.slice(0, 2);
 

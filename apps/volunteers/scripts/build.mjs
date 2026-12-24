@@ -1,4 +1,5 @@
 // Builds dist/, the files the Worker serves (wrangler.jsonc "assets"):
+//   boot.js                               says so when the app's script never starts (a failed download, an old browser)
 //   index.html, 404.html, robots.txt,     from static/ (404.html: every address the portal does not have,
 //   favicon.png                           wrangler.jsonc not_found_handling); the two pages name the styles' built file
 //   manifest.webmanifest, icon-192.png,   the web app's manifest and icons (Add to Home Screen, which an iPhone needs
@@ -38,7 +39,7 @@ mkdirSync(join(dist, "site"), { recursive: true });
 
 // certificate.html + certificate.css: the volunteer certificate, synced from the booking site by
 // scripts/sync-cert.mjs and served as they are. The page fetches and fills certificate.html.
-for (const f of ["robots.txt", "favicon.png", "certificate.html", "certificate.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"]) {
+for (const f of ["robots.txt", "favicon.png", "boot.js", "certificate.html", "certificate.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"]) {
   copyFileSync(join(root, "static", f), join(dist, f));
 }
 // Rubik, variable 300-900 (SIL OFL 1.1), as the booking site serves it: Latin, Latin Extended and Arabic.

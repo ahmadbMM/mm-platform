@@ -1,5 +1,5 @@
 import { rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 import { emAbsent } from "@/lib/emergency";
 
 // POST /api/account/hub-level {level}: a member picks the month's level in Your challenge on /club
@@ -10,7 +10,7 @@ import { emAbsent } from "@/lib/emergency";
 // ended, "absent" when the database has no such function, "generic" when it could not be done. Only this site's pages
 // may call it.
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const b = await bodyOf(req);
   const level = b.level;

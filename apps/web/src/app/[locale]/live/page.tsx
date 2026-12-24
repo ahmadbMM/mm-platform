@@ -32,7 +32,7 @@ const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/live", locale, title: `${serverL(locale)("Live map", "الخريطة الحية")} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/live", locale, title: `${serverL(locale)("Live map", "الخريطة الحية")} · MicroMobility`, noindex: true });
 }
 
 export default async function LivePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

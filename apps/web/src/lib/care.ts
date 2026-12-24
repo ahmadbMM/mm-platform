@@ -78,6 +78,7 @@ const cleanLong = (v: unknown, max: number) =>
 /** The form's fields checked, in the form's order: what to send, or the first problem. `phone` is the whole number
  *  (lib/emergency.ts emPhone made it from the dial code and what was typed); `today` is Jeddah's date, the latest a ride
  *  may be. Causes are kept only under a low score; the language is the page's. */
+const realDay = (d: string) => { const ms = Date.parse(`${d}T00:00:00Z`); return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === d; };
 export function cleanFeedback(b: unknown, today: string, careLow: number = CARE_LOW): { p: FeedbackSend } | { error: FeedbackError } {
   const o = b && typeof b === "object" && !Array.isArray(b) ? (b as Record<string, unknown>) : {};
   const name = clean(o.name, FEEDBACK_NAME_MAX);
@@ -88,7 +89,7 @@ export function cleanFeedback(b: unknown, today: string, careLow: number = CARE_
   let date: string | null = null;
   if (o.date != null && o.date !== "") {
     const d = typeof o.date === "string" ? o.date : "";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`)) || d > today || d < "2016-01-01") return { error: "date" };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !realDay(d) || d > today || d < "2016-01-01") return { error: "date" };
     date = d;
   }
   const score = o.score;

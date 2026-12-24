@@ -154,6 +154,7 @@ describe("the feedback page's send (W03)", () => {
     expect(cleanFeedback({ ...ok, kind: "saturday" }, TODAY)).toEqual({ error: "kind" });
     expect(cleanFeedback({ ...ok, date: "2026-12-04" }, TODAY)).toEqual({ error: "date" });
     expect(cleanFeedback({ ...ok, date: "3 Dec" }, TODAY)).toEqual({ error: "date" });
+    expect(cleanFeedback({ ...ok, date: "2026-02-30" }, TODAY)).toEqual({ error: "date" }); // a day the month does not have
     expect(cleanFeedback({ ...ok, score: 11 }, TODAY)).toEqual({ error: "score" });
     expect(cleanFeedback({ ...ok, score: 0 }, TODAY)).toEqual({ error: "score" });
   });

@@ -924,6 +924,11 @@ test("handed over from the booking app with a one-time code, once; signing out i
   const errors = watchCsp(page);
   await page.goto(`/?signin=${"a".repeat(48)}`);
   await expect(page).not.toHaveURL(/signin=/);
+  // a code this tab did not go to the booking app for (any link can carry one): the account is named and asked about
+  // first, and nobody is signed in until the person says yes (the full review, 2026-12-24)
+  await expect(page.getByRole("heading", { name: /^Continue as / })).toBeVisible();
+  await expect(page.locator("nav.tabs")).toHaveCount(0);
+  await page.locator("#hand-yes").click();
   await expect(tab(page, "Home")).toBeVisible();
   await tab(page, "Profile").click();
   await page.getByRole("button", { name: "Sign out" }).click();

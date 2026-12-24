@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/worker/index";
-import { RPCS, RPC_BODY_LIMIT, type Env } from "../src/worker/app";
+import { ipNet, RPCS, RPC_BODY_LIMIT, type Env } from "../src/worker/app";
 import { CSP } from "../src/worker/headers";
 import { decodeSession, encodeSession, readCookie } from "../src/worker/session";
 
@@ -133,11 +133,11 @@ describe("POST /api/logout", () => {
     expect(calls[0].body).toEqual({ p_uid: "7", p_token: TOKEN });
   });
 
-  it("still clears the cookie when the database cannot be reached, and calls nothing without a session", async () => {
+  it("keeps the cookie when the database cannot be reached, and calls nothing without a session", async () => {
     answer = () => { throw new Error("down"); };
     let res = await worker.fetch(post("/api/logout", {}, { Cookie: COOKIE }), env());
-    expect(res.status).toBe(200);
-    expect(res.headers.get("set-cookie")).toContain("Max-Age=0");
+    expect(res.status).toBe(502);
+    expect(res.headers.get("set-cookie")).toBeNull();
     calls = [];
     res = await worker.fetch(post("/api/logout", {}), env());
     expect(res.status).toBe(200);
@@ -270,6 +270,25 @@ describe("POST /api/rpc/<name>", () => {
       expect(await res.json()).toEqual({ error: "BAD_INPUT" });
       expect(res.headers.get("set-cookie")).toBeNull();
     }
+  });
+
+  it("answers a function or argument the database does not have as a fault on our side, never the venue's input", async () => {
+    answer = dbError("Could not find the function public.vendor_profile_save(p_data, p_new) in the schema cache", "PGRST202", 404);
+    let res = await worker.fetch(post("/api/rpc/vendor_profile_save", { p_data: { seats: "40" } }, { Cookie: COOKIE }), env());
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "SERVER" });
+    // a request the database could not read is still the input's
+    answer = dbError("invalid input", "PGRST102", 400);
+    res = await worker.fetch(post("/api/rpc/vendor_profile_save", { p_data: { seats: "40" } }, { Cookie: COOKIE }), env());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "BAD_INPUT" });
+  });
+
+  it("counts sign-in tries against an IPv6 address's /64, as the website does", () => {
+    expect(ipNet("203.0.113.9")).toBe("203.0.113.9");
+    expect(ipNet("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2::/64");
+    expect(ipNet("2001:db8:1:2::1")).toBe(ipNet("2001:db8:1:2:ffff::9"));
+    expect(ipNet("::ffff:203.0.113.9")).toBe("203.0.113.9");
   });
 
   it("never reads a database message as a code through the object's prototype", async () => {

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "../../app/api/account/handoff/route";
 import { GET as START } from "../../app/api/account/handoff/start/route";
+import { sessionProfile } from "../handoff";
 
 // The booking app hands a signed-in rider back with a one-time code (api/account/handoff). A code is
 // anyone's to pass on, so it never replaces another account signed in here without asking.
@@ -177,5 +178,19 @@ describe("api/account/handoff", () => {
     const evil = await choose("switch", both, "https://evil.example");
     expect(evil.status).toBe(403);
     expect(cookiesOf(evil)).toEqual([]);
+  });
+});
+
+describe("sessionProfile", () => {
+  it("counts only a database answer as signed out: a 429 or a 403 is no answer, so no account is replaced unasked", async () => {
+    const s = { id: "c2", token: OTHER };
+    vi.stubGlobal("fetch", vi.fn(async () => answer([])));
+    expect(await sessionProfile(s)).toBe("none"); // a refused session: 200, no rows
+    vi.stubGlobal("fetch", vi.fn(async () => answer([{ name: "Someone Else", email: "else@example.com" }])));
+    expect(await sessionProfile(s)).toEqual({ name: "Someone Else", email: "else@example.com", phone: "" });
+    for (const status of [429, 403, 408, 503]) {
+      vi.stubGlobal("fetch", vi.fn(async () => answer({ message: "no" }, status)));
+      expect(await sessionProfile(s)).toBeNull();
+    }
   });
 });

@@ -80,6 +80,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
   const top = useRef<HTMLElement>(null);
   const see = useRef<HTMLButtonElement>(null);
   const moved = useRef(false);
+  const seq = useRef(0); // counts the writes: the page's opening read is not drawn over a write that began after it was sent
   useEffect(() => {
     if (!moved.current) return;
     moved.current = false;
@@ -90,6 +91,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
   async function act(body: Record<string, unknown>) {
     if (busy) return;
     setBusy(true); setMsg("");
+    seq.current++;
     const a = await call(body);
     setBusy(false);
     if (a.ok) { setD(a.feed); return; }
@@ -114,7 +116,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
       {d.profiles.length > 0 && <p className="club-hub-meta">{fill(w.mtOpenN, String(d.profiles.length))}</p>}
       {alert && <p className="club-mt-alert" role="status"><bdi>{alert.k === "offered" ? w.mtOffered : fill(w.mtCheckQ, alert.name)}</bdi></p>}
       {!d.mentor && <button type="button" className="club-hub-btn club-hub-primary" onClick={() => setDlg({ k: "join", after: 0 })}>{w.mtRegMentor}</button>}
-      <button ref={see} type="button" className={`club-hub-btn${d.mentor ? " club-hub-primary" : ""}`} onClick={() => { moved.current = true; setOpen(true); void call(null).then((a) => { if (a.ok) setD(a.feed); }); }}>{w.mtSee}</button>
+      <button ref={see} type="button" className={`club-hub-btn${d.mentor ? " club-hub-primary" : ""}`} onClick={() => { moved.current = true; setOpen(true); const n = seq.current; void call(null).then((a) => { if (a.ok && n === seq.current) setD(a.feed); }); }}>{w.mtSee}</button>
       {!d.ask && <button type="button" className="club-hub-btn" onClick={() => setDlg({ k: "ask" })}>{w.mtAsk}</button>}
       {msg && !dlg && <p className="club-hub-err" role="alert">{msg}</p>}
     </section>
@@ -145,15 +147,15 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
   return (
     <>
       {open ? page : card}
-      {dlg?.k === "ask" && <AskForm key="ask" a={d.ask && d.ask.status === "pending" ? d.ask : null} locale={locale} w={w} onClose={() => setDlg(null)} onDone={(f, said) => { setD(f); setDlg(null); setMsg(said ?? ""); }} />}
+      {dlg?.k === "ask" && <AskForm key="ask" a={d.ask && d.ask.status === "pending" ? d.ask : null} locale={locale} w={w} onClose={() => setDlg(null)} onDone={(f, said) => { seq.current++; setD(f); setDlg(null); setMsg(said ?? ""); }} />}
       {dlg?.k === "join" && <JoinForm key="join" m={d.mentor} w={w} onClose={() => setDlg(null)} onDone={(f, said) => {
-        setD(f); setMsg(said ?? "");
+        seq.current++; setD(f); setMsg(said ?? "");
         const p = !said && dlg.after ? f.profiles.find((x) => x.num === dlg.after && !x.offered) : null;
         setDlg(p && f.mentor ? { k: "offer", num: p.num } : null);
       }} />}
       {dlg?.k === "offer" && (() => {
         const p = d.profiles.find((x) => x.num === dlg.num);
-        return p ? <OfferForm key={`of${p.num}`} p={p} helps={d.mentor?.helps ?? []} w={w} onClose={() => setDlg(null)} onDone={(f, said) => { setD(f); setDlg(null); setMsg(said ?? ""); }} /> : null;
+        return p ? <OfferForm key={`of${p.num}`} p={p} helps={d.mentor?.helps ?? []} w={w} onClose={() => setDlg(null)} onDone={(f, said) => { seq.current++; setD(f); setDlg(null); setMsg(said ?? ""); }} /> : null;
       })()}
       {confirm && (
         <Dialog title={confirm.title} onClose={() => setConfirm(null)} foot={<>
@@ -342,7 +344,7 @@ function AskForm({ a, locale, w, onClose, onDone }: { a: MtAsk | null; locale: s
         <Field k="country" label={w.mtCountry} err={err} w={w} htmlFor={`${id}-country`}>
           <select id={`${id}-country`} value={v.country} onChange={(e) => set("country", e.target.value)}>
             <option value="" />
-            {nats.map((o, i) => <option key={`${o.value}-${i}`} value={codeOf[o.value]}>{o.label}</option>)}
+            {nats.map((o, i) => <option key={`${o.value}-${i}`} value={codeOf[o.value]} data-iso={codeOf[o.value]}>{o.label}</option>)}
           </select>
         </Field>
         <Field k="year" label={w.mtYear} err={err} w={w} htmlFor={`${id}-year`}>

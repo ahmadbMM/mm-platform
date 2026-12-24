@@ -51,10 +51,17 @@ export default function AskScreen({ locale, slug, screenKey, initial, asked, qr,
 
   const readAt = useRef(0);
   const later = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // a read that cannot wait and has to (asked for too soon, or failed): its timer, and how often it failed in a row
+  const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const tries = useRef(0);
   const reread = useCallback(async function again(must = false): Promise<void> {
     const now = Date.now();
     // at most every half minute - or, when it cannot wait (staff showed a question the screen does not hold), a second and a half
-    if (must && readAt.current && now - readAt.current < 1500) return;
+    // (waited for, not dropped: a reveal asks for this read once, and the right answer comes with nothing else)
+    if (must && readAt.current && now - readAt.current < 1500) {
+      soon.current ??= setTimeout(() => { soon.current = undefined; again(true); }, 1500 - (now - readAt.current));
+      return;
+    }
     // not due yet: read when it is, as the page does - dropped, a question staff added stayed off the screen, the polls
     // after it answering "same" (bug hunt 2026-11-18)
     if (!must && !rereadDue(readAt.current, now)) {
@@ -63,11 +70,16 @@ export default function AskScreen({ locale, slug, screenKey, initial, asked, qr,
     }
     readAt.current = now;
     const r = await rpcResult<unknown>("ask_screen", { p_slug: slug, p_key: screenKey });
-    if ("error" in r) return; // out of reach: the screen keeps what it shows
+    if ("error" in r) {
+      // out of reach: the screen keeps what it shows; a read that could not wait is tried again, three times at most
+      if (must && tries.current < 3) { tries.current++; soon.current ??= setTimeout(() => { soon.current = undefined; again(true); }, 1500); }
+      return;
+    }
+    tries.current = 0;
     const next = askScreen(r.data);
     if (next) setFull(next); else setBad(true);
   }, [slug, screenKey]);
-  useEffect(() => () => clearTimeout(later.current), []);
+  useEffect(() => () => { clearTimeout(later.current); clearTimeout(soon.current); }, []);
 
   // How far this device's clock stands from the database's, read off the polls (a quiz clock counts against theirs).
   const [offset, setOffset] = useState<Offset | null>(null);

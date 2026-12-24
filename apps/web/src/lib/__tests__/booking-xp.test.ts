@@ -72,7 +72,8 @@ describe("saved riders (XK03-B)", () => {
     expect(ticksRiders(jcc)).toBe(true);
     expect(ticksRiders({ kind: "snd96", community: false })).toBe(true);
     expect(ticksRiders(sat)).toBe(false); // a members' ride takes one rider: no list
-    expect(ticksRiders({ kind: "wed", community: true })).toBe(false);
+    expect(ticksRiders({ kind: "wed", community: true })).toBe(true); // the member and a guest, as a Petromin night
+    expect(ticksRiders({ kind: "petromin", community: true })).toBe(true);
     expect(ticksRiders({ kind: "event", community: true })).toBe(false); // seats keep their count and names
     expect(ticksRiders({ kind: "farm", community: true })).toBe(false);
     expect(ticksRiders(jcc, 1)).toBe(false); // an account allowed one rider a night

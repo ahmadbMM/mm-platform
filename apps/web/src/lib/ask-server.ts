@@ -6,6 +6,7 @@ import { ASK_NONE, askList, askScreen, askSlugOk, askView, type AskCard, type As
 import { emAbsent } from "./emergency";
 import { cookieValue } from "./live";
 import { withinLimit } from "./rate-limit";
+import { jsonBody } from "./capped-body";
 
 // "Ask" on the server (lib/ask.ts has the logic): the pages' reads and the API routes' shared parts. The account's
 // session stays here - the HttpOnly cookie is read on the server and its token goes to the database, never to the
@@ -74,7 +75,8 @@ export const askJson = (body: unknown, status = 200) =>
  *  list back, when the live key has run out, and when a poll says the page itself changed. Answers {ok: true, page}
  *  (ask_page's own answer; a database without the function: {state: "none"}), or {ok: false, error: "busy"} past the
  *  minute's requests and {ok: false, error: "generic"} when the database did not answer - the page then keeps what it
- *  shows. One account asks 30 times a minute at most, and so does one connection with no account (lib/rate-limit.ts). */
+ *  shows. One account asks 30 times a minute at most, and so does one connection with no account; a connection's accounts
+ *  together ask 600 times a minute at most (lib/rate-limit.ts). */
 export async function askPageGet(req: Request, slug: string): Promise<Response> {
   const session = sessionOf(req);
   if (!(await withinLimit(req, "ask", undefined, session?.id))) return askJson({ ok: false, error: "busy" }, 429);
@@ -95,7 +97,7 @@ export async function askPost(req: Request, call: Call): Promise<Response> {
   if (!session) return askJson({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "ask", undefined, session.id))) return askJson({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const args = call.args(session, body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {});
   if (!args) return askJson({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>(call.fn, forVisitor(req, args));

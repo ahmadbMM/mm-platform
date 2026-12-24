@@ -4,6 +4,7 @@ import { sessionOf } from "@/lib/ask-server";
 import { emAbsent } from "@/lib/emergency";
 import { withinLimit } from "@/lib/rate-limit";
 import { readPopup, refusalOf, seenId } from "@/lib/results";
+import { jsonBody } from "@/lib/capped-body";
 
 // Race results' pop-up (components/account/ResultsPopupLoader.tsx; the booking app's rider-results.js, rentals migration
 // 20261201130000): the newest post meant to pop up, published in the last 14 days, that the signed-in account has not
@@ -37,8 +38,9 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const s = sessionOf(req);
   if (!s) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const id = seenId(body);
   if (id === null) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("result_seen", forVisitor(req, { p_id: s.id, p_token: s.token, p_rid: id }));

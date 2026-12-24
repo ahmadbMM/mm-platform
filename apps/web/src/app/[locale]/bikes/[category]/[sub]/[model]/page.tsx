@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const [{ closed }, catalog] = await Promise.all([pageState("bikes"), loadCatalog()]);
   const m = catalog ? findModel(catalog, model) : null;
   if (!catalog || !m) return { robots: { index: false, follow: false } };
-  return pageMeta({ path: modelPath(m, catalog.categories), locale, closed, title: `${modelTitle(m)} · Micromobility`, description: modelDescription(m, locale), image: coverOf(m, catalog.photos)?.url });
+  return pageMeta({ path: modelPath(m, catalog.categories), locale, closed, title: `${modelTitle(m)} · MicroMobility`, description: modelDescription(m, locale), image: coverOf(m, catalog.photos)?.url });
 }
 
 export default async function Page({ params }: { params: Params }) {

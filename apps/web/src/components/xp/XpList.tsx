@@ -32,21 +32,24 @@ export type XpRowsProps = {
    *  one the pane starts on. Only a named one is said to be the current row; either is outlined where there is a pane. */
   current: string | null;
   picked: boolean;
+  /** Who is looking: a members' date sends anyone else to its own page (lib/xp-list.ts xpRowHref). None: not a member. */
+  viewer?: { member: boolean; petromin: boolean };
 };
 
 /** One day's rows, or any run of sessions. */
-export function XpRows({ sessions, all, locale, today, words, own, q, current, picked }: XpRowsProps) {
+export function XpRows({ sessions, all, locale, today, words, own, q, current, picked, viewer }: XpRowsProps) {
   return (
     <ul className="xp-rows xpl-rows">
       {sessions.map((s) => {
         const who = s.gender && s.gender !== "mixed" ? words.gender[s.gender] : "";
+        const lock = s.members && s.kind !== "t100r" && s.kind !== "fri";
         const next = xpNextWith(all, s);
         return (
           <li key={s.id} data-xpl-pane={xpListHref({ ...q, s: xpPaneRef(s) })} data-xpl-open={s.id === current ? "" : undefined}>
-            <SessionRow s={s} locale={locale} words={words} href={xpRowHref(s)} current={picked && s.id === current} />
-            {(s.members || who) && (
+            <SessionRow s={s} locale={locale} words={words} href={xpRowHref(s, viewer)} current={picked && s.id === current} />
+            {(lock || who) && (
               <p className="xpl-under xpl-for">
-                {s.members && s.kind !== "t100r" && s.kind !== "fri" && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
+                {lock && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
                 {who && <span className="xpl-mark">{who}</span>}
               </p>
             )}

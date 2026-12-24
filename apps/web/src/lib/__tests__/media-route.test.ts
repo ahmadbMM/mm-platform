@@ -58,6 +58,37 @@ describe("/media", () => {
     expect(res.headers.get("cache-control")).toBe("public, max-age=60");
   });
 
+  it("answers the storage's own trouble (a 5xx, 429) with a 502 that nothing keeps, never a missing photo", async () => {
+    for (const st of [500, 503, 429, 402]) {
+      vi.stubGlobal("fetch", vi.fn(async () => answer("busy", "application/json", st)));
+      const res = await call("home/abc.jpg");
+      expect(res.status, String(st)).toBe(502);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+  });
+
+  it("passes the storage's ETag and Last-Modified on, and answers a copy that has not changed with a 304 and no body", async () => {
+    const stored = () => new Response("jpeg bytes", { headers: { "content-type": "image/jpeg", etag: '"abc123"', "last-modified": "Tue, 01 Dec 2026 10:00:00 GMT" } });
+    vi.stubGlobal("fetch", vi.fn(async () => stored()));
+    const ask = (h: Record<string, string>) => GET(new Request("https://micromobility.sa/media/home/abc.jpg", { headers: h }), { params: Promise.resolve({ path: ["home", "abc.jpg"] }) });
+    const full = await ask({});
+    expect(full.status).toBe(200);
+    expect(full.headers.get("etag")).toBe('"abc123"');
+    expect(full.headers.get("last-modified")).toBe("Tue, 01 Dec 2026 10:00:00 GMT");
+    const same: Record<string, string>[] = [{ "if-none-match": '"abc123"' }, { "if-none-match": 'W/"abc123"' }, { "if-none-match": '"zzz", "abc123"' }, { "if-modified-since": "Tue, 01 Dec 2026 10:00:00 GMT" }];
+    for (const h of same) {
+      const res = await ask(h);
+      expect(res.status, JSON.stringify(h)).toBe(304);
+      expect(await res.text()).toBe("");
+      expect(res.headers.get("etag")).toBe('"abc123"');
+      expect(res.headers.get("cache-control")).toBe("public, max-age=3600, stale-while-revalidate=86400");
+    }
+    // another copy, or an older one: the whole photo again
+    expect((await ask({ "if-none-match": '"old"' })).status).toBe(200);
+    expect((await ask({ "if-none-match": '"old"', "if-modified-since": "Tue, 01 Dec 2026 10:00:00 GMT" })).status).toBe(200);
+    expect((await ask({ "if-modified-since": "Mon, 30 Nov 2026 10:00:00 GMT" })).status).toBe(200);
+  });
+
   it("refuses an address that is not a file in a folder, without asking the bucket", async () => {
     const f = vi.fn();
     vi.stubGlobal("fetch", f);

@@ -98,10 +98,13 @@ describe("the viewer's own score", () => {
     const all = fullOf({ questions: two, mine: { "21": [own(1, 900)], "22": [own(2, 0)] }, me: { score: 900, rank: 3, players: 40 } });
     expect(meLine(all)).toEqual({ score: 900, rank: 3, players: 40 });
   });
-  it("gives the points without a place while an answer of theirs is still unrevealed - the place would tell on it", () => {
-    const part = fullOf({ questions: [two[0], quiz({ id: 22, pos: 2, reveal: false })], mine: { "21": [own(1, 900)], "22": [own(2, 760)] }, me: { score: 1660, rank: 1, players: 40 } });
-    expect(meLine(part)).toEqual({ score: 900, rank: null, players: null });
-    // ... and while the page's own count is older than the reveal (it is read again on a reveal)
+  it("gives the place with an answer of theirs still unrevealed (the database ranks on revealed questions only), never a count that does not match", () => {
+    const part = fullOf({ questions: [two[0], quiz({ id: 22, pos: 2, reveal: false })], mine: { "21": [own(1, 900)], "22": [own(2, null)] }, me: { score: 900, rank: 4, players: 40 } });
+    expect(meLine(part)).toEqual({ score: 900, rank: 4, players: 40 });
+    // a count that holds more than the points shown is never given a place
+    const over = fullOf({ questions: [two[0], quiz({ id: 22, pos: 2, reveal: false })], mine: { "21": [own(1, 900)], "22": [own(2, 760)] }, me: { score: 1660, rank: 1, players: 40 } });
+    expect(meLine(over)).toEqual({ score: 900, rank: null, players: null });
+    // ... nor while the page's own count is older than the reveal (it is read again on a reveal)
     const stale = fullOf({ questions: two, mine: { "21": [own(1, 900)], "22": [own(2, 500)] }, me: { score: 900, rank: 2, players: 40 } });
     expect(meLine(stale)).toEqual({ score: 1400, rank: null, players: null });
     expect(meLine(fullOf({ questions: two, mine: { "21": [own(1, 900)] }, me: null }))).toEqual({ score: 900, rank: null, players: null });

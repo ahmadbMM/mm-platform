@@ -2,9 +2,9 @@
    shows on every page (RatingGateLoader in the layout), not only on My Account. */
 .rg-form .ac-err { color: #b3261e; font-size: 13.5px; font-weight: 600; margin: 0; }
 .rr-note { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: #2e352f; }
-.rr-note textarea, .rg-why { border: 1px solid rgba(0, 0, 0, .18); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; resize: vertical; min-height: 44px; background: #fff; color: #1a1919; box-sizing: border-box; width: 100%; }
+.rr-note textarea, .rg-why { border: 1px solid #7d857f; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; resize: vertical; min-height: 44px; background: #fff; color: #1a1919; box-sizing: border-box; width: 100%; }
 .rr-note textarea:focus, .rg-why:focus { outline: none; border-color: #077a4b; box-shadow: 0 0 0 3px rgba(7, 122, 75, .12); }
-.rr-send { border: 0; border-radius: 999px; min-height: 46px; background: #077a4b; color: #fbf9f4; font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.rr-send { border: 0; border-radius: 999px; min-height: 48px; background: #077a4b; color: #fbf9f4; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
 .rr-send:disabled { opacity: .6; cursor: default; }
 .rr-thanks { margin: 0; background: rgba(7, 122, 75, .08); border: 1px solid rgba(7, 122, 75, .25); color: #077a4b; border-radius: 14px; padding: 14px 16px; font-weight: 600; font-size: 14px; line-height: 1.5; }
 .rg-form { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -61,7 +61,8 @@ html:is([lang="ar"], [lang="ur"]) .rg-kicker { letter-spacing: 0; font-size: 13p
 @media (max-width: 420px) {
   .rg-box { padding: 20px 14px 16px; border-radius: 18px; }
   .rg-grp { padding: 12px 10px; }
-  .rg-scale { gap: 2px; }
+  /* two rows of five (1-5, 6-10): ten in a row left each score about 28 px wide on a 360 px phone, under a thumb's 40 */
+  .rg-scale { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
   .rg-scale button { font-size: 12.5px; border-radius: 8px; }
 }
 /* The check-up pop-up (FixGateLoader): Add details is a link to the booking app, drawn as the send button */

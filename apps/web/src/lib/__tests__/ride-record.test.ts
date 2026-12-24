@@ -204,16 +204,23 @@ describe("the distance ladder (the booking app, 2026-10-16)", () => {
     expect(one("runher", 30)).toEqual([0, "0/20"]);
   });
   it("counts a Friday Ride by its option's distance, the ride's own, else 60 or 80 km, never the Saturday 20 (2026-12-20)", () => {
-    const fri = (g: string | null, own?: { f60: number; f80: number }, km?: number) => {
+    const fri = (g: string | null, own?: { f60: number; f80: number }, km?: number, one?: boolean) => {
       const r = recordRows([row({ session_id: "2026-09-04", ride_group: g })]);
-      const top = badgeList(r, new Map([[r[0].sessionId, { kind: "fri" as const, freeRide: true, approval: true, friGroupKm: own, km }]]), empty, today, null).find((x) => x.slug.startsWith("km"))!;
+      const top = badgeList(r, new Map([[r[0].sessionId, { kind: "fri" as const, freeRide: true, approval: true, friGroupKm: own, km, one }]]), empty, today, null).find((x) => x.slug.startsWith("km"))!;
       return [top.lvN, top.p];
     };
     expect(fri("f60")).toEqual([2, "60/70"]);
     expect(fri("f80")).toEqual([3, "80/100"]);
     expect(fri("f80", { f60: 60, f80: 100 })).toEqual([4, null]);
-    expect(fri(null)).toEqual([0, "0/20"]); // booked before the options, with no distance of its own
+    // booked with no option on a date that has them and no distance of its own: the first option's, as the booking app
+    // counts it (_rideKm; full review 2026-12-24, was 0); a one-ride date its one distance alone
+    expect(fri(null)).toEqual([2, "60/70"]);
+    expect(fri(null, { f60: 50, f80: 90 })).toEqual([2, "50/70"]);
     expect(fri(null, undefined, 45)).toEqual([2, "45/70"]);
+    expect(fri(null, undefined, undefined, true)).toEqual([0, "0/20"]);
+    expect(fri("f60", undefined, 45, true)).toEqual([2, "45/70"]);
+    // a half kilometre counts whole on the way to the next badge, as the booking app writes it ("12/20", never "12.5/20")
+    expect(fri(null, undefined, 12.5)).toEqual([0, "12/20"]);
   });
 });
 

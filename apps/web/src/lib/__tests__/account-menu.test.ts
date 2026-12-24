@@ -217,6 +217,11 @@ describe("Purchases and Workshop appointments", () => {
     const j = workshopJobsOf([{ id: 1, status: "in_workshop" }, { id: 2, status: "completed", preferred_date: "2026-11-30" }]);
     expect(upcomingJobs(j, "2026-11-19").map((x) => x.id)).toEqual([1]);
     expect(pastJobs(j, "2026-11-19").map((x) => x.id)).toEqual([2]);
+    // a bike handed in stays upcoming after the day it was booked for, ahead of the appointments still to come
+    const k = workshopJobsOf([{ id: 3, status: "confirmed", preferred_date: "2026-12-25" }, { id: 4, status: "ready", preferred_date: "2026-12-20" }, { id: 5, status: "awaiting_parts", scheduled_for: "2026-12-21T09:00:00Z" },
+      { id: 6, status: "confirmed", preferred_date: "2026-12-20" }]);
+    expect(upcomingJobs(k, "2026-12-24").map((x) => x.id)).toEqual([4, 5, 3]);
+    expect(pastJobs(k, "2026-12-24").map((x) => x.id)).toEqual([6]);
   });
 });
 

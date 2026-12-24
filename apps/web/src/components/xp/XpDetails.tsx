@@ -15,8 +15,10 @@ import { signupWords, type SignupWords } from "@/components/account/Signup.words
 import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/account/Turnstile";
 import { forgetQuiet } from "@/components/account/quiet";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
-import type { Gender } from "@/lib/learn";
+import { emailMeant, type Gender } from "@/lib/learn";
+import { cleanIdent } from "@/lib/account-profile";
 import { nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
+import { glide } from "@/lib/motion";
 
 // "Your details", the first step of a booking for a visitor who is not signed in (the owner's pick XK02-B, 2026-12-01:
 // the sign-up is a step INSIDE the booking - the same fields as /signup, no page change, "Have an account? Sign in" at
@@ -36,6 +38,8 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
     case "name_chars": return w.errNameChars;
     case "name_short": return w.errNameShort;
     case "enter_name": return w.errEnterName;
+    case "name_alphabet": return w.errNameAlphabet;
+    case "name_real": return w.errNameReal;
     case "gender": return w.errGender;
     case "email_required": return w.errEmailRequired;
     case "email_invalid": return w.errEmail;
@@ -48,6 +52,7 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
     case "height": return w.errHeight;
     case "email_taken": return w.errEmailTaken;
     case "phone_taken": return w.errPhoneTaken;
+    case "account_taken": return w.errAccountTaken;
     case "rate_limited": case "slow": return w.errTooMany;
     case "check": return check;
     default: return w.errConnection;
@@ -97,7 +102,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   useEffect(() => {
     const el = focusAt ? form.current?.querySelector<HTMLElement>(target.current) : null;
     if (!el) return;
-    try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* an older browser */ }
+    try { el.scrollIntoView({ block: "center", behavior: glide() }); } catch { /* an older browser */ }
     el.focus({ preventScroll: true });
   }, [focusAt]);
 
@@ -152,7 +157,9 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   }
 
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-  const text = (e: SignupError) => (e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  // a misspelt provider is asked about by name ("Did you mean sara@gmail.com?"): the address still stands in the box while the line shows
+  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m}\u2069`) : w.errEmail; };
+  const text = (e: SignupError) => (e === "email_meant" ? meant() : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
   const errId = (f: SignupField) => `${id}${f}-err`;
   const at = (f: SignupField) => shown.find((x) => x.field === f);
   const bad = (f: SignupField) => (at(f) ? { "aria-invalid": true as const, "aria-describedby": errId(f) } : {});

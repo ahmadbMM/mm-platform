@@ -7,9 +7,10 @@ import type { AskWords } from "./Ask.text";
 import { IconClap, IconLike, IconLove, IconThink, IconWow } from "./icons";
 
 // The five reactions to a question (contract H4: only on a page whose look turns them on). Each is a toggle of the
-// viewer's own - one of each a person - with how many gave it beside it; a visitor who is signed out is taken to the
+// viewer's own - one of each a person - and says only whether they gave it, never how many did (no head counts on a
+// customer's screen, full review 2026-12-24; the big screen keeps its counts); a visitor who is signed out is taken to the
 // sign-in, as by every other control that answers. The marks are drawn (icons.tsx), each named for a screen reader.
-// A page that takes no more answers shows the counts and takes none.
+// A page that takes no more answers shows the viewer's own and takes none.
 const MARK: Record<AskReaction, (p: { size?: number }) => React.ReactNode> = { like: IconLike, love: IconLove, clap: IconClap, wow: IconWow, think: IconThink };
 
 export function AskReactions({ full, question, t, onReact, onSignIn }: {
@@ -17,17 +18,16 @@ export function AskReactions({ full, question, t, onReact, onSignIn }: {
 }) {
   const rows = reactionsOf(full, question);
   const open = pageOpen(full) && !full.preview;
-  // a closed page with no reactions has nothing to show here
-  if (!open && rows.every((r) => !r.n)) return null;
+  // a closed page where the viewer gave none has nothing to show here
+  if (!open && rows.every((r) => !r.mine)) return null;
   return (
     <div className="ask-reacts">
       {rows.map((r) => {
         const Mark = MARK[r.kind];
         return (
-          <button key={r.kind} type="button" className={`ask-react${r.mine ? " on" : ""}`} aria-pressed={r.mine} aria-label={r.n ? `${t.react[r.kind]} (${r.n})` : t.react[r.kind]}
+          <button key={r.kind} type="button" className={`ask-react${r.mine ? " on" : ""}`} aria-pressed={r.mine} aria-label={t.react[r.kind]}
             disabled={!open || (full.signed && !full.canAnswer)} onClick={() => (full.signed ? onReact(question, r.kind, !r.mine) : onSignIn())}>
             <Mark size={20} />
-            {r.n > 0 && <span className="mm-lat" aria-hidden="true">{r.n}</span>}
           </button>
         );
       })}

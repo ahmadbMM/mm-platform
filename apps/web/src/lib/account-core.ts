@@ -62,11 +62,14 @@ type Answer = { status: number; data: unknown; message: string };
 
 /** customer_pwd_state's answer (lib/account.ts rpcServer's shape): true when the account's
  *  password is a temporary one to replace; false when it is not, or when the database has no such
- *  function (a sign-in is never held by a function that is not there, as in the booking app);
- *  null when it could not be asked. */
+ *  function (404: a sign-in is never held by a function that is not there, as in the booking app);
+ *  null when it could not be asked or did not answer true or false - any other refusal (a 429, a 401
+ *  or 403) holds the sign-in, as the forms' shared account step does (forms/shared/account.js: a
+ *  check that did not answer never lets a temporary password through). */
 export function mustChange(r: Pick<Answer, "status" | "data">): boolean | null {
-  if (r.status === 0 || r.status >= 500) return null;
-  return r.status < 300 && r.data === true;
+  if (r.status === 404) return false;
+  if (r.status >= 200 && r.status < 300 && typeof r.data === "boolean") return r.data;
+  return null;
 }
 
 /** customer_set_own_password's answer: the session token it hands back (the old one stops

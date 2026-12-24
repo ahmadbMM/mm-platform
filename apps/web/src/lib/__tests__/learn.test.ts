@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEARD, accountArgs, accountNameOk, ageOn, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
+import { HEARD, accountArgs, accountNameOk, accountProblems, ageOn, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
 import { learnFrame } from "../learn-page";
 import { natOptions } from "../nationality";
 import { namePartsOk } from "../rpc-client";
@@ -236,7 +236,12 @@ describe("accountArgs", () => {
   it("takes each name with the site's letters rule, every part two letters or more", () => {
     for (const n of ["S", "Sara 2", "Sara_H", "  "]) expect(aerr({ first: n }), n).toBe("first");
     for (const n of ["K", "Al H"]) expect(aerr({ last: n }), n).toBe("last");
-    for (const n of ["Md.", "سارة", "Kerry Ann"]) expect(aerr({ first: n }), n).toBeNull();
+    for (const n of ["Md.", "Kerry Ann"]) expect(aerr({ first: n }), n).toBeNull();
+    expect(aerr({ first: "سارة", last: "علي" })).toBeNull();
+    // the form pages' two extra rules (full review 2026-12-24): one alphabet for the whole name, no placeholder word
+    expect(aerr({ first: "سارة" })).toBe("last"); // an Arabic first name with the Latin last name
+    expect(aerr({ first: "Test" })).toBe("first");
+    expect(aerr({ last: "User" })).toBe("last");
   });
 
   it("refuses a hidden Apple address, and a password too short or too easy to guess", () => {
@@ -411,5 +416,30 @@ describe("learnPayload: WhatsApp (2026-10-07)", () => {
     expect("payload" in no && no.payload).toMatchObject({ whatsapp_same: false, whatsapp: "+966504829153" });
     expect(error({ waSame: "" })).toBe("whatsapp");
     expect(error({ waSame: "no", whatsapp: "" })).toBe("whatsapp");
+  });
+});
+
+// Full review 2026-12-24: every wrong box of the sign-up step at once (as /signup), and the mobile under its dial code.
+describe("accountProblems and the dial code", () => {
+  const acc: AccountFields = { first: "Sara", last: "Al Harbi", gender: "female", email: "sara@example.com", phone: "055 123 4567", password: "Ride2Work", height: "165", privacy: true, news: false };
+  it("lists every problem in the form's order, one per box, and none when all is well", () => {
+    expect(accountProblems(acc)).toEqual([]);
+    expect(accountProblems({ ...acc, gender: "", password: "short", height: "" })).toEqual(["gender", "password", "acct_height"]);
+    expect(accountProblems({ ...acc, first: "", last: "", email: "x", phone: "1", password: "password", privacy: false })).toEqual(["first", "last", "email", "phone", "password_common", "privacy"]);
+    // accountArgs still answers the first of them
+    expect(accountArgs({ ...acc, gender: "", height: "" })).toEqual({ error: "gender" });
+  });
+  it("reads a national number under the dial code picked beside it", () => {
+    const phone = (x: Partial<AccountFields>) => { const r = accountArgs({ ...acc, ...x }); return "args" in r ? r.args.p_phone : null; };
+    expect(phone({ cc: "+44", phone: "07911 123456" })).toBe("+447911123456");
+    expect(phone({ cc: "+966", phone: "055 123 4567" })).toBe("+966551234567");
+    expect(phone({ cc: "+966", phone: "+44 7911 123456" })).toBe("+447911123456");
+    expect(phone({ phone: "07911 123456" })).toBeNull(); // no picker: as typed, which only a Saudi 05 passes
+  });
+  it("reads the WhatsApp number under its own dial code", () => {
+    const f: LearnFields = { learners: [{ who: "child", name: "Omar", age: "8", gender: "male", height: "125", level: "never" }], birth: "1990-05-04", gender: "female", nationality: "Saudi Arabia", height: "165",
+      instagram: "", linkedin: "", profession: "Designer", workplace: "Saudi Aramco", heard: "instagram", notes: "", waSame: "no", whatsapp: "07911 123456", waCc: "+44" };
+    const r = learnPayload(f, "en", "2026-12-24");
+    expect("payload" in r && r.payload.whatsapp).toBe("+447911123456");
   });
 });

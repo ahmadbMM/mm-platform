@@ -34,6 +34,8 @@ export const T = {
     leg: "Leg", pace: "Pace", overall: "Overall",
     // a leg's laps (2026-12-08, the booking app's laps, lapN, fastLap)
     laps: "Laps", lapN: (n: number | string) => `Lap ${n}`, fastLap: "Fastest lap",
+    // a lap's pace and length, the units in the page's language (kmAt is the kilometres')
+    paceKm: (t: number | string) => `${t} min/km`, mAt: (n: number | string) => `${n} m`,
     split: "Time on each leg",
     behind: "Behind first",
     organiser: "See on the organiser's page",
@@ -102,6 +104,7 @@ export const T = {
     bib: (b: string) => `رقم السباق ${b}`,
     leg: "المرحلة", pace: "الوتيرة", overall: "الترتيب العام",
     laps: "اللفات", lapN: (n: number | string) => `اللفة ${n}`, fastLap: "أسرع لفة",
+    paceKm: (t: number | string) => `${t} د/كم`, mAt: (n: number | string) => `${n} م`,
     split: "الوقت في كل مرحلة",
     behind: "الفارق عن الأول",
     organiser: "اعرضها في صفحة المنظم",

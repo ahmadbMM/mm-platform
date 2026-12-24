@@ -69,6 +69,8 @@ export default function XpPick({ items, picked, kind, labelledBy, words, rtl }: 
     const back = k === "ArrowUp" || k === (rtl ? "ArrowRight" : "ArrowLeft");
     if (!fwd && !back && k !== "Home" && k !== "End") return;
     if (!can.length) return;
+    // only a date's own card answers the arrows: never its Details button nor the reminder's pop-up inside the group
+    if ((e.target as HTMLElement).getAttribute("role") !== "radio") return;
     e.preventDefault();
     const at = can.findIndex((x) => x.id === (sel ?? (e.target as HTMLElement).dataset.id));
     const next = k === "Home" ? 0 : k === "End" ? can.length - 1 : at < 0 ? 0 : (at + (fwd ? 1 : -1) + can.length) % can.length;

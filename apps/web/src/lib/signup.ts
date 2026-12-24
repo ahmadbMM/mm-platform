@@ -1,4 +1,4 @@
-import { ACCOUNT_HEIGHT, GENDERS, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
+import { ACCOUNT_HEIGHT, GENDERS, emailMeant, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
 import { toAsciiDigits } from "./rpc-client";
 import { EM_EMPTY, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
 
@@ -42,11 +42,13 @@ export type SignupField = "first" | "last" | "gender" | "email" | "phone" | "pas
 
 /** What is wrong, as the booking app says it (each has its own words: components/account/Signup.words.ts). */
 export type SignupError =
-  | "name_chars" | "name_short" | "enter_name" | "gender"
+  | "name_chars" | "name_short" | "enter_name" | "name_alphabet" | "name_real" | "gender"
   | "email_required" | "email_invalid" | "phone_required" | "phone_invalid"
+  /** A misspelt mail provider (gmial.com): the form asks "Did you mean ...?" with lib/learn.ts emailMeant's answer. */
+  | "email_meant"
   | "password_short" | "password_common" | "password_old"
   | "privacy" | "height"
-  | "email_taken" | "phone_taken" | "rate_limited"
+  | "email_taken" | "phone_taken" | "account_taken" | "rate_limited"
   /** The site's own guards (lib/sign-in-guard.ts): too many tries from this connection, the Turnstile check. */
   | "slow" | "check"
   /** Anything else: the database out of reach or a refusal the form cannot name. */
@@ -86,6 +88,16 @@ export function nameTyped(v: string): { value: string; dropped: boolean } {
 
 const DIGITS = toAsciiDigits;
 
+/** The two rules the form pages' checkName had and the site's sign-up lacked (full review 2026-12-24: "Test User" and
+ *  "محمد Ali" became accounts here and were stopped on the Saturday, community, farm house and lockers forms): a name
+ *  written in Latin and Arabic letters together, and a placeholder word in place of a name. Null when neither. */
+export function nameOddity(name: string): "name_alphabet" | "name_real" | null {
+  const letters = name.replace(/[\u064B-\u065F\u0670]/g, "");
+  if (/[A-Za-z]/.test(letters) && /[\u0600-\u06FF]/.test(letters)) return "name_alphabet";
+  const words = letters.split(/\s+/).map((p) => p.replace(/[.'’-]/g, "")).filter(Boolean);
+  return words.some((p) => /^(test|asdf|qwerty|user|admin|none|null|name|x{2,}|abc|unknown|other|guest)$/i.test(p)) ? "name_real" : null;
+}
+
 /** The mobile as the database stores it: "+", the dial code and the number (a trunk 0 dropped, a number typed with its
  *  own + or 00 keeping its code), the booking app's _normPhone. */
 export const signupPhone = (cc: string, raw: string) => emPhone(cc || "+966", raw);
@@ -103,6 +115,8 @@ export function signupCheck(f: SignupFields): SignupProblem | SignupReady {
   if (!cleanIdent(first)) return { error: "enter_name", field: "first" };
   if (!cleanIdent(last)) return { error: "enter_name", field: "last" };
   const name = joinName(first, last);
+  const odd = nameOddity(name);
+  if (odd) return { error: odd, field: nameOddity(first) ? "first" : "last" };
   if (name.split(/\s+/).filter(Boolean).length < 2) return { error: "enter_name", field: "first" };
   if ([...name].length > 120) return { error: "enter_name", field: "last" };
   if (!(GENDERS as readonly string[]).includes(f.gender)) return { error: "gender", field: "gender" };
@@ -110,6 +124,7 @@ export function signupCheck(f: SignupFields): SignupProblem | SignupReady {
   if (!email) return { error: "email_required", field: "email" };
   // The booking app's own test, then the database's (an address it would refuse, or Apple's hidden relay).
   if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) return { error: "email_invalid", field: "email" };
+  if (emailMeant(email)) return { error: "email_meant", field: "email" };
   const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
   if (!typed) return { error: "phone_required", field: "phone" };
   if (typed.length < 8) return { error: "phone_invalid", field: "phone" };
@@ -140,16 +155,19 @@ export function signupProblems(f: SignupFields): SignupProblem[] {
     if (!cleanIdent(v)) put("enter_name", k);
     else if (!nameCharsOk(v)) put("name_chars", k);
     else if (!namePartsOk(v)) put("name_short", k);
+    else { const odd = nameOddity(v); if (odd) put(odd, k); }
   }
   if (!out.length) {
     const name = joinName(f.first, f.last);
     if (name.split(/\s+/).filter(Boolean).length < 2) put("enter_name", "first");
     else if ([...name].length > 120) put("enter_name", "last");
+    else if (nameOddity(name)) put("name_alphabet", "last"); // each box in one alphabet, the two in different ones
   }
   if (!(GENDERS as readonly string[]).includes(f.gender)) put("gender", "gender");
   const email = cleanIdent(f.email).toLowerCase();
   if (!email) put("email_required", "email");
   else if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) put("email_invalid", "email");
+  else if (emailMeant(email)) put("email_meant", "email");
   const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
   const phone = typed ? signupPhone(f.cc, f.phone) : "";
   if (!typed) put("phone_required", "phone");
@@ -203,7 +221,9 @@ export function signupFieldsOf(body: unknown): SignupFields {
 type Answer = { status: number; message?: string; code?: string; details?: string };
 
 /** customer_signup()'s refusal as the booking app words it: a name the database's rule refuses, too many sign-ups from
- *  this address, a taken email or mobile (DUPLICATE: the checks before it missed it), a password the database refuses
+ *  this address, a taken email or mobile (DUPLICATE: the checks before it missed it, and it does not say which of the
+ *  two, so neither box is blamed - it used to say the email, under the email box, for a taken mobile; a database that
+ *  names it in the error's details, "email" or "phone", is believed), a password the database refuses
  *  (the old rule, an upper-case letter and a digit, on a database without 20261111130000, else one too easy to guess),
  *  a mobile it refuses; anything else is a connection problem. */
 export function signupRefusal(r: Answer, password: string): { error: SignupError; field?: SignupField } {
@@ -211,7 +231,12 @@ export function signupRefusal(r: Answer, password: string): { error: SignupError
   if (/name_chars/.test(m)) return { error: "name_chars" };
   if (/name_short/.test(m)) return { error: "name_short" };
   if (/RATE_LIMITED/.test(m)) return { error: "rate_limited" };
-  if (r.code === "23505" || /DUPLICATE/i.test(m)) return { error: "email_taken", field: "email" };
+  if (r.code === "23505" || /DUPLICATE/i.test(m)) {
+    const which = (r.details ?? "").trim().toLowerCase();
+    if (which === "email") return { error: "email_taken", field: "email" };
+    if (which === "phone") return { error: "phone_taken", field: "phone" };
+    return { error: "account_taken" };
+  }
   if (/WEAK_PASSWORD/.test(m)) {
     const pp = passwordProblem(password);
     if (pp) return { error: pp === "short" ? "password_short" : "password_common", field: "password" };

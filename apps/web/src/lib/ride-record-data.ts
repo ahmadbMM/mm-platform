@@ -8,6 +8,7 @@ import { getJson, missingColumn, readSessions, rideKind, routeSlugOf, type RideK
 import type { BadgeData, BadgeRow, RecordSession } from "./ride-record";
 import { badgeReqs } from "./badge-request";
 import { friGroupKm } from "./fri";
+import { isOneRide } from "./more";
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const env = () => ({ url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY });
@@ -31,7 +32,7 @@ export async function loadRecordSessions(ids: string[], account: SessionReader |
         // a community ride as the booking app's _isCommunity reads it: the National Day ride (snd96) is not one
         const comm = r.event_kind === "community" && r.ride_kind !== "snd96";
         if (typeof r.id === "string") out.set(r.id, { kind: rideKind(r), freeRide: comm && r.paid_ride !== true, approval: comm && r.needs_approval !== false, groupKm: groupKm(r.bike_slots), km: rideKm(r.bike_slots),
-          ...(rideKind(r) === "fri" ? { friGroupKm: friGroupKm(r.bike_slots) } : {}),
+          ...(rideKind(r) === "fri" ? (isOneRide("fri", r.bike_slots) ? { one: true } : { friGroupKm: friGroupKm(r.bike_slots) }) : {}),
           ...("route_slug" in r ? { route: routeSlugOf(r.route_slug) } : {}) });
       }
     } catch { /* that chunk counts as unknown sessions */ }
@@ -110,15 +111,15 @@ export async function loadBikeTypes(ids: string[], fetchImpl: typeof fetch = fet
   return out;
 }
 
-/** A bike's name ("B-12") by its id, or null when the public key cannot see it. */
-export async function bikeName(id: string | null, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+/** The bikes' names ("B-12") by their ids, in one read with the public key (My Bookings: today's tickets and the bike-problem
+ *  picker). A bike the key cannot see, or a failed read, is left out. */
+export async function loadBikeNames(ids: (string | null | undefined)[], fetchImpl: typeof fetch = fetch): Promise<Map<string, string>> {
   const { url, key } = env();
-  if (!id || !url || !key || !ID.test(id)) return null;
+  const clean = [...new Set(ids)].filter((x): x is string => !!x && ID.test(x)).slice(0, 80), out = new Map<string, string>();
+  if (!url || !key || !clean.length) return out;
   try {
-    const rows = await getJson(fetchImpl, `${url}/rest/v1/bikes?select=name&id=eq.${id}&limit=1`, key);
-    const n = Array.isArray(rows) ? (rows[0] as { name?: unknown } | undefined)?.name : null;
-    return typeof n === "string" && n.trim() ? n.trim() : null;
-  } catch {
-    return null;
-  }
+    const rows = await getJson(fetchImpl, `${url}/rest/v1/bikes?select=id,name&id=in.(${clean.join(",")})`, key);
+    for (const r of Array.isArray(rows) ? (rows as Record<string, unknown>[]) : []) if (typeof r.id === "string" && typeof r.name === "string" && r.name.trim()) out.set(r.id, r.name.trim());
+  } catch { /* the bikes stay unnamed */ }
+  return out;
 }

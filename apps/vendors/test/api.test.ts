@@ -19,6 +19,17 @@ describe("signed out", () => {
     expect(out).toHaveBeenCalledTimes(2);
   });
 
+  it("a 200 that is not JSON is trouble, never a success holding nothing", async () => {
+    const out = vi.fn();
+    whenSignedOut(out);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>sign in to the Wi-Fi</html>", { status: 200, headers: { "Content-Type": "text/html" } })));
+    expect(await rpc("vendor_me")).toEqual({ ok: false, code: "SERVER", status: 200 });
+    // A function that answers nothing (JSON null) is still a success.
+    answer(200, null);
+    expect(await rpc("vendor_profile_save")).toEqual({ ok: true, data: null });
+    expect(out).not.toHaveBeenCalled();
+  });
+
   it("passes everything else through", async () => {
     const out = vi.fn();
     whenSignedOut(out);

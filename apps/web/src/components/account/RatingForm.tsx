@@ -8,6 +8,7 @@ import { NOTE_MAX, REASON_MAX, RG_IF_LOW, RG_LOW, partGroups, questionKeys, ques
 import { ratingWords, type RatingWords } from "./RatingForm.words";
 import { CARE_CAUSES, CARE_LOW, anyLow, isLowRating, type CareCause } from "@/lib/care";
 import { careWords } from "@/components/care/Care.words";
+import { glide } from "@/lib/motion";
 
 // The post-ride rating's questions, as the booking app asks them (lib/rating.ts): each question a
 // 1-10 scale, a sub-question indented under its main one, each main question and its subs in one
@@ -48,12 +49,16 @@ type Props = {
   onRated: (t: RatingWords, sent: { score: number; note: string; low: boolean }) => void;
   /** Under the send button: the gate's sign-out. */
   footer?: ReactNode;
+  /** The server will never take this rating (refused: rated elsewhere meanwhile, or the booking can no longer be rated).
+   *  The pop-up nobody can close leaves through it, as the run agreement and the race question do; without it the
+   *  message stays under the form (My Account's card). */
+  onStale?: () => void;
 };
 
 /** Whole seconds since the form opened (secs); null before it has. */
 const secsSince = (from: number): number | null => (from ? Math.round((Date.now() - from) / 1000) : null);
 
-export default function RatingForm({ entryId, form, noBike, part, restaurant, rgLow, careLow = CARE_LOW, askBooked = false, run, session, onRated, footer }: Props) {
+export default function RatingForm({ entryId, form, noBike, part, restaurant, rgLow, careLow = CARE_LOW, askBooked = false, run, session, onRated, footer, onStale }: Props) {
   const low = rgLowFor(form, rgLow ?? RG_LOW);
   const locale = useTxLocale();
   const t = ratingWords(locale), cw = careWords(locale);
@@ -113,7 +118,7 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
       // the first question still to answer, in view and focused (its reason box, else its scale)
       requestAnimationFrame(() => {
         const q = document.getElementById(id(first));
-        q?.scrollIntoView({ block: "center", behavior: "smooth" });
+        q?.scrollIntoView({ block: "center", behavior: glide() });
         (q?.querySelector<HTMLElement>("textarea") ?? q?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
       });
       return;
@@ -137,6 +142,7 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (b.ok && part === "bf") { onRated({ ...t, thanks: skipBf ? t.thanks : t.bf.thanks }, { score: 0, note: "", low: false }); return; }
       if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim(), low: isLowRating(form, sent, careLow) }); return; }
+      if (b.error === "refused" && onStale) { onStale(); return; }
       setFail(t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
     } catch {
       setFail(t.errors.generic);

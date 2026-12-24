@@ -30,6 +30,8 @@ type Mate = { shift: number; name: string; role: string | null; status: string; 
 
 type Work = {
   id: string; ent: Entered; found: Booking[]; list: Booking[] | null; q: string; show: string; sort: string; msg: string; scanning: boolean;
+  /** How many of the list's rows are drawn (LIST_STEP at a time). */
+  rows: number;
   team: Mate[] | null; teamMsg: string;
 };
 let work: Work | null = null;
@@ -37,6 +39,11 @@ let agreeTick = false;
 let scanner: Scanner | null = null;
 let scanBox: HTMLElement | null = null;
 let timer = 0;
+// The minute tick stopped itself: the page was left for another, or the app went behind. It starts again, with a read,
+// when the page is back (viewWork, or the app coming to the front).
+let paused = false;
+/** This session's work or team page is the one on the screen. */
+function onPage(id: string): boolean { const r = route(); return (r.name === "work" || r.name === "team") && r.id === id; }
 
 // ── "Not sent": the marks that did not reach the database, by row ──
 type Pending = { key: string; fn: string; args: Record<string, unknown>; label: Key; ok: (data: unknown) => void; undo: () => void };
@@ -50,9 +57,28 @@ const isPending = (key: string) => pending.has(key);
 // never count, close or hold up the page now open.
 const sessOf = (p: Pending) => String(p.args.p_session ?? "");
 const pendingIn = (id: string) => [...pending.values()].filter((p) => sessOf(p) === id);
-const dropSession = (id: string) => { for (const p of pendingIn(id)) pending.delete(p.key); };
+const dropSession = (id: string) => { for (const p of pendingIn(id)) pending.delete(p.key); guard(); };
 window.addEventListener("online", () => void flush());
+// Marks not sent live in this page's memory only (the owner: nothing is kept on the phone), so closing or reloading the
+// page loses them. While there are any: the browser asks before leaving (where it can: not on an iPhone), a pull down
+// does not reload the page (app.css, html.has-unsent), and they are sent again when the app goes behind or comes back.
+const askLeave = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+let guarded = false;
+function guard(): void {
+  const on = pending.size > 0;
+  if (on === guarded) return;
+  guarded = on;
+  if (on) window.addEventListener("beforeunload", askLeave); else window.removeEventListener("beforeunload", askLeave);
+  document.documentElement.classList.toggle("has-unsent", on);
+}
+window.addEventListener("pagehide", () => { if (pending.size) void flush(); });
+document.addEventListener("visibilitychange", () => {
+  if (pending.size) void flush();
+  // back to the front on the work page: the tick that stopped itself reads again at once
+  if (document.visibilityState === "visible" && work && paused && onPage(work.id)) resumeTick();
+});
 function armRetry(): void {
+  guard();
   window.clearTimeout(retryTimer);
   if (pending.size) retryTimer = window.setTimeout(() => void flush(), 15000);
 }
@@ -97,7 +123,7 @@ async function send(p: Pending, show: () => void): Promise<void> {
   const gen = epoch;
   const r = await rpc<Record<string, unknown>>(p.fn, p.args);
   if (gen !== epoch) return; // signed out (and maybe someone else in) while it went out: not the next volunteer's mark
-  if (r.ok) { p.ok(r.data); paint(); return; }
+  if (r.ok) { p.ok(r.data); guard(); paint(); return; }
   if (unsent(r)) { pending.set(p.key, p); show(); armRetry(); paint(); return; }
   await refused(r);
 }
@@ -130,6 +156,7 @@ export function viewWork(main: HTMLElement, id: string, team = false): void {
     void enterWork(id);
     return;
   }
+  if (paused) resumeTick(); // back on the page: is it still theirs, and what the others marked meanwhile
   if (team) viewTeam(main, sh);
   else workPage(main, sh);
 }
@@ -152,9 +179,14 @@ async function agree(): Promise<void> {
 }
 
 async function enterWork(id: string): Promise<void> {
+  const gen = epoch;
   const r = await rpc<Entered>("volunteer_enter", { p_session: id });
+  // signed out (and maybe someone else in) while it went out: the last volunteer's role, arrival and caps are never the
+  // next one's work page, and its refusal is not said to them
+  if (gen !== epoch) return;
   if (!r.ok) { noteErr(r); await reloadMe(); go("#me"); return; }
-  work = { id, ent: r.data, found: [], list: null, q: "", show: "all", sort: "number", msg: "", scanning: false, team: null, teamMsg: "" };
+  work = { id, ent: r.data, found: [], list: null, q: "", show: "all", sort: "number", msg: "", scanning: false, rows: LIST_STEP, team: null, teamMsg: "" };
+  paused = false;
   armTick();
   render();
   if (r.data.caps.list) void loadList();
@@ -170,9 +202,18 @@ function armTick(): void {
   // asked again every 15 seconds, not every second.
   timer = window.setTimeout(() => void tick(), left > 0 ? Math.max(1000, Math.min(left + 500, 60000)) : 15000);
 }
+function resumeTick(): void {
+  paused = false;
+  window.clearTimeout(timer);
+  timer = window.setTimeout(() => void tick(), 0);
+}
 async function tick(): Promise<void> {
   if (!work) return;
   const id = work.id;
+  // Left for Home, Profile, Updates or the certificates, or the app is behind: nothing is asked (it read "who am I" and
+  // the whole list every minute from pages that show neither) and nobody is pulled off the page they are on at the
+  // cut-off. The marks not sent keep their own retry.
+  if (!onPage(id) || document.visibilityState !== "visible") { paused = true; return; }
   await reloadMe();
   if (!work || work.id !== id) return;
   const sh = myShift(id);
@@ -193,10 +234,15 @@ async function tick(): Promise<void> {
 
 /** Leaving the page by itself: the cut-off, or the database saying it is no longer theirs. */
 export function leaveWork(text: string, quiet = false): void {
+  // On another page by now (a mark sent again, or a read, answered after the page was left): the work page is dropped
+  // without a word, and the page they are on stays.
+  const here = !work || onPage(work.id);
   window.clearTimeout(timer);
+  paused = false;
   stopScan();
   if (work) dropSession(work.id);
   work = null;
+  if (!here) return;
   if (quiet) setQuiet(text); else setNote(text);
   go("#me");
 }
@@ -215,6 +261,8 @@ export function resetWork(): void {
   window.clearTimeout(retryTimer);
   stopScan();
   pending.clear();
+  guard();
+  paused = false;
   epoch++;
   work = null;
   agreeTick = false;
@@ -229,7 +277,8 @@ function workPage(main: HTMLElement, sh: Mine | null): void {
   const scanHost = h("div", { id: "w-scan" });
   const q = h("input", { id: "w-q", type: "search", enterkeyhint: "search", autocomplete: "off", maxlength: 40, value: w.q,
     placeholder: t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"), "aria-label": t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"),
-    oninput: ((e: Event) => { w.q = (e.target as HTMLInputElement).value; paintList(); }) as EventListener });
+    // the list is drawn once the typing rests: each letter rebuilt every row
+    oninput: ((e: Event) => { w.q = (e.target as HTMLInputElement).value; w.rows = LIST_STEP; window.clearTimeout(typing); typing = window.setTimeout(paintList, 120); }) as EventListener });
   const findBtn = h("button", { type: "submit", class: "btn btn-secondary", id: "w-find" }, h("span", {}, t("volFindBtn")));
   const form: HTMLFormElement = h("form", { class: "find", role: "search", onsubmit: ((e: Event) => { e.preventDefault(); if (!findBtn.disabled) void busyFind(findBtn, search(q.value)); }) as EventListener },
     h("span", { class: "find-ic" }, icon("search", 22)), q, findBtn);
@@ -360,7 +409,7 @@ function paintScan(): void {
   }
   if (!scanBox) {
     const video = h("video", { playsinline: true, muted: true, class: "scan-video" });
-    let last = "", lastAt = 0;
+    let last = "", lastAt = 0, askedAt = 0;
     const tools = h("div", { class: "scan-tools", id: "w-scan-tools" },
       button(t("scanStop"), () => { stopScan(); paintScan(); }, "secondary", { id: "w-scan-stop" }, "close"));
     const box = scanBox = h("div", { class: "scan", id: "w-camera" }, video, h("span", { class: "scan-frame", "aria-hidden": "true" }), tools);
@@ -368,9 +417,12 @@ function paintScan(): void {
     // stream running for good, and its late failure closed the scanner in use.
     void startScanner(video, (txt) => {
       if (scanBox !== box) return;
-      const now = Date.now();
-      if (txt === last && now - lastAt < 2500) return;
+      // A ticket still in the camera's view is asked for once, not every 2.5 seconds (each ask is a log row, and 200 in
+      // ten minutes lock the scanner): again only after it has been out of view for 3 seconds, or every 30 while it stays.
+      const now = Date.now(), same = txt === last && now - lastAt < 3000;
       last = txt; lastAt = now;
+      if (same && now - askedAt < 30000) return;
+      askedAt = now;
       void scanned(txt);
     }, () => { if (scanBox !== box) return; stopScan(); if (work) work.msg = t("scanNoCamera"); paintScan(); paint(); })
       .then((sc) => {
@@ -417,6 +469,12 @@ async function search(raw: string): Promise<void> {
     if (w.list) { w.msg = w.list.length >= LIST_CAP && !listRows().length ? t("volSearchHint") : ""; paint(); return; }
     w.found = []; w.msg = t("volSearchHint"); paint(); return;
   }
+  // A whole list on the phone (not cut at its 1,000) that holds the number or the mobile answers by itself, as it does
+  // while typing: each ask of the database is one of the 30 searches in ten minutes.
+  if (!ticket && w.list && w.list.length < LIST_CAP) {
+    const hits = w.list.filter((r) => ("p_number" in args ? r.number === args.p_number : (r.phone ?? "").replace(/\D/g, "").includes(digits)));
+    if (hits.length) { w.found = hits.slice(0, 8); w.msg = ""; paint(); return; }
+  }
   await find(args, false);
 }
 async function find(args: Record<string, unknown>, add: boolean): Promise<boolean> {
@@ -462,6 +520,9 @@ async function loadList(): Promise<void> {
 }
 /** The most rows volunteer_list sends (its limit 1000). */
 const LIST_CAP = 1000;
+/** The list's rows drawn at a time: every mark, scan and letter typed rebuilt all of them, up to 1,000. */
+const LIST_STEP = 60;
+let typing = 0;
 /** The head's counts over every booking of the session (volunteer_counts, rentals 20261119000600), for a list cut at its
  *  1,000. Like the list's, they are the database's own: a mark not sent yet is counted once, when it lands. An answer it
  *  cannot read, or a database without the function yet, leaves the counts as they were. */
@@ -501,7 +562,7 @@ function listPanel(sh: Mine | null): HTMLElement {
   const w = work!, blood = sh?.ride_kind === "blood";
   const opt = (value: string, label: string, cur: string) => h("option", { value, selected: value === cur }, label);
   const pick = (id: string, label: string, onchange: (v: string) => void, ...opts: HTMLElement[]) =>
-    h("label", { class: "list-pick", for: id }, h("span", {}, label), h("select", { id, onchange: ((ev: Event) => { onchange((ev.target as HTMLSelectElement).value); paintList(); }) as EventListener }, ...opts));
+    h("label", { class: "list-pick", for: id }, h("span", {}, label), h("select", { id, onchange: ((ev: Event) => { onchange((ev.target as HTMLSelectElement).value); w.rows = LIST_STEP; paintList(); }) as EventListener }, ...opts));
   return h("section", { class: "list-panel", "aria-labelledby": "w-list-h" },
     h("div", { class: "list-head" }, h("h2", { class: "sec", id: "w-list-h" }, t("vdPanelTitle")), h("span", { class: "list-n", id: "w-list-n" }),
       iconButton("again", t("vdRefresh"), () => loadList(), { id: "w-refresh" })),
@@ -541,7 +602,10 @@ function paintList(): void {
   if (!w || !b || !w.list) return;
   const blood = myShift(w.id)?.ride_kind === "blood", rows = listRows();
   clear(b);
-  if (rows.length) append(b, ...rows.map((r) => row(r, blood))); else b.appendChild(note(t("volNotFound")));
+  if (rows.length) {
+    append(b, ...rows.slice(0, w.rows).map((r) => row(r, blood)));
+    if (rows.length > w.rows) b.appendChild(button(t("listMore"), () => { w.rows += LIST_STEP; paintList(); }, "secondary", { id: "w-list-more" }));
+  } else b.appendChild(note(t("volNotFound")));
   const n = document.getElementById("w-list-n");
   if (n) n.textContent = `${rows.length} / ${w.list.length}`;
 }

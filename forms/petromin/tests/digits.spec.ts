@@ -37,7 +37,8 @@ test('the phone picker: the Gulf first, then A to Z with Saudi Arabia again in i
   expect(isos.slice(0, 6)).toEqual(['SA', 'AE', 'BH', 'KW', 'OM', 'QA']);
   expect(isos.slice(6)).toEqual([...isos.slice(6)].sort());
   expect(isos.filter((x) => x === 'SA')).toHaveLength(2);
-  expect(isos.slice(isos.lastIndexOf('SA') - 1, isos.lastIndexOf('SA') + 2)).toEqual(['PT', 'SA', 'SD']);
+  expect(isos.slice(isos.lastIndexOf('SA') - 1, isos.lastIndexOf('SA') + 2)).toEqual(['RW', 'SA', 'SB']); // every calling code of the booking site's list, not the first 29 alone
+  expect(isos).toEqual(expect.arrayContaining(['DE', 'RU', 'CN', 'JP', 'MY']));
   expect(opts.filter(([, on]) => on)).toEqual([['SA +966', true]]);
   expect(opts[0][1]).toBe(true); // the top copy shows the pick
   await page.click('#companies .company[data-v="Petromin"]');

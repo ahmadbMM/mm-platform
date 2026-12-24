@@ -16,6 +16,8 @@ export type Tier = {
   min_lead_days: number;
   cancel_cutoff_days: number;
   benefits: { en?: string; ar?: string }[];
+  /** Whether MicroMobility still offers the plan (an older database leaves it out: offered). */
+  active?: boolean;
 };
 
 export type Venue = {
@@ -87,18 +89,45 @@ export type Verdict = "ok" | "taken" | "closed" | "not_open" | "too_soon" | "too
 
 export type Checked = { day: Iso; verdict: Verdict; reason: string };
 
-export type DayStatus = "available" | "requested" | "confirmed" | "declined" | "cancelled" | "taken" | "closed" | "not_open" | "past" | "soon" | "far";
+export type DayStatus = "available" | "requested" | "confirmed" | "declined" | "cancelled" | "taken" | "closed" | "not_open" | "past" | "soon" | "far" | "quota" | "paused";
+
+/** What the database refuses whatever the date (_vendor_check): paused: the venue is not active, or its plan is no
+ *  longer offered ('not_allowed'); full: the months ("YYYY-MM") whose dates the venue already holds up to its plan's
+ *  monthly limit ('over_quota'). */
+export type Limits = { paused: boolean; full: Set<string> };
+
+/** Whether the venue can request dates at all: it is active and its plan still offered. */
+export const venueOpen = (me: Pick<Me, "venue" | "tier">) => (me.venue.status || "active") === "active" && me.tier.active !== false;
+
+/** The months in which the venue's pending and confirmed dates have reached its plan's monthly limit, counted from
+ *  the dates read (a month read only in part counts short, and the database has the last word). */
+export function fullMonths(days: Iterable<CalDay>, tier: Tier): Set<string> {
+  const full = new Set<string>();
+  if (tier.max_per_month == null) return full;
+  const n = new Map<string, number>();
+  for (const d of days) {
+    if (d.mine?.status !== "pending" && d.mine?.status !== "confirmed") continue;
+    const m = d.day.slice(0, 7);
+    n.set(m, (n.get(m) || 0) + 1);
+  }
+  for (const [m, c] of n) if (c >= tier.max_per_month) full.add(m);
+  return full;
+}
+
+export const limitsOf = (me: Pick<Me, "venue" | "tier">, days: Iterable<CalDay>): Limits => ({ paused: !venueOpen(me), full: fullMonths(days, me.tier) });
 
 /** What a calendar cell shows for a day. With the plan, a free date inside the notice period
- *  reads "soon" and one past the booking window "far", so Available always means bookable. */
-export function dayStatus(day: Iso, entry: CalDay | undefined, today: Iso, tier?: Tier): DayStatus {
+ *  reads "soon" and one past the booking window "far"; with the venue's limits, one of a month already at the plan's
+ *  monthly limit reads "quota" and every free date of a paused venue "paused", so Available always means bookable. */
+export function dayStatus(day: Iso, entry: CalDay | undefined, today: Iso, tier?: Tier, limits?: Limits): DayStatus {
   const live = entry?.mine && (entry.mine.status === "pending" || entry.mine.status === "confirmed") ? entry.mine : null;
   if (live?.status === "confirmed") return "confirmed";
   if (day < today) return entry ? "past" : "not_open";
   if (live?.status === "pending") return "requested";
   if (!entry) return "not_open";
   const st: DayStatus = entry.state === "closed" ? "closed" : entry.taken ? "taken"
-    : tier && day < addDays(today, tier.min_lead_days) ? "soon" : tier && day > addDays(today, tier.horizon_days) ? "far" : "available";
+    : tier && day < addDays(today, tier.min_lead_days) ? "soon" : tier && day > addDays(today, tier.horizon_days) ? "far"
+    : limits?.paused ? "paused" : limits?.full.has(day.slice(0, 7)) ? "quota" : "available";
   // The venue's own request that was not chosen reads so; one declined only because another venue
   // took the date ('another_venue') can be asked for again once the date is free (that venue
   // cancelled). One it cancelled reads Cancelled unless the date can be asked for again.
@@ -119,11 +148,13 @@ export const STATUS_KEY: Record<DayStatus, Key> = {
   past: "stPast",
   soon: "stSoon",
   far: "stFar",
+  quota: "stQuota",
+  paused: "stPaused",
 };
 
 /** Whether a day can be picked in the booking dialog (the database still has the last word). */
-export function pickable(entry: CalDay, today: Iso, tier: Tier): boolean {
-  return dayStatus(entry.day, entry, today, tier) === "available";
+export function pickable(entry: CalDay, today: Iso, tier: Tier, limits?: Limits): boolean {
+  return dayStatus(entry.day, entry, today, tier, limits) === "available";
 }
 
 /** A closed date's reason: the staff page saves its presets as codes, anything else as typed. */
@@ -244,7 +275,7 @@ export function ratingText(lang: Lang, n: number): string {
 
 /** The "How many riders came?" box: empty is fine (null), otherwise a whole number 0-1000. */
 export function turnoutValue(raw: string): { ok: true; value: number | null } | { ok: false } {
-  const v = raw.trim();
+  const v = westernDigits(raw.trim());
   if (!v) return { ok: true, value: null };
   if (!/^\d{1,4}$/.test(v)) return { ok: false };
   const n = Number(v);

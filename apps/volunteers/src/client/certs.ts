@@ -15,7 +15,7 @@ import { append, h, uid } from "./dom";
 import { dayLabel, hoursN, ksaDay, ksaToday, sessionName, sessionNameEn, t } from "./i18n";
 import { icon } from "./icons";
 import { checkUrl, qrPng } from "./qr";
-import { go, noteErr, render, route, S, say, setNote, type Reward } from "./state";
+import { go, noteErr, render, route, S, say, setNote, unsent, type Reward } from "./state";
 import { button, card, chip, copyText, dialog, link, note } from "./ui";
 
 export type Cert = { ok: boolean; kind?: string; serial?: string; code?: string; name?: string; name_ar?: string | null; gender?: string | null;
@@ -195,18 +195,20 @@ export function extraHours(): { id: number; on: string; hours: number }[] {
 
 // One certificate on its way at a time: a second tap on a slow phone issued a second one (a new serial and check code).
 let busy = false;
-// Each event's certificate, once asked for: Share needs its code, and asking again answers the same one anyway. Kept per
-// volunteer: on a phone people share, the next one to sign in never gets the last one's certificate.
+// Each event's certificate, as the database last gave it. Every Get certificate and Share asks again (the database answers
+// the one it has and issues nothing new), so a certificate staff revoked and reissued never keeps printing the old
+// serial and code in an app left open for days; this copy only answers when the call never got there. Kept per volunteer:
+// on a phone people share, the next one to sign in never gets the last one's certificate.
 const certs = new Map<string, Cert>();
+// The "certificate for dates" form's picks, with whose they are (viewCert).
+let period: { owner: string; span: string; from: string; to: string } | null = null;
 const certKey = (session: string) => `${S.me?.id ?? ""}:${session}`;
 /** Forgets the certificates asked for so far (signing out, or someone else signing in). */
-export function resetCerts(): void { certs.clear(); busy = false; }
+export function resetCerts(): void { certs.clear(); busy = false; period = null; }
 async function issueFor(session: string, initiative: string): Promise<Cert | { err: string; code: string }> {
   const key = certKey(session);
-  const have = certs.get(key);
-  if (have) return have;
   const r = await rpc<Cert>("volunteer_cert_issue_session", { p_session: session, p_initiative: initiative });
-  if (!r.ok) return { err: say(r), code: r.code };
+  if (!r.ok) return (unsent(r) ? certs.get(key) : undefined) ?? { err: say(r), code: r.code };
   if (!r.data || !r.data.ok) return { err: t("certEmpty"), code: "VOL_CERT_EMPTY" };
   certs.set(key, r.data);
   return r.data;
@@ -286,16 +288,24 @@ export function viewCert(main: HTMLElement): void {
   if (!S.prof) return; // a database without the profile (20261107131000) makes no certificate for other dates
   const today = ksaToday();
   const fromId = uid("from"), toId = uid("to"), spanId = uid("span");
-  const from = h("input", { id: fromId, type: "date", max: today, value: S.me?.first_on ?? today });
-  const to = h("input", { id: toId, type: "date", max: today, value: today });
+  // What was picked survives a redraw (a read behind the page that found news, a note): the form went back to its
+  // defaults, and Make certificate then issued for the wrong stretch.
+  const owner = String(S.me?.id ?? "");
+  const kept = period && period.owner === owner ? period : null;
+  const keep = (() => { period = { owner, span: span.value, from: from.value, to: to.value }; }) as EventListener;
+  const from = h("input", { id: fromId, type: "date", max: today, value: kept?.from ?? S.me?.first_on ?? today, oninput: keep, onchange: keep });
+  const to = h("input", { id: toId, type: "date", max: today, value: kept?.to ?? today, oninput: keep, onchange: keep });
   // One day or a stretch of them (the owner, 2026-11-08): one day is the same certificate with the two dates the same.
   const fromBox = h("div", { class: "field" }, h("label", { for: fromId }, t("certFrom")), from);
   const toLabel = h("label", { for: toId }, t("certTo"));
-  const span = h("select", { id: spanId, onchange: () => {
+  const spanShow = () => {
     const one = span.value === "day";
     fromBox.classList.toggle("is-hidden", one);
     toLabel.textContent = one ? t("certDayOne") : t("certTo");
-  } }, h("option", { value: "period" }, t("certSpanPeriod")), h("option", { value: "day" }, t("certSpanDay")));
+  };
+  const span: HTMLSelectElement = h("select", { id: spanId, onchange: ((e: Event) => { spanShow(); keep(e); }) as EventListener },
+    h("option", { value: "period" }, t("certSpanPeriod")), h("option", { value: "day", selected: kept?.span === "day" }, t("certSpanDay")));
+  if (kept?.span === "day") { span.value = "day"; spanShow(); }
   main.appendChild(card("form cert-period",
     h("h2", { class: "sec-in" }, t("certForDates")),
     h("div", { class: "field" }, h("label", { for: spanId }, t("certSpan")), span),
@@ -316,13 +326,24 @@ async function makeCert(from: string, to: string): Promise<void> {
 }
 
 // ── a certificate's check (#check/<code>): anyone, signed in or not ──
-let check: { code: string; res: Cert | null; err: string; busy: boolean } | null = null;
+// An answer is good for a minute, and for one visit: pressing Check again, coming back to the page from another one, or
+// a page left open asks the database again, so a certificate revoked meanwhile never keeps reading valid.
+const CHECK_FRESH_MS = 60000;
+let check: { code: string; res: Cert | null; err: string; busy: boolean; at: number } | null = null;
+/** Forgets the last check's answer (the check page was left). */
+export function forgetCheck(): void { check = null; }
 export function viewCheck(main: HTMLElement, code: string): void {
-  const C = check && check.code === code ? check : (check = { code, res: null, err: "", busy: false });
+  if (check && check.res && Date.now() - check.at > CHECK_FRESH_MS) check = null;
+  const C = check && check.code === code ? check : (check = { code, res: null, err: "", busy: false, at: 0 });
   const id = uid("code");
   const box = h("input", { id, type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: 12, dir: "ltr", value: code });
   append(main, h("h1", {}, t("checkTitle")),
-    h("form", { class: "card form", onsubmit: ((e: Event) => { e.preventDefault(); go(`#check/${encodeURIComponent(box.value.trim().toUpperCase())}`); }) as EventListener },
+    h("form", { class: "card form", onsubmit: ((e: Event) => {
+      e.preventDefault();
+      const next = box.value.trim().toUpperCase();
+      if (next === code && check && !check.busy) check = null; // the same code again: asked again, not drawn from the last answer
+      go(`#check/${encodeURIComponent(next)}`);
+    }) as EventListener },
       h("div", { class: "field" }, h("label", { for: id }, t("checkCode")), box), h("button", { type: "submit", class: "btn btn-primary" }, h("span", {}, t("checkBtn")))));
   if (!code) return;
   if (C.err) { main.appendChild(note(C.err, "alert", "bad")); C.err = ""; check = null; return; } // asked again on the next visit
@@ -333,7 +354,7 @@ export function viewCheck(main: HTMLElement, code: string): void {
       void rpc<Cert>("volunteer_cert_check", { p_code: code }).then((r) => {
         C.busy = false;
         // too many checks from this network, or no connection, is said as such: it is not "no certificate"
-        if (r.ok) C.res = r.data ?? { ok: false }; else C.err = say(r);
+        if (r.ok) { C.res = r.data ?? { ok: false }; C.at = Date.now(); } else C.err = say(r);
         if (route().name === "check") render();
       });
     }

@@ -24,10 +24,10 @@ html:is([lang="ar"], [lang="ur"]) .wg-sec { letter-spacing: 0; font-size: 12px; 
 .wg-agree input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #077a4b; cursor: pointer; }
 .wg-agree input:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .wg-err { margin: 0; color: #b3261e; font-size: 13.5px; font-weight: 600; line-height: 1.45; }
-.wg-btn { border: 0; border-radius: 999px; min-height: 46px; background: #077a4b; color: #fbf9f4; font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; }
+.wg-btn { border: 0; border-radius: 999px; min-height: 48px; background: #077a4b; color: #fbf9f4; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
 .wg-btn:disabled { opacity: .5; cursor: default; }
 /* the only other way off */
-.wg-out { align-self: center; border: 0; background: none; padding: 8px 12px; font: inherit; font-weight: 600; font-size: 14px; color: #57605a; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wg-out { align-self: center; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; border: 0; background: none; padding: 8px 12px; font: inherit; font-weight: 600; font-size: 14px; color: #57605a; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wg-out:hover { color: #1a1919; }
 .wg-out:disabled { opacity: .5; cursor: default; }
 .wg-btn:focus-visible, .wg-out:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
@@ -63,5 +63,7 @@ html:is([lang="ar"], [lang="ur"]) .wg-sec { letter-spacing: 0; font-size: 12px; 
 
 /* The Blood Donation event's club or community pop-up (ClubGate.tsx, the owner, 2026-11-05). */
 .cg-in { display: block; width: 100%; min-height: 48px; margin-top: 12px; padding: 0 12px; border: 1.5px solid rgba(11, 31, 22, .35); background: #fff; color: #0b1f16; font: inherit; font-size: 16px; }
+/* the club box and its Save are a form (Enter saves) that lays nothing out: its children stay the pop-up's own */
+.cg-form { display: contents; }
 .cg-none { display: block; width: 100%; min-height: 48px; margin-top: 8px; border: 1.5px solid rgba(11, 31, 22, .35); background: #fff; color: #0b1f16; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .cg-none:disabled { opacity: .5; cursor: default; }

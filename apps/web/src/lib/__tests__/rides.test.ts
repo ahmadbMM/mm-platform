@@ -3,6 +3,10 @@ import { FEATURE_OK, FEATURED_KINDS, bfMembersOf, fbkOf, featuredOf, kindNames, 
 import { memoSettled } from "../memo";
 import { typeOffered } from "../bike-kinds";
 
+// The read of the sessions the lists show; the read that only numbers a day's addresses (the closed and called-off ones,
+// lib/rides.ts sessionsNotShown) asks for other columns and is told apart by them.
+const LISTED = "/rpc/list_sessions?select=id,session_date,status,";
+
 // /experiences shows the booking system's own prices and sessions. The rules mirror the booking
 // app and the database, so the page never promises a ride someone cannot book.
 
@@ -251,12 +255,31 @@ describe("loadRides", () => {
     const urls = f.mock.calls.map((c) => c[0] as string);
     expect(urls).toContain("https://example.supabase.co/rest/v1/ride_prices?select=*");
     // open and full sessions, and the closed ones marked Full, no waitlist (fbkOf; the rest of its rule is toSession's)
-    expect(urls.find((u) => u.includes("/rpc/list_sessions?"))).toContain("&session_date=gte.2026-09-25&or=(status.in.(open,full),and(status.eq.closed,bike_slots.like.*_fbk*))&order=session_date.asc,id.asc&limit=200&offset=0");
+    expect(urls.find((u) => u.includes(LISTED))).toContain("&session_date=gte.2026-09-25&or=(status.in.(open,full),and(status.eq.closed,bike_slots.like.*_fbk*))&order=session_date.asc,id.asc&limit=200&offset=0");
     expect(await loadRides(f as unknown as typeof fetch, at + 30_000)).toBe(a);
-    expect(f).toHaveBeenCalledTimes(3); // the prices, the sessions, and the open night's places
+    expect(f).toHaveBeenCalledTimes(4); // the prices, the sessions, the ones not listed (for the addresses' numbers), and the open night's places
     expect(await loadRides(f as unknown as typeof fetch, at + 61_000)).toBe(a); // past the minute: served as it is, refreshed behind
     await memoSettled();
-    expect(f).toHaveBeenCalledTimes(6);
+    expect(f).toHaveBeenCalledTimes(8);
+  });
+
+  it("reads the sessions ahead that are not listed too, only to number a day's addresses, and keeps the copy held when that read fails", async () => {
+    const J = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
+    const shown = { id: "2026-09-27-sw-2", session_date: "2026-09-27", status: "open", title: null, ride_kind: "swim", event_kind: "community", bike_slots: JSON.stringify({ _time: "21:00 - 22:00" }), open_to_all: true, paid_ride: true, capacity: null, needs_approval: false };
+    const closed = { id: "2026-09-27-sw", session_date: "2026-09-27", ride_kind: "swim", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00 - 18:00" }) };
+    const van = { id: "2026-09-27-kv", session_date: "2026-09-27", ride_kind: "ktbus", event_kind: "community", bike_slots: JSON.stringify({ _time: "05:00", _veh: "van" }) };
+    let down = false;
+    const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? J([]) : url.includes("status=not.in.(open,full)") ? (down ? J({}, 503) : J([closed, van])) : url.includes(LISTED) ? J([shown]) : J([])));
+    const at = Date.parse("2026-09-24T21:30:00Z");
+    const a = await loadRides(f as unknown as typeof fetch, at);
+    expect(a?.sessions.map((x) => x.id)).toEqual(["2026-09-27-sw-2"]); // never listed
+    expect(a?.others).toEqual([{ id: "2026-09-27-sw", kind: "swim", date: "2026-09-27", times: ["17:00", "18:00"] }]); // the transport's two vehicles are one entry: left out
+    const other = f.mock.calls.map((c) => String(c[0])).find((u) => u.includes("status=not.in."));
+    expect(other).toContain("/rpc/list_sessions?select=id,session_date,ride_kind,event_kind,bike_slots&session_date=gte.2026-09-25&status=not.in.(open,full)&order=session_date.asc,id.asc&limit=200");
+    down = true;
+    await loadRides(f as unknown as typeof fetch, at + 61_000);
+    await memoSettled();
+    expect((await loadRides(f as unknown as typeof fetch, at + 62_000))?.others).toEqual(a?.others);
   });
 
   it("reads every session ahead, a page at a time, and keeps the last copy when a page fails (bug hunt 2026-11-18)", async () => {
@@ -272,10 +295,12 @@ describe("loadRides", () => {
     const a = await loadRides(f as unknown as typeof fetch, at);
     expect(a?.sessions).toHaveLength(250);
     expect(a?.sessions.at(-1)?.id).toBe(all[249].id);
-    expect(f.mock.calls.filter((c) => String(c[0]).includes("/rpc/list_sessions?"))).toHaveLength(2);
+    expect(f.mock.calls.filter((c) => String(c[0]).includes(LISTED))).toHaveLength(2);
     resetRides();
     const b = await loadRides(paged(true) as unknown as typeof fetch, at);
-    expect(b?.sessions).toEqual([]); // the prices alone: a half list never stands for the whole
+    // a half list never stands for the whole, and on an instance with no copy the prices alone are not kept (and written
+    // to the edge) as a whole copy with no dates: nothing read, so the edge's last good copy stands in (full review 2026-12-24)
+    expect(b).toBeNull();
   });
 
   it("counts the places left on an open night nobody approves, as a number only", async () => {
@@ -302,7 +327,7 @@ describe("loadRides", () => {
         row({ id: "2026-09-29", session_date: "2026-09-29", capacity: 12, out_bikes: { Road: 5 } }), row({ id: "2026-09-30", session_date: "2026-09-30", out_bikes: {} })]);
     });
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads[0]).toContain(",closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&");
     // 12 less 2 out less 10 booked: none left, where the cards said 2; 12 - 1 - 10; never below none; nothing out
     expect(r!.sessions.map((x) => [x.id, x.out, x.left])).toEqual([["2026-09-27", 2, 0], ["2026-09-28", 1, 1], ["2026-09-29", 5, 0], ["2026-09-30", 0, 2]]);
@@ -328,7 +353,7 @@ describe("loadRides", () => {
       return url.includes("out_bikes") ? json({ code: "42703", message: "column list_sessions.out_bikes does not exist" }, 400) : json([row({ capacity: 12 })]);
     });
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(2);
     expect(reads[1]).toContain(",gender_only,closed_types,title_ar,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-09-25");
     expect(r!.sessions.map((x) => [x.id, "out" in x, x.left])).toEqual([["2026-09-27", false, 2]]);
@@ -346,7 +371,7 @@ describe("loadRides", () => {
         row({ ...FBK, id: "timed", session_date: "2026-09-29", opens_at: "2026-09-28T18:00:00+00:00" }), row({ id: "shut", session_date: "2026-09-30", status: "closed", cancelled_at: null, draft: false, opens_at: null })]);
     });
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(1);
     expect(reads[0]).toContain(",out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-09-25&or=(status.in.(open,full),and(status.eq.closed,bike_slots.like.*_fbk*))&");
     expect(r!.sessions.map((x) => [x.id, x.full, x.fbk, x.left])).toEqual([["2026-09-27", false, false, 9], ["fb", false, true, null]]);
@@ -365,7 +390,7 @@ describe("loadRides", () => {
       return json([row({}), row({ id: "fb", session_date: "2026-09-28", status: "closed", bike_slots: '{"_time":"21:00 - 23:00","_fbk":1}' })]);
     });
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(2);
     expect(reads[1]).toContain(",title_ar,out_bikes,svc_out,hide_queue,spots,public_at,addons,ask_shirt&session_date=gte.2026-09-25&or=(");
     expect(r!.sessions.map((x) => [x.id, x.fbk])).toEqual([["2026-09-27", false]]);
@@ -402,7 +427,7 @@ describe("loadRides", () => {
     const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? json(PRICES)
       : url.includes("meet_url") ? json({ code: "42703", message: "column sessions.meet_url does not exist" }, 400) : json([row({})])));
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads[0]).toContain("needs_approval,description,price,route_slug,location,meet_url,breakfast_name,breakfast_name_ar,reveal_at,vl,gender_only,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-09-25");
     // the place alone is left out: the breakfast stop and the announce time are groups of their own
     expect(reads[1]).toContain("needs_approval,description,price,route_slug,breakfast_name,breakfast_name_ar,reveal_at,vl,gender_only,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-09-25");
@@ -415,7 +440,7 @@ describe("loadRides", () => {
     const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? json(PRICES)
       : json([{ ...SAT, breakfast_name: " Bean Box ", breakfast_name_ar: "بين بوكس" }, row({ location: null, meet_url: null, breakfast_name: null, breakfast_name_ar: null })])));
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(1);
     expect(reads[0]).toContain("select=id,session_date,status,title,ride_kind,event_kind,bike_slots,open_to_all,paid_ride,capacity,needs_approval,description,price,route_slug,location,meet_url,breakfast_name,breakfast_name_ar,reveal_at,vl,gender_only,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&");
     expect(r?.sessions.map((x) => [x.id, x.breakfast, x.breakfastAr])).toEqual([["sat", "Bean Box", "بين بوكس"], ["2026-09-27", null, null]]);
@@ -427,7 +452,7 @@ describe("loadRides", () => {
     const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? json(PRICES)
       : url.includes(",vl,") ? json({ code: "42703", message: "column sessions.vl does not exist" }, 400) : json([VL])));
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(2);
     expect(reads[1]).toContain("location,meet_url,breakfast_name,breakfast_name_ar,reveal_at,gender_only,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-09-25");
     expect(r!.sessions[0]).toMatchObject({ id: "2026-10-26-vl", kind: "vlap", price: 150 });
@@ -439,7 +464,7 @@ describe("loadRides", () => {
     const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? json(PRICES)
       : url.includes("breakfast_name_ar") ? json({ code: "42703", message: "column sessions.breakfast_name_ar does not exist" }, 400) : json([SAT])));
     const r = await loadRides(f as unknown as typeof fetch, Date.parse("2026-09-24T21:30:00Z"));
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(2);
     expect(reads[1]).toContain("needs_approval,description,price,route_slug,location,meet_url,reveal_at,vl,gender_only,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-09-25");
     const s = r!.sessions[0];
@@ -671,7 +696,7 @@ describe("yoga (ride_kind 'yoga', 2026-11-12)", () => {
 // put featured sessions and special events such as hatha yoga class"): the booking app's _featured, read from the same
 // settings blob as the session's times. No column and no migration.
 describe("featured (bike_slots._feat, 2026-11-13)", () => {
-  const ALL = ["jcc", "saturday", "swim", "workshop", "petromin", "snd96", "event", "runher", "vlap", "defe5k", "arena", "blood", "yoga", "farm", "ktri", "paint", "wed", "ktbus", "fri", "t100r", "tyouth"] as const;
+  const ALL = ["jcc", "saturday", "swim", "workshop", "petromin", "snd96", "event", "runher", "vlap", "defe5k", "rm10k", "arena", "blood", "yoga", "farm", "ktri", "paint", "wed", "ktbus", "fri", "t100r", "tyouth"] as const;
   it("can be said of any kind of date (XF12, 2026-12-01): a circuit night and the kinds with a card of their own too, on staff's switch alone", () => {
     expect([...FEATURE_OK].sort()).toEqual([...ALL].sort());
     for (const k of ALL) expect(featuredOf(k, '{"_feat":1}'), k).toBe(true);
@@ -698,9 +723,9 @@ describe("featured (bike_slots._feat, 2026-11-13)", () => {
     }
   });
   it("is the kind's own answer with no _feat at all: yoga, the DEFE 5KM Run, the Farm House Night, the KAUST Triathlon, the Tee Painting Workshop and KAUST Triathlon Transport are featured as made, the others not (never the Wednesday Community Ride)", () => {
-    expect([...FEATURED_KINDS].sort()).toEqual(["defe5k", "farm", "ktbus", "ktri", "paint", "yoga"]);
+    expect([...FEATURED_KINDS].sort()).toEqual(["defe5k", "farm", "ktbus", "ktri", "paint", "rm10k", "yoga"]); // the Riyadh Marathon Build Up Race too (2026-12-24)
     for (const v of ['{"_time":"16:00 - 17:30"}', "{}", { _time: "19:00" }, '{"_feat":null}', null, undefined, "", "not json", 42, "[]"]) {
-      for (const k of FEATURE_OK) expect(featuredOf(k, v), `${k} ${String(v)}`).toBe(k === "yoga" || k === "defe5k" || k === "farm" || k === "ktri" || k === "paint" || k === "ktbus");
+      for (const k of FEATURE_OK) expect(featuredOf(k, v), `${k} ${String(v)}`).toBe(k === "yoga" || k === "defe5k" || k === "farm" || k === "ktri" || k === "paint" || k === "ktbus" || k === "rm10k");
     }
   });
   it("is on every session the site reads, from its row", () => {
@@ -763,7 +788,7 @@ describe("men only, women only or mixed (the owner, 2026-10-27; rentals 20261027
     const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? json([])
       : url.includes("gender_only") ? json({ code: "42703", message: "column list_sessions.gender_only does not exist" }, 400) : json([row(POOL)])));
     const r = await loadRides(f as unknown as typeof fetch, AT);
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(2);
     expect(reads[0]).toContain(",vl,gender_only,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-10-27");
     expect(reads[1]).toContain(",reveal_at,vl,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-10-27");
@@ -775,7 +800,7 @@ describe("men only, women only or mixed (the owner, 2026-10-27; rentals 20261027
     const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? json([])
       : url.includes("closed_types") ? json({ code: "42703", message: "column list_sessions.closed_types does not exist" }, 400) : json([row(POOL)])));
     const r = await loadRides(f as unknown as typeof fetch, AT);
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(2);
     expect(reads[0]).toContain(",gender_only,closed_types,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-10-27");
     expect(reads[1]).toContain(",vl,gender_only,title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-10-27");
@@ -792,7 +817,7 @@ describe("men only, women only or mixed (the owner, 2026-10-27; rentals 20261027
     const r = await loadRides(f as unknown as typeof fetch, AT);
     const all = upcoming(r!.sessions, "2026-10-27T15:00"); // what Experiences and Events list, signed in or not
     expect(all.map((s) => [s.id, s.kind, s.gender])).toEqual([["2026-10-29-sw", "swim", "female"], ["2026-10-30-sw", "swim", "male"], ["2026-10-31-sw", "swim", null]]);
-    const reads = (f.mock.calls as unknown as [string, RequestInit][]).filter(([u]) => u.includes("/rpc/list_sessions?"));
+    const reads = (f.mock.calls as unknown as [string, RequestInit][]).filter(([u]) => u.includes(LISTED));
     expect(reads).toHaveLength(1); // one read, for everyone: none of its own for a signed-in account
     expect(JSON.parse(String(reads[0][1].body))).toEqual({ p_id: null, p_token: null });
     expect(reads[0][0]).not.toContain("gender_only=");

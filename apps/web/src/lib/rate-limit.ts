@@ -6,7 +6,9 @@ import { clientIp, ipNet } from "./sign-in-guard";
 // (/api/account/pending-waiver, /api/account/pending-share, /api/account/pending-rating: one count
 // for the three), and the waitlist claim page (/api/claim: a token cannot be guessed, but each try is
 // a database read), and the feedback form (/api/feedback, Care 2026-12-03: no account, so each send is counted here as
-// well as by the database's own day limits). The Origin check stops another site's pages, not a script. A connection gets 30 of
+// well as by the database's own day limits), and a Petromin registration's Wallet pass (/api/petromin-pass, "pass": no account,
+// each try a call to the booking app and a database read) and the staff preview's token (/api/preview, "preview": each
+// made-up token is a question to the database). The Origin check stops another site's pages, not a script. A connection gets 30 of
 // each kind a minute (Cloudflare's rate limiter, API_LIMIT in wrangler.jsonc) - far more than a
 // rider's pages ask for. With no limiter (a local run) or no address, every request goes through, as
 // the sign-in's (lib/sign-in-guard.ts).
@@ -29,9 +31,11 @@ const wideLimiter = () => limiter("API_WIDE_LIMIT");
  *  photos never use up the thirty its other requests have; lib/market/route.ts) are counted the same way: per account,
  *  under the connection's wider ceiling. So are the pay and store routes ("pay"; full review 2026-12-24): by the
  *  signed-in account (lib/pay/http.ts), and a payment's return from the gateway by that payment's own id, so one
- *  shopper's return is never refused its settle for what the others on the same Wi-Fi asked. */
-export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo" | "passkey";
-const PER_ACCOUNT: readonly LimitKind[] = ["account-check", "market", "market-photo", "pay"];
+ *  shopper's return is never refused its settle for what the others on the same Wi-Fi asked. The Ask pages' accounts
+ *  are under the same ceiling, counted on its own (`ask:<net>`): the id is the cookie's, not yet checked by the
+ *  database, when the request is counted. */
+export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo" | "passkey" | "pass" | "preview";
+const PER_ACCOUNT: readonly LimitKind[] = ["account-check", "ask", "market", "market-photo", "pay"];
 export async function withinLimit(req: Request, kind: LimitKind, get: () => Limiter | undefined = limiter, who = "", wide: () => Limiter | undefined = wideLimiter): Promise<boolean> {
   const l = get();
   const ip = clientIp(req);

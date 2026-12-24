@@ -47,7 +47,18 @@
   var formEl = document.getElementById("v-landing");
   function gone() { if (formEl && !formEl.isConnected) { if (stopper) stopper.abort(); return true; } return false; }
 
-  var SH = window.SHARED, T = window.FORM_T || {};
+  var SH = window.SHARED;
+  // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs,
+  // as the Community form's does): its words are laid in here, before anything is painted.
+  window.FORM_T = window.FORM_T || {};
+  function applyPack(p) {
+    if (!p || !p.lang) return;
+    window.FORM_T[p.lang] = p.T || {}; SH.SITE_T[p.lang] = p.S || {};
+    if (p.N) SH.PRIVACY_NOTICE[p.lang] = p.N;
+    if (p.C) SH.COUNTRY_AR = p.C;
+  }
+  applyPack(window.MM_FORM_PACK);
+  var T = window.FORM_T;
   var html = document.documentElement;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -102,7 +113,7 @@
     if (e) e.textContent = m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) + tailOf(m.err.tail) : "";
     if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + tr("If it is right, press the button again.") : "";
     if (e && !e.id) e.id = id + "-err";
-    $$("input, select, [role=radiogroup], .tick", f).forEach(function (c) {
+    $$("input, select, [role=radiogroup], .tick-box", f).forEach(function (c) {
       if (m.err) { c.setAttribute("aria-invalid", "true"); c.setAttribute("aria-describedby", e ? e.id : ""); }
       else { c.removeAttribute("aria-invalid"); c.removeAttribute("aria-describedby"); }
     });
@@ -123,6 +134,12 @@
     return "en";
   }
   function setLang(code, save) {
+    // a language the page does not carry yet (the website's page): its file first
+    var P = window.MM_FORM_PACKS;
+    if (code !== "en" && !T[code] && P && P.files && P.files[code]) {
+      fetch(P.dir + P.files[code]).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { applyPack(p); if (!T[code]) T[code] = {}; setLang(code, save); }, function () { T[code] = {}; setLang(code, save); });
+      return;
+    }
     lang = code;
     html.lang = code; html.dir = langInfo(code).rtl ? "rtl" : "ltr";
     if (save) { try { localStorage.setItem(LANG_KEY, code); } catch (e) {} }
@@ -151,7 +168,7 @@
     $("#see-ticket-a").href = bookingsUrl(); $("#done-fallback").href = bookingsUrl();
     $("#ack-lbl").innerHTML = ackLabel();
     $("#waiver-lbl").innerHTML = esc(tr("I have read and accept the {waiver}.")).replace("{waiver}", '<button type="button" class="d-link" id="wv-open">' + esc(tr("ride waiver")) + "</button>") + ' <span class="req" aria-hidden="true">*</span>';
-    buildNationalities(); buildDob(); buildCc(); buildEm(); paintWa();
+    buildNationalities(); buildDob(); buildCc(); buildEm(); paintWa(); paintEyes(); paintGroups();
     $$(".field").forEach(function (f) { paintField(f.id); });
     if (!$("#pv").hidden) renderNotice();
     paintLanding(); paintStep(); paintRides(); paintReview(); paintDone(); paintWho();
@@ -344,7 +361,23 @@
   /* ── Views and steps ─────────────────────────────────────────────────── */
   var view = "landing", step = 1;
   var STEP_TITLES = { 1: "Your account", 2: "Your details", 3: "Book your place" };
+  // The phone's Back button, on the steps, is the page's own Back (as in the booking app): one entry in the browser's
+  // history while the steps are open, taken out again when the page itself goes back to the ride or the booking is sent.
+  // histIn: that entry is this page's and is the current one; histSkip: a step back this page asked for, not the rider.
+  var histIn = false, histSkip = 0;
+  function histPush() { if (histIn) return; try { history.pushState({ mmSaturday: 1 }, ""); histIn = true; } catch (e) {} }
+  function histDrop() { if (!histIn) return; histIn = false; histSkip++; try { history.back(); } catch (e) { histSkip--; } }
+  window.addEventListener("popstate", function () {
+    if (histSkip) { histSkip--; return; }
+    if (!histIn || gone()) return;
+    histIn = false;
+    if (view !== "steps" || busy) { if (view === "steps") histPush(); return; } // a call is out: the step stays
+    closeModal(); hideBanner();
+    if (step === 1 && accPanel !== "ask") { histPush(); setTab("ask"); var h = $("#st-title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); return; }
+    backToLanding();
+  }, OWN);
   function showView(v) {
+    if (v === "steps") histPush(); else histDrop();
     view = v;
     $("#v-landing").hidden = v !== "landing";
     $("#v-steps").hidden = v !== "steps";
@@ -467,7 +500,14 @@
 
   /* ── Nationality: Saudi Arabia first and again in its alphabetical place (the owner, 2026-10-05) ── */
   function selOnce(cur) { var done = false; return function (v) { if (done || v !== cur) return false; return (done = true); }; }
-  function natLabel(name) { return lang === "ar" && SH.COUNTRY_AR[name] ? SH.COUNTRY_AR[name] : name; }
+  // A country in the page's language, as the dial-code lists name theirs: Arabic from the booking site's own list, the
+  // other languages from the browser (Intl.DisplayNames by the country's code), English where neither knows it.
+  var NAT_ISO = {}; SH.NATIONALITIES.forEach(function (x) { NAT_ISO[x[1]] = x[0]; });
+  function natLabel(name) {
+    if (lang === "en") return name;
+    if (lang === "ar") return SH.COUNTRY_AR[name] || name;
+    return NAT_ISO[name] ? regionName(NAT_ISO[name], name) : name;
+  }
   function buildNationalities() {
     var sel = $("#nat"), cur = sel.value;
     var all = SH.NATIONALITIES.map(function (x) { return x[1]; }), on = selOnce(cur);
@@ -537,7 +577,7 @@
   function ccName(x) {
     if (lang === "en") return x[2];
     if (x[1] === "US") return regionName("US", "USA") + " / " + regionName("CA", "Canada");
-    if (SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
+    if (lang === "ar" && SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
     return regionName(x[1], x[2]);
   }
   // The list: the Gulf first, then every country by name, Saudi Arabia again in its place; never Israel (sync-shared checks).
@@ -630,6 +670,7 @@
   function pickWa(same, typed) {
     waSame = same; acked.details = null;
     $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", String((x.getAttribute("data-v") === "yes") === same)); });
+    rove($("#was"));
     $("#f-wanum").hidden = same; clearMsg("f-wa");
     if (same) clearMsg("f-wanum"); else if (typed) $("#wa").focus({ preventScroll: true });
   }
@@ -643,7 +684,7 @@
   var CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input id="' + p + '-name" type="text" enterkeyhint="next" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
@@ -819,31 +860,65 @@
   $("#height").addEventListener("input", heightInput("f-height", "create"));
   $("#xheight").addEventListener("input", heightInput("f-xheight", "details"));
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  $("#pwd2").addEventListener("input", function () { clearMsg("f-pwd2"); });
+  // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
+  $$(".pw-eye").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
+      i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
+    });
+  });
+  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
   $("#ident").addEventListener("input", function () { clearMsg("f-ident"); });
   $("#spwd").addEventListener("input", function () { clearMsg("f-spwd"); });
 
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, ack = false, news = false, waiverOk = false, group = null, bike = null, shirt = null;
+  // A group is one radio group (as the Community form's): one Tab stop (the picked one, or the first), the arrow keys
+  // move and pick, Left and Right the other way round in a right-to-left language.
+  function rove(g) {
+    var b = $$("[role=radio]", g), on = b.filter(function (x) { return x.getAttribute("aria-checked") === "true"; })[0] || b[0];
+    b.forEach(function (x) { x.tabIndex = x === on ? 0 : -1; });
+  }
+  function arrows(g) {
+    g.addEventListener("keydown", function (e) {
+      var rtl = getComputedStyle(g).direction === "rtl";
+      var keys = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 };
+      if (!(e.key in keys) || e.altKey || e.ctrlKey || e.metaKey) return;
+      var b = $$("[role=radio]", g), i = b.indexOf(document.activeElement); if (i < 0) return;
+      e.preventDefault();
+      var n = b[(i + keys[e.key] + b.length) % b.length];
+      n.focus(); n.click();
+    });
+    rove(g);
+  }
   function radios(groupSel, fieldId, onPick) {
-    $(groupSel).addEventListener("click", function (e) {
+    var g = $(groupSel);
+    g.addEventListener("click", function (e) {
       var b = e.target.closest("[role=radio]"); if (!b) return;
       pickRadio(groupSel, b.getAttribute("data-v")); onPick(b.getAttribute("data-v")); clearMsg(fieldId);
     });
+    arrows(g);
   }
-  function pickRadio(groupSel, v) { $$("[role=radio]", $(groupSel)).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); }
+  arrows($("#was")); // the WhatsApp question's Yes and No are a radio group too (its own click, above)
+  function pickRadio(groupSel, v) { var g = $(groupSel); $$("[role=radio]", g).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); rove(g); }
   radios("#genders", "f-gender", function (v) { gender = v; });
   radios("#groups", "f-group", function (v) { group = v; paintReview(); });
   // "Do you own a bike?" (the owner, 2026-12-11): Yes is the type Own, No is Any, which saturday_book takes on a Saturday
   // ride and staff turn into a real bike at check-in; No says to come early. Never answered for the rider.
-  function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; }
+  function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; $("#helmet-note").hidden = bike !== "Any"; }
   radios("#bikes", "f-bike", function (v) { bike = v; paintOwnNote(); paintReview(); });
   radios("#shirts", "f-shirt", function (v) { shirt = v; paintReview(); });
-  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintShirt(); paintReview(); });
+  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintShirt(); paintGroups(); paintReview(); });
+  // The box is the checkbox (role, state and focus), named by the label beside it: the label's link (the ride waiver, the
+  // Privacy Notice) is then a control of its own for a screen reader, not a checkbox's inner text.
+  function setTick(id, v) { $("#" + id + " .tick-box").setAttribute("aria-checked", String(!!v)); }
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
-    function toggle() { set(!get()); el.setAttribute("aria-checked", String(get())); if (field) clearMsg(field); }
+    function toggle() { set(!get()); setTick(id, get()); if (field) clearMsg(field); }
     el.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggle(); });
     el.addEventListener("keydown", function (e) { if (e.target.closest(".d-link")) return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
   }
@@ -900,7 +975,7 @@
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
   var acked = {};
   var FIELDS = {
-    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-pwd2", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
+    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
     details: ["f-birth", "f-nat", "f-wa", "f-wanum", "f-ig", "f-xheight"].concat(emFieldIds("xem")),
     book: ["f-ride", "f-group", "f-bike", "f-shirt", "f-waiver"]
@@ -943,7 +1018,6 @@
       if (r.hard) hard["f-phone"] = r.hard; else if (r.soft) soft["f-phone"] = r.soft;
       var pw = $("#pwd").value;
       if (passwordErr(pw)) hard["f-pwd"] = [passwordErr(pw), null, true];
-      else if ($("#pwd2").value !== pw) hard["f-pwd2"] = ["errPasswordMatch", null, true];
       heightCheck("f-height", $("#height").value, hard, soft);
       emCheck("em", e164(PK), hard, false);
       if (!ack) hard["f-ack"] = ["privacyAckRequired", null, true];
@@ -1018,7 +1092,7 @@
   }
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input, select, [role=radio], .tick", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    var el = $("input, select, [role=radio], .tick-box", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
@@ -1037,6 +1111,9 @@
   $("#ask-no").addEventListener("click", function () { setTab("create"); $("#first").focus(); });
   $$(".to-signin").forEach(function (b) { b.addEventListener("click", function () { setTab("signin"); $("#ident").focus(); }); });
   $$(".to-create").forEach(function (b) { b.addEventListener("click", function () { setTab("create"); $("#first").focus(); }); });
+
+  // Enter moves to the next box on the two account panels; in the last box it sends the panel (forms/shared/account.js)
+  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); }
 
   $("#p-create").addEventListener("submit", function (e) {
     e.preventDefault(); hideBanner(); if (busy) return;
@@ -1068,11 +1145,12 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
-      $("#pwd").value = ""; $("#pwd2").value = "";
+      $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
       var c = await rpc("customer_consents", body);
       if (c.error) c = await rpc("customer_consents", body);
+      consentOwed = c.error ? { p_id: id, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news } : null; // not recorded: sent again before the booking
       // Then the emergency contact typed with it. Should it not save, the details step asks again.
       var em = await emSave("em", false);
       if (!em.ok) { emCarry(); emRetry = true; }
@@ -1136,8 +1214,18 @@
     return true;
   }
 
+  // The notice the new account confirmed and its ride-news answer, when neither try recorded them (a weak connection):
+  // kept, and sent once more before the booking, so an account made here never books without its notice on record.
+  var consentOwed = null;
+  async function sendConsentOwed() {
+    if (!consentOwed || !acct || consentOwed.p_id !== acct.id) return;
+    var c = await rpc("customer_consents", { p_id: acct.id, p_token: acct.token, p_privacy: consentOwed.p_privacy, p_ride_news: consentOwed.p_ride_news });
+    if (!c.error) consentOwed = null;
+  }
+  // The waiver is accepted by the person booking, each time they sign in: never left ticked for the next account.
+  function untickWaiver() { waiverOk = false; setTick("waiver", false); clearMsg("f-waiver"); }
   function signedOut() {
-    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null;
+    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null; untickWaiver();
     showBanner("You were signed out. Sign in again to book.");
     paintWho(); openAccount("signin");
   }
@@ -1181,7 +1269,7 @@
     ["#birth-d", "#birth-m", "#birth-y"].forEach(function (x) { $(x).value = ""; }); buildDob();
     $("#nat").value = ""; $("#nat").classList.add("ph");
     $("#ig").value = ""; $("#xheight").value = "";
-    waSame = null; $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); });
+    waSame = null; $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); }); rove($("#was"));
     setCcDigits("966", WPK); $("#wa").value = "";
     ["xem", "xem2"].forEach(function (p) {
       if (!$("#" + p + "-name")) return;
@@ -1191,6 +1279,7 @@
     });
     if ($("#xem2-box")) emOpen2("xem", false);
     bike = null; group = null; pickRadio("#bikes", null); pickRadio("#groups", null); paintOwnNote();
+    untickWaiver();
   }
   async function enterDetails() {
     var a = await readAccount();
@@ -1330,7 +1419,7 @@
   /* ── Step 3: the booking ──────────────────────────────────────────────── */
   var bookState = null; // null, "closed", "already", "opens" (then bookOpens: when booking opens, as said)
   var bookOpens = "", opensTimer = 0;
-  function enterBook() { bookState = null; paintRides(); paintBookState(); paintShirt(); paintReview(); goStep(3); shirtRead = loadShirt(); }
+  function enterBook() { bookState = null; paintRides(); paintBookState(); paintShirt(); paintGroups(); paintReview(); goStep(3); shirtRead = loadShirt(); }
 
   /* ── The T-shirt size, on a ride that asks it ────────────────────────────
      The user, 2026-12-18: "ask all saturday social ride that is held on 26/12/2026 for their t shirt sizes XS S M L XL
@@ -1339,7 +1428,7 @@
      list_sessions with the account's token, the rides of the code at once); the size the account holds is picked already
      (customer_shirt). Required on that ride, and saved to the account (customer_set_shirt) before saturday_book. A
      database without the column or the functions asks nothing. */
-  var shirtAsks = {}, shirtRead = null, shirtHeld = null;
+  var shirtAsks = {}, shirtRead = null, shirtHeld = null, shirtFail = false; // shirtFail: the last read got no answer
   function shirtAsked(r) { return !!(r && shirtAsks[r.session_id]); }
   function paintShirt() {
     var on = shirtAsked(ride);
@@ -1348,15 +1437,20 @@
     pickRadio("#shirts", shirt);
   }
   async function loadShirt() {
+    shirtFail = false;
     if (!acct) return;
     var ids = (codeRides && codeRides.length ? codeRides : ride ? [ride] : []).map(function (x) { return x.session_id; })
       .filter(function (x) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(x || "")); });
     if (!ids.length) return;
     var a = { p_id: acct.id, p_token: acct.token };
     var got = await Promise.all([rpc("list_sessions?select=id,ask_shirt&id=in.(" + ids.join(",") + ")", a), rpc("customer_shirt", a)]);
-    var asks = {};
-    if (!got[0].error && Array.isArray(got[0].data)) got[0].data.forEach(function (x) { if (x && x.ask_shirt === true) asks[x.id] = true; });
-    shirtAsks = asks;
+    // No answer (the network, the meter): what was known is kept, and Book reads it again before it books.
+    if (got[0].error && !absent(got[0].error) && !/42703|ask_shirt/.test(String(got[0].error.code || "") + " " + errText(got[0].error))) shirtFail = true;
+    else {
+      var asks = {};
+      if (!got[0].error && Array.isArray(got[0].data)) got[0].data.forEach(function (x) { if (x && x.ask_shirt === true) asks[x.id] = true; });
+      shirtAsks = asks;
+    }
     var row = !got[1].error && Array.isArray(got[1].data) ? got[1].data[0] : null;
     shirtHeld = row && /^(XS|S|M|L|XL|2XL)$/.test(String(row.size || "")) ? row.size : null;
     if (!shirt && shirtHeld) shirt = shirtHeld;
@@ -1370,6 +1464,7 @@
       var on = ride && ride.session_id === r.session_id;
       return '<button type="button" class="opt" role="radio" aria-checked="' + (on ? "true" : "false") + '" data-v="' + esc(r.session_id) + '"><b>' + esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })) + "</b><span>" + esc((r.status === "full" ? tr("Full: you join the waitlist") : tr("Places open")) + (feeOf(r) == null ? "" : " · " + sar(feeOf(r)))) + "</span></button>";
     }).join("");
+    rove(box);
   }
   function paintBookState() {
     if (!$("#s-book")) return;
@@ -1383,6 +1478,46 @@
     $("#b-open").hidden = st !== "already";
     $("#book").disabled = !!st;
     paintWho();
+  }
+  // Who each group suits on the ride picked, as the booking app's and the website's cards say it (sessions.bike_slots._lvl,
+  // 2026-12-21, the keys and the tidying of apps/web/src/lib/level.ts): tiers, difficulty, average pace, or the card's own
+  // words, then staff's note (the Arabic one in Arabic, the English one elsewhere). None set: the page's own words alone.
+  var LVL_TIERS = ["first", "beg", "int", "adv", "exp"];
+  function lvlTier(k) { return k === "first" ? tr("First-timers") : k === "beg" ? tr("Beginners") : k === "int" ? tr("Intermediates") : k === "adv" ? tr("Advanced") : tr("Experts"); }
+  function lvlDiff(d) { return d === 1 ? tr("Easy") : d === 2 ? tr("Moderate") : d === 3 ? tr("Challenging") : d === 4 ? tr("Hard") : tr("Very hard"); }
+  function lvlOf(r, g) {
+    var o = r && r.bike_slots; try { if (typeof o === "string") o = JSON.parse(o); } catch (e) { o = null; }
+    var x = o && typeof o === "object" && o._lvl && typeof o._lvl === "object" ? o._lvl[g] : null;
+    if (!x || typeof x !== "object") return null;
+    var str = function (v, n) { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""; };
+    var d = Math.round(Number(x.d)), p = Number(String(x.p == null ? "" : x.p).replace(",", "."));
+    var L = {
+      t: Array.isArray(x.t) ? LVL_TIERS.filter(function (y) { return x.t.indexOf(y) >= 0; }) : [],
+      d: d >= 1 && d <= 5 ? d : 0, p: p >= 3 && p <= 80 ? Math.round(p * 10) / 10 : 0,
+      ce: str(x.ce, 60), ca: str(x.ca, 60), en: str(x.en, 200), ar: str(x.ar, 200)
+    };
+    return L.t.length || L.d || L.p || L.ce || L.ca || L.en || L.ar ? L : null;
+  }
+  function lvlTiers(ts) {
+    if (!ts.length) return "";
+    if (ts.length > 1 && LVL_TIERS.indexOf(ts[ts.length - 1]) - LVL_TIERS.indexOf(ts[0]) === ts.length - 1) return tr("{0} to {1}", { 0: lvlTier(ts[0]), 1: lvlTier(ts[ts.length - 1]) });
+    var names = ts.map(lvlTier);
+    try { return new Intl.ListFormat(locale(), { type: "conjunction" }).format(names); } catch (e) { return names.join(", "); }
+  }
+  function paintGroups() {
+    $$("#groups [role=radio]").forEach(function (b) {
+      var g = b.getAttribute("data-v"), L = lvlOf(ride, g), route = $("span[data-t]", b);
+      $$(".opt-lvl", b).forEach(function (x) { x.remove(); });
+      // the pace staff set for this ride is said in place of the page's "about 20 km/h"
+      if (g === "beg" && route) route.textContent = L && L.p ? tr("To the Jeddah Yacht Club and back.") : tr(route.getAttribute("data-t"));
+      if (!L) return;
+      var parts = [lvlTiers(L.t), L.d ? lvlDiff(L.d) : "", L.p ? tr("About {0} km/h", { 0: String(L.p) }) : ""].filter(Boolean);
+      var words = lang === "ar" ? L.ca || L.ce : L.ce || L.ca, note = lang === "ar" ? L.ar || L.en : L.en || L.ar;
+      [parts.length ? parts.join(" · ") : words, note].forEach(function (v) {
+        if (!v) return;
+        var el = document.createElement("span"); el.className = "opt-lvl"; el.textContent = v; b.appendChild(el);
+      });
+    });
   }
   function groupName(g) { return g === "beg" ? tr("Beginners · 20 km") : g === "int" ? tr("Intermediates · 40 km") : "—"; }
   // The bike's row: "My own bike" for Yes, no row at all for No (never the word "Any" to a rider).
@@ -1412,6 +1547,11 @@
     e.preventDefault(); hideBanner(); if (busy || !acct || bookState) return;
     // whether this ride asks the T-shirt size is read when the step opens: never booked before that answer is in
     if (shirtRead) { setLoading("#book", true); try { await shirtRead; } finally { setLoading("#book", false); } paintShirt(); }
+    if (shirtFail) { // that read got no answer: once more, and nothing is booked until it is in
+      shirtRead = loadShirt();
+      setLoading("#book", true); try { await shirtRead; } finally { setLoading("#book", false); } paintShirt();
+      if (shirtFail) { showBanner(NET); return; }
+    }
     if (!passStep("book")) return;
     var shirtNow = shirtAsked(ride) ? shirt : null;
     if (shirtNow && shirtNow !== shirtHeld) {
@@ -1429,6 +1569,7 @@
       if (!sv.error) shirtHeld = shirtNow;
     }
     var h = Number(prof && prof.height) || parseInt(toAscii($("#xheight").value), 10);
+    if (consentOwed) { setLoading("#book", true); try { await sendConsentOwed(); } finally { setLoading("#book", false); } }
     var entry = { id: entryId(), type_preference: bike, height: h, size: sizeFor(h, bike), ride_group: group, waiver_version: SH.WAIVER_VERSION };
     setLoading("#book", true);
     var r;
@@ -1467,10 +1608,10 @@
     }
     else if (/SESSION_CLOSED/.test(m)) { bookState = "closed"; paintBookState(); loadRides(); $("#b-notice").scrollIntoView({ block: "center" }); }
     else if (/ONE_PER_SESSION|One place per person/.test(m)) { bookState = "already"; paintBookState(); $("#b-notice").scrollIntoView({ block: "center" }); }
-    else if (/SHIRT_SIZE/.test(m)) { shirtHeld = null; setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); }
+    else if (/SHIRT_SIZE/.test(m)) { shirtHeld = null; if (ride) shirtAsks[ride.session_id] = true; paintShirt(); paintReview(); setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); } // the ride asks it, whatever the read said: the question shows
     else if (/FIX_FIRST/.test(m)) { showBanner("Your account still needs a few details before it can book."); enterDetails(); }
     else if (/WAIVER_OUTDATED/.test(m)) showBanner("The ride waiver has changed. Reload this page to read the new one.");
-    else if (/WAIVER_REQUIRED/.test(m)) { waiverOk = false; $("#waiver").setAttribute("aria-checked", "false"); setErr("f-waiver", "Tick the box to accept the ride waiver"); focusField("f-waiver"); }
+    else if (/WAIVER_REQUIRED/.test(m)) { waiverOk = false; setTick("waiver", false); setErr("f-waiver", "Tick the box to accept the ride waiver"); focusField("f-waiver"); }
     else if (/PICK_TYPE/.test(m)) { setErr("f-bike", "Choose a bike"); focusField("f-bike"); }
     else if (/TYPE_CLOSED/.test(m)) { setErr("f-bike", "That bike type is closed for this ride. Choose another."); focusField("f-bike"); }
     else if (/MEMBER_BIKES_FULL|Our bikes are taken/.test(m)) { setErr("f-bike", "Our bikes are taken for this ride. You can still join with your own bike."); focusField("f-bike"); }

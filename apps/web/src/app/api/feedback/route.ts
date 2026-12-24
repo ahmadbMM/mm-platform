@@ -5,6 +5,7 @@ import { cleanFeedback, feedbackAnswer } from "@/lib/care";
 import { withinLimit } from "@/lib/rate-limit";
 import { loadSiteContent } from "@/lib/site";
 import { riyadhClock } from "@/lib/workshop-days";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/feedback {name, phone, date?, kind, score, causes?, text?, lang}: the feedback form at micromobility.sa/feedback
 // (Care, 2026-12-03; a QR at the return desk opens it), no account needed. The fields are checked (lib/care.ts
@@ -18,7 +19,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   if (!(await withinLimit(req, "feedback"))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const f = cleanFeedback(body, riyadhClock(new Date()).slice(0, 10), bizOf(await loadSiteContent()).careLow);
   if ("error" in f) return json({ ok: false, error: f.error }, 400);
   const r = await rpcServer<unknown>("public_feedback_send", forVisitor(req, { p: f.p }));

@@ -1,6 +1,6 @@
 import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, PENDING_COOKIE, PENDING_PATH, decodeSession, encodeSession, pwdAnswer, sameOrigin, sessionCookie } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
-import { bodyOf, json as jsonOut, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json as jsonOut, unreachable, meteredSession } from "@/lib/account-route";
 import { passwordError } from "@/lib/account-profile";
 import { passwordProblem } from "@/lib/learn";
 import { cookieValue } from "@/lib/live";
@@ -60,7 +60,7 @@ export async function POST(req: Request) {
 
 /** A password change for the account signed in on this site (the account cookie). */
 async function signedIn(req: Request, b: Record<string, unknown>) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const { id, token } = w.session;
   const mode = b.mode === "forced" ? "forced" : b.mode === "change" ? "change" : null;

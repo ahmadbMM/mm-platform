@@ -133,6 +133,11 @@ describe("the database's answers", () => {
     expect(mustChange({ status: 404, data: null })).toBe(false);
     expect(mustChange({ status: 0, data: null })).toBeNull();
     expect(mustChange({ status: 503, data: null })).toBeNull();
+    // any other refusal, or an answer that is not true or false, holds the sign-in as the forms' account step does
+    expect(mustChange({ status: 429, data: null })).toBeNull();
+    expect(mustChange({ status: 401, data: null })).toBeNull();
+    expect(mustChange({ status: 403, data: { message: "permission denied" } })).toBeNull();
+    expect(mustChange({ status: 200, data: null })).toBeNull();
   });
   it("customer_set_own_password: the new token, or why not", () => {
     expect(pwdAnswer({ status: 200, data: NEW, message: "" })).toEqual({ token: NEW });

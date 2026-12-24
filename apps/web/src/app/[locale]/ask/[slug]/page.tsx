@@ -31,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale, slug, view } = await read(props);
   const name = view.head ? askText(locale, view.head.title_en, view.head.title_ar) : "";
   const intro = view.full ? askText(locale, view.full.page.intro_en, view.full.page.intro_ar) : "";
-  return pageMeta({ path: `/ask/${slug}`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · Micromobility`, description: intro || undefined });
+  return pageMeta({ path: `/ask/${slug}`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · MicroMobility`, description: intro || undefined });
 }
 
 export default async function AskSlugPage(props: Props) {

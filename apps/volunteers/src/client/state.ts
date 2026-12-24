@@ -66,8 +66,11 @@ export const setQuiet = (text: string) => { S.quiet = text; S.quietAt = Date.now
 export const route = (): { name: string; id: string } => {
   const [name, id] = location.hash.replace(/^#/, "").split("/");
   // The bare address is Home for someone signed in (Opportunities is #opps); signed out it is the sign-in anyway.
-  return { name: name || (S.me ? "me" : "list"), id: id ? decodeURIComponent(id) : "" };
+  return { name: name || (S.me ? "me" : "list"), id: id ? decode(id) : "" };
 };
+/** A link cut mid-escape ("#o/abc%") is read as it stands: the page it names says "not found", where the throw left
+ *  the whole page undrawn. */
+function decode(s: string): string { try { return decodeURIComponent(s); } catch { return s; } }
 export const go = (hash: string) => { if (location.hash === hash || (hash === "#" && !location.hash)) render(); else location.hash = hash; };
 
 /** The codes that mean the account owes a detail, filled in the booking app. */
@@ -75,7 +78,25 @@ const OWED = new Set(["VOL_DOB", "VOL_EMERGENCY", "VOL_AGE"]); // an age under t
 /** The button a refusal carries, if it is about something the account owes. */
 export const owedAct = (code: string): NoteAct | null => (OWED.has(code) || (code === "VOL_GENDER" && !S.prof?.gender) ? { label: t("addDetails"), href: ACCOUNT } : null);
 /** A refusal, said at the top of the next page, with its button. */
-export const noteErr = (e: Pick<Err, "code" | "detail"> & { status?: number }) => setNote(say(e), owedAct(e.code));
+export const noteErr = (e: Pick<Err, "code" | "detail"> & { status?: number }) => { setNote(say(e), owedAct(e.code)); sessionEnded(e); };
+
+// ── a session ended on the server (VOL_TOKEN: the password changed, the token rotated). The Worker has cleared the
+// cookie already, so the page signs out too, whichever button was told: kept, it showed the last person's name,
+// contact, shifts and code with every button live under the note. ──
+let onEnded: () => void = () => undefined;
+/** What else a sign-out forgets (main.ts: the work page, the profile form, the certificates, the drafts). */
+export const onSessionEnded = (fn: () => void) => { onEnded = fn; };
+function endSession(): void {
+  S.me = null; S.prof = null; S.opps = null; S.updates = null; S.err = "";
+  onEnded();
+}
+/** True when the answer says the session has ended: the page is signed out, and the next draw is the sign-in. */
+export function sessionEnded(e: { code?: string }): boolean {
+  if (e.code !== "VOL_TOKEN") return false;
+  bumpSession(); // a read still on its way under the dead cookie never lands
+  endSession();
+  return true;
+}
 
 /** What the database said, in words. A lost connection and a fault on our side are said apart. */
 export function say(e: Pick<Err, "code" | "detail"> & { status?: number }): string {
@@ -100,17 +121,20 @@ export function say(e: Pick<Err, "code" | "detail"> & { status?: number }): stri
 }
 /** The answers that mean the work page is no longer theirs. */
 export const lost = (code: string) => /^VOL_(CLOSED|NOT_VOLUNTEER|NOT_ACCEPTED|ACCOUNT|AGREE|TOKEN)$/.test(code);
-/** A call that never reached the database, or a fault on the way: worth sending again. */
-export const unsent = (e: Err) => e.code === "NETWORK" || e.code === "UNREACHABLE" || e.status === 0 || e.status >= 500;
+/** A call that never reached the database, or a fault on the way: worth sending again. Not a function the database
+ *  does not have (501 NOT_BUILT): that one is never there on the next try either. */
+export const unsent = (e: Err) => e.code === "NETWORK" || e.code === "UNREACHABLE" || e.status === 0 || (e.status >= 500 && e.status !== 501 && e.code !== "NOT_BUILT");
 
 const asProf = (d: unknown): Prof | null => (d && typeof d === "object" ? d as Prof : null);
 /** A "who am I" asked before the Updates page marked everything read is out of date on that one count. */
 const unreadSince = (asked: number) => { if (S.me && S.seenAt > asked) S.me.unread = 0; };
 export async function reloadMe(): Promise<boolean> {
   const asked = Date.now();
-  const g = gen;
+  const g = gen, w = writes;
   const [m, p] = await Promise.all([rpc<Me>("volunteer_me"), rpc<Prof | null>("volunteer_profile")]);
   if (g !== gen) return false; // signed out (or someone else in) while it read: not this page's answer
+  if (w !== writes) return reloadMe(); // an answer was saved meanwhile: this read may be from before it
+  if (!m.ok && m.code === "VOL_TOKEN") { endSession(); return false; }
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
   if (!S.me) S.prof = null; else if (p.ok) S.prof = asProf(p.data);
   return m.ok;
@@ -119,9 +143,11 @@ export async function reloadMe(): Promise<boolean> {
  *  Frankfurt one after the other). Signed out, the Worker refuses the other two without asking the database. */
 export async function load(): Promise<void> {
   const asked = Date.now();
-  const g = gen;
+  const g = gen, w = writes;
   const [m, p, o] = await Promise.all([rpc<Me>("volunteer_me"), rpc<Prof | null>("volunteer_profile"), rpc<Opp[]>("volunteer_opportunities")]);
   if (g !== gen) return; // signed out (or someone else in) while it read: the last volunteer's answer never comes back
+  if (w !== writes) return load(); // an answer was saved meanwhile: this read may be from before it
+  if (!m.ok && m.code === "VOL_TOKEN") { endSession(); S.boot = ""; return; } // the sign-in, not "a fault on our side"
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
   S.boot = m.ok || S.me ? "" : m.code === "NETWORK" || m.status === 0 ? "offline" : "server";
   if (!S.me) { S.prof = null; S.opps = null; S.err = ""; return; }
@@ -136,6 +162,11 @@ let inFlight: Promise<boolean> | null = null;
 let lastRead = 0;
 // Moved on by a sign-out or a sign-in: a read sent under the last cookie is dropped when it lands.
 let gen = 0;
+// Moved on by every answer the page saved and patched in place (Still coming, the plan, the briefing tick, the rating):
+// a read sent before it can land after it, and put the question back although the database has the answer.
+let writes = 0;
+/** An answer was just saved and patched onto the page: a read still on its way is dropped and asked again. */
+export function markWrite(): void { writes++; }
 /** A sign-out or a sign-in: reads still on their way are the last volunteer's and never land on the page. */
 export function bumpSession(): void { gen++; inFlight = null; }
 // the error too: a background read that failed, then one that worked, has to take the error off the page

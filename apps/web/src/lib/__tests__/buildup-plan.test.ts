@@ -15,7 +15,7 @@ const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 const TODAY = "2026-11-18"; // a Wednesday
 
 const ses = (o: Partial<BupSession> & { id: string; date: string }): BupSession => ({
-  kind: "saturday", status: "open", title: null, titleAr: null, bup: false, fbk: false, cancelled: false, draft: false, gender: null, ...o,
+  kind: "saturday", status: "open", title: null, titleAr: null, bup: false, fbk: false, cancelled: false, draft: false, gender: null, times: null, ...o,
 });
 const EV = ses({ id: "2026-12-13-ev", date: "2026-12-13", kind: "event", title: "T100 Triathlon Prep", bup: true });
 const map = (...l: BupSession[]) => new Map(l.map((s) => [s.id, s]));
@@ -112,7 +112,7 @@ describe("buildupPlan", () => {
 describe("bupSession", () => {
   it("reads a sessions row: the mark, Full no waitlist, called off, a draft and one gender", () => {
     expect(bupSession({ id: "x", session_date: "2026-12-13", status: "open", ride_kind: "vlap", event_kind: "community", title: " Victory Lap ", title_ar: "فيكتوري لاب", bike_slots: '{"_bup":1,"_time":"16:30 - 17:15"}' }))
-      .toEqual({ id: "x", date: "2026-12-13", kind: "vlap", status: "open", title: "Victory Lap", titleAr: "فيكتوري لاب", bup: true, fbk: false, cancelled: false, draft: false, gender: null });
+      .toEqual({ id: "x", date: "2026-12-13", kind: "vlap", status: "open", title: "Victory Lap", titleAr: "فيكتوري لاب", bup: true, fbk: false, cancelled: false, draft: false, gender: null, times: ["16:30", "17:15"] });
     const s = bupSession({ id: "2026-12-05", session_date: "2026-12-05", status: "closed", event_kind: "community", bike_slots: { _fbk: 1 }, cancelled_at: "2026-12-01T00:00:00Z", draft: true, gender_only: "female" });
     expect(s && [s.kind, s.fbk, s.cancelled, s.draft, s.gender, s.bup]).toEqual(["saturday", true, true, true, "female", false]);
     expect(bupSession({ id: "x", session_date: "soon" })).toBeNull();

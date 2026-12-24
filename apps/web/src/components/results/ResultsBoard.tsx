@@ -14,6 +14,7 @@ import { T, legName, type ResultsWords } from "./Results.text";
 import CompareDialog from "./CompareDialog";
 import { CrossIcon } from "./RaceBits";
 import type { RrWords } from "./ResultsRework.words";
+import { glide } from "@/lib/motion";
 
 // A post's results board (the user, 2026-12-06, KAUST Triathlon: "best UI to show and display the results and allow
 // people to search by name and by bib number"; lib/results.ts readDetail): /results?id=N for a post with the race's whole
@@ -193,6 +194,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   const [note, setNote] = useState<Note | null>(null);
   const [pick, setPick] = useState<{ i: number; legs: string[] } | null>(null);
   const [pg, setPg] = useState<Page | null>(null);
+  const [again, setAgain] = useState(0); // "Try again" after a first page that did not come: the same page is asked once more
   const claiming = useRef(false);
   const typed = useDeferredValue(q.trim());
   const query = big ? qRested : typed;
@@ -257,7 +259,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     let live = true;
     void askPage(bigKey, 0).then((a) => { if (live) setPg({ key: bigKey, rows: a ? a.rows : [], total: a ? a.total : 0, busy: false, bad: !a }); });
     return () => { live = false; };
-  }, [bigKey, askPage]);
+  }, [bigKey, askPage, again]);
   const page = pg && pg.key === bigKey ? pg : null;
 
   const listed = useMemo<ShownRow[]>(() => {
@@ -329,7 +331,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     const el = goTo.current === null ? null : document.getElementById(`${uid}r${goTo.current}`);
     if (!el) return;
     goTo.current = null;
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.scrollIntoView({ block: "center", behavior: glide() });
     el.focus({ preventScroll: true });
   }, [shown, open, uid]);
 
@@ -406,7 +408,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
       {([[lo, rw.from], [hi, rw.to]] as const).map(([key, name]) => (
         <label key={key} className="rs-rg">
           <span>{name}</span>
-          <input type="text" inputMode="numeric" dir="ltr" value={flt[key]} placeholder={eg} maxLength={9} autoComplete="off"
+          <input type="text" dir="ltr" value={flt[key]} placeholder={eg} maxLength={9} autoComplete="off"
             aria-invalid={!!flt[key].trim() && clockIn(flt[key]) === null} onChange={(e) => typeFlt({ [key]: e.target.value })} />
         </label>
       ))}
@@ -556,7 +558,12 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         )}
         {!query && <Numbers st={st} w={w} />}
 
-        {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? <p className="rs-note" role="alert">{w.errLoad}</p> : (
+        {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? (
+          <>
+            <p className="rs-note" role="alert">{w.errLoad}</p>
+            <button type="button" className="rs-more" onClick={() => { setPg(null); setAgain((n) => n + 1); }}>{w.retry}</button>
+          </>
+        ) : (
           <p className="rs-count" aria-live="polite">{shown.length === 0 && query ? w.noMatch : ""}</p>
         )}
 
@@ -582,6 +589,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
               allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} cmpUi={cmpUi} />
           </div>
         )}
+        {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{w.errLoad}</p>}
         {more && !loading && (
           <button type="button" className="rs-more" disabled={moreBusy} onClick={showMore}>{moreBusy ? w.loading : w.more}</button>
         )}
@@ -800,18 +808,19 @@ type ClaimUi = {
 /** In an opened row, for a signed-in rider: theirs (on the account, or waiting), or "This is me" (a relay's legs first). */
 /** A leg's laps, under the leg in an opened row (2026-12-08): time, pace, a bar (longer is faster), the place on the lap. */
 function Laps({ row, contest, stats, leg, colour, w }: { row: RaceRow; contest: RaceContest | null | undefined; stats: ContestStats | null | undefined; leg: string; colour: string; w: ResultsWords }) {
-  const lines = lapLines(row, contest, stats, leg);
+  // the units in the page's language (full review 2026-12-24): each <bdi> takes its direction from its own words
+  const lines = lapLines(row, contest, stats, leg, w.paceKm);
   if (!lines.length) return null;
-  const len = lapsText(row.lp[leg].length, contest?.lpm[leg] ?? 0);
+  const len = lapsText(row.lp[leg].length, contest?.lpm[leg] ?? 0, { km: w.kmAt, m: w.mAt });
   return (
     <div className="rs-laps-w">
-      <p className="rs-laps-h">{w.laps}{len && <> · <bdi dir="ltr">{len}</bdi></>}</p>
+      <p className="rs-laps-h">{w.laps}{len && <> · <bdi>{len}</bdi></>}</p>
       <ol className="rs-laps">
         {lines.map((x) => (
           <li key={x.n} className="rs-lap">
             <span className="rs-lap-n">{w.lapN(x.n)}{x.fastest && <> <em className="rs-best">{w.fastLap}</em></>}</span>
             <span className="rs-lap-b" aria-hidden="true"><i style={{ inlineSize: `${(x.w * 100).toFixed(0)}%`, background: colour }} /></span>
-            {x.pace && <bdi className="rs-lap-p" dir="ltr">{x.pace}</bdi>}
+            {x.pace && <bdi className="rs-lap-p">{x.pace}</bdi>}
             <bdi className="rs-lap-t" dir="ltr">{x.time}</bdi>
             {x.place !== null && <span className="rs-lap-r">{w.overall} <bdi dir="ltr">{x.place}</bdi></span>}
           </li>

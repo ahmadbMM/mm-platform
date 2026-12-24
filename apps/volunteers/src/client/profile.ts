@@ -4,12 +4,12 @@
 // BEFORE the form when one is missing (fix 7); the Arabic name for certificates; the certificates; notifications; the
 // language; signing out. A saved form says so on its own button, never in a bar.
 
-import { post, rpc } from "./api";
+import { post, rpc, type Err } from "./api";
 import { append, clear, h, uid } from "./dom";
 import { currentLang, LANGS, longDate, setLang, t, type Key } from "./i18n";
 import { icon } from "./icons";
 import { PUSH_SWITCH, pushIsOn, pushOff, pushOn, pushSupport } from "./push";
-import { ACCOUNT, BOOKING, bumpSession, go, load, noteErr, owed, reloadMe, render, S, setNote, setQuiet, standing, SUPPORT } from "./state";
+import { ACCOUNT, BOOKING, bumpSession, go, load, noteErr, owed, reloadMe, render, S, say, setNote, setQuiet, standing, SUPPORT } from "./state";
 import { reasonWord, resetPlanSkips } from "./shift";
 import { button, chip, closeAsk, dialog, fmtPhone, link, note, submitBusy, toggle } from "./ui";
 import { resetCerts } from "./certs";
@@ -30,11 +30,12 @@ let saved: "" | "prof" | "ar" = "";
 /** Forgets the profile form's draft (someone else signing in on this tab). */
 export function resetProfile(): void { draft = null; saved = ""; }
 
-export async function signOut(): Promise<void> {
+/** onFail: where a sign-out that did not go through is said, when the top of the page is not where it would be read. */
+export async function signOut(onFail?: (r: Err) => void): Promise<void> {
   // Only the Worker's answer clears the session cookie: a sign-out that never got there stays signed in, says so, and
   // can be tapped again, so a shared phone is never left looking signed out while the account is still open.
   const r = await post("/api/logout");
-  if (!r.ok) { noteErr(r); render(); return; }
+  if (!r.ok) { if (onFail) onFail(r); else { noteErr(r); render(); } return; }
   bumpSession(); // a read still on its way under the old cookie never puts this volunteer back on the page
   resetPlanSkips();
   S.me = null; S.opps = null; S.prof = null; S.updates = null; draft = null; saved = "";
@@ -48,12 +49,33 @@ export async function signOut(): Promise<void> {
  *  where they are filled). */
 function askOwed(miss: ("dob" | "emergency")[]): void {
   if (document.querySelector("dialog.ask-owed")) return;
+  // A sign-out that failed is said inside the pop-up, which stays open: drawn at the top of the page it sat under the
+  // pop-up coming back, and nothing said the account was still signed in.
+  const outFailed = (r: Err) => {
+    box.querySelector(".ask-err")?.remove();
+    const n = note(say(r), "alert", "bad");
+    n.classList.add("ask-err");
+    box.querySelector(".ask-acts")?.before(n);
+  };
   const box: HTMLDialogElement = dialog(t("stepDetails"), [h("div", { class: "chips" }, ...miss.map((k) => chip(t(k === "dob" ? "profDob" : "profEmergency"), "warn")))],
     [link(t("addDetails"), ACCOUNT, "primary", "go", { rel: "noopener", id: "owed-go" }),
       button(t("navHome"), () => { closeAsk(box); go("#me"); }, "quiet", { id: "owed-home" }),
       // The pop-up covers the page's only Sign out: on a shared phone the account must still be able to leave.
-      button(t("signOut"), async () => { closeAsk(box); await signOut(); }, "quiet", { id: "owed-out" }, "out")], "ask-owed", true);
+      button(t("signOut"), () => signOut(outFailed), "quiet", { id: "owed-out" }, "out")], "ask-owed", true);
+  box.dataset.miss = miss.join(",");
 }
+/** Takes the owed-details pop-up away at once (closeAsk alone leaves it in the page until its close event). */
+export function dropOwedAsk(): void {
+  const box = document.querySelector<HTMLDialogElement>("dialog.ask-owed");
+  if (!box) return;
+  closeAsk(box);
+  box.remove();
+}
+/** Whether the owed-details pop-up on the page still asks for what the account owes now. */
+export const owedAskStale = (): boolean => {
+  const box = document.querySelector<HTMLDialogElement>("dialog.ask-owed");
+  return !!box && box.dataset.miss !== owed().join(",");
+};
 
 export function viewProfile(main: HTMLElement): void {
   const m = S.me!, p = S.prof, who = standing();
@@ -69,6 +91,8 @@ export function viewProfile(main: HTMLElement): void {
     if (p?.reason) main.appendChild(h("p", { class: "reason", id: "prof-reason" }, reasonWord(p.reason)));
   } else if (p) {
     const miss = owed();
+    // the details were added meanwhile (back from the booking app), or fewer are owed: the pop-up never keeps an old list
+    if (owedAskStale()) dropOwedAsk();
     if (miss.length) queueMicrotask(() => askOwed(miss));
     main.appendChild(profileForm());
   }

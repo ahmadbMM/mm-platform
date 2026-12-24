@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import SiteSearch from "@/components/site/SiteSearch";
+import { menuFocus, menuKeys } from "@/components/site/menu-keys";
 import { useL } from "@/i18n/TxProvider";
 import { LOCALES, localeInfo } from "@/i18n/locales";
 import { BOOKING_URL, COMMUNITY, HEADER, NAV_LINKS, STORE_CART_URL, bookingLink, type NavLink } from "@/lib/links";
@@ -66,6 +67,10 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   const bar = useRef<HTMLElement>(null);
   const shopBtn = useRef<HTMLButtonElement>(null);
   const searchBtn = useRef<HTMLButtonElement>(null);
+  const burger = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLElement>(null);
+  const globe = useRef<HTMLButtonElement>(null);
+  const langMenu = useRef<HTMLDivElement>(null);
   // The address's query and hash, taken when the language menu opens: another language is the same
   // page (/live?session=… keeps its ride), less any ?lang=, which would pick the old language again.
   const [tail, setTail] = useState("");
@@ -81,7 +86,20 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   const hovering = useRef(false);
   useEffect(() => {
     if (!open) return;
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    // The sheet covers the page (full review 2026-12-24, web-a11y-1): while it is open the page behind it is inert, so
+    // Tab and a screen reader stay in the header and the sheet (the header's button closes it), and Escape hands the
+    // focus back to that button - it was on a link of the sheet, now gone.
+    const made: Element[] = [];
+    for (let n: Element | null = sheet.current; n && n !== document.body; n = n.parentElement) {
+      for (const sib of Array.from(n.parentElement?.children ?? [])) {
+        if (sib !== n && sib !== bar.current && !sib.contains(bar.current) && !sib.hasAttribute("inert") && sib.tagName !== "SCRIPT") { sib.setAttribute("inert", ""); made.push(sib); }
+      }
+    }
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (sheet.current?.contains(document.activeElement)) burger.current?.focus();
+      setOpen(false);
+    };
     // The sheet is the narrow screen's menu (site.css, 1180px; 1319px for a bar of eight or more sections): a screen
     // that grows past it - an iPad turned on its side - closes the sheet and lets the page scroll again.
     const narrow = window.matchMedia(`(max-width: ${bar.current?.classList.contains("mm-nav-8") ? 1319 : 1180}px)`);
@@ -89,13 +107,24 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
     document.addEventListener("keydown", esc);
     narrow.addEventListener("change", wide);
     document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", esc); narrow.removeEventListener("change", wide); document.body.style.overflow = ""; };
+    return () => {
+      document.removeEventListener("keydown", esc); narrow.removeEventListener("change", wide); document.body.style.overflow = "";
+      for (const sib of made) sib.removeAttribute("inert");
+    };
   }, [open]);
   // A menu closes on Escape, on a click anywhere else, and when the page changes.
   useEffect(() => {
     if (!menu) return;
-    // Escape hands the focus back to the button that opened the menu (the Shop panel sits apart from its button)
-    const esc = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (menu === "shop") shopBtn.current?.focus(); setMenu(""); };
+    // the language list is a menu: the keyboard starts on the language in use and the arrows move (menu-keys.ts);
+    // Escape gives the focus back to the button that opened the menu: the Shop panel sits apart from its button, and
+    // the globe when the focus was on a language, now gone
+    if (menu === "lang") menuFocus(langMenu.current);
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (menu === "shop") shopBtn.current?.focus();
+      else if (langMenu.current?.contains(document.activeElement)) globe.current?.focus();
+      setMenu("");
+    };
     const away = (e: MouseEvent) => { if (bar.current && !bar.current.contains(e.target as Node)) setMenu(""); };
     document.addEventListener("keydown", esc);
     document.addEventListener("mousedown", away);
@@ -186,7 +215,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
             <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.8-3.8" /></svg>
           </button>
           <div className={`mm-lang${menu === "lang" ? " open" : ""}`}>
-            <button type="button" className="mm-nav-icon mm-nav-globe" aria-expanded={menu === "lang"} aria-controls="mm-lang-menu"
+            <button ref={globe} type="button" className="mm-nav-icon mm-nav-globe" aria-expanded={menu === "lang"} aria-controls="mm-lang-menu"
               title={tx("Language", "اللغة")} aria-label={`${tx("Language", "اللغة")}: ${here.name}`} onClick={() => { keepTail(); setMenu((m) => (m === "lang" ? "" : "lang")); }}>
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" /><path d="M3 12h18" />
@@ -194,7 +223,7 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
               </svg>
             </button>
             {menu === "lang" && (
-              <div id="mm-lang-menu" className="mm-lang-menu" role="menu" aria-label={tx("Language", "اللغة")}>
+              <div ref={langMenu} id="mm-lang-menu" className="mm-lang-menu" role="menu" aria-label={tx("Language", "اللغة")} onKeyDown={menuKeys}>
                 {LOCALES.map((l) => (
                   <Link key={l.code} href={path + tail} locale={l.code} hrefLang={l.html} role="menuitemradio"
                     aria-checked={l.code === locale} className={l.code === locale ? "on" : undefined} onClick={() => setMenu("")}>
@@ -224,16 +253,16 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
           {noCart ? null : shop ? <CartLink /> : (
             <a href={cart} className="mm-nav-icon" title={tx("Cart", "السلة")} aria-label={tx("Cart", "السلة")}>{CART_ICON}</a>
           )}
-          <button type="button" className="mm-nav-burger" aria-expanded={open} aria-controls="mm-nav-sheet" aria-label={tx("Menu", "القائمة")} onClick={() => { keepTail(); setOpen((o) => !o); }}>
+          <button ref={burger} type="button" className="mm-nav-burger" aria-expanded={open} aria-controls="mm-nav-sheet" aria-label={tx("Menu", "القائمة")} onClick={() => { keepTail(); setOpen((o) => !o); }}>
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {open ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
             </svg>
           </button>
         </div>
       </header>
-      {search && <SiteSearch locale={locale} hidden={hidden} onClose={() => setSearch(false)} back={searchBtn} />}
+      {search && <SiteSearch locale={locale} hidden={hidden} labels={labels} onClose={() => setSearch(false)} back={searchBtn} />}
       {open && (
-        <nav id="mm-nav-sheet" className={`mm-nav-sheet${sections >= 8 ? " mm-nav-sheet-8" : ""}`} dir={here.dir} aria-label={tx("Sections", "الأقسام")}>
+        <nav ref={sheet} id="mm-nav-sheet" className={`mm-nav-sheet${sections >= 8 ? " mm-nav-sheet-8" : ""}`} dir={here.dir} aria-label={tx("Sections", "الأقسام")}>
           {header.map((k) => {
             const close = () => setOpen(false);
             const tail = arrow;

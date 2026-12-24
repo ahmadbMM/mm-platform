@@ -23,6 +23,22 @@ export default function ClubParts({ parts, labels, label }: { parts: Partial<Rec
   const bar = useRef<HTMLDivElement>(null);
   const toGoals = useSyncExternalStore(onHash, hashNow, noHash) === "#challenges" && keys.includes("goals");
   useEffect(() => { if (toGoals) bar.current?.scrollIntoView({ block: "start" }); }, [toGoals]);
+  // A way in to #challenges taken after a part was picked still opens Challenges: the pick no longer outlives it. A link
+  // followed inside the site changes the address without a hashchange, so a tap on one is heard here as well.
+  useEffect(() => {
+    if (!keys.includes("goals")) return;
+    const onHashNow = () => { if (window.location.hash === "#challenges") setPicked(null); };
+    const onTap = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (!a || !(a.getAttribute("href") || "").endsWith("/club#challenges")) return;
+      setPicked("goals");
+      bar.current?.scrollIntoView({ block: "start" });
+    };
+    window.addEventListener("hashchange", onHashNow);
+    document.addEventListener("click", onTap);
+    return () => { window.removeEventListener("hashchange", onHashNow); document.removeEventListener("click", onTap); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the parts a page passes do not change while it is open
+  }, []);
   const on: ClubPart = picked && keys.includes(picked) ? picked : toGoals ? "goals" : (keys[0] ?? "sess");
   const pick = (k: ClubPart) => {
     setPicked(k);

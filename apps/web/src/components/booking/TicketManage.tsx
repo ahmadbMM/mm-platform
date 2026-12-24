@@ -10,7 +10,7 @@ import ManageMove from "./ManageMove";
 import { LockerDialog } from "./LockerPick";
 import { ManageDialog } from "./ManageDialog";
 import { TicketShare } from "./TicketParts";
-import { announce, useManage, useRefresh, type BookingChange } from "./manage-client";
+import { announce, loadManage, useManage, useRefresh, type BookingChange } from "./manage-client";
 
 // The ticket's own changes, made on the website (the user, 2026-11-19: "make sure all customers can do everything they want
 // in the booking app to do it on the main website"): the booking app's ticket actions (renderBookingTicket's cu-tk-actions)
@@ -68,7 +68,8 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
 }) {
   const router = useRefresh();
   const box = useRef<HTMLDivElement>(null);
-  const { ctx, error, reload } = useManage(sessionId, change);
+  // read when More is opened, not when the ticket is drawn: most visits never open it (show() waits for a late read)
+  const { ctx, error, reload } = useManage(sessionId, false);
   const [open, setOpen] = useState<Open>(null);
   const [wait, setWait] = useState<Open>(null);
   const [done, setDone] = useState<null | "cancelled" | "moved" | "movedWl">(null);
@@ -90,7 +91,8 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
 
   // the session's live rows that are this ticket's (a Victory Lap Singles and Doubles place on one session are two tickets)
   const all = ctx?.rows ?? [], mine = all.filter((r) => ids.includes(r.id));
-  const rows = mine.length ? mine : all;
+  // none of this ticket's rows live any more: never the session's other ticket's (the cancel then asks for this ticket's own id)
+  const rows = mine;
   const lk = ctx?.lockers;
   // Add a locker: the rows that may still take one (live, not paid, none held), on a session offering a time not over yet
   const held = new Set((lk?.rentals ?? []).filter((r) => r.status === "reserved" || r.status === "in_use").map((r) => r.bookingId));
@@ -103,7 +105,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   if (!change && !cal && !share) return null;
   return (
     <div className="tk-manage" ref={box}>
-      <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onClick={() => setOpen("menu")}><Dots />{t.more}</button>
+      <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onClick={() => { setOpen("menu"); if (change) void loadManage(sessionId); }}><Dots />{t.more}</button>
       {/* the booking could not be read: said under the button (nothing of it is live any more, or no answer) */}
       {open && open !== "menu" && !ctx && error && <p className="tk-stc-err" role="alert">{error === "gone" ? w.notLive : error === "signin" ? w.signin : w.failed}</p>}
       <ManageDialog open={open === "menu"} onClose={() => setOpen((o) => (o === "menu" ? null : o))} title={title} closeLabel={t.close} className="tk-acts-dlg" keep>
@@ -121,7 +123,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
       </ManageDialog>
       {ctx && change && (
         <>
-          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length} allWl={allWl} noBike={noBike} what={title} who={who}
+          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={allWl} noBike={noBike} what={title} who={who}
             reasons={ctx.reasons} w={w} onDone={() => { setOpen(null); setDone("cancelled"); mark("cancelled"); changed("cancel"); }} />
           {can.edit && <ManageEdit open={open === "edit"} onClose={() => setOpen(null)} ctx={ctx} reload={reload} w={w} typeNames={typeNames} sarWord={t.sarWord} locale={locale}
             onDone={() => { setOpen(null); changed("edit"); }} />}

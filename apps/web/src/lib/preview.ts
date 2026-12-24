@@ -32,7 +32,12 @@ export async function isStaffToken(token: string | undefined | null, fetchImpl: 
     }
   }
   if (sure) {
-    if (seen.size > 500) seen.clear();
+    // full: the answers that have run out go first, then the refusals (a made-up token each time must not push out the
+    // staff who are previewing), and only a map still full of staff is emptied
+    if (seen.size > 500) {
+      for (const [k, v] of seen) if (v.until <= now || !v.ok) seen.delete(k);
+      if (seen.size > 500) seen.clear();
+    }
     seen.set(token, { ok, until: now + TTL_MS });
   }
   return ok;

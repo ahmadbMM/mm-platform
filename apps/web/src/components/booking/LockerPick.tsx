@@ -48,6 +48,8 @@ export type LockerPickProps = {
   current?: { period: LkPeriod; code: string | null } | null;
   /** Draws the "Locker" heading (the ticket's dialog has its own title). */
   heading?: boolean;
+  /** Inside the ticket's dialog: the read on its way is drawn, and a read that failed is said (it is tried again). */
+  dialog?: boolean;
 };
 
 const Tick = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
@@ -68,9 +70,10 @@ async function readBoard(session: string, day: string): Promise<Read | null> {
   return a.ok ? { offer: a.offer ?? null, board: a.board ?? null, at: Date.now() } : null;
 }
 
-export default function LockerPick({ sessionId, day, locale, max, value, onChange, words: w, sarWord, current = null, heading = true }: LockerPickProps) {
+export default function LockerPick({ sessionId, day, locale, max, value, onChange, words: w, sarWord, current = null, heading = true, dialog = false }: LockerPickProps) {
   const id = useId();
   const [read, setRead] = useState<Read | null>(null);
+  const [failed, setFailed] = useState(false);
   const [msg, setMsg] = useState("");
   const [terms, setTerms] = useState(false);
   const cb = useRef(onChange), val = useRef(value);
@@ -98,14 +101,21 @@ export default function LockerPick({ sessionId, day, locale, max, value, onChang
     tell(v, r);
   }, [current, tell, w.lkPickGone]);
   useEffect(() => {
-    let gone = false;
-    void readBoard(sessionId, day).then((r) => { if (!gone && r) apply(r); });
-    return () => { gone = true; };
+    // a read refused or lost is said in the dialog and tried again, three times, three seconds apart
+    let gone = false, n = 0, tm: ReturnType<typeof setTimeout> | undefined;
+    const go = () => void readBoard(sessionId, day).then((r) => {
+      if (gone) return;
+      if (r) { setFailed(false); apply(r); return; }
+      setFailed(true);
+      if (++n < 4) tm = setTimeout(go, 3000);
+    });
+    go();
+    return () => { gone = true; clearTimeout(tm); };
   }, [sessionId, day, apply]);
   const again = () => { void readBoard(sessionId, day).then((r) => { if (r) apply(r); }); };
 
   const o = read?.offer;
-  if (!o) return null;
+  if (!o) return !dialog || (read && !failed) ? null : failed ? <p className="tk-brp-err" role="alert">{w.failed}</p> : <p className="mg-wait" aria-busy="true" />;
   const ps = lkPeriods(o.kind).filter((q) => !over(o, day, q)); // tonight's times already over are not offered
   if (!ps.length) return null;
   const p = value.period && ps.includes(value.period) ? value.period : "";
@@ -211,9 +221,10 @@ export function LockerDialog({ open, onClose, onDone, mode, sessionId, day, loca
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [said, setSaid] = useState("");
-  const close = () => { setV(start()); setErr(""); setSaid(""); onClose(); };
+  const [got, setGot] = useState(false); // the cabinet's read is in: nothing is saved over a body not drawn yet
+  const close = () => { setV(start()); setErr(""); setSaid(""); setGot(false); onClose(); };
   async function go() {
-    if (busy) return;
+    if (busy || !got) return;
     if (!v.period) { setErr(w.lkPickPeriod); return; }
     if (!v.ready || (mode.kind === "change" && !v.codes.length)) { setErr(w.lkPickDoor); return; }
     setBusy(true); setErr("");
@@ -236,13 +247,13 @@ export function LockerDialog({ open, onClose, onDone, mode, sessionId, day, loca
   return (
     <ManageDialog open={open} onClose={close} title={mode.kind === "add" ? w.lkAdd : w.lkTitle} closeLabel={w.close} className="tk-lk-dlg">
       {said ? <p className="mg-sub" role="status">{said}</p> : (
-        <LockerPick sessionId={sessionId} day={day} locale={locale} max={mode.kind === "add" ? mode.ids.length : 1} value={v} onChange={setV}
-          words={w} sarWord={sarWord} current={mode.kind === "change" ? mode.current : null} heading={false} />
+        <LockerPick sessionId={sessionId} day={day} locale={locale} max={mode.kind === "add" ? mode.ids.length : 1} value={v} onChange={(x) => { setGot(true); setV(x); }}
+          words={w} sarWord={sarWord} current={mode.kind === "change" ? mode.current : null} heading={false} dialog />
       )}
       {err && <p className="tk-brp-err" role="alert">{err}</p>}
       <div className="tk-dlg-acts">
         {said ? <button type="button" className="mg-btn mg-go" onClick={close}>{w.done}</button> : (
-          <button type="button" className="mg-btn mg-go" disabled={busy || !v.period} aria-busy={busy || undefined} onClick={go}>{mode.kind === "add" ? w.lkAddGo : w.save}</button>
+          <button type="button" className="mg-btn mg-go" disabled={busy || !got || !v.period} aria-busy={busy || undefined} onClick={go}>{mode.kind === "add" ? w.lkAddGo : w.save}</button>
         )}
         {!said && <button type="button" className="mg-btn" onClick={close}>{w.close}</button>}
       </div>

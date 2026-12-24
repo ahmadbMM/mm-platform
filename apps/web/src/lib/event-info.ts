@@ -4,6 +4,7 @@ import { oneTime, type RideKind, type RideSession } from "./rides";
 import { hasBreakfast, meetsAt, RUN_KMS, venueOf, venueText } from "./tickets";
 import { VL_DIV_KM, vlConfig, type VlDiv, type VlRace } from "./vlap";
 import { ahConfig, type AhDiv, type AhRace } from "./arena";
+import { BU_KM } from "./rm10k";
 
 // "About this event" and "Details" on Experiences (the owner, 2026-10-05), as the booking app's event
 // picker has them (_infoAboutBtn, _infoDetailsBtn, _infoFacts): under each event card a link opens
@@ -55,7 +56,7 @@ export const fillTimes = (text: string, t: InfoTimes): string => fill(text, t);
 
 /** The Experiences texts a date's Details start with: the dates section's about* fields, and the
  *  events section's own for the National Day ride and the ticketed events. */
-export type DateTexts = { aboutJcc: string; aboutSat: string; aboutPetro: string; aboutSwim: string; aboutWs: string; aboutRun: string; aboutVl: string; aboutDefe: string; aboutAr: string; aboutYoga: string; aboutFarm: string; aboutKtri: string; aboutPaint: string; aboutWed: string; aboutKtbus?: string; aboutFri?: string; aboutT100?: string; aboutTyouth?: string; sndAbout: string; evAbout: string };
+export type DateTexts = { aboutJcc: string; aboutSat: string; aboutPetro: string; aboutSwim: string; aboutWs: string; aboutRun: string; aboutVl: string; aboutDefe: string; aboutAr: string; aboutYoga: string; aboutFarm: string; aboutKtri: string; aboutPaint: string; aboutWed: string; aboutKtbus?: string; aboutFri?: string; aboutT100?: string; aboutTyouth?: string; aboutBu?: string; sndAbout: string; evAbout: string };
 
 /** Which text a date's Details say (the booking app's INFO_DT): its kind's own, filled with its
  *  times, and the circuit's for any kind without one; a ticketed event says its own description
@@ -64,7 +65,7 @@ export function dateText(s: Pick<RideSession, "kind" | "description">, texts: Da
   if (s.kind === "event" && s.description) return s.description;
   const of: Partial<Record<RideKind, string>> = {
     jcc: texts.aboutJcc, saturday: texts.aboutSat, petromin: texts.aboutPetro, swim: texts.aboutSwim, workshop: texts.aboutWs,
-    runher: texts.aboutRun, vlap: texts.aboutVl, defe5k: texts.aboutDefe, arena: texts.aboutAr, yoga: texts.aboutYoga, farm: texts.aboutFarm, ktri: texts.aboutKtri, paint: texts.aboutPaint, wed: texts.aboutWed, ktbus: texts.aboutKtbus ?? "", fri: texts.aboutFri ?? "", t100r: texts.aboutT100 ?? "", tyouth: texts.aboutTyouth ?? "", snd96: texts.sndAbout, event: texts.evAbout, blood: "",
+    runher: texts.aboutRun, vlap: texts.aboutVl, defe5k: texts.aboutDefe, rm10k: texts.aboutBu ?? "", arena: texts.aboutAr, yoga: texts.aboutYoga, farm: texts.aboutFarm, ktri: texts.aboutKtri, paint: texts.aboutPaint, wed: texts.aboutWed, ktbus: texts.aboutKtbus ?? "", fri: texts.aboutFri ?? "", t100r: texts.aboutT100 ?? "", tyouth: texts.aboutTyouth ?? "", snd96: texts.sndAbout, event: texts.evAbout, blood: "",
   };
   return fillTimes(of[s.kind] ?? texts.aboutJcc, times);
 }
@@ -75,18 +76,18 @@ export function dateText(s: Pick<RideSession, "kind" | "description">, texts: Da
  *  families on the Farm House Night (fhWho, 2026-11-13); on the KAUST Triathlon that members book a place in the group and
  *  anyone enters the race on its website (ktWho, 2026-11-22); on the Friday Ride its tag's holders, member or not (friWho,
  *  2026-12-10); on the Triathlon Youth Session the national team, its tag's holders (2026-12-14). */
-export function infoWho(s: Pick<RideSession, "members" | "kind">, t: { all: string; members: string; members18: string; petromin: string; vlap: string; arena?: string; arenaAll?: string; farm?: string; ktri?: string; t100r?: string; fri?: string; tyouth?: string }): string {
+export function infoWho(s: Pick<RideSession, "members" | "kind">, t: { all: string; members: string; members18: string; petromin: string; vlap: string; arena?: string; arenaAll?: string; farm?: string; ktri?: string; t100r?: string; fri?: string; tyouth?: string; members17?: string }): string {
   if (s.kind === "fri" && t.fri) return t.fri;
   if (s.kind === "tyouth" && t.tyouth) return t.tyouth;
   if (!s.members) return s.kind === "arena" && t.arenaAll ? t.arenaAll : t.all;
-  return s.kind === "runher" ? t.members18 : s.kind === "petromin" ? t.petromin : s.kind === "vlap" ? t.vlap : s.kind === "arena" ? t.arena || t.members : s.kind === "farm" ? t.farm || t.members : s.kind === "ktri" ? t.ktri || t.members : s.kind === "t100r" ? t.t100r || t.members : t.members;
+  return s.kind === "runher" ? t.members18 : s.kind === "rm10k" ? t.members17 || t.members : s.kind === "petromin" ? t.petromin : s.kind === "vlap" ? t.vlap : s.kind === "arena" ? t.arena || t.members : s.kind === "farm" ? t.farm || t.members : s.kind === "ktri" ? t.ktri || t.members : s.kind === "t100r" ? t.t100r || t.members : t.members;
 }
 
 /** A kind of ride that hands out bikes, priced by the bike (the booking app's _needsBike): not the
  *  pool, the T100 day, a ticketed event, a run (Run for Her, the DEFE 5KM Run), Victory Lap, Arena Heros, the
  *  Blood Donation event, yoga, the Farm House Night, the KAUST Triathlon or the Tee Painting Workshop; nor the Friday Ride,
  *  whose riders bring their own bikes (2026-12-10). */
-export const rentsBikes = (kind: RideKind): boolean => kind !== "fri" && kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r";
+export const rentsBikes = (kind: RideKind): boolean => kind !== "fri" && kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "rm10k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r";
 
 /** What a date costs (_sessFromPrice): the free word on a free ride, an event's price per seat, and
  *  on a paid ride with bikes the cheapest bike ("from SAR 57.5"); null when there is nothing to say.
@@ -139,7 +140,7 @@ export function infoArena(s: Pick<RideSession, "kind" | "vl">, t: { races: Recor
  *  Dhahban), never "Meeting point" (lib/tickets.ts venueOf). The KAUST Triathlon (2026-11-22) is at KAUST Urban Beach, or
  *  the place staff named, with that place's map (the booking app's _ownMapUrl); the Tee Painting Workshop (2026-11-23) at Red
  *  Mug Caffe, or the place staff named, with its map. */
-export function infoPlace(s: Pick<RideSession, "kind" | "approval" | "location" | "meetUrl">, t: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string }, circuitMap: string): { name: string; map: string | null } {
+export function infoPlace(s: Pick<RideSession, "kind" | "approval" | "location" | "meetUrl">, t: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string; venueProm?: string }, circuitMap: string): { name: string; map: string | null } {
   const approval = !!s.approval, meetUrl = s.meetUrl ?? null;
   const v = venueOf({ approval, meetUrl, location: s.location ?? null, kind: s.kind });
   let map: string | null = null;
@@ -152,7 +153,7 @@ export function infoPlace(s: Pick<RideSession, "kind" | "approval" | "location" 
  *  5KM Run's one, "5 km" (2026-10-18); the Friday Ride's two options, as staff set them, "60 km · 80 km" (`friKm`, lib/fri.ts
  *  friGroupKm, 2026-12-20); null on anything else. */
 export const infoDistance = (kind: RideKind, km: string, friKm?: { f60: number; f80: number } | null): string | null =>
-  (kind === "runher" ? RUN_KMS.map((n) => fillAt(km, n)).join(" · ") : kind === "defe5k" ? fillAt(km, 5)
+  (kind === "runher" ? RUN_KMS.map((n) => fillAt(km, n)).join(" · ") : kind === "defe5k" ? fillAt(km, 5) : kind === "rm10k" ? fillAt(km, BU_KM)
     : kind === "fri" && friKm ? [friKm.f60, friKm.f80].map((n) => fillAt(km, n)).join(" · ") : null);
 
 /** The places a date has (_infoFacts): Fully booked on one closed as Full, no waitlist (`t.fbk`, approval ride or not, as
@@ -192,7 +193,7 @@ export function infoBreakfast(s: Pick<RideSession, "kind" | "breakfast" | "break
  *  Victory Lap, Arena Heros (ev=arena) and the Blood Donation event (ev=blood), which have cards of their own while they have dates. A Petromin night counts as a community ride
  *  here; Petromin Days takes its own (eventCards). The DEFE 5KM Run (2026-10-18), yoga (2026-11-12) and the Farm House
  *  Night (2026-11-13) and the KAUST Triathlon (2026-11-22) and the Tee Painting Workshop (2026-11-23) and the Wednesday Community Ride (2026-11-25) are dates inside MicroMobility Experiences, the community card, never cards of their own. */
-export const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community" };
+export const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community" };
 
 /** The event cards in the order the page shows them, each with its texts' prefix in Experiences'
  *  events section and whether it shows with no date. MicroMobility Experiences, the community card, leads (the owner's

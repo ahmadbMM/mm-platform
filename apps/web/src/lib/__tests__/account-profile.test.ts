@@ -50,7 +50,12 @@ describe("contact, height and birth date", () => {
     expect(normPhone("+966 0501234567", "+971")).toBe("+966501234567");
     expect(normPhone("00971 0501234567", "+966")).toBe("+971501234567");
     expect(splitPhone("+971501234567")).toEqual({ cc: "+971", num: "501234567" });
-    expect(splitPhone("+447700900000")).toEqual({ cc: "+966", num: "+447700900000" });
+    // every country's code, the longest that fits (full review 2026-12-24: only six Gulf codes were known, so a UK number
+    // showed whole beside +966)
+    expect(splitPhone("+447700900000")).toEqual({ cc: "+44", num: "7700900000" });
+    expect(splitPhone("+201001234567")).toEqual({ cc: "+20", num: "1001234567" });
+    expect(splitPhone("+12025550123")).toEqual({ cc: "+1", num: "2025550123" });
+    expect(splitPhone("0501234567")).toEqual({ cc: "+966", num: "0501234567" });
   });
   it("takes a birth date at least 5 and at most 100 years ago, never in the future", () => {
     expect(dobError("2000-05-01", TODAY)).toBeNull();

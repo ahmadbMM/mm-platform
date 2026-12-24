@@ -50,7 +50,11 @@ function AddonsBody({ ctx, w, sarWord, onChange, onDone }: { ctx: ManageCtx; w: 
     setBusy(true); setErr("");
     const a = await postManage<{ lines: RawAddon[] }>("/api/booking/addons", { booking: row.id, item: item.id, delta });
     setBusy(false);
-    if (!a.ok) { setErr(sayError(w, a)); return; }
+    if (!a.ok) {
+      // sold out meanwhile: the row says so and its + is off
+      if (a.error === "out" && delta === 1) setStock((s) => ({ ...s, [item.id]: 0 }));
+      setErr(sayError(w, a)); return;
+    }
     setLines((l) => ({ ...l, [row.id]: a.lines }));
     if (row.status !== "waitlist") setStock((s) => ({ ...s, [item.id]: (s[item.id] ?? item.qty) - delta }));
     onChange();

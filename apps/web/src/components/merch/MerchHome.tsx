@@ -1,5 +1,5 @@
 import "./merch.css";
-import { merchWords } from "./Merch.words";
+import { merchPopWords, merchWords } from "./Merch.words";
 import MerchPop from "./MerchPop";
 import { MERCH_ART, MERCH_PATH, NO_LOOK, accentStyle, lookText, type MerchLook } from "@/lib/merch";
 
@@ -24,7 +24,7 @@ export default function MerchHome({ locale, who, look = NO_LOOK }: { locale: str
           <span className="mch-go" aria-hidden="true">{w.hmGo}</span>
         </span>
       </a>}
-      {look.show.popup && <MerchPop locale={locale} who={who} look={look} />}
+      {look.show.popup && <MerchPop locale={locale} who={who} look={look} words={merchPopWords(locale)} />}
     </>
   );
 }

@@ -128,7 +128,19 @@ export function stockBack(rows: Pick<ManageRow, "status" | "addons">[]): { id: s
     if (r.status !== "waiting") continue;
     for (const a of r.addons) if (a.id !== LOCKER_LINE) by.set(a.id, (by.get(a.id) ?? 0) + a.qty);
   }
-  return [...by].filter(([, n]) => n > 0).map(([id, n]) => ({ id, delta: Math.min(20, n) }));
+  return stockChunks([...by].map(([id, delta]) => ({ id, delta })));
+}
+/** Stock moves as customer_addon_stock takes them: one net move per item, cut into entries of at most 20 (the function
+ *  skips a larger one, and a party may hold more than 20 of an item across its rows: the rest was never given back). */
+export function stockChunks(items: readonly { id: string; delta: number }[]): { id: string; delta: number }[] {
+  const by = new Map<string, number>();
+  for (const x of items) by.set(x.id, (by.get(x.id) ?? 0) + x.delta);
+  const out: { id: string; delta: number }[] = [];
+  for (const [id, n] of by) {
+    const sign = n < 0 ? -1 : 1;
+    for (let left = Math.abs(n); left > 0; left -= 20) out.push({ id, delta: sign * Math.min(20, left) });
+  }
+  return out;
 }
 
 // ── Edit ───────────────────────────────────────────────────────────────────────────────────────────
@@ -139,8 +151,10 @@ export const nameLocked = (i: number, existing: number) => i < existing;
 /** One rider as the edit form holds them: the name (an added rider's), the height and the bike type. */
 export type EditRider = { name: string; height: string; type: string };
 export const KIDS_MAX_CM = 144;
-/** Heights as typed: Arabic-Indic and Persian digits read as ASCII (the booking app's _asciiDigits). */
-export const digits = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+/** Heights as typed: Arabic-Indic, Persian, Devanagari and Bengali digits read as ASCII (the booking app's _asciiDigits;
+ *  the same four scripts as booking's lib/rpc-client.ts toAsciiDigits, so a height booking takes is taken here too). */
+export const digits = (s: string) => s.replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))
+  .replace(/[०-९]/g, (c) => String("०१२३४५६७८९".indexOf(c))).replace(/[০-৯]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c)));
 export const heightOkCm = (v: string) => { const h = Number(digits(String(v).trim())); return Number.isInteger(h) && h >= 100 && h <= 250; };
 /** The frame size the owner's chart gives (lib/booking.ts heightToSize, repeated here so the browser reads no server file). */
 export function sizeFor(h: number, type: string): string {
@@ -162,11 +176,12 @@ export const riderNameOk = (s: string) => /\p{L}/u.test(s) && s.split(/[\s.]+/).
 /** `left`: the places the type has left, where the session counts it (lib/rides.ts typeLeftOf). */
 export type EditType = { type: string; price: number | null; closed: boolean; left?: number };
 export type EditError =
-  | { i: number; field: "height" | "type" | "kids" | "name" | "paid" | "closed" }
+  | { i: number; field: "height" | "type" | "kids" | "name" | "paid" | "closed" | "full" }
   | { i: -1; field: "cap" | "changed" | "waiver" };
 
 /** The edit form's checks, in the app's order (validateRegInputs, then submitModifyBooking's): each height, then each type
- *  (none of "Any", a closed type only where the row already holds it, a Kids bike only up to 144 cm), each added rider's
+ *  (none of "Any", a closed type only where the row already holds it, a type whose last place a rider before this one
+ *  took in this edit not for a rider already booked (the pill's own count), a Kids bike only up to 144 cm), each added rider's
  *  name, a paid row moved to a dearer bike (errPaidTypeDesk: fare against the greater of the old fare and what was paid),
  *  the waiver for riders added. Null when all is well. `fare` gives a type's fare on the session (null when unknown). */
 export function checkEdit(o: {
@@ -182,6 +197,8 @@ export function checkEdit(o: {
       const pill = o.types.find((x) => x.type === ty);
       if (!ty || ty === "Any" || ty === "None" || (!pill && !kept)) return { i, field: "type" };
       if (pill?.closed && !kept) return { i, field: "closed" };
+      if (pill?.left != null && !kept && i < existing.length
+        && pill.left - riders.slice(0, i).filter((r, j) => r.type === ty && !(j < existing.length && existing[j].type === ty)).length <= 0) return { i, field: "full" };
       if (ty === "Kids" && Number(digits(riders[i].height)) > KIDS_MAX_CM) return { i, field: "kids" };
     }
   }

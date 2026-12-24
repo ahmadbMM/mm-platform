@@ -122,7 +122,7 @@ describe("the Wednesday Community Ride's kind", () => {
     expect(rentsBikes("wed")).toBe(true);
     expect(waiverKind(ticketSession(WC)!)).toBe("ride"); // the ride waiver, as on every bike ride
     expect(EVENT_OF.wed).toBe("community");
-    expect(KIND_ORDER.at(-2)).toBe("wed"); // the Friday Ride after it (2026-12-06)
+    expect(KIND_ORDER.indexOf("wed")).toBe(KIND_ORDER.indexOf("saturday") + 1); // right after the Saturday ride, the Friday Ride after it (2026-12-06), as the booking app has them
     expect(hasKindArt("wed")).toBe(true); // its own night skyline since 2026-12-10
     expect(LM_KINDS).toContain("wed");
     expect(isWed(s)).toBe(true);
@@ -171,14 +171,16 @@ describe("the Wednesday Community Ride's kind", () => {
 describe("booking a Wednesday Community Ride on this site", () => {
   const live = liveSession(WC, "2099-11-01")!;
   const prices = priceMap(PRICES);
-  it("has a bike step with the types and their fares, one's own bike free, no Road Carbon, no ride groups, one place, paid at the desk", () => {
+  it("has a bike step with the types and their fares, one's own bike free, no Road Carbon, no ride groups, the member and a guest, paid at the desk", () => {
     expect(live).toMatchObject({ kind: "wed", community: true, members: true, free: false, approval: false, seat: null, open: true });
     expect(needsBike(live)).toBe(true);
     expect(regSteps(live)).toEqual([1, 2, 3]);
     expect(hasRideGroups(live)).toBe(false);
     expect(gathers(live)).toBe(true);
-    expect(partyRide(live)).toBe(false);
-    expect(maxRiders(live, 0)).toBe(1);
+    // a party of two, as a Petromin night (the booking app's _isGroupRide, 2026-11-25; the database's _group_ride_cap)
+    expect(partyRide(live)).toBe(true);
+    expect(maxRiders(live, 0)).toBe(2);
+    expect(maxRiders(live, 1)).toBe(1);
     expect(ownOffered(live)).toBe(true);
     expect(typeOptions(live)).toEqual(["Road", "Hybrid", "Mountain", "Kids", "Own"]);
     expect(fromPrice({ ...live, closedTypes: [] }, prices)).toEqual({ kind: "from", n: 57.5 });
@@ -188,11 +190,12 @@ describe("booking a Wednesday Community Ride on this site", () => {
     expect(riderPrices(live, [rider("Own")], prices, null)).toEqual([{ kind: "free" }]);
     expect(payableOnline(live)).toBe(false);
   });
-  it("is booked with no group asked, and never as a party", () => {
+  it("is booked with no group asked, the member and one guest at most", () => {
     const acct = { name: "Sara Haddad", live: {}, rejected: [], gender: null };
     const input = { sessionId: WC.id, riders: [{ name: "", height: "175", type: "Road" as const }, { name: "Guest", height: "170", type: "Hybrid" as const }], group: null, addons: [], promo: null, waiver: true, payNow: false, wallet: false, seatOnly: false };
     const c = checkBooking(input, live, acct);
-    expect(c).toEqual({ ok: true, riders: [input.riders[0]] });
+    expect(c).toEqual({ ok: true, riders: input.riders });
+    expect(checkBooking({ ...input, riders: [...input.riders, { name: "Third", height: "170", type: "Hybrid" as const }] }, live, acct)).toEqual({ ok: false, error: "group_cap" });
   });
   it.skip("opens its booking steps here on its date, never handed to the booking app", async () => { // staging: main's Experiences page; staging keeps its own booking flow, where this kind is handed over or not listed
     asMember();

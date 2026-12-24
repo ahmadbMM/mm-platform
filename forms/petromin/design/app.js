@@ -61,6 +61,7 @@
       "We could not find your booking. Please register again.": "لم نجد حجزك. يرجى التسجيل من جديد.",
       "You have already checked in. Ask the desk to change your booking.": "لقد سجّلت الدخول بالفعل. اطلب من المكتب تغيير حجزك.",
       "This badge is already registered for that session": "هذا البادج مسجّل بالفعل لتلك الجلسة",
+      "This mobile number is already registered for that session": "رقم الجوال هذا مسجّل بالفعل لتلك الجلسة",
       "Cancel": "إلغاء",
       "This session is no longer open": "هذه الجلسة لم تعد متاحة",
       "That night is full. Choose another night. Your booking has not changed.": "هذه الليلة مكتملة. اختر ليلة أخرى. لم يتغير حجزك.",
@@ -273,6 +274,7 @@
       "We could not find your booking. Please register again.": "हमें आपकी बुकिंग नहीं मिली। कृपया फिर से पंजीकरण करें।",
       "You have already checked in. Ask the desk to change your booking.": "आप पहले ही चेक-इन कर चुके हैं। बुकिंग बदलने के लिए डेस्क से कहें।",
       "This badge is already registered for that session": "यह बैज उस सत्र के लिए पहले से पंजीकृत है",
+      "This mobile number is already registered for that session": "यह मोबाइल नंबर उस सत्र के लिए पहले से पंजीकृत है",
       "Cancel": "रद्द करें",
       "This session is no longer open": "यह सत्र अब उपलब्ध नहीं है",
       "That night is full. Choose another night. Your booking has not changed.": "वह रात भर चुकी है। कोई दूसरी रात चुनें। आपकी बुकिंग नहीं बदली है।",
@@ -485,6 +487,7 @@
       "We could not find your booking. Please register again.": "Hindi namin nahanap ang iyong booking. Magparehistro muli.",
       "You have already checked in. Ask the desk to change your booking.": "Naka-check in ka na. Hilingin sa desk na baguhin ang iyong booking.",
       "This badge is already registered for that session": "Nakarehistro na ang badge na ito para sa session na iyon",
+      "This mobile number is already registered for that session": "Nakarehistro na ang numero ng mobile na ito para sa session na iyon",
       "Cancel": "Kanselahin",
       "This session is no longer open": "Hindi na bukas ang session na ito",
       "That night is full. Choose another night. Your booking has not changed.": "Puno na ang gabing iyon. Pumili ng ibang gabi. Hindi nagbago ang iyong booking.",
@@ -697,6 +700,7 @@
       "We could not find your booking. Please register again.": "No encontramos tu reserva. Inscríbete de nuevo.",
       "You have already checked in. Ask the desk to change your booking.": "Ya has registrado tu llegada. Pide en el mostrador que cambien tu reserva.",
       "This badge is already registered for that session": "Esta acreditación ya está inscrita para esa sesión",
+      "This mobile number is already registered for that session": "Este número de móvil ya está inscrito para esa sesión",
       "Cancel": "Cancelar",
       "This session is no longer open": "Esta sesión ya no está abierta",
       "That night is full. Choose another night. Your booking has not changed.": "Esa noche está completa. Elige otra noche. Tu reserva no ha cambiado.",
@@ -909,6 +913,7 @@
       "We could not find your booking. Please register again.": "तपाईंको बुकिङ फेला परेन। कृपया फेरि दर्ता गर्नुहोस्।",
       "You have already checked in. Ask the desk to change your booking.": "तपाईं पहिले नै चेक-इन भइसक्नुभयो। बुकिङ बदल्न डेस्कलाई भन्नुहोस्।",
       "This badge is already registered for that session": "यो ब्याज त्यो सत्रका लागि पहिले नै दर्ता छ",
+      "This mobile number is already registered for that session": "यो मोबाइल नम्बर त्यो सत्रका लागि पहिले नै दर्ता छ",
       "Cancel": "रद्द गर्नुहोस्",
       "This session is no longer open": "यो सत्र अब खुला छैन",
       "That night is full. Choose another night. Your booking has not changed.": "त्यो रात भरिइसक्यो। अर्को रात छान्नुहोस्। तपाईंको बुकिङ परिवर्तन भएको छैन।",
@@ -1121,6 +1126,7 @@
       "We could not find your booking. Please register again.": "Nous n'avons pas trouvé votre réservation. Veuillez vous inscrire à nouveau.",
       "You have already checked in. Ask the desk to change your booking.": "Vous avez déjà été enregistré à l'arrivée. Demandez au comptoir de modifier votre réservation.",
       "This badge is already registered for that session": "Ce badge est déjà inscrit pour cette session",
+      "This mobile number is already registered for that session": "Ce numéro de mobile est déjà inscrit pour cette session",
       "Cancel": "Annuler",
       "This session is no longer open": "Cette session n'est plus ouverte",
       "That night is full. Choose another night. Your booking has not changed.": "Cette soirée est complète. Choisissez une autre soirée. Votre réservation n'a pas changé.",
@@ -1333,6 +1339,7 @@
       "We could not find your booking. Please register again.": "Não encontrámos a sua reserva. Inscreva-se novamente.",
       "You have already checked in. Ask the desk to change your booking.": "Já fez o check-in. Peça ao balcão para alterar a sua reserva.",
       "This badge is already registered for that session": "Este crachá já está inscrito para essa sessão",
+      "This mobile number is already registered for that session": "Este número de telemóvel já está inscrito para essa sessão",
       "Cancel": "Cancelar",
       "This session is no longer open": "Esta sessão já não está aberta",
       "That night is full. Choose another night. Your booking has not changed.": "Essa noite está completa. Escolha outra noite. A sua reserva não foi alterada.",
@@ -1545,6 +1552,7 @@
       "We could not find your booking. Please register again.": "আমরা আপনার বুকিংটি খুঁজে পাইনি। অনুগ্রহ করে আবার রেজিস্টার করুন।",
       "You have already checked in. Ask the desk to change your booking.": "আপনি আগেই চেক ইন করেছেন। বুকিং বদলাতে ডেস্কে বলুন।",
       "This badge is already registered for that session": "এই ব্যাজটি ওই সেশনের জন্য আগে থেকেই রেজিস্টার করা আছে",
+      "This mobile number is already registered for that session": "এই মোবাইল নম্বরটি ওই সেশনের জন্য আগে থেকেই রেজিস্টার করা আছে",
       "Cancel": "বাতিল",
       "This session is no longer open": "এই সেশনটি আর খোলা নেই",
       "That night is full. Choose another night. Your booking has not changed.": "সেই রাতটি পূর্ণ। অন্য একটি রাত বেছে নিন। আপনার বুকিং বদলায়নি।",
@@ -1757,6 +1765,7 @@
       "We could not find your booking. Please register again.": "ہمیں آپ کی بکنگ نہیں ملی۔ براہِ کرم دوبارہ رجسٹر کریں۔",
       "You have already checked in. Ask the desk to change your booking.": "آپ پہلے ہی چیک اِن کر چکے ہیں۔ اپنی بکنگ بدلنے کے لیے ڈیسک سے کہیں۔",
       "This badge is already registered for that session": "یہ بیج اس سیشن کے لیے پہلے ہی رجسٹرڈ ہے",
+      "This mobile number is already registered for that session": "یہ موبائل نمبر اس سیشن کے لیے پہلے ہی رجسٹرڈ ہے",
       "Cancel": "منسوخ کریں",
       "This session is no longer open": "یہ سیشن اب کھلا نہیں ہے",
       "That night is full. Choose another night. Your booking has not changed.": "وہ رات بھر چکی ہے۔ کوئی اور رات منتخب کریں۔ آپ کی بکنگ تبدیل نہیں ہوئی۔",
@@ -1969,6 +1978,7 @@
       "We could not find your booking. Please register again.": "Kami tidak dapat menemukan pemesanan Anda. Silakan daftar ulang.",
       "You have already checked in. Ask the desk to change your booking.": "Anda sudah check-in. Minta petugas loket untuk mengubah pemesanan Anda.",
       "This badge is already registered for that session": "Kartu karyawan ini sudah terdaftar untuk sesi tersebut",
+      "This mobile number is already registered for that session": "Nomor ponsel ini sudah terdaftar untuk sesi tersebut",
       "Cancel": "Batalkan",
       "This session is no longer open": "Sesi ini sudah tidak dibuka lagi",
       "That night is full. Choose another night. Your booking has not changed.": "Malam itu sudah penuh. Pilih malam lain. Pemesanan Anda tidak berubah.",
@@ -2181,6 +2191,7 @@
       "We could not find your booking. Please register again.": "Kami tidak dapat mencari tempahan anda. Sila daftar semula.",
       "You have already checked in. Ask the desk to change your booking.": "Anda telah mendaftar masuk. Minta petugas kaunter untuk menukar tempahan anda.",
       "This badge is already registered for that session": "Kad pekerja ini sudah didaftarkan untuk sesi tersebut",
+      "This mobile number is already registered for that session": "Nombor telefon ini sudah didaftarkan untuk sesi tersebut",
       "Cancel": "Batalkan",
       "This session is no longer open": "Sesi ini tidak lagi dibuka",
       "That night is full. Choose another night. Your booking has not changed.": "Malam itu sudah penuh. Pilih malam lain. Tempahan anda tidak berubah.",
@@ -2393,6 +2404,7 @@
       "We could not find your booking. Please register again.": "Wir konnten deine Buchung nicht finden. Bitte melde dich erneut an.",
       "You have already checked in. Ask the desk to change your booking.": "Du hast schon eingecheckt. Wende dich an den Schalter, um deine Buchung zu ändern.",
       "This badge is already registered for that session": "Dieser Badge ist für diesen Termin schon angemeldet",
+      "This mobile number is already registered for that session": "Diese Handynummer ist für diesen Termin schon angemeldet",
       "Cancel": "Abbrechen",
       "This session is no longer open": "Dieser Termin ist nicht mehr offen",
       "That night is full. Choose another night. Your booking has not changed.": "Dieser Abend ist voll. Wähle einen anderen Abend. Deine Buchung bleibt unverändert.",
@@ -2605,6 +2617,7 @@
       "We could not find your booking. Please register again.": "Не удалось найти ваше бронирование. Зарегистрируйтесь ещё раз.",
       "You have already checked in. Ask the desk to change your booking.": "Вы уже отметились по прибытии. Чтобы изменить бронирование, обратитесь на стойку.",
       "This badge is already registered for that session": "Этот пропуск уже зарегистрирован на этот сеанс",
+      "This mobile number is already registered for that session": "Этот номер мобильного уже зарегистрирован на этот сеанс",
       "Cancel": "Отменить",
       "This session is no longer open": "Этот сеанс уже закрыт",
       "That night is full. Choose another night. Your booking has not changed.": "На этот вечер мест нет. Выберите другой вечер. Ваше бронирование не изменилось.",
@@ -2817,6 +2830,7 @@
       "We could not find your booking. Please register again.": "找不到您的预订。请重新登记。",
       "You have already checked in. Ask the desk to change your booking.": "您已签到。如需修改预订，请联系服务台。",
       "This badge is already registered for that session": "此工牌已登记过该场次",
+      "This mobile number is already registered for that session": "此手机号已登记过该场次",
       "Cancel": "取消",
       "This session is no longer open": "该场次已不再开放",
       "That night is full. Choose another night. Your booking has not changed.": "那一晚已满。请选择另一晚。您的预订没有变化。",
@@ -3029,6 +3043,7 @@
       "We could not find your booking. Please register again.": "予約が見つかりませんでした。もう一度登録してください。",
       "You have already checked in. Ask the desk to change your booking.": "すでにチェックイン済みです。予約の変更は受付にお申し付けください。",
       "This badge is already registered for that session": "この社員証は、そのセッションにすでに登録されています",
+      "This mobile number is already registered for that session": "この携帯電話番号は、そのセッションにすでに登録されています",
       "Cancel": "キャンセル",
       "This session is no longer open": "このセッションの受付は終了しました",
       "That night is full. Choose another night. Your booking has not changed.": "その夜は満員です。別の夜を選んでください。ご予約は変更されていません。",
@@ -3568,6 +3583,8 @@
   function setError(fieldId, on, msg, args) {
     var f = document.getElementById(fieldId);
     f.classList.toggle("invalid", !!on);
+    // A message set here outlives the three seconds of a name box's "letters only" note: its timer no longer clears the box.
+    if (on) f.querySelectorAll("input").forEach(function (i) { if (i._nameHintUntil) { i._nameHintUntil = 0; clearTimeout(i._nameHintTimer); } });
     var err = f.querySelector(".err"); if (!err) return;
     if (!err.hasAttribute("data-t0")) err.setAttribute("data-t0", err.getAttribute("data-t"));
     if (msg || on) {
@@ -3633,7 +3650,15 @@
   }
   function validateStep(n) { return validatePane(paneAt(n)); }
   function validate() { for (var i = 1; i < STEPS; i++) { if (!validateStep(i)) { goStep(i); return false; } } return validateStep(STEPS); }
-  function focusInvalid() { var first = $(".field.invalid input, .field.invalid [role=radio]"); first && first.focus(); }
+  // The first wrong box takes the focus: its text box or choice, else its list (a nationality, a relation, a birth
+  // date), which is brought into view as well.
+  function focusInvalid() {
+    var f = $(".field.invalid"), first = f && f.querySelector("input:not([type=hidden]), [role=radio]"), list = !first && f ? f.querySelector("select") : null;
+    first = first || list || $(".field.invalid input, .field.invalid [role=radio]");
+    if (!first) return;
+    first.focus();
+    if (list) { try { list.scrollIntoView({ block: "center" }); } catch (e) {} }
+  }
 
   /* Loading and success */
   function setLoading(on) { $("#submit").classList.toggle("loading", !!on); $("#submit").disabled = !!on; }

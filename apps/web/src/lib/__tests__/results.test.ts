@@ -262,7 +262,7 @@ describe("Account > My results", () => {
     const intl = (el: ReactElement) => render(createElement(NextIntlClientProvider, { locale: "en", messages: {} } as ComponentProps<typeof NextIntlClientProvider>, el));
     const html = intl(createElement(AccResults, { locale: "en", items: [], year: 2026, places: { member: true, places: [
       { board: "year", r: 4, v: 410.5, unit: "km" as const }, { board: "rides_month", r: 2, v: 6, unit: "rides" as const }, { board: "streak", r: 1, v: 1, unit: "sat" as const },
-    ] } }));
+    ] }, failed: "could not be read" }));
     expect(html).toContain("2026 so far");
     expect(html).toContain("410.5 km · 255.1 mi");
     expect(html).toContain('href="/results?part=leaderboards&amp;b=rides_month"');
@@ -270,11 +270,15 @@ describe("Account > My results", () => {
     expect(html).toContain("6 rides");
     expect(html).toContain("1 Saturday");
     expect(html).toContain("No race results on your account yet.");
+    expect(html).not.toContain("could not be read");
     expect(html).toContain('href="/results">Find a race</a>');
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
-    const nm = intl(createElement(AccResults, { locale: "en", items: null, year: 2026, places: { member: false, places: [] } }));
+    const nm = intl(createElement(AccResults, { locale: "en", items: null, year: 2026, places: { member: false, places: [] }, failed: "could not be read" }));
     expect(nm).toContain("Only community members are ranked on the leaderboards.");
     expect(nm).not.toContain("so far");
+    // results that could not be read are said so, never "no results yet" (full review 2026-12-24)
+    expect(nm).toContain("could not be read");
+    expect(nm).not.toContain("No race results on your account yet.");
   });
 });
 
@@ -636,6 +640,27 @@ describe("results linked to the account", () => {
     expect(pb[1].fin?.time).toBe("1:30:00"); // the relay's team time is not theirs
     expect(pb[1].legs.map((l) => [l.k, l.best.time])).toEqual([["swim", "14:00"], ["bike", "40:00"], ["run", "35:00"]]);
     expect(personalBests(items, "ar")[0].name).toBe("أولمبي");
+  });
+  it("keeps one distance one group on an Arabic page when only some of its contests carry an Arabic name (full review 2026-12-24)", () => {
+    const a = readMyResult(card(31, 1))!, b = readMyResult(card(34, 4))!;
+    const same = { ...b, contest: { ...a.contest, dAr: "", nameAr: "" } }; // the same distance, written in English alone
+    expect(personalBests([same, a], "ar").map((g) => g.name)).toEqual(personalBests([a], "ar").map((g) => g.name));
+    expect(personalBests([same, a], "en")).toHaveLength(1);
+  });
+  it("gives a row that did not finish no place in any view, and counts a time's places from the rows that have one (full review 2026-12-24)", () => {
+    const rows = D.rows.filter((r) => r.k === "oly");
+    const dnf = { ...rows[rows.length - 1], r: null, gr: null, ar: null, t: "", secs: null };
+    expect(placeAt({ k: "oly", g: "F", ag: "", sort: "finish" }, dnf, 3, 9)).toBeNull();
+    expect(placeAt({ k: "oly", g: "", ag: "", sort: "t" }, dnf, 3, 9)).toBeNull();
+    const d2 = { ...D, rows: D.rows.map((r) => (r.i === dnf.i ? dnf : r)) };
+    const n = rows.length - 1; // the finishers
+    expect(viewRows(d2, { k: "oly", g: "", ag: "", sort: "t", dir: "desc" }).map((x) => x.place)).toEqual([...Array.from({ length: n }, (_, i) => n - i), null]);
+    expect(viewRows(d2, { k: "oly", g: "", ag: "", sort: "t" }).map((x) => x.place)).toEqual([...Array.from({ length: n }, (_, i) => i + 1), null]);
+  });
+  it("writes a lap's pace and length with the page's units", () => {
+    expect(lapsText(5, 320)).toBe("5 × 320 m");
+    expect(lapsText(3, 1200, { km: (x) => `${x} كم`, m: (x) => `${x} م` })).toBe("3 × 1.2 كم");
+    expect(lapsText(5, 0)).toBe("");
   });
   it("offers the rows of the account's name the rider may still ask for, one row of individuals per contest", () => {
     expect(askRows(RD, [], "Sara Khalid").map((r) => r.id)).toEqual(["p2", "p3", "s1"]);

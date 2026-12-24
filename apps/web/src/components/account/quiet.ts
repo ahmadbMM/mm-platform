@@ -38,6 +38,9 @@ export function authGen(): string {
 /** A company challenge's join code kept from a link (/account/company?company=CODE, CompanyLink.tsx) until the rider is
  *  signed in: a sign-out drops it, as the booking app's Log out does (8e7d29c7). */
 export const COMPANY_CODE = "mm_co_code";
+/** A ride suggestion being written when the sign-in turned out to have ended (SuggestRide.tsx): kept in the tab across
+ *  the reload to the sign-in; a sign-out drops it. */
+export const RSG_KEPT = "mm_rsg_kept";
 
 // A sign-in through the booking app's hand-over (api/account/handoff) lands on /account?handoff=done with no sign-in
 // form on the way, so the first look at a window on that page load forgets them all, as a sign-in does.
@@ -115,6 +118,7 @@ export function signOut(): void {
   forgetQuiet();
   forgetStore();
   try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
+  try { sessionStorage.removeItem(RSG_KEPT); } catch { /* storage off: nothing kept */ }
   // The unlink is sent first (its request carries the cookie) and the sign-out right behind it, without waiting for the
   // unlink's answer: on a shared phone the cookie was still good for the second and a half the unlink could take.
   unlinkPush()

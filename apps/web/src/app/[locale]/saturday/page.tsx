@@ -13,7 +13,10 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const tx = serverL(locale);
-  return pageMeta({ path: "/saturday", locale, noindex: true, title: tx("Saturday Social Ride | MicroMobility", "رحلة السبت الاجتماعية | MicroMobility") });
+  // a shared link's card says what the page is for, as the form page it replaced did, with the Saturday ride's own picture
+  return pageMeta({ path: "/saturday", locale, noindex: true, title: tx("Saturday Social Ride | MicroMobility", "رحلة السبت الاجتماعية | MicroMobility"),
+    description: tx("Book your place on MicroMobility's Saturday Social Ride in Jeddah with your ride code.", "احجز مكانك في رحلة السبت الاجتماعية من MicroMobility في جدة برمز الرحلة الخاص بك."),
+    image: `/share/xp/saturday-ride${locale === "ar" ? "-ar" : ""}.jpg` });
 }
 
 export default async function SaturdayPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

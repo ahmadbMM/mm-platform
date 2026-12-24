@@ -25,10 +25,15 @@ const S = (v: unknown) => (typeof v === "string" ? v.trim() : "");
  *  out, so a failed call cannot replace an account unasked. */
 export async function sessionProfile(s: Session): Promise<Profile | "none" | null> {
   const r = await rpcServer<Record<string, unknown>[]>("customer_profile", { p_id: s.id, p_token: s.token });
-  if (r.status === 0 || r.status >= 500) return null;
+  if (r.status < 200 || r.status >= 300) return null; // a refused session is a 200 with no rows; a 429 or 403 is no answer
   const p = Array.isArray(r.data) ? r.data[0] : null;
   return p ? { name: S(p.name), email: S(p.email), phone: S(p.phone) } : "none";
 }
 
 /** How the account page names an account: its name and its email (or mobile), as it has them. */
-export const accountLabel = (p: Profile): string => [p.name, p.email || p.phone].filter(Boolean).join(" · ");
+/** An email or a mobile set apart as left-to-right text (U+2066 ... U+2069, as LearnForm does for the mobile): bare in
+ *  an Arabic or Urdu sentence, the "+" of a mobile was drawn after its digits (full review 2026-12-24). */
+const ltr = (v: string): string => (v ? `\u2066${v}\u2069` : "");
+export const accountLabel = (p: Profile): string => [p.name, ltr(p.email || p.phone)].filter(Boolean).join(" · ");
+/** The short name of an account in a sentence or on a button: its name, else its email or mobile. */
+export const accountName = (p: Profile): string => p.name || ltr(p.email || p.phone);

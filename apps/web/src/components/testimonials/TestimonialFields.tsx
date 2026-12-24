@@ -17,9 +17,9 @@ export function nameChoices(names: TmMine["names"]): Array<{ mode: TmNameMode; l
   out.push({ mode: "anon", label: null });
   return out;
 }
-/** The choice a form starts on: the first name and last initial when the account has one, else the full name, else
- *  Anonymous. */
-export const firstChoice = (names: TmMine["names"]): TmNameMode => (names.short ? "short" : names.full ? "full" : "anon");
+/** The choice a form starts on: the first name and last initial when the account has one that is offered (a one-word
+ *  name reads the same in full, so it is not), else the full name, else Anonymous. */
+export const firstChoice = (names: TmMine["names"]): TmNameMode => (names.short && names.short !== names.full ? "short" : names.full ? "full" : "anon");
 
 export function NameChoice({ mine, value, onChange, w, disabled }: { mine: TmMine; value: TmNameMode; onChange: (m: TmNameMode) => void; w: TmWords; disabled?: boolean }) {
   const id = useId();

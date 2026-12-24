@@ -23,10 +23,11 @@ import { intlOf } from "@/i18n/locales";
 import { communityMember, genderViewer } from "@/lib/account";
 import { genderBlock, genderChip, genderText } from "@/lib/session-gender";
 import { AH_VENUE } from "@/lib/arena";
+import { BU_KM, BU_VENUE } from "@/lib/rm10k";
 import { yogaLength } from "@/lib/yoga";
 import { PAINT_VENUE } from "@/lib/paint";
 import { farmForMembers, MEMBERS_EYES } from "@/lib/farm";
-import { KTRI_REG_URL, KTRI_REPORT, KTRI_VENUE, ktriOut } from "@/lib/ktri";
+import { KTRI_REG_URL, KTRI_REPORT, KTRI_VENUE, ktriBikesSaid, ktriOut } from "@/lib/ktri";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
@@ -65,7 +66,7 @@ type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const N = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
-const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", arena: "#c81e27", blood: "#0b1f16", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#1f5fa8", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35" };
+const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", rm10k: "#c54800", arena: "#c81e27", blood: "#0b1f16", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#1f5fa8", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -76,7 +77,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (rebuilt) return xpListMeta(rebuilt, (await searchParams) ?? {}, "/events");
   const { content, closed } = await pageState("events");
   const c = resolvePage(eventsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · Micromobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed });
 }
 
 export default async function EventsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }) {
@@ -96,7 +97,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const dEn = resolvePage(experiencesSchema, content, "en").dates;
   const book = bookingLink(S(c.hero.bookHref), locale);
   // Book opens the booking app on that event and date (?ev=&session=), as the Experiences steps do.
-  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community" };
+  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community" };
   const bookAt = (s: RideSession) => {
     try { const u = new URL(book); u.searchParams.set("ev", EVENT_OF[s.kind]); u.searchParams.set("session", s.id); return u.toString(); } catch { return book; }
   };
@@ -160,7 +161,9 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
         {/* The public rides, for search engines; members-only ones are not advertised, nor one for a single gender:
             every visitor sees both, but not everyone may book them. */}
         <JsonLd data={eventsData(sessions.filter((s) => !s.members && !s.gender).map((s) => ({
-          name: name(s), date: s.date, times: s.times, gather: s.gather, full: s.full || !!s.fbk, url: book,
+          name: name(s), date: s.date, times: s.times, gather: s.gather, full: s.full || !!s.fbk,
+          // each ride at its own address (Book on that event and date), and an event's seat price where the list says one
+          url: bookAt(s), price: s.kind === "event" && s.price != null ? s.price : undefined,
           place: s.kind === "jcc" || s.kind === "snd96" || s.kind === "vlap" || s.kind === "defe5k" || s.kind === "blood" ? "Jeddah Corniche Circuit" : s.kind === "runher" ? "Jeddah Yacht Club" : s.kind === "arena" ? s.location || AH_VENUE : "Jeddah",
         })))} />
         <p className="pg-eyebrow">{S(c.hero.eyebrow)}</p>
@@ -183,8 +186,9 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                         {/* the KAUST Triathlon: when to report, never its window (the booking app's _ktReportTxt), and where */}
                         {s.kind === "ktri" && <span>{tx("Report", "الحضور")} <bdi>{clock(KTRI_REPORT)}</bdi></span>}
                         {s.kind === "ktri" && <span><bdi>{s.location && s.location !== "JCC" ? s.location : KTRI_VENUE}</bdi></span>}
-                        {/* and where and when the bikes are collected (the user, 2026-11-22) */}
-                        {s.kind === "ktri" && <span>{tx("Bike collection", "استلام الدراجة")}: <bdi>{tx("Sharafeyah branch · Thursday 3 Dec, during working hours", "فرع الشرفية · الخميس 3 ديسمبر، خلال ساعات العمل")}</bdi></span>}
+                        {/* and where and when the bikes are collected (the user, 2026-11-22): that race's own day, said
+                            until it has passed and never on another date of the kind (lib/ktri.ts ktriBikesSaid) */}
+                        {s.kind === "ktri" && ktriBikesSaid(s.date, now.slice(0, 10)) && <span>{tx("Bike collection", "استلام الدراجة")}: <bdi>{tx("Sharafeyah branch · Thursday 3 Dec, during working hours", "فرع الشرفية · الخميس 3 ديسمبر، خلال ساعات العمل")}</bdi></span>}
                         {s.kind !== "ktri" && s.times && (s.gather && !oneTime(s.times)
                           ? <span>{s.kind === "farm" ? fw.arrive : S(d.gather)} <bdi>{clock(s.times[0])}</bdi> · {s.kind === "farm" ? fw.dinner : S(d.start)} <bdi>{clock(s.times[1])}</bdi></span>
                           : <span><bdi>{timesText(s.times, false, clock, { gather: "", start: "" })}</bdi></span>)}
@@ -196,6 +200,9 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                         {s.kind === "runher" && S(xp.events.rhMeta) && <span>{S(xp.events.rhMeta)}</span>}
                         {/* the DEFE 5KM Run: its one distance, as its date card on Experiences says it */}
                         {s.kind === "defe5k" && <span>{fillAt(tx("{0} km", "{0} كم"), 5)}</span>}
+                        {/* the Riyadh Marathon Build Up Race: its one distance and where (2026-12-24), to a member alone */}
+                        {s.kind === "rm10k" && <span>{fillAt(tx("{0} km", "{0} كم"), BU_KM)}</span>}
+                        {s.kind === "rm10k" && <span><bdi>{s.location && s.location !== BU_VENUE ? s.location : tx("Jeddah Promenade", "بروميناد جدة")}</bdi></span>}
                         {/* yoga: how long and where, as its date card on Experiences says them (2026-11-12) */}
                         {s.kind === "yoga" && yogaLength(s.times, tx("{0} min", "{0} دقيقة")) && <span>{yogaLength(s.times, tx("{0} min", "{0} دقيقة"))}</span>}
                         {s.kind === "yoga" && s.location && s.location !== "JCC" && <span><bdi>{s.location}</bdi></span>}

@@ -1,5 +1,6 @@
 import { cleanName, nameOk, namePartsOk, normalizePhone, toAsciiDigits } from "./rpc-client";
 import { signinIdent } from "./account-step";
+import { emPhone } from "./emergency";
 import { NATIONALITIES } from "@/content/nationalities";
 
 // The Learn to ride sign-up (components/learn/LearnForm.tsx, at /experiences/learn): what the form
@@ -80,6 +81,8 @@ export type LearnFields = {
    *  `whatsapp`, typed as the mobile is), "" not answered yet. */
   waSame: "yes" | "no" | "";
   whatsapp: string;
+  /** The dial code picked beside the WhatsApp number ("+966"), as beside every mobile; none: the number as typed. */
+  waCc?: string;
 };
 
 /** learn_apply()'s error codes for what was filled in (it also answers "throttled"): a learner's
@@ -120,12 +123,17 @@ export type AccountFields = {
   last: string;
   gender: Gender | "";
   email: string;
+  /** The dial code picked beside the mobile ("+966"), as on /signup; none: the number as typed. */
+  cc?: string;
   phone: string;
   password: string;
   height: string;
   privacy: boolean;
   news: boolean;
 };
+/** A mobile as the database stores it: under the dial code picked beside it (a trunk 0 dropped, a number typed with its
+ *  own + or 00 keeping its code: /signup's signupPhone), or with no picker as typed. */
+export const typedPhone = (cc: string | undefined, raw: string) => (cc ? emPhone(cc, raw) : normalizePhone(raw));
 /** What is wrong with step 1, in the form's order. */
 export type AccountError = "first" | "last" | "gender" | "email" | "phone" | "password" | "password_common" | "acct_height" | "privacy";
 /** customer_signup()'s argument, less the id the form makes. */
@@ -161,6 +169,43 @@ export function wholeNumber(raw: string): number | null {
 
 /** An email the database takes (after lower-casing). */
 export const emailOk = (e: string) => e.length <= 254 && /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
+
+// A misspelt mail provider (gmial.com, gmail.con, hotmail.co): the forms' checkEmail (forms/*/src/page.html) stops it
+// with "Did you mean ...?", where /signup, the booking's details step and this form made the account with it - and a
+// rider gets no email, so nobody noticed until they tried to sign in by email (review 2026-12-24). The same lists and
+// rule as the forms; their other rules (throwaway domains, placeholder names) are not applied here.
+const MAIL_PROVIDERS = ["gmail", "googlemail", "hotmail", "outlook", "icloud", "yahoo", "windowslive", "rocketmail"];
+const MAIL_COM_ONLY = ["gmail", "googlemail", "icloud", "windowslive", "rocketmail"];
+const MAIL_REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud"];
+const MAIL_TLD_TYPO = ["con", "cmo", "coml", "comm", "comn", "cpm", "vom", "xom", "cim", "ocm", "cok", "clm", "ccom", "coom"];
+/** Letters to change, add, drop or swap to turn one name into the other; 3 for anything further apart. */
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const d: number[][] = [];
+  for (let i = 0; i <= a.length; i++) d[i] = [i];
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+/** The address a lower-cased email was most likely meant to be, when its provider is misspelt; null when it reads right. */
+export function emailMeant(email: string): string | null {
+  const at = email.split("@");
+  if (at.length !== 2 || !at[0] || !emailOk(email)) return null;
+  const dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
+  let fix: string | null = null;
+  if (MAIL_PROVIDERS.includes(root)) {
+    if (MAIL_COM_ONLY.includes(root) && dom !== `${root}.com`) fix = `${root}.com`;
+    else if (MAIL_TLD_TYPO.includes(tld) || (tld === "co" && labels.length === 2)) fix = `${root}.com`;
+  } else if (!MAIL_REAL_NEAR.includes(root)) {
+    const p = MAIL_PROVIDERS.find((x) => editDistance(root, x) <= (x.length >= 6 ? 2 : 1) || (root.includes(x) && root.length <= x.length + 4));
+    if (p) fix = `${p}.${MAIL_COM_ONLY.includes(p) || MAIL_TLD_TYPO.includes(tld) ? "com" : labels.slice(1).join(".")}`;
+  }
+  if (!fix && MAIL_TLD_TYPO.includes(tld)) fix = `${labels.slice(0, -1).join(".")}.com`;
+  return fix && fix !== dom ? `${at[0]}@${fix}` : null;
+}
 /** A mobile, as normalizePhone leaves it, that the database takes. */
 export const phoneOk = (p: string) => /^\+[1-9]\d{7,14}$/.test(p) && (!p.startsWith("+966") || /^\+9665\d{8}$/.test(p));
 
@@ -255,7 +300,7 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   }
   // WhatsApp: the mobile, or a number of its own, which is checked as the mobile is.
   if (f.waSame !== "yes" && f.waSame !== "no") return { error: "whatsapp" };
-  const whatsapp = f.waSame === "no" ? normalizePhone(f.whatsapp) : "";
+  const whatsapp = f.waSame === "no" ? typedPhone(f.waCc, f.whatsapp) : "";
   if (f.waSame === "no" && !phoneOk(whatsapp)) return { error: "whatsapp" };
   const age = ageOn(f.birth, today);
   if (age === null || f.birth > today || age > AGE[1]) return { error: "birth_date" };
@@ -286,23 +331,41 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
  * with the site's letters rule, gender, email, mobile, the password rule, a height of 100 to
  * 250 cm, the Privacy Notice box); when all is well, customer_signup()'s argument.
  */
+/** The form pages' two extra name rules (lib/signup.ts nameOddity has them for /signup; this file cannot import that
+ *  one, which imports this): Latin and Arabic letters in one name, or a placeholder word for a name. */
+const nameOdd = (name: string): boolean => {
+  const letters = name.replace(/[\u064B-\u065F\u0670]/g, "");
+  if (/[A-Za-z]/.test(letters) && /[\u0600-\u06FF]/.test(letters)) return true;
+  return letters.split(/\s+/).some((p) => /^(test|asdf|qwerty|user|admin|none|null|name|x{2,}|abc|unknown|other|guest)$/i.test(p.replace(/[.'’-]/g, "")));
+};
+
 export function accountArgs(a: AccountFields): { error: AccountError } | { args: SignupArgs } {
+  const all = accountProblems(a);
+  if (all.length) return { error: all[0] };
+  const name = accountName(a);
+  return { args: { p_name: name, p_email: a.email.trim().toLowerCase(), p_phone: typedPhone(a.cc, a.phone), p_pwd: a.password, p_height: wholeNumber(a.height) as number, p_type_preference: "Any", p_gender: a.gender as Gender } };
+}
+const accountName = (a: AccountFields) =>
+  `${cleanName(a.first)} ${cleanName(a.last)}`.replace(/(^|[\s.])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
+/** Everything wrong with step 1 at once, in the form's order and one per box (as /signup marks every wrong box in one
+ *  go, lib/signup.ts signupProblems); empty when all is well. */
+export function accountProblems(a: AccountFields): AccountError[] {
+  const out: AccountError[] = [];
   const first = cleanName(a.first), last = cleanName(a.last);
-  if (!first || !nameOk(first) || !namePartsOk(first)) return { error: "first" };
-  if (!last || !nameOk(last) || !namePartsOk(last)) return { error: "last" };
-  const name = `${first} ${last}`.replace(/(^|[\s.])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
-  if (chars(name) > 120) return { error: "last" };
-  if (!oneOf(GENDERS, a.gender)) return { error: "gender" };
+  const firstOk = !!first && nameOk(first) && namePartsOk(first) && !nameOdd(first);
+  if (!firstOk) out.push("first");
+  if (!last || !nameOk(last) || !namePartsOk(last) || nameOdd(`${first} ${last}`)) out.push("last");
+  else if (firstOk && chars(accountName(a)) > 120) out.push("last");
+  if (!oneOf(GENDERS, a.gender)) out.push("gender");
   const email = a.email.trim().toLowerCase();
-  if (!emailOk(email) || /@privaterelay\.appleid\.com$/.test(email)) return { error: "email" };
-  const phone = normalizePhone(a.phone);
-  if (!phoneOk(phone)) return { error: "phone" };
+  if (!emailOk(email) || /@privaterelay\.appleid\.com$/.test(email)) out.push("email");
+  if (!phoneOk(typedPhone(a.cc, a.phone))) out.push("phone");
   const pp = passwordProblem(a.password);
-  if (pp) return { error: pp === "short" ? "password" : "password_common" };
+  if (pp) out.push(pp === "short" ? "password" : "password_common");
   const height = wholeNumber(a.height);
-  if (height === null || height < ACCOUNT_HEIGHT[0] || height > ACCOUNT_HEIGHT[1]) return { error: "acct_height" };
-  if (!a.privacy) return { error: "privacy" };
-  return { args: { p_name: name, p_email: email, p_phone: phone, p_pwd: a.password, p_height: height, p_type_preference: "Any", p_gender: a.gender } };
+  if (height === null || height < ACCOUNT_HEIGHT[0] || height > ACCOUNT_HEIGHT[1]) out.push("acct_height");
+  if (!a.privacy) out.push("privacy");
+  return out;
 }
 
 /** What customer_login() takes as the email or mobile typed to sign in: a lower-cased email, or a

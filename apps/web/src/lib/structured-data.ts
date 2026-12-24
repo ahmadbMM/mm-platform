@@ -53,9 +53,10 @@ export function companyData(site: Record<string, Sec>, locale: string): object[]
   return [org, store];
 }
 
-export type EventInput = { name: string; date: string; times: [string, string] | null; gather: boolean; place: string; url: string; full: boolean };
+export type EventInput = { name: string; date: string; times: [string, string] | null; gather: boolean; place: string; url: string; full: boolean; price?: number };
 
-/** The public rides on the Events page. A time that is not HH:MM is left out rather than guessed. */
+/** The public rides on the Events page, each at its own address. A time that is not HH:MM is left out rather than
+ *  guessed; the offer says a price (in riyals, 0 for a free one) only where one is known. */
 export function eventsData(events: EventInput[]): object[] {
   const hm = (t: string | undefined) => (t && /^\d{1,2}:\d{2}$/.test(t) ? t.padStart(5, "0") : "");
   return events.map((e) => {
@@ -73,9 +74,22 @@ export function eventsData(events: EventInput[]): object[] {
       organizer: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
       image: abs(DEFAULT_SHARE_IMAGE),
       url: abs(e.url),
-      offers: { "@type": "Offer", url: abs(e.url), availability: e.full ? "https://schema.org/SoldOut" : "https://schema.org/InStock" },
+      offers: { "@type": "Offer", url: abs(e.url), ...(typeof e.price === "number" && Number.isFinite(e.price) && e.price >= 0 ? { price: Number(e.price.toFixed(2)), priceCurrency: "SAR" } : {}), availability: e.full ? "https://schema.org/SoldOut" : "https://schema.org/InStock" },
     };
   });
+}
+
+/** The Help page's questions and answers (FAQPage), or null when it has none. An answer is plain text: any markup in
+ *  what staff wrote is left out. */
+export function faqData(items: { q: string; a: string }[]): object | null {
+  const plain = (v: string) => v.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const list = items.map((x) => ({ q: plain(x.q), a: plain(x.a) })).filter((x) => x.q && x.a);
+  if (!list.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: list.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+  };
 }
 
 /** One Journal article. */

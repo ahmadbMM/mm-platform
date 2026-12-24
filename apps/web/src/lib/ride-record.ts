@@ -9,7 +9,7 @@ import { FRI_GROUP_KM } from "./fri";
 import type { BadgeReq } from "./badge-request";
 
 /** What the record needs of a session: its kind, and whether it costs nothing (_isFreeRide). */
-export type RecordSession = { kind: RideKind; freeRide: boolean; approval?: boolean; groupKm?: { beg: number; int: number }; friGroupKm?: { f60: number; f80: number }; km?: number;
+export type RecordSession = { kind: RideKind; freeRide: boolean; approval?: boolean; groupKm?: { beg: number; int: number }; friGroupKm?: { f60: number; f80: number }; one?: boolean; km?: number;
   /** The route it followed (sessions.route_slug; My records' Routes ridden, lib/my-records.ts), null for none; absent when not read. */
   route?: string | null };
 /** A night on a bike (lib/bike-kinds.ts BIKE_KINDS): the only nights Your rides and the ride badges count
@@ -44,6 +44,8 @@ const FARM_ID = /^\d{4}-\d\d-\d\d-fh(-|$)/;
 const PAINT_ID = /^\d{4}-\d\d-\d\d-tp(-|$)/;
 /** A KAUST Triathlon's session id ('<date>-kt', lib/ktri.ts): its Visitor badge reads it when the session itself did not load. */
 const KTRI_ID = /^\d{4}-\d\d-\d\d-kt(-|$)/;
+/** A Riyadh Marathon Build Up Race's session id ('<date>-rm', lib/rm10k.ts): its badge reads it when the session itself did not load. */
+const RM_ID = /^\d{4}-\d\d-\d\d-rm(-|$)/;
 
 export const BADGE_SYS: Record<string, [string, string]> = {
   first_lap: ["flag", "green"], regular: ["wheel", "teal"], podium: ["podium", "purple"], front_row: ["one", "gold"], carbon: ["bike", "silver"],
@@ -68,6 +70,8 @@ export const BADGE_SYS: Record<string, [string, string]> = {
   victory_lap: ["lapring", "vlap"], // Victory Lap's lap ring, on its own special medal, purple into black (2026-10-17)
   defe_ride: ["defewheel", "defe"], // Rode with Defe: the ribbon wheel, rose into berry (2026-10-18)
   defe_5k: ["defe", "defe"], // the DEFE 5KM Run: Defe's ribbon inside the finisher's ring, rose into berry (2026-10-18)
+  // Build Up 10K (the booking app, 2026-12-24): the race medal, 10K struck on the race's orange, on a charcoal ribbon (Medal's RACE)
+  rm_buildup: ["rm10k", "orange"],
   blood_donor: ["drop", "red"], // Blood Donor: a drop with a heart, on the ordinary red medal (2026-11-05)
   blood_visitor: ["dropo", "teal"], // Blood Donation Visitor: the drop's outline with a heart inside, on the teal medal (2026-11-06)
   tee_painting: ["tee", "paint"], // Tee Painting Workshop: a T-shirt with brush strokes and paint drops, on its own Paint Splash medal (2026-11-24)
@@ -103,7 +107,7 @@ const GIVEN_SYS = ["marshal", "senior_marshal", "chief_marshal", "clerk_of_cours
 /** Badges staff give that a rider sees only once they hold one (BDG_HELD_ONLY): never greyed under Badges to earn,
  *  never offered to request (the booking app, 2026-11-12: Talent Scout, for helping someone from the community get a job anywhere,
  *  "only visible for its holders"). */
-export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "back_on_track"]);
+export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "rm_buildup", "back_on_track"]);
 /** Whether only a badge's holders see it (the booking app's _bdgHeldOnly, 2026-11-12: "add a switch to all badges that has
  *  to do with the visibility of the badges to customers and members"): the catalogue's held_only, staff's switch in
  *  Community > Badges, else the start the app keeps (def): HELD_ONLY, the ride badges rideBadges marks hide. */
@@ -383,10 +387,11 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     const x = ses(r.sessionId); if (!x || !BIKE_KINDS.has(x.kind)) continue;
     const g = x.groupKm ?? { beg: 20, int: 40 };
     // a Friday Ride is its option's distance (2026-12-20: 60 km or 80 km, the ride's own), one booked before the options
-    // the one distance staff gave it
+    // the one distance staff gave it, else the first option's as the booking app counts it (_rideKm: a booking with no
+    // option on a date that has them); a one-ride date (2026-12-21) its one distance alone
     const f = x.friGroupKm ?? FRI_GROUP_KM;
     const v = x.kind === "saturday" ? (r.rideGroup === "int" ? g.int : g.beg)
-      : x.kind === "fri" && (r.rideGroup === "f60" || r.rideGroup === "f80") ? f[r.rideGroup] : (x.km ?? 0);
+      : x.kind === "fri" && !x.one ? (r.rideGroup === "f60" || r.rideGroup === "f80" ? f[r.rideGroup] : x.km && x.km > 0 ? x.km : f.f60) : (x.km ?? 0);
     if (v > 0) kmN.set(r.sessionId, Math.max(kmN.get(r.sessionId) ?? 0, v));
   }
   const km = Math.max(0, ...kmN.values());
@@ -400,6 +405,9 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   const vlp = all.some((r) => r.status === "done" && ses(r.sessionId)?.kind === "vlap");
   // the DEFE 5KM Run: finished, i.e. a done row on a Defe run (the booking app, 2026-10-18), as Run for Her
   const dfe = all.some((r) => r.status === "done" && ses(r.sessionId)?.kind === "defe5k");
+  // the Riyadh Marathon Build Up Race (the booking app's fBu, 2026-12-24): finished, as the runs before it; the session's
+  // kind, else its id's -rm
+  const rmb = all.some((r) => r.status === "done" && (ses(r.sessionId)?.kind === "rm10k" || RM_ID.test(r.sessionId)));
   // Rode with Defe: checked in (on the bike or done) on the Saturday ride with Defe, members and Defe's riders alike
   const dfr = rows.some((r) => (r.status === "done" || r.status === "active") && DEFE_RIDE_IDS.includes(r.sessionId));
   // Blood Donor: staff's Donated mark (the booking app, 2026-11-05), so taking the mark back takes the badge back with it
@@ -429,6 +437,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     { s: "national_day_96", on: nd96, hide: true },
     { s: "run_for_her", on: rfh, hide: true }, // the pink ribbon: shown to those who finished it
     { s: "defe_5k", on: dfe, hide: true }, // Defe's ribbon medal: shown to those who finished the Defe run
+    { s: "rm_buildup", on: rmb, hide: true }, // the 10K medal: shown to those who finished the Riyadh Marathon Build Up Race
     { s: "victory_lap", on: vlp, hide: true }, // the lap ring: shown to those who finished it
     { s: "defe_ride", on: dfr, hide: true }, // the ribbon wheel: shown to those who rode it
     { s: "blood_donor", on: bld, hide: true }, // the drop: shown to those who gave blood
@@ -449,7 +458,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     { s: "slipstream", on: comm >= 5, p: P(comm, 5) }, { s: "paceline", on: comm >= 10, p: P(comm, 10) },
     { s: "peloton", on: comm >= 25, p: P(comm, 25) }, { s: "grand_tour", on: comm >= 50, p: P(comm, 50) }, { s: "hall_of_fame", on: comm >= 100, p: P(comm, 100) },
     // the longest Saturday social ride ridden: 20 / 40 / 70 / 100 km (2026-10-16)
-    ...[20, 40, 70, 100].map((n) => ({ s: `km${n}`, on: km >= n, p: P(km, n) })),
+    ...[20, 40, 70, 100].map((n) => ({ s: `km${n}`, on: km >= n, p: P(Math.floor(km), n) })),
     { s: "works_team", on: corp >= 3, p: P(corp, 3) },
     // gv: a level staff gave stays among the given ones
     ...([["marshal", 1], ["senior_marshal", 10], ["chief_marshal", 25], ["clerk_of_course", 50], ["race_director", 100]] as const)

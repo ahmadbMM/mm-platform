@@ -1,4 +1,4 @@
-import { rideKind, type RideKind } from "./rides";
+import { rideKind, slotTimes, type RideKind } from "./rides";
 import { sessionGender, type SessionGender } from "./session-gender";
 
 // The Build-up plan in a member's area on /club, as the booking app's Community tab draws it (member-hub.js _bupHtml,
@@ -55,6 +55,8 @@ export const bupBookings = (rows: unknown[]): BupBooking[] => rows
 export type BupSession = {
   id: string; date: string; kind: RideKind; status: string; title: string | null; titleAr: string | null;
   bup: boolean; fbk: boolean; cancelled: boolean; draft: boolean; gender: SessionGender | null;
+  /** Its window ("HH:MM" twice), for a ride already over on its day (lib/booking-manage.ts sessionEnded). */
+  times: [string, string] | null;
 };
 function slots(v: unknown): Record<string, unknown> {
   let o: unknown = v;
@@ -68,7 +70,7 @@ export function bupSession(r: Record<string, unknown>): BupSession | null {
   return {
     id: S(r.id), date, kind: rideKind(r), status: S(r.status), title: t || null, titleAr: ta || null,
     bup: !!sl._bup, fbk: !!sl._fbk, cancelled: r.cancelled_at != null && r.cancelled_at !== "", draft: r.draft === true,
-    gender: sessionGender(r.gender_only),
+    gender: sessionGender(r.gender_only), times: slotTimes(r.bike_slots),
   };
 }
 
@@ -100,7 +102,7 @@ export type BupPlan = { ev: BupSession; togo: number; rows: BupRow[] };
 
 /** The card, or null when there is none. `sessions` holds the member's booked sessions and the Saturday rides from the
  *  first row's day to the day before the event; `gender` the member's (null: none on file); `open(s)`: the booking
- *  window has opened on that ride. */
+ *  window has opened on that ride and the ride is not over (the app's _bwOpen(s, 1) and !_sessEnded(s)). */
 export function buildupPlan(bookings: BupBooking[], sessions: Map<string, BupSession>, today: string,
   gender: SessionGender | null, open: (s: BupSession) => boolean): BupPlan | null {
   if (!DAY.test(today)) return null;

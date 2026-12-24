@@ -59,7 +59,7 @@ export function CloudBubbles({ result, locale, t, look, viz, screen, colors }: R
               );
             })}
           </div>
-          <ul className="mm-sr">{words.map((x) => <li key={x.w} dir="auto">{x.w}{x.n > 1 ? ` (${x.n})` : ""}</li>)}</ul>
+          <ul className="mm-sr">{words.map((x) => <li key={x.w} dir="auto">{x.w}{screen && x.n > 1 ? ` (${x.n})` : ""}</li>)}</ul>
         </>
       )}
     </>

@@ -42,7 +42,9 @@ describe("sunrise on the Corniche (the booking app's _sunriseMin)", () => {
 describe("the kinds' order (the booking app's COMM_MARKS)", () => {
   const s = (kind: string) => ({ kind });
   it("is the Saturday ride, the pool, Petromin, yoga, the Farm House Night, the DEFE run, the KAUST Triathlon, the Tee Painting Workshop and the Wednesday Community Ride", () => {
-    expect([...KIND_ORDER]).toEqual(["saturday", "swim", "petromin", "yoga", "farm", "defe5k", "ktri", "ktbus", "paint", "wed", "fri"]);
+    expect([...KIND_ORDER]).toEqual(["saturday", "wed", "fri", "tyouth", "swim", "petromin", "yoga", "farm", "defe5k", "rm10k", "ktri", "ktbus", "paint", "t100r"]);
+    // the Wednesday and Friday rides and the Triathlon Youth Session right after the Saturday ride, the T100 registration last, as the booking app's switch has them
+    expect(kindsInOrder([s("t100r"), s("swim"), s("fri"), s("tyouth"), s("wed"), s("saturday")])).toEqual(["saturday", "wed", "fri", "tyouth", "swim", "t100r"]); // the Riyadh Marathon Build Up Race after the DEFE run (2026-12-24)
     // the KAUST Triathlon (2026-11-22) last, as the booking app's COMM_MARKS has it
     expect(kindsInOrder([s("ktri"), s("defe5k"), s("saturday")])).toEqual(["saturday", "defe5k", "ktri"]);
     // the Farm House Night (2026-11-13) between yoga and the DEFE run, as the booking app's COMM_MARKS has it

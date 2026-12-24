@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale, id } = await params;
   const { closed } = await pageState();
   const n = surveyIdOf(id);
-  return pageMeta({ path: surveyPath(n === false ? null : n), locale, title: `${surveyWords(locale).title} · Micromobility`, closed, noindex: true });
+  return pageMeta({ path: surveyPath(n === false ? null : n), locale, title: `${surveyWords(locale).title} · MicroMobility`, closed, noindex: true });
 }
 
 export default async function SurveyPage({ params }: { params: Promise<{ locale: string; id?: string[] }> }) {
