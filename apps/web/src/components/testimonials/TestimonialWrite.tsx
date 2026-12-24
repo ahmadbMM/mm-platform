@@ -10,6 +10,7 @@ import { T } from "./Testimonials.text";
 import Stars from "./Stars";
 import TmSignIn from "./TmSignIn";
 import { ConsentTick, NameChoice, StarPick, Words, firstChoice, readPhoto } from "./TestimonialFields";
+import { glide } from "@/lib/motion";
 
 // /testimonials/write for a signed-in rider (the page draws this only when the account cookie is there): the account's
 // names, "since" line, the switch and their own testimonials come from /api/testimonials/mine; the form sends through
@@ -78,7 +79,7 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
 
   const fail = (key: string, field?: string) => {
     setErr({ key, field });
-    requestAnimationFrame(() => errRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
+    requestAnimationFrame(() => errRef.current?.scrollIntoView({ block: "center", behavior: glide() }));
   };
 
   async function pickPhoto(input: HTMLInputElement) {

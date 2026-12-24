@@ -9,10 +9,11 @@ import { fill, fmtNum } from "@/lib/fill";
 import { breadcrumbData } from "@/lib/structured-data";
 import "@/components/pages/pages.css";
 import "./catalog.css";
+import { arFew } from "@/lib/ar-count";
 
 /** "1 model" / "{n} models", for a tile. */
 export function modelCount(n: number, locale: string, tx: BikesState["tx"]): string {
-  return n === 1 ? tx("1 model", "موديل واحد") : fill(tx("{n} models", "{n} موديلات"), { n: fmtNum(n, locale) });
+  return n === 1 ? tx("1 model", "موديل واحد") : fill(tx("{n} models", n === 2 ? "موديلان" : arFew(n) ? "{n} موديلات" : "{n} موديلًا"), { n: fmtNum(n, locale) });
 }
 
 /** What search engines read for a category or a sub-type: its blurb, else a line naming it - never

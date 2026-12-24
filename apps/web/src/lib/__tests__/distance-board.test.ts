@@ -126,7 +126,8 @@ describe("the boards as the database answers them", () => {
     expect([figureText("km", 90, w), figureText("rides", 17, w), figureText("rides", 1, w), figureText("sat", 9, w), figureText("sat", 1, w)])
       .toEqual(["90 km · 55.9 mi", "17 rides", "1 ride", "9 Saturdays", "1 Saturday"]);
     const ar = { ...BOARD_WORDS.ar, ...RSEC_WORDS.ar };
-    expect(figureText("rides", 4, ar)).toBe("4 رحلة");
+    // Arabic counts in two forms: the plural from 3 to 10, the singular after
+    expect([figureText("rides", 4, ar), figureText("rides", 11, ar), figureText("sat", 5, ar), figureText("sat", 12, ar)]).toEqual(["4 رحلات", "11 رحلة", "5 أيام سبت", "12 سبت"]);
   });
 
   it("says the movement since the week began, the place to pass next and what it takes, and the podium apart from the rest", () => {

@@ -69,6 +69,8 @@ import { loadXp } from "@/lib/xp/load";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 import RiderScore from "@/components/care/RiderScore";
 import { riderScore } from "@/lib/care-server";
+import { bookMoreWords } from "@/components/experiences/BookMore.words";
+import { xpBookWords } from "@/components/xp/XpBook.words";
 
 // micromobility.sa/experiences - booking in steps (ExperienceSteps): the event, a date, then the
 // ride with its prices and rules, handed to the booking app on that event and date. The events,
@@ -698,7 +700,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
           // the booking steps on the date picked (BookingFlow), in place of the hero and the steps
           <div className="xp-wrap xq-flow">
             <section className="xp-sec" id="book">
-              <BookingFlow locale={locale} events={flowEvents} prices={priceMap(rides?.prices ?? [])} maxPrices={fares.max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
+              <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={flowEvents} prices={priceMap(rides?.prices ?? [])} maxPrices={fares.max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
                 items={flowItems} start={{ ev: flowEv, session: flowSess }}
                 text={{ eventTitle: S(st.eventTitle), dateTitle: S(st.dateTitle), noDates: S(st.noDates), membersNote: S(d.membersNote), clubLink: S(d.clubLink), gather: S(d.gather), start: S(d.start) }}
                 links={{

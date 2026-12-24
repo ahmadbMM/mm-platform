@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Ic } from "@/components/experiences/BookIcons";
 import { monthNames } from "@/lib/nationality";
+import { useTabLoop } from "@/components/site/use-dialog-focus";
 
 // The pieces the kinds' own steps of the booking share (the owner's pick XB02-A, 2026-12-01): what a kind's step hands
 // the booking steps (XpKindApi), a centred pop-up in the booking's own look (never a bottom sheet), a birth date as
@@ -42,6 +43,7 @@ export function KindPop({ title, close, closeLabel, children, alert = false }: {
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("input, button:not(.bk-x), select, a[href]")?.focus());
     return () => { try { from?.focus(); } catch { /* gone */ } };
   }, []);
+  useTabLoop(box);
   useEffect(() => {
     if (!close) return;
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };

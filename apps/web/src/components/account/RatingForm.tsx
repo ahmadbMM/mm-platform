@@ -8,6 +8,7 @@ import { NOTE_MAX, REASON_MAX, RG_IF_LOW, RG_LOW, partGroups, questionKeys, ques
 import { ratingWords, type RatingWords } from "./RatingForm.words";
 import { CARE_CAUSES, CARE_LOW, anyLow, isLowRating, type CareCause } from "@/lib/care";
 import { careWords } from "@/components/care/Care.words";
+import { glide } from "@/lib/motion";
 
 // The post-ride rating's questions, as the booking app asks them (lib/rating.ts): each question a
 // 1-10 scale, a sub-question indented under its main one, each main question and its subs in one
@@ -117,7 +118,7 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
       // the first question still to answer, in view and focused (its reason box, else its scale)
       requestAnimationFrame(() => {
         const q = document.getElementById(id(first));
-        q?.scrollIntoView({ block: "center", behavior: "smooth" });
+        q?.scrollIntoView({ block: "center", behavior: glide() });
         (q?.querySelector<HTMLElement>("textarea") ?? q?.querySelector<HTMLElement>("button"))?.focus({ preventScroll: true });
       });
       return;

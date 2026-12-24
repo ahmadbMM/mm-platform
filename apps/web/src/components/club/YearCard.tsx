@@ -109,7 +109,7 @@ export default function YearCard({ y, locale, w, kinds, from }: { y: HubYear; lo
         {last ? <button type="button" className="club-hub-btn club-hub-primary" onClick={() => void share()}>{w.yrShare}</button>
           : <button type="button" className="club-hub-btn club-hub-primary" onClick={() => go(i + 1)}>{w.nextB}</button>}
       </div>
-      {last && <button type="button" className="club-hub-btn club-yr-close" onClick={() => go(null)}>{w.close}</button>}
+      {last && i > 0 && <button type="button" className="club-hub-btn club-yr-close" onClick={() => go(null)}>{w.close}</button>}
     </section>
   );
 }

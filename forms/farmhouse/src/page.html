@@ -5327,7 +5327,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   }
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input:not([readonly]), select, [role=radio], .tick, .step-btn", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    var el = $("input:not([readonly]), select, [role=radio], .tick, .step-btn", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); }
   }
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
@@ -5615,7 +5615,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var left = !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [];
     var askNow = left.filter(function (k) { return ASKABLE.indexOf(k) >= 0 && saved.indexOf(k) < 0; });
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: "smooth", block: "center" }); return;
+      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); return;
     }
     if (askNow.length) { await enterDetails(); return; }
     await enterBook();

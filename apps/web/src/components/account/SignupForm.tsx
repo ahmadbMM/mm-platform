@@ -15,6 +15,7 @@ import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { T as SIGNIN } from "./SignIn.text";
 import { forgetQuiet } from "./quiet";
 import { signupWords, type SignupWords } from "./Signup.words";
+import { glide } from "@/lib/motion";
 
 // Create account on micromobility.sa, as the booking app's (its signup mode and doSignup): first and last name, gender
 // (Male / Female), email, mobile under its dial code, password (with show/hide), height, the first emergency contact
@@ -81,7 +82,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   useEffect(() => {
     const el = focusAt ? form.current?.querySelector<HTMLElement>(target.current) : null;
     if (!el) return;
-    try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* an older browser */ }
+    try { el.scrollIntoView({ block: "center", behavior: glide() }); } catch { /* an older browser */ }
     el.focus({ preventScroll: true });
   }, [focusAt]);
 

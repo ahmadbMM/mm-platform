@@ -6353,7 +6353,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     setTimeout(function () {
       var r = e.target.getBoundingClientRect(), bar = $("#actions").getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var limit = Math.min(bar.top, vh) - 12;
-      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: "smooth" });
+      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" });
     }, 60);
   });
 

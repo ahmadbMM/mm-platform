@@ -1,3 +1,4 @@
+import { arFew } from "@/lib/ar-count";
 // MembersArea's own words, in English and Arabic; every other language translates the English
 // (src/i18n/tx), a sentence with values in it as its template.
 export const T = {
@@ -14,7 +15,7 @@ export const T = {
   ar: {
     title: "عضويتك", label: "بطاقة العضوية", credits: "رصيد ركوب", since: "عضو منذ", top: "أعلى مستوى - استمتع بكل المزايا",
     toNext: (n: string, t: string) => `${n} رصيد للوصول إلى ${t}`,
-    attendance: "رحلاتك", rides: (n: string) => `${n} رحلة`, groupRides: (n: string) => `${n} ركبة مجتمعية`,
+    attendance: "رحلاتك", rides: (n: string) => `${n} ${arFew(n) ? "رحلات" : "رحلة"}`, groupRides: (n: string) => `${n} ${arFew(n) ? "ركبات مجتمعية" : "ركبة مجتمعية"}`,
     last: "آخر الرحلات", noLast: "لا رحلات مكتملة بعد.", rated: "تم التقييم", rate: "قيّمها",
     upcoming: "جلسات الأعضاء القادمة", booked: "محجوزة", waitlist: "على قائمة الانتظار", book: "احجز",
     birthday: (name: string) => `كل عام وأنت بخير يا ${name}!`, birthdayText: "نتمنى لك سنة رائعة على الدراجة، من كل فريق مايكروموبيليتي.",

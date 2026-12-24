@@ -14,6 +14,7 @@ import { fmtClock } from "@/lib/tickets";
 import { radioKey } from "@/lib/radio-keys";
 import { KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
 import { xpKindsWords } from "./XpKinds.words";
+import { glide } from "@/lib/motion";
 
 // The KAUST Triathlon's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it
 // (_ktPanelHtml, _ktStepErr, _ktNext): which race, or a visitor's place for a Community member coming to watch; on a
@@ -60,7 +61,7 @@ export function useTri({ on, sel, locale, member, height, prices }: {
   const words: Record<TriProblem["error"], string> = { race: w.triErrRace, team: tk.ktErrTeam, code: tk.ktErrCode, legs: tk.ktErrLegs, bike: w.triErrBike, height: t.err.height, must: w.triErrMust };
   const say = (at: TriProblem["at"], msg: string) => {
     setErr({ at, msg });
-    requestAnimationFrame(() => document.getElementById(`xpb-tri-${at}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    requestAnimationFrame(() => document.getElementById(`xpb-tri-${at}`)?.scrollIntoView({ behavior: glide(), block: "center" }));
   };
 
   const next = (go: () => void) => {

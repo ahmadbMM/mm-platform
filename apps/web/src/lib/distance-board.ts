@@ -11,6 +11,7 @@
 import { NAME_MAX, proofKind } from "./badge-request";
 import { fill } from "@/i18n/tx";
 import { ltrNum, type ShareSubject } from "./share-picture";
+import { arFew } from "@/lib/ar-count";
 
 /** The boards (the Results section, 2026-12-08, rentals migration 20261208160000): the four distance boards, then Most rides
  *  this month and this year (finished bike sessions) and the Saturday streak (Saturday rides in a row). */
@@ -132,7 +133,9 @@ export function moveOf(r: number, pr: number | null): number | null {
 export function figureText(unit: BoardUnit, v: number, w: { km: string; mi: string; ride1: string; rides: string; sat1: string; sats: string }, wrap: (s: string) => string = (s) => s): string {
   if (unit === "km") return kmMi(v, w, wrap);
   const n = Math.round(v);
-  return unit === "rides" ? (n === 1 ? fill(w.ride1, wrap("1")) : fill(w.rides, wrap(String(n)))) : n === 1 ? fill(w.sat1, wrap("1")) : fill(w.sats, wrap(String(n)));
+  // a language that counts in two forms writes both, "many|3 to 10" (Arabic: "11 رحلة", "5 رحلات")
+  const form = (tpl: string) => { const [many, few] = tpl.split("|"); return few && arFew(n) ? few : many; };
+  return unit === "rides" ? (n === 1 ? fill(w.ride1, wrap("1")) : fill(form(w.rides), wrap(String(n)))) : n === 1 ? fill(w.sat1, wrap("1")) : fill(form(w.sats), wrap(String(n)));
 }
 
 /** The place the rider passes next: the rank of the nearest higher figure (their own + next) among the rows read; null when

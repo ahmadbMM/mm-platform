@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { bg } from "@/lib/img";
+import { glide } from "@/lib/motion";
 
 // "How a bike comes to life": the section is tall and its stage sticks while the page scrolls
 // through it; each quarter of the scroll is one step. The chapter bar under the text jumps to a
@@ -38,7 +39,7 @@ export default function BuildStory({ eyebrow, title, steps }: { eyebrow: string;
     // reduced motion lays the story out one screen tall: nothing to scroll, so the step is set here
     if (total <= 0) { setIdx(i); setFrac(1); return; }
     const top = el.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: Math.round(top + total * (i / n) + 2), behavior: "smooth" });
+    window.scrollTo({ top: Math.round(top + total * (i / n) + 2), behavior: glide() });
   };
   if (!steps.length) return null;
   const nums = ["01", "02", "03", "04"];

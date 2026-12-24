@@ -23,6 +23,7 @@ import type { RemindWords } from "@/components/site/Remind.words";
 import { remindIcsHref } from "@/lib/open-remind";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
 import Ltr from "@/components/site/Ltr";
+import { glide } from "@/lib/motion";
 
 // Booking in steps, one at a time (owner, 2026-09-25): the event, as the booking app's own event
 // cards; then one of its dates, as the booking app's own session cards; then the ride - its prices
@@ -522,7 +523,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
   const go = (n: number) => {
     setStep(n);
     requestAnimationFrame(() => {
-      top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      top.current?.scrollIntoView({ behavior: glide(), block: "start" });
       // the step's first heading: Featured, where the first step starts with it
       top.current?.querySelector<HTMLElement>(".xs-feat-h, .xs-title")?.focus({ preventScroll: true });
     });

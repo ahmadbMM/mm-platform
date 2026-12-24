@@ -16,6 +16,7 @@ import { EM_EMPTY, EM_RELS, emRead, type EmError, type EmFields, type EmRel } fr
 import { radioKey } from "@/lib/radio-keys";
 import { DobPick, KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
 import { xpKindsWords } from "./XpKinds.words";
+import { glide } from "@/lib/motion";
 
 // A run's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it (_runPanelHtml,
 // _runNext): the DEFE 5KM Run shows the runner's name, email and birth date filled in from the account, to keep or
@@ -90,7 +91,7 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
     setErr({ field, msg });
     requestAnimationFrame(() => {
       const el = document.getElementById(`xpb-run-${field}`);
-      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.scrollIntoView({ behavior: glide(), block: "center" });
       try { el?.querySelector<HTMLElement>("input, select, button")?.focus({ preventScroll: true }); } catch { /* stays */ }
     });
   };

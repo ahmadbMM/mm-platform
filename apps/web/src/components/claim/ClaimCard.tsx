@@ -61,9 +61,12 @@ export default function ClaimCard({ token, locale, mine }: Props) {
   }, [state, view]);
 
   // the card takes focus once it has something to say (a screen reader reads it from the top)
-  const shown = useRef(false);
+  // and again when the question gives way to its outcome: the pressed button is gone, and the answer must be heard
+  const shown = useRef<ClaimState>("load");
   useEffect(() => {
-    if (state !== "load" && !shown.current) { shown.current = true; box.current?.focus({ preventScroll: true }); }
+    const was = shown.current;
+    shown.current = state;
+    if (state !== "load" && (was === "load" || was === "ask")) box.current?.focus({ preventScroll: true });
   }, [state]);
 
   async function answer(decline: boolean) {

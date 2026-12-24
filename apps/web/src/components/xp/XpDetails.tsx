@@ -17,6 +17,7 @@ import { forgetQuiet } from "@/components/account/quiet";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import type { Gender } from "@/lib/learn";
 import { nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
+import { glide } from "@/lib/motion";
 
 // "Your details", the first step of a booking for a visitor who is not signed in (the owner's pick XK02-B, 2026-12-01:
 // the sign-up is a step INSIDE the booking - the same fields as /signup, no page change, "Have an account? Sign in" at
@@ -97,7 +98,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   useEffect(() => {
     const el = focusAt ? form.current?.querySelector<HTMLElement>(target.current) : null;
     if (!el) return;
-    try { el.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* an older browser */ }
+    try { el.scrollIntoView({ block: "center", behavior: glide() }); } catch { /* an older browser */ }
     el.focus({ preventScroll: true });
   }, [focusAt]);
 

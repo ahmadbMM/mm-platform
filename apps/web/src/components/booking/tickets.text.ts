@@ -1,3 +1,4 @@
+import { arFew } from "@/lib/ar-count";
 // The ticket's words, in English and Arabic, exactly as the booking app writes them (its LANG en/ar
 // keys named beside each); every other language translates the English (src/i18n/tx).
 // queueNumber queueNumLabel · waitlist waitlistLabel · qrHold ticketQrHold · next youreNext ·
@@ -316,9 +317,9 @@ export const T = {
     waitlist: "قائمة الانتظار",
     wlOnList: "على قائمة الانتظار",
     bikes2: "دراجتان",
-    bikesN: (n: string) => `${n} دراجات`,
+    bikesN: (n: string) => `${n} ${arFew(n) ? "دراجات" : "دراجة"}`,
     party2: "مشاركان",
-    partyN: (n: string) => `${n} مشاركين`,
+    partyN: (n: string) => `${n} ${arFew(n) ? "مشاركين" : "مشاركًا"}`,
     qrHold: "يظهر رمزك هنا بعد تأكيد مقعدك.",
     next: "دورك التالي",
     inQueue: "أنت في الطابور",

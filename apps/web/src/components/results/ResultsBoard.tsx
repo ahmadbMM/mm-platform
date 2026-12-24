@@ -14,6 +14,7 @@ import { T, legName, type ResultsWords } from "./Results.text";
 import CompareDialog from "./CompareDialog";
 import { CrossIcon } from "./RaceBits";
 import type { RrWords } from "./ResultsRework.words";
+import { glide } from "@/lib/motion";
 
 // A post's results board (the user, 2026-12-06, KAUST Triathlon: "best UI to show and display the results and allow
 // people to search by name and by bib number"; lib/results.ts readDetail): /results?id=N for a post with the race's whole
@@ -329,7 +330,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     const el = goTo.current === null ? null : document.getElementById(`${uid}r${goTo.current}`);
     if (!el) return;
     goTo.current = null;
-    el.scrollIntoView({ block: "center", behavior: "smooth" });
+    el.scrollIntoView({ block: "center", behavior: glide() });
     el.focus({ preventScroll: true });
   }, [shown, open, uid]);
 

@@ -9,6 +9,7 @@ import { KTB_GATE_URL, KTB_OPTS, KTB_PRICE, ktbBikeAsk, ktbOptShut, type KtbBike
 import { radioKey } from "@/lib/radio-keys";
 import { KindFacts, type XpKindApi } from "./XpKindParts";
 import { ktbusWords, type KtbusWords } from "./Ktbus.words";
+import { glide } from "@/lib/motion";
 
 // KAUST Triathlon Transport's own step of the booking (2026-12-02; lib/ktbus.ts), as the booking app asks it: exactly one
 // option, required - a seat on the bus (100 SAR), the rider's own bike on the van (50 SAR), or both (120 SAR), each to
@@ -63,12 +64,12 @@ export function useKtbus({ on, sel, locale, sess }: {
   const next = (go: () => void) => {
     if (!opt) {
       setErr(w.errOpt);
-      requestAnimationFrame(() => document.getElementById("xpb-ktb-opt")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      requestAnimationFrame(() => document.getElementById("xpb-ktb-opt")?.scrollIntoView({ behavior: glide(), block: "center" }));
       return;
     }
     if (askBike && !bike) {
       setErr(w.bikeErr);
-      requestAnimationFrame(() => document.getElementById("xpb-ktb-bike")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      requestAnimationFrame(() => document.getElementById("xpb-ktb-bike")?.scrollIntoView({ behavior: glide(), block: "center" }));
       return;
     }
     go();
