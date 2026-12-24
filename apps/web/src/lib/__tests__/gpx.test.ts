@@ -33,6 +33,15 @@ describe("parseGpx", () => {
     expect(t.climbM).toBe(0);
     expect(t.distanceKm).toBeCloseTo(1.11, 1);
   });
+  it("measures a long track whole, and thins only the points kept for the profile", () => {
+    const n = 25_000;
+    const long = parseGpx(gpx(Array.from({ length: n }, (_, i) => pt(21 + i * 0.0001, 39.1, 10 + i * 0.01)).join("")));
+    expect(long?.points).toHaveLength(20_000);
+    expect(long?.points[0].lat).toBe(21);
+    expect(long?.points[19_999].lat).toBeCloseTo(21 + (n - 1) * 0.0001, 6); // the last point is kept
+    expect(long?.distanceKm).toBeCloseTo(haversineKm({ lat: 21, lng: 39.1 }, { lat: 21 + (n - 1) * 0.0001, lng: 39.1 }), 1);
+    expect(long?.climbM).toBeGreaterThan(245);
+  });
   it("answers null for anything that is not a track", () => {
     for (const v of ["", "<html></html>", "<gpx></gpx>", gpx(pt(21.5, 39.1)), gpx(pt(95, 39.1) + pt(96, 39.1))]) expect(parseGpx(v)).toBeNull();
     expect(parseGpx(gpx(pt(21.5, 39.1) + `<trkpt lat="x" lon="y"/>` + pt(21.51, 39.1)))!.points).toHaveLength(2);
@@ -86,6 +95,14 @@ describe("loadGpx", () => {
     expect(gpxUrl("/media/../x.gpx")).toBeNull();
     expect(await loadGpx("/media/routes/corniche.gpx", f as unknown as typeof fetch, 30 * 60_000)).toBe(a);
     expect(f).toHaveBeenCalledTimes(1);
+  });
+  it("reads a file that could not be read again after a minute, not an hour", async () => {
+    let n = 0;
+    const f = vi.fn(async () => (n++ ? new Response(gpx(pt(21.5, 39.1, 5) + pt(21.51, 39.1, 8)), { status: 200 }) : new Response("", { status: 503 })));
+    expect(await loadGpx("https://example.com/slow.gpx", f as unknown as typeof fetch, 0)).toBeNull();
+    expect(await loadGpx("https://example.com/slow.gpx", f as unknown as typeof fetch, 30_000)).toBeNull();
+    expect(f).toHaveBeenCalledTimes(1);
+    expect((await loadGpx("https://example.com/slow.gpx", f as unknown as typeof fetch, 61_000))?.points).toHaveLength(2);
   });
   it("refuses other addresses, a huge file and a broken one", async () => {
     const f = ok("<gpx/>");

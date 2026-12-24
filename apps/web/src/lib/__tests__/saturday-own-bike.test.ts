@@ -44,6 +44,11 @@ describe("the Saturday ride's question", () => {
     expect(validateRiders(sat, [r("Any", "99")], "beg", "Sara")).toEqual({ i: 0, field: "height" }); // and the height
     expect(riderDone(r("Any"), false)).toBe(true);
     expect(riderDone(r(""), false)).toBe(false);
+    // a folded row is done only when the step's own check would pass it: a height for every rider, one's own bike too
+    expect(riderDone(r("Own", ""), false)).toBe(false);
+    expect(riderDone(r("Own", "99"), false)).toBe(false);
+    expect(riderDone(r("Kids", "150"), false)).toBe(false);
+    expect(riderDone(r("Own", ""), false, false)).toBe(true); // no bike, no height asked
   });
   it("leaves every other ride its bike types: Any is refused there", () => {
     expect(validateRiders(jcc, [r("Any")], null, "Sara")).toEqual({ i: 0, field: "type" });

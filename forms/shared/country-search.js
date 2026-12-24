@@ -134,9 +134,15 @@ var MMCountrySearch = (function () {
       '<div class="cpk-head"><label class="cpk-field">' + ICON + '<input class="cpk-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" role="combobox" aria-expanded="true" aria-controls="cpk-list" aria-autocomplete="list"></label>' +
       '<button type="button" class="cpk-x" aria-label="' + esc(W[3]) + '">&times;</button></div>' +
       '<div class="cpk-list" id="cpk-list" role="listbox"></div></div>';
-    document.body.appendChild(back);
+    // A select inside a modal <dialog>: the rest of the page is inert and painted under it, so the pop-up goes inside
+    // the dialog, and the dialog's own Escape closes the pop-up alone.
+    var host = sel.closest ? sel.closest("dialog[open]") : null;
+    (host || document.body).appendChild(back);
     var q = back.querySelector(".cpk-q"), box = back.querySelector(".cpk-list"), was = sel.selectedIndex;
     var st = { sel: sel, back: back, shown: list, at: -1 }; cur = st;
+    var held = function (e) { if (cur === st) { e.preventDefault(); close(true); } };
+    if (host) host.addEventListener("cancel", held);
+    st.unhost = function () { if (host) host.removeEventListener("cancel", held); };
     var vv = window.visualViewport, fit = function () { if (vv) { back.style.height = vv.height + "px"; back.style.top = vv.offsetTop + "px"; } };
     fit(); if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
     st.unfit = function () { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } };
@@ -166,13 +172,20 @@ var MMCountrySearch = (function () {
       else if (e.key === "ArrowUp") { e.preventDefault(); if (n) hi(Math.max(0, st.at - 1)); }
       else if (e.key === "Enter") { e.preventDefault(); var r = st.shown[st.at >= 0 ? st.at : 0]; if (r && (st.at >= 0 || n === 1)) pick(r); }
     });
+    // Tab stays in the pop-up: the search box and the close button are its two stops
+    back.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      var x = back.querySelector(".cpk-x");
+      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
+    });
     box.addEventListener("click", function (e) { var b = e.target.closest(".cpk-opt"); if (b) { var r = st.shown[+b.getAttribute("data-i")]; if (r) pick(r); } });
     back.addEventListener("click", function (e) { if (e.target === back || e.target.closest(".cpk-x")) close(true); });
     setTimeout(function () { if (cur === st) q.focus({ preventScroll: true }); }, 0);
   }
   function close(refocus) {
     var st = cur; if (!st) return; cur = null;
-    st.unfit(); st.back.remove();
+    st.unfit(); st.unhost(); st.back.remove();
     if (refocus && st.sel.isConnected) { try { st.sel.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
   }
   function pick(r) {

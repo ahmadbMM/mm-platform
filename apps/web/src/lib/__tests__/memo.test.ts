@@ -72,6 +72,15 @@ describe("memo", () => {
     expect(await memo("k", { ttl: MIN, now: MIN, read })).toEqual({ n: 1 }); // nothing to serve meanwhile: waits for the read
   });
 
+  it("holds a read that gave nothing for its own shorter time when one is given", async () => {
+    const read = reader([null, { n: 1 }]);
+    expect(await memo("k", { ttl: 60 * MIN, failTtl: MIN, now: 0, read })).toBeNull();
+    expect(await memo("k", { ttl: 60 * MIN, failTtl: MIN, now: MIN / 2, read })).toBeNull();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(await memo("k", { ttl: 60 * MIN, failTtl: MIN, now: MIN, read })).toEqual({ n: 1 });
+    expect(await memo("k", { ttl: 60 * MIN, failTtl: MIN, now: 30 * MIN, read })).toEqual({ n: 1 }); // a copy keeps its hour
+    expect(read).toHaveBeenCalledTimes(2);
+  });
   it("takes the kept copy when a cold read fails, and keeps every fresh copy", async () => {
     const kept = { read: vi.fn(async () => ({ n: 9 })), write: vi.fn(async () => {}) };
     expect(await memo("k", { ttl: MIN, now: 0, read: reader([null]), keep: kept })).toEqual({ n: 9 });

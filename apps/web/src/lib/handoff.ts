@@ -25,7 +25,7 @@ const S = (v: unknown) => (typeof v === "string" ? v.trim() : "");
  *  out, so a failed call cannot replace an account unasked. */
 export async function sessionProfile(s: Session): Promise<Profile | "none" | null> {
   const r = await rpcServer<Record<string, unknown>[]>("customer_profile", { p_id: s.id, p_token: s.token });
-  if (r.status === 0 || r.status >= 500) return null;
+  if (r.status < 200 || r.status >= 300) return null; // a refused session is a 200 with no rows; a 429 or 403 is no answer
   const p = Array.isArray(r.data) ? r.data[0] : null;
   return p ? { name: S(p.name), email: S(p.email), phone: S(p.phone) } : "none";
 }

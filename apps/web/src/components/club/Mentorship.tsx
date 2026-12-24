@@ -344,7 +344,7 @@ function AskForm({ a, locale, w, onClose, onDone }: { a: MtAsk | null; locale: s
         <Field k="country" label={w.mtCountry} err={err} w={w} htmlFor={`${id}-country`}>
           <select id={`${id}-country`} value={v.country} onChange={(e) => set("country", e.target.value)}>
             <option value="" />
-            {nats.map((o, i) => <option key={`${o.value}-${i}`} value={codeOf[o.value]}>{o.label}</option>)}
+            {nats.map((o, i) => <option key={`${o.value}-${i}`} value={codeOf[o.value]} data-iso={codeOf[o.value]}>{o.label}</option>)}
           </select>
         </Field>
         <Field k="year" label={w.mtYear} err={err} w={w} htmlFor={`${id}-year`}>

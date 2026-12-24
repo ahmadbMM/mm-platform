@@ -222,12 +222,16 @@ export const EVENT_SEAT_MAX = 5;
 export const FARM_SEAT_MAX = 4;
 /** A Petromin night's party (GROUP_RIDE_MAX, Settings > Business group_ride_max): the member and one guest. */
 export const GROUP_RIDE_MAX = 2;
-/** A session that takes a party (_partyRide): a Petromin night, an event's seats and the Farm House Night's family. */
-export const partyRide = (s: Pick<BookSession, "community" | "kind">) => (s.community && s.kind === "petromin") || s.kind === "event" || s.kind === "farm";
+/** A community ride that takes the member and a guest (the booking app's _isGroupRide, less the Friday Ride, which staff
+ *  approve one place at a time): a Petromin night and the Wednesday Community Ride (2026-11-25). */
+const groupRide = (s: Pick<BookSession, "community" | "kind">) => s.community && (s.kind === "petromin" || s.kind === "wed");
+/** A session that takes a party (_partyRide): a Petromin night, the Wednesday Community Ride, an event's seats and the
+ *  Farm House Night's family. */
+export const partyRide = (s: Pick<BookSession, "community" | "kind">) => groupRide(s) || s.kind === "event" || s.kind === "farm";
 export function maxRiders(s: Pick<BookSession, "community" | "kind">, booked: number, cap: number = JCC_ACCOUNT_CAP, seatMax: number = EVENT_SEAT_MAX, groupMax: number = GROUP_RIDE_MAX): number {
   if (s.kind === "farm") return Math.max(1, FARM_SEAT_MAX - booked); // the member and their family (_maxRiders)
   if (s.kind === "event") return Math.max(1, seatMax - booked); // a ticketed event's seats, as the booking app's _maxRiders
-  if (s.community && s.kind === "petromin") return Math.max(1, groupMax - booked);
+  if (groupRide(s)) return Math.max(1, groupMax - booked);
   if (s.community) return 1;
   return Math.max(1, cap - booked);
 }
@@ -547,7 +551,7 @@ export function refusalOf(err: { code?: string; message?: string; details?: stri
   }
   // the Friday Ride is its tag's holders' to book (2026-12-10: the database's FRI_TAG)
   if (/FRI_TAG/.test(md)) return "fri_tag";
-  if (d === "MEMBERS_ONLY" || /community members only/i.test(m)) return "members";
+  if (d === "MEMBERS_ONLY" || d === "NOT_MEMBER" || /NOT_MEMBER|community members only/i.test(m)) return "members";
   if (d === "ONE_PER_SESSION" || /One place per person/i.test(m)) return "one_per_session";
   if (d === "GROUP_CAP" || /riders per booking/i.test(m)) return "group_cap";
   if (/BAD_INPUT|22023/.test(m)) return "invalid";
@@ -574,9 +578,10 @@ export function setParty(riders: PartyRider[], adults: number, kids: number, cap
   for (let i = 0; i < k; i++) out.push(small[i] ?? blank(true));
   return out;
 }
-/** A rider row's summary while folded (EM07-B): which rider, adult or child, the bike picked. */
-export function riderDone(r: Rider, needsName: boolean): boolean {
-  return !!r.type && (!needsName || !!r.name.trim()) && (r.type === "Own" || /^\d{2,3}$/.test(r.height));
+/** A rider row's summary while folded (EM07-B): which rider, adult or child, the bike picked. The height is asked of
+ *  every rider on a ride with bikes, one's own bike too, as validateRiders refuses it (`bike`: the ride has bikes). */
+export function riderDone(r: Rider, needsName: boolean, bike: boolean = true): boolean {
+  return !!r.type && (!needsName || !!r.name.trim()) && (!bike || (heightOk(r.height) && (r.type !== "Kids" || kidsHeight(r.height))));
 }
 /** Whether a list of dates has one here that can be chosen (not one that opens later, goes to another page, or is fully
  *  booked). */

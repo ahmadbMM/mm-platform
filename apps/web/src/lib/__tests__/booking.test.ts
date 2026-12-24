@@ -215,6 +215,9 @@ describe("validation", () => {
     expect(refusalOf({ code: "P0001", message: "VL_TEAM_FULL" })).toBe("vl_team_full");
     expect(refusalOf({ code: "P0001", message: "VL_SOMETHING_NEW" })).toBe("vl_details");
     expect(refusalOf({ message: "x", details: "MEMBERS_ONLY" })).toBe("members");
+    // the transport's and the triathlon's own code for an account without the community tag
+    expect(refusalOf({ code: "P0001", message: "NOT_MEMBER", details: "NOT_MEMBER" })).toBe("members");
+    expect(refusalOf({ code: "P0001", message: "Visitor places are for community members.", details: "NOT_MEMBER" })).toBe("members");
     expect(refusalOf({ message: "One place per person on this session." })).toBe("one_per_session");
     expect(refusalOf({ message: "Up to 2 riders per booking on this ride.", details: "GROUP_CAP" })).toBe("group_cap");
     expect(refusalOf({ message: "NOT_OPEN_YET: booking for 2026-10-20 opens on 2026-10-13" })).toBe("not_open");

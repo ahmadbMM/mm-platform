@@ -297,7 +297,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   const go = (n: Step) => {
     setStep(n); setErr(""); setRetryWl(null); setFieldErr(null); if (n === 3) setRet(false);
     // the first rider with an answer missing opens; a list of ticked riders with none missing stays folded (v2)
-    if (n === 2) { const i = riders.findIndex((r) => !riderDone(r, ticks ? !r.you : riders.length > 1)); setOpenRider(ticks ? i : Math.max(0, i)); }
+    if (n === 2) { const i = riders.findIndex((r) => !riderDone(r, ticks ? !r.you : riders.length > 1, !sel || needsBike(sel))); setOpenRider(ticks ? i : Math.max(0, i)); }
     focusTop();
   };
 
@@ -510,7 +510,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   // ── v2: the riders ticked from the ones the account keeps (XK03-B) ────────────────────────
   const listOf = (rs: XpPartyRider[]) => orderRiders(rs, saved ?? []);
   // a rider just ticked opens when an answer is still missing (the account holder's bike type, a saved rider's height)
-  const openAt = (rs: XpPartyRider[], who: XpPartyRider | undefined) => { const i = who ? rs.indexOf(who) : -1; setOpenRider(i >= 0 && !riderDone(rs[i], !rs[i].you) ? i : -1); };
+  const openAt = (rs: XpPartyRider[], who: XpPartyRider | undefined) => { const i = who ? rs.indexOf(who) : -1; setOpenRider(i >= 0 && !riderDone(rs[i], !rs[i].you, !sel || needsBike(sel)) ? i : -1); };
   const tickYou = (on: boolean) => {
     const me: XpPartyRider = { name: "", height: acctNow?.height ? String(acctNow.height) : "", type: "", you: true };
     const next = on ? (riders.length >= cap || riders.some((r) => r.you) ? riders : listOf([me, ...riders])) : riders.filter((r) => !r.you);
@@ -1310,7 +1310,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
               <div key={i} className={`bk-rider${qty > 1 ? " sx6-fold" : ""}`}>
                 {qty > 1 && (
                   <button type="button" className="bk-rider-h sx6-rider-h" aria-expanded={open} aria-controls={`bk-rb-${i}`} onClick={() => setOpenRider(open ? -1 : i)}>
-                    <span className="bk-num">{!open && riderDone(r, true) ? <Ic name="tick" size={12} /> : i + 1}</span>
+                    <span className="bk-num">{!open && riderDone(r, true, needsBike(sel)) ? <Ic name="tick" size={12} /> : i + 1}</span>
                     <span className="sx6-rider-s">{sum}</span>
                     <Ic name="go" size={16} className={`sx6-chev${open ? " on" : ""}`} />
                   </button>

@@ -44,6 +44,8 @@ export type MemoOptions<T> = {
    *  several things can keep the parts that failed. */
   read: (prev: T | null) => Promise<T | null>;
   keep?: Keep<T>;
+  /** How long a read that gave nothing (null, with no copy) is held before it is tried again; the ttl when not given. */
+  failTtl?: number;
   /** The clock, for tests. */
   now?: number;
   /** How long a caller with no copy waits for a read (WAIT_MS), for tests. */
@@ -62,7 +64,7 @@ export async function memo<T>(key: string, o: MemoOptions<T>): Promise<T | null>
   const s = store();
   let slot = s.get(key) as Slot<T> | undefined;
   if (!slot) s.set(key, (slot = { at: -Infinity, value: null, inflight: null, since: now }));
-  if (now - slot.at < o.ttl) return slot.value;
+  if (now - slot.at < (slot.value === null ? (o.failTtl ?? o.ttl) : o.ttl)) return slot.value;
   if (slot.inflight && now - slot.since > LOST_MS) slot.inflight = null; // lost: read afresh
   if (!slot.inflight) {
     const own = slot;

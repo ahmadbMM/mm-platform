@@ -35,11 +35,20 @@ export function parseGpx(xml: string): GpxTrack | null {
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
     const e = m[3] ? /<ele>\s*(-?\d+(?:\.\d+)?)\s*<\/ele>/.exec(m[3]) : null;
     points.push({ lat, lng, ele: e ? Number(e[1]) : null });
-    if (points.length >= MAX_POINTS) break;
   }
   if (points.length < 2) return null;
   const hasElevation = points.filter((p) => p.ele !== null).length >= 2;
-  return { points, distanceKm: Math.round(trackLength(points) * 100) / 100, climbM: hasElevation ? Math.round(climb(points)) : 0, hasElevation };
+  // the length and the climb are the whole track's (the 3 MB limit bounds the work); only the points kept for the
+  // profile are thinned, evenly, the last one always kept
+  const distanceKm = Math.round(trackLength(points) * 100) / 100, climbM = hasElevation ? Math.round(climb(points)) : 0;
+  return { points: thinned(points), distanceKm, climbM, hasElevation };
+}
+
+function thinned(points: GpxPoint[]): GpxPoint[] {
+  if (points.length <= MAX_POINTS) return points;
+  const out: GpxPoint[] = [], step = (points.length - 1) / (MAX_POINTS - 1);
+  for (let i = 0; i < MAX_POINTS; i++) out.push(points[Math.round(i * step)]);
+  return out;
 }
 
 const R = 6371.0088;
@@ -152,8 +161,8 @@ async function readGpx(href: string, fetchImpl: typeof fetch): Promise<GpxTrack 
 }
 
 /** The track behind a route's GPX link, kept for an hour per Worker instance; null when it cannot
- *  be read, is too big (3 MB), or holds no track. */
+ *  be read, is too big (3 MB), or holds no track - and then it is read again after a minute, not an hour. */
 export async function loadGpx(href: string, fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<GpxTrack | null> {
   if (!href) return null;
-  return memo<GpxTrack>(`gpx:${href}`, { ttl: 60 * 60_000, now, read: () => readGpx(href, fetchImpl) });
+  return memo<GpxTrack>(`gpx:${href}`, { ttl: 60 * 60_000, failTtl: 60_000, now, read: () => readGpx(href, fetchImpl) });
 }

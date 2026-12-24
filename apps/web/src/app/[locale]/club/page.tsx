@@ -26,6 +26,7 @@ import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
+import { sessionEnded } from "@/lib/booking-manage";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import { kindNames, sessionName, sessionGenders, type RideKind } from "@/lib/rides";
 import { genderBlock, genderChip, genderText, sessionGender } from "@/lib/session-gender";
@@ -76,7 +77,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   // the member's own bookings, read once for the Build-up plan, the first five rides and the recap
   const rowsP = acct && isMember ? readBookings(acct) : null;
   const bupP = acct && area?.ok && area.member
-    ? readBuildup(acct, riyadhClock(new Date()).slice(0, 10), sessionGender(acct.profile?.gender), (s) => !(bwin && notOpenYet(s.date, bwin, riyadhClock(new Date()), s.kind)), rowsP ?? undefined)
+    ? readBuildup(acct, riyadhClock(new Date()).slice(0, 10), sessionGender(acct.profile?.gender), (s) => !sessionEnded(s.date, s.times, riyadhClock(new Date())) && !(bwin && notOpenYet(s.date, bwin, riyadhClock(new Date()), s.kind)), rowsP ?? undefined)
     : null;
   // The Community tab's own cards (lib/hub-feed.ts; the booking app's member-hub.js): its one read (hub_feed), the
   // Mentorship programme (mentor_feed), the invitation's code (member_invite_code) and the first five rides (from the

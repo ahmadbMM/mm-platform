@@ -209,7 +209,7 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
   // one place per member: never a party, but for a party ride (_partyRide: a ticketed event's seats, the Farm House Night's
   // family, a Petromin night's guest), up to its cap, as the booking app and the database's _group_ride_cap allow
   if (s.community && !partyRide(s)) riders = riders.slice(0, 1);
-  if (riders.length > maxRiders(s, booked, cap, seatMax, groupMax)) return { ok: false, error: s.kind === "petromin" ? "group_cap" : "cap" };
+  if (riders.length > maxRiders(s, booked, cap, seatMax, groupMax)) return { ok: false, error: s.kind === "petromin" || s.kind === "wed" ? "group_cap" : "cap" };
   // a ride with groups (the Saturday ride's, the Friday Ride's two options since 2026-12-20) takes one of its own: the
   // database refuses a Friday booking without one (BAD_INPUT, ride_group), but on a one-ride Friday date (_one, 2026-12-21)
   if (hasRideGroups(s) && !rgOk(input.group, s)) return { ok: false, error: "invalid" };
