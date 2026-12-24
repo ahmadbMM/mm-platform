@@ -161,7 +161,9 @@ export default function RacesList({ list, w, rw, sports }: { list: ResultCard[];
       {onFin ? (
         !found ? <p className="rs-note" role="status">{tw.loading}</p>
           : found.bad ? <p className="rs-note" role="alert">{tw.errLoad}</p>
-            : foundRows.length === 0 ? <p className="rs-note" role="status">{rw.noFin}</p> : (
+            // the menus narrow only the 40 the search sent: when none of those is in the races kept but there were more,
+            // "no finisher" would be false, so it asks for more letters (full review 2026-12-24, web-components15-2)
+            : foundRows.length === 0 ? <p className="rs-note" role="status">{menuOn && found.more ? rw.typeMore : rw.noFin}</p> : (
               <>
                 <ul className="rs-list rs-hits">
                   {foundRows.map((h) => (

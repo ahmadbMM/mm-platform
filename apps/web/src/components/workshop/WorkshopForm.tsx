@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { cleanName, nameOk, namePartsOk, normalizePhone, rpc } from "@/lib/rpc-client";
 import { dayOptions, riyadhClock, timesFor } from "@/lib/workshop-days";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
@@ -126,12 +126,20 @@ export default function WorkshopForm(p: WorkshopFormProps) {
     ...(p.pickup ? [{ id: "pickup" as Lane, label: t.pickup, sub: p.pickupFee ? `+${money(p.pickupFee)} · ${t.pickupSub}` : t.pickupSub }] : []),
   ];
 
+  // the field a check stopped at (full review 2026-12-24, web-a11y-3): it is marked invalid, tied to the error line and
+  // takes the focus, as the newer forms do (LearnForm's bad()), so the keyboard and a screen reader land on what to fix
+  const errId = useId();
+  const [bad, setBad] = useState("");
+  const boxes = useRef<Record<string, HTMLElement | null>>({});
+  const fail = (field: string, text: string) => { setBad(field); setErr(text); boxes.current[field]?.focus(); };
+  const inv = (field: string) => ({ "aria-invalid": bad === field || undefined, "aria-describedby": bad === field ? errId : undefined });
+
   async function send() {
-    setErr("");
+    setErr(""); setBad("");
     const nm = cleanName(name), ph = normalizePhone(phone);
-    if (!nameOk(nm)) return setErr(t.errors.name);
-    if (!namePartsOk(nm)) return setErr(t.errors.name_short); // every part two letters or more: "Ali K" is not a name
-    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return setErr(t.errors.phone);
+    if (!nameOk(nm)) return fail("name", t.errors.name);
+    if (!namePartsOk(nm)) return fail("name", t.errors.name_short); // every part two letters or more: "Ali K" is not a name
+    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return fail("phone", t.errors.phone);
     if (!service) return setErr(t.errors.service);
     if (!day) return setErr(t.errors.day);
     // The day and time are checked against the clock now, not when the page was made.
@@ -139,7 +147,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
     if (clock !== now) setNow(clock);
     if (!dayOptions(clock, p.days, p.fridayClosed, p.times, p.closeHour).includes(day)) { setDay(""); setTime(""); return setErr(t.errors.date); }
     if (time && !timesFor(day, clock, p.times).includes(time)) { setTime(""); return setErr(t.errors.time); }
-    if (lane === "pickup" && !addr.trim()) return setErr(t.errors.pickup_address);
+    if (lane === "pickup" && !addr.trim()) return fail("addr", t.errors.pickup_address);
     setBusy(true);
     try {
       type Sent = { ok: boolean; ref?: string; error?: string; repeat?: boolean };
@@ -199,7 +207,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
               </button>
             ))}
           </div>
-          {lane === "pickup" && <input className="ws-input" value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.pickupAddr} aria-label={t.pickupAddr} maxLength={200} />}
+          {lane === "pickup" && <input className="ws-input" value={addr} onChange={(e) => setAddr(e.target.value)} ref={(el) => { boxes.current.addr = el; }} {...inv("addr")} placeholder={t.pickupAddr} aria-label={t.pickupAddr} maxLength={200} />}
         </>
       )}
 
@@ -263,8 +271,8 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       )}
 
       <div className="ws-fields">
-        <input className="ws-input" value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
-        <input className="ws-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
+        <input className="ws-input" value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} ref={(el) => { boxes.current.name = el; }} {...inv("name")} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
+        <input className="ws-input" value={phone} onChange={(e) => setPhone(e.target.value)} ref={(el) => { boxes.current.phone = el; }} {...inv("phone")} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
         <input className="ws-input" value={bike} onChange={(e) => setBike(e.target.value)} placeholder={t.bike} aria-label={t.bike} maxLength={80} />
         <textarea className="ws-input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t.notes} aria-label={t.notes} rows={3} maxLength={600} />
       </div>
@@ -279,7 +287,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       )}
       {codeErr && <p className="ws-err" role="alert">{codeErr}</p>}
       <div className="ws-total"><span>{t.total}</span><strong>{money(total)}</strong></div>
-      {err && <p className="ws-err" role="alert">{err}</p>}
+      {err && <p id={errId} className="ws-err" role="alert">{err}</p>}
       <button type="button" className="ws-btn ws-btn-green" onClick={send} disabled={busy}>{busy ? t.sending : t.send}</button>
     </div>
   );

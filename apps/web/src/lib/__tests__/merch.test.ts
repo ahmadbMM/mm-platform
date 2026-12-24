@@ -179,3 +179,29 @@ describe("the collection's words", () => {
     }
   });
 });
+
+describe("an order that takes no more, and an order kept across a sign-in (full review 2026-12-24)", () => {
+  it("refuses a line that would pass 10 of one colour and size, or a 21st line, and lets the rest in", async () => {
+    const { addRefused } = await import("../merch");
+    const cart: Parameters<typeof addLine>[0] = [{ item: "tee", color: "black", size: "M", qty: 8 }];
+    expect(addRefused(cart, { item: "tee", color: "black", size: "M", qty: 5 })).toBe("qty");
+    expect(addRefused(cart, { item: "tee", color: "black", size: "M", qty: 2 })).toBeNull();
+    expect(addRefused(cart, { item: "tee", color: "white", size: "M", qty: 10 })).toBeNull();
+    let many: typeof cart = [];
+    for (let i = 0; i < 20; i++) many = addLine(many, { item: `i${String.fromCharCode(97 + i)}x`, color: "black", size: "S", qty: 1 });
+    expect(many).toHaveLength(20);
+    expect(addRefused(many, { item: "tee", color: "black", size: "M", qty: 1 })).toBe("full");
+    expect(addRefused(many, { ...many[0], qty: 1 })).toBeNull();
+  });
+  it("reads a kept order back whole, with the same reference, and nothing from a text that is not one", async () => {
+    const { readDraft, newRef: mk } = await import("../merch");
+    const ref = mk(), proof = { url: "data:image/jpeg;base64,AAAA", kind: "image", name: "r.jpg" };
+    const d = readDraft(JSON.stringify({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "branch", ref, proof }));
+    expect(d).toEqual({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "branch", ref, proof });
+    expect(readDraft(JSON.stringify({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "moon", ref: "X", proof: { url: "javascript:1" } })))
+      .toEqual({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: null, ref: "", proof: null });
+    for (const bad of [null, "", "{", "[]", JSON.stringify({ lines: [] }), JSON.stringify({ lines: [{ item: "tee", color: "black", size: "M", qty: 11 }] }), JSON.stringify({ lines: [{ item: "tee", color: "pink", size: "M", qty: 1 }] })]) {
+      expect(readDraft(bad), String(bad)).toBeNull();
+    }
+  });
+});

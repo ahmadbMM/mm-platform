@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/locales";
 
 export type MerchWords = Record<
   | "title" | "kicker" | "lead" | "loadErr" | "retry" | "closed" | "tee" | "hoodie" | "front" | "back" | "colour" | "size" | "black" | "white"
-  | "soldOut" | "vat" | "memberLine" | "tierMember" | "tierEvent" | "fullWas" | "qty" | "less" | "more" | "add" | "added" | "pickSize"
+  | "soldOut" | "vat" | "memberLine" | "tierMember" | "tierEvent" | "fullWas" | "qty" | "less" | "more" | "add" | "added" | "maxQty" | "orderFull" | "pickSize"
   | "chart" | "chartSoon" | "order" | "empty" | "remove" | "total" | "pickup" | "pkKtri" | "pkBranch" | "pkJcc" | "pkSat"
   | "pay" | "payHow" | "beneficiary" | "bank" | "iban" | "accountNo" | "amount" | "copy" | "copied" | "note" | "refNote" | "proof" | "pick" | "change"
   | "send" | "sending" | "sentTitle" | "sent" | "signIn" | "signInWhy" | "mine" | "ref" | "stWait" | "stOk" | "stHanded" | "stNo" | "stCancelled"
@@ -46,6 +46,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "One more",
     add: "Add to order",
     added: "Added to your order.",
+    maxQty: "10 at most of one colour and size.",
+    orderFull: "This order is full. Send it, then start another.",
     pickSize: "Choose a size first.",
     chart: "Size chart",
     chartSoon: "Measurements are coming soon. Message us on WhatsApp if you need help choosing a size.",
@@ -139,6 +141,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "قطعة أخرى",
     add: "أضف إلى الطلب",
     added: "أُضيف إلى طلبك.",
+    maxQty: "10 قطع كحد أقصى من اللون والمقاس نفسيهما.",
+    orderFull: "اكتمل هذا الطلب. أرسله ثم ابدأ طلباً آخر.",
     pickSize: "اختر المقاس أولاً.",
     chart: "جدول المقاسات",
     chartSoon: "ستُضاف القياسات قريباً. راسلنا على WhatsApp إن احتجت مساعدة في اختيار المقاس.",
@@ -232,6 +236,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "Tambah satu",
     add: "Tambahkan ke pesanan",
     added: "Ditambahkan ke pesanan Anda.",
+    maxQty: "Maksimal 10 untuk satu warna dan ukuran.",
+    orderFull: "Pesanan ini sudah penuh. Kirim dulu, lalu buat pesanan lain.",
     pickSize: "Pilih ukuran terlebih dahulu.",
     chart: "Tabel ukuran",
     chartSoon: "Ukuran detail segera hadir. Kirim pesan WhatsApp kepada kami jika Anda butuh bantuan memilih ukuran.",
@@ -325,6 +331,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "Tambah satu",
     add: "Tambah ke tempahan",
     added: "Ditambah ke tempahan anda.",
+    maxQty: "Maksimum 10 bagi satu warna dan saiz.",
+    orderFull: "Tempahan ini sudah penuh. Hantar dahulu, kemudian mulakan yang lain.",
     pickSize: "Pilih saiz dahulu.",
     chart: "Carta saiz",
     chartSoon: "Ukuran akan ditambah tidak lama lagi. Hantar mesej WhatsApp kepada kami jika anda perlukan bantuan memilih saiz.",
@@ -418,6 +426,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "Eins mehr",
     add: "Zur Bestellung",
     added: "Zu deiner Bestellung hinzugefügt.",
+    maxQty: "Höchstens 10 pro Farbe und Größe.",
+    orderFull: "Diese Bestellung ist voll. Sende sie ab und beginne dann eine neue.",
     pickSize: "Wähl zuerst eine Größe.",
     chart: "Größentabelle",
     chartSoon: "Die Maße folgen in Kürze. Schreib uns auf WhatsApp, wenn du Hilfe bei der Größe brauchst.",
@@ -511,6 +521,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "Una más",
     add: "Añadir al pedido",
     added: "Añadido a tu pedido.",
+    maxQty: "10 como máximo de un mismo color y talla.",
+    orderFull: "Este pedido está completo. Envíalo y luego empieza otro.",
     pickSize: "Elige primero una talla.",
     chart: "Guía de tallas",
     chartSoon: "Pronto añadiremos las medidas. Escríbenos por WhatsApp si necesitas ayuda para elegir la talla.",
@@ -604,6 +616,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "Un de plus",
     add: "Ajouter à la commande",
     added: "Ajouté à votre commande.",
+    maxQty: "10 au maximum pour une même couleur et une même taille.",
+    orderFull: "Cette commande est complète. Envoyez-la, puis commencez-en une autre.",
     pickSize: "Choisissez d’abord une taille.",
     chart: "Guide des tailles",
     chartSoon: "Les mesures arrivent bientôt. Écrivez-nous sur WhatsApp si vous avez besoin d’aide pour choisir votre taille.",
@@ -697,6 +711,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "Um a mais",
     add: "Adicionar ao pedido",
     added: "Adicionado ao seu pedido.",
+    maxQty: "No máximo 10 da mesma cor e tamanho.",
+    orderFull: "Este pedido está cheio. Envie-o e depois comece outro.",
     pickSize: "Escolha um tamanho primeiro.",
     chart: "Tabela de tamanhos",
     chartSoon: "As medidas chegam em breve. Fale com a gente no WhatsApp se precisar de ajuda para escolher o tamanho.",
@@ -790,6 +806,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "Dagdagan ng isa",
     add: "Idagdag sa order",
     added: "Naidagdag sa order mo.",
+    maxQty: "Hanggang 10 lang sa iisang kulay at size.",
+    orderFull: "Puno na ang order na ito. I-send muna, saka gumawa ng bago.",
     pickSize: "Pumili muna ng size.",
     chart: "Size chart",
     chartSoon: "Malapit nang idagdag ang mga sukat. Mag-message sa amin sa WhatsApp kung kailangan mo ng tulong sa pagpili ng size.",
@@ -883,6 +901,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "На одну больше",
     add: "Добавить в заказ",
     added: "Добавлено в заказ.",
+    maxQty: "Не больше 10 штук одного цвета и размера.",
+    orderFull: "Этот заказ заполнен. Отправьте его и начните новый.",
     pickSize: "Сначала выберите размер.",
     chart: "Таблица размеров",
     chartSoon: "Мерки скоро появятся. Напишите нам в WhatsApp, если нужна помощь с размером.",
@@ -976,6 +996,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "ایک زیادہ",
     add: "آرڈر میں شامل کریں",
     added: "آپ کے آرڈر میں شامل ہو گیا۔",
+    maxQty: "ایک ہی رنگ اور سائز کے زیادہ سے زیادہ 10۔",
+    orderFull: "یہ آرڈر بھر گیا ہے۔ اسے بھیجیں، پھر نیا شروع کریں۔",
     pickSize: "پہلے سائز منتخب کریں۔",
     chart: "سائز چارٹ",
     chartSoon: "پیمائشیں جلد شامل کی جائیں گی۔ سائز چننے میں مدد چاہیے تو ہمیں WhatsApp پر پیغام بھیجیں۔",
@@ -1069,6 +1091,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "एक ज़्यादा",
     add: "ऑर्डर में जोड़ें",
     added: "आपके ऑर्डर में जुड़ गया।",
+    maxQty: "एक ही रंग और साइज़ के ज़्यादा से ज़्यादा 10।",
+    orderFull: "यह ऑर्डर भर गया है। इसे भेजें, फिर नया शुरू करें।",
     pickSize: "पहले साइज़ चुनें।",
     chart: "साइज़ चार्ट",
     chartSoon: "माप जल्द जोड़े जाएँगे। साइज़ चुनने में मदद चाहिए तो हमें WhatsApp पर मैसेज करें।",
@@ -1162,6 +1186,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "एउटा थप",
     add: "अर्डरमा थप्नुहोस्",
     added: "तपाईंको अर्डरमा थपियो।",
+    maxQty: "एउटै रङ र साइजको बढीमा 10 वटा।",
+    orderFull: "यो अर्डर भरियो। यसलाई पठाउनुहोस्, अनि नयाँ सुरु गर्नुहोस्।",
     pickSize: "पहिले साइज छान्नुहोस्।",
     chart: "साइज चार्ट",
     chartSoon: "नापहरू छिट्टै थपिनेछन्। साइज छान्न मद्दत चाहिए भने हामीलाई WhatsApp मा सन्देश पठाउनुहोस्।",
@@ -1255,6 +1281,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "একটি বেশি",
     add: "অর্ডারে যোগ করুন",
     added: "আপনার অর্ডারে যোগ হয়েছে।",
+    maxQty: "একই রং ও সাইজের সর্বোচ্চ 10টি।",
+    orderFull: "এই অর্ডারটি পূর্ণ হয়ে গেছে। এটি পাঠান, তারপর নতুন একটি শুরু করুন।",
     pickSize: "আগে একটি সাইজ বেছে নিন।",
     chart: "সাইজ চার্ট",
     chartSoon: "মাপগুলো শিগগিরই যোগ হবে। সাইজ বাছতে সাহায্য লাগলে আমাদের WhatsApp-এ মেসেজ করুন।",
@@ -1348,6 +1376,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "加一件",
     add: "加入订单",
     added: "已加入您的订单。",
+    maxQty: "同一颜色和尺码最多 10 件。",
+    orderFull: "此订单已满。请先提交，再开始新的订单。",
     pickSize: "请先选择尺码。",
     chart: "尺码表",
     chartSoon: "具体尺寸即将公布。如需帮助选择尺码，请通过 WhatsApp 联系我们。",
@@ -1441,6 +1471,8 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
     more: "1つ増やす",
     add: "注文に追加",
     added: "注文に追加しました。",
+    maxQty: "同じ色・サイズは10点までです。",
+    orderFull: "この注文はいっぱいです。送信してから、新しい注文を始めてください。",
     pickSize: "先にサイズを選んでください。",
     chart: "サイズ表",
     chartSoon: "寸法は近日公開予定です。サイズ選びでお困りの際はWhatsAppでご連絡ください。",
@@ -1511,3 +1543,11 @@ export const MERCH_WORDS: Record<Locale, MerchWords> = {
 };
 
 export const merchWords = (locale: string): MerchWords => MERCH_WORDS[locale as Locale] ?? MERCH_WORDS.en;
+
+/** The Home pop-up's own few words (components/merch/MerchPop.tsx), picked on the server: the pop-up is a client
+ *  component and must not carry this whole table to the browser (full review 2026-12-24, web-perf-11). */
+export type MerchPopWords = Pick<MerchWords, "hmKicker" | "hmText" | "hmGo" | "notNow" | "close">;
+export const merchPopWords = (locale: string): MerchPopWords => {
+  const w = merchWords(locale);
+  return { hmKicker: w.hmKicker, hmText: w.hmText, hmGo: w.hmGo, notNow: w.notNow, close: w.close };
+};

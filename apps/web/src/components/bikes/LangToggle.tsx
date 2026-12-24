@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { LOCALES } from "@/i18n/locales";
 import { LANG_COOKIE } from "@/i18n/routing";
+import { menuFocus, menuKeys } from "@/components/site/menu-keys";
 
 /**
  * A bare globe, as the handoff asks: no pill, no border, no label. It opens every language the
@@ -25,8 +26,10 @@ export default function LangToggle({ lang, label }: { lang: string; label: strin
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const globe = useRef<HTMLButtonElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
+    menuFocus(list.current); // the list is a menu: the keyboard starts on the language in use, and the arrows move (menu-keys.ts)
     // Escape closes the list and the keyboard goes back to the globe (it was on a language, now gone).
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); globe.current?.focus(); } };
     const away = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); };
@@ -65,7 +68,7 @@ export default function LangToggle({ lang, label }: { lang: string; label: strin
         </svg>
       </button>
       {open && (
-        <div className="bk-lang-menu" role="menu" aria-label={label}>
+        <div ref={list} className="bk-lang-menu" role="menu" aria-label={label} onKeyDown={menuKeys}>
           {LOCALES.map((l) => (
             <button key={l.code} type="button" role="menuitemradio" aria-checked={l.code === lang} onClick={() => pick(l.code)}>
               <bdi lang={l.html}>{l.name}</bdi>

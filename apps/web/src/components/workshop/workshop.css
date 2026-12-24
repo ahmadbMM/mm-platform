@@ -60,8 +60,9 @@ html:is([lang="ar"], [lang="ur"]) .ws-incl span { letter-spacing: 0; font-size: 
 .ws-part span:nth-of-type(1) { flex: 1; }
 .ws-part input { width: 18px; height: 18px; accent-color: #077a4b; appearance: auto; -webkit-appearance: checkbox; margin: 0; }
 .ws-fields { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-.ws-input { background: #fff; border: 1px solid rgba(0, 0, 0, .16); border-radius: 12px; padding: 12px 15px; color: #1a1919; font-size: 14px; outline: none; font-family: inherit; width: 100%; box-sizing: border-box; }
-.ws-input:focus { border-color: #077a4b; box-shadow: 0 0 0 3px rgba(7, 122, 75, .12); }
+.ws-input { background: #fff; border: 1px solid #7d857f; border-radius: 12px; padding: 12px 15px; color: #1a1919; font-size: 14px; outline: none; font-family: inherit; width: 100%; box-sizing: border-box; }
+.ws-input:focus { border-color: #077a4b; box-shadow: 0 0 0 1px #077a4b; }
+.ws-input[aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
 textarea.ws-input { resize: vertical; min-height: 76px; }
 /* 16px on phones (a phone on its side too: any touch screen), or iOS zooms the page when a field is tapped */
 @media (max-width: 599px), (pointer: coarse) { .ws-input { font-size: 16px; } }

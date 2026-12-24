@@ -1,5 +1,5 @@
 import "./survey.css";
-import { fillN, surveyWords } from "./Survey.words";
+import { fillN, surveyPopWords, surveyWords } from "./Survey.words";
 import SurveyPop, { SurveyMark } from "./SurveyPop";
 import { accentStyle, homeHref, tx, type SurveyHomeData } from "@/lib/survey";
 
@@ -34,7 +34,7 @@ export default function SurveyHome({ locale, data }: { locale: string; data: Sur
           )}
         </span>
       </a>
-      <SurveyPop locale={locale} data={data} />
+      <SurveyPop locale={locale} data={data} words={surveyPopWords(locale)} />
     </>
   );
 }

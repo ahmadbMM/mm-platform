@@ -56,10 +56,11 @@ html:is([lang="ar"], [lang="ur"]) .amb-eyebrow { letter-spacing: 0; font-size: 1
 .amb-lookup h2 { font-size: 24px; margin: 0 0 6px; }
 .amb-lookup > p { color: #57605a; font-size: 14.5px; margin: 0 0 16px; }
 .amb-lookup-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; }
-.amb-input { box-sizing: border-box; width: 100%; background: #fbf9f4; border: 1px solid rgba(0, 0, 0, .16); border-radius: 14px; padding: 14px 16px; font-size: 14.5px; outline: none; font-family: inherit; color: #1a1919; }
+.amb-input { box-sizing: border-box; width: 100%; background: #fbf9f4; border: 1px solid #7d857f; border-radius: 14px; padding: 14px 16px; font-size: 14.5px; outline: none; font-family: inherit; color: #1a1919; }
 /* 16px on phones and every touch screen, or iOS zooms the page when a field is tapped */
 @media (max-width: 760px), (pointer: coarse) { .amb-input { font-size: 16px; } }
-.amb-input:focus { border-color: #077a4b; }
+.amb-input:focus { border-color: #077a4b; box-shadow: 0 0 0 1px #077a4b; }
+.amb-input[aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
 .amb-btn { cursor: pointer; border: 0; border-radius: 999px; padding: 0 24px; min-height: 48px; font-weight: 800; font-size: 15px; font-family: inherit; }
 .amb-btn:disabled { opacity: .55; cursor: default; }
 .amb-btn-green { background: #077a4b; color: #fbf9f4; }

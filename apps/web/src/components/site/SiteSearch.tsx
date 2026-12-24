@@ -48,7 +48,8 @@ const snippet = (text: string, needle: string) => {
 };
 
 // back: the button that opened the search, which takes the focus again when it closes.
-export default function SiteSearch({ locale, hidden, onClose, back }: { locale: string; hidden: string[]; onClose: () => void; back?: RefObject<HTMLElement | null> }) {
+// labels: the names staff set for the header's sections (SiteNav's), so a page is listed and found under the name the header shows.
+export default function SiteSearch({ locale, hidden, labels = {}, onClose, back }: { locale: string; hidden: string[]; labels?: Record<string, string>; onClose: () => void; back?: RefObject<HTMLElement | null> }) {
   const tx = useL();
   const info = localeInfo(locale);
   const [q, setQ] = useState("");
@@ -68,7 +69,7 @@ export default function SiteSearch({ locale, hidden, onClose, back }: { locale: 
   }, [onClose]);
   const pages = [...NAV_LINKS, ...EXTRA].filter((p) => !hidden.includes(p.key));
   const needle = q.trim().toLowerCase();
-  const found = needle ? pages.filter((p) => `${p.en} ${p.ar} ${tx(p.en, p.ar)} ${WORDS[p.key] ?? ""}`.toLowerCase().includes(needle)) : pages;
+  const found = needle ? pages.filter((p) => `${labels[p.key] ?? ""} ${p.en} ${p.ar} ${tx(p.en, p.ar)} ${WORDS[p.key] ?? ""}`.toLowerCase().includes(needle)) : pages;
   const answers = needle.length > 1 ? items.filter((x) => `${x.title} ${x.text} ${x.words ?? ""}`.toLowerCase().includes(needle)).slice(0, MAX_ITEMS) : [];
   return (
     <div ref={box} className="mm-search" role="dialog" aria-modal="true" aria-label={tx("Search", "بحث")} dir={info.dir}>
@@ -80,7 +81,7 @@ export default function SiteSearch({ locale, hidden, onClose, back }: { locale: 
         </div>
         <div className="mm-search-list">
           {found.length === 0 && answers.length === 0 ? <p>{tx("Nothing found.", "لا نتائج.")}</p> : found.map((p) => (
-            <a key={p.key} href={p.href} onClick={onClose}>{tx(p.en, p.ar)}<ArrowIcon size={16} /></a>
+            <a key={p.key} href={p.href} onClick={onClose}>{labels[p.key] || tx(p.en, p.ar)}<ArrowIcon size={16} /></a>
           ))}
           {answers.length > 0 && (
             <>

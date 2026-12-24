@@ -24,6 +24,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-site p { line-height: 1.85; }
 .mm-site :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2.5px solid #077a4b; outline-offset: 3px; }
 .mm-site :is(.hm-top, .hm-story, .hm-split, .hm-quiz-result, .mm-foot, .mm-ann, .mm-nav-sheet, .hm-lightbox) :is(a, button, [tabindex]:not([tabindex="-1"])):focus-visible { outline-color: #03ff89; }
 .mm-skip { position: absolute; inset-inline-start: 12px; top: -48px; z-index: 100; background: #077a4b; color: #fbf9f4; padding: 10px 14px; border-radius: 8px; font-weight: 700; }
+.mm-site a.mm-skip { color: #fbf9f4; } /* .mm-site a { color: inherit } outranks the one class above */
 .mm-skip:focus { top: 8px; }
 
 /* ── Header ── */
@@ -102,7 +103,8 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-ann-msg > span { grid-area: 1 / 1; }
 .mm-ann-msg > .mm-ann-off { visibility: hidden; }
 /* On a phone the message wraps beside its link (it was cut to one line with an ellipsis, the owner's words lost). */
-@media (max-width: 760px) { .mm-ann { font-size: 11.5px; gap: 12px; padding: 6px 12px; flex-wrap: nowrap; align-items: center; } .mm-ann-msg { text-align: start; line-height: 1.35; } }
+/* on a phone the round button keeps its 24px look and is pressed over 40px; the text is 12px at the least */
+@media (max-width: 760px) { .mm-ann { font-size: 12px; gap: 12px; padding: 6px 12px; flex-wrap: nowrap; align-items: center; } .mm-ann-msg { text-align: start; line-height: 1.35; } .mm-ann-pause { position: relative; } .mm-ann-pause::before { content: ""; position: absolute; inset: -8px; } }
 
 /* ── Staff preview bar ── */
 .mm-preview-bar { position: fixed; bottom: 16px; left: 12px; right: 12px; width: fit-content; margin-inline: auto; z-index: 90; display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px;

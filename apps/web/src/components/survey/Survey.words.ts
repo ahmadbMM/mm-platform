@@ -836,5 +836,14 @@ export const SURVEY_WORDS: Record<Locale, SurveyWords> = {
 
 export const surveyWords = (locale: string): SurveyWords => SURVEY_WORDS[locale as Locale] ?? SURVEY_WORDS.en;
 
+/** The pop-up's own few words (SurveyPop.tsx), picked on the server - or fetched with this file only when a pop-up is
+ *  due (SurveyBooked.tsx): the pop-up is a client component and must not carry this whole table to the browser
+ *  (full review 2026-12-24, web-perf-11). */
+export type SurveyPopWords = Pick<SurveyWords, "cardTitle" | "close" | "popText" | "meta" | "cont" | "start" | "later">;
+export const surveyPopWords = (locale: string): SurveyPopWords => {
+  const w = surveyWords(locale);
+  return { cardTitle: w.cardTitle, close: w.close, popText: w.popText, meta: w.meta, cont: w.cont, start: w.start, later: w.later };
+};
+
 /** A text with its {0} and {1} filled in. */
 export const fillN = (t: string, a: string | number, b: string | number = "") => t.replace("{0}", String(a)).replace("{1}", String(b));

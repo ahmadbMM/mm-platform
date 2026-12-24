@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cleanName, nameOk, namePartsOk, normalizePhone, rpc } from "@/lib/rpc-client";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "./AmbassadorApply.text";
@@ -22,13 +22,21 @@ export default function AmbassadorApply(p: Props) {
   const doneBox = useRef<HTMLDivElement>(null);
   useEffect(() => { if (done) doneBox.current?.focus(); }, [done]);
 
+  // the field a check stopped at (full review 2026-12-24, web-a11y-3): it is marked invalid, tied to the error line and
+  // takes the focus, as the newer forms do (LearnForm's bad()), so the keyboard and a screen reader land on what to fix
+  const errId = useId();
+  const [bad, setBad] = useState("");
+  const boxes = useRef<Record<string, HTMLElement | null>>({});
+  const fail = (field: string, text: string) => { setBad(field); setErr(text); boxes.current[field]?.focus(); };
+  const inv = (field: string) => ({ "aria-invalid": bad === field || undefined, "aria-describedby": bad === field ? errId : undefined });
+
   async function send() {
     if (busy) return;
-    setErr("");
+    setErr(""); setBad("");
     const nm = cleanName(name), ph = normalizePhone(phone);
-    if (!nameOk(nm)) return setErr(t.errors.name);
-    if (!namePartsOk(nm)) return setErr(t.errors.name_short); // every part two letters or more: "Ali K" is not a name
-    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return setErr(t.errors.phone);
+    if (!nameOk(nm)) return fail("name", t.errors.name);
+    if (!namePartsOk(nm)) return fail("name", t.errors.name_short); // every part two letters or more: "Ali K" is not a name
+    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return fail("phone", t.errors.phone);
     setBusy(true);
     try {
       const r = await rpc<{ ok: boolean; status?: string; repeat?: boolean; error?: string }>("ambassador_apply", {
@@ -51,12 +59,12 @@ export default function AmbassadorApply(p: Props) {
       ) : (
         <>
           <div className="amb-fields">
-            <input className="amb-input" value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―−]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
-            <input className="amb-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
+            <input className="amb-input" value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―−]/g, " "))} ref={(el) => { boxes.current.name = el; }} {...inv("name")} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
+            <input className="amb-input" value={phone} onChange={(e) => setPhone(e.target.value)} ref={(el) => { boxes.current.phone = el; }} {...inv("phone")} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
             <input className="amb-input amb-wide" value={insta} onChange={(e) => setInsta(e.target.value)} placeholder={t.insta} aria-label={t.insta} dir="ltr" maxLength={60} />
             <textarea className="amb-input amb-wide" value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t.why} aria-label={t.why} rows={3} maxLength={1000} />
           </div>
-          {err && <p className="amb-err" role="alert">{err}</p>}
+          {err && <p id={errId} className="amb-err" role="alert">{err}</p>}
           <button type="button" className="amb-btn amb-btn-green amb-full" onClick={send} disabled={busy}>{busy ? t.sending : p.button}</button>
           <p className="amb-apply-note">{p.note}</p>
         </>

@@ -194,6 +194,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
   const [note, setNote] = useState<Note | null>(null);
   const [pick, setPick] = useState<{ i: number; legs: string[] } | null>(null);
   const [pg, setPg] = useState<Page | null>(null);
+  const [again, setAgain] = useState(0); // "Try again" after a first page that did not come: the same page is asked once more
   const claiming = useRef(false);
   const typed = useDeferredValue(q.trim());
   const query = big ? qRested : typed;
@@ -258,7 +259,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
     let live = true;
     void askPage(bigKey, 0).then((a) => { if (live) setPg({ key: bigKey, rows: a ? a.rows : [], total: a ? a.total : 0, busy: false, bad: !a }); });
     return () => { live = false; };
-  }, [bigKey, askPage]);
+  }, [bigKey, askPage, again]);
   const page = pg && pg.key === bigKey ? pg : null;
 
   const listed = useMemo<ShownRow[]>(() => {
@@ -407,7 +408,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
       {([[lo, rw.from], [hi, rw.to]] as const).map(([key, name]) => (
         <label key={key} className="rs-rg">
           <span>{name}</span>
-          <input type="text" inputMode="numeric" dir="ltr" value={flt[key]} placeholder={eg} maxLength={9} autoComplete="off"
+          <input type="text" dir="ltr" value={flt[key]} placeholder={eg} maxLength={9} autoComplete="off"
             aria-invalid={!!flt[key].trim() && clockIn(flt[key]) === null} onChange={(e) => typeFlt({ [key]: e.target.value })} />
         </label>
       ))}
@@ -557,7 +558,12 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         )}
         {!query && <Numbers st={st} w={w} />}
 
-        {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? <p className="rs-note" role="alert">{w.errLoad}</p> : (
+        {loading ? <p className="rs-note" role="status">{w.loading}</p> : failed ? (
+          <>
+            <p className="rs-note" role="alert">{w.errLoad}</p>
+            <button type="button" className="rs-more" onClick={() => { setPg(null); setAgain((n) => n + 1); }}>{w.retry}</button>
+          </>
+        ) : (
           <p className="rs-count" aria-live="polite">{shown.length === 0 && query ? w.noMatch : ""}</p>
         )}
 
@@ -583,6 +589,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
               allLegs={allLegs} w={w} locale={locale} uid={uid} claimUi={claimUi} cmpUi={cmpUi} />
           </div>
         )}
+        {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{w.errLoad}</p>}
         {more && !loading && (
           <button type="button" className="rs-more" disabled={moreBusy} onClick={showMore}>{moreBusy ? w.loading : w.more}</button>
         )}

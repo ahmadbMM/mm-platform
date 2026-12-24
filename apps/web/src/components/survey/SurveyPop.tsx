@@ -3,8 +3,8 @@
 import "@/components/account/rating.css";
 import "./survey.css";
 import { useEffect, useRef, useState } from "react";
-import { fillN, surveyWords } from "./Survey.words";
-import { markPopShown, popShown } from "@/lib/pop-once";
+import type { SurveyPopWords } from "./Survey.words";
+import { markPopShown, onOtherGate, popShown, releasePage } from "@/lib/pop-once";
 import { accentStyle, homeHref, popDue, popKey, readPopMark, tx, type Mark, type SurveyHomeData } from "@/lib/survey";
 
 // The featured survey's pop-up (the user, 2026-12-07: "show a skippable pop up the first time it shows"): centred, once
@@ -20,6 +20,8 @@ import { accentStyle, homeHref, popDue, popKey, readPopMark, tx, type Mark, type
 // booked screen for a survey whose pop-up waits for a booking (pop_when after_booking; SurveyBooked.tsx). On Home it also
 // tells the database, once a page, that the account saw the card (seen).
 // A browser with storage switched off never sees it (it could not be kept to once).
+// A gate that comes up after it (they mount after their own loads) takes its place: it closes without a skip told.
+// `words`: its few words, picked by the server (Survey.words.ts surveyPopWords), so the table of every language stays there.
 
 /** The drawn mark of a survey: a speech bubble with two ticked lines. */
 export const SurveyMark = ({ size }: { size: number }) => (
@@ -34,7 +36,7 @@ const mark = (survey: number, what: Mark) => {
 // the collection's pop-up looks every 600 ms and goes first; this one looks a little later
 const LOOK_MS = 900, TRIES = 40;
 
-export default function SurveyPop({ locale, data, when = "home" }: { locale: string; data: SurveyHomeData; when?: "home" | "booked" }) {
+export default function SurveyPop({ locale, data, when = "home", words }: { locale: string; data: SurveyHomeData; when?: "home" | "booked"; words: SurveyPopWords }) {
   const [open, setOpen] = useState(false);
   const { id, who, signedIn, state, popup, popWhen, popAgainDays, popN, popAt } = data;
   const live = state === "new" || state === "partial";
@@ -65,14 +67,13 @@ export default function SurveyPop({ locale, data, when = "home" }: { locale: str
   }, [id, who, signedIn, live, popup, popWhen, popAgainDays, popN, popAt, when]);
   if (!open) return null;
   const skip = () => { setOpen(false); if (signedIn) mark(id, "skip"); };
-  return <Pop locale={locale} data={data} onSkip={skip} />;
+  return <Pop locale={locale} data={data} w={words} onSkip={skip} onGate={() => setOpen(false)} />;
 }
 
-function Pop({ locale, data, onSkip }: { locale: string; data: SurveyHomeData; onSkip: () => void }) {
-  const w = surveyWords(locale);
+function Pop({ locale, data, w, onSkip, onGate }: { locale: string; data: SurveyHomeData; w: SurveyPopWords; onSkip: () => void; onGate: () => void }) {
   const box = useRef<HTMLDivElement>(null);
-  const close = useRef(onSkip);
-  useEffect(() => { close.current = onSkip; });
+  const close = useRef(onSkip), gate = useRef(onGate);
+  useEffect(() => { close.current = onSkip; gate.current = onGate; });
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -88,11 +89,12 @@ function Pop({ locale, data, onSkip }: { locale: string; data: SurveyHomeData; o
     el.querySelector<HTMLElement>(".svh-pop-go")?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close.current(); };
     document.addEventListener("keydown", onKey);
+    const own = el.closest(".rg-gate");
+    const stop = onOtherGate(own, () => gate.current());
     return () => {
+      stop();
       document.removeEventListener("keydown", onKey);
-      for (const sib of made) sib.removeAttribute("inert");
-      document.documentElement.classList.remove("rg-lock");
-      back?.focus({ preventScroll: true });
+      if (releasePage(own, made)) back?.focus({ preventScroll: true });
     };
   }, []);
   const title = tx(data.pop.title, locale) || tx(data.card.title, locale) || tx(data.title, locale, w.cardTitle);
@@ -105,7 +107,7 @@ function Pop({ locale, data, onSkip }: { locale: string; data: SurveyHomeData; o
         <span className="svh-pop-pic"><SurveyMark size={44} /></span>
         <h2 id="svh-pop-h" className="rg-title" dir="auto">{title}</h2>
         <p id="svh-pop-s" className="svh-pop-p" dir="auto">{tx(data.pop.text, locale, w.popText)}</p>
-        <p className="svh-pop-m">{fillN(w.meta, data.n, data.min)}</p>
+        <p className="svh-pop-m">{w.meta.replace("{0}", String(data.n)).replace("{1}", String(data.min))}</p>
         <div className="svh-pop-acts">
           <a className="rr-send fx-gate-go svh-pop-go" href={homeHref(data)}>{data.state === "partial" ? w.cont : w.start}</a>
           <button type="button" className="rg-out" onClick={onSkip}>{w.later}</button>

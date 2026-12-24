@@ -8,6 +8,7 @@ import { learnFrame } from "@/lib/learn-page";
 import { bookingLink } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import ClaimCard from "./ClaimCard";
+import { claimWords } from "./ClaimCard.words";
 
 // micromobility.sa/?claim=<token> (app/[locale]/page.tsx): the waitlist claim card in the frame the
 // Learn to ride sign-up uses - on its own, with the logo, the language and the Privacy Notice, while
@@ -22,7 +23,7 @@ export default async function ClaimPage({ locale, token }: { locale: string; tok
   const site = resolvePage(siteSchema, content, L);
   let mine = bookingLink(navFrom(site).booking, locale);
   try { const u = new URL(navFrom(site).booking); u.searchParams.set("tab", "bookings"); mine = bookingLink(u.toString(), locale); } catch { /* the plain link */ }
-  const page = <><ClaimCard token={token} locale={locale} mine={mine} /><NoticeDialog id={NOTICE} locale={locale} /></>;
+  const page = <><ClaimCard token={token} locale={locale} mine={mine} words={claimWords(locale)} /><NoticeDialog id={NOTICE} locale={locale} /></>;
   if (learnFrame(content, previewing) === "alone") return <LearnAlone locale={locale} company={site.legal.company} notice={NOTICE}>{page}</LearnAlone>;
   return <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>{page}</PageShell>;
 }

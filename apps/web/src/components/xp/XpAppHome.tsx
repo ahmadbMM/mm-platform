@@ -3,6 +3,7 @@ import { Sar } from "@/components/booking/Sar";
 import { Ic } from "@/components/experiences/BookIcons";
 import { KindIcon } from "@/components/experiences/KindArt";
 import MerchPop from "@/components/merch/MerchPop";
+import { merchPopWords } from "@/components/merch/Merch.words";
 import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
 import T100Home from "@/components/t100/T100Home";
 import { intlOf } from "@/i18n/locales";
@@ -216,7 +217,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
           </div>
         )}
       </div>
-      {extras.merch?.look.show.popup && <MerchPop locale={locale} who={extras.merch.who} look={extras.merch.look} />}
+      {extras.merch?.look.show.popup && <MerchPop locale={locale} who={extras.merch.who} look={extras.merch.look} words={merchPopWords(locale)} />}
       {fy && (
         <section className="xh-fy" aria-labelledby="xh-fy-h">
           <h2 className="xh-h" id="xh-fy-h">{w.fy}</h2>

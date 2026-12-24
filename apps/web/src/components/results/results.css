@@ -305,6 +305,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rsa-you { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 16px 18px; background: #fff; border: 1px dashed rgba(7, 122, 75, .45); border-radius: 16px; }
 .rsa-you p { margin: 4px 0 0; color: #4a4843; font-size: 14px; }
 .rsa-go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #077a4b; color: #fbf9f4; font-weight: 700; text-decoration: none; }
+.mm-site a.rsa-go { color: #fbf9f4; } /* .mm-site a { color: inherit } outranks the one class above */
 .rsa-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .rsa-note { margin: 0; color: #57605a; font-size: 14px; }
 .rsa-link { color: #077a4b; font-weight: 700; }

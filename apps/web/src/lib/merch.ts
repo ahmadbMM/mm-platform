@@ -317,6 +317,35 @@ export function addLine(cart: CartLine[], l: CartLine): CartLine[] {
 export const setQty = (cart: CartLine[], i: number, qty: number): CartLine[] =>
   qty < 1 ? cart.filter((_, j) => j !== i) : cart.map((x, j) => (j === i ? { ...x, qty: Math.min(MAX_QTY, qty) } : x));
 
+/** Whether `l` can go into the cart whole: "qty" when its line would pass 10, "full" when it would be a 21st line, else null
+ *  (addLine would add a part or nothing, and the card must not say "Added"; full review 2026-12-24, web-components14-1). */
+export function addRefused(cart: CartLine[], l: CartLine): "qty" | "full" | null {
+  const at = cart.find((x) => same(x, l));
+  if (at) return at.qty + l.qty > MAX_QTY ? "qty" : null;
+  return cart.length >= MAX_LINES ? "full" : l.qty > MAX_QTY ? "qty" : null;
+}
+
+// The order being put together, kept in this tab while the rider signs in again (their sign-in ran out at Send): the
+// lines, the place, the reference already written in the transfer's note and the receipt, taken back once on return.
+export const DRAFT_KEY = "mm.merch.draft";
+export type Draft = { lines: CartLine[]; pickup: Pickup | null; ref: string; proof: { url: string; kind: "image" | "pdf"; name: string } | null };
+/** The kept order as the tab's storage holds it; null when there is none or it cannot be one. */
+export function readDraft(text: string | null | undefined): Draft | null {
+  let b: Record<string, unknown> | null = null;
+  try { b = obj(JSON.parse(text || "null")); } catch { return null; }
+  if (!b || !Array.isArray(b.lines) || !b.lines.length || b.lines.length > MAX_LINES) return null;
+  const lines: CartLine[] = [];
+  for (const x of b.lines) {
+    const l = obj(x);
+    if (!l || typeof l.item !== "string" || !ITEM_ID.test(l.item) || !isColor(l.color) || !isSize(l.size)) return null;
+    if (typeof l.qty !== "number" || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > MAX_QTY) return null;
+    lines.push({ item: l.item, color: l.color, size: l.size, qty: l.qty });
+  }
+  const pr = obj(b.proof), kind = pr ? proofKind(pr.url) : null;
+  const proof = pr && kind && typeof pr.url === "string" ? { url: pr.url, kind, name: typeof pr.name === "string" ? pr.name.slice(-NAME_MAX) : "" } : null;
+  return { lines, pickup: isPickup(b.pickup) ? b.pickup : null, ref: proposedRef(b.ref) ?? "", proof };
+}
+
 /** The cart's total at the rider's own prices (what the database will charge, as far as the page knows). */
 export function cartTotal(cart: CartLine[], items: MerchItem[]): number {
   const t = cart.reduce((s, l) => s + (priceOf(items.find((x) => x.id === l.item) ?? ({ full: 0, unit: null } as MerchItem)) * l.qty), 0);
