@@ -21,7 +21,16 @@ export function radioKey(e: KeyboardEvent<HTMLElement>, rtl: boolean): HTMLEleme
   if (!all.length) return null;
   const i = all.indexOf(from);
   const n = all.length;
-  const to = k === "Home" ? 0 : k === "End" ? n - 1 : next ? (i + 1) % n : (i - 1 + n) % n;
+  // from an option that cannot be chosen (still focusable: clicked, or the tab stop before it shut) the place is its own
+  // in the whole group: next is the first option that may be chosen after it, previous the last one before it
+  let to: number;
+  if (k === "Home") to = 0;
+  else if (k === "End") to = n - 1;
+  else if (i >= 0) to = next ? (i + 1) % n : (i - 1 + n) % n;
+  else {
+    const after = all.findIndex((x) => !!(from.compareDocumentPosition(x) & 4)); // 4: x follows `from`
+    to = next ? (after < 0 ? 0 : after) : ((after < 0 ? n : after) - 1 + n) % n;
+  }
   e.preventDefault();
   all[to].focus();
   return all[to];

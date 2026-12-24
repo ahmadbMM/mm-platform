@@ -592,10 +592,14 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     ...(fewOf(r) ? { few: true as const } : r.status === "open" && fewAtOf(r.bike_slots) ? { fewAt: fewAtOf(r.bike_slots) } : {}),
     ...("spots" in r ? { spots: num(r.spots) } : {}),
     ...("addons" in r ? { addons: addonIds(r.addons) } : {}),
-    // each type's own places, where staff cap them, and its bikes out of service (the booking steps' Full on a type)
-    ...((tp) => (tp && !(community && r.needs_approval !== false) ? { typePlaces: tp, ...("out_bikes" in r ? { outBy: outByOf(r) } : {}) } : {}))(typePlacesOf(r.bike_slots)),
-    // a capped waitlist (bike_slots._wl), counted on the places as the booking app counts them; absent for none
-    ...((c) => (c != null ? { wlCap: c } : {}))(waitlistCap(r.bike_slots, (community && r.needs_approval !== false ? num(r.spots) || seats || 0 : seats || 0) || 12)),
+    // each type's own places, where staff cap them, and its bikes out of service (the booking steps' Full on a type):
+    // on the sessions the database caps them on (_type_full_guard: any but one whose needs_approval is true, a community
+    // ride or not - the National Day ride is saved so; the booking app's _capLeft); a community row that does not say
+    // is read as approved, as `approval` above reads it
+    ...((tp) => (tp && (r.needs_approval == null ? !community : r.needs_approval !== true) ? { typePlaces: tp, ...("out_bikes" in r ? { outBy: outByOf(r) } : {}) } : {}))(typePlacesOf(r.bike_slots)),
+    // a capped waitlist (bike_slots._wl), counted on the places the database counts it on (_wl_cap_guard, and the booking
+    // app's waitlistCap): spots, else capacity, for every session; absent for none
+    ...((c) => (c != null ? { wlCap: c } : {}))(waitlistCap(r.bike_slots, num(r.spots) || seats || 0)),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
     ...((h) => (h ? { host: h } : {}))(hostOf(r.bike_slots)),
     ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
@@ -927,21 +931,28 @@ async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, 
   const auto = sessions.filter((s) => s.approval && !s.full && !s.fbk && s.fewAt && (s.spots || s.capacity)).slice(0, 6);
   // a date that counts its bike types is read by type: the riders waiting for a full type take no place (2026-12-15)
   const wait = new Set<string>();
-  const [counts, autoCounts] = await Promise.all([
-    Promise.all(ask.map(async (s) => {
-      const own = s.kind === "petromin";
-      const c = s.typePlaces ? await typeCounts(fetchImpl, url, key, s.id, own) : null;
-      if (!c) return placesTaken(fetchImpl, url, key, s.id, own);
-      if (mainTypesFull(typeLeftOf(s, c), s.closedTypes)) wait.add(s.id);
-      return c.taken - waitingByType(s, c);
-    })),
+  // the other dates nobody approves that carry staff's number (the Wednesday ride, KAUST transport, a Friday ride, those
+  // past the first twelve): counted for Few spots left alone (at most 6 a read), never to say how many places are left
+  // (the booking app's _sessFew counts every live session with a capacity; full review 2026-12-24)
+  const fewOnly = sessions.filter((s) => !s.full && !s.fbk && !s.approval && !s.few && s.fewAt && s.capacity && !ask.includes(s)).slice(0, 6);
+  const taken = async (s: RideSession, mark: boolean) => {
+    const own = s.kind === "petromin";
+    const c = s.typePlaces ? await typeCounts(fetchImpl, url, key, s.id, own) : null;
+    if (!c) return placesTaken(fetchImpl, url, key, s.id, own);
+    if (mark && mainTypesFull(typeLeftOf(s, c), s.closedTypes)) wait.add(s.id);
+    return c.taken - waitingByType(s, c);
+  };
+  const [counts, autoCounts, fewCounts] = await Promise.all([
+    Promise.all(ask.map((s) => taken(s, true))),
     Promise.all(auto.map((s) => placesTaken(fetchImpl, url, key, s.id, s.kind === "petromin", true))),
+    Promise.all(fewOnly.map((s) => taken(s, false))),
   ]);
+  const fewLeft = new Map(fewOnly.map((s, i) => [s.id, fewCounts[i] == null ? null : Math.max(0, (s.capacity || 12) - (s.out ?? 0) - (fewCounts[i] as number))]));
   const left = new Map(ask.map((s, i) => [s.id, counts[i] == null ? null : Math.max(0, (s.capacity || 12) - (s.out ?? 0) - (counts[i] as number))]));
   const autoLeft = new Map(auto.map((s, i) => [s.id, autoCounts[i] == null ? null : Math.max(0, (s.spots || s.capacity || 12) - (autoCounts[i] as number))]));
   return sessions.map((s) => {
     const n = left.has(s.id) ? left.get(s.id) ?? null : null;
-    const now = s.approval ? autoLeft.get(s.id) ?? null : s.capacity ? n : null;
+    const now = s.approval ? autoLeft.get(s.id) ?? null : s.capacity ? n ?? fewLeft.get(s.id) ?? null : null;
     const few = !s.few && !!s.fewAt && now != null && now <= s.fewAt;
     return left.has(s.id) || few ? { ...s, ...(left.has(s.id) ? { left: n } : {}), ...(few ? { few: true as const } : {}), ...(wait.has(s.id) ? { wait: true as const } : {}) } : s;
   });
@@ -1012,7 +1023,11 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
       sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null))), fetchImpl, url, key);
     }
   }
-  return prices || sessions ? { prices: prices ?? [], sessions: sessions ?? [] } : null;
+  // the sessions never read here (a cold instance whose sessions read failed while the prices answered): nothing to
+  // keep, so the edge's last good copy stands in (lib/memo.ts) and is never replaced by a list of no dates, which every
+  // page and the edge's page cache then showed as "no sessions" (full review 2026-12-24)
+  if (!sessions) return null;
+  return { prices: prices ?? [], sessions };
 }
 
 /**

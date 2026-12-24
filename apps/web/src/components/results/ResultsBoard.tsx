@@ -808,18 +808,19 @@ type ClaimUi = {
 /** In an opened row, for a signed-in rider: theirs (on the account, or waiting), or "This is me" (a relay's legs first). */
 /** A leg's laps, under the leg in an opened row (2026-12-08): time, pace, a bar (longer is faster), the place on the lap. */
 function Laps({ row, contest, stats, leg, colour, w }: { row: RaceRow; contest: RaceContest | null | undefined; stats: ContestStats | null | undefined; leg: string; colour: string; w: ResultsWords }) {
-  const lines = lapLines(row, contest, stats, leg);
+  // the units in the page's language (full review 2026-12-24): each <bdi> takes its direction from its own words
+  const lines = lapLines(row, contest, stats, leg, w.paceKm);
   if (!lines.length) return null;
-  const len = lapsText(row.lp[leg].length, contest?.lpm[leg] ?? 0);
+  const len = lapsText(row.lp[leg].length, contest?.lpm[leg] ?? 0, { km: w.kmAt, m: w.mAt });
   return (
     <div className="rs-laps-w">
-      <p className="rs-laps-h">{w.laps}{len && <> · <bdi dir="ltr">{len}</bdi></>}</p>
+      <p className="rs-laps-h">{w.laps}{len && <> · <bdi>{len}</bdi></>}</p>
       <ol className="rs-laps">
         {lines.map((x) => (
           <li key={x.n} className="rs-lap">
             <span className="rs-lap-n">{w.lapN(x.n)}{x.fastest && <> <em className="rs-best">{w.fastLap}</em></>}</span>
             <span className="rs-lap-b" aria-hidden="true"><i style={{ inlineSize: `${(x.w * 100).toFixed(0)}%`, background: colour }} /></span>
-            {x.pace && <bdi className="rs-lap-p" dir="ltr">{x.pace}</bdi>}
+            {x.pace && <bdi className="rs-lap-p">{x.pace}</bdi>}
             <bdi className="rs-lap-t" dir="ltr">{x.time}</bdi>
             {x.place !== null && <span className="rs-lap-r">{w.overall} <bdi dir="ltr">{x.place}</bdi></span>}
           </li>

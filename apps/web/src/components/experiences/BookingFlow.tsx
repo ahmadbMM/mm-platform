@@ -1254,7 +1254,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     );
     const typeField = (r: XpPartyRider, i: number) => {
       if (ownQ(sel)) return ownField(r, i);
-      const tstop = tabStop(opts, (ty) => r.type === ty);
+      // never a type that says Full and cannot be picked (a Petromin night): the tab stop is one that may be chosen
+      const tstop = tabStop(opts, (ty) => r.type === ty, (ty) => r.type === ty || ty === "Own" || isFull(sel) || typeWaits(sel) || !typeTaken(withLeft(sel), riders, i, ty));
       return (
         <div className="bk-field" id={`bk-type-${i}`}>
           <span className="bk-label" id={`bk-type-l-${i}`}>{t.typePref}</span>

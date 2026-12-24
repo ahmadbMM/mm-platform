@@ -629,6 +629,7 @@ export function sortValue(row: RaceRow, k: string): number | string | null {
  *  turned round - and always for a kilometre mark, whose place is the race's place at that point. By a time or the pace:
  *  the list's count. By a name, a bib, a gender, an age group or a country: the row's own place in the contest. */
 export function placeAt(v: BoardView, row: RaceRow, n: number, total: number): number | null {
+  if (row.r === null && row.secs === null) return null; // DNF, DSQ: no place in any view (the booking app's _rsbPlace)
   const filtered = !!(v.g || v.ag || v.nat) || moreOn(v) > 0, asc = v.dir !== "desc", at = asc ? n + 1 : total - n;
   const sort = v.sort || "finish";
   if (sort === "finish") return v.nat ? at : v.ag ? row.ar ?? at : v.g ? row.gr ?? at : row.r;
@@ -657,7 +658,13 @@ export function viewRows(d: RaceDetail, v: BoardView, locale = "en"): ShownRow[]
       return (desc ? -c : c) || byPlace(a, b);
     });
   }
-  return rows.map((row, n) => ({ row, place: placeAt(v, row, n, rows.length) }));
+  // counted from the list's own number: the rows that have the sorted value alone, since those without it come last either
+  // way (turned round, the slowest with a time is the last of them, not of everyone); a row without it shows no count
+  const timed = sort === "t" || sort === "ct" || sort === "gt" || sort === "p";
+  if (sort === "finish" || !(timed || rows.some((r) => r.legs.some((l) => l.k === sort)))) return rows.map((row, n) => ({ row, place: placeAt(v, row, n, rows.length) }));
+  const has = rows.filter((r) => sortValue(r, sort) !== null).length;
+  if (!has) return rows.map((row, n) => ({ row, place: placeAt(v, row, n, rows.length) })); // nobody has it: the order of the places, counted
+  return rows.map((row, n) => ({ row, place: n < has ? placeAt(v, row, n, has) : timed || row.legs.some((l) => l.k === sort) ? null : placeAt(v, row, n, rows.length) }));
 }
 /** The time a row shows for a sort that is not the place: the finish, a leg's, the chip or the gun time ("" when it has
  *  none). */
@@ -739,7 +746,7 @@ export function contestStats(d: RaceDetail): Map<string, ContestStats> {
  *  among the contest's laps of the same number (never "of how many": no head counts; null with one), the fastest of the finisher's laps (when one
  *  alone is) and the bar's width (the fastest lap's seconds over this one's: 1 is the fastest). */
 export type LapLine = { n: number; time: string; secs: number; pace: string; place: number | null; fastest: boolean; w: number };
-export function lapLines(row: RaceRow, contest: RaceContest | null | undefined, stats: ContestStats | null | undefined, leg: string): LapLine[] {
+export function lapLines(row: RaceRow, contest: RaceContest | null | undefined, stats: ContestStats | null | undefined, leg: string, paceWord: (clock: string) => string = (c) => `${c} min/km`): LapLine[] {
   const laps = row.lp[leg];
   if (!laps || !laps.length) return [];
   const m = contest?.lpm[leg] ?? 0;
@@ -752,15 +759,16 @@ export function lapLines(row: RaceRow, contest: RaceContest | null | undefined, 
     const s = secs[j];
     if (s === null) return;
     const all = stats?.laps[leg]?.[j] ?? [];
-    out.push({ n: j + 1, time, secs: s, pace: m ? `${clockText(Math.round((s * 1000) / m))} min/km` : "", place: all.length > 1 ? 1 + all.filter((x) => x < s).length : null,
+    out.push({ n: j + 1, time, secs: s, pace: m ? paceWord(clockText(Math.round((s * 1000) / m))) : "", place: all.length > 1 ? 1 + all.filter((x) => x < s).length : null,
       fastest: j === fast, w: min && s ? Math.round((min / s) * 100) / 100 : 0 });
   });
   return out;
 }
-/** "5 × 320 m", "3 × 1.2 km": a leg's laps and their length ("" without a length). */
-export function lapsText(count: number, metres: number): string {
+/** "5 × 320 m", "3 × 1.2 km": a leg's laps and their length ("" without a length), the units as the page's language
+ *  writes them (`u`; English without). */
+export function lapsText(count: number, metres: number, u: { km: (n: number | string) => string; m: (n: number | string) => string } = { km: (n) => `${n} km`, m: (n) => `${n} m` }): string {
   if (!metres) return "";
-  return `${count} × ${metres >= 1000 ? `${+(metres / 1000).toFixed(2)} km` : `${metres} m`}`;
+  return `${count} × ${metres >= 1000 ? u.km(+(metres / 1000).toFixed(2)) : u.m(metres)}`;
 }
 /** The rounded average of some seconds; null for none. */
 export function average(xs: number[]): number | null {
@@ -931,19 +939,23 @@ export type PersonalBest = { time: string; secs: number; event: string; rid: num
 /** Personal bests, per distance: the best finish among the account's own races (not a relay's team time) and the best of
  *  each leg (a relay's own legs counted), from the linked results only; each with its event. */
 export function personalBests(items: MyResult[], locale: string): { name: string; fin: PersonalBest | null; legs: { k: string; best: PersonalBest }[] }[] {
-  const G = new Map<string, { fin: PersonalBest | null; legs: Map<string, PersonalBest> }>();
+  // grouped by the distance's English name (the Arabic only where it has no other), so one distance is one group on an
+  // Arabic page too when only some of its contests carry an Arabic name; shown by the page's name, an Arabic one first
+  const G = new Map<string, { name: string; fin: PersonalBest | null; legs: Map<string, PersonalBest> }>();
   for (const x of items) {
     if (x.status !== "linked") continue;
     const name = distanceOf(x.contest, locale), ev = pick(locale, x.result.event, x.result.eventAr);
-    const g = G.get(name) ?? { fin: null, legs: new Map() };
-    G.set(name, g);
+    const en = distanceOf(x.contest, "en"), key = (en || name).trim().toLowerCase();
+    const g = G.get(key) ?? { name, fin: null, legs: new Map() };
+    G.set(key, g);
+    if (name !== en) g.name = name; // this contest names the distance in the page's own language
     if (!x.contest.team && x.rowData.secs !== null && (!g.fin || x.rowData.secs < g.fin.secs)) g.fin = { time: x.rowData.t, secs: x.rowData.secs, event: ev, rid: x.result.id };
     for (const l of myLegs(x)) {
       const b = g.legs.get(l.k);
       if (l.secs !== null && (!b || l.secs < b.secs)) g.legs.set(l.k, { time: l.time, secs: l.secs, event: ev, rid: x.result.id });
     }
   }
-  return [...G].map(([name, g]) => ({ name, fin: g.fin, legs: [...g.legs].map(([k, best]) => ({ k, best })).sort((a, b) => legAt([], a.k) - legAt([], b.k)) }))
+  return [...G.values()].map((g) => ({ name: g.name, fin: g.fin, legs: [...g.legs].map(([k, best]) => ({ k, best })).sort((a, b) => legAt([], a.k) - legAt([], b.k)) }))
     .filter((x) => x.fin || x.legs.length);
 }
 

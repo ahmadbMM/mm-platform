@@ -9,7 +9,7 @@ import { FRI_GROUP_KM } from "./fri";
 import type { BadgeReq } from "./badge-request";
 
 /** What the record needs of a session: its kind, and whether it costs nothing (_isFreeRide). */
-export type RecordSession = { kind: RideKind; freeRide: boolean; approval?: boolean; groupKm?: { beg: number; int: number }; friGroupKm?: { f60: number; f80: number }; km?: number;
+export type RecordSession = { kind: RideKind; freeRide: boolean; approval?: boolean; groupKm?: { beg: number; int: number }; friGroupKm?: { f60: number; f80: number }; one?: boolean; km?: number;
   /** The route it followed (sessions.route_slug; My records' Routes ridden, lib/my-records.ts), null for none; absent when not read. */
   route?: string | null };
 /** A night on a bike (lib/bike-kinds.ts BIKE_KINDS): the only nights Your rides and the ride badges count
@@ -387,10 +387,11 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     const x = ses(r.sessionId); if (!x || !BIKE_KINDS.has(x.kind)) continue;
     const g = x.groupKm ?? { beg: 20, int: 40 };
     // a Friday Ride is its option's distance (2026-12-20: 60 km or 80 km, the ride's own), one booked before the options
-    // the one distance staff gave it
+    // the one distance staff gave it, else the first option's as the booking app counts it (_rideKm: a booking with no
+    // option on a date that has them); a one-ride date (2026-12-21) its one distance alone
     const f = x.friGroupKm ?? FRI_GROUP_KM;
     const v = x.kind === "saturday" ? (r.rideGroup === "int" ? g.int : g.beg)
-      : x.kind === "fri" && (r.rideGroup === "f60" || r.rideGroup === "f80") ? f[r.rideGroup] : (x.km ?? 0);
+      : x.kind === "fri" && !x.one ? (r.rideGroup === "f60" || r.rideGroup === "f80" ? f[r.rideGroup] : x.km && x.km > 0 ? x.km : f.f60) : (x.km ?? 0);
     if (v > 0) kmN.set(r.sessionId, Math.max(kmN.get(r.sessionId) ?? 0, v));
   }
   const km = Math.max(0, ...kmN.values());
@@ -457,7 +458,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     { s: "slipstream", on: comm >= 5, p: P(comm, 5) }, { s: "paceline", on: comm >= 10, p: P(comm, 10) },
     { s: "peloton", on: comm >= 25, p: P(comm, 25) }, { s: "grand_tour", on: comm >= 50, p: P(comm, 50) }, { s: "hall_of_fame", on: comm >= 100, p: P(comm, 100) },
     // the longest Saturday social ride ridden: 20 / 40 / 70 / 100 km (2026-10-16)
-    ...[20, 40, 70, 100].map((n) => ({ s: `km${n}`, on: km >= n, p: P(km, n) })),
+    ...[20, 40, 70, 100].map((n) => ({ s: `km${n}`, on: km >= n, p: P(Math.floor(km), n) })),
     { s: "works_team", on: corp >= 3, p: P(corp, 3) },
     // gv: a level staff gave stays among the given ones
     ...([["marshal", 1], ["senior_marshal", 10], ["chief_marshal", 25], ["clerk_of_course", 50], ["race_director", 100]] as const)

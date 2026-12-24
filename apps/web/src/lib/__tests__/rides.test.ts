@@ -275,7 +275,9 @@ describe("loadRides", () => {
     expect(f.mock.calls.filter((c) => String(c[0]).includes("/rpc/list_sessions?"))).toHaveLength(2);
     resetRides();
     const b = await loadRides(paged(true) as unknown as typeof fetch, at);
-    expect(b?.sessions).toEqual([]); // the prices alone: a half list never stands for the whole
+    // a half list never stands for the whole, and on an instance with no copy the prices alone are not kept (and written
+    // to the edge) as a whole copy with no dates: nothing read, so the edge's last good copy stands in (full review 2026-12-24)
+    expect(b).toBeNull();
   });
 
   it("counts the places left on an open night nobody approves, as a number only", async () => {

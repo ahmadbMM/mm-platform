@@ -149,6 +149,12 @@ function background(p: Promise<unknown>): void {
   }
 }
 
+/** The copy under `key` while it is fresh (read within `ttl`), without starting a read; null otherwise. */
+export function peek<T>(key: string, ttl: number, now: number = Date.now()): T | null {
+  const slot = store().get(key) as Slot<T> | undefined;
+  return slot && now - slot.at < ttl ? slot.value : null;
+}
+
 /** Tests only: forget every copy whose key starts with `prefix` (all of them, with none). */
 export function resetMemo(prefix = ""): void {
   const s = store();

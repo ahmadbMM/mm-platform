@@ -181,13 +181,15 @@ export function liveSession(r: Row, today: string): LiveSession | null {
     id: S(r.id), date: S(r.session_date), kind, community, members: community && r.open_to_all !== true, free, approval,
     // an event's seat, and the Tee Painting Workshop's place (2026-11-23), at the session's own price
     seat: kind === "event" || kind === "paint" ? (free ? 0 : Number.isFinite(price) && price > 0 ? price : 0) : null,
-    capacity: places, wlCap: waitlistCap(r.bike_slots, places), addons: addonIds(r.addons),
+    // the waitlist's cap on the database's own base (_wl_cap_guard: spots, else capacity, for every session)
+    capacity: places, wlCap: waitlistCap(r.bike_slots, spots || cap), addons: addonIds(r.addons),
     full: r.status === "full", open: (r.status === "open" || r.status === "full") && S(r.session_date) >= today, day: S(r.day),
     gender: sessionGender(r.gender_only), // men only, women only or mixed (null; the owner, 2026-10-27)
     // the bike types staff closed on it (2026-11-03): read fresh, so a type closed since the page was drawn is refused here
     closedTypes: Array.isArray(r.closed_types) ? r.closed_types.filter((x): x is string => typeof x === "string") : [],
-    // each type's own places and its bikes out, where the session counts them (never on a ride staff approve)
-    ...((tp) => (tp && !approval ? { typePlaces: tp, outBy: outByOf(r) } : {}))(typePlacesOf(r.bike_slots)),
+    // each type's own places and its bikes out, where the database counts them (_type_full_guard: never on a session
+    // whose needs_approval is true, a community ride or not)
+    ...((tp) => (tp && !approval && r.needs_approval !== true ? { typePlaces: tp, outBy: outByOf(r) } : {}))(typePlacesOf(r.bike_slots)),
     // a Friday Ride date that is one ride (bike_slots._one, 2026-12-21): no option to pick, booked with no ride group
     ...(isOneRide(kind, r.bike_slots) ? { one: true as const } : {}),
   };
