@@ -8,7 +8,8 @@ import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/sat-selfci {booking, code, lat, lng, acc}: self check-in on a Saturday ride's ticket (TicketCard,
 // TicketSelfCheckIn; the booking app's _sr3mGo, 2026-12-13), through customer_sat_selfci (rentals migration 20261213220000)
-// with the account cookie's id and token, the poster's code the camera read and the phone's position. The database decides
+// with the account cookie's id and token, and the poster's code the camera read or the phone's position (either one is
+// enough since rentals migration 20261224235000; both may come). The database decides
 // everything (the booking is the account's, a Saturday ride on, an active Community member, an approved place not checked in,
 // the window, the code, the distance) and writes nothing when it refuses. Answers {ok: true, at}, or {ok: false, error}
 // with the database's word (denied, booking, member, place, window with f and t, code, point, location, far), "invalid"

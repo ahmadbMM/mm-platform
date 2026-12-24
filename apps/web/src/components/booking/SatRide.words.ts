@@ -1,5 +1,5 @@
 // The Saturday ride's ticket, round three (TicketCard, TicketSelfCheckIn; lib/sat-selfci.ts; the booking app's sr3, 2026-12-13)
-// in every language the site speaks: self check-in's button (checkIn), the pop-up's title (scanT), what it says while it
+// in every language the site speaks: self check-in's button (checkIn), its two ways (byLoc, byCam; 2026-12-24), the camera's name (scanT), what it says while it
 // works or when it stops (noCam, badQr, loc, noLoc, done, win with the window's two times, far, no, conn), its Done and
 // Close; the ride called off (cancelled) or moved ("Ride moved to {0}", moved) and the route's map link (routeMap). The ten
 // languages the booking app speaks take its own words word for word (sr3mCheckIn, sr3mScanT, sr3mNoCam, sr3mBadQr, sr3mLoc,
@@ -9,14 +9,14 @@
 import type { Locale } from "@/i18n/locales";
 
 export type SatRideWords = {
-  checkIn: string; scanT: string; noCam: string; badQr: string; loc: string; noLoc: string; done: string;
+  checkIn: string; byLoc: string; byCam: string; scanT: string; noCam: string; badQr: string; loc: string; noLoc: string; done: string;
   win: string; far: string; no: string; conn: string; doneBtn: string; close: string;
   cancelled: string; moved: string; routeMap: string;
 };
 
 export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
   en: {
-    checkIn: "Check in", scanT: "Scan the check-in code",
+    checkIn: "Check in", byLoc: "Use my location", byCam: "Scan the QR code", scanT: "Scan the check-in code",
     noCam: "The camera could not open. Please see the staff at the table.",
     badQr: "This is not the check-in code.", loc: "Checking your location…",
     noLoc: "Without your location we can’t check you in here. Please see the staff at the table.",
@@ -28,7 +28,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Ride cancelled", moved: "Ride moved to {0}", routeMap: "Route map",
   },
   ar: {
-    checkIn: "تسجيل الحضور", scanT: "امسح رمز تسجيل الحضور",
+    checkIn: "تسجيل الحضور", byLoc: "استخدام موقعي", byCam: "مسح رمز QR", scanT: "امسح رمز تسجيل الحضور",
     noCam: "تعذّر فتح الكاميرا. يرجى مراجعة فريق العمل عند الطاولة.",
     badQr: "هذا ليس رمز تسجيل الحضور.", loc: "جارٍ التحقق من موقعك…",
     noLoc: "لا يمكننا تسجيل حضورك هنا دون موقعك. يرجى مراجعة فريق العمل عند الطاولة.",
@@ -40,7 +40,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "أُلغيت الجولة", moved: "نُقلت الجولة إلى {0}", routeMap: "خريطة المسار",
   },
   id: {
-    checkIn: "Check-in", scanT: "Pindai kode check-in",
+    checkIn: "Check-in", byLoc: "Gunakan lokasi saya", byCam: "Pindai kode QR", scanT: "Pindai kode check-in",
     noCam: "Kamera tidak dapat dibuka. Silakan temui staf di meja.",
     badQr: "Ini bukan kode check-in.", loc: "Memeriksa lokasi Anda…",
     noLoc: "Tanpa lokasi Anda, kami tidak dapat melakukan check-in Anda di sini. Silakan temui staf di meja.",
@@ -52,7 +52,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Sesi bersepeda dibatalkan", moved: "Sesi bersepeda dipindahkan ke {0}", routeMap: "Peta rute",
   },
   ms: {
-    checkIn: "Daftar masuk", scanT: "Imbas kod daftar masuk",
+    checkIn: "Daftar masuk", byLoc: "Guna lokasi saya", byCam: "Imbas kod QR", scanT: "Imbas kod daftar masuk",
     noCam: "Kamera tidak dapat dibuka. Sila jumpa kakitangan di meja.",
     badQr: "Ini bukan kod daftar masuk.", loc: "Menyemak lokasi anda…",
     noLoc: "Tanpa lokasi anda, kami tidak dapat mendaftar masuk anda di sini. Sila jumpa kakitangan di meja.",
@@ -64,7 +64,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Kayuhan dibatalkan", moved: "Kayuhan dipindahkan ke {0}", routeMap: "Peta laluan",
   },
   de: {
-    checkIn: "Einchecken", scanT: "Check-in-Code scannen",
+    checkIn: "Einchecken", byLoc: "Meinen Standort verwenden", byCam: "QR-Code scannen", scanT: "Check-in-Code scannen",
     noCam: "Die Kamera konnte nicht geöffnet werden. Bitte wende dich an das Team am Tisch.",
     badQr: "Das ist nicht der Check-in-Code.", loc: "Dein Standort wird geprüft …",
     noLoc: "Ohne deinen Standort können wir dich hier nicht einchecken. Bitte wende dich an das Team am Tisch.",
@@ -76,7 +76,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Fahrt abgesagt", moved: "Fahrt verschoben auf {0}", routeMap: "Streckenkarte",
   },
   es: {
-    checkIn: "Registrarme", scanT: "Escanea el código de registro",
+    checkIn: "Registrarme", byLoc: "Usar mi ubicación", byCam: "Escanear el código QR", scanT: "Escanea el código de registro",
     noCam: "No se pudo abrir la cámara. Acude al equipo en la mesa.",
     badQr: "Este no es el código de registro.", loc: "Comprobando tu ubicación…",
     noLoc: "Sin tu ubicación no podemos registrarte aquí. Acude al equipo en la mesa.",
@@ -88,7 +88,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Salida cancelada", moved: "Salida movida al {0}", routeMap: "Mapa de la ruta",
   },
   fr: {
-    checkIn: "S’enregistrer", scanT: "Scannez le code d’enregistrement",
+    checkIn: "S’enregistrer", byLoc: "Utiliser ma position", byCam: "Scanner le code QR", scanT: "Scannez le code d’enregistrement",
     noCam: "La caméra n’a pas pu s’ouvrir. Adressez-vous à l’équipe à la table.",
     badQr: "Ce n’est pas le code d’enregistrement.", loc: "Vérification de votre position…",
     noLoc: "Sans votre position, nous ne pouvons pas vous enregistrer ici. Adressez-vous à l’équipe à la table.",
@@ -100,7 +100,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Sortie annulée", moved: "Sortie déplacée au {0}", routeMap: "Carte du parcours",
   },
   pt: {
-    checkIn: "Fazer check-in", scanT: "Leia o código de check-in",
+    checkIn: "Fazer check-in", byLoc: "Usar a minha localização", byCam: "Ler o código QR", scanT: "Leia o código de check-in",
     noCam: "Não foi possível abrir a câmera. Procure a equipe na mesa.",
     badQr: "Este não é o código de check-in.", loc: "Verificando sua localização…",
     noLoc: "Sem a sua localização não podemos fazer seu check-in aqui. Procure a equipe na mesa.",
@@ -112,7 +112,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Passeio cancelado", moved: "Passeio movido para {0}", routeMap: "Mapa do percurso",
   },
   tl: {
-    checkIn: "Mag-check in", scanT: "I-scan ang check-in code",
+    checkIn: "Mag-check in", byLoc: "Gamitin ang lokasyon ko", byCam: "I-scan ang QR code", scanT: "I-scan ang check-in code",
     noCam: "Hindi mabuksan ang camera. Lumapit sa staff sa mesa.",
     badQr: "Hindi ito ang check-in code.", loc: "Sinusuri ang iyong lokasyon…",
     noLoc: "Kung wala ang iyong lokasyon, hindi ka namin ma-check in dito. Lumapit sa staff sa mesa.",
@@ -124,7 +124,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Kinansela ang ride", moved: "Inilipat ang ride sa {0}", routeMap: "Mapa ng ruta",
   },
   ru: {
-    checkIn: "Отметиться", scanT: "Отсканируйте код для отметки",
+    checkIn: "Отметиться", byLoc: "Использовать моё местоположение", byCam: "Сканировать QR-код", scanT: "Отсканируйте код для отметки",
     noCam: "Не удалось открыть камеру. Пожалуйста, подойдите к сотрудникам у стола.",
     badQr: "Это не код для отметки.", loc: "Проверяем ваше местоположение…",
     noLoc: "Без вашего местоположения мы не можем отметить вас здесь. Пожалуйста, подойдите к сотрудникам у стола.",
@@ -136,7 +136,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "Заезд отменён", moved: "Заезд перенесён на {0}", routeMap: "Карта маршрута",
   },
   ur: {
-    checkIn: "چیک اِن کریں", scanT: "چیک اِن کوڈ اسکین کریں",
+    checkIn: "چیک اِن کریں", byLoc: "میری لوکیشن استعمال کریں", byCam: "QR کوڈ اسکین کریں", scanT: "چیک اِن کوڈ اسکین کریں",
     noCam: "کیمرا نہیں کھل سکا۔ براہِ کرم میز پر عملے سے ملیں۔",
     badQr: "یہ چیک اِن کوڈ نہیں ہے۔", loc: "آپ کا مقام چیک کیا جا رہا ہے…",
     noLoc: "آپ کے مقام کے بغیر ہم یہاں آپ کا چیک اِن نہیں کر سکتے۔ براہِ کرم میز پر عملے سے ملیں۔",
@@ -148,7 +148,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "سواری منسوخ", moved: "سواری {0} پر منتقل", routeMap: "راستے کا نقشہ",
   },
   hi: {
-    checkIn: "चेक इन करें", scanT: "चेक-इन कोड स्कैन करें",
+    checkIn: "चेक इन करें", byLoc: "मेरी लोकेशन का उपयोग करें", byCam: "QR कोड स्कैन करें", scanT: "चेक-इन कोड स्कैन करें",
     noCam: "कैमरा नहीं खुल सका। कृपया टेबल पर स्टाफ़ से मिलें।",
     badQr: "यह चेक-इन कोड नहीं है।", loc: "आपकी लोकेशन जाँची जा रही है…",
     noLoc: "आपकी लोकेशन के बिना हम यहाँ आपका चेक इन नहीं कर सकते। कृपया टेबल पर स्टाफ़ से मिलें।",
@@ -160,7 +160,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "सवारी रद्द", moved: "सवारी {0} पर खिसकी", routeMap: "रास्ते का नक्शा",
   },
   ne: {
-    checkIn: "चेक इन गर्नुहोस्", scanT: "चेक-इन कोड स्क्यान गर्नुहोस्",
+    checkIn: "चेक इन गर्नुहोस्", byLoc: "मेरो स्थान प्रयोग गर्नुहोस्", byCam: "QR कोड स्क्यान गर्नुहोस्", scanT: "चेक-इन कोड स्क्यान गर्नुहोस्",
     noCam: "क्यामेरा खुल्न सकेन। कृपया टेबलमा कर्मचारीलाई भेट्नुहोस्।",
     badQr: "यो चेक-इन कोड होइन।", loc: "तपाईंको स्थान जाँच गर्दै…",
     noLoc: "तपाईंको स्थान बिना हामी यहाँ तपाईंलाई चेक इन गर्न सक्दैनौं। कृपया टेबलमा कर्मचारीलाई भेट्नुहोस्।",
@@ -172,7 +172,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "सवारी रद्द", moved: "सवारी {0} मा सारियो", routeMap: "बाटोको नक्सा",
   },
   bn: {
-    checkIn: "চেক ইন করুন", scanT: "চেক-ইন কোড স্ক্যান করুন",
+    checkIn: "চেক ইন করুন", byLoc: "আমার অবস্থান ব্যবহার করুন", byCam: "QR কোড স্ক্যান করুন", scanT: "চেক-ইন কোড স্ক্যান করুন",
     noCam: "ক্যামেরা খোলা যায়নি। অনুগ্রহ করে টেবিলে কর্মীদের সাথে দেখা করুন।",
     badQr: "এটি চেক-ইন কোড নয়।", loc: "আপনার অবস্থান যাচাই করা হচ্ছে…",
     noLoc: "আপনার অবস্থান ছাড়া আমরা এখানে আপনাকে চেক ইন করতে পারি না। অনুগ্রহ করে টেবিলে কর্মীদের সাথে দেখা করুন।",
@@ -184,7 +184,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "রাইড বাতিল", moved: "রাইড {0} তারিখে সরানো হয়েছে", routeMap: "রুটের মানচিত্র",
   },
   zh: {
-    checkIn: "签到", scanT: "扫描签到码",
+    checkIn: "签到", byLoc: "使用我的位置", byCam: "扫描二维码", scanT: "扫描签到码",
     noCam: "无法打开相机。请到签到桌找工作人员。",
     badQr: "这不是签到码。", loc: "正在确认您的位置…",
     noLoc: "没有您的位置，我们无法在此为您签到。请到签到桌找工作人员。",
@@ -196,7 +196,7 @@ export const SAT_RIDE_WORDS: Record<Locale, SatRideWords> = {
     cancelled: "骑行已取消", moved: "骑行已改至 {0}", routeMap: "路线地图",
   },
   ja: {
-    checkIn: "チェックイン", scanT: "チェックインコードを読み取る",
+    checkIn: "チェックイン", byLoc: "現在地を使う", byCam: "QRコードをスキャン", scanT: "チェックインコードを読み取る",
     noCam: "カメラを起動できませんでした。テーブルのスタッフにお声がけください。",
     badQr: "これはチェックインコードではありません。", loc: "現在地を確認しています…",
     noLoc: "現在地がわからないため、ここではチェックインできません。テーブルのスタッフにお声がけください。",
