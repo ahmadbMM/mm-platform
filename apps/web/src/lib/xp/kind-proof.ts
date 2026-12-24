@@ -54,7 +54,7 @@ export type XpQuote = { text: string; when: string };
  *  belong there. */
 const ABOUT: Partial<Record<RideKind, TmAbout>> = {
   saturday: "saturday", wed: "saturday", fri: "saturday", jcc: "session", petromin: "session", snd96: "session",
-  event: "event", runher: "event", vlap: "event", arena: "event", defe5k: "event", ktri: "event",
+  event: "event", runher: "event", vlap: "event", arena: "event", defe5k: "event", rm10k: "event", ktri: "event",
 };
 /** The longest a quote may be: a short one, as the owner picked. */
 export const XP_QUOTE_MAX = 220;

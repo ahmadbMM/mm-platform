@@ -50,10 +50,10 @@ const KEY = /^[a-z_]{1,24}$/;
  *  is asked it without the bike question, as the pool, the workshop and an event are (noBike). */
 export const formOf = (kind: string | null | undefined): RatingForm => (kind === "saturday" ? "social" : "rental");
 /** Run for Her is a run, not a ride (the owner, 2026-10-17; the booking app's _rgRun), and so is the DEFE 5KM
- *  Run (2026-10-18, its _isRun): never the bike question, and the page says run. Its session id ('<date>-rh',
- *  '<date>-df') answers when the session itself did not load. */
+ *  Run (2026-10-18, its _isRun) and the Riyadh Marathon Build Up Race (2026-12-24): never the bike question, and the page says run. Its session id ('<date>-rh',
+ *  '<date>-df', '<date>-rm') answers when the session itself did not load. */
 export const isRun = (kind: string | null | undefined, sessionId?: string | null): boolean =>
-  kind === "runher" || kind === "defe5k" || /^\d{4}-\d\d-\d\d-(rh|df)(-|$)/.test(sessionId ?? "");
+  kind === "runher" || kind === "defe5k" || kind === "rm10k" || /^\d{4}-\d\d-\d\d-(rh|df|rm)(-|$)/.test(sessionId ?? "");
 /** What the rating calls the night (the owner, 2026-10-18: nothing about cycling on a session without a
  *  bike): a run is a run (isRun), the pool, the workshop, an event and Victory Lap a session (lib/bike-kinds.ts
  *  isNonBike, by the session's kind or else its id), every bike kind a ride. */

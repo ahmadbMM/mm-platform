@@ -131,7 +131,7 @@ export type XpBuildInput = {
   names: Record<RideKind, string>;
   enNames: Record<RideKind, string>;
   /** The venues' names in the page's language, and the circuit's map link. */
-  venue: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string };
+  venue: { meetingPoint: string; venueCircuit: string; venueJyc: string; venueGymnation?: string; venueProm?: string };
   circuitMap: string;
 };
 

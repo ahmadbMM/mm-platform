@@ -38,6 +38,7 @@ import { FRI_NAME, friName } from "@/content/fri-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { paintBadge } from "@/content/paint-words";
+import { buBadge } from "@/content/rm10k-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -452,7 +453,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       ...(allBadges.some((x) => x.slug === "blood_visitor") ? { blood_visitor: bloodWords(tx).visitorBadge } : {}),
       ...(allBadges.some((x) => x.slug === "farmhouse_night" && x.on) ? { farmhouse_night: farmBadge(tx) } : {}),
       // the Tee Painting Workshop's too (content/paint-words.ts, 2026-11-24): for community members' eyes alone
-      ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}) } };
+      ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}),
+      // the Riyadh Marathon Build Up Race's too (content/rm10k-words.ts, 2026-12-24)
+      ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}) } };
     const dur = { h: ticketText.durH, hm: ticketText.durHM, m: ticketText.durM };
     if (p === "badges") return (allBadges.length > 0 || helper) && (
       <section className="ac-sec" aria-label={recordText.badges}>

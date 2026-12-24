@@ -46,6 +46,7 @@
 .xh .ev-snd96 { --kb: #03301c; --ko: #fff; --k-art: var(--art2-snd); --k-tint: #e3f4eb; --k-ink: #007841; }
 .xh .ev-runher { --kb: #c2416e; --ko: #fff; --k-art: var(--art2-run); --k-tint: #fbe9f0; --k-ink: #b23b64; }
 .xh .ev-vlap { --kb: #0d0d0d; --ko: #fff; --k-art: var(--art2-vl); --k-tint: #eee; --k-ink: #0d0d0d; --k-lean: -9deg; }
+.xh .ev-rm10k { --kb: #b3200f; --ko: #fff; --k-art: var(--art2-rmb); --k-tint: #fff1d6; --k-ink: #bd4500; }
 .xh .ev-defe5k { --kb: #fbeaf2; --ko: #4a1230; --k-art: var(--art2-defe); --k-tint: #fbeaf2; --k-ink: #a22b63; }
 .xh .ev-ktri { --kb: #f8fafc; --ko: #0b2f57; --k-art: var(--art2-ktri); --k-tint: #e6f0fb; --k-ink: #1565b4; }
 .xh .ev-t100r { --kb: #02162d; --ko: #fff; --k-art: var(--art2-race); --k-tint: #e6fffa; --k-ink: #02162d; }

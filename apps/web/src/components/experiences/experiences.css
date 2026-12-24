@@ -398,6 +398,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-logo.xs-defe-logo img { height: 40px; width: auto; }
 .xs-defe-cause { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: #a22b63; }
 .xs .xs-info.ev-defe5k .xs-info-facts a { color: #a22b63; }
+.xs .xs-info.ev-rm10k .xs-info-facts a { color: #bd4500; } /* the Riyadh Marathon Build Up Race: the race's orange (2026-12-24) */
 /* Yoga (2026-11-12, the booking app's flow head .yg-flow-*): its summary wears the mark, its name in Marcellus clay and who
    leads it in sage; its button and its Details' link and button in clay */
 .xs-logo.xs-yoga-logo img { height: 36px; width: auto; }
@@ -560,6 +561,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-runher { --k-tint:var(--k-run-tint); --k-ink:var(--k-run-ink); --k-art:var(--art2-run); --k-motif:var(--motif2-run); --kb:#C2416E; --ko:#FFFFFF; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-vlap { --k-tint:var(--k-vl-tint); --k-ink:var(--k-vl-ink); --k-art:var(--art2-vl); --k-motif:var(--motif2-vl); --kb:#0D0D0D; --ko:#FFFFFF; --k-tr:uppercase; --k-fst:italic; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-defe5k { --k-tint:var(--k-defe-tint); --k-ink:var(--k-defe-ink); --k-art:var(--art2-defe); --k-motif:var(--motif2-defe); --kb:#FBEAF2; --ko:#4A1230; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-rm10k { --k-tint:var(--k-rmb-tint); --k-ink:var(--k-rmb-ink); --k-art:var(--art2-rmb); --k-motif:var(--motif2-rmb); --kb:#B3200F; --ko:#FFFFFF; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktri { --k-tint:var(--k-ktri-tint); --k-ink:var(--k-ktri-ink); --k-art:var(--art2-ktri); --k-motif:var(--motif2-ktri); --kb:#F8FAFC; --ko:#0B2F57; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-jcc { --k-tint:var(--k-jcc-tint); --k-ink:var(--k-jcc-ink); --k-art:var(--art2-jcc); --k-motif:var(--motif2-jcc); --kb:#0B1B3F; --ko:#FFFFFF; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-t100r { --k-tint:var(--k-race-tint); --k-ink:var(--k-race-ink); --k-art:var(--art2-race); --k-motif:var(--motif2-race); --kb:#02162D; --ko:#FFFFFF; --k-tr:uppercase; }

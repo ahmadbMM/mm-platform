@@ -40,6 +40,7 @@ import type { T100Words } from "@/content/t100-words";
 import { KTRI_MARK, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceOpts, type TriTeam } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
 import { genderChip } from "@/lib/session-gender";
+import { BU_MAP_URL, BU_RACE_URL, buRegText } from "@/lib/rm10k";
 import { DEFE_RACE_URL, raceRegAsked, rowCodes, type CodeKind, addonLines, addonsCost, lockerText, type TicketLocker, type OwnLocker, bookingRef, ticketTypeShown, bfIn, breakfastFor, cdLine, codeReady, qrTone, countdownMoments, dayWord, fmtClock, icsFor, icsPlace, kmText, meetsAt, partnerPlace, meetHeld, queueNumbers, revealWhen, spotHeld, ticketLook, wlCollectTime, ticketStages, venueOf, venueText, type AddonItem, type Cue, type TicketRoute, type TicketRow, type TicketSession, satNumOk, BOOTH_APPLE, BOOTH_DIR, todayCode, lockerChip } from "@/lib/tickets";
 import { TickIcon } from "@/components/site/Icons";
 import { Sar, sarText } from "./Sar";
@@ -322,8 +323,8 @@ const TK_MARK: Partial<Record<RideKind, { src: string; cls: string }>> = {
   farm: { src: FARM_MARK, cls: "farm" }, paint: { src: "/site/tk/paint-mark.svg", cls: "paint" },
 };
 // The white tickets told apart (the booking app's TK_KMARK, bk9 #7): the kind's drawn mark beside the logo, in its band's colour.
-type KMarkKind = "saturday" | "wed" | "fri" | "event" | "workshop" | "defe5k";
-const KMARK_OF: Partial<Record<RideKind, KMarkKind>> = { saturday: "saturday", wed: "wed", fri: "fri", event: "event", workshop: "workshop", defe5k: "defe5k" };
+type KMarkKind = "saturday" | "wed" | "fri" | "event" | "workshop" | "defe5k"; // the Riyadh Marathon Build Up Race wears the runner too (the booking app's TK_KMARK rm10k: 'run')
+const KMARK_OF: Partial<Record<RideKind, KMarkKind>> = { saturday: "saturday", wed: "wed", fri: "fri", event: "event", workshop: "workshop", defe5k: "defe5k", rm10k: "defe5k" };
 const KMARK: Record<KMarkKind, React.ReactNode> = {
   saturday: <><circle cx="5.9" cy="15.6" r="3.9" /><circle cx="18.1" cy="15.6" r="3.9" /><path d="M5.9 15.6L9.4 8.7l2.3 6.9zM9.4 8.7h6.4l-4.1 6.9M15.8 8.7l2.3 6.9M9.4 8.7L8.9 6.6M7.5 6.6h3M15.8 8.7l-.7-2.5h2.7" /></>,
   wed: <><circle cx="9" cy="8.6" r="3.1" /><path d="M3.4 19.4c.6-3.2 2.8-5 5.6-5s5 1.8 5.6 5M15.2 5.9a3 3 0 0 1 0 5.6M17.6 14.6c1.7.6 2.8 2.2 3.1 4.8" /></>,
@@ -382,7 +383,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const big = (num.length <= 4 ? (num.length <= 3 ? "big n3" : "big") : num.length <= 9 ? "mid" : "small") + (!hideNum && num.length <= 10 ? ` nw nw${Math.max(3, num.length)}` : "");
   // a session that did not load reads by its id: a kind without a bike never shows bike words (2026-10-18)
   const bikes = s ? s.bikes : !isNonBike(null, primary.sessionId);
-  const run = s?.kind === "runher" || s?.kind === "defe5k"; // Run for Her, the DEFE 5KM Run: a runner's number, a distance, cancel only
+  const bu = s?.kind === "rm10k"; // the Riyadh Marathon Build Up Race: a run's ticket in the race's orange, the race pack and the race question (2026-12-24)
+  const run = s?.kind === "runher" || s?.kind === "defe5k" || bu; // Run for Her, the DEFE 5KM Run: a runner's number, a distance, cancel only
   const defe = s?.kind === "defe5k";
   const vlap = s?.kind === "vlap"; // Victory Lap: an athlete's number, the race and team, how to pay
   const arena = s?.kind === "arena"; // Arena Heros: an athlete's number, the race, division and team, payment announced later
@@ -852,6 +854,20 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             )}
           </>
         )}
+        {bu && !past && (
+          // where and when the race pack goes out, with its map, and when the race starts, then the race question in the
+          // race's words, with no discount code (the booking app's _buKitHtml, _defeRegHtml)
+          <>
+            <div className="tk-defe-when tk-bu-when">
+              <p><span className="tk-defe-k">{t.defeKitLabel}</span><span className="tk-defe-v">{t.buKitTxt} · <a href={BU_MAP_URL} target="_blank" rel="noopener">{t.mapWord}</a></span></p>
+              <p><span className="tk-defe-k">{t.defeRaceLabel}</span><span className="tk-defe-v">{t.buRaceTxt}</span></p>
+            </div>
+            {raceRegAsked(primary, s, today) && (
+              <RaceRegQuestion entryId={primary.id} initial={primary.raceReg ?? null} url={BU_RACE_URL}
+                t={{ ...buRegText(t), yes: t.yes, no: t.no, change: t.change, failed: t.rrFailed }} />
+            )}
+          </>
+        )}
         {ktri && !past && (
           // when to report, the race (picked or changed here) and the gate pass, then the race question (the booking app's
           // _ktKnowHtml, _ktRegNoHtml)
@@ -1000,7 +1016,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
       {/* A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and none on a race
           (Victory Lap, Arena Heros), the DEFE 5KM Run, the blood drive, KAUST Triathlon Transport or the T100 race, which the
           passes do not know (the booking app's _walletOk); Apple's on an Apple device, Google's elsewhere (WalletButton). */}
-      {wallet && !past && !allWl && ready && !vlap && !defe && !arena && !ktbus && !donor && s?.kind !== "t100r" && <div className="tk-actions tk-wal"><WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} /></div>}
+      {wallet && !past && !allWl && ready && !vlap && !defe && !bu && !arena && !ktbus && !donor && s?.kind !== "t100r" && <div className="tk-actions tk-wal"><WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} /></div>}
     </article>
   );
 }

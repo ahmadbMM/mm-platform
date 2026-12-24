@@ -172,7 +172,8 @@ const KIND_NAMES: Record<string, Key> = { saturday: "evSatName", petromin: "evPe
   paint: "evPaintName", // the Tee Painting Workshop (2026-11-23)
   wed: "evWedName", // the Wednesday Community Ride (2026-11-25): it gathers, as the Saturday ride does
   fri: "evFriName", // the Friday Ride (2026-12-06), the Wednesday ride's twin for its tag's holders: it gathers too
-  ktbus: "evKtbusName" }; // the KAUST Triathlon Transport (2026-12-02), as _vol_sess_name names it: a window
+  ktbus: "evKtbusName", // the KAUST Triathlon Transport (2026-12-02), as _vol_sess_name names it: a window
+  rm10k: "evBuName" }; // the Riyadh Marathon Build Up Race (2026-12-24), as _vol_sess_name names it: it gathers, as Run for Her does
 function nameIn(s: { title?: string | null; ride_kind?: string | null }, word: (k: Key) => string): string {
   const kind = s.ride_kind ?? "";
   if (!Object.prototype.hasOwnProperty.call(KIND_NAMES, kind)) return word("evJccName");

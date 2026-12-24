@@ -243,7 +243,7 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   if (!s) return fail("generic");
   if (!s.live) return fail("closed");
   // a run, a race, the donor and a ride staff approve are never edited (their tickets offer no Edit)
-  if (s.approval || ["runher", "defe5k", "vlap", "arena", "blood", "farm"].includes(s.kind)) return fail("invalid");
+  if (s.approval || ["runher", "defe5k", "rm10k", "vlap", "arena", "blood", "farm"].includes(s.kind)) return fail("invalid");
   const biz = bizOf(content);
   const bike = needsBike(s);
   const shape = { community: s.community, kind: s.kind } as Pick<BookSession, "community" | "kind">;

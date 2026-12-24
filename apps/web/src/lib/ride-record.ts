@@ -44,6 +44,8 @@ const FARM_ID = /^\d{4}-\d\d-\d\d-fh(-|$)/;
 const PAINT_ID = /^\d{4}-\d\d-\d\d-tp(-|$)/;
 /** A KAUST Triathlon's session id ('<date>-kt', lib/ktri.ts): its Visitor badge reads it when the session itself did not load. */
 const KTRI_ID = /^\d{4}-\d\d-\d\d-kt(-|$)/;
+/** A Riyadh Marathon Build Up Race's session id ('<date>-rm', lib/rm10k.ts): its badge reads it when the session itself did not load. */
+const RM_ID = /^\d{4}-\d\d-\d\d-rm(-|$)/;
 
 export const BADGE_SYS: Record<string, [string, string]> = {
   first_lap: ["flag", "green"], regular: ["wheel", "teal"], podium: ["podium", "purple"], front_row: ["one", "gold"], carbon: ["bike", "silver"],
@@ -68,6 +70,8 @@ export const BADGE_SYS: Record<string, [string, string]> = {
   victory_lap: ["lapring", "vlap"], // Victory Lap's lap ring, on its own special medal, purple into black (2026-10-17)
   defe_ride: ["defewheel", "defe"], // Rode with Defe: the ribbon wheel, rose into berry (2026-10-18)
   defe_5k: ["defe", "defe"], // the DEFE 5KM Run: Defe's ribbon inside the finisher's ring, rose into berry (2026-10-18)
+  // Build Up 10K (the booking app, 2026-12-24): the race medal, 10K struck on the race's orange, on a charcoal ribbon (Medal's RACE)
+  rm_buildup: ["rm10k", "orange"],
   blood_donor: ["drop", "red"], // Blood Donor: a drop with a heart, on the ordinary red medal (2026-11-05)
   blood_visitor: ["dropo", "teal"], // Blood Donation Visitor: the drop's outline with a heart inside, on the teal medal (2026-11-06)
   tee_painting: ["tee", "paint"], // Tee Painting Workshop: a T-shirt with brush strokes and paint drops, on its own Paint Splash medal (2026-11-24)
@@ -103,7 +107,7 @@ const GIVEN_SYS = ["marshal", "senior_marshal", "chief_marshal", "clerk_of_cours
 /** Badges staff give that a rider sees only once they hold one (BDG_HELD_ONLY): never greyed under Badges to earn,
  *  never offered to request (the booking app, 2026-11-12: Talent Scout, for helping someone from the community get a job anywhere,
  *  "only visible for its holders"). */
-export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "back_on_track"]);
+export const HELD_ONLY = new Set(["lr_gold", "lr_silver", "lr_bronze", "kaust_triathlon", "kaust_triathlon_visitor", "summer_splash", "company_challenge", "talent_scout", "swim_instructor", "national_day_96", "run_for_her", "defe_5k", "victory_lap", "defe_ride", "blood_donor", "blood_visitor", "farmhouse_night", "tee_painting", "rm_buildup", "back_on_track"]);
 /** Whether only a badge's holders see it (the booking app's _bdgHeldOnly, 2026-11-12: "add a switch to all badges that has
  *  to do with the visibility of the badges to customers and members"): the catalogue's held_only, staff's switch in
  *  Community > Badges, else the start the app keeps (def): HELD_ONLY, the ride badges rideBadges marks hide. */
@@ -400,6 +404,9 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
   const vlp = all.some((r) => r.status === "done" && ses(r.sessionId)?.kind === "vlap");
   // the DEFE 5KM Run: finished, i.e. a done row on a Defe run (the booking app, 2026-10-18), as Run for Her
   const dfe = all.some((r) => r.status === "done" && ses(r.sessionId)?.kind === "defe5k");
+  // the Riyadh Marathon Build Up Race (the booking app's fBu, 2026-12-24): finished, as the runs before it; the session's
+  // kind, else its id's -rm
+  const rmb = all.some((r) => r.status === "done" && (ses(r.sessionId)?.kind === "rm10k" || RM_ID.test(r.sessionId)));
   // Rode with Defe: checked in (on the bike or done) on the Saturday ride with Defe, members and Defe's riders alike
   const dfr = rows.some((r) => (r.status === "done" || r.status === "active") && DEFE_RIDE_IDS.includes(r.sessionId));
   // Blood Donor: staff's Donated mark (the booking app, 2026-11-05), so taking the mark back takes the badge back with it
@@ -429,6 +436,7 @@ function rideBadges(all: RecordRow[], sessions: Map<string, RecordSession>, data
     { s: "national_day_96", on: nd96, hide: true },
     { s: "run_for_her", on: rfh, hide: true }, // the pink ribbon: shown to those who finished it
     { s: "defe_5k", on: dfe, hide: true }, // Defe's ribbon medal: shown to those who finished the Defe run
+    { s: "rm_buildup", on: rmb, hide: true }, // the 10K medal: shown to those who finished the Riyadh Marathon Build Up Race
     { s: "victory_lap", on: vlp, hide: true }, // the lap ring: shown to those who finished it
     { s: "defe_ride", on: dfr, hide: true }, // the ribbon wheel: shown to those who rode it
     { s: "blood_donor", on: bld, hide: true }, // the drop: shown to those who gave blood

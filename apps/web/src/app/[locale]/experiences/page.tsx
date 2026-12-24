@@ -44,6 +44,7 @@ import { moreView, type MoreWords } from "@/lib/more";
 import { yogaKnow, yogaLength } from "@/lib/yoga";
 import { paintKnow } from "@/lib/paint";
 import { farmForMembers } from "@/lib/farm";
+import { BU_RACE_URL } from "@/lib/rm10k";
 import { KTRI_REG_URL, KTRI_REPORT, KTRI_RACES, ktriOut, ktriTitle } from "@/lib/ktri";
 import { igUrl } from "@/lib/instagram";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
@@ -295,11 +296,12 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // "About this event" and "Details" (the owner, 2026-10-05; lib/event-info.ts): what each date is
   // and its facts, in the booking app's words - Experiences' own texts, which the booking app reads too.
   const dateTexts: DateTexts = {
-    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "", aboutTyouth: ty ? tyouthAbout(tx) : "",
+    aboutJcc: S(d.aboutJcc), aboutSat: S(d.aboutSat), aboutPetro: S(d.aboutPetro), aboutSwim: S(d.aboutSwim), aboutWs: S(d.aboutWs), aboutRun: S(d.aboutRun), aboutVl: S(d.aboutVl), aboutDefe: S(d.aboutDefe), aboutAr: S(d.aboutAr), aboutYoga: S(d.aboutYoga), aboutFarm: fw.about, aboutKtri: S(d.aboutKtri), aboutPaint: S(d.aboutPaint), aboutWed: S(d.aboutWed), aboutKtbus: S(d.aboutKtbus), aboutFri: fri ? friAbout(tx) : "", aboutT100: t1w?.about ?? "", aboutTyouth: ty ? tyouthAbout(tx) : "", aboutBu: S(d.aboutBu),
     sndAbout: S(e.sndAbout), evAbout: S(e.evAbout),
   };
   const whoWords = {
     all: tx("Everyone", "الجميع"), members: tx("Community members", "أعضاء المجتمع"), members18: tx("Community members, 18 and over", "أعضاء المجتمع ممن أتموا 18 عامًا"),
+    members17: tx("Community members, 17 and over", "أعضاء المجتمع ممن أتموا 17 عامًا"), // the Riyadh Marathon Build Up Race (the booking app's infoWhoMembers17, 2026-12-24)
     petromin: tx("Community members and Petromin's team", "أعضاء المجتمع وفريق بترومين"), // a Petromin night (the booking app's infoWhoPetromin, 2026-10-12)
     vlap: tx("Community members and Victory Lap athletes, 16 and over", "أعضاء المجتمع ورياضيو فيكتوري لاب، من 16 عامًا فأكثر"), // the booking app's infoWhoVlap (2026-10-17)
     arena: tx("Community members, in teams of two", "أعضاء المجتمع، في فرق من شخصين"), // the booking app's infoWhoArena (2026-10-28)
@@ -337,7 +339,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   };
   const ahFormat = tx("Teams of two (two men or two women) · 7 stations · medals included", "فرق من شخصين (رجلان أو امرأتان) · 7 محطات · الميداليات مشمولة");
   const ahWhen = tx("With a break for prayer", "مع استراحة للصلاة");
-  const venueWords = { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية") };
+  const venueWords = { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") };
   const clock = (hhmm: string) => fmtClock(hhmm, locale);
   // The Saturday ride's breakfast spot (and Run for Her's, 2026-10-14), told at a time staff choose (the owner,
   // 2026-10-06; lib/tickets.ts spotHeld): until then its card and Details say when; its meeting point shows (never
@@ -351,6 +353,13 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     cause: tx("Breast cancer awareness run", "جري للتوعية بسرطان الثدي"),
     kitLabel: tx("Kit collection", "استلام عُدّة السباق"), kit: tx("Jeddah Park · Wed 21 Oct · 4–10 PM", "جدة بارك · الأربعاء 21 أكتوبر · 4–10 م"),
     regLabel: tx("Race registration", "التسجيل في السباق"), regLink: tx("Defe registration", "تسجيل دفء"),
+  };
+  // The Riyadh Marathon Build Up Race (2026-12-24; lib/rm10k.ts), in the booking app's words (buKitTxt, buRaceTxt,
+  // defeRaceLabel, buRegLinkShort): its Details' race pack, race and the way to the race's official page
+  const buWords = {
+    kit: tx("Race Village, Jeddah Promenade · Fri 25 Dec · 2–10 PM", "قرية السباق، بروميناد جدة · الجمعة 25 ديسمبر · 2–10 م"),
+    raceLabel: tx("Race", "السباق"), race: tx("Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM", "بروميناد جدة · السبت 26 ديسمبر · الانطلاق على دفعات من 6:00 إلى 6:40 ص"),
+    regLink: tx("Official registration page", "صفحة التسجيل الرسمية"),
   };
   // Yoga (2026-11-12), in the booking app's words (ygWith, ygMin, ygLeadK, ygLeadV, ygDurK, ygLevelK, ygLevelV, ygBringK,
   // ygBringV): its date card's foot line and length, and its Details' rows
@@ -513,6 +522,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         ...((v) => (v ? { races: v.races, divs: v.divs, guide: v.guide, format: ahFormat, whenNote: ahWhen, link: { label: tx("Race details", "تفاصيل السباق"), text: tx("The workout and standards, from the organisers", "التمارين والمعايير من المنظمين"), url: AH_INFO_URL } } : {}))(infoArena(s, ahWords)),
         // the DEFE 5KM Run: when the kits go out, and where the race itself is entered (the booking app's _infoFacts)
         ...(s.kind === "defe5k" ? { kit: { label: defeWords.kitLabel, text: defeWords.kit }, race: { label: defeWords.regLabel, link: defeWords.regLink, url: DEFE_RACE_URL } } : {}),
+        // the Riyadh Marathon Build Up Race: its distance (above), the race pack, the race and where the race itself is
+        // entered, in that order (the booking app's _infoFacts, 2026-12-24)
+        ...(s.kind === "rm10k" ? { more: [{ k: defeWords.kitLabel, v: buWords.kit }, { k: buWords.raceLabel, v: buWords.race }], race: { label: defeWords.regLabel, link: buWords.regLink, url: BU_RACE_URL } } : {}),
         // yoga: who leads it, how long, the level and what to bring, after where (the booking app's _infoFacts)
         ...(s.kind === "yoga" ? { more: yogaKnow(ygWords, yogaLength(s.times, ygWords.min)).filter(([k]) => !(s.lvl && k === ygWords.levelK)).map(([k, v]) => ({ k, v })) } : {}), // staff's own level replaces yoga's fixed one (2026-12-21)
         // the Tee Painting Workshop: what it is, after where (2026-11-23)

@@ -38,6 +38,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), v
 .xa-k.ev-snd96 { --kb: #03301C; --ko: #FFFFFF; --k-art: var(--art2-snd); --k-motif: var(--motif2-snd); }
 .xa-k.ev-runher { --kb: #C2416E; --ko: #FFFFFF; --k-art: var(--art2-run); --k-motif: var(--motif2-run); }
 .xa-k.ev-vlap { --kb: #0D0D0D; --ko: #FFFFFF; --k-art: var(--art2-vl); --k-motif: var(--motif2-vl); --k-lean: -9deg; }
+.xa-k.ev-rm10k { --kb: #B3200F; --ko: #FFFFFF; --k-art: var(--art2-rmb); --k-motif: var(--motif2-rmb); }
 .xa-k.ev-defe5k { --kb: #FBEAF2; --ko: #4A1230; --k-art: var(--art2-defe); --k-motif: var(--motif2-defe); }
 .xa-k.ev-ktri { --kb: #F8FAFC; --ko: #0B2F57; --k-art: var(--art2-ktri); --k-motif: var(--motif2-ktri); }
 .xa-k.ev-t100r { --kb: #02162D; --ko: #FFFFFF; --k-art: var(--art2-race); --k-motif: var(--motif2-race); }

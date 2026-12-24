@@ -46,6 +46,9 @@ const RACE: Record<string, [string, [string, string, string], string, string, [s
   // Summer Splash Jeddah 2026 (the booking app, 2026-12-08; given when staff link a finisher's result): SPLASH struck on the
   // medal in summer-sea blues, on a sunny orange ribbon
   summer_splash: ["SPLASH", ["#e9fbff", "#4fd0f0", "#0a7fc2"], "#0b5f8f", "#07466b", ["#ffb21e", "#ff6a3d"]],
+  // The Riyadh Marathon Build Up Race in Jeddah (the booking app, 2026-12-24; earned by finishing the run): 10K struck on a
+  // medal in the race's own heat, yellow into its orange into red, on a ribbon in its charcoal
+  rm10k: ["10K", ["#ffe9a8", "#ff8a1f", "#d93a0a"], "#9a3412", "#4a1a05", ["#4a4744", "#33312f"]],
   // Longest Ride Gold, Silver and Bronze (the booking app, 2026-11-27, the distance leaderboards): the place struck on the
   // medal in gold, silver and bronze, on the brand green ribbon
   lr1: ["#1", ["#fff3b8", "#f3c431", "#b07c00"], "#7d5800", "#5c3f00", ["#03c46a", "#027a43"]],

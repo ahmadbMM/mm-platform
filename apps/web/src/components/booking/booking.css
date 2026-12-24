@@ -230,7 +230,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
   border: 1px solid rgba(26, 25, 25, .2); font-size: 13px; font-weight: 600; }
 @supports (color: color-mix(in srgb, red 10%, white)) { :is(.tk-stc-ok, .tk-brp-ok) { border-color: color-mix(in srgb, currentColor 28%, transparent); } }
 .tk-stc-err { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 600; color: #a33b2e; }
-.tk-card:is(.ev-vlap, .ev-defe5k, .ev-yoga, .ev-farm, .ev-ktri, .ev-paint, .ev-blood) .tk-stc-err { color: #b42318; } /* the events' white tickets */
+.tk-card:is(.ev-vlap, .ev-defe5k, .ev-rm10k, .ev-yoga, .ev-farm, .ev-ktri, .ev-paint, .ev-blood) .tk-stc-err { color: #b42318; } /* the events' white tickets */
 /* Running late (TicketComing, the booking app's .stc-3, .rl-one, .rl-chip and .rl-acts, 2026-11-19): a third button between
    I'm coming and Can't come, one alone after the start, or one amber chip that says the answer and opens it again; the
    pop-up's three times side by side and "I'm on time" under them */
@@ -655,7 +655,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    2026-11-13; its styles.css --k-*), one set a kind wherever it shows on Experiences: the accent (4.5:1 or more on
    white), its tint, and the ink that reads 4.5:1 or more on that tint (the pool's accent is 4.2:1 on its tint, so its
    ink is a shade deeper). experiences.css draws the tile, the marks, the switch, the motif and the drawings with them. */
-:root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #1F5FA8; --k-wed-tint: #E6EEF8; --k-wed-ink: #1F5FA8; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D;
+:root { --k-fri: #C2410C; --k-fri-tint: #FCEBE3; --k-fri-ink: #BA3E0B; --k-wed: #1F5FA8; --k-wed-tint: #E6EEF8; --k-wed-ink: #1F5FA8; --k-prep: #0F766E; --k-prep-tint: #E1F3F1; --k-prep-ink: #0F766E; --k-yoga: #7E3F98; --k-yoga-tint: #F5ECF7; --k-yoga-ink: #7E3F98; --k-farm: #8A3F27; --k-farm-tint: #F6E9E4; --k-farm-ink: #8A3F27; --k-paint: #C7362B; --k-paint-tint: #FBE9E7; --k-paint-ink: #BF3329; --k-blood: #BE123C; --k-blood-tint: #FDE8EC; --k-blood-ink: #BE123C; --k-bus: #1565B4; --k-bus-tint: #E6F0FB; --k-bus-ink: #1565B4; --k-snd: #008347; --k-snd-tint: #E3F4EB; --k-snd-ink: #007841; --k-run: #C2416E; --k-run-tint: #FBE9F0; --k-run-ink: #B23B64; --k-vl: #0D0D0D; --k-vl-tint: #EEEEEE; --k-vl-ink: #0D0D0D; --k-defe: #A22B63; --k-defe-tint: #FBEAF2; --k-defe-ink: #A22B63; --k-ktri: #1565B4; --k-ktri-tint: #E6F0FB; --k-ktri-ink: #1565B4; --k-jcc: #1E3A8A; --k-jcc-tint: #E8ECF7; --k-jcc-ink: #1E3A8A; --k-race: #02162D; --k-race-tint: #E6FFFA; --k-race-ink: #02162D; --k-rmb: #C54800; --k-rmb-tint: #FFF1D6; --k-rmb-ink: #BD4500;
   --k-sat: #077A4B; --k-sat-tint: #E6F2EC; --k-sat-ink: #077A4B; --k-pool: #0D7D8F; --k-pool-tint: #E3F2F4; --k-pool-ink: #0A6573; --k-pm: #A33B2E; --k-pm-tint: #F8E8E5; --k-pm-ink: #A33B2E; }
 /* Each kind's colour, on its card, on the card's wrapper (for its Details link beside the card), on
    the Details dialog, on a featured date's card above the event cards and on its dot in the date step's calendar
@@ -671,6 +671,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-petromin { --ev: var(--k-pm); } /* a Petromin night: its kind's red, as in the booking app (2026-11-13; Petromin's #d6202a before) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-vlap { --ev: #0d0d0d; } /* Victory Lap: the race's black (2026-10-17) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-defe5k { --ev: #a22b63; } /* the DEFE 5KM Run: Defe's berry (2026-10-18) */
+:is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-rm10k { --ev: #c54800; } /* the Riyadh Marathon Build Up Race: the race's own orange (2026-12-24) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-arena { --ev: #c81e27; } /* Arena Heros: its red, as the booking app's .ev-arena (2026-10-28) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-blood { --ev: #0b1f16; } /* the donation event: its crimson (2026-11-03) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-yoga { --ev: #7e3f98; } /* yoga: its clay (2026-11-12) */
@@ -1181,6 +1182,26 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-paint { background-image: radial-gra
 /* defe5k (the booking app's th-defe5k) */
 .tk-card.tk-card.tk-card.ev-defe5k { --night: #fff; --night-2: #FDF0F5; --night-ink: #3B1328; --night-ink-2: rgba(59,19,40,.66); --night-line: rgba(162,43,99,.2); --neon: #A22B63; --night-amber: #8A5300; --night-red: #B42318; --night-red-line: rgba(180,35,24,.35); background-color: rgb(255, 255, 255); background-image: radial-gradient(120% 60% at 100% 100%, rgba(215, 130, 160, 0.28) 0px, rgba(215, 130, 160, 0.1) 38%, rgba(255, 255, 255, 0) 66%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; border-right: 1px solid rgba(162, 43, 99, 0.32); border-bottom: 1px solid rgba(162, 43, 99, 0.32); border-left: 1px solid rgba(162, 43, 99, 0.32); padding-bottom: 0px; color: rgb(59, 19, 40); }
 html[dir="rtl"] .tk-card.tk-card.tk-card.ev-defe5k { background-image: radial-gradient(120% 60% at 0px 100%, rgba(215, 130, 160, 0.28) 0px, rgba(215, 130, 160, 0.1) 38%, rgba(255, 255, 255, 0) 66%); }
+/* rm10k (the booking app's th-rm10k, 2026-12-24): white, the race's warm wash, its inks in the race's orange and charcoal */
+.tk-card.tk-card.tk-card.ev-rm10k { --night: #fff; --night-2: #FFF6EC; --night-ink: #33312F; --night-ink-2: rgba(51,49,47,.68); --night-line: rgba(197,72,0,.2); --neon: #C54800; --night-amber: #8A5300; --night-red: #B42318; --night-red-line: rgba(180,35,24,.35); background-color: rgb(255, 255, 255); background-image: radial-gradient(120% 60% at 100% 100%, rgba(255, 94, 0, 0.16) 0px, rgba(255, 184, 28, 0.1) 38%, rgba(255, 255, 255, 0) 66%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; border-right: 1px solid rgba(197, 72, 0, 0.32); border-bottom: 1px solid rgba(197, 72, 0, 0.32); border-left: 1px solid rgba(197, 72, 0, 0.32); padding-bottom: 0px; color: rgb(51, 49, 47); }
+html[dir="rtl"] .tk-card.tk-card.tk-card.ev-rm10k { background-image: radial-gradient(120% 60% at 0px 100%, rgba(255, 94, 0, 0.16) 0px, rgba(255, 184, 28, 0.1) 38%, rgba(255, 255, 255, 0) 66%); }
+/* its race pack box, its distance chip and its race question, in the race's orange (the booking app's .bu-when, .bu-km, .bu-reg) */
+.tk-card.ev-rm10k .tk-defe-when { background: #FFF6EC; border-color: rgba(197, 72, 0, .25); color: #33312F; }
+.tk-card.ev-rm10k :is(.tk-defe-k, .tk-defe-when a) { color: #BD4500; }
+.tk-card.ev-rm10k .tk-defe-when a { font-weight: 700; }
+.tk-card.ev-rm10k :is(.tk-type.tk-km) { background: rgba(197, 72, 0, .1); color: #BD4500; border-color: rgba(197, 72, 0, .35); }
+.tk-card.ev-rm10k .tk-rr { border-color: #C54800; color: #33312F; }
+.tk-card.ev-rm10k .tk-rr-q { color: #BD4500; }
+.tk-card.ev-rm10k .tk-rr-sub { color: #5A4A40; }
+.tk-card.ev-rm10k .tk-rr-yn button { color: #33312F; border-color: rgba(197, 72, 0, .4); }
+.tk-card.ev-rm10k .tk-rr-yn button:hover { border-color: #C54800; }
+.tk-card.ev-rm10k .tk-rr-yn button[aria-pressed="true"] { background: #C54800; border-color: #C54800; color: #fff; }
+.tk-card.ev-rm10k .tk-rr .tk-rr-link { background: #C54800; border-color: #C54800; color: #fff; }
+.tk-card.ev-rm10k .tk-rr .tk-rr-link:hover { background: #A63C00; border-color: #A63C00; }
+.tk-card.ev-rm10k .tk-rr :focus-visible { outline-color: #C54800; }
+.tk-card.ev-rm10k .tk-rr.tk-rr-done { border-color: rgba(197, 72, 0, .3); background: #FFF6EC; }
+.tk-card.ev-rm10k .tk-rr-done > svg { color: #C54800; }
+.tk-card.ev-rm10k .tk-rr-done button { color: #33312F; border-color: rgba(197, 72, 0, .4); }
 /* t100r (the booking app's th-t100r) */
 .tk-card.tk-card.tk-card.ev-t100r { --night: #02162d; --night-2: #05274f; --night-ink: #fff; --night-ink-2: rgba(255,255,255,.76); --night-line: rgba(0,255,202,.3); --neon: #00ffca; --night-amber: #ffc107; --night-red: #ff8f8f; --night-red-line: rgba(255,143,143,.45); background-color: rgba(0, 0, 0, 0); background-image: linear-gradient(160deg, rgb(2, 22, 45) 0px, rgb(5, 39, 79) 100%); background-position: 0% 0%; background-size: auto; background-repeat: repeat; border-top: 3px solid rgb(0, 255, 202); border-right: 1px solid rgb(2, 22, 45); border-bottom: 1px solid rgb(2, 22, 45); border-left: 1px solid rgb(2, 22, 45); padding-bottom: 0px; color: rgb(255, 255, 255); }
 .tk-card.tk-card.tk-card.ev-saturday { --tk-band: #077A4B; }
@@ -1191,7 +1212,8 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-defe5k { background-image: radial-gr
 .tk-card.tk-card.tk-card.ev-workshop { --tk-band: #0F766E; }
 .tk-card.tk-card.tk-card.ev-testride { --tk-band: #C2410C; }
 .tk-card.tk-card.tk-card.ev-defe5k { --tk-band: #A22B63; }
-.tk-card.tk-card.tk-card.ev-saturday, .tk-card.tk-card.tk-card.ev-wed, .tk-card.tk-card.tk-card.ev-fri, .tk-card.tk-card.tk-card.ev-tyouth, .tk-card.tk-card.tk-card.ev-event, .tk-card.tk-card.tk-card.ev-workshop, .tk-card.tk-card.tk-card.ev-testride, .tk-card.tk-card.tk-card.ev-defe5k { border-top: 6px solid var(--tk-band); }
+.tk-card.tk-card.tk-card.ev-rm10k { --tk-band: #C54800; }
+.tk-card.tk-card.tk-card.ev-saturday, .tk-card.tk-card.tk-card.ev-wed, .tk-card.tk-card.tk-card.ev-fri, .tk-card.tk-card.tk-card.ev-tyouth, .tk-card.tk-card.tk-card.ev-event, .tk-card.tk-card.tk-card.ev-workshop, .tk-card.tk-card.tk-card.ev-testride, .tk-card.tk-card.tk-card.ev-defe5k, .tk-card.tk-card.tk-card.ev-rm10k { border-top: 6px solid var(--tk-band); }
 .tk-card.tk-card.tk-card.ev-blood { border-top: 4px solid rgb(3, 254, 138); }
 
 .tk-card.tk-card.tk-card.tk-card.tk-wl { border: 1.5px dashed #B98A1A; }

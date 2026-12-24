@@ -10,9 +10,8 @@ import { withinLimit } from "@/lib/rate-limit";
 import { ENTRY_ID } from "@/lib/rating";
 import { pendingRaceRegs, raceRegCandidates } from "@/lib/race-reg";
 import { loadSiteContent } from "@/lib/site";
-import { DEFE_RACE_URL, fmtClock, fmtDayDate, venueOf, venueText } from "@/lib/tickets";
-import { KTRI_REG_URL } from "@/lib/ktri";
-import { T100_REG_URL } from "@/lib/t100";
+import { fmtClock, fmtDayDate, raceRegUrl, venueOf, venueText } from "@/lib/tickets";
+import { buRegText } from "@/lib/rm10k";
 import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -67,10 +66,13 @@ export async function GET(req: Request) {
       time: timesText(s.times, s.gathers, clock, { gather: S(d.gather), start: S(d.start) }),
       venue: venueText(venueOf(s), t),
       // where the race itself is entered: Defe's page, or the KAUST Triathlon's registration website
-      url: t1 ? T100_REG_URL : s.kind === "ktri" ? KTRI_REG_URL : DEFE_RACE_URL,
+      // or the Riyadh Marathon Build Up Race's official page (lib/tickets.ts raceRegUrl)
+      url: raceRegUrl(s.kind),
       // the question's words in the page's language, as the ticket has them (tickets.text.ts)
       t: t1
         ? { q: t1.regQ, sub: t1.regSub, noNote: "", code: "", lead: { k: t1.codeK, note: t1.codeNote }, link: t1.regGo, yes: t.yes, no: t.no, failed: t.rrFailed }
+        // the Riyadh Marathon Build Up Race (2026-12-24): its own words, no discount code; No shows the way to the official page
+        : s.kind === "rm10k" ? { ...buRegText(t), yes: t.yes, no: t.no, failed: t.rrFailed }
         : s.kind === "ktri"
         ? { q: t.ktRegQ, sub: t.ktRegSub, noNote: t.ktRegNoNote, code: "", must: t.ktRegMust, link: t.ktRegLink, yes: t.yes, no: t.no, failed: t.rrFailed }
         : { q: t.defeRegQ, sub: t.defeRegSub, noNote: t.defeRegNoNote, code: t.defeRegCode, link: t.defeRegLink, yes: t.yes, no: t.no, failed: t.rrFailed },

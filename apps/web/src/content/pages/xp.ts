@@ -69,6 +69,7 @@ export const XP_FACT_KINDS = [
   ["ktri", "KAUST Triathlon", "ترايثلون كاوست", { pitch: bi("Swim · Bike · Run", "سباحة · دراجة · جري"), place: bi("KAUST Urban Beach", "الشاطئ الحضري في كاوست") }],
   ["ktbus", "KAUST Triathlon Transport", "النقل إلى ترايثلون كاوست", { pitch: bi("To KAUST Urban Beach and back", "إلى شاطئ كاوست الحضري والعودة") }],
   ["defe5k", "DEFE 5KM Run", "سباق دفء 5 كم", { pitch: bi("Breast cancer awareness run", "جري للتوعية بسرطان الثدي") }],
+  ["rm10k", "Riyadh Marathon Build Up Race", "السباق التحضيري لماراثون الرياض", { place: bi("Jeddah Promenade", "بروميناد جدة") }],
   ["petromin", "Petromin nights", "ليالي بترومين", { included: [HELMET] }],
   ["runher", "Run for Her", "نركض لأجلها", {}],
   ["vlap", "Victory Lap", "فيكتوري لاب", {}],
