@@ -64,6 +64,14 @@
 .xh-hero-t { font-size: 26px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .xh-hero-s { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; }
 .xh .xh-hero-go { position: absolute; z-index: 1; inset-inline-start: 20px; bottom: 18px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--ko); color: var(--kb); font-size: 15px; font-weight: 800; text-decoration: none; }
+/* the Riyadh Marathon Build Up Race's card under the survey (the booking app's .bu-hero, 2026-12-24) */
+.xh-hero-w.xh-bu { margin: 0 0 16px; }
+.xh .xh-bu > .xh-hero { padding-inline-end: 20px; gap: 8px; justify-content: flex-start; }
+.xh-bu > .xh-hero > .k-art::after { background: linear-gradient(90deg, rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .82) 52%, rgba(179, 32, 15, .25) 88%); }
+html[dir="rtl"] .xh-bu > .xh-hero > .k-art { transform: scaleX(-1); }
+.xh-bu-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: auto; padding: 8px 22px; border-radius: 999px; background: #fff; color: #8f1a0c; font-size: 15px; font-weight: 800; }
+@media (max-width: 560px) { .xh-bu > .xh-hero > .k-art::after { background: linear-gradient(90deg, rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .88) 60%, rgba(179, 32, 15, .6) 100%); } }
+@media (max-width: 400px) { .xh-bu-go { width: 100%; } }
 .xh-hero:active, .xh-x:active { transform: scale(.99); }
 @media (prefers-reduced-motion: reduce) { .xh-hero:active, .xh-x:active { transform: none; } }
 

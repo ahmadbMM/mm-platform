@@ -130,6 +130,10 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
     const [before, after = ""] = (s.from ? words.price.from : "{0}").split("{0}");
     return <>{before}<Sar n={s.priceFrom} word={words.sar} />{after}</>;
   };
+  // The Riyadh Marathon Build Up Race: its own large card under the survey and above the T100 countdown, for the members
+  // (the date is theirs alone to see) while it is featured (the booking app's _buLandHtml; the user, 2026-12-24:
+  // "feature the build up race under the survey").
+  const bu = member ? (sessions.find((s) => s.kind === "rm10k" && s.featured) ?? null) : null;
   const svyTop = surveyFeatured(extras.survey); // a survey still to answer: first on the page, above the T100 countdown (2026-12-24)
   const fy = !!(extras.merch?.look.show.home_card || (extras.survey && !svyTop));
 
@@ -180,6 +184,17 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
     <div className="xh">
       {greet ? <h1 className="xh-greet"><bdi>{greet}</bdi></h1> : <h1 className="xh-greet">{title}</h1>}
       {extras.survey && svyTop && <div className="xh-svy"><SurveyHome locale={locale} data={extras.survey} /></div>}
+      {bu && (
+        <div className="xh-hero-w xh-bu ev-rm10k">
+          <a className="xh-hero ev-rm10k" href={bu.href} data-session={bu.id}>
+            {hasKindArt("rm10k") && <span className="k-art" aria-hidden="true" />}
+            <span className="xh-mo"><Ic name="lock" size={13} />{words.members}</span>
+            <span className="xh-hero-t">{bu.name}</span>
+            <span className="xh-hero-s"><bdi>{when(bu, locale, today, words.day)}</bdi>{bu.place?.name && bu.place.name !== bu.name && <> · <bdi>{bu.place.name}</bdi></>}</span>
+            <span className="xh-bu-go">{bu.held ? words.held[bu.held] : bu.status === "waitlist" ? words.status.waitlist : bu.status === "full" ? words.status.full : words.book}</span>
+          </a>
+        </div>
+      )}
       {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
       {osd && heroS && (
         <div className={`xh-hero-w ev-jcc${nx ? " has-go" : ""}`}>
