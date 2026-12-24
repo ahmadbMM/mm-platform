@@ -156,17 +156,38 @@ describe("the database functions", () => {
     const calls = db(() => ({ body: [{ id: "s1" }] }));
     expect((await handle(post("/api/rpc/volunteer_opportunities"), env)).status).toBe(401);
     expect(calls).toHaveLength(0);
-    // signed in: who they are is checked first, then the list, which takes no arguments
-    const r = await handle(post("/api/rpc/volunteer_opportunities", {}, { cookie: COOKIE }), env);
+    // signed in: the list is asked with the session, which the database checks itself; one call, and no volunteer_me
+    const r = await handle(post("/api/rpc/volunteer_opportunities", { p_id: "someone-else" }, { cookie: COOKIE }), env);
     expect(await r.json()).toEqual([{ id: "s1" }]);
-    expect(calls.map((c) => c.args)).toEqual([{ p_id: "c123", p_token: "tokentokentokentoken" }, {}]);
+    expect(calls).toEqual([{ name: "volunteer_opportunities", args: { p_id: "c123", p_token: "tokentokentokentoken" } }]);
   });
-  it("a token that opens no account reads no opportunities, and its cookie goes", async () => {
-    const calls = db(() => ({ body: null }));
+  it("a token the database refuses reads no opportunities, and its cookie goes", async () => {
+    const calls = db(() => ({ status: 403, body: { message: "VOL_TOKEN", code: "42501" } }));
     const r = await handle(post("/api/rpc/volunteer_opportunities", {}, { cookie: COOKIE }), env);
     expect(r.status).toBe(401);
     expect(r.headers.get("set-cookie")).toContain("Max-Age=0");
     expect(calls).toHaveLength(1);
+  });
+  it("a database that still has the list without arguments is asked the older way, its session checked here with a small read", async () => {
+    // its own database address: what the Worker remembers of one database is not another's
+    const old: Env = { ...env, SUPABASE_URL: "https://old-db.test" };
+    const gone: Env = { ...env, SUPABASE_URL: "https://old-db-2.test" };
+    const missing = { status: 404, body: { code: "PGRST202", message: "Could not find the function" } };
+    let calls = db((c) => (c.name === "volunteer_opportunities" && "p_id" in c.args ? missing : c.name === "volunteer_profile" ? { body: { status: "accepted" } } : { body: [{ id: "s1" }] }));
+    const r = await handle(post("/api/rpc/volunteer_opportunities", {}, { cookie: COOKIE }), old);
+    expect(await r.json()).toEqual([{ id: "s1" }]);
+    expect(calls.map((c) => c.name)).toEqual(["volunteer_opportunities", "volunteer_profile", "volunteer_opportunities"]);
+    expect(calls.map((c) => c.args)).toEqual([{ p_id: "c123", p_token: "tokentokentokentoken" }, { p_id: "c123", p_token: "tokentokentokentoken" }, {}]);
+    // remembered: the next load does not try the newer call again
+    calls.length = 0;
+    await handle(post("/api/rpc/volunteer_opportunities", {}, { cookie: COOKIE }), old);
+    expect(calls.map((c) => c.name)).toEqual(["volunteer_profile", "volunteer_opportunities"]);
+    // a token that opens no account reads nothing, and its cookie goes
+    calls = db((c) => (c.name === "volunteer_opportunities" && "p_id" in c.args ? missing : c.name === "volunteer_profile" ? { body: null } : { body: [{ id: "s1" }] }));
+    const no = await handle(post("/api/rpc/volunteer_opportunities", {}, { cookie: COOKIE }), gone);
+    expect(no.status).toBe(401);
+    expect(no.headers.get("set-cookie")).toContain("Max-Age=0");
+    expect(calls.map((c) => c.name)).toEqual(["volunteer_opportunities", "volunteer_profile"]);
   });
   it("without a session, who am I is answered and anything else refused", async () => {
     const calls = db(() => ({ body: {} }));
@@ -191,15 +212,57 @@ describe("the database functions", () => {
     expect(r.status).toBe(409);
     expect(await r.json()).toEqual({ error: "VOL_ASK_DESK", detail: "pay" });
   });
-  it("anything unexpected is a plain server fault, with no database words", async () => {
+  it("anything unexpected the database refused for good is a plain refusal, with no database words", async () => {
+    // not a server fault (5xx): the page keeps a mark that met one as "Not sent" and sends it again for good
     db(() => ({ status: 500, body: { message: "relation x does not exist", code: "42P01" } }));
     const r = await handle(post("/api/rpc/volunteer_find", { p_session: "s" }, { cookie: COOKIE }), env);
+    expect(r.status).toBe(409);
+    expect(await r.json()).toEqual({ error: "REFUSED" });
+    db(() => ({ status: 400, body: { message: "a trigger said no", code: "P0001" } }));
+    expect(await (await handle(post("/api/rpc/volunteer_checkin", { p_session: "s" }, { cookie: COOKIE }), env)).json()).toEqual({ error: "REFUSED" });
+  });
+  it("a fault that may pass is a server fault, to send again", async () => {
+    for (const a of [
+      { status: 500, body: { message: "canceling statement due to statement timeout", code: "57014" } },
+      { status: 500, body: { message: "deadlock detected", code: "40P01" } },
+      { status: 503, body: { message: "no connection", code: "PGRST000" } },
+      { status: 504, body: "gateway" },
+    ]) {
+      db(() => a);
+      const r = await handle(post("/api/rpc/volunteer_checkin", { p_session: "s" }, { cookie: COOKIE }), env);
+      expect(r.status, JSON.stringify(a)).toBe(502);
+      expect(await r.json()).toEqual({ error: "SERVER" });
+    }
+  });
+  it("a database that does not answer in time is unreachable, not waited on", async () => {
+    let signal: AbortSignal | null | undefined;
+    vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => { signal = init.signal; throw new DOMException("timed out", "TimeoutError"); }));
+    const r = await handle(post("/api/rpc/volunteer_find", { p_session: "s" }, { cookie: COOKIE }), env);
+    expect(signal).toBeInstanceOf(AbortSignal);
     expect(r.status).toBe(502);
-    expect(await r.json()).toEqual({ error: "SERVER" });
+    expect(await r.json()).toEqual({ error: "UNREACHABLE" });
+  });
+  it("sign-ins, hand-overs and certificate checks each have a meter of their own, a sign-in per account", async () => {
+    db(() => ({ body: [] }));
+    const keys: string[] = [], wide: string[] = [];
+    const lim: Env = { ...env,
+      LOGIN_LIMIT: { limit: async ({ key }) => { keys.push(key); return { success: !key.startsWith("volunteer-cert-check:") }; } },
+      SIGNIN_WIDE_LIMIT: { limit: async ({ key }) => { wide.push(key); return { success: true }; } } };
+    const ip = { "cf-connecting-ip": "203.0.113.7" };
+    expect((await handle(post("/api/login", { login: " Sara@Example.com ", password: "bad" }, ip), lim)).status).toBe(401);
+    expect((await handle(post("/api/handoff", { code: "x" }, ip), lim)).status).toBe(400);
+    // the certificate checks used up: the sign-in and the hand-over above were not refused with them
+    expect((await handle(post("/api/rpc/volunteer_cert_check", { p_code: "ABCDEFGH2345" }, ip), lim)).status).toBe(429);
+    expect(keys).toEqual(["volunteer-sign-in:203.0.113.7:sara@example.com", "volunteer-handoff:203.0.113.7", "volunteer-cert-check:203.0.113.7"]);
+    expect(wide).toEqual(["volunteer-sign-in-wide:203.0.113.7"]);
+    // without the wide meter a sign-in stays counted per connection
+    keys.length = 0;
+    await handle(post("/api/login", { login: "a@b.co", password: "bad" }, ip), { ...lim, SIGNIN_WIDE_LIMIT: undefined });
+    expect(keys).toEqual(["volunteer-sign-in:203.0.113.7"]);
   });
   it("a message that is an object's own word is not a code", async () => {
     db(() => ({ status: 400, body: { message: "constructor" } }));
-    expect((await handle(post("/api/rpc/volunteer_find", { p_session: "s" }, { cookie: COOKIE }), env)).status).toBe(502);
+    expect(await (await handle(post("/api/rpc/volunteer_find", { p_session: "s" }, { cookie: COOKIE }), env)).json()).toEqual({ error: "REFUSED" });
   });
 });
 
@@ -277,13 +340,13 @@ describe("a certificate's check (the staff review, 2026-11-06)", () => {
   it("an event's certificate is issued with the event's own English name, never the page's text", async () => {
     const me = { mine: [{ id: "s-sat", title: null, ride_kind: "saturday" }], events: [{ session_id: "s-run", title: "Jeddah Night Run", ride_kind: "event" }], record: [] };
     const calls = db((c) => ({ body: c.name === "volunteer_me" ? me : { ok: true } }));
+    // the database names the event itself (rentals 20261110235400): the page's text is dropped, and volunteer_me is not
+    // read a second time only to name it
     await handle(post("/api/rpc/volunteer_cert_issue_session", { p_session: "s-sat", p_initiative: "Ministry of Health Campaign" }, { cookie: COOKIE }), env);
-    expect(calls.map((c) => c.name)).toEqual(["volunteer_me", "volunteer_cert_issue_session"]);
-    expect(calls[1].args).toEqual({ p_session: "s-sat", p_initiative: "Saturday Social Ride", p_id: "c123", p_token: "tokentokentokentoken" });
-    await handle(post("/api/rpc/volunteer_cert_issue_session", { p_session: "s-run", p_initiative: "x" }, { cookie: COOKIE }), env);
-    expect(calls[3].args.p_initiative).toBe("Jeddah Night Run");
-    await handle(post("/api/rpc/volunteer_cert_issue_session", { p_session: "s-other", p_initiative: "x" }, { cookie: COOKIE }), env);
-    expect(calls[5].args.p_initiative).toBeNull();
+    expect(calls).toEqual([{ name: "volunteer_cert_issue_session", args: { p_session: "s-sat", p_initiative: null, p_id: "c123", p_token: "tokentokentokentoken" } }]);
+    expect(initiativeOf(me, "s-sat")).toBe("Saturday Social Ride");
+    expect(initiativeOf(me, "s-run")).toBe("Jeddah Night Run");
+    expect(initiativeOf(me, "s-other")).toBeNull();
     expect(initiativeOf(null, "s-sat")).toBeNull();
   });
 });

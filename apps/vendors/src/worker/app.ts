@@ -155,16 +155,19 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
   // The gate secret goes with sign-in only (the one function that checks it).
   if (name === "vendor_login" && env.VENDOR_GATE_SECRET) headers["x-vendor-gate"] = env.VENDOR_GATE_SECRET;
   let res: Response;
+  let text: string;
   try {
+    // A stalled connection never fails by itself, so the Worker and the page both hung (the full review, 2026-12-24).
     res = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${name}`, {
       method: "POST",
       headers,
       body: JSON.stringify(args),
+      signal: AbortSignal.timeout(8000),
     });
+    text = await res.text();
   } catch {
     return { ok: false, status: 502, code: "UNREACHABLE" };
   }
-  const text = await res.text();
   let data: unknown = null;
   if (text) {
     try { data = JSON.parse(text); } catch { data = null; }

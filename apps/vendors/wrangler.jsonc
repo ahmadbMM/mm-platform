@@ -6,7 +6,9 @@
   //
   // ADDRESS: vendors.micromobility.sa (the owner's choice, 2026-10-03), claimed as a Workers
   // custom domain, so Cloudflare makes its DNS record on the first deploy (the name had none).
-  // Staging stays on its workers.dev address. Rollback = remove the route and redeploy.
+  // Staging stays on its workers.dev address. Production answers on its own domain only (workers_dev false, the full
+  // review of 2026-12-24: the workers.dev address was a second working address of the live portal that no rule set on
+  // the micromobility.sa zone covers). Rollback = set workers_dev true, remove the route and redeploy.
   // The app works on any host: the cookie is host-only and every call is same-origin.
   //
   // CI deploys this (production, the top level) only while the repository variable MM_VENDORS
@@ -23,7 +25,8 @@
   // not_found_handling: an address the portal does not have answers 404 with dist/404.html (it was
   // a 404 with an empty body, a blank page).
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
-  "workers_dev": true,
+  "workers_dev": false,
+  "preview_urls": false,
   "routes": [{ "pattern": "vendors.micromobility.sa", "custom_domain": true }],
   // Sign-in tries per connection: 10 a minute (src/worker/index.ts, withinTries). The website
   // uses namespaces 1001/1002; these are the portal's own. Bindings are not inherited by env.

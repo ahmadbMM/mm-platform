@@ -117,7 +117,11 @@ self.addEventListener("notificationclick", (e) => {
   } catch { /* the Updates page */ }
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
     for (const w of wins) {
-      if ("focus" in w) {
+      // the portal's own page only: never the certificate's window (opened blank and written into), which a tap would
+      // have replaced with the portal
+      let own = false;
+      try { const at = new URL(w.url); own = at.origin === self.location.origin && at.pathname === "/"; } catch { own = false; }
+      if (own && "focus" in w) {
         let nav = null;
         try { nav = w.navigate ? w.navigate(target) : null; } catch { nav = null; }
         return Promise.resolve(nav).then((r) => (r || w).focus(), () => self.clients.openWindow(target));

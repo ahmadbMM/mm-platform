@@ -107,7 +107,9 @@ html[dir="rtl"] .ic-flip { transform: scaleX(-1); }
 .tab[aria-current="page"] { background: var(--tab-pill); color: var(--go); font-weight: 600; }
 .tab:active { transform: scale(.98); }
 .tab-ic { position: relative; display: block; }
-.tab-t { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* two lines before anything is cut: "Opportunities" and its longer translations lost their end on a 360px phone */
+.tab-t { max-width: 100%; overflow: hidden; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--paper); }
 .tab-ic .dot { position: absolute; top: -2px; inset-inline-end: -4px; }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
@@ -124,6 +126,7 @@ html[dir="rtl"] .ic-flip { transform: scaleX(-1); }
   .tabs { position: static; inset: auto; display: flex; margin-inline-start: auto; padding: 0; gap: 4px; background: none; box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
   .tab { flex-direction: row; gap: 8px; min-height: 44px; padding: 0 16px; font-size: var(--fs-15); }
+  .tab-t { display: block; white-space: nowrap; }
 }
 
 /* the work and team pages keep the floating tab bar off a phone (fix 6): a stray tap ended the camera */

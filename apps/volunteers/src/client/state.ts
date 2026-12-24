@@ -121,8 +121,9 @@ export function say(e: Pick<Err, "code" | "detail"> & { status?: number }): stri
 }
 /** The answers that mean the work page is no longer theirs. */
 export const lost = (code: string) => /^VOL_(CLOSED|NOT_VOLUNTEER|NOT_ACCEPTED|ACCOUNT|AGREE|TOKEN)$/.test(code);
-/** A call that never reached the database, or a fault on the way: worth sending again. */
-export const unsent = (e: Err) => e.code === "NETWORK" || e.code === "UNREACHABLE" || e.status === 0 || e.status >= 500;
+/** A call that never reached the database, or a fault on the way: worth sending again. Not a function the database
+ *  does not have (501 NOT_BUILT): that one is never there on the next try either. */
+export const unsent = (e: Err) => e.code === "NETWORK" || e.code === "UNREACHABLE" || e.status === 0 || (e.status >= 500 && e.status !== 501 && e.code !== "NOT_BUILT");
 
 const asProf = (d: unknown): Prof | null => (d && typeof d === "object" ? d as Prof : null);
 /** A "who am I" asked before the Updates page marked everything read is out of date on that one count. */

@@ -260,6 +260,8 @@ function onHash(): void {
 
 // ── start ──
 async function start(): Promise<void> {
+  // the app did start: static/boot.js, which says so when this script never ran, leaves the page alone from here
+  document.documentElement.setAttribute("data-app", "");
   watchInstall();
   const q = new URLSearchParams(location.search);
   const code = q.get("signin");

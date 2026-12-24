@@ -4,11 +4,19 @@
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-08-01",
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
-  "workers_dev": true,
+  // Production answers on its own domain only (the full review, 2026-12-24): its workers.dev address was a second working
+  // address of the live portal that no rule set on the micromobility.sa zone covers. Staging keeps workers.dev below.
+  "workers_dev": false,
+  "preview_urls": false,
   // Cloudflare makes the DNS record itself, as it did for vendors.micromobility.sa.
   "routes": [{ "pattern": "volunteer.micromobility.sa", "custom_domain": true }],
   // Per connection, on top of the database's own lock on an account. Volunteers at an event share one network.
-  "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1103", "simple": { "limit": 20, "period": 60 } }],
+  // LOGIN_LIMIT counts each thing apart (src/worker/app.ts withinTries): a sign-in per account on the connection, the
+  // hand-overs, the public certificate checks. SIGNIN_WIDE_LIMIT is every sign-in from one connection, whatever the account.
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "1103", "simple": { "limit": 20, "period": 60 } },
+    { "name": "SIGNIN_WIDE_LIMIT", "namespace_id": "1105", "simple": { "limit": 120, "period": 60 } }
+  ],
   "observability": { "enabled": true },
   "vars": {
     "SUPABASE_URL": "https://qpffkzmsfyilicwcsszz.supabase.co",
@@ -22,7 +30,10 @@
       "routes": [],
       "workers_dev": true,
       "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
-      "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1104", "simple": { "limit": 20, "period": 60 } }],
+      "ratelimits": [
+        { "name": "LOGIN_LIMIT", "namespace_id": "1104", "simple": { "limit": 20, "period": 60 } },
+        { "name": "SIGNIN_WIDE_LIMIT", "namespace_id": "1106", "simple": { "limit": 120, "period": 60 } }
+      ],
       "observability": { "enabled": true },
       "vars": {
         "SUPABASE_URL": "https://jkfhiszcnuvoftvkzaye.supabase.co",
