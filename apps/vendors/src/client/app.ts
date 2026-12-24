@@ -141,12 +141,18 @@ export function dialog(title: string, ...body: Child[]): { el: HTMLDialogElement
     el.remove();
     if (!opener) return;
     // After the dialog's own close handlers (a save may redraw the page): the opener, or the same
-    // button in the redrawn page, found by its label.
+    // button in the redrawn page. A button every card or date repeats (Cancel, Request this date) names its own
+    // date in data-focus-key and is found by that, never by its label: the first "Cancel" on the page is another
+    // booking's. When its button has gone with the redraw (the booking was cancelled), the page's main area takes
+    // the focus. Other buttons are found by their label.
     const label = opener.getAttribute("aria-label") || opener.textContent || "";
+    const key = opener.dataset.focusKey;
     window.setTimeout(() => {
       if (document.querySelector("dialog[open]")) return; // another dialog took over
+      const all = () => [...document.querySelectorAll<HTMLElement>("main button, main a")];
       const back = opener.isConnected ? opener
-        : [...document.querySelectorAll<HTMLElement>("main button, main a")].find((b) => (b.getAttribute("aria-label") || b.textContent || "") === label);
+        : key ? all().find((b) => b.dataset.focusKey === key && b.offsetParent !== null) || document.getElementById("main")
+        : all().find((b) => (b.getAttribute("aria-label") || b.textContent || "") === label);
       back?.focus();
     }, 0);
   });

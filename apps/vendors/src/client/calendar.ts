@@ -1,13 +1,13 @@
 // The breakfast calendar: a month grid on wide screens, a list of dates on phones.
 
 import { rpc, type Result } from "./api";
-import { announce, app, button, errorNote, isRtl, t, tn } from "./app";
+import { announce, app, button, errorNote, isRtl, note, t, tn } from "./app";
 import { openBooking } from "./book";
 import { openFeedback } from "./feedback";
 import { addDays, addMonths, addMonthsSameDay, arrowStep, hijriLabel, hijriMonthTitle, longDate, monthGrid, monthRange, monthStart, monthTitle, num, shortDate, spans, type Iso } from "./dates";
 import { clear, h } from "./dom";
 import { icon, type IconName } from "./icons";
-import { awaitsFeedback, canRequest, dayStatus, reasonText, STATUS_KEY, type CalDay, type DayStatus } from "./model";
+import { awaitsFeedback, canRequest, dayStatus, limitsOf, reasonText, STATUS_KEY, venueOpen, type CalDay, type DayStatus, type Limits } from "./model";
 
 export const STATUS_ICON: Record<DayStatus, IconName> = {
   available: "open",
@@ -21,6 +21,8 @@ export const STATUS_ICON: Record<DayStatus, IconName> = {
   past: "dash",
   soon: "clock",
   far: "dash",
+  quota: "dash",
+  paused: "dash",
 };
 
 const state = {
@@ -107,6 +109,9 @@ function go(main: HTMLElement, month: Iso, focus?: Iso, nav?: Nav): void {
     const btn = main.querySelector<HTMLButtonElement>(`.cal-grid button[data-day="${state.focus}"]`);
     if (btn && btn.offsetParent !== null && focus) btn.focus();
     else if (nav) main.querySelector<HTMLElement>(`.cal-toolbar [data-nav="${nav}"]`)?.focus();
+    // The month now shown, said through the page's lasting live region: the title is built anew with every draw, and a
+    // live region that arrives already holding its words is not read out.
+    if (nav && !state.error) announce(`${monthTitleText()}, ${hijriMonthTitle(state.month, app.lang)}`);
   });
 }
 
@@ -119,11 +124,12 @@ function draw(main: HTMLElement): void {
     "div",
     { class: "page-head" },
     h("div", {}, h("h1", {}, t("calendarTitle")), h("p", { class: "lede" }, t("calendarIntro"))),
-    canRequest(me.user.role) ? button(t("bookButton"), { kind: "primary", icon: "calendar", onclick: () => openBooking() }) : null,
+    canRequest(me.user.role) && venueOpen(me) ? button(t("bookButton"), { kind: "primary", icon: "calendar", onclick: () => openBooking() }) : null,
   );
+  const limits = limitsOf(me, state.days.values());
 
   const title = h("div", { class: "cal-title" },
-    h("h2", { id: "cal-month", "aria-live": "polite" }, monthTitleText()),
+    h("h2", { id: "cal-month" }, monthTitleText()),
     h("p", { class: "hijri" }, hijriMonthTitle(state.month, app.lang)));
   const todayBtn = button(t("today"), { small: true, onclick: () => go(main, today, today, "today") });
   todayBtn.dataset.nav = "today";
@@ -144,18 +150,20 @@ function draw(main: HTMLElement): void {
   );
 
   main.append(head, toolbar);
+  // A paused venue (or a plan no longer offered): the database refuses every date, so the page says it once.
+  if (limits.paused) main.append(note("warn", t("venuePaused")));
   if (state.error) {
     main.append(errorNote(state.error), button(t("retry"), { onclick: () => { state.loadedFor = ""; void renderCalendar(main); } }));
     return;
   }
-  main.append(grid(main, today), list(main, today), legend);
+  main.append(grid(main, today, limits), list(main, today, limits), legend);
 }
 
 function monthTitleText(): string {
   return monthTitle(state.month, app.lang);
 }
 
-function grid(main: HTMLElement, today: Iso): HTMLElement {
+function grid(main: HTMLElement, today: Iso, limits: Limits): HTMLElement {
   const names = t("weekdaysShort").split(",");
   const weeks = monthGrid(state.month);
   const inMonth = (d: Iso) => d.slice(0, 7) === state.month.slice(0, 7);
@@ -168,7 +176,7 @@ function grid(main: HTMLElement, today: Iso): HTMLElement {
     for (const day of week) {
       if (!day) { row.append(h("div", { role: "gridcell", class: "cal-cell empty" })); continue; }
       const entry = state.days.get(day);
-      const st = dayStatus(day, entry, today, app.me!.tier);
+      const st = dayStatus(day, entry, today, app.me!.tier, limits);
       const words = statusWords(st, entry);
       const riders = showsRiders(st, entry) ? ridersText(entry!.riders!) : "";
       const fb = !!entry && awaitsFeedback(day, entry.mine, today) && canRequest(app.me!.user.role);
@@ -179,6 +187,7 @@ function grid(main: HTMLElement, today: Iso): HTMLElement {
           type: "button",
           class: `cal-day st-${st}${day === today ? " is-today" : ""}`,
           "data-day": day,
+          "data-focus-key": `day:${day}`,
           tabindex: day === state.focus ? 0 : -1,
           "aria-label": label,
           onclick: () => (fb ? askFeedback(main, entry!) : activate(day, st)),
@@ -221,23 +230,26 @@ function activate(day: Iso, st: DayStatus): void {
   else announce(`${longDate(day, app.lang)}: ${t(STATUS_KEY[st])}`);
 }
 
-function list(main: HTMLElement, today: Iso): HTMLElement {
+function list(main: HTMLElement, today: Iso, limits: Limits): HTMLElement {
   const all = [...state.days.values()].sort((a, b) => a.day.localeCompare(b.day));
   const days = all.filter((d) => d.day.slice(0, 7) === state.month.slice(0, 7));
   // On a phone the list rolls on: the next open Saturdays of the coming months follow the month's own.
-  const later = all.filter((d) => d.day.slice(0, 7) > state.month.slice(0, 7) && d.day >= today && dayStatus(d.day, d, today, app.me!.tier) === "available").slice(0, NEXT_OPEN);
+  const later = all.filter((d) => d.day.slice(0, 7) > state.month.slice(0, 7) && d.day >= today && dayStatus(d.day, d, today, app.me!.tier, limits) === "available").slice(0, NEXT_OPEN);
   const ol = h("ol", { class: "cal-list" });
   if (!days.length) ol.append(h("li", { class: "empty-row" }, t("noDatesMonth")));
-  for (const entry of days) ol.append(listItem(main, entry, today));
+  for (const entry of days) ol.append(listItem(main, entry, today, limits));
   if (!later.length) return ol;
   const id = "cal-next";
   return h("div", { class: "cal-lists" }, ol,
     h("h3", { class: "cal-next-h", id }, t("nextOpen")),
-    h("ol", { class: "cal-list cal-next", "aria-labelledby": id }, ...later.map((entry) => listItem(main, entry, today))));
+    h("ol", { class: "cal-list cal-next", "aria-labelledby": id }, ...later.map((entry) => listItem(main, entry, today, limits))));
 }
 
-function listItem(main: HTMLElement, entry: CalDay, today: Iso): HTMLElement {
-  const st = dayStatus(entry.day, entry, today, app.me!.tier);
+function listItem(main: HTMLElement, entry: CalDay, today: Iso, limits: Limits): HTMLElement {
+  const st = dayStatus(entry.day, entry, today, app.me!.tier, limits);
+  // Every row's button reads the same: each is told apart by its date, for the focus after its dialog (app.ts).
+  const request = button(t("requestThis"), { small: true, kind: "primary", onclick: () => openBooking(entry.day) });
+  request.dataset.focusKey = `request:${entry.day}`;
   const riders = showsRiders(st, entry) ? ridersText(entry.riders!) : "";
   const fb = awaitsFeedback(entry.day, entry.mine, today) && canRequest(app.me!.user.role);
   return h(
@@ -248,10 +260,10 @@ function listItem(main: HTMLElement, entry: CalDay, today: Iso): HTMLElement {
       h("span", { class: `chip st-${st}` }, icon(STATUS_ICON[st]), h("span", {}, statusWords(st, entry))),
       riders ? h("span", { class: "ci-riders" }, icon("users"), h("span", {}, riders)) : null),
     fb
-      ? h("button", { type: "button", class: "btn btn-primary btn-small fb-marker", "aria-label": `${t("fbMarker")}: ${shortDate(entry.day, app.lang)}`, onclick: () => askFeedback(main, entry) },
+      ? h("button", { type: "button", class: "btn btn-primary btn-small fb-marker", "data-focus-key": `fb:${entry.day}`, "aria-label": `${t("fbMarker")}: ${shortDate(entry.day, app.lang)}`, onclick: () => askFeedback(main, entry) },
         icon("star"), h("span", {}, t("fbMarker")))
       : st === "available" && canRequest(app.me!.user.role)
-      ? button(t("requestThis"), { small: true, kind: "primary", onclick: () => openBooking(entry.day) })
+      ? request
       : st === "requested" || st === "confirmed" || st === "declined"
         ? h("a", { class: "btn btn-ghost btn-small", href: "#bookings" }, h("span", {}, t("navBookings")))
         : null,

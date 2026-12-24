@@ -3,19 +3,20 @@
 
 import { post, rpc, whenMustChange, whenSignedOut } from "./api";
 import { app, busy, button, deviceLang, errorNote, field, note, savedLang, setLang, t } from "./app";
-import { afterBooking } from "./book";
+import { afterBooking, dropKeptBooking, resumeBooking } from "./book";
 import { renderBookings } from "./bookings";
 import { invalidateCalendar, renderCalendar, resetCalendar } from "./calendar";
 import { mailLink, MM_EMAIL, pwWaLink } from "./contact";
 import { riyadhToday } from "./dates";
 import { clear, h, uid } from "./dom";
+import { dropKeptFeedback, resumeFeedback } from "./feedback";
 import { icon, type IconName } from "./icons";
 import { renderInsights } from "./insights";
 import { westernDigits, type Me } from "./model";
 import { renderPrivacy } from "./privacy";
 import { LANGS, type Key, type Lang } from "./strings";
 import { renderTeam } from "./team";
-import { passwordForm, renderVenue } from "./venue";
+import { clearVenueDrafts, passwordForm, renderVenue } from "./venue";
 
 type Screen = "loading" | "signin" | "force" | "app";
 let screen: Screen = "loading";
@@ -36,26 +37,53 @@ const currentView = () => (location.hash === "#privacy" ? "#privacy" : myViews()
 /** What was typed on the sign-in form, kept while the page redraws (a language switch). */
 const draft = { login: "", password: "" };
 
+/** vendor_me's answer, and not something else that came back as a success (an empty or foreign body). */
+const isMe = (d: unknown): d is Me => !!d && typeof d === "object" && !!(d as Partial<Me>).user && !!(d as Partial<Me>).venue && !!(d as Partial<Me>).tier;
+
 async function loadMe(): Promise<boolean> {
   const r = await rpc<Me>("vendor_me");
-  if (!r.ok) return false;
+  if (!r.ok || !isMe(r.data)) return false;
   app.me = r.data;
   return true;
 }
 app.reloadMe = loadMe;
 
-/** The device's day that last made the page read vendor_me again (once a day at most, a clock set wrong included). */
+/** The device's day on which the page read the database's new day (nothing more to read that day). */
 let checkedDay = "";
+/** Not before this moment: the next read after one that failed, or that still answered the old day. */
+let nextTry = 0;
+let sameDay = 0;
 /** The portal's today is the database's, read at sign-in. A page left open past Riyadh midnight (a venue's tablet)
  *  reads it again once the device's clock has moved to another day, so the dates, Cancel and the feedback follow the
- *  new day. Answers whether today changed. */
+ *  new day. A read that fails (the tablet waking before its Wi-Fi) is tried again two minutes on; one that still
+ *  answers the old day (the device's clock a little ahead of the database's) five minutes on, and hourly after
+ *  three of those (a clock set wrong). Answers whether today changed. */
 async function freshToday(): Promise<boolean> {
   const before = app.me?.today;
   const day = riyadhToday();
-  if (!before || day === before || day === checkedDay) return false;
+  if (!before || day === before || day === checkedDay || Date.now() < nextTry) return false;
+  nextTry = Date.now() + 2 * 60_000;
+  if (!(await loadMe()) || !app.me) return false;
+  if (app.me.today === before) {
+    sameDay++;
+    nextTry = Date.now() + (sameDay > 3 ? 60 : 5) * 60_000;
+    return false;
+  }
   checkedDay = day;
-  if (!(await loadMe())) return false;
-  return !!app.me && app.me.today !== before;
+  nextTry = 0;
+  sameDay = 0;
+  return true;
+}
+
+/** A request or feedback cut short by a session that ended, opened again for the same login (book.ts, feedback.ts). */
+function resumeKept(): void {
+  resumeBooking();
+  resumeFeedback(() => { invalidateCalendar(); if (screen === "app") app.render(); });
+}
+function dropKept(): void {
+  dropKeptBooking();
+  dropKeptFeedback();
+  clearVenueDrafts();
 }
 
 /** The language menu, as the volunteer portal has it: a globe and a native menu of the languages (English, Arabic,
@@ -129,6 +157,7 @@ async function signOut(btn: HTMLButtonElement): Promise<void> {
   }
   resetCalendar();
   app.me = null;
+  dropKept();
   // A shared tablet: the next person never finds the last one's login on the form or in the forgot-password message.
   draft.login = "";
   draft.password = "";
@@ -204,8 +233,9 @@ function renderSignIn(): void {
     draft.password = "";
     resetCalendar();
     if (!(await loadMe())) { msg.append(errorNote("SERVER")); return; }
-    screen = res.data.must_change || app.me!.user.must_change ? "force" : "app";
+    screen = res.data?.must_change || app.me!.user.must_change ? "force" : "app";
     app.render();
+    if (screen === "app") resumeKept();
   });
   frame("signin", header({}), h("main", { id: "main", class: "narrow" }, form));
   if (!draft.login) login.input.focus();
@@ -228,6 +258,7 @@ function renderForce(): void {
     screen = "app";
     location.hash = "#calendar";
     app.render();
+    resumeKept();
   });
   frame("force", header({ signOut: true }), h("main", { id: "main", class: "narrow" }, form));
   form.querySelector<HTMLInputElement>("input")?.focus();
@@ -263,6 +294,7 @@ whenSignedOut(() => {
   if (screen === "signin" || screen === "loading") return;
   app.me = null;
   resetCalendar();
+  clearVenueDrafts();
   screen = "signin";
   signedOutNote = true;
   document.querySelectorAll("dialog").forEach((d) => d.close());
@@ -293,6 +325,8 @@ document.querySelector("a.skip")?.addEventListener("click", (e) => {
 });
 
 window.addEventListener("hashchange", async () => {
+  // Leaving a screen forgets what was typed on its forms (venue.ts): kept for a redraw in place only.
+  clearVenueDrafts();
   if (screen === "signin" || screen === "force") { app.render(); return; }
   if (screen !== "app") return;
   // Each arrival on a tab reads its dates again: MicroMobility's answers, other venues' dates and closures change behind
@@ -300,16 +334,23 @@ window.addEventListener("hashchange", async () => {
   invalidateCalendar();
   await freshToday();
   if (screen !== "app") return;
+  redrawDue = false;
   app.render();
   document.getElementById("main")?.focus();
 });
 
 // Back to a page left open, or a page left on screen (a venue's tablet): past midnight, the day is read again and the
-// page drawn for it (never under a dialog). The minute timer costs nothing until the device's day moves.
+// page drawn for it: never under a dialog, and never under someone typing in a form (the caret and the place in the
+// form went with the redraw); then it waits for the next minute. The minute timer costs nothing until the device's
+// day moves.
+let redrawDue = false;
+const typing = () => !!document.activeElement?.matches("main input, main textarea, main select");
 function redrawOnNewDay(): void {
   if (document.visibilityState !== "visible" || screen !== "app") return;
   void freshToday().then((changed) => {
-    if (!changed || screen !== "app" || document.querySelector("dialog[open]")) return;
+    if (changed) redrawDue = true;
+    if (!redrawDue || screen !== "app" || document.querySelector("dialog[open]") || typing()) return;
+    redrawDue = false;
     invalidateCalendar();
     app.render();
   });
@@ -320,19 +361,24 @@ window.setInterval(redrawOnNewDay, 60_000);
 async function boot(): Promise<void> {
   setLang(savedLang() || deviceLang(navigator.language));
   const r = await rpc<Me>("vendor_me");
-  if (r.ok) {
+  if (r.ok && isMe(r.data)) {
     app.me = r.data;
     screen = r.data.user.must_change ? "force" : "app";
-  } else if (r.code === "BAD_TOKEN") {
+  } else if (!r.ok && r.code === "BAD_TOKEN") {
     screen = "signin";
   } else {
-    // Network or server trouble: say so, with a way to try again.
+    // Network or server trouble (an answer that is not vendor_me's included): say so, with a way to try again.
     clear(root());
-    root().append(h("main", { id: "main", class: "narrow" }, h("div", { class: "card" }, h("h1", {}, t("appName")), errorNote(r.code),
+    root().append(h("main", { id: "main", class: "narrow" }, h("div", { class: "card" }, h("h1", {}, t("appName")), errorNote(r.ok ? "SERVER" : r.code),
       h("div", { class: "actions" }, button(t("retry"), { kind: "primary", onclick: () => void boot() })))));
     return;
   }
   app.render();
 }
+
+// The page kept for a load without a connection (static/sw.js), as the volunteer portal's is: the trouble card above
+// with Retry then shows in place of the browser's own error page.
+if ("serviceWorker" in navigator) { try { void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined); } catch { /* not here */ } }
+
 
 void boot();

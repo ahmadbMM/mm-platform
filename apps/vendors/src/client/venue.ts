@@ -5,8 +5,17 @@ import { rpc } from "./api";
 import { announce, app, busy, button, errorNote, field, note, t, tn } from "./app";
 import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
-import { canEditVenue, e164, emailOk, errorKey, KIND_KEY, passwordProblem, PW_MAX, tierName, type Me, type Tier } from "./model";
+import { canEditVenue, e164, emailOk, errorKey, KIND_KEY, passwordProblem, PW_MAX, tierName, westernDigits, type Me, type Tier } from "./model";
 import type { Key } from "./strings";
+
+/** What is typed on the details form and on the password form, kept while the page redraws (a language switch, a
+ *  new day), as the sign-in form's is (main.ts). Forgotten once saved, on leaving the screen and at sign-out. */
+let profileDraft: Record<string, string> | null = null;
+const pwDraft = { current: "", new: "", confirm: "" };
+export function clearVenueDrafts(): void {
+  profileDraft = null;
+  pwDraft.current = pwDraft.new = pwDraft.confirm = "";
+}
 
 export function renderVenue(main: HTMLElement, reloadMe: () => Promise<boolean>): void {
   const me = app.me!;
@@ -18,7 +27,7 @@ export function renderVenue(main: HTMLElement, reloadMe: () => Promise<boolean>)
     h("div", { class: "page-head" },
       h("div", {}, h("h1", {}, name), h("p", { class: "lede" }, `${t("planLabel")}: ${tierName(app.lang, me.tier)}`))),
     h("div", { class: "venue-cols" },
-      canEditVenue(me.user.role) ? profileForm(main, me, reloadMe) : profileFacts(me),
+      canEditVenue(me.user.role) ? profileForm(me, reloadMe) : profileFacts(me),
       // A new password signs every other device out too (vendor_set_password).
       h("div", {}, tierCard(me.tier), passwordForm(false, devices.onlyThis), devices.card)),
   );
@@ -74,38 +83,42 @@ function devicesCard(): { card: HTMLElement; onlyThis: () => void } {
   return { card, onlyThis };
 }
 
-function profileForm(main: HTMLElement, me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
+function profileForm(me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
   const v = me.venue;
   const id = uid("prof");
   const f = {
     map_url: field({ label: t("mapUrl"), name: "map_url", type: "url", value: v.map_url, hint: t("mapUrlHint"), dir: "ltr", inputmode: "url" }),
-    seats: field({ label: t("seats"), name: "seats", type: "number", value: v.seats == null ? "" : String(v.seats), inputmode: "numeric", min: "1", max: "2000" }),
+    // A text box, not a number box: an Arabic keyboard's digits are read as the login's and the phone's are, where a
+    // number box refused them or handed over nothing.
+    seats: field({ label: t("seats"), name: "seats", value: v.seats == null ? "" : String(v.seats), inputmode: "numeric", maxlength: 4, dir: "ltr" }),
     contact_name: field({ label: t("contactName"), name: "contact_name", value: v.contact_name, autocomplete: "name", maxlength: 120 }),
     contact_phone: field({ label: t("contactPhone"), name: "contact_phone", type: "tel", value: v.contact_phone, autocomplete: "tel", dir: "ltr", maxlength: 40 }),
     contact_email: field({ label: t("contactEmail"), name: "contact_email", type: "email", value: v.contact_email, autocomplete: "email", dir: "ltr", maxlength: 200 }),
     offer_en: field({ label: t("offerEn"), name: "offer_en", value: v.offer_en, hint: t("offerHint"), multiline: true, maxlength: 1000, dir: "ltr" }),
     offer_ar: field({ label: t("offerAr"), name: "offer_ar", value: v.offer_ar, multiline: true, maxlength: 1000, dir: "rtl" }),
   };
+  type Name = keyof typeof f;
+  const names = Object.keys(f) as Name[];
+  for (const k of names) if (profileDraft && k in profileDraft) f[k].input.value = profileDraft[k];
   const msg = h("div", { class: "msg" });
   const save = button(t("save"), { kind: "primary", type: "submit" });
   const form = h("form", { class: "card", "aria-labelledby": id, novalidate: true },
     h("h2", { id }, t("profileTitle")),
     h("dl", { class: "facts" }, h("dt", {}, t("venueName")), h("dd", {}, [v.name, v.name_ar].filter(Boolean).join(" / "))),
     ...Object.values(f).map((x) => x.wrap), msg, h("div", { class: "actions" }, save));
+  form.addEventListener("input", () => { profileDraft = Object.fromEntries(names.map((k) => [k, f[k].input.value])); });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     clear(msg);
     Object.values(f).forEach((x) => x.setError(""));
     const map = f.map_url.input.value.trim();
-    const seats = f.seats.input.value.trim();
+    const seats = westernDigits(f.seats.input.value.trim());
     let bad = false;
     if (map && !/^https:\/\/\S+$/i.test(map)) { f.map_url.setError(t("errMapUrl")); bad = true; }
     // vendor_profile_save refuses a link over 500 characters (TOO_LONG). No maxlength on the field: a pasted link cut
     // short there would be saved broken.
     else if (map.length > 500) { f.map_url.setError(t("errTooLong")); bad = true; }
-    // A number box holding something that is not a number reads as "" with badInput set: never a cleared count.
-    const seatsBad = (f.seats.input as HTMLInputElement).validity?.badInput;
-    if (seatsBad || (seats && !(/^\d+$/.test(seats) && +seats >= 1 && +seats <= 2000))) { f.seats.setError(t("errSeats")); bad = true; }
+    if (seats && !(/^\d+$/.test(seats) && +seats >= 1 && +seats <= 2000)) { f.seats.setError(t("errSeats")); bad = true; }
     // The database checks the same (vendor_profile_save): the name's length, a phone it can write as
     // +<country><number>, an email's shape.
     const phone = e164(f.contact_phone.input.value);
@@ -114,17 +127,16 @@ function profileForm(main: HTMLElement, me: Me, reloadMe: () => Promise<boolean>
     if (!emailOk(f.contact_email.input.value)) { f.contact_email.setError(t("errEmail")); bad = true; }
     if (bad) { form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); return; }
     busy(save, true, t("sending"));
-    const r = await rpc<null>("vendor_profile_save", {
-      p_data: {
-        map_url: map,
-        seats,
-        contact_name: f.contact_name.input.value.trim(),
-        contact_phone: phone,
-        contact_email: f.contact_email.input.value.trim(),
-        offer_en: f.offer_en.input.value.trim(),
-        offer_ar: f.offer_ar.input.value.trim(),
-      },
-    });
+    const sent = {
+      map_url: map,
+      seats,
+      contact_name: f.contact_name.input.value.trim(),
+      contact_phone: phone || "",
+      contact_email: f.contact_email.input.value.trim(),
+      offer_en: f.offer_en.input.value.trim(),
+      offer_ar: f.offer_ar.input.value.trim(),
+    };
+    const r = await rpc<null>("vendor_profile_save", { p_data: sent });
     busy(save, false, t("save"));
     if (!r.ok) {
       // TOO_LONG: the map link is the one field the form does not already hold to the database's length.
@@ -136,10 +148,15 @@ function profileForm(main: HTMLElement, me: Me, reloadMe: () => Promise<boolean>
       msg.append(errorNote(r.code));
       return;
     }
-    await reloadMe();
-    renderVenue(main, reloadMe);
+    // Saved. The form stays as it is, with what was saved in its boxes: the focus stays on Save and the password
+    // form beside it keeps what is typed there (the whole screen was drawn again). What the page holds follows the
+    // save at once, so a failed read below never leaves the old values to be drawn, and saved, again.
+    profileDraft = null;
+    for (const k of names) f[k].input.value = sent[k];
+    if (app.me) Object.assign(app.me.venue, sent, { seats: seats ? Number(seats) : null });
+    msg.append(note("ok", t("saved")));
     announce(t("saved"));
-    main.querySelector(".venue-cols form .msg")?.append(note("ok", t("saved")));
+    await reloadMe();
   });
   return form;
 }
@@ -179,6 +196,12 @@ export function passwordForm(forced: boolean, onDone?: () => void): HTMLElement 
   const me = app.me;
   const ctx = { login: me?.user.login, venueNames: [me?.venue.name || "", me?.venue.name_ar || ""].filter(Boolean) };
   nw.input.setAttribute("maxlength", String(PW_MAX));
+  const typed = [[cur, "current"], [nw, "new"], [cf, "confirm"]] as const;
+  for (const [x, k] of typed) {
+    if (!x) continue;
+    x.input.value = pwDraft[k];
+    x.input.addEventListener("input", () => { pwDraft[k] = x.input.value; });
+  }
   const ruleItem = (key: "pwRuleLength" | "pwRuleCommon" | "pwRulePersonal") => h("li", { "data-rule": key }, icon("dash"), h("span", {}, t(key)));
   const rules = h("ul", { class: "pw-rules", "aria-label": t("pwRules") }, ruleItem("pwRuleLength"), ruleItem("pwRuleCommon"), ruleItem("pwRulePersonal"));
   const paint = () => {
@@ -192,6 +215,7 @@ export function passwordForm(forced: boolean, onDone?: () => void): HTMLElement 
     });
   };
   nw.input.addEventListener("input", paint);
+  paint();
   const msg = h("div", { class: "msg" });
   const save = button(t("pwSaveButton"), { kind: "primary", type: "submit" });
   const form = h("form", { class: "card", "aria-labelledby": id, novalidate: true },
@@ -217,6 +241,7 @@ export function passwordForm(forced: boolean, onDone?: () => void): HTMLElement 
       return;
     }
     form.reset();
+    pwDraft.current = pwDraft.new = pwDraft.confirm = "";
     paint();
     msg.append(note("ok", t("pwChanged")));
     announce(t("pwChanged"));

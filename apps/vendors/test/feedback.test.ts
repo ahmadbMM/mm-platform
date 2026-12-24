@@ -61,6 +61,10 @@ describe("feedback words", () => {
     expect(turnoutValue(" 18 ")).toEqual({ ok: true, value: 18 });
     expect(turnoutValue("1000")).toEqual({ ok: true, value: 1000 });
     for (const bad of ["1001", "-1", "2.5", "1e3", "ten"]) expect(turnoutValue(bad).ok, bad).toBe(false);
+    // An Arabic keyboard's digits, as the login and the phone read them.
+    expect(turnoutValue("١٢٠")).toEqual({ ok: true, value: 120 });
+    expect(turnoutValue("۴۰")).toEqual({ ok: true, value: 40 });
+    expect(turnoutValue("١٠٠١").ok).toBe(false);
   });
 
   it("words the database's refusals", () => {

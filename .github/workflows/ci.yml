@@ -7,6 +7,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # One run at a time on a branch, the newest waiting one next: two pushes minutes apart deployed in the order their
+    # runs happened to finish, so a slower run of the older commit could put it back over the newer one (and the site
+    # of one with the front of the other). A run already going is never cut short in the middle of a deploy.
+    concurrency: { group: "ci-build-${{ github.ref }}", cancel-in-progress: false }
     env:
       # The `staging` branch builds against the staging database (STAGING_SUPABASE_*), everything
       # else against production's.
@@ -171,6 +175,7 @@ jobs:
   # address is not decided yet, so a deploy answers on workers.dev only (apps/vendors/wrangler.jsonc).
   vendors:
     runs-on: ubuntu-latest
+    concurrency: { group: "ci-vendors-${{ github.ref }}", cancel-in-progress: false } # as the build: the newest commit deploys last
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -211,6 +216,7 @@ jobs:
   # main (Worker micromobility-volunteers, volunteer.micromobility.sa), staging from the staging branch (env "staging").
   volunteers:
     runs-on: ubuntu-latest
+    concurrency: { group: "ci-volunteers-${{ github.ref }}", cancel-in-progress: false } # as the build: the newest commit deploys last
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

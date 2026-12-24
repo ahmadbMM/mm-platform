@@ -180,7 +180,7 @@ main.narrow .actions .btn { flex: 1; min-height: 52px; }
 .chip.st-confirmed .icon, .chip.bs-confirmed .icon, .cal-day.st-confirmed .icon { color: var(--mm-green-neon); }
 .st-taken, .bs-declined { color: var(--soft-ink); background: rgba(0, 0, 0, .07); }
 .st-closed { color: var(--red-ink); background: var(--red-tint); }
-.st-not_open, .st-past, .bs-cancelled, .st-soon, .st-far { color: var(--muted); background: transparent; border-color: rgba(0, 0, 0, .14); border-style: dashed; }
+.st-not_open, .st-past, .bs-cancelled, .st-soon, .st-far, .st-quota, .st-paused { color: var(--muted); background: transparent; border-color: rgba(0, 0, 0, .14); border-style: dashed; }
 .legend { list-style: none; padding: 0; margin: 1.25rem 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Calendar --------------------------------------------------------------------------------------- */
@@ -252,8 +252,12 @@ html[dir="rtl"] .dialog-head { padding: 18px 24px 14px 16px; }
 .pick[aria-pressed="true"] .hijri { color: var(--mm-n300); }
 .pick[aria-pressed="true"] .pick-on { color: var(--mm-green-neon); }
 .chips { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+/* The chosen dates: room between the chips for each remove button's 44px tap area (below). */
+.chips:has(.chip-pick) { gap: 16px; padding-block: 8px; }
 .chip-pick { padding-inline-end: 3px; background: var(--mm-black); color: var(--mm-offwhite); }
-.chip-x { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+.chip-x { position: relative; display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer; }
+/* The button looks 28px; it is tapped on 44px, as the portal's other icon buttons are. */
+.chip-x::after { content: ""; position: absolute; inset: -8px; }
 .chip-x:hover { background: rgba(255, 255, 255, .16); }
 .chip-pick .chip-x:focus-visible { outline-color: var(--mm-green-neon); outline-offset: 0; }
 .sentence { line-height: 2.8; }

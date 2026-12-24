@@ -12,6 +12,19 @@ export type FeedbackTarget = { day: Iso; mine: Mine; riders: number | null };
 
 const TEXT_MAX = 1000;
 
+type Typed = { rating: number; turnout: string; well: string; better: string };
+/** Feedback being written when the session ended (every dialog closes): kept in memory for the same login, and
+ *  opened again after the sign-in (main.ts). Never another login's on a shared device. */
+let kept: { user: number; target: FeedbackTarget; typed: Typed } | null = null;
+export function dropKeptFeedback(): void {
+  kept = null;
+}
+export function resumeFeedback(onSaved: () => void): void {
+  const k = kept;
+  kept = null;
+  if (k && app.me && app.me.user.id === k.user) openFeedback(k.target, onSaved, k.typed);
+}
+
 /** Five small stars, the first n filled (decorative; the words say the rating). */
 export function starRow(n: number): HTMLElement {
   return h("span", { class: "stars", "aria-hidden": "true" }, ...RATINGS.map((i) => icon("star", `icon star${i <= n ? " on" : ""}`)));
@@ -76,12 +89,17 @@ function ratingPicker(initial: number, labelId: string): { el: HTMLElement; valu
 }
 
 /** Opens the feedback dialog for one breakfast; onSaved runs once the dialog closes after a save. */
-export function openFeedback(target: FeedbackTarget, onSaved: () => void): void {
+export function openFeedback(target: FeedbackTarget, onSaved: () => void, typed?: Typed): void {
   const before: Feedback | null = feedbackOf(target.mine);
+  const user = app.me!.user.id;
   const dlg = dialog(t("fbTitle"));
   const body = dlg.body;
   let saved = false;
-  dlg.el.addEventListener("close", () => { if (saved) onSaved(); }, { once: true });
+  dlg.el.addEventListener("close", () => {
+    if (saved) onSaved();
+    // Closed by a session that ended, not by the venue: what was written waits for the sign-in.
+    else if (!app.me) kept = { user, target, typed: { rating: rating.value(), turnout: turnout.input.value, well: well.input.value, better: better.input.value } };
+  }, { once: true });
 
   const context = h("div", { class: "fb-context" },
     h("p", { class: "fb-date" }, h("strong", {}, longDate(target.day, app.lang)), " ", h("span", { class: "hijri" }, hijriLabel(target.day, app.lang))),
@@ -90,13 +108,14 @@ export function openFeedback(target: FeedbackTarget, onSaved: () => void): void 
       : null);
 
   const ratingLabel = uid("rating");
-  const rating = ratingPicker(before?.rating ?? 0, ratingLabel);
+  const rating = ratingPicker(typed?.rating ?? before?.rating ?? 0, ratingLabel);
   const ratingField = h("div", { class: "field" }, h("p", { class: "label", id: ratingLabel }, t("fbRatingLabel")), rating.el);
 
-  const turnout = field({ label: t("fbTurnout"), name: "turnout", type: "number", inputmode: "numeric", min: "0", max: "1000", hint: t("fbOptional"), value: before?.turnout != null ? String(before.turnout) : "" });
-  turnout.input.setAttribute("step", "1");
-  const well = field({ label: t("fbWentWell"), name: "went_well", multiline: true, maxlength: TEXT_MAX, hint: t("fbOptional"), value: before?.went_well || "" });
-  const better = field({ label: t("fbImprove"), name: "improve", multiline: true, maxlength: TEXT_MAX, hint: t("fbOptional"), value: before?.improve || "" });
+  // A text box, not a number box: an Arabic keyboard's digits are read as the login's and the phone's are
+  // (turnoutValue), where a number box refused them or handed over nothing.
+  const turnout = field({ label: t("fbTurnout"), name: "turnout", inputmode: "numeric", maxlength: 4, dir: "ltr", hint: t("fbOptional"), value: typed?.turnout ?? (before?.turnout != null ? String(before.turnout) : "") });
+  const well = field({ label: t("fbWentWell"), name: "went_well", multiline: true, maxlength: TEXT_MAX, hint: t("fbOptional"), value: typed?.well ?? (before?.went_well || "") });
+  const better = field({ label: t("fbImprove"), name: "improve", multiline: true, maxlength: TEXT_MAX, hint: t("fbOptional"), value: typed?.better ?? (before?.improve || "") });
 
   const msg = h("div", { class: "msg" });
   const sendLabel = before ? t("fbSaveChanges") : t("fbSend");
@@ -115,8 +134,7 @@ export function openFeedback(target: FeedbackTarget, onSaved: () => void): void 
     rating.setError("");
     turnout.setError("");
     if (!r) { rating.setError(t("errRating")); bad = true; }
-    // A number box holding something that is not a number reads as "" with badInput set.
-    const tv = (turnout.input as HTMLInputElement).validity?.badInput ? ({ ok: false } as const) : turnoutValue(turnout.input.value);
+    const tv = turnoutValue(turnout.input.value);
     if (!tv.ok) { turnout.setError(t("errTurnout")); bad = true; }
     if (bad) {
       if (!r) rating.focus();
