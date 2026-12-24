@@ -55,7 +55,7 @@ export default function ListingCard({ c, t, w, locale, eager = false, anchor }: 
           </span>
         )}
         <span className="mk-w1-meta mk-w1-card-who">
-          <span className={kind === "shop" ? "mk-user mk-w1-card-shop" : undefined} dir={kind === "shop" ? "auto" : undefined}>{who}</span>
+          <span>{kind === "shop" ? <bdi className="mk-user mk-w1-card-shop">{who}</bdi> : who}</span>
           {typeof c.city === "string" && c.city && <span>{mkCityName(c.city, locale)}</span>}
           {ago && <span suppressHydrationWarning>{w.ago[ago.unit](ago.n)}</span>}
         </span>

@@ -25,9 +25,17 @@ export function loadSaved(force = false): void {
   if (asked && !force) return;
   asked = true;
   void mkGet<{ signedIn?: boolean; ids?: unknown }>("/api/market/saved?ids=1").then((r) => {
-    const ids = r.ok && Array.isArray(r.ids) ? r.ids.filter((x): x is number => typeof x === "number" && Number.isSafeInteger(x)) : [];
-    setSaved({ ready: true, signedIn: r.ok ? r.signedIn === true : r.error !== "signin" && saved.signedIn, ids: new Set(ids) });
+    // a read that merely failed (no connection, "busy") says nothing about the account: what was known stays, the
+    // hearts wait, and the next page that uses them asks again
+    if (!r.ok && r.error !== "signin") { asked = false; return; }
+    setSaved({ ready: true, signedIn: r.ok && r.signedIn === true, ids: new Set(r.ok ? savedIds(r.ids) : []) });
   });
+}
+const savedIds = (ids: unknown): number[] => (Array.isArray(ids) ? ids.filter((x): x is number => typeof x === "number" && Number.isSafeInteger(x)) : []);
+/** The hearts' state from an answer of /api/market/saved a page already read (the Saved page): no second read. */
+export function primeSaved(signedIn: boolean, ids: unknown): void {
+  asked = true;
+  setSaved({ ready: true, signedIn, ids: new Set(signedIn ? savedIds(ids) : []) });
 }
 /** The hearts' state; it asks for the account's saved listings the first time a page uses it. */
 export function useMkSaved(): MkSavedState {

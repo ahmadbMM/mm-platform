@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
-import { MK_HOME, type MkCard, type MkSavedSearch } from "@/lib/market/core";
+import { MK_HOME, mkErrorKey, type MkCard, type MkSavedSearch } from "@/lib/market/core";
 import { w1FiltersOfQuery, w1Href } from "@/lib/market/w1";
 import { mkGet, mkPost } from "@/lib/market/w3-client";
 import MkIcon from "./MkIcon";
-import { T as M } from "./Market.text";
-import { loadSaved } from "./r2/store";
+import { T as M, mkErrorText } from "./Market.text";
+import { primeSaved } from "./r2/store";
 import { T } from "./saved.text";
 import ListingCard from "./w1/ListingCard";
 import { T as W } from "./w1.text";
@@ -35,13 +35,14 @@ export function MkSavedListings({ heading = "h2" }: { heading?: "h2" | "h3" }) {
   const [load, setLoad] = useState<Load<MkCard[]>>({ state: "loading" });
   useEffect(() => {
     let live = true;
-    void mkGet<{ signedIn?: boolean; items?: MkCard[] }>("/api/market/saved").then((r) => {
+    void mkGet<{ signedIn?: boolean; ids?: unknown; items?: MkCard[] }>("/api/market/saved").then((r) => {
+      // the same answer feeds the cards' hearts (it carries every saved number): no second read of it
+      if (r.ok && (r.signedIn === false || Array.isArray(r.items))) primeSaved(r.signedIn !== false, r.ids);
       if (!live) return;
       if (r.ok && r.signedIn === false) setLoad({ state: "none" });
       else if (r.ok && Array.isArray(r.items)) setLoad({ state: "ok", data: r.items });
       else setLoad(!r.ok && (r.error === "signin" || r.error === "absent") ? { state: "none" } : { state: "fail" });
     });
-    loadSaved(true);
     return () => { live = false; };
   }, []);
   if (load.state === "none") return null;
@@ -60,8 +61,10 @@ export function MkSavedListings({ heading = "h2" }: { heading?: "h2" | "h3" }) {
 
 export function MkSavedSearches({ heading = "h2" }: { heading?: "h2" | "h3" }) {
   const s = useLocalize(T);
+  const t = useLocalize(M);
   const [load, setLoad] = useState<Load<MkSavedSearch[]>>({ state: "loading" });
   const [busy, setBusy] = useState<number | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     void mkGet<{ items?: MkSavedSearch[] }>("/api/market/searches").then((r) => {
@@ -74,9 +77,11 @@ export function MkSavedSearches({ heading = "h2" }: { heading?: "h2" | "h3" }) {
   if (load.state === "none") return null;
   async function remove(id: number) {
     setBusy(id);
+    setErr(null);
     const r = await mkPost("/api/market/searches/delete", { id });
     setBusy(null);
     if (r.ok || r.error === "gone") setLoad((l) => (l.state === "ok" ? { state: "ok", data: l.data.filter((x) => x.id !== id) } : l));
+    else setErr(mkErrorText(t, mkErrorKey(r.error, r.detail))); // the row stays, and it says why
   }
   const H = heading;
   return (
@@ -105,6 +110,7 @@ export function MkSavedSearches({ heading = "h2" }: { heading?: "h2" | "h3" }) {
           })}
         </ul>
       ))}
+      {err && <p className="mk-err" role="alert">{err}</p>}
     </section>
   );
 }

@@ -106,7 +106,7 @@ export default function ListingView({ l, cats, locale, t, w, signedIn, companyWa
           </p>
           {/* a box, not a paragraph: Report draws its pop-up (a heading, a form) in place */}
           <div className="mk-w1-acts">
-            <Heart id={l.id} title={l.title} className="mk-w1-heart-inline" />
+            {!l.mine && <Heart id={l.id} title={l.title} className="mk-w1-heart-inline" />}
             <ShareButton path={listingHref(l.id)} title={l.title} />
             {!l.mine && stage !== "private" && <ReportButton target="listing" refId={l.id} signedIn={signedIn} reported={l.reported === true} />}
             <RulesLink t={t} anchor="safety" />

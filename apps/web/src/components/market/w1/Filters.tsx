@@ -43,12 +43,18 @@ export default function Filters({ filters, types, onApply, popup = false, t, w }
     if (min !== null && max !== null && min > max) [min, max] = [max, min];
     const h = w1Height(d.height);
     if (h !== null) setMkHeight(h);
+    else if (!d.height.trim()) setMkHeight(null); // an emptied field forgets the kept height
     onApply({
       ...filters, seller: d.seller || null, type: types.some((x) => x.slug === d.type) ? d.type : null, condition: isMkCondition(d.condition) ? d.condition : null,
       min, max, fit: d.fit && h !== null ? h : null, ships: d.ships,
     });
   }
-  const clear = () => onApply({ ...filters, seller: null, type: null, condition: null, min: null, max: null, fit: null, ships: false });
+  const clear = () => {
+    const next: W1Filters = { ...filters, seller: null, type: null, condition: null, min: null, max: null, fit: null, ships: false };
+    // the form empties too: in the side panel it stays on screen, and the page's search may not have changed
+    setD((was) => ({ ...draftOf(next), height: was.height }));
+    onApply(next);
+  };
 
   return (
     <form className="mk-w1-form" onSubmit={submit} noValidate>

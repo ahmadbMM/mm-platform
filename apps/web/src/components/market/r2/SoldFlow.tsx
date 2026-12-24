@@ -7,6 +7,7 @@ import { otherName } from "@/lib/market/w3";
 import { mkGet } from "@/lib/market/w3-client";
 import { w2Whole } from "@/lib/market/w2";
 import MkAmt from "../MkAmt";
+import MkIcon from "../MkIcon";
 import MkModal from "../MkModal";
 import "../r2.css";
 import "../w2.css";
@@ -42,6 +43,9 @@ export default function SoldFlow({ listing, thread = null, onSold, onClose }: {
   const [price, setPrice] = useState(listing.price ? String(listing.price) : "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // the buyers could not be read: said, with Try again - never taken for "no conversations"
+  const [readErr, setReadErr] = useState<{ error: string; detail: string } | null>(null);
+  const [tries, setTries] = useState(0);
 
   // the conversations about this listing in which the account is the seller
   useEffect(() => {
@@ -53,13 +57,14 @@ export default function SoldFlow({ listing, thread = null, onSold, onClose }: {
       .then((r) => (r.ok ? r : mkGet<{ items: MkThreadRow[] }>("/api/market/thread/list")))
       .then((r) => {
         if (!live) return;
-        const all = r.ok && Array.isArray(r.items) ? r.items : [];
+        if (!r.ok) { setReadErr({ error: r.error, detail: r.detail }); return; }
+        const all = Array.isArray(r.items) ? r.items : [];
         const mine = all.filter((x) => x?.role === "seller" && x.listing?.id === listing.id);
         setBuyers(mine);
         if (!mine.length) setStep((s) => (s.kind === "who" ? { kind: "price" } : s));
       });
     return () => { live = false; };
-  }, [thread, listing.id]);
+  }, [thread, listing.id, tries]);
 
   async function sell() {
     const n = w2Whole(price);
@@ -90,7 +95,12 @@ export default function SoldFlow({ listing, thread = null, onSold, onClose }: {
     return (
       <MkModal title={m.soldTitle} onClose={onClose}>
         <p className="mk-w2-about"><bdi dir="auto">{listing.title?.trim() || m.untitled}</bdi></p>
-        {buyers === null ? <div className="mk-skel" role="status" aria-busy="true"><span /></div> : (
+        {buyers === null && readErr ? (
+          <>
+            <p className="mk-err mk-w2-poperr" role="alert">{w2RefusalText(t, m, readErr.error, readErr.detail)}</p>
+            <div><button type="button" className="mk-btn2" onClick={() => { setReadErr(null); setTries((n) => n + 1); }}><MkIcon name="again" size={18} />{t.retry}</button></div>
+          </>
+        ) : buyers === null ? <div className="mk-skel" role="status" aria-busy="true"><span /></div> : (
           <fieldset className="mk-set mk-w2-fs">
             <legend>{m.soldWho}</legend>
             <div className="mk-w2-opts">

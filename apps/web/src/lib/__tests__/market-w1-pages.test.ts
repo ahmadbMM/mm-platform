@@ -202,6 +202,9 @@ describe("a listing's card", () => {
     const html = draw(card({ seller_kind: "shop", shop: { slug: "wheel-house", name_en: "Wheel House Cycles", name_ar: "بيت العجلات", logo: null } }));
     expect(html).toContain("Wheel House Cycles");
     expect(html).toContain(">Shop<");
+    // the name sits inside the line's own part: the part keeps the page's direction (its gap and its dot), whatever
+    // script the name is in (full review 2026-12-24)
+    expect(html).toContain('<span><bdi class="mk-user mk-w1-card-shop">Wheel House Cycles</bdi></span>');
     expect(draw(card({ seller_kind: "shop", shop: { slug: "wheel-house", name_en: "Wheel House Cycles", name_ar: "بيت العجلات", logo: null } }), "ar")).toContain("بيت العجلات");
     // a private seller's card has no name to show, whatever the answer carried
     const leaked = draw({ ...card(), seller: { name: "Sara A." }, display_name: "Sara A." } as unknown as MkCard);
