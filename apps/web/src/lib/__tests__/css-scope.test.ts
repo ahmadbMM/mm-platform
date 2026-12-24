@@ -22,6 +22,10 @@ describe("stylesheets that must not leak", () => {
     expect(s).toMatch(/\.tk-card\.tk-card :is\(\.tk-rt-k, \.tk-rt-m, \.tk-rt-osm\) \{ color: var\(--night-ink-2\); \}/);
     expect(s).toMatch(/\.tk-card\.tk-card\.tk-card\.ev-blood \{[^}]*--night-ink-2: rgba\(11,31,22,\.7\);/);
   });
+  it("the ticket's note rules stay under .tk-card, so the community form's own .tk-note keeps its look after a visit to My Account", () => {
+    for (const sel of selectors(css("components/booking/booking.css").replace(/@media[^{]*\{/g, "")))
+      for (const one of sel.split(/,(?![^(]*\))/)) if (/\.tk-note/.test(one)) expect(one, sel).toMatch(/\.tk-card/);
+  });
   it("form pop-ups inside the site sit above the fixed header, and the forms' script cannot leave body.modal-open behind", () => {
     expect(css("components/forms/forms.css")).toMatch(/\.modal,\s*\.mmf-page \.mmf-community \.pv-backdrop \{ z-index: 80; \}/);
     expect(readFileSync(join("src", "components/forms/SiteForm.tsx"), "utf8")).toMatch(/classList\.remove\("modal-open"\)/);

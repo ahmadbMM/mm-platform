@@ -10,7 +10,7 @@ import ManageMove from "./ManageMove";
 import { LockerDialog } from "./LockerPick";
 import { ManageDialog } from "./ManageDialog";
 import { TicketShare } from "./TicketParts";
-import { announce, useManage, useRefresh, type BookingChange } from "./manage-client";
+import { announce, loadManage, useManage, useRefresh, type BookingChange } from "./manage-client";
 
 // The ticket's own changes, made on the website (the user, 2026-11-19: "make sure all customers can do everything they want
 // in the booking app to do it on the main website"): the booking app's ticket actions (renderBookingTicket's cu-tk-actions)
@@ -65,7 +65,8 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
 }) {
   const router = useRefresh();
   const box = useRef<HTMLDivElement>(null);
-  const { ctx, error, reload } = useManage(sessionId, change);
+  // read when More is opened, not when the ticket is drawn: most visits never open it (show() waits for a late read)
+  const { ctx, error, reload } = useManage(sessionId, false);
   const [open, setOpen] = useState<Open>(null);
   const [wait, setWait] = useState<Open>(null);
   const [done, setDone] = useState<null | "cancelled" | "moved" | "movedWl">(null);
@@ -101,7 +102,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   if (!change && !cal && !share) return null;
   return (
     <div className="tk-manage" ref={box}>
-      <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onClick={() => setOpen("menu")}><Dots />{t.more}</button>
+      <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onClick={() => { setOpen("menu"); if (change) void loadManage(sessionId); }}><Dots />{t.more}</button>
       {/* the booking could not be read: said under the button (nothing of it is live any more, or no answer) */}
       {open && open !== "menu" && !ctx && error && <p className="tk-stc-err" role="alert">{error === "gone" ? w.notLive : error === "signin" ? w.signin : w.failed}</p>}
       <ManageDialog open={open === "menu"} onClose={() => setOpen((o) => (o === "menu" ? null : o))} title={title} closeLabel={t.close} className="tk-acts-dlg" keep>

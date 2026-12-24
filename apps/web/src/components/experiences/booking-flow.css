@@ -157,7 +157,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-addon-n { font-weight: 600; }
 .bk-addon-b { color: #6e6b63; font-size: 12px; }
 .bk-addon-q { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.bk-addon-q button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.bk-addon-q button { width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .bk-addon-q button:disabled { opacity: .4; cursor: default; }
 .bk-addon-q span { min-width: 16px; text-align: center; font-weight: 700; font-size: 14px; }
 .bk-addon-p { flex: none; font-weight: 700; color: #06603b; font-size: 14px; white-space: nowrap; }

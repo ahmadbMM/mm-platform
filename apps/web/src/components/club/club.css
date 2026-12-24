@@ -375,7 +375,7 @@ html:is([lang="ar"], [lang="ur"]) .club-rsg-k { text-transform: none; letter-spa
 .club-mt-picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .club-mt-sum { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14.5px; color: #2b332d; }
 .club-mt-rules { font-size: 14px; color: #2b332d; }
-.club-mt-rules summary { cursor: pointer; font-weight: 700; color: #077a4b; min-height: 32px; display: flex; align-items: center; }
+.club-mt-rules summary { cursor: pointer; font-weight: 700; color: #077a4b; min-height: 40px; display: flex; align-items: center; }
 .club-mt-rules ul { margin: 6px 0 0; padding-inline-start: 20px; line-height: 1.5; }
 .club-mt-tick { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; color: #1a1919; cursor: pointer; }
 .club-mt-tick input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: #077a4b; }
