@@ -20,7 +20,7 @@
 
 /* one post */
 .rs-post { display: flex; flex-direction: column; gap: 12px; }
-.rs-photo { display: block; width: 100%; max-height: 520px; object-fit: contain; border-radius: 14px; background: #f1eee6; }
+.rs-photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 520px; object-fit: contain; border-radius: 14px; background: #f1eee6; }
 .rs-ev { margin: 0; display: flex; align-items: flex-start; gap: 8px; color: #077a4b; font-weight: 700; font-size: 14px; line-height: 1.45; }
 .rs-ev svg { flex: none; margin-top: 2px; }
 .rs-mem { color: #57605a; font-weight: 600; }
@@ -309,6 +309,9 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rsa-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .rsa-note { margin: 0; color: #57605a; font-size: 14px; }
 .rsa-link { color: #077a4b; font-weight: 700; }
+/* links inside the page: `.mm-site a` (site.css) would take their green, and the one inside a sentence its only mark */
+.mm-site a.rs-back, .mm-site a.rs-org, .mm-site a.rsa-link { color: #077a4b; }
+.mm-site a.rsa-link { text-decoration: underline; }
 .rsa .rsm { margin-block-end: 0; }
 .rsa .rsm-h { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: 0; }
 
@@ -349,7 +352,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-narrow { margin-block-start: 12px; font-size: 14px; }
 
 /* the top of a race */
-.rs-banner { max-height: 340px; object-fit: cover; }
+.rs-banner { aspect-ratio: 16 / 9; max-height: 340px; object-fit: cover; }
 .rs-top { display: flex; align-items: flex-start; gap: 10px; }
 .rs-page .rs-top h1 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .rs-star-top { flex: none; border: 1px solid rgba(0, 0, 0, .14); background: #fff; }

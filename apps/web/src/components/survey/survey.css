@@ -27,7 +27,8 @@ html:is([lang="ar"], [lang="ur"]) .sv-kicker { letter-spacing: 0; font-size: 13p
 .sv-intro-t { font-size: 16px; line-height: 1.6; color: #2e352f; white-space: pre-line; }
 .sv-meta { font-size: 14px; font-weight: 700; color: #57605a; }
 .sv-consent { font-size: 13.5px; line-height: 1.55; color: #57605a; }
-.sv-pv { color: var(--sv-c); font-weight: 700; text-decoration: underline; }
+/* an <a>: the site's own `.mm-site a` rule (site.css) would take its colour and underline */
+.sv-pv, .mm-site a.sv-pv { color: var(--sv-c); font-weight: 700; text-decoration: underline; }
 .sv-start { align-self: stretch; }
 
 .sv-qs { min-width: 0; }
@@ -159,6 +160,8 @@ html:is([lang="ar"], [lang="ur"]) .svh-k { letter-spacing: 0; font-size: 12.5px;
 .svh-pop-acts { display: grid; gap: 8px; align-self: stretch; margin-top: 8px; }
 .svh-pop-acts > * { min-height: 46px; }
 .svh-ac .svh-pop-go { background: var(--sv-c); }
+/* an <a> inside the page: `.mm-site a { color: inherit }` (site.css) would give it the pop-up's dark ink (merch.css's .mch-pop-go) */
+.mm-site a.rr-send.svh-pop-go { color: #fbf9f4; }
 .svh-x { position: absolute; top: 8px; inset-inline-end: 8px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #4a4843; cursor: pointer; }
 .svh-x:hover { background: rgba(0, 0, 0, .06); }
 .svh-x:focus-visible, .svh-pop-acts :focus-visible { outline: 2px solid var(--sv-c); outline-offset: 2px; }

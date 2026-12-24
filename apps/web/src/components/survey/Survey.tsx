@@ -135,7 +135,7 @@ function Questionnaire({ locale, w, survey, state0, answers0, who, dialog }: { l
 
   // ── keep and send ──
   const save = (cur: Model, done: boolean, keepalive = false) =>
-    post({ action: "save", survey: survey.id, answers: sheet(qs, cur.ans), done, secs: secs(), lang: locale }, keepalive);
+    post({ action: "save", survey: survey.id, answers: sheet(qs, cur.ans), done, secs: cur.edit ? null : secs(), lang: locale }, keepalive);
   // answers are kept a moment after the rider moves on; a sent sheet is only changed by another Send
   const canKeep = (cur: Model) => !cur.edit && cur.st !== "done" && set.autosave;
   const flush = (keepalive = false) => {

@@ -75,6 +75,7 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
   const [err, setErr] = useState<{ key: string; field?: string } | null>(null);
   const [sent, setSent] = useState(false);
   const errRef = useRef<HTMLParagraphElement>(null);
+  const sentRef = useRef<HTMLParagraphElement>(null);
   const edit = <V,>(set: (v: V) => void) => (v: V) => { set(v); setSent(false); if (err && !busy) setErr(null); };
 
   const fail = (key: string, field?: string) => {
@@ -110,6 +111,8 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
       const b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (b?.ok) {
         setAbout(null); setStars(0); setBody(""); setPhoto(null); setConsent(false); setSent(true);
+        // the thanks line is at the top of a form the rider has scrolled past: brought into view, as a refusal is
+        requestAnimationFrame(() => sentRef.current?.scrollIntoView({ block: "center", behavior: "smooth" }));
         await onChanged().catch(() => undefined);
         return;
       }
@@ -127,7 +130,7 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
   return (
     <>
       <form className="tm-box tm-form" onSubmit={send} noValidate>
-        {sent && <p className="rr-thanks" role="status">{t.sent}</p>}
+        {sent && <p ref={sentRef} className="rr-thanks" role="status">{t.sent}</p>}
         <fieldset className="tm-fs">
           <legend className="tm-q">{t.aboutQ}</legend>
           <div className={`tm-pills tm-radios${bad("about") ? " err" : ""}`}>

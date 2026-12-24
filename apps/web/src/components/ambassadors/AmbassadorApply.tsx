@@ -18,33 +18,37 @@ export default function AmbassadorApply(p: Props) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [done, setDone] = useState<"" | "new" | "pending" | "active">("");
+  // The box a message is about is marked invalid, described by the message and takes the keyboard (LearnForm's way).
+  const errId = useId();
+  const fields = useRef<HTMLDivElement>(null);
+  const [bad, setBad] = useState<{ f: string } | null>(null);
+  useEffect(() => {
+    if (!bad) return;
+    const el = fields.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+    el?.scrollIntoView({ block: "center" });
+    el?.focus({ preventScroll: true });
+  }, [bad]);
+  const fail = (msg: string, f = "") => { setErr(msg); setBad(f ? { f } : null); };
+  const mark = (f: string) => (bad?.f === f ? { "aria-invalid": true as const, "aria-describedby": errId } : {});
   // The form gives way to "received": focus follows, so it is not lost with the button pressed.
   const doneBox = useRef<HTMLDivElement>(null);
   useEffect(() => { if (done) doneBox.current?.focus(); }, [done]);
 
-  // the field a check stopped at (full review 2026-12-24, web-a11y-3): it is marked invalid, tied to the error line and
-  // takes the focus, as the newer forms do (LearnForm's bad()), so the keyboard and a screen reader land on what to fix
-  const errId = useId();
-  const [bad, setBad] = useState("");
-  const boxes = useRef<Record<string, HTMLElement | null>>({});
-  const fail = (field: string, text: string) => { setBad(field); setErr(text); boxes.current[field]?.focus(); };
-  const inv = (field: string) => ({ "aria-invalid": bad === field || undefined, "aria-describedby": bad === field ? errId : undefined });
-
   async function send() {
     if (busy) return;
-    setErr(""); setBad("");
+    fail("");
     const nm = cleanName(name), ph = normalizePhone(phone);
-    if (!nameOk(nm)) return fail("name", t.errors.name);
-    if (!namePartsOk(nm)) return fail("name", t.errors.name_short); // every part two letters or more: "Ali K" is not a name
-    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return fail("phone", t.errors.phone);
+    if (!nameOk(nm)) return fail(t.errors.name, "name");
+    if (!namePartsOk(nm)) return fail(t.errors.name_short, "name"); // every part two letters or more: "Ali K" is not a name
+    if (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph))) return fail(t.errors.phone, "phone");
     setBusy(true);
     try {
       const r = await rpc<{ ok: boolean; status?: string; repeat?: boolean; error?: string }>("ambassador_apply", {
         p: { name: nm, phone: ph, instagram: insta.trim(), why: why.trim(), lang: (p.locale === "ar" ? "ar" : "en") },
       });
       if (r.ok) setDone(r.repeat ? (r.status === "pending" ? "pending" : "active") : "new");
-      else setErr(t.errors[r.error || ""] || t.errors.generic);
-    } catch { setErr(t.errors.generic); }
+      else fail(t.errors[r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
+    } catch { fail(t.errors.generic); }
     setBusy(false);
   }
 
@@ -58,11 +62,11 @@ export default function AmbassadorApply(p: Props) {
         </div>
       ) : (
         <>
-          <div className="amb-fields">
-            <input className="amb-input" value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―−]/g, " "))} ref={(el) => { boxes.current.name = el; }} {...inv("name")} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
-            <input className="amb-input" value={phone} onChange={(e) => setPhone(e.target.value)} ref={(el) => { boxes.current.phone = el; }} {...inv("phone")} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
-            <input className="amb-input amb-wide" value={insta} onChange={(e) => setInsta(e.target.value)} placeholder={t.insta} aria-label={t.insta} dir="ltr" maxLength={60} />
-            <textarea className="amb-input amb-wide" value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t.why} aria-label={t.why} rows={3} maxLength={1000} />
+          <div ref={fields} className="amb-fields">
+            <input className="amb-input" {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―−]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
+            <input className="amb-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
+            <input className="amb-input amb-wide" {...mark("instagram")} value={insta} onChange={(e) => setInsta(e.target.value)} placeholder={t.insta} aria-label={t.insta} dir="ltr" maxLength={60} />
+            <textarea className="amb-input amb-wide" {...mark("why")} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t.why} aria-label={t.why} rows={3} maxLength={1000} />
           </div>
           {err && <p id={errId} className="amb-err" role="alert">{err}</p>}
           <button type="button" className="amb-btn amb-btn-green amb-full" onClick={send} disabled={busy}>{busy ? t.sending : p.button}</button>
