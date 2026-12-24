@@ -218,7 +218,7 @@ describe("the store's products as a Google Merchant Center feed (N27)", () => {
     expect(tag(m, "g:size")).toEqual(["M"]);
     expect(tag(m, "g:color")).toEqual(["Black"]);
     expect(tag(m, "g:google_product_category")).toEqual(["Sporting Goods &gt; Outdoor Recreation &gt; Cycling &gt; Bicycles"]);
-    expect(tag(items()[3], "g:condition")).toEqual(["refurbished"]); // certified pre-owned
+    expect(tag(items()[3], "g:condition")).toEqual(["used"]); // certified pre-owned, as the page's structured data says (UsedCondition)
     expect(tag(items()[2], "g:brand")).toEqual(["Micromobility"]);
   });
   it("shows a former price only beside the discount licence, between its dates", () => {

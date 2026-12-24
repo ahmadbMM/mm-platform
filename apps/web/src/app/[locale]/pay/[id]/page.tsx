@@ -27,6 +27,7 @@ import { T as SX6 } from "@/components/experiences/sx-B6.text";
 import XpPaid from "@/components/experiences/XpPaid";
 import { refundLine, shortDay } from "@/lib/sx-b6";
 import { riyadhClock } from "@/lib/workshop-days";
+import { paidWithOf } from "@/lib/store-order";
 
 // micromobility.sa/pay/<id>: the one page that takes a payment, whatever it pays (a store order, ride
 // bookings, lockers, a wallet top-up, a workshop job; rentals 20261110150000 payments). Its address is the
@@ -44,15 +45,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 const S = (v: unknown) => (typeof v === "string" ? v : "");
-const BRAND: Record<string, string> ={ mada: "mada", visa: "Visa", mastercard: "Mastercard", amex: "American Express" };
-const METHOD: Record<string, string> = { applepay: "Apple Pay", stcpay: "STC Pay", samsungpay: "Samsung Pay", googlepay: "Google Pay", tabby: "Tabby" };
-
-function paidWith(v: PayView): string | null {
-  const m = v.method && METHOD[v.method];
-  const card = v.brand ? `${BRAND[v.brand] ?? v.brand}${v.last4 ? ` •••• ${v.last4}` : ""}` : null;
-  return m ? (card ? `${m} (${card})` : m) : card;
-}
-
 export default async function PayPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { locale, id } = await params;
   const q = await searchParams;
@@ -101,7 +93,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
 
   let body: React.ReactNode;
   if (v.status === "paid" || v.status === "partly_refunded") {
-    const w = paidWith(v);
+    const w = paidWithOf(v);
     body = (
       <div className="py-done" role="status">
         <span className="py-tick" aria-hidden="true" />

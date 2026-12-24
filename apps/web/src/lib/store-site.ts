@@ -1,5 +1,6 @@
 import { BUILTIN_TREE, catName, catsWithProducts, topOf, type CatTree } from "./store-cats";
 import { collOpen, type StoreColl } from "./store-colls";
+import { onShelf } from "./store-r2";
 import { categoryHref, collectionHref, pick, priceRange, productHref, productStock, sar, type Store, type StoreProduct } from "./store-core";
 
 // The site's own store, as the rest of the site finds it (the store build, 2026-11-15): its addresses in the sitemap (X11),
@@ -65,7 +66,8 @@ export function productFacts(p: StoreProduct, w: StoreSearchWords): { price: str
  *  languages' names, staff's tags and its categories' words; a category by its names. */
 export function storeSearchItems(store: Store, locale: string, w: StoreSearchWords, cats: CatTree = BUILTIN_TREE): StoreSearchItem[] {
   const items: StoreSearchItem[] = [];
-  const products = listed(store);
+  // only what the store's own lists show (lib/store-r2.ts onShelf): a product without a photo keeps its page, never a result
+  const products = onShelf(listed(store));
   // a category's words: its names in both languages and the page's, and the six built-in ones' everyday words
   const catWords = (slug: string) => {
     const c = cats.cats.find((x) => x.slug === slug), top = topOf(cats, slug);

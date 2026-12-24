@@ -83,7 +83,8 @@ export function feedItems(products: readonly StoreProduct[], o: FeedOptions): st
           : [["g:availability", stock > 0 ? "in_stock" : "out_of_stock"]]),
         ...(was !== null && was > price ? [["g:price", money(was)], ["g:sale_price", money(price)]] : [["g:price", money(price)]]),
         ...(p.brand ? [["g:brand", p.brand]] : [["g:brand", o.storeName]]),
-        ["g:condition", p.condition === "certified" ? "refurbished" : "new"],
+        // the same condition the product page's structured data states (lib/store-sections.ts productLd: UsedCondition)
+        ["g:condition", p.condition === "certified" ? "used" : "new"],
         ["g:identifier_exists", "no"],
         ...(google ? [["g:google_product_category", google]] : []),
         ["g:product_type", type],

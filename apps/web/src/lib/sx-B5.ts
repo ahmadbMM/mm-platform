@@ -10,9 +10,10 @@ import type { RouteWords } from "@/components/experiences/KindArt";
 export const XP_EVENT_OF: Record<string, string> = {
   jcc: "jcc", saturday: "community", swim: "community", petromin: "petromin", workshop: "workshop", snd96: "snd96", event: "event",
   runher: "runher", vlap: "vlap", defe5k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", testride: "testride",
+  paint: "community", wed: "community", fri: "community", tyouth: "community",
 };
-/** The kinds this site books itself (page.tsx HERE); every other kind is booked in the booking app on its card and date. */
-export const XP_HERE: ReadonlySet<string> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event"]);
+/** The kinds this site books itself (page.tsx HERE is this set); every other kind is booked in the booking app on its card and date. */
+export const XP_HERE: ReadonlySet<string> = new Set(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "fri", "tyouth"]);
 
 /** Where a date stands, said at the end of its row and on its booking card (the words are the page's, Booking.text.ts):
  *  Full, no waitlist; full with its waitlist open; places left (3 or fewer, counted); Few spots left (staff's switch);

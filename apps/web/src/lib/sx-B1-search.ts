@@ -110,6 +110,19 @@ function alternatives(q: string): { word: string; own: boolean }[] {
 /** An item the search can find: what is shown (its title) and what else it is found by (its words, never shown). */
 export type Findable = { title: string; text?: string; words?: string };
 
+/** An item's words as the search compares them, read once for each item (the list is searched again at every letter
+ *  typed): its title's words, with a model name written apart ("Edge 850") also joined ("edge850"), and its other words. */
+const READ = new WeakMap<object, { named: string[]; rest: string[] }>();
+function itemWords(item: Findable): { named: string[]; rest: string[] } {
+  let r = READ.get(item);
+  if (!r) {
+    const title = words(item.title);
+    r = { named: [...title, ...title.slice(1).map((w, i) => title[i] + w)], rest: words(`${item.text ?? ""} ${item.words ?? ""}`) };
+    READ.set(item, r);
+  }
+  return r;
+}
+
 /** The items that answer what was typed, best first (ties in the items' own order): every typed word must find a word of
  *  the item, its title counting more than its other words, a word of its own more than a word of its group. Two
  *  characters or fewer typed find nothing. */
@@ -119,16 +132,13 @@ export function findProducts<T extends Findable>(items: readonly T[], typed: str
   const alts = qs.map(alternatives);
   const scored: { item: T; score: number; at: number }[] = [];
   items.forEach((item, at) => {
-    const title = words(item.title);
-    const rest = words(`${item.text ?? ""} ${item.words ?? ""}`);
-    // a model name written apart in the item ("Edge 850") is found typed together ("edge850")
-    const joined = title.slice(1).map((w, i) => title[i] + w);
+    const { named, rest } = itemWords(item);
     let score = 0;
     for (const qa of alts) {
       let best = 0;
       for (const { word, own } of qa) {
         const k = own ? 1 : 0.8;
-        for (const w of [...title, ...joined]) best = Math.max(best, wordScore(word, w) * k + 0.5);
+        for (const w of named) best = Math.max(best, wordScore(word, w) * k + 0.5);
         for (const w of rest) best = Math.max(best, wordScore(word, w) * k);
       }
       if (best < 1) return; // this typed word finds nothing in the item

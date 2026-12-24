@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useDialogFocus } from "@/components/site/use-dialog-focus";
 import { NAV_LINKS } from "@/lib/links";
 import { useL, useLocalize } from "@/i18n/TxProvider";
@@ -90,7 +90,7 @@ export default function SiteSearch({ locale, hidden, onClose, back }: { locale: 
   const pages = [...NAV_LINKS, ...EXTRA].filter((p) => !hidden.includes(p.key));
   const needle = q.trim().toLowerCase();
   const found = needle ? pages.filter((p) => holds(`${p.en} ${p.ar} ${tx(p.en, p.ar)} ${WORDS[p.key] ?? ""}`, needle)) : pages;
-  const products = findProducts(items.filter(inStore), q).slice(0, MAX_PRODUCTS);
+  const products = useMemo(() => findProducts(items.filter(inStore), q).slice(0, MAX_PRODUCTS), [items, q]);
   // B09-A (staging): the Marketplace's count for the same words, under the store's products (api/also), asked once the
   // typing pauses; only while the Marketplace's switch is on and the site's own store lists products here
   const sh = useLocalize(SHOP);

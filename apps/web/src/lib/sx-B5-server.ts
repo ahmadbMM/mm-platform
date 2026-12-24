@@ -149,7 +149,8 @@ export function xpItems(sessions: readonly RideSession[], ctx: XpCtx): XpItem[] 
       const v = venueOf({ approval: !!s.approval, meetUrl: s.meetUrl ?? null, location: s.location ?? null, kind: s.kind });
       const named = !!(s.location || s.meetUrl);
       const name = !named && f.meet ? f.meet : venueText(v, venueWords);
-      const pin = pinOf(f.pin) ?? pinFromUrl(s.meetUrl);
+      // the session's own pin first; the kind's pin only when the session names no place of its own
+      const pin = pinFromUrl(s.meetUrl) ?? (named ? null : pinOf(f.pin));
       const dir = pin && !(s.meetUrl && !pinFromUrl(s.meetUrl) && v.kind === "meet") ? dirLink(pinText(pin)) : placeLink({ approval: !!s.approval, kind: s.kind, meetUrl: s.meetUrl ?? null, location: s.location ?? null }, BOOTH_DIR);
       const q = pin ? pinText(pin) : v.kind === "circuit" ? BOOTH_PIN : v.kind === "jyc" ? "Jeddah Yacht Club" : v.kind === "text" ? `${v.text}, Jeddah` : v.kind === "gym" ? "Gymnation Tahlia Street, Jeddah" : null;
       place = { name, dir, map: q ? mapEmbed(q, ctx.locale === "ar" ? "ar" : "en") : null, held: null };

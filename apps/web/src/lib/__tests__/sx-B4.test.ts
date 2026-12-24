@@ -100,6 +100,11 @@ describe("when each part shows", () => {
   it("offers I'm here on a ready pickup's day, the pass while it is to collect, the slot's calendar while it is to come", () => {
     expect(arriveOpen(pick({ status: "ready" }), "2026-11-21")).toBe(true);
     expect(arriveOpen(pick({ status: "ready" }), "2026-11-20")).toBe(false);
+    expect(arriveOpen(pick({ status: "ready" }), "2026-11-22")).toBe(false); // a window within its day: not the day after
+    // a handover that runs past midnight (Ramadan) is still open after 00:00, on the day after it starts
+    const late = { ...pick({ status: "ready" }), handover: { day: "2026-11-21", at: "23:40", to: "00:20" } };
+    expect(arriveOpen(late, "2026-11-22")).toBe(true);
+    expect(arriveOpen(late, "2026-11-23")).toBe(false);
     expect(arriveOpen(order({ status: "ready" }), "2026-11-20")).toBe(true); // no handover booked: any day once ready
     expect(arriveOpen(pick({ status: "preparing" }), "2026-11-21")).toBe(false);
     expect(arriveOpen(jed({ status: "ready" }), "2026-11-21")).toBe(false);

@@ -64,6 +64,7 @@ import BookingFlow, { type FlowEvent } from "@/components/experiences/BookingFlo
 import { priceMap, type BookSession } from "@/lib/booking";
 import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
+import { XP_HERE } from "@/lib/sx-B5";
 import { fmtDayDate } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
@@ -188,7 +189,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
 // step (Victory Lap, Arena Heros), the Blood Donation event's donor step, and the Petromin nights (micromobility.sa/petromin
 // and the booking app's Petromin Days). The Wednesday Community Ride (2026-11-25; lib/wed.ts) is booked here as a Saturday ride
 // is, with no ride groups: each member picks a bike type at its standard fare, paid at the desk, or their own bike, free.
-const HERE = new Set<RideKind>(["jcc", "saturday", "swim", "workshop", "snd96", "event", "yoga", "farm", "paint", "wed", "fri", "tyouth"]);
+const HERE: ReadonlySet<string> = XP_HERE; // one list with a session's own page (lib/sx-B5.ts)
 const ID = (v: string | string[] | undefined) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v) ? v : null);
 
 export default async function ExperiencesPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {

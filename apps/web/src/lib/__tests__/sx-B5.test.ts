@@ -287,7 +287,8 @@ describe.skip("a session as its row and page say it", () => {
   it("keeps the booking's event map and the kinds booked here in step with the page's own", () => {
     const page = src("app/[locale]/experiences/page.tsx");
     for (const [k, ev] of Object.entries(XP_EVENT_OF)) if (k !== "testride") expect(page, k).toMatch(new RegExp(`\\b${k}: "${ev}"`));
-    expect(page).toContain(`new Set<RideKind>([${[...XP_HERE].map((k) => `"${k}"`).join(", ")}])`);
+    expect(page).toContain("const HERE: ReadonlySet<string> = XP_HERE;"); // one list, the session page's own
+    for (const k of ["yoga", "farm", "paint", "wed", "fri", "tyouth"]) expect(XP_HERE.has(k), k).toBe(true);
   });
 });
 

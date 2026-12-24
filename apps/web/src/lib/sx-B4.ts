@@ -143,11 +143,12 @@ export function slotChangeOpen(o: Slotted & Pick<Order, "status">, now: number, 
   return riyadhAt(s.day, s.from) - now > set.hours * 3600 * 1000;
 }
 
-/** "I'm here" (N14): a pickup order that is ready, on the day it is booked for (any day once ready, without a slot). */
+/** "I'm here" (N14): a pickup order that is ready, on the day it is booked for (any day once ready, without a slot);
+ *  a handover that runs past midnight (`to` at or before `at`) is open on the day after too. */
 export function arriveOpen(o: Slotted & Pick<Order, "status">, today: string): boolean {
   if (o.fulfil !== "pickup" || o.status !== "ready") return false;
   const s = bookedSlot(o);
-  return !s || s.day === today;
+  return !s || s.day === today || (s.to <= s.from && addDays(s.day, 1) === today);
 }
 
 /** The Wallet pickup pass (N02): a pickup order paid and not yet collected. */

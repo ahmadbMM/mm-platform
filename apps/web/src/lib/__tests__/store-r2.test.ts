@@ -175,6 +175,15 @@ describe("the store's search for the shell (B09)", () => {
     expect(searchCount(STORE.products, "nophoto")).toBe(0);
     expect(searchCount(STORE.products, "")).toBe(0);
   });
+  it("reads accents and Arabic spellings as the header's search does", () => {
+    const zefal = { brand: "Zéfal", name_en: "Crème pump", name_ar: "الخوذة دراجة ٥٤", tags: [] };
+    expect(productMatches(zefal, searchWords("zefal"))).toBe(true);
+    expect(productMatches(zefal, searchWords("Zéfal creme"))).toBe(true);
+    expect(productMatches(zefal, searchWords("دراجه"))).toBe(true); // haa for taa marbuta
+    expect(productMatches(zefal, searchWords("خوذة"))).toBe(true); // without the article
+    expect(productMatches(zefal, searchWords("54"))).toBe(true); // Arabic digits
+    expect(productMatches(zefal, searchWords("garmin"))).toBe(false);
+  });
 });
 
 describe("the Marketplace line (B05-C)", () => {

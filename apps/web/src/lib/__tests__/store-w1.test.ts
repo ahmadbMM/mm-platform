@@ -212,7 +212,11 @@ describe("the store across the site (X11, O06-B, F12)", () => {
     expect(productFacts(by("jersey"), WORDS_EN).stock).toBe("In stock");
   });
   it("puts the category pages and the products in the search, found by both languages' names and the brand", () => {
-    const items = storeSearchItems(STORE, "ar", STORE_T.ar);
+    // as the store's own lists (lib/store-r2.ts onShelf): only a product with a photo is a result, and counted in its category
+    const photo = (p: Store["products"][number]) => ({ ...p, images: [`/media/store/${p.slug}/1.webp`] });
+    const bare = { ...STORE.products.find((p) => p.slug === "jersey")!, id: U(9), slug: "nophoto", images: [] };
+    const items = storeSearchItems({ ...STORE, products: [...STORE.products.map(photo), bare] }, "ar", STORE_T.ar);
+    expect(items.some((x) => x.href === "/store/nophoto")).toBe(false);
     const bikes = items.find((x) => x.href === "/store/category/bikes")!;
     expect(bikes.title).toBe(STORE_T.ar.cats.bikes);
     expect(bikes.text).toBe(STORE_T.ar.countN(2));
@@ -240,7 +244,7 @@ describe("the header's search", () => {
     if (url.includes("/site_content?") && url.includes("key=not.like.journal")) {
       return json([{ key: "site.coming_soon", value: false }, { key: "store.open", value: storeOn }, { key: "pay.enabled", value: true }]);
     }
-    if (url.includes("/store_products?")) return json([product(BIKE, "da54", { category: "bikes", price: 8000, sort: 1 })]);
+    if (url.includes("/store_products?")) return json([product(BIKE, "da54", { category: "bikes", price: 8000, sort: 1, images: ["/media/store/da54/1.webp"] })]);
     if (url.includes("/store_variants?")) return json([variant(1, BIKE, { size: "M", stock: 2 })]);
     return json([]);
   });

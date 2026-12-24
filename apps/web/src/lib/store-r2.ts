@@ -3,6 +3,7 @@ import type { PaySettings } from "./pay/settings";
 import type { SiteContent } from "./site";
 import { isBike, priceRange, type StoreProduct } from "./store-core";
 import { warrantyMonths } from "./store-policy";
+import { words as searchText } from "./sx-B1-search";
 
 // Store + Marketplace round 2 (owner picks 2026-12-01, the store's side): the rules the store's new lines follow, pure so
 // the server's first drawing and the browser agree and every one is unit-tested. Every setting and product field read
@@ -168,14 +169,15 @@ export function stepDays(events: readonly { status: string; at: string }[], step
 
 // ── The store's search (B09: /store?q= and the shell's "Also N results in the Store") ──────────
 
-const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[ً-ٰٟ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// Read as the header's search reads (lib/sx-B1-search.ts words): no accents or harakat, one form for each Arabic letter
+// written several ways (ة as ه, ى as ي, أ إ آ as ا), Western digits, no leading "ال", so both searches find the same names.
 /** The words a search looks for: up to five, each two letters or more. */
-export const searchWords = (q: string): string[] => [...new Set(norm(q.slice(0, 200)).split(" ").filter((w) => w.length >= 2))].slice(0, 5);
+export const searchWords = (q: string): string[] => [...new Set(searchText(q.slice(0, 200)).filter((w) => w.length >= 2))].slice(0, 5);
 /** Whether a product's name (either language), brand or tags hold every word, each as the start of a word of them: the
  *  Store page's ?q= list (StoreGrid) and the shell's count (storeSearchCount) find the same products. */
 export function productMatches(p: Pick<StoreProduct, "brand" | "name_en" | "name_ar" | "tags">, words: readonly string[]): boolean {
   if (!words.length) return false;
-  const text = ` ${norm([p.brand, p.name_en, p.name_ar, ...p.tags].filter(Boolean).join(" "))}`;
+  const text = ` ${searchText([p.brand, p.name_en, p.name_ar, ...p.tags].filter(Boolean).join(" ")).join(" ")}`;
   return words.every((w) => text.includes(` ${w}`));
 }
 /** How many of these products a search finds (never a Preview, never one off the shelf). */

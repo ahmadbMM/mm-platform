@@ -3,7 +3,7 @@ import {
   categoriesIn, discountLicence, findProduct, loadStore, optionOpen, optionsOf, pickVariant, priceRange, productStock, resetStore, sar, sortProducts, specRows,
   stockState, storeOf, storeOpen, variantLabel, vatIn, type Store,
 } from "../store";
-import { orderExpected, orderNo, orderOf, orderSteps, paidWith, payable, reportable, unpaidCancel } from "../store-order";
+import { orderExpected, orderNo, orderOf, orderSteps, paidWith, paidWithOf, payable, reportable, unpaidCancel } from "../store-order";
 import { addItem, cartCount, cartLines, parseCart, priceFrom, removeItem, setItemQty, shipsKsa, subtotalOf } from "../cart";
 import { daysOf, deliveryOptions, deliveryRange, fmtRange, freeProgress, riyadhToday, workingDay } from "../store-delivery";
 import { checkoutBody, digitsOnly, EMPTY_ADDRESS, formProblems, latinDigits, refusalPlace, shortAddress, storePhone } from "../store-form";
@@ -277,6 +277,11 @@ describe("an order's page", () => {
     expect(paidWith(o.payment)).toBe("mada •••• 1234");
     expect(paidWith({ ...o.payment!, method: "applepay", brand: "visa" })).toBe("Apple Pay · Visa •••• 1234");
     expect(paidWith({ ...o.payment!, status: "initiated" })).toBeNull();
+    // Tabby keeps no card: the order page still says what paid, in the pay page's words (one function for both)
+    expect(paidWith({ ...o.payment!, method: "tabby", brand: null, last4: null })).toBe("Tabby");
+    expect(paidWith({ ...o.payment!, method: "googlepay", brand: "visa" })).toBe("Google Pay · Visa •••• 1234");
+    expect(paidWithOf({ method: "tabby", brand: null, last4: null })).toBe("Tabby");
+    expect(paidWithOf({ method: null, brand: null, last4: null })).toBeNull();
     expect(unpaidCancel({ ...o, status: "cancelled", paid_at: null })).toBe(true);
   });
   it("is expected from the day it was paid, without Fridays", () => {

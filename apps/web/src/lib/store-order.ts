@@ -202,13 +202,19 @@ export function orderExpected(o: Order, s: PaySettings): { from: string; to: str
   return deliveryRange(s.delivery[o.fulfil].days, day);
 }
 
-/** How it was paid, as the receipt says it: "mada •••• 1234", "Apple Pay", or null when not by card. */
-export function paidWith(p: OrderPayment | null): string | null {
-  if (!p || !["paid", "refunded", "partly_refunded"].includes(p.status)) return null;
+/** How a payment was made, as the receipt says it: "mada •••• 1234", "Apple Pay · Visa •••• 1234", "Tabby" (which has
+ *  no card), or null when nothing is known. The order page and the pay page say the same words. */
+export function paidWithOf(p: { method: string | null; brand: string | null; last4: string | null }): string | null {
   const brands: Record<string, string> = { mada: "mada", visa: "Visa", master: "Mastercard", mastercard: "Mastercard", amex: "American Express" };
-  const methods: Record<string, string> = { applepay: "Apple Pay", stcpay: "STC Pay", samsungpay: "Samsung Pay" };
+  const methods: Record<string, string> = { applepay: "Apple Pay", stcpay: "STC Pay", samsungpay: "Samsung Pay", googlepay: "Google Pay", tabby: "Tabby" };
   const brand = p.brand ? brands[p.brand.toLowerCase()] ?? p.brand : null;
   const method = p.method ? methods[p.method.toLowerCase()] ?? null : null;
   const name = [method, brand].filter(Boolean).join(" · ") || null;
   return name ? `${name}${p.last4 ? ` •••• ${p.last4}` : ""}` : p.last4 ? `•••• ${p.last4}` : null;
+}
+
+/** How it was paid, as the receipt says it: "mada •••• 1234", "Apple Pay", "Tabby", or null when not paid online. */
+export function paidWith(p: OrderPayment | null): string | null {
+  if (!p || !["paid", "refunded", "partly_refunded"].includes(p.status)) return null;
+  return paidWithOf(p);
 }
