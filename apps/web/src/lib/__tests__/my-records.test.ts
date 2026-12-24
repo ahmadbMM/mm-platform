@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { myRecords, FLEET_TYPES } from "../my-records";
-import { loadBikeTypes, loadRecordSessions } from "../ride-record-data";
+import { loadBikeNames, loadBikeTypes, loadRecordSessions } from "../ride-record-data";
 import type { RecordSession } from "../ride-record";
 import { ticketRow, type TicketRow } from "../tickets";
 import MyRecords from "../../components/account/MyRecords";
@@ -81,6 +81,17 @@ describe("what the record reads for it", () => {
     expect((await loadBikeTypes(["b-9"], vi.fn(async () => json({}, 500)) as unknown as typeof fetch)).size).toBe(0);
     const none = vi.fn();
     expect((await loadBikeTypes([], none as unknown as typeof fetch)).size).toBe(0);
+    expect(none).not.toHaveBeenCalled();
+  });
+  it("reads the bikes' names in one go too (My Bookings), and leaves a failed read unnamed", async () => {
+    const f = vi.fn(async () => json([{ id: "b-9", name: " B-12 " }, { id: "b-1", name: "" }]));
+    const t = await loadBikeNames(["b-9", null, "b-1", "b-9", "bad id", undefined], f as unknown as typeof fetch);
+    expect([...t]).toEqual([["b-9", "B-12"]]);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(String((f.mock.calls[0] as unknown as [string])[0])).toBe("https://example.supabase.co/rest/v1/bikes?select=id,name&id=in.(b-9,b-1)");
+    expect((await loadBikeNames(["b-9"], vi.fn(async () => json({}, 500)) as unknown as typeof fetch)).size).toBe(0);
+    const none = vi.fn();
+    expect((await loadBikeNames([null], none as unknown as typeof fetch)).size).toBe(0);
     expect(none).not.toHaveBeenCalled();
   });
 });

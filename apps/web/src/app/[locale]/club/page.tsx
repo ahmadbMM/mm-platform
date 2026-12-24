@@ -93,10 +93,13 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   const ssnP = acct && area?.ok && area.member ? readSeason(acct) : null;
   // member_area lists every upcoming members' ride, whatever its rule, and does not say it: each ride's is read
   // through list_sessions for the account; when that cannot be read, the rides wear no chip and keep their Book
-  const genders = acct && area?.ok && area.member && area.upcoming.length ? await sessionGenders(area.upcoming.map((r) => r.id), acct) : null;
-  const title = acct && area?.ok && area.member ? memberTitle(await rpcServer<unknown>("customer_my_titles", { p_id: acct.id, p_token: acct.token })) : null;
-  // the open Ask pages for this member (ask_list, as micromobility.sa/ask lists them; the booking app's Community tab shows the same)
-  const asks = acct && area?.ok && area.member ? (await readAskList({ id: acct.id, token: acct.token })).pages : [];
+  // (the three reads below wait on nothing of each other: asked together)
+  const [genders, title, asks] = await Promise.all([
+    acct && area?.ok && area.member && area.upcoming.length ? sessionGenders(area.upcoming.map((r) => r.id), acct) : null,
+    acct && area?.ok && area.member ? rpcServer<unknown>("customer_my_titles", { p_id: acct.id, p_token: acct.token }).then(memberTitle) : null,
+    // the open Ask pages for this member (ask_list, as micromobility.sa/ask lists them; the booking app's Community tab shows the same)
+    acct && area?.ok && area.member ? readAskList({ id: acct.id, token: acct.token }).then((x) => x.pages) : [],
+  ]);
   const members = area?.ok ? (area.member && genders ? { ...area, upcoming: area.upcoming.map((r) => ({ ...r, gender: genders.get(r.id) ?? null })) } : area) : null;
   // who is looking, for the refusal: the account's gender (customer_profile, which readAccount read; null when none is on file)
   const viewer = acct ? { gender: sessionGender(acct.profile?.gender) } : null;
