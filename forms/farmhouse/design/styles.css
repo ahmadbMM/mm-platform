@@ -21,6 +21,7 @@
   --fh-rust: #8A3F27; --fh-rust-dk: #6E2C1C; --fh-rust-lt: #9A5236; --fh-ember: #C9502A; --fh-maroon: #7E2034;
   --fh-peach: #F3C7A9; --fh-peach-lt: #F6D9C5; --fh-cream: #FBF3EA; --fh-milk: #FBEFE4; --fh-glow: 237, 176, 145;
   --bg: #FBF3EA; --wash: #F6E3D4; --surface: #FFFFFF; --ink: #3A1E14; --mute: #6E4A3A; --line: #EAD3C3;
+  --edge: #949494; /* a text box's own edge: 3:1 on white (--line, 1.3:1, stays for dividers) */
   --brand: #8A3F27; --brand-2: #C9502A; --on-brand: #FFFFFF; --accent: #8A3F27; --ok: #2F6B3E; --warn: #8A5A00; --err: #B3261E;
   --amber-bg: #FFF1DD;
   --r-ctl: 12px; --r-card: 18px; --r-pill: 999px;
@@ -71,7 +72,8 @@ svg { flex: none; }
 /* The page on its own: the website's sixteen languages, each named in its own words, in the pill the English/Arabic
    button was (the user, 2026-11-09). The page of the website leaves this to the site's own menu. */
 .lang-pick { position: relative; flex: none; display: inline-flex; align-items: center; }
-select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; padding-inline: 12px 28px; cursor: pointer; }
+/* 16 px, or an iPhone zooms in on a tap */
+select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; min-height: 42px; font-size: 16px; padding-inline: 12px 28px; cursor: pointer; }
 .lang:hover { border-color: var(--accent); }
 .lang-chev { position: absolute; inset-inline-end: 10px; width: 12px; height: 12px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 @media (max-width: 359px) {
@@ -185,11 +187,11 @@ html[dir="rtl"] .opt.choice::after { transform: rotate(-45deg); }
 .field { display: grid; gap: 6px; min-width: 0; }
 label, .label { font-size: 13px; font-weight: 600; color: var(--mute); }
 input, .sel-wrap select {
-  width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl);
+  width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--r-ctl);
   background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 500;
 }
 input::placeholder { color: var(--mute); opacity: .7; font-weight: 400; }
-input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 2px var(--wash); }
+input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent); }
 .hint { margin: 0; font-size: 12.5px; color: var(--mute); }
 .err { display: none; margin: 0; font-size: 13px; font-weight: 600; color: var(--err); }
 .field.invalid .err { display: block; }
@@ -202,8 +204,8 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 @media (max-width: 359px) { .name-row { grid-template-columns: 1fr; } }
 .phone-row { display: flex; gap: 6px; }
 .phone-row input { flex: 1; min-width: 0; }
-.cc-wrap { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font-weight: 700; }
-.cc-wrap:focus-within { border-color: var(--brand); }
+.cc-wrap { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 10px; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font-weight: 700; }
+.cc-wrap:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent); }
 .cc-face { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .cc-wrap .cc { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .sel-wrap { position: relative; display: block; min-width: 0; }

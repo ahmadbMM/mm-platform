@@ -2,7 +2,7 @@
    shows on every page (RatingGateLoader in the layout), not only on My Account. */
 .rg-form .ac-err { color: #b3261e; font-size: 13.5px; font-weight: 600; margin: 0; }
 .rr-note { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: #2e352f; }
-.rr-note textarea, .rg-why { border: 1px solid rgba(0, 0, 0, .18); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; resize: vertical; min-height: 44px; background: #fff; color: #1a1919; box-sizing: border-box; width: 100%; }
+.rr-note textarea, .rg-why { border: 1px solid #7d857f; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 16px; font-weight: 400; resize: vertical; min-height: 44px; background: #fff; color: #1a1919; box-sizing: border-box; width: 100%; }
 .rr-note textarea:focus, .rg-why:focus { outline: none; border-color: #077a4b; box-shadow: 0 0 0 3px rgba(7, 122, 75, .12); }
 .rr-send { border: 0; border-radius: 999px; min-height: 48px; background: #077a4b; color: #fbf9f4; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
 .rr-send:disabled { opacity: .6; cursor: default; }

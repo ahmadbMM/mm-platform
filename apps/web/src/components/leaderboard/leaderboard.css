@@ -56,7 +56,7 @@
 
 .bdr-in .lb-kinds { width: 100%; }
 .bdr-in .lb-kinds .lb-sb { flex: 1 1 0; min-width: 0; padding: 0 8px; }
-.bdr-f input:not([type="file"]) { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .18); border-radius: 12px; padding: 12px; font: inherit; font-size: 16px; font-weight: 400; background: #fff; color: #1a1919; }
+.bdr-f input:not([type="file"]) { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid #7d857f; border-radius: 12px; padding: 12px; font: inherit; font-size: 16px; font-weight: 400; background: #fff; color: #1a1919; }
 .bdr-f input:not([type="file"]):focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .lb-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 

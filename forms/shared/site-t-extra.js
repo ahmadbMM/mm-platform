@@ -325,7 +325,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Demasiados intentos fallidos. Espera unos 15 minutos e inténtalo de nuevo, o restablece tu contraseña.",
   "errInvalidCredentials": "Credenciales incorrectas. Inténtalo de nuevo.",
   "waiverTitle": "Exención de responsabilidad",
-  "waiverBody": "No puedes reservar ninguna salida ni actividad con MicroMobility hasta haber leído y aceptado esta exención. Montar en bicicleta es una actividad física que conlleva riesgos. Participo enteramente bajo mi propio riesgo y soy el único responsable de mí mismo, de mi seguridad y de mis pertenencias personales. También soy responsable de cualquier daño que cause a otras personas o a sus bienes. En la máxima medida permitida por la ley, MicroMobility, su personal y sus socios no son responsables de nada de lo que me ocurra a mí o a mis pertenencias, incluidas lesiones, fracturas, enfermedades, pérdidas, robos o daños, sea cual sea su causa, durante la actividad o en relación con ella. Me comprometo a usar casco y a seguir las instrucciones del equipo y el recorrido, y soy responsable de cualquier daño a la bicicleta alquilada causado por un mal uso. La bicicleta se devuelve en el estado en que se recibió. Cuando reservo para otras personas, acepto esta exención en nombre de cada una de ellas además del mío y confirmo que estoy autorizado para hacerlo. Soy el padre, la madre o el tutor legal de cada menor de mi reserva, o tengo el permiso de su tutor para traerlo, y lo supervisaré en todo momento."
+  "waiverBody": "No puedes reservar ninguna salida ni actividad con MicroMobility hasta haber leído y aceptado esta exención. Montar en bicicleta es una actividad física que conlleva riesgos. Participo enteramente bajo mi propio riesgo y soy el único responsable de mí mismo, de mi seguridad y de mis pertenencias personales. También soy responsable de cualquier daño que cause a otras personas o a sus bienes. En la máxima medida permitida por la ley, MicroMobility, su personal y sus socios no son responsables de nada de lo que me ocurra a mí o a mis pertenencias, incluidas lesiones, fracturas, enfermedades, pérdidas, robos o daños, sea cual sea su causa, durante la actividad o en relación con ella. Me comprometo a usar casco y a seguir las instrucciones del equipo y el recorrido, y soy responsable de cualquier daño a la bicicleta alquilada causado por un mal uso. La bicicleta se devuelve en el estado en que se recibió. Cuando reservo para otras personas, acepto esta exención en nombre de cada una de ellas además del mío y confirmo que estoy autorizado para hacerlo. Soy el padre, la madre o el tutor legal de cada menor de mi reserva, o tengo el permiso de su tutor para traerlo, y lo supervisaré en todo momento.",
+  "errPasswordCommon": "Esta contraseña es demasiado fácil de adivinar. Elige otra.",
+  "errPasswordOld": "Usa al menos 8 caracteres, con una mayúscula y un número.",
+  "errLoginPhoneCc": "Ninguna cuenta tiene ese número como número saudí. Si tu número es de otro país, escríbelo con el código del país, por ejemplo +20 1012345678.",
+  "errEmName": "Escribe el nombre de tu contacto.",
+  "errEmPhone": "Escribe el móvil de tu contacto.",
+  "errEmRelation": "Elige tu relación con esa persona.",
+  "errEmSelf": "El número de tu contacto no puede ser el tuyo.",
+  "errEmSame": "Los dos contactos de emergencia no pueden tener el mismo número.",
+  "errNameChars": "El nombre solo puede contener letras, espacios y puntos.",
+  "errNameShort": "Escribe cada nombre completo: cada nombre necesita al menos dos letras."
  },
  "fr": {
   "privacyAckOpt": "J’ai lu l’{0}.",
@@ -398,7 +408,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Trop de tentatives échouées. Attendez environ 15 minutes et réessayez, ou réinitialisez votre mot de passe.",
   "errInvalidCredentials": "Identifiants incorrects. Veuillez réessayer.",
   "waiverTitle": "Décharge de responsabilité",
-  "waiverBody": "Vous ne pouvez réserver aucune sortie ni activité auprès de MicroMobility avant d’avoir lu et accepté cette décharge. Le vélo est une activité physique qui comporte des risques. J’y participe entièrement à mes propres risques et je suis seul responsable de moi-même, de ma sécurité et de mes effets personnels. Je suis également responsable de tout dommage que je cause à autrui ou à ses biens. Dans toute la mesure permise par la loi, MicroMobility, son personnel et ses partenaires ne sont responsables de rien de ce qui peut m’arriver ou arriver à mes effets, y compris toute blessure, fracture, maladie, perte, vol ou dommage, quelle qu’en soit la cause, pendant l’activité ou en lien avec elle. Je m’engage à porter un casque et à suivre les consignes de l’équipe et le parcours, et je suis responsable de tout dommage causé au vélo loué par une mauvaise utilisation. Le vélo est rendu dans l’état où il a été reçu. Lorsque je réserve pour d’autres personnes, j’accepte cette décharge au nom de chacune d’elles ainsi qu’en mon nom propre, et je confirme être habilité à le faire. Je suis le parent ou le tuteur légal de chaque enfant de ma réservation, ou j’ai l’autorisation de son tuteur pour l’amener, et je le surveillerai en permanence."
+  "waiverBody": "Vous ne pouvez réserver aucune sortie ni activité auprès de MicroMobility avant d’avoir lu et accepté cette décharge. Le vélo est une activité physique qui comporte des risques. J’y participe entièrement à mes propres risques et je suis seul responsable de moi-même, de ma sécurité et de mes effets personnels. Je suis également responsable de tout dommage que je cause à autrui ou à ses biens. Dans toute la mesure permise par la loi, MicroMobility, son personnel et ses partenaires ne sont responsables de rien de ce qui peut m’arriver ou arriver à mes effets, y compris toute blessure, fracture, maladie, perte, vol ou dommage, quelle qu’en soit la cause, pendant l’activité ou en lien avec elle. Je m’engage à porter un casque et à suivre les consignes de l’équipe et le parcours, et je suis responsable de tout dommage causé au vélo loué par une mauvaise utilisation. Le vélo est rendu dans l’état où il a été reçu. Lorsque je réserve pour d’autres personnes, j’accepte cette décharge au nom de chacune d’elles ainsi qu’en mon nom propre, et je confirme être habilité à le faire. Je suis le parent ou le tuteur légal de chaque enfant de ma réservation, ou j’ai l’autorisation de son tuteur pour l’amener, et je le surveillerai en permanence.",
+  "errPasswordCommon": "Ce mot de passe est trop facile à deviner. Choisissez-en un autre.",
+  "errPasswordOld": "Utilisez au moins 8 caractères, dont une majuscule et un chiffre.",
+  "errLoginPhoneCc": "Aucun compte n’a ce numéro comme numéro saoudien. Si votre numéro vient d’un autre pays, saisissez-le avec l’indicatif du pays, par exemple +20 1012345678.",
+  "errEmName": "Indiquez le nom de votre contact.",
+  "errEmPhone": "Indiquez le numéro de mobile de votre contact.",
+  "errEmRelation": "Indiquez votre lien avec cette personne.",
+  "errEmSelf": "Le numéro de votre contact ne peut pas être le vôtre.",
+  "errEmSame": "Les deux contacts d’urgence ne peuvent pas avoir le même numéro.",
+  "errNameChars": "Le nom ne peut contenir que des lettres, des espaces et des points.",
+  "errNameShort": "Écrivez chaque nom en entier : chaque nom doit compter au moins deux lettres."
  },
  "pt": {
   "privacyAckOpt": "Li o {0}.",
@@ -471,7 +491,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Muitas tentativas falhas. Aguarde cerca de 15 minutos e tente novamente, ou redefina sua senha.",
   "errInvalidCredentials": "Credenciais incorretas. Tente novamente.",
   "waiverTitle": "Termo de responsabilidade",
-  "waiverBody": "Você não pode reservar nenhum passeio ou atividade com a MicroMobility antes de ler e aceitar este termo de responsabilidade. Andar de bicicleta é uma atividade física que envolve riscos. Participo inteiramente por minha conta e risco e sou o único responsável por mim, pela minha segurança e pelos meus pertences pessoais. Também sou responsável por qualquer dano que eu cause a outras pessoas ou aos seus bens. Na máxima extensão permitida por lei, a MicroMobility, sua equipe e seus parceiros não são responsáveis por nada que aconteça comigo ou com os meus pertences, incluindo qualquer lesão, fratura, doença, perda, furto ou dano, seja qual for a causa, durante a atividade ou em relação a ela. Comprometo-me a usar capacete e a seguir as instruções da equipe e o percurso, e sou responsável por qualquer dano à bicicleta alugada causado por mau uso. A bicicleta é devolvida no estado em que foi recebida. Quando reservo para outras pessoas, aceito este termo em nome de cada uma delas, além do meu, e confirmo que tenho autorização para fazê-lo. Sou pai, mãe ou responsável legal de cada criança da minha reserva, ou tenho a permissão do responsável para trazê-la, e vou supervisioná-la o tempo todo."
+  "waiverBody": "Você não pode reservar nenhum passeio ou atividade com a MicroMobility antes de ler e aceitar este termo de responsabilidade. Andar de bicicleta é uma atividade física que envolve riscos. Participo inteiramente por minha conta e risco e sou o único responsável por mim, pela minha segurança e pelos meus pertences pessoais. Também sou responsável por qualquer dano que eu cause a outras pessoas ou aos seus bens. Na máxima extensão permitida por lei, a MicroMobility, sua equipe e seus parceiros não são responsáveis por nada que aconteça comigo ou com os meus pertences, incluindo qualquer lesão, fratura, doença, perda, furto ou dano, seja qual for a causa, durante a atividade ou em relação a ela. Comprometo-me a usar capacete e a seguir as instruções da equipe e o percurso, e sou responsável por qualquer dano à bicicleta alugada causado por mau uso. A bicicleta é devolvida no estado em que foi recebida. Quando reservo para outras pessoas, aceito este termo em nome de cada uma delas, além do meu, e confirmo que tenho autorização para fazê-lo. Sou pai, mãe ou responsável legal de cada criança da minha reserva, ou tenho a permissão do responsável para trazê-la, e vou supervisioná-la o tempo todo.",
+  "errPasswordCommon": "Esta senha é fácil demais de adivinhar. Escolha outra.",
+  "errPasswordOld": "Use pelo menos 8 caracteres, com uma letra maiúscula e um número.",
+  "errLoginPhoneCc": "Nenhuma conta tem esse número como número saudita. Se o seu número for de outro país, escreva-o com o código do país, por exemplo +20 1012345678.",
+  "errEmName": "Informe o nome do seu contato.",
+  "errEmPhone": "Informe o celular do seu contato.",
+  "errEmRelation": "Escolha a sua relação com essa pessoa.",
+  "errEmSelf": "O número do contato não pode ser o seu.",
+  "errEmSame": "Os dois contatos de emergência não podem ter o mesmo número.",
+  "errNameChars": "O nome só pode conter letras, espaços e pontos.",
+  "errNameShort": "Escreva cada nome por completo: cada nome precisa ter pelo menos duas letras."
  },
  "tl": {
   "privacyAckOpt": "Nabasa ko ang {0}.",
@@ -544,7 +574,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Masyadong maraming bigong pagsubok. Maghintay ng mga 15 minuto at subukan ulit, o i-reset ang iyong password.",
   "errInvalidCredentials": "Maling credentials. Subukan ulit.",
   "waiverTitle": "Ride waiver",
-  "waiverBody": "Hindi ka makakapag-book ng anumang ride o aktibidad sa MicroMobility hangga’t hindi mo nababasa at sinasang-ayunan ang waiver na ito. Ang pagbibisikleta ay pisikal na aktibidad na may kaakibat na panganib. Lumalahok ako nang buo sa sarili kong panganib, at ako lamang ang may pananagutan sa aking sarili, sa aking kaligtasan at sa aking mga personal na gamit. Ako rin ang mananagot sa anumang pinsalang maidudulot ko sa ibang tao o sa kanilang ari-arian. Hanggang sa pinakamalawak na pinapahintulutan ng batas, walang pananagutan ang MicroMobility, ang mga kawani nito at ang mga katuwang nito sa anumang mangyari sa akin o sa aking mga gamit, kabilang ang anumang pinsala sa katawan, bali, sakit, pagkawala, pagnanakaw o pagkasira, anuman ang sanhi, habang nasa aktibidad o may kaugnayan dito. Sumasang-ayon akong magsuot ng helmet at sumunod sa mga tagubilin ng team at sa ruta, at ako ang mananagot sa anumang pinsala sa inuupahang bisikleta dahil sa maling paggamit. Ibinabalik ang bisikleta sa kondisyong natanggap ito. Kapag nagbu-book ako para sa ibang tao, tinatanggap ko ang waiver na ito para sa bawat isa sa kanila at para sa aking sarili, at kinukumpirma kong may karapatan akong gawin ito. Ako ang magulang o legal na tagapag-alaga ng bawat bata sa aking booking, o may pahintulot ako ng kanilang tagapag-alaga na isama sila, at babantayan ko sila sa lahat ng oras."
+  "waiverBody": "Hindi ka makakapag-book ng anumang ride o aktibidad sa MicroMobility hangga’t hindi mo nababasa at sinasang-ayunan ang waiver na ito. Ang pagbibisikleta ay pisikal na aktibidad na may kaakibat na panganib. Lumalahok ako nang buo sa sarili kong panganib, at ako lamang ang may pananagutan sa aking sarili, sa aking kaligtasan at sa aking mga personal na gamit. Ako rin ang mananagot sa anumang pinsalang maidudulot ko sa ibang tao o sa kanilang ari-arian. Hanggang sa pinakamalawak na pinapahintulutan ng batas, walang pananagutan ang MicroMobility, ang mga kawani nito at ang mga katuwang nito sa anumang mangyari sa akin o sa aking mga gamit, kabilang ang anumang pinsala sa katawan, bali, sakit, pagkawala, pagnanakaw o pagkasira, anuman ang sanhi, habang nasa aktibidad o may kaugnayan dito. Sumasang-ayon akong magsuot ng helmet at sumunod sa mga tagubilin ng team at sa ruta, at ako ang mananagot sa anumang pinsala sa inuupahang bisikleta dahil sa maling paggamit. Ibinabalik ang bisikleta sa kondisyong natanggap ito. Kapag nagbu-book ako para sa ibang tao, tinatanggap ko ang waiver na ito para sa bawat isa sa kanila at para sa aking sarili, at kinukumpirma kong may karapatan akong gawin ito. Ako ang magulang o legal na tagapag-alaga ng bawat bata sa aking booking, o may pahintulot ako ng kanilang tagapag-alaga na isama sila, at babantayan ko sila sa lahat ng oras.",
+  "errPasswordCommon": "Masyadong madaling hulaan ang password na ito. Pumili ng iba.",
+  "errPasswordOld": "Gumamit ng hindi bababa sa 8 character, may isang malaking titik at isang numero.",
+  "errLoginPhoneCc": "Walang account na may ganyang numero bilang numerong Saudi. Kung mula sa ibang bansa ang numero mo, i-type ito kasama ang country code, gaya ng +20 1012345678.",
+  "errEmName": "Ilagay ang pangalan ng contact mo.",
+  "errEmPhone": "Ilagay ang mobile number ng contact mo.",
+  "errEmRelation": "Piliin ang kaugnayan niya sa iyo.",
+  "errEmSelf": "Hindi puwedeng sarili mong numero ang numero ng contact.",
+  "errEmSame": "Hindi puwedeng iisa ang numero ng dalawang emergency contact.",
+  "errNameChars": "Mga titik, espasyo at tuldok lamang ang puwede sa pangalan.",
+  "errNameShort": "Isulat nang buo ang bawat pangalan: kailangang may hindi bababa sa dalawang titik ang bawat pangalan."
  },
  "ru": {
   "privacyAckOpt": "Я прочитал(а) {0}.",
@@ -701,7 +741,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "بہت زیادہ ناکام کوششیں۔ تقریباً 15 منٹ انتظار کر کے دوبارہ کوشش کریں، یا اپنا پاس ورڈ ری سیٹ کریں۔",
   "errInvalidCredentials": "غلط معلومات۔ دوبارہ کوشش کریں۔",
   "waiverTitle": "رائیڈ ویور",
-  "waiverBody": "اس اقرار نامے کو پڑھ کر اس سے اتفاق کیے بغیر آپ MicroMobility کے ساتھ کوئی رائیڈ یا سرگرمی بک نہیں کر سکتے۔ سائیکل چلانا ایک جسمانی سرگرمی ہے جس میں خطرات ہوتے ہیں۔ میں مکمل طور پر اپنی ذمہ داری پر حصہ لیتا/لیتی ہوں، اور اپنی ذات، اپنی حفاظت اور اپنے ذاتی سامان کا ذمہ دار صرف میں ہوں۔ دوسروں کو یا ان کی املاک کو میری طرف سے پہنچنے والے کسی بھی نقصان کا ذمہ دار بھی میں ہوں۔ قانون کی اجازت کی آخری حد تک، MicroMobility، اس کا عملہ اور اس کے شراکت دار مجھے یا میرے سامان کو پیش آنے والی کسی بھی چیز کے ذمہ دار نہیں، بشمول کوئی بھی چوٹ، ہڈی ٹوٹنا، بیماری، گمشدگی، چوری یا نقصان، خواہ اس کی وجہ کچھ بھی ہو، سرگرمی کے دوران یا اس کے سلسلے میں۔ میں ہیلمٹ پہننے اور ٹیم کی ہدایات اور راستے پر عمل کرنے کا عہد کرتا/کرتی ہوں، اور غلط استعمال سے کرائے کی سائیکل کو پہنچنے والے کسی بھی نقصان کا ذمہ دار ہوں۔ سائیکل اسی حالت میں واپس کی جاتی ہے جس حالت میں وصول کی گئی تھی۔ جب میں دوسروں کے لیے بکنگ کرتا/کرتی ہوں تو میں اپنے ساتھ ساتھ ان میں سے ہر ایک کی طرف سے یہ اقرار نامہ قبول کرتا/کرتی ہوں اور تصدیق کرتا/کرتی ہوں کہ مجھے ایسا کرنے کا حق حاصل ہے۔ میں اپنی بکنگ کے ہر بچے کا والد/والدہ یا قانونی سرپرست ہوں، یا اسے لانے کے لیے اس کے سرپرست کی اجازت رکھتا/رکھتی ہوں، اور ہر وقت اس کی نگرانی کروں گا/گی۔"
+  "waiverBody": "اس اقرار نامے کو پڑھ کر اس سے اتفاق کیے بغیر آپ MicroMobility کے ساتھ کوئی رائیڈ یا سرگرمی بک نہیں کر سکتے۔ سائیکل چلانا ایک جسمانی سرگرمی ہے جس میں خطرات ہوتے ہیں۔ میں مکمل طور پر اپنی ذمہ داری پر حصہ لیتا/لیتی ہوں، اور اپنی ذات، اپنی حفاظت اور اپنے ذاتی سامان کا ذمہ دار صرف میں ہوں۔ دوسروں کو یا ان کی املاک کو میری طرف سے پہنچنے والے کسی بھی نقصان کا ذمہ دار بھی میں ہوں۔ قانون کی اجازت کی آخری حد تک، MicroMobility، اس کا عملہ اور اس کے شراکت دار مجھے یا میرے سامان کو پیش آنے والی کسی بھی چیز کے ذمہ دار نہیں، بشمول کوئی بھی چوٹ، ہڈی ٹوٹنا، بیماری، گمشدگی، چوری یا نقصان، خواہ اس کی وجہ کچھ بھی ہو، سرگرمی کے دوران یا اس کے سلسلے میں۔ میں ہیلمٹ پہننے اور ٹیم کی ہدایات اور راستے پر عمل کرنے کا عہد کرتا/کرتی ہوں، اور غلط استعمال سے کرائے کی سائیکل کو پہنچنے والے کسی بھی نقصان کا ذمہ دار ہوں۔ سائیکل اسی حالت میں واپس کی جاتی ہے جس حالت میں وصول کی گئی تھی۔ جب میں دوسروں کے لیے بکنگ کرتا/کرتی ہوں تو میں اپنے ساتھ ساتھ ان میں سے ہر ایک کی طرف سے یہ اقرار نامہ قبول کرتا/کرتی ہوں اور تصدیق کرتا/کرتی ہوں کہ مجھے ایسا کرنے کا حق حاصل ہے۔ میں اپنی بکنگ کے ہر بچے کا والد/والدہ یا قانونی سرپرست ہوں، یا اسے لانے کے لیے اس کے سرپرست کی اجازت رکھتا/رکھتی ہوں، اور ہر وقت اس کی نگرانی کروں گا/گی۔",
+  "errPasswordCommon": "اس پاس ورڈ کا اندازہ لگانا بہت آسان ہے۔ کوئی اور منتخب کریں۔",
+  "errPasswordOld": "کم از کم 8 حروف استعمال کریں، جن میں ایک بڑا حرف اور ایک ہندسہ ہو۔",
+  "errLoginPhoneCc": "کسی اکاؤنٹ میں یہ نمبر سعودی نمبر کے طور پر نہیں ہے۔ اگر آپ کا نمبر کسی دوسرے ملک کا ہے تو اسے ملک کے کوڈ کے ساتھ لکھیں، جیسے ‎+20 1012345678۔",
+  "errEmName": "اپنے رابطے کا نام درج کریں۔",
+  "errEmPhone": "اپنے رابطے کا موبائل نمبر درج کریں۔",
+  "errEmRelation": "منتخب کریں کہ وہ آپ کے کیا لگتے ہیں۔",
+  "errEmSelf": "رابطے کا نمبر آپ کا اپنا نمبر نہیں ہو سکتا۔",
+  "errEmSame": "دونوں ہنگامی رابطوں کا نمبر ایک نہیں ہو سکتا۔",
+  "errNameChars": "نام میں صرف حروف، خالی جگہ اور نقطے (.) ہو سکتے ہیں۔",
+  "errNameShort": "ہر نام پورا لکھیں: ہر نام میں کم از کم دو حروف ہونے چاہییں۔"
  },
  "hi": {
   "privacyAckOpt": "मैंने {0} पढ़ ली है।",
@@ -774,7 +824,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "बहुत अधिक असफल प्रयास। लगभग 15 मिनट रुकें और फिर कोशिश करें, या अपना पासवर्ड रीसेट करें।",
   "errInvalidCredentials": "गलत क्रेडेंशियल। कृपया फिर कोशिश करें।",
   "waiverTitle": "राइड छूट-पत्र",
-  "waiverBody": "इस छूट-पत्र को पढ़कर उससे सहमत हुए बिना आप MicroMobility के साथ कोई भी राइड या गतिविधि बुक नहीं कर सकते। साइकिल चलाना एक शारीरिक गतिविधि है जिसमें जोखिम होता है। मैं पूरी तरह अपने जोखिम पर भाग लेता/लेती हूँ, और अपने, अपनी सुरक्षा और अपने निजी सामान के लिए केवल मैं ही ज़िम्मेदार हूँ। दूसरों को या उनकी संपत्ति को मेरे द्वारा पहुँचाए गए किसी भी नुकसान के लिए भी मैं ज़िम्मेदार हूँ। कानून द्वारा अनुमत अधिकतम सीमा तक, MicroMobility, उसके कर्मचारी और उसके साझेदार मेरे या मेरे सामान के साथ होने वाली किसी भी बात के लिए ज़िम्मेदार नहीं हैं, जिसमें कोई भी चोट, हड्डी टूटना, बीमारी, गुम होना, चोरी या नुकसान शामिल है, चाहे उसका कारण कुछ भी हो, गतिविधि के दौरान या उससे जुड़े किसी भी रूप में। मैं हेलमेट पहनने और टीम के निर्देशों और रास्ते का पालन करने के लिए सहमत हूँ, और गलत इस्तेमाल से किराए की साइकिल को हुए किसी भी नुकसान के लिए ज़िम्मेदार हूँ। साइकिल उसी हालत में लौटाई जाती है जिसमें वह मिली थी। जब मैं दूसरों के लिए बुक करता/करती हूँ, तो मैं अपने साथ-साथ उनमें से हर एक की ओर से यह छूट-पत्र स्वीकार करता/करती हूँ और पुष्टि करता/करती हूँ कि मुझे ऐसा करने का अधिकार है। मेरी बुकिंग के हर बच्चे का मैं माता-पिता या कानूनी अभिभावक हूँ, या उसे लाने के लिए मेरे पास उसके अभिभावक की अनुमति है, और मैं हर समय उसकी देखरेख करूँगा/करूँगी।"
+  "waiverBody": "इस छूट-पत्र को पढ़कर उससे सहमत हुए बिना आप MicroMobility के साथ कोई भी राइड या गतिविधि बुक नहीं कर सकते। साइकिल चलाना एक शारीरिक गतिविधि है जिसमें जोखिम होता है। मैं पूरी तरह अपने जोखिम पर भाग लेता/लेती हूँ, और अपने, अपनी सुरक्षा और अपने निजी सामान के लिए केवल मैं ही ज़िम्मेदार हूँ। दूसरों को या उनकी संपत्ति को मेरे द्वारा पहुँचाए गए किसी भी नुकसान के लिए भी मैं ज़िम्मेदार हूँ। कानून द्वारा अनुमत अधिकतम सीमा तक, MicroMobility, उसके कर्मचारी और उसके साझेदार मेरे या मेरे सामान के साथ होने वाली किसी भी बात के लिए ज़िम्मेदार नहीं हैं, जिसमें कोई भी चोट, हड्डी टूटना, बीमारी, गुम होना, चोरी या नुकसान शामिल है, चाहे उसका कारण कुछ भी हो, गतिविधि के दौरान या उससे जुड़े किसी भी रूप में। मैं हेलमेट पहनने और टीम के निर्देशों और रास्ते का पालन करने के लिए सहमत हूँ, और गलत इस्तेमाल से किराए की साइकिल को हुए किसी भी नुकसान के लिए ज़िम्मेदार हूँ। साइकिल उसी हालत में लौटाई जाती है जिसमें वह मिली थी। जब मैं दूसरों के लिए बुक करता/करती हूँ, तो मैं अपने साथ-साथ उनमें से हर एक की ओर से यह छूट-पत्र स्वीकार करता/करती हूँ और पुष्टि करता/करती हूँ कि मुझे ऐसा करने का अधिकार है। मेरी बुकिंग के हर बच्चे का मैं माता-पिता या कानूनी अभिभावक हूँ, या उसे लाने के लिए मेरे पास उसके अभिभावक की अनुमति है, और मैं हर समय उसकी देखरेख करूँगा/करूँगी।",
+  "errPasswordCommon": "इस पासवर्ड का अनुमान लगाना बहुत आसान है। कोई दूसरा चुनें।",
+  "errPasswordOld": "कम से कम 8 अक्षर इस्तेमाल करें, जिनमें एक बड़ा अक्षर और एक अंक हो।",
+  "errLoginPhoneCc": "किसी खाते में यह नंबर सऊदी नंबर के रूप में नहीं है। अगर आपका नंबर किसी दूसरे देश का है, तो उसे देश कोड के साथ लिखें, जैसे +20 1012345678।",
+  "errEmName": "अपने संपर्क का नाम दर्ज करें।",
+  "errEmPhone": "अपने संपर्क का मोबाइल नंबर दर्ज करें।",
+  "errEmRelation": "चुनें कि वे आपके क्या लगते हैं।",
+  "errEmSelf": "संपर्क का नंबर आपका अपना नंबर नहीं हो सकता।",
+  "errEmSame": "दोनों आपातकालीन संपर्कों का नंबर एक नहीं हो सकता।",
+  "errNameChars": "नाम में केवल अक्षर, रिक्त स्थान और बिंदु (.) हो सकते हैं।",
+  "errNameShort": "हर नाम पूरा लिखें: हर नाम में कम से कम दो अक्षर होने चाहिए।"
  },
  "ne": {
   "privacyAckOpt": "मैले {0} पढेँ।",
@@ -847,7 +907,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "धेरै असफल प्रयास। लगभग 15 मिनेट पर्खेर फेरि प्रयास गर्नुहोस्, वा पासवर्ड रिसेट गर्नुहोस्।",
   "errInvalidCredentials": "गलत प्रमाण। कृपया फेरि प्रयास गर्नुहोस्।",
   "waiverTitle": "राइड छुट-पत्र",
-  "waiverBody": "यो छुटपत्र पढेर सहमति नजनाएसम्म तपाईं MicroMobility सँग कुनै पनि राइड वा गतिविधि बुक गर्न सक्नुहुन्न। साइकल चलाउनु जोखिम भएको शारीरिक गतिविधि हो। म पूर्ण रूपमा आफ्नै जोखिममा सहभागी हुन्छु, र आफू, आफ्नो सुरक्षा र आफ्ना व्यक्तिगत सामानका लागि म मात्र जिम्मेवार छु। मैले अरूलाई वा उनीहरूको सम्पत्तिलाई गरेको कुनै पनि क्षतिका लागि पनि म जिम्मेवार छु। कानूनले अनुमति दिएको अधिकतम हदसम्म, MicroMobility, यसका कर्मचारी र साझेदारहरू मलाई वा मेरा सामानलाई हुने कुनै पनि कुराका लागि जिम्मेवार हुँदैनन्, जसमा कुनै पनि चोटपटक, हड्डी भाँचिनु, बिरामी, हराउनु, चोरी वा क्षति पर्छ, जुनसुकै कारणले भए पनि, गतिविधिका क्रममा वा त्यससँग सम्बन्धित रूपमा। म हेलमेट लगाउन र टोलीका निर्देशन तथा बाटो पालना गर्न सहमत छु, र गलत प्रयोगले भाडाको साइकललाई हुने कुनै पनि क्षतिका लागि म जिम्मेवार छु। साइकल जुन अवस्थामा लिइएको हो सोही अवस्थामा फिर्ता गरिन्छ। अरूका लागि बुक गर्दा, म आफ्नो साथै उनीहरू प्रत्येकको तर्फबाट यो छुट-पत्र स्वीकार गर्छु र त्यसो गर्ने अधिकार मसँग छ भनी पुष्टि गर्छु। मेरो बुकिङका हरेक बालबालिकाको म आमाबुबा वा कानुनी अभिभावक हुँ, वा उनीहरूलाई ल्याउन उनका अभिभावकको अनुमति मसँग छ, र म सधैं उनीहरूको हेरचाह गर्नेछु।"
+  "waiverBody": "यो छुटपत्र पढेर सहमति नजनाएसम्म तपाईं MicroMobility सँग कुनै पनि राइड वा गतिविधि बुक गर्न सक्नुहुन्न। साइकल चलाउनु जोखिम भएको शारीरिक गतिविधि हो। म पूर्ण रूपमा आफ्नै जोखिममा सहभागी हुन्छु, र आफू, आफ्नो सुरक्षा र आफ्ना व्यक्तिगत सामानका लागि म मात्र जिम्मेवार छु। मैले अरूलाई वा उनीहरूको सम्पत्तिलाई गरेको कुनै पनि क्षतिका लागि पनि म जिम्मेवार छु। कानूनले अनुमति दिएको अधिकतम हदसम्म, MicroMobility, यसका कर्मचारी र साझेदारहरू मलाई वा मेरा सामानलाई हुने कुनै पनि कुराका लागि जिम्मेवार हुँदैनन्, जसमा कुनै पनि चोटपटक, हड्डी भाँचिनु, बिरामी, हराउनु, चोरी वा क्षति पर्छ, जुनसुकै कारणले भए पनि, गतिविधिका क्रममा वा त्यससँग सम्बन्धित रूपमा। म हेलमेट लगाउन र टोलीका निर्देशन तथा बाटो पालना गर्न सहमत छु, र गलत प्रयोगले भाडाको साइकललाई हुने कुनै पनि क्षतिका लागि म जिम्मेवार छु। साइकल जुन अवस्थामा लिइएको हो सोही अवस्थामा फिर्ता गरिन्छ। अरूका लागि बुक गर्दा, म आफ्नो साथै उनीहरू प्रत्येकको तर्फबाट यो छुट-पत्र स्वीकार गर्छु र त्यसो गर्ने अधिकार मसँग छ भनी पुष्टि गर्छु। मेरो बुकिङका हरेक बालबालिकाको म आमाबुबा वा कानुनी अभिभावक हुँ, वा उनीहरूलाई ल्याउन उनका अभिभावकको अनुमति मसँग छ, र म सधैं उनीहरूको हेरचाह गर्नेछु।",
+  "errPasswordCommon": "यो पासवर्ड अनुमान गर्न धेरै सजिलो छ। अर्को छान्नुहोस्।",
+  "errPasswordOld": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्, एउटा ठूलो अक्षर र एउटा अङ्कसहित।",
+  "errLoginPhoneCc": "कुनै पनि खातामा यो नम्बर साउदी नम्बरको रूपमा छैन। तपाईंको नम्बर अर्को देशको हो भने देश कोडसहित लेख्नुहोस्, जस्तै +20 1012345678।",
+  "errEmName": "आफ्नो सम्पर्क व्यक्तिको नाम लेख्नुहोस्।",
+  "errEmPhone": "आफ्नो सम्पर्क व्यक्तिको मोबाइल नम्बर लेख्नुहोस्।",
+  "errEmRelation": "उहाँ तपाईंको को हुनुहुन्छ, छान्नुहोस्।",
+  "errEmSelf": "सम्पर्क व्यक्तिको नम्बर तपाईंको आफ्नै नम्बर हुन सक्दैन।",
+  "errEmSame": "दुवै आपतकालीन सम्पर्कको नम्बर एउटै हुन सक्दैन।",
+  "errNameChars": "नाममा अक्षर, खाली ठाउँ र बिन्दु (.) मात्र हुन सक्छन्।",
+  "errNameShort": "हरेक नाम पूरा लेख्नुहोस्: हरेक नाममा कम्तीमा दुई अक्षर हुनुपर्छ।"
  },
  "bn": {
   "privacyAckOpt": "আমি {0} পড়েছি।",
@@ -920,7 +990,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "অনেকবার চেষ্টা ব্যর্থ হয়েছে। অনুগ্রহ করে প্রায় 15 মিনিট অপেক্ষা করে আবার চেষ্টা করুন, অথবা পাসওয়ার্ড রিসেট করুন।",
   "errInvalidCredentials": "ভুল তথ্য। অনুগ্রহ করে আবার চেষ্টা করুন।",
   "waiverTitle": "রাইড দায়মুক্তিপত্র",
-  "waiverBody": "এই দায়মুক্তিপত্র পড়ে তাতে সম্মতি না দেওয়া পর্যন্ত আপনি MicroMobility-এর সাথে কোনো রাইড বা কার্যক্রম বুক করতে পারবেন না। সাইকেল চালানো একটি ঝুঁকিপূর্ণ শারীরিক কার্যক্রম। আমি সম্পূর্ণ নিজের ঝুঁকিতে অংশ নিচ্ছি, এবং নিজের, নিজের নিরাপত্তার ও নিজের ব্যক্তিগত জিনিসপত্রের জন্য শুধু আমিই দায়ী। অন্যদের বা তাদের সম্পত্তির যে ক্ষতি আমি করি, তার জন্যও আমি দায়ী। আইনে অনুমোদিত সর্বোচ্চ সীমা পর্যন্ত, MicroMobility, এর কর্মী ও অংশীদাররা আমার বা আমার জিনিসপত্রের সাথে যা-ই ঘটুক তার জন্য দায়ী নয়, যার মধ্যে যেকোনো আঘাত, হাড় ভাঙা, অসুস্থতা, হারানো, চুরি বা ক্ষতি অন্তর্ভুক্ত, কারণ যা-ই হোক, কার্যক্রম চলাকালে বা এর সাথে সম্পর্কিতভাবে। আমি হেলমেট পরতে এবং দলের নির্দেশনা ও পথ মেনে চলতে সম্মত, এবং ভুল ব্যবহারের কারণে ভাড়া করা সাইকেলের যেকোনো ক্ষতির জন্য আমি দায়ী। সাইকেলটি যে অবস্থায় নেওয়া হয়েছিল সেই অবস্থায় ফেরত দেওয়া হয়। অন্যদের জন্য বুক করলে, আমি নিজের পাশাপাশি তাদের প্রত্যেকের পক্ষে এই দায়মুক্তিপত্র গ্রহণ করছি এবং নিশ্চিত করছি যে আমার তা করার অধিকার আছে। আমার বুকিংয়ের প্রতিটি শিশুর আমি পিতা-মাতা বা আইনগত অভিভাবক, অথবা তাকে আনার জন্য তার অভিভাবকের অনুমতি আমার আছে, এবং আমি সারাক্ষণ তার দেখাশোনা করব।"
+  "waiverBody": "এই দায়মুক্তিপত্র পড়ে তাতে সম্মতি না দেওয়া পর্যন্ত আপনি MicroMobility-এর সাথে কোনো রাইড বা কার্যক্রম বুক করতে পারবেন না। সাইকেল চালানো একটি ঝুঁকিপূর্ণ শারীরিক কার্যক্রম। আমি সম্পূর্ণ নিজের ঝুঁকিতে অংশ নিচ্ছি, এবং নিজের, নিজের নিরাপত্তার ও নিজের ব্যক্তিগত জিনিসপত্রের জন্য শুধু আমিই দায়ী। অন্যদের বা তাদের সম্পত্তির যে ক্ষতি আমি করি, তার জন্যও আমি দায়ী। আইনে অনুমোদিত সর্বোচ্চ সীমা পর্যন্ত, MicroMobility, এর কর্মী ও অংশীদাররা আমার বা আমার জিনিসপত্রের সাথে যা-ই ঘটুক তার জন্য দায়ী নয়, যার মধ্যে যেকোনো আঘাত, হাড় ভাঙা, অসুস্থতা, হারানো, চুরি বা ক্ষতি অন্তর্ভুক্ত, কারণ যা-ই হোক, কার্যক্রম চলাকালে বা এর সাথে সম্পর্কিতভাবে। আমি হেলমেট পরতে এবং দলের নির্দেশনা ও পথ মেনে চলতে সম্মত, এবং ভুল ব্যবহারের কারণে ভাড়া করা সাইকেলের যেকোনো ক্ষতির জন্য আমি দায়ী। সাইকেলটি যে অবস্থায় নেওয়া হয়েছিল সেই অবস্থায় ফেরত দেওয়া হয়। অন্যদের জন্য বুক করলে, আমি নিজের পাশাপাশি তাদের প্রত্যেকের পক্ষে এই দায়মুক্তিপত্র গ্রহণ করছি এবং নিশ্চিত করছি যে আমার তা করার অধিকার আছে। আমার বুকিংয়ের প্রতিটি শিশুর আমি পিতা-মাতা বা আইনগত অভিভাবক, অথবা তাকে আনার জন্য তার অভিভাবকের অনুমতি আমার আছে, এবং আমি সারাক্ষণ তার দেখাশোনা করব।",
+  "errPasswordCommon": "এই পাসওয়ার্ডটি অনুমান করা খুব সহজ। অন্য একটি বেছে নিন।",
+  "errPasswordOld": "অন্তত 8টি অক্ষর ব্যবহার করুন, একটি বড় হাতের অক্ষর ও একটি সংখ্যাসহ।",
+  "errLoginPhoneCc": "কোনো অ্যাকাউন্টে এই নম্বরটি সৌদি নম্বর হিসেবে নেই। আপনার নম্বর অন্য দেশের হলে দেশের কোডসহ লিখুন, যেমন +20 1012345678।",
+  "errEmName": "আপনার যোগাযোগের ব্যক্তির নাম লিখুন।",
+  "errEmPhone": "আপনার যোগাযোগের ব্যক্তির মোবাইল নম্বর লিখুন।",
+  "errEmRelation": "তিনি আপনার কী হন, বেছে নিন।",
+  "errEmSelf": "যোগাযোগের নম্বর আপনার নিজের নম্বর হতে পারে না।",
+  "errEmSame": "দুটি জরুরি যোগাযোগের নম্বর একই হতে পারে না।",
+  "errNameChars": "নামে শুধু অক্ষর, ফাঁকা জায়গা ও বিন্দু (.) থাকতে পারে।",
+  "errNameShort": "প্রতিটি নাম পুরোটা লিখুন: প্রতিটি নামে অন্তত দুটি অক্ষর থাকতে হবে।"
  },
  "zh": {
   "privacyAckOpt": "我已阅读{0}。",

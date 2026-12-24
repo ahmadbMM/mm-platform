@@ -932,7 +932,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-rider-n { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #1a1919; color: #fff; font-size: 12px; }
 .mg-f { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .mg-f > :is(label, .mg-f-l) { font-size: 13px; font-weight: 600; color: #4f565c; }
-.mg-f input[type="text"] { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid rgba(26, 25, 25, .24); border-radius: 10px; background: #fff; color: #1a1919; font: inherit; font-size: 16px; box-sizing: border-box; }
+.mg-f input[type="text"] { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid #7d857f; border-radius: 10px; background: #fff; color: #1a1919; font: inherit; font-size: 16px; box-sizing: border-box; }
 .mg-f input.locked { background: #f4f2ed; color: #4f565c; }
 .mg-f input[aria-invalid] { border-color: #a33b2e; }
 .mg-unit { position: relative; display: flex; align-items: center; }

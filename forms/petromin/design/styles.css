@@ -93,7 +93,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lang-wrap svg { flex: none; }
 .lang {
   appearance: none; -webkit-appearance: none; border: 0; background: transparent; padding: 0; margin: 0;
-  color: inherit; font: inherit; font-weight: var(--w7); cursor: pointer; min-height: 42px; max-width: 132px;
+  color: inherit; font: inherit; font-size: 16px; font-weight: var(--w7); cursor: pointer; min-height: 42px; max-width: 132px;
 }
 .lang:focus { outline: none; }
 .lang option { font-weight: var(--w5); color: var(--ink); }
