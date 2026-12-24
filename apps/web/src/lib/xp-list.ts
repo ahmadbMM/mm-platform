@@ -1,3 +1,4 @@
+import { membersOnlyDate } from "@/lib/event-info";
 import { calMonth, calMonths } from "@/lib/reserve-calendar";
 import { XP_KINDS, xpKindFor, xpKindOf, type XpKind, type XpSlug } from "@/lib/xp/kinds";
 import { xpDateOf, xpNext, type XpSession } from "@/lib/xp/session";
@@ -68,10 +69,15 @@ export const xpOfChip = (sessions: readonly XpSession[], kind: XpSlug | null): X
 
 /** The session that leads the page (XL01-D): the soonest one this visitor can book now - with places (open, or few
  *  left), not one they already hold, not a members' date for anyone but a member, and not one entered elsewhere (the
- *  race's own registration). Null when there is none. */
-export function xpHeroOf(sessions: readonly XpSession[], viewer: { member: boolean }): XpSession | null {
-  return sessions.find((s) => s.bookable && (s.status === "open" || s.status === "few") && !s.held && !s.out && (!s.members || viewer.member)) ?? null;
+ *  race's own registration). A members' date is one by the rule its own row answers with (lib/xp/kind-view.ts
+ *  xpDateAct): membersOnlyDate, and a Petromin night is its tag holders'. Null when there is none. */
+export function xpHeroOf(sessions: readonly XpSession[], viewer: { member: boolean; petromin?: boolean }): XpSession | null {
+  return sessions.find((s) => s.bookable && (s.status === "open" || s.status === "few") && !s.held && !s.out && !xpNotFor(s, viewer)) ?? null;
 }
+
+/** A members' date asked by someone who is not one, as xpDateAct answers it with Join the Community. */
+const xpNotFor = (s: Pick<XpSession, "kind" | "members">, v: { member: boolean; petromin?: boolean }): boolean =>
+  membersOnlyDate(s) && !v.member && !(s.kind === "petromin" && !!v.petromin);
 
 /** Where a session's Book goes: its booking steps, or its own page for a kind that is still handed on from there (the
  *  runs and races whose choices its page explains, lib/xp/kinds.ts `here`). A Saturday ride taken by code books at
@@ -80,10 +86,11 @@ export const xpBookHref = (s: Pick<XpSession, "kind" | "href" | "bookHref" | "by
 
 /** Where a row goes on a phone (XL08-C): straight to the booking of a kind with nothing to choose (the pool, yoga, the
  *  T100 day, the Tee Painting Workshop) while the visitor can start one; its own page otherwise - a kind with riders to
- *  name, a date that cannot be booked now, one the visitor already holds, one booked elsewhere. */
-export function xpRowHref(s: Pick<XpSession, "kind" | "href" | "bookHref" | "bookable" | "held" | "out" | "byCode">): string {
+ *  name, a date that cannot be booked now, one the visitor already holds, one booked elsewhere, and a members' date for
+ *  anyone but a member (its page says Join the Community at once, XG19, where the booking steps would only say it later). */
+export function xpRowHref(s: Pick<XpSession, "kind" | "href" | "bookHref" | "bookable" | "held" | "out" | "byCode" | "members">, viewer: { member: boolean; petromin?: boolean } = { member: false }): string {
   const k = xpKindFor(s.kind);
-  return !k.riders && k.here && s.bookable && !s.held && !s.out ? s.bookHref : s.href;
+  return !k.riders && k.here && s.bookable && !s.held && !s.out && !xpNotFor(s, viewer) ? s.bookHref : s.href;
 }
 
 /** The featured dates and the rest (XL05-A), each in the order given (soonest first) and every date once. */

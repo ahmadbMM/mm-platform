@@ -78,7 +78,7 @@ describe("Event data (schema.org)", () => {
       "@context": "https://schema.org", "@type": "Event", name: "Open Sports Day", description: undefined,
       startDate: "2026-12-05T20:00:00+03:00", endDate: "2026-12-05T22:00:00+03:00",
       eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-      location: { "@type": "Place", name: "Jeddah Corniche Circuit", address: { "@type": "PostalAddress", addressCountry: "SA" }, geo: { "@type": "GeoCoordinates", latitude: 21.624565, longitude: 39.106812 } },
+      location: { "@type": "Place", name: "Jeddah Corniche Circuit", address: { "@type": "PostalAddress", addressLocality: "Jeddah", addressCountry: "SA" }, geo: { "@type": "GeoCoordinates", latitude: 21.624565, longitude: 39.106812 } },
       image: ["https://micromobility.sa/share/xp/open-sports-day.jpg"],
       url: "https://micromobility.sa/experiences/open-sports-day/2026-12-05?lang=en",
       offers: { "@type": "Offer", url: "https://micromobility.sa/experiences/open-sports-day/2026-12-05?lang=en", price: 57.5, priceCurrency: "SAR", availability: "https://schema.org/InStock" },

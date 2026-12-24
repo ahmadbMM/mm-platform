@@ -265,7 +265,11 @@ export type RideSession = {
    *  lib/ktbus.ts). Set on a ktbus session alone. */
   veh?: KtbVeh;
 };
-export type RideData = { prices: RidePrice[]; sessions: RideSession[] };
+/** A session from today on that no list shows (closed, called off, a draft): only what numbers a day's addresses. */
+export type RideOther = Pick<RideSession, "id" | "kind" | "date" | "times">;
+/** `others`: the sessions ahead that are not listed, so a date's address (/experiences/<kind>/<date>-2) keeps its number
+ *  when staff close or call off an earlier session of that kind and day (lib/xp/session.ts xpDateSlugs). */
+export type RideData = { prices: RidePrice[]; sessions: RideSession[]; others?: RideOther[] };
 
 type Row = {
   id?: unknown; session_date?: unknown; status?: unknown; title?: unknown; title_ar?: unknown; ride_kind?: unknown;
@@ -999,19 +1003,38 @@ async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, 
   return out;
 }
 
+// The sessions from today on that the lists do not show (closed, called off, a draft), read only to number a day's
+// addresses: without them the day's second session moved from <date>-2 to <date> the moment staff closed the first, and
+// the address a rider held or shared named another session or none. Never listed, never booked. KAUST Triathlon
+// Transport's are left out: its bus and van are two sessions of one kind and one entry (ktbOneEntry).
+const OTHERS_MAX = 200;
+/** The rest of SESSION_STATUS_SHOWN (a PostgREST filter); a session closed as Full, no waitlist comes in both reads and
+ *  counts once (buildXpSessions). */
+export const SESSION_STATUS_NOT_SHOWN = "status=not.in.(open,full)";
+async function sessionsNotShown(fetchImpl: typeof fetch, url: string, key: string, today: string): Promise<RideOther[]> {
+  // only what names a session's kind, day and times; through list_sessions as every read of the sessions
+  const rows = await readSessions(fetchImpl, url, key, `select=id,session_date,ride_kind,event_kind,bike_slots&session_date=gte.${today}&${SESSION_STATUS_NOT_SHOWN}&order=session_date.asc,id.asc&limit=${OTHERS_MAX}`);
+  if (!Array.isArray(rows)) throw new Error("sessions");
+  return (rows as Row[]).map((r) => toSession(r, true, true)).filter((x): x is RideSession => x !== null && x.kind !== "ktbus")
+    .map((s) => ({ id: s.id, kind: s.kind, date: s.date, times: s.times }));
+}
+
 /** One read of both: the prices and the sessions from today (Riyadh) on. Each keeps the copy it
  *  replaces when its own read fails; null when neither has ever been read. */
 async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: number): Promise<RideData | null> {
   let prices = prev?.prices ?? null;
   let sessions = prev?.sessions ?? null;
+  let others = prev?.others ?? null;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (url && key) {
     const today = riyadhClock(new Date(now)).slice(0, 10);
-    const [p, s] = await Promise.allSettled([
+    const [p, s, o] = await Promise.allSettled([
       getJson(fetchImpl, `${url}/rest/v1/ride_prices?select=*`, key), // every column: max_price and employee_price too (lib/biz.ts)
       sessionsAhead(fetchImpl, url, key, today, now),
+      sessionsNotShown(fetchImpl, url, key, today),
     ]);
+    if (o.status === "fulfilled") others = o.value; // a failed read keeps the copy held
     if (p.status === "fulfilled" && Array.isArray(p.value)) prices = priceRows(p.value);
     if (s.status === "fulfilled" && Array.isArray(s.value)) {
       // the Petromin nights too: Experiences shows them to Petromin tag holders, under Petromin Days
@@ -1027,7 +1050,7 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
   // keep, so the edge's last good copy stands in (lib/memo.ts) and is never replaced by a list of no dates, which every
   // page and the edge's page cache then showed as "no sessions" (full review 2026-12-24)
   if (!sessions) return null;
-  return { prices: prices ?? [], sessions };
+  return { prices: prices ?? [], sessions, ...(others?.length ? { others } : {}) };
 }
 
 /**
@@ -1078,7 +1101,7 @@ export function withTagged(data: RideData | null, tagged: readonly RideSession[]
   const ids = new Set(pub.map((s) => s.id));
   const sessions = [...pub, ...tagged.filter((s) => !ids.has(s.id))]
     .sort((a, b) => a.date.localeCompare(b.date) || (a.times?.[0] ?? "").localeCompare(b.times?.[0] ?? "") || a.id.localeCompare(b.id));
-  return { prices: data?.prices ?? [], sessions };
+  return { prices: data?.prices ?? [], sessions, ...(data?.others ? { others: data.others } : {}) };
 }
 
 /** For tests: forget the cached copy. */

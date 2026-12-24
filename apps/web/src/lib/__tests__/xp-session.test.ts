@@ -80,6 +80,18 @@ describe("a session's address", () => {
     const day = [sess({ id: "am", date: "2026-12-01", kind: "swim", time: "07:00 - 08:00" }), sess({ id: "pm", date: "2026-12-01", kind: "swim", time: "19:00 - 20:00" })];
     expect(buildXpSessions(input(day)).map((s) => [s.id, s.dateSlug])).toEqual([["pm", "2026-12-01-2"]]);
   });
+  it("keeps a session's number when an earlier one of its kind and day is closed or called off", () => {
+    const pm = sess({ id: "pm", date: "2026-12-05", kind: "swim", time: "21:00 - 22:00" });
+    const am = { id: "am", kind: "swim" as const, date: "2026-12-05", times: ["17:00", "18:00"] as [string, string] };
+    expect(buildXpSessions(input([sess({ id: "am", date: "2026-12-05", kind: "swim", time: "17:00 - 18:00" }), pm])).map((s) => s.dateSlug)).toEqual(["2026-12-05", "2026-12-05-2"]);
+    // staff closed the 17:00 one: it is no longer listed, and the 21:00 one keeps /2026-12-05-2
+    const after = buildXpSessions(input([pm], { others: [am] }));
+    expect(after.map((s) => [s.id, s.dateSlug])).toEqual([["pm", "2026-12-05-2"]]);
+    expect(resolveXp(after, "pool", "2026-12-05-2")?.session?.id).toBe("pm");
+    expect(resolveXp(after, "pool", "2026-12-05")).toMatchObject({ session: null, gone: true });
+    // one both listed and among the others (a copy read a moment apart) counts once
+    expect(buildXpSessions(input([pm], { others: [am, { id: "pm", kind: "swim", date: "2026-12-05", times: ["21:00", "22:00"] }] })).map((s) => s.dateSlug)).toEqual(["2026-12-05-2"]);
+  });
   it("reads a date slug back, and nothing else as one", () => {
     expect(xpDateOf("2026-12-05")).toEqual({ date: "2026-12-05", n: 1 });
     expect(xpDateOf("2026-12-05-2")).toEqual({ date: "2026-12-05", n: 2 });

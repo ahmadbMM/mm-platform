@@ -32,18 +32,34 @@ export function ratingOf(data: unknown, kind: string): number | null {
   return null;
 }
 
-const readRatings = cache(() => memo<unknown[]>(`xp-ratings:${edgeScope()}`, {
+/** The fewest ratings the database asks for by itself (xp_kind_ratings). */
+export const XP_RATING_MIN = 20;
+/** Staff's "fewest ratings before a kind's average shows" as the function takes it: a whole number from 5 to 1000,
+ *  anything else the database's own. */
+export const ratingMinOf = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= 5 && v <= 1000 ? v : XP_RATING_MIN);
+/** Whether an answer says the database has no such function (or none taking what was sent). */
+const noFunction = (r: { status: number; code?: string }) => r.status === 404 || r.code === "PGRST202";
+
+/** What a ratings read that did not answer 200 leaves: none only when the database has no such function; any other
+ *  refusal (a rate limit, a grant or key being changed, a timeout) or no answer keeps the copy held. */
+export const ratingsAfter = (r: { status: number; code?: string }, prev: unknown[] | null): unknown[] | null => (noFunction(r) ? [] : prev);
+
+const readRatings = cache((min: number) => memo<unknown[]>(`xp-ratings:${edgeScope()}${min === XP_RATING_MIN ? "" : `:${min}`}`, {
   ttl: 600_000,
   read: async (prev) => {
-    const r = await rpcServer<unknown>("xp_kind_ratings", {});
+    // staff's own minimum is sent only when it is not the database's (p_min); a database whose function does not take
+    // it yet is asked as before, and answers with its own 20
+    let r = await rpcServer<unknown>("xp_kind_ratings", min === XP_RATING_MIN ? {} : { p_min: min });
+    if (min !== XP_RATING_MIN && noFunction(r)) r = await rpcServer<unknown>("xp_kind_ratings", {});
     if (r.status === 200) return Array.isArray(r.data) ? r.data : [];
-    return r.status >= 400 && r.status < 500 ? [] : prev; // no such function: none; no answer: the copy held
+    return ratingsAfter(r, prev);
   },
 }));
 
-/** The kind's average as its page says it (XF10), or null. Never throws. */
-export async function xpKindRating(kind: RideKind): Promise<number | null> {
-  try { return ratingOf(await readRatings(), kind); } catch { return null; }
+/** The kind's average as its page says it (XF10), or null. `min`: staff's fewest ratings (XpGeneral.ratingMin). Never
+ *  throws. */
+export async function xpKindRating(kind: RideKind, min: number = XP_RATING_MIN): Promise<number | null> {
+  try { return ratingOf(await readRatings(ratingMinOf(min)), kind); } catch { return null; }
 }
 
 export type XpQuote = { text: string; when: string };
@@ -76,5 +92,6 @@ export function quotesOf(items: readonly TmCard[], kind: RideKind, locale: strin
 /** The quotes a kind's page shows, or none: see the head of this file. Never throws. */
 export async function xpQuotes(content: SiteContent | null, quotesOn: boolean, kind: RideKind, locale: string): Promise<XpQuote[]> {
   if (!quotesOn || !testimonialsOn(content) || !ABOUT[kind]) return [];
-  try { return quotesOf((await readTestimonials(null, 0)).items, kind, locale); } catch { return []; }
+  // the page read is of this kind's own "about", so the other kinds' testimonials never push its own past the page
+  try { return quotesOf((await readTestimonials(ABOUT[kind] ?? null, 0)).items, kind, locale); } catch { return []; }
 }

@@ -15,6 +15,10 @@ import { resetSiteContent } from "../site";
 import { fmtDayDate, fmtDayNoYear, ticketCue, ticketSession, type TicketRow } from "../tickets";
 import ExperiencesPage from "../../app/[locale]/experiences/page";
 
+// The read of the sessions the lists show; the read that only numbers a day's addresses (the closed and called-off ones,
+// lib/rides.ts sessionsNotShown) asks for other columns and is told apart by them.
+const LISTED = "/rpc/list_sessions?select=id,session_date,status,";
+
 // cookies() is a request's; here it holds the account's cookie a test sets, or none.
 const jar = vi.hoisted(() => ({ account: "" }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
@@ -130,7 +134,7 @@ describe("whether a ride's list is out (sessions.hide_queue, the booking app's _
     const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? json([])
       : url.includes("hide_queue") ? json({ code: "42703", message: "column list_sessions.hide_queue does not exist" }, 400) : json([base])));
     const r = await loadRides(f as unknown as typeof fetch, AT);
-    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes("/rpc/list_sessions?"));
+    const reads = f.mock.calls.map((c) => String(c[0])).filter((u) => u.includes(LISTED));
     expect(reads).toHaveLength(2);
     expect(reads[0]).toContain(",title_ar,out_bikes,svc_out,hide_queue,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-10-27");
     expect(reads[1]).toContain(",title_ar,out_bikes,svc_out,cancelled_at,draft,opens_at,spots,public_at,addons,ask_shirt&session_date=gte.2026-10-27");

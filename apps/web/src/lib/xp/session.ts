@@ -115,6 +115,9 @@ export type XpKindInput = { minutes: number; placeName: string; pin: string; hos
 export type XpBuildInput = {
   /** Every session read (lib/rides.ts loadRides), in any order, and the bike fares. */
   sessions: readonly RideSession[];
+  /** The sessions ahead that are not listed (closed, called off; lib/rides.ts RideData.others): they keep their place in
+   *  a day's numbering, so the others' addresses stay as they were. */
+  others?: readonly Pick<RideSession, "id" | "kind" | "date" | "times">[];
   prices: readonly RidePrice[];
   /** What staff say of each kind (lib/xp/facts.ts); a kind without an entry has no facts. */
   facts: Partial<Record<RideKind, XpKindInput>>;
@@ -154,7 +157,8 @@ export function xpTimes(s: Pick<RideSession, "times" | "gather">, kindMinutes: n
 }
 
 /** Each session's date slug: its day, and -2, -3 ... for the same kind's later sessions that day, in the order of their
- *  first time and then their id. Given every session read, so the numbering is the same for every visitor. */
+ *  first time and then their id. Given every session read, so the numbering is the same for every visitor, and the ones
+ *  staff closed or called off with them (XpBuildInput.others), so closing one never renumbers the rest. */
 export function xpDateSlugs(sessions: readonly Pick<RideSession, "id" | "kind" | "date" | "times">[]): Map<string, string> {
   const by = new Map<string, Pick<RideSession, "id" | "kind" | "date" | "times">[]>();
   for (const s of sessions) by.set(`${s.kind} ${s.date}`, [...(by.get(`${s.kind} ${s.date}`) ?? []), s]);
@@ -220,7 +224,8 @@ export function xpStatus(s: Pick<RideSession, "id" | "kind" | "date" | "full" | 
 
 /** The sessions a visitor is listed, soonest first, as session records. */
 export function buildXpSessions(c: XpBuildInput): XpSession[] {
-  const slugs = xpDateSlugs(c.sessions);
+  const listed = new Set(c.sessions.map((s) => s.id));
+  const slugs = xpDateSlugs(c.others?.length ? [...c.sessions, ...c.others.filter((o) => !listed.has(o.id))] : c.sessions);
   const { member, petromin } = c.viewer;
   // who sees what, exactly as today's page: the dates ahead, the members' kinds to members, then the cards' own rule
   const seen = eventCards(farmForMembers(upcoming([...c.sessions], c.now), member), { member, petromin }).flatMap((x) => x.sessions);

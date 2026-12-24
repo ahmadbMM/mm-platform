@@ -93,7 +93,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   // each date says its own audience in its Details: a members' date and one open to everyone of the same kind differ
   const whoOf = own ? { members: infoWho({ members: true, kind }, whoW), open: infoWho({ members: false, kind }, whoW) } : undefined;
   const [rating, quotes, weather, km] = await Promise.all([
-    xpKindRating(kind),
+    xpKindRating(kind, general.ratingMin),
     xpQuotes(xp?.content ?? null, general.quotesOn, kind, locale),
     picked && xp ? xpWeather(picked, general.weatherDays, xp.nowMs) : null,
     // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already)

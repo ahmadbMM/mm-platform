@@ -30,13 +30,14 @@ export function walletKindWord(kind: string): "topup" | "adjust" | "takeout" | "
 type DueRow = { id: string; paid: boolean; status: string; price: number; payMethod?: string | null; walletPaid?: number };
 
 /** What the Wallet switch on a ticket works on (the booking app's _cwPaySlot): its seated rows the desk has not been
- *  paid for, not on a ride staff approve, a race, a company's night or the Blood Donation event, which has no price. left: what is still to pay; used: what the
+ *  paid for, not on a ride staff approve, a race, a company's night, the Wednesday or the Friday ride (as _cwPaySlot
+ *  leaves them out) or the Blood Donation event, which has no price. left: what is still to pay; used: what the
  *  wallet holds now. extras: each row's add-ons' cost by the row's id (addonLines' rowId; a row without any is not in it),
  *  null when the inventory could not be read (no sum is offered: never a wrong one). A row that costs nothing, its add-ons
  *  with it (a free-ride code, a free ride without an add-on), is left out as _cwPaySlot leaves it (_bookingAmount > 0):
  *  customer_wallet_pay refuses the whole list over one such row (WALLET_NOTHING_DUE), so nothing would be paid. */
 export function walletDue(rows: DueRow[], kind: string | undefined, approval: boolean, extras: ReadonlyMap<string, number> | null): { ids: string[]; left: number; used: number } | null {
-  if (approval || kind === "vlap" || kind === "arena" || kind === "petromin" || kind === "blood" || extras === null) return null;
+  if (approval || kind === "vlap" || kind === "arena" || kind === "petromin" || kind === "wed" || kind === "fri" || kind === "blood" || extras === null) return null;
   const round = (n: number) => Math.round(n * 100) / 100;
   const amount = (r: DueRow) => round(r.price + (extras.get(r.id) ?? 0)); // the booking app's _bookingAmount
   const open = rows.filter((r) => (r.status === "waiting" || r.status === "active") && (!r.paid || r.payMethod === "wallet") && amount(r) > 0);

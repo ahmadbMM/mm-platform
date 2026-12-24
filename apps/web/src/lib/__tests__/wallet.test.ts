@@ -31,7 +31,7 @@ describe("the wallet", () => {
     expect(walletDue([row("a", { price: 0 }), row("b", { price: 0 })], "saturday", false, new Map([["b", 20]]))).toEqual({ ids: ["b"], left: 20, used: 0 });
   });
   it("offers nothing where it would be refused or the sum is not known", () => {
-    for (const k of ["vlap", "arena", "petromin"]) expect(walletDue([row("a")], k, false, none)).toBeNull();
+    for (const k of ["vlap", "arena", "petromin", "wed", "fri"]) expect(walletDue([row("a")], k, false, none)).toBeNull();
     expect(walletDue([row("a")], "saturday", true, none)).toBeNull();
     expect(walletDue([row("a")], "jcc", false, null)).toBeNull();
     expect(walletDue([row("a", { price: 0 })], "jcc", false, none)).toBeNull();

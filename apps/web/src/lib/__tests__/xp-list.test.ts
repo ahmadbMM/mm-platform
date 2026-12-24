@@ -170,6 +170,14 @@ describe("the session that leads the page (XL01-D)", () => {
     expect(xpHeroOf(build([WEEK[0], WEEK[4]]), { member: false })).toBeNull();
     expect(xpHeroOf(xpOfChip(all, "yoga"), { member: false })?.id).toBe("yoga");
   });
+  it("counts a members' date as the date's own row does: the Friday Ride is anyone's to open, a Petromin night its tag holders'", () => {
+    const fri = build([sess({ id: "fr", date: "2026-12-04", kind: "fri", time: "05:30 - 06:00", open_to_all: false }), WEEK[3]]);
+    expect(xpHeroOf(fri, { member: false })?.id).toBe("fr");
+    const pm = build([sess({ id: "pn", date: "2026-12-04", kind: "petromin", open_to_all: false }), WEEK[3]], { petromin: true });
+    expect(by(pm, "pn").members).toBe(true);
+    expect(xpHeroOf(pm, { member: false, petromin: true })?.id).toBe("pn");
+    expect(xpHeroOf(pm, { member: false })?.id).toBe("yoga");
+  });
   it("skips a race entered on its own website", () => {
     const kt = build([sess({ id: "kt", date: "2026-12-04", kind: "ktri", time: "06:00 - 12:00", open_to_all: false }), WEEK[3]]);
     expect(by(kt, "kt").out).toBeTruthy();
@@ -218,6 +226,10 @@ describe("where Book and a row go (XL08-C)", () => {
     expect(xpRowHref({ ...y, bookable: false })).toBe(y.href);
     expect(xpRowHref({ ...y, held: "booked" })).toBe(y.href);
     expect(xpRowHref({ ...y, out: "https://race.example" })).toBe(y.href);
+    // a members' date: anyone but a member opens its page, which says Join the Community at once (XG19)
+    expect(xpRowHref({ ...y, members: true }, { member: false, petromin: false })).toBe(y.href);
+    expect(xpRowHref({ ...y, members: true })).toBe(y.href);
+    expect(xpRowHref({ ...y, members: true }, { member: true, petromin: false })).toBe(y.bookHref);
     // the DEFE 5KM Run asks its runner's details on a step of its own, so its row opens its page
     const defe = build([sess({ id: "d", date: "2026-12-04", kind: "defe5k", time: "06:00" })])[0];
     expect(xpRowHref(defe)).toBe(defe.href);

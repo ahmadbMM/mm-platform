@@ -88,7 +88,7 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   // beside the list on a computer: the session the address names, else the one that leads the page, else the first listed
   const pane = picked ?? hero ?? shown[0] ?? null;
   const mine = xpNextBooking(xp.sessions);
-  const rows = { all: xp.sessions, locale, today: xp.today, words, own, q, current: pane?.id ?? null, picked: !!picked };
+  const rows = { all: xp.sessions, locale, today: xp.today, words, own, q, current: pane?.id ?? null, picked: !!picked, viewer: xp.viewer };
   const manyDays = new Set(xp.sessions.map((s) => s.date)).size > 1;
 
   const good = list(c.good.items).filter((g) => S(g.title));
