@@ -12,7 +12,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
 import { MOYASAR_FORM_CSS, MOYASAR_FORM_JS, payEnv, payMode, payReady } from "@/lib/pay/config";
 import { sar } from "@/lib/pay/money";
-import { payView, type PayView } from "@/lib/pay/server";
+import { holdsGiftCard, payView, type PayView } from "@/lib/pay/server";
 import { paySettings } from "@/lib/pay/settings";
 import { serverLocalize } from "@/i18n/dicts";
 import { fill } from "@/i18n/tx";
@@ -35,7 +35,11 @@ import { riyadhClock } from "@/lib/workshop-days";
 // (open whatever the switches say), lists what a discount and a gift card took, and may be paid in 4 with Tabby (F84)
 // while staff switch it on and the Worker holds Tabby's keys.
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Payment", robots: { index: false, follow: false } };
+// the tab's title in the visitor's language, as the cart and the checkout have it (never indexed)
+export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  return { title: `${serverLocalize(T, locale).title} · Micromobility`, robots: { index: false, follow: false } };
+}
 
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const BRAND: Record<string, string> ={ mada: "mada", visa: "Visa", mastercard: "Mastercard", amex: "American Express" };
@@ -82,8 +86,10 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   // back (PutBack), not the empty cart (bug hunt 2026-11-11)
   const orderAgain = v.order_no && v.order_key ? next.order : "/store/cart";
 
+  // a ride's day in the visitor's language, as the refund sentence under it says its day (never the database's raw value)
+  const rideDay = (d: unknown) => { const iso = String(d ?? "").slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? shortDay(iso, locale) : S(d); };
   const lines: { k: string; v?: string }[] = [];
-  for (const r of v.rides ?? []) lines.push({ k: [r.name, r.type && r.type !== "None" ? r.type : "", r.date].filter(Boolean).join(" · ") });
+  for (const r of v.rides ?? []) lines.push({ k: [r.name, r.type && r.type !== "None" ? r.type : "", rideDay(r.date)].filter(Boolean).join(" · ") });
   for (const i of v.items ?? []) lines.push({ k: `${i.name}${i.variant ? ` · ${i.variant}` : ""}${i.qty > 1 ? ` ×${i.qty}` : ""}`, v: sar(i.unit_price * i.qty) });
   if ((v.delivery_fee ?? 0) > 0) lines.push({ k: t.delivery, v: sar(v.delivery_fee!) });
   if ((v.discount ?? 0) > 0) lines.push({ k: w.discount, v: `− ${sar(v.discount!)}` });
@@ -100,6 +106,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
         <h1 className="bk-title">{t.paidTitle}</h1>
         {kind !== "xp" && <p className="bk-sub">{t.paidSub[kind]}</p>}
         <p className="py-paid-amt"><bdi className="tk-amt">{sar(v.amount)}</bdi></p>
+        {/* part of it returned since: said with its amount, so the page matches what was kept */}
+        {v.status === "partly_refunded" && Number(v.refunded) > 0 && <p className="py-meta">{t.refundedPart} <bdi className="tk-amt">{sar(Number(v.refunded))}</bdi></p>}
         {w && <p className="py-meta">{fill(t.paidWith, w)}</p>}
         {v.receipt_no != null && <p className="py-meta">{fill(t.receipt, String(v.receipt_no))}</p>}
         {/* a gift's link to send, or a pack's sessions (EF20, EF21) */}
@@ -154,7 +162,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
                 pay={{ id: v.id, kind, ref: v.ref, amount: v.amount, description: v.description, hold: v.hold, leftMs: Number.isFinite(leftMs) ? leftMs : 0 }}
                 declined={q.tried ? v.message : null} tried={!!q.tried} againHref={kind === "order" ? orderAgain : null}
                 termsHref={hidden.includes("terms") ? null : "/terms"} applePay={!!env.APPLE_PAY_DOMAIN_FILE}
-                tabby={kind === "order" && storeSwitches(content).tabby && tabbyKeys(storeEnv())}
+                tabby={kind === "order" && !holdsGiftCard(v) && storeSwitches(content).tabby && tabbyKeys(storeEnv())}
                 tabbyBack={q.tabby === "cancel" || q.tabby === "fail" ? q.tabby : null} />
             ) : (
               <p className="py-msg" role="status">{t.notOpen}</p>

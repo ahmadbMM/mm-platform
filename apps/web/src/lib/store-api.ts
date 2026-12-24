@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CartItem } from "./cart";
 import { payError } from "./pay/http";
-import { payRpc, payView } from "./pay/server";
+import { holdsGiftCard, payRpc, payView } from "./pay/server";
 import { tabbyCheckout, type TabbyOrder } from "./pay/tabby";
 import { orderOf, RETURN_REASONS, type IssuedGiftCard, type Order, type ReturnReason } from "./store-order";
 
@@ -172,7 +172,7 @@ export async function tabbySession(payId: string, on: boolean, env: StoreEnv = s
   if (!UUID.test(payId)) return bad();
   const v = await payView(payId);
   if (!v) return { ok: false, error: "not_found", status: 404 };
-  if (v.kind !== "order" || v.status !== "initiated") return { ok: false, error: "not_open", status: 409 };
+  if (v.kind !== "order" || v.status !== "initiated" || holdsGiftCard(v)) return { ok: false, error: "not_open", status: 409 };
   return tabbyCheckout(v as typeof v & TabbyOrder, opts, env);
 }
 

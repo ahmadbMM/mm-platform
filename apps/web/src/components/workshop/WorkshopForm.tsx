@@ -41,7 +41,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   const [addr, setAddr] = useState("");
   const [svc, setSvc] = useState(0);
   const [symptom, setSymptom] = useState(-1);
-  const svcAt = (n: number) => p.services.findIndex((x) => x.pos === n); // a symptom's service, by its place in the staff list
+  const svcAt = (n: number) => (n >= 1 ? p.services.findIndex((x) => x.pos === n) : -1); // a symptom's service, by its place in the staff list
   const [parts, setParts] = useState<Record<string, boolean>>({});
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");

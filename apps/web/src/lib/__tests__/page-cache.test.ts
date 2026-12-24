@@ -158,7 +158,8 @@ describe("servePage", () => {
     expect(await draw(beforeMidnight, beforeMidnight + 20 * 60 * 1000)).toEqual({ state: null, drawn: 2 }); // 00:10 the next day
   });
   it("answers a date's page and its booking steps from the copy only while fresh: they say live places", async () => {
-    for (const path of ["/experiences/saturday-ride/2026-12-12", "/experiences/saturday-ride/2026-12-12/book"]) {
+    // and a session's own page (/experiences/s/<id>), which says the same places and offers Book (full review 2026-12-24)
+    for (const path of ["/experiences/saturday-ride/2026-12-12", "/experiences/saturday-ride/2026-12-12/book", "/experiences/s/2026-12-12-sat"]) {
       const cache = fakeCache();
       const handler = { fetch: vi.fn(async () => html()) };
       const c = ctx();

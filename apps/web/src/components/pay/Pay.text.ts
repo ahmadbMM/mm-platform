@@ -38,6 +38,7 @@ export const T = {
     expiredSub: "Nothing was charged.",
     cancelledTitle: "This payment was cancelled",
     refundedTitle: "This payment was refunded",
+    refundedPart: "Refunded:",
     refundedSub: "Refunds reach mada cards in 1 to 3 working days, and credit cards in up to 14.",
     home: "Home",
     policy: {
@@ -121,6 +122,7 @@ export const T = {
     expiredSub: "لم يُخصم أي مبلغ.",
     cancelledTitle: "أُلغي هذا الدفع",
     refundedTitle: "تم استرداد هذا المبلغ",
+    refundedPart: "المبلغ المسترد:",
     refundedSub: "يصل المبلغ المسترد إلى بطاقات مدى خلال 1 إلى 3 أيام عمل، وإلى البطاقات الائتمانية خلال 14 يوم عمل كحد أقصى.",
     home: "الرئيسية",
     policy: {

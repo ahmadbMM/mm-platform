@@ -86,6 +86,8 @@
 
 /* The page's card and its boxes */
 .acm-card { box-sizing: border-box; max-width: 40rem; margin: 0 0 16px; padding: 22px; background: var(--acm-card); border-radius: var(--acm-r); box-shadow: var(--acm-sh); }
+/* a card whose only content draws nothing (the Notifications switch where push is not available) takes no room */
+.acm-card:empty { display: none; }
 .acm-card-list { padding: 6px 0; }
 .acm-host { max-width: 40rem; }
 .acm-host > :is(.ac-sec, .ac-wal, .ac-ref) { margin: 0; }

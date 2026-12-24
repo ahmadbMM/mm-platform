@@ -121,6 +121,7 @@ import PushToggle from "@/components/account/PushToggle";
 import HomeScreen from "@/components/store/after/HomeScreen";
 import { APP_META } from "@/lib/sx-B4";
 import { rideCompleted, ticketGroups } from "@/lib/tickets";
+import { isT100Id, t100On } from "@/lib/t100";
 import { weekStreak } from "@/lib/ride-record";
 import AccResults from "@/components/account/AccResults";
 import { rsecWords } from "@/components/results/ResultsSection.words";
@@ -453,6 +454,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
             ? <AccLearn ladder={ladder} own={acct.name} w={lw} locale={locale} saturday={bookingLink(`${app.replace(/[?#].*$/, "")}?ev=community`, locale)} />
             : empty;
         case "notifications":
+          // neither read answered: the page says so, never a blank
+          if (unread === null && rideNews === null) return failed;
           return (
             <>
               {unread !== null && <UpdatesRow w={nw} unread={unread} />}
@@ -559,7 +562,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     // streak and the next ride (on Bookings)
     const completed = record.filter((r) => rideCompleted(r, !!recSessions.get(r.sessionId)?.freeRide));
     const streak = weekStreak(completed.map((r) => r.date), today);
-    const next = ticketGroups(rows, today)[0];
+    // as Bookings lists them: nothing of the T100 race while staff have it switched off, and a place on a waitlist is no ride yet
+    const t1On = t100On(content);
+    const next = ticketGroups(rows.filter((r) => t1On || !isT100Id((r as { session_id?: unknown }).session_id)), today).find((g) => g.rows.some((r) => r.status !== "waitlist"));
     // a Farm House Night on offer is named to a community member alone (2026-11-13: "not to public")
     // and so is a Tee Painting Workshop (2026-11-23) and a Wednesday Community Ride (2026-11-25): lib/farm.ts MEMBERS_EYES
     if (openKinds && [...MEMBERS_EYES].some((k) => openKinds.has(k as RideKind)) && (await rpcServer<boolean>("community_member", a)).data !== true) for (const k of MEMBERS_EYES) openKinds.delete(k as RideKind);

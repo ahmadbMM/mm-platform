@@ -45,7 +45,8 @@ const SKIP = /^\/(?:api|_next|media|mkt|b|petromin|community|account|bookings|as
 const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next"];
 // A date's page and its booking steps say live places and full bike types: answered from the copy only while it is fresh
 // (PAGE_TTL), never stale - an old copy showed a date open that had filled, or a type full that had a place again.
-const LIVE = /^\/experiences\/[^/]+\/\d{4}-\d{2}-\d{2}(?:\/book)?\/?$/;
+// A session's own page (/experiences/s/<id>, the link riders share) says the same places and offers Book: the same.
+const LIVE = /^\/experiences\/(?:s\/[^/]+|[^/]+\/\d{4}-\d{2}-\d{2}(?:\/book)?)\/?$/;
 const LANG_COOKIE = "NEXT_LOCALE";
 // Tracking parameters (utm_*, fbclid...) change nothing on the page: a link from Instagram or a
 // newsletter is the same page, so they neither stop the copy being used nor give it a key of its own.

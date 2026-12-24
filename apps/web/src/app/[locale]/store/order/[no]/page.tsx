@@ -61,9 +61,14 @@ export default async function OrderPage({ params, searchParams }: Props) {
   const [r, extra] = key && num ? await Promise.all([payRpc<unknown>("store_order_get", { p_no: num, p_track: key }), afterRead(num, key)]) : [null, null];
   const read = r && r.status === 200 ? orderOf(r.data, key) : null;
   const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
-  const o = read && acct && read.gift_cards.some((g) => g.masked) ? await withOwnCodes(read, acct) : read;
+  // the account's own copy of this order, read once for both questions below (customer_orders answers up to 50 whole orders)
+  const masked = !!read && read.gift_cards.some((g) => g.masked);
+  const askOwner = !!(read && afterSettings(s.content).push && extra);
+  const mine = read && acct && (masked || askOwner) ? await ownCopy(read, acct) : null;
+  // the gift cards' whole codes when the signed-in account placed it (CONTRACTS.md Additions by lead: gift card codes)
+  const o = read && masked && mine ? { ...read, gift_cards: mine.gift_cards } : read;
   // notifications for an order are offered to the account that placed it alone (N04, while staff have them on)
-  const owner = !!(read && acct && afterSettings(s.content).push && extra) && (await ownOrder(read, acct));
+  const owner = askOwner && !!mine;
   const { t, site } = s;
   const S = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -143,16 +148,9 @@ export default async function OrderPage({ params, searchParams }: Props) {
   );
 }
 
-/** Whether the signed-in account placed this order (customer_orders answers the account's own orders). */
-async function ownOrder(o: Order, acct: Session): Promise<boolean> {
+/** The signed-in account's own copy of this order, or null when another account (or nobody) placed it: customer_orders
+ *  answers the account's own orders, with their gift cards' codes whole. */
+async function ownCopy(o: Order, acct: Session): Promise<Order | null> {
   const r = await rpcServer<unknown>("customer_orders", { p_id: acct.id, p_token: acct.token });
-  return r.status === 200 && Array.isArray(r.data) && r.data.some((x) => orderOf(x)?.id === o.id);
-}
-
-/** The order with its gift cards' whole codes when the signed-in account placed it (customer_orders answers its own orders'
- *  codes whole; CONTRACTS.md Additions by lead: gift card codes); as it was read otherwise. */
-async function withOwnCodes(o: Order, acct: Session): Promise<Order> {
-  const r = await rpcServer<unknown>("customer_orders", { p_id: acct.id, p_token: acct.token });
-  const mine = r.status === 200 && Array.isArray(r.data) ? r.data.map((x) => orderOf(x)).find((x) => !!x && x.id === o.id) : null;
-  return mine ? { ...o, gift_cards: mine.gift_cards } : o;
+  return (r.status === 200 && Array.isArray(r.data) ? r.data.map((x) => orderOf(x)).find((x) => !!x && x.id === o.id) : null) ?? null;
 }

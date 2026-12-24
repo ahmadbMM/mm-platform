@@ -45,14 +45,23 @@ self.addEventListener("push", (e) => {
   }));
 });
 
-// Tapping it brings an open tab of this site forward, on the notification's page, or opens one.
+// A tab in the middle of something typed or timed (a payment and its hold, the checkout, a booking's steps, a sell form,
+// a form page) is never steered away by a notification: what was typed there would be lost.
+const BUSY = /^\/(?:[a-z]{2}\/)?(?:pay\/|store\/(?:checkout|cart|gift-card)|marketplace\/(?:sell|\d+\/edit)|experiences\/[^/]+\/\d{4}-\d{2}-\d{2}\/book|workshop|custom-bike|community|petromin|lockers|saturday|farmhouse|login|testimonials\/write)/;
+const busy = (u) => { try { return BUSY.test(new URL(u).pathname); } catch { return true; } };
+
+// Tapping it brings forward a tab already on the notification's page; else a tab of this site on a plain page, moved to
+// that page; else it opens one.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || target("");
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (wins) => {
-    for (const w of wins) {
-      if (new URL(w.url).origin !== self.location.origin || !("focus" in w)) continue;
-      try { if (w.url !== url && "navigate" in w) await w.navigate(url); } catch { /* an uncontrolled tab cannot be steered */ }
+    const own = wins.filter((w) => { try { return new URL(w.url).origin === self.location.origin && "focus" in w; } catch { return false; } });
+    const there = own.find((w) => w.url === url);
+    if (there) return there.focus();
+    for (const w of own) {
+      if (busy(w.url) || !("navigate" in w)) continue;
+      try { await w.navigate(url); } catch { continue; /* an uncontrolled tab cannot be steered */ }
       return w.focus();
     }
     return self.clients.openWindow(url);

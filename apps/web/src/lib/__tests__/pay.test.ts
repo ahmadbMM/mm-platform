@@ -5,7 +5,7 @@ import { isBoothCard, withoutBoothLine } from "../pay/booth";
 import { deliveryFee, paySettings, refundable } from "../pay/settings";
 import { sar } from "../pay/money";
 import { payError, refusedVariant } from "../pay/http";
-import { confirmRefunds, sendRefund, type PendingRefund } from "../pay/server";
+import { confirmRefunds, holdsGiftCard, sendRefund, type PendingRefund } from "../pay/server";
 
 // Online payments (2026-11-10, rentals 20261110150000): the parts that are plain logic.
 
@@ -39,6 +39,15 @@ describe("payment settings (site_content pay.* and store.*)", () => {
     expect(refundable("2026-11-12", "2026-11-12", 0)).toBe(true);
     expect(refundable("2026-11-12", "2026-11-10", 3)).toBe(false);
     expect(refundable("bad", "2026-11-10", 1)).toBe(false);
+  });
+});
+
+describe("instalments and stored value", () => {
+  it("an order with a gift card line is never offered on instalments (full review 2026-12-24)", () => {
+    const line = { name: "Helmet", variant: null, qty: 1, unit_price: 200, image: null };
+    expect(holdsGiftCard({ items: [line] })).toBe(false);
+    expect(holdsGiftCard({ items: [line, { ...line, name: "Gift card", gift_card: true }] })).toBe(true);
+    expect(holdsGiftCard({})).toBe(false);
   });
 });
 

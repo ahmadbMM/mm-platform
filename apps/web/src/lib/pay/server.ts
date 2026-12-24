@@ -19,11 +19,15 @@ export type PayView = {
    *  server, never drawn on the payment page. */
   buyer?: { name: string; phone: string; email: string | null } | null;
   ship?: { city?: string; district?: string; street?: string; postal?: string } | null;
-  items?: { name: string; variant: string | null; qty: number; unit_price: number; image: string | null }[];
+  items?: { name: string; variant: string | null; qty: number; unit_price: number; image: string | null; gift_card?: boolean }[];
   rides?: { id: string; name: string; type: string; date: string; title: string | null; kind: string | null; status: string; paid: boolean }[];
   lockers?: { code: string; day: string; period: string; status: string }[];
   job?: string;
 };
+
+/** Whether a store order's payment buys a gift card (its lines say so: _store_order_json items.gift_card). Stored value
+ *  is never offered on instalments: a card bought that way could become wallet money (full review 2026-12-24). */
+export const holdsGiftCard = (v: Pick<PayView, "items">): boolean => (v.items ?? []).some((i) => i.gift_card === true);
 
 export type Refund = { id: string; provider_id: string | null; amount: number };
 /** A refund whose payment Moyasar does not know, handed to the other provider that may hold it (Tabby: its payment ids
