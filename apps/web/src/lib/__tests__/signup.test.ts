@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as signUp } from "../../app/api/account/signup/route";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { EM_EMPTY, type EmFields } from "../emergency";
+import { emailMeant } from "../learn";
 import { normalizePhone, toAsciiDigits } from "../rpc-client";
 import {
   FORGOT_WA_SHOWN, forgotWaHref, herePath, idDialShown, joinName, nameTyped, newCustomerId, safeNext, signinIdentifier, signupCheck, signupFieldsOf,
@@ -59,6 +60,13 @@ describe("signupCheck", () => {
   });
   it("refuses an email the booking app or the database would", () => {
     for (const e of ["sara", "sara@x", "sara @x.com", "sara@x.c", "a@privaterelay.appleid.com"]) expect(problem({ email: e })?.error).toBe("email_invalid");
+    // a misspelt provider is asked about, as the forms ask (their checkEmail): the account was made with it before
+    for (const [typed, meant] of [["sara@gmial.com", "sara@gmail.com"], ["sara@gmail.con", "sara@gmail.com"], ["sara@gmail.co", "sara@gmail.com"], ["sara@hotmail.co", "sara@hotmail.com"], ["sara@hotmial.co.uk", "sara@hotmail.co.uk"], ["sara@yahooo.com", "sara@yahoo.com"], ["sara@company.con", "sara@company.com"]]) {
+      expect(problem({ email: typed }), typed).toEqual({ error: "email_meant", field: "email" });
+      expect(signupProblems({ ...ok, email: typed }), typed).toEqual([{ error: "email_meant", field: "email" }]);
+      expect(emailMeant(typed), typed).toBe(meant);
+    }
+    for (const ok of ["sara@gmail.com", "sara@hotmail.co.uk", "sara@yahoo.fr", "sara@outlook.sa", "sara@mail.com", "sara@live.com", "sara@me.com", "sara@example.com", "sara@micromobility.sa", "s@x.co", "not an email"]) expect(emailMeant(ok), ok).toBeNull();
     // invisible marks an Arabic keyboard brings are taken out, not kept in the address
     const r = check({ email: "‏sara@example.com‎" });
     expect("args" in r && r.args.p_email).toBe("sara@example.com");

@@ -169,6 +169,43 @@ export function wholeNumber(raw: string): number | null {
 
 /** An email the database takes (after lower-casing). */
 export const emailOk = (e: string) => e.length <= 254 && /^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e);
+
+// A misspelt mail provider (gmial.com, gmail.con, hotmail.co): the forms' checkEmail (forms/*/src/page.html) stops it
+// with "Did you mean ...?", where /signup, the booking's details step and this form made the account with it - and a
+// rider gets no email, so nobody noticed until they tried to sign in by email (review 2026-12-24). The same lists and
+// rule as the forms; their other rules (throwaway domains, placeholder names) are not applied here.
+const MAIL_PROVIDERS = ["gmail", "googlemail", "hotmail", "outlook", "icloud", "yahoo", "windowslive", "rocketmail"];
+const MAIL_COM_ONLY = ["gmail", "googlemail", "icloud", "windowslive", "rocketmail"];
+const MAIL_REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud"];
+const MAIL_TLD_TYPO = ["con", "cmo", "coml", "comm", "comn", "cpm", "vom", "xom", "cim", "ocm", "cok", "clm", "ccom", "coom"];
+/** Letters to change, add, drop or swap to turn one name into the other; 3 for anything further apart. */
+function editDistance(a: string, b: string): number {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  const d: number[][] = [];
+  for (let i = 0; i <= a.length; i++) d[i] = [i];
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length];
+}
+/** The address a lower-cased email was most likely meant to be, when its provider is misspelt; null when it reads right. */
+export function emailMeant(email: string): string | null {
+  const at = email.split("@");
+  if (at.length !== 2 || !at[0] || !emailOk(email)) return null;
+  const dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
+  let fix: string | null = null;
+  if (MAIL_PROVIDERS.includes(root)) {
+    if (MAIL_COM_ONLY.includes(root) && dom !== `${root}.com`) fix = `${root}.com`;
+    else if (MAIL_TLD_TYPO.includes(tld) || (tld === "co" && labels.length === 2)) fix = `${root}.com`;
+  } else if (!MAIL_REAL_NEAR.includes(root)) {
+    const p = MAIL_PROVIDERS.find((x) => editDistance(root, x) <= (x.length >= 6 ? 2 : 1) || (root.includes(x) && root.length <= x.length + 4));
+    if (p) fix = `${p}.${MAIL_COM_ONLY.includes(p) || MAIL_TLD_TYPO.includes(tld) ? "com" : labels.slice(1).join(".")}`;
+  }
+  if (!fix && MAIL_TLD_TYPO.includes(tld)) fix = `${labels.slice(0, -1).join(".")}.com`;
+  return fix && fix !== dom ? `${at[0]}@${fix}` : null;
+}
 /** A mobile, as normalizePhone leaves it, that the database takes. */
 export const phoneOk = (p: string) => /^\+[1-9]\d{7,14}$/.test(p) && (!p.startsWith("+966") || /^\+9665\d{8}$/.test(p));
 

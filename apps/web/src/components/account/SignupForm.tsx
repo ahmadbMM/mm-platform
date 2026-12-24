@@ -6,7 +6,8 @@ import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import { SIGNIN_PATH, nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
-import type { Gender } from "@/lib/learn";
+import { emailMeant, type Gender } from "@/lib/learn";
+import { cleanIdent } from "@/lib/account-profile";
 import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { enterNext } from "./enter-next";
@@ -140,7 +141,9 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   }
 
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-  const text = (e: SignupError) => (e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  // a misspelt provider is asked about by name ("Did you mean sara@gmail.com?"): the address still stands in the box while the line shows
+  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m}\u2069`) : w.errEmail; };
+  const text = (e: SignupError) => (e === "email_meant" ? meant() : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
   const errId = (f: SignupField) => `${id}${f}-err`;
   const at = (f: SignupField) => shown.find((x) => x.field === f);
   const bad = (f: SignupField) => (at(f) ? { "aria-invalid": true as const, "aria-describedby": errId(f) } : {});

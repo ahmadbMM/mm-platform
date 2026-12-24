@@ -1,4 +1,4 @@
-import { ACCOUNT_HEIGHT, GENDERS, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
+import { ACCOUNT_HEIGHT, GENDERS, emailMeant, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
 import { toAsciiDigits } from "./rpc-client";
 import { EM_EMPTY, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
 
@@ -44,6 +44,8 @@ export type SignupField = "first" | "last" | "gender" | "email" | "phone" | "pas
 export type SignupError =
   | "name_chars" | "name_short" | "enter_name" | "gender"
   | "email_required" | "email_invalid" | "phone_required" | "phone_invalid"
+  /** A misspelt mail provider (gmial.com): the form asks "Did you mean ...?" with lib/learn.ts emailMeant's answer. */
+  | "email_meant"
   | "password_short" | "password_common" | "password_old"
   | "privacy" | "height"
   | "email_taken" | "phone_taken" | "rate_limited"
@@ -110,6 +112,7 @@ export function signupCheck(f: SignupFields): SignupProblem | SignupReady {
   if (!email) return { error: "email_required", field: "email" };
   // The booking app's own test, then the database's (an address it would refuse, or Apple's hidden relay).
   if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) return { error: "email_invalid", field: "email" };
+  if (emailMeant(email)) return { error: "email_meant", field: "email" };
   const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
   if (!typed) return { error: "phone_required", field: "phone" };
   if (typed.length < 8) return { error: "phone_invalid", field: "phone" };
@@ -150,6 +153,7 @@ export function signupProblems(f: SignupFields): SignupProblem[] {
   const email = cleanIdent(f.email).toLowerCase();
   if (!email) put("email_required", "email");
   else if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) put("email_invalid", "email");
+  else if (emailMeant(email)) put("email_meant", "email");
   const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
   const phone = typed ? signupPhone(f.cc, f.phone) : "";
   if (!typed) put("phone_required", "phone");

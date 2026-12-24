@@ -34,7 +34,11 @@ export async function merchHomeOn(): Promise<boolean> {
 // the public answer's switch and look, read once a minute per Worker instance (the key changed with the look: an older
 // copy at the edge held no look)
 const homeRead = () => memo<{ on: boolean; look?: MerchLook }>("merch:home2", { ttl: 60_000, read: async () => {
-  const m = await readPublic();
+  // no answer is not "closed": null keeps the copy in hand (lib/memo.ts), where a "closed" made of a failed read
+  // replaced it and took the card, the pop-up and staff's title away for a minute
+  const r = await rpcServer<unknown>("merch_public", {});
+  if (r.status !== 200) return null;
+  const m = readMerch(r.data);
   return { on: merchOn(m), look: m?.look ?? NO_LOOK };
 } });
 

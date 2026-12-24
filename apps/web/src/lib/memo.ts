@@ -15,6 +15,12 @@
 // instance that has only just started, and so has nothing in memory, still has the last good copy
 // when the database cannot be reached. Without it, "nothing read" meant Coming Soon on and every
 // page off - a database outage would have closed the whole site.
+//
+// The edge's copy also says when it was read (review 2026-12-24). Each Worker instance used to read the database for
+// itself once a minute, whatever its neighbours had just read: several instances and locations meant the same rows
+// asked for several times a minute, and every new instance began with its own full round of reads. An instance whose
+// copy is due now looks at the edge first and takes a copy read within the ttl - dated from that read, so nothing is
+// ever older than the one minute it always was - and asks the database only when there is none.
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 // A shared read can be lost. On Cloudflare a read belongs to the request that started it, and when
@@ -35,7 +41,13 @@ const store = (): Store => ((globalThis as { [STORE]?: Store })[STORE] ??= new M
 
 /** Somewhere a copy outlives this Worker instance (the edge): read when a cold read fails, written
  *  after every fresh read. */
-export type Keep<T> = { read(): Promise<T | null>; write(value: T): Promise<void> };
+export type Keep<T> = {
+  read(): Promise<T | null>;
+  /** `at`: when the value was read (the clock memo runs on). */
+  write(value: T, at?: number): Promise<void>;
+  /** The copy with the time it was read, when the store knows it (null: no copy, or one that does not say). */
+  dated?(): Promise<{ at: number; value: T } | null>;
+};
 
 export type MemoOptions<T> = {
   /** How long a copy is served without a fresh read, in milliseconds. */
@@ -92,7 +104,8 @@ async function waitFor<T>(slot: Slot<T>, refresh: Promise<T | null>, o: MemoOpti
     clearTimeout(timer);
   }
   if (slot.value === null && o.keep) {
-    try { slot.value = await o.keep.read(); } catch { /* nothing kept */ }
+    // the read may land while the edge is asked: its fresh copy is never replaced by the edge's older one (or by nothing)
+    try { const kept = await o.keep.read(); if (slot.value === null) slot.value = kept; } catch { /* nothing kept */ }
   }
   return slot.value;
 }
@@ -101,18 +114,26 @@ async function waitFor<T>(slot: Slot<T>, refresh: Promise<T | null>, o: MemoOpti
  *  keeps the old one, or takes `keep`'s when there is none. The slot is dated from when the read
  *  started, so a failure too is tried again only after the ttl. */
 async function run<T>(slot: Slot<T>, o: MemoOptions<T>, now: number): Promise<T | null> {
+  let at = now;
   try {
+    // another Worker instance read it within the ttl: its copy is taken, dated from its read, and the database not asked
+    const near = o.keep?.dated ? await o.keep.dated().catch(() => null) : null;
+    if (near && near.value !== null && near.at > slot.at && now - near.at < o.ttl) {
+      slot.value = near.value;
+      at = Math.min(near.at, now);
+      return slot.value;
+    }
     const fresh = await o.read(slot.value);
     if (fresh !== null) {
       slot.value = fresh;
-      if (o.keep) await o.keep.write(fresh);
+      if (o.keep) await o.keep.write(fresh, now);
     } else if (slot.value === null && o.keep) {
       slot.value = await o.keep.read();
     }
   } catch {
     // a read that throws counts as failed
   } finally {
-    slot.at = now; // the read leaves `inflight` itself (memo), so a read given up never clears a newer one
+    slot.at = at; // the read leaves `inflight` itself (memo), so a read given up never clears a newer one
   }
   return slot.value;
 }
@@ -142,6 +163,8 @@ export async function memoSettled(): Promise<void> {
 // The copy at the edge: Cloudflare's cache (caches.default), a week. The key is an address in name
 // only; nothing answers there. Local runs and tests have no edge cache and skip this.
 const EDGE_TTL = 7 * 24 * 60 * 60;
+/** When the copy was read, on the copy itself (a header: an instance of an older deploy reads the same copy and ignores it). */
+const EDGE_AT = "x-mm-read-at";
 type EdgeCache = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void> };
 const edgeCache = (): EdgeCache | null => {
   try { return ((globalThis as { caches?: { default?: EdgeCache } }).caches?.default) ?? null; } catch { return null; }
@@ -166,10 +189,21 @@ export function edgeStore<T extends object>(kind: string): Keep<T> {
         return data && typeof data === "object" ? (data as T) : null;
       } catch { return null; }
     },
-    async write(value) {
+    async write(value, at) {
       try {
-        await edgeCache()?.put(key, new Response(JSON.stringify(value), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${EDGE_TTL}` } }));
+        const headers: Record<string, string> = { "content-type": "application/json", "cache-control": `public, max-age=${EDGE_TTL}` };
+        if (typeof at === "number" && Number.isFinite(at)) headers[EDGE_AT] = String(at);
+        await edgeCache()?.put(key, new Response(JSON.stringify(value), { headers }));
       } catch { /* the edge copy is a convenience */ }
+    },
+    async dated() {
+      try {
+        const hit = await edgeCache()?.match(key);
+        const at = hit ? Number(hit.headers.get(EDGE_AT)) : NaN;
+        if (!hit || !Number.isFinite(at) || at <= 0) return null;
+        const data = await hit.json();
+        return data && typeof data === "object" ? { at, value: data as T } : null;
+      } catch { return null; }
     },
   };
 }

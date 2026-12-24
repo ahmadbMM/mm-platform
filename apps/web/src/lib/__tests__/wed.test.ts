@@ -122,7 +122,7 @@ describe("the Wednesday Community Ride's kind", () => {
     expect(rentsBikes("wed")).toBe(true);
     expect(waiverKind(ticketSession(WC)!)).toBe("ride"); // the ride waiver, as on every bike ride
     expect(EVENT_OF.wed).toBe("community");
-    expect(KIND_ORDER.at(-2)).toBe("wed"); // the Friday Ride after it (2026-12-06)
+    expect(KIND_ORDER.indexOf("wed")).toBe(KIND_ORDER.indexOf("saturday") + 1); // right after the Saturday ride, the Friday Ride after it (2026-12-06), as the booking app has them
     expect(hasKindArt("wed")).toBe(true); // its own night skyline since 2026-12-10
     expect(LM_KINDS).toContain("wed");
     expect(isWed(s)).toBe(true);

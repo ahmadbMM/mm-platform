@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { rpcResult } from "@/lib/rpc-client";
 import {
-  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier, typedPhone,
+  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, emailMeant, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier, typedPhone,
   type AccountError, type AccountFields, type Gender, type Heard, type LearnFields, type LearnerFields, type LearnPayload, type LearnProblem,
 } from "@/lib/learn";
 import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
@@ -19,6 +19,7 @@ import AnswerList from "@/components/account/AnswerList";
 import { EM_EMPTY, emAbsent, emReadBoth, emRefusal, emState, type EmContact, type EmFields } from "@/lib/emergency";
 import { accountPlan, sameAsHeld } from "@/lib/account-step";
 import { emergencyWords } from "@/components/account/Emergency.words";
+import { signupWords } from "@/components/account/Signup.words";
 import LearnClosed from "./LearnClosed";
 import LearnTrack from "./LearnTrack";
 import { isTrackToken, openItem, riyadhParts, trackItems, trackPath, type TrackItem } from "@/lib/learn-track";
@@ -448,6 +449,9 @@ export default function LearnForm(p: LearnFormProps) {
     }
     const r = accountArgs(a);
     if ("error" in r) return;
+    // a misspelt mail provider (gmial.com), asked about as /signup and the forms ask (lib/learn.ts emailMeant)
+    const meant = emailMeant(r.args.p_email);
+    if (meant) return setErr({ text: signupWords(p.locale).errEmailMeant.replace("{0}", `\u2068${meant}\u2069`), field: "email" });
     if ("error" in ec) return emShow(ec);
     setBusy(true);
     try {

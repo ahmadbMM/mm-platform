@@ -87,7 +87,38 @@ describe("memo", () => {
     expect(kept.write).not.toHaveBeenCalled();
     resetMemo();
     await memo("k", { ttl: MIN, now: 0, read: reader([{ n: 1 }]), keep: kept });
-    expect(kept.write).toHaveBeenCalledWith({ n: 1 });
+    expect(kept.write).toHaveBeenCalledWith({ n: 1 }, 0); // with when it was read
+  });
+
+  it("takes a copy another instance read within the ttl and does not ask the database; an older one is read afresh", async () => {
+    const edge: { at: number; value: { n: number } } = { at: 100_000, value: { n: 7 } };
+    const kept = { read: vi.fn(async () => edge.value), write: vi.fn(async (v: { n: number }, at?: number) => { edge.value = v; edge.at = at as number; }), dated: vi.fn(async () => ({ ...edge })) };
+    const read = reader([{ n: 1 }, { n: 2 }]);
+    // a new instance, 20 s after a neighbour's read: the neighbour's copy, dated from the neighbour's read
+    expect(await memo("k", { ttl: MIN, now: 120_000, read, keep: kept })).toEqual({ n: 7 });
+    expect(read).not.toHaveBeenCalled();
+    expect(await memo("k", { ttl: MIN, now: 159_999, read, keep: kept })).toEqual({ n: 7 }); // still within its minute
+    expect(kept.dated).toHaveBeenCalledTimes(1);
+    // the minute counts from the neighbour's read: due at 160 s, the edge has nothing newer, so the database is asked
+    expect(await memo("k", { ttl: MIN, now: 160_000, read, keep: kept })).toEqual({ n: 7 });
+    await memoSettled();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(kept.write).toHaveBeenCalledWith({ n: 1 }, 160_000);
+    expect(await memo("k", { ttl: MIN, now: 160_001, read, keep: kept })).toEqual({ n: 1 });
+  });
+
+  it("never replaces a read that landed late with the edge's older copy", async () => {
+    let answer!: (v: { n: number }) => void;
+    const read = vi.fn(() => new Promise<{ n: number }>((r) => { answer = r; }));
+    let give!: (v: { n: number } | null) => void;
+    const kept = { read: vi.fn(() => new Promise<{ n: number } | null>((r) => { give = r; })), write: vi.fn(async () => {}) };
+    const asking = memo("k", { ttl: MIN, now: 0, wait: 5, read, keep: kept });
+    await vi.waitFor(() => expect(kept.read).toHaveBeenCalledTimes(1)); // the wait ran out: the edge is being asked
+    answer({ n: 1 }); // ...and the read lands meanwhile
+    await memoSettled();
+    give(null);
+    expect(await asking).toEqual({ n: 1 });
+    expect(await memo("k", { ttl: MIN, now: 1, read, keep: kept })).toEqual({ n: 1 });
   });
 
   it("waits for a read that never settles only so long, then takes the edge's copy, for everyone after too", async () => {
@@ -144,6 +175,11 @@ describe("edgeStore", () => {
     const [key, res] = [...put.entries()][0];
     expect(key).toBe("https://micromobility.sa/__site-content/qpffkz/thing/v1");
     expect(res.headers.get("cache-control")).toBe("public, max-age=604800");
+    // a copy that does not say when it was read (an older deploy's) is no dated copy; one that does, is
+    expect(await keep.dated!()).toBeNull();
+    await keep.write({ n: 2 }, 5_000);
+    expect(await keep.dated!()).toEqual({ at: 5_000, value: { n: 2 } });
+    expect(await keep.read()).toEqual({ n: 2 });
     // staging (its own database) shares the zone's cache but never this copy
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://jkfhis.supabase.co");
     expect(await edgeStore("thing").read()).toBeNull();
