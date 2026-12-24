@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { accountPlan, sameAsHeld, signinIdent } from "../account-step";
 import MMAccount from "../account-shared";
 
@@ -51,6 +51,9 @@ describe("the shared account step", () => {
   // A hand-over code is "expired" only when the server answered with no row; an error is asked once more.
   it("calls a hand-over code expired only when the server said so", async () => {
     const code = "a".repeat(48), row = { id: "c1", session_token: "t1" };
+    // the tab went for the hand-over itself (the form's own link noted it), so the code signs in with no "Continue as"
+    // question: that pop-up needs a page
+    vi.stubGlobal("sessionStorage", { getItem: () => String(Date.now()), setItem: () => undefined, removeItem: () => undefined });
     let calls = 0;
     const once = async () => (++calls === 1 ? { error: { code: "57014", message: "timeout" } } : { data: [row] });
     expect(await MMAccount.redeem(once, code)).toEqual({ row });
@@ -58,6 +61,7 @@ describe("the shared account step", () => {
     expect(await MMAccount.redeem(async () => ({ error: { code: "57014", message: "timeout" } }), code)).toEqual({ error: "network" });
     expect(await MMAccount.redeem(async () => ({ data: [] }), code)).toEqual({ error: "expired" });
     expect(await MMAccount.redeem(async () => ({ data: [row] }), "not-a-code")).toEqual({ error: "expired" });
+    vi.unstubAllGlobals();
   });
 
   it("skips what the account holds, asks what it lacks, and asks again what staff flagged", () => {
