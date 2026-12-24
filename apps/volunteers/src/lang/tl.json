@@ -225,6 +225,8 @@
   "timesGather": "Pagtitipon {0} · Simula {1}",
   "codeUseBy": "Gamitin bago ang {0}",
   "codeUsed": "Nagamit na",
+  "codeExpired": "Lipas na",
+  "listMore": "Magpakita pa",
   "copyCode": "Kopyahin ang code",
   "copied": "Nakopya",
   "certTitle": "Mga sertipiko",

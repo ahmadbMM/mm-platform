@@ -225,6 +225,8 @@
   "timesGather": "জমায়েত {0} · শুরু {1}",
   "codeUseBy": "{0} এর মধ্যে ব্যবহার করুন",
   "codeUsed": "ব্যবহৃত",
+  "codeExpired": "মেয়াদ শেষ",
+  "listMore": "আরও দেখুন",
   "copyCode": "কোড কপি করুন",
   "copied": "কপি হয়েছে",
   "certTitle": "সনদ",

@@ -9,7 +9,7 @@ import { h, uid } from "./dom";
 import { currentLang, dayLabel, gathers, hoursN, ksaToday, sessionName, sessionNameEn, t, timeLabel, timesLabel, type Key } from "./i18n";
 import { calEventOf, googleCalUrl, startOf } from "./ics";
 import { icon } from "./icons";
-import { BOOKING, load, myShift, noteErr, render, S, setQuiet, type Logistics, type Mine, type Opp, type Reward } from "./state";
+import { BOOKING, load, markWrite, myShift, noteErr, render, S, setQuiet, type Logistics, type Mine, type Opp, type Reward } from "./state";
 import { button, chip, copyText, dateBlock, dialog, fact, iconButton, link, metaLine, pills, telLink } from "./ui";
 
 export const mapsLink = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
@@ -47,6 +47,7 @@ export function briefTick(id: string): HTMLElement | null {
 async function briefAck(id: string): Promise<void> {
   const r = await rpc<{ briefed_at: string }>("volunteer_brief_ack", { p_session: id });
   if (!r.ok) { noteErr(r); render(); return; }
+  markWrite();
   if (S.prof) S.prof.briefed[id] = r.data?.briefed_at || new Date().toISOString();
   render();
 }
@@ -88,6 +89,7 @@ async function withdraw(x: Mine, reason: string | null): Promise<void> {
 export async function comingYes(x: Mine): Promise<void> {
   const r = await rpc<{ coming_at: string }>("volunteer_coming", { p_session: x.id, p_yes: true });
   if (!r.ok) { noteErr(r); if (r.code === "VOL_CLOSED") await load(); render(); return; } // what the server knows wins
+  markWrite(); // a read sent before this answer never puts the question back
   // onto the shift the page holds now: a read behind the page (back to the app, a tab change) replaced x
   (myShift(x.id) ?? x).coming_at = r.data?.coming_at || new Date().toISOString();
   setQuiet(t("comingYes"));
@@ -106,10 +108,17 @@ const skipKey = (id: string) => `${S.me?.id ?? ""}:${id}`;
 function storedSkips(): string[] {
   try { const v = JSON.parse(localStorage.getItem(SKIP_KEY) || "[]") as unknown; return Array.isArray(v) ? v.map(String) : []; } catch { return []; }
 }
-/** A sign-out or a sign-in: this visit's skips were the last volunteer's. */
-export function resetPlanSkips(): void { skippedNow = []; }
+// The leave time typed, and the rating, "come again" and comment, survive a redraw (a note, the language, a read behind
+// the page) until they are sent, as the offer and the profile form do. Kept per account and session, in this page's
+// memory only.
+const planDrafts = new Map<string, string>();
+type RateDraft = { rating: number; again: string | null; comment: string };
+const rateDrafts = new Map<string, RateDraft>();
+/** A sign-out or a sign-in: this visit's skips, and what was typed and not sent, were the last volunteer's. */
+export function resetPlanSkips(): void { skippedNow = []; planDrafts.clear(); rateDrafts.clear(); }
 export function skipPlan(id: string): void {
   const key = skipKey(id);
+  planDrafts.delete(key);
   if (!skippedNow.includes(key)) skippedNow = [...skippedNow, key];
   const stored = storedSkips().filter((k) => k !== key);
   stored.push(key);
@@ -122,8 +131,11 @@ export const needsPlan = (x: Mine) => {
   return !skippedNow.includes(key) && !storedSkips().includes(key);
 };
 async function savePlan(x: Mine, value: string): Promise<void> {
+  const key = skipKey(x.id);
   const r = await rpc<{ plan_leave: string | null }>("volunteer_plan", { p_session: x.id, p_leave: value || null });
   if (!r.ok) { noteErr(r); render(); return; }
+  planDrafts.delete(key);
+  markWrite();
   (myShift(x.id) ?? x).plan_leave = r.data?.plan_leave ?? (value || null); // the shift held now, as comingYes
   setQuiet(t("applySaved"));
   render();
@@ -131,7 +143,11 @@ async function savePlan(x: Mine, value: string): Promise<void> {
 /** The question as a field: a time and Save; on Home also Skip. */
 export function planForm(x: Mine, skip = false): HTMLFormElement {
   const id = uid("leave");
-  const input = h("input", { id, type: "time", value: x.plan_leave ?? "", class: "plan-time" });
+  const key = skipKey(x.id);
+  const input = h("input", { id, type: "time", value: planDrafts.get(key) ?? x.plan_leave ?? "", class: "plan-time" });
+  const keep = (() => { planDrafts.set(key, input.value); }) as EventListener;
+  input.addEventListener("input", keep);
+  input.addEventListener("change", keep);
   const form = h("form", { class: "plan", onsubmit: ((e: Event) => { e.preventDefault(); const b = form.querySelector<HTMLButtonElement>(".plan-save"); if (b) b.click(); }) as EventListener },
     h("label", { for: id }, t("planQ")),
     h("div", { class: "plan-row" }, input,
@@ -193,13 +209,22 @@ export function impactLine(x: Mine): string {
 }
 export function rewardBox(r: Reward): HTMLElement {
   let copy: HTMLButtonElement | null = null;
-  if (!r.used) { const b: HTMLButtonElement = iconButton("copy", t("copyCode"), () => copyText(r.code, b, t("copied")), { class: "btn btn-icon code-copy" }); copy = b; }
-  return h("div", { class: `code-box${r.used ? " is-used" : ""}` }, h("span", { class: "code-ic" }, icon("gift", 20)),
+  // Past its last day (promo_codes.expires_at, a day in Riyadh; volunteer_me sends the code while it is active, whatever
+  // its date): said as expired, with nothing to copy or book, where it read as a live code the booking then refused.
+  const over = !r.used && codeOver(r.expires_at), dead = r.used || over;
+  const by = dayLabel(r.expires_at);
+  if (!dead) { const b: HTMLButtonElement = iconButton("copy", t("copyCode"), () => copyText(r.code, b, t("copied")), { class: "btn btn-icon code-copy" }); copy = b; }
+  return h("div", { class: `code-box${dead ? " is-used" : ""}` }, h("span", { class: "code-ic" }, icon("gift", 20)),
     h("div", { class: "code-t" }, h("span", { class: "code-k" }, t("freeRide")), h("span", { class: "code", dir: "ltr" }, r.code),
-      h("span", { class: "code-sub" }, r.used ? t("codeUsed") : t("codeUseBy", dayLabel(r.expires_at))),
-      !r.used ? h("a", { class: "code-book", href: `${BOOKING}/`, rel: "noopener" }, t("bookRide"), icon("go", 14, true)) : null),
+      r.used || over || by ? h("span", { class: "code-sub" }, r.used ? t("codeUsed") : over ? t("codeExpired") : t("codeUseBy", by)) : null, // no date: no "Use by"
+      !dead ? h("a", { class: "code-book", href: `${BOOKING}/`, rel: "noopener" }, t("bookRide"), icon("go", 14, true)) : null),
     copy);
 }
+/** A code's last day (YYYY-MM-DD, good through that day in Riyadh) is behind today. */
+export const codeOver = (expires: string | null | undefined): boolean => {
+  const m = /^\d{4}-\d{2}-\d{2}/.exec(String(expires ?? ""));
+  return !!m && m[0] < ksaToday();
+};
 const hoursOf = (x: Mine) => eventsWorked().find((e) => e.id === x.id)?.hours || Number(x.cert?.hours) || 0;
 export function closeoutParts(x: Mine, withNext: boolean): HTMLElement[] {
   const impact = impactLine(x), hours = hoursOf(x), worked = hours > 0 || !!x.reward || !!x.cert;
@@ -249,35 +274,41 @@ export function ratingBox(x: Mine): HTMLElement | null {
     return h("div", { class: "rate rate-done", id: `rate-${x.id}` }, icon("heart", 18),
       h("p", {}, t("rateThanks")), h("span", { class: "chip chip-on" }, t(`rate${x.feedback.rating}` as Key)));
   }
-  let rating = 0, again: string | null = null;
+  const dkey = skipKey(x.id);
+  const d: RateDraft = rateDrafts.get(dkey) ?? { rating: 0, again: null, comment: "" };
+  const keep = () => { rateDrafts.set(dkey, d); };
+  let rating = d.rating, again: string | null = d.again;
   const marks: HTMLLabelElement[] = [];
   const scale = h("fieldset", { class: "scale" }, h("legend", {}, t("rateQ")),
     h("div", { class: "scale-row" }, ...SCALE.map((n) => {
       const id = uid(`rate${n}`);
-      const lab = h("label", { for: id, class: "scale-step", title: t(`rate${n}` as Key) }, stepMark(n), h("span", { class: "sr-only" }, t(`rate${n}` as Key)));
+      const lab = h("label", { for: id, class: `scale-step${n <= rating ? " on" : ""}`, title: t(`rate${n}` as Key) }, stepMark(n), h("span", { class: "sr-only" }, t(`rate${n}` as Key)));
       marks.push(lab);
       return h("span", { class: "scale-one" },
-        h("input", { type: "radio", name: `rate-${x.id}`, id, value: n, onchange: (() => {
-          rating = n;
+        h("input", { type: "radio", name: `rate-${x.id}`, id, value: n, checked: n === rating, onchange: (() => {
+          rating = n; d.rating = n; keep();
           marks.forEach((m, i) => m.classList.toggle("on", i < n));
           send.disabled = false;
           picked.textContent = t(`rate${n}` as Key);
         }) as EventListener }), lab);
     })),
     h("div", { class: "scale-ends", "aria-hidden": "true" }, h("span", {}, t("rate1")), h("span", {}, t("rate5"))));
-  const picked = h("p", { class: "scale-picked", "aria-live": "polite" });
+  const picked = h("p", { class: "scale-picked", "aria-live": "polite" }, rating ? t(`rate${rating}` as Key) : null);
   const cid = uid("say");
-  const comment = h("textarea", { id: cid, rows: 2, maxlength: 500 });
+  const comment = h("textarea", { id: cid, rows: 2, maxlength: 500, oninput: (() => { d.comment = comment.value; keep(); }) as EventListener });
+  comment.value = d.comment;
   const send = button(t("rateSend"), async () => {
     if (!rating) return;
     const r = await rpc("volunteer_feedback", { p_session: x.id, p_rating: rating, p_again: again, p_comment: comment.value.trim() || null });
     if (!r.ok) { noteErr(r); render(); return; }
+    rateDrafts.delete(dkey); // sent: nothing left to keep
+    markWrite();
     (myShift(x.id) ?? x).feedback = { rating, again }; // the shift held now, as comingYes
     setQuiet(t("rateThanks"));
     render();
-  }, "secondary", { id: `rate-send-${x.id}`, class: "btn btn-secondary rate-send", disabled: "" });
+  }, "secondary", { id: `rate-send-${x.id}`, class: "btn btn-secondary rate-send", ...(rating ? {} : { disabled: "" }) });
   return h("div", { class: "rate", id: `rate-${x.id}` }, scale, picked,
-    pills(`again-${x.id}`, t("againQ"), [{ value: "yes", label: t("againYes") }, { value: "maybe", label: t("againMaybe") }, { value: "no", label: t("againNo") }], null, (v) => { again = v; }),
+    pills(`again-${x.id}`, t("againQ"), [{ value: "yes", label: t("againYes") }, { value: "maybe", label: t("againMaybe") }, { value: "no", label: t("againNo") }], again, (v) => { again = v; d.again = v; keep(); }),
     h("div", { class: "field" }, h("label", { for: cid }, t("rateSay")), comment), send);
 }
 

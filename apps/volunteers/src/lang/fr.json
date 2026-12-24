@@ -225,6 +225,8 @@
   "timesGather": "Rassemblement {0} · Départ {1}",
   "codeUseBy": "À utiliser avant le {0}",
   "codeUsed": "Utilisé",
+  "codeExpired": "Expiré",
+  "listMore": "Afficher plus",
   "copyCode": "Copier le code",
   "copied": "Copié",
   "certTitle": "Certificats",

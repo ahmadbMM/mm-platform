@@ -20,7 +20,7 @@ import { watchInstall } from "./install";
 import { viewList, viewOpp } from "./opps";
 import { dropOwedAsk, owedAskStale, resetProfile, viewProfile } from "./profile";
 import { resetPlanSkips } from "./shift";
-import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, refresh, route, S, say, setNote, SUPPORT } from "./state";
+import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, onSessionEnded, refresh, route, S, say, setNote, SUPPORT } from "./state";
 import { button, closeAsk, dialog, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
 import { resetWork, stopScan, viewWork } from "./work";
@@ -115,6 +115,8 @@ function render(): void {
   append(app, h("a", { class: "skip", href: "#main", onclick: skipToMain }, t("skipToContent")), header(), main);
 }
 onRender(render);
+// A session ended on the server forgets what a sign-out forgets: the next volunteer on this phone gets none of it.
+onSessionEnded(() => { resetWork(); resetProfile(); resetCerts(); resetPlanSkips(); });
 
 /** Draws the page again after a read behind it, unless that would get in the way: the work page draws itself, and a
  *  field being typed in or a question being answered is never wiped. */

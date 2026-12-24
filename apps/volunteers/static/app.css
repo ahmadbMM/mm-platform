@@ -492,6 +492,8 @@ html[dir="rtl"] .switch:checked::after { transform: translateX(-20px); }
 .row-acts .btn-icon:only-child { margin-inline-start: auto; }
 .row.is-unsent { box-shadow: 0 0 0 2px var(--amber-wash), var(--pl-1); }
 .list-panel { margin-top: 24px; }
+/* marks not sent yet are in this page's memory only: a pull down never reloads the page meanwhile (work.ts guard) */
+html.has-unsent, html.has-unsent body { overscroll-behavior-y: contain; }
 .list-head { display: flex; align-items: center; gap: 10px; }
 .list-head .sec { margin: 0; }
 .list-n { color: var(--ink-3); font-weight: 600; font-variant-numeric: tabular-nums; }

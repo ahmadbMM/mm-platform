@@ -225,6 +225,8 @@
   "timesGather": "Berkumpul {0} · Mula {1}",
   "codeUseBy": "Sah hingga {0}",
   "codeUsed": "Sudah digunakan",
+  "codeExpired": "Tamat tempoh",
+  "listMore": "Tunjukkan lagi",
   "copyCode": "Salin kod",
   "copied": "Disalin",
   "certTitle": "Sijil",

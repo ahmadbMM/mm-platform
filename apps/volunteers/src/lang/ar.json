@@ -225,6 +225,8 @@
   "timesGather": "التجمّع {0} · الانطلاق {1}",
   "codeUseBy": "استخدمه قبل {0}",
   "codeUsed": "مستخدم",
+  "codeExpired": "انتهت صلاحيته",
+  "listMore": "عرض المزيد",
   "copyCode": "نسخ الرمز",
   "copied": "تم النسخ",
   "certTitle": "الشهادات",

@@ -225,6 +225,8 @@
   "timesGather": "Encontro {0} · Início {1}",
   "codeUseBy": "Use até {0}",
   "codeUsed": "Usado",
+  "codeExpired": "Expirado",
+  "listMore": "Mostrar mais",
   "copyCode": "Copiar código",
   "copied": "Copiado",
   "certTitle": "Certificados",

@@ -225,6 +225,8 @@
   "timesGather": "Gathering {0} · Start {1}",
   "codeUseBy": "Use by {0}",
   "codeUsed": "Used",
+  "codeExpired": "Expired",
+  "listMore": "Show more",
   "copyCode": "Copy code",
   "copied": "Copied",
   "certTitle": "Certificates",
