@@ -59,8 +59,10 @@ export async function POST(req: Request) {
   if (!name.startsWith(target === "listing" ? `l${ref}/` : "s") || !name.endsWith(`.${full.kind}`)) return mkRefuse("generic", 502);
   if (!(await mkStorePut(name, full.clean, type))) return mkRefuse("generic", 502);
   // the small copy once more if the storage did not answer: the photo is shown from its full copy without it, but a
-  // grid of full copies is a slow page
+  // grid of full copies is a slow page. A small copy that still fails does not undo the photo: its full copy is stored
+  // at a name the database issued once, and refusing it here threw that copy and one of the day's sixty names away
+  // while the seller's form tried again with a new one (full review 2026-12-24)
   const smallName = mkSmallName(name);
-  if (!(await mkStorePut(smallName, small.clean, type)) && !(await mkStorePut(smallName, small.clean, type))) return mkRefuse("generic", 502);
+  if (!(await mkStorePut(smallName, small.clean, type))) await mkStorePut(smallName, small.clean, type);
   return mkJson({ ok: true, name });
 }

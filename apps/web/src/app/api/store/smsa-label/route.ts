@@ -3,13 +3,14 @@ import { smsaLabel } from "@/lib/store-api";
 import { storeSwitches } from "@/lib/store-settings";
 
 // POST /api/store/smsa-label (F108): staff, in the staff page's Store > Orders, ask SMSA for a waybill and its label for
-// an order going across the kingdom by courier. Built but off: it answers smsa_off until staff switch store.smsa.on on
-// AND the Worker has SMSA's key (SMSA_API_KEY, a Worker secret, never in the database or the page). The staff page sends
+// an order going across the kingdom by courier. Off, and SMSA's own call not written yet (lib/store-api.ts smsaLabel):
+// it answers smsa_off until staff switch store.smsa.on on AND the Worker has SMSA's key (SMSA_API_KEY, a Worker secret,
+// never in the database or the page), and smsa_not_built (501) after that, until the call exists. The staff page sends
 // its own signed-in session (Authorization: Bearer <access token>) as it does for /api/pay/refund; the order is read
 // with that session first (only staff may read store orders), so nobody else can have a label made. Once SMSA answers,
 // the order is marked shipped with SMSA and the waybill, with the same session (staff_store_order_set), and the label
 // (a PDF, base64) goes back to be printed.
-// Body: {order}. Answers {ok: true, awb, label, saved} or {ok: false, error: smsa_off | signin | not_found | state | invalid | ...}.
+// Body: {order}. Answers {ok: true, awb, label, saved} or {ok: false, error: smsa_off | smsa_not_built | signin | not_found | state | invalid | ...}.
 export const dynamic = "force-dynamic";
 
 const STAFF_ORIGINS = ["https://staff.micromobility.sa", "https://staff-staging.micromobility.sa", "https://micromobility-staff-staging.pages.dev"];

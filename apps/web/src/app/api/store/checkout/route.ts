@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   const plus = hasExtras(extras);
   const r = await payRpc<{ order: { id: string; no: number; status: string; total: number }; key: string; payment: PayView | null; gift_key?: string | null }>(plus ? "store_checkout_plus" : "store_checkout", {
     p_id: g.acct?.id ?? null, p_token: g.acct?.token ?? null, p_order: plus ? { ...order, ...extras } : order,
-  });
+  }, undefined, req); // the shopper's own address, for a meter the database keeps per visitor (_store_visitor)
   if (r.status !== 200 || !r.data) {
     const mine = sxRefusal(r.message);
     if (mine) return json({ ok: false, error: mine }, 409);

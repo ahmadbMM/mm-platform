@@ -45,6 +45,15 @@ describe("withinLimit", () => {
     // a ceiling that fails holds nobody
     expect(await withinLimit(req(), "account-check", () => ({ limit }), "c4", () => ({ limit: async () => { throw new Error("down"); } }))).toBe(true);
   });
+  it("counts the pay and store routes by the account, and a payment's return by the payment, under the connection's ceiling", async () => {
+    const limit = vi.fn(async ({ key }: { key: string }) => ({ success: key !== "" }));
+    const wide = vi.fn(async ({ key }: { key: string }) => ({ success: key !== "" }));
+    await withinLimit(req(), "pay", () => ({ limit }), "c1", () => ({ limit: wide }));
+    await withinLimit(req(), "pay", () => ({ limit }), "0f8fad5b-d9cb-469f-a165-70867728950e", () => ({ limit: wide }));
+    await withinLimit(req(), "pay", () => ({ limit }), "", () => ({ limit: wide })); // a guest: the connection's own thirty
+    expect(limit.mock.calls.map((c) => c[0].key)).toEqual(["pay:203.0.113.9:c1", "pay:203.0.113.9:0f8fad5b-d9cb-469f-a165-70867728950e", "pay:203.0.113.9"]);
+    expect(wide.mock.calls.map((c) => c[0].key)).toEqual(["pay:203.0.113.9", "pay:203.0.113.9"]);
+  });
   it("lets everything through with no limiter, no address, or a limiter that fails", async () => {
     expect(await withinLimit(req(), "log-error")).toBe(true);
     const limit = vi.fn(async () => ({ success: false }));

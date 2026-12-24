@@ -19,9 +19,16 @@ export default function GiftNote({ typeName }: { typeName: (ty: string) => strin
   useEffect(() => {
     if (!code) return;
     let live = true;
-    fetch(`/api/xp/gift?code=${encodeURIComponent(code)}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
-      .then((b: { ok?: boolean; gift?: { type: string | null; forName: string | null; note: string | null; status: string } } | null) => { if (live && b?.ok && b.gift) setG(b.gift); }, () => {});
-    return () => { live = false; };
+    let again = 0;
+    // a read that was held back or failed (429, 5xx, no connection) is asked once more; an unknown code (404) is not
+    const read = (retry: boolean) => {
+      const later = () => { if (retry && live) again = window.setTimeout(() => read(false), 4000); };
+      fetch(`/api/xp/gift?code=${encodeURIComponent(code)}`, { cache: "no-store" })
+        .then((r) => { if (r.ok) return r.json(); if (r.status === 429 || r.status >= 500) later(); return null; })
+        .then((b: { ok?: boolean; gift?: { type: string | null; forName: string | null; note: string | null; status: string } } | null) => { if (live && b?.ok && b.gift) setG(b.gift); }, later);
+    };
+    read(true);
+    return () => { live = false; window.clearTimeout(again); };
   }, [code]);
   if (!g) return null;
   const off = g.status === "used" ? t.giftUsed : g.status === "expired" || g.status === "void" ? t.giftOld : "";

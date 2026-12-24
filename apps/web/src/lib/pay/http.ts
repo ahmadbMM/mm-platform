@@ -1,4 +1,5 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "@/lib/account-core";
+import { jsonCapped } from "@/lib/capped-body";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { payReady } from "./config";
@@ -10,6 +11,9 @@ import { refusal } from "./server";
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
+/** The most a pay or store route's JSON body may be: a cart of twenty lines with its address and notes is a few KB. */
+const BODY_MAX = 64_000;
+
 export type Guarded = { ok: true; acct: Session | null; body: Record<string, unknown> } | { ok: false; res: Response };
 
 /** Same origin, payments set up here, within the visitor's minute, and the body read. With `signin`,
@@ -17,11 +21,14 @@ export type Guarded = { ok: true; acct: Session | null; body: Record<string, unk
 export async function guard(req: Request, opts: { signin: boolean }): Promise<Guarded> {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return { ok: false, res: json({ ok: false, error: "origin" }, 403) };
   if (!payReady()) return { ok: false, res: json({ ok: false, error: "pay_off" }, 503) };
-  if (!(await withinLimit(req, "pay"))) return { ok: false, res: json({ ok: false, error: "busy" }, 429) };
+  // counted per account under the connection's wider ceiling (lib/rate-limit.ts; full review 2026-12-24: shoppers on one
+  // venue's Wi-Fi shared thirty a minute between them); a visitor with no account shares the connection's own thirty
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
+  if (!(await withinLimit(req, "pay", undefined, acct?.id ?? ""))) return { ok: false, res: json({ ok: false, error: "busy" }, 429) };
   if (opts.signin && !acct) return { ok: false, res: json({ ok: false, error: "signin" }, 401) };
-  let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  // read to a byte limit whatever its Content-Length says (lib/capped-body.ts); a longer body reads as none
+  const read = await jsonCapped(req, BODY_MAX);
+  const body: unknown = typeof read === "symbol" ? null : read;
   return { ok: true, acct, body: body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {} };
 }
 

@@ -17,6 +17,8 @@ export const T = {
     startAgain: "Start again",
     declined: "The payment didn't go through ({0}). Nothing was charged. Try again, or use another card.",
     declinedPlain: "The payment didn't go through. Nothing was charged. Try again, or use another card.",
+    // back from the bank or Tabby while the payment could not be read yet: the page reads it again by itself
+    checking: "We're confirming your payment. Please don't pay again.",
     payNote: "Tapping Pay confirms your order and charges the amount above.",
     secure: "Payments are handled securely by Moyasar. We never see or keep your card number.",
     testMode: "Test mode: no real money moves. Use Moyasar's test cards.",
@@ -101,6 +103,7 @@ export const T = {
     startAgain: "ابدأ من جديد",
     declined: "لم تتم عملية الدفع ({0}). لم يُخصم أي مبلغ. حاول مرة أخرى أو استخدم بطاقة أخرى.",
     declinedPlain: "لم تتم عملية الدفع. لم يُخصم أي مبلغ. حاول مرة أخرى أو استخدم بطاقة أخرى.",
+    checking: "نتحقق الآن من عملية الدفع. يُرجى عدم الدفع مرة أخرى.",
     payNote: "بالضغط على «ادفع» تؤكد طلبك ويُخصم المبلغ الموضح أعلاه.",
     secure: "تتم معالجة المدفوعات بأمان عبر ميسّر، ولا نطّلع على رقم بطاقتك ولا نحتفظ به.",
     testMode: "وضع الاختبار: لا تُخصم أي مبالغ حقيقية. استخدم بطاقات الاختبار من ميسّر.",

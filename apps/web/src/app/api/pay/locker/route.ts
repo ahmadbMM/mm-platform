@@ -25,7 +25,16 @@ export async function POST(req: Request) {
   if (r.status !== 200 || !r.data) {
     // the payment could not start: the lockers just reserved for it are let go at once (bug hunt 2026-11-11), not held
     // for twenty minutes as the rider's own and refused to them as taken when they try again
-    await Promise.all(booked.data.rentals.map((x) => rpcServer("customer_locker_drop", { p_id: id, p_token: token, p_rental: x.id }, 8000)));
+    // Each drop is read (full review 2026-12-24): one that got no answer is asked once more, and when a locker may still
+    // be held the rider is told so ("held": let go by itself within pay.holdMinutes), not left to meet "taken" on the
+    // next try for a locker that is their own.
+    const drop = (x: { id: string }) => rpcServer("customer_locker_drop", { p_id: id, p_token: token, p_rental: x.id }, 8000);
+    const gone = await Promise.all(booked.data.rentals.map(async (x) => {
+      let d = await drop(x);
+      if (d.status === 0 || d.status >= 500) d = await drop(x);
+      return d.status !== 0 && d.status < 500;
+    }));
+    if (gone.includes(false)) return json({ ok: false, error: "held" }, 409);
     // the database's refusal goes back as the detail (PAY_OFF, PAY_NOT_OPEN), so the page can say card payment is not
     // available rather than a connection problem (bug hunt 2026-12-09)
     const e = payError(r);

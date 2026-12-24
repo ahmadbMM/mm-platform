@@ -1,6 +1,7 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { cookieValue } from "@/lib/live";
 import { ENTRY_ID, WALLET_ORIGIN, relayStatus } from "@/lib/rating";
+import { withinLimit } from "@/lib/rate-limit";
 
 // POST /api/apple-wallet {bookingId, lang?}: the Apple Wallet pass of the rider's own booking (EF19, the website's
 // confirmation and ticket; the user, 2026-11-18: "do all"). The booking app makes it (its /api/wallet-pass, which reads
@@ -17,6 +18,9 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
+  // counted with the account's other actions (lib/rate-limit.ts): each pass is a call to the booking app, which reads
+  // the booking and signs the file (full review 2026-12-24)
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let bookingId = "", lang = "en";
   try {
     const b = (await req.json()) as Record<string, unknown>;

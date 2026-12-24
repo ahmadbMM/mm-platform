@@ -27,9 +27,11 @@ const wideLimiter = () => limiter("API_WIDE_LIMIT");
  *  wider ceiling (API_WIDE_LIMIT, 600 a minute), so a script that makes up a new account id for each request is still
  *  held. The Marketplace's routes ("market", and "market-photo" for its photo uploads, counted apart so a listing's ten
  *  photos never use up the thirty its other requests have; lib/market/route.ts) are counted the same way: per account,
- *  under the connection's wider ceiling. */
+ *  under the connection's wider ceiling. So are the pay and store routes ("pay"; full review 2026-12-24): by the
+ *  signed-in account (lib/pay/http.ts), and a payment's return from the gateway by that payment's own id, so one
+ *  shopper's return is never refused its settle for what the others on the same Wi-Fi asked. */
 export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo";
-const PER_ACCOUNT: readonly LimitKind[] = ["account-check", "market", "market-photo"];
+const PER_ACCOUNT: readonly LimitKind[] = ["account-check", "market", "market-photo", "pay"];
 export async function withinLimit(req: Request, kind: LimitKind, get: () => Limiter | undefined = limiter, who = "", wide: () => Limiter | undefined = wideLimiter): Promise<boolean> {
   const l = get();
   const ip = clientIp(req);

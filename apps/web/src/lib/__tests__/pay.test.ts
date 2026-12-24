@@ -5,7 +5,7 @@ import { isBoothCard, withoutBoothLine } from "../pay/booth";
 import { deliveryFee, paySettings, refundable } from "../pay/settings";
 import { sar } from "../pay/money";
 import { payError, refusedVariant } from "../pay/http";
-import { confirmRefunds, holdsGiftCard, sendRefund, type PendingRefund } from "../pay/server";
+import { confirmRefunds, holdsGiftCard, sendRefund, unsettled, type PendingRefund } from "../pay/server";
 
 // Online payments (2026-11-10, rentals 20261110150000): the parts that are plain logic.
 
@@ -215,5 +215,14 @@ describe("refunds against Moyasar's one total", () => {
     expect(await sendRefund({ id: "r1", provider_id: MID, amount: 20 }, env)).toBe(false);
     stub(0, () => json({ ok: true, status: "failed" }));
     expect(await sendRefund({ id: "r1", provider_id: MID, amount: 20 }, env)).toBe(false);
+  });
+});
+
+describe("a settle whose outcome is not known (the return routes, Tabby's webhook)", () => {
+  it("is one that was not tried, or could not reach the gateway or the database: never a payment that was refused", () => {
+    expect(unsettled(null)).toBe(true);
+    for (const error of ["gateway", "generic", "config"]) expect(unsettled({ ok: false, status: "unknown", error }), error).toBe(true);
+    for (const error of ["not_paid", "rejected", "expired", "closed", "amount", "metadata", "not_found"]) expect(unsettled({ ok: false, status: "initiated", error }), error).toBe(false);
+    expect(unsettled({ ok: true, status: "paid" })).toBe(false);
   });
 });

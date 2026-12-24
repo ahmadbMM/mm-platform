@@ -28,7 +28,7 @@ import PartyStepper from "./PartyStepper";
 import LockerPick, { lockerSay, reserveLockers, type LockerState } from "@/components/booking/LockerPick";
 import { manageWords } from "@/components/booking/Manage.words";
 import { fillN } from "@/components/booking/manage-client";
-import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders, xpSteps, NOTE_MAX, type SavedRider, type XpPartyRider, type XpStep } from "@/lib/booking-xp";
+import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders, xpSteps, NOTE_MAX, PAY_SAID, type SavedRider, type XpPartyRider, type XpStep } from "@/lib/booking-xp";
 import { BOOTH_APPLE, BOOTH_DIR, codeReady, icsFor, icsPlace, meetHeld, meetsAt, placeLink } from "@/lib/tickets";
 import XpStepHead from "@/components/xp/XpStepHead";
 import XpBookBar from "@/components/xp/XpBookBar";
@@ -693,12 +693,25 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         ok?: boolean; error?: string; detail?: string; tickets?: TicketRow[]; booked?: { id: string; status: string; price?: number | null }[]; session?: TicketSession | null; addonsSaved?: boolean; route?: TicketRoute | null;
         typeLeft?: Record<string, number>;
         noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
-        pay?: { id: string; url: string };
+        pay?: { id: string; url: string }; walletPaid?: boolean;
       };
       // paying online where staff made it required (staging): the places are booked and held while the rider pays on
       // /pay/<id> (bug hunt 2026-12-09: this answer has no tickets and was read as a refusal)
       if (b.ok && typeof b.pay?.url === "string" && b.pay.url.startsWith("/pay/")) {
         funnel("booked", fk()); funnelDone();
+        // The locker picked on the review is reserved on the rows just booked before the page leaves, as the other
+        // answer's is; and what did not save (the add-ons, the locker, the note, a relay team) is kept for the payment
+        // page to say (components/pay/PayScreen.tsx), which the rider used never to be told (full review 2026-12-24).
+        const heldRows = Array.isArray(b.booked) ? b.booked.filter((x) => x && typeof x.id === "string") : [];
+        let lockerSaid = "";
+        if (lk.period && !free && heldRows.length) {
+          const got = await reserveLockers(heldRows.filter((x) => x.status !== "active").map((x) => x.id), lk);
+          lockerSaid = got.ok ? (got.swap ? fillN(mw.lkGotOther, got.lockers.map((x) => x.code).filter(Boolean).join(", ")) : "") : lockerSay(mw, got, true);
+        }
+        const te = b.tri?.error;
+        const said = [b.addonsSaved === false ? t.addonsNotSaved : "", lockerSaid, v2 && b.noteSaved === false ? xw.noteNotSaved : "",
+          te ? (te === "noTeam" ? tk.ktErrNoTeam : te === "full" ? tk.ktErrFull : te === "legTaken" ? tk.ktErrLeg : te === "busy" ? tk.ktErrBusy : tk.ktTeamNone) : ""].filter(Boolean);
+        if (said.length && typeof b.pay.id === "string") { try { window.sessionStorage.setItem(`${PAY_SAID}${b.pay.id}`, JSON.stringify(said)); } catch { /* private mode: nothing kept */ } }
         window.location.assign(b.pay.url);
         return;
       }
@@ -718,7 +731,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
         }
         setDone({
           tickets: b.tickets, booked: bookedRows, session: b.session ?? null, addonsSaved: b.addonsSaved !== false, route: b.route ?? null, locker: lockerLine,
-          ...(v2 ? { due: payDue({ free, booked: bookedRows.map((x) => ({ status: x.status, price: x.price ?? null })), addons: b.addonsSaved !== false ? addonOnly : 0, locker: lockerPaid }), noteLost: b.noteSaved === false, ...(b.tri ? { tri: b.tri } : {}),
+          ...(v2 ? { due: b.walletPaid ? null : payDue({ free, booked: bookedRows.map((x) => ({ status: x.status, price: x.price ?? null })), addons: b.addonsSaved !== false ? addonOnly : 0, locker: lockerPaid }), noteLost: b.noteSaved === false, ...(b.tri ? { tri: b.tri } : {}),
             ...(Array.isArray(b.triTeams) ? { triTeams: new Map(b.triTeams.map((x) => [x.entryId, { team: x.team, legs: x.legs, mates: x.mates }])) } : {}) } : {}),
         });
         setAcctNow((a) => {

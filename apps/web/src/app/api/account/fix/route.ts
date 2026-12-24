@@ -1,5 +1,7 @@
 import { rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { json, unreachable, writeSession } from "@/lib/account-route";
+import { jsonCapped, TOO_BIG } from "@/lib/capped-body";
+import { withinLimit } from "@/lib/rate-limit";
 import { cleanFix, fixClean, fixElsewhere, photoBase, profileError, type FixValues } from "@/lib/account-profile";
 
 // POST /api/account/fix {values}: the details staff asked the rider to correct (and the ones the
@@ -8,11 +10,17 @@ import { cleanFix, fixClean, fixElsewhere, photoBase, profileError, type FixValu
 // asked is read again here (customer_fix_fields), each answer is checked as the booking app's
 // check-up checks it, and the answer lists what is still asked - nothing, once all is saved - and
 // whether staff also asked about details only the booking app answers (more), which keep the request open.
+// Counted with the account's other checks (thirty a minute: each try at an email or a mobile number somebody else holds
+// is answered "taken"), and the body is read to a byte limit whatever its Content-Length says (full review 2026-12-24).
+const MAX = 20_000;
 export async function POST(req: Request) {
   const w = writeSession(req);
   if ("refuse" in w) return w.refuse;
   const { id, token } = w.session;
-  const b = await bodyOf(req);
+  if (!(await withinLimit(req, "account-check", undefined, id))) return json({ ok: false, error: "busy" }, 429);
+  const read = await jsonCapped(req, MAX);
+  if (read === TOO_BIG) return json({ ok: false, error: "invalid" }, 413);
+  const b = read && typeof read === "object" && !Array.isArray(read) ? (read as Record<string, unknown>) : {};
   const raw = b.values && typeof b.values === "object" && !Array.isArray(b.values) ? (b.values as Record<string, unknown>) : null;
   if (!raw) return json({ ok: false, error: "invalid" }, 400);
   const values: FixValues = {};

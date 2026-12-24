@@ -177,9 +177,11 @@ export async function tabbySession(payId: string, on: boolean, env: StoreEnv = s
 }
 
 /** An SMSA label and waybill for an order staff ship (F108; w5 builds the route, the staff page the button). Off until
- *  store.smsa.on and SMSA_API_KEY. */
+ *  store.smsa.on and SMSA_API_KEY. SMSA's own call is not written yet: with the switch on and the key set it answers
+ *  "smsa_not_built" (501), not "smsa_off", which told staff who had just switched it on that it was off (full review
+ *  2026-12-24). */
 export async function smsaLabel(orderId: string, on: boolean, env: StoreEnv = storeEnv()): Promise<ApiAnswer<{ awb: string; label: string }>> {
   if (!on || !env.SMSA_API_KEY) return { ok: false, error: "smsa_off", status: 503 };
   if (!UUID.test(orderId)) return bad();
-  return { ok: false, error: "smsa_off", status: 503 }; // w5: SMSA's call goes here
+  return { ok: false, error: "smsa_not_built", status: 501 }; // w5: SMSA's call goes here
 }

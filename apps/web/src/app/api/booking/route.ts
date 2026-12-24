@@ -76,12 +76,31 @@ export async function POST(req: Request) {
   const ps = paySettings(await loadSiteContent());
   const seated = r.booked.filter((b) => b.status !== "waitlist").map((b) => b.id);
   let payDue = false;
+  let rows = r.rows, walletPaid = false;
   if (ps.enabled && payReady() && ps.bookings !== "off" && payableOnline(r.session) && seated.length
       && (ps.bookings === "required" || input.payNow)) {
     const p = await payRpc<{ id: string | null }>("pay_booking_start", {
       p_id: acct.id, p_token: acct.token, p_ids: seated, p_hold: true, p_wallet: input.wallet, p_lang: langOf((body as Record<string, unknown> | null)?.lang),
     });
-    if (p.status === 200 && p.data?.id) return json({ ok: true, pay: { id: p.data.id, url: `/pay/${p.data.id}` }, ...(noteSaved === undefined ? {} : { noteSaved }) });
+    // The pay answer carries what the booking's other answer does about the rows just made (full review 2026-12-24): the
+    // rows themselves (the page reserves the locker picked on them before it leaves for the payment page), add-ons that
+    // did not save, a relay team that could not be started or joined. They were lost, and the rider never told.
+    if (p.status === 200 && p.data?.id) {
+      return json({
+        ok: true, pay: { id: p.data.id, url: `/pay/${p.data.id}` }, booked: r.booked, addonsSaved: r.addonsSaved,
+        ...(noteSaved === undefined ? {} : { noteSaved }), ...(r.tri ? { tri: r.tri } : {}),
+      });
+    }
+    // The wallet paid it all (pay_booking_start answers no payment to make): the rows makeBooking read were read before
+    // the wallet was debited and still say unpaid, so they are read again for the tickets, and the answer says so
+    // (walletPaid), for a confirmation that asks for nothing at the desk (full review 2026-12-24).
+    if (p.status === 200 && p.data && !p.data.id && input.wallet) {
+      walletPaid = true;
+      const again = await rpcCall<Record<string, unknown>[]>("my_bookings", { p_id: acct.id, p_token: acct.token });
+      const mine = new Set(r.booked.map((b) => b.id));
+      const fresh = (Array.isArray(again.data) ? again.data : []).filter((x) => mine.has(String(x.id ?? "")));
+      if (fresh.length) rows = fresh as typeof rows;
+    }
     // Under Moyasar's 1 SAR (PAY_TOO_SMALL: a flat code or the house leaving a few halalas, bug hunt 2026-11-18) nothing
     // can be paid online: the booking stays, paid at the desk, rather than being undone on every try.
     if (!(p.status === 200 && p.data) && ps.bookings === "required" && refusal(p) !== "PAY_TOO_SMALL") {
@@ -98,7 +117,7 @@ export async function POST(req: Request) {
   }
   // The tickets as My Account draws them: my_bookings' rows, and the session as the ticket reads it.
   const order = new Map(r.booked.map((b, i) => [b.id, i]));
-  let tickets = r.rows.map(ticketRow).filter((x): x is TicketRow => !!x).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  let tickets = rows.map(ticketRow).filter((x): x is TicketRow => !!x).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   if (noteSaved) tickets = tickets.map((x) => (x.id === first ? { ...x, riderNote: note } : x));
   // a relay team just started or joined: the ticket shows each teammate's first name and legs, nothing more
   // (customer_tri_teams, as My Bookings reads them); a read that fails names nobody yet
@@ -132,5 +151,6 @@ export async function POST(req: Request) {
     ...(triTeams ? { triTeams } : {}),
     // paying was required but could not start, and the booking could not be undone: the tickets carry Pay now
     ...(payDue ? { payDue: true } : {}),
+    ...(walletPaid ? { walletPaid: true } : {}),
   });
 }

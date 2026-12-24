@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
 import { Link } from "@/i18n/navigation";
 import PayScreen from "@/components/pay/PayScreen";
+import PayChecking from "@/components/pay/PayChecking";
 import PayMarks from "@/components/pay/PayMarks";
 import { T } from "@/components/pay/Pay.text";
 import "@/components/experiences/experiences.css";
@@ -157,7 +158,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               <span><b>{merchant}</b><span>{t.where}</span></span></p>
           </section>
           <section className="py-pay" aria-label={t.title}>
-            {open ? (
+            {open && q.checking ? (
+              <PayChecking id={v.id} />
+            ) : open ? (
               <PayScreen locale={locale} publishableKey={env.MOYASAR_PUBLISHABLE_KEY!} testMode={payMode(env) === "test"} formJs={MOYASAR_FORM_JS} formCss={MOYASAR_FORM_CSS}
                 pay={{ id: v.id, kind, ref: v.ref, amount: v.amount, description: v.description, hold: v.hold, leftMs: Number.isFinite(leftMs) ? leftMs : 0 }}
                 declined={q.tried ? v.message : null} tried={!!q.tried} againHref={kind === "order" ? orderAgain : null}

@@ -8,10 +8,14 @@ export type PushRequest =
 
 const B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 
-/** A push service's address: https, of a sane length. Browsers only hand out https endpoints. */
+// The push services the database takes a subscription for (customer_push_subscribe's own list: Chrome and Android,
+// Firefox, Safari, Edge and Windows). Any other address was answered "refused", the answer of an account with too many
+// browsers (full review 2026-12-24); it is not a subscription, and is refused here as one.
+const PUSH_URL = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)\/[^\s]+$/;
+
+/** A push service's address: https, of a sane length, at one of the push services the database knows. */
 export function cleanEndpoint(v: unknown): string | null {
-  if (typeof v !== "string" || v.length > 1024) return null;
-  try { return new URL(v).protocol === "https:" ? v : null; } catch { return null; }
+  return typeof v === "string" && v.length <= 1024 && PUSH_URL.test(v) ? v : null;
 }
 
 // p256dh is a P-256 public key (65 bytes, 87 characters of base64url); auth is 16 bytes (22).

@@ -1,5 +1,6 @@
 import { sameOrigin } from "@/lib/account-core";
 import { imageKind } from "@/lib/account-profile";
+import { readCapped } from "@/lib/capped-body";
 import { payReady } from "@/lib/pay/config";
 import { json } from "@/lib/pay/http";
 import { payRpc, refusal } from "@/lib/pay/server";
@@ -25,10 +26,11 @@ export async function POST(req: Request) {
   const no = Number(q.get("no")), key = (q.get("k") ?? "").toLowerCase();
   if (!Number.isInteger(no) || no < 1 || no > 999999999 || !/^[0-9a-f]{32}$/.test(key)) return json({ ok: false, error: "invalid" }, 400);
   if (Number(req.headers.get("content-length") || 0) > UPLOAD_MAX) return json({ ok: false, error: "large" }, 413);
-  let buf: ArrayBuffer;
-  try { buf = await req.arrayBuffer(); } catch { return json({ ok: false, error: "invalid" }, 400); }
-  if (buf.byteLength > UPLOAD_MAX) return json({ ok: false, error: "large" }, 413);
-  if (imageKind(new Uint8Array(buf)) !== "jpg") return json({ ok: false, error: "photos" }, 400);
+  // read to the limit whatever its Content-Length says (lib/capped-body.ts): a chunked body has none, and the whole of
+  // it was read into memory before its size was looked at (full review 2026-12-24)
+  const buf = await readCapped(req, UPLOAD_MAX);
+  if (!buf) return json({ ok: false, error: "large" }, 413);
+  if (imageKind(buf) !== "jpg") return json({ ok: false, error: "photos" }, 400);
 
   // the order, with its key, handed over: nothing is stored for anything else
   const r = await payRpc<unknown>("store_order_get", { p_no: no, p_track: key });
@@ -52,7 +54,7 @@ export async function POST(req: Request) {
     const up = await fetch(`${url}/storage/v1/object/store-claims/${path}`, {
       method: "POST",
       headers: { apikey: anon, Authorization: `Bearer ${anon}`, "content-type": "image/jpeg", "x-upsert": "false" },
-      body: buf,
+      body: buf as Uint8Array<ArrayBuffer>,
       signal: AbortSignal.timeout(10000),
     });
     if (!up.ok) return json({ ok: false, error: up.status === 404 || up.status === 400 ? "off" : "generic" }, 502);

@@ -769,6 +769,11 @@ describe("the selling routes", () => {
     stub((c) => { if (c.url.includes(".w480.")) { smallTries += 1; return smallTries === 1 ? new Response("busy", { status: 503 }) : json({ Key: "ok" }); } return storage(c); });
     expect(await (await photoPost(upload(good))).json()).toEqual({ ok: true, name: NAME });
     expect(smallTries).toBe(2);
+    // a small copy that fails both times does not undo the photo: its full copy is stored at its one-use name
+    smallTries = 0;
+    stub((c) => { if (c.url.includes(".w480.")) { smallTries += 1; return new Response("busy", { status: 503 }); } return storage(c); });
+    expect(await (await photoPost(upload(good))).json()).toEqual({ ok: true, name: NAME });
+    expect(smallTries).toBe(2);
     // a name of another kind than the photo is never stored under
     stub((c) => (c.url.endsWith("/rpc/market_photo_slot") ? json({ name: NAME.replace(".jpg", ".webp"), small: "x", expires_at: "x" }) : json({ Key: "ok" })));
     expect((await photoPost(upload(good))).status).toBe(502);

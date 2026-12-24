@@ -159,6 +159,11 @@ async function confirmElsewhere(list: PendingRefund[], env: PayEnv, elsewhere: R
 
 export type Settled = { ok: boolean; status: string; error?: string };
 
+/** A settle whose outcome is not known: it was not tried (over the meter), or the gateway or the database could not be
+ *  reached. The money may have been taken, so the rider is never told the payment did not go through (the return
+ *  routes; full review 2026-12-24), and Tabby is asked to send its webhook again. */
+export const unsettled = (s: Settled | null): boolean => !s || (!s.ok && (s.error === "gateway" || s.error === "generic" || s.error === "config"));
+
 /** One Moyasar payment, fetched by this server, settled against ours: it must carry our id in its
  *  metadata (the form puts it there), then the database checks amount and currency and applies it.
  *  A refund the database answers (paid twice, wrong amount, no longer held) is sent at once. */

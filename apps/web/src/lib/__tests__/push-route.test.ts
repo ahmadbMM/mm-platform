@@ -89,6 +89,14 @@ describe("api/account/push", () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ ok: false, error: "refused" });
   });
+  it("a database without the functions is 'unavailable', a request it refuses 'invalid': neither is the server down", async () => {
+    vi.stubGlobal("fetch", db({ code: "PGRST202", message: "no function" }, 404));
+    const gone = await call(SUB);
+    expect([gone.status, await gone.json()]).toEqual([501, { ok: false, error: "unavailable" }]);
+    vi.stubGlobal("fetch", db({ message: "bad" }, 400));
+    const bad = await call(SUB);
+    expect([bad.status, await bad.json()]).toEqual([400, { ok: false, error: "invalid" }]);
+  });
   it("a database failure is reported, not hidden", async () => {
     vi.stubGlobal("fetch", db({ message: "boom" }, 500));
     expect((await call(SUB)).status).toBe(502);
@@ -108,5 +116,13 @@ describe("cleanPushRequest", () => {
     expect(cleanPushRequest({ ...SUB, endpoint: `https://x.example/${"a".repeat(1100)}` })).toBeNull();
     expect(cleanPushRequest({ ...SUB, keys: { p256dh: P256DH.replace("a", "+"), auth: AUTH } })).toBeNull();
     expect(cleanPushRequest(null)).toBeNull();
+  });
+  it("takes only the push services the database takes (customer_push_subscribe's list)", () => {
+    for (const ok of ["https://fcm.googleapis.com/fcm/send/a", "https://updates.push.services.mozilla.com/wpush/v2/a", "https://web.push.apple.com/QGk", "https://wns2-par02p.notify.windows.com/w/?token=a"]) {
+      expect(cleanPushRequest({ ...SUB, endpoint: ok }), ok).not.toBeNull();
+    }
+    for (const no of ["https://push.example/x", "https://fcm.googleapis.com.evil.example/fcm/send/a", "https://notify.windows.com/w", "https://fcm.googleapis.com/", "https://fcm.googleapis.com:8443/fcm/send/a"]) {
+      expect(cleanPushRequest({ ...SUB, endpoint: no }), no).toBeNull();
+    }
   });
 });

@@ -133,6 +133,9 @@ export function saveRidersOf(v: unknown): { name: string; height_cm: number | nu
 
 // ── The note for the booth ──────────────────────────────────────────────────────────────────────
 export const NOTE_MAX = 200;
+/** Where the booking keeps, for the payment page it leaves for, what did not save with the booking (sessionStorage,
+ *  this key and the payment's id; a list of sentences already in the rider's language). */
+export const PAY_SAID = "mm-pay-said:";
 /** The rider's note as booking_note_set stores it: one line, trimmed, 200 characters at most; "" for none. */
 export const noteOf = (v: unknown): string => (typeof v === "string" ? v.replace(/[\s\x00-\x1f]+/g, " ").trim().slice(0, NOTE_MAX) : "");
 

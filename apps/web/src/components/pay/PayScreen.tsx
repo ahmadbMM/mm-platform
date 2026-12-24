@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { useDialogFocus } from "@/components/site/use-dialog-focus";
 import { Link } from "@/i18n/navigation";
@@ -11,6 +11,7 @@ import { T as W } from "@/components/store/w4.text";
 import { T } from "./Pay.text";
 import { T as SX6 } from "@/components/experiences/sx-B6.text";
 import { declineCause } from "@/lib/sx-b6";
+import { PAY_SAID } from "@/lib/booking-xp";
 
 /** A signal that aborts after `ms`: AbortSignal.timeout is missing on Safari before 16 (as market/w4/api.ts notes), so a
  *  controller and a timer stand in for it. */
@@ -63,6 +64,14 @@ export type PayScreenProps = {
 
 const ALL_METHODS = ["applepay", "creditcard", "stcpay"];
 
+// What did not save with the booking this payment is for (the add-ons, a locker, the note, a relay team), kept by the
+// booking's page as it left for this one (components/experiences/BookingFlow.tsx; full review 2026-12-24): read in the
+// browser only, so the server's drawing and the first one here agree.
+const never = () => () => {};
+function saidOf(raw: string): string[] {
+  try { const v: unknown = JSON.parse(raw || "[]"); return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.length > 0).slice(0, 4).map((x) => x.slice(0, 300)) : []; } catch { return []; }
+}
+
 /** How long before the hold lets go the warning opens: a minute, well over the 20 seconds WCAG 2.2.1 asks for. */
 const WARN_MS = 60000;
 
@@ -80,6 +89,7 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
   const w = useLocalize(W);
   const s6 = useLocalize(SX6);
   const appleHere = useApplePay(applePay);
+  const said = saidOf(useSyncExternalStore(never, () => { try { return window.sessionStorage.getItem(`${PAY_SAID}${pay.id}`) ?? ""; } catch { return ""; } }, () => ""));
   // the ways Moyasar's form offers (F87: Apple Pay alone after Try Apple Pay), and whether the card number takes the keyboard once drawn
   const [methods, setMethods] = useState<string[]>(ALL_METHODS);
   const toCard = useRef(false);
@@ -256,6 +266,7 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
   return (
     <div className="py-live">
       {pay.hold && <p className="py-hold" aria-live="off">{holding()}</p>}
+      {said.map((line) => <p key={line} className="py-err" role="status">{line}</p>)}
       {(declined || tried || tabbyErr) && (
         <div className="py-err py-recover" role="alert">
           {/* the cause in plain words, from the gateway's message (EF13, 2026-11-18), then that nothing was taken; every
