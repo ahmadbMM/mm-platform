@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
 import { mkErrorKey, type MkMe, type MkShopMine } from "@/lib/market/core";
@@ -74,7 +74,7 @@ export default function ShopForm({ locale, mode, shop, termsVersion, tag, onDone
   const uid = useId();
   const idOf = (f: W4Field) => `${uid}-${f}`;
   const edit = mode === "edit";
-  const [form, setForm] = useState<W4Form>(() => (edit ? w4FormOf(shop) : w4DraftRead(kept(tag), w4FormOf(shop))));
+  const [form, setForm] = useState<W4Form>(() => (edit ? w4FormOf(shop) : w4DraftRead(kept(tag), w4FormOf(shop), { since: shop?.updated_at })));
   const [agree, setAgree] = useState(false);
   const [version, setVersion] = useState(termsVersion);
   const [tried, setTried] = useState(false);
@@ -82,6 +82,9 @@ export default function ShopForm({ locale, mode, shop, termsVersion, tag, onDone
   const [busy, setBusy] = useState(false);
   const [pick, setPick] = useState<{ copies: W4Copies; url: string } | null>(null);
   const [logoErr, setLogoErr] = useState<string | null>(null);
+  // a chosen picture is still being made ready (read, drawn twice, packed): the form is not sent without it
+  const [preparing, setPreparing] = useState(false);
+  const picking = useRef(0);
   // the database asked for the agreement again (the rules changed while the form was open)
   const [asked, setAsked] = useState(false);
   useEffect(prune, []);
@@ -96,6 +99,8 @@ export default function ShopForm({ locale, mode, shop, termsVersion, tag, onDone
   const issues = tried ? w4Issues(form, rules) : [];
   const issueText = (k: W4IssueKey): string => (k === "link" ? t.errors.link : k === "phone_text" ? t.errors.phone : k === "agree" ? t.errors.consent : w.need[k] ?? t.errors.input);
   const errOf = (f: W4Field): string | null => {
+    // the rules changed while the form was open: said in its own words, ahead of the tick's plain "you must agree"
+    if (f === "agreement" && refusal && refusal.field === "agreement") return refusal.text;
     const i = issues.find((x) => x.field === f);
     if (i) return issueText(i.key);
     if (f === "logo" && logoErr) return logoErr;
@@ -115,7 +120,11 @@ export default function ShopForm({ locale, mode, shop, termsVersion, tag, onDone
     e.target.value = "";
     if (!file) return;
     setLogoErr(null);
+    const mine = ++picking.current;
+    setPreparing(true);
     const copies = await w4LogoCopies(file);
+    if (mine !== picking.current) return; // another picture was chosen meanwhile: the last one chosen is the logo
+    setPreparing(false);
     if (!copies) { setLogoErr(w.logoBad); return; }
     setPick({ copies, url: URL.createObjectURL(copies.small) });
     if (refusal?.field === "logo") setRefusal(null);
@@ -147,7 +156,7 @@ export default function ShopForm({ locale, mode, shop, termsVersion, tag, onDone
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || preparing) return;
     setTried(true);
     setRefusal(null);
     const found = w4Issues(form, rules);
@@ -299,8 +308,8 @@ export default function ShopForm({ locale, mode, shop, termsVersion, tag, onDone
           ) : issues.length > 0 ? <p className="mk-err">{w.fixFirst}</p> : null}
         </div>
         <div className="mk-w4-acts">
-          <button type="submit" className="mk-btn" disabled={busy} aria-busy={busy}>{sendLabel}</button>
-          {onCancel && <button type="button" className="mk-btn2" onClick={onCancel} disabled={busy}>{t.cancel}</button>}
+          <button type="submit" className="mk-btn" disabled={busy || preparing} aria-busy={busy || preparing}>{sendLabel}</button>
+          {onCancel && <button type="button" className="mk-btn2" onClick={() => { if (!edit) forget(tag); onCancel(); }} disabled={busy}>{t.cancel}</button>}
         </div>
       </div>
     </form>

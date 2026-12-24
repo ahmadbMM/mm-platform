@@ -316,6 +316,19 @@ export function w2SaveWhat(l: Pick<MkListingMine, "status"> | null, base: W2Fiel
   return w2HasChanges(changes) || !l ? changes : null;
 }
 
+/** The draft a first save made when its answer never came (the request ran out of time after the database took it):
+ *  one of the account's drafts that holds exactly what that save sent and nothing else, the newest such. The form
+ *  carries on with it and makes no second draft; null when the account has none (the save never arrived). */
+export function w2LostDraft(items: readonly MkListingMine[], sent: MkListingFields): MkListingMine | null {
+  const want = { ...w2Stored(null), ...sent } as W2Fields;
+  let found: MkListingMine | null = null;
+  for (const d of items) {
+    if (d.status !== "draft" || w2HasChanges(w2Changes(w2Stored(d), want))) continue;
+    if (!found || d.id > found.id) found = d;
+  }
+  return found;
+}
+
 /** Where a refusal the database gave belongs in the form: its step and its control; null for one that is about the
  *  account or the moment (a limit, a pause, no connection), which is said where the seller pressed. */
 export function w2Place(error: string, detail: string): { step: W2Step; field: string } | null {

@@ -31,12 +31,23 @@ async function read<T>(ask: (signal: AbortSignal | undefined) => Promise<Respons
 export const w2Get = <T,>(path: string): Promise<W2Answer<T>> =>
   read<T>((signal) => fetch(path, { cache: "no-store", credentials: "same-origin", signal }), 20_000);
 
-/** A change. `keepalive`: the page is being left, and the request is to outlive it. */
-export const w2Post = <T,>(path: string, body: unknown, keepalive = false): Promise<W2Answer<T>> =>
-  read<T>((signal) => fetch(path, {
+/** How long a request that outlives the page is waited for by the page itself (the request is never cut short). */
+export const W2_LEAVING_MS = 10_000;
+
+/** A change. `keepalive`: the page is being left, and the request is to outlive it: it is never given up, but the
+ *  page that came back stops waiting for its answer after W2_LEAVING_MS (reads it as "generic"), so a stalled one
+ *  never holds up the saves queued behind it. */
+export const w2Post = <T,>(path: string, body: unknown, keepalive = false): Promise<W2Answer<T>> => {
+  const sent = read<T>((signal) => fetch(path, {
     method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body),
     ...(keepalive ? { keepalive: true } : { signal }),
   }), keepalive ? 0 : 25_000);
+  if (!keepalive) return sent;
+  return new Promise<W2Answer<T>>((done) => {
+    const timer = setTimeout(() => done(GENERIC), W2_LEAVING_MS);
+    void sent.then((r) => { clearTimeout(timer); done(r); });
+  });
+};
 
 /** A photo's two copies (a form with files). */
 export const w2PostForm = <T,>(path: string, form: FormData): Promise<W2Answer<T>> =>

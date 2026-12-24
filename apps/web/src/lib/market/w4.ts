@@ -334,14 +334,18 @@ export function w4DraftWrite(f: W4Form, now: number = Date.now()): string {
   return JSON.stringify({ at: now, form });
 }
 /** What was kept, laid over `base` (the shop as the database has it, or the empty form): only the form's own keys,
- *  only text, nothing older than thirty days, and never a locked value of an approved shop. Anything unreadable is
+ *  only text, nothing older than thirty days or than the shop's last change (`since`), and never a locked value of an approved shop. Anything unreadable is
  *  `base` itself. */
-export function w4DraftRead(raw: string | null | undefined, base: W4Form, o: { locked?: boolean; now?: number } = {}): W4Form {
+export function w4DraftRead(raw: string | null | undefined, base: W4Form, o: { locked?: boolean; now?: number; since?: string | null } = {}): W4Form {
   if (!raw) return base;
   try {
     const b = JSON.parse(raw) as { at?: unknown; form?: unknown };
     const now = o.now ?? Date.now();
     if (typeof b.at !== "number" || !(now - b.at < W4_DRAFT_DAYS * 86_400_000) || !b.form || typeof b.form !== "object" || Array.isArray(b.form)) return base;
+    // `since`: when the database last took the shop. What was typed before that was never sent (a sent form is
+    // forgotten), and the shop has been changed since, from elsewhere: the database's newer copy wins.
+    const since = o.since ? Date.parse(o.since) : NaN;
+    if (Number.isFinite(since) && b.at < since) return base;
     const kept = b.form as Record<string, unknown>;
     const out = { ...base };
     for (const k of W4_KEYS) {

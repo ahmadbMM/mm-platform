@@ -6,10 +6,10 @@ import { useLocalize } from "@/i18n/TxProvider";
 import {
   MK_DECLARATIONS, MK_DESC_MAX, MK_FAULTS_MAX, MK_FOR_WHOM, MK_MINE, MK_SERIAL_MAX, MK_TITLE_MAX, MK_WHEEL_SIZES, SA_CITIES,
   conditionKeys, listingHref, mkCatName, mkCategoryOf, mkCityName, mkPick, mkSports, mkTypesOf, sellHref,
-  type MkCategory, type MkFactKey, type MkListingMine, type MkMe, type MkNameMode,
+  type MkCategory, type MkFactKey, type MkListingFields, type MkListingMine, type MkMe, type MkNameMode,
 } from "@/lib/market/core";
 import {
-  W2_CONDITIONS, W2_FACT_MAX, W2_HARD_ONLY, w2Changes, w2Fields, w2HasChanges, w2Issues, w2KeptOld, w2KeptRead, w2KeptValue, w2Place, w2SaveWhat,
+  W2_CONDITIONS, W2_FACT_MAX, W2_HARD_ONLY, w2Changes, w2Fields, w2HasChanges, w2Issues, w2KeptOld, w2KeptRead, w2KeptValue, w2LostDraft, w2Place, w2SaveWhat,
   w2StartStep, w2StepFrom, w2Steps, w2Stored, type W2Ctx, type W2Fields, type W2Form, type W2Issue, type W2Kept, type W2Step,
 } from "@/lib/market/w2";
 import MkIcon from "../MkIcon";
@@ -143,6 +143,9 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
   const baseRef = useRef(base);
   const listingRef = useRef(first);
   const chain = useRef<Promise<unknown>>(Promise.resolve());
+  // what the draft-making save sent when it got no answer: the database may have made the draft all the same
+  const lostCreate = useRef<MkListingFields | null>(null);
+  const toldPaused = useRef(false);
 
   const update = useCallback((patch: Partial<W2Form>) => {
     const next = { ...formRef.current, ...patch };
@@ -160,21 +163,42 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
   // `create`: make the draft even when nothing has been filled in yet (the first photo needs a listing to belong
   // to); without it no draft is ever made, so putting the page away with only a category chosen leaves nothing behind.
   const saveNow = useCallback(async (o: { all?: boolean; create?: boolean; leaving?: boolean }): Promise<Saved> => {
-    const l = listingRef.current, f = formRef.current;
-    const changes = w2SaveWhat(l, baseRef.current, f, mkCategoryOf(cats, f.category), o);
+    let l = listingRef.current;
+    const f = formRef.current;
+    let changes = w2SaveWhat(l, baseRef.current, f, mkCategoryOf(cats, f.category), o);
     if (!changes) return { ok: true, listing: l };
     setSaveState("saving");
+    // the page's address becomes the draft's, so a reload opens this draft
+    const address = (id: number) => { try { window.history.replaceState(null, "", `${sellHref(id)}${window.location.search}`); } catch { /* the address stays */ } };
+    if (!l && lostCreate.current) {
+      // the save that was to make the draft got no answer: the account's drafts are read before a second one is made
+      const had = await w2Get<{ items: MkListingMine[] }>("/api/market/listing/mine");
+      if (!had.ok) { setSaveState("failed"); return had; }
+      const found = w2LostDraft(Array.isArray(had.items) ? had.items : [], lostCreate.current);
+      lostCreate.current = null;
+      if (found) {
+        l = found;
+        baseRef.current = w2Stored(found);
+        setBase(baseRef.current);
+        listingRef.current = found;
+        setListing(found);
+        address(found.id);
+        changes = w2SaveWhat(found, baseRef.current, formRef.current, mkCategoryOf(cats, formRef.current.category), o);
+        if (!changes) { setSaveState("saved"); return { ok: true, listing: found }; }
+      }
+    }
     const r = await w2Post<{ listing: MkListingMine }>("/api/market/listing/save", { id: l?.id ?? null, fields: changes }, o.leaving === true);
-    if (!r.ok) { setSaveState("failed"); return r; }
+    if (!r.ok) {
+      if (!l && r.error === "generic") lostCreate.current = changes;
+      setSaveState("failed");
+      return r;
+    }
     const nextBase = { ...baseRef.current, ...changes } as W2Fields;
     baseRef.current = nextBase;
     setBase(nextBase);
     listingRef.current = r.listing;
     setListing(r.listing);
-    if (!l) {
-      // the page's address becomes the draft's, so a reload opens this draft
-      try { window.history.replaceState(null, "", `${sellHref(r.listing.id)}${window.location.search}`); } catch { /* the address stays */ }
-    }
+    if (!l) address(r.listing.id);
     setSaveState("saved");
     return { ok: true, listing: r.listing };
   }, [cats]);
@@ -184,17 +208,29 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
     return run;
   }, [saveNow]);
 
+  // A save nobody pressed a button for (a moment after the seller stops, a step back, a photo, the page put away):
+  // one that got no answer stays the quiet "Not saved", but an account that is signed out is shown the sign-in
+  // screen, and a paused one is told so once, instead of typing on into a form that cannot save.
+  const refusedRef = useRef<(r: W2Refused, beside?: string) => void>(() => undefined);
+  const saveQuiet = useCallback((o: { leaving?: boolean } = {}) => {
+    void save(o).then((r) => {
+      if (r.ok) return;
+      if (r.error === "signin") refusedRef.current(r);
+      else if (r.error === "suspended" && !toldPaused.current) { toldPaused.current = true; refusedRef.current(r); }
+    });
+  }, [save]);
+
   // a draft saves itself a moment after the seller stops, and when the page is put away
   useEffect(() => {
     if (!draft || !listing || done) return;
-    const id = window.setTimeout(() => { void save(); }, 2500);
+    const id = window.setTimeout(() => { saveQuiet(); }, 2500);
     return () => window.clearTimeout(id);
-  }, [form, draft, listing, done, save]);
+  }, [form, draft, listing, done, saveQuiet]);
   useEffect(() => {
-    const away = () => { if (document.visibilityState === "hidden") void save({ leaving: true }); };
+    const away = () => { if (document.visibilityState === "hidden") saveQuiet({ leaving: true }); };
     document.addEventListener("visibilitychange", away);
     return () => document.removeEventListener("visibilitychange", away);
-  }, [save]);
+  }, [saveQuiet]);
   // the form as it stands, kept in this browser until it is published or saved
   useEffect(() => {
     if (done || !listing) return;
@@ -236,7 +272,6 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
     if (place && place.step !== at && steps.includes(place.step)) setStep(place.step);
     setErr({ field: place?.field ?? beside, text: w2RefusalText(t, m, r.error, r.detail), birth: r.error === "birth" });
   };
-  const refusedRef = useRef(refused);
   useEffect(() => { refusedRef.current = refused; });
 
   const ensureId = useCallback(async (): Promise<number | W2Refused> => {
@@ -246,8 +281,8 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
   }, [save]);
   const onPhotos = useCallback((photos: string[], why: "add" | "move" | "remove") => {
     update({ photos });
-    if (why !== "move") void save(); // a new order waits for the seller to stop moving
-  }, [update, save]);
+    if (why !== "move") saveQuiet(); // a new order waits for the seller to stop moving
+  }, [update, saveQuiet]);
   const onPhotoRefused = useCallback((r: W2Refused) => { refusedRef.current(r, "photos"); }, []);
 
   async function next() {
@@ -267,7 +302,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
     const to = w2StepFrom(steps, at, -1);
     if (!to) return;
     go(to);
-    void save();
+    saveQuiet();
   }
   async function publish() {
     if (busy) return;
@@ -279,6 +314,15 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
     if (!draft) { setBusy(false); return finish(s.listing, s.listing.status === "held" ? "held" : "saved"); }
     const mode: MkNameMode = shop || nameMode !== "short" ? "none" : "short";
     const r = await w2Post<{ listing: MkListingMine }>("/api/market/listing/publish", { id: s.listing.id, nameMode: mode, consent, terms: termsAsk && termsTick ? acct.terms_version : null });
+    if (!r.ok && (r.error === "generic" || r.error === "state")) {
+      // no answer, or "no longer a draft": the first Publish may have gone through with its answer lost, so the
+      // listing is read again before anything is called an error
+      const now = await w2Get<{ listing: MkListingMine }>(`/api/market/listing/mine?id=${s.listing.id}`);
+      if (now.ok && now.listing && now.listing.id === s.listing.id && now.listing.status !== "draft") {
+        setBusy(false);
+        return finish(now.listing, now.listing.status === "held" ? "held" : "live");
+      }
+    }
     setBusy(false);
     if (!r.ok) return refused(r);
     finish(r.listing, r.listing.status === "held" ? "held" : "live");
@@ -349,7 +393,7 @@ export default function SellForm({ locale, cats, me, listing: first }: { locale:
         <div className="mk-w2-where">
           <p className="mk-w2-count">{m.stepOf(stepNo, steps.length)}</p>
           {draft && listing && saveState === "failed"
-            ? <button type="button" className="mk-w2-save mk-w2-save-bad" onClick={() => void save()}><MkIcon name="again" size={14} />{m.notSaved}</button>
+            ? <button type="button" className="mk-w2-save mk-w2-save-bad" onClick={() => { void save().then((r) => { if (!r.ok) refusedRef.current(r); }); }}><MkIcon name="again" size={14} />{m.notSaved}</button>
             : <span className="mk-w2-save" role="status">{draft && listing ? (saveState === "saving" ? m.saving : saveState === "saved" ? m.saved : "") : ""}</span>}
         </div>
         <h1 ref={head} tabIndex={-1}>{m.steps[at]}</h1>

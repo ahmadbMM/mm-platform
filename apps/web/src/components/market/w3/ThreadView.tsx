@@ -72,17 +72,28 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
   const seq = useRef(0);
   const active = useRef(0);                // when something last happened here (a message came or went)
   const asking = useRef(false);
+  const again = useRef(false);             // a reading was asked for while one was on its way: one more follows it
+  const changed = useRef(0);               // counts what this page changed itself (a block, a share, an answer, sold)
   const errId = useId();
 
   /* ---- reading it again ---- */
   const refresh = useCallback(async () => {
-    if (asking.current) return;
+    if (asking.current) { again.current = true; return; }
     asking.current = true;
-    const r = await mkGet<MkThreadGet>(`/api/market/thread/get?id=${id}`);
+    let on = true;
+    while (on) {
+      again.current = false;
+      const was = changed.current;
+      const r = await mkGet<MkThreadGet>(`/api/market/thread/get?id=${id}`);
+      on = again.current;
+      if (!r.ok || !mkHasId(r.thread) || !Array.isArray(r.messages)) continue; // a reading that fails leaves the page as it is
+      // a reading that set off before this page's own last change (a block, a share) is older than what is on screen:
+      // its messages are taken, its thread state is not, and one more reading follows
+      if (was === changed.current) setThread(r.thread); else on = true;
+      const got = r.messages.filter(mkHasId);
+      setMessages((have) => mergeMessages(have, got));
+    }
     asking.current = false;
-    if (!r.ok || !mkHasId(r.thread) || !Array.isArray(r.messages)) return; // a reading that fails leaves the page as it is
-    setThread(r.thread);
-    setMessages((have) => mergeMessages(have, r.messages.filter(mkHasId)));
   }, [id]);
 
   const newest = lastId(messages);
@@ -182,7 +193,14 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
     setPending((list) => list.map((x) => (x.key === p.key ? item : x)));
     // the first send may have been saved with its answer lost (a timeout): look before sending a second copy
     const r = await mkGet<MkThreadGet>(`/api/market/thread/get?id=${id}`);
-    const got = r.ok && Array.isArray(r.messages) ? r.messages.filter(mkHasId) : [];
+    if (!r.ok || !Array.isArray(r.messages)) {
+      // the look itself failed: nothing is known, so nothing is sent (it may be there already); Try again stays
+      const error = r.ok ? "generic" : r.error, detail = r.ok ? "" : r.detail;
+      setPending((list) => list.map((x) => (x.key === p.key ? { ...item, state: "failed", error, detail, retry: true } : x)));
+      setErr(mkErrorKey(error, detail));
+      return;
+    }
+    const got = r.messages.filter(mkHasId);
     const saved = savedAfterAll(item, got);
     if (saved) {
       setPending((list) => list.filter((x) => x.key !== p.key));
@@ -199,6 +217,7 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
     const r = await mkPost<{ shared: boolean }>("/api/market/thread/whatsapp", { thread: id });
     setBusy("");
     if (!r.ok) { setPopErr(mkErrorKey(r.error, r.detail)); return; }
+    changed.current++;
     setThread((t) => ({ ...t, my_wa_shared: true, can_share_wa: false }));
     setPop("");
     void refresh();
@@ -217,6 +236,7 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
     if (mkHasId(r.message)) { const got = r.message; setMessages((have) => mergeMessages(have, [got])); }
     if (action === "counter") { setPop(""); setCounterOf(null); }
     stick.current = true;
+    changed.current++;
     void refresh();
   }
 
@@ -229,6 +249,7 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
     setBusy("");
     if (!r.ok) { const key = mkErrorKey(r.error, r.detail); if (on) setPopErr(key); else setErr(key); return; }
     const blocked = r.blocked === true;
+    changed.current++;
     setThread((t) => ({ ...t, blocked_by_me: blocked, can_send: blocked ? false : t.can_send }));
     setPop("");
     void refresh();
@@ -377,7 +398,7 @@ export default function ThreadView({ initial, fmt }: { initial: MkThreadGet; fmt
       {pop === "report" && <ReportPop target="thread" refId={id} onClose={() => setPop("")} onSent={() => setReportSent(true)} />}
       {pop === "sold" && (
         <SoldFlow listing={{ id: l.id, title: l.title, price: l.price }} thread={id}
-          onSold={() => setThread((x) => ({ ...x, listing: { ...x.listing, status: "sold" } }))} onClose={() => { setPop(""); void refresh(); }} />
+          onSold={() => setThread((x) => ({ ...x, listing: { ...x.listing, status: "sold" } }))} onClose={() => { setPop(""); changed.current++; void refresh(); }} />
       )}
       {pop === "counter" && counterOf && (
         <MkModal title={w.counterTitle} onClose={() => setPop("")} busy={busy === "offer"}>

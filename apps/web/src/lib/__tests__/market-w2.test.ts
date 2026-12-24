@@ -15,7 +15,7 @@ import {
 } from "../market/core";
 import {
   W2_GROUPS, W2_KEPT_MS, W2_SHOTS, W2_STATE_OF, W2_STEPS, w2Acts, w2BodyFields, w2BodyPublish, w2BodyState, w2Changes, w2Editable, w2Empty, w2Fields,
-  w2FormOf, w2FormRead, w2GroupOf, w2GroupsIn, w2HasChanges, w2IsBike, w2Issues, w2KeptOld, w2KeptRead, w2KeptValue, w2Move, w2Place, w2SaveWhat, w2Sendable,
+  w2FormOf, w2FormRead, w2GroupOf, w2GroupsIn, w2HasChanges, w2IsBike, w2Issues, w2KeptOld, w2KeptRead, w2KeptValue, w2LostDraft, w2Move, w2Place, w2SaveWhat, w2Sendable,
   w2SerialText, w2Slots, w2StartStep, w2StepFrom, w2Steps, w2Stored, w2Whole, w2YearMax, type W2Ctx, type W2Form,
 } from "../market/w2";
 import { w2PairRefusal, w2Photo } from "../market/w2-photo";
@@ -788,6 +788,20 @@ describe("the selling routes", () => {
   });
 });
 
+describe("a first save whose answer never came", () => {
+  it("is found among the account's drafts by what it sent, so no second draft is made", () => {
+    const other = mine({ id: 3, status: "draft", category: "cycling-bike-road", title: "Road bike", photos: ["a.jpg"] });
+    const empty: Partial<MkListingMine> = { category: null, title: null, description: null, condition: null, faults: null, price: null, negotiable: false, city: null, facts: {}, serial: null, declarations: {}, photos: [], ships: false };
+    const made = mine({ id: 9, status: "draft", ...empty, category: "cycling-bike-road" });
+    const older = mine({ id: 5, status: "draft", ...empty, category: "cycling-bike-road" });
+    const live = mine({ id: 11, status: "live", ...empty, category: "cycling-bike-road" });
+    expect(w2LostDraft([other, older, made, live], { category: "cycling-bike-road" })?.id).toBe(9);
+    expect(w2LostDraft([other, live], { category: "cycling-bike-road" })).toBeNull();
+    expect(w2LostDraft([other, made], {})).toBeNull();
+    expect(w2LostDraft([mine({ id: 4, status: "draft", ...empty })], {})?.id).toBe(4);
+  });
+});
+
 /* ------------------------------------------------------------------ how the screens ask the routes */
 
 describe("asking the site's own routes", () => {
@@ -838,6 +852,16 @@ describe("asking the site's own routes", () => {
     expect(await w2Post("/api/market/listing/save", { id: 7, fields: { title: "x" } }, true)).toMatchObject({ ok: true });
     expect(asked[0].init.keepalive).toBe(true);
     expect(asked[0].init.signal).toBeUndefined();
+    // ... but the page that came back stops waiting for a stalled one, so the saves queued behind it go on
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
+    let settled: unknown = null;
+    void w2Post("/api/market/listing/save", { id: 7, fields: { title: "x" } }, true).then((r) => { settled = r; });
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(settled).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).toEqual({ ok: false, error: "generic", detail: "" });
+    vi.useRealTimers();
     // AbortSignal.timeout is not in Safari before 16: calling it there would fail every request before it was sent
     for (const f of ["api.ts", "photo-client.ts", "SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "MyListings.tsx", "ShareButton.tsx"]) {
       expect(readFileSync(fileURLToPath(new URL(`../../components/market/w2/${f}`, import.meta.url)), "utf8"), f).not.toMatch(/AbortSignal\.timeout\(/);

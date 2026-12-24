@@ -167,6 +167,14 @@ describe("the application kept in the browser", () => {
     expect(over.name_en).toBe("New Name");
     expect(over.logo).toBe(LOGO);
   });
+  it("gives way to a shop the database changed after it was typed (changed from another device, or cancelled long ago)", () => {
+    const base = w4FormOf(shop());
+    const raw = w4DraftWrite(form({ phone: "0501111111" }), now);
+    expect(w4DraftRead(raw, base, { now: now + 1000, since: new Date(now + 500).toISOString() })).toBe(base);
+    expect(w4DraftRead(raw, base, { now: now + 1000, since: new Date(now - 500).toISOString() }).phone).toBe("0501111111");
+    expect(w4DraftRead(raw, base, { now: now + 1000, since: null }).phone).toBe("0501111111");
+    expect(w4DraftRead(raw, base, { now: now + 1000, since: "not a date" }).phone).toBe("0501111111");
+  });
   it("is dropped after thirty days, and when it cannot be read", () => {
     const base = w4Blank();
     expect(w4DraftRead(w4DraftWrite(form(), now), base, { now: now + 31 * 86_400_000 })).toBe(base);
