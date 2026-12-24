@@ -347,3 +347,6 @@ html[dir="rtl"] .d-hub-go svg { transform: scaleX(-1); }
 .done-view .small { font-size: 14px; }
 /* A paid ride code's price under the step's title (2026-12-07) */
 .st-fee { margin: 4px 0 0; font-weight: 700; font-size: 15px; color: var(--ink, inherit); }
+/* When the code closes on this ride, and a sooner ride it has already closed on (2026-12-24) */
+.st-note { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+#st-shut { font-weight: 700; color: var(--ink, inherit); }

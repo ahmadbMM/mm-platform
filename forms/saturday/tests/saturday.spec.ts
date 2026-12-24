@@ -443,6 +443,84 @@ test('the code refused at the last step (its places went meanwhile) goes back to
   await expect(page.locator('#f-code .err')).toHaveText("This code's places are all booked.");
 });
 
+// A code that closes (rentals 20261224190000; the user, 2026-12-24: "add a date and time to close certain codes ... i want
+// imc code to close every thursday on 11:59 p.m."). saturday_rides says code_closed on a ride the code's time has passed
+// on, with the time unless staff hid it (code_closes_at) and staff's own note; the code is still a right one (code_ok).
+// saturday_book answers CODE_CLOSED when the time came while the rider was on the steps.
+const CLOSED = { code_ok: true, code_open: false, code_closed: true, code_closes_at: '2099-11-12T20:59:00+00:00', code_close_note: null, code_close_note_ar: null };
+const OPEN = { code_ok: true, code_open: true, code_closed: false, code_closes_at: null, code_close_note: null, code_close_note_ar: null };
+test('a code that has closed on the ride says when it closed, with staff\'s own note, in the page\'s language', async ({ page }) => {
+  const { errs, of } = await open(page, '', { saturday_rides: (b) => json([b.p_code ? { ...RIDE, ...CLOSED, code_close_note: 'IMC bookings close every Thursday night.', code_close_note_ar: 'تُغلق حجوزات IMC مساء كل خميس.' } : RIDE]) });
+  await code(page);
+  await expect(page.locator('#f-code .err')).toHaveText('Booking with this code closed Thursday 12 November at 23:59. IMC bookings close every Thursday night.');
+  await expect(page.locator('#v-landing')).toBeVisible(); // no account step: the code books nothing on this ride now
+  await expect(page.locator('#code')).toHaveAttribute('aria-invalid', 'true');
+  await flipLang(page);
+  await expect(page.locator('#f-code .err')).toContainText('أُغلق الحجز بهذا الرمز');
+  await expect(page.locator('#f-code .err')).toContainText('تُغلق حجوزات IMC مساء كل خميس.');
+  expect(of('customer_exists')).toEqual([]);
+  expect(errs).toEqual([]);
+});
+
+test('a closed code whose time staff hid says only that it has closed; a note in one language shows in the other too', async ({ page }) => {
+  await open(page, '', { saturday_rides: (b) => json([b.p_code ? { ...RIDE, ...CLOSED, code_closes_at: null, code_close_note: 'See you next week.' } : RIDE]) });
+  await code(page);
+  await expect(page.locator('#f-code .err')).toHaveText('Booking with this code has closed. See you next week.');
+  await flipLang(page);
+  await expect(page.locator('#f-code .err')).toContainText('أُغلق الحجز بهذا الرمز.');
+  await expect(page.locator('#f-code .err')).toContainText('See you next week.');
+});
+
+test('closed on the sooner Saturday, the code books the later one, and the steps say which ride this is', async ({ page }) => {
+  const { of } = await open(page, '', { saturday_rides: (b) => json(b.p_code ? [{ ...RIDE, ...CLOSED }, { ...RIDE2, ...OPEN, code_closes_at: '2099-11-19T20:59:00+00:00' }] : [RIDE, RIDE2]) });
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#st-shut')).toHaveText('This code has closed for Saturday 14 November. You are booking Saturday 21 November.');
+  await expect(page.locator('#st-close')).toHaveText('Booking with this code closes Thursday 19 November at 23:59.');
+  await signIn(page);
+  await page.click('#d-next');
+  await expect(page.locator('#f-ride')).toBeHidden(); // one ride to book: no question
+  await expect(page.locator('#st-shut')).toBeVisible();
+  await book(page);
+  await expect.poll(() => of('saturday_book').length).toBe(1); // the booking is sent after the click returns
+  expect(of('saturday_book')[0].p_session).toBe('2099-11-21');
+});
+
+test('an open code says when it closes under the step\'s title; one that never closes, or closes after the ride starts, says nothing', async ({ page }) => {
+  await open(page, '', { saturday_rides: (b) => json([b.p_code ? { ...RIDE, ...OPEN, code_closes_at: String(b.p_code).toUpperCase() === 'IMC26' ? '2099-11-12T20:59:00+00:00' : String(b.p_code).toUpperCase() === 'LATE1' ? '2099-12-31T20:59:00+00:00' : null } : RIDE]) });
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#st-close')).toHaveText('Booking with this code closes Thursday 12 November at 23:59.');
+  await expect(page.locator('#st-shut')).toBeHidden();
+  await page.click('#back-land');
+  await code(page, 'LATE1'); // a campaign code that ends after this ride: nothing to tell on this ride
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#st-close')).toBeHidden();
+  await page.click('#back-land');
+  await code(page, 'PLAIN');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await expect(page.locator('#st-close')).toBeHidden();
+});
+
+test('the code closing while the rider is on the steps (CODE_CLOSED) goes back to the code box and says so', async ({ page }) => {
+  await open(page, '', {
+    saturday_rides: (b) => json([b.p_code ? { ...RIDE, ...OPEN, code_closes_at: '2099-11-12T20:59:00+00:00' } : RIDE]),
+    saturday_book: () => json([{ id: null, queue_num: null, status: null, refused: 'CODE_CLOSED' }]),
+  });
+  await code(page);
+  await signIn(page);
+  await page.click('#d-next');
+  await book(page);
+  await expect(page.locator('#v-landing')).toBeVisible();
+  await expect(page.locator('#f-code .err')).toHaveText('Booking with this code closed Thursday 12 November at 23:59.');
+});
+
+test('a closed code on the only ride comes before a later ride that is not open yet', async ({ page }) => {
+  await open(page, '', { saturday_rides: (b) => json(b.p_code ? [{ ...RIDE, ...CLOSED }, { ...RIDE2, ...OPEN, status: 'closed', opens_at: '2099-11-15T06:00:00Z' }] : [RIDE, { ...RIDE2, status: 'closed', opens_at: '2099-11-15T06:00:00Z' }]) });
+  await code(page);
+  await expect(page.locator('#f-code .err')).toHaveText('Booking with this code closed Thursday 12 November at 23:59.');
+});
+
 test('a rider who already has a booking on the ride is told so, with the way to it', async ({ page }) => {
   await open(page, '', { saturday_book: () => refuse('One place per person on this ride.', 'ONE_PER_SESSION') });
   await code(page);

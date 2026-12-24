@@ -68,19 +68,38 @@
   function feeOf(r) { var f = r && r.code_fee != null ? Number(r.code_fee) : 0; return f > 0 ? Math.round(f * 100) / 100 : null; }
   function sar(f) { return tr("SAR {amount}", { amount: isolate(f % 1 ? f.toFixed(2) : String(f)) }); }
   function priceTxt(r) { var f = feeOf(r); return f == null ? tr("Free") : sar(f); }
+  // When the typed code closes on a ride (saturday_rides.code_closed, code_closes_at, code_close_note, rentals
+  // 20261224190000; the user, 2026-12-24: "add a date and time to close certain codes ... i want imc code to close every
+  // thursday on 11:59 p.m."): staff give a code a closing time, every week, so long before each ride or on a date, and a
+  // ride its own. A closed code is still a right code; it books nothing more on that ride. The time is null when staff hid
+  // it (and from a database before the columns); the note is staff's own words once it has closed, in English and Arabic.
+  function closesAt(r) { var t = r && r.code_closes_at ? Date.parse(r.code_closes_at) : NaN; return isNaN(t) ? 0 : t; }
+  function closesText(r) {
+    var t = closesAt(r); if (!t) return "";
+    try { return new Intl.DateTimeFormat(locale(), { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(t)); }
+    catch (e) { return String(r.code_closes_at); }
+  }
+  // A ride's start in ms, Riyadh's time: its date and the first hour of the bike pickup (0 when not known).
+  function startsAt(r) {
+    if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.session_date || "")) return 0;
+    var p = pickupOf(r), t = Date.parse(r.session_date + "T" + (p ? p[0] : "09:00") + ":00+03:00");
+    return isNaN(t) ? 0 : t;
+  }
 
   /* ── Messages on fields ──────────────────────────────────────────────────
      Kept as keys, not text, so a language change repaints them in the new language. */
   var msgs = {};
   function setErr(id, k, a, fromSite) { (msgs[id] = msgs[id] || {}).err = { k: k, a: a, site: !!fromSite }; paintField(id); }
   function clearMsg(id) { delete msgs[id]; paintField(id); }
+  // Staff's own words after a message ({en, ar}): the Arabic ones in Arabic, the English ones elsewhere, whichever there is.
+  function tailOf(t) { var v = t ? (lang === "ar" ? t.ar || t.en : t.en || t.ar) : ""; return v ? " " + v : ""; }
   function paintField(id) {
     var f = document.getElementById(id); if (!f) return;
     var m = msgs[id] || {};
     f.classList.toggle("invalid", !!m.err);
     f.classList.toggle("warned", !m.err && !!m.warn);
     var e = $(".err", f), w = $(".warn", f);
-    if (e) e.textContent = m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) : "";
+    if (e) e.textContent = m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) + tailOf(m.err.tail) : "";
     if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + tr("If it is right, press the button again.") : "";
     if (e && !e.id) e.id = id + "-err";
     $$("input, select, [role=radiogroup], .tick", f).forEach(function (c) {
@@ -148,6 +167,7 @@
   var rides = undefined; // undefined: not read yet; [] none coming; else saturday_rides' rows, soonest first
   var ridesErr = false;
   var code = "", codeRides = null, ride = null; // the checked code, the rides it books (places left), the ride picked
+  var codeMissed = null; // the soonest ride the checked code has closed on, while it still books a later one
   function dateOf(r, o) {
     if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.session_date || "")) return "";
     try { return new Intl.DateTimeFormat(locale(), Object.assign({ timeZone: "UTC" }, o)).format(new Date(r.session_date + "T12:00:00Z")); }
@@ -296,15 +316,29 @@
     var good = list.filter(function (x) { return x.code_ok; }), ready = good.filter(function (x) { return x.code_open && bookable(x); });
     if (!ready.length) {
       var later = good.filter(function (x) { return x.code_open && !bookable(x); })[0];
-      if (later) setErr("f-code", "Booking opens {when}.", { when: opensText(later) });
+      // The soonest ride the code is good on comes first: closed there (its time has passed), the page says so, not
+      // when a later ride opens nor that its places are taken.
+      if (good.length && good[0].code_closed) codeClosed(good[0]);
+      else if (later) setErr("f-code", "Booking opens {when}.", { when: opensText(later) });
       else if (good.length) setErr("f-code", "This code's places are all booked.");
       else setErr("f-code", "That code doesn't work. Check the code you were given.");
-      code = ""; codeRides = null; ride = null; paintLanding(); focusField("f-code"); return;
+      code = ""; codeRides = null; ride = null; codeMissed = null; paintLanding(); focusField("f-code"); return;
     }
     code = c; codeRides = ready; ride = ready[0];
+    // The code has closed on a sooner ride and books a later one: the steps say which ride this is.
+    codeMissed = good.filter(function (x) { return x.code_closed && x.session_date < ready[0].session_date; })[0] || null;
     paintLanding();
     if (acct) { await enterDetails(); return; }
     openAccount("ask");
+  }
+
+  // The code's time has passed on this ride: under the code box, with the time unless staff hid it, then staff's own words.
+  function codeClosed(r) {
+    var when = closesText(r);
+    if (when) setErr("f-code", "Booking with this code closed {when}.", { when: when });
+    else setErr("f-code", "Booking with this code has closed.");
+    var en = clean(r && r.code_close_note), ar = clean(r && r.code_close_note_ar);
+    if (en || ar) { msgs["f-code"].err.tail = { en: en, ar: ar }; paintField("f-code"); }
   }
 
   /* ── Views and steps ─────────────────────────────────────────────────── */
@@ -336,6 +370,18 @@
     var f = code ? feeOf(ride) : null;
     el.hidden = f == null;
     el.textContent = f == null ? "" : tr("Price with your code: {price}", { price: sar(f) });
+    paintClose();
+  }
+  // With it: the sooner ride the code has closed on, when this booking is for a later one, and when the code closes on
+  // the ride picked (a time still to come, before the ride starts; none when staff hid it).
+  function paintClose() {
+    var a = $("#st-shut"), b = $("#st-close"); if (!a || !b) return;
+    var miss = code && ride && codeMissed && codeMissed.session_date < ride.session_date ? codeMissed : null;
+    a.hidden = !miss;
+    a.textContent = miss ? tr("This code has closed for {closed}. You are booking {ride}.", { closed: dateOf(miss, { weekday: "long", day: "numeric", month: "long" }), ride: dateOf(ride, { weekday: "long", day: "numeric", month: "long" }) }) : "";
+    var t = code ? closesAt(ride) : 0, st = startsAt(ride), on = t > Date.now() && (!st || t <= st);
+    b.hidden = !on;
+    b.textContent = on ? tr("Booking with this code closes {when}.", { when: closesText(ride) }) : "";
   }
   function backToLanding() { showView("landing"); paintLanding(); }
   // On the sign-in or sign-up fields, Back goes to the account question; on the question, to the ride.
@@ -1397,9 +1443,11 @@
     showDone();
   });
   function codeRefused(k) {
-    code = ""; codeRides = null; ride = null;
+    var was = ride;
+    code = ""; codeRides = null; ride = null; codeMissed = null;
     backToLanding();
     if (k === "CODE_USED_UP") setErr("f-code", "This code's places are all booked.");
+    else if (k === "CODE_CLOSED") codeClosed(was); // its closing time came while the rider was on the steps
     else setErr("f-code", "That code doesn't work. Check the code you were given.");
     focusField("f-code");
   }

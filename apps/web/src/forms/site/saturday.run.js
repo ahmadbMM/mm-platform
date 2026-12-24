@@ -1293,6 +1293,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "أُدخلت رموز خاطئة كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.",
   "Booking opens {when}.": "يفتح الحجز {when}.",
   "This code's places are all booked.": "اكتمل حجز أماكن هذا الرمز.",
+  "Booking with this code closed {when}.": "أُغلق الحجز بهذا الرمز {when}.",
+  "Booking with this code has closed.": "أُغلق الحجز بهذا الرمز.",
+  "Booking with this code closes {when}.": "يُغلق الحجز بهذا الرمز {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "أُغلق هذا الرمز لرحلة {closed}. حجزك الآن لرحلة {ride}.",
   "That bike type is closed for this ride. Choose another.": "هذا النوع من الدراجات مغلق في هذه الرحلة. اختر نوعًا آخر.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "دراجاتنا محجوزة كلها لهذه الرحلة. ما زال بإمكانك المشاركة بدراجتك الخاصة.",
   "This ride is full.": "اكتملت هذه الرحلة.",
@@ -1466,6 +1470,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Terlalu banyak kode yang salah. Tunggu beberapa menit, lalu coba lagi.",
   "Booking opens {when}.": "Pemesanan dibuka {when}.",
   "This code's places are all booked.": "Semua tempat untuk kode ini sudah terpesan.",
+  "Booking with this code closed {when}.": "Pemesanan dengan kode ini sudah ditutup {when}.",
+  "Booking with this code has closed.": "Pemesanan dengan kode ini sudah ditutup.",
+  "Booking with this code closes {when}.": "Pemesanan dengan kode ini ditutup {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Kode ini sudah ditutup untuk {closed}. Anda memesan untuk {ride}.",
   "That bike type is closed for this ride. Choose another.": "Jenis sepeda tersebut ditutup untuk gowes ini. Pilih jenis lain.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Sepeda kami sudah habis dipesan untuk gowes ini. Anda tetap bisa ikut dengan sepeda sendiri.",
   "This ride is full.": "Gowes ini sudah penuh.",
@@ -1639,6 +1647,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Terlalu banyak kod yang salah. Tunggu beberapa minit, kemudian cuba lagi.",
   "Booking opens {when}.": "Tempahan dibuka {when}.",
   "This code's places are all booked.": "Semua tempat bagi kod ini telah ditempah.",
+  "Booking with this code closed {when}.": "Tempahan dengan kod ini telah ditutup {when}.",
+  "Booking with this code has closed.": "Tempahan dengan kod ini telah ditutup.",
+  "Booking with this code closes {when}.": "Tempahan dengan kod ini ditutup {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Kod ini telah ditutup untuk {closed}. Anda menempah untuk {ride}.",
   "That bike type is closed for this ride. Choose another.": "Jenis basikal itu ditutup untuk kayuhan ini. Pilih jenis lain.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Basikal kami telah habis ditempah untuk kayuhan ini. Anda masih boleh menyertainya dengan basikal sendiri.",
   "This ride is full.": "Kayuhan ini sudah penuh.",
@@ -1812,6 +1824,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Zu viele falsche Codes. Warte ein paar Minuten und versuch es dann erneut.",
   "Booking opens {when}.": "Buchungsstart: {when}.",
   "This code's places are all booked.": "Alle Plätze für diesen Code sind vergeben.",
+  "Booking with this code closed {when}.": "Die Buchung mit diesem Code ist seit {when} geschlossen.",
+  "Booking with this code has closed.": "Die Buchung mit diesem Code ist geschlossen.",
+  "Booking with this code closes {when}.": "Buchungsschluss für diesen Code: {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Für {closed} ist dieser Code geschlossen. Du buchst für {ride}.",
   "That bike type is closed for this ride. Choose another.": "Dieser Radtyp ist für diese Ausfahrt nicht buchbar. Wähle einen anderen.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Unsere Räder sind für diese Ausfahrt vergeben. Mit deinem eigenen Rad kannst du trotzdem mitfahren.",
   "This ride is full.": "Diese Ausfahrt ist ausgebucht.",
@@ -1985,6 +2001,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Demasiados códigos incorrectos. Espera unos minutos y vuelve a intentarlo.",
   "Booking opens {when}.": "Las reservas abren el {when}.",
   "This code's places are all booked.": "Las plazas de este código ya están todas reservadas.",
+  "Booking with this code closed {when}.": "Las reservas con este código cerraron el {when}.",
+  "Booking with this code has closed.": "Las reservas con este código han cerrado.",
+  "Booking with this code closes {when}.": "Las reservas con este código cierran el {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Este código ya cerró para el {closed}. Estás reservando para el {ride}.",
   "That bike type is closed for this ride. Choose another.": "Ese tipo de bici no está disponible en este recorrido. Elige otro.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Nuestras bicis ya están reservadas para este recorrido. Aún puedes unirte con tu propia bici.",
   "This ride is full.": "Este recorrido está completo.",
@@ -2158,6 +2178,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Trop de codes erronés. Patientez quelques minutes, puis réessayez.",
   "Booking opens {when}.": "Ouverture des réservations le {when}.",
   "This code's places are all booked.": "Toutes les places de ce code sont réservées.",
+  "Booking with this code closed {when}.": "Les réservations avec ce code sont closes depuis le {when}.",
+  "Booking with this code has closed.": "Les réservations avec ce code sont closes.",
+  "Booking with this code closes {when}.": "Clôture des réservations avec ce code le {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Ce code est clos pour le {closed}. Vous réservez pour le {ride}.",
   "That bike type is closed for this ride. Choose another.": "Ce type de vélo n’est pas disponible pour cette sortie. Choisissez-en un autre.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Tous nos vélos sont pris pour cette sortie. Vous pouvez quand même participer avec votre propre vélo.",
   "This ride is full.": "Cette sortie est complète.",
@@ -2331,6 +2355,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Muitos códigos errados. Aguarde alguns minutos e tente de novo.",
   "Booking opens {when}.": "As reservas abrem {when}.",
   "This code's places are all booked.": "Todas as vagas deste código já foram reservadas.",
+  "Booking with this code closed {when}.": "As reservas com este código foram encerradas {when}.",
+  "Booking with this code has closed.": "As reservas com este código estão encerradas.",
+  "Booking with this code closes {when}.": "As reservas com este código encerram {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Este código já foi encerrado para {closed}. Você está reservando para {ride}.",
   "That bike type is closed for this ride. Choose another.": "Esse tipo de bicicleta não está disponível neste passeio. Escolha outro.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Nossas bicicletas já estão reservadas para este passeio. Você ainda pode participar com sua própria bicicleta.",
   "This ride is full.": "Este passeio está lotado.",
@@ -2504,6 +2532,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Masyadong maraming maling code. Maghintay ng ilang minuto, saka subukan ulit.",
   "Booking opens {when}.": "Magbubukas ang booking sa {when}.",
   "This code's places are all booked.": "Naka-book na ang lahat ng puwesto ng code na ito.",
+  "Booking with this code closed {when}.": "Nagsara ang booking gamit ang code na ito noong {when}.",
+  "Booking with this code has closed.": "Sarado na ang booking gamit ang code na ito.",
+  "Booking with this code closes {when}.": "Magsasara ang booking gamit ang code na ito sa {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Sarado na ang code na ito para sa {closed}. Nagbu-book ka para sa {ride}.",
   "That bike type is closed for this ride. Choose another.": "Sarado ang uri ng bisikletang iyan para sa ride na ito. Pumili ng iba.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Kuha na ang lahat ng bisikleta namin para sa ride na ito. Puwede ka pa ring sumali gamit ang sarili mong bisikleta.",
   "This ride is full.": "Puno na ang ride na ito.",
@@ -2677,6 +2709,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "Слишком много неверных кодов. Подождите несколько минут и попробуйте снова.",
   "Booking opens {when}.": "Бронирование откроется: {when}.",
   "This code's places are all booked.": "Все места по этому коду забронированы.",
+  "Booking with this code closed {when}.": "Бронирование по этому коду закрылось: {when}.",
+  "Booking with this code has closed.": "Бронирование по этому коду закрыто.",
+  "Booking with this code closes {when}.": "Бронирование по этому коду закроется: {when}.",
+  "This code has closed for {closed}. You are booking {ride}.": "Этот код уже закрыт для заезда: {closed}. Вы бронируете заезд: {ride}.",
   "That bike type is closed for this ride. Choose another.": "Этот тип велосипеда недоступен для этого заезда. Выберите другой.",
   "Our bikes are taken for this ride. You can still join with your own bike.": "Наши велосипеды на этот заезд уже разобраны. Но вы можете присоединиться на своём велосипеде.",
   "This ride is full.": "Мест на этот заезд нет.",
@@ -2850,6 +2886,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "بہت زیادہ غلط کوڈ درج کیے گئے۔ چند منٹ انتظار کریں، پھر دوبارہ کوشش کریں۔",
   "Booking opens {when}.": "بکنگ {when} کو کھلے گی۔",
   "This code's places are all booked.": "اس کوڈ کی تمام جگہیں بک ہو چکی ہیں۔",
+  "Booking with this code closed {when}.": "اس کوڈ سے بکنگ {when} کو بند ہو گئی۔",
+  "Booking with this code has closed.": "اس کوڈ سے بکنگ بند ہو چکی ہے۔",
+  "Booking with this code closes {when}.": "اس کوڈ سے بکنگ {when} کو بند ہو جائے گی۔",
+  "This code has closed for {closed}. You are booking {ride}.": "یہ کوڈ {closed} کے لیے بند ہو چکا ہے۔ آپ {ride} کے لیے بکنگ کر رہے ہیں۔",
   "That bike type is closed for this ride. Choose another.": "اس رائیڈ کے لیے یہ سائیکل کی قسم بند ہے۔ کوئی اور منتخب کریں۔",
   "Our bikes are taken for this ride. You can still join with your own bike.": "اس رائیڈ کے لیے ہماری سائیکلیں بک ہو چکی ہیں۔ آپ پھر بھی اپنی سائیکل کے ساتھ شامل ہو سکتے ہیں۔",
   "This ride is full.": "یہ رائیڈ بھر چکی ہے۔",
@@ -3023,6 +3063,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "बहुत ज़्यादा गलत कोड डाले गए। कुछ मिनट रुकें, फिर दोबारा कोशिश करें।",
   "Booking opens {when}.": "बुकिंग {when} को खुलेगी।",
   "This code's places are all booked.": "इस कोड की सारी जगहें बुक हो चुकी हैं।",
+  "Booking with this code closed {when}.": "इस कोड से बुकिंग {when} को बंद हो गई।",
+  "Booking with this code has closed.": "इस कोड से बुकिंग बंद हो चुकी है।",
+  "Booking with this code closes {when}.": "इस कोड से बुकिंग {when} को बंद हो जाएगी।",
+  "This code has closed for {closed}. You are booking {ride}.": "यह कोड {closed} के लिए बंद हो चुका है। आप {ride} के लिए बुकिंग कर रहे हैं।",
   "That bike type is closed for this ride. Choose another.": "इस राइड के लिए यह साइकिल का प्रकार बंद है। कोई दूसरा चुनें।",
   "Our bikes are taken for this ride. You can still join with your own bike.": "इस राइड के लिए हमारी साइकिलें बुक हो चुकी हैं। आप फिर भी अपनी साइकिल के साथ जुड़ सकते हैं।",
   "This ride is full.": "यह राइड भर चुकी है।",
@@ -3196,6 +3240,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "धेरै पटक गलत कोड हालियो। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्।",
   "Booking opens {when}.": "बुकिङ {when} मा खुल्छ।",
   "This code's places are all booked.": "यो कोडका सबै ठाउँ बुक भइसके।",
+  "Booking with this code closed {when}.": "यो कोडबाट बुकिङ {when} मा बन्द भयो।",
+  "Booking with this code has closed.": "यो कोडबाट बुकिङ बन्द भइसकेको छ।",
+  "Booking with this code closes {when}.": "यो कोडबाट बुकिङ {when} मा बन्द हुन्छ।",
+  "This code has closed for {closed}. You are booking {ride}.": "यो कोड {closed} का लागि बन्द भइसकेको छ। तपाईं {ride} का लागि बुकिङ गर्दै हुनुहुन्छ।",
   "That bike type is closed for this ride. Choose another.": "यो राइडमा त्यो प्रकारको साइकल बन्द छ। अर्को छान्नुहोस्।",
   "Our bikes are taken for this ride. You can still join with your own bike.": "यो राइडका लागि हाम्रा साइकल सकिए। तपाईं अझै आफ्नै साइकल लिएर सामेल हुन सक्नुहुन्छ।",
   "This ride is full.": "यो राइड भरिएको छ।",
@@ -3369,6 +3417,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "অনেকবার ভুল কোড দেওয়া হয়েছে। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
   "Booking opens {when}.": "বুকিং খুলবে {when}।",
   "This code's places are all booked.": "এই কোডের সব জায়গা বুক হয়ে গেছে।",
+  "Booking with this code closed {when}.": "এই কোডে বুকিং বন্ধ হয়েছে {when}।",
+  "Booking with this code has closed.": "এই কোডে বুকিং বন্ধ হয়ে গেছে।",
+  "Booking with this code closes {when}.": "এই কোডে বুকিং বন্ধ হবে {when}।",
+  "This code has closed for {closed}. You are booking {ride}.": "এই কোড {closed}-এর জন্য বন্ধ হয়ে গেছে। আপনি {ride}-এর জন্য বুকিং করছেন।",
   "That bike type is closed for this ride. Choose another.": "এই রাইডে ওই ধরনের সাইকেল বন্ধ। অন্য একটি বেছে নিন।",
   "Our bikes are taken for this ride. You can still join with your own bike.": "এই রাইডের জন্য আমাদের সাইকেল ফুরিয়ে গেছে। তবে আপনি এখনও নিজের সাইকেল নিয়ে যোগ দিতে পারেন।",
   "This ride is full.": "এই রাইডটি পূর্ণ।",
@@ -3542,6 +3594,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "输入错误代码的次数过多。请等待几分钟后重试。",
   "Booking opens {when}.": "预订开放时间：{when}。",
   "This code's places are all booked.": "此代码的名额已全部订满。",
+  "Booking with this code closed {when}.": "此代码的预订已于{when}截止。",
+  "Booking with this code has closed.": "此代码的预订已截止。",
+  "Booking with this code closes {when}.": "此代码的预订截止时间：{when}。",
+  "This code has closed for {closed}. You are booking {ride}.": "此代码已不能预订{closed}的骑行。您正在预订{ride}的骑行。",
   "That bike type is closed for this ride. Choose another.": "本次骑行已不再提供该车型。请选择其他车型。",
   "Our bikes are taken for this ride. You can still join with your own bike.": "本次骑行我们的自行车已被订完。您仍可骑自己的自行车参加。",
   "This ride is full.": "本次骑行已满。",
@@ -3715,6 +3771,10 @@ var FORM_T = {
   "Too many wrong codes. Wait a few minutes, then try again.": "誤ったコードの入力が多すぎます。数分待ってから、もう一度お試しください。",
   "Booking opens {when}.": "予約受付開始は{when}です。",
   "This code's places are all booked.": "このコードの参加枠はすべて埋まりました。",
+  "Booking with this code closed {when}.": "このコードでの予約受付は{when}に終了しました。",
+  "Booking with this code has closed.": "このコードでの予約受付は終了しました。",
+  "Booking with this code closes {when}.": "このコードでの予約受付は{when}に終了します。",
+  "This code has closed for {closed}. You are booking {ride}.": "このコードでの{closed}の予約受付は終了しました。{ride}のライドを予約します。",
   "That bike type is closed for this ride. Choose another.": "このライドでは、その車種の受付は終了しています。別の車種をお選びください。",
   "Our bikes are taken for this ride. You can still join with your own bike.": "このライドでは当社の自転車はすべて予約済みです。ご自身の自転車でなら参加できます。",
   "This ride is full.": "このライドは満員です。",
@@ -3993,19 +4053,38 @@ var MMAccount = (function () {
   function feeOf(r) { var f = r && r.code_fee != null ? Number(r.code_fee) : 0; return f > 0 ? Math.round(f * 100) / 100 : null; }
   function sar(f) { return tr("SAR {amount}", { amount: isolate(f % 1 ? f.toFixed(2) : String(f)) }); }
   function priceTxt(r) { var f = feeOf(r); return f == null ? tr("Free") : sar(f); }
+  // When the typed code closes on a ride (saturday_rides.code_closed, code_closes_at, code_close_note, rentals
+  // 20261224190000; the user, 2026-12-24: "add a date and time to close certain codes ... i want imc code to close every
+  // thursday on 11:59 p.m."): staff give a code a closing time, every week, so long before each ride or on a date, and a
+  // ride its own. A closed code is still a right code; it books nothing more on that ride. The time is null when staff hid
+  // it (and from a database before the columns); the note is staff's own words once it has closed, in English and Arabic.
+  function closesAt(r) { var t = r && r.code_closes_at ? Date.parse(r.code_closes_at) : NaN; return isNaN(t) ? 0 : t; }
+  function closesText(r) {
+    var t = closesAt(r); if (!t) return "";
+    try { return new Intl.DateTimeFormat(locale(), { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(new Date(t)); }
+    catch (e) { return String(r.code_closes_at); }
+  }
+  // A ride's start in ms, Riyadh's time: its date and the first hour of the bike pickup (0 when not known).
+  function startsAt(r) {
+    if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.session_date || "")) return 0;
+    var p = pickupOf(r), t = Date.parse(r.session_date + "T" + (p ? p[0] : "09:00") + ":00+03:00");
+    return isNaN(t) ? 0 : t;
+  }
 
   /* ── Messages on fields ──────────────────────────────────────────────────
      Kept as keys, not text, so a language change repaints them in the new language. */
   var msgs = {};
   function setErr(id, k, a, fromSite) { (msgs[id] = msgs[id] || {}).err = { k: k, a: a, site: !!fromSite }; paintField(id); }
   function clearMsg(id) { delete msgs[id]; paintField(id); }
+  // Staff's own words after a message ({en, ar}): the Arabic ones in Arabic, the English ones elsewhere, whichever there is.
+  function tailOf(t) { var v = t ? (lang === "ar" ? t.ar || t.en : t.en || t.ar) : ""; return v ? " " + v : ""; }
   function paintField(id) {
     var f = document.getElementById(id); if (!f) return;
     var m = msgs[id] || {};
     f.classList.toggle("invalid", !!m.err);
     f.classList.toggle("warned", !m.err && !!m.warn);
     var e = $(".err", f), w = $(".warn", f);
-    if (e) e.textContent = m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) : "";
+    if (e) e.textContent = m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) + tailOf(m.err.tail) : "";
     if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + tr("If it is right, press the button again.") : "";
     if (e && !e.id) e.id = id + "-err";
     $$("input, select, [role=radiogroup], .tick", f).forEach(function (c) {
@@ -4073,6 +4152,7 @@ var MMAccount = (function () {
   var rides = undefined; // undefined: not read yet; [] none coming; else saturday_rides' rows, soonest first
   var ridesErr = false;
   var code = "", codeRides = null, ride = null; // the checked code, the rides it books (places left), the ride picked
+  var codeMissed = null; // the soonest ride the checked code has closed on, while it still books a later one
   function dateOf(r, o) {
     if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.session_date || "")) return "";
     try { return new Intl.DateTimeFormat(locale(), Object.assign({ timeZone: "UTC" }, o)).format(new Date(r.session_date + "T12:00:00Z")); }
@@ -4221,15 +4301,29 @@ var MMAccount = (function () {
     var good = list.filter(function (x) { return x.code_ok; }), ready = good.filter(function (x) { return x.code_open && bookable(x); });
     if (!ready.length) {
       var later = good.filter(function (x) { return x.code_open && !bookable(x); })[0];
-      if (later) setErr("f-code", "Booking opens {when}.", { when: opensText(later) });
+      // The soonest ride the code is good on comes first: closed there (its time has passed), the page says so, not
+      // when a later ride opens nor that its places are taken.
+      if (good.length && good[0].code_closed) codeClosed(good[0]);
+      else if (later) setErr("f-code", "Booking opens {when}.", { when: opensText(later) });
       else if (good.length) setErr("f-code", "This code's places are all booked.");
       else setErr("f-code", "That code doesn't work. Check the code you were given.");
-      code = ""; codeRides = null; ride = null; paintLanding(); focusField("f-code"); return;
+      code = ""; codeRides = null; ride = null; codeMissed = null; paintLanding(); focusField("f-code"); return;
     }
     code = c; codeRides = ready; ride = ready[0];
+    // The code has closed on a sooner ride and books a later one: the steps say which ride this is.
+    codeMissed = good.filter(function (x) { return x.code_closed && x.session_date < ready[0].session_date; })[0] || null;
     paintLanding();
     if (acct) { await enterDetails(); return; }
     openAccount("ask");
+  }
+
+  // The code's time has passed on this ride: under the code box, with the time unless staff hid it, then staff's own words.
+  function codeClosed(r) {
+    var when = closesText(r);
+    if (when) setErr("f-code", "Booking with this code closed {when}.", { when: when });
+    else setErr("f-code", "Booking with this code has closed.");
+    var en = clean(r && r.code_close_note), ar = clean(r && r.code_close_note_ar);
+    if (en || ar) { msgs["f-code"].err.tail = { en: en, ar: ar }; paintField("f-code"); }
   }
 
   /* ── Views and steps ─────────────────────────────────────────────────── */
@@ -4261,6 +4355,18 @@ var MMAccount = (function () {
     var f = code ? feeOf(ride) : null;
     el.hidden = f == null;
     el.textContent = f == null ? "" : tr("Price with your code: {price}", { price: sar(f) });
+    paintClose();
+  }
+  // With it: the sooner ride the code has closed on, when this booking is for a later one, and when the code closes on
+  // the ride picked (a time still to come, before the ride starts; none when staff hid it).
+  function paintClose() {
+    var a = $("#st-shut"), b = $("#st-close"); if (!a || !b) return;
+    var miss = code && ride && codeMissed && codeMissed.session_date < ride.session_date ? codeMissed : null;
+    a.hidden = !miss;
+    a.textContent = miss ? tr("This code has closed for {closed}. You are booking {ride}.", { closed: dateOf(miss, { weekday: "long", day: "numeric", month: "long" }), ride: dateOf(ride, { weekday: "long", day: "numeric", month: "long" }) }) : "";
+    var t = code ? closesAt(ride) : 0, st = startsAt(ride), on = t > Date.now() && (!st || t <= st);
+    b.hidden = !on;
+    b.textContent = on ? tr("Booking with this code closes {when}.", { when: closesText(ride) }) : "";
   }
   function backToLanding() { showView("landing"); paintLanding(); }
   // On the sign-in or sign-up fields, Back goes to the account question; on the question, to the ride.
@@ -5322,9 +5428,11 @@ var MMAccount = (function () {
     showDone();
   });
   function codeRefused(k) {
-    code = ""; codeRides = null; ride = null;
+    var was = ride;
+    code = ""; codeRides = null; ride = null; codeMissed = null;
     backToLanding();
     if (k === "CODE_USED_UP") setErr("f-code", "This code's places are all booked.");
+    else if (k === "CODE_CLOSED") codeClosed(was); // its closing time came while the rider was on the steps
     else setErr("f-code", "That code doesn't work. Check the code you were given.");
     focusField("f-code");
   }
