@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { T } from "../sx-B4.text";
 import { AfterIcon } from "./icons";
@@ -33,16 +33,37 @@ const sameKey = (buf: ArrayBuffer | null | undefined) => {
 export default function OrderPush({ no, k, on: was }: { no: number; k: string; on: boolean }) {
   const t = useLocalize(T);
   const supported = useSupported();
-  const [on, setOn] = useState(was);
+  const [marked, setOn] = useState(was);
+  // the order is marked, but is THIS browser subscribed? (another device turned it on, or this one lost its permission
+  // or its site data): when it is not, the button offers Turn on, which subscribes it and marks the order again
+  const [here, setHere] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!supported || !was) return;
+    let live = true;
+    (async () => {
+      let ok = false;
+      try {
+        if (Notification.permission === "granted") {
+          const reg = await navigator.serviceWorker.getRegistration("/");
+          const sub = await reg?.pushManager.getSubscription();
+          ok = !!sub && sameKey(sub.options.applicationServerKey);
+        }
+      } catch { /* not readable: counted as not subscribed */ }
+      if (live && !ok) setHere(false);
+    })();
+    return () => { live = false; };
+  }, [supported, was]);
   if (!supported) return null;
+  const on = marked && here;
 
   async function turnOn() {
     setBusy(true); setErr("");
     try {
       const perm = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
-      if (perm !== "granted") { setErr(perm === "denied" ? t.errs.blocked : t.errs.generic); return; }
+      // the prompt closed without an answer is not a failure: the button stays as it was
+      if (perm !== "granted") { if (perm === "denied") setErr(t.errs.blocked); return; }
       const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
       await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
@@ -52,7 +73,7 @@ export default function OrderPush({ no, k, on: was }: { no: number; k: string; o
       const a = await postJson("/api/account/push", { action: "subscribe", endpoint: j.endpoint, keys: j.keys });
       if (!a.ok) { setErr(t.errs[a.error ?? ""] ?? t.errs.generic); return; }
       const r = await postJson("/api/store/order-push", { no, key: k, on: true });
-      if (r.ok) setOn(true); else setErr(t.errs[r.error ?? ""] ?? t.errs.generic);
+      if (r.ok) { setOn(true); setHere(true); } else setErr(t.errs[r.error ?? ""] ?? t.errs.generic);
     } catch {
       setErr(t.errs.generic);
     } finally {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
+import { useDialogFocus } from "@/components/site/use-dialog-focus";
 import { T } from "./Pay.text";
 
 // Paying online on a ticket (2026-11-10): "Pay now" for the rider's unpaid places on a ride paid online (a place
@@ -47,14 +48,14 @@ export function TicketPayCancel({ ids, amount, refundable, refundDays, amountTex
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const box = useRef<HTMLDivElement>(null);
+  // the keyboard stays inside the pop-up and goes back to Cancel after, as the payment page's pop-up does
+  useDialogFocus(box, open);
   useEffect(() => {
     if (!open) return;
-    const from = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("input, button")?.focus());
     // Escape closes this pop-up only: left to the browser it also closed the More pop-up this one stands in
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); setOpen(false); } };
     document.addEventListener("keydown", k);
-    return () => { document.removeEventListener("keydown", k); try { from?.focus(); } catch { /* gone */ } };
+    return () => document.removeEventListener("keydown", k);
   }, [open]);
   async function go() {
     if (busy) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
 import { T } from "./Pay.text";
@@ -22,6 +22,9 @@ export default function WalletTopUp({ min, max, locale }: { min: number; max: nu
   const [amt, setAmt] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const box = useRef<HTMLDivElement>(null);
+  // Add money gives way to this box (it only ever opens by that tap): its first control takes the keyboard
+  useEffect(() => { if (open) box.current?.querySelector<HTMLElement>("button, input")?.focus(); }, [open]);
   const presets = [50, 100, 200].filter((n) => n >= min && n <= max);
   const n = Number(ascii(amt));
   const ok = Number.isInteger(n) && n >= min && n <= max;
@@ -38,7 +41,7 @@ export default function WalletTopUp({ min, max, locale }: { min: number; max: nu
   }
   if (!open) return <button type="button" className="ac-btn ac-btn-line" onClick={() => setOpen(true)}>{t.add}</button>;
   return (
-    <div className="ac-topup">
+    <div ref={box} className="ac-topup">
       <p className="ac-text"><b>{t.title}</b></p>
       <div className="ac-topup-pre">
         {presets.map((p) => <button key={p} type="button" className={`ac-btn${n === p ? "" : " ac-btn-line"}`} aria-pressed={n === p} onClick={() => setAmt(String(p))}><bdi className="tk-amt">{`⁦⃁ ${p}⁩`}</bdi></button>)}

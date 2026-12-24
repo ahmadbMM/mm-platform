@@ -18,7 +18,7 @@ import { T as W, type W4Text } from "./w4.text";
 import { Amt, Ic, NoPhoto } from "./bits";
 import { ApplePayButton, CodeRow, Off } from "./CheckoutBits";
 import { cartAdd, cartRemove, cartReplace, cartSetQty, savedFulfil, saveFulfil, useCart, useHydrated } from "./useCart";
-import { laterPut, laterRemove, useLater } from "./useLists";
+import { laterAdd, laterPut, laterRemove, useLater } from "./useLists";
 import { useApplePay, usePromo } from "./useCode";
 import { T as X, type SxText } from "./sx-B3.text";
 import { SxIcon } from "./sx-b3-icons";
@@ -219,7 +219,7 @@ function Line({ l, cart, t, w, x, sp, locale }: { l: CartLine; cart: CartItem[];
         ) : <span />}
         <span className="sx3-acts">
           {p && (
-            <button type="button" className="sx3-icbtn" onClick={() => { laterPut(l.item); cartRemove(l.item.variant); }} aria-label={x.saveOf(name)} title={w.saveLater}>
+            <button type="button" className="sx3-icbtn" onClick={() => { laterAdd(l.item); cartRemove(l.item.variant); }} aria-label={x.saveOf(name)} title={w.saveLater}>
               <SxIcon name="bookmark" size={20} />
             </button>
           )}

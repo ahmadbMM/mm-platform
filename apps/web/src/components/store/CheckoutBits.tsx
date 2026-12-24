@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { sar } from "@/lib/store-core";
 import { dateLabel } from "@/lib/store-checkout";
 import { Amt, Ic } from "./bits";
@@ -12,6 +12,14 @@ import type { W4Text } from "./w4.text";
 // summary (F67), the gift card to pay with (F57), pills to pick a day and a time (F78), Apple's own Apple Pay button
 // (F83) and one step of checkout that closes into its summary (O12-C).
 
+/** An opener ("Have a code?") that gives way to its field: the field takes the keyboard when the shopper opened it (not
+ *  when the page drew it open). */
+function useOpened(open: boolean, field: RefObject<HTMLInputElement | null>) {
+  const tapped = useRef(false);
+  useEffect(() => { if (open && tapped.current) { tapped.current = false; field.current?.focus(); } }, [open, field]);
+  return () => { tapped.current = true; };
+}
+
 /** A riyal amount taken off, as the summary writes it. */
 export const Off = ({ n }: { n: number }) => <Amt>{`− ${sar(n)}`}</Amt>;
 
@@ -20,6 +28,8 @@ export function CodeRow({ promo, off, t, w }: { promo: Promo; off: number; t: St
   const [open, setOpen] = useState(!!promo.want && !promo.hit);
   const [raw, setRaw] = useState(promo.want ?? "");
   const id = useId();
+  const field = useRef<HTMLInputElement>(null);
+  const tap = useOpened(open, field);
   if (promo.hit) {
     return (
       <p className="bk-sum-row st-co-off">
@@ -29,14 +39,14 @@ export function CodeRow({ promo, off, t, w }: { promo: Promo; off: number; t: St
       </p>
     );
   }
-  if (!open) return <button type="button" className="st-co-more" aria-expanded="false" onClick={() => setOpen(true)}>{w.haveCode}</button>;
+  if (!open) return <button type="button" className="st-co-more" onClick={() => { tap(); setOpen(true); }}>{w.haveCode}</button>;
   const err = promo.err ? w.checks[promo.err] ?? t.errs[promo.err] ?? t.errs.generic : "";
   return (
     // not a form of its own: on checkout it sits inside the order's form, so Enter applies the code instead of placing it
     <div className="bk-field st-field st-co-code">
       <label htmlFor={`${id}-c`}>{w.codeLabel}</label>
       <div className="st-co-withbtn">
-        <input id={`${id}-c`} value={raw} onChange={(e) => setRaw(e.target.value)} dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={24}
+        <input ref={field} id={`${id}-c`} value={raw} onChange={(e) => setRaw(e.target.value)} dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={24}
           aria-invalid={err ? true : undefined} aria-describedby={err ? `${id}-e` : undefined}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); promo.apply(raw); } }} />
         <button type="button" className="bk-btn2" disabled={promo.busy || !raw.trim()} aria-busy={promo.busy} onClick={() => promo.apply(raw)}>{w.applyCode}</button>
@@ -51,6 +61,8 @@ export function CodeRow({ promo, off, t, w }: { promo: Promo; off: number; t: St
 export function GiftCardBox({ gift, taken, intl, t, w }: { gift: GiftCardPay; taken: number; intl: string; t: StoreText; w: W4Text }) {
   const [open, setOpen] = useState(false);
   const [raw, setRaw] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const tap = useOpened(open, field);
   if (gift.card) {
     const until = gift.card.expires ? dateLabel(gift.card.expires, intl) : "";
     return (
@@ -65,13 +77,13 @@ export function GiftCardBox({ gift, taken, intl, t, w }: { gift: GiftCardPay; ta
       </div>
     );
   }
-  if (!open) return <button type="button" className="st-co-more" aria-expanded="false" onClick={() => setOpen(true)}>{w.payGift}</button>;
+  if (!open) return <button type="button" className="st-co-more" onClick={() => { tap(); setOpen(true); }}>{w.payGift}</button>;
   const err = gift.err ? w.checks[gift.err] ?? t.errs[gift.err] ?? t.errs.generic : "";
   return (
     <div className="bk-field st-field st-co-gcf">
       <label htmlFor="st-giftCard">{w.giftCode}</label>
       <div className="st-co-withbtn">
-        <input id="st-giftCard" value={raw} onChange={(e) => setRaw(e.target.value)} dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
+        <input ref={field} id="st-giftCard" value={raw} onChange={(e) => setRaw(e.target.value)} dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
           placeholder="GC-XXXX-XXXX-XXXX" maxLength={20} aria-invalid={err ? true : undefined} aria-describedby={err ? "st-giftCard-e" : undefined}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void gift.use(raw); } }} />
         <button type="button" className="bk-btn2" disabled={gift.busy || !raw.trim()} aria-busy={gift.busy} onClick={() => void gift.use(raw)}>{w.useCard}</button>

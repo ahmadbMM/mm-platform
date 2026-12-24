@@ -116,6 +116,10 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
   .mm-nav { gap: 8px; }
   .mm-nav-end { gap: 0; }
   .mm-lang { display: none; }
+  /* with the Saved heart as well the bar holds five icons and the menu button: 348px on a 320px phone. The bar's sides
+     and the icons close up (40px wide, still 44px tall): 312px in all */
+  .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { padding-inline: 8px; }
+  .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-icon { width: 40px; }
 }
 /* With the ticket icon as well, the Saved heart makes seven 44px icons: 410px of bar, so on a 360-411px phone the menu
    button ran off the screen's edge. While the heart is in the bar the same compact bar starts below 420px. */
@@ -180,6 +184,8 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-foot-totop { width: 52px; height: 52px; border-radius: 14px; background: #fbf9f4; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #0d100d; transition: background .2s ease, color .2s ease; }
 .mm-foot-totop:hover { background: #077a4b; color: #fbf9f4; }
 .mm-foot-trust { display: flex; justify-content: center; align-items: center; gap: 14px 22px; flex-wrap: wrap; max-width: 1440px; margin: 0 auto 22px; padding-bottom: 22px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+/* nothing to show in it (a Marketplace page while no SBC link is set): no ruled band */
+.mm-foot-trust:empty { display: none; }
 .mm-foot-trust span { display: inline-flex; align-items: center; gap: 8px; color: #c3cac4; font-size: 12px; font-weight: 600; }
 /* The Saudi Business Center's badge (X04, L02): its own artwork on a white tile, as the dark footer cannot carry it; then
    the one return sentence (X03), on a line of its own (store build, 2026-11-15). */

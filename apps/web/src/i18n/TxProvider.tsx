@@ -4,6 +4,8 @@
 // layout: useL() is L("English", "العربية") in the page's language.
 import { createContext, useContext, useMemo } from "react";
 import { localize, makeL, type Dict, type L } from "./tx";
+// loaded with every page, for its listener alone: the browser's install prompt fires once, early (lib/install-prompt.ts)
+import "@/lib/install-prompt";
 
 const Ctx = createContext<{ locale: string; dict: Dict | null }>({ locale: "en", dict: null });
 

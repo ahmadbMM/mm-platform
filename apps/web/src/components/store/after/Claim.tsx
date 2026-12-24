@@ -27,8 +27,9 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
   usePhotoRelease(photos);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [sent, setSent] = useState(false);
-  if (sent) return <p className="st-ok" role="status">{t.claimSent}</p>;
+  // the item the claim was sent for: this row says "claim sent" only for its own (another item's row leaves with the refresh)
+  const [sent, setSent] = useState<number | null>(null);
+  if (sent === line) return <p className="st-ok" role="status">{t.claimSent}</p>;
 
   const close = () => { if (!busy) { setOpen(false); setErr(""); } };
   async function send() {
@@ -37,7 +38,7 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
     setBusy(true); setErr("");
     const r = await postJson("/api/store/claim", { no, key: k, item, text, photos: photos.map((p) => p.path) });
     setBusy(false);
-    if (r.ok) { setOpen(false); setSent(true); router.refresh(); return; }
+    if (r.ok) { setOpen(false); setSent(item); setText(""); setPhotos([]); router.refresh(); return; }
     setErr(t.errs[r.error ?? ""] ?? t.errs.generic);
   }
 

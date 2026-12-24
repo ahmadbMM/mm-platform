@@ -121,7 +121,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
         <div className="mm-foot-up"><ToTop label={tx("Back to top", "العودة للأعلى")} /></div>
         {!slim && (
           <div className="mm-foot-trust">
-            {legal.sbc && (
+            {!!legal.sbc && (
               <a className="mm-foot-sbc" href={legal.sbc} target="_blank" rel="noopener noreferrer" aria-label={t.sbc}>
                 <img src="/site/sbc.svg" alt="" width={200} height={39} />
               </a>

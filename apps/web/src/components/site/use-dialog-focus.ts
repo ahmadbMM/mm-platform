@@ -15,6 +15,9 @@ export function useDialogFocus(box: RefObject<HTMLElement | null>, open: boolean
     (first?.current ?? el.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return;
+      // a pop-up opened on top of this one (the country search, drawn on the page's body) keeps its own keyboard
+      const over = document.activeElement?.closest('[aria-modal="true"]');
+      if (over && !el.contains(over) && !over.contains(el)) return;
       const all = Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((x) => x.getClientRects().length > 0);
       if (!all.length) { e.preventDefault(); return; }
       const at = document.activeElement, a = all[0], z = all[all.length - 1];

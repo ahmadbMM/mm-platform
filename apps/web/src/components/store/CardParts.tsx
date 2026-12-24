@@ -25,14 +25,27 @@ export function CardStrip({ photos, alts, href, eager, sizes, prev, next }: {
   photos: string[]; alts: string[]; href: string; eager?: boolean; sizes: string; prev: string; next: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const prevBtn = useRef<HTMLButtonElement>(null);
+  const nextBtn = useRef<HTMLButtonElement>(null);
+  const turn = useRef<"prev" | "next" | null>(null);
   const [at, setAt] = useState(0);
   const n = photos.length;
   const onScroll = () => {
     const el = box.current;
     if (!el || !el.clientWidth) return;
     // a right-to-left strip scrolls to negative offsets
-    setAt(Math.max(0, Math.min(n - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth))));
+    const to = Math.max(0, Math.min(n - 1, Math.round(Math.abs(el.scrollLeft) / el.clientWidth)));
+    // the arrow that holds the keyboard is about to be hidden (the strip's end): the other arrow takes the focus
+    const f = document.activeElement;
+    if (to >= n - 1 && f === nextBtn.current) turn.current = "prev";
+    else if (to === 0 && f === prevBtn.current) turn.current = "next";
+    setAt(to);
   };
+  useEffect(() => {
+    const t = turn.current;
+    turn.current = null;
+    if (t) (t === "prev" ? prevBtn : nextBtn).current?.focus({ preventScroll: true });
+  }, [at]);
   const go = (i: number) => {
     const el = box.current;
     if (!el) return;
@@ -52,10 +65,10 @@ export function CardStrip({ photos, alts, href, eager, sizes, prev, next }: {
       </div>
       {n > 1 && (
         <>
-          <button type="button" className="st-strip-arrow is-prev" aria-label={prev} hidden={at === 0} onClick={() => go(at - 1)}>
+          <button ref={prevBtn} type="button" className="st-strip-arrow is-prev" aria-label={prev} hidden={at === 0} onClick={() => go(at - 1)}>
             <StIcon name="prev" size={16} flip />
           </button>
-          <button type="button" className="st-strip-arrow is-next" aria-label={next} hidden={at >= n - 1} onClick={() => go(at + 1)}>
+          <button ref={nextBtn} type="button" className="st-strip-arrow is-next" aria-label={next} hidden={at >= n - 1} onClick={() => go(at + 1)}>
             <StIcon name="next" size={16} flip />
           </button>
           <span className="st-strip-dots" aria-hidden="true">

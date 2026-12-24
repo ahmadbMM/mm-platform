@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { CartItem } from "@/lib/cart";
+import { MAX_QTY, type CartItem } from "@/lib/cart";
 import {
   GIFT_KEYS_KEY, giftKeyFirst, giftKeyOf, LATER_KEY, MAX_RECENT, MAX_SAVED, parseGiftKeys, parseLater, parseSlugs, RECENT_KEY, SAVED_KEY, slugFirst,
   slugToggle, type GiftKey,
@@ -70,6 +70,20 @@ export const recentAdd = (slug: string) => {
 export function laterPut(item: CartItem) {
   const was = read("later") as CartItem[];
   write("later", parseLater([item, ...was.filter((l) => l.variant !== item.variant.toLowerCase())]));
+}
+/** Puts a cart line aside on top of what is already kept for that variant: the two quantities together (a line's most at
+ *  most), where laterPut replaces. */
+export function laterAdd(item: CartItem) {
+  const v = item.variant.toLowerCase();
+  const had = (read("later") as CartItem[]).find((l) => l.variant === v)?.qty ?? 0;
+  laterPut({ variant: item.variant, qty: Math.min(MAX_QTY, had + item.qty) });
+}
+/** Keeps of the saved products only those in `slugs` (the Saved page: a product no longer on the shelf leaves the list,
+ *  so the header's count is the page's). */
+export function savedKeep(slugs: readonly string[]) {
+  const was = read("saved") as string[];
+  const next = was.filter((s) => slugs.includes(s));
+  if (next.length !== was.length) write("saved", next);
 }
 export const laterRemove = (variant: string) => write("later", (read("later") as CartItem[]).filter((l) => l.variant !== variant.toLowerCase()));
 

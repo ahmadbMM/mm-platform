@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CartItem } from "@/lib/cart";
 import { CODE_KEY, giftCodeOf, giftCodeOk, promoCodeOf, promoCodeOk } from "@/lib/store-checkout";
 
@@ -96,13 +96,17 @@ export function useGiftCard(): GiftCardPay {
   const [card, setCard] = useState<GiftCardPay["card"]>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const asking = useRef(false);
   return {
     card, err, busy,
     use: async (raw) => {
+      if (asking.current) return; // Enter again while the card is being checked: asked once
       const c = giftCodeOf(raw);
       if (!giftCodeOk(c)) { setErr("gift"); return; }
+      asking.current = true;
       setBusy(true); setErr("");
       const b = await post("/api/store/gift-card", { code: c });
+      asking.current = false;
       setBusy(false);
       if (b.ok && typeof b.balance === "number" && b.balance > 0) setCard({ code: b.code ?? c, balance: b.balance, expires: b.expires ?? null });
       else setErr(b.error ?? "gift");

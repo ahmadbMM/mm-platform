@@ -172,6 +172,13 @@ var MMCountrySearch = (function () {
     });
     box.addEventListener("click", function (e) { var b = e.target.closest(".cpk-opt"); if (b) { var r = st.shown[+b.getAttribute("data-i")]; if (r) pick(r); } });
     back.addEventListener("click", function (e) { if (e.target === back || e.target.closest(".cpk-x")) close(true); });
+    // Tab stays in the pop-up: between the search box and Close (the list is walked with the arrows).
+    back.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var x = back.querySelector(".cpk-x");
+      e.preventDefault(); e.stopPropagation();
+      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
+    });
     setTimeout(function () { if (cur === st) q.focus({ preventScroll: true }); }, 0);
   }
   function close(refocus) {

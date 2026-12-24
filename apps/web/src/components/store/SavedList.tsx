@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Link } from "@/i18n/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
 import { MAX_SAVED } from "@/lib/store-lists";
@@ -8,7 +9,7 @@ import type { ListProps } from "./list-data";
 import ProductCard from "./ProductCard";
 import { T } from "./Store.text";
 import { useHydrated } from "./useCart";
-import { useSaved } from "./useLists";
+import { savedKeep, useSaved } from "./useLists";
 import { T as W } from "./w2.text";
 import { T as SPM } from "./spm.text";
 import { T as R2 } from "./r2.text";
@@ -27,6 +28,11 @@ export default function SavedList({ locale, products, licence, today, whens, add
   const own = useSaved();
   const slugs = shared ?? own;
   const ready = useHydrated();
+  // a saved product that left the shelf (unpublished, renamed) leaves this browser's list, so the header's heart counts
+  // what this page lists; never while the shelf came back empty (a failed read must not wipe the list)
+  useEffect(() => {
+    if (ready && shared == null && products.length && own.length) savedKeep(products.map((p) => p.slug));
+  }, [ready, shared, products, own]);
   if (!ready) return <div className="st-cart-wait" />;
   const list = bySlugs(products, slugs, MAX_SAVED);
   const blocks = inBlocks(list, isWideCard);

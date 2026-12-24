@@ -178,7 +178,9 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
   const money = checkoutMoney({ lines, settings, way, licence, code: promo.hit?.discount, gift: giftLines ? 0 : gift.card?.balance, wallet: wallet && account ? balance : 0 });
   const giftValue = lines.filter((l) => l.product?.kind === "gift_card").reduce((n, l) => n + l.total, 0);
   const short = minOrderLeft(minOrder, money.subtotal);
-  const blocked = lines.some((l) => l.issue) || short > 0;
+  // no way to hand this cart over (pickup switched off and nothing delivers it): never sent as a Pickup the database refuses
+  const noWay = !digital && options.length === 0;
+  const blocked = lines.some((l) => l.issue) || short > 0 || noWay;
   const steps = stepsFor(way);
   const slotsOn = way === "jeddah" && slots ? slots : null;
   // the build of 2026-11-18 (B3): handed over at a session (N15: small things, the account's own seated booking), the
@@ -197,7 +199,10 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
   // the Riyadh clock (this form is drawn in the browser only): today's delivery windows already started are not offered
   // (bug hunt 2026-11-18)
   const now = riyadhClock(new Date());
-  const problems = [...checkoutProblems({ way, contact: draft.contact, address: draft.address, slot: draft.slot, slots, today, districts, now }), ...sxProblems(xd, sx.settings.company)];
+  // the day the delivery days count from: the page's own, or the clock's once midnight passed while it stood open (the
+  // database counts from its today)
+  const day = now.slice(0, 10) > today ? now.slice(0, 10) : today;
+  const problems = [...(noWay ? ["fulfil"] : []), ...checkoutProblems({ way, contact: draft.contact, address: draft.address, slot: draft.slot, slots, today: day, districts, now }), ...sxProblems(xd, sx.settings.company)];
   const [view, setView] = useState<{ open: StepId; seen: StepId[] }>(() => {
     // a way nobody picked yet (not on the cart, not here before) is asked for, even though one is ticked to start with
     const fix = firstOpen(steps, problems);
@@ -318,6 +323,7 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
     setMsg("");
     setLineErr({});
     if (short > 0 && !lines.some((l) => l.issue)) return fail(sp.minLeft(sar(short)));
+    if (noWay && !lines.some((l) => l.issue)) { setView((v) => ({ ...v, open: "delivery" })); return fail(t.errs.fulfil); }
     if (blocked) return fail(t.fixCart);
     if (problems.length) {
       if (problems.includes("district_unserved") && unservedSwitch()) return fail(w.unserved(draft.address.district.trim(), wayName("pickup")));
@@ -377,9 +383,9 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
     setBusy(false);
   }
 
-  const days = slotsOn ? slotDays(slotsOn, today, now) : [];
+  const days = slotsOn ? slotDays(slotsOn, day, now) : [];
   // before a day is picked, the first day's windows (Ramadan's evening ones in Ramadan, N36), not every window there is
-  const times = slotsOn ? slotTimes(slotsOn, draft.slot?.day && days.includes(draft.slot.day) ? draft.slot.day : days[0] ?? today, draft.slot?.day && days.includes(draft.slot.day) ? now : null) : [];
+  const times = slotsOn ? slotTimes(slotsOn, draft.slot?.day && days.includes(draft.slot.day) ? draft.slot.day : days[0] ?? day, draft.slot?.day && days.includes(draft.slot.day) ? now : null) : [];
   const slotText = (s: { day: string; time: string } | null) => {
     const tm = s && slotsOn?.times.find((x) => x.id === s.time);
     return s && tm && days.includes(s.day) ? `${dayLabel(s.day, intl)} · ${timeLabel(tm, intl)}` : "";
@@ -569,7 +575,7 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
           <p className="bk-sum-row"><span>{t.subtotal}</span><Amt>{sar(money.subtotal)}</Amt></p>
           {money.setOff > 0 && <p className="bk-sum-row st-co-off"><span>{w.setLine}</span><Off n={money.setOff} /></p>}
           {licence && !digital && <CodeRow promo={promo} off={money.codeOff} t={t} w={w} />}
-          {!digital && <p className="bk-sum-row"><span>{wayName(way)}</span>{(money.fee ?? 0) === 0 ? <span>{t.free}</span> : <Amt>{sar(money.fee ?? 0)}</Amt>}</p>}
+          {!digital && !noWay && <p className="bk-sum-row"><span>{wayName(way)}</span>{(money.fee ?? 0) === 0 ? <span>{t.free}</span> : <Amt>{sar(money.fee ?? 0)}</Amt>}</p>}
           <p className="bk-sum-tot sep"><span>{t.total}</span><Amt>{sar(money.total)}</Amt></p>
           <p className="st-vatline">{t.vatOf(sar(vatIn(Math.max(0, money.total - giftValue))))}</p>
           {money.gift > 0 && <p className="bk-sum-row"><span>{w.giftLine}</span><Off n={money.gift} /></p>}

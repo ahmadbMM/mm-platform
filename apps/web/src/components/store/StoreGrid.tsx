@@ -35,10 +35,20 @@ import type { AddedCtx } from "./list-data";
 // phone); the cards' green Add opens the Added pop-up (`added`).
 //   The Store's own search (B09-A: the Marketplace's "Also N results in the Store" opens /store?q=<words>): the list keeps
 // the products whose name, brand or tags start with every word, said as one removable chip above the list (`query`).
-export default function StoreGrid({ locale, products: all, start, licence, today, whens, groups = BASE_GROUPS, dflt = "featured", added, query = "" }: {
+type GridProps = {
   locale: string; products: StoreProduct[]; start: { sort: StoreSort; filters: ListFilters }; licence: boolean; today: string; whens: CardWhens;
   groups?: readonly FilterKey[]; dflt?: StoreSort; added?: AddedCtx; query?: string;
-}) {
+};
+
+/** The list starts again from the address whenever the address gives it another search, order or filters: a link inside
+ *  the site to the same page (/store?q=helmet, then "All" or the header's Store) keeps this component mounted, and it
+ *  kept the old search and filters under a clean address. Its own changes only rewrite the address (replaceState), which
+ *  hands it no new start, so picking a filter never starts it again. */
+export default function StoreGrid(props: GridProps) {
+  return <Grid key={`${props.query ?? ""}|${props.start.sort}|${JSON.stringify(props.start.filters)}`} {...props} />;
+}
+
+function Grid({ locale, products: all, start, licence, today, whens, groups = BASE_GROUPS, dflt = "featured", added, query = "" }: GridProps) {
   const [q, setQ] = useState(query.trim().slice(0, 80));
   const products = useMemo(() => { const words = searchWords(q); return words.length ? all.filter((p) => productMatches(p, words)) : all; }, [all, q]);
   const dropQ = () => {

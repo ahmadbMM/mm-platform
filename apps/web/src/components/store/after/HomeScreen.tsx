@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
+import { installPrompt, installPromptSub, installPromptUsed } from "@/lib/install-prompt";
 import { T as STORE } from "../Store.text";
 import { T } from "../sx-B4.text";
 import Modal from "../Modal";
@@ -10,18 +11,10 @@ import "../sx-B4.css";
 
 // Add to Home Screen (N05), a step in the page's flow (the order's page, My Account), never a banner: on a phone that is
 // not already running the site from its Home Screen. Chrome and Samsung Internet hand over their own install prompt
-// (beforeinstallprompt, kept from the moment this file loads, since it fires once and early) and the button opens it;
+// (beforeinstallprompt, kept by lib/install-prompt.ts from the first page on, since it fires once and early) and the button opens it;
 // Safari has none, so the button opens a centred pop-up with its two steps. On a computer it is not drawn. The site's
 // manifest is app/manifest.ts. An iPhone shows web notifications only for a site added to the Home Screen (N04).
-type Prompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
-let held: Prompt | null = null;
-const subs = new Set<() => void>();
-if (typeof window !== "undefined") {
-  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); held = e as Prompt; subs.forEach((f) => f()); });
-  window.addEventListener("appinstalled", () => { held = null; subs.forEach((f) => f()); });
-}
-const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
-const useHeld = () => useSyncExternalStore(sub, () => held, () => null);
+const useHeld = () => useSyncExternalStore(installPromptSub, installPrompt, () => null);
 const never = () => () => {};
 type Kind = "ios" | "phone" | null;
 // a phone or a tablet, not already standalone; an iPad says it is a Mac, so it is told apart by its touch screen
@@ -47,7 +40,7 @@ export default function HomeScreen({ className = "" }: { className?: string }) {
   async function go() {
     if (prompt) {
       try { await prompt.prompt(); const c = await prompt.userChoice; if (c.outcome === "accepted") setGone(true); } catch { /* the browser said no */ }
-      held = null; subs.forEach((f) => f());
+      installPromptUsed();
       return;
     }
     setSteps(true);
