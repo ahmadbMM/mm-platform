@@ -198,11 +198,13 @@ export function marketQuery(p: Pick<StoreProduct, "brand" | "name_en" | "kind">)
 }
 
 /** The Marketplace's answer as the line says it: how many listings (24 or more when it has another page) and the lowest
- *  price among them; null when none (the line is not drawn). */
+ *  price among them; null when none (the line is not drawn). Only listings that can be bought: the answer also holds
+ *  reserved ones (market_browse), which neither count nor set the price (full review 2026-12-24). */
 export function marketSummary(data: unknown): { n: number; more: boolean; from: number } | null {
   const o = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
   const items = Array.isArray(o?.items) ? (o.items as unknown[]) : [];
-  const prices = items.map((x) => (x && typeof x === "object" ? Number((x as Record<string, unknown>).price) : NaN)).filter((n) => Number.isFinite(n) && n > 0);
+  const live = (x: unknown): x is Record<string, unknown> => !!x && typeof x === "object" && (typeof (x as Record<string, unknown>).status !== "string" || (x as Record<string, unknown>).status === "live");
+  const prices = items.map((x) => (live(x) ? Number(x.price) : NaN)).filter((n) => Number.isFinite(n) && n > 0);
   if (!prices.length) return null;
   return { n: prices.length, more: typeof o?.next === "string" && !!o.next, from: Math.min(...prices) };
 }

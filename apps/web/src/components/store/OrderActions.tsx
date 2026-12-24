@@ -31,7 +31,7 @@ export function PrintButton() {
 
 export function PutBack({ items }: { items: CartItem[] }) {
   const t = useLocalize(T);
-  // null until pressed, then how many lines did not fit in the cart
+  // null until pressed, then how many lines did not go back whole into the cart
   const [dropped, setDropped] = useState<number | null>(null);
   if (dropped !== null) {
     return dropped > 0

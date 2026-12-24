@@ -40,13 +40,11 @@ export async function shrinkPhoto(file: File, max = 1600, quality = 0.82): Promi
 }
 
 /** Sends one shrunk photo into the order's folder (/api/store/claim-photo); the path it was stored at, or an error code. */
-export async function uploadPhoto(no: number, key: string, file: File): Promise<{ path: string; blob: Blob } | { error: string }> {
-  const blob = await shrinkPhoto(file);
-  if (!blob) return { error: "photos" };
+export async function uploadPhoto(no: number, key: string, blob: Blob): Promise<{ path: string } | { error: string }> {
   try {
     const r = await fetch(`/api/store/claim-photo?no=${no}&k=${key}`, { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob });
     const b = (await r.json().catch(() => ({}))) as { ok?: boolean; path?: string; error?: string };
-    return b.ok && b.path ? { path: b.path, blob } : { error: b.error || "photos" };
+    return b.ok && b.path ? { path: b.path } : { error: b.error || "photos" };
   } catch {
     return { error: "network" };
   }

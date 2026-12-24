@@ -31,7 +31,11 @@ export default function SlotChange({ no, k, current }: { no: number; k: string; 
   async function start() {
     setOpen(true); setErr(""); setDays(null); setDay(current.day); setTime(current.time);
     const r = await postJson<{ days?: Day[] }>("/api/store/slot", { action: "options", no, key: k, lang: document.documentElement.lang || "en" });
-    if (r.ok && Array.isArray(r.days)) setDays(r.days);
+    if (r.ok && Array.isArray(r.days)) {
+      setDays(r.days);
+      // the order's own time is no longer offered: nothing is picked, so no choice stands that no chip shows
+      if (!r.days.find((d) => d.day === current.day)?.times.some((x) => x.time === current.time)) setTime("");
+    }
     else { setDays([]); setErr(t.errs[r.error ?? ""] ?? t.errs.generic); }
   }
   async function save() {
@@ -45,6 +49,7 @@ export default function SlotChange({ no, k, current }: { no: number; k: string; 
   }
   const close = () => { if (!busy) setOpen(false); };
   const picked = days?.find((d) => d.day === day) ?? null;
+  const same = day === current.day && time === current.time; // nothing to save: Save waits for another time
 
   return (
     <>
@@ -80,7 +85,7 @@ export default function SlotChange({ no, k, current }: { no: number; k: string; 
               )}
             {err && <p className="bk-err" role="alert">{err}</p>}
             {!!days?.length && (
-              <button type="button" className="bk-btn wide" onClick={save} disabled={busy || !day || !time}>
+              <button type="button" className="bk-btn wide" onClick={save} disabled={busy || !day || !time || same}>
                 {busy ? <><span className="bk-spin" aria-hidden="true" />{t.working}</> : t.saveTime}
               </button>
             )}

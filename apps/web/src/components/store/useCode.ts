@@ -41,6 +41,12 @@ const wantNow = () => (codeCache === undefined ? (codeCache = readCode()) : code
 const wantSet = (c: string | null) => { codeCache = c; keepCode(c); codeSubs.forEach((l) => l()); };
 const wantSub = (l: () => void) => { codeSubs.add(l); return () => { codeSubs.delete(l); }; };
 
+// What the database answered for a code and these lines, kept for five minutes and shared by the cart and checkout:
+// checkout opening on the cart just checked, or a quantity stepped back to what it was, is not asked again. The asking
+// is metered per visitor (store_promo_check: 20 in 10 minutes), and every question spent one (full review 2026-12-24).
+const KNOWN_MS = 5 * 60 * 1000, RETRY_MS = 10000;
+const known = new Map<string, { code: string; discount: number; at: number }>();
+
 /** A promo code for these lines (F67): checked when it is applied and again a moment after the lines change. Off (always
  *  empty) without the licence, and for gift cards alone (a code takes nothing off them: the database refuses it, and a
  *  code kept from the cart would refuse the order). */
@@ -53,34 +59,53 @@ export function usePromo(items: CartItem[], on: boolean): Promo {
   // one more each time Apply is pressed: the same code applied again after a refusal is asked again (the code asked for
   // and the lines are unchanged then, so nothing else starts the check, and it stayed "being checked" for good)
   const [round, setRound] = useState(0);
+  const id = `${want ?? ""}\n${key}`;
+  const kept = want ? known.get(id) : undefined;
+  // a "busy" or "no connection" answer is asked once more by itself, a moment later: the code may be good
+  const retried = useRef("");
   useEffect(() => {
     if (!want) return;
+    const k = known.get(id);
+    if (k && Date.now() - k.at < KNOWN_MS) return;
     const ac = new AbortController();
+    let again = 0;
     const lines = (JSON.parse(key) as [string, number][]).map(([variant, qty]) => ({ variant, qty }));
     const h = window.setTimeout(() => {
       void post("/api/store/promo", { code: want, items: lines }, ac.signal).then((b) => {
         if (b.error === "aborted") return;
-        if (b.ok && typeof b.discount === "number") { setHit({ code: b.code ?? want, discount: b.discount, for: key }); setFail(null); return; }
+        if (b.ok && typeof b.discount === "number") {
+          known.set(id, { code: b.code ?? want, discount: b.discount, at: Date.now() });
+          setHit({ code: b.code ?? want, discount: b.discount, for: key }); setFail(null);
+          return;
+        }
+        known.delete(id);
         setHit(null);
         setFail({ error: b.error ?? "generic", for: key, code: want });
-        if (FINAL.has(b.error ?? "")) wantSet(null);
+        if (FINAL.has(b.error ?? "")) { known.clear(); wantSet(null); }
+        else if ((b.error === "busy" || b.error === "network") && retried.current !== id) {
+          retried.current = id;
+          again = window.setTimeout(() => setRound((r) => r + 1), RETRY_MS);
+        }
       });
     }, 350);
-    return () => { ac.abort(); window.clearTimeout(h); };
-  }, [want, key, round]);
-  const err = on && fail && (fail.for === key || FINAL.has(fail.error)) ? fail.error : "";
-  const taken = on && hit && hit.code === want ? hit : null;
+    return () => { ac.abort(); window.clearTimeout(h); window.clearTimeout(again); };
+  }, [want, key, id, round]);
+  const now = kept ? { code: kept.code, discount: kept.discount, for: key } : hit;
+  const err = on && !kept && fail && (fail.for === key || FINAL.has(fail.error)) ? fail.error : "";
+  const taken = on && now && now.code === want ? now : null;
   return {
     hit: taken ? { code: taken.code, discount: taken.discount } : null,
     want,
     err,
-    busy: !!want && !err && (!hit || hit.for !== key || hit.code !== want),
+    busy: !!want && !err && (!now || now.for !== key || now.code !== want),
     apply: (raw) => {
       const c = promoCodeOf(raw);
       if (!promoCodeOk(c)) { setFail({ error: "promo", for: key, code: c }); return; }
+      // Apply always asks: what was kept for this code goes
+      known.clear(); retried.current = "";
       setFail(null); setHit(null); wantSet(c); setRound((r) => r + 1);
     },
-    remove: () => { wantSet(null); setHit(null); setFail(null); },
+    remove: () => { known.clear(); wantSet(null); setHit(null); setFail(null); },
   };
 }
 

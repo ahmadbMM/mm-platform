@@ -8,12 +8,13 @@ import { returnBody, wholeCodes, type ReturnLine, type ReturnPick } from "@/lib/
 import { RETURN_REASONS, type IssuedGiftCard, type ReturnReason } from "@/lib/store-order";
 import { T as STORE } from "./Store.text";
 import { T as W5 } from "./w5.text";
+import { T as B4 } from "./sx-B4.text";
 import { Ic, NoPhoto } from "./bits";
 import { StIcon } from "./icons";
 import Modal from "./Modal";
 import { CopyNo } from "./OrderActions";
 import { giftKeyFor } from "./useLists";
-import PhotoPick, { usePhotoRelease, type Picked } from "./after/PhotoPick";
+import PhotoPick, { storePhotos, usePhotoRelease, type Picked } from "./after/PhotoPick";
 
 // An order's page, the parts that need the browser (the store build, chain w5): a return or an exchange asked for in a
 // centred pop-up (F93; staff approve it in the staff page and the refund goes the existing way), a verified buyer's
@@ -35,6 +36,7 @@ async function post(url: string, body: unknown): Promise<{ ok?: boolean; error?:
 export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: string; lines: ReturnLine[]; ret: boolean; exchange: boolean }) {
   const t = useLocalize(STORE);
   const w = useLocalize(W5);
+  const b4 = useLocalize(B4);
   const router = useRouter();
   const kinds = [ret ? "return" : null, exchange ? "exchange" : null].filter((x): x is "return" | "exchange" => !!x);
   const fresh = (): ReturnPick => ({ kind: kinds.length === 1 ? kinds[0] : null, items: lines.length === 1 ? { [lines[0].id]: 1 } : {}, reason: null, note: "" });
@@ -53,7 +55,11 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
   async function send() {
     if (!body || busy) return;
     setBusy(true); setErr("");
-    const r = await post("/api/store/return", photos.length ? { ...body, photos: photos.map((p) => p.path) } : body);
+    // the photos are stored now, not as they were picked
+    const up = await storePhotos(no, k, photos);
+    setPhotos(up.photos);
+    if (up.error) { setBusy(false); setErr(b4.errs[up.error] ?? b4.errs.photos); return; }
+    const r = await post("/api/store/return", up.photos.length ? { ...body, photos: up.photos.map((p) => p.path) } : body);
     setBusy(false);
     if (r.ok) { setOpen(false); setSent(r.photos === false ? "nophotos" : "ok"); router.refresh(); return; }
     setErr(w.errs[r.error ?? ""] ?? w.errs.generic);
@@ -114,7 +120,7 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
               <label htmlFor="st-ret-note">{t.noteLabel}<span className="bk-hint"> {t.optional}</span></label>
               <textarea id="st-ret-note" value={pick.note} maxLength={300} onChange={(e) => setPick((p) => ({ ...p, note: e.target.value }))} />
             </div>
-            <PhotoPick no={no} k={k} photos={photos} onChange={setPhotos} id="st-ret-ph" />
+            <PhotoPick photos={photos} onChange={setPhotos} id="st-ret-ph" />
             {err && <p className="bk-err" role="alert">{err}</p>}
             <button type="button" className="bk-btn wide" onClick={send} disabled={!body || busy}>
               {busy ? <><span className="bk-spin" aria-hidden="true" />{w.sending}</> : w.sendRequest}

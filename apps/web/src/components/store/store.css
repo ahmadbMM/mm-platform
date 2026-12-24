@@ -322,12 +322,14 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 
 /* An order's page printed or saved as a PDF: the order and its invoice, nothing of the site around them. */
 @media print {
-  .mm-nav, .mm-nav-sheet, .mm-foot, .mm-preview-bar, .mm-skip, .st-ord-acts, .st-join, .st-copy, .st-alert .bk-btn { display: none !important; }
-  .mm-site main { padding-top: 0 !important; }
-  .mm-site, .st { background: #fff !important; }
+  /* the site's own parts only on a page that holds the store (.st): this sheet stays loaded after a visit, and a page
+     printed later must not lose its header, links or spacing to it (full review 2026-12-24) */
+  html:has(.st) :is(.mm-nav, .mm-nav-sheet, .mm-foot, .mm-preview-bar, .mm-skip), .st-ord-acts, .st-join, .st-copy, .st-alert .bk-btn { display: none !important; }
+  html:has(.st) .mm-site main { padding-top: 0 !important; }
+  html:has(.st) .mm-site, .st { background: #fff !important; }
   .st { padding: 0 !important; max-width: none; }
   .st-invoice, .st-ord-way, .st-info, .st-alert { border-color: #999 !important; break-inside: avoid; }
-  a { color: inherit !important; text-decoration: none !important; }
+  .st a { color: inherit !important; text-decoration: none !important; }
 }
 
 /* ── w2, the store's lists (store build 2026-11-15): category tiles and pages (O01-E, F01, F02), the card's photo
@@ -559,6 +561,9 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 @media (min-width: 1200px) {
   .st-top { grid-template-columns: minmax(0, 1fr) minmax(250px, .46fr) 320px; grid-template-areas: "gal info buy"; grid-template-rows: auto; gap: 28px; }
   .st-top > .st-pdp-buy { position: sticky; top: 76px; }
+  /* a pop-up opened inside the sticky column (the handover's) is lifted with it over the site's fixed header (z 60), as
+     the gallery is for its viewer */
+  .st-top > .st-pdp-buy:has(.bk-backdrop) { z-index: 10001; }
   .st-top .st-pdp-info h1 { font-size: clamp(28px, 2.3vw, 34px); }
 }
 
@@ -579,8 +584,9 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 .st-gal-arrow:disabled { visibility: hidden; }
 .st-gal-zoom { position: absolute; top: 14px; inset-inline-end: 46px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, .9); color: #4a4843; display: inline-flex; align-items: center; justify-content: center; pointer-events: none; box-shadow: 0 0 0 1px rgba(26, 25, 25, .06); }
 .st-gal:not(.many) .st-gal-zoom { inset-inline-end: 14px; }
-.st-gal-dots { display: flex; justify-content: center; gap: 2px; }
-.st-gal-dots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+/* each dot's tap area is 40 x 44px (narrower only when a long row of photos would not fit); the dot drawn stays small */
+.st-gal-dots { display: flex; justify-content: center; gap: 0; margin-block-start: -8px; }
+.st-gal-dots button { flex: 0 1 40px; min-width: 24px; height: 44px; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .st-gal-dots i { width: 6px; height: 6px; border-radius: 999px; background: rgba(26, 25, 25, .22); transition: width .3s var(--st-ease), background-color .2s ease; }
 .st-gal-dots button[aria-current="true"] i { width: 18px; background: #1a1919; }
 @media (min-width: 768px) {
@@ -674,7 +680,7 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 .st-extra-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .st-extra-name { flex: 1; min-width: 0; font-weight: 600; line-height: 1.3; }
 .st-extras label .tk-amt { font-weight: 700; white-space: nowrap; }
-.st-extras select { grid-column: 2; justify-self: start; min-height: 40px; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--st-ctl); border-radius: var(--st-r-ctl); background: #fff; color: #1a1919; font: inherit; font-size: 14px; }
+.st-extras select { grid-column: 2; justify-self: start; min-height: 40px; margin-bottom: 6px; padding: 0 10px; border: 1px solid var(--st-ctl); border-radius: var(--st-r-ctl); background: #fff; color: #1a1919; font: inherit; font-size: 16px; } /* 16px: an iPhone zooms the page on a smaller field */
 /* the size guide (F21, F22) */
 .st-guide { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 14px; }
 .st-guide th, .st-guide td { padding: 10px 12px; text-align: start; border-bottom: 1px solid rgba(26, 25, 25, .1); }
@@ -698,9 +704,10 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .st-buy
 .st-total { margin: 0; }
 .st-total { padding-bottom: 4px; }
 .st-total .tk-amt { font-size: 22px; letter-spacing: -.3px; }
-/* the quantity and Add on one row; under 360px Add takes its own row under the quantity (P06) */
+/* the quantity and Add on one row, in the 320px column of a wide screen too (278px inside: 126 + 10 + 130); on a phone
+   under 340px Add takes its own row under the quantity (P06) */
 .st-buybox .st-cta { flex-wrap: wrap; }
-.st-buybox .st-cta .bk-btn { min-height: 52px; flex: 1 1 150px; padding: 0 14px; white-space: nowrap; font-size: 15.5px; }
+.st-buybox .st-cta .bk-btn { min-height: 52px; flex: 1 1 130px; padding: 0 14px; white-space: nowrap; font-size: 15.5px; }
 .st-buybox .st-qty { flex: none; }
 .st-buybox .st-qty button { width: 44px; height: 44px; }
 .st-add.is-added { background: #055c39; }

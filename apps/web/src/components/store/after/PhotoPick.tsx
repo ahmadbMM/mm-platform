@@ -5,12 +5,28 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { PHOTO_MAX } from "@/lib/sx-B4";
 import { T } from "../sx-B4.text";
 import { AfterIcon } from "./icons";
-import { uploadPhoto } from "./net";
+import { shrinkPhoto, uploadPhoto } from "./net";
 
 // Photos for a warranty claim or a return (N08): "Take photo" opens the camera at once (accept="image/*" capture, on a
-// phone), "Choose photo" the library; each is shrunk on the phone and stored in the order's folder as soon as it is
-// picked, and shows as a small square with a Remove button. Up to three. The paths go up to the form.
-export type Picked = { path: string; url: string };
+// phone), "Choose photo" the library; each is shrunk on the phone and shows as a small square with a Remove button. Up
+// to three. A photo is stored in the order's folder only when the form is sent (storePhotos), so one that is removed,
+// or a form closed unsent, leaves nothing in the store's files and uses none of the order's uploads for the day (full
+// review 2026-12-24: each was stored as soon as it was picked and nothing took it away). `path` is "" until stored.
+export type Picked = { path: string; url: string; blob?: Blob };
+
+/** Stores the photos not stored yet, in order, as the form is sent: the photos with their paths (a photo stored stays
+ *  so when a later one fails, and is not sent twice on the next try), and the error code of the one that failed. */
+export async function storePhotos(no: number, k: string, photos: Picked[]): Promise<{ photos: Picked[]; error?: string }> {
+  const out = [...photos];
+  for (let i = 0; i < out.length; i++) {
+    const p = out[i];
+    if (p.path || !p.blob) continue;
+    const r = await uploadPhoto(no, k, p.blob);
+    if (!("path" in r)) return { photos: out.filter((x, j) => j >= i || x.path), error: r.error };
+    out[i] = { path: r.path, url: p.url };
+  }
+  return { photos: out.filter((x) => x.path) };
+}
 
 /** The previews are the browser's own copies: the form that holds the photos lets go of them when it goes (not the
  *  picker, which a pop-up closes while the form keeps its photos for the next time it opens). */
@@ -20,7 +36,7 @@ export function usePhotoRelease(photos: Picked[]) {
   useEffect(() => () => { for (const p of live.current) URL.revokeObjectURL(p.url); }, []);
 }
 
-export default function PhotoPick({ no, k, photos, onChange, id }: { no: number; k: string; photos: Picked[]; onChange: (p: Picked[]) => void; id: string }) {
+export default function PhotoPick({ photos, onChange, id }: { photos: Picked[]; onChange: (p: Picked[]) => void; id: string }) {
   const t = useLocalize(T);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -34,9 +50,9 @@ export default function PhotoPick({ no, k, photos, onChange, id }: { no: number;
     setBusy(true); setErr("");
     const added: Picked[] = [];
     for (const f of files) {
-      const r = await uploadPhoto(no, k, f);
-      if ("path" in r) added.push({ path: r.path, url: URL.createObjectURL(r.blob) });
-      else { setErr(t.errs[r.error] ?? t.errs.photos); break; }
+      const blob = await shrinkPhoto(f);
+      if (blob) added.push({ path: "", url: URL.createObjectURL(blob), blob });
+      else { setErr(t.errs.photos); break; }
     }
     setBusy(false);
     if (added.length) onChange([...live.current, ...added].slice(0, PHOTO_MAX));
@@ -53,7 +69,7 @@ export default function PhotoPick({ no, k, photos, onChange, id }: { no: number;
       {photos.length > 0 && (
         <ul className="sxb-thumbs">
           {photos.map((p, i) => (
-            <li key={p.path}>
+            <li key={p.url}>
               <img src={p.url} alt={t.photoN(i + 1)} />
               <button type="button" className="sxb-thumb-x" onClick={() => remove(i)} aria-label={`${t.removePhoto} ${i + 1}`} disabled={busy}><AfterIcon name="close" size={16} /></button>
             </li>

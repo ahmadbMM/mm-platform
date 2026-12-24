@@ -187,6 +187,9 @@ describe("the Marketplace line (B05-C)", () => {
     expect(marketSummary({ items: [{ price: 3100 }, { price: 2900 }], next: null })).toEqual({ n: 2, more: false, from: 2900 });
     expect(marketSummary({ items: [{ price: 3100 }], next: "123.4" })).toEqual({ n: 1, more: true, from: 3100 });
     expect(marketSummary({ items: [] })).toBeNull();
+    // a reserved listing cannot be bought: not counted, and its price is not the "from"
+    expect(marketSummary({ items: [{ price: 2900, status: "reserved" }, { price: 3400, status: "live" }], next: null })).toEqual({ n: 1, more: false, from: 3400 });
+    expect(marketSummary({ items: [{ price: 2900, status: "reserved" }] })).toBeNull();
     expect(marketSummary(null)).toBeNull();
   });
   it("is drawn only while the Marketplace is on", () => {

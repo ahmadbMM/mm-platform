@@ -15,7 +15,7 @@ import { AfterIcon } from "./icons";
 // /api/google-wallet?ready, as the booking ticket's button asks). The official badge is drawn once its file is in
 // public/site/wallet (WALLET_ART), never redrawn; until then the button is the words beside a drawn wallet.
 const never = () => () => {};
-const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "") ? "apple" : "other"), () => null);
+const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "other"), () => null);
 let gReady: Promise<boolean> | null = null;
 const askGoogle = () => (gReady ??= fetch("/api/google-wallet?ready", { cache: "no-store" }).then((r) => r.ok, () => { gReady = null; return false; }));
 

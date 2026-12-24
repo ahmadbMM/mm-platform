@@ -11,7 +11,7 @@ import { NoPhoto } from "../bits";
 import Modal from "../Modal";
 import { AfterIcon } from "./icons";
 import { postJson } from "./net";
-import PhotoPick, { usePhotoRelease, type Picked } from "./PhotoPick";
+import PhotoPick, { storePhotos, usePhotoRelease, type Picked } from "./PhotoPick";
 
 // Start a warranty claim from an order line (N31): a centred pop-up with the item, what is wrong (10-600 characters) and
 // up to three photos (N08), sent to the staff queue (store_after_claim). The order's page then lists the claim and
@@ -36,7 +36,11 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
     if (busy) return;
     if (!claimText(text)) return setErr(t.errs.text); // said after the tap (R4), never as a line under the field
     setBusy(true); setErr("");
-    const r = await postJson("/api/store/claim", { no, key: k, item, text, photos: photos.map((p) => p.path) });
+    // the photos are stored now, not as they were picked
+    const up = await storePhotos(no, k, photos);
+    setPhotos(up.photos);
+    if (up.error) { setBusy(false); setErr(t.errs[up.error] ?? t.errs.photos); return; }
+    const r = await postJson("/api/store/claim", { no, key: k, item, text, photos: up.photos.map((p) => p.path) });
     setBusy(false);
     if (r.ok) { setOpen(false); setSent(item); setText(""); setPhotos([]); router.refresh(); return; }
     setErr(t.errs[r.error ?? ""] ?? t.errs.generic);
@@ -69,7 +73,7 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
               <label htmlFor="sxb-claim-text">{t.claimWhat}</label>
               <textarea id="sxb-claim-text" value={text} maxLength={CLAIM_MAX} rows={4} onChange={(e) => setText(e.target.value)} />
             </div>
-            <PhotoPick no={no} k={k} photos={photos} onChange={setPhotos} id="sxb-claim-ph" />
+            <PhotoPick photos={photos} onChange={setPhotos} id="sxb-claim-ph" />
             {err && <p className="bk-err" role="alert">{err}</p>}
             <button type="button" className="bk-btn wide" onClick={send} disabled={busy}>
               {busy ? <><span className="bk-spin" aria-hidden="true" />{t.working}</> : t.sendClaim}

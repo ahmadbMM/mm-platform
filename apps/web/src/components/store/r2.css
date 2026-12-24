@@ -95,5 +95,5 @@
 .st-r2-bikes-after .st-ic { color: #077a4b; }
 /* a card holding the open pop-up neither lifts nor clips: a transform would make it the pop-up's frame instead of the
    screen (the pop-up stays centred on the screen) */
-.st-card:has(.bk-backdrop) { transform: none !important; overflow: visible; contain: none; }
-.st-card:has(.bk-backdrop) .st-card-img img { transform: none !important; }
+.st-card:has(.bk-backdrop) { transform: none !important; transition: none; overflow: visible; contain: none; } /* at once: a lift easing back would frame the pop-up meanwhile */
+.st-card:has(.bk-backdrop) .st-card-img img { transform: none !important; transition: none; }

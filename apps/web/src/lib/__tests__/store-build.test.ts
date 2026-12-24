@@ -154,6 +154,10 @@ describe("the rules on top of them", () => {
     const b = cartProducts(STORE).find((p) => p.slug === "da54")!;
     expect(b.images).toEqual(linePhotos(P("da54")));
     expect(b.images).toContain(IMG[1]); // the red one
+    // nothing of the product's own page, and a photo's notes only for a photo kept
+    expect([b.box, b.faq, b.sizes, b.key_specs, b.compare_with, b.fit]).toEqual([[], [], [], [], [], null]);
+    expect(Object.keys(b.image_meta).every((src) => b.images.includes(src))).toBe(true);
+    expect(b.variants).toEqual(P("da54").variants);
   });
 
   it("puts the rider's height in a size and finds the size for a height", () => {

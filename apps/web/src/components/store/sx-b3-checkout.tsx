@@ -17,10 +17,13 @@ export async function CheckoutView({ s, locale, acct, buy, quote = null }: {
   s: StoreState; locale: string; acct: Account | null; buy: CartItem[]; quote?: SxCheckout["quote"];
 }) {
   // the wallet (rentals 20261102210000): no switch while it cannot be read
-  const wallet = acct ? await rpcServer<unknown>("customer_wallet", { p_id: acct.id, p_token: acct.token }).then((r) => (r.status === 200 ? walletOf(r.data) : null)) : null;
+  // the build of 2026-11-18 (B3): a company, the map pin, the handover slot, a booked session, still learning, a quote.
+  // Neither read waits for the other (full review 2026-12-24).
+  const [wallet, sx] = await Promise.all([
+    acct ? rpcServer<unknown>("customer_wallet", { p_id: acct.id, p_token: acct.token }).then((r) => (r.status === 200 ? walletOf(r.data) : null)) : null,
+    sxCheckout(s, locale, acct, { lines: buy.length ? buy.length : null, quote }),
+  ]);
   const S = (v: unknown) => (typeof v === "string" ? v : "");
-  // the build of 2026-11-18 (B3): a company, the map pin, the handover slot, a booked session, still learning, a quote
-  const sx = await sxCheckout(s, locale, acct, { lines: buy.length ? buy.length : null, quote });
   return (
     <CheckoutForm
       locale={locale}
