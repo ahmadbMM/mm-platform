@@ -1,6 +1,7 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { cookieValue } from "@/lib/live";
 import { ENTRY_ID, WALLET_ORIGIN, relayStatus } from "@/lib/rating";
+import { withinLimit } from "@/lib/rate-limit";
 
 // POST /api/google-wallet {bookingId, groupIds?}: the booking app makes the Google Wallet pass
 // (its own /api/google-wallet, which reads the booking through the token-checked my_bookings and
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let bookingId = "", groupIds: string[] = [], lang = "";
   try {
     const b = (await req.json()) as { bookingId?: unknown; groupIds?: unknown; lang?: unknown };

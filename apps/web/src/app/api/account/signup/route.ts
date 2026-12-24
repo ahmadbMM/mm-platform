@@ -45,7 +45,14 @@ export async function POST(req: Request) {
   if (byPhone.data === true) return json({ ok: false, error: "phone_taken", field: "phone" }, 409);
 
   const id = newCustomerId();
-  const made = await rpcServer<{ session_token?: unknown }[]>("customer_signup", forVisitor(req, { p_id: id, ...v.args }), 10000);
+  let made = await rpcServer<{ id?: unknown; session_token?: unknown }[]>("customer_signup", forVisitor(req, { p_id: id, ...v.args }), 10000);
+  // No answer (or a server error) is not "not made": the database may have made the account and the answer been lost,
+  // and the next try then read "this email already has an account" with nobody signed in and no contacts stored. One
+  // sign-in with what was just typed tells: the account under the id made here is this one, and the steps below go on.
+  if (down(made.status)) {
+    const back = await rpcServer<{ id?: unknown; session_token?: unknown }[]>("customer_login", forVisitor(req, { p_identifier: v.args.p_email, p_pwd: v.args.p_pwd }));
+    if (Array.isArray(back.data) && back.data[0]?.id === id && typeof back.data[0].session_token === "string") made = back;
+  }
   if (made.status < 200 || made.status >= 300) {
     const no = signupRefusal(made, v.args.p_pwd);
     let status = down(made.status) ? 502 : 400;

@@ -3,6 +3,7 @@ import { rpcServer } from "@/lib/account";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { isRsgKind, rsgRow, rsgText } from "@/lib/ride-suggestions";
+import { withinLimit } from "@/lib/rate-limit";
 
 // POST /api/account/suggestions {kind, body}: a member sends a suggestion from Suggest a ride on /club
 // (components/club/SuggestRide.tsx; the booking app's _rsgSend, 2026-11-18) through ride_suggest with the account cookie's
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await req.json(); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};

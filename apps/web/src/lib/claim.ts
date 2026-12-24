@@ -24,7 +24,7 @@ export const claimToken = (v: unknown): string | null => {
  */
 export type ClaimState = "load" | "ask" | "done" | "late" | "full" | "no" | "gone" | "net";
 
-export type ClaimSession = { id?: string; date?: string; time?: string; title?: string | null; ride_kind?: string | null; event_kind?: string | null; location?: string | null };
+export type ClaimSession = { id?: string; date?: string; time?: string; title?: string | null; title_ar?: string | null; ride_kind?: string | null; event_kind?: string | null; location?: string | null };
 export type ClaimGet = { ok: boolean; reason?: string; status?: string; expires_at?: string; now?: string; session?: ClaimSession | null };
 
 /** The card's state from customer_claim_get's answer (_wlcOpen); null is a read that did not come back. */

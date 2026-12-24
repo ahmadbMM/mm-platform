@@ -3,6 +3,7 @@ import { rpcCall } from "@/lib/booking-server";
 import { riderIdOk, savedRidersOf } from "@/lib/booking-xp";
 import { cookieValue } from "@/lib/live";
 import { savedRidersOn } from "@/lib/xp/riders-on";
+import { withinLimit } from "@/lib/rate-limit";
 
 // The riders an account keeps (the owner's pick XK03-B, 2026-12-01: "booking = ticking who is coming"), for the booking
 // steps' Riders step: GET lists them (customer_riders_list: a name, a height and a usual bike type each, never a frame
@@ -26,6 +27,7 @@ export async function DELETE(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false }, 403);
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: false }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false }, 429);
   let id: unknown = null;
   try { id = ((await req.json()) as { id?: unknown })?.id; } catch { /* no body */ }
   if (!riderIdOk(id)) return json({ ok: false }, 400);

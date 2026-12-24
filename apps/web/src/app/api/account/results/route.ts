@@ -37,6 +37,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const s = sessionOf(req);
   if (!s) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await req.json(); } catch { /* empty body */ }
   const id = seenId(body);

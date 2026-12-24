@@ -258,6 +258,34 @@ describe("api/account/signup", () => {
     res = await post(BODY);
     expect([res.status, await res.json(), res.headers.getSetCookie()]).toEqual([502, { ok: false, error: "connection" }, []]);
   });
+  // Full review 2026-12-24: the account made while its answer was lost; the next try read "email taken", signed out.
+  it("signs in to the account it just made when customer_signup's answer is lost, and goes on", async () => {
+    let made = "";
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      const fn = String(url).split("/rpc/")[1];
+      const a = JSON.parse(String(init?.body ?? "{}"));
+      if (fn === "customer_exists") return json(false);
+      if (fn === "customer_signup") { made = a.p_id; return json({ message: "timeout" }, 504); }
+      if (fn === "customer_login") return json([{ id: made, session_token: TOK }]);
+      return json(true);
+    });
+    vi.stubGlobal("fetch", f);
+    const res = await post(BODY);
+    expect([res.status, await res.json()]).toEqual([200, { ok: true, name: "Sara Al Harbi" }]);
+    const c = calls(f as unknown as ReturnType<typeof db>);
+    expect(c.map(([fn]) => fn)).toEqual(["customer_exists", "customer_exists", "customer_signup", "customer_login", "customer_consents", "customer_set_emergency", "customer_set_emergency2"]);
+    expect(c[3][1]).toEqual({ p_identifier: "sara@example.com", p_pwd: "ride the corniche" });
+    expect(res.headers.getSetCookie()[0]).toBe(`mm_acct=${made}~${TOK}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`);
+    // another account's session (the email was someone's all along) is never taken for the one made here
+    f.mockImplementation(async (url: string) => {
+      const fn = String(url).split("/rpc/")[1];
+      if (fn === "customer_exists") return json(false);
+      if (fn === "customer_signup") return json({ message: "timeout" }, 504);
+      return json([{ id: "someoneelse", session_token: TOK }]);
+    });
+    const no = await post(BODY);
+    expect([no.status, no.headers.getSetCookie()]).toEqual([502, []]);
+  });
   it("keeps the account made and signed in when a contact does not save, and saves no second one then", async () => {
     const f = db({ em: json({ message: "BAD_INPUT", details: "em_phone" }, 400) });
     const res = await post(BODY);

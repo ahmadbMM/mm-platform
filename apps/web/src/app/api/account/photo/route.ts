@@ -1,5 +1,5 @@
 import { rpcServer } from "@/lib/account";
-import { json, unreachable, writeSession } from "@/lib/account-route";
+import { json, unreachable, meteredSession } from "@/lib/account-route";
 import { PHOTO_MAX_BYTES, imageKind, photoBase } from "@/lib/account-profile";
 
 // The account's photo, as the booking app's My Account keeps it. POST: the image the page made
@@ -11,7 +11,7 @@ import { PHOTO_MAX_BYTES, imageKind, photoBase } from "@/lib/account-profile";
 const TYPES = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" } as const;
 
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const { id, token } = w.session;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const r = await rpcServer<boolean>("customer_set_photo", { p_id: w.session.id, p_token: w.session.token, p_photo: null });
   if (unreachable(r)) return json({ ok: false, error: "generic" }, 502);

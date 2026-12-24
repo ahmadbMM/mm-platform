@@ -11,6 +11,7 @@ import { routeItems } from "@/lib/route-names";
 import { asLocale } from "@/lib/content";
 import { riyadhClock } from "@/lib/workshop-days";
 import { shirtClean, shirtRefused } from "@/lib/shirt";
+import { withinLimit } from "@/lib/rate-limit";
 
 // POST /api/booking: a rider books a ride on the website (the owner, 2026-10-03: full booking on
 // the website; the user, 2026-11-19: "make sure all customers can do everything they want in the booking app to do it on
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await req.json(); } catch { /* empty body */ }
   const input = readInput(body);

@@ -1,5 +1,6 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "./account-core";
 import { cookieValue } from "./live";
+import { withinLimit } from "./rate-limit";
 
 // What every My Account write route (app/api/account/*) does first: only this site's own pages may
 // call it, and the account is the one in the HttpOnly cookie - never an id or token the browser
@@ -14,6 +15,15 @@ export function writeSession(req: Request): { session: Session } | { refuse: Res
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return { refuse: json({ ok: false, error: "signin" }, 401) };
   return { session: s };
+}
+
+/** writeSession, then the account's own allowance of requests a minute (lib/rate-limit.ts, "account-check": thirty, as
+ *  its sibling routes count theirs): past it the answer is 429 "busy" and nothing is read or written. */
+export async function meteredSession(req: Request): Promise<{ session: Session } | { refuse: Response }> {
+  const w = writeSession(req);
+  if ("refuse" in w) return w;
+  if (!(await withinLimit(req, "account-check", undefined, w.session.id))) return { refuse: json({ ok: false, error: "busy" }, 429) };
+  return w;
 }
 
 /** A JSON body as an object, or {} when there is none (a malformed body is no answer). */

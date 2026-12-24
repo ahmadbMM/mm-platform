@@ -1,12 +1,12 @@
 import { rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 
 // POST /api/account/deletion {request: true | false}: ask for the account to be deleted, or withdraw
 // the request (customer_deletion_request; Personal Data Protection Law, Art. 4). Staff act on it
 // within 30 days, after checking for live bookings or money owed. The answer is the day it was
 // asked for, or null once withdrawn.
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const b = await bodyOf(req);
   if (b.request !== true && b.request !== false) return json({ ok: false, error: "invalid" }, 400);

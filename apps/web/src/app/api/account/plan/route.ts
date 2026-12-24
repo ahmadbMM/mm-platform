@@ -2,6 +2,7 @@ import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
+import { withinLimit } from "@/lib/rate-limit";
 
 // POST /api/account/plan {date: "YYYY-MM-DD", on: boolean}: a member ticks or unticks one of this month's Saturdays in
 // Plan my Saturdays on /club (components/club/PlanSaturdays.tsx; the booking app's _planTick, new features F10), through
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
+  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await req.json(); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};

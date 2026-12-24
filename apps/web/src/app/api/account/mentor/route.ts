@@ -1,6 +1,6 @@
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { mentorCall, mentorFeedOf } from "@/lib/mentorship";
@@ -37,7 +37,7 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const call = mentorCall(await bodyOf(req));
   if (!call) return json({ ok: false, error: "refused" }, 400);

@@ -1,11 +1,11 @@
 import { forVisitor, rpcServer } from "@/lib/account";
-import { bodyOf, json, unreachable, writeSession } from "@/lib/account-route";
+import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 
 // POST /api/account/whatsapp {same, phone}: the account's WhatsApp number, as the booking app's Contact page saves it
 // (saveWhatsapp, customer_set_whatsapp of rentals 20261007223000): the mobile itself (same: true), or another number
 // (same: false, phone "+9665..."). The database checks the number again (wa_* refusals) and meters the change.
 export async function POST(req: Request) {
-  const w = writeSession(req);
+  const w = await meteredSession(req);
   if ("refuse" in w) return w.refuse;
   const b = await bodyOf(req);
   if (typeof b.same !== "boolean") return json({ ok: false, error: "invalid" }, 400);

@@ -158,7 +158,7 @@ export function profileProblem(code: string | undefined, w: AccWords): string {
     case "workplace": return w.errWorkplace;
     case "phone_taken": return w.errPhoneTaken;
     case "email_taken": return w.errEmailTaken;
-    case "rate": return w.errBusy;
+    case "rate": case "busy": return w.errBusy;
     case "heard": case "gender": case "type": case "country": case "city": case "nationality": return w.errPick;
     default: return w.errConn;
   }

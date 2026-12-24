@@ -74,6 +74,15 @@ describe("the way to the portal", () => {
     expect(f).not.toHaveBeenCalled();
     expect((await GET(req(signedIn))).headers.get("location")).toBe("https://volunteer.micromobility.sa/");
   });
+  // Full review 2026-12-24: a link on another site made a sign-in code for whoever followed it.
+  it("makes no code for a visit that came from another site", async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify("e".repeat(48)), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    const from = (site: string) => new Request("https://micromobility.sa/api/account/volunteer-portal", { headers: { cookie: signedIn, "sec-fetch-site": site } });
+    expect((await GET(from("cross-site"))).headers.get("location")).toBe("https://volunteer.micromobility.sa/");
+    expect(f).not.toHaveBeenCalled();
+    expect((await GET(from("same-origin"))).headers.get("location")).toBe(`https://volunteer.micromobility.sa/?signin=${"e".repeat(48)}`);
+  });
   // A code is made in the database of the site that serves the request: staging's means nothing to the live portal.
   it("on staging, hands over to the portal it is given, and to the live one only without a code", async () => {
     const code = "d".repeat(48);
