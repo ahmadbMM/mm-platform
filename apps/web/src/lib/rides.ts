@@ -498,14 +498,15 @@ function revealOf(r: Row): Pick<RideSession, "revealAt"> {
 /** The bikes out of service a row says (sessions.out_bikes, {type: count}; the booking app's _n6rOut/_n6rOutN): the
  *  whole positive counts summed, anything else none. Only when the read asked for it (SESSION_COLS_OUT). */
 /** Each bike type's own places in a session's settings (the booking app's _n6rTypePlaces): a count, or a count per size
- *  summed. A fleet picked bike by bike (_bikes) is not counted here (the database still caps it). */
+ *  summed. A plain 0 staff typed is 0 places: the type waits (the user, 2026-12-22); sizes adding up to none say nothing.
+ *  A fleet picked bike by bike (_bikes) is not counted here (the database still caps it). */
 export function typePlacesOf(slots: unknown): Record<string, number> | null {
   const sl = slotsOf(slots);
   if (Array.isArray(sl._bikes)) return null;
   const out: Record<string, number> = {};
   for (const ty of ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Gravel"]) {
     const v = sl[ty];
-    const n = typeof v === "number" ? v : v && typeof v === "object" ? Object.values(v as Record<string, unknown>).reduce<number>((a, x) => a + (Number(x) || 0), 0) : null;
+    const n = typeof v === "number" ? v : v && typeof v === "object" ? Object.values(v as Record<string, unknown>).reduce<number>((a, x) => a + (Number(x) || 0), 0) || null : null;
     if (n != null && Number.isFinite(n)) out[ty] = n;
   }
   return Object.keys(out).length ? out : null;
@@ -884,13 +885,12 @@ export async function typeCounts(fetchImpl: typeof fetch, url: string, key: stri
     return null;
   }
 }
-/** The places left of each type the session counts, never below none. A type given no place with no bike out is not
- *  counted (the database lets it pass). */
+/** The places left of each type the session counts, never below none. A type given 0 places has none left: it waits
+ *  (the user, 2026-12-22; the database's 20261222234000). */
 export function typeLeftOf(s: TypeCaps, c: TypeCounts): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [ty, p] of Object.entries(s.typePlaces ?? {})) {
     const o = s.outBy?.[ty] ?? 0;
-    if (p <= 0 && o <= 0) continue;
     out[ty] = Math.max(0, p - o - (c.by[ty]?.n ?? 0));
   }
   return out;
@@ -900,7 +900,7 @@ export function waitingByType(s: TypeCaps, c: TypeCounts): number {
   let sum = 0;
   for (const [ty, p] of Object.entries(s.typePlaces ?? {})) {
     const o = s.outBy?.[ty] ?? 0, b = c.by[ty];
-    if (!b?.w || (p <= 0 && o <= 0)) continue;
+    if (!b?.w) continue;
     sum += Math.min(b.w, Math.max(0, b.n - Math.max(0, p - o)));
   }
   return sum;

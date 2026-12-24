@@ -17,6 +17,7 @@ describe("each type's own places", () => {
     expect(typePlacesOf('{"_time":"20:00-22:00","Road":10,"Hybrid":{"S":3,"M":4}}')).toEqual({ Road: 10, Hybrid: 7 });
     expect(typePlacesOf({ _bikes: ["b1"], Road: 10 })).toBeNull();
     expect(typePlacesOf('{"_time":"20:00-22:00"}')).toBeNull();
+    expect(typePlacesOf('{"Road":0,"Hybrid":{"S":0}}')).toEqual({ Road: 0 }); // a typed 0 is 0; sizes adding up to none say nothing
     const s = toSession({ id: "2099-01-01", session_date: "2099-01-01", status: "open", bike_slots: '{"Road":10}', out_bikes: '{"Road":2}', event_kind: "regular", capacity: 40 })!;
     expect(s).toMatchObject({ typePlaces: { Road: 10 }, outBy: { Road: 2 } });
     // a ride staff approve counts no type
@@ -25,7 +26,7 @@ describe("each type's own places", () => {
   const rows = (...l: [string, string, number][]) => new Response(JSON.stringify(l.flatMap(([ty, st, n]) => Array.from({ length: n }, () => ({ type_preference: ty, status: st })))), { status: 200 });
   it("are left less the bookings, the waitlist and the bikes out, read in one request", async () => {
     const f = vi.fn<(url: string) => Promise<Response>>(async () => rows(["Road", "waiting", 6], ["Road", "waitlist", 3], ["Hybrid", "active", 1], ["Own", "waiting", 4]));
-    expect(await typesLeft({ id: "s1", typePlaces: { Road: 10, Hybrid: 5, Kids: 0 }, outBy: { Road: 2 } }, f as unknown as typeof fetch)).toEqual({ Road: 0, Hybrid: 4 });
+    expect(await typesLeft({ id: "s1", typePlaces: { Road: 10, Hybrid: 5, Kids: 0 }, outBy: { Road: 2 } }, f as unknown as typeof fetch)).toEqual({ Road: 0, Hybrid: 4, Kids: 0 }); // 0 places: the type waits (2026-12-22)
     expect(f).toHaveBeenCalledTimes(1);
     expect(String(f.mock.calls[0][0])).toContain("status=not.in.(cancelled,removed,noshow)");
     // a session staff marked full, or a count not read: nothing said here (the database still decides)
