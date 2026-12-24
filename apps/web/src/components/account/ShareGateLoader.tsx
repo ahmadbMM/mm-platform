@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import ClubGateLoader from "./ClubGateLoader";
-import ShareGate, { type PendingShare, type ShareDone } from "./ShareGate";
+import type { PendingShare, ShareDone } from "./ShareGate";
 import { SHARE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // A Run for Her runner's agreement to share their details with Sela and JYC on every page (the owner,
@@ -16,6 +17,8 @@ import { SHARE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // run waiting puts up the pop-up the runner cannot skip. Once it is agreed, the next run (or nothing)
 // is asked for at once. The two quiet minutes are the signed-in account's: every sign-in and sign-out
 // forgets them (./quiet.ts).
+// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
+const ShareGate = dynamic<PendingShare & { onDone: (r: ShareDone) => void }>(() => import("./ShareGate").catch(() => import("./ShareGate")).catch(() => ({ default: () => null })), { ssr: false });
 const KEY = SHARE_QUIET;
 const QUIET_MS = 2 * 60_000;
 // For this page load: the runs agreed to (never asked again, even if the database did not stamp

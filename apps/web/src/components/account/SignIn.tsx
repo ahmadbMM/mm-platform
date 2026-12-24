@@ -2,7 +2,7 @@
 
 import "./signup.css";
 import "./emergency.css";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { SIGNUP_PATH, herePath, idDialShown, safeNext, signinIdentifier, withNext } from "@/lib/signup";
 import { T } from "./SignIn.text";
@@ -13,7 +13,7 @@ import ForgotPanel from "./ForgotPanel";
 import PasswordBox from "./PasswordBox";
 import { enterNext } from "./enter-next";
 import { forgetQuiet } from "./quiet";
-import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
+import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 
 // Sign in with a Micromobility account: email or mobile, and the password. The page reloads
 // signed in; the session stays in an HttpOnly cookie this script never sees. A password staff
@@ -56,9 +56,7 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
   const w = signupWords(useTxLocale());
   const pid = useId();
   const [forgot, setForgot] = useState(false);
-  const [check, setCheck] = useState("");
   const [again, setAgain] = useState(0); // a new Turnstile check after a failed try
-  const onToken = useCallback((tok: string) => setCheck(tok), []);
   const [identifier, setIdentifier] = useState("");
   const [cc, setCc] = useState("+966");
   const [password, setPassword] = useState("");
@@ -68,15 +66,19 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
   const [held, setHeld] = useState(false); // signed in with a temporary password: choose one first
   const idBox = useRef<HTMLInputElement>(null);
   const pwdBox = useRef<HTMLInputElement>(null);
+  const formBox = useRef<HTMLFormElement>(null);
+  // the check's token; a submit made before it came waits for it and goes by itself (Turnstile.tsx useCheckToken)
+  const ck = useCheckToken(formBox, () => setErr(t.errors.check));
   useEffect(() => { if (autoFocus) idBox.current?.focus({ preventScroll: true }); }, [autoFocus]);
   const dial = idDialShown(identifier);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || ck.held()) return;
     setErr(""); setFieldErr(null);
     if (!identifier.trim()) { setFieldErr({ at: "id", msg: t.errors.missingId }); idBox.current?.focus(); return; }
     if (!password) { setFieldErr({ at: "pwd", msg: t.errors.missingPwd }); pwdBox.current?.focus(); return; }
-    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); return setErr(t.errors.check); } // a check that never loaded is fetched again
+    const check = ck.token();
+    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
       const r = await fetch("/api/account", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ identifier: signinIdentifier(identifier, cc), password, check }) });
@@ -84,26 +86,26 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
       if (b.ok) { onSignedIn(); return; }
       if (b.error === "must_change") {
         setPassword("");
-        setCheck(""); // the check went with this try; the form draws a new one when it is back
+        ck.clear(); // the check went with this try; the form draws a new one when it is back
         setHeld(true);
         setBusy(false);
         return;
       }
       setErr(t.errors[b.error || ""] || t.errors.generic);
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
       setErr(t.errors.generic);
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }
     setBusy(false);
   }
   if (held) return <ChangePassword onDone={onSignedIn} onBack={() => setHeld(false)} />;
   // (the check is drawn again with the form, so the one it had goes)
-  if (forgot) return <ForgotPanel onBack={() => { setCheck(""); setForgot(false); }} />;
+  if (forgot) return <ForgotPanel onBack={() => { ck.clear(); setForgot(false); }} />;
   const bad = (at: "id" | "pwd") => (fieldErr?.at === at ? { "aria-invalid": true as const, "aria-describedby": `${pid}${at}-err` } : {});
   const under = (at: "id" | "pwd") => (fieldErr?.at === at ? <p className="su-ferr" id={`${pid}${at}-err`} role="alert">{fieldErr.msg}</p> : null);
   return (
-    <form className="ac-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
+    <form ref={formBox} className="ac-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
       {head}
       <div className="su-field">
         <label htmlFor={`${pid}id`}>{t.id}</label>
@@ -124,9 +126,9 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
           autoComplete="current-password" dir="ltr" maxLength={200} required aria-required="true" enterKeyHint="go" {...bad("pwd")} />
         {under("pwd")}
       </div>
-      <Turnstile locale={locale} onToken={onToken} resetKey={again} />
+      <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
       {err && <p className="ac-err" role="alert">{err}</p>}
-      <button type="submit" className="ac-go" disabled={busy}>{busy ? t.busy : t.go}</button>
+      <button type="submit" className="ac-go" disabled={busy || ck.waiting}>{busy || ck.waiting ? t.busy : t.go}</button>
     </form>
   );
 }

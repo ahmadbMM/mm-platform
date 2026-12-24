@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import RatingGate from "./RatingGate";
+import dynamic from "next/dynamic";
+import type { RatingGateProps } from "./RatingGate";
 import FixGateLoader from "./FixGateLoader";
 import { RATE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 import type { RatingForm as Form, RatingPart } from "@/lib/rating";
@@ -31,6 +32,8 @@ type Pending = {
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
   careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null;
 };
+// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
+const RatingGate = dynamic<RatingGateProps>(() => import("./RatingGate").catch(() => import("./RatingGate")).catch(() => ({ default: () => null })), { ssr: false });
 const KEY = RATE_QUIET;
 const QUIET_MS = 10 * 60_000;
 

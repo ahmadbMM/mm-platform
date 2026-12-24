@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import type { SportOption } from "@/lib/sport";
-import SportGate, { type SportDone } from "./SportGate";
+import type { SportDone } from "./SportGate";
 import WaiverGateLoader from "./WaiverGateLoader";
 import { SPORT_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
@@ -17,6 +18,8 @@ import { SPORT_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // has not answered gets the pop-up they cannot skip. A database that cannot store an answer yet (the function is missing
 // until the migration is applied) holds nobody until the page is loaded again. The ten quiet minutes are the signed-in
 // account's: every sign-in and sign-out forgets them (./quiet.ts).
+// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
+const SportGate = dynamic<{ added: readonly SportOption[]; onDone: (r: SportDone) => void }>(() => import("./SportGate").catch(() => import("./SportGate")).catch(() => ({ default: () => null })), { ssr: false });
 const KEY = SPORT_QUIET;
 const QUIET_MS = 10 * 60_000;
 let off = false;

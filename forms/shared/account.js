@@ -252,5 +252,24 @@ var MMAccount = (function () {
     return { load: load, save: save, clear: clear };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft };
+  // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
+  // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
+  // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
+  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  function enterNext(box) {
+    if (!box || !box.addEventListener) return;
+    box.addEventListener("keydown", function (e) {
+      var el = e.target;
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
+      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
+      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
+      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
+      var next = shown[shown.indexOf(el) + 1];
+      if (!next) return;
+      e.preventDefault();
+      next.focus();
+    });
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
 })();

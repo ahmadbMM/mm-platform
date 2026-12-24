@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import EmergencyGate, { type EmDone } from "./EmergencyGate";
+import dynamic from "next/dynamic";
+import type { EmDone } from "./EmergencyGate";
 import SportGateLoader from "./SportGateLoader";
 import { isAskScreen } from "@/lib/ask";
 import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
@@ -19,12 +20,20 @@ import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // (the function is missing until the migration is applied) holds nobody until the page is loaded
 // again. The ten quiet minutes are the signed-in account's: every sign-in and sign-out forgets them
 // (./quiet.ts).
+// A signed-out answer ends the asking for this page (full review 2026-12-24): the pop-ups after this one are all the
+// signed-in account's, and each used to ask its own route on every page of every visitor only to hear "signed out" ten
+// times over. The next page asks this one route again, and a sign-in loads the page anew.
+// The pop-up's own code, words and styles come only when it must show (next/dynamic, the same in every loader after this
+// one): they were in every page's download for visitors who never sign in. Code that cannot be fetched (offline) shows
+// nothing and holds nobody until the page is loaded again.
+const EmergencyGate = dynamic<{ two: boolean; onDone: (r: EmDone) => void }>(() => import("./EmergencyGate").catch(() => import("./EmergencyGate")).catch(() => ({ default: () => null })), { ssr: false });
 const KEY = EM_QUIET;
 const QUIET_MS = 10 * 60_000;
 let off = false;
 
 type Need = { two: boolean };
-async function check(): Promise<Need | typeof BUSY | null> {
+const OUT = "out" as const; // nobody is signed in: nothing after this pop-up asks either
+async function check(): Promise<Need | typeof BUSY | typeof OUT | null> {
   if (off) return null;
   if (isQuiet(KEY)) return null;
   try {
@@ -37,6 +46,7 @@ async function check(): Promise<Need | typeof BUSY | null> {
       if (b.signedIn && !b.need) sessionStorage.setItem(KEY, String(Date.now() + QUIET_MS));
       else sessionStorage.removeItem(KEY);
     } catch { /* */ }
+    if (b.signedIn === false) return OUT;
     return b.signedIn && b.need ? { two: b.two !== false } : null;
   } catch { return null; } // offline: the next page asks again
 }
@@ -56,6 +66,7 @@ export default function EmergencyGateLoader({ locale }: { locale: string }) {
     check().then((n) => {
       if (!live) return;
       if (n === BUSY) { wait = setTimeout(() => setRetry((k) => k + 1), BUSY_RETRY_MS); return; } // the next pop-ups keep waiting
+      if (n === OUT) { setClear(false); return; }
       if (n) setNeed(n);
       setClear(!n);
     });

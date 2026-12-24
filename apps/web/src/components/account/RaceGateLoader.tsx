@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import RatingGateLoader from "./RatingGateLoader";
-import RaceGate, { type PendingRaceReg, type RaceRegDone } from "./RaceGate";
+import type { PendingRaceReg, RaceRegDone } from "./RaceGate";
 import { RACE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // A DEFE 5KM Run runner's "Have you registered for the race?" on every page (the owner, 2026-10-18; the
@@ -13,6 +14,8 @@ import { RACE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // from the cookie alone; a signed-in "nothing to answer" is kept two minutes in this tab (./quiet.ts), and
 // a place waiting puts up the pop-up the runner cannot skip. Yes, or Done after No, asks for the next
 // place (or nothing) at once; a place passed with Done is not asked again until the page is loaded again.
+// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
+const RaceGate = dynamic<PendingRaceReg & { onDone: (r: RaceRegDone) => void }>(() => import("./RaceGate").catch(() => import("./RaceGate")).catch(() => ({ default: () => null })), { ssr: false });
 const KEY = RACE_QUIET;
 const QUIET_MS = 2 * 60_000;
 const passed = new Set<string>();

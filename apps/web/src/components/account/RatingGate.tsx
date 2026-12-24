@@ -44,7 +44,7 @@ import CareEnd from "@/components/care/CareEnd";
 // pop-up would simply close after the thank-you - the thank-you staying up with the line and Done.
 // `part` (2026-12-15): the Saturday ride alone, or its restaurant alone once its time has come; the restaurant's ends on the
 // thank-you, as the ride's own rating already had the testimonial ask and the last screen.
-type Props = {
+export type RatingGateProps = {
   part?: RatingPart | null;
   entryId: string; name: string; when: string; form: Form; noBike: boolean; restaurant?: string | null; rgLow?: number; run?: boolean; session?: boolean; about?: string;
   careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null; onDone?: () => void;
@@ -77,7 +77,7 @@ function FinProgress({ n, tg, labelledBy, of }: { n: number; tg: number; labelle
   );
 }
 
-export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, onDone }: Props) {
+export default function RatingGate({ part, entryId, name, when, form, noBike, restaurant, rgLow, run, session, about, careLow, askBooked, googleReviewUrl, onDone }: RatingGateProps) {
   const locale = useTxLocale();
   const t = ratingWords(locale), fw = ratingFinWords(locale);
   // a run says run, a session without a bike says session, a ride says ride (lib/rating.ts rideWord)

@@ -30,10 +30,15 @@ export default function ReferralCard({ r, locale }: { r: Referral; locale: strin
 
   async function share() {
     const text = w.msg.replace("{0}", link).replace("{1}", r.code);
-    if (navigator.share) {
-      try { await navigator.share({ text }); return; } catch (e) { if ((e as Error)?.name === "AbortError") return; }
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    const wa = `https://wa.me/?text=${encodeURIComponent(text)}`;
+    if (!navigator.share) { window.open(wa, "_blank", "noopener"); return; }
+    try { await navigator.share({ text }); return; } catch (e) { if ((e as Error)?.name === "AbortError") return; }
+    // after a share sheet that refused, the tap is spent and a browser may block the new window (Safari, in-app
+    // browsers): the link is copied then, or shown, so the tap always does something. (Opened without "noopener" here,
+    // which always answers null; the new window is cut off from this page by hand.)
+    const win = window.open(wa, "_blank");
+    if (win) { try { win.opener = null; } catch { /* already another site's window */ } return; }
+    await copy();
   }
   async function copy() {
     try { await navigator.clipboard.writeText(link); setNote(w.copied); } catch { setNote(link); }

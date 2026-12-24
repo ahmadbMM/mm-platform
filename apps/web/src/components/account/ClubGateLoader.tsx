@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import ClubGate, { type PendingClub, type ClubDone } from "./ClubGate";
+import dynamic from "next/dynamic";
+import type { PendingClub, ClubDone } from "./ClubGate";
 import RaceGateLoader from "./RaceGateLoader";
 import { CLUB_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
@@ -10,6 +11,8 @@ import { CLUB_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // 2026-11-05: "show a forced pop-up for everyone who already registered"; the booking app's _pendingClub), after the agreement
 // to share and before the Defe race question and the rating. It asks as ShareGateLoader does: a signed-in "nothing to answer"
 // is kept for two minutes in this tab (./quiet.ts forgets it at every sign-in and sign-out).
+// The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
+const ClubGate = dynamic<PendingClub & { onDone: (r: ClubDone) => void }>(() => import("./ClubGate").catch(() => import("./ClubGate")).catch(() => ({ default: () => null })), { ssr: false });
 const QUIET_MS = 2 * 60_000;
 // For this page load: the sessions answered (never asked again, even if the database did not record it), and whether the
 // database cannot record an answer yet: then nobody is held until the page is loaded again.

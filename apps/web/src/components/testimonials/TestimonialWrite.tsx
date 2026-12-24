@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/account/rating.css"; // .rr-thanks: it came with the pop-ups while every pop-up was in every page
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import {

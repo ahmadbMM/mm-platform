@@ -1,7 +1,7 @@
 "use client";
 
 import "./signup.css";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
@@ -11,7 +11,7 @@ import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { enterNext } from "./enter-next";
 import PasswordBox from "./PasswordBox";
-import Turnstile, { TURNSTILE_SITE_KEY } from "./Turnstile";
+import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { T as SIGNIN } from "./SignIn.text";
 import { forgetQuiet } from "./quiet";
 import { signupWords, type SignupWords } from "./Signup.words";
@@ -73,9 +73,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   const [shown, setShown] = useState<Shown[]>([]);
   const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
-  const [check, setCheck] = useState("");
   const [again, setAgain] = useState(0);
-  const onToken = useCallback((tok: string) => setCheck(tok), []);
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
@@ -96,6 +94,8 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     target.current = !p ? "" : "which" in p ? `[data-em="${p.which}-${EM_FIELD[p.error]}"]` : p.field ? `[data-su="${p.field}"]` : "[data-su=err]";
     setFocusAt((n) => n + 1);
   };
+  // the check's token; a submit made before it came waits for it and goes by itself (Turnstile.tsx useCheckToken)
+  const ck = useCheckToken(form, () => show([{ error: "check" }]));
   /** An edit clears the problem shown under that box (the booking app's _fieldOk). */
   const edited = (f: SignupField) => setShown((s) => s.filter((x) => x.field !== f));
   const nameBox = (f: "first" | "last", set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,14 +109,15 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || ck.held()) return;
     const f = fields();
     const all = signupProblems(f);
     if (all.length) return show(all);
     const r = signupCheck(f);
     if ("error" in r) return show([r]);
     setShown([]); setEmErr([]);
-    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); return show([{ error: "check" }]); } // a check that never loaded is fetched again
+    const check = ck.token();
+    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
       const res = await fetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
@@ -129,10 +130,10 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       }
       if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
       else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
       show([{ error: "connection" }]);
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // the server may have spent the token before the answer was lost
     }
     setBusy(false);
   }
@@ -205,9 +206,9 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} />
         <span>{w.rideNews}</span>
       </label>
-      <Turnstile locale={locale} onToken={onToken} resetKey={again} />
+      <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
       {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
-      <button type="submit" className="ac-go su-go" disabled={busy}>{w.submit}</button>
+      <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting}>{w.submit}</button>
     </form>
   );
 }

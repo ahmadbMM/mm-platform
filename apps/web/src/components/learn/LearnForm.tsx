@@ -12,6 +12,7 @@ import NoticeLink from "@/components/privacy/NoticeLink";
 import ChangePassword, { type PwdLook } from "@/components/account/ChangePassword";
 import PasswordBox from "@/components/account/PasswordBox";
 import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/account/Turnstile";
+import { enterNext } from "@/components/account/enter-next";
 import EmergencyFields, { type EmLook, type EmProblem } from "@/components/account/EmergencyFields";
 import AnswerList from "@/components/account/AnswerList";
 import { EM_EMPTY, emAbsent, emReadBoth, emRefusal, emState, type EmContact, type EmFields } from "@/lib/emergency";
@@ -624,16 +625,16 @@ export default function LearnForm(p: LearnFormProps) {
 
   if (stage === "signin") {
     return (
-      <form className="ln-card" onSubmit={signIn} noValidate>
+      <form className="ln-card" onSubmit={signIn} onKeyDown={enterNext} noValidate>
         {head}
         <h3 className="ln-step-title" ref={stageTop} tabIndex={-1}>{t.signinTitle}</h3>
         <label className="ln-field">
           <span>{t.identifier}</span>
-          <input className="ln-input" value={si.id} onChange={(e) => { setSi((x) => ({ ...x, id: e.target.value })); setErr(null); }} autoComplete="username" autoCapitalize="off" spellCheck={false} dir="ltr" maxLength={254} {...bad("signin")} />
+          <input className="ln-input" value={si.id} onChange={(e) => { setSi((x) => ({ ...x, id: e.target.value })); setErr(null); }} autoComplete="username" autoCapitalize="off" spellCheck={false} dir="ltr" maxLength={254} enterKeyHint="next" data-enter-go="" {...bad("signin")} />
         </label>
         <label className="ln-field">
           <span>{t.password}</span>
-          <input className="ln-input" type="password" value={si.password} onChange={(e) => { setSi((x) => ({ ...x, password: e.target.value })); setErr(null); }} autoComplete="current-password" dir="ltr" maxLength={72} {...bad("signin")} />
+          <input className="ln-input" type="password" value={si.password} onChange={(e) => { setSi((x) => ({ ...x, password: e.target.value })); setErr(null); }} autoComplete="current-password" dir="ltr" maxLength={72} enterKeyHint="go" {...bad("signin")} />
         </label>
         <Turnstile locale={p.locale} onToken={onToken} resetKey={again} />
         {problem(undefined)}
@@ -656,7 +657,7 @@ export default function LearnForm(p: LearnFormProps) {
 
   if (stage === "signup") {
     return (
-      <form className="ln-card" onSubmit={createAccount} noValidate>
+      <form className="ln-card" onSubmit={createAccount} onKeyDown={enterNext} noValidate>
         {head}
         <h3 className="ln-step-title" ref={stageTop} tabIndex={-1}>{t.createTitle}</h3>
         <p className="ln-hint">{t.createSub}</p>
@@ -664,11 +665,11 @@ export default function LearnForm(p: LearnFormProps) {
         <div className="ln-row">
           <label className="ln-field">
             <span>{t.first}</span>
-            <input className="ln-input" value={a.first} onChange={(e) => setAcc("first", dashless(e.target.value))} autoComplete="given-name" maxLength={60} {...bad("first")} />
+            <input className="ln-input" value={a.first} onChange={(e) => setAcc("first", dashless(e.target.value))} autoComplete="given-name" maxLength={60} enterKeyHint="next" {...bad("first")} />
           </label>
           <label className="ln-field">
             <span>{t.last}</span>
-            <input className="ln-input" value={a.last} onChange={(e) => setAcc("last", dashless(e.target.value))} autoComplete="family-name" maxLength={60} {...bad("last")} />
+            <input className="ln-input" value={a.last} onChange={(e) => setAcc("last", dashless(e.target.value))} autoComplete="family-name" maxLength={60} enterKeyHint="next" {...bad("last")} />
           </label>
         </div>
         <span className="ln-label" id={`${id}ag`}>{t.gender}</span>
@@ -677,20 +678,20 @@ export default function LearnForm(p: LearnFormProps) {
         </div>
         <label className="ln-field">
           <span>{t.email}</span>
-          <input className="ln-input" value={a.email} onChange={(e) => setAcc("email", e.target.value)} type="email" autoComplete="email" dir="ltr" maxLength={254} {...bad("email")} />
+          <input className="ln-input" value={a.email} onChange={(e) => setAcc("email", e.target.value)} type="email" autoComplete="email" dir="ltr" maxLength={254} enterKeyHint="next" {...bad("email")} />
         </label>
         <label className="ln-field">
           <span>{t.phone} {fmt}</span>
-          <input className="ln-input" value={a.phone} onChange={(e) => setAcc("phone", e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} {...bad("phone")} />
+          <input className="ln-input" value={a.phone} onChange={(e) => setAcc("phone", e.target.value)} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} enterKeyHint="next" {...bad("phone")} />
         </label>
         <label className="ln-field">
           <span>{t.password}</span>
-          <PasswordBox className="ln-input" value={a.password} onChange={(e) => setAcc("password", e.target.value)} autoComplete="new-password" dir="ltr" maxLength={72} {...bad("password")} />
+          <PasswordBox className="ln-input" value={a.password} onChange={(e) => setAcc("password", e.target.value)} autoComplete="new-password" dir="ltr" maxLength={72} enterKeyHint="next" {...bad("password")} />
           <small className="ln-hint">{t.pwdHint}</small>
         </label>
         <label className="ln-field">
           <span>{t.height}</span>
-          <input className="ln-input" value={a.height} onChange={(e) => setAcc("height", latinDigits(e.target.value).replace(/\D/g, ""))} inputMode="numeric" maxLength={3} placeholder={range(...ACCOUNT_HEIGHT)} {...bad("acct_height")} />
+          <input className="ln-input" value={a.height} onChange={(e) => setAcc("height", latinDigits(e.target.value).replace(/\D/g, ""))} inputMode="numeric" maxLength={3} placeholder={range(...ACCOUNT_HEIGHT)} enterKeyHint="next" {...bad("acct_height")} />
         </label>
         <div ref={emBox}>
           <EmergencyFields one={em1} two={em2} onChange={onEm} offerTwo problem={emErr} look={EM_LOOK} />

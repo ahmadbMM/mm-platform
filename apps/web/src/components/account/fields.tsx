@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { COUNTRY_CODES, cityFile, dobRange } from "@/lib/account-profile";
+import { cityFile, dobRange } from "@/lib/account-profile";
 import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
 import { intlOf } from "@/i18n/locales";
 import { riyadhToday } from "@/lib/learn";
+import { useTxLocale } from "@/i18n/TxProvider";
+import DialSelect from "./DialSelect";
 
 // The account form's pickers, shared by the details form and the correction request: the birth
 // date as day, month and year (the booking app's dobFieldHtml: the years run from 5 to 100 years
@@ -40,26 +42,45 @@ const cityCache = new Map<string, Promise<[string, string?][] | null>>();
 function loadCities(file: string): Promise<[string, string?][] | null> {
   let p = cityCache.get(file);
   if (!p) {
-    p = fetch(file).then((r) => (r.ok ? r.json() : null)).then((v) => (Array.isArray(v) ? (v as [string, string?][]) : null)).catch(() => null);
-    p.then((v) => { if (!v) cityCache.delete(file); }); // a failed load is tried again next time
+    // a country with no file (404) has no list: an answer, kept; anything else that is not a list is a load that failed
+    p = fetch(file).then((r) => (r.ok ? r.json() : r.status === 404 ? [] : null)).then((v) => (Array.isArray(v) ? (v as [string, string?][]) : null)).catch(() => null);
+    p.then((v) => { if (!v) cityCache.delete(file); }); // a failed load is tried again (useCities)
     cityCache.set(file, p);
   }
   return p;
 }
 
-/** The cities of a country, in the page's language and alphabet; null while they load, [] for a country with no list. */
+/** The waits before a list that did not come is fetched again (then only when the connection comes back). */
+const CITY_RETRY_MS = [2000, 6000, 15000];
+
+/** The cities of a country, in the page's language and alphabet; null while they load, [] for a country with no list.
+ *  A list that did not come (the connection, a bad answer) is not "no list": it is fetched again a few times and when
+ *  the connection is back, and stays null (loading) meanwhile - the select used to sit empty until the country was
+ *  changed away and back. */
 export function useCities(country: string, locale: string): { value: string; label: string }[] | null {
   const [list, setList] = useState<{ key: string; rows: [string, string?][] | null } | null>(null);
+  const [tries, setTries] = useState<{ key: string; n: number }>({ key: "", n: 0 });
   const file = country ? cityFile(country) : null;
+  const n = file && tries.key === file ? tries.n : 0;
   useEffect(() => {
-    let live = true;
+    let live = true, wait: ReturnType<typeof setTimeout> | undefined;
     if (!file) return;
-    loadCities(file).then((rows) => { if (live) setList({ key: file, rows }); });
-    return () => { live = false; };
-  }, [file]);
+    const again = () => { if (live) setTries({ key: file, n: n + 1 }); };
+    let failed = false;
+    loadCities(file).then((rows) => {
+      if (!live) return;
+      setList({ key: file, rows });
+      if (rows) return;
+      failed = true;
+      if (n < CITY_RETRY_MS.length) wait = setTimeout(again, CITY_RETRY_MS[n]);
+    });
+    const online = () => { if (failed) again(); };
+    window.addEventListener("online", online);
+    return () => { live = false; clearTimeout(wait); window.removeEventListener("online", online); };
+  }, [file, n]);
   return useMemo(() => {
     if (!country || !file) return [];
-    if (!list || list.key !== file) return null;
+    if (!list || list.key !== file || !list.rows) return null;
     const rows = (list.rows ?? []).map(([en, ar]) => ({ value: en, label: locale === "ar" && ar ? ar : en }));
     let coll: Intl.Collator;
     try { coll = new Intl.Collator(intlOf(locale)); } catch { coll = new Intl.Collator(); }
@@ -94,10 +115,15 @@ export function DobPicker({ idBase, value, onChange, locale, labels, disabled }:
   const mMax = y === yMax ? +max.slice(5, 7) : 12;
   const dim = y && mo ? new Date(Date.UTC(y, mo, 0)).getUTCDate() : 31;
   const dMax = y === yMax && mo === +max.slice(5, 7) ? +max.slice(8, 10) : 31;
+  // The oldest year offered is limited the same way from below (a date before the oldest allowed could be picked whole,
+  // and the save then answered as if a part were missing).
+  const mMin = y === yMin ? +min.slice(5, 7) : 1;
+  const dMin = y === yMin && mo === +min.slice(5, 7) ? +min.slice(8, 10) : 1;
   // A day the chosen year and month put out of reach - past the month's end, or after the youngest birth date allowed -
   // is cleared, not kept, whichever of the three is chosen last (the booking app's _dobSync).
   const fitDay = (yy: number, mm: number, dd: number) =>
-    yy && mm && (dd > new Date(Date.UTC(yy, mm, 0)).getUTCDate() || (yy === yMax && mm === +max.slice(5, 7) && dd > +max.slice(8, 10))) ? 0 : dd;
+    yy && mm && (dd > new Date(Date.UTC(yy, mm, 0)).getUTCDate() || (yy === yMax && mm === +max.slice(5, 7) && dd > +max.slice(8, 10)) ||
+      (yy === yMin && mm === +min.slice(5, 7) && dd < +min.slice(8, 10))) ? 0 : dd;
   const emit = (yy: number, mm: number, dd: number) => {
     const full = yy && mm && dd ? `${yy}-${String(mm).padStart(2, "0")}-${String(dd).padStart(2, "0")}` : "";
     onChange(full, !full && !!(yy || mm || dd));
@@ -111,18 +137,18 @@ export function DobPicker({ idBase, value, onChange, locale, labels, disabled }:
       <select id={`${idBase}-d`} className={d ? "" : "ph"} aria-label={labels.day} value={d || ""} disabled={disabled}
         onChange={(e) => { const v = +e.target.value || 0; setD(v); emit(y, mo, v); }}>
         <option value="">{labels.day}</option>
-        {Array.from({ length: dim }, (_, i) => i + 1).map((n) => <option key={n} value={n} disabled={n > dMax}>{n}</option>)}
+        {Array.from({ length: dim }, (_, i) => i + 1).map((n) => <option key={n} value={n} disabled={n > dMax || n < dMin}>{n}</option>)}
       </select>
       <select id={`${idBase}-m`} className={mo ? "" : "ph"} aria-label={labels.month} value={mo || ""} disabled={disabled}
         onChange={(e) => { const v = +e.target.value || 0; const dd = fitDay(y, v, d); setMo(v); setD(dd); emit(y, v, dd); }}>
         <option value="">{labels.month}</option>
-        {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n} disabled={n > mMax}>{months?.[n - 1] ?? n}</option>)}
+        {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option key={n} value={n} disabled={n > mMax || n < mMin}>{months?.[n - 1] ?? n}</option>)}
       </select>
       <select id={`${idBase}-y`} className={y ? "" : "ph"} aria-label={labels.year} value={y || ""} disabled={disabled}
         onChange={(e) => {
           const v = +e.target.value || 0;
           // A month or day the new year puts out of reach is cleared, not kept.
-          const mm = v === yMax && mo > +max.slice(5, 7) ? 0 : mo;
+          const mm = (v === yMax && mo > +max.slice(5, 7)) || (v === yMin && mo < +min.slice(5, 7)) ? 0 : mo;
           const dd = fitDay(v, mm, d);
           setY(v); setMo(mm); setD(dd); emit(v, mm, dd);
         }}>
@@ -138,11 +164,12 @@ export function PhoneInput({ id, cc, num, onCc, onNum, ccLabel, disabled, onBlur
   /** the number box was left, and what ties it to its problem (aria-invalid, aria-describedby) */
   onBlur?: () => void; inputProps?: { "aria-invalid"?: true; "aria-describedby"?: string };
 }) {
+  // every country's code, named in the reader's language, with the country search pop-up - the picker of the sign-up,
+  // the sign-in and the emergency contact (it was six Gulf codes in a plain select: a +44 number showed beside +966)
+  const locale = useTxLocale();
   return (
     <div className="ac-phone" dir="ltr">
-      <select aria-label={ccLabel} value={cc} disabled={disabled} onChange={(e) => onCc(e.target.value)}>
-        {COUNTRY_CODES.map((c) => <option key={c} value={c}>{c}</option>)}
-      </select>
+      <DialSelect locale={locale} aria-label={ccLabel} value={cc} disabled={disabled} onChange={onCc} />
       <input id={id} type="tel" inputMode="tel" autoComplete="tel-national" value={num} placeholder="5x xxx xxxx" maxLength={20} disabled={disabled} onChange={(e) => onNum(e.target.value)} onBlur={onBlur} {...inputProps} />
     </div>
   );
