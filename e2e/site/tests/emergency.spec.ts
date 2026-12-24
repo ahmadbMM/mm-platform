@@ -31,6 +31,9 @@ async function gate(page: Page, o: { two?: boolean; post?: (body: Record<string,
   for (const p of ["pending-waiver", "pending-share", "pending-rating"]) {
     await page.route(`**/api/account/${p}*`, (r) => { asked.push(p); return json(r, { signedIn: true, pending: null }); });
   }
+  // the one read the pop-ups after it share (/api/account/pending, full review 2026-12-24 w19): with nothing waiting it
+  // is all they ask, where each asked its own route; unstubbed it reached the real site, which knows no account here
+  await page.route("**/api/account/pending", (r) => { asked.push("pending"); return json(r, { signedIn: true, any: { waiver: false, share: false, club: false, race: false, rating: false } }); });
   return { asked, posts };
 }
 
@@ -88,8 +91,9 @@ test("a signed-in account without an emergency contact cannot use the site until
     two: { name: "Omar Mansour", cc: "+966", phone: "0559876541", rel: "sibling" },
   });
   expect(await inert()).toBe(false);
-  // then the next pop-ups ask
-  await expect.poll(() => asked.includes("pending-waiver")).toBe(true);
+  // then the next pop-ups ask: their one shared read, and no route of their own while it says nothing waits
+  await expect.poll(() => asked.includes("pending")).toBe(true);
+  expect(asked.filter((a) => a.startsWith("pending-"))).toEqual([]);
 });
 
 test("the check-up reads well in Arabic, offers no second contact on an older database, and passes axe", async ({ page }) => {

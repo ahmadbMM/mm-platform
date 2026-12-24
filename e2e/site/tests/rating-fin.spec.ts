@@ -20,6 +20,8 @@ async function rating(page: Page, fin: unknown, o: { delay?: number } = {}) {
   await page.route("**/api/account/sport", (r) => json(r, { signedIn: true, need: false }));
   for (const p of ["pending-waiver", "pending-share", "pending-race-reg"]) await page.route(`**/api/account/${p}*`, (r) => json(r, { signedIn: true, pending: null }));
   await page.route("**/api/account/pending-rating*", (r) => json(r, { signedIn: true, pending: rated ? null : PENDING }));
+  // the one read for the five pop-ups (/api/account/pending, full review 2026-12-24 w19): unstubbed it reached the real site, which knows no account here
+  await page.route("**/api/account/pending", (r) => json(r, { signedIn: true, any: { waiver: false, share: false, club: false, race: false, rating: !rated } }));
   await page.route("**/api/account/rate", (r) => { rated = true; return json(r, { ok: true }); });
   await page.route("**/api/account/rating-fin", async (r) => {
     asked.push(JSON.parse(r.request().postData() || "{}"));

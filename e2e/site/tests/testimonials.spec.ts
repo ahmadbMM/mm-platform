@@ -23,6 +23,8 @@ async function quiet(page: Page, pending: unknown = null) {
   await page.route("**/api/account/birthday", (r) => json(r, { signedIn: true, on: false }));
   for (const p of ["pending-waiver", "pending-share", "pending-race-reg", "pending-club"]) await page.route(`**/api/account/${p}*`, (r) => json(r, { signedIn: true, pending: null }));
   await page.route("**/api/account/pending-rating*", (r) => json(r, { signedIn: true, pending }));
+  // the one read for the five pop-ups (/api/account/pending, full review 2026-12-24 w19): unstubbed it reached the real site, which knows no account here
+  await page.route("**/api/account/pending", (r) => json(r, { signedIn: true, any: { waiver: false, share: false, club: false, race: false, rating: !!pending } }));
 }
 async function axe(page: Page, root = "body") {
   await page.addScriptTag({ content: AXE });
@@ -169,6 +171,8 @@ async function rateTen(page: Page, o: { on?: boolean; note?: string } = {}) {
   await page.route("**/api/account/birthday", (r) => json(r, { signedIn: true, on: false }));
   for (const p of ["pending-waiver", "pending-share", "pending-race-reg", "pending-club"]) await page.route(`**/api/account/${p}*`, (r) => json(r, { signedIn: true, pending: null }));
   await page.route("**/api/account/pending-rating*", (r) => json(r, { signedIn: true, pending: rated ? null : PENDING }));
+  // the one read for the five pop-ups (/api/account/pending, full review 2026-12-24 w19): unstubbed it reached the real site, which knows no account here
+  await page.route("**/api/account/pending", (r) => json(r, { signedIn: true, any: { waiver: false, share: false, club: false, race: false, rating: !rated } }));
   await page.route("**/api/account/rate", (r) => { rated = true; return json(r, { ok: true }); });
   await page.route("**/api/account/rating-fin", (r) => json(r, { fin: null }));
   await page.route("**/api/testimonials/mine", (r) => json(r, MINE({ on: o.on ?? true })));
