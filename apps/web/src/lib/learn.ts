@@ -1,5 +1,6 @@
 import { cleanName, nameOk, namePartsOk, normalizePhone, toAsciiDigits } from "./rpc-client";
 import { signinIdent } from "./account-step";
+import { emPhone } from "./emergency";
 import { NATIONALITIES } from "@/content/nationalities";
 
 // The Learn to ride sign-up (components/learn/LearnForm.tsx, at /experiences/learn): what the form
@@ -80,6 +81,8 @@ export type LearnFields = {
    *  `whatsapp`, typed as the mobile is), "" not answered yet. */
   waSame: "yes" | "no" | "";
   whatsapp: string;
+  /** The dial code picked beside the WhatsApp number ("+966"), as beside every mobile; none: the number as typed. */
+  waCc?: string;
 };
 
 /** learn_apply()'s error codes for what was filled in (it also answers "throttled"): a learner's
@@ -120,12 +123,17 @@ export type AccountFields = {
   last: string;
   gender: Gender | "";
   email: string;
+  /** The dial code picked beside the mobile ("+966"), as on /signup; none: the number as typed. */
+  cc?: string;
   phone: string;
   password: string;
   height: string;
   privacy: boolean;
   news: boolean;
 };
+/** A mobile as the database stores it: under the dial code picked beside it (a trunk 0 dropped, a number typed with its
+ *  own + or 00 keeping its code: /signup's signupPhone), or with no picker as typed. */
+export const typedPhone = (cc: string | undefined, raw: string) => (cc ? emPhone(cc, raw) : normalizePhone(raw));
 /** What is wrong with step 1, in the form's order. */
 export type AccountError = "first" | "last" | "gender" | "email" | "phone" | "password" | "password_common" | "acct_height" | "privacy";
 /** customer_signup()'s argument, less the id the form makes. */
@@ -255,7 +263,7 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   }
   // WhatsApp: the mobile, or a number of its own, which is checked as the mobile is.
   if (f.waSame !== "yes" && f.waSame !== "no") return { error: "whatsapp" };
-  const whatsapp = f.waSame === "no" ? normalizePhone(f.whatsapp) : "";
+  const whatsapp = f.waSame === "no" ? typedPhone(f.waCc, f.whatsapp) : "";
   if (f.waSame === "no" && !phoneOk(whatsapp)) return { error: "whatsapp" };
   const age = ageOn(f.birth, today);
   if (age === null || f.birth > today || age > AGE[1]) return { error: "birth_date" };
@@ -287,22 +295,32 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
  * 250 cm, the Privacy Notice box); when all is well, customer_signup()'s argument.
  */
 export function accountArgs(a: AccountFields): { error: AccountError } | { args: SignupArgs } {
+  const all = accountProblems(a);
+  if (all.length) return { error: all[0] };
+  const name = accountName(a);
+  return { args: { p_name: name, p_email: a.email.trim().toLowerCase(), p_phone: typedPhone(a.cc, a.phone), p_pwd: a.password, p_height: wholeNumber(a.height) as number, p_type_preference: "Any", p_gender: a.gender as Gender } };
+}
+const accountName = (a: AccountFields) =>
+  `${cleanName(a.first)} ${cleanName(a.last)}`.replace(/(^|[\s.])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
+/** Everything wrong with step 1 at once, in the form's order and one per box (as /signup marks every wrong box in one
+ *  go, lib/signup.ts signupProblems); empty when all is well. */
+export function accountProblems(a: AccountFields): AccountError[] {
+  const out: AccountError[] = [];
   const first = cleanName(a.first), last = cleanName(a.last);
-  if (!first || !nameOk(first) || !namePartsOk(first)) return { error: "first" };
-  if (!last || !nameOk(last) || !namePartsOk(last)) return { error: "last" };
-  const name = `${first} ${last}`.replace(/(^|[\s.])(\p{L})/gu, (_, sep: string, ch: string) => sep + ch.toLocaleUpperCase());
-  if (chars(name) > 120) return { error: "last" };
-  if (!oneOf(GENDERS, a.gender)) return { error: "gender" };
+  const firstOk = !!first && nameOk(first) && namePartsOk(first);
+  if (!firstOk) out.push("first");
+  if (!last || !nameOk(last) || !namePartsOk(last)) out.push("last");
+  else if (firstOk && chars(accountName(a)) > 120) out.push("last");
+  if (!oneOf(GENDERS, a.gender)) out.push("gender");
   const email = a.email.trim().toLowerCase();
-  if (!emailOk(email) || /@privaterelay\.appleid\.com$/.test(email)) return { error: "email" };
-  const phone = normalizePhone(a.phone);
-  if (!phoneOk(phone)) return { error: "phone" };
+  if (!emailOk(email) || /@privaterelay\.appleid\.com$/.test(email)) out.push("email");
+  if (!phoneOk(typedPhone(a.cc, a.phone))) out.push("phone");
   const pp = passwordProblem(a.password);
-  if (pp) return { error: pp === "short" ? "password" : "password_common" };
+  if (pp) out.push(pp === "short" ? "password" : "password_common");
   const height = wholeNumber(a.height);
-  if (height === null || height < ACCOUNT_HEIGHT[0] || height > ACCOUNT_HEIGHT[1]) return { error: "acct_height" };
-  if (!a.privacy) return { error: "privacy" };
-  return { args: { p_name: name, p_email: email, p_phone: phone, p_pwd: a.password, p_height: height, p_type_preference: "Any", p_gender: a.gender } };
+  if (height === null || height < ACCOUNT_HEIGHT[0] || height > ACCOUNT_HEIGHT[1]) out.push("acct_height");
+  if (!a.privacy) out.push("privacy");
+  return out;
 }
 
 /** What customer_login() takes as the email or mobile typed to sign in: a lower-cased email, or a

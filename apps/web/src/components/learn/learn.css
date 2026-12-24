@@ -202,6 +202,11 @@ html:has(.ln-grid) { scroll-padding-top: 72px; }
 .ln-em-opt { color: #6f7771; font-weight: 500; font-size: 13px; }
 .ln-em .ln-field > label { font-size: 13.5px; color: #57605a; font-weight: 600; }
 .ln-em .ln-err { margin: 0; }
+/* a sign-up box's own problem, under it; the mobile and WhatsApp boxes' labels as the other boxes' */
+.ln-err.ln-err-at { margin: 0; }
+.ln-pills + .ln-err-at { margin: -8px 0 14px; }
+.ln-check + .ln-err-at { margin: -4px 0 10px; }
+.ln-field > label { font-size: 13.5px; color: #57605a; font-weight: 600; }
 .ln-em-add { margin: 0 0 6px; }
 .ln-em-add span { font-size: inherit; line-height: inherit; }
 .ln-em [aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
@@ -219,5 +224,6 @@ html:has(.ln-grid) { scroll-padding-top: 72px; }
 .ln-tk-fix { background: #fff7e6; border: 1px solid #f0d9a8; }
 .ln-tk-fix .ln-btn { margin-top: 10px; }
 .ln-tk-note { color: #5f6862; font-style: italic; white-space: pre-line; }
-.ln-done .ln-btn-green { text-decoration: none; }
+/* as a link (the thank-you's status button, the status page's fix button): the site's own link colour would take its words */
+.mm-site a.ln-btn-green { color: #fbf9f4; text-decoration: none; }
 .ln-open .ln-link { white-space: nowrap; }
