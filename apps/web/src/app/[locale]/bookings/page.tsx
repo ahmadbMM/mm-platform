@@ -246,10 +246,10 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     const mine = rows.map(ticketRow);
     for (const [k, v] of sessions) sessions.set(k, bfForRows(v, mem, mine));
   }
-  const selfciOf = new Map<string, { booking: string; from: number; to: number }>();
+  const selfciOf = new Map<string, { booking: string; from: number; to: number; pt: boolean }>();
   {
     const win = memR?.data === true && winR?.status === 200 ? selfCiWindow(winR.data, today) : null;
-    if (win) for (const [k, booking] of sciWant) selfciOf.set(k, { booking, from: win.from, to: win.to });
+    if (win) for (const [k, booking] of sciWant) selfciOf.set(k, { booking, from: win.from, to: win.to, pt: win.pt });
   }
   // a Saturday ride's code is the member's green or the usual ink, never the money's (lib/tickets.ts qrTone)
   const satMember = [...sessions.values()].some((x) => x.kind === "saturday") ? memR?.data === true : null;

@@ -9,15 +9,20 @@ import type { SatRideWords } from "./SatRide.words";
 // Self check-in on a Saturday ride's ticket (lib/sat-selfci.ts; the booking app's _sr3mTkHtml and its rider part selfci,
 // 2026-12-13). Drawn by the server only for a Community member's approved place on the ride's day while the window is set;
 // here it shows Check in from the window's start to its end (a ticket opened before it appears on time). The button opens
-// a centred pop-up (a native dialog: Escape and a tap outside close it, and the camera with it): the camera reads the
-// poster's code (BarcodeDetector, else jsQR, the booking app's own copy at /vendor, loaded only then), the phone gives
-// its position, and /api/account/sat-selfci asks customer_sat_selfci. A wrong code keeps the camera reading; anything
-// the database refuses is said in the pop-up, each ending with seeing the staff at the table. Checked in, Done (or
-// closing the pop-up) draws the page again, where the ticket reads as checked in.
+// a centred pop-up (a native dialog: Escape and a tap outside close it, and the camera with it) that offers two ways
+// (2026-12-24, the booking app's _sr3mWays; either one is enough): Use my location (the phone's position alone; not
+// offered when no meeting point is set, `point` false) or Scan the QR code (the camera reads the poster's code:
+// BarcodeDetector, else jsQR, the booking app's own copy at /vendor, loaded only then; no position asked).
+// /api/account/sat-selfci asks customer_sat_selfci. A wrong QR keeps the camera reading; a way that fails (too far, no
+// position, no camera) says so and offers both again; anything else the database refuses is said in the pop-up, ending
+// with seeing the staff at the table. Checked in, Done (or closing the pop-up) draws the page again, where the ticket
+// reads as checked in.
 type Props = {
   booking: string;
   /** The window's start and end on the ride's day (ms), and the server's clock when it drew the page. */
   from: number; to: number; now: number;
+  /** A meeting point is set, so the location way can work. */
+  point: boolean;
   locale: string;
   words: SatRideWords;
 };
@@ -54,11 +59,12 @@ function position(): Promise<GeolocationCoordinates | null> {
   });
 }
 
-export default function TicketSelfCheckIn({ booking, from, to, now, locale, words: w }: Props) {
+export default function TicketSelfCheckIn({ booking, from, to, now, point, locale, words: w }: Props) {
   const [clock, setClock] = useState(now);
   const [msg, setMsg] = useState("");
   const [tone, setTone] = useState<"" | "ok" | "bad">("");
-  const [stopped, setStopped] = useState(false); // the pop-up's last word: Done or Close, no camera
+  // ask: the two ways; cam: the camera reads; work: the position and the answer; end: the last word, Done or Close
+  const [mode, setMode] = useState<"ask" | "cam" | "work" | "end">("ask");
   const [done, setDone] = useState(false);
   const [opened, setOpened] = useState(false); // the pop-up stays while open, even past the window's end
   const dlg = useRef<HTMLDialogElement>(null);
@@ -84,7 +90,13 @@ export default function TicketSelfCheckIn({ booking, from, to, now, locale, word
   function say(text: string, end?: "ok" | "bad") {
     setMsg(text);
     setTone(end ?? "");
-    if (end) { setStopped(true); stopCam(); }
+    if (end) { setMode("end"); stopCam(); }
+  }
+  /** A way that did not work: said, and both ways offered again. */
+  function again(text: string) {
+    stopCam();
+    scan.current.busy = false;
+    setMsg(text); setTone("bad"); setMode("ask");
   }
 
   async function camera(run: number) {
@@ -93,7 +105,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, locale, word
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-    } catch { if (sc.run === run) say(w.noCam, "bad"); return; }
+    } catch { if (sc.run === run) again(w.noCam); return; }
     if (sc.run !== run) { stream.getTracks().forEach((x) => x.stop()); return; }
     sc.stream = stream; v.srcObject = stream;
     try { await v.play(); } catch { /* it plays once it can */ }
@@ -103,7 +115,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, locale, word
       if (BD) det = new BD({ formats: ["qr_code"] });
     } catch { det = null; }
     let jq: JsQr | null = null;
-    if (!det) { try { jq = await loadJsQr(); } catch { if (sc.run === run) say(w.noCam, "bad"); return; } }
+    if (!det) { try { jq = await loadJsQr(); } catch { if (sc.run === run) again(w.noCam); return; } }
     const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
     const tick = async () => {
       if (sc.run !== run || sc.busy) return;
@@ -127,20 +139,25 @@ export default function TicketSelfCheckIn({ booking, from, to, now, locale, word
     void tick();
   }
 
-  async function go(code: string, run: number) {
+  // the poster's code is enough by itself: the position is asked only without one
+  async function go(code: string | null, run: number) {
     const sc = scan.current;
     if (sc.busy) return;
     sc.busy = true;
     stopCam();
-    say(w.loc);
-    const p = await position();
-    if (sc.run !== run) return;
-    if (!p) { say(w.noLoc, "bad"); return; }
+    setMode("work");
+    say(code ? "" : w.loc);
+    let p: GeolocationCoordinates | null = null;
+    if (!code) {
+      p = await position();
+      if (sc.run !== run) return;
+      if (!p) { again(w.noLoc); return; }
+    }
     let a: SelfCiAnswer | null = null;
     try {
       const r = await fetch("/api/account/sat-selfci", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ booking, code, lat: p.latitude, lng: p.longitude, acc: Number.isFinite(p.accuracy) ? p.accuracy : null }),
+        body: JSON.stringify(p ? { booking, lat: p.latitude, lng: p.longitude, acc: Number.isFinite(p.accuracy) ? p.accuracy : null } : { booking, code }),
       });
       const b = (await r.json().catch(() => null)) as (SelfCiAnswer & { error?: string }) | null;
       a = b && typeof b === "object" && (b.ok === true || typeof b.error === "string") ? b : null;
@@ -151,18 +168,25 @@ export default function TicketSelfCheckIn({ booking, from, to, now, locale, word
     if (k === "done" && sc.run !== run) { setDone(true); window.location.reload(); return; }
     if (sc.run !== run) return;
     if (k === "done") { setDone(true); say(w.done, "ok"); return; }
+    if (k === "far" || k === "noLoc" || k === "badQr") { again(k === "far" ? w.far : k === "noLoc" ? w.noLoc : w.badQr); return; }
     const f = a && !a.ok ? a : null;
     say(k === "win" && f ? w.win.replace("{0}", fmtClock(f.f ?? "", locale)).replace("{1}", fmtClock(f.t ?? "", locale))
-      : k === "far" ? w.far : k === "noLoc" ? w.noLoc : k === "conn" ? w.conn : w.no, "bad");
+      : k === "conn" ? w.conn : w.no, "bad");
+  }
+  function way(cam: boolean) {
+    stopCam(true);
+    const sc = scan.current;
+    sc.busy = false;
+    setMsg(""); setTone("");
+    if (cam) { setMode("cam"); void camera(sc.run); } else void go(null, sc.run);
   }
 
   function open() {
     stopCam(true);
     const sc = scan.current;
     sc.busy = false;
-    setMsg(""); setTone(""); setStopped(false); setOpened(true);
+    setMsg(""); setTone(""); setMode("ask"); setOpened(true);
     dlg.current?.showModal();
-    void camera(sc.run);
   }
   const close = () => dlg.current?.close();
   function closed() {
@@ -182,10 +206,16 @@ export default function TicketSelfCheckIn({ booking, from, to, now, locale, word
       <dialog ref={dlg} className="tk-dlg tk-sci-dlg" aria-labelledby={`${id}-t`} onClose={closed}
         onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
         <div className="tk-dlg-in">
-          <h2 id={`${id}-t`} className="tk-dlg-t">{w.scanT}</h2>
-          <div className="tk-sci-cam" hidden={stopped}><video ref={video} playsInline muted aria-label={w.scanT} /></div>
+          <h2 id={`${id}-t`} className="tk-dlg-t">{w.checkIn}</h2>
+          <div className="tk-sci-cam" hidden={mode !== "cam"}><video ref={video} playsInline muted aria-label={w.scanT} /></div>
           <p className={`tk-sci-msg${tone ? ` ${tone}` : ""}`} role="status" aria-live="polite">{msg}</p>
-          {stopped && <button type="button" className="tk-sci-end" onClick={close}>{tone === "ok" ? w.doneBtn : w.close}</button>}
+          {mode === "ask" && (
+            <div className="tk-sci-ways">
+              {point && <button type="button" className="tk-sci-end tk-sci-loc" onClick={() => way(false)}>{w.byLoc}</button>}
+              <button type="button" className={`tk-sci-end tk-sci-scan${point ? " tk-sci-alt" : ""}`} onClick={() => way(true)}>{w.byCam}</button>
+            </div>
+          )}
+          {mode === "end" && <button type="button" className="tk-sci-end" onClick={close}>{tone === "ok" ? w.doneBtn : w.close}</button>}
           <button type="button" className="tk-dlg-x" aria-label={w.close} onClick={close}><CloseIcon size={20} /></button>
         </div>
       </dialog>

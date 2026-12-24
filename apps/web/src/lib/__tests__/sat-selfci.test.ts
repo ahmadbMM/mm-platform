@@ -19,7 +19,8 @@ describe("the poster's code", () => {
 describe("the window", () => {
   it("is the two Riyadh times on the ride's day, only when on", () => {
     const w = selfCiWindow({ on: true, f: "05:30", t: "06:45" }, "2026-12-19");
-    expect(w).toEqual({ from: Date.parse("2026-12-19T05:30:00+03:00"), to: Date.parse("2026-12-19T06:45:00+03:00"), f: "05:30", t: "06:45" });
+    expect(w).toEqual({ from: Date.parse("2026-12-19T05:30:00+03:00"), to: Date.parse("2026-12-19T06:45:00+03:00"), f: "05:30", t: "06:45", pt: true });
+    expect(selfCiWindow({ on: true, f: "05:30", t: "06:45", pt: false }, "2026-12-19")?.pt).toBe(false);
     expect(selfCiWindow({ on: false, f: "05:30", t: "06:45" }, "2026-12-19")).toBeNull();
     expect(selfCiWindow({ on: false }, "2026-12-19")).toBeNull();
     expect(selfCiWindow({ on: true, f: "07:00", t: "06:00" }, "2026-12-19")).toBeNull();
@@ -54,6 +55,11 @@ describe("what the ticket posts and what it is told", () => {
     expect(selfCiBody({ booking: "q1", code: "<x>", lat: 21.5, lng: 39.1 })).toBeNull();
     expect(selfCiBody({ booking: "q1", code: "MM-SAT-AB12CD34", lat: 95, lng: 39.1 })).toBeNull();
     expect(selfCiBody({ booking: "q1", code: "MM-SAT-AB12CD34", lat: "21.5", lng: 39.1 })).toBeNull();
+    // either way alone (2026-12-24): the code with no position, the position with no code; neither is nothing
+    expect(selfCiBody({ booking: "q1", code: "MM-SAT-AB12CD34" })).toEqual({ booking: "q1", code: "MM-SAT-AB12CD34", lat: null, lng: null, acc: null });
+    expect(selfCiBody({ booking: "q1", code: null, lat: 21.5, lng: 39.1, acc: 8 })).toEqual({ booking: "q1", code: null, lat: 21.5, lng: 39.1, acc: 8 });
+    expect(selfCiBody({ booking: "q1" })).toBeNull();
+    expect(selfCiBody({ booking: "q1", lat: 21.5 })).toBeNull();
   });
   it("says each of the database's words as the booking app does", () => {
     expect(selfCiSay(selfCiAnswer({ ok: true, at: "2026-12-19T02:40:00Z" }))).toBe("done");
@@ -62,7 +68,8 @@ describe("what the ticket posts and what it is told", () => {
     expect(selfCiSay(selfCiAnswer({ ok: false, error: "location" }))).toBe("noLoc");
     expect(selfCiAnswer({ ok: false, error: "window", f: "05:30", t: "06:45" })).toEqual({ ok: false, error: "window", f: "05:30", t: "06:45" });
     expect(selfCiSay(selfCiAnswer({ ok: false, error: "window", f: "05:30", t: "06:45" }))).toBe("win");
-    for (const e of ["denied", "booking", "member", "place", "code", "point", "odd"]) expect(selfCiSay(selfCiAnswer({ ok: false, error: e }))).toBe("no");
+    expect(selfCiSay(selfCiAnswer({ ok: false, error: "code" }))).toBe("badQr");
+    for (const e of ["denied", "booking", "member", "place", "point", "odd"]) expect(selfCiSay(selfCiAnswer({ ok: false, error: e }))).toBe("no");
     expect(selfCiSay(null)).toBe("conn");
   });
 });

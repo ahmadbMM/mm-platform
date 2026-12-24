@@ -265,6 +265,10 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-sci-end { align-self: flex-end; min-height: 48px; padding: 0 22px; border-radius: 10px; border: 1px solid #077a4b; background: #077a4b; color: #fff; font: inherit;
   font-size: 15px; font-weight: 600; cursor: pointer; }
 .tk-sci-end:hover { background: #06603b; }
+.tk-sci-ways { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.tk-sci-ways > .tk-sci-end { padding: 0 16px; }
+.tk-sci-ways > .tk-sci-alt { background: #fff; color: #077a4b; }
+.tk-sci-ways > .tk-sci-alt:hover { background: #eef7f2; }
 .tk-rl-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tk-rl-acts button { min-width: 0; min-height: 48px; padding: 0 6px; border-radius: 10px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919;
   font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }

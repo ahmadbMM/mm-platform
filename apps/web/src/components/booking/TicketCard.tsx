@@ -227,7 +227,7 @@ type Props = {
   /** Self check-in on a Saturday ride (2026-12-13, lib/sat-selfci.ts): the booking it checks in and the window on the
    *  ride's day (ms), given by the page only to a Community member with an approved place today while sat_selfci_window
    *  is on; none, no button. */
-  selfci?: { booking: string; from: number; to: number } | null;
+  selfci?: { booking: string; from: number; to: number; pt?: boolean } | null;
   /** Whether the rider is a Community member, asked by the page only when a Saturday ride's ticket is on it: that
    *  ticket's code is the member's green or the usual ink (lib/tickets.ts qrTone). */
   member?: boolean | null;
@@ -642,7 +642,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           </div>
         ) : null}
         {stc && <TicketComing sessionId={stc.sessionId} ask={stc.ask} ok={stc.ok} late={stc.late} lateOn={stc.lateOn} cancel={comingCancelLink(links.bookings, stc.bookingId, locale) ?? links.manage} words={comingWords(locale)} failed={t.rrFailed} />}
-        {selfci && srw && !past && <TicketSelfCheckIn booking={selfci.booking} from={selfci.from} to={selfci.to} now={now} locale={locale} words={srw} />}
+        {selfci && srw && !past && <TicketSelfCheckIn booking={selfci.booking} from={selfci.from} to={selfci.to} point={selfci.pt !== false} now={now} locale={locale} words={srw} />}
         {partnerPlace(rows) === "defe" && !past && <p className="tk-line tk-partner">{t.withDefe}</p>}
         {care && !past && <CareLine care={care} locale={locale} />}
         {night && (
