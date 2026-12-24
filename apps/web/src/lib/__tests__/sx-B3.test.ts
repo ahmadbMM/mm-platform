@@ -16,7 +16,7 @@ import type { CartLine } from "../cart";
 import type { StoreProduct } from "../store-core";
 import { deliverySlots, seasonTimes, slotDays, slotOk, slotTimes } from "../store-settings";
 import {
-  boxValue, buyerOf, cartEstimate, companyBody, companyProblems, EMPTY_COMPANY, EMPTY_SX, extrasOf, hasExtras, LINE_PX, mapsHref, orderExtrasOf,
+  boxValue, buyerOf, cartEstimate, companyBody, companyProblems, EMPTY_COMPANY, EMPTY_SX, extrasOf, hasExtras, LINE_PX, mapsHref, needsPlus, orderExtrasOf,
   pinOf, pinOk, quoteOf, reserveHeights, reserveOf, roundPin, sessionChoices, smallOnly, sxDraftOf, sxExtras, sxPlace, sxProblems, sxRefusal,
   sxSettings, vatOk, type SxSettings,
 } from "../sx-b3";
@@ -239,6 +239,11 @@ describe("the checkout route and the order page", () => {
     expect(x.learning).toBeUndefined();
     expect(hasExtras(x)).toBe(true);
     expect(hasExtras(extrasOf({}))).toBe(false);
+    // a Jeddah delivery with a slot goes through store_checkout_plus whatever the page marked (the season rule is there)
+    expect(needsPlus(extrasOf({}), "jeddah", { day: "2027-02-20", time: "t1" })).toBe(true);
+    expect(needsPlus(extrasOf({}), "jeddah", undefined)).toBe(false);
+    expect(needsPlus(extrasOf({}), "pickup", { day: "2027-02-20", time: "t1" })).toBe(false);
+    expect(needsPlus(extrasOf({ learning: true }), "pickup", undefined)).toBe(true);
     const route = src("app/api/store/checkout/route.ts");
     expect(route).toContain('plus ? "store_checkout_plus" : "store_checkout"');
   });

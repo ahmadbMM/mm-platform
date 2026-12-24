@@ -30,9 +30,10 @@ import {
 //   add           signed in: the new passkey checked here, kept by the database (passkey_register: public key only)
 //   list, remove  signed in: the account's passkeys (never a key or credential id), and removing one
 // Nothing answers while the switch is off (site_content 'account.passkeys'), the server key is missing, or the request
-// came in under a host that is not this deployment's: "off", 404. Sign-in tries count with the password's (10 a minute
-// per connection, LOGIN_LIMIT); the account's own actions with its other checks (API_LIMIT); the database meters
-// challenges per visitor as well.
+// came in under a host that is not this deployment's: "off", 404. A sign-in counts once with the password's tries (10 a
+// minute per connection, LOGIN_LIMIT), where it starts (signin-start); its answer (signin) is counted apart (API_LIMIT,
+// "passkey"), so one passkey sign-in no longer spends two of the ten the password sign-in and sign-up share. The
+// account's own actions count with its other checks (API_LIMIT); the database meters challenges per visitor as well.
 
 const MAX_BODY = 16_000;
 
@@ -124,7 +125,7 @@ export function signedOf(d: unknown): { id: string; token: string; name: string 
 }
 
 async function signin(c: Ctx): Promise<Response> {
-  if (!(await withinTries(c.req))) return no("slow", 429);
+  if (!(await withinLimit(c.req, "passkey"))) return no("slow", 429);
   const body = await jsonCapped(c.req, MAX_BODY);
   const input = body === TOO_BIG ? null : assertionInput(body);
   const ch = challengeOf(c.req);
@@ -189,7 +190,7 @@ async function add(c: Ctx): Promise<Response> {
   const r = await call<unknown>(c, "passkey_register", {
     p_id: s.id, p_token: s.token, p_challenge: ch, p_rp_id: c.rp.rpId, p_cred_id: v.credId, p_public_key: v.publicKey, p_alg: v.alg,
     p_sign_count: v.signCount, p_backup_eligible: v.backupEligible, p_backed_up: v.backedUp, p_transports: v.transports,
-    p_aaguid: v.aaguid, p_label: passkeyLabel(v.aaguid, c.req.headers.get("user-agent") ?? ""),
+    p_aaguid: v.aaguid, p_label: passkeyLabel(v.aaguid, c.req.headers.get("user-agent") ?? "", (body as { touch?: unknown }).touch === true),
   });
   const items = r.status === 200 && (r.data as { ok?: unknown } | null)?.ok === true ? passkeyItems(r.data) : null;
   if (!items) return refused(r, [forget()]);

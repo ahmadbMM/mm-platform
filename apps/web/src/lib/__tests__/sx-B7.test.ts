@@ -377,6 +377,11 @@ describe("labels, the list and refusals", () => {
     expect(passkeyLabel(null, "Mozilla/5.0 (Linux; Android 15; SM-S928B)")).toBe("android");
     expect(passkeyLabel(null, "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")).toBe("windows-pc");
     expect(passkeyLabel(null, "")).toBe("other");
+    // an iPad's Safari sends a Mac's user agent: the page's touch mark tells the two apart
+    const macUa = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15";
+    expect(passkeyLabel(null, macUa)).toBe("mac");
+    expect(passkeyLabel(null, macUa, true)).toBe("ipad");
+    expect(passkeyLabel(null, "Mozilla/5.0 (Windows NT 10.0; Win64; x64)", true)).toBe("windows-pc");
   });
   it("the list carries no key or credential id, and an unknown label reads as other", () => {
     expect(passkeyItems({ items: [{ id: "6f9619ff-8b86-d011-b42d-00c04fc964ff", label: "zzz", created_at: "2026-11-18T10:00:00Z", last_used_at: null, backed_up: true, public_key: "x" }] }))

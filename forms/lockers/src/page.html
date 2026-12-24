@@ -392,9 +392,9 @@ html:is([lang="ar"], [lang="ur"]) .desk-h { font-family: var(--f-ar); font-weigh
 .desk-acts { flex: none; display: grid; gap: 6px; }
 .chip.sm { flex: none; padding: 3px 8px; font-size: 12px; }
 .chip.st-use { color: var(--ok); border-color: currentColor; background: var(--surface); }
-.mine-x, .mine-chg { min-height: 34px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; font-size: 13px; font-weight: 700; }
-.mine-chg { color: var(--accent); }
-.mine-chg:hover { border-color: var(--accent); }
+.mine-x, .mine-chg, .mine-pay { min-height: 34px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; font-size: 13px; font-weight: 700; }
+.mine-chg, .mine-pay { color: var(--accent); }
+.mine-chg:hover, .mine-pay:hover { border-color: var(--accent); }
 .mine-x { color: var(--err); }
 .mine-x:hover { border-color: var(--err); }
 @media (max-width: 400px) {
@@ -7316,7 +7316,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function settle(tell) {
     var kind = kindNow(), open = openPeriods(board, kind), said = null, lost = false;
     if (period && open.indexOf(period) < 0) { period = null; lost = picked.length > 0; }
-    if (!period) period = open.filter(function (p) { return (changing || leftOf(board, p) !== 0) && !feeShut(p); })[0] || open[0] || null;
+    if (!period) period = open.filter(function (p) { return (changing || leftOf(board, p) !== 0) && !feeShut(p); })[0] || open.filter(function (p) { return !feeShut(p); })[0] || null;
+    // A locker paid by card whose own time is over while every time still open has another fee: none of them may be
+    // picked (feeShut), so none is shown as chosen with its doors to pick; the change is the desk's, said at once.
+    if (changing && !period && open.length) { leaveChange(); showBanner("This locker can't be changed now. Ask at the desk."); return false; }
     var gone = picked.filter(function (c) { return !period || !freeFor(board, period, c); });
     if (gone.length) {
       picked = picked.filter(function (c) { return gone.indexOf(c) < 0; });
@@ -8080,12 +8083,48 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       : r.pay === "card" ? (r.paid ? tr("Paid by card") : tr("Card payment not finished"))
       : r.paid ? tr("Paid at the desk") : r.price === 0 ? tr("No charge") : tr("Pay at the desk");
   }
+  // Held for a card payment that was not finished: reserved for "Pay by card", no receipt yet.
+  function cardHeld(r) { return !r.booking_id && r.status === "reserved" && r.pay === "card" && !r.paid; }
+  // The card payment started again for lockers held for one (apps/web /api/pay/locker/resume: nothing is reserved
+  // there, the payment is for the account's own held lockers). The rider goes to the payment page, as on the first
+  // try; else the server's answer (null when none came).
+  async function payHeld(rows) {
+    var cr = null;
+    try {
+      var res = await fetch("/api/pay/locker/resume", { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: acct.id, token: acct.token, rentals: rows.slice(0, 3).map(function (x) { return x.id; }), lang: lang }) });
+      cr = await res.json().catch(function () { return null; });
+    } catch (x) { cr = null; }
+    if (cr && cr.ok && /^\/pay\/[0-9a-f-]{36}$/.test(cr.url || "")) { window.location.assign(cr.url); return true; }
+    return cr;
+  }
+  // "Pay by card now" on a held locker's row: that locker and the account's others held for the same evening and time
+  // (reserved together, paid together, three at most).
+  async function payRow(r, b) {
+    if (busy || !acct || !cardHeld(r)) return;
+    hideBanner();
+    var rows = mine.filter(function (x) { return x.id !== r.id && cardHeld(x) && x.day === r.day && x.period === r.period; });
+    busy = true; b.disabled = true;
+    var cr;
+    try { cr = await payHeld([r].concat(rows)); }
+    finally { busy = false; }
+    if (cr === true) return;
+    b.disabled = false;
+    var m = cr ? String(cr.error || "") + " " + String(cr.detail || "") : "";
+    if (/signin|NOT_AUTHORIZED/.test(m)) { signedOut(); return; }
+    if (/busy|RATE_LIMITED/.test(m)) { showBanner(SITE_TOO_MANY); return; }
+    if (/pay_off|PAY_OFF/.test(m)) { showBanner("Card payment is not available now."); return; }
+    // no longer held for a card payment (let go unpaid, paid after all, removed): the lockers read again say which
+    if (/not_open|not_found|nothing|PAY_NOT_OPEN|NOT_FOUND/.test(m)) { loadMine(); return; }
+    showBanner(NET);
+  }
   function deskRow(r) {
     var mayChange = r.status === "reserved" && !(r.booking_id && r.billPaid), mayDrop = mayChange && !r.booking_id;
     return '<li class="desk-row"><span class="desk-n" aria-hidden="true">' + (r.code ? esc(r.code) : '<svg><use href="#i-lock"/></svg>') + "</span>" +
       '<span class="desk-t"><b>' + esc(r.code ? tr("Locker {n}", { n: r.code }) : tr("Locker")) + (r.name ? ' · <bdi>' + esc(r.name) + "</bdi>" : "") + "</b>" +
       "<small>" + esc(spanOf(r.period)) + " · " + esc(payText(r)) + "</small>" + (r.status === "in_use" ? '<span class="chip sm st-use">' + esc(tr("In use")) + "</span>" : "") + "</span>" +
-      (mayChange ? '<span class="desk-acts"><button type="button" class="mine-chg" data-id="' + esc(r.id) + '">' + esc(tr("Change")) + "</button>" +
+      (mayChange ? '<span class="desk-acts">' + (cardHeld(r) ? '<button type="button" class="mine-pay" data-id="' + esc(r.id) + '">' + esc(tr("Pay by card now")) + "</button>" : "") +
+        '<button type="button" class="mine-chg" data-id="' + esc(r.id) + '">' + esc(tr("Change")) + "</button>" +
         (mayDrop ? '<button type="button" class="mine-x" data-id="' + esc(r.id) + '">' + esc(tr("Remove")) + "</button>" : "") + "</span>" : "") + "</li>";
   }
   // One card per evening to show at the desk: the code the desk scans names the evening's first locker (the staff app
@@ -8110,8 +8149,9 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     drawCodes();
   }
   document.addEventListener("click", function (e) {
-    var b = e.target.closest(".mine-x, .mine-chg"); if (!b || busy) return;
+    var b = e.target.closest(".mine-x, .mine-chg, .mine-pay"); if (!b || busy) return;
     var r = mine.filter(function (x) { return x.id === b.getAttribute("data-id"); })[0]; if (!r) return;
+    if (b.classList.contains("mine-pay")) { payRow(r, b); return; }
     if (b.classList.contains("mine-chg")) { enterChange(r); return; }
     dropping = r; paintRemove(); showModal("#rm", "#rm-keep");
   }, OWN);
@@ -8333,18 +8373,28 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
         cr = await res.json().catch(function () { return null; });
       } catch (x) { cr = null; }
       if (cr && cr.ok && /^\/pay\/[0-9a-f-]{36}$/.test(cr.url || "")) { clearPick(); window.location.assign(cr.url); return; }
-      // No answer, or refused as taken or over the limit: the server may have reserved them for this card payment
-      // though its answer never arrived. The rider's lockers are read again first; lockers held for a card payment
-      // not finished show under Your lockers with Remove, rather than "just taken" (bug hunt 2026-11-11).
-      // "held" (full review 2026-12-24): the payment could not start and the server could not let the lockers go either.
-      if (!cr || cr.error === "held" || (cr.detail && /LOCKER_TAKEN|LOCKER_LIMIT/.test(cr.detail))) {
+      // No answer, an answer that names no refusal ("generic": the server's own call to the database ran out of time,
+      // though the database may have reserved them), "held" (the payment could not start and the server could not let
+      // the lockers go either), or refused as taken or over the limit: the server may have reserved them for this card
+      // payment though its answer never arrived. The rider's lockers are read again first; lockers held for a card
+      // payment not finished are paid from here (their payment started again), and where that cannot start they show
+      // under Your lockers with Pay by card now and Remove, rather than "just taken" (bug hunt 2026-11-11; full review
+      // 2026-12-24).
+      if (!cr || cr.error === "generic" || cr.error === "held" || (cr.detail && /LOCKER_TAKEN|LOCKER_LIMIT/.test(cr.detail))) {
         await loadMine();
-        var held = mine.filter(function (x) { return !x.booking_id && x.day === d && x.period === p && x.status === "reserved" && x.pay === "card" && !x.paid && codes.indexOf(x.code) >= 0; });
-        if (held.length) { setLoading("#book", false); clearPick(); pay = null; backToPick(); showBanner("Card payment not finished"); return; }
+        var held = mine.filter(function (x) { return cardHeld(x) && x.day === d && x.period === p && codes.indexOf(x.code) >= 0; });
+        if (held.length) {
+          if (acct && (await payHeld(held)) === true) { clearPick(); return; }
+          setLoading("#book", false); clearPick(); pay = null; backToPick(); showBanner("Card payment not finished"); return;
+        }
       }
       setLoading("#book", false);
       if (cr && cr.detail) { bookRefused({ message: cr.detail }); return; }
       if (cr && cr.error === "signin") { signedOut(); return; }
+      // the route's own refusals name no detail: card payments not set up (or switched off), and too many tries, said
+      // as the desk and wallet path says them (bookRefused), never as a connection problem
+      if (cr && (cr.error === "pay_off" || cr.error === "not_open")) { bookRefused({ message: "PAY_OFF" }); return; }
+      if (cr && cr.error === "busy") { bookRefused({ message: "RATE_LIMITED" }); return; }
       showBanner(NET); return;
     }
     var r, made = null;
@@ -8353,6 +8403,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (r.error && mayBeMade(errText(r.error))) made = await madeAlready(d, p, codes);
     }
     finally { setLoading("#book", false); }
+    // The lockers are the rider's, but held for a card payment that was not finished (an earlier "Pay by card" whose
+    // answer was lost): they are not reserved for the desk or the wallet, and are let go unpaid. Said as the card path
+    // says it, with Pay by card now and Remove on their rows, never the Reserved screen.
+    if (made && made.some(cardHeld)) { clearPick(); pay = null; backToPick(); showBanner("Card payment not finished"); return; }
     if (made) {
       // reserved after all: the lockers read again are the rider's now (the done screen's cards come from them)
       var mp = made[0].pay || how;

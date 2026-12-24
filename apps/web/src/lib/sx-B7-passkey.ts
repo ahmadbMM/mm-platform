@@ -113,11 +113,12 @@ const PROVIDERS: Record<string, string> = {
   "d548826e-79b4-db40-a3d8-11116f7e8349": "bitwarden",
 };
 
-/** The device a passkey was added on, from the browser's user agent, as a code. */
-export function deviceOf(ua: string): string {
+/** The device a passkey was added on, from the browser's user agent, as a code. An iPad's Safari says it is a Mac
+ *  (iPadOS 13 on), so the page says whether the screen is a touch one (`touch`), as TicketParts.tsx tells the two apart. */
+export function deviceOf(ua: string, touch = false): string {
   const s = ua || "";
   if (/iPhone/.test(s)) return "iphone";
-  if (/iPad/.test(s)) return "ipad";
+  if (/iPad/.test(s) || (touch && /Macintosh/.test(s))) return "ipad";
   if (/Android/.test(s)) return "android";
   if (/CrOS/.test(s)) return "chromebook";
   if (/Macintosh|Mac OS X/.test(s)) return "mac";
@@ -130,7 +131,7 @@ export const PK_LABELS = ["icloud", "google", "chrome-mac", "windows", "samsung"
 export type PkLabel = (typeof PK_LABELS)[number];
 
 /** A new passkey's label: its password manager when the authenticator names one, else the device it was added on. */
-export const passkeyLabel = (aaguid: string | null, ua: string): PkLabel => ((aaguid && PROVIDERS[aaguid]) || deviceOf(ua)) as PkLabel;
+export const passkeyLabel = (aaguid: string | null, ua: string, touch = false): PkLabel => ((aaguid && PROVIDERS[aaguid]) || deviceOf(ua, touch)) as PkLabel;
 
 /* ------------------------------------------------------------------ the account's list */
 

@@ -109,7 +109,10 @@ async function addPasskey(): Promise<{ items: PasskeyItem[] } | { error: string 
     return { error: f === "other" ? "failed" : f };
   }
   if (!cred) return { error: "cancel" };
-  const done = await postJson<Answer>("/api/account/passkey/add", registrationJson(cred));
+  const done = await postJson<Answer>("/api/account/passkey/add", {
+    ...registrationJson(cred),
+    touch: navigator.maxTouchPoints > 1, // an iPad's Safari says it is a Mac: the label reads the touch screen as well
+  });
   return done.ok && Array.isArray(done.items) ? { items: done.items } : { error: done.error || "generic" };
 }
 

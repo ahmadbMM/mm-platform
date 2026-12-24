@@ -30,7 +30,7 @@ const wideLimiter = () => limiter("API_WIDE_LIMIT");
  *  under the connection's wider ceiling. So are the pay and store routes ("pay"; full review 2026-12-24): by the
  *  signed-in account (lib/pay/http.ts), and a payment's return from the gateway by that payment's own id, so one
  *  shopper's return is never refused its settle for what the others on the same Wi-Fi asked. */
-export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo";
+export type LimitKind = "log-error" | "account-check" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo" | "passkey";
 const PER_ACCOUNT: readonly LimitKind[] = ["account-check", "market", "market-photo", "pay"];
 export async function withinLimit(req: Request, kind: LimitKind, get: () => Limiter | undefined = limiter, who = "", wide: () => Limiter | undefined = wideLimiter): Promise<boolean> {
   const l = get();

@@ -229,6 +229,11 @@ export type Extras = {
   season?: true;
 };
 export const hasExtras = (x: Extras) => Object.values(x).some((v) => v !== undefined);
+/** Whether an order is placed through store_checkout_plus: one with any of these parts, and every Jeddah delivery that
+ *  names a slot, since only store_checkout_plus holds the slot to the season (Ramadan's windows on its days, the usual
+ *  ones on the others, N36). The page's own `season` mark is not what decides it: a page opened before the season was
+ *  saved, or a request without the mark, was placed by store_checkout, which takes any window on any day. */
+export const needsPlus = (x: Extras, fulfil: unknown, slot: unknown) => hasExtras(x) || (fulfil === "jeddah" && !!slot);
 
 /** The extras of POST /api/store/checkout's body, as the route passes them on (store_checkout_plus checks each again). */
 export function extrasOf(b: Record<string, unknown>): Extras {
