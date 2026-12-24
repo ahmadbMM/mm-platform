@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "Ваша бронь проката велосипеда в MicroMobility. Приходите на 10 минут раньше и покажите билет на стойке.",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "Ваша бронь в MicroMobility. Приходите на 10 минут раньше и покажите билет по прибытии.",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "Ваша бронь в MicroMobility. Будьте на месте встречи ко времени сбора и покажите там билет.",
-  "{0} min/km": "{0} мин/км"
+  "{0} min/km": "{0} мин/км",
+  "A workshop check is already booked for this listing.": "Для этого объявления уже записана проверка в мастерской.",
+  "Refunded:": "Возвращено:",
+  "Too many tries. Try again in ten minutes.": "Слишком много попыток. Повторите через десять минут.",
+  "We're confirming your payment. Please don't pay again.": "Мы подтверждаем ваш платёж. Пожалуйста, не платите повторно."
 }

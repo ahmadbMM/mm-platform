@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "Ang iyong booking ng pag-upa ng bisikleta sa MicroMobility. Dumating nang 10 minuto nang maaga at ipakita ang iyong ticket sa booth.",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "Ang iyong booking sa MicroMobility. Dumating nang 10 minuto nang maaga at ipakita ang iyong ticket pagdating mo.",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "Ang iyong booking sa MicroMobility. Pumunta sa meeting point bago ang oras ng pagtitipon at ipakita roon ang iyong ticket.",
-  "{0} min/km": "{0} min/km"
+  "{0} min/km": "{0} min/km",
+  "A workshop check is already booked for this listing.": "May naka-book nang pagsusuri sa workshop para sa listing na ito.",
+  "Refunded:": "Na-refund:",
+  "Too many tries. Try again in ten minutes.": "Masyadong maraming subok. Subukan muli pagkalipas ng sampung minuto.",
+  "We're confirming your payment. Please don't pay again.": "Kinukumpirma namin ang iyong bayad. Huwag nang magbayad muli."
 }

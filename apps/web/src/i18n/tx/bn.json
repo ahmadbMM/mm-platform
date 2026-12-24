@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "আপনার MicroMobility সাইকেল ভাড়ার বুকিং। 10 মিনিট আগে পৌঁছান এবং বুথে আপনার টিকিট দেখান।",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "আপনার MicroMobility বুকিং। 10 মিনিট আগে পৌঁছান এবং পৌঁছে আপনার টিকিট দেখান।",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "আপনার MicroMobility বুকিং। জড়ো হওয়ার সময়ের মধ্যে মিলনস্থলে পৌঁছান এবং সেখানে আপনার টিকিট দেখান।",
-  "{0} min/km": "{0} মিনিট/কিমি"
+  "{0} min/km": "{0} মিনিট/কিমি",
+  "A workshop check is already booked for this listing.": "এই লিস্টিংয়ের জন্য ওয়ার্কশপ পরীক্ষা আগেই বুক করা আছে।",
+  "Refunded:": "ফেরত দেওয়া হয়েছে:",
+  "Too many tries. Try again in ten minutes.": "অনেকবার চেষ্টা করা হয়েছে। দশ মিনিট পরে আবার চেষ্টা করুন।",
+  "We're confirming your payment. Please don't pay again.": "আমরা আপনার পেমেন্ট নিশ্চিত করছি। অনুগ্রহ করে আবার পেমেন্ট করবেন না।"
 }

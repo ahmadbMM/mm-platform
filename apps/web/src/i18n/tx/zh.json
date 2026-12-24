@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "您在 MicroMobility 的自行车租赁预订。请提前 10 分钟到达，并在服务台出示您的票。",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "您在 MicroMobility 的预订。请提前 10 分钟到达，并在到达时出示您的票。",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "您在 MicroMobility 的预订。请在集合时间前到达集合点，并在那里出示您的票。",
-  "{0} min/km": "{0} 分钟/公里"
+  "{0} min/km": "{0} 分钟/公里",
+  "A workshop check is already booked for this listing.": "此商品已预约了车间检查。",
+  "Refunded:": "已退款:",
+  "Too many tries. Try again in ten minutes.": "尝试次数过多。请十分钟后再试。",
+  "We're confirming your payment. Please don't pay again.": "我们正在确认您的付款，请勿重复付款。"
 }

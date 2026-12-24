@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "Deine Fahrradmiete bei MicroMobility. Komm 10 Minuten früher und zeig dein Ticket am Stand.",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "Deine Buchung bei MicroMobility. Komm 10 Minuten früher und zeig dein Ticket bei der Ankunft.",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "Deine Buchung bei MicroMobility. Sei zur Sammelzeit am Treffpunkt und zeig dort dein Ticket.",
-  "{0} min/km": "{0} min/km"
+  "{0} min/km": "{0} min/km",
+  "A workshop check is already booked for this listing.": "Für diese Anzeige ist bereits eine Werkstattprüfung gebucht.",
+  "Refunded:": "Erstattet:",
+  "Too many tries. Try again in ten minutes.": "Zu viele Versuche. Versuche es in zehn Minuten erneut.",
+  "We're confirming your payment. Please don't pay again.": "Wir bestätigen gerade deine Zahlung. Bitte zahle nicht noch einmal."
 }

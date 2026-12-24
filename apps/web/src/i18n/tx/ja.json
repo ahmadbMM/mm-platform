@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "MicroMobilityの自転車レンタルのご予約です。10分前にお越しのうえ、ブースでチケットをご提示ください。",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "MicroMobilityのご予約です。10分前にお越しのうえ、到着時にチケットをご提示ください。",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "MicroMobilityのご予約です。集合時間までに集合場所にお越しのうえ、その場でチケットをご提示ください。",
-  "{0} min/km": "{0} 分/km"
+  "{0} min/km": "{0} 分/km",
+  "A workshop check is already booked for this listing.": "この出品には、すでにワークショップ点検が予約されています。",
+  "Refunded:": "返金額:",
+  "Too many tries. Try again in ten minutes.": "試行回数が多すぎます。10分後にもう一度お試しください。",
+  "We're confirming your payment. Please don't pay again.": "お支払いを確認しています。もう一度お支払いにならないでください。"
 }

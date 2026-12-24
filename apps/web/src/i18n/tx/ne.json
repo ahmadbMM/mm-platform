@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "तपाईंको MicroMobility साइकल भाडाको बुकिङ। 10 मिनेट अगाडि आइपुग्नुहोस् र बुथमा आफ्नो टिकट देखाउनुहोस्।",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "तपाईंको MicroMobility बुकिङ। 10 मिनेट अगाडि आइपुग्नुहोस् र आइपुग्दा आफ्नो टिकट देखाउनुहोस्।",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "तपाईंको MicroMobility बुकिङ। भेला हुने समयसम्म भेट्ने ठाउँमा आइपुग्नुहोस् र त्यहाँ आफ्नो टिकट देखाउनुहोस्।",
-  "{0} min/km": "{0} मिनेट/किमी"
+  "{0} min/km": "{0} मिनेट/किमी",
+  "A workshop check is already booked for this listing.": "यस सूचीका लागि वर्कशप जाँच पहिले नै बुक भइसकेको छ।",
+  "Refunded:": "फिर्ता गरिएको रकम:",
+  "Too many tries. Try again in ten minutes.": "धेरै पटक प्रयास भयो। दस मिनेटपछि फेरि प्रयास गर्नुहोस्।",
+  "We're confirming your payment. Please don't pay again.": "हामी तपाईंको भुक्तानी पुष्टि गर्दै छौं। कृपया फेरि भुक्तानी नगर्नुहोस्।"
 }

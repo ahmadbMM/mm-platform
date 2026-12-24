@@ -3541,5 +3541,9 @@
   "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.": "Pemesanan sewa sepeda MicroMobility Anda. Datanglah 10 menit lebih awal dan tunjukkan tiket Anda di loket.",
   "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.": "Pemesanan MicroMobility Anda. Datanglah 10 menit lebih awal dan tunjukkan tiket Anda saat tiba.",
   "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.": "Pemesanan MicroMobility Anda. Hadirlah di titik kumpul pada waktu berkumpul dan tunjukkan tiket Anda di sana.",
-  "{0} min/km": "{0} mnt/km"
+  "{0} min/km": "{0} mnt/km",
+  "A workshop check is already booked for this listing.": "Pemeriksaan bengkel sudah dipesan untuk iklan ini.",
+  "Refunded:": "Dikembalikan:",
+  "Too many tries. Try again in ten minutes.": "Terlalu banyak percobaan. Coba lagi dalam sepuluh menit.",
+  "We're confirming your payment. Please don't pay again.": "Kami sedang mengonfirmasi pembayaran Anda. Mohon jangan membayar lagi."
 }
