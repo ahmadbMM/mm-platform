@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { content, closed } = await pageState("terms");
   const tx = serverL(locale);
   const t = resolvePage(termsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/terms", locale, title: `${tx("Terms & Conditions", "الشروط والأحكام")} · Micromobility`, description: S(t.intro.text), closed });
+  return pageMeta({ path: "/terms", locale, title: `${tx("Terms & Conditions", "الشروط والأحكام")} · MicroMobility`, description: S(t.intro.text), closed });
 }
 
 export default async function TermsPage({ params }: { params: Promise<{ locale: string }> }) {

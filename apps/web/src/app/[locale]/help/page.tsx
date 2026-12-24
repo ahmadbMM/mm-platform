@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("help");
   const h = resolvePage(helpSchema, content, asLocale(locale));
-  return pageMeta({ path: "/help", locale, title: `${S(h.intro.eyebrow)} · Micromobility`, description: S(h.intro.text), closed });
+  return pageMeta({ path: "/help", locale, title: `${S(h.intro.eyebrow)} · MicroMobility`, description: S(h.intro.text), closed });
 }
 
 export default async function HelpPage({ params }: { params: Promise<{ locale: string }> }) {

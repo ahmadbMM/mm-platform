@@ -27,20 +27,47 @@ export type SiteContent = Record<string, unknown>;
 const TTL_MS = 60_000; // a staff save shows within a minute
 const KEY = "site-content:";
 
-/** One read of site_content with the public key; null when it could not be read. */
-async function readRows(filter: string, fetchImpl: typeof fetch): Promise<SiteContent | null> {
+// What a copy was read as: its newest save and how many keys it had (full review 2026-12-24). The whole content was
+// downloaded again every minute by every Worker instance though staff change it a few times a day; now a refresh asks
+// for those two alone (one tiny row and a count) and keeps the copy it has while both stand. A save or a new key moves
+// the stamp (the site_content_stamp trigger), a deleted key the count. Held on globalThis beside the copies (lib/memo.ts
+// says why), by the copy itself: a copy from the edge, which has no stamp, is read whole.
+type Stamp = { at: string; n: number };
+const STAMPS: unique symbol = Symbol.for("mm.site-content.stamps");
+const stamps = (): WeakMap<SiteContent, Stamp> => ((globalThis as { [STAMPS]?: WeakMap<SiteContent, Stamp> })[STAMPS] ??= new WeakMap());
+
+/** One read of site_content with the public key; null when it could not be read. `prev` is the copy held: it is
+ *  returned as it is when nothing was saved, added or removed since it was read. */
+async function readRows(filter: string, fetchImpl: typeof fetch, prev: SiteContent | null = null): Promise<SiteContent | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;
+  const headers = { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" };
   try {
-    const res = await fetchImpl(`${url}/rest/v1/site_content?select=key,value&${filter}`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+    const held = prev ? stamps().get(prev) : undefined;
+    if (prev && held) {
+      const probe = await fetchImpl(`${url}/rest/v1/site_content?select=updated_at&${filter}&order=updated_at.desc&limit=1`, {
+        headers: { ...headers, Prefer: "count=exact" }, cache: "no-store", signal: AbortSignal.timeout(2500),
+      });
+      if (probe.ok) {
+        const top = (await probe.json()) as { updated_at?: unknown }[];
+        const n = /\/(\d+)$/.exec(probe.headers?.get("content-range") ?? "")?.[1];
+        const at = Array.isArray(top) ? (top.length ? top[0]?.updated_at : "") : null;
+        if (n !== undefined && Number(n) === held.n && typeof at === "string" && at === held.at) return prev;
+      }
+    }
+    const res = await fetchImpl(`${url}/rest/v1/site_content?select=key,value,updated_at&${filter}`, {
+      headers,
       cache: "no-store",
       signal: AbortSignal.timeout(2500),
     });
     if (!res.ok) return null;
-    const rows = (await res.json()) as { key: string; value: unknown }[];
-    return Array.isArray(rows) ? Object.fromEntries(rows.map((r) => [r.key, r.value])) : null;
+    const rows = (await res.json()) as { key: string; value: unknown; updated_at?: unknown }[];
+    if (!Array.isArray(rows)) return null;
+    const out: SiteContent = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+    // stamped only when every row says when it was saved (the newest of them, as the probe's order gives it)
+    if (rows.every((r) => typeof r.updated_at === "string")) stamps().set(out, { at: rows.reduce((m, r) => ((r.updated_at as string) > m ? (r.updated_at as string) : m), ""), n: rows.length });
+    return out;
   } catch {
     return null; // unreachable or slow
   }
@@ -55,7 +82,7 @@ async function readRows(filter: string, fetchImpl: typeof fetch): Promise<SiteCo
  * (loadJournalContent): they are the one part of the content that grows, and every page reads this.
  */
 export async function loadSiteContent(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<SiteContent | null> {
-  return memo<SiteContent>(`${KEY}site`, { ttl: TTL_MS, now, read: () => readRows("key=not.like.journal.*", fetchImpl), keep: edgeStore("site") });
+  return memo<SiteContent>(`${KEY}site`, { ttl: TTL_MS, now, read: (prev) => readRows("key=not.like.journal.*", fetchImpl, prev), keep: edgeStore("site") });
 }
 
 /** For tests: forget the cached copies. */
@@ -65,7 +92,7 @@ export function resetSiteContent(): void {
 
 /** The Journal's own content (journal.* keys), read only by the Journal's pages, kept the same way. */
 export async function loadJournalContent(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<SiteContent | null> {
-  return memo<SiteContent>(`${KEY}journal`, { ttl: TTL_MS, now, read: () => readRows("key=like.journal.*", fetchImpl), keep: edgeStore("journal") });
+  return memo<SiteContent>(`${KEY}journal`, { ttl: TTL_MS, now, read: (prev) => readRows("key=like.journal.*", fetchImpl, prev), keep: edgeStore("journal") });
 }
 
 /** The pages staff switch on one at a time (staff page: Website > Pages; its SITE_PAGES lists

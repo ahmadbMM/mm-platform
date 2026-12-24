@@ -8,7 +8,7 @@ import { LOCALES, localeInfo } from "@/i18n/locales";
 // keeps no cookie, followed the site's links in English only and never found the other languages.
 
 export const SITE_URL = "https://micromobility.sa";
-export const SITE_NAME = "Micromobility";
+export const SITE_NAME = "MicroMobility";
 /** The picture a shared link shows when the page has none of its own (1200 x 630). */
 export const DEFAULT_SHARE_IMAGE = "/site/og.jpg";
 

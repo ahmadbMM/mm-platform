@@ -6,7 +6,7 @@ import PreviewOpen from "./PreviewOpen";
 // named - it had an empty title - and it is never indexed.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return { title: `${serverL(locale)("Staff preview", "معاينة الموظفين")} · Micromobility`, robots: { index: false, follow: false } };
+  return { title: `${serverL(locale)("Staff preview", "معاينة الموظفين")} · MicroMobility`, robots: { index: false, follow: false } };
 }
 
 export default function Preview() {

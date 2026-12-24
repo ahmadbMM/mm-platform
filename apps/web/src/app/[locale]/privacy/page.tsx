@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { closed } = await pageState();
   const tx = serverL(locale);
-  return pageMeta({ path: "/privacy", locale, title: `${tx("Privacy Notice", "إشعار الخصوصية")} · Micromobility`,
+  return pageMeta({ path: "/privacy", locale, title: `${tx("Privacy Notice", "إشعار الخصوصية")} · MicroMobility`,
     description: tx("How Micromobility collects, uses and protects your personal data, and the choices you have.", "كيف تجمع مايكروموبيليتي بياناتك الشخصية وتستخدمها وتحميها، والخيارات المتاحة لك."), closed });
 }
 

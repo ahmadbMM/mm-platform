@@ -94,7 +94,7 @@ export default async function XpBookPage({ params }: Params) {
   };
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
-      <title>{`${s.name} · Micromobility`}</title>
+      <title>{`${s.name} · MicroMobility`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
           <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}

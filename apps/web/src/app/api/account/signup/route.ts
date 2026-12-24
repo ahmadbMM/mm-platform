@@ -58,7 +58,7 @@ export async function POST(req: Request) {
     const no = signupRefusal(made, v.args.p_pwd);
     let status = down(made.status) ? 502 : 400;
     if (no.error === "rate_limited") status = 429;
-    else if (no.error === "email_taken") status = 409;
+    else if (no.error === "email_taken" || no.error === "phone_taken" || no.error === "account_taken") status = 409;
     return json({ ok: false, ...no }, status);
   }
   const token = Array.isArray(made.data) ? made.data[0]?.session_token : null;

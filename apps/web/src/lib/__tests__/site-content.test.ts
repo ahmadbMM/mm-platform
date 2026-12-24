@@ -26,11 +26,35 @@ describe("loadSiteContent", () => {
     expect(b).toBe(a);
     expect(f).toHaveBeenCalledTimes(1);
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://example.supabase.co/rest/v1/site_content?select=key,value&key=not.like.journal.*");
+    expect(url).toBe("https://example.supabase.co/rest/v1/site_content?select=key,value,updated_at&key=not.like.journal.*");
     expect((init.headers as Record<string, string>).apikey).toBe("anon");
     await loadSiteContent(f as unknown as typeof fetch, 62_000);
     expect(f).toHaveBeenCalledTimes(2);
     await memoSettled();
+  });
+
+  it("a refresh asks only for the newest save and the count, and keeps the copy while both stand", async () => {
+    let at = "2026-12-24T10:00:00+00:00", n = 2, title = "Soon!";
+    const urls: string[] = [];
+    const f = vi.fn(async (url: string) => {
+      urls.push(url);
+      if (url.includes("select=updated_at")) return new Response(JSON.stringify([{ updated_at: at }]), { status: 200, headers: { "content-range": `0-0/${n}` } });
+      return new Response(JSON.stringify([{ key: "coming_soon.title", value: title, updated_at: at }, { key: "site.coming_soon", value: true, updated_at: "2026-12-01T00:00:00+00:00" }].slice(0, n)), { status: 200 });
+    });
+    const a = await loadSiteContent(f as unknown as typeof fetch, 0);
+    expect(f).toHaveBeenCalledTimes(1);
+    await loadSiteContent(f as unknown as typeof fetch, 61_000); await memoSettled();
+    expect(f).toHaveBeenCalledTimes(2); // the probe alone
+    expect(urls[1]).toBe("https://example.supabase.co/rest/v1/site_content?select=updated_at&key=not.like.journal.*&order=updated_at.desc&limit=1");
+    expect(await loadSiteContent(f as unknown as typeof fetch, 62_000)).toBe(a);
+    at = "2026-12-24T11:00:00+00:00"; title = "Sooner!"; // a staff save
+    await loadSiteContent(f as unknown as typeof fetch, 122_000); await memoSettled();
+    expect(f).toHaveBeenCalledTimes(4); // the probe, then the whole content
+    expect(await loadSiteContent(f as unknown as typeof fetch, 123_000)).toMatchObject({ "coming_soon.title": "Sooner!" });
+    n = 1; // a key deleted: the newest save stands, the count does not
+    await loadSiteContent(f as unknown as typeof fetch, 183_000); await memoSettled();
+    expect(f).toHaveBeenCalledTimes(6);
+    expect(await loadSiteContent(f as unknown as typeof fetch, 184_000)).toEqual({ "coming_soon.title": "Sooner!" });
   });
 
   it("shares one read between everyone asking at once - the proxy, the metadata and the page", async () => {

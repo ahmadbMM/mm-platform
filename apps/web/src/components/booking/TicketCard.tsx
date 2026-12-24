@@ -228,6 +228,9 @@ type Props = {
    *  ride's day (ms), given by the page only to a Community member with an approved place today while sat_selfci_window
    *  is on; none, no button. */
   selfci?: { booking: string; from: number; to: number } | null;
+  /** Whether the rider is a Community member, asked by the page only when a Saturday ride's ticket is on it: that
+   *  ticket's code is the member's green or the usual ink (lib/tickets.ts qrTone). */
+  member?: boolean | null;
 };
 
 /** The team's promise and code on the rider's next ticket (Care): "From our team: Hold a Road M · Code CR7K2M9Q: half price". */
@@ -346,7 +349,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null, selfci = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null, selfci = null, member = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -485,7 +488,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   // the Farm House Night's arrival is in its times already: no "Gathering at" line (the booking app's ticket, 2026-11-13)
   // a ride that gathers says its gathering time in its times already: said once (bk9 item 9)
   const green = s?.times && s.gathers ? "" : allWl && wlLine ? "" : s?.collect && bikes ? t.collectFrom(clock(s.collect)) : "";
-  const ics = s ? icsFor(s, `${name} - ${f({ weekday: "long" })}`, icsPlace(s), new Date(), { id: primary.id, url: links.bookings }) : "";
+  const ics = s ? icsFor(s, `${name} - ${f({ weekday: "long" })}`, icsPlace(s), new Date(), { id: primary.id, url: links.bookings }, { ...t, locale }) : "";
   // men only, women only or mixed (the booking app's _sgChip): none on a session that did not load
   const sg = s ? genderChip(s, { male: t.sgMale, female: t.sgFemale, mixed: t.sgMixed }) : null;
   const reward = donor ? blood?.rewards?.get(primary.id) ?? null : null;
@@ -496,7 +499,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const refShown = allWl ? bookingRef({ id: primary.id, queueNum: null }, s) : ref;
   const qrName = `${t.qrLabel} ${refShown}`;
   const largeQr = todayCode(rows, s, today, past);
-  const tone = qrTone(rows, !!s?.free || donor); // green once paid, orange once checked in and owing (2026-11-12)
+  // green once paid, orange once checked in and owing (2026-11-12); a Saturday ride's never says the money: the member's green, else dark
+  const tone = qrTone(rows, !!s?.free || donor, s?.kind === "saturday" ? { member: member === true } : null);
   const day = `${f({ weekday: "long" })} ${f({ day: "numeric", month: "short", year: "numeric" })}`;
   const placeLabel = meetsAt(s) ? t.meetingPoint : t.directions;
   const venueSaid = past ? "" : venueText(venue, t);

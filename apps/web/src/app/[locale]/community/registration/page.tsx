@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const tx = serverL(locale);
   return pageMeta({ path: "/community/registration", locale, noindex: true, image: "/community/registration/og-image.png",
-    title: `${tx("Community Membership Application", "طلب عضوية المجتمع")} · Micromobility`,
+    title: `${tx("Community Membership Application", "طلب عضوية المجتمع")} · MicroMobility`,
     // a shared link's card says what the page is for, as the form page it replaced did
     description: tx("Join the MicroMobility community rides in Jeddah. Apply in a few minutes and our team replies on WhatsApp.", "انضم إلى رحلات مجتمع MicroMobility في جدة. قدّم طلبك في دقائق وسيرد عليك فريقنا عبر واتساب.") });
 }

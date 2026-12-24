@@ -1001,7 +1001,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     if (ds && !doneWl) {
       let weekday = "";
       try { weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "long", timeZone: "UTC" }).format(new Date(`${ds.date}T12:00:00Z`)); } catch { /* the name alone */ }
-      ics = icsFor(ds, weekday ? `${v2.name} - ${weekday}` : v2.name, icsPlace(ds), new Date(), { id: first });
+      ics = icsFor(ds, weekday ? `${v2.name} - ${weekday}` : v2.name, icsPlace(ds), new Date(), { id: first }, { ...tk, locale });
     }
     const dir = ds && !meetHeld(ds, now) ? placeLink(ds, BOOTH_DIR) : null;
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;

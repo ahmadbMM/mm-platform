@@ -99,7 +99,7 @@ const byWhen = (a: Ahead, b: Ahead) => a.date.localeCompare(b.date) || (a.time |
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/bookings", locale, title: `${accWords(locale).bookings} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/bookings", locale, title: `${accWords(locale).bookings} · MicroMobility`, noindex: true });
 }
 
 export default async function BookingsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -209,7 +209,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const [memR, winR, donorRewards, bikeNames, addonItems, vlPartners, ktTeams, typePrices, ahead] = await Promise.all([
     // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone, and self
     // check-in is a member's: whether the account is one is asked once for both.
-    [...sessions.values()].some((x) => x.bfMembers) || sciWant.length ? rpcServer<boolean>("community_member", a) : null,
+    [...sessions.values()].some((x) => x.bfMembers || x.kind === "saturday") || sciWant.length ? rpcServer<boolean>("community_member", a) : null,
     sciWant.length ? rpcServer<unknown>("sat_selfci_window", {}) : null,
     drawnGroups.some((g) => isDonation(g.sessionId)) ? rpcServer<unknown>("customer_blood_rewards", a).then((r) => bloodRewards(r.data)) : null,
     // the bikes' names in one read: today's tickets' own (the first bike of each) and the bike-problem picker's
@@ -251,6 +251,8 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     const win = memR?.data === true && winR?.status === 200 ? selfCiWindow(winR.data, today) : null;
     if (win) for (const [k, booking] of sciWant) selfciOf.set(k, { booking, from: win.from, to: win.to });
   }
+  // a Saturday ride's code is the member's green or the usual ink, never the money's (lib/tickets.ts qrTone)
+  const satMember = [...sessions.values()].some((x) => x.kind === "saturday") ? memR?.data === true : null;
   const lockers = lockersRaw == null ? null : lockersOf(lockersRaw);
   const own = ownLockersOf(lockersRaw, today);
   const past = [...doneTonight, ...donorEarlier.filter((g) => g.rows.some((r) => rewardGood(donorRewards?.get(r.id), today)))];
@@ -309,7 +311,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
       row: { sessionId: g.sessionId, name, time: rowTime(s, (x) => fmtClock(x, locale)), held: HELD[heldState(g.rows, s ?? {}) ?? "ok"],
         soon: v2 ? soonText(locale, soon, ticketText) : "", open: !!asks && asks.ask && !asks.ok },
       node: (
-      <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s}
+      <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s} member={satMember}
         name={name} xp={v2 ? { soon: soon?.key === "days" ? inDays(locale, soon.n) : undefined, note: sw.noteBooth } : null}
         cue={ticketCue(g.rows, s, ahead[i])} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
         links={{ edit: ev ? appLink({ ev, session: g.sessionId }) : null, manage, place,
@@ -437,7 +439,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
               const recap = shown.has(g.sessionId) ? null : recaps.get(g.sessionId) ?? null;
               shown.add(g.sessionId);
               return (
-                <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s}
+                <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s} member={satMember}
                   name={rideName(s, g.sessionId)} xp={v2 ? { note: sw.noteBooth, recap } : null}
                   cue={null} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
                   links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />

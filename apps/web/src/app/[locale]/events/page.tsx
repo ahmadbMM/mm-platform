@@ -77,7 +77,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (rebuilt) return xpListMeta(rebuilt, (await searchParams) ?? {}, "/events");
   const { content, closed } = await pageState("events");
   const c = resolvePage(eventsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · Micromobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed });
 }
 
 export default async function EventsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }) {

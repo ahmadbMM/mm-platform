@@ -1082,3 +1082,30 @@ describe("the code's colour says paid or owed", () => {
     expect(ink(paid)).toBe(QR_INK.paid);
   });
 });
+
+// Full review 2026-12-24.
+describe("the full review's ticket fixes", () => {
+  const r = (o: Partial<TicketRow>) => ({ id: "q1", status: "waiting", approval: null, paid: false, price: 0, ...o }) as TicketRow;
+  it("a ticket whose session did not load shows no code while staff's answer is awaited", () => {
+    expect(codeReady([r({ approval: "pending" })], undefined)).toBe(false);
+    expect(ticketLook([r({ approval: "pending" })], undefined)).toBe("");
+    expect(codeReady([r({})], undefined)).toBe(true);
+    expect(codeReady([r({ approval: "approved" })], undefined)).toBe(true);
+  });
+  it("a Saturday ride's code is the member's green or the usual ink, never the money's", () => {
+    expect(qrTone([r({ paid: true })], false, { member: false })).toBe(null);
+    expect(qrTone([r({ status: "active", price: 50 })], false, { member: false })).toBe(null);
+    expect(qrTone([r({})], false, { member: true })).toBe("paid");
+    expect(qrTone([r({ paid: true })], false, null)).toBe("paid");
+  });
+  it("a session with no times is an all-day calendar entry with no alarm, and the file speaks the page's language", () => {
+    const s = { id: "2099-03-01-x", date: "2099-03-01", times: null, gathers: false, bikes: true, kind: "jcc" } as unknown as TicketSession;
+    const ics = icsFor(s, "Ride", "");
+    expect(ics).toContain("DTSTART;VALUE=DATE:20990301\r\nDTEND;VALUE=DATE:20990302");
+    expect(ics).not.toContain("VALARM");
+    const timed = { ...s, times: ["18:00", "20:00"] } as unknown as TicketSession;
+    const ar = icsFor(timed, "Ride", "", new Date("2099-01-01T00:00:00Z"), {}, { icsBike: "حجز", icsMeet: "m", icsVisit: "v", icsAlarmRide: "تذكير", icsAlarmBooking: "b", revealSpotsAt: (n) => n, today: "اليوم", tomorrow: "غداً", venueCircuit: "حلبة كورنيش جدة", locale: "ar" });
+    expect(ics.includes("bike rental") && ar.includes("DESCRIPTION:حجز") && ar.includes("LOCATION:حلبة كورنيش جدة") && ar.includes("DESCRIPTION:تذكير")).toBe(true);
+    expect(ar).toContain("DTSTART:20990301T150000Z");
+  });
+});

@@ -331,6 +331,14 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
  * with the site's letters rule, gender, email, mobile, the password rule, a height of 100 to
  * 250 cm, the Privacy Notice box); when all is well, customer_signup()'s argument.
  */
+/** The form pages' two extra name rules (lib/signup.ts nameOddity has them for /signup; this file cannot import that
+ *  one, which imports this): Latin and Arabic letters in one name, or a placeholder word for a name. */
+const nameOdd = (name: string): boolean => {
+  const letters = name.replace(/[\u064B-\u065F\u0670]/g, "");
+  if (/[A-Za-z]/.test(letters) && /[\u0600-\u06FF]/.test(letters)) return true;
+  return letters.split(/\s+/).some((p) => /^(test|asdf|qwerty|user|admin|none|null|name|x{2,}|abc|unknown|other|guest)$/i.test(p.replace(/[.'’-]/g, "")));
+};
+
 export function accountArgs(a: AccountFields): { error: AccountError } | { args: SignupArgs } {
   const all = accountProblems(a);
   if (all.length) return { error: all[0] };
@@ -344,9 +352,9 @@ const accountName = (a: AccountFields) =>
 export function accountProblems(a: AccountFields): AccountError[] {
   const out: AccountError[] = [];
   const first = cleanName(a.first), last = cleanName(a.last);
-  const firstOk = !!first && nameOk(first) && namePartsOk(first);
+  const firstOk = !!first && nameOk(first) && namePartsOk(first) && !nameOdd(first);
   if (!firstOk) out.push("first");
-  if (!last || !nameOk(last) || !namePartsOk(last)) out.push("last");
+  if (!last || !nameOk(last) || !namePartsOk(last) || nameOdd(`${first} ${last}`)) out.push("last");
   else if (firstOk && chars(accountName(a)) > 120) out.push("last");
   if (!oneOf(GENDERS, a.gender)) out.push("gender");
   const email = a.email.trim().toLowerCase();

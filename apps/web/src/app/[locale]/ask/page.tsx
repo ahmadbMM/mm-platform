@@ -17,7 +17,7 @@ import { pageMeta } from "@/lib/seo";
 // the site's state (proxy.ts, ASK_PAGE), is never kept at the edge (lib/page-cache.ts) and never in search results.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/ask", locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${serverLocalize(T, locale).listTitle} · Micromobility` });
+  return pageMeta({ path: "/ask", locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${serverLocalize(T, locale).listTitle} · MicroMobility` });
 }
 
 export default async function AskListPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

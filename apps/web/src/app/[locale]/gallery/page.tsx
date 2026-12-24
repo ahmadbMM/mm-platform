@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("gallery");
   const c = resolvePage(gallerySchema, content, asLocale(locale));
-  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · Micromobility`, description: S(c.hero.title), closed });
+  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.title), closed, image: list(c.photos.items).map((p) => S(p.image)).find(Boolean) }) // the first photo on a shared link;
 }
 
 export default async function GalleryPage({ params }: { params: Promise<{ locale: string }> }) {

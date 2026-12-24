@@ -26,7 +26,7 @@ export async function readTestimonials(about: TmAbout | null, offset: number): P
     read: async () => {
       const r = await rpcServer<unknown>("testimonials_public", { p_about: about, p_featured: false, p_limit: TM_PAGE, p_offset: off });
       if (r.status === 200) return tmPublic(r.data);
-      return r.status >= 400 && r.status < 500 ? TM_EMPTY : null; // no answer: the copy held, else nothing
+      return emAbsent(r) ? TM_EMPTY : null; // no such function: none published; any other failure (a 429, a schema reload): the copy held, else nothing
     },
   });
   return list ?? TM_EMPTY;
@@ -39,7 +39,7 @@ export async function readFeatured(): Promise<TmCard[]> {
     read: async () => {
       const r = await rpcServer<unknown>("testimonials_public", { p_featured: true });
       if (r.status === 200) return tmPublic(r.data);
-      return r.status >= 400 && r.status < 500 ? TM_EMPTY : null;
+      return emAbsent(r) ? TM_EMPTY : null;
     },
   });
   return (list ?? TM_EMPTY).items;

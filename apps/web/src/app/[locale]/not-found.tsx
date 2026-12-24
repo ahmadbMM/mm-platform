@@ -19,7 +19,7 @@ export default async function NotFound() {
   const title = tx("Page not found", "الصفحة غير موجودة");
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
-      <title>{stagingTitle(`${title} · Micromobility`)}</title>
+      <title>{stagingTitle(`${title} · MicroMobility`)}</title>
       <div className="pg pg-missing">
         <p className="pg-eyebrow">404</p>
         <h1>{title}</h1>

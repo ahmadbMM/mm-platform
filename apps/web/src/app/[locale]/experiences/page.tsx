@@ -181,7 +181,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (xp) return xpListMeta(xp, (await searchParams) ?? {});
   const { content, closed } = await pageState("experiences");
   const c = resolvePage(experiencesSchema, content, asLocale(locale));
-  return pageMeta({ path: "/experiences", locale, title: `${serverL(locale)("Experiences", "التجارب")} · Micromobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/experiences", locale, title: `${serverL(locale)("Experiences", "التجارب")} · MicroMobility`, description: S(c.hero.text), closed });
 }
 
 // The kinds booked on this site (the user, 2026-11-19: "make sure all customers can do everything they want in the booking

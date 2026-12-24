@@ -131,8 +131,11 @@ describe("signupRefusal", () => {
     expect(signupRefusal({ status: 400, message: "BAD_INPUT", details: "name_chars" }, "x")).toEqual({ error: "name_chars" });
     expect(signupRefusal({ status: 400, message: "name_short" }, "x")).toEqual({ error: "name_short" });
     expect(signupRefusal({ status: 400, message: "RATE_LIMITED" }, "x")).toEqual({ error: "rate_limited" });
-    expect(signupRefusal({ status: 409, code: "23505", message: "duplicate key" }, "x")).toEqual({ error: "email_taken", field: "email" });
-    expect(signupRefusal({ status: 400, message: "DUPLICATE" }, "x")).toEqual({ error: "email_taken", field: "email" });
+    // DUPLICATE is raised for a taken email OR a taken mobile: neither box is blamed unless the database says which
+    expect(signupRefusal({ status: 409, code: "23505", message: "duplicate key" }, "x")).toEqual({ error: "account_taken" });
+    expect(signupRefusal({ status: 400, message: "DUPLICATE" }, "x")).toEqual({ error: "account_taken" });
+    expect(signupRefusal({ status: 400, message: "DUPLICATE", details: "phone" }, "x")).toEqual({ error: "phone_taken", field: "phone" });
+    expect(signupRefusal({ status: 400, message: "DUPLICATE", details: "email" }, "x")).toEqual({ error: "email_taken", field: "email" });
     expect(signupRefusal({ status: 400, code: "22023", message: "BAD_INPUT", details: "phone" }, "x")).toEqual({ error: "phone_invalid", field: "phone" });
     expect(signupRefusal({ status: 500, message: "boom" }, "x")).toEqual({ error: "connection" });
     expect(signupRefusal({ status: 0 }, "x")).toEqual({ error: "connection" });
@@ -310,6 +313,19 @@ describe("api/account/signup", () => {
 
 // The booking app's UX round (2026-12-08): every mistake of Create account at once, each beside its box, and the
 // sign-in's dial-code picker for a number typed without its country code.
+describe("the form pages' name rules on the sign-up (full review 2026-12-24)", () => {
+  it("refuses a name in two alphabets and a placeholder word, under the box that has it", () => {
+    expect(problem({ first: "Test", last: "User" })).toEqual({ error: "name_real", field: "first" });
+    expect(problem({ last: "Unknown" })).toEqual({ error: "name_real", field: "last" });
+    expect(problem({ first: "محمد", last: "Ali" })).toEqual({ error: "name_alphabet", field: "last" });
+    expect(problem({ first: "Saraسارة" })).toEqual({ error: "name_alphabet", field: "first" });
+    expect(problem({ first: "محمد", last: "العلي" })).toBeNull();
+    expect(problem({ first: "Tessa", last: "Guestner" })).toBeNull(); // a word that only holds one
+    expect(signupProblems({ ...ok, first: "Test", last: "Admin" })).toEqual([{ error: "name_real", field: "first" }, { error: "name_real", field: "last" }]);
+    expect(signupProblems({ ...ok, first: "محمد", last: "Ali" })).toEqual([{ error: "name_alphabet", field: "last" }]);
+  });
+});
+
 describe("signupProblems", () => {
   it("is empty when signupCheck takes the fields", () => {
     expect(signupProblems(ok)).toEqual([]);

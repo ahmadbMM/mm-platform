@@ -236,7 +236,12 @@ describe("accountArgs", () => {
   it("takes each name with the site's letters rule, every part two letters or more", () => {
     for (const n of ["S", "Sara 2", "Sara_H", "  "]) expect(aerr({ first: n }), n).toBe("first");
     for (const n of ["K", "Al H"]) expect(aerr({ last: n }), n).toBe("last");
-    for (const n of ["Md.", "سارة", "Kerry Ann"]) expect(aerr({ first: n }), n).toBeNull();
+    for (const n of ["Md.", "Kerry Ann"]) expect(aerr({ first: n }), n).toBeNull();
+    expect(aerr({ first: "سارة", last: "علي" })).toBeNull();
+    // the form pages' two extra rules (full review 2026-12-24): one alphabet for the whole name, no placeholder word
+    expect(aerr({ first: "سارة" })).toBe("last"); // an Arabic first name with the Latin last name
+    expect(aerr({ first: "Test" })).toBe("first");
+    expect(aerr({ last: "User" })).toBe("last");
   });
 
   it("refuses a hidden Apple address, and a password too short or too easy to guess", () => {

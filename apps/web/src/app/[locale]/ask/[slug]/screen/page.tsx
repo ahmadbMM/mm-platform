@@ -23,7 +23,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const [{ locale, slug }, sp] = await Promise.all([params, searchParams]);
   const full = await load(slug, askKey(sp.k) ?? "");
   const name = full ? askText(locale, full.page.title_en, full.page.title_ar) : "";
-  return pageMeta({ path: `/ask/${slug}/screen`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · Micromobility` });
+  return pageMeta({ path: `/ask/${slug}/screen`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · MicroMobility` });
 }
 
 export default async function AskScreenPage({ params, searchParams }: Props) {

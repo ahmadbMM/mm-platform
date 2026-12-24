@@ -621,7 +621,11 @@ export function satNumOk(rows: TicketRow[], s: TicketSession | undefined): boole
  *  with a place has paid (an on-the-house place is marked paid; a waitlisted seat owes nothing yet), "due" once a rider
  *  is checked in (or done) with a fare still owed, null - the usual dark ink - otherwise: booked and unpaid, and a ride
  *  that charges nothing (free: a free community ride, a blood drive). */
-export function qrTone(rows: Pick<TicketRow, "status" | "paid" | "price">[], free: boolean): "paid" | "due" | null {
+export function qrTone(rows: Pick<TicketRow, "status" | "paid" | "price">[], free: boolean, sat?: { member: boolean } | null): "paid" | "due" | null {
+  // A Saturday ride's code never says paid or owed (the booking app's _qrTone returns before the money rules there): the
+  // member's green for a community member, the usual dark ink for anyone else. The site coloured it by the money, so a
+  // paid or on-the-house place of a non-member drew green here and dark in the app (full review 2026-12-24).
+  if (sat) return sat.member ? "paid" : null;
   const due = rows.filter((r) => r.status !== "waitlist");
   if (!due.length) return null;
   if (due.every((r) => r.paid)) return "paid";
@@ -634,7 +638,10 @@ export function qrTone(rows: Pick<TicketRow, "status" | "paid" | "price">[], fre
 export function codeReady(rows: TicketRow[], s: TicketSession | undefined): boolean {
   if (s?.kind === "arena" && ahHold(rows)) return false; // no code until the place is paid (2026-11-02)
   if (s?.kind === "ktbus" && ktbHold(rows)) return false; // KAUST Triathlon Transport: none until staff confirm the transfer (2026-12-02)
-  if (!s || !s.approval) return true;
+  // A session that did not load (a failed sessions read): the rows alone decide, and a place still waiting for staff's
+  // answer (or refused) shows no code - it used to read as ready, a pending Saturday applicant drawn as a live ticket.
+  if (!s) return rows.every((r) => !r.approval || r.approval === "approved");
+  if (!s.approval) return true;
   if (partnerPlace(rows)) return true;
   return s.published && rows.every((r) => r.approval === "approved");
 }
@@ -981,44 +988,58 @@ export function rideEndsAt(s: Pick<TicketSession, "date" | "times" | "gathers">)
  *  booking app's icsDesc*, 2026-10-05: every entry said "bike rental", the swim and the workshop
  *  included). Run for Her, which gathers and has no bike, is met at its meeting point; the pool, the
  *  workshop and an event are a booking to turn up for. */
-function icsWords(s: Pick<TicketSession, "bikes" | "gathers">): { desc: string; alarm: string } {
-  if (s.bikes) return { desc: "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the desk.", alarm: "MicroMobility ride reminder" };
-  return {
-    desc: s.gathers
-      ? "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there."
-      : "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.",
-    alarm: "MicroMobility booking reminder",
-  };
+function icsWords(s: Pick<TicketSession, "bikes" | "gathers">, w: IcsSay): { desc: string; alarm: string } {
+  if (s.bikes) return { desc: w.icsBike, alarm: w.icsAlarmRide };
+  return { desc: s.gathers ? w.icsMeet : w.icsVisit, alarm: w.icsAlarmBooking };
 }
+
+/** The calendar file's words in the rider's language (components/booking/tickets.text.ts has them under the same names;
+ *  the booking app's icsDesc* / icsAlarm): the file was English whatever the page's language (full review 2026-12-24).
+ *  `locale` is for the day and hour the breakfast spot is told at. */
+export type IcsSay = {
+  icsBike: string; icsMeet: string; icsVisit: string; icsAlarmRide: string; icsAlarmBooking: string;
+  revealSpotsAt: (when: string) => string; today: string; tomorrow: string; venueCircuit: string; locale: string;
+};
+const ICS_EN: IcsSay = {
+  icsBike: "Your MicroMobility bike rental booking. Arrive 10 minutes early and show your ticket at the booth.",
+  icsMeet: "Your MicroMobility booking. Be at the meeting point by the gathering time and show your ticket there.",
+  icsVisit: "Your MicroMobility booking. Arrive 10 minutes early and show your ticket when you arrive.",
+  icsAlarmRide: "MicroMobility ride reminder", icsAlarmBooking: "MicroMobility booking reminder",
+  revealSpotsAt: (n) => `Breakfast spot: announced ${n}`, today: "Today", tomorrow: "Tomorrow", venueCircuit: "Jeddah Corniche Circuit", locale: "en",
+};
 
 /** The calendar file the booking app's Add to Calendar gives (downloadBookingICS): a window, or
  *  on a ride that gathers, from the gathering to two hours after the start; a window that runs
  *  past midnight ends on the next day. One event per booking that stays one event (the booking app's _icsBody,
  *  2026-11-10): its UID is the booking's (it was the session's and the moment, so every tap added another copy and no
  *  change could find the first), SEQUENCE grows with every file, so a calendar that knows the event keeps the newer one,
- *  and URL leads back to the booking app's My Bookings (`booking.url`). */
-export function icsFor(s: TicketSession, summary: string, place: string, now: Date = new Date(), booking: { id?: string; url?: string | null } = {}): string {
+ *  and URL leads back to the booking app's My Bookings (`booking.url`). A session with no times yet (KAUST Triathlon
+ *  Transport while its hour is to be announced) is an all-day entry with no alarm: it used to say 09:00-11:00, a time
+ *  nobody set (full review 2026-12-24; rideEndsAt reads "no times" as the whole day too). */
+export function icsFor(s: TicketSession, summary: string, place: string, now: Date = new Date(), booking: { id?: string; url?: string | null } = {}, say: IcsSay = ICS_EN): string {
   const date = s.date.replace(/-/g, "");
-  const [sMin, eMin] = rideWindow(s) ?? [540, 660];
+  const win = rideWindow(s);
+  const [sMin, eMin] = win ?? [0, 1440];
+  const dayAfter = new Date(Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6, 8) + 1)).toISOString().slice(0, 10).replace(/-/g, "");
   // The ride's hour is Jeddah's: written without a zone, a calendar read it in the phone's own (a
   // phone set to London put a 21:00 ride at 21:00 London). So the times go out in UTC, as the booking
   // app's do since 2026-10-04 (KSA is UTC+3 all year); minutes past 1440 land on the next day.
   const utc = (min: number) => new Date(Date.UTC(+date.slice(0, 4), +date.slice(4, 6) - 1, +date.slice(6, 8), 0, min - 180)).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const esc = (v: string) => v.replace(/[\\,;]/g, (x) => `\\${x}`).replace(/\n/g, "\\n");
   const stamp = now.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-  const words = icsWords(s);
+  const words = icsWords(s, say);
   // the breakfast spot told later: the entry says when; a held ride without its meeting point has no place rather than the circuit
-  const told = spotHeld(s, now.getTime()) && !s.bfOff ? `\n\nBreakfast spot: announced ${revealWhen(s.revealAt, "en", riyadhClock(now).slice(0, 10), { today: "Today", tomorrow: "Tomorrow" })}` : "";
+  const told = spotHeld(s, now.getTime()) && !s.bfOff ? `\n\n${say.revealSpotsAt(revealWhen(s.revealAt, say.locale, riyadhClock(now).slice(0, 10), { today: say.today, tomorrow: say.tomorrow }))}` : "";
   const noPlace = meetHeld(s, now.getTime());
   const bid = (booking.id ?? "").replace(/[^\w-]/g, "");
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MicroMobility//Bookings//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
     `UID:${bid ? `booking-${bid}` : `session-${s.id.replace(/[^\w-]/g, "")}`}@micromobility.sa`, `SEQUENCE:${Math.floor(now.getTime() / 1000)}`, `DTSTAMP:${stamp}`,
-    `DTSTART:${utc(sMin)}`, `DTEND:${utc(eMin)}`,
-    `SUMMARY:${esc(summary)}`, ...(noPlace ? [] : [`LOCATION:${esc(place || "Jeddah Corniche Circuit")}`]),
+    ...(win ? [`DTSTART:${utc(sMin)}`, `DTEND:${utc(eMin)}`] : [`DTSTART;VALUE=DATE:${date}`, `DTEND;VALUE=DATE:${dayAfter}`]),
+    `SUMMARY:${esc(summary)}`, ...(noPlace ? [] : [`LOCATION:${esc(place || say.venueCircuit)}`]),
     `DESCRIPTION:${esc(words.desc + told)}`,
     ...(booking.url && /^https:\/\//i.test(booking.url) ? [`URL:${booking.url}`] : []),
-    "BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", `DESCRIPTION:${esc(words.alarm)}`, "END:VALARM",
+    ...(win ? ["BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", `DESCRIPTION:${esc(words.alarm)}`, "END:VALARM"] : []),
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n");
 }

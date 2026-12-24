@@ -63,7 +63,7 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
   const name = tx("Experiences", "التجارب");
   return pageMeta({
     path: calendar ? "/experiences?view=calendar" : "/experiences", locale: xp.locale, closed: xp.closed,
-    title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · Micromobility` : `${name} · Micromobility`,
+    title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · MicroMobility` : `${name} · MicroMobility`,
     description: S(resolvePage(experiencesSchema, xp.content, xp.locale).hero.text),
   });
 }

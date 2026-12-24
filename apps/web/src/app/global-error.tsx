@@ -12,7 +12,7 @@ export default function GlobalError({ error, retry }: { error: Error & { digest?
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: "100vh", display: "grid", placeItems: "center", background: "#FBF9F4", color: "#1A1919", fontFamily: "system-ui, sans-serif", textAlign: "center", padding: 24 }}>
-        <title>Micromobility</title>
+        <title>MicroMobility</title>
         <main>
           <h1 style={{ fontSize: 28, margin: "0 0 8px" }}>Something went wrong</h1>
           <p lang="ar" dir="rtl" style={{ fontSize: 22, fontWeight: 700, margin: "0 0 16px" }}>حدث خطأ ما</p>

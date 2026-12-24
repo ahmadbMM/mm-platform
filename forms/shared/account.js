@@ -29,10 +29,10 @@
 var MMAccount = (function () {
   "use strict";
   // Arabic-Indic, Persian, Devanagari and Bengali digits as 0-9.
-  var DIGITS = /[٠-٩۰-۹०-९০-৯]/g;
+  var DIGITS = /[٠-٩۰-۹०-९০-৯\uFF10-\uFF19]/g; // and the full-width digits of a Japanese or Chinese keyboard (2026-12-24)
   function ascii(s) {
     return String(s == null ? "" : s).replace(DIGITS, function (c) {
-      var n = c.charCodeAt(0), base = n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
+      var n = c.charCodeAt(0), base = n >= 0xFF10 ? 0xFF10 : n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
       return String(n - base);
     });
   }

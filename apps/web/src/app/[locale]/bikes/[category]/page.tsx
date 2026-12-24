@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!cat) return { robots: { index: false, follow: false } };
   const c = resolvePage(bikesSchema, content, asLocale(locale));
   const name = pick(locale, cat.name_en, cat.name_ar);
-  return pageMeta({ path: `/bikes/${cat.slug}`, locale, title: `${name} · ${c.hero.eyebrow} · Micromobility`, description: categoryDescription(cat, locale, serverL(locale)), closed, image: cat.cover || undefined });
+  return pageMeta({ path: `/bikes/${cat.slug}`, locale, title: `${name} · ${c.hero.eyebrow} · MicroMobility`, description: categoryDescription(cat, locale, serverL(locale)), closed, image: cat.cover || undefined });
 }
 
 export default async function Page({ params }: { params: Params }) {

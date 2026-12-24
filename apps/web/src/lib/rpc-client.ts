@@ -38,15 +38,18 @@ export async function rpcResult<T>(fn: string, args: Record<string, unknown>): P
  *  between the digits goes (a non-breaking hyphen from a contact card, a slash), as the booking app's _normPhone
  *  drops every non-digit but a leading + (bug hunt 2026-11-18). */
 /** Arabic-Indic, Persian, Devanagari and Bengali digits as ASCII (the booking app's _asciiDigits, Devanagari and Bengali
- *  added in its UX round, 2026-12-08): "१६५" and "১৬৫" are read as 165, never as nothing. */
+ *  added in its UX round, 2026-12-08): "१६५" and "১৬৫" are read as 165, never as nothing. So are the full-width digits
+ *  a Japanese or Chinese keyboard types ("０５５": the site speaks both; full review 2026-12-24). */
 export const toAsciiDigits = (s: string) => s
   .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)))
   .replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)))
   .replace(/[०-९]/g, (c) => String("०१२३४५६७८९".indexOf(c)))
-  .replace(/[০-৯]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c)));
+  .replace(/[০-৯]/g, (c) => String("০১২৩৪৫৬৭৮৯".indexOf(c)))
+  .replace(/[\uFF10-\uFF19]/g, (c) => String(c.charCodeAt(0) - 0xff10));
 
 export function normalizePhone(raw: string): string {
   const t = toAsciiDigits(raw.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "")) // direction marks pasted from RTL contacts
+    .replace(/\uFF0B/g, "+") // the full-width plus of the same keyboards
     .trim();
   if (/\p{L}/u.test(t)) return t.replace(/[\s\-().]/g, ""); // words, not a number: left for the check to refuse
   const d = ((t.startsWith("+") ? "+" : "") + t.replace(/\D/g, ""))

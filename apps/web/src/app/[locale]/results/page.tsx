@@ -66,7 +66,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const boards = one((await searchParams).part) === "leaderboards";
   const title = boards ? boardWords(locale).title : t.title;
   // signed-in accounts only: nothing here is for search engines
-  return pageMeta({ path: boards ? BOARD_PATH : RESULTS_PATH, locale, title: `${title} · Micromobility`, description: t.metaDesc, closed, noindex: true });
+  return pageMeta({ path: boards ? BOARD_PATH : RESULTS_PATH, locale, title: `${title} · MicroMobility`, description: t.metaDesc, closed, noindex: true });
 }
 
 export default async function ResultsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

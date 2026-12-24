@@ -12,6 +12,8 @@ describe("normalizePhone, as the booking app reads a mobile", () => {
   it("drops direction marks from RTL contacts, reads Persian digits, and the trunk 0 after +966", () => {
     expect(normalizePhone("‪0551234567‬")).toBe("+966551234567");
     expect(normalizePhone("۰۵۵۱۲۳۴۵۶۷")).toBe("+966551234567");
+    expect(normalizePhone("０５５１２３４５６７")).toBe("+966551234567"); // full-width digits of a Japanese or Chinese keyboard (2026-12-24)
+    expect(normalizePhone("＋９６６ ５５１２３４５６７")).toBe("+966551234567");
     expect(normalizePhone("+966 055 123 4567")).toBe("+966551234567");
     expect(normalizePhone("00966 0551234567")).toBe("+966551234567");
     expect(normalizePhone("+966551234567")).toBe("+966551234567");

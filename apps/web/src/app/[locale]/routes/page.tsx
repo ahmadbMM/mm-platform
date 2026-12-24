@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("routes");
   const c = resolvePage(routesSchema, content, asLocale(locale));
-  return pageMeta({ path: "/routes", locale, title: `${c.hero.eyebrow} · Micromobility`, description: c.hero.text, closed });
+  return pageMeta({ path: "/routes", locale, title: `${c.hero.eyebrow} · MicroMobility`, description: c.hero.text, closed });
 }
 
 export default async function RoutesPage({ params }: { params: Promise<{ locale: string }> }) {

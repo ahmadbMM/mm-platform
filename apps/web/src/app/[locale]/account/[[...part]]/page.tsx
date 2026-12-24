@@ -129,7 +129,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const w = accWords(locale);
   const view = route?.view ?? "account", page = route?.page ?? null;
   const name = page ? pageTitle(page, w, titlesOf(locale)) : view === "account" ? w.account : view === "stats" ? w.stats : w.badges;
-  return pageMeta({ path: page ? accHref(page) : accHref(view), locale, title: `${name}${name === w.account ? "" : ` · ${w.account}`} · Micromobility`, noindex: true });
+  return pageMeta({ path: page ? accHref(page) : accHref(view), locale, title: `${name}${name === w.account ? "" : ` · ${w.account}`} · MicroMobility`, noindex: true });
 }
 
 export default async function AccountPage({ params, searchParams }: { params: Promise<{ locale: string; part?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

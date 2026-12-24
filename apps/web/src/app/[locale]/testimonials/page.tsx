@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = serverLocalize(T, locale);
   const content = await loadSiteContent();
   const closed = siteCanOpen() ? isComingSoon(content) : true;
-  return pageMeta({ path: "/testimonials", locale, title: `${t.title} · Micromobility`, description: t.metaDesc, closed, noindex: !testimonialsOn(content) });
+  return pageMeta({ path: "/testimonials", locale, title: `${t.title} · MicroMobility`, description: t.metaDesc, closed, noindex: !testimonialsOn(content) });
 }
 
 export default async function TestimonialsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

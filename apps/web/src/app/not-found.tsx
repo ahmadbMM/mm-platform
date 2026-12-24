@@ -32,7 +32,7 @@ export default async function RootNotFound() {
   return (
     <html lang={info.html} dir={info.dir} className={`${grotesk.variable} ${plexAr.variable}`}>
       <body className="mm-404">
-        <title>{stagingTitle(`${tx("Page not found", "الصفحة غير موجودة")} · Micromobility`)}</title>
+        <title>{stagingTitle(`${tx("Page not found", "الصفحة غير موجودة")} · MicroMobility`)}</title>
         <main className="pg pg-missing">
           <img src="/site/logo-dark.png" alt="Micromobility" width={241} height={256} className="mm-404-logo" />
           <p className="pg-eyebrow">404</p>

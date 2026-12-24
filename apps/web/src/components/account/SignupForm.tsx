@@ -35,6 +35,8 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
     case "name_chars": return w.errNameChars;
     case "name_short": return w.errNameShort;
     case "enter_name": return w.errEnterName;
+    case "name_alphabet": return w.errNameAlphabet;
+    case "name_real": return w.errNameReal;
     case "gender": return w.errGender;
     case "email_required": return w.errEmailRequired;
     case "email_invalid": return w.errEmail;
@@ -47,6 +49,7 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
     case "height": return w.errHeight;
     case "email_taken": return w.errEmailTaken;
     case "phone_taken": return w.errPhoneTaken;
+    case "account_taken": return w.errAccountTaken;
     case "rate_limited": case "slow": return w.errTooMany;
     case "check": return check;
     default: return w.errConnection;
