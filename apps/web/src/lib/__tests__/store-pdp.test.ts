@@ -161,6 +161,8 @@ describe("Tabby, WhatsApp and Latin names (F29, F32, O11-B)", () => {
   it("finds the WhatsApp number in the site's link, else its phone", () => {
     expect(waDigits("https://wa.me/966566668818", "+966 12 000 0000")).toBe("966566668818");
     expect(waDigits("", "+966 56 666 8818")).toBe("966566668818");
+    expect(waDigits("", "056 666 8818")).toBe("966566668818"); // saved the local way: its country code added
+    expect(waDigits("", "920012345")).toBe("");
     expect(waDigits("https://instagram.com/x", "")).toBe("");
     expect(waHref("966566668818", "Hi: DA54 & co")).toBe("https://wa.me/966566668818?text=Hi%3A%20DA54%20%26%20co");
     expect(waHref("", "x")).toBe("");
@@ -222,7 +224,7 @@ describe("the back-in-stock route (POST /api/store/stock-request)", () => {
   const setup = (status: number, answer: unknown) => {
     calls.length = 0;
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.test"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
-    vi.stubEnv("MOYASAR_PUBLISHABLE_KEY", "pk_test_x"); vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x"); vi.stubEnv("PAY_SERVER_KEY", "k".repeat(40));
+    vi.stubEnv("MOYASAR_PUBLISHABLE_KEY", "pk_test_x"); vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x"); vi.stubEnv("MOYASAR_WEBHOOK_SECRET", "whsec-token"); vi.stubEnv("PAY_SERVER_KEY", "k".repeat(40));
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ fn: String(url).replace(/^.*\/rpc\//, ""), body: JSON.parse(String(init?.body ?? "{}")), headers: new Headers(init?.headers) });
       return new Response(JSON.stringify(answer), { status });

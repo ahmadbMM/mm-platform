@@ -20,7 +20,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { fill } from "@/i18n/tx";
 import { POLICY } from "@/lib/store-policy";
 import { storeEnv } from "@/lib/store-api";
-import { tabbyKeys } from "@/lib/pay/tabby";
+import { tabbyBuyerOk, tabbyKeys } from "@/lib/pay/tabby";
 import { storeSwitches } from "@/lib/store-settings";
 import { T as W } from "@/components/store/w4.text";
 import { T as SX6 } from "@/components/experiences/sx-B6.text";
@@ -166,7 +166,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
                 pay={{ id: v.id, kind, ref: v.ref, amount: v.amount, description: v.description, hold: v.hold, leftMs: Number.isFinite(leftMs) ? leftMs : 0 }}
                 declined={q.tried ? v.message : null} tried={!!q.tried} againHref={kind === "order" ? orderAgain : null}
                 termsHref={hidden.includes("terms") ? null : "/terms"} applePay={!!env.APPLE_PAY_DOMAIN_FILE}
-                tabby={kind === "order" && !holdsGiftCard(v) && storeSwitches(content).tabby && tabbyKeys(storeEnv())}
+                tabby={kind === "order" && !holdsGiftCard(v) && storeSwitches(content).tabby && tabbyKeys(storeEnv()) && tabbyBuyerOk(v)}
                 tabbyBack={q.tabby === "cancel" || q.tabby === "fail" ? q.tabby : null} />
             ) : (
               <p className="py-msg" role="status">{t.notOpen}</p>

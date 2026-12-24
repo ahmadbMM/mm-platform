@@ -2,7 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CartItem } from "./cart";
 import { payError } from "./pay/http";
 import { holdsGiftCard, payRpc, payView } from "./pay/server";
-import { tabbyCheckout, type TabbyOrder } from "./pay/tabby";
+import { tabbyBuyerOk, tabbyCheckout, tabbyKeys, type TabbyOrder } from "./pay/tabby";
 import { orderOf, RETURN_REASONS, type IssuedGiftCard, type Order, type ReturnReason } from "./store-order";
 
 // The store build's calls to the database from this server (2026-11-15, rentals migration 20261115235500;
@@ -168,11 +168,13 @@ export async function addressLookup(short: string, on: boolean, env: StoreEnv = 
  *  store.tabby.on and the TABBY_* secrets; only a store order still to pay. */
 export async function tabbySession(payId: string, on: boolean, env: StoreEnv = storeEnv(), opts: { origin: string; lang: string; showroom: string } = { origin: "https://micromobility.sa", lang: "en", showroom: "" }):
   Promise<ApiAnswer<{ url: string }>> {
-  if (!on || !env.TABBY_SECRET_KEY || !env.TABBY_PUBLIC_KEY || !env.TABBY_MERCHANT_CODE) return { ok: false, error: "tabby_off", status: 503 };
+  if (!on || !tabbyKeys(env)) return { ok: false, error: "tabby_off", status: 503 };
   if (!UUID.test(payId)) return bad();
   const v = await payView(payId);
   if (!v) return { ok: false, error: "not_found", status: 404 };
   if (v.kind !== "order" || v.status !== "initiated" || holdsGiftCard(v)) return { ok: false, error: "not_open", status: 409 };
+  // an order without an email (optional at checkout) is not one Tabby takes: the payment page does not offer it then
+  if (!tabbyBuyerOk(v as TabbyOrder)) return { ok: false, error: "tabby_off", status: 503 };
   return tabbyCheckout(v as typeof v & TabbyOrder, opts, env);
 }
 

@@ -17,8 +17,12 @@ export const TABBY_HOOK_HEADER = "x-webhook-secret";
 export type TabbyEnv = { TABBY_SECRET_KEY?: string; TABBY_PUBLIC_KEY?: string; TABBY_MERCHANT_CODE?: string; TABBY_WEBHOOK_SECRET?: string };
 type Answer<T> = { ok: true; data: T } | { ok: false; status: number; message: string };
 
-/** Whether Tabby can be offered here: the keys and the merchant code are all in the Worker. */
-export const tabbyKeys = (e: TabbyEnv) => !!(e.TABBY_SECRET_KEY && e.TABBY_PUBLIC_KEY && e.TABBY_MERCHANT_CODE);
+/** Whether Tabby can be offered here: the keys, the merchant code and the webhook's secret are all in the Worker
+ *  (without the secret every webhook is refused, and a shopper who approves and never comes back is never settled). */
+export const tabbyKeys = (e: TabbyEnv) => !!(e.TABBY_SECRET_KEY && e.TABBY_PUBLIC_KEY && e.TABBY_MERCHANT_CODE && e.TABBY_WEBHOOK_SECRET);
+/** Whether the order's buyer is one Tabby's checkout takes: it needs a name, a Saudi mobile and an email, and the
+ *  email is optional at our checkout. */
+export const tabbyBuyerOk = (v: TabbyOrder) => !!v.buyer?.name?.trim() && /^9665\d{8}$/.test(v.buyer.phone ?? "") && /^\S+@\S+\.\S+$/.test(v.buyer.email ?? "");
 
 async function call<T>(key: string, path: string, init: { method?: string; body?: unknown } = {}, f: typeof fetch = fetch): Promise<Answer<T>> {
   try {
@@ -88,7 +92,12 @@ export async function tabbyCheckout(v: PayView & TabbyOrder, a: { origin: string
   Promise<{ ok: true; data: { url: string } } | { ok: false; error: string; status: number }> {
   if (!tabbyKeys(env)) return { ok: false, error: "tabby_off", status: 503 };
   const r = await call<Session>(env.TABBY_PUBLIC_KEY!, "/checkout", { method: "POST", body: tabbyBody(v, { ...a, merchant: env.TABBY_MERCHANT_CODE! }) }, f);
-  if (!r.ok) return { ok: false, error: r.status >= 400 && r.status < 500 ? "tabby_rejected" : "generic", status: r.status >= 400 && r.status < 500 ? 409 : 502 };
+  // Tabby's refusal of the buyer or the amount is a session it made with the status "rejected" (below). A call it would
+  // not take is our fault, never the shopper's: a wrong key reads as Tabby being off, a body it could not read as an error.
+  if (!r.ok) {
+    console.error(`tabby checkout ${r.status} ${r.message}`.slice(0, 300));
+    return r.status === 401 || r.status === 403 ? { ok: false, error: "tabby_off", status: 503 } : { ok: false, error: "generic", status: 502 };
+  }
   const url = r.data.configuration?.available_products?.installments?.[0]?.web_url;
   if (r.data.status !== "created" || !url || !/^https:\/\//.test(url)) return { ok: false, error: "tabby_rejected", status: 409 };
   return { ok: true, data: { url } };
@@ -135,9 +144,17 @@ export async function tabbySettle(payId: string, tabbyId: string, source: "retur
     }
     const asked = halalas(p.amount);
     const cap = await call<TabbyPayment>(sk, `/payments/${tabbyId}/captures`, { method: "POST", body: { amount: p.amount, reference_id: `cap-${payId}` } }, f);
-    if (!cap.ok) return { ok: false, status: view.status, error: "gateway" };
-    p = cap.data;
-    captured = capturedOf(p) || asked; // the capture went through: what was asked, when its answer lists no captures
+    if (cap.ok) {
+      p = cap.data;
+      captured = capturedOf(p) || asked; // the capture went through: what was asked, when its answer lists no captures
+    } else {
+      // refused or unanswered: the webhook and the return both capture, and the other one may have taken it by now (or
+      // this one's answer was lost). Read once more; captured there, it is settled as any captured payment is.
+      const again = await call<TabbyPayment>(sk, `/payments/${tabbyId}`, {}, f);
+      if (!again.ok || String(again.data.status ?? "").toUpperCase() !== "CLOSED" || !capturedOf(again.data)) return { ok: false, status: view.status, error: "gateway" };
+      p = again.data;
+      captured = capturedOf(p);
+    }
   } else if (st === "CLOSED") {
     captured = capturedOf(p);
     if (!captured) {
@@ -147,8 +164,12 @@ export async function tabbySettle(payId: string, tabbyId: string, source: "retur
   } else {
     return { ok: false, status: view?.status ?? "initiated", error: "not_paid" }; // still on Tabby's page
   }
-  const r = await settle("captured", captured);
-  if (r.status !== 200 || !r.data) return { ok: false, status: "unknown", error: refusal(r) || "generic" };
+  // The money is at Tabby now and the database holds nothing of it until this lands: an answer lost on the way (a
+  // timeout, a blip) is asked again, and one still not recorded answers "gateway" so the webhook is sent again
+  // (the payment is then CLOSED with its capture, and settled above). A refusal the database named is final.
+  let r = await settle("captured", captured);
+  for (let i = 0; i < 2 && (r.status !== 200 || !r.data) && !refusal(r); i++) r = await settle("captured", captured);
+  if (r.status !== 200 || !r.data) return { ok: false, status: "unknown", error: refusal(r) || "gateway" };
   if (r.data.refund) await tabbyRefund(r.data.refund, env, f);
   return { ok: r.data.ok, status: r.data.status, error: r.data.error };
 }

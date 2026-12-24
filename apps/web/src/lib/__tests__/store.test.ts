@@ -71,8 +71,10 @@ describe("the store's rows", () => {
 describe("a product", () => {
   const bike = findProduct(STORE, "da54")!, helmet = findProduct(STORE, "helmet")!, cap = findProduct(STORE, "cap")!, gone = findProduct(STORE, "gone")!;
   it("costs its variants' prices, a variant without one the product's", () => {
-    expect(priceRange(bike)).toEqual({ lo: 8435, hi: 8935 });
-    expect(priceFrom(bike)).toBe(true);
+    expect(priceRange(bike)).toEqual({ lo: 8435, hi: 8435 }); // its L at 8,935 is sold out: no price to buy at
+    expect(priceFrom(bike)).toBe(false); // one price to buy at
+    expect(priceRange({ ...bike, preorder: true })).toEqual({ lo: 8435, hi: 8935 }); // a pre-order sells every size
+    expect(priceRange({ ...bike, variants: bike.variants.map((v) => ({ ...v, stock: 0 })) })).toEqual({ lo: 8435, hi: 8935 }); // sold out whole: every price
     expect(priceFrom(helmet)).toBe(false);
   });
   it("is sold out at 0, low at 1 to 3", () => {

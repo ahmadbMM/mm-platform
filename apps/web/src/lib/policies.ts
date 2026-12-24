@@ -21,9 +21,10 @@ export const policyLinks = (hidden: readonly string[]) => POLICY_LINKS.filter((l
 /** Whether a link staff put in one of the footer's other columns is one the Policies column already gives: the Terms, the
  *  Privacy Notice, the returns policy (the Help page's Returns tab included) or Complaints, in any of their spellings. */
 export function isPolicyHref(href: string): boolean {
-  const h = href.trim().toLowerCase().replace(/^https:\/\/(?:www\.)?micromobility\.sa(?=\/)/, "");
-  if (/^\/(?:(?:en|ar)\/)?help\/?#returns$/.test(h)) return true;
-  return /^\/(?:(?:en|ar)\/)?(?:terms|privacy|returns|complaints)\/?(?:[?#].*)?$/.test(h);
+  // the website's own hosts (live and staging; the booking app's host is another site), and any language's prefix
+  const h = href.trim().toLowerCase().replace(/^https?:\/\/(?:(?:www|staging)\.)?micromobility\.sa(?=\/)/, "");
+  if (/^\/(?:[a-z]{2}\/)?help\/?#returns$/.test(h)) return true;
+  return /^\/(?:[a-z]{2}\/)?(?:terms|privacy|returns|complaints)\/?(?:[?#].*)?$/.test(h);
 }
 
 /** A column's links without the ones the Policies column gives (no link twice in the footer). */
@@ -78,12 +79,23 @@ export function returnsAnswers(rows: unknown): { q: string; a: string }[] {
     .filter((x) => x.q && x.a);
 }
 
+/** A phone's digits as wa.me takes them (the whole international number, no leading zero): a Saudi mobile typed the
+ *  local way (05XXXXXXXX, 5XXXXXXXX) gets its 966, a 00 before the country code is dropped; "" for a number that is
+ *  still local after that or has no WhatsApp (a 9200 unified number, a free 800 one). */
+export function waIntl(phone: string): string {
+  let d = phone.replace(/\D/g, "").replace(/^00/, "");
+  if (/^05\d{8}$/.test(d)) d = `966${d.slice(1)}`;
+  else if (/^5\d{8}$/.test(d)) d = `966${d}`;
+  if (/^0/.test(d) || /^(?:966)?(?:9200\d{5}|800\d{7})$/.test(d)) return "";
+  return d;
+}
+
 /** A WhatsApp address for the site's number: the WhatsApp link staff set, else wa.me with the phone's digits; "" with
  *  neither. As the Help page reads it. */
 export function whatsappHref(whatsapp: string, phone: string): string {
   const own = whatsapp.trim();
   if (/^https:\/\//i.test(own)) return own;
-  const digits = phone.replace(/\D/g, "");
+  const digits = waIntl(phone);
   return digits.length >= 9 ? `https://wa.me/${digits}` : "";
 }
 

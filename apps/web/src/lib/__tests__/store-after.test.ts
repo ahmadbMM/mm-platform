@@ -354,7 +354,7 @@ describe("the after-the-order routes", () => {
   const db = (status: number, answer: unknown) => {
     calls.length = 0;
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.test"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); vi.stubEnv("PAY_SERVER_KEY", "k".repeat(40));
-    vi.stubEnv("MOYASAR_PUBLISHABLE_KEY", "pk_test_x"); vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x");
+    vi.stubEnv("MOYASAR_PUBLISHABLE_KEY", "pk_test_x"); vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x"); vi.stubEnv("MOYASAR_WEBHOOK_SECRET", "whsec-token");
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
       calls.push({ url, body: JSON.parse(String(init?.body ?? "{}")), auth: new Headers(init?.headers).get("authorization") });
       return new Response(JSON.stringify(typeof answer === "function" ? (answer as (u: string) => unknown)(url) : answer), { status });

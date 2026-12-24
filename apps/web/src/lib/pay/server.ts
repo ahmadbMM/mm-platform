@@ -79,7 +79,10 @@ export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?:
   const r = await refundPayment(sk, rf.provider_id, want);
   if (r.ok) return done(r.data.refunded ?? r0 + want);
   const after = await fetchPayment(sk, rf.provider_id);
-  if (after.ok && (after.data.refunded ?? 0) >= r0 + want) return done(after.data.refunded ?? r0 + want);
+  // Moyasar's total grew by this much although the request failed: this refund, or another refund of the same payment
+  // sent at the same moment (the total is one number for all of them; a failed refund was recorded done on the other
+  // one's money). Left pending: the reconcile run tells them apart by the amounts the database counts (confirmRefunds).
+  if (after.ok && (after.data.refunded ?? 0) >= r0 + want) return false;
   // No answer (a timeout: the request may still land after that reading), or Moyasar's own error with its total not
   // read again: the refund may have gone through. It stays pending for the reconcile run to judge by Moyasar's total
   // minutes later (confirmRefunds). Failed is what staff retry, and a retry of a refund that went through pays twice.

@@ -1,6 +1,7 @@
 import { bundleDiscount, buyNowHref, MAX_QTY, type CartItem, type CartLine } from "./cart";
 import { deliveryOptions, type DeliveryOption, type Fulfil } from "./store-delivery";
 import type { PaySettings } from "./pay/settings";
+import { waIntl } from "./policies";
 import { optionsOf, productStock, sizeRow, variantPrice, type CmRange, type SizeRow, type StoreProduct, type StoreVariant } from "./store-core";
 
 // The product page's top half (store build 2026-11-15, chain w3a): the rules its buy box, size guide, gallery and
@@ -166,7 +167,7 @@ export const tabbyPart = (amount: number): number => Math.ceil(Math.round((Numbe
 export function waDigits(link: string | null | undefined, phone: string | null | undefined): string {
   const m = /^https:\/\/(?:wa\.me\/|api\.whatsapp\.com\/send\/?\?phone=)\+?(\d{8,15})/i.exec((link ?? "").trim());
   if (m) return m[1];
-  const d = (phone ?? "").replace(/\D/g, "");
+  const d = waIntl(phone ?? "");
   return d.length >= 8 && d.length <= 15 ? d : "";
 }
 export const waHref = (digits: string, text: string) => (digits ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : "");

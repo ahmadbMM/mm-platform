@@ -69,11 +69,12 @@ describe("Moyasar", () => {
     expect(safeEqual("secret", "secret-token")).toBe(false);
     expect(safeEqual("", "")).toBe(true);
   });
-  it("takes payments only with both keys of one mode and the database's key", () => {
-    const key = "k".repeat(40);
-    expect(payReady({ MOYASAR_PUBLISHABLE_KEY: "pk_test_a", MOYASAR_SECRET_KEY: "sk_test_b", PAY_SERVER_KEY: key })).toBe(true);
-    expect(payReady({ MOYASAR_PUBLISHABLE_KEY: "pk_test_a", MOYASAR_SECRET_KEY: "sk_live_b", PAY_SERVER_KEY: key })).toBe(false);
-    expect(payReady({ MOYASAR_PUBLISHABLE_KEY: "pk_live_a", MOYASAR_SECRET_KEY: "sk_live_b", PAY_SERVER_KEY: "short" })).toBe(false);
+  it("takes payments only with both keys of one mode, the database's key and the webhook's secret", () => {
+    const key = "k".repeat(40), hook = "whsec-token";
+    expect(payReady({ MOYASAR_PUBLISHABLE_KEY: "pk_test_a", MOYASAR_SECRET_KEY: "sk_test_b", PAY_SERVER_KEY: key, MOYASAR_WEBHOOK_SECRET: hook })).toBe(true);
+    expect(payReady({ MOYASAR_PUBLISHABLE_KEY: "pk_test_a", MOYASAR_SECRET_KEY: "sk_test_b", PAY_SERVER_KEY: key })).toBe(false); // every webhook would be refused
+    expect(payReady({ MOYASAR_PUBLISHABLE_KEY: "pk_test_a", MOYASAR_SECRET_KEY: "sk_live_b", PAY_SERVER_KEY: key, MOYASAR_WEBHOOK_SECRET: hook })).toBe(false);
+    expect(payReady({ MOYASAR_PUBLISHABLE_KEY: "pk_live_a", MOYASAR_SECRET_KEY: "sk_live_b", PAY_SERVER_KEY: "short", MOYASAR_WEBHOOK_SECRET: hook })).toBe(false);
     expect(payReady({})).toBe(false);
     expect(payMode({ MOYASAR_PUBLISHABLE_KEY: "pk_live_a" })).toBe("live");
     expect(payMode({ MOYASAR_PUBLISHABLE_KEY: "pk_test_a" })).toBe("test");
@@ -208,6 +209,20 @@ describe("refunds against Moyasar's one total", () => {
     told.length = 0;
     expect(await confirmRefunds([rf("a", 20, 0, "2026-11-10T10:00:00Z")], env)).toBe(0); // no other provider: asked again
     expect(told).toEqual([]);
+  });
+  it("leaves a refund that failed pending when another refund of the same payment landed at that moment", async () => {
+    // Moyasar's total is one number per payment: it grew by 20 between this refund's two readings, by the other one's money
+    const told: Record<string, unknown>[] = [];
+    let reads = 0;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (u.endsWith("/refund")) return json({ type: "invalid_request_error", message: "refused" }, 400);
+      if (u.startsWith("https://api.moyasar.com")) return json({ id: MID, status: "paid", amount: 10000, currency: "SAR", refunded: reads++ ? 2000 : 0 });
+      told.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return json({ ok: true, status: "done" });
+    }));
+    expect(await sendRefund({ id: "r1", provider_id: MID, amount: 20 }, env)).toBe(false);
+    expect(told).toEqual([]); // neither done nor failed: the reconcile run judges it by the amounts
   });
   it("says a refund done only when the database recorded it", async () => {
     stub(0);

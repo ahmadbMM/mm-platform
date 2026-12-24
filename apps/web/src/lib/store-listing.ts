@@ -4,7 +4,7 @@ import type { PaySettings } from "./pay/settings";
 import { deliveryOptions, deliveryRange } from "./store-delivery";
 import { warrantyMonths, warrantyParts } from "./store-policy";
 import {
-  isBike, optionsOf, pick, priceRange, productStock, sortProducts, STORE_SORTS, variantPrice,
+  buyablePrices, isBike, optionsOf, pick, priceRange, productStock, sortProducts, STORE_SORTS,
   type StoreProduct, type StoreSort, type StoreVariant,
 } from "./store-core";
 
@@ -40,8 +40,9 @@ export const PRICE_BANDS: readonly PriceBand[] = [
 ];
 const bandById = new Map(PRICE_BANDS.map((b) => [b.id, b]));
 const inBand = (b: PriceBand, n: number) => (b.min === null || n >= b.min) && (b.max === null || n < b.max);
-/** Every price the product is sold at (its variants', or its own without any). */
-const pricesOf = (p: StoreProduct) => (p.variants.length ? p.variants.map((v) => variantPrice(p, v)) : [p.price]);
+/** Every price the product can be bought at (its variants' in stock, as the sizes and colours are read; store-core
+ *  buyablePrices). */
+const pricesOf = buyablePrices;
 /** What can be bought now: the variants with stock (every one of a pre-order). A gift card's face values are no sizes or
  *  colours. */
 const buyable = (p: StoreProduct): StoreVariant[] => (p.kind === "gift_card" ? [] : p.variants.filter((v) => p.preorder || v.stock > 0));

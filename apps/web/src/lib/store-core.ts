@@ -356,9 +356,17 @@ export const findVariant = (store: Store, id: string): { product: StoreProduct; 
 
 export const variantPrice = (p: StoreProduct, v: StoreVariant): number => v.price ?? p.price;
 
-/** The lowest and highest price of the product's variants (the product's own when it has none). */
+/** The prices the product can be bought at: its variants' with stock (every one of a pre-order), every variant's when
+ *  the whole product is sold out, the product's own when it has none. A sold-out variant's price is no "From" price. */
+export function buyablePrices(p: StoreProduct): number[] {
+  const open = p.kind === "gift_card" ? [] : p.variants.filter((v) => p.preorder || v.stock > 0); // a gift card's face values hold no stock
+  const of = open.length ? open : p.variants;
+  return of.length ? of.map((v) => variantPrice(p, v)) : [p.price];
+}
+
+/** The lowest and highest price of the product's variants that can be bought (the product's own when it has none). */
 export function priceRange(p: StoreProduct): { lo: number; hi: number } {
-  const prices = p.variants.length ? p.variants.map((v) => variantPrice(p, v)) : [p.price];
+  const prices = buyablePrices(p);
   return { lo: Math.min(...prices), hi: Math.max(...prices) };
 }
 

@@ -270,13 +270,13 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
     expect(api.nationalAddressOf({ addresses: [{ district: "Obhur", street: "Corniche", postCode: 2345 }] })).toEqual({ city: "", district: "Obhur", street: "Corniche", building: "", postal: "", extra: "" });
   });
 
-  const TB = { TABBY_SECRET_KEY: "sk_test_x", TABBY_PUBLIC_KEY: "pk_test_x", TABBY_MERCHANT_CODE: "MM" };
+  const TB = { TABBY_SECRET_KEY: "sk_test_x", TABBY_PUBLIC_KEY: "pk_test_x", TABBY_MERCHANT_CODE: "MM", TABBY_WEBHOOK_SECRET: "whsec-token" };
   const PAY = U(77), TID = "11111111-2222-4333-8444-555555555555";
   const view = {
     id: PAY, kind: "order", ref: U(9), amount: 400, currency: "SAR", description: "Order MM-1042", status: "initiated", hold: true, expires_at: "", paid_at: null,
     method: null, brand: null, last4: null, message: null, refunded: 0, receipt_no: null, created_at: "2026-11-15T08:00:00Z", order_no: 1042, order_key: "a".repeat(32),
     delivery_fee: 30, wallet_paid: 100, gift_paid: 0, items: [{ name: "Helmet", variant: null, qty: 1, unit_price: 470, image: "/media/store/h/1.webp" }],
-    buyer: { name: "Sami Rider", phone: "966501112233", email: null }, ship: { city: "Jeddah", district: "Al Rawdah", street: "Main St", postal: "23435" },
+    buyer: { name: "Sami Rider", phone: "966501112233", email: "sami@example.com" }, ship: { city: "Jeddah", district: "Al Rawdah", street: "Main St", postal: "23435" },
   };
 
   it("open Tabby's checkout for an order still to pay, with the buyer and the part the card would pay (F84)", async () => {
@@ -296,6 +296,38 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
     db({ pay_view: { ...view, status: "paid" } });
     expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "not_open", status: 409 });
     expect(await api.tabbySession(PAY, true, { TABBY_SECRET_KEY: "s" })).toEqual({ ok: false, error: "tabby_off", status: 503 });
+    // without the webhook's secret Tabby is not offered: a shopper who approved and never came back would never be settled
+    expect(await api.tabbySession(PAY, true, { ...TB, TABBY_WEBHOOK_SECRET: "" })).toEqual({ ok: false, error: "tabby_off", status: 503 });
+    // an order without an email is not sent to Tabby (its checkout needs one), and never reaches it
+    const none = db({ pay_view: { ...view, buyer: { ...view.buyer, email: null } } });
+    expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "tabby_off", status: 503 });
+    expect(none.some((c) => c.url.endsWith("/checkout"))).toBe(false);
+    // a call Tabby would not take is not the shopper being refused: a wrong key reads as off, a bad body as an error
+    db({ pay_view: view }, (url) => (url.endsWith("/checkout") ? new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }) : null));
+    expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "tabby_off", status: 503 });
+    db({ pay_view: view }, (url) => (url.endsWith("/checkout") ? new Response(JSON.stringify({ error: "bad request" }), { status: 400 }) : null));
+    expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "generic", status: 502 });
+  });
+
+  it("settles a Tabby payment the other caller captured first, and asks the database again when its answer was lost", async () => {
+    const { tabbySettle } = await import("../pay/tabby");
+    // the webhook took the capture: ours is refused, the payment read again is closed with its capture
+    let reads = 0;
+    let calls = db({ pay_settle: { ok: true, status: "paid", refund: null } }, (url) => {
+      if (url.endsWith(`/payments/${TID}`)) return new Response(JSON.stringify({ id: TID, status: reads++ ? "CLOSED" : "AUTHORIZED", amount: "400.00", currency: "SAR", order: { reference_id: PAY }, captures: reads > 1 ? [{ amount: "400.00" }] : [] }), { status: 200 });
+      if (url.endsWith("/captures")) return new Response(JSON.stringify({ error: "already captured" }), { status: 400 });
+      return null;
+    });
+    expect(await tabbySettle(PAY, TID, "return", view as never, TB)).toEqual({ ok: true, status: "paid", error: undefined });
+    expect(calls.find((c) => c.url.endsWith("/pay_settle"))?.body).toMatchObject({ p_status: "captured", p_amount_halalas: 40000 });
+    // refused and still only approved: nothing settled, tried again later
+    calls = db({}, (url) => {
+      if (url.endsWith(`/payments/${TID}`)) return new Response(JSON.stringify({ id: TID, status: "AUTHORIZED", amount: "400.00", currency: "SAR", order: { reference_id: PAY } }), { status: 200 });
+      if (url.endsWith("/captures")) return new Response(JSON.stringify({ error: "busy" }), { status: 500 });
+      return null;
+    });
+    expect((await tabbySettle(PAY, TID, "return", view as never, TB)).error).toBe("gateway");
+    expect(calls.some((c) => c.url.endsWith("/pay_settle"))).toBe(false);
   });
 
   it("captures an approved Tabby payment of the right amount and settles it, and closes one of another amount", async () => {

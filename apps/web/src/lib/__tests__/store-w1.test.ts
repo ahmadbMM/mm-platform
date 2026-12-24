@@ -80,8 +80,9 @@ describe("the footer's Policies column (L12)", () => {
     for (const k of ["terms", "privacy", "returns", "complaints"] as const) expect(W1.en[k] && W1.ar[k], k).toBeTruthy();
   });
   it("takes the same links out of the other columns, in any spelling, and leaves the rest", () => {
-    for (const h of ["/terms", "/privacy", "/returns", "/complaints", "/help#returns", "/ar/terms", "/en/privacy/", "https://micromobility.sa/returns", "/terms#store"]) expect(isPolicyHref(h), h).toBe(true);
-    for (const h of ["/help", "/help#delivery", "/termsx", "/about", "https://example.com/terms", "/store/returns"]) expect(isPolicyHref(h), h).toBe(false);
+    for (const h of ["/terms", "/privacy", "/returns", "/complaints", "/help#returns", "/ar/terms", "/en/privacy/", "https://micromobility.sa/returns", "/terms#store",
+      "/fr/privacy", "/ur/help#returns", "https://staging.micromobility.sa/privacy", "http://www.micromobility.sa/de/terms"]) expect(isPolicyHref(h), h).toBe(true);
+    for (const h of ["/help", "/help#delivery", "/termsx", "/about", "https://example.com/terms", "/store/returns", "https://experiences.micromobility.sa/terms"]) expect(isPolicyHref(h), h).toBe(false);
     expect(withoutPolicyLinks([{ label: "Help", href: "/help" }, { label: "Returns", href: "/help#returns" }, { label: "Privacy", href: "/privacy" }]))
       .toEqual([{ label: "Help", href: "/help" }]);
   });
@@ -150,6 +151,12 @@ describe("the Returns and Complaints pages", () => {
     expect(whatsappHref("https://wa.me/966500000001", "+966566668818")).toBe("https://wa.me/966500000001");
     expect(whatsappHref("", "+966 56 666 8818")).toBe("https://wa.me/966566668818");
     expect(whatsappHref("javascript:alert(1)", "")).toBe("");
+    // a phone saved the local way gets its country code (wa.me opens no number with a leading zero); one with no WhatsApp gives no link
+    expect(whatsappHref("", "055 123 4567")).toBe("https://wa.me/966551234567");
+    expect(whatsappHref("", "551234567")).toBe("https://wa.me/966551234567");
+    expect(whatsappHref("", "00966 55 123 4567")).toBe("https://wa.me/966551234567");
+    expect(whatsappHref("", "920012345")).toBe("");
+    expect(whatsappHref("", "012 000 0000")).toBe("");
     expect(waNumber("https://wa.me/966500000001")).toBe("+966500000001");
     expect(waNumber("https://wa.me/966500000001?text=hi")).toBe("+966500000001");
     expect(waNumber("https://chat.whatsapp.com/abc")).toBe("");

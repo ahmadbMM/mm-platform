@@ -17,7 +17,7 @@ type Call = { url: string; body: Record<string, unknown> | null; h: Headers };
 function db(answer: (url: string, body: Record<string, unknown> | null) => { status: number; body: unknown }) {
   const calls: Call[] = [];
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.test"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); vi.stubEnv("PAY_SERVER_KEY", "k".repeat(40));
-  vi.stubEnv("MOYASAR_PUBLISHABLE_KEY", "pk_test_x"); vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x"); vi.stubEnv("MM_SITE_KEY", "site-key-0123456789");
+  vi.stubEnv("MOYASAR_PUBLISHABLE_KEY", "pk_test_x"); vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x"); vi.stubEnv("MOYASAR_WEBHOOK_SECRET", "whsec-token"); vi.stubEnv("MM_SITE_KEY", "site-key-0123456789");
   vi.stubGlobal("fetch", vi.fn(async (u: string, init?: RequestInit) => {
     const url = String(u);
     let body: Record<string, unknown> | null = null;

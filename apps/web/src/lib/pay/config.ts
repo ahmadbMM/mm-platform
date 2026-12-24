@@ -30,11 +30,12 @@ export function payEnv(): PayEnv {
   };
 }
 
-/** Whether payments can be taken at all here: both Moyasar keys of one mode, and the database key. */
+/** Whether payments can be taken at all here: both Moyasar keys of one mode, the database key, and the webhook's secret
+ *  (without it every Moyasar event is answered 401, so a rider who closes the tab after 3-D Secure is settled late). */
 export function payReady(e: PayEnv = payEnv()): boolean {
   const pk = e.MOYASAR_PUBLISHABLE_KEY ?? "", sk = e.MOYASAR_SECRET_KEY ?? "";
   const mode = (k: string) => (/^(pk|sk)_test_/.test(k) ? "test" : /^(pk|sk)_live_/.test(k) ? "live" : "");
-  return !!mode(pk) && mode(pk) === mode(sk) && (e.PAY_SERVER_KEY ?? "").length >= 32;
+  return !!mode(pk) && mode(pk) === mode(sk) && (e.PAY_SERVER_KEY ?? "").length >= 32 && (e.MOYASAR_WEBHOOK_SECRET ?? "").length >= 8;
 }
 
 export const payMode = (e: PayEnv = payEnv()): "test" | "live" => (/^pk_live_/.test(e.MOYASAR_PUBLISHABLE_KEY ?? "") ? "live" : "test");

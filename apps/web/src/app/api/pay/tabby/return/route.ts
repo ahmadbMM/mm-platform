@@ -24,7 +24,13 @@ export async function GET(req: Request) {
   if (!first) return go(req, "/");
   const asked = isTabbyId(id);
   const settled = asked && (await withinLimit(req, "pay", undefined, pay.toLowerCase())) ? await tabbySettle(pay, id, "return", first, storeEnv()) : null;
-  const v = settled ? (await payView(pay)) ?? first : first;
+  let v = settled ? (await payView(pay)) ?? first : first;
+  // the webhook may be settling the same payment at this moment (it took the capture, ours was refused): read once more
+  // after a moment before telling the shopper anything about it
+  if (settled?.error === "gateway" && v.status === "initiated") {
+    await new Promise((r) => setTimeout(r, 1500));
+    v = (await payView(pay)) ?? v;
+  }
   const unknown = asked && unsettled(settled);
   if (v.kind === "order" && v.order_no && v.order_key && v.status !== "initiated") return go(req, `/store/order/${v.order_no}?k=${v.order_key}`);
   return go(req, `/pay/${pay}${v.status === "initiated" ? (unknown ? "?checking=1" : "?tabby=fail") : ""}`);
