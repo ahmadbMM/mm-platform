@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ksaAt, satRouteOf, satTkChip, satTkRoute, selfCiAnswer, selfCiBody, selfCiCode, selfCiEntry, selfCiSay, selfCiWindow } from "../sat-selfci";
+import { ciwOf, ksaAt, satRouteOf, satTkChip, satTkRoute, selfCiAnswer, selfCiBody, selfCiCode, selfCiEntry, selfCiSay, selfCiWindow } from "../sat-selfci";
 import { ticketSession } from "../tickets";
 import { SAT_RIDE_WORDS } from "@/components/booking/SatRide.words";
 import { LOCALES } from "@/i18n/locales";
@@ -26,6 +26,15 @@ describe("the window", () => {
     expect(selfCiWindow({ on: true, f: "07:00", t: "06:00" }, "2026-12-19")).toBeNull();
     expect(selfCiWindow(null, "2026-12-19")).toBeNull();
     expect(ksaAt("2026-12-19", "25:00")).toBeNaN();
+  });
+  it("is the ride's own when staff gave it one, the setting's otherwise", () => {
+    const set = { on: true, f: "05:30", t: "06:45" };
+    expect(ciwOf('{"_time":"07:00 - 07:30","_ciw":"06:30-07:45"}')).toEqual(["06:30", "07:45"]);
+    expect([ciwOf({ _ciw: "07:00-05:00" }), ciwOf({ _ciw: "25:00-26:00" }), ciwOf({ _ciw: "06:30" }), ciwOf('{"_time":"06:00 - 06:30"}'), ciwOf("x"), ciwOf(null)]).toEqual([null, null, null, null, null, null]);
+    const w = selfCiWindow(set, "2026-12-26", ciwOf({ _ciw: "06:30-07:45" }));
+    expect(w).toEqual({ from: Date.parse("2026-12-26T06:30:00+03:00"), to: Date.parse("2026-12-26T07:45:00+03:00"), f: "06:30", t: "07:45", pt: true });
+    expect(selfCiWindow(set, "2026-12-26", null)?.f).toBe("05:30");
+    expect(selfCiWindow({ on: false }, "2026-12-26", ["06:30", "07:45"])).toBeNull(); // off stays off
   });
 });
 
@@ -84,6 +93,10 @@ describe("the ride called off or moved, and its route", () => {
     expect(ticketSession({ ...base, cancelled_at: "2026-12-18T10:00:00Z" })?.rideCancelled).toBe(true);
     expect(ticketSession(base)?.satRoute).toBeUndefined();
     expect(satRouteOf({ route_url: "http://insecure.example", route_km: 0 })).toEqual({ url: null, km: null, note: null, noteAr: null });
+  });
+  it("carries the ride's own self check-in window, and none for a ride that follows the setting", () => {
+    expect(ticketSession({ ...base, bike_slots: '{"_time":"06:00 - 06:30","_ciw":"05:15-07:00"}' })?.ciw).toEqual(["05:15", "07:00"]);
+    expect(ticketSession({ ...base, bike_slots: '{"_time":"06:00 - 06:30"}' })?.ciw).toBeUndefined();
   });
   it("says Ride cancelled, or Ride moved when the date differs", () => {
     expect(satTkChip({ kind: "saturday", date: "2026-12-19", rideCancelled: true })).toEqual({ cancelled: true });

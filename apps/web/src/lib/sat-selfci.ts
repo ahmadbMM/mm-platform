@@ -35,11 +35,23 @@ export type SelfCiWindow = { from: number; to: number; f: string; t: string; pt:
 /** sat_selfci_window's answer on the ride's day: the window as instants, with its two times, and whether a meeting point
  *  is set (`pt`; a database of before 20261224235000 does not say, and is on only with one); null when it is off, absent
  *  or not read. */
-export function selfCiWindow(data: unknown, day: string): SelfCiWindow | null {
+export function selfCiWindow(data: unknown, day: string, own?: readonly [string, string] | null): SelfCiWindow | null {
   const d = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
   if (!d || d.on !== true || typeof d.f !== "string" || typeof d.t !== "string") return null;
-  const from = ksaAt(day, d.f), to = ksaAt(day, d.t);
-  return Number.isFinite(from) && Number.isFinite(to) && from < to ? { from, to, f: d.f, t: d.t, pt: d.pt !== false } : null;
+  const f = own ? own[0] : d.f, t = own ? own[1] : d.t; // the ride's own window first (ciwOf), the setting's otherwise
+  const from = ksaAt(day, f), to = ksaAt(day, t);
+  return Number.isFinite(from) && Number.isFinite(to) && from < to ? { from, to, f, t, pt: d.pt !== false } : null;
+}
+
+/** The ride's own self check-in window (bike_slots._ciw "HH:MM-HH:MM", set in the booking app's session forms,
+ *  2026-12-25; its _ciwOf and customer_sat_selfci read the same): the two times, or null for a ride with none or with
+ *  one that closes before it opens. */
+export function ciwOf(slots: unknown): [string, string] | null {
+  let o: unknown = slots;
+  if (typeof o === "string") { try { o = JSON.parse(o); } catch { return null; } }
+  const v = o && typeof o === "object" ? (o as { _ciw?: unknown })._ciw : null;
+  const m = typeof v === "string" ? v.split("-") : [];
+  return m.length === 2 && HHMM.test(m[0]) && HHMM.test(m[1]) && m[0] < m[1] ? [m[0], m[1]] : null;
 }
 
 /** The booking a Check in button stands for: a Saturday ride today, not called off, and a row of the account's with an

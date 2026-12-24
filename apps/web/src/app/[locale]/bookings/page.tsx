@@ -248,8 +248,11 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   }
   const selfciOf = new Map<string, { booking: string; from: number; to: number; pt: boolean }>();
   {
-    const win = memR?.data === true && winR?.status === 200 ? selfCiWindow(winR.data, today) : null;
-    if (win) for (const [k, booking] of sciWant) selfciOf.set(k, { booking, from: win.from, to: win.to, pt: win.pt });
+    // each ride's own window first (bike_slots._ciw, 2026-12-25), the setting's for a ride with none
+    if (memR?.data === true && winR?.status === 200) for (const [k, booking] of sciWant) {
+      const win = selfCiWindow(winR.data, today, sessions.get(groups.find((g) => g.key === k)?.sessionId ?? "")?.ciw);
+      if (win) selfciOf.set(k, { booking, from: win.from, to: win.to, pt: win.pt });
+    }
   }
   // a Saturday ride's code is the member's green or the usual ink, never the money's (lib/tickets.ts qrTone)
   const satMember = [...sessions.values()].some((x) => x.kind === "saturday") ? memR?.data === true : null;
