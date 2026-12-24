@@ -40,13 +40,14 @@ export function XpRows({ sessions, all, locale, today, words, own, q, current, p
     <ul className="xp-rows xpl-rows">
       {sessions.map((s) => {
         const who = s.gender && s.gender !== "mixed" ? words.gender[s.gender] : "";
+        const lock = s.members && s.kind !== "t100r" && s.kind !== "fri";
         const next = xpNextWith(all, s);
         return (
           <li key={s.id} data-xpl-pane={xpListHref({ ...q, s: xpPaneRef(s) })} data-xpl-open={s.id === current ? "" : undefined}>
             <SessionRow s={s} locale={locale} words={words} href={xpRowHref(s)} current={picked && s.id === current} />
-            {(s.members || who) && (
+            {(lock || who) && (
               <p className="xpl-under xpl-for">
-                {s.members && s.kind !== "t100r" && s.kind !== "fri" && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
+                {lock && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
                 {who && <span className="xpl-mark">{who}</span>}
               </p>
             )}

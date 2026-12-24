@@ -41,7 +41,7 @@ export default function XpKindPhotos({ photos, words }: { photos: readonly XpPho
         {photos.map((p, i) => (
           <figure key={i} className="xpk-photo" aria-label={n > 1 ? fill(words.photoOf, i + 1, n) : undefined}>
             <img src={sized(p.src, 1280)} srcSet={srcSet(p.src)} sizes="(min-width: 900px) 720px, 100vw" alt={p.alt} width={1280} height={960}
-              loading={i === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={i === 0 ? "high" : undefined} />
+              loading="lazy" decoding="async" />
           </figure>
         ))}
       </div>

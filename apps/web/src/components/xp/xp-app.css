@@ -63,11 +63,14 @@ html[dir="rtl"] .xa .bk-ic-flip { transform: scaleX(-1); }
 /* the words one layer above the drawing, as they already paint: axe, inside the calendar's sticky pane (/events, a
    computer), otherwise reads the paper behind the card for their background and reports white on paper (CI, 2026-12-21) */
 .xa-hero > :not(.xa-hero-art) { position: relative; z-index: 1; }
+/* (the first background is for a browser with no color-mix, iOS before 16.2: the veil whole, never none) */
 .xa-hero-art::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--kb) 0, transparent 85%);
   background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
 .xa .xa-hero-t { margin: 0; font-family: var(--xa-fh); font-size: 26px; font-weight: 800; line-height: 1.15; letter-spacing: 0; color: inherit; overflow-wrap: anywhere;
   transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
-html:is([lang="ar"], [lang="ur"]) .xa .xa-hero-t { transform: none; line-height: 1.45; }
+/* !important: the site gives every Arabic heading 1.15 that way (site.css), too tight for a title on two lines */
+html:is([lang="ar"], [lang="ur"]) .xa .xa-hero-t { transform: none; line-height: 1.45 !important; }
 .xa-hero-s { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.35; opacity: .92; }
 .xa-hero .xpk-proof { margin: 0; font-size: 13.5px; color: inherit; opacity: .92; }
 .xa-hero .xpk-proof-own { color: inherit; }
@@ -102,7 +105,7 @@ html:is([lang="ar"], [lang="ur"]) .xa .xa-hero-t { transform: none; line-height:
 .xa-step, .xa-pick { display: contents; }
 .xa-step > .xa-prog { margin-top: 26px; }
 .xa .xa-h1, .xpb .xa-h1 { margin: 0 0 4px; font-family: var(--xa-fh); font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: 0; color: var(--xa-ink); }
-html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) .xa-h1 { line-height: 1.4; }
+html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) .xa-h1 { line-height: 1.4 !important; }
 .xa-meta { margin: 14px 0 12px; font-size: 13px; line-height: 1.6; color: var(--xa-ink-2); }
 .xa-meta .xp-price { white-space: normal; }
 .xa-none { margin: 14px 0 0; font-size: 15px; color: var(--xa-ink-2); }
@@ -153,6 +156,7 @@ html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
 .xa-card.has-band { padding-top: 98px; }
 .xa-band { position: absolute; inset: 0 0 auto 0; height: 84px; background: var(--k-art); pointer-events: none; }
 .xa-band::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--kb) 0, transparent 72%);
   background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 42%, transparent 72%); }
 .xa-band-t { position: absolute; z-index: 1; inset: 0 0 auto 0; height: 84px; display: flex; align-items: flex-end; padding: 10px 16px; padding-inline-end: 46px; box-sizing: border-box;
   color: var(--ko, #fff); font-family: var(--xa-fh); font-size: 20px; font-weight: 800; line-height: 1.1; overflow: hidden; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }

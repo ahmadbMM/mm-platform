@@ -31,13 +31,15 @@ export default function XpHero({ session: s, locale, today, words }: XpHeroProps
   if (!s) return null;
   const time = xpTime(s, locale);
   const who = s.gender && s.gender !== "mixed" ? words.gender[s.gender] : "";
+  const lock = s.members && s.kind !== "t100r" && s.kind !== "fri";
   return (
     <section className={`xpl-hero${s.photo ? " has-photo" : ""}`} aria-labelledby="xpl-hero-h" data-session={s.id} data-kind={s.kind}
       style={{ "--xp-k": xpKindFor(s.kind).color } as CSSProperties}>
       <div className="xpl-hero-media">
         {s.photo
-          // the page's largest picture: asked for first, never lazy, its box kept at 4:3 before it arrives
-          ? <img src={sized(s.photo.src, 640)} srcSet={srcSet(s.photo.src)} sizes="44vw" alt={s.photo.alt} width={640} height={480} fetchPriority="high" decoding="async" />
+          // lazy: a phone, where the card is in the first screen, loads it at once; a computer, where the pane replaces the
+          // card (display: none), never asks for it. Its box is kept at 4:3 before it arrives
+          ? <img src={sized(s.photo.src, 640)} srcSet={srcSet(s.photo.src)} sizes="44vw" alt={s.photo.alt} width={640} height={480} loading="lazy" decoding="async" />
           : <span className="xpl-hero-art" aria-hidden="true"><KindIcon kind={s.kind} size={48} /></span>}
       </div>
       <div className="xpl-hero-body">
@@ -47,10 +49,10 @@ export default function XpHero({ session: s, locale, today, words }: XpHeroProps
           {time && <span className="xpl-hero-time">{time}</span>}
           <Price s={s} words={words} />
         </p>
-        {(s.status !== "open" || s.early || s.members || who) && (
+        {(s.status !== "open" || s.early || lock || who) && (
           <p className="xpl-hero-marks">
             <StatusWord s={s} words={words} />
-            {s.members && s.kind !== "t100r" && s.kind !== "fri" && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
+            {lock && <span className="xpl-mark"><Ic name="lock" size={13} /><span>{words.members}</span></span>}
             {who && <span className="xpl-mark">{who}</span>}
           </p>
         )}

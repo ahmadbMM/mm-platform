@@ -35,13 +35,25 @@ export type XpKindApi = {
 };
 
 /** A centred pop-up in the booking steps' look (booking-flow.css .bk-backdrop, .bk-pop). Escape and the backdrop close
- *  it when `close` is given; the focus goes to its first control and back where it was. */
+ *  it when `close` is given; the focus goes to its first control and back where it was, and Tab stays inside it (it
+ *  says aria-modal: the steps behind are not to be reached while it is open). */
 export function KindPop({ title, close, closeLabel, children, alert = false }: { title: string; close?: () => void; closeLabel?: string; children: ReactNode; alert?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("input, button:not(.bk-x), select, a[href]")?.focus());
-    return () => { try { from?.focus(); } catch { /* gone */ } };
+    const tab = (e: KeyboardEvent) => {
+      const el = box.current;
+      if (e.key !== "Tab" || !el) return;
+      const all = Array.from(el.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+        .filter((x) => !x.hasAttribute("disabled") && x.tabIndex >= 0 && x.getClientRects().length > 0);
+      const at = all.indexOf(document.activeElement as HTMLElement);
+      if (!all.length) { e.preventDefault(); return; }
+      // from the last round to the first (and back), and from anywhere outside the pop-up into it
+      if (e.shiftKey ? at <= 0 : at < 0 || at === all.length - 1) { e.preventDefault(); all[e.shiftKey ? all.length - 1 : 0].focus(); }
+    };
+    document.addEventListener("keydown", tab);
+    return () => { document.removeEventListener("keydown", tab); try { from?.focus(); } catch { /* gone */ } };
   }, []);
   useTabLoop(box);
   useEffect(() => {

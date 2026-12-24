@@ -4,7 +4,7 @@ import { createElement, type FC, type ReactElement, type ReactNode } from "react
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { DIAL_CODES } from "../../content/dial-codes";
-import { EM_EMPTY, EM_RELS, dialOptions, emAbsent, emPhone, emRead, emReadBoth, emRefusal, emState, type EmFields } from "../emergency";
+import { EM_EMPTY, EM_RELS, dialOptions, emAbsent, emPhone, emRead, emReadBoth, emRefusal, emSplit, emState, type EmFields } from "../emergency";
 import { GET, POST } from "../../app/api/account/emergency/route";
 import EmergencyGate from "../../components/account/EmergencyGate";
 import { EMERGENCY_WORDS } from "../../components/account/Emergency.words";
@@ -97,6 +97,19 @@ describe("the database's answers", () => {
 });
 
 describe("the dial codes", () => {
+  it("split a stored number into its own code and the rest, with or without its +, so it is saved back the same", () => {
+    expect(emSplit("+966501234567")).toEqual({ cc: "+966", phone: "501234567" });
+    expect(emSplit("+447911123456")).toEqual({ cc: "+44", phone: "7911123456" });
+    // the database takes a number with no "+": one long enough to carry its code is read with it, never under +966
+    expect(emSplit("447911123456")).toEqual({ cc: "+44", phone: "7911123456" });
+    expect(emSplit("00447911123456")).toEqual({ cc: "+44", phone: "7911123456" });
+    expect(emSplit("966501234567")).toEqual({ cc: "+966", phone: "501234567" });
+    expect(emSplit("0501234567")).toEqual({ cc: "+966", phone: "0501234567" });
+    for (const stored of ["+447911123456", "447911123456", "+966501234567", "0501234567"]) {
+      const f = emSplit(stored);
+      expect(emPhone(f.cc, f.phone)).toBe(stored.startsWith("0") ? "+966501234567" : "+" + stored.replace(/^\+/, ""));
+    }
+  });
   it("are the booking app's list: Saudi Arabia first and again in its place, the Gulf next, never Israel", () => {
     expect(DIAL_CODES[0]).toEqual(["+966", "SA", "Saudi Arabia"]);
     expect(DIAL_CODES.some(([, iso, name]) => iso === "IL" || /israel/i.test(name))).toBe(false);

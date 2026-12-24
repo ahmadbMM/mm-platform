@@ -4,6 +4,7 @@ import "./xp-kinds.css";
 import { useState } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
+import { isRtl } from "@/i18n/locales";
 import { sarText } from "@/components/booking/Sar";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import { T as BOOK } from "@/components/experiences/Booking.text";
@@ -37,6 +38,7 @@ export function useTri({ on, sel, locale, member, height, prices }: {
   const t = useLocalize(BOOK);
   const tk = useLocalize(TICKET);
   const w = xpKindsWords(locale);
+  const rtl = isRtl(locale);
   const mine = on && !!sel && kindStep(sel) === "tri";
   const [form, setForm] = useState<TriForm>({ ...TRI_EMPTY });
   const [hTouched, setHTouched] = useState(false);
@@ -100,7 +102,7 @@ export function useTri({ on, sel, locale, member, height, prices }: {
       <span className="xpb-k-copy"><span className="xpb-k-name">{name}</span>{lines}</span>
     </button>
   );
-  const keys = (e: React.KeyboardEvent<HTMLElement>) => { radioKey(e, false)?.click(); };
+  const keys = (e: React.KeyboardEvent<HTMLElement>) => { radioKey(e, rtl)?.click(); };
   const raceOpts: { key: TriPick; name: string; lines: React.ReactNode }[] = [
     ...races.map((r) => ({ key: r.key as TriPick, name: r.name, lines: <><span className="xpb-k-d">{r.dist}</span><span className="xpb-k-meta"><bdi>{r.start}</bdi><bdi>{r.fee}</bdi></span></> })),
     ...(member ? [{ key: "visitor" as const, name: w.triVis, lines: <span className="xpb-k-d">{tk.ktVisV}</span> }] : []),
@@ -161,7 +163,9 @@ export function useTri({ on, sel, locale, member, height, prices }: {
           {f.bike === "rent" && (
             <div className="xpb-k-sub">
               <span className="bk-label" id="xpb-tri-type-l">{t.typePref}</span>
-              <div className="bk-types" role="radiogroup" aria-labelledby="xpb-tri-type-l" onKeyDown={keys}>
+              <div className="bk-types" role="radiogroup" aria-labelledby="xpb-tri-type-l"
+                // the arrows only choose: Road Carbon's pop-up is the click's (and Enter's and Space's), never the arrow's
+                onKeyDown={(e) => { const ty = radioKey(e, rtl)?.dataset.ty; if (ty) set({ type: ty as BikeType }); }}>
                 {KT_TYPES.map((ty, n) => {
                   const on2 = f.type === ty;
                   return (

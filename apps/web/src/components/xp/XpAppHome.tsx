@@ -77,7 +77,9 @@ export function xpAppRows(sessions: readonly XpSession[], member: boolean, names
   const at = (r: Row) => `${r.s?.date ?? ""}${r.s?.start ?? ""}`;
   rows.sort((a, b) => (dated(a) ? 0 : 1) - (dated(b) ? 0 : 1) || (dated(a) ? at(a).localeCompare(at(b)) : 0));
   if (member) {
-    const i = rows.findIndex((r) => r.s?.held === "booked" || r.s?.held === "reserved");
+    // the app's `mine`: a member's next members-only session leads, held or not (_moMark: never Victory Lap, the KAUST
+    // Triathlon, the T100 race or the farm)
+    const i = rows.findIndex((r) => !!r.s && r.s.members && r.s.kind !== "vlap" && r.s.kind !== "ktri" && r.s.kind !== "t100r" && r.s.kind !== "farm");
     if (i >= 0) { const [r] = rows.splice(i, 1); rows.unshift({ ...r, lead: true }); }
   }
   return rows;

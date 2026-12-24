@@ -7,8 +7,7 @@
 // at once), and Log out.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DIAL_CODES } from "@/content/dial-codes";
-import { EM_EMPTY, EM_RELS, emReadBoth, type EmFields, type EmRel } from "@/lib/emergency";
+import { EM_EMPTY, EM_RELS, emReadBoth, emSplit, type EmFields, type EmRel } from "@/lib/emergency";
 import { passwordProblem } from "@/lib/learn";
 import { intlOf } from "@/i18n/locales";
 import type { AccWords } from "./AccountMenu.words";
@@ -24,13 +23,6 @@ import { takeParkedCode } from "./CompanyLink";
 const reload = reloadSignedOut;
 
 // ── Emergency contacts ──────────────────────────────────────────────────────────────────────────────────────────────
-/** A stored number as the picker's dial code and the rest (the longest code it starts with). */
-export function emSplit(phone: string): { cc: string; phone: string } {
-  const p = (phone || "").replace(/[^\d+]/g, "");
-  if (!p.startsWith("+")) return { cc: "+966", phone: p };
-  const code = [...new Set(DIAL_CODES.map((d) => d[0]))].filter((c) => p.startsWith(c)).sort((a, b) => b.length - a.length)[0];
-  return code ? { cc: code, phone: p.slice(code.length) } : { cc: "+966", phone: p.replace(/^\+/, "") };
-}
 export type EmRow = { name: string; phone: string; rel: string };
 const asFields = (r: EmRow | null): EmFields => (r && (r.name || r.phone)
   ? { name: r.name, ...emSplit(r.phone), rel: (EM_RELS as readonly string[]).includes(r.rel) ? (r.rel as EmRel) : "" }

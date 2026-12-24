@@ -74,7 +74,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     const set = xp ? resolvePage(experiencesSchema, xp.content, xp.locale).hero.bookHref : "";
     return bookingLink(typeof set === "string" && set.trim() ? set.trim() : BOOKING_URL, locale);
   })();
-  const who = src && OWN_WHO.has(kind) ? infoWho(src, {
+  const whoW = {
     all: tx("Everyone", "الجميع"), members: tx("Community members", "أعضاء المجتمع"), members18: tx("Community members, 18 and over", "أعضاء المجتمع ممن أتموا 18 عامًا"),
     members17: tx("Community members, 17 and over", "أعضاء المجتمع ممن أتموا 17 عامًا"), // the Riyadh Marathon Build Up Race (2026-12-24)
     petromin: tx("Community members and Petromin's team", "أعضاء المجتمع وفريق بترومين"),
@@ -87,7 +87,11 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     t100r: kind === "t100r" ? t100Words(tx).whoLong : undefined,
     // the Friday Ride (the booking app's friWho): listed to everyone, booked by its tag's holders (2026-12-10)
     fri: kind === "fri" ? friWho(tx) : undefined,
-  }) : undefined;
+  };
+  const own = OWN_WHO.has(kind);
+  const who = src && own ? infoWho(src, whoW) : undefined;
+  // each date says its own audience in its Details: a members' date and one open to everyone of the same kind differ
+  const whoOf = own ? { members: infoWho({ members: true, kind }, whoW), open: infoWho({ members: false, kind }, whoW) } : undefined;
   const [rating, quotes, weather, km] = await Promise.all([
     xpKindRating(kind),
     xpQuotes(xp?.content ?? null, general.quotesOn, kind, locale),
@@ -108,6 +112,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),
     who,
+    whoOf,
     rating,
     quotes,
     weather,

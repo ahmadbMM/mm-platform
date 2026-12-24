@@ -6,7 +6,8 @@ import { sarText } from "@/components/booking/Sar";
 import { kindStep } from "@/lib/booking-kinds";
 import type { BookSession } from "@/lib/booking";
 import { KTB_GATE_URL, KTB_OPTS, KTB_PRICE, ktbBikeAsk, ktbOptShut, type KtbBike, type KtbOpt } from "@/lib/ktbus";
-import { radioKey } from "@/lib/radio-keys";
+import { isRtl } from "@/i18n/locales";
+import { radioKey, tabStop } from "@/lib/radio-keys";
 import { KindFacts, type XpKindApi } from "./XpKindParts";
 import { ktbusWords, type KtbusWords } from "./Ktbus.words";
 import { glide } from "@/lib/motion";
@@ -32,6 +33,7 @@ export function useKtbus({ on, sel, locale, sess }: {
   sess: { time: string; day: string; place: string };
 }): XpKindApi | null {
   const w = ktbusWords(locale);
+  const rtl = isRtl(locale);
   const mine = on && !!sel && kindStep(sel) === "ktbus";
   const [opt, setOpt] = useState<KtbOpt | null>(null);
   const [err, setErr] = useState("");
@@ -74,7 +76,7 @@ export function useKtbus({ on, sel, locale, sess }: {
     }
     go();
   };
-  const keys = (e: React.KeyboardEvent<HTMLElement>) => { radioKey(e, false)?.click(); };
+  const keys = (e: React.KeyboardEvent<HTMLElement>) => { radioKey(e, rtl)?.click(); };
   const amount = (o: KtbOpt) => <bdi className="tk-amt" dir="ltr">{sarText(KTB_PRICE[o])}</bdi>;
   const facts = [
     { key: "meet", label: w.meetK, value: sess.place || w.meetV },
@@ -89,10 +91,12 @@ export function useKtbus({ on, sel, locale, sess }: {
         <span className="bk-label" id="xpb-ktb-opt-l">{w.optQ}</span>
         <div className="xpb-k-opts" role="radiogroup" aria-labelledby="xpb-ktb-opt-l" onKeyDown={keys}>
           {KTB_OPTS.map((o, n) => {
+            // the group's one tab stop: the option picked, else the first that may be (the van when the bus is full)
+            const stop = tabStop([...KTB_OPTS], (x) => opt === x, (x) => !ktbOptShut(x, full));
             const on2 = opt === o;
             const shut = ktbOptShut(o, full);
             return (
-              <button key={o} type="button" role="radio" aria-checked={on2} tabIndex={(opt ? on2 : n === 0) ? 0 : -1} data-opt={o} className={`xpb-k-opt${on2 ? " on" : ""}${shut ? " full" : ""}`}
+              <button key={o} type="button" role="radio" aria-checked={on2} tabIndex={n === stop ? 0 : -1} data-opt={o} className={`xpb-k-opt${on2 ? " on" : ""}${shut ? " full" : ""}`}
                 disabled={shut} onClick={() => { setOpt(o); setErr(""); }}>
                 <span className="xpb-k-dot" aria-hidden="true" />
                 <span className="xpb-k-copy">
@@ -124,7 +128,7 @@ export function useKtbus({ on, sel, locale, sess }: {
       <KindFacts rows={facts} />
     </div>
   );
-  const keysG = (e: React.KeyboardEvent<HTMLElement>) => { radioKey(e, false)?.click(); };
+  const keysG = (e: React.KeyboardEvent<HTMLElement>) => { radioKey(e, rtl)?.click(); };
   const last = (
     <div className="xpb-k xpb-ktb-gate" data-kind-last="gate">
       <span className="bk-label" id="xpb-ktb-gate-l">{w.gateQ}</span>
