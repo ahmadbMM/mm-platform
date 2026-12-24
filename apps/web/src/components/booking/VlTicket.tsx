@@ -99,7 +99,9 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
   useEffect(() => {
     const d = dlg.current;
     if (!d) return;
-    if (step && !d.open) { d.showModal(); d.querySelector<HTMLElement>(".vt-title")?.focus({ preventScroll: true }); }
+    if (step && !d.open) d.showModal();
+    // each step's own title takes the focus: the button that led to it is gone with the step before
+    if (step) d.querySelector<HTMLElement>(".vt-title")?.focus({ preventScroll: true });
     if (!step && d.open) d.close();
   }, [step]);
 

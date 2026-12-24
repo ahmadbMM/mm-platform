@@ -99,12 +99,6 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 }
 
 .bk-root .bk-hero-bar {
-  position: static;
-  margin: 0 20px;
-  padding-top: calc(env(safe-area-inset-top, 0px) + 16px);
-}
-
-.bk-root .bk-hero-bar {
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 16px);
   inset-inline: 20px;

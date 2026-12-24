@@ -146,8 +146,10 @@ export default function TicketSelfCheckIn({ booking, from, to, now, locale, word
       a = b && typeof b === "object" && (b.ok === true || typeof b.error === "string") ? b : null;
       if (!a && r.status < 500) a = { ok: false, error: "generic" };
     } catch { a = null; }
-    if (sc.run !== run) return;
     const k = selfCiSay(a);
+    // checked in, though the pop-up was closed while the answer was on its way: the ticket is drawn again
+    if (k === "done" && sc.run !== run) { setDone(true); window.location.reload(); return; }
+    if (sc.run !== run) return;
     if (k === "done") { setDone(true); say(w.done, "ok"); return; }
     const f = a && !a.ok ? a : null;
     say(k === "win" && f ? w.win.replace("{0}", fmtClock(f.f ?? "", locale)).replace("{1}", fmtClock(f.t ?? "", locale))

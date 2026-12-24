@@ -80,7 +80,7 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
   const fare = (t: string) => ctx.types.find((x) => x.type === t)?.price ?? (ctx.session.free || t === "Own" ? 0 : null);
   const errText = (e: EditError) =>
     e.field === "height" ? w.errHeight : e.field === "type" ? w.errType : e.field === "kids" ? fillN(w.errKids, KIDS_MAX_CM) : e.field === "name" ? w.errName
-      : e.field === "paid" ? w.errPaidType : e.field === "closed" ? w.typeClosed : e.field === "cap" ? fillN(w.capNote, ctx.acctCap) : "";
+      : e.field === "paid" ? w.errPaidType : e.field === "closed" ? w.typeClosed : e.field === "full" ? w.typeFull : e.field === "cap" ? fillN(w.capNote, ctx.acctCap) : "";
 
   async function save() {
     if (busy) return;

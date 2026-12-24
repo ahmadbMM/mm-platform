@@ -21,6 +21,9 @@ export default function TicketBikeReport({ options, reported: first, now: drawn,
   const id = useId();
   const [reported, setReported] = useState(first);
   const [now, setNow] = useState(drawn); // the server's clock first, so the page draws the same here as there
+  // ...and the server's clock after: how far this phone's clock is off it, kept from the first draw
+  const [skew] = useState(() => drawn - Date.now());
+  const down = useRef(false);
   const [gone, setGone] = useState(false);
   const [pick, setPick] = useState(0);
   const [fault, setFault] = useState<BrpFault | "">("");
@@ -30,9 +33,9 @@ export default function TicketBikeReport({ options, reported: first, now: drawn,
   // the chip gives way to the button once its ten minutes are over
   useEffect(() => {
     if (until === null) return;
-    const t = setTimeout(() => setNow(Date.now()), Math.max(0, until - Date.now()) + 50);
+    const t = setTimeout(() => setNow(Date.now() + skew), Math.max(0, until - (Date.now() + skew)) + 50);
     return () => clearTimeout(t);
-  }, [until]);
+  }, [until, skew]);
 
   function open() {
     setPick(0); setFault(""); setErr(""); setBusy(false);
@@ -54,7 +57,7 @@ export default function TicketBikeReport({ options, reported: first, now: drawn,
       });
       const b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (b?.ok || b?.error === "limit") { // refused by the limits: the same chip, without a word
-        const at = Date.now();
+        const at = Date.now() + skew;
         close(); setReported((x) => ({ ...x, [o.booking]: at })); setNow(at);
         return;
       }
@@ -75,7 +78,8 @@ export default function TicketBikeReport({ options, reported: first, now: drawn,
   return (
     <div className="tk-brp">
       <button type="button" className="tk-btn" onClick={open}>{words.btn}</button>
-      <dialog ref={dlg} className="tk-dlg tk-brp-dlg" aria-labelledby={`${id}-t`} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
+      <dialog ref={dlg} className="tk-dlg tk-brp-dlg" aria-labelledby={`${id}-t`} onPointerDown={(e) => { down.current = e.target === e.currentTarget; }}
+        onClick={(e) => { const out = down.current && e.target === e.currentTarget; down.current = false; if (out) e.currentTarget.close(); }}>
         <div className="tk-dlg-in">
           <h2 id={`${id}-t`} className="tk-dlg-t">{words.btn}</h2>
           {options.length > 1 && (

@@ -93,6 +93,15 @@ describe("Edit", () => {
     expect(checkEdit({ ...base, riders: [...ok, { name: "Lina Khalid", height: "140", type: "Kids" }], waiver: true })).toBeNull();
     expect(checkEdit({ ...base, riders: [...ok, ok[0], ok[0]], waiver: true })).toEqual({ i: -1, field: "cap" });
   });
+  it("refuses a booked rider the type whose last place a rider before took in this edit, as the pill says Full", () => {
+    const left = types.map((t) => (t.type === "Road" ? { ...t, left: 1 } : t));
+    const r = (a: string, b: string) => [{ name: "", height: "168", type: a }, { name: "", height: "180", type: b }];
+    expect(checkEdit({ ...base, types: left, riders: r("Hybrid", "Road") })).toBeNull(); // the last place, taken once
+    expect(checkEdit({ ...base, types: left, riders: r("Road", "Road") })).toEqual({ i: 1, field: "full" });
+    // a rider who holds the type keeps it, and a rider added waits for it (the pill says Waitlist)
+    expect(checkEdit({ ...base, existing: [two[0], live({ id: "e2", type_preference: "Road" })], types: left.map((t) => (t.type === "Road" ? { ...t, left: 0 } : t)), riders: r("Hybrid", "Road") })).toBeNull();
+    expect(checkEdit({ ...base, types: left, riders: [...r("Road", "Mountain"), { name: "Lina Khalid", height: "170", type: "Road" }], waiver: true })).toBeNull();
+  });
   it("refuses a paid row onto a dearer bike (errPaidTypeDesk), not one on the house nor a cheaper one", () => {
     const paid = [live({ paid: true, type_preference: "Hybrid", price: 57.5 })];
     const r = (type: string) => [{ name: "", height: "168", type }];

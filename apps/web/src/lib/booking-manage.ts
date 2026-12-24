@@ -162,11 +162,12 @@ export const riderNameOk = (s: string) => /\p{L}/u.test(s) && s.split(/[\s.]+/).
 /** `left`: the places the type has left, where the session counts it (lib/rides.ts typeLeftOf). */
 export type EditType = { type: string; price: number | null; closed: boolean; left?: number };
 export type EditError =
-  | { i: number; field: "height" | "type" | "kids" | "name" | "paid" | "closed" }
+  | { i: number; field: "height" | "type" | "kids" | "name" | "paid" | "closed" | "full" }
   | { i: -1; field: "cap" | "changed" | "waiver" };
 
 /** The edit form's checks, in the app's order (validateRegInputs, then submitModifyBooking's): each height, then each type
- *  (none of "Any", a closed type only where the row already holds it, a Kids bike only up to 144 cm), each added rider's
+ *  (none of "Any", a closed type only where the row already holds it, a type whose last place a rider before this one
+ *  took in this edit not for a rider already booked (the pill's own count), a Kids bike only up to 144 cm), each added rider's
  *  name, a paid row moved to a dearer bike (errPaidTypeDesk: fare against the greater of the old fare and what was paid),
  *  the waiver for riders added. Null when all is well. `fare` gives a type's fare on the session (null when unknown). */
 export function checkEdit(o: {
@@ -182,6 +183,8 @@ export function checkEdit(o: {
       const pill = o.types.find((x) => x.type === ty);
       if (!ty || ty === "Any" || ty === "None" || (!pill && !kept)) return { i, field: "type" };
       if (pill?.closed && !kept) return { i, field: "closed" };
+      if (pill?.left != null && !kept && i < existing.length
+        && pill.left - riders.slice(0, i).filter((r, j) => r.type === ty && !(j < existing.length && existing[j].type === ty)).length <= 0) return { i, field: "full" };
       if (ty === "Kids" && Number(digits(riders[i].height)) > KIDS_MAX_CM) return { i, field: "kids" };
     }
   }

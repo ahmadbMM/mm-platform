@@ -356,7 +356,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const ktbHeld = s?.kind === "ktbus" && ktbHold(rows);
   const hideNum = (noNum && !satNum) || ahHeld || ktbHeld;
   const allWl = rows.every((r) => r.status === "waitlist");
-  const num = hideNum ? name : queueNumbers(rows);
+  // a rider waiting holds no number to show: one could read as a place in line
+  const num = hideNum ? name : queueNumbers(rows.filter((r) => r.status !== "waitlist"));
   const look = past ? "past" : ticketLook(rows, s); // dark when a place is held, paper otherwise (the booking app's tk-live)
   const onDay = primary.date === today;
   const dw = past ? null : dayWord(primary.date, today);
@@ -369,6 +370,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   // A Saturday ride's breakfast is for the riders who rode (the owner, 2026-12-11; lib/tickets.ts bfIn, bfFor): a rider
   // who is in holds the pass; one with a place on a published ride reads that the spot shows after the check-in.
   const bfPass = s?.kind === "saturday" && !s.bfOff && rows.some(bfIn);
+  // the pass names the riders who hold it, not the booking's first rider
+  const bfNames = [...new Set(rows.filter(bfIn).map((r) => r.name).filter(Boolean))].join(locale === "ar" || locale === "ur" ? "، " : ", ");
   const bfWait = s?.kind === "saturday" && !!s.bfLater && !past && s.published && primary.date >= today && !rows.some(bfIn) && rows.some((r) => r.status === "waiting");
   const venue = held && meetHeld(s, now) ? ({ kind: "meet" } as const) : venueOf(s);
   // The Saturday ride, round three (2026-12-13; the booking app's _sr3wTk, _sr3wTkRoute): the ride called off or moved, on
@@ -472,7 +475,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   // a session with a start time alone (the DEFE 5KM Run's 7 PM) says it once
   const when = timesText(s?.times, !!s?.gathers, clock, farm ? { gather: t.fhArrive, start: t.fhDinner } : { gather, start });
   // on the ticket's face a range as the booking app writes it there, "9 PM - 11 PM" (its sessionTime)
-  const whenFace = when.replace(" – ", " - ").replace(/(\d{1,2}):00(?=\s)/g, "$1"); // "9 م - 11 م", as its fmt12h writes the hour
+  // a 24-hour clock keeps its minutes on both sides: "21:00 - 23:00", never "21 - 23:00"
+  const h24 = locale !== "en" && intlOf(locale).includes("hc-h23");
+  const whenFace = h24 ? when.replace(" – ", " - ") : when.replace(" – ", " - ").replace(/(\d{1,2}):00(?=\s)/g, "$1"); // "9 م - 11 م", as its fmt12h writes the hour
   // the waitlist collects later (wlCollectTime: the session's own time, or a circuit night's 15 minutes after the
   // start): said under the band, or on the rider's row in a mixed party
   const wlc = wlCollectTime(s);
@@ -554,7 +559,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           <div className="tk-right">
             {/* how the place stands once it is no longer only booked: On bike (Checked in where there is no bike), Complete,
                 (the booking app's statusBadge; a no-show is not on the page, a dot and a word in the accent) */}
-            {badge && <span className={`tk-status st-${badge}`} aria-hidden="true">{badge === "active" ? (bikes ? t.stOnBike : t.stIn) : t.stComplete}</span>}
+            {badge && <span className={`tk-status st-${badge}`} aria-hidden={active || (past && allDone && onDay) ? true : undefined}>{badge === "active" ? (bikes ? t.stOnBike : t.stIn) : t.stComplete}</span>}
             {!past && !largeQr && (ready
               ? <>{primary.ticketKey ? <LiveQr ticketRef={ref} bookingId={primary.id} secret={primary.ticketKey} at={now} label={qrName} tone={tone} look="ticket" /> : <Qr payload={ref} label={qrName} tone={tone} look="ticket" />}<p className="tk-ref"><bdi dir="ltr">{refShown}</bdi></p></>
               : hold ? <div className="tk-qr-hold tk-appr"><Clock /><span>{t.awaitAppr}</span></div>
@@ -670,7 +675,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           const bf = past && !(bfPass && primary.date === today) ? null : breakfastFor(s, locale);
           return bf && (
             <div className={`tk-rt tk-bf${bfPass ? " tk-bfp" : ""}`}>
-              {bfPass && <p className="tk-bfp-h"><Cup /><span>{t.bfPass}</span>{primary.name && <bdi className="tk-bfp-nm">{primary.name}</bdi>}</p>}
+              {bfPass && <p className="tk-bfp-h"><Cup /><span>{t.bfPass}</span>{bfNames && <bdi className="tk-bfp-nm">{bfNames}</bdi>}</p>}
               <div className="tk-rt-txt">
                 <p className="tk-rt-k">{t.breakfastSpot}</p>
                 <p className="tk-rt-n"><bdi>{bf.name}</bdi></p>

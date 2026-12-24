@@ -87,7 +87,8 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
 
   // the session's live rows that are this ticket's (a Victory Lap Singles and Doubles place on one session are two tickets)
   const all = ctx?.rows ?? [], mine = all.filter((r) => ids.includes(r.id));
-  const rows = mine.length ? mine : all;
+  // none of this ticket's rows live any more: never the session's other ticket's (the cancel then asks for this ticket's own id)
+  const rows = mine;
   const lk = ctx?.lockers;
   // Add a locker: the rows that may still take one (live, not paid, none held), on a session offering a time not over yet
   const held = new Set((lk?.rentals ?? []).filter((r) => r.status === "reserved" || r.status === "in_use").map((r) => r.bookingId));
@@ -117,7 +118,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
       </ManageDialog>
       {ctx && change && (
         <>
-          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length} allWl={allWl} noBike={noBike} what={title} who={who}
+          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={allWl} noBike={noBike} what={title} who={who}
             reasons={ctx.reasons} w={w} onDone={() => { setOpen(null); setDone("cancelled"); mark("cancelled"); changed("cancel"); }} />
           {can.edit && <ManageEdit open={open === "edit"} onClose={() => setOpen(null)} ctx={ctx} reload={reload} w={w} typeNames={typeNames} sarWord={t.sarWord} locale={locale}
             onDone={() => { setOpen(null); changed("edit"); }} />}

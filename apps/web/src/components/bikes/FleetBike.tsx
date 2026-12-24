@@ -76,7 +76,8 @@ export default async function FleetBike({ code, locale }: { code: string; locale
           <BrandField />
           <h1>{t("unknownTitle")}</h1>
           <p className="lat">micromobility.sa/bikes/{code}</p>
-          <a className="bk-cta" href="https://micromobility.sa">{t("unknownCta")}</a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="bk-cta" href="/">{t("unknownCta")}</a>
         </main>
       </div>
     );
