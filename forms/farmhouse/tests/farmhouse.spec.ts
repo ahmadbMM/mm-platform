@@ -88,7 +88,7 @@ async function signUp(page: Page) {
   await page.fill('#em-name', 'Layla Alharbi');
   await page.fill('#em-phone', '0551234567');
   await page.selectOption('#em-rel', 'sibling');
-  await page.click('#ack .tick-box');
+  await page.click('#ack');
   await page.click('#create');
 }
 async function signIn(page: Page) {

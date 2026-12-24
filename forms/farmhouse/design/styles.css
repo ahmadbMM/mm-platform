@@ -65,7 +65,7 @@ svg { flex: none; }
 .mm { display: block; color: var(--ink); min-width: 0; line-height: 0; text-decoration: none; }
 .mm svg { display: block; height: 34px; width: auto; max-width: 100%; }
 .lang {
-  flex: none; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent;
+  flex: none; min-height: 40px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent;
   color: var(--accent); font-family: var(--f-ar); font-weight: 600; font-size: 13px;
 }
 /* The page on its own: the website's sixteen languages, each named in its own words, in the pill the English/Arabic
@@ -92,7 +92,7 @@ select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; 
   margin: 8px 16px; padding: 10px 14px; border: 1px solid var(--err); border-radius: var(--r-ctl); color: var(--err); background: var(--surface); font-weight: 600; font-size: 14px;
 }
 .banner-text { flex: 1; }
-.banner-close { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid currentColor; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: 13px; font-weight: 700; }
+.banner-close { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: 13px; font-weight: 700; }
 
 /* The landing */
 .hero {
@@ -108,7 +108,7 @@ html:is([lang="ar"], [lang="ur"]) .eyebrow { font-family: var(--f-ar); font-weig
 .title { margin: 0; position: relative; font-family: var(--f-display); font-weight: 800; font-size: clamp(30px, 9vw, 44px); line-height: 1.08; letter-spacing: .2px; color: var(--fh-peach); text-wrap: balance; overflow-wrap: anywhere; }
 html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family: var(--f-ar); font-weight: 700; line-height: 1.3; }
 .lede { margin: 0; position: relative; color: var(--fh-milk); font-size: 15px; max-width: 46ch; }
-.fh-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: 14px; font-weight: 700; color: var(--fh-milk); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.fh-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14px; font-weight: 700; color: var(--fh-milk); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .fh-ig svg { width: 18px; height: 18px; color: var(--fh-peach); }
 .fh-ig:focus-visible { outline: 2px solid var(--fh-peach); outline-offset: 2px; border-radius: 4px; }
 
@@ -117,7 +117,10 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 .fact { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .fact dt { color: var(--mute); }
 .fact dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-.d-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+/* A text button is 40px to the finger (Sign in, Create account, Forgot password?, the waiver, Open in Maps); the
+   Privacy Notice inside the "I have read" sentence keeps the sentence's line and takes the room above and below it. */
+.d-link { display: inline-flex; align-items: center; min-height: 40px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tick-lbl .d-link { display: inline; min-height: 0; padding-block: 10px; margin-block: -10px; }
 .d-link.plain { font-weight: 600; color: var(--ink); text-decoration: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
@@ -210,7 +213,7 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.fix { justify-self: start; min-height: 38px; padding: 0 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; }
+.fix { justify-self: start; min-height: 40px; padding: 0 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; }
 
 /* Choices: tiles (two across), the group and ride options and the bike pills. */
 .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -235,11 +238,17 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
 
 /* Tick boxes: the Privacy Notice, ride news and the ride waiver. */
 .consent { gap: 4px; }
-.tick { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none; font-size: 14px; font-weight: 600; color: var(--mute); }
+.tick, .tick-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none; font-size: 14px; font-weight: 600; color: var(--mute); }
 .tick-box { flex: none; width: 20px; height: 20px; margin-top: 1px; border: 2px solid var(--mute); border-radius: 6px; background: var(--surface); display: grid; place-items: center; }
 .tick[aria-checked="true"] { color: var(--ink); }
 .tick[aria-checked="true"] .tick-box { background: var(--brand); border-color: var(--brand); }
 .tick[aria-checked="true"] .tick-box::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border-right: 2.5px solid var(--on-brand); border-bottom: 2.5px solid var(--on-brand); transform: rotate(45deg); }
+/* The Privacy Notice's box: the checkbox is the box alone and its words sit beside it (.tick-row), so the notice's
+   button is not inside the checkbox and a screen reader reaches it. */
+.tick.tick-box { display: grid; }
+.tick.tick-box[aria-checked="true"] { background: var(--brand); border-color: var(--brand); }
+.tick.tick-box[aria-checked="true"]::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border-right: 2.5px solid var(--on-brand); border-bottom: 2.5px solid var(--on-brand); transform: rotate(45deg); }
+.tick.tick-box[aria-checked="true"] + .tick-lbl { color: var(--ink); }
 .field.invalid .tick-box { border-color: var(--err); }
 
 /* The emergency contact */
@@ -247,7 +256,7 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
 .em-h { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 4px; font-size: 14px; font-weight: 700; color: var(--ink); }
 .em-opt { color: var(--mute); font-weight: 500; }
 .em2 { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.em-add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1px dashed var(--mute); border-radius: var(--r-pill); background: transparent; font-size: 13.5px; font-weight: 600; }
+.em-add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px dashed var(--mute); border-radius: var(--r-pill); background: transparent; font-size: 13.5px; font-weight: 600; }
 .ok-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--ok); border-radius: var(--r-ctl); background: var(--surface); }
 .ok-note:focus { outline: none; }
 .ok-mark { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ok); color: var(--surface); display: grid; place-items: center; }

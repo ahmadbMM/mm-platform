@@ -535,7 +535,7 @@
   function ccName(x) {
     if (lang === "en") return x[2];
     if (x[1] === "US") return regionName("US", "USA") + " / " + regionName("CA", "Canada");
-    if (SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
+    if (lang === "ar" && SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
     return regionName(x[1], x[2]);
   }
   // The list: the Gulf first, then every country by name, Saudi Arabia again in its place; never Israel (sync-shared checks).

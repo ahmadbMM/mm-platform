@@ -54,12 +54,13 @@
 
   var SH = window.SHARED;
   // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs,
-  // as the Community form's does): its words are laid in here, before anything is painted.
+  // as the community form's does): its words are laid in here, before anything is painted.
   window.FORM_T = window.FORM_T || {};
   function applyPack(p) {
     if (!p || !p.lang) return;
     window.FORM_T[p.lang] = p.T || {}; SH.SITE_T[p.lang] = p.S || {};
     if (p.N) SH.PRIVACY_NOTICE[p.lang] = p.N;
+    if (p.W) SH.FARM_WAIVER[p.lang] = p.W;
     if (p.C) SH.COUNTRY_AR = p.C;
   }
   applyPack(window.MM_FORM_PACK);
@@ -228,17 +229,20 @@
     var c = toAscii(clean($("#code").value)).replace(/\s+/g, ""); // a code typed with Arabic-Indic or Persian digits
     if (!c) { setErr("f-code", "Enter your booking code"); focusField("f-code"); return; }
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(c)) { setErr("f-code", "That code doesn't work. Check the code you were given."); focusField("f-code"); return; }
+    // Continue stays busy until the signed-in account's reads end too (enterDetails, then the night again): released
+    // after the code alone, a second press ran the whole chain twice.
     setLoading("#go", true);
-    var r;
-    try { r = await readNight(c); } finally { setLoading("#go", false); }
-    if (r.net) { showBanner(NET); return; }
-    if (r.err === "throttled") { setErr("f-code", "Too many wrong codes. Wait a few minutes, then try again."); focusField("f-code"); return; }
-    if (r.err === "code") { code = ""; night = null; landErr = null; paintLanding(); setErr("f-code", "That code doesn't work. Check the code you were given."); focusField("f-code"); return; }
-    if (r.err === "over") { code = c; night = null; landErr = "over"; paintLanding(); return; }
-    landErr = null; paintLanding();
-    if (night.state !== "open") { $("#land-notice").scrollIntoView({ block: "center" }); return; }
-    if (acct) { await enterDetails(); return; }
-    openAccount("ask");
+    try {
+      var r = await readNight(c);
+      if (r.net) { showBanner(NET); return; }
+      if (r.err === "throttled") { setErr("f-code", "Too many wrong codes. Wait a few minutes, then try again."); focusField("f-code"); return; }
+      if (r.err === "code") { code = ""; night = null; landErr = null; paintLanding(); setErr("f-code", "That code doesn't work. Check the code you were given."); focusField("f-code"); return; }
+      if (r.err === "over") { code = c; night = null; landErr = "over"; paintLanding(); return; }
+      landErr = null; paintLanding();
+      if (night.state !== "open") { $("#land-notice").scrollIntoView({ block: "center" }); return; }
+      if (acct) { await enterDetails(); return; }
+      openAccount("ask");
+    } finally { setLoading("#go", false); }
   }
   // farm_night with the code (and the account, once signed in: then each night says the names it already holds there):
   // {net} when it did not answer, {err} when it refused, else the night is set (the first one still open, else the first).
@@ -290,7 +294,11 @@
   function showBanner(k) {
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
-    $("#banner").hidden = false;
+    var b = $("#banner"), was = b.hidden;
+    b.hidden = false;
+    // It sits at the top of the page: raised from a button further down, it is brought on screen (as the community
+    // form brings its card), or a refused Book or Continue shows nothing. Not on a repaint (a language change).
+    if (was) { var at = b.getBoundingClientRect(); if (at.top < 0 || at.bottom > (window.innerHeight || document.documentElement.clientHeight)) b.scrollIntoView({ block: "center" }); }
   }
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
@@ -319,7 +327,13 @@
 
   /* ── Nationality: Saudi Arabia first and again in its alphabetical place (the owner, 2026-10-05) ── */
   function selOnce(cur) { var done = false; return function (v) { if (done || v !== cur) return false; return (done = true); }; }
-  function natLabel(name) { return lang === "ar" && SH.COUNTRY_AR[name] ? SH.COUNTRY_AR[name] : name; }
+  // Named in the page's language, as the calling codes beside it are (ccName) and as the community form names them.
+  var NAT_CODE = {}; SH.NATIONALITIES.forEach(function (x) { NAT_CODE[x[1]] = x[0]; });
+  function natLabel(name) {
+    if (lang === "en") return name;
+    if (lang === "ar" && SH.COUNTRY_AR[name]) return SH.COUNTRY_AR[name];
+    return NAT_CODE[name] ? regionName(NAT_CODE[name], name) : name; // no data for the language: English
+  }
   function buildNationalities() {
     var sel = $("#nat"), cur = sel.value;
     var all = SH.NATIONALITIES.map(function (x) { return x[1]; }), on = selOnce(cur);
@@ -389,7 +403,7 @@
   function ccName(x) {
     if (lang === "en") return x[2];
     if (x[1] === "US") return regionName("US", "USA") + " / " + regionName("CA", "Canada");
-    if (SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
+    if (lang === "ar" && SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
     return regionName(x[1], x[2]);
   }
   // The list: the Gulf first, then every country by name, Saudi Arabia again in its place; never Israel (sync-shared checks).
@@ -636,7 +650,7 @@
   var NAME_BAD = /[^\p{L}\p{M}\s.]/u;
   var DASHES = /[-‐-―−]/g;
   function nameDots(v) { return v.replace(/\.{2,}/g, ".").replace(/(^|\s)\.+/g, "$1"); }
-  function titleCase(v) { return clean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toLocaleUpperCase(); }); }
+  function titleCase(v) { return clean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toUpperCase(); }); }
   function checkName(s) {
     if (!s) return { hard: ["Enter your first and last name"] };
     if (NAME_BAD.test(s) || /(^|[\s.])\./.test(s)) return { hard: ["Names can only contain letters, spaces and periods."] };
@@ -691,6 +705,10 @@
     function toggle() { set(!get()); el.setAttribute("aria-checked", String(get())); if (field) clearMsg(field); }
     el.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggle(); });
     el.addEventListener("keydown", function (e) { if (e.target.closest(".d-link")) return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
+    // A box whose words sit beside it (aria-labelledby: the Privacy Notice's, whose button a screen reader must reach):
+    // a press on the words ticks it too, never one on the button.
+    var lbl = el.getAttribute("aria-labelledby") ? document.getElementById(el.getAttribute("aria-labelledby")) : null;
+    if (lbl) lbl.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggle(); });
   }
   tick("ack", function () { return ack; }, function (v) { ack = v; }, "f-ack");
   tick("news", function () { return news; }, function (v) { news = v; });
@@ -908,6 +926,16 @@
     if (acct && acct.made) { goOnMade(); return; }
     if (passStep("create")) createAccount();
   });
+  // The notice a new account confirmed and its news answer (customer_consents), when they did not save at sign-up
+  // (no answer twice, or null: the token refused): owed, and sent again before the details and before the booking.
+  var consentOwed = null;
+  async function sendConsents() {
+    var body = consentOwed;
+    if (!body || !acct || acct.id !== body.p_id) { consentOwed = null; return; }
+    var c = await rpc("customer_consents", body);
+    if (c.error) c = await rpc("customer_consents", body);
+    if (!c.error && c.data && consentOwed === body) consentOwed = null;
+  }
   async function goOnMade() {
     setLoading("#create", true);
     try { await enterDetails(); } finally { setLoading("#create", false); }
@@ -935,8 +963,8 @@
       $("#pwd").value = ""; $("#pwd2").value = "";
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
-      var c = await rpc("customer_consents", body);
-      if (c.error) c = await rpc("customer_consents", body);
+      consentOwed = body;
+      await sendConsents();
       // Then the emergency contact typed with it. Should it not save, the details step asks again.
       var em = await emSave("em", false);
       if (!em.ok) { emCarry(); emRetry = true; }
@@ -993,6 +1021,11 @@
   async function arrive() {
     var code = MMAccount.takeCode();
     if (code == null) return false;
+    // Not a hand-over code (48 hex) but a booking code someone put in the link: it goes in the code box.
+    if (!/^[0-9a-f]{48}$/.test(code)) {
+      var bc = toAscii(clean(code)).replace(/\s+/g, "");
+      if (/^[A-Za-z0-9_-]{3,40}$/.test(bc)) { if (!$("#code").value) $("#code").value = bc; return false; }
+    }
     var r = await MMAccount.redeem(rpc, code);
     if (!r.row) { if (r.error === "network") showBanner(NET); else showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
     acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
@@ -1018,14 +1051,20 @@
   // emRetry: a contact typed at sign-up did not save (the second one too): the details step asks for them again.
   var prof = null, need = {}, blocked = false, fixed = [], held = {}, emRetry = false;
   async function readAccount() {
+    var who = { p_id: acct.id, p_token: acct.token };
+    // The emergency contact and what the account owes: a read that did not answer is asked once more, and then it is
+    // the network's fault, never "no contact held" (the step asked for it again and the save replaced the one held).
+    var twice = async function (fn) { var x = await rpc(fn, who); return x.error && !absent(x.error) ? rpc(fn, who) : x; };
     var all = await Promise.all([
-      rpc("customer_profile", { p_id: acct.id, p_token: acct.token }),
-      rpc("customer_emergency", { p_id: acct.id, p_token: acct.token }),
-      rpc("customer_whatsapp", { p_id: acct.id, p_token: acct.token }),
-      rpc("customer_fix_fields", { p_id: acct.id, p_token: acct.token })
+      rpc("customer_profile", who),
+      twice("customer_emergency"),
+      rpc("customer_whatsapp", who),
+      twice("customer_fix_fields")
     ]);
     var p = all[0], em = all[1], wa = all[2], fx = all[3];
     if (p.error) return { error: p.error };
+    if (em.error && !absent(em.error)) return { error: em.error };
+    if (fx.error && !absent(fx.error)) return { error: fx.error };
     var row = Array.isArray(p.data) ? p.data[0] : null;
     if (!row || row.id !== acct.id) return { signedOut: true };
     var er = !em.error && Array.isArray(em.data) ? em.data[0] || null : null;
@@ -1038,6 +1077,7 @@
     };
   }
   async function enterDetails() {
+    if (consentOwed) await sendConsents();
     var a = await readAccount();
     if (a.signedOut) { signedOut(); return; }
     if (a.error) { showBanner(NET); return; }
@@ -1280,7 +1320,7 @@
     var body = { p_id: acct.id, p_token: acct.token, p_session: night.id, p_code: code, p_family: famNames(), p_waiver: SH.FARM_WAIVER.version };
     setLoading("#book", true);
     var r;
-    try { r = await rpc("farm_book", body); }
+    try { if (consentOwed) await sendConsents(); r = await rpc("farm_book", body); }
     finally { setLoading("#book", false); }
     if (r.error) { showBanner(/RATE_LIMITED/.test(errText(r.error)) ? SITE_TOO_MANY : NET); return; }
     var d = r.data && typeof r.data === "object" ? r.data : null;
