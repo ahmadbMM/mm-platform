@@ -8,8 +8,10 @@
   var RIDER_SHORT = "Write the rider's name in full, not initials";
   // A word with fewer than two letters (its marks count, as Hindi and Bengali vowel signs do). A
   // period ends a word as a space does: "Md. Rahman" is fine, "M. Rahman" is an initial.
+  // A word in Chinese characters, kana or Hangul may be one character: a family name often is.
+  var ONE_CHAR_OK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
   function nameShort(v) {
-    return String(v || "").split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2; });
+    return String(v || "").split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); });
   }
   /* Ride waiver (owner, 2026-10-03): nobody registers or saves an edit without agreeing to it.
      Title and text are the booking app's (micromobilityrentals app.src.html waiverTitle/waiverBody and
@@ -135,14 +137,29 @@
 
   /* The second step checks what rider_register checks, so Continue says it there and then: a badge of the characters
      the database takes (letters, digits, space . _ / # ’ -, at least one letter or digit), a name of two words, none
-     of them an initial, and a number of 8 to 15 digits with its country code (the database's +E.164 rule). The third
+     of them an initial, and a number of 9 to 15 digits with its country code (9 is the fewest Find my booking, Edit and Cancel can prove a booking with). The third
      checks every companion, the fourth the two boxes. */
   var BADGE_OK = /^[A-Za-z0-9 ._\/#’-]{1,40}$/;
+  // The phone box takes every calling code the account step does (the booking site's list), not the design's 29 alone:
+  // each new code once in COUNTRIES (what a typed + code and a saved number are matched against), each country a row
+  // of the picker, the Gulf first and the rest A to Z as before.
+  (function () {
+    var haveCode = {}, haveRow = {}, rest = COUNTRIES.slice(6);
+    COUNTRIES.forEach(function (x) { haveCode[x[1]] = 1; haveRow[x[0] + x[1]] = 1; });
+    ACCT.COUNTRY_CODES.forEach(function (x) {
+      var code = x[0].slice(1), row = [x[1], code];
+      if (!/^\d{1,4}$/.test(code) || haveRow[x[1] + code]) return;
+      haveRow[x[1] + code] = 1; rest.push(row);
+      if (!haveCode[code]) { haveCode[code] = 1; COUNTRIES.push(row); }
+    });
+    CC_SHOWN = COUNTRIES.slice(0, 6).concat(rest.concat([COUNTRIES[0]]).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; }));
+    var was = cc.value; fillCC(cc); if (was) cc.value = was;
+  })();
   var _phoneValidDesign = phoneValid;
   phoneValid = function () {
     if (!_phoneValidDesign()) return false;
     var all = (cc.value + nationalDigits()).length;
-    return cc.value === "966" || (all >= 8 && all <= 15);
+    return cc.value === "966" || (all >= 9 && all <= 15);
   };
   var _validatePaneDesign = validatePane;
   validatePane = function (p) {
@@ -224,8 +241,15 @@
     try {
       var r = await sbClient().rpc("rider_sessions", { p_source: SOURCE });
       if (r.error) throw r.error;
-      if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setSessions(Array.isArray(r.data) ? r.data : []); }
-    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setSessions([]); showBanner("Could not reach the server"); } }
+      if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setNights(Array.isArray(r.data) ? r.data : []); }
+    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner("Could not reach the server"); } }
+  }
+  // An edit keeps its booking's night while it is the one picked, though the calendar did not answer or no longer lists
+  // it (collect() then takes the night from the booking): the list alone would unpick it and send the rider to step 1.
+  function setNights(list) {
+    var keep = editing && editing.session && editing.session.id === selectedSession ? selectedSession : null;
+    setSessions(list);
+    if (keep && !selectedSession) selectedSession = keep;
   }
   // The night step asks the calendar again when the last ask got no answer (a weak signal at boot).
   stepHooks.push(function (n) { if (paneAt(n) === "session" && sessionsFailed && !sessionsLoading) loadSessions(); });
@@ -821,7 +845,9 @@
     btn.disabled = true;
     try {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
-      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      // No pass route on this host (501, or a 404 that is not the route's own JSON answer) is not a missing booking.
+      var noRoute = res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "");
+      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
@@ -1061,6 +1087,8 @@
       if ((d.error === "rider_name_chars" || d.error === "rider_name_short") && companions[ri]) { goStep(stepOf("bike")); openRider(ri, true, { field: "name", msg: (short || d.error === "rider_name_short") ? RIDER_SHORT : NAME_CHARS }); return; }
       if ((d.error === "rider_name" || d.error === "rider_height" || d.error === "rider_type") && companions[ri]) { goStep(stepOf("bike")); openRider(ri, true); return; }
       if (d.error === "duplicate" && !dukan) { goStep(stepOf("details")); setError("f-badge", true, "This badge is already registered for that session"); focusInvalid(); return; }
+      // Dukan's registrations are told apart by the mobile (no badge): the number already has one that night.
+      if (d.error === "duplicate" && dukan) { goStep(stepOf("details")); setError("f-phone", true, "This mobile number is already registered for that session"); focusInvalid(); return; }
       if (FIELD_ERR[d.error] && !(dukan && d.error === "badge")) {
         goStep(stepOf(FIELD_PANE[d.error]) || 1);
         setError("f-" + d.error, true, FIELD_ERR[d.error]);
