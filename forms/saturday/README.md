@@ -24,6 +24,16 @@ its own, whose header has a menu of the sixteen languages (the user, 2026-11-09)
    (`saturday_codes.theme`) on each ride the code is good on; `imc` puts IMC's blue in place of the green and IMC's logo
    (`design/imc.png`) above the steps (`html[data-partner="imc"]`), until the code is cleared. The page names only the
    looks it draws, never a code.
+   A code that closes (rentals `20261224190000_saturday_code_close.sql`, 2026-12-24): staff give a code a closing time
+   (every week on a day and hour, so long before each ride, or on a date; a ride can have its own). `saturday_rides`
+   gives `code_closed` on each ride the code's time has passed on (it is still a right code there: `code_ok`, with
+   `code_open` false), `code_closes_at` (when it closes or closed; null when it never does or staff hid the time) and,
+   once closed, staff's own words (`code_close_note`, `code_close_note_ar`). Closed on the soonest ride it is good on
+   and bookable nowhere, the code box says "Booking with this code closed {when}." (or "has closed." with no time),
+   then the note: the Arabic one in Arabic, the English one elsewhere, whichever there is. Closed on a sooner ride and
+   open on a later one, the booking goes on for the later ride and the steps say so under their title ("This code has
+   closed for {closed}. You are booking {ride}."). While the code is open, the same place says when it closes on the
+   ride picked ("Booking with this code closes {when}."), when that is still to come and before the ride starts.
 2. **The account**: the booking site's own sign-up and sign-in, exactly as the Defe page asked them.
    Google, Apple and a forgotten password go through the booking app (`?handoff=saturday&lang=`), which sends the
    rider back to `/saturday?code=<one-time code>`; the ride code waits for the way back in this tab's sessionStorage
@@ -34,7 +44,8 @@ its own, whose header has a menu of the sixteen languages (the user, 2026-11-09)
    (`customer_fix_fields`: a Community member without one, or staff flagged it).
 4. **Book**: which Saturday (only when the code books more than one), the group, the bike, the review and the ride
    waiver. `saturday_book(p_id, p_token, p_session, p_code, p_entry)`. A code refused there (`refused`:
-   `BAD_CODE`, `CODE_USED_UP`) is answered as a row, not an error, and sends the rider back to the code box; every
+   `BAD_CODE`, `CODE_USED_UP`, `CODE_CLOSED` when its closing time came while the rider was on the steps) is answered
+   as a row, not an error, and sends the rider back to the code box; every
    other refusal is an error with its words (`SESSION_CLOSED`, `ONE_PER_SESSION`, `FIX_FIRST`, `WAIVER_*`,
    `PICK_TYPE`, `TYPE_CLOSED`, `MEMBER_BIKES_FULL`, `STALE_SESSION`, `RATE_LIMITED`).
    The bike is one question, "Do you own a bike?" (the owner, 2026-12-11), never a list of bike types: Yes books

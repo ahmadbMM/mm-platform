@@ -1,5 +1,6 @@
 // The Saudi Arabia T100 race registration (the booking app, 2026-12-09): the T100 Triathlon World Tour's Jeddah race,
-// 16-17 April 2027. ride_kind 't100r', event_kind 'community', session id '<date>-t1', open_to_all false with no
+// 23-24 April 2027 (a week on from 16-17 April; the user, 2026-12-24: "now it's on 23 april 24 april").
+// ride_kind 't100r', event_kind 'community', session id '<date>-t1', open_to_all false with no
 // required tag, so the sessions read gives it to everyone. The KAUST Triathlon's sibling (lib/ktri.ts): a date inside
 // MicroMobility Experiences that every visitor sees; since 2026-12-10 anyone registers with MicroMobility in the booking
 // app (the user: "allow everyone to be able to register in the t100 race in the website"; the database's gate lets anyone
@@ -71,7 +72,7 @@ export const withoutT100 = <T extends { kind?: string | null; id?: string | null
 export const T100_INFO_URL = "https://t100triathlon.com/saudi-arabia/participate/";
 /** The countdown's own switch, and the moment it counts to, as staff set them (Sessions > T100 race). */
 export const T100_CD_KEY = "t100.countdown", T100_AT_KEY = "t100.at";
-const T100_AT = "2027-04-16T00:00:00+03:00";
+const T100_AT = "2027-04-23T00:00:00+03:00"; // the first race day, Jeddah time (the booking app's T1_AT)
 export type T100HomeData = { at: number; now: number; open: boolean };
 /** What Home's card is drawn from, or null: shown while the countdown or the race is switched on, until two days past the
  *  moment it counts to. `open`: registration is on. */

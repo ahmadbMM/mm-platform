@@ -306,3 +306,5 @@ html:is([lang="ar"], [lang="ur"]) .mmf-saturday .landing .title { font-size: cla
 .mmf-saturday #land-form #code::placeholder { text-transform: none; letter-spacing: 0; }
 .mmf-saturday .done-view .small { font-size: 14px; }
 .mmf-saturday .st-fee { margin: 4px 0 0; font-weight: 700; font-size: 15px; color: var(--ink, inherit); }
+.mmf-saturday .st-note { margin: 4px 0 0; font-size: 14px; line-height: 1.4; color: var(--mute); }
+.mmf-saturday #st-shut { font-weight: 700; color: var(--ink, inherit); }
