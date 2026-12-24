@@ -99,6 +99,15 @@ export function ktriBikeText(type: string | null | undefined, size: string | nul
   return w.price ? `${head} · ${fill(w.pay, w.price)}` : head;
 }
 
+/** The day the bikes are collected at the Sharafeyah branch, which the Events list says as "Thursday 3 Dec" (the user,
+ *  2026-11-22): the eve of the 2026 race. */
+export const KTRI_BIKES_DAY = "2026-12-03";
+/** Whether a KAUST Triathlon date's line on Events may still say that collection day: only the race it belongs to (a date
+ *  within the week after it) and only until the day has passed (`today`, Riyadh's). A later date of the kind says none,
+ *  never a day gone by. */
+export const ktriBikesSaid = (date: string, today: string): boolean =>
+  today <= KTRI_BIKES_DAY && date >= KTRI_BIKES_DAY && date <= "2026-12-10";
+
 /** Whether a visitor is sent to the race's registration website in place of booking (the booking app's _ktGate): on a
  *  session for members alone (`members`: not open_to_all), anyone who is not a signed-in community member. A session open to
  *  everyone (the user, 2026-11-22: "allow everyone to be able to book it not only community"; open_to_all) sends nobody

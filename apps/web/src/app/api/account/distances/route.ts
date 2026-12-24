@@ -13,7 +13,7 @@ import { withinLimit } from "@/lib/rate-limit";
 //   POST {action: "claim", kind, km, date, from?, note?, proof, proofName?}: customer_distance_claim, one ride or a total
 //         over dates with a picture or a PDF as proof, for staff to approve ({ok: true, id}, or {ok: false, error}: "km",
 //         "date", "proof", "limit" as the database refused it);
-//   POST {action: "withdraw", id}: customer_distance_withdraw, takes back a waiting claim;
+//   POST {action: "withdraw", id}: customer_distance_withdraw, takes back a waiting claim; "gone" once it no longer waits;
 // Besides: "signin" for a signed-out request or a token refused, "invalid" for a body it cannot read, "absent" when the
 // database has no such function yet, "busy" or "generic". Only this site's pages may post; a connection sends 30 a
 // minute at most.
@@ -61,6 +61,6 @@ export async function POST(req: Request) {
   }
   const d = r.data as Record<string, unknown> | null;
   if (d && d.ok === true) return json(fn === "customer_distance_claim" ? { ok: true, id: Number(d.id) || 0 } : { ok: true });
-  const e = fn === "customer_distance_claim" ? claimRefusal(d) : d && d.error === "token" ? "signin" : "generic";
+  const e = fn === "customer_distance_claim" ? claimRefusal(d) : d && d.error === "token" ? "signin" : d && d.error === "gone" ? "gone" : "generic";
   return json({ ok: false, error: e }, e === "signin" ? 401 : e === "generic" ? 502 : 409);
 }

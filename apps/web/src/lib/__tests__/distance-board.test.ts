@@ -366,6 +366,10 @@ describe("the routes", () => {
     expect(sentTo(f)).toEqual({ fn: "customer_distance_withdraw", args: { p_id: "c1", p_token: TOK, p_claim: 31 } });
     vi.stubGlobal("fetch", db({ ok: false, error: "token" }));
     expect((await mineSend(post({ action: "withdraw", id: 31 }))).status).toBe(401);
+    // a claim that no longer waits (decided a moment ago, or taken back by a second tap) is "gone", not a server that failed
+    vi.stubGlobal("fetch", db({ ok: false, error: "gone" }));
+    const gone = await mineSend(post({ action: "withdraw", id: 31 }));
+    expect([gone.status, await gone.json()]).toEqual([409, { ok: false, error: "gone" }]);
     // nothing reaches the database: another site, no account, a body it cannot read
     const none = db({ ok: true });
     vi.stubGlobal("fetch", none);

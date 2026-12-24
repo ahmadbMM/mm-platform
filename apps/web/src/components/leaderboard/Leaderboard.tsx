@@ -164,7 +164,8 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
       if (signin(r, j)) return;
       // a refusal or a server that failed is said (the claim stays Waiting), and the list is read again: a claim staff
       // decided meanwhile shows its new state
-      setSaid(j?.ok === true ? "" : w.eNet);
+      // (one that no longer waits, "gone": decided a moment ago or taken back by a second tap, is no failure to say)
+      setSaid(j?.ok === true || j?.error === "gone" ? "" : w.eNet);
     } catch { setSaid(w.eNet); return; }
     void loadMine();
   }

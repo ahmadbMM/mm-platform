@@ -26,7 +26,7 @@ import ExperiencesPage from "../../app/[locale]/experiences/page";
 import EventsPage from "../../app/[locale]/events/page";
 import { POST } from "../../app/api/account/tri-race/route";
 import RaceGate from "@/components/account/RaceGate";
-import { ktriBike, ktriBikeText } from "../ktri";
+import { ktriBike, ktriBikesSaid, ktriBikeText } from "../ktri";
 
 // cookies() is a request's; here it holds the account's cookie a test sets, or none, and whether the booking app's members'
 // check (community_member) says that account is a community member.
@@ -264,7 +264,12 @@ describe("the KAUST Triathlon on Events", () => {
     expect(html).toContain("KAUST Triathlon");
     expect(html).toContain("--kind:#1565b4");
     expect(html).toContain("<span>Report <bdi>6 AM</bdi></span>");
-    expect(html).toContain("<span>Bike collection: <bdi>Sharafeyah branch · Thursday 3 Dec, during working hours</bdi></span>");
+    // the 2026 race's collection day ("Thursday 3 Dec") is never said on another date of the kind, nor once it has passed
+    expect(html).not.toContain("Thursday 3 Dec");
+    expect(ktriBikesSaid("2026-12-04", "2026-12-01")).toBe(true);
+    expect(ktriBikesSaid("2026-12-04", "2026-12-03")).toBe(true);
+    expect(ktriBikesSaid("2026-12-04", "2026-12-04")).toBe(false);
+    expect(ktriBikesSaid("2027-12-03", "2026-12-01")).toBe(false);
     expect(html).toContain("<span><bdi>KAUST Urban Beach</bdi></span>");
     expect(html).toContain(`<a href="${KTRI_REG_URL}" target="_blank" rel="noopener">Register on the race website</a>`);
   });

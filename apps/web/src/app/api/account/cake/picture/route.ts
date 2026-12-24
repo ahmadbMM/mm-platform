@@ -4,6 +4,7 @@ import { imageKind, photoBase } from "@/lib/account-profile";
 import { emAbsent } from "@/lib/emergency";
 import { withinLimit } from "@/lib/rate-limit";
 import { CAKE_MAX_BYTES, cakeOf, cakePicPath } from "@/lib/cake";
+import { readCapped } from "@/lib/capped-body";
 
 // POST /api/account/cake/picture: the picture for the account's birthday cake (lib/cake.ts), as the page made it (a JPEG
 // of at most 1600 px, under 1,000,000 bytes, shrunk in the browser as the booking app does), stored as the account's
@@ -24,10 +25,9 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "account-check", undefined, id))) return json({ ok: false, error: "busy" }, 429);
   const len = Number(req.headers.get("content-length") || 0);
   if (len > CAKE_MAX_BYTES) return json({ ok: false, error: "large" }, 413);
-  let buf: ArrayBuffer;
-  try { buf = await req.arrayBuffer(); } catch { return json({ ok: false, error: "invalid" }, 400); }
-  const bytes = new Uint8Array(buf);
-  if (bytes.length > CAKE_MAX_BYTES) return json({ ok: false, error: "large" }, 413);
+  // read no further than the limit: a chunked body has no Content-Length for the check above
+  const bytes = await readCapped(req, CAKE_MAX_BYTES);
+  if (!bytes) return json({ ok: false, error: "large" }, 413);
   const kind = imageKind(bytes);
   if (!kind) return json({ ok: false, error: "invalid" }, 400);
 
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
     const up = await fetch(`${url}/storage/v1/object/photos/${path}`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${key}`, "content-type": TYPES[kind], "x-upsert": "false", "cache-control": "max-age=31536000" },
-      body: buf,
+      body: bytes.buffer as ArrayBuffer, // readCapped's own array: the whole of its buffer
       signal: AbortSignal.timeout(10000),
     });
     if (up.status === 429) return json({ ok: false, error: "busy" }, 429);

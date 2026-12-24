@@ -588,7 +588,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const ev: Sec = e; // the cards' texts by prefix: the Blood Donation event has no fields here, and its card brings its own
   // each card with the dates it lists (Experiences > Dates: how many per event)
   // (and every date on its books, onBooks, for the Experiences card's marks)
-  const cards = eventCards(all, { member, petromin }).map(({ card, sessions }) => ({ card, sessions: sessions.slice(0, Math.max(1, N(d.count))), onBooks: sessions }));
+  // (a featured date past that many stays: it leads its event's dates and has its card above, however far ahead)
+  const kept = Math.max(1, N(d.count));
+  const cards = eventCards(all, { member, petromin }).map(({ card, sessions }) => ({ card, sessions: [...sessions.slice(0, kept), ...sessions.slice(kept).filter((s) => s.featured)], onBooks: sessions }));
   const events: StepEvent[] = cards.map(({ card: { key, p }, sessions, onBooks }) => ({
     key, title: S(ev[`${p}Title`]), meta: S(ev[`${p}Meta`]), logo: S(ev[`${p}Logo`]), note: fill(S(ev[`${p}Note`]), caps), about: S(ev[`${p}About`]),
     sessions: sessions.map(toStep),

@@ -12,6 +12,8 @@ export async function POST(req: Request) {
   if (b.request !== true && b.request !== false) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<{ requested_at?: string | null }>("customer_deletion_request", { p_id: w.session.id, p_token: w.session.token, p_request: b.request });
   if (unreachable(r)) return json({ ok: false, error: "generic" }, 502);
+  // a refusal of the request itself (no such function just now, too many requests) is not a session that ended
+  if (r.status >= 400) return json({ ok: false, error: "generic" }, 502);
   if (!r.data || typeof r.data !== "object" || !("requested_at" in r.data)) return json({ ok: false, error: "signin" }, 401);
   return json({ ok: true, requestedAt: r.data.requested_at ?? null });
 }

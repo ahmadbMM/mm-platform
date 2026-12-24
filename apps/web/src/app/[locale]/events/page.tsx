@@ -27,7 +27,7 @@ import { BU_KM, BU_VENUE } from "@/lib/rm10k";
 import { yogaLength } from "@/lib/yoga";
 import { PAINT_VENUE } from "@/lib/paint";
 import { farmForMembers, MEMBERS_EYES } from "@/lib/farm";
-import { KTRI_REG_URL, KTRI_REPORT, KTRI_VENUE, ktriOut } from "@/lib/ktri";
+import { KTRI_REG_URL, KTRI_REPORT, KTRI_VENUE, ktriBikesSaid, ktriOut } from "@/lib/ktri";
 import { FARM_NAME, farmWords } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
@@ -161,7 +161,9 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
         {/* The public rides, for search engines; members-only ones are not advertised, nor one for a single gender:
             every visitor sees both, but not everyone may book them. */}
         <JsonLd data={eventsData(sessions.filter((s) => !s.members && !s.gender).map((s) => ({
-          name: name(s), date: s.date, times: s.times, gather: s.gather, full: s.full || !!s.fbk, url: book,
+          name: name(s), date: s.date, times: s.times, gather: s.gather, full: s.full || !!s.fbk,
+          // each ride at its own address (Book on that event and date), and an event's seat price where the list says one
+          url: bookAt(s), price: s.kind === "event" && s.price != null ? s.price : undefined,
           place: s.kind === "jcc" || s.kind === "snd96" || s.kind === "vlap" || s.kind === "defe5k" || s.kind === "blood" ? "Jeddah Corniche Circuit" : s.kind === "runher" ? "Jeddah Yacht Club" : s.kind === "arena" ? s.location || AH_VENUE : "Jeddah",
         })))} />
         <p className="pg-eyebrow">{S(c.hero.eyebrow)}</p>
@@ -184,8 +186,9 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                         {/* the KAUST Triathlon: when to report, never its window (the booking app's _ktReportTxt), and where */}
                         {s.kind === "ktri" && <span>{tx("Report", "الحضور")} <bdi>{clock(KTRI_REPORT)}</bdi></span>}
                         {s.kind === "ktri" && <span><bdi>{s.location && s.location !== "JCC" ? s.location : KTRI_VENUE}</bdi></span>}
-                        {/* and where and when the bikes are collected (the user, 2026-11-22) */}
-                        {s.kind === "ktri" && <span>{tx("Bike collection", "استلام الدراجة")}: <bdi>{tx("Sharafeyah branch · Thursday 3 Dec, during working hours", "فرع الشرفية · الخميس 3 ديسمبر، خلال ساعات العمل")}</bdi></span>}
+                        {/* and where and when the bikes are collected (the user, 2026-11-22): that race's own day, said
+                            until it has passed and never on another date of the kind (lib/ktri.ts ktriBikesSaid) */}
+                        {s.kind === "ktri" && ktriBikesSaid(s.date, now.slice(0, 10)) && <span>{tx("Bike collection", "استلام الدراجة")}: <bdi>{tx("Sharafeyah branch · Thursday 3 Dec, during working hours", "فرع الشرفية · الخميس 3 ديسمبر، خلال ساعات العمل")}</bdi></span>}
                         {s.kind !== "ktri" && s.times && (s.gather && !oneTime(s.times)
                           ? <span>{s.kind === "farm" ? fw.arrive : S(d.gather)} <bdi>{clock(s.times[0])}</bdi> · {s.kind === "farm" ? fw.dinner : S(d.start)} <bdi>{clock(s.times[1])}</bdi></span>
                           : <span><bdi>{timesText(s.times, false, clock, { gather: "", start: "" })}</bdi></span>)}

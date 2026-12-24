@@ -13,7 +13,9 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const tx = serverL(locale);
-  return pageMeta({ path: "/lockers", locale, noindex: true, title: tx("Lockers | MicroMobility", "الخزائن | MicroMobility") });
+  return pageMeta({ path: "/lockers", locale, noindex: true, title: tx("Lockers | MicroMobility", "الخزائن | MicroMobility"),
+    // a shared link's card says what the page is for, as the form page it replaced did
+    description: tx("Reserve a locker for your evening with MicroMobility in Jeddah.", "احجز خزانة لأمسيتك مع MicroMobility في جدة.") });
 }
 
 export default async function LockersPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

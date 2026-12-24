@@ -27,7 +27,8 @@ const MAX_BODY = 3_200_000;
 
 export async function GET(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
-  if (acct && !(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  // signed out too, by the connection: every read here is one of the database
+  if (!(await withinLimit(req, "account-check", undefined, acct?.id))) return json({ ok: false, error: "busy" }, 429);
   const { merch, signedIn } = await readMerchFor(acct);
   if (!merch) return json({ ok: false, error: "absent" }, 404);
   return json({ ok: true, signedIn, merch });

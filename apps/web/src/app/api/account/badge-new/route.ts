@@ -20,8 +20,8 @@ import { riyadhClock } from "@/lib/workshop-days";
 // GET /api/account/badge-new?locale=xx: what My Account's new-badge pop-up may show (components/account/BadgeCelebrate.tsx;
 // lib/badge-cheer.ts has the rules, the booking app's _bdgCelebrate, _bdgProfCheer and _plsCheer). Read with the account's
 // own session: its bookings and their sessions, its badges (as Stats and Badges read them), the friends who rode with its
-// invite, its profile (Race Ready) and hub_pulse, whose Community badges not yet seen come as `community` (the newest,
-// with every one brought in `seen`). Answers {signedIn: false}, or {ok: true, who, items, rode, pulse, community, seen,
+// invite, its profile (Race Ready) and hub_pulse, whose Community badges not yet seen come as `community` (the newest
+// this page can draw, with every one brought in `seen`, so one it cannot draw is marked seen and holds no other back). Answers {signedIn: false}, or {ok: true, who, items, rode, pulse, community, seen,
 // close}: who is the account's key in the browser's storage (a hash of its id), the words already in the page's language.
 // {ok: false} when the bookings could not be read (no badge is judged from a part of them).
 // POST /api/account/badge-new {seen: [slug]}: the Community badges just shown, marked seen on the server (hub_seen), so
@@ -81,12 +81,15 @@ export async function GET(req: Request) {
   const seen = p?.member ? p.fresh : [];
   let community: Cheer | null = null;
   if (seen.length) {
-    const top = seen[seen.length - 1];
-    const x = items.flatMap((y) => [y, ...(y.lv ?? [])]).find((y) => y.slug === top && y.on);
+    // the newest one the list can draw: a fresh slug it cannot (no such badge here, or not on) is passed over, never the
+    // end of the search, and is marked seen with the rest so it does not hold the others back on every later visit
+    const all = items.flatMap((y) => [y, ...(y.lv ?? [])]);
+    let x: BadgeItem | undefined;
+    for (let i = seen.length - 1; i >= 0 && !x; i--) x = all.find((y) => y.slug === seen[i] && y.on);
     if (x) { const [name, how, about] = words(x); community = { slug: x.slug, icon: x.icon, color: x.color, name, how, about, kind: "community", at: null }; }
   }
   return json({
-    ok: true, who: storeKey(acct.id), rode, pulse: !!p, community, seen: community ? seen.slice(-40) : [],
+    ok: true, who: storeKey(acct.id), rode, pulse: !!p, community, seen: seen.slice(-40),
     // while the pulse answers, the Community badges are its own (the app's _bdgCelebrate leaves them to it)
     items: p ? list.filter((c) => !isCommunityBadge(c.slug) && !seen.includes(c.slug)) : list,
     close: base.close,

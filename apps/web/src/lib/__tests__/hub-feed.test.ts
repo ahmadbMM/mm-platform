@@ -172,7 +172,7 @@ describe("api/account/hub-photo", () => {
     const r = await get("post-1");
     expect(r.status).toBe(200);
     expect(r.headers.get("content-type")).toBe("image/jpeg");
-    expect(r.headers.get("cache-control")).toBe("private, max-age=600");
+    expect(r.headers.get("cache-control")).toBe("private, max-age=3600");
     expect([...new Uint8Array(await r.arrayBuffer())].slice(0, 2)).toEqual([0xff, 0xd8]);
     expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ p_id: "c1", p_token: TOKEN, p_post: "post-1" });
   });
