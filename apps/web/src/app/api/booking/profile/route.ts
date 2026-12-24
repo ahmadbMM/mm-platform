@@ -4,6 +4,7 @@ import { rpcCall } from "@/lib/booking-server";
 import { cookieValue } from "@/lib/live";
 import { riyadhClock } from "@/lib/workshop-days";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/booking/profile {birth, nationality, community, ask}: the details the booking app asks
 // for before a booking (_profileGate): the nationality from the first booking and the birth date from
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let b: { birth?: unknown; nationality?: unknown; community?: unknown; ask?: unknown } = {};
-  try { b = (await req.json()) as typeof b; } catch { /* empty body */ }
+  try { b = (await jsonBody(req)) as typeof b; } catch { /* empty body */ }
   const birth = String(b.birth ?? ""), nat = String(b.nationality ?? "").trim().slice(0, 80);
   const asked = Array.isArray(b.ask) ? (b.ask as unknown[]).filter((k): k is "birth" | "nat" => k === "birth" || k === "nat") : [];
   const ask: ("birth" | "nat")[] = asked.length ? asked : ["birth", "nat"];

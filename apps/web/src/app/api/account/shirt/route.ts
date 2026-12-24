@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { shirtClean, shirtOf, shirtRefused } from "@/lib/shirt";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/shirt: the signed-in account's T-shirt size (lib/shirt.ts), read through customer_shirt with the
 // account cookie's id and token, for the booking step of a ride that asks it (ShirtPick: the size held is picked already)
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const raw = body && typeof body === "object" ? (body as Record<string, unknown>).size : undefined;
   const clear = raw === "" || raw === null;
   const size = shirtClean(raw);

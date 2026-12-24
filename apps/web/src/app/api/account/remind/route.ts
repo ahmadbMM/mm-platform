@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { remindAnswer, remindBody, remindMine } from "@/lib/open-remind";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/remind: "Tell me in Updates" in a date's Remind me pop-up (RemindBell, lib/open-remind.ts; the booking
 // app's _ormSet and _ormMine, the customer features round of 2026-11-19, item 2), with the account cookie's id and token:
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = remindBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = b.op === "mine"

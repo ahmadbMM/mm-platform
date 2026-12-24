@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { RatingGateProps } from "./RatingGate";
 import FixGateLoader from "./FixGateLoader";
+import { nothingWaits } from "./pending-any";
 import { RATE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 import type { RatingForm as Form, RatingPart } from "@/lib/rating";
 
@@ -39,6 +40,8 @@ const QUIET_MS = 10 * 60_000;
 
 async function check(locale: string): Promise<Pending | typeof BUSY | null> {
   if (isQuiet(KEY)) return null;
+  // one read of the bookings for the five pop-ups: its own route is asked only when something could wait (./pending-any.ts)
+  if (await nothingWaits("rating", KEY, QUIET_MS)) return null;
   try {
     const r = await fetch(`/api/account/pending-rating?locale=${encodeURIComponent(locale)}`, { cache: "no-store", credentials: "same-origin" });
     if (r.status === 429) return BUSY; // the meter is full: not an answer, asked again shortly

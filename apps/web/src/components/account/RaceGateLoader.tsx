@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import RatingGateLoader from "./RatingGateLoader";
 import type { PendingRaceReg, RaceRegDone } from "./RaceGate";
+import { nothingWaits } from "./pending-any";
 import { RACE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // A DEFE 5KM Run runner's "Have you registered for the race?" on every page (the owner, 2026-10-18; the
@@ -22,6 +23,8 @@ const passed = new Set<string>();
 
 async function check(locale: string): Promise<PendingRaceReg | typeof BUSY | null> {
   if (isQuiet(KEY)) return null;
+  // one read of the bookings for the five pop-ups: its own route is asked only when something could wait (./pending-any.ts)
+  if (await nothingWaits("race", KEY, QUIET_MS)) return null;
   try {
     const skip = passed.size ? `&skip=${encodeURIComponent([...passed].join(","))}` : "";
     const r = await fetch(`/api/account/pending-race-reg?locale=${encodeURIComponent(locale)}${skip}`, { cache: "no-store", credentials: "same-origin" });

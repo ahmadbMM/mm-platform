@@ -15,6 +15,7 @@ import { loadTicketSessions } from "@/lib/tickets-data";
 import { SESSION_ID, acceptAnswer } from "@/lib/waiver";
 import { riyadhClock } from "@/lib/workshop-days";
 import { vlShareItems } from "@/lib/vlap";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/pending-share?locale=xx[&skip=id,id]: the Run for Her run a signed-in runner must
 // agree for before their details go to Sela and JYC (lib/share.ts; the booking app's _pendingShare),
@@ -95,7 +96,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const sessionId = typeof b.sessionId === "string" && SESSION_ID.test(b.sessionId) ? b.sessionId : "";
   if (!sessionId) return json({ ok: false, error: "invalid" }, 400);

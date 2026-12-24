@@ -13,6 +13,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { kindNames, rideKind, sessionName } from "@/lib/rides";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadSiteContent } from "@/lib/site";
+import { jsonBody } from "@/lib/capped-body";
 
 // The waitlist claim page's two calls (components/claim/ClaimCard.tsx, lib/claim.ts), with the
 // public key - no sign-in: the token in the link is the key, as in the booking app.
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ error: "origin" }, 403);
   if (!(await withinLimit(req, "claim"))) return json({ error: "busy" }, 429);
   type Body = { t?: unknown; decline?: unknown };
-  const body: Body | null = await req.json().then((b: unknown) => (b && typeof b === "object" ? (b as Body) : null), () => null);
+  const body: Body | null = await jsonBody(req).then((b: unknown) => (b && typeof b === "object" ? (b as Body) : null), () => null);
   const t = claimToken(body?.t);
   if (!t) return json({ state: "gone" });
   const r = await rpcServer<ClaimSpot>("customer_claim_spot", { p_token: t, p_decline: body?.decline === true });

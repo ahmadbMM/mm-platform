@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import type { PendingClub, ClubDone } from "./ClubGate";
 import RaceGateLoader from "./RaceGateLoader";
+import { nothingWaits } from "./pending-any";
 import { CLUB_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // The Blood Donation event's club or community question on every page, for everyone who registered before it (the owner,
@@ -22,6 +23,8 @@ let off = false;
 async function check(locale: string): Promise<PendingClub | typeof BUSY | null> {
   if (off) return null;
   if (isQuiet(CLUB_QUIET)) return null;
+  // one read of the bookings for the five pop-ups: its own route is asked only when something could wait (./pending-any.ts)
+  if (await nothingWaits("club", CLUB_QUIET, QUIET_MS)) return null;
   try {
     const skip = answered.size ? `&skip=${encodeURIComponent([...answered].join(","))}` : "";
     const r = await fetch(`/api/account/pending-club?locale=${encodeURIComponent(locale)}${skip}`, { cache: "no-store", credentials: "same-origin" });

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import ShareGateLoader from "./ShareGateLoader";
 import type { PendingWaiver, WaiverDone } from "./WaiverGate";
+import { nothingWaits } from "./pending-any";
 import { WAIVER_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // A desk-added booking's waiver on every page (the owner, 2026-10-04), before the post-ride rating:
@@ -31,6 +32,8 @@ let off = false;
 async function check(locale: string): Promise<PendingWaiver | typeof BUSY | null> {
   if (off) return null;
   if (isQuiet(KEY)) return null;
+  // one read of the bookings for the five pop-ups: its own route is asked only when something could wait (./pending-any.ts)
+  if (await nothingWaits("waiver", KEY, QUIET_MS)) return null;
   try {
     const skip = agreed.size ? `&skip=${encodeURIComponent([...agreed].join(","))}` : "";
     const r = await fetch(`/api/account/pending-waiver?locale=${encodeURIComponent(locale)}${skip}`, { cache: "no-store", credentials: "same-origin" });

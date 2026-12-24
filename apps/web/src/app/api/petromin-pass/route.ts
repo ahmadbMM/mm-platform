@@ -1,6 +1,7 @@
 import { sameOrigin } from "@/lib/account-core";
 import { withinLimit } from "@/lib/rate-limit";
 import { WALLET_ORIGIN, relayStatus } from "@/lib/rating";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/petromin-pass {bookingNo, phone, sessionId, lang}: the Apple Wallet pass of a Petromin registration
 // (forms/petromin, its "Add to Apple Wallet" button). The booking app makes it (its /api/wallet-pass, which reads the
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "pass"))) return json({ ok: false, error: "busy" }, 429);
   let bookingNo = "", phone = "", sessionId = "", lang = "en";
   try {
-    const b = (await req.json()) as Record<string, unknown>;
+    const b = (await jsonBody(req)) as Record<string, unknown>;
     bookingNo = typeof b.bookingNo === "string" ? b.bookingNo.trim().toUpperCase() : "";
     phone = typeof b.phone === "string" ? b.phone.trim() : "";
     sessionId = typeof b.sessionId === "string" ? b.sessionId : "";

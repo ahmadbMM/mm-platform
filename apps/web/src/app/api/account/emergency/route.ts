@@ -3,6 +3,7 @@ import { rpcServer } from "@/lib/account";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { EM_RELS, emAbsent, emReadBoth, emRefusal, emState, type EmFields, type EmRel } from "@/lib/emergency";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/emergency: whether the signed-in account still has to give its emergency contact
 // (the owner, 2026-10-07: required and unskippable for every customer; the booking app's check-up),
@@ -49,7 +50,7 @@ export async function POST(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const one = fields(b.one), two = fields(b.two);
   if (!one) return json({ ok: false, error: "invalid" }, 400);

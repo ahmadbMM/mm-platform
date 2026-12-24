@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { comingAnswer, comingBody } from "@/lib/still-coming";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/coming {session}: "I'm coming" on a ticket's "Still coming?" (TicketCard, TicketComing; the booking
 // app's _stcYes, 2026-11-13), through booking_coming (rentals migration 20261114080200) with the account cookie's id and
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = comingBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("booking_coming", { p_id: acct.id, p_token: acct.token, p_session: b.session });

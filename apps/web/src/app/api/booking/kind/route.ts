@@ -4,6 +4,7 @@ import { isTriRelay, triLegsOf, triRaceOf, triTeamErr, triTeamOf } from "@/lib/k
 import { withinLimit } from "@/lib/rate-limit";
 import { ktbFull, ktbPairOf, rpcCall } from "@/lib/booking-server";
 import { cookieValue } from "@/lib/live";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/booking/kind?for=runner: what a kind's own step of the booking reads about the signed-in account before it
 // asks anything (the owner's pick XB02-A, 2026-12-01; the booking app's _runAccLoad). A run's runner step: the name, the
@@ -57,7 +58,7 @@ export async function POST(req: Request) {
   if (!s) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const peek = body && typeof body === "object" ? (body as { peek?: unknown }).peek : null;
   const p = peek && typeof peek === "object" ? (peek as Record<string, unknown>) : null;
   const sessionId = typeof p?.sessionId === "string" && ID.test(p.sessionId) ? p.sessionId : "";

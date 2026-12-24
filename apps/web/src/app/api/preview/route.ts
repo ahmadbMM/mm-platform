@@ -1,6 +1,7 @@
 import { sameOrigin } from "@/lib/account-core";
 import { PREVIEW_COOKIE, isStaffToken, tokenLifetime } from "@/lib/preview";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // Turns staff preview on for this browser (POST {token}) or off (DELETE). See lib/preview.ts. Only this site's own pages
 // may ask (the preview page and the preview bar), as every other route that changes something; and a connection gets
@@ -10,7 +11,7 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "preview"))) return Response.json({ ok: false }, { status: 429 });
   let token = "";
   try {
-    token = String(((await req.json()) as { token?: unknown }).token || "");
+    token = String(((await jsonBody(req)) as { token?: unknown }).token || "");
   } catch {
     token = "";
   }

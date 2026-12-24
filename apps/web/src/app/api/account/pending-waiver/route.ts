@@ -18,6 +18,7 @@ import { fmtClock, fmtDayDate, venueOf, venueText } from "@/lib/tickets";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { SESSION_ID, SKIP_ID, WAIVER_VERSION_SHAPE, acceptAnswer, pendingWaivers, waiverKind, waiverRiders, waiverRole, waiverVersion } from "@/lib/waiver";
 import { riyadhClock } from "@/lib/workshop-days";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/pending-waiver?locale=xx[&skip=id,id]: the ride a signed-in rider must agree a
 // waiver for before anything else (lib/waiver.ts; the booking app's _pendingWaiver), for the pop-up
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const sessionId = typeof b.sessionId === "string" && SESSION_ID.test(b.sessionId) ? b.sessionId : "";
   const version = typeof b.version === "string" ? b.version : "";

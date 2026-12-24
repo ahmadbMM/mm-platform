@@ -4,6 +4,7 @@ import { sessionOf } from "@/lib/ask-server";
 import { emAbsent } from "@/lib/emergency";
 import { withinLimit } from "@/lib/rate-limit";
 import { favAsk, readFav } from "@/lib/results";
+import { jsonBody } from "@/lib/capped-body";
 
 // A race as a favourite of the account's (the user, 2026-12-10, the Results rework: the star on a race's row and on the
 // top of a race, the Favourites group over the years; rentals migration 20261210220000, result_fav; the booking app's
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   const s = sessionOf(req);
   if (!s) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const a = favAsk(body);
   if (!a) return json({ ok: false, error: "invalid" }, 400);
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);

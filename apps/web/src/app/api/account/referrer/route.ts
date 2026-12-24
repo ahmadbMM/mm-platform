@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { referrerBody, referrerReason } from "@/lib/referral";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/referrer {code}: a new account names the friend who invited it (customer_set_referrer, rentals
 // 20261108160000), with the account cookie's id and token; the database decides whether this account may still be
@@ -20,7 +21,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = referrerBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("customer_set_referrer", forVisitor(req, { p_id: acct.id, p_token: acct.token, p_code: b.code, p_via: "code" }));

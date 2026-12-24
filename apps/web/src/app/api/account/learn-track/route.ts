@@ -3,6 +3,7 @@ import { forVisitor, rpcServer } from "@/lib/account";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { isTrackToken, trackItems } from "@/lib/learn-track";
+import { jsonBody } from "@/lib/capped-body";
 
 // A Learn to ride sign-up's status page (components/learn/LearnTrack.tsx; lib/learn-track.ts).
 //
@@ -27,7 +28,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   let b: Record<string, unknown> = {};
-  try { const x = (await req.json()) as unknown; if (x && typeof x === "object") b = x as Record<string, unknown>; } catch { /* empty body */ }
+  try { const x = (await jsonBody(req)) as unknown; if (x && typeof x === "object") b = x as Record<string, unknown>; } catch { /* empty body */ }
   if (!isTrackToken(b.track)) return json({ ok: false, error: "gone" });
   const page = typeof b.id === "string" && typeof b.token === "string" && b.id.length <= 64 && b.token.length <= 200 ? { id: b.id, token: b.token } : null;
   const acct = page ?? decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));

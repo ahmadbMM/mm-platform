@@ -3,6 +3,7 @@ import { sameOrigin } from "@/lib/account-core";
 import { sessionOf } from "@/lib/ask-server";
 import { withinLimit } from "@/lib/rate-limit";
 import { cleanRows, readRowsPage, rowsAsk } from "@/lib/results";
+import { jsonBody } from "@/lib/capped-body";
 
 // A big race's rows, a page at a time (the user, 2026-12-08, on the Riyadh Marathon's 29,002 finishers: "this is a major
 // race make sure to add sorts on all columns available and to add all filters possible but under a filter button, apply
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   const s = sessionOf(req);
   if (!s) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const a = rowsAsk(body);
   if (!a) return json({ ok: false, error: "invalid" }, 400);
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);

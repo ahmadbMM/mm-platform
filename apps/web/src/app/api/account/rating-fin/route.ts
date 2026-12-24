@@ -12,6 +12,7 @@ import { BADGE_SYS, type BadgeRow, type RecordSession } from "@/lib/ride-record"
 import { loadRecordSessions } from "@/lib/ride-record-data";
 import { loadSiteContent, pageOn } from "@/lib/site";
 import { riyadhClock } from "@/lib/workshop-days";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/rating-fin {entryId, locale}: the post-ride rating's last screen (the booking app's _rgFinFor,
 // 2026-11-13, the Community tab reach build's R5), asked by the rating pop-up (RatingGate.tsx) once a rating has
@@ -45,7 +46,7 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return none(429);
   type Body = { entryId?: unknown; locale?: unknown };
   let body: Body | null = null;
-  try { body = (await req.json()) as Body; } catch { /* empty body */ }
+  try { body = (await jsonBody(req)) as Body; } catch { /* empty body */ }
   const entryId = S(body?.entryId), locale = asLocale(S(body?.locale));
   if (!ENTRY_ID.test(entryId)) return none(400);
   const me = { p_id: acct.id, p_token: acct.token };

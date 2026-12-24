@@ -68,6 +68,17 @@ describe("answerSuggestions", () => {
     expect(await answerSuggestions("workplace")).toEqual([]);
   });
 
+  it("asks again in the same visit after a read that failed, and once more only until names came", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));
+    expect(await answerSuggestions("profession")).toEqual([]);
+    await Promise.resolve();
+    const f = answer(["Engineer"]);
+    vi.stubGlobal("fetch", f);
+    expect(await answerSuggestions("profession")).toEqual(["Engineer"]);
+    expect(await answerSuggestions("profession")).toEqual(["Engineer"]);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it("gives [] when storage itself is refused and the database is out of reach", async () => {
     vi.stubGlobal("localStorage", { getItem: () => { throw new Error("denied"); }, setItem: () => { throw new Error("denied"); } });
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));

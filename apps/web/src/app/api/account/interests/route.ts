@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { intBody, intKeys } from "@/lib/member-interests";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/interests {keys: [...]}: a member saves My interests on /club (components/club/Interests.tsx; the
 // booking app's _intSave, 2026-11-18) through member_interests_set with the account cookie's id and token (rentals
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const keys = intBody(body);
   if (!keys) return json({ ok: false, error: "refused" }, 400);
   const r = await rpcServer<unknown>("member_interests_set", { p_id: acct.id, p_token: acct.token, p_keys: keys });

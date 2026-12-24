@@ -1,3 +1,4 @@
+import { readCapped } from "@/lib/capped-body";
 import { rpcServer } from "@/lib/account";
 import { json, unreachable, meteredSession } from "@/lib/account-route";
 import { PHOTO_MAX_BYTES, imageKind, photoBase } from "@/lib/account-profile";
@@ -18,10 +19,9 @@ export async function POST(req: Request) {
   if (!url || !key) return json({ ok: false, error: "generic" }, 502);
   const len = Number(req.headers.get("content-length") || 0);
   if (len > PHOTO_MAX_BYTES) return json({ ok: false, error: "large" }, 413);
-  let buf: ArrayBuffer;
-  try { buf = await req.arrayBuffer(); } catch { return json({ ok: false, error: "invalid" }, 400); }
-  const bytes = new Uint8Array(buf);
-  if (bytes.length > PHOTO_MAX_BYTES) return json({ ok: false, error: "large" }, 413);
+  // read up to the cap and no further: a body sent in chunks says no length (lib/capped-body.ts)
+  const bytes = await readCapped(req, PHOTO_MAX_BYTES);
+  if (!bytes) return json({ ok: false, error: "large" }, 413);
   const kind = imageKind(bytes);
   if (!kind) return json({ ok: false, error: "invalid" }, 400);
 
@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     const up = await fetch(`${url}/storage/v1/object/photos/${path}`, {
       method: "POST",
       headers: { apikey: key, Authorization: `Bearer ${key}`, "content-type": TYPES[kind], "x-upsert": "false", "cache-control": "max-age=31536000" },
-      body: buf,
+      body: bytes.buffer as ArrayBuffer, // readCapped hands back bytes that fill their own buffer
       signal: AbortSignal.timeout(8000),
     });
     if (!up.ok) return json({ ok: false, error: "generic" }, 502);

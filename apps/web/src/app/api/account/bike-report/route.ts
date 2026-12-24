@@ -4,6 +4,7 @@ import { bikeReportAnswer, bikeReportBody } from "@/lib/bike-report";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/bike-report {booking, fault, note?, bike?}: "Report a bike problem" from a ticket (TicketCard,
 // TicketBikeReport; the booking app's bike-report.js, 2026-11-13), through bike_report (rentals migration 20261114081500)
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = bikeReportBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("bike_report", { p_id: acct.id, p_token: acct.token, p_booking: b.booking, p_fault: b.fault, p_note: b.note, p_bike: b.bike });

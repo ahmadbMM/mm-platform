@@ -8,6 +8,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { fmtDayDate } from "@/lib/tickets";
 import { SESSION_ID, acceptAnswer } from "@/lib/waiver";
 import { riyadhClock } from "@/lib/workshop-days";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/pending-club?locale=xx[&skip=id,id]: the Blood Donation session a signed-in account still has to say its
 // club or community for (lib/blood.ts pendingClub; the booking app's _pendingClub), for the pop-up every page shows once no
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const sessionId = typeof b.sessionId === "string" && SESSION_ID.test(b.sessionId) ? b.sessionId : "";
   if (!sessionId || !isBloodId(sessionId) || typeof b.club !== "string" || b.club.length > 400) return json({ ok: false, error: "invalid" }, 400);

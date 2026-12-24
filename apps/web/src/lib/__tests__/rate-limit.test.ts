@@ -38,9 +38,16 @@ describe("withinLimit", () => {
     // a script making up a new account id for each request is held by the connection's ceiling
     const full = vi.fn(async () => ({ success: false }));
     expect(await withinLimit(req(), "account-check", () => ({ limit }), "c3", () => ({ limit: full }))).toBe(false);
-    // the ceiling is the signed-in checks' only: Ask keeps its per-account count alone
+    // the Ask pages' accounts are under the ceiling too, counted on its own: the id is the cookie's, unchecked
+    const askWide = vi.fn(async () => ({ success: false }));
+    expect(await withinLimit(req(), "ask", () => ({ limit }), "made-up", () => ({ limit: askWide }))).toBe(false);
+    expect(askWide.mock.calls.map((c) => (c as unknown as [{ key: string }])[0].key)).toEqual(["ask:203.0.113.9"]);
+    // a connection with no account has its one count, and no ceiling to ask
     const unused = vi.fn(async () => ({ success: false }));
-    expect(await withinLimit(req(), "ask", () => ({ limit }), "c1", () => ({ limit: unused }))).toBe(true);
+    expect(await withinLimit(req(), "ask", () => ({ limit }), "", () => ({ limit: unused }))).toBe(true);
+    expect(unused).not.toHaveBeenCalled();
+    // a claim is counted by the connection alone
+    expect(await withinLimit(req(), "claim", () => ({ limit }), "c1", () => ({ limit: unused }))).toBe(true);
     expect(unused).not.toHaveBeenCalled();
     // a ceiling that fails holds nobody
     expect(await withinLimit(req(), "account-check", () => ({ limit }), "c4", () => ({ limit: async () => { throw new Error("down"); } }))).toBe(true);

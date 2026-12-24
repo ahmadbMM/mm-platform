@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { raceRegBody } from "@/lib/race-reg";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/race-reg {entryId, answer}: a runner on the DEFE 5KM Run answers "Have you registered
 // for the race?" ('yes' or 'no') on their ticket (TicketCard, RaceRegQuestion), through the booking app's
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = raceRegBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<boolean>("customer_set_race_reg", { p_id: acct.id, p_token: acct.token, p_entry_id: b.entryId, p_answer: b.answer });

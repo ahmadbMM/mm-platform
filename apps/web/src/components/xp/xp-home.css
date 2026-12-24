@@ -59,7 +59,8 @@
 .xh-hero > .k-art, .xh-x > .k-art { position: absolute; z-index: -1; inset: 0; background: var(--k-art); pointer-events: none; }
 .xh-hero > .k-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 85%); background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
 .xh-x > .k-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 78%); background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 46%, transparent 78%); }
-[dir="rtl"] .xh-hero > .k-art::after, [dir="rtl"] .xh-x > .k-art::after { transform: scaleX(-1); }
+/* the drawing is mirrored in RTL with its veil (experiences.css .k-art); only the workshop's is not, so its veil alone is turned */
+[dir="rtl"] .xh .ev-workshop > .k-art::after { transform: scaleX(-1); }
 .xh-hero-t { font-size: 26px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .xh-hero-s { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; }
 .xh .xh-hero-go { position: absolute; z-index: 1; inset-inline-start: 20px; bottom: 18px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 999px; background: var(--ko); color: var(--kb); font-size: 15px; font-weight: 800; text-decoration: none; }

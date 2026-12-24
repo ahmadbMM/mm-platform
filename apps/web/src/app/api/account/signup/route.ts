@@ -4,6 +4,7 @@ import { passesCheck, withinTries } from "@/lib/sign-in-guard";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { newCustomerId, signupCheck, signupFieldsOf, signupRefusal } from "@/lib/signup";
+import { jsonBody } from "@/lib/capped-body";
 
 // Create account on micromobility.sa (POST, components/account/SignupForm.tsx at /signup): the booking app's own
 // sign-up (its doSignup), made here so the new account's session goes into the site's HttpOnly account cookie, as a
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   if (!(await withinTries(req))) return json({ ok: false, error: "slow" }, 429, [], { "retry-after": "60" });
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* an empty body is checked like any other */ }
+  try { body = await jsonBody(req); } catch { /* an empty body is checked like any other */ }
   const f = signupFieldsOf(body);
   const v = signupCheck(f);
   if ("error" in v) return json({ ok: false, ...v }, 400);

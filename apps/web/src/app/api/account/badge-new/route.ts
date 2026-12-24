@@ -16,6 +16,7 @@ import { referralRodeOf } from "@/lib/referral";
 import { badgeList, recordRows, type BadgeItem } from "@/lib/ride-record";
 import { loadBadgeData, loadRecordSessions } from "@/lib/ride-record-data";
 import { riyadhClock } from "@/lib/workshop-days";
+import { jsonBody } from "@/lib/capped-body";
 
 // GET /api/account/badge-new?locale=xx: what My Account's new-badge pop-up may show (components/account/BadgeCelebrate.tsx;
 // lib/badge-cheer.ts has the rules, the booking app's _bdgCelebrate, _bdgProfCheer and _plsCheer). Read with the account's
@@ -102,7 +103,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: { seen?: unknown } | null = null;
-  try { body = (await req.json()) as { seen?: unknown }; } catch { /* empty body */ }
+  try { body = (await jsonBody(req)) as { seen?: unknown }; } catch { /* empty body */ }
   const slugs = (Array.isArray(body?.seen) ? body.seen : []).filter((s): s is string => typeof s === "string" && SLUG.test(s)).slice(0, 40);
   if (!slugs.length) return json({ ok: false, error: "invalid" }, 400);
   const r = await rpcServer<unknown>("hub_seen", { p_id: acct.id, p_token: acct.token, p_slugs: slugs });

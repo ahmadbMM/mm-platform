@@ -1,3 +1,4 @@
+import { readCapped } from "@/lib/capped-body";
 import { rpcServer } from "@/lib/account";
 import { json, unreachable, writeSession } from "@/lib/account-route";
 import { imageKind, photoBase } from "@/lib/account-profile";

@@ -24,6 +24,7 @@ import {
   manageRow, moveRefusal, paidOver, rawAddons, rsTarget, sessionEnded, stockBack, LOCKER_LINE,
   type EditError, type EditRider, type EditType, type LkBoard, type LkOffer, type LkRental, type LockerBody, type ManageError, type ManageRow, type MoveRefusal, type RawAddon, type Reason,
 } from "./booking-manage";
+import { jsonBody } from "./capped-body";
 
 type Row = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
@@ -526,6 +527,6 @@ export async function manageGate(req: Request): Promise<{ acct: Session; body: u
   if (!acct) return manageJson({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return manageJson({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   return { acct, body };
 }

@@ -3,6 +3,7 @@ import { forVisitor, rpcServer } from "@/lib/account";
 import { normalizePhone } from "@/lib/rpc-client";
 import { passesCheck, withinTries } from "@/lib/sign-in-guard";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
+import { jsonBody } from "@/lib/capped-body";
 
 // Sign in (POST {identifier, password}) and out (DELETE) with a Micromobility account. The
 // password goes to the booking app's own customer_login (which meters failed tries per email /
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (!(await withinTries(req))) return json({ ok: false, error: "slow" }, 429, [], { "retry-after": "60" });
   let identifier = "", password = "", check = "", page = false;
   try {
-    const b = (await req.json()) as { identifier?: unknown; password?: unknown; check?: unknown; page?: unknown };
+    const b = (await jsonBody(req)) as { identifier?: unknown; password?: unknown; check?: unknown; page?: unknown };
     identifier = String(b.identifier ?? "").trim().slice(0, 254);
     password = String(b.password ?? "").slice(0, 200);
     check = String(b.check ?? "");

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import ClubGateLoader from "./ClubGateLoader";
 import type { PendingShare, ShareDone } from "./ShareGate";
+import { nothingWaits } from "./pending-any";
 import { SHARE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // A Run for Her runner's agreement to share their details with Sela and JYC on every page (the owner,
@@ -30,6 +31,8 @@ let off = false;
 async function check(locale: string): Promise<PendingShare | typeof BUSY | null> {
   if (off) return null;
   if (isQuiet(KEY)) return null;
+  // one read of the bookings for the five pop-ups: its own route is asked only when something could wait (./pending-any.ts)
+  if (await nothingWaits("share", KEY, QUIET_MS)) return null;
   try {
     const skip = agreed.size ? `&skip=${encodeURIComponent([...agreed].join(","))}` : "";
     const r = await fetch(`/api/account/pending-share?locale=${encodeURIComponent(locale)}${skip}`, { cache: "no-store", credentials: "same-origin" });

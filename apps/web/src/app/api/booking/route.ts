@@ -12,6 +12,7 @@ import { asLocale } from "@/lib/content";
 import { riyadhClock } from "@/lib/workshop-days";
 import { shirtClean, shirtRefused } from "@/lib/shirt";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/booking: a rider books a ride on the website (the owner, 2026-10-03: full booking on
 // the website; the user, 2026-11-19: "make sure all customers can do everything they want in the booking app to do it on
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const input = readInput(body);
   if (!input) return json({ ok: false, error: "invalid" }, 400);
   const prof = await rpcCall<Record<string, unknown>[]>("customer_profile", { p_id: acct.id, p_token: acct.token });

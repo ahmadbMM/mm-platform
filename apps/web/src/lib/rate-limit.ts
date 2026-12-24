@@ -27,13 +27,14 @@ const wideLimiter = () => limiter("API_WIDE_LIMIT");
  *  bike report...) are counted per account too (bug hunt 2026-11-18: fifteen members on a venue's Wi-Fi used up one
  *  thirty between them, and the pop-ups a rider cannot skip were let through), and the connection as a whole gets a
  *  wider ceiling (API_WIDE_LIMIT, 600 a minute), so a script that makes up a new account id for each request is still
- *  held. */
+ *  held. The Ask pages' accounts are under the same ceiling, counted on its own (`ask:<net>`): the id is the cookie's,
+ *  not yet checked by the database, when the request is counted. */
 export async function withinLimit(req: Request, kind: "log-error" | "account-check" | "claim" | "ask" | "feedback" | "pass" | "preview", get: () => Limiter | undefined = limiter, who = "", wide: () => Limiter | undefined = wideLimiter): Promise<boolean> {
   const l = get();
   const ip = clientIp(req);
   if (!l || !ip) return true;
   const net = ipNet(ip); // an IPv6 visitor by its /64
-  if (kind === "account-check" && who) {
+  if ((kind === "account-check" || kind === "ask") && who) {
     const w = wide();
     try { if (w && !(await w.limit({ key: `${kind}:${net}` })).success) return false; } catch { /* a limiter that fails holds nobody */ }
   }

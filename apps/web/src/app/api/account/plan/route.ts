@@ -3,6 +3,7 @@ import { rpcServer } from "@/lib/account";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { jsonBody } from "@/lib/capped-body";
 
 // POST /api/account/plan {date: "YYYY-MM-DD", on: boolean}: a member ticks or unticks one of this month's Saturdays in
 // Plan my Saturdays on /club (components/club/PlanSaturdays.tsx; the booking app's _planTick, new features F10), through
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
-  try { body = await req.json(); } catch { /* empty body */ }
+  try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   if (typeof b.date !== "string" || !/^\d{4}-\d\d-\d\d$/.test(b.date) || typeof b.on !== "boolean") return json({ ok: false, error: "refused" }, 400);
   const r = await rpcServer<unknown>("hub_plan_set", { p_id: acct.id, p_token: acct.token, p_date: b.date, p_on: b.on });
