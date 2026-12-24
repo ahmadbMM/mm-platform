@@ -45,7 +45,9 @@
   function paintAcctNav() { if (paneAt(step) === "account") $("#next").hidden = acPanel !== "details"; }
   stepHooks.push(function (n, was) {
     if (paneAt(n) !== "account") return;
-    if (acct && acPanel !== "details") acShow("details");
+    // An account made here whose details were never read (the read did not answer) is read again, not shown empty.
+    if (acct && !prof) { if (acPanel !== "create") acShow("create"); enterDetails(); }
+    else if (acct && acPanel !== "details") acShow("details");
     else if (!acct && acPanel === "details") acShow("ask");
     paintAcctNav();
   });
@@ -349,7 +351,7 @@
   $("#ac-email").addEventListener("input", function () { emailFix = null; paintEmailFix(); setError("f-ac-email", false); });
 
   /* ── Names: letters, spaces and periods, first and last in full, in one alphabet ── */
-  function titleCase(v) { return acClean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toLocaleUpperCase(); }); }
+  function titleCase(v) { return acClean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toUpperCase(); }); }
   function fullName() { return titleCase(tidyName($("#ac-first").value) + " " + tidyName($("#ac-last").value)); }
   function nameFault(s) {
     if (!s) return "Enter your first and last name";
@@ -380,8 +382,10 @@
       var r = await MMAccount.signIn(arpc, $("#ac-ident").value, $("#ac-spwd").value);
       if (r.row) {
         acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false };
-        $("#ac-spwd").value = "";
         await enterDetails();
+        // The account could not be read (the banner says so): not signed in yet, so the button asks again and the
+        // details step never opens without what the account owes.
+        if (acct && !prof) acct = null; else $("#ac-spwd").value = "";
         return;
       }
       track(step, "error", "signin");
@@ -444,6 +448,13 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: v.name, email: v.email, phone: v.phone, made: true };
+      // Another account was signed out on this page before: what its details step held goes now, before this
+      // account's own emergency contact is copied there (enterDetails would wipe the copy otherwise).
+      if (outId) {
+        ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (k) { $("#" + k).value = ""; });
+        var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+        outId = null;
+      }
       $("#ac-pwd").value = ""; $("#ac-pwd2").value = "";
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: ACCT.PRIVACY_VERSION, p_ride_news: $("#ac-news").checked };
@@ -528,7 +539,7 @@
     if (a.em && a.em !== "absent" && $("#xem-name").value === "") fillEm("xem", a.em.emergency_name, a.em.emergency_phone, a.em.emergency_relation);
     paintDetails();
     acShow("details");
-    acFocus(blocked ? "#ac-who" : "#ac-company");
+    acFocus(blocked ? "#ac-blocked" : "#ac-company");
   }
   function paintDetails() {
     $("#f-ac-xheight").hidden = !owe.height;
@@ -613,7 +624,7 @@
     if (fx.data == null) { guestSignedOut(); return false; }
     var left = Array.isArray(fx.data) ? fx.data.map(String) : [];
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); try { $("#ac-blocked").scrollIntoView({ block: "center" }); } catch (e) {} return false;
+      blocked = true; paintDetails(); try { $("#ac-blocked").scrollIntoView({ block: "center" }); } catch (e) {} acFocus("#ac-blocked"); return false;
     }
     if (left.length) { await enterDetails(); return false; }
     blocked = false; owe = { height: false, em: false, nat: false, birth: false }; paintDetails();
@@ -635,7 +646,7 @@
   /* ── What live-submit.js asks of this file ── */
   // Whether the account step is done, as Check and agree needs it: signed in, a company typed, nothing left to finish.
   function guestReady() {
-    if (!acct || blocked || owe.height || owe.em || owe.nat || owe.birth) return false;
+    if (!acct || !prof || blocked || owe.height || owe.em || owe.nat || owe.birth) return false;
     if (!companyOk()) { setError("f-ac-company", true); return false; }
     return true;
   }

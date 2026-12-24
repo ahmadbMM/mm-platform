@@ -126,7 +126,11 @@ export function emitSite({ name, design, body, css, scripts, images = [], packs 
   const runBody = packs
     ? `  window.MM_SITE_FORM = site;\n  window.MM_FORM_PACKS = ${JSON.stringify(packs)};\n  var go = function (pack) {\n  window.MM_FORM_PACK = pack || null;\n${js}\n  };\n` +
       `  var file = site && window.MM_FORM_PACKS.files[site.lang];\n  if (!file) { go(null); return; }\n` +
-      `  return fetch(window.MM_FORM_PACKS.dir + file).then(function (r) { return r.ok ? r.json() : null; }, function () { return null; }).then(go, function () { go(null); });\n`
+      // A file that is gone (404) was named by a page from before a deploy (each build names the files by their
+      // content and removes the old ones): the page is loaded again once, which brings the page that names today's
+      // files, rather than showing the form in English. Once per file, never in a loop.
+      `  function stale(f) { try { var k = "mm-form-words"; if (sessionStorage.getItem(k) === f) return false; sessionStorage.setItem(k, f); location.reload(); return true; } catch (e) { return false; } }\n` +
+      `  return fetch(window.MM_FORM_PACKS.dir + file).then(function (r) { if (r.status === 404 && stale(file)) return; return (r.ok ? r.json() : Promise.resolve(null)).then(go, function () { go(null); }); }, function () { go(null); });\n`
     : `  window.MM_SITE_FORM = site;\n${js}\n`;
   writeFileSync(resolve(dir, `${name}.run.js`), head + '/* eslint-disable */\n// @ts-nocheck\nexport default function run(site) {\n' + runBody + '}\n');
   return { markupBytes: markup.length, cssBytes: css.length };

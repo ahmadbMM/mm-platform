@@ -43,16 +43,23 @@
   /* The page loads no script from elsewhere (no supabase-js): the calls the form makes are plain POSTs to the database's
      /rest/v1/rpc, answered as supabase-js answered them ({data, error}, a refusal's code and message as PostgREST sends
      them, a network failure as an error, never thrown). */
+  // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
+  // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
+  // booking on the next try: rider_register and petromin_guest_book update it).
+  var RPC_WAIT = 20000;
   function rpcFetch(fn, args) {
-    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) })
+    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
+    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; };
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
         return res.text().then(function (txt) {
+          clearTimeout(timer);
           var body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
           if (res.ok) return { data: body, error: null, status: res.status };
           var err = body && typeof body === "object" ? body : { message: String(body || res.statusText) };
           return { data: null, error: { message: err.message || res.statusText, code: err.code || String(res.status), details: err.details || null, hint: err.hint || null }, status: res.status };
-        });
-      }, function (e) { return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; });
+        }, lost);
+      }, lost);
   }
   function sbClient() { if (!_sb) _sb = { rpc: rpcFetch }; return _sb; }
   // A call the database does not know yet (its migration not applied): 404, PGRST202.
@@ -443,15 +450,18 @@
   /* What each kind of ticket adds: Dukan's employee and a guest see the bike they asked for; a guest the fare paid at
      the desk and, on a full night, the booking's status (a status word only, never a place in the line). A guest's
      booking made on the old page has no account behind it: it can be cancelled here, not changed. */
+  // A guest waiting for a place has no place to save: no wallet pass and no calendar reminder (as the booking app).
+  function waitlisted(d) { return !!d && kindOfRecord(d) === "guest" && d.status === "waitlist"; }
   function paintBooking(d) {
     var k = kindOfRecord(d), ty = d && (d.type === "Hybrid" || d.type === "Mountain" || d.type === "Road") ? d.type : "";
     $("#tk-type").hidden = k === "emp" || !ty; if (ty) $("#tk-type-value").textContent = t(ty);
     var fare = k === "guest" && priced(d);
     $("#tk-price").hidden = !fare; $("#tk-price-value").innerHTML = fare ? priceHtml(d.price) : "";
-    var wl = k === "guest" && !!d && d.status === "waitlist", h = $("#success .title");
+    var wl = waitlisted(d), h = $("#success .title");
     h.setAttribute("data-t", wl ? "You're on the waitlist" : "You are registered"); render(h);
     $("#result").hidden = wl;
     $("#tk-status").hidden = !wl;
+    $("#calendar").hidden = wl;
     $("#edit").hidden = k === "guest" && !!d && d.account === false;
   }
   // The night's facts on the ticket: when bikes are handed out, where, and the way there (the circuit's map link).
@@ -676,7 +686,9 @@
     showSuccess(pick); // the phone's confirmation now (saved as it), the one before it kept
   });
   function startAnother() {
-    if (!current) return;
+    // While Edit is asking the server for the booking, a fresh form is not opened: the answer would fill it with
+    // that booking and make it an edit.
+    if (!current || editAsking) return;
     editing = null; another = true;
     guestForget(); // the next person signs in for themselves
     prefill({}); setSubmitLabels(false);
@@ -803,9 +815,9 @@
      are handed out. Neither needs an email or a text. */
   var APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   var walletOff = false;
-  function paintWallet() { $("#wallet").hidden = !APPLE || walletOff || !current; }
+  function paintWallet() { $("#wallet").hidden = !APPLE || walletOff || !current || waitlisted(current); }
   $("#wallet").addEventListener("click", async function () {
-    var btn = this; if (!current || btn.disabled) return;
+    var btn = this; if (!current || btn.disabled || waitlisted(current)) return;
     btn.disabled = true;
     try {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
@@ -820,7 +832,7 @@
   function icsText(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
   function icsTime(iso) { return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
   $("#calendar").addEventListener("click", function () {
-    var d = current, s = d && d.session; if (!s || !s.start) return;
+    var d = current, s = d && d.session; if (!s || !s.start || waitlisted(d)) return;
     var from = collectIso(s) || s.start, to = s.end || new Date(new Date(s.start).getTime() + 2 * 3600000).toISOString();
     var k = kindOfRecord(d), dk = k === "dukan";
     var title = t(FORM_TITLE[k] || FORM_TITLE.emp) + " · " + d.bookingNo;

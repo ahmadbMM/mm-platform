@@ -181,8 +181,12 @@ for (const [lang, dict] of Object.entries(T)) {
 const siteJs = '(function () {\n  var site = window.MM_SITE_FORM || {}, files = ' + JSON.stringify(tFiles) + ';\n  site.tBase = files;\n' +
   '  function start(dict) {\n    var T_SITE = {}; if (dict) T_SITE[site.lang] = dict;\n' +
   js.slice(0, tStart) + '  var T = T_SITE;' + js.slice(tEnd) + '\n  }\n' +
+  // A words file that is gone (404) was named by a page from before a deploy (a tab or a browser's copy kept across
+  // it; each build names the files by their content and removes the old ones): the page is loaded again once, which
+  // brings the page that names today's files, rather than showing the form in English. Once per file, never in a loop.
+  '  function stale(f) { try { var k = "mm-form-words"; if (sessionStorage.getItem(k) === f) return false; sessionStorage.setItem(k, f); location.reload(); return true; } catch (e) { return false; } }\n' +
   '  if (!files[site.lang] || !window.fetch) start(null);\n' +
-  '  else fetch(files[site.lang]).then(function (r) { return r.ok ? r.json() : null; }).then(start, function () { start(null); });\n})();\n';
+  '  else fetch(files[site.lang]).then(function (r) { if (r.status === 404 && stale(files[site.lang])) return; return (r.ok ? r.json() : Promise.resolve(null)).then(start, function () { start(null); }); }, function () { start(null); });\n})();\n';
 new Function(siteJs); // syntax check
 // The website loads Space Grotesk and IBM Plex Sans Arabic itself (next/font, --cs-font-en / --cs-font-ar): its copy
 // of the form uses those rather than fetching the same faces a second time. Rubik (Dukan's look) and the riyal sign
