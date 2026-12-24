@@ -59,8 +59,6 @@ export type MemoOptions<T> = {
    *  several things can keep the parts that failed. */
   read: (prev: T | null) => Promise<T | null>;
   keep?: Keep<T>;
-  /** How long a read that gave nothing (null, with no copy) is held before it is tried again; the ttl when not given. */
-  failTtl?: number;
   /** The clock, for tests. */
   now?: number;
   /** How long a caller with no copy waits for a read (WAIT_MS), for tests. */
