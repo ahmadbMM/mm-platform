@@ -174,10 +174,11 @@ test('a tag whose locker is taken all evening picks it on the next evening; 07 r
 test('a time that is over is not offered, and a full one is shut', async ({ page }) => {
   await open(page, '', { locker_board: (b) => json(board(String(b.p_day), { ended: { ...NOT_ENDED, early: true }, left: { ...LEFT, late: 0 } })) });
   await ready(page);
-  await expect(page.locator('#periods .opt')).toHaveCount(2);
+  // 6 PM - 11 PM goes with its first half: after 8 PM it would be the late time at the price of both
+  await expect(page.locator('#periods .opt')).toHaveCount(1);
   await expect(page.locator('#periods .opt[data-v="late"]')).toBeDisabled();
   await expect(page.locator('#periods .opt[data-v="late"]')).toContainText('Full');
-  await expect(page.locator('#periods .opt[data-v="both"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#periods .opt[data-v="both"]')).toHaveCount(0);
 });
 
 test('no evening with lockers, or an evening without them, says so', async ({ page }) => {
