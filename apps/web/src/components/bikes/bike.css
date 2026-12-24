@@ -157,14 +157,16 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 }
 
 /* ── title ────────────────────────────────────────────────────────────────── */
-.bk-root .bk-title { padding: 6px 20px 0; display: flex; flex-direction: column; gap: 10px; }
+/* The booking steps' stylesheet (experiences/booking-flow.css) styles the same class names bare (.bk-title, .bk-cat,
+   .bk-pill, .bk-price, .bk-foot) and stays loaded after a visit to them: what it sets and this page does not is put back. */
+.bk-root .bk-title { padding: 6px 20px 0; display: flex; flex-direction: column; gap: 10px; margin: 0; color: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; line-height: inherit; }
 .bk-root .bk-title h1 {
   margin: 0;
   font-size: clamp(26px, 7.2vw, 32px);
   line-height: 1.02; letter-spacing: -1px; font-weight: 700;
   overflow-wrap: anywhere;
 }
-.bk-root .bk-cat { margin: 0; font-size: 16px; color: rgba(251, 249, 244, .78); }
+.bk-root .bk-cat { margin: 0; font-size: 16px; font-weight: inherit; color: rgba(251, 249, 244, .78); }
 
 .bk-root .bk-pill {
   align-self: flex-start;
@@ -174,7 +176,9 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   color: var(--mm-offwhite);
   background: rgba(251, 249, 244, .12);
   border: 1px solid rgba(251, 249, 244, .28);
+  position: static; flex: none; flex-direction: row; justify-content: flex-start; min-width: 0; min-height: 0; cursor: default;
 }
+.bk-root .bk-pill:hover { background: rgba(251, 249, 244, .12); }
 .bk-root .bk-pill::before {
   content: ""; width: 8px; height: 8px; border-radius: 50%;
   background: currentColor; flex: none;
@@ -197,6 +201,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
   font-size: 22px; font-weight: 700; letter-spacing: -.4px;
   color: var(--mm-green-neon);
+  justify-content: flex-start; padding: 0; border-radius: 0; background: none;
 }
 .bk-root .bk-price-label {
   font-size: 13px; font-weight: 500; text-transform: uppercase;
@@ -229,7 +234,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
   position: sticky; bottom: 0;
   margin-top: auto;
   padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 26px);
-  display: flex; flex-direction: column; gap: 10px;
+  display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px;
   background: linear-gradient(rgba(26, 25, 25, 0), var(--mm-black) 40%);
 }
 .bk-root .bk-cta {

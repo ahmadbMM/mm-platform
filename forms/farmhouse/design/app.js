@@ -52,7 +52,18 @@
   var formEl = document.getElementById("v-landing");
   function gone() { if (formEl && !formEl.isConnected) { if (stopper) stopper.abort(); return true; } return false; }
 
-  var SH = window.SHARED, T = window.FORM_T || {};
+  var SH = window.SHARED;
+  // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs,
+  // as the Community form's does): its words are laid in here, before anything is painted.
+  window.FORM_T = window.FORM_T || {};
+  function applyPack(p) {
+    if (!p || !p.lang) return;
+    window.FORM_T[p.lang] = p.T || {}; SH.SITE_T[p.lang] = p.S || {};
+    if (p.N) SH.PRIVACY_NOTICE[p.lang] = p.N;
+    if (p.C) SH.COUNTRY_AR = p.C;
+  }
+  applyPack(window.MM_FORM_PACK);
+  var T = window.FORM_T;
   var html = document.documentElement;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -103,6 +114,12 @@
     return "en";
   }
   function setLang(code, save) {
+    // a language the page does not carry yet (the website's page): its file first
+    var P = window.MM_FORM_PACKS;
+    if (code !== "en" && !T[code] && P && P.files && P.files[code]) {
+      fetch(P.dir + P.files[code]).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { applyPack(p); if (!T[code]) T[code] = {}; setLang(code, save); }, function () { T[code] = {}; setLang(code, save); });
+      return;
+    }
     lang = code;
     html.lang = code; html.dir = langInfo(code).rtl ? "rtl" : "ltr";
     if (save) { try { localStorage.setItem(LANG_KEY, code); } catch (e) {} }

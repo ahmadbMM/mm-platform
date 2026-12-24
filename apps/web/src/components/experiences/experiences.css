@@ -600,6 +600,8 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .k-tile { flex: none; width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center;
   background: var(--k-tint, color-mix(in srgb, var(--ev) 12%, #fff)); color: var(--k-ink, var(--ev)); }
 .sc-card.has-motif.ev-jcc { overflow: hidden; padding-bottom: 20px; }
+/* with the Remind me bell at its foot the circuit's card keeps the bell's room too (the rule above is as strong as .has-orm's and later) */
+.sc-wrap.has-orm > .sc-card.has-motif.ev-jcc { padding-bottom: 56px; }
 /* The drawing as a band across the card's top, the session's name over it (the owner, 2026-12-10: "make the cards look
    like the mock-ups i picked"; the booking app's .sess-band). Every themed kind but the circuit, whose rows are time
    slots and keep the strip along the foot. A veil in the band's colour (--kb) runs under the name, set in the band's ink
@@ -636,7 +638,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .xs-tools { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; }
 .xs-tools > .xs-kinds { flex: 1 1 auto; min-width: 0; margin: 0; }
 .xs-views { flex: none; display: inline-flex; gap: 2px; margin-inline-start: auto; padding: 3px; border-radius: 999px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; }
-.xs-view { display: inline-grid; place-items: center; width: 38px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #4a4843; cursor: pointer; }
+.xs-view { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #4a4843; cursor: pointer; }
 .xs-view[aria-pressed="true"] { background: #1a1919; color: #fbf9f4; }
 .xs-view:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 .xs-cal { margin: 0 0 18px; padding: 12px 12px 14px; border: 1px solid rgba(26, 25, 25, .14); border-radius: 12px; background: #fff; }
@@ -673,6 +675,8 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .sc-spots.mf .mm-ic { flex: none; }
 .sc-mf-l { display: inline-flex; align-items: center; gap: 6px; color: #8a5c14; font-weight: 600; }
 .sc-mf-l .mm-ic { flex: none; }
+/* on a kind's own card too (yoga, paint, KAUST Triathlon, Farm House, DEFE); peach on the Farm House's rust tile */
+.sc-card.sc-farm .sc-mf-l { color: var(--fh-peach); }
 /* Care (2026-12-03, W04; components/care/RiderScore.tsx): last month's share of 9s and 10s, in the hero */
 .xp-score { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
 .xp-score svg { flex: none; }

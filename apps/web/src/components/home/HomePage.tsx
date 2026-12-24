@@ -10,7 +10,8 @@ import OpenNow from "@/components/home/OpenNow";
 import ReviewsStrip, { type Review } from "@/components/home/ReviewsStrip";
 import LazyMap from "@/components/home/LazyMap";
 import LazyBackgrounds from "@/components/site/LazyBackgrounds";
-import { ArrowIcon, StarIcon } from "@/components/site/Icons";
+import { ArrowIcon } from "@/components/site/Icons";
+import Stars from "@/components/testimonials/Stars";
 import LearnTeaser, { type LearnTeaserText } from "@/components/learn/LearnTeaser";
 import MerchHome from "@/components/merch/MerchHome";
 import type { MerchLook } from "@/lib/merch";
@@ -74,6 +75,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
   // what it is about, under the name the rider chose (or "A MicroMobility rider")
   if (featured.length) reviews.push(...tmStripItems(featured, serverLocalize(TM, locale)));
   const rating = N(v.rating);
+  const ratingIn = <><span className="stars" aria-hidden="true"><Stars value={rating} label="" size={15} /></span><span className="mm-lat">{rating.toFixed(1)}</span><small>{S(v.ratingLabel)}</small></>;
   const recs = (k: "road" | "city" | "trail") => ({ name: S(q[`${k}Name`]), image: S(q[`${k}Image`]), price: N(q[`${k}Price`]),
     why: { speed: S(q[`${k}Speed`]), comfort: S(q[`${k}Comfort`]), value: S(q[`${k}Value`]) } });
   const quiz: QuizText = {
@@ -228,11 +230,10 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
             {S(contact.jccHref) && S(contact.jccName) && <p className="meta"><a href={S(contact.jccHref)} target="_blank" rel="noopener noreferrer">{S(contact.jccName)} {arrow}</a></p>}
             <OpenNow openHour={N(contact.openHour)} closeHour={N(contact.closeHour)} fridayClosed={contact.fridayClosed === true} />
             <div className="hm-visit-btns">
-              {rating > 0 && (
-                <a href={S(v.reviewsHref)} target="_blank" rel="noopener noreferrer" className="rating">
-                  <span className="stars" aria-hidden="true">{[0, 1, 2, 3, 4].map((i) => <StarIcon key={i} size={15} />)}</span><span className="mm-lat">{rating.toFixed(1)}</span><small>{S(v.ratingLabel)}</small>
-                </a>
-              )}
+              {/* the stars fill as the number says (4.2 is never five full stars), and without a reviews link it is no link */}
+              {rating > 0 && (S(v.reviewsHref)
+                ? <a href={S(v.reviewsHref)} target="_blank" rel="noopener noreferrer" className="rating">{ratingIn}</a>
+                : <span className="rating">{ratingIn}</span>)}
               {S(contact.mapsHref) && <a href={S(contact.mapsHref)} target="_blank" rel="noopener noreferrer" className="dark">{S(v.directions)}</a>}
             </div>
           </div>

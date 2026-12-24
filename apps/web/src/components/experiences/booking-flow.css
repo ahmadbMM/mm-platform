@@ -156,7 +156,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 .bk-addon-txt { flex: 1; min-width: 0; font-size: 14px; }
 .bk-addon-n { font-weight: 600; }
 .bk-addon-b { color: #6e6b63; font-size: 12px; }
-.bk-addon-q { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.bk-addon-q { display: inline-flex; align-items: center; gap: 8px; flex: none; }
 .bk-addon-q button { width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 .bk-addon-q button:disabled { opacity: .4; cursor: default; }
 .bk-addon-q span { min-width: 16px; text-align: center; font-weight: 700; font-size: 14px; }
@@ -202,7 +202,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-title { letter-spacing: 0; line-height: 1.
 
 /* pop-ups: centred on every screen, never a bottom sheet */
 .bk-backdrop { position: fixed; inset: 0; z-index: 10000; background: rgba(26, 25, 25, .5); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
-.bk-pop { position: relative; width: 100%; max-width: 440px; max-height: calc(100svh - 32px); overflow-y: auto; background: #fff; color: #1a1919; border-radius: 18px; border: 1px solid rgba(26, 25, 25, .12); box-shadow: 0 24px 60px rgba(26, 25, 25, .18); }
+.bk-pop { position: relative; width: 100%; max-width: 440px; max-height: calc(100vh - 32px); max-height: calc(100svh - 32px); overflow-y: auto; background: #fff; color: #1a1919; border-radius: 18px; border: 1px solid rgba(26, 25, 25, .12); box-shadow: 0 24px 60px rgba(26, 25, 25, .18); }
 .bk-pop.sheet { max-width: 520px; }
 .bk-pop-body { padding: 20px 22px 22px; }
 .bk-pop-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
@@ -295,7 +295,7 @@ html[dir="rtl"] .sx6-chev.on { transform: rotate(90deg); }
 /* the waiver's tick row: the box ticks, its words open the waiver */
 .sx6-agree { cursor: default; }
 .sx6-agree-l { flex: 1 1 auto; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.45; color: #1a1919; text-align: start; text-decoration: underline; text-decoration-color: rgba(26, 25, 25, .3); text-underline-offset: 3px; cursor: pointer; }
-.sx6-wv-body { max-height: min(52svh, 420px); overflow-y: auto; margin-bottom: 14px; }
+.sx6-wv-body { max-height: min(52vh, 420px); max-height: min(52svh, 420px); overflow-y: auto; margin-bottom: 14px; }
 /* EF14, EF22: fact rows under the total, the key on one line and the fact beside it */
 .bk-sum-row.sx6-row span:first-child { flex: none; white-space: nowrap; }
 .bk-sum-row.sx6-row span:last-child { color: #1a1919; font-weight: 600; text-align: end; }
@@ -327,7 +327,7 @@ html[dir="rtl"] .sx6-kit a { padding: 6px 6px 6px 12px; }
 .tk-dw.sx6-soon { white-space: nowrap; }
 
 /* the pop-ups this build adds (gift, packs) */
-.sx6-pop { max-height: 90svh; }
+.sx6-pop { max-height: 90vh; max-height: 90svh; }
 .sx6-ta { width: 100%; box-sizing: border-box; min-height: 88px; padding: 10px 12px; border: 1px solid rgba(26, 25, 25, .24); border-radius: 10px; font: inherit; font-size: 16px; color: #1a1919; background: #fff; resize: vertical; }
 .sx6-ta:focus { outline: none; border-color: #077a4b; box-shadow: inset 0 0 0 1px #077a4b; }
 .sx6-link { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid rgba(26, 25, 25, .12); border-radius: 10px; background: #fbf9f4; font-size: 14px; word-break: break-all; }

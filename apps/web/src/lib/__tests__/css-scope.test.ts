@@ -13,6 +13,17 @@ describe("stylesheets that must not leak", () => {
     for (const sel of selectors(css("components/bikes/bike.css").replace(/@media[^{]*\{/g, "")))
       for (const one of sel.split(/,(?![^(]*\))/)) expect(one, sel).toMatch(/\.bk-root/);
   });
+  // the other way round (full review 2026-12-24): the booking steps style .bk-title, .bk-pill, .bk-price and .bk-foot bare,
+  // so the bike page puts back what they set and it does not
+  it("bike.css undoes what the booking steps' bare .bk-* rules would set on the NFC bike page", () => {
+    const s = css("components/bikes/bike.css");
+    const rule = (sel: string) => (s.match(new RegExp(sel.replace(/[.\[\]"=:]/g, "\\$&") + " \\{([^}]*)\\}")) || [])[1] || "";
+    expect(rule(".bk-root .bk-title")).toMatch(/color: inherit;.*font-size: inherit;/);
+    expect(rule(".bk-root .bk-pill")).toMatch(/position: static;.*flex-direction: row;.*min-height: 0;/);
+    expect(rule(".bk-root .bk-pill:hover")).toMatch(/background:/);
+    expect(rule(".bk-root .bk-price")).toMatch(/padding: 0;.*background: none;/);
+    expect(rule(".bk-root .bk-foot")).toMatch(/flex-wrap: nowrap; align-items: stretch;/);
+  });
   // every ticket wears its event's colours in every state (the booking app's th-* tokens, 2026-12-20): the night colours are
   // the ticket's own variables, so no rule paints a state's colours over a light event's ticket
   it("the Running late chip and the route's labels take the ticket's own colours, never a night colour over a light ticket", () => {
