@@ -16,8 +16,8 @@ export const t100Name = (tx: L): string => tx("Saudi Arabia T100", "T100 الس�
 /** What its Details say (the booking app's infoDtT1). */
 export const t100About = (tx: L): string =>
   tx(
-    "The T100 Triathlon World Tour comes to Jeddah on 16-17 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.",
-    "تصل جولة T100 العالمية للترايثلون إلى جدة في 16-17 أبريل 2027: ترايثلون 100km وترايثلون السبرنت، وكلاهما مع خيار التتابع، وسباقا الجري 5 km و1 km. مجتمعنا يشارك معًا. سجّل مع MicroMobility هنا، واستأجر دراجة أو أحضر دراجتك، ثم سجّل في سباقك على موقع T100 باستخدام رمز الخصم الخاص بنا.",
+    "The T100 Triathlon World Tour comes to Jeddah on 23-24 April 2027: the 100km Triathlon, the Sprint Triathlon, both with a relay option, and the 5 km and 1 km runs. Our community races together. Register with MicroMobility here, rent a bike or bring your own, then enter your race on the T100 website with our discount code.",
+    "تصل جولة T100 العالمية للترايثلون إلى جدة في 23-24 أبريل 2027: ترايثلون 100km وترايثلون السبرنت، وكلاهما مع خيار التتابع، وسباقا الجري 5 km و1 km. مجتمعنا يشارك معًا. سجّل مع MicroMobility هنا، واستأجر دراجة أو أحضر دراجتك، ثم سجّل في سباقك على موقع T100 باستخدام رمز الخصم الخاص بنا.",
   );
 
 export type T100Words = {
@@ -39,7 +39,7 @@ export const t100Words = (tx: L): T100Words => ({
   who: tx("Open to everyone", "مفتوح للجميع"),
   whoLong: tx("Open to everyone: register here, then enter the race on the T100 website.", "مفتوح للجميع: سجّل هنا، ثم سجّل في السباق على موقع T100."),
   whenK: tx("Race weekend", "عطلة السباق"),
-  dates: tx("16-17 April 2027", "16-17 أبريل 2027"),
+  dates: tx("23-24 April 2027", "23-24 أبريل 2027"),
   where: tx("Jeddah, Saudi Arabia", "جدة، المملكة العربية السعودية"),
   racesK: tx("Races", "السباقات"),
   races: {

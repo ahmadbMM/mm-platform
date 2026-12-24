@@ -29,11 +29,11 @@ import { collect } from "@/i18n/extract";
 // or a T100 tag holder registers in the booking app; the site has no booking step for it.
 
 const T1 = {
-  id: "2027-04-16-t1", session_date: "2027-04-16", day: "Friday", status: "open", event_kind: "community", ride_kind: "t100r", title: "Saudi Arabia T100",
+  id: "2027-04-23-t1", session_date: "2027-04-23", day: "Friday", status: "open", event_kind: "community", ride_kind: "t100r", title: "Saudi Arabia T100",
   open_to_all: false, paid_ride: false, needs_approval: false, hide_queue: true, price: null, capacity: 500, spots: null,
   bike_slots: "{}", location: null, meet_url: null, description: null, required_tag_id: null,
 };
-const SAT = { id: "2027-04-17", session_date: "2027-04-17", day: "Saturday", status: "open", event_kind: "community", ride_kind: "saturday", title: null, open_to_all: false, paid_ride: false, needs_approval: true, capacity: 40, bike_slots: '{"_time":"05:45 - 06:15"}' };
+const SAT = { id: "2027-04-24", session_date: "2027-04-24", day: "Saturday", status: "open", event_kind: "community", ride_kind: "saturday", title: null, open_to_all: false, paid_ride: false, needs_approval: true, capacity: 40, bike_slots: '{"_time":"05:45 - 06:15"}' };
 const NOW = Date.parse("2027-03-01T09:00:00Z");
 const URL_ = "https://example.supabase.co", KEY = "anon";
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
@@ -74,8 +74,8 @@ describe("the T100 race's kind", () => {
   it("is told by its id's mark and by its row", () => {
     expect(kindById(T1.id)).toBe("t100r");
     expect(isT100Id(T1.id)).toBe(true);
-    expect(isT100Id("2027-04-16-t1-2")).toBe(true);
-    expect(isT100Id("2027-04-16-tw")).toBe(false);
+    expect(isT100Id("2027-04-23-t1-2")).toBe(true);
+    expect(isT100Id("2027-04-23-tw")).toBe(false);
     expect(isT100Id(null)).toBe(false);
     expect(isT100Row(T1)).toBe(true);
     expect(isT100Row({ id: T1.id })).toBe(true); // a read that asked for the id alone
@@ -186,10 +186,10 @@ describe("the T100 race on Experiences", () => {
     for (const member of [false, true]) {
       const xp = build(sessions, member);
       const s = xp.find((x) => x.kind === "t100r")!;
-      expect(s).toMatchObject({ name: "Saudi Arabia T100", date: "2027-04-16", href: "/experiences/saudi-arabia-t100/2027-04-16", free: false, bookable: true });
+      expect(s).toMatchObject({ name: "Saudi Arabia T100", date: "2027-04-23", href: "/experiences/saudi-arabia-t100/2027-04-23", free: false, bookable: true });
       expect(s.priceFrom).toBeUndefined();
       expect(s.out).toBeUndefined();
-      const at = resolveXp(xp, "saudi-arabia-t100", "2027-04-16")!;
+      const at = resolveXp(xp, "saudi-arabia-t100", "2027-04-23")!;
       expect(xpKindShown(at, { member, petromin: false })).toBe(true);
       expect(xpDateAct(s, at.kind, { member, petromin: false }, (x) => `app?session=${x.id}`)).toEqual({ k: "book", href: `app?session=${T1.id}`, out: false });
       expect(xpPublic(s)).toBe(false); // no share preview or Event data: registering is not open to everyone
@@ -227,8 +227,8 @@ describe("the T100 race's words", () => {
     expect(en.codeNote).toBe("Don't forget to use it when you register on the T100 website.");
     expect(en.regQ).toBe("Have you registered on the T100 website?");
     expect(ar.regQ).toBe("هل سجّلت على موقع T100؟");
-    expect(en.about).toContain("16-17 April 2027");
-    expect(en.dates).toBe("16-17 April 2027");
+    expect(en.about).toContain("23-24 April 2027"); // the race moved a week (2026-12-24)
+    expect(en.dates).toBe("23-24 April 2027");
   });
   it("are said in every language the site speaks, in Western digits, with no dash and no emoji", () => {
     const flat = (w: ReturnType<typeof t100Words>) => [w.name, w.about, w.who, w.whenK, w.dates, w.where, w.racesK, ...Object.values(w.races), ...Object.values(w.dist), w.codeK, w.codeNote, w.regGo, w.regQ, w.regSub, w.regNo, w.regYes];
@@ -262,10 +262,10 @@ describe("the countdown on Home", () => {
   it("shows on its own switch or the race's, counts to the moment staff set, and goes two days after it", () => {
     expect(t100Home({}, now)).toBeNull();
     expect(t100Home({ "t100.countdown": "true" }, now)).toBeNull();
-    expect(t100Home({ "t100.countdown": true }, now)).toEqual({ at: Date.parse("2027-04-16T00:00:00+03:00"), now, open: false });
-    expect(t100Home({ "t100.on": true, "t100.at": "2027-04-17T06:00:00+03:00" }, now)).toEqual({ at: Date.parse("2027-04-17T06:00:00+03:00"), now, open: true });
-    expect(t100Home({ "t100.on": true, "t100.at": "soon" }, now)!.at).toBe(Date.parse("2027-04-16T00:00:00+03:00"));
-    expect(t100Home({ "t100.on": true }, Date.parse("2027-04-18T00:00:00+03:00"))).toBeNull();
+    expect(t100Home({ "t100.countdown": true }, now)).toEqual({ at: Date.parse("2027-04-23T00:00:00+03:00"), now, open: false });
+    expect(t100Home({ "t100.on": true, "t100.at": "2027-04-24T06:00:00+03:00" }, now)).toEqual({ at: Date.parse("2027-04-24T06:00:00+03:00"), now, open: true });
+    expect(t100Home({ "t100.on": true, "t100.at": "soon" }, now)!.at).toBe(Date.parse("2027-04-23T00:00:00+03:00"));
+    expect(t100Home({ "t100.on": true }, Date.parse("2027-04-25T00:00:00+03:00"))).toBeNull();
     expect(t100Parts(now + 90061000, now)).toEqual([1, 1, 1, 1]);
     expect(t100Parts(now - 5, now)).toEqual([0, 0, 0, 0]);
   });
