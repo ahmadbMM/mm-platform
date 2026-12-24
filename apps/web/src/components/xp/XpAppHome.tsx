@@ -3,7 +3,7 @@ import { Sar } from "@/components/booking/Sar";
 import { Ic } from "@/components/experiences/BookIcons";
 import { KindIcon } from "@/components/experiences/KindArt";
 import MerchPop from "@/components/merch/MerchPop";
-import SurveyHome from "@/components/survey/SurveyHome";
+import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
 import T100Home from "@/components/t100/T100Home";
 import { intlOf } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
@@ -127,7 +127,8 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
     const [before, after = ""] = (s.from ? words.price.from : "{0}").split("{0}");
     return <>{before}<Sar n={s.priceFrom} word={words.sar} />{after}</>;
   };
-  const fy = !!(extras.merch?.look.show.home_card || extras.survey);
+  const svyTop = surveyFeatured(extras.survey); // a survey still to answer: first on the page, above the T100 countdown (2026-12-24)
+  const fy = !!(extras.merch?.look.show.home_card || (extras.survey && !svyTop));
 
   const hasA = !!mine || (!osd && !!nx) || up.length > 0;
   const colA = (
@@ -175,6 +176,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   return (
     <div className="xh">
       {greet ? <h1 className="xh-greet"><bdi>{greet}</bdi></h1> : <h1 className="xh-greet">{title}</h1>}
+      {extras.survey && svyTop && <div className="xh-svy"><SurveyHome locale={locale} data={extras.survey} /></div>}
       {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
       {osd && heroS && (
         <div className={`xh-hero-w ev-jcc${nx ? " has-go" : ""}`}>
@@ -231,7 +233,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
                 <svg className="xh-mch-go" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" /></svg>
               </a>
             )}
-            {extras.survey && <SurveyHome locale={locale} data={extras.survey} />}
+            {extras.survey && !svyTop && <SurveyHome locale={locale} data={extras.survey} />}
           </div>
         </section>
       )}

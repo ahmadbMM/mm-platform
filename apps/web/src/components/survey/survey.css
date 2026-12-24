@@ -133,10 +133,23 @@ html:is([lang="ar"], [lang="ur"]) .svh-k { letter-spacing: 0; font-size: 12.5px;
 :is(.svh-done, .svh-note) .svh-go { min-width: 44px; padding: 0; background: transparent; color: #4a4843; }
 :is(.svh-done, .svh-note):hover .svh-go { background: rgba(0, 0, 0, .06); }
 [dir="rtl"] .svh-arrow { transform: scaleX(-1); }
+/* A survey still to answer, first on Home above the T100 countdown (2026-12-24): filled with the survey's colour. */
+.svh-card.svh-feat { gap: 18px; padding-block: 22px; border: 0; background: #06603b; background: linear-gradient(135deg, color-mix(in srgb, var(--sv-c) 84%, #000), color-mix(in srgb, var(--sv-c) 58%, #000)); color: #fff; }
+.svh-feat .svh-pic { width: 68px; height: 68px; background: rgba(255, 255, 255, .16); }
+.svh-feat .svh-k, .svh-feat .svh-s { color: #fff; }
+.svh-card.svh-feat .svh-t { color: #fff; font-size: clamp(21px, 3vw, 30px); }
+.svh-feat .svh-s { font-size: 15px; }
+.svh-feat .svh-go, .svh-card.svh-feat:hover .svh-go { min-height: 48px; padding: 0 26px; background: #fff; color: #1a1919; font-size: 15.5px; font-weight: 800; }
+.svh-card.svh-feat:focus-visible { outline-color: #fff; }
+.xh-svy { margin: 0 0 16px; }
+.xh-svy .svh-card { padding-inline: 18px; border-radius: 8px; }
 @media (max-width: 640px) {
   .svh-card { gap: 12px; padding: 12px 14px; }
   .svh-pic { width: 46px; height: 46px; border-radius: 14px; }
   .svh-go { padding: 0 14px; font-size: 13.5px; }
+  .svh-card.svh-feat { grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 16px 14px; }
+  .svh-feat .svh-pic { width: 56px; height: 56px; }
+  .svh-feat .svh-go { grid-column: 1 / -1; }
 }
 .svh-pop { --sv-c: var(--sv-ac, #077a4b); position: relative; align-items: center; text-align: center; max-width: 400px; padding-top: 30px; }
 .svh-pop-pic { display: grid; place-items: center; width: 84px; height: 84px; margin-bottom: 4px; border-radius: 24px; background: var(--sv-c); color: #fff; }

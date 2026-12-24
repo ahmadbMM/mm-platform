@@ -14,7 +14,7 @@ import { ArrowIcon, StarIcon } from "@/components/site/Icons";
 import LearnTeaser, { type LearnTeaserText } from "@/components/learn/LearnTeaser";
 import MerchHome from "@/components/merch/MerchHome";
 import type { MerchLook } from "@/lib/merch";
-import SurveyHome from "@/components/survey/SurveyHome";
+import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
 import type { SurveyHomeData } from "@/lib/survey";
 import T100Home from "@/components/t100/T100Home";
 import type { T100HomeData } from "@/lib/t100";
@@ -96,10 +96,12 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
       <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} />
       <LazyBackgrounds />
       <main id="mm-main" style={{ paddingTop: 52 }}>
-        {/* the T100 countdown leads the page, as the booking app's home (the user, 2026-12-09) */}
+        {/* a survey still to answer leads the page, above the T100 countdown (the user, 2026-12-24) */}
+        {survey && surveyFeatured(survey) && <SurveyHome locale={locale} data={survey} />}
+        {/* then the T100 countdown, as the booking app's home (the user, 2026-12-09) */}
         {t100 && <T100Home locale={locale} data={t100} href={hidden.includes("experiences") ? null : localHref(xp ? "/experiences/saudi-arabia-t100" : "/experiences", locale)} />}
         {merch && <MerchHome locale={locale} who={merch.who} look={merch.look} />}
-        {survey && <SurveyHome locale={locale} data={survey} />}
+        {survey && !surveyFeatured(survey) && <SurveyHome locale={locale} data={survey} />}
         <section className="hm-top" aria-labelledby="hm-top-title">
           {topImg && (
             <img className="hm-top-img" src={sized(topImg, 1280)} srcSet={srcSet(topImg)} sizes="100vw" alt="" width={2000} height={1333}
