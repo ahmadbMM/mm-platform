@@ -38,7 +38,7 @@ var MMCountrySearch = (function () {
     ".cpk-q::-webkit-search-cancel-button{-webkit-appearance:none}" +
     ".cpk-x{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;opacity:.6;font-size:26px;line-height:1;cursor:pointer;padding:0;margin:0}" +
     ".cpk-x:hover{opacity:1}" +
-    ".cpk-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0;margin:0}" +
+    ".cpk-list{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0;margin:0}" +
     ".cpk-opt{box-sizing:border-box;display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:none;border:0;border-radius:0;color:inherit;font:inherit;font-size:15px;text-align:start;cursor:pointer;margin:0}" +
     ".cpk-opt:hover,.cpk-opt.on{background:rgba(127,127,127,.12)}" +
     ".cpk-opt[aria-selected=\"true\"]{color:#008f52;font-weight:700}" +
@@ -94,10 +94,17 @@ var MMCountrySearch = (function () {
     return out;
   }
   function match(list, q) {
-    var d = q.replace(/[\s()-]/g, "");
+    // Digits typed in Arabic-Indic, Persian, Devanagari or Bengali numerals search by code as 0-9 do.
+    var d = q.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF]/g, function (ch) {
+      var n = ch.charCodeAt(0); return String(n - (n < 0x06F0 ? 0x0660 : n < 0x0966 ? 0x06F0 : n < 0x09E6 ? 0x0966 : 0x09E6));
+    }).replace(/[\s()-]/g, "");
     if (/^\+?\d+$/.test(d)) {
-      var c = "+" + d.replace(/^\+/, "");
-      return list.filter(function (r) { return r.c.indexOf(c) === 0; }).sort(function (a, b) { return a.c.length - b.c.length; });
+      var c = "+" + d.replace(/^\+/, ""), had = {};
+      return list.filter(function (r) {
+        if (r.c.indexOf(c) !== 0) return false;
+        var id = r.v + "|" + r.n; if (had[id]) return false; // Saudi Arabia is listed twice; a search shows it once
+        return (had[id] = true);
+      }).sort(function (a, b) { return a.c.length - b.c.length; });
     }
     var w = norm(q); if (!w) return list;
     var head = [], rest = [], seen = {};
@@ -181,6 +188,13 @@ var MMCountrySearch = (function () {
     });
     box.addEventListener("click", function (e) { var b = e.target.closest(".cpk-opt"); if (b) { var r = st.shown[+b.getAttribute("data-i")]; if (r) pick(r); } });
     back.addEventListener("click", function (e) { if (e.target === back || e.target.closest(".cpk-x")) close(true); });
+    // Tab stays inside the pop-up: its two stops are the search box and the close button.
+    back.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      var x = back.querySelector(".cpk-x");
+      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
+    });
     setTimeout(function () { if (cur === st) q.focus({ preventScroll: true }); }, 0);
   }
   function close(refocus) {

@@ -21,6 +21,9 @@ for (const f of files) {
   const src = readFileSync(f, "utf8");
   const n = src.split(FROM_URL).length - 1;
   if (!n) throw new Error(f + " does not name " + FROM_URL + "; was it built for another project?");
+  // A page that names production's address carries production's key beside it: a key that is not found
+  // would stay in the page and be sent to staging's project.
+  if (!src.includes(FROM_KEY)) throw new Error(f + " names " + FROM_URL + " but not FROM_KEY; is FROM_KEY the key the forms were built with?");
   const out = src.split(FROM_URL).join(TO_URL).split(FROM_KEY).join(TO_KEY);
   if (out.includes(FROM_URL) || out.includes(FROM_KEY)) throw new Error(f + " still names production");
   writeFileSync(f, out);

@@ -66,8 +66,9 @@ var MMAccount = (function () {
       var m = errText(r.error);
       if (/LOCKED/.test(m)) return { error: "locked" };
       if (/RATE_LIMITED/.test(m)) return { error: "busy" };
-      if (r.error.message === "network" || /^HTTP 5|PGRST/.test(r.error.message || "")) return { error: "network" };
-      return { error: "wrong" };
+      // A wrong password is an answer with no row, never an error: whatever else the server refused with
+      // (a timeout, the schema cache, a 5xx or 429 with a body) is "try again", not "wrong password".
+      return { error: "network" };
     }
     var row = Array.isArray(r.data) ? r.data[0] : null;
     if (!row || !row.id || !row.session_token) {
@@ -161,8 +162,12 @@ var MMAccount = (function () {
     var own = wentForIt();
     if (!/^[0-9a-f]{48}$/.test(String(code || ""))) return { error: "expired" };
     var r = await rpc("customer_handoff_redeem", { p_code: code });
+    // An expired or used code is an answer with no row; an error (a timeout, a 5xx, no network) is asked once more,
+    // as the code has already left the address and a reload cannot bring it back.
+    if (r.error) r = await rpc("customer_handoff_redeem", { p_code: code });
+    if (r.error) return { error: "network" };
     var row = Array.isArray(r.data) ? r.data[0] : null;
-    if (!row || !row.id || !row.session_token) return { error: r.error && r.error.message === "network" ? "network" : "expired" };
+    if (!row || !row.id || !row.session_token) return { error: "expired" };
     if (!own && !(await confirmAs(row.name))) return { error: "declined" };
     return { row: row };
   }
