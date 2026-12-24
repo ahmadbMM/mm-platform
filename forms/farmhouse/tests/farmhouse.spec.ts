@@ -84,7 +84,6 @@ async function signUp(page: Page) {
   await page.fill('#email', 'Sara.Alharbi@Gmail.com');
   await page.fill('#phone', '0552468013');
   await page.fill('#pwd', 'Ride2Work');
-  await page.fill('#pwd2', 'Ride2Work');
   await page.fill('#em-name', 'Layla Alharbi');
   await page.fill('#em-phone', '0551234567');
   await page.selectOption('#em-rel', 'sibling');

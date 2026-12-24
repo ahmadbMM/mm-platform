@@ -5,6 +5,8 @@
    shared.js FARM_WAIVER, the booking app's words in each language. */
 var FORM_T = {
  "ar": {
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور",
   "Language": "اللغة",
   "Dismiss": "إغلاق",
   "The Farmhouse Night": "ليلة فارم هاوس",
@@ -143,6 +145,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "تجده في «حجوزاتي» في تطبيق MicroMobility."
  },
  "id": {
+  "Show password": "Tampilkan kata sandi",
+  "Hide password": "Sembunyikan kata sandi",
   "Language": "Bahasa",
   "Dismiss": "Tutup",
   "The Farmhouse Night": "Malam Farm House",
@@ -281,6 +285,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Ada di “Pemesanan Saya” pada aplikasi MicroMobility."
  },
  "ms": {
+  "Show password": "Tunjukkan kata laluan",
+  "Hide password": "Sembunyikan kata laluan",
   "Language": "Bahasa",
   "Dismiss": "Tutup",
   "The Farmhouse Night": "Malam di Ladang",
@@ -419,6 +425,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Ia ada di “Tempahan Saya” dalam aplikasi MicroMobility."
  },
  "de": {
+  "Show password": "Passwort anzeigen",
+  "Hide password": "Passwort verbergen",
   "Language": "Sprache",
   "Dismiss": "Schließen",
   "The Farmhouse Night": "Farmhaus-Abend",
@@ -557,6 +565,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Du findest sie unter „Meine Buchungen“ in der MicroMobility-App."
  },
  "es": {
+  "Show password": "Mostrar contraseña",
+  "Hide password": "Ocultar contraseña",
   "Language": "Idioma",
   "Dismiss": "Cerrar",
   "The Farmhouse Night": "Noche en la granja",
@@ -695,6 +705,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Está en Mis reservas, en la app de MicroMobility."
  },
  "fr": {
+  "Show password": "Afficher le mot de passe",
+  "Hide password": "Masquer le mot de passe",
   "Language": "Langue",
   "Dismiss": "Fermer",
   "The Farmhouse Night": "Soirée à la ferme",
@@ -833,6 +845,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Elle se trouve dans Mes réservations, dans l’appli MicroMobility."
  },
  "pt": {
+  "Show password": "Mostrar senha",
+  "Hide password": "Ocultar senha",
   "Language": "Idioma",
   "Dismiss": "Fechar",
   "The Farmhouse Night": "Noite na fazenda",
@@ -971,6 +985,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Está em Minhas reservas, no app da MicroMobility."
  },
  "tl": {
+  "Show password": "Ipakita ang password",
+  "Hide password": "Itago ang password",
   "Language": "Wika",
   "Dismiss": "Isara",
   "The Farmhouse Night": "Farm House Night",
@@ -1109,6 +1125,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Nasa Aking mga Booking ito sa MicroMobility app."
  },
  "ru": {
+  "Show password": "Показать пароль",
+  "Hide password": "Скрыть пароль",
   "Language": "Язык",
   "Dismiss": "Закрыть",
   "The Farmhouse Night": "Вечер на ферме",
@@ -1247,6 +1265,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Смотрите в разделе «Мои бронирования» в приложении MicroMobility."
  },
  "ur": {
+  "Show password": "پاس ورڈ دکھائیں",
+  "Hide password": "پاس ورڈ چھپائیں",
   "Language": "زبان",
   "Dismiss": "بند کریں",
   "The Farmhouse Night": "فارم ہاؤس نائٹ",
@@ -1385,6 +1405,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "یہ MicroMobility ایپ میں «میری بکنگز» میں ہے۔"
  },
  "hi": {
+  "Show password": "पासवर्ड दिखाएँ",
+  "Hide password": "पासवर्ड छिपाएँ",
   "Language": "भाषा",
   "Dismiss": "बंद करें",
   "The Farmhouse Night": "फ़ार्म हाउस नाइट",
@@ -1523,6 +1545,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "यह MicroMobility ऐप में “मेरी बुकिंग” में है।"
  },
  "ne": {
+  "Show password": "पासवर्ड देखाउनुहोस्",
+  "Hide password": "पासवर्ड लुकाउनुहोस्",
   "Language": "भाषा",
   "Dismiss": "बन्द गर्नुहोस्",
   "The Farmhouse Night": "फार्म हाउस नाइट",
@@ -1661,6 +1685,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "यो MicroMobility एपको मेरा बुकिङमा छ।"
  },
  "bn": {
+  "Show password": "পাসওয়ার্ড দেখান",
+  "Hide password": "পাসওয়ার্ড লুকান",
   "Language": "ভাষা",
   "Dismiss": "বন্ধ করুন",
   "The Farmhouse Night": "ফার্ম হাউস নাইট",
@@ -1799,6 +1825,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "এটি MicroMobility অ্যাপের আমার বুকিং-এ আছে।"
  },
  "zh": {
+  "Show password": "显示密码",
+  "Hide password": "隐藏密码",
   "Language": "语言",
   "Dismiss": "关闭",
   "The Farmhouse Night": "农场之夜",
@@ -1937,6 +1965,8 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "可在 MicroMobility App 的“我的预订”中查看。"
  },
  "ja": {
+  "Show password": "パスワードを表示",
+  "Hide password": "パスワードを隠す",
   "Language": "言語",
   "Dismiss": "閉じる",
   "The Farmhouse Night": "ファームハウス・ナイト",

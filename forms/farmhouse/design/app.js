@@ -139,6 +139,7 @@
     try { var u = new URL(location.href); u.searchParams.set("lang", next); history.replaceState(null, "", u); } catch (e) {}
   });
   function paint() {
+    paintEyes();
     document.title = tr("The Farmhouse Night | MicroMobility");
     $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
     $$("[data-t-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-t-aria"))); });
@@ -496,6 +497,7 @@
   function pickWa(same, typed) {
     waSame = same; acked.details = null;
     $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", String((x.getAttribute("data-v") === "yes") === same)); });
+    rove($("#was"));
     $("#f-wanum").hidden = same; clearMsg("f-wa");
     if (same) clearMsg("f-wanum"); else if (typed) $("#wa").focus({ preventScroll: true });
   }
@@ -685,20 +687,51 @@
   function heightInput(id, step) { return function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg(id); acked[step] = null; }; }
   $("#xheight").addEventListener("input", heightInput("f-xheight", "details"));
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  $("#pwd2").addEventListener("input", function () { clearMsg("f-pwd2"); });
+  // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
+  $$(".pw-eye").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
+      i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
+    });
+  });
+  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
   $("#ident").addEventListener("input", function () { clearMsg("f-ident"); });
   $("#spwd").addEventListener("input", function () { clearMsg("f-spwd"); });
 
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, ack = false, news = false, waiverOk = false;
+  // A group is one radio group (as the Community form's): one Tab stop (the picked one, or the first), the arrow keys
+  // move and pick, Left and Right the other way round in a right-to-left language.
+  function rove(g) {
+    var b = $$("[role=radio]", g), on = b.filter(function (x) { return x.getAttribute("aria-checked") === "true"; })[0] || b[0];
+    b.forEach(function (x) { x.tabIndex = x === on ? 0 : -1; });
+  }
+  function arrows(g) {
+    g.addEventListener("keydown", function (e) {
+      var rtl = getComputedStyle(g).direction === "rtl";
+      var keys = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 };
+      if (!(e.key in keys) || e.altKey || e.ctrlKey || e.metaKey) return;
+      var b = $$("[role=radio]", g), i = b.indexOf(document.activeElement); if (i < 0) return;
+      e.preventDefault();
+      var n = b[(i + keys[e.key] + b.length) % b.length];
+      n.focus(); n.click();
+    });
+    rove(g);
+  }
   function radios(groupSel, fieldId, onPick) {
-    $(groupSel).addEventListener("click", function (e) {
+    var g = $(groupSel);
+    g.addEventListener("click", function (e) {
       var b = e.target.closest("[role=radio]"); if (!b) return;
       pickRadio(groupSel, b.getAttribute("data-v")); onPick(b.getAttribute("data-v")); clearMsg(fieldId);
     });
+    arrows(g);
   }
-  function pickRadio(groupSel, v) { $$("[role=radio]", $(groupSel)).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); }
+  arrows($("#was")); // the WhatsApp question's Yes and No are a radio group too (its own click, above)
+  function pickRadio(groupSel, v) { var g = $(groupSel); $$("[role=radio]", g).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); rove(g); }
   radios("#genders", "f-gender", function (v) { gender = v; });
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
@@ -768,7 +801,7 @@
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
   var acked = {};
   var FIELDS = {
-    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-pwd2"].concat(emFieldIds("em"), ["f-ack"]),
+    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
     details: ["f-birth", "f-nat", "f-wa", "f-wanum", "f-ig", "f-xheight"].concat(emFieldIds("xem")),
     book: ["f-people", "f-waiver"]
@@ -821,7 +854,6 @@
       if (r.hard) hard["f-phone"] = r.hard; else if (r.soft) soft["f-phone"] = r.soft;
       var pw = $("#pwd").value;
       if (passwordErr(pw)) hard["f-pwd"] = [passwordErr(pw), null, true];
-      else if ($("#pwd2").value !== pw) hard["f-pwd2"] = ["errPasswordMatch", null, true];
       emCheck("em", e164(PK), hard, false);
       if (!ack) hard["f-ack"] = ["privacyAckRequired", null, true];
     } else if (n === "signin") {
@@ -960,7 +992,7 @@
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
-      $("#pwd").value = ""; $("#pwd2").value = "";
+      $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
       consentOwed = body;

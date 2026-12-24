@@ -6,6 +6,8 @@
    website say it). */
 var FORM_T = {
  "ar": {
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور",
   "Dismiss": "إغلاق",
   "MicroMobility · Jeddah": "MicroMobility · جدة",
   "Reserve": "احجز",
@@ -150,6 +152,8 @@ var FORM_T = {
   "Language": "اللغة"
  },
  "id": {
+  "Show password": "Tampilkan kata sandi",
+  "Hide password": "Sembunyikan kata sandi",
   "Dismiss": "Tutup",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Pesan",
@@ -294,6 +298,8 @@ var FORM_T = {
   "Locker changed": "Loker diganti"
  },
  "ms": {
+  "Show password": "Tunjukkan kata laluan",
+  "Hide password": "Sembunyikan kata laluan",
   "Dismiss": "Tutup",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Tempah",
@@ -438,6 +444,8 @@ var FORM_T = {
   "Locker changed": "Loker ditukar"
  },
  "de": {
+  "Show password": "Passwort anzeigen",
+  "Hide password": "Passwort verbergen",
   "Dismiss": "Schließen",
   "MicroMobility · Jeddah": "MicroMobility · Dschidda",
   "Reserve": "Reservieren",
@@ -582,6 +590,8 @@ var FORM_T = {
   "Locker changed": "Schließfach geändert"
  },
  "es": {
+  "Show password": "Mostrar contraseña",
+  "Hide password": "Ocultar contraseña",
   "Dismiss": "Cerrar",
   "MicroMobility · Jeddah": "MicroMobility · Yeda",
   "Reserve": "Reserva",
@@ -726,6 +736,8 @@ var FORM_T = {
   "Locker changed": "Taquilla cambiada"
  },
  "fr": {
+  "Show password": "Afficher le mot de passe",
+  "Hide password": "Masquer le mot de passe",
   "Dismiss": "Fermer",
   "MicroMobility · Jeddah": "MicroMobility · Djeddah",
   "Reserve": "Réservez",
@@ -870,6 +882,8 @@ var FORM_T = {
   "Locker changed": "Casier changé"
  },
  "pt": {
+  "Show password": "Mostrar senha",
+  "Hide password": "Ocultar senha",
   "Dismiss": "Fechar",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Reserve",
@@ -1014,6 +1028,8 @@ var FORM_T = {
   "Locker changed": "Cacifo mudado"
  },
  "tl": {
+  "Show password": "Ipakita ang password",
+  "Hide password": "Itago ang password",
   "Dismiss": "Isara",
   "MicroMobility · Jeddah": "MicroMobility · Jeddah",
   "Reserve": "Mag-reserve",
@@ -1158,6 +1174,8 @@ var FORM_T = {
   "Locker changed": "Napalitan ang locker"
  },
  "ru": {
+  "Show password": "Показать пароль",
+  "Hide password": "Скрыть пароль",
   "Dismiss": "Закрыть",
   "MicroMobility · Jeddah": "MicroMobility · Джидда",
   "Reserve": "Забронировать",
@@ -1302,6 +1320,8 @@ var FORM_T = {
   "Locker changed": "Шкафчик изменён"
  },
  "ur": {
+  "Show password": "پاس ورڈ دکھائیں",
+  "Hide password": "پاس ورڈ چھپائیں",
   "Dismiss": "بند کریں",
   "MicroMobility · Jeddah": "MicroMobility · جدہ",
   "Reserve": "بک کریں",
@@ -1446,6 +1466,8 @@ var FORM_T = {
   "Locker changed": "لاکر تبدیل ہو گیا"
  },
  "hi": {
+  "Show password": "पासवर्ड दिखाएँ",
+  "Hide password": "पासवर्ड छिपाएँ",
   "Dismiss": "बंद करें",
   "MicroMobility · Jeddah": "MicroMobility · जेद्दाह",
   "Reserve": "बुक करें",
@@ -1590,6 +1612,8 @@ var FORM_T = {
   "Locker changed": "लॉकर बदल गया"
  },
  "ne": {
+  "Show password": "पासवर्ड देखाउनुहोस्",
+  "Hide password": "पासवर्ड लुकाउनुहोस्",
   "Dismiss": "बन्द गर्नुहोस्",
   "MicroMobility · Jeddah": "MicroMobility · जेद्दा",
   "Reserve": "बुक गर्नुहोस्",
@@ -1734,6 +1758,8 @@ var FORM_T = {
   "Locker changed": "लकर बदलियो"
  },
  "bn": {
+  "Show password": "পাসওয়ার্ড দেখান",
+  "Hide password": "পাসওয়ার্ড লুকান",
   "Dismiss": "বন্ধ করুন",
   "MicroMobility · Jeddah": "MicroMobility · জেদ্দা",
   "Reserve": "বুক করুন",
@@ -1878,6 +1904,8 @@ var FORM_T = {
   "Locker changed": "লকার বদলানো হয়েছে"
  },
  "zh": {
+  "Show password": "显示密码",
+  "Hide password": "隐藏密码",
   "Dismiss": "关闭",
   "MicroMobility · Jeddah": "MicroMobility · 吉达",
   "Reserve": "预订",
@@ -2022,6 +2050,8 @@ var FORM_T = {
   "Locker changed": "储物柜已更换"
  },
  "ja": {
+  "Show password": "パスワードを表示",
+  "Hide password": "パスワードを隠す",
   "Dismiss": "閉じる",
   "MicroMobility · Jeddah": "MicroMobility · ジェッダ",
   "Reserve": "予約する",

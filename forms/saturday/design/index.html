@@ -147,13 +147,8 @@
           </div>
           <div id="f-pwd" class="field">
             <label for="pwd" data-site="authPassword">Password</label>
-            <input id="pwd" enterkeyhint="next" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr">
+            <div class="pw-wrap" dir="ltr"><input id="pwd" enterkeyhint="next" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="pwd"></button></div>
             <p class="hint" data-site="fixPwHint">At least 8 characters, with an uppercase letter and a number.</p>
-            <p class="err" aria-live="polite"></p>
-          </div>
-          <div id="f-pwd2" class="field">
-            <label for="pwd2" data-site="authConfirmPassword">Confirm Password</label>
-            <input id="pwd2" enterkeyhint="next" name="password2" type="password" autocomplete="new-password" maxlength="72" dir="ltr">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-height" class="field">
@@ -164,11 +159,11 @@
           </div>
           <div id="em-slot"></div>
           <div id="f-ack" class="field consent">
-            <div id="ack" class="tick" role="checkbox" aria-checked="false" aria-required="true" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" id="ack-lbl"></span></div>
+            <div id="ack" class="tick"><span class="tick-box" role="checkbox" aria-checked="false" aria-required="true" aria-labelledby="ack-lbl" tabindex="0"></span><span class="tick-lbl" id="ack-lbl"></span></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-news" class="field consent">
-            <div id="news" class="tick" role="checkbox" aria-checked="false" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-site="rideNewsOpt">Send me ride news and announcements by WhatsApp and email. I can stop at any time.</span></div>
+            <div id="news" class="tick"><span class="tick-box" role="checkbox" aria-checked="false" aria-labelledby="news-lbl" tabindex="0"></span><span class="tick-lbl" id="news-lbl" data-site="rideNewsOpt">Send me ride news and announcements by WhatsApp and email. I can stop at any time.</span></div>
           </div>
           <button id="create" class="d-btn" type="submit">
             <span class="spinner" aria-hidden="true"></span>
@@ -186,7 +181,7 @@
           </div>
           <div id="f-spwd" class="field">
             <label for="spwd" data-site="authPassword">Password</label>
-            <input id="spwd" enterkeyhint="go" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr">
+            <div class="pw-wrap" dir="ltr"><input id="spwd" enterkeyhint="go" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="spwd"></button></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="si-temp" class="notice" hidden>
@@ -296,13 +291,12 @@
             <button type="button" class="pill" role="radio" aria-checked="false" data-v="Any" data-t="No">No</button>
           </div>
           <p id="own-note" class="hint" role="status" hidden data-t="Come early to get the bike of your preference.">Come early to get the bike of your preference.</p>
-          <p class="hint" data-t="A helmet comes with every bike.">A helmet comes with every bike.</p>
+          <p id="helmet-note" class="hint" hidden data-t="A helmet comes with every bike.">A helmet comes with every bike.</p>
           <p class="err" aria-live="polite"></p>
         </div>
         <!-- A ride that asks each rider's T-shirt size (sessions.ask_shirt, 2026-12-18): required, shown on that ride alone. -->
         <div id="f-shirt" class="field" hidden>
           <span class="label" id="shirt-label" data-t="T-shirt size">T-shirt size</span>
-          <p class="hint" data-t="This ride asks every rider for their T-shirt size.">This ride asks every rider for their T-shirt size.</p>
           <div id="shirts" class="pills sizes" role="radiogroup" aria-labelledby="shirt-label">
             <button type="button" class="pill" role="radio" aria-checked="false" data-v="XS">XS</button>
             <button type="button" class="pill" role="radio" aria-checked="false" data-v="S">S</button>
@@ -316,7 +310,7 @@
         <dl id="review" class="review" aria-label="Your booking" data-t-aria="Your booking"></dl>
         <p class="small start" data-t="The team chooses the riders for every Saturday ride. Your place is confirmed in My Bookings once the list is published.">The team chooses the riders for every Saturday ride. Your place is confirmed in My Bookings once the list is published.</p>
         <div id="f-waiver" class="field consent">
-          <div id="waiver" class="tick" role="checkbox" aria-checked="false" aria-required="true" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" id="waiver-lbl"></span></div>
+          <div id="waiver" class="tick"><span class="tick-box" role="checkbox" aria-checked="false" aria-required="true" aria-labelledby="waiver-lbl" tabindex="0"></span><span class="tick-lbl" id="waiver-lbl"></span></div>
           <p class="err" aria-live="polite"></p>
         </div>
         <button id="book" class="d-btn" type="submit">
