@@ -11,23 +11,24 @@
 // a clear offline screen (static/sw.js).
 
 import { post } from "./api";
-import { resetCerts, viewCert, viewCheck } from "./certs";
+import { forgetCheck, resetCerts, viewCert, viewCheck } from "./certs";
 import { append, clear, h, uid } from "./dom";
 import { viewHome } from "./home";
 import { currentLang, LANGS, setLang, startLang, t } from "./i18n";
 import { icon } from "./icons";
 import { watchInstall } from "./install";
 import { viewList, viewOpp } from "./opps";
-import { resetProfile, viewProfile } from "./profile";
+import { dropOwedAsk, owedAskStale, resetProfile, viewProfile } from "./profile";
 import { resetPlanSkips } from "./shift";
-import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, refresh, route, S, say, SUPPORT } from "./state";
-import { button, closeAsk, link, note, submitBusy } from "./ui";
+import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, refresh, route, S, say, setNote, SUPPORT } from "./state";
+import { button, closeAsk, dialog, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
 import { resetWork, stopScan, viewWork } from "./work";
 
 const app = document.getElementById("app")!;
 let signErr = "";
 let loginDraft = "";
+let pwdDraft = ""; // the password typed before the language was changed: put back by the next draw, then forgotten
 let lastRoute = "";
 let showPwd = false;
 let justRead = false; // a sign-in just read everything: the address it lands on need not read it again
@@ -77,6 +78,7 @@ function render(): void {
   const r = route();
   if (r.name !== "work" || !S.me) stopScan(); // the camera is off everywhere but the work page
   if (r.name !== "updates" && lastRoute === "updates") forgetUpdates();
+  if (r.name !== "check" && lastRoute === "check") forgetCheck(); // coming back to the check page asks again
   // the owed-details pop-up belongs to Profile: leaving it (the browser's back too) closes it
   if ((r.name !== "profile" && r.name !== "apply") || !S.me) closeAsk(document.querySelector<HTMLDialogElement>("dialog.ask-owed"));
   lastRoute = r.name;
@@ -118,6 +120,10 @@ onRender(render);
  *  field being typed in or a question being answered is never wiped. */
 function redrawIfSafe(): void {
   const r = route().name;
+  // The owed-details pop-up is not a question being answered: once what it asks for has changed (the details were added
+  // in the booking app and the person came back), it goes, and the page under it is drawn again. It stayed up with its
+  // old list, and held this very redraw back.
+  if (owedAskStale()) dropOwedAsk();
   const busy = document.querySelector("dialog[open]") || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
   if (r === "work" || r === "team" || r === "check" || busy) { paintDot(); return; }
   const y = window.scrollY;
@@ -140,8 +146,10 @@ function viewBootErr(main: HTMLElement): void {
 function viewSignIn(main: HTMLElement): void {
   const idId = uid("id"), pwId = uid("pw"), langId = uid("lang");
   // The names password managers look for, and nothing that stops a paste (fix 19; WCAG 3.3.8).
-  const who = h("input", { id: idId, name: "username", type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: "false", value: loginDraft });
-  const pwd = h("input", { id: pwId, name: "password", type: showPwd ? "text" : "password", autocomplete: "current-password", autocapitalize: "none", spellcheck: "false" });
+  const who = h("input", { id: idId, name: "username", type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: "false", value: loginDraft,
+    oninput: (() => { loginDraft = who.value; }) as EventListener });
+  const pwd = h("input", { id: pwId, name: "password", type: showPwd ? "text" : "password", autocomplete: "current-password", autocapitalize: "none", spellcheck: "false", value: pwdDraft });
+  pwdDraft = "";
   const eye = h("button", { type: "button", class: "btn btn-icon pwd-eye", id: "pwd-eye", "aria-pressed": showPwd ? "true" : "false", "aria-controls": pwId,
     "aria-label": t(showPwd ? "pwdHide" : "pwdShow"), title: t(showPwd ? "pwdHide" : "pwdShow"),
     onclick: (() => {
@@ -163,12 +171,16 @@ function viewSignIn(main: HTMLElement): void {
     signErr ? h("p", { class: "err", role: "alert" }, signErr) : null,
     h("button", { type: "submit", class: "btn btn-primary" }, h("span", {}, t("vdSignBtn"))),
     h("div", { class: "alt" },
-      h("a", { href: `${BOOKING}/?handoff=volunteer&auth=forgot` }, t("signForgot")),
-      h("a", { href: `${BOOKING}/signup?handoff=volunteer` }, t("signCreate"))));
+      h("a", { href: `${BOOKING}/?handoff=volunteer&auth=forgot`, onclick: markHandoff }, t("signForgot")),
+      h("a", { href: `${BOOKING}/signup?handoff=volunteer`, onclick: markHandoff }, t("signCreate"))));
   append(main, form,
     h("div", { class: "signin-foot" },
       h("label", { class: "lang-pick", for: langId }, icon("globe", 18), h("span", { class: "sr-only" }, t("language"))),
-      h("select", { id: langId, class: "lang", onchange: ((e: Event) => void setLang((e.target as HTMLSelectElement).value).then(render)) as EventListener },
+      h("select", { id: langId, class: "lang", onchange: ((e: Event) => {
+        // what was typed stays: the page is drawn again in the new language
+        loginDraft = who.value; pwdDraft = pwd.value;
+        void setLang((e.target as HTMLSelectElement).value).then(render);
+      }) as EventListener },
         ...LANGS.map((l) => h("option", { value: l.code, selected: l.code === currentLang() }, l.label))),
       h("a", { href: `${BOOKING}/?privacy`, rel: "noopener" }, t("footerPrivacy")),
       h("a", { href: SUPPORT, rel: "noopener" }, t("footerSupport"))));
@@ -181,13 +193,43 @@ async function signIn(who: string, pwd: string): Promise<void> {
   if (!pwd) { signErr = t("errPassword"); render(); return; }
   const r = await post("/api/login", { login: who, password: pwd });
   if (!r.ok) { signErr = say(r); render(); return; }
-  signErr = ""; loginDraft = ""; showPwd = false;
+  await signedIn();
+}
+/** Someone has just signed in on this tab (the form, or a hand-over they said yes to). */
+async function signedIn(): Promise<void> {
+  signErr = ""; loginDraft = ""; pwdDraft = ""; showPwd = false;
   resetWork(); // whoever had this phone before: their work page is not this volunteer's
   resetProfile(); resetCerts(); // nor their profile form or certificates
   bumpSession(); resetPlanSkips(); // nor a read still on its way under their cookie, or their skipped questions
   await load();
   markRead();
   afterSignIn();
+}
+
+// ── a hand-over from the booking app ──
+// A one-time code in the address signs in without a word only when this tab itself went to the booking app for it (the
+// sign-in page's own links, noted here for an hour). Any other code (My Account's button there, but also a link anyone
+// sent: every rider can make a code for their own account) is held by the Worker, and the account is named and asked
+// about first, as the website's own hand-back does; whoever is signed in stays so meanwhile.
+const HANDOFF_KEY = "mm_vol_handoff";
+const markHandoff = (() => { try { sessionStorage.setItem(HANDOFF_KEY, String(Date.now())); } catch { /* blocked storage: they are asked */ } }) as EventListener;
+function ownHandoff(): boolean {
+  try {
+    const at = Number(sessionStorage.getItem(HANDOFF_KEY));
+    sessionStorage.removeItem(HANDOFF_KEY);
+    return at > 0 && Date.now() - at < 3600000;
+  } catch { return false; }
+}
+/** "Continue as <name>?", centred: yes signs that account in; no forgets it and leaves the page as it is. */
+function askHandoff(name: string): void {
+  const box: HTMLDialogElement = dialog(t("handAsk", name), [],
+    [button(t("vdAgreeBtn"), async () => {
+      const r = await post("/api/handoff/take");
+      closeAsk(box);
+      if (!r.ok) { if (S.me) { setNote(r.code === "BAD_CODE" ? t("vdHandoffFailed") : say(r)); } else signErr = r.code === "BAD_CODE" ? t("vdHandoffFailed") : say(r); render(); return; }
+      await signedIn();
+    }, "primary", { id: "hand-yes" }),
+    button(t("handNo"), async () => { await post("/api/handoff/drop"); closeAsk(box); }, "quiet", { id: "hand-no" })], "ask-hand", true);
 }
 
 /** Back to the opportunity or the work page they came for, else Home (a work link survives a sign-in: fix 14). */
@@ -223,18 +265,31 @@ async function start(): Promise<void> {
   // reads after it go with the new cookie; the language meanwhile.
   let handed = false;
   let handFail: Awaited<ReturnType<typeof post>> | null = null;
+  let askName: string | null = null; // a hand-over nobody here asked for: the account's name, asked about once the page is up
   const lang = setLang(startLang());
-  if (code) {
+  if (code !== null) {
     q.delete("signin");
     const rest = q.toString();
     history.replaceState(null, "", `${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`);
-    const r = await post("/api/handoff", { code });
-    handed = r.ok;
-    if (!r.ok) {
-      // The hand-over failed (a used or expired code, too many tries, no connection): whoever was signed in on this
-      // phone before is signed out rather than shown to the person handed over, and the sign-in form says why.
-      handFail = r;
-      await post("/api/logout");
+    const own = ownHandoff();
+    if (!/^[0-9a-f]{48}$/.test(code)) {
+      // Not a code at all (any link can say ?signin=x): nothing is asked of the Worker and nobody is signed out.
+      handFail = { ok: false, code: "BAD_CODE", status: 400 };
+    } else if (own) {
+      const r = await post("/api/handoff", { code });
+      handed = r.ok;
+      if (!r.ok) {
+        // The hand-over this tab went for failed (a used or expired code, too many tries, no connection): whoever was
+        // signed in on this phone before is signed out rather than shown to the person handed over, and the sign-in
+        // form says why.
+        handFail = r;
+        await post("/api/logout");
+      }
+    } else {
+      const r = await post<{ ask?: boolean; name?: string }>("/api/handoff", { code, ask: true });
+      if (!r.ok) handFail = r;
+      else if (r.data?.ask) askName = String(r.data.name ?? "");
+      else handed = true; // the account already signed in here
     }
   }
   await Promise.all([lang, load()]);
@@ -246,6 +301,7 @@ async function start(): Promise<void> {
   window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) readAgain(); });
   window.addEventListener("online", () => { if (!S.me && S.boot) void load().then(render); });
   if (handed) afterSignIn(); else render();
+  if (askName !== null) askHandoff(askName);
   // The app shell, kept for a clear offline screen (static/sw.js; the owner's decision 11). Push stays off.
   if ("serviceWorker" in navigator) { try { void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined); } catch { /* not here */ } }
 }

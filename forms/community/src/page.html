@@ -6711,7 +6711,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#card").setAttribute("data-state", "loading"); $("#loading").hidden = false;
     try {
       var r = await MMAccount.redeem(rpc, code);
-      if (!r.row) { if (r.error === "network") showBanner(k("Could not reach the server. Please try again."), true); else showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
+      // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, the first screen
+      if (!r.row) { if (r.error === "network") showBanner(k("Could not reach the server. Please try again."), true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
       await signedIn(r.row);
     } finally {
       $("#loading").hidden = true;

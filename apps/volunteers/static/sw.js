@@ -83,7 +83,10 @@ self.addEventListener("fetch", (e) => {
       if (res.ok && !res.redirected) e.waitUntil(cache.put(req, res.clone()).catch(() => undefined));
       return res;
     } catch (err) {
-      const hit = await cache.match(req);
+      // offline: this release's copy, else the one the release before kept (its cache lives until the next release). A
+      // new release starts with the shell alone, so the first offline open after it had no words or font of the
+      // volunteer's language although the older cache still held them.
+      const hit = (await cache.match(req)) || (await caches.match(req));
       if (hit) return hit;
       throw err;
     }

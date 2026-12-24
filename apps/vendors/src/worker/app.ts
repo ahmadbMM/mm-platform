@@ -117,11 +117,24 @@ async function readBody(req: Request, limit: number): Promise<{ body: Record<str
   }
 }
 
+/** What the tries are counted against: an IPv4 address whole, an IPv6 address's /64 (the website's ipNet, lib/sign-in-guard.ts).
+ *  A phone or a server is handed a whole /64, so a script giving every try a new address in it was never counted twice.
+ *  An address that cannot be read is used as it is. */
+export function ipNet(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  if (ip.includes(".")) return ip.slice(ip.lastIndexOf(":") + 1); // an IPv4 address written as IPv6 (::ffff:203.0.113.9)
+  const [head, tail] = ip.toLowerCase().split("::");
+  const a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  const net = groups.slice(0, 4);
+  return net.length === 4 && net.every((g) => /^[0-9a-f]{1,4}$/.test(g)) ? `${net.map((g) => parseInt(g, 16).toString(16)).join(":")}::/64` : ip;
+}
+
 /** False once this connection has used its sign-in tries; true when there is no limiter (local). */
 export async function withinTries(req: Request, env: Env): Promise<boolean> {
   const ip = req.headers.get("cf-connecting-ip") || "";
   if (!env.LOGIN_LIMIT || !ip) return true;
-  try { return (await env.LOGIN_LIMIT.limit({ key: `vendor-sign-in:${ip}` })).success; } catch { return true; }
+  try { return (await env.LOGIN_LIMIT.limit({ key: `vendor-sign-in:${ipNet(ip)}` })).success; } catch { return true; }
 }
 
 type DbAnswer = { ok: true; data: unknown } | { ok: false; status: number; code: string };
@@ -162,8 +175,10 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
   const known = knownStatus(msg);
   if (known !== null) return { ok: false, status: known, code: msg };
   const pg = String(err.code || "");
-  // Bad values (a malformed date, a check the venue's input failed, wrong arguments).
-  if (pg.startsWith("22") || pg.startsWith("23") || pg.startsWith("PGRST1") || pg.startsWith("PGRST2")) {
+  // Bad values (a malformed date, a check the venue's input failed, a request that could not be read). PGRST2xx is not
+  // among them: a function, argument, column or table the database's schema cache does not have is a fault on our
+  // side (a release ahead of its migration, a cache being reloaded), never the venue's input.
+  if (pg.startsWith("22") || pg.startsWith("23") || pg.startsWith("PGRST1")) {
     return { ok: false, status: 400, code: "BAD_INPUT" };
   }
   return { ok: false, status: 502, code: "SERVER" };
@@ -195,10 +210,15 @@ async function login(req: Request, env: Env): Promise<Response> {
   return json({ must_change: d.must_change === true }, 200, setCookie({ id: d.id, token: d.token }));
 }
 
-/** Ends this device's session in the database (best effort: the cookie is cleared either way). */
+/** Ends this device's session in the database. The cookie is cleared once the session has ended there (or there was
+ *  none, or its token no longer opens anything): a sign-out the database never took is answered as an error with the
+ *  cookie kept, so the page says so and stays signed in, and the tap can be repeated. */
 async function logout(req: Request, env: Env): Promise<Response> {
   const s = sessionOf(req);
-  if (s) await callDb(env, req, "vendor_logout", { p_uid: String(s.id), p_token: s.token });
+  if (s) {
+    const r = await callDb(env, req, "vendor_logout", { p_uid: String(s.id), p_token: s.token });
+    if (!r.ok && r.code !== "BAD_TOKEN") return fail(r.code, r.status);
+  }
   return json({ ok: true }, 200, clearCookie());
 }
 

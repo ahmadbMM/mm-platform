@@ -24,7 +24,7 @@ describe("a session that gathers (the booking app's _gathersTime)", () => {
     // the Wednesday Community Ride (2026-11-25): its meeting, then its start, as the Saturday ride
     for (const k of ["saturday", "runher", "vlap", "farm", "wed", "fri", "rm10k", null]) expect(gathers({ ride_kind: k, event_kind: "community" }), String(k)).toBe(true);
     expect(gathers({ ride_kind: "snd96", event_kind: null })).toBe(true);
-    for (const k of ["petromin", "swim", "workshop", "event", "arena", "defe5k", "blood", "yoga", "ktri", "ktbus", "paint"]) expect(gathers({ ride_kind: k, event_kind: "community" }), k).toBe(false);
+    for (const k of ["petromin", "swim", "workshop", "event", "arena", "defe5k", "blood", "yoga", "ktri", "ktbus", "paint", "tyouth", "t100r", "testride"]) expect(gathers({ ride_kind: k, event_kind: "community" }), k).toBe(false);
     expect(gathers({ ride_kind: null, event_kind: null })).toBe(false); // the circuit's own nights
   });
   it("names its two times as the gathering and the start, not a range", async () => {
@@ -42,6 +42,12 @@ describe("the name a certificate is issued with", () => {
     expect(sessionNameEn({ title: null, ride_kind: "saturday" })).toBe("Saturday Social Ride");
     expect(sessionNameEn({ title: "Founders Ride", ride_kind: "saturday" })).toBe("Founders Ride");
     expect(sessionNameEn({ title: null, ride_kind: null })).toBe("Jeddah Corniche Circuit");
+    // a kind this list does not know yet keeps staff's own title, never the circuit's name; the circuit's nights keep theirs
+    expect(sessionNameEn({ title: "Open Water Clinic", ride_kind: "newkind" })).toBe("Open Water Clinic");
+    expect(sessionNameEn({ title: "Typed by staff", ride_kind: "jcc" })).toBe("Jeddah Corniche Circuit");
+    expect(sessionNameEn({ title: null, ride_kind: "t100r" })).toBe("Saudi Arabia T100");
+    expect(sessionNameEn({ title: "T100 Race Registration", ride_kind: "t100r" })).toBe("T100 Race Registration");
+    expect(sessionNameEn({ title: null, ride_kind: "tyouth" })).toBe("Triathlon Youth Session");
     // yoga (2026-11-12), named as the booking app's _vol_sess_name names it
     expect(sessionNameEn({ title: null, ride_kind: "yoga" })).toBe("Hatha Yoga for Cyclists");
     expect(sessionName({ title: null, ride_kind: "yoga" })).toBe("هاثا يوغا لراكبي الدراجات");

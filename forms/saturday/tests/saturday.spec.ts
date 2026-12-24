@@ -20,6 +20,9 @@ const ridesFor = (rides: Body[], good: Record<string, [boolean, boolean]> = {}) 
   json(rides.map((r) => (b.p_code ? { ...r, code_ok: (good[String(b.p_code).toUpperCase()] || [false, false])[0], code_open: (good[String(b.p_code).toUpperCase()] || [false, false])[1] } : r)));
 
 async function open(page: Page, qs = '', answers: Answers = {}) {
+  // a hand-over code in the address: as after the form's own link to the booking site (forms/shared/account.js notes the
+  // tab went for it), so it signs in at once; a code nobody here went for asks "Continue as <name>?" first
+  if (/[?&]code=/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem('mm_form_handoff', String(Date.now())); } catch (e) { /* no storage */ } });
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   const calls: { fn: string; body: Body }[] = [];

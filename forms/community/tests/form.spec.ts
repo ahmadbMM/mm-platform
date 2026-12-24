@@ -32,6 +32,9 @@ const ksaYear = () => new Date(Date.now() + 3 * 3600e3).getUTCFullYear();
 const lbl = (s: string) => new RegExp('^' + s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\*?$');
 
 async function open(page: Page, qs = '', answers: Answers = {}, form: unknown = null, stay = false) {
+  // a hand-over code in the address: as after the form's own link to the booking site (forms/shared/account.js notes the
+  // tab went for it), so it signs in at once; a code nobody here went for asks "Continue as <name>?" first
+  if (/[?&]code=/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem('mm_form_handoff', String(Date.now())); } catch (e) { /* no storage */ } });
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   // A fetch with keepalive (the anonymous counts sent as the page is left) goes out past page.route when it is sent from

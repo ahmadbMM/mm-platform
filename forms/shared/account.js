@@ -12,7 +12,11 @@
                                 country code that is not a Saudi mobile), temp (a temporary password, changed
                                 on the booking site first)
      takeCode()               the booking site's hand-over code (?code=), taken out of the address at once
-     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network}
+     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network | declined}. A code this
+                              tab did not go to the booking site for (any link can carry one, and every rider can
+                              make one for their own account) signs in only after the person has said yes to the
+                              account's name in a centred pop-up ("Continue as <name>?", the website's hand-back
+                              rule); "Not me" is declined, and the form says nothing and stays signed out
      plan(me, keys)           a signed-in account's questions (the owner, 2026-10-25: "don't ask for the fields
                               he already has filled, only if flagged"): skip what the account holds unless
                               staff flagged it (me.flags = customers.fix_fields); {skip, ask, flagged}
@@ -89,11 +93,77 @@ var MMAccount = (function () {
     return code;
   }
 
+  // The form's own links to the booking site (…?handoff=<form>) note that this tab went for a hand-over, for an hour:
+  // the code that comes back then signs in without a word. Any other code is asked about first (confirmAs).
+  var GO_KEY = "mm_form_handoff";
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a || !/[?&]handoff=/.test(a.getAttribute("href") || "")) return;
+      try { sessionStorage.setItem(GO_KEY, String(Date.now())); } catch (x) {}
+    }, true);
+  }
+  function wentForIt() {
+    try {
+      var at = Number(sessionStorage.getItem(GO_KEY));
+      sessionStorage.removeItem(GO_KEY);
+      return at > 0 && Date.now() - at < 3600000;
+    } catch (e) { return false; }
+  }
+  // "Continue as <name>?" in the page's language: the question, yes, no.
+  var ASK = {
+    en: ["Continue as {name}?", "Continue", "Not me"],
+    ar: ["المتابعة باسم {name}؟", "متابعة", "لست أنا"],
+    fr: ["Continuer en tant que {name} ?", "Continuer", "Ce n'est pas moi"],
+    es: ["¿Continuar como {name}?", "Continuar", "No soy yo"],
+    pt: ["Continuar como {name}?", "Continuar", "Não sou eu"],
+    ur: ["{name} کے طور پر جاری رکھیں؟", "جاری رکھیں", "یہ میں نہیں ہوں"],
+    hi: ["{name} के रूप में जारी रखें?", "जारी रखें", "यह मैं नहीं हूँ"],
+    tl: ["Magpatuloy bilang {name}?", "Magpatuloy", "Hindi ako ito"],
+    ne: ["{name} को रूपमा जारी राख्ने?", "जारी राख्नुहोस्", "यो म होइन"],
+    bn: ["{name} হিসেবে চালিয়ে যাবেন?", "চালিয়ে যান", "এটি আমি নই"],
+    ms: ["Teruskan sebagai {name}?", "Teruskan", "Bukan saya"],
+    de: ["Als {name} fortfahren?", "Weiter", "Das bin ich nicht"],
+    id: ["Lanjutkan sebagai {name}?", "Lanjutkan", "Bukan saya"],
+    ja: ["{name} として続行しますか？", "続行", "自分ではありません"],
+    ru: ["Продолжить как {name}?", "Продолжить", "Это не я"],
+    zh: ["以 {name} 的身份继续？", "继续", "不是我"]
+  };
+  // A centred pop-up of its own (every form draws its own boxes, so this one carries its look with it, set through
+  // the element's style so a page's content policy never refuses it). Escape is "Not me".
+  function confirmAs(name) {
+    var lang = String(document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    var w = ASK[lang] || ASK.en, q = w[0].replace("{name}", bare(name) || "MicroMobility");
+    return new Promise(function (done) {
+      var box = document.createElement("dialog");
+      if (typeof box.showModal !== "function") { done(window.confirm(q)); return; }
+      var h = document.createElement("h2"), yes = document.createElement("button"), no = document.createElement("button");
+      box.id = "mm-ho-ask"; yes.id = "mm-ho-yes"; no.id = "mm-ho-no"; h.id = "mm-ho-q";
+      box.setAttribute("aria-labelledby", "mm-ho-q");
+      h.textContent = q; yes.textContent = w[1]; no.textContent = w[2];
+      yes.type = no.type = "button";
+      box.style.cssText = "position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:20px;background:#fff;color:#14171a;font:inherit;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)";
+      h.style.cssText = "margin:0 0 18px;font:inherit;font-size:1.125rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere";
+      var btn = "display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;";
+      yes.style.cssText = btn + "border:0;background:#14171a;color:#fff";
+      no.style.cssText = btn + "margin-top:10px;border:1px solid rgba(20,23,26,.25);background:transparent;color:#14171a";
+      var end = function (v) { try { box.close(); } catch (e) {} box.remove(); done(v); };
+      yes.addEventListener("click", function () { end(true); });
+      no.addEventListener("click", function () { end(false); });
+      box.addEventListener("cancel", function (e) { e.preventDefault(); end(false); });
+      box.appendChild(h); box.appendChild(yes); box.appendChild(no);
+      document.body.appendChild(box);
+      box.showModal();
+    });
+  }
+
   async function redeem(rpc, code) {
+    var own = wentForIt();
     if (!/^[0-9a-f]{48}$/.test(String(code || ""))) return { error: "expired" };
     var r = await rpc("customer_handoff_redeem", { p_code: code });
     var row = Array.isArray(r.data) ? r.data[0] : null;
     if (!row || !row.id || !row.session_token) return { error: r.error && r.error.message === "network" ? "network" : "expired" };
+    if (!own && !(await confirmAs(row.name))) return { error: "declined" };
     return { row: row };
   }
 

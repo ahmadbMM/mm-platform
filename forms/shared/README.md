@@ -10,7 +10,9 @@ lands on every form at once). It has no page of its own; each form draws its box
 - `MMAccount.signIn(rpc, raw, pwd)`: `customer_login`, then `customer_pwd_state`. `{row}`, or `{error}`: `id`, `pwd`,
   `locked`, `busy`, `network`, `wrong` (with `cc` when a number typed without its code is not a Saudi mobile) or
   `temp` (a temporary password, changed on the booking site first).
-- `MMAccount.takeCode()` / `MMAccount.redeem(rpc, code)`: the booking site's `?code=` hand-over.
+- `MMAccount.takeCode()` / `MMAccount.redeem(rpc, code)`: the booking site's `?code=` hand-over. A code the tab did not go
+  for itself (it followed none of the form's own `?handoff=` links in the last hour) signs in only after "Continue as
+  <name>?" is answered yes in a centred pop-up; "Not me" answers `{error: "declined"}`, which a form shows nothing for.
 - `MMAccount.plan(me, keys)`: which questions a signed-in account is asked: what it holds (customer_community_me's
   names) is skipped unless staff flagged it (`me.flags` = customers.fix_fields; the bike questions `bike_type` and
   `own_bike` are flagged as `type_preference`). `{skip, ask, flagged}`.

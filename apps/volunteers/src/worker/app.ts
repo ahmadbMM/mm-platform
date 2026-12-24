@@ -4,7 +4,12 @@
 //
 //   POST /api/login       {login, password} -> customer_login; sets the mm_volunteer cookie
 //   POST /api/handoff     {code} -> customer_handoff_redeem: My Account's button, and the way back from
-//                         the booking app after creating an account or a forgotten password
+//                         the booking app after creating an account or a forgotten password. With {ask: true}
+//                         (a code this browser did not go and fetch itself: any link can carry one) nobody is
+//                         signed in or out: the session waits in its own HttpOnly cookie and the answer names
+//                         the account, for the page to ask "Continue as <name>?" (the website's hand-back rule)
+//   POST /api/handoff/take   yes: the waiting session becomes the sign-in
+//   POST /api/handoff/drop   no: the waiting session is forgotten
 //   POST /api/logout      clears the cookie. The token stays: it is the account's, and ending it would
 //                         also sign the rider out of the booking app.
 //   GET  /cal/<session>.ics  the volunteer's own shift as a calendar file (text/calendar, with a reminder a day before and
@@ -26,7 +31,7 @@
 import { calEventOf, icsText } from "../client/ics";
 import { gathers, sessionNameEn } from "../client/i18n";
 import { cacheFor, secure } from "./headers";
-import { clearCookie, sessionOf, setCookie } from "./session";
+import { clearCookie, dropHeldCookie, heldOf, holdCookie, sessionOf, setCookie } from "./session";
 
 type RateLimit = { limit(o: { key: string }): Promise<{ success: boolean }> };
 type AssetFetcher = { fetch(req: Request): Promise<Response> };
@@ -127,9 +132,9 @@ export function knownStatus(code: string): number | null {
 export const LOGIN_BODY_LIMIT = 2 * 1024;
 export const RPC_BODY_LIMIT = 4 * 1024;
 
-const json = (data: unknown, status = 200, cookie?: string): Response => {
+const json = (data: unknown, status = 200, cookie?: string | string[]): Response => {
   const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
-  if (cookie) headers.append("Set-Cookie", cookie);
+  for (const c of cookie ? [cookie].flat() : []) headers.append("Set-Cookie", c);
   return new Response(JSON.stringify(data), { status, headers });
 };
 const fail = (error: string, status: number, cookie?: string, detail?: string) => json(detail ? { error, detail } : { error }, status, cookie);
@@ -158,11 +163,24 @@ async function readBody(req: Request, limit: number): Promise<{ body: Record<str
   }
 }
 
+/** What the tries are counted against: an IPv4 address whole, an IPv6 address's /64 (the website's ipNet, lib/sign-in-guard.ts).
+ *  A phone or a server is handed a whole /64, so a script giving every try a new address in it was never counted twice.
+ *  An address that cannot be read is used as it is. */
+export function ipNet(ip: string): string {
+  if (!ip.includes(":")) return ip;
+  if (ip.includes(".")) return ip.slice(ip.lastIndexOf(":") + 1); // an IPv4 address written as IPv6 (::ffff:203.0.113.9)
+  const [head, tail] = ip.toLowerCase().split("::");
+  const a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? a : [...a, ...Array<string>(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  const net = groups.slice(0, 4);
+  return net.length === 4 && net.every((g) => /^[0-9a-f]{1,4}$/.test(g)) ? `${net.map((g) => parseInt(g, 16).toString(16)).join(":")}::/64` : ip;
+}
+
 /** False once this connection has used its sign-in tries; true when there is no limiter (local). */
 export async function withinTries(req: Request, env: Env): Promise<boolean> {
   const ip = req.headers.get("cf-connecting-ip") || "";
   if (!env.LOGIN_LIMIT || !ip) return true;
-  try { return (await env.LOGIN_LIMIT.limit({ key: `volunteer-sign-in:${ip}` })).success; } catch { return true; }
+  try { return (await env.LOGIN_LIMIT.limit({ key: `volunteer-sign-in:${ipNet(ip)}` })).success; } catch { return true; }
 }
 
 type DbAnswer = { ok: true; data: unknown } | { ok: false; status: number; code: string; detail?: string };
@@ -251,13 +269,28 @@ async function handoff(req: Request, env: Env): Promise<Response> {
   if ("error" in read) return read.error;
   const code = read.body.code;
   if (typeof code !== "string" || !/^[0-9a-f]{48}$/.test(code)) return fail("BAD_CODE", 400);
+  // A code the page did not go and fetch itself (a link from anywhere can carry one, and any rider can make one for
+  // their own account): it signs nobody in and nobody out until the person has said yes to the account's name.
+  const ask = read.body.ask === true;
   const r = await callDb(env, req, "customer_handoff_redeem", { p_code: code });
-  // A hand-over that fails leaves nobody signed in: the last person's session on this phone is never shown to the one
-  // handed over.
-  if (!r.ok) return fail(r.code, r.status, clearCookie());
-  const row = Array.isArray(r.data) ? (r.data[0] as { id?: unknown; session_token?: unknown } | undefined) : undefined;
-  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400, clearCookie());
-  return json({ ok: true }, 200, setCookie({ id: row.id, token: row.session_token as string }));
+  // A hand-over this browser started and that fails leaves nobody signed in: the last person's session on this phone
+  // is never shown to the one handed over.
+  if (!r.ok) return fail(r.code, r.status, ask ? undefined : clearCookie());
+  const row = Array.isArray(r.data) ? (r.data[0] as { id?: unknown; name?: unknown; session_token?: unknown } | undefined) : undefined;
+  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400, ask ? undefined : clearCookie());
+  const session = { id: row.id, token: row.session_token as string };
+  // the account already signed in here: nothing to ask
+  if (ask && sessionOf(req)?.id !== session.id) {
+    return json({ ok: true, ask: true, name: typeof row.name === "string" ? row.name.slice(0, 120) : "" }, 200, holdCookie(session));
+  }
+  return json({ ok: true }, 200, [setCookie(session), dropHeldCookie()]);
+}
+
+/** Yes to "Continue as <name>?": the session that waited becomes the sign-in. */
+function handoffTake(req: Request): Response {
+  const held = heldOf(req);
+  if (!held) return fail("BAD_CODE", 400, dropHeldCookie());
+  return json({ ok: true }, 200, [setCookie(held), dropHeldCookie()]);
 }
 
 /** A certificate's check: anyone holding the code, signed in or not; only the code goes to the database. */
@@ -347,6 +380,8 @@ async function route(req: Request, env: Env): Promise<Response> {
     if (!sameOrigin(req)) return fail("ORIGIN", 403);
     if (url.pathname === "/api/login") return login(req, env);
     if (url.pathname === "/api/handoff") return handoff(req, env);
+    if (url.pathname === "/api/handoff/take") return handoffTake(req);
+    if (url.pathname === "/api/handoff/drop") return json({ ok: true }, 200, dropHeldCookie());
     if (url.pathname === "/api/logout") return json({ ok: true }, 200, clearCookie());
     const m = /^\/api\/rpc\/([a-z_]{1,40})$/.exec(url.pathname);
     if (m) return rpc(req, env, m[1]);

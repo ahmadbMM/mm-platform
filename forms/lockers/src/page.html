@@ -7862,7 +7862,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var hc = MMAccount.takeCode();
     if (hc == null) return false;
     var r = await MMAccount.redeem(rpc, hc);
-    if (!r.row) { if (r.error === "network") showBanner(NET); else showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
+    // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, signed out as before
+    if (!r.row) { if (r.error === "network") showBanner(NET); else if (r.error !== "declined") showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
     acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
     keepAcct();
     return true;

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { handle, initiativeOf, normalizeLogin, RPCS, type Env } from "../src/worker/app";
+import { handle, initiativeOf, ipNet, normalizeLogin, RPCS, type Env } from "../src/worker/app";
 import { parseTicket } from "../src/client/scan";
 
 // The Worker's fetch handler, run directly with a stubbed database. Nothing here reaches a real one.
@@ -93,6 +93,37 @@ describe("signing in", () => {
     const refused = await handle(post("/api/handoff", { code }, { cookie: COOKIE }), env);
     expect(refused.ok).toBe(false);
     expect(refused.headers.get("set-cookie")).toContain("Max-Age=0");
+  });
+  it("a code the page did not fetch itself signs nobody in or out until the person says yes to its name", async () => {
+    const code = "c".repeat(48);
+    db(() => ({ body: [{ id: "c999", name: "Sara", session_token: "othertokenothertoken" }] }));
+    const asked = await handle(post("/api/handoff", { code, ask: true }, { cookie: COOKIE }), env);
+    expect(asked.status).toBe(200);
+    expect(await asked.json()).toEqual({ ok: true, ask: true, name: "Sara" });
+    const held = asked.headers.get("set-cookie")!;
+    expect(held).toMatch(/^mm_volunteer_ho=c999~othertokenothertoken; HttpOnly; Secure; SameSite=Strict; Path=\/api\/handoff; Max-Age=600$/);
+    // yes: the waiting session becomes the sign-in, and stops waiting
+    const yes = await handle(post("/api/handoff/take", {}, { cookie: "mm_volunteer_ho=c999~othertokenothertoken" }), env);
+    expect(yes.status).toBe(200);
+    expect(yes.headers.get("set-cookie")).toContain("mm_volunteer=c999~othertokenothertoken");
+    expect(yes.headers.get("set-cookie")).toMatch(/mm_volunteer_ho=;[^,]*Max-Age=0/);
+    // nothing waiting: nobody is signed in
+    const none = await handle(post("/api/handoff/take", {}), env);
+    expect(none.status).toBe(400);
+    expect(none.headers.get("set-cookie")).not.toContain("mm_volunteer=");
+    // no: forgotten
+    expect((await handle(post("/api/handoff/drop", {}), env)).headers.get("set-cookie")).toMatch(/^mm_volunteer_ho=;.*Max-Age=0/);
+    // a used code asked about leaves whoever is signed in alone
+    db(() => ({ body: [] }));
+    const used = await handle(post("/api/handoff", { code, ask: true }, { cookie: COOKIE }), env);
+    expect(used.status).toBe(400);
+    expect(used.headers.get("set-cookie")).toBeNull();
+  });
+  it("counts sign-in tries against an IPv6 address's /64, as the website does", () => {
+    expect(ipNet("203.0.113.9")).toBe("203.0.113.9");
+    expect(ipNet("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:1:2::/64");
+    expect(ipNet("2001:db8:1:2::1")).toBe(ipNet("2001:db8:1:2:ffff::9"));
+    expect(ipNet("::ffff:203.0.113.9")).toBe("203.0.113.9");
   });
   it("signing out clears the cookie and leaves the account's token alone", async () => {
     const calls = db(() => ({ body: null }));

@@ -22,6 +22,9 @@ const SARA = { id: 'c-sara', name: 'Sara Alharbi', email: 'sara.alharbi@gmail.co
 const HANDED = `?code=${'ab'.repeat(24)}`;
 
 async function open(page: Page, qs = '', answers: Answers = {}) {
+  // a hand-over code in the address: as after the form's own link to the booking site (forms/shared/account.js notes the
+  // tab went for it), so it signs in at once; a code nobody here went for asks "Continue as <name>?" first
+  if (/[?&]code=/.test(qs)) await page.addInitScript(() => { try { sessionStorage.setItem('mm_form_handoff', String(Date.now())); } catch (e) { /* no storage */ } });
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.clock.setFixedTime(NOW);
