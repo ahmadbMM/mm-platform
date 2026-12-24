@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { normalizePhone, rpc } from "@/lib/rpc-client";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { fmtSar } from "@/lib/fill";
@@ -21,6 +21,13 @@ export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { lo
   const pt = useLocalize(PT);
   const [paying, setPaying] = useState(false);
   const [payErr, setPayErr] = useState("");
+  // Back from the payment page: a browser that kept this page as it was left gives Pay now back (as the store's
+  // checkout does)
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (e.persisted) setPaying(false); };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
   // Paying the job online (2026-11-10): once staff set its final price and it is ready or done, while unpaid.
   async function pay() {
     if (!res?.ref || paying) return;
@@ -42,7 +49,7 @@ export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { lo
   const [resPhone, setResPhone] = useState("");
   const [msg, setMsg] = useState("");
   async function check() {
-    setMsg(""); setRes(null); setBusy(true);
+    setMsg(""); setRes(null); setPaying(false); setPayErr(""); setBusy(true);
     try {
       // The reference as the database reads it ("W-0042"): Arabic and Persian digits and the
       // direction marks a phone adds around a pasted reference would never match.
@@ -78,7 +85,7 @@ export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { lo
           )}
           {when && <p>{t.scheduled}: {when}</p>}
           {typeof res.price === "number" && <p>{t.price}: {fmtSar(res.price, locale)}</p>}
-          {res.paid && <p className="tk-online">{pt.ticket.paidOnline}</p>}
+          {res.paid && <p className="ws-paid">{pt.ticket.paidOnline}</p>}
           {payOpen && !res.paid && typeof res.price === "number" && res.price >= 1 && (res.status === "ready" || res.status === "completed") && (
             <button type="button" className="ws-btn ws-btn-dark" disabled={paying} aria-busy={paying} onClick={() => void pay()}>{pt.ticket.payNow}</button>
           )}

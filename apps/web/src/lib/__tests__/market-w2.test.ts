@@ -61,6 +61,12 @@ describe("the form and the listing it saves", () => {
     expect(w2Whole("٢٥٠٠")).toBe(2500);
     expect(w2Whole("۲۵۰۰")).toBe(2500);
     expect(w2Whole("2500.00")).toBe(2500);
+    // a decimal comma is never read as a thousands comma: "1500,00" is 1500, not 150000
+    expect(w2Whole("1500,00")).toBe(1500);
+    expect(w2Whole("1,500,00")).toBe(1500);
+    expect(w2Whole("1,250,000")).toBe(1250000);
+    expect(w2Whole("٢٬٥٠٠")).toBe(2500);
+    for (const bad of ["1500,5", "1500,50", "15,00,0", "1,5", ",500", "2,5000"]) expect(w2Whole(bad), bad).toBeNull();
     for (const bad of ["", "abc", "25.5", "-3", "2 500 riyals", "1e3"]) expect(w2Whole(bad), bad).toBeNull();
     expect(w2SerialText(" wsbc 600-123 ")).toBe("WSBC600-123");
     expect(w2YearMax(NOW)).toBe(2027);

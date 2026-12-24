@@ -46,6 +46,8 @@ describe("a shop's phone numbers", () => {
   it("are read from the ways people write them, and kept with the country code first", () => {
     for (const v of ["0501234567", "501234567", "+966 50 123 4567", "00966501234567", "966-50-123-4567", "٠٥٠١٢٣٤٥٦٧"]) expect(w4Phone(v), v).toBe("966501234567");
     expect(w4Phone("012 606 1234")).toBe("966126061234");
+    for (const v of ["+966 050 123 4567", "009660501234567"]) expect(w4Phone(v), v).toBe("966501234567");
+    expect(w4Wa("+966 050 123 4567")).toBe("966501234567");
     for (const v of ["", "12345", "05012345678", "+1 415 555 0100", "abc"]) expect(w4Phone(v), v).toBeNull();
   });
   it("take only a Saudi mobile for WhatsApp", () => {
@@ -199,12 +201,12 @@ describe("the application kept in the browser", () => {
     const locked = w4DraftRead(raw, form(), { now, locked: true });
     expect(locked).toMatchObject({ name_en: "Corniche Cycles", cr_no: "4030123456", address: "Typed road" });
   });
-  it("gets its name from the session, so another account on the same phone never reads it", async () => {
+  it("gets its name from the account, so another account on the same phone never reads it and a new sign-in still finds it", async () => {
     const a = await w4DraftTag({ id: "c1", token: "a".repeat(32) });
     expect(a).toMatch(/^[0-9a-f]{24}$/);
     expect(await w4DraftTag({ id: "c1", token: "a".repeat(32) })).toBe(a);
     expect(await w4DraftTag({ id: "c2", token: "a".repeat(32) })).not.toBe(a);
-    expect(await w4DraftTag({ id: "c1", token: "b".repeat(32) })).not.toBe(a);
+    expect(await w4DraftTag({ id: "c1", token: "b".repeat(32) })).toBe(a);
     expect(a).not.toContain("c1");
   });
 });

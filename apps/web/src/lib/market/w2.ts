@@ -80,12 +80,13 @@ export function w2FormRead(raw: unknown, fallback: W2Form): W2Form {
 }
 
 const toLatin = (s: string) => s.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0));
-/** A whole number as people type one: Arabic and Persian digits read as Western ones, spaces and thousands commas
- *  taken out, a trailing ".00" let go. null for anything else (and for nothing typed). */
+/** A whole number as people type one: Arabic and Persian digits read as Western ones, spaces taken out, commas
+ *  only where thousands are grouped ("2,500"), a trailing ".00" or ",00" let go ("1500,00" is 1500, never 150000).
+ *  null for anything else, such as "1500,5" (and for nothing typed). */
 export function w2Whole(text: string): number | null {
-  const s = toLatin(text).replace(/[\s,٬،]/g, "");
-  if (!/^\d{1,9}(?:\.0+)?$/.test(s)) return null;
-  return Number(s.replace(/\..*$/, ""));
+  const s = toLatin(text).replace(/\s/g, "");
+  const m = /^(\d{1,9}|\d{1,3}(?:[,٬،]\d{3}){1,2})(?:\.0+|[,٫،]0{1,2})?$/.exec(s);
+  return m ? Number(m[1].replace(/\D/g, "")) : null;
 }
 /** A serial number as the database keeps it, before it is checked: no spaces, upper case; "" when nothing was typed. */
 export const w2SerialText = (text: string): string => toLatin(text).replace(/\s+/g, "").toUpperCase();

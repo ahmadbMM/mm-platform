@@ -37,6 +37,7 @@ export const T = {
     errors: {
       signin: "Sign in to continue.",
       busy: "Too many tries. Wait a minute and try again.",
+      busy_long: "Too many tries. Try again in ten minutes.",
       birth: "Add your birth date to your account first.",
       adult: "The Marketplace is for people aged 18 or over.",
       suspended: "Your use of the Marketplace is paused. Contact our team.",
@@ -103,6 +104,7 @@ export const T = {
     errors: {
       signin: "سجّل الدخول للمتابعة.",
       busy: "محاولات كثيرة. انتظر دقيقة ثم حاول مجدداً.",
+      busy_long: "محاولات كثيرة. حاول مجدداً بعد عشر دقائق.",
       birth: "أضف تاريخ ميلادك إلى حسابك أولاً.",
       adult: "السوق لمن أتمّوا 18 عاماً فأكثر.",
       suspended: "استخدامك للسوق موقوف مؤقتاً. تواصل مع فريقنا.",

@@ -89,6 +89,8 @@ describe("the browse page, round 2", () => {
   it("names a saved search by what it narrows", () => {
     const names = { cat: (s: string) => (s === "cycling" ? "Cycling" : null), city: (k: string) => (k === "jeddah" ? "Jeddah" : k), upTo: (a: string) => `up to SAR ${a}`, from: (a: string) => `from SAR ${a}`, all: "All listings" };
     expect(w1SearchLabel(f({ q: "trek", sport: "cycling", city: "jeddah", max: 3000 }), names)).toBe('"trek" · Cycling · Jeddah · up to SAR 3,000');
+    expect(w1SearchLabel(f({ sport: "cycling", min: 2000, max: 5000 }), names)).toBe("Cycling · from SAR 2,000 · up to SAR 5,000");
+    expect(w1SearchLabel(f({ min: 2000 }), names)).toBe("from SAR 2,000");
     expect(w1SearchLabel(W1_NONE, names)).toBe("All listings");
     expect(w1SearchLabel(f({ q: "x".repeat(90) }), names).length).toBeLessThanOrEqual(80);
   });
@@ -116,6 +118,8 @@ describe("offers (K07)", () => {
   });
   it("checks an amount and the two routes' bodies", () => {
     expect([offerAmount("2,900"), offerAmount("٢٩٠٠"), offerAmount("0"), offerAmount("500001"), offerAmount("2.5")]).toEqual([2900, 2900, null, null, null]);
+    // read as the listing's price is: trailing zeros go, a decimal comma is never a thousands comma
+    expect([offerAmount("1400.00"), offerAmount("1200,00"), offerAmount("1200,50"), offerAmount("1200,5"), offerAmount("500,000")]).toEqual([1400, 1200, null, null, 500000]);
     expect(offerBody({ listing: 7, amount: 2900 })).toEqual({ listing: 7, amount: 2900, nameMode: "none" });
     expect(offerBody({ listing: 7, amount: 2900, nameMode: "short" })).toEqual({ listing: 7, amount: 2900, nameMode: "short" });
     for (const b of [{ listing: "7", amount: 1 }, { listing: 7, amount: 0 }, { listing: 7, amount: 1, nameMode: "full" }]) expect(offerBody(b)).toBeNull();

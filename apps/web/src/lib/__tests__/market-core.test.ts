@@ -190,6 +190,11 @@ describe("the shared words", () => {
     }
     for (const d of MK_LIMIT_DETAILS) expect(T.en.errors[mkErrorKey("limit", d)] && T.ar.errors[mkErrorKey("limit", d)], d).toBeTruthy();
     expect(mkErrorText(T.en, mkErrorKey("limit", "live"))).toBe(T.en.errors.limit_live);
+    // the database's ten-minute count is not said as the site's one-minute count
+    expect(mkErrorOf({ status: 400, message: "MKT_BUSY" })).toEqual({ error: "busy", detail: "long", status: 429 });
+    expect(mkErrorText(T.en, mkErrorKey("busy", "long"))).toBe(T.en.errors.busy_long);
+    expect(T.ar.errors.busy_long).toBeTruthy();
+    expect(mkErrorKey("busy", "")).toBe("busy");
     expect(mkErrorText(T.en, "no-such-key")).toBe(T.en.errors.generic);
   });
   it("carry no emoji, name MicroMobility as written and no other company", () => {
@@ -306,7 +311,8 @@ describe("small rules", () => {
     expect(mkWaHref("12")).toBeNull();
     expect(mkWaDigits("https://wa.me/966566668818")).toBe("966566668818");
     expect(mkWaDigits("https://wa.me/966566668818?text=hi")).toBe("966566668818");
-    for (const v of ["https://example.com/966566668818", "wa.me/966566668818", "", null]) expect(mkWaDigits(v)).toBeNull();
+    for (const v of ["https://api.whatsapp.com/send?phone=966566668818", "https://api.whatsapp.com/send/?phone=966566668818&text=hi", "http://wa.me/966566668818", "https://wa.me/%2B966566668818", "https://wa.me/+966566668818"]) expect(mkWaDigits(v), v).toBe("966566668818");
+    for (const v of ["https://example.com/966566668818", "wa.me/966566668818", "https://wa.me.example.com/966566668818", "", null]) expect(mkWaDigits(v)).toBeNull();
   });
 });
 
@@ -504,6 +510,13 @@ describe("the database calls", () => {
     resetMemo("market:");
     stub(() => json({ code: "PGRST205", message: "Could not find the table" }, 404));
     expect(await loadMarketCategories()).toEqual([]);
+    // a throttled or refused read is a failed read: the list held before stays, and is not replaced by "none"
+    resetMemo("market:");
+    stub(() => json([{ slug: "cycling", parent: null, name_en: "Cycling", name_ar: "الدراجات", sort: 1, tier: "open", needs_serial: false, min_photos: 1, facts: [] }]));
+    const t0 = Date.now();
+    expect((await loadMarketCategories(fetch, t0)).length).toBe(1);
+    stub(() => json({ message: "Too many requests" }, 429));
+    expect((await loadMarketCategories(fetch, t0 + 61_000)).map((c) => c.slug)).toEqual(["cycling"]);
   });
   it("store a photo only at a name the database could have issued, never over another, with the storage's secret key", async () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service");

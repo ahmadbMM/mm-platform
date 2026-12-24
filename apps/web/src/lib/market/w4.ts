@@ -52,11 +52,13 @@ const toLatinDigits = (s: string) => s.replace(/[٠-٩]/g, (c) => String(c.charC
 export const w4Digits = (v: string): string => toLatinDigits(v).replace(/\D/g, "");
 
 /** A Saudi number as the database keeps it, digits with the country code first ("966501234567"), or null. Read from
- *  the ways people write one: 0501234567, 501234567, +966 50 123 4567, 00966501234567, and a landline 0126061234. */
+ *  the ways people write one: 0501234567, 501234567, +966 50 123 4567, 00966501234567, +966 050 123 4567 (the zero
+ *  kept after the country code), and a landline 0126061234. */
 export function w4Phone(v: string): string | null {
   let d = w4Digits(v);
   if (d.startsWith("00")) d = d.slice(2);
   if (/^966\d{9}$/.test(d)) return d;
+  if (/^9660[1-9]\d{8}$/.test(d)) return `966${d.slice(4)}`;
   if (/^0[1-9]\d{8}$/.test(d)) return `966${d.slice(1)}`;
   if (/^[1-9]\d{8}$/.test(d)) return `966${d}`;
   return null;

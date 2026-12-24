@@ -66,8 +66,13 @@ export async function loadMarketCategories(fetchImpl: typeof fetch = fetch, now:
         const res = await fetchImpl(`${url}/rest/v1/market_categories?select=slug,parent,name_en,name_ar,sort,tier,needs_serial,min_photos,facts&visible=is.true&order=sort.asc`, {
           headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(4000),
         });
-        if (res.status >= 400 && res.status < 500) return []; // no such table yet: nothing to list under
-        if (!res.ok) return null;
+        if (!res.ok) {
+          // no such table yet: nothing to list under. Any other refusal (the key, a throttled minute) is a read that
+          // failed: the list held before stays
+          if (res.status === 404) return [];
+          const no = (await res.json().catch(() => null)) as { code?: unknown } | null;
+          return no && (no.code === "42P01" || no.code === "PGRST205") ? [] : null;
+        }
         const rows = (await res.json()) as unknown;
         return Array.isArray(rows) ? rows.map(mkCategory).filter((c): c is MkCategory => c !== null) : null;
       } catch { return null; }

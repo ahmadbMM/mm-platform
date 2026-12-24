@@ -15,10 +15,11 @@ export type W4Data = {
   tag: string;
 };
 
-/** A name for what this account keeps in its browser, made from its session so that it cannot be worked back to the
- *  account and another account on the same phone never reads it. It changes when the session does. */
+/** A name for what this account keeps in its browser, made from the account alone, so another account on the same
+ *  phone never reads it and the unsent application is still found after signing in again (a session that ended
+ *  mid-form used to lose it: every sign-in has a new token). The account's id is not readable from it. */
 export async function w4DraftTag(s: Session): Promise<string> {
-  const bytes = new TextEncoder().encode(`mk-w4-draft:${s.id}:${s.token}`);
+  const bytes = new TextEncoder().encode(`mk-w4-draft:${s.id}`);
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return Array.from(hash.subarray(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
 }

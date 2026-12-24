@@ -559,9 +559,10 @@ export function mkWaHref(digits: string, message = ""): string | null {
 }
 
 /** The digits of a wa.me link ("https://wa.me/966566668818" is "966566668818"), or null: MicroMobility's own number
- *  as staff set it for the site (the site's social links), for the button of its own listings. */
+ *  as staff set it for the site (the site's social links), for the button of its own listings. The forms WhatsApp
+ *  itself writes are read too: api.whatsapp.com/send?phone= and /send/?phone=, web.whatsapp.com, http, "%2B". */
 export function mkWaDigits(link: string | null | undefined): string | null {
-  const m = /^https:\/\/(?:wa\.me|api\.whatsapp\.com\/send\?phone=)\/?\+?(\d{8,15})(?:\D|$)/.exec((link ?? "").trim());
+  const m = /^https?:\/\/(?:wa\.me\/|(?:api|web)\.whatsapp\.com\/send\/?\?(?:[^#]*&)?phone=)(?:\+|%2B)?(\d{8,15})(?:\D|$)/i.exec((link ?? "").trim());
   return m ? m[1] : null;
 }
 
@@ -692,12 +693,15 @@ export function mkErrorOf(r: { status: number; message?: string; code?: string }
   if (r.code === "PGRST202" || /could not find the function/i.test(r.message ?? "")) return { error: "absent", detail: "", status: 404 };
   const hit = mkRefusal(r.message);
   if (!hit) return { error: "generic", detail: "", status: 502 };
+  // the database's own count of an account's calls runs over ten minutes, the site's over one: told apart ("long")
+  if (hit.code === "MKT_BUSY") return { ...MK_REFUSALS.MKT_BUSY, detail: "long" };
   return { ...MK_REFUSALS[hit.code], detail: hit.detail };
 }
 /** The text key (Market.text.ts `errors`) that says an error: a limit by what it limits ("limit_live"), a text refusal
  *  by itself, anything unknown as "generic". */
 export function mkErrorKey(error: unknown, detail?: unknown): string {
   if (!isMkError(error)) return "generic";
+  if (error === "busy" && detail === "long") return "busy_long";
   if (error === "limit") return (MK_LIMIT_DETAILS as readonly unknown[]).includes(detail) ? `limit_${detail as MkLimitDetail}` : "limit";
   return error;
 }

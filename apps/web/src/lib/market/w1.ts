@@ -388,8 +388,9 @@ export function w1SearchLabel(f: W1Filters, names: { cat: (slug: string) => stri
   const cn = c ? names.cat(c) : null;
   if (cn) parts.push(cn);
   if (f.city) parts.push(names.city(f.city));
+  // both ends of a price range are named: "from 2,000 · up to 5,000" is not the search "up to 5,000"
+  if (f.min !== null) parts.push(names.from(String(f.min).replace(/\B(?=(\d{3})+(?!\d))/g, ",")));
   if (f.max !== null) parts.push(names.upTo(String(f.max).replace(/\B(?=(\d{3})+(?!\d))/g, ",")));
-  else if (f.min !== null) parts.push(names.from(String(f.min).replace(/\B(?=(\d{3})+(?!\d))/g, ",")));
   return (parts.join(" · ") || names.all).slice(0, 80);
 }
 

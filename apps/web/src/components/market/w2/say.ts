@@ -30,6 +30,7 @@ export function w2RefusalText(t: MkWords, m: W2Words, error: string, detail: str
   }
   if (error === "unreadable") return m.unreadable;
   if (error === "full") return m.photosFull;
+  if (error === "dup" && detail === "check") return m.checkDup;
   return mkErrorText(t, mkErrorKey(error, detail));
 }
 

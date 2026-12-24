@@ -4,6 +4,7 @@
 // words are components/market/w3.text.ts and Market.text.ts. (The unread number's rules are lib/market/w3-unread.ts,
 // a file of their own that imports nothing: the site's header shows the number on every page.)
 import { SIGNIN_PATH, withNext } from "../signup";
+import { w2Whole } from "./w2";
 import {
   MK_MESSAGE_MAX, MK_PRICE_MAX, MK_PRICE_MIN, MK_REPORT_REASONS, inboxHref, isMkError, isMkNameMode, isMkOfferAction, listingHref, mkClean, mkHasLink, mkHasPhone, mkPick, mkWaHref,
   type MkError, type MkMe, type MkMessage, type MkNameMode, type MkOfferAction, type MkOfferStatus, type MkOther, type MkReportReason, type MkReportTarget,
@@ -123,13 +124,11 @@ export function offerHoursLeft(expires: string | null | undefined, now: number =
 /** Whether the reader may answer this offer: the other side made it and it is still open. */
 export const canAnswerOffer = (m: Pick<MkMessage, "kind" | "offer_mine" | "offer_status" | "offer_expires">, now: number = Date.now()): boolean =>
   isOffer(m) && m.offer_mine !== true && offerStatus(m, now) === "open";
-/** An offer's amount as typed: whole riyals 1..500,000 (Arabic digits, spaces and thousands commas allowed); null
- *  for anything else. */
+/** An offer's amount as typed: whole riyals 1..500,000, read as the listing's price is (lib/market/w2.ts w2Whole:
+ *  Arabic digits, spaces, thousands commas, a trailing ".00"); null for anything else. */
 export function offerAmount(text: string): number | null {
-  const s = text.replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 0x0660)).replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06f0)).replace(/[\s,٬،]/g, "");
-  if (!/^\d{1,6}$/.test(s)) return null;
-  const n = Number(s);
-  return n >= MK_PRICE_MIN && n <= MK_PRICE_MAX ? n : null;
+  const n = w2Whole(text);
+  return n !== null && n >= MK_PRICE_MIN && n <= MK_PRICE_MAX ? n : null;
 }
 /** POST /api/market/offer's body, checked; null for anything else. */
 export function offerBody(b: Record<string, unknown>): { listing: number; amount: number; nameMode: MkNameMode } | null {

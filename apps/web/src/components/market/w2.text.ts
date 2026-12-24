@@ -22,6 +22,7 @@ export const T = {
     earlier: "Move earlier", later: "Move later", removePhoto: "Remove photo",
     uploading: "Uploading", notUploaded: "Not uploaded",
     unreadable: "This photo could not be read.",
+    checkDup: "A workshop check is already booked for this listing.",
     photosFull: "A listing takes 10 photos at most.",
     shots: { drive: "Drive side", other: "Other side", drivetrain: "Drivetrain", cockpit: "Cockpit", frame: "Frame number", damage: "Any damage" },
     // the category and the facts it asks for
@@ -131,6 +132,7 @@ export const T = {
     earlier: "قدّم الصورة", later: "أخّر الصورة", removePhoto: "احذف الصورة",
     uploading: "جارٍ الرفع", notUploaded: "لم تُرفع",
     unreadable: "تعذّرت قراءة هذه الصورة.",
+    checkDup: "يوجد فحص في الورشة محجوز لهذا الإعلان من قبل.",
     photosFull: "الإعلان يقبل 10 صور على الأكثر.",
     shots: { drive: "جهة ناقل الحركة", other: "الجهة الأخرى", drivetrain: "ناقل الحركة", cockpit: "المقود", frame: "رقم الهيكل", damage: "أي ضرر" },
     sport: "الرياضة", type: "نوع المنتج", choose: "اختر",
