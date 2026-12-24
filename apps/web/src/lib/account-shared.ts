@@ -16,7 +16,11 @@
                                 country code that is not a Saudi mobile), temp (a temporary password, changed
                                 on the booking site first)
      takeCode()               the booking site's hand-over code (?code=), taken out of the address at once
-     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network}
+     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network | declined}. A code this
+                              tab did not go to the booking site for (any link can carry one, and every rider can
+                              make one for their own account) signs in only after the person has said yes to the
+                              account's name in a centred pop-up ("Continue as <name>?", the website's hand-back
+                              rule); "Not me" is declined, and the form says nothing and stays signed out
      plan(me, keys)           a signed-in account's questions (the owner, 2026-10-25: "don't ask for the fields
                               he already has filled, only if flagged"): skip what the account holds unless
                               staff flagged it (me.flags = customers.fix_fields); {skip, ask, flagged}
@@ -29,10 +33,10 @@
 var MMAccount = (function () {
   "use strict";
   // Arabic-Indic, Persian, Devanagari and Bengali digits as 0-9.
-  var DIGITS = /[٠-٩۰-۹०-९০-৯]/g;
+  var DIGITS = /[٠-٩۰-۹०-९০-৯\uFF10-\uFF19]/g; // and the full-width digits of a Japanese or Chinese keyboard (2026-12-24)
   function ascii(s) {
     return String(s == null ? "" : s).replace(DIGITS, function (c) {
-      var n = c.charCodeAt(0), base = n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
+      var n = c.charCodeAt(0), base = n >= 0xFF10 ? 0xFF10 : n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
       return String(n - base);
     });
   }
@@ -66,8 +70,9 @@ var MMAccount = (function () {
       var m = errText(r.error);
       if (/LOCKED/.test(m)) return { error: "locked" };
       if (/RATE_LIMITED/.test(m)) return { error: "busy" };
-      if (r.error.message === "network" || /^HTTP 5|PGRST/.test(r.error.message || "")) return { error: "network" };
-      return { error: "wrong" };
+      // A wrong password is an answer with no row, never an error: whatever else the server refused with
+      // (a timeout, the schema cache, a 5xx or 429 with a body) is "try again", not "wrong password".
+      return { error: "network" };
     }
     var row = Array.isArray(r.data) ? r.data[0] : null;
     if (!row || !row.id || !row.session_token) {
@@ -93,11 +98,81 @@ var MMAccount = (function () {
     return code;
   }
 
+  // The form's own links to the booking site (…?handoff=<form>) note that this tab went for a hand-over, for an hour:
+  // the code that comes back then signs in without a word. Any other code is asked about first (confirmAs).
+  var GO_KEY = "mm_form_handoff";
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a || !/[?&]handoff=/.test(a.getAttribute("href") || "")) return;
+      try { sessionStorage.setItem(GO_KEY, String(Date.now())); } catch (x) {}
+    }, true);
+  }
+  function wentForIt() {
+    try {
+      var at = Number(sessionStorage.getItem(GO_KEY));
+      sessionStorage.removeItem(GO_KEY);
+      return at > 0 && Date.now() - at < 3600000;
+    } catch (e) { return false; }
+  }
+  // "Continue as <name>?" in the page's language: the question, yes, no.
+  var ASK = {
+    en: ["Continue as {name}?", "Continue", "Not me"],
+    ar: ["المتابعة باسم {name}؟", "متابعة", "لست أنا"],
+    fr: ["Continuer en tant que {name} ?", "Continuer", "Ce n'est pas moi"],
+    es: ["¿Continuar como {name}?", "Continuar", "No soy yo"],
+    pt: ["Continuar como {name}?", "Continuar", "Não sou eu"],
+    ur: ["{name} کے طور پر جاری رکھیں؟", "جاری رکھیں", "یہ میں نہیں ہوں"],
+    hi: ["{name} के रूप में जारी रखें?", "जारी रखें", "यह मैं नहीं हूँ"],
+    tl: ["Magpatuloy bilang {name}?", "Magpatuloy", "Hindi ako ito"],
+    ne: ["{name} को रूपमा जारी राख्ने?", "जारी राख्नुहोस्", "यो म होइन"],
+    bn: ["{name} হিসেবে চালিয়ে যাবেন?", "চালিয়ে যান", "এটি আমি নই"],
+    ms: ["Teruskan sebagai {name}?", "Teruskan", "Bukan saya"],
+    de: ["Als {name} fortfahren?", "Weiter", "Das bin ich nicht"],
+    id: ["Lanjutkan sebagai {name}?", "Lanjutkan", "Bukan saya"],
+    ja: ["{name} として続行しますか？", "続行", "自分ではありません"],
+    ru: ["Продолжить как {name}?", "Продолжить", "Это не я"],
+    zh: ["以 {name} 的身份继续？", "继续", "不是我"]
+  };
+  // A centred pop-up of its own (every form draws its own boxes, so this one carries its look with it, set through
+  // the element's style so a page's content policy never refuses it). Escape is "Not me".
+  function confirmAs(name) {
+    var lang = String(document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    var w = ASK[lang] || ASK.en, q = w[0].replace("{name}", bare(name) || "MicroMobility");
+    return new Promise(function (done) {
+      var box = document.createElement("dialog");
+      if (typeof box.showModal !== "function") { done(window.confirm(q)); return; }
+      var h = document.createElement("h2"), yes = document.createElement("button"), no = document.createElement("button");
+      box.id = "mm-ho-ask"; yes.id = "mm-ho-yes"; no.id = "mm-ho-no"; h.id = "mm-ho-q";
+      box.setAttribute("aria-labelledby", "mm-ho-q");
+      h.textContent = q; yes.textContent = w[1]; no.textContent = w[2];
+      yes.type = no.type = "button";
+      box.style.cssText = "position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:20px;background:#fff;color:#14171a;font:inherit;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)";
+      h.style.cssText = "margin:0 0 18px;font:inherit;font-size:1.125rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere";
+      var btn = "display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;";
+      yes.style.cssText = btn + "border:0;background:#14171a;color:#fff";
+      no.style.cssText = btn + "margin-top:10px;border:1px solid rgba(20,23,26,.25);background:transparent;color:#14171a";
+      var end = function (v) { try { box.close(); } catch (e) {} box.remove(); done(v); };
+      yes.addEventListener("click", function () { end(true); });
+      no.addEventListener("click", function () { end(false); });
+      box.addEventListener("cancel", function (e) { e.preventDefault(); end(false); });
+      box.appendChild(h); box.appendChild(yes); box.appendChild(no);
+      document.body.appendChild(box);
+      box.showModal();
+    });
+  }
+
   async function redeem(rpc, code) {
+    var own = wentForIt();
     if (!/^[0-9a-f]{48}$/.test(String(code || ""))) return { error: "expired" };
     var r = await rpc("customer_handoff_redeem", { p_code: code });
+    // An expired or used code is an answer with no row; an error (a timeout, a 5xx, no network) is asked once more,
+    // as the code has already left the address and a reload cannot bring it back.
+    if (r.error) r = await rpc("customer_handoff_redeem", { p_code: code });
+    if (r.error) return { error: "network" };
     var row = Array.isArray(r.data) ? r.data[0] : null;
-    if (!row || !row.id || !row.session_token) return { error: r.error && r.error.message === "network" ? "network" : "expired" };
+    if (!row || !row.id || !row.session_token) return { error: "expired" };
+    if (!own && !(await confirmAs(row.name))) return { error: "declined" };
     return { row: row };
   }
 
@@ -186,7 +261,26 @@ var MMAccount = (function () {
     return { load: load, save: save, clear: clear };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft };
+  // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
+  // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
+  // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
+  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  function enterNext(box) {
+    if (!box || !box.addEventListener) return;
+    box.addEventListener("keydown", function (e) {
+      var el = e.target;
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
+      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
+      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
+      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
+      var next = shown[shown.indexOf(el) + 1];
+      if (!next) return;
+      e.preventDefault();
+      next.focus();
+    });
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
 })();
 
 export default MMAccount;

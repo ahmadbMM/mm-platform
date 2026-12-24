@@ -2308,7 +2308,11 @@ var qrcode = function() {
                                 country code that is not a Saudi mobile), temp (a temporary password, changed
                                 on the booking site first)
      takeCode()               the booking site's hand-over code (?code=), taken out of the address at once
-     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network}
+     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network | declined}. A code this
+                              tab did not go to the booking site for (any link can carry one, and every rider can
+                              make one for their own account) signs in only after the person has said yes to the
+                              account's name in a centred pop-up ("Continue as <name>?", the website's hand-back
+                              rule); "Not me" is declined, and the form says nothing and stays signed out
      plan(me, keys)           a signed-in account's questions (the owner, 2026-10-25: "don't ask for the fields
                               he already has filled, only if flagged"): skip what the account holds unless
                               staff flagged it (me.flags = customers.fix_fields); {skip, ask, flagged}
@@ -2321,10 +2325,10 @@ var qrcode = function() {
 var MMAccount = (function () {
   "use strict";
   // Arabic-Indic, Persian, Devanagari and Bengali digits as 0-9.
-  var DIGITS = /[٠-٩۰-۹०-९০-৯]/g;
+  var DIGITS = /[٠-٩۰-۹०-९০-৯\uFF10-\uFF19]/g; // and the full-width digits of a Japanese or Chinese keyboard (2026-12-24)
   function ascii(s) {
     return String(s == null ? "" : s).replace(DIGITS, function (c) {
-      var n = c.charCodeAt(0), base = n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
+      var n = c.charCodeAt(0), base = n >= 0xFF10 ? 0xFF10 : n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
       return String(n - base);
     });
   }
@@ -2358,8 +2362,9 @@ var MMAccount = (function () {
       var m = errText(r.error);
       if (/LOCKED/.test(m)) return { error: "locked" };
       if (/RATE_LIMITED/.test(m)) return { error: "busy" };
-      if (r.error.message === "network" || /^HTTP 5|PGRST/.test(r.error.message || "")) return { error: "network" };
-      return { error: "wrong" };
+      // A wrong password is an answer with no row, never an error: whatever else the server refused with
+      // (a timeout, the schema cache, a 5xx or 429 with a body) is "try again", not "wrong password".
+      return { error: "network" };
     }
     var row = Array.isArray(r.data) ? r.data[0] : null;
     if (!row || !row.id || !row.session_token) {
@@ -2385,11 +2390,81 @@ var MMAccount = (function () {
     return code;
   }
 
+  // The form's own links to the booking site (…?handoff=<form>) note that this tab went for a hand-over, for an hour:
+  // the code that comes back then signs in without a word. Any other code is asked about first (confirmAs).
+  var GO_KEY = "mm_form_handoff";
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a || !/[?&]handoff=/.test(a.getAttribute("href") || "")) return;
+      try { sessionStorage.setItem(GO_KEY, String(Date.now())); } catch (x) {}
+    }, true);
+  }
+  function wentForIt() {
+    try {
+      var at = Number(sessionStorage.getItem(GO_KEY));
+      sessionStorage.removeItem(GO_KEY);
+      return at > 0 && Date.now() - at < 3600000;
+    } catch (e) { return false; }
+  }
+  // "Continue as <name>?" in the page's language: the question, yes, no.
+  var ASK = {
+    en: ["Continue as {name}?", "Continue", "Not me"],
+    ar: ["المتابعة باسم {name}؟", "متابعة", "لست أنا"],
+    fr: ["Continuer en tant que {name} ?", "Continuer", "Ce n'est pas moi"],
+    es: ["¿Continuar como {name}?", "Continuar", "No soy yo"],
+    pt: ["Continuar como {name}?", "Continuar", "Não sou eu"],
+    ur: ["{name} کے طور پر جاری رکھیں؟", "جاری رکھیں", "یہ میں نہیں ہوں"],
+    hi: ["{name} के रूप में जारी रखें?", "जारी रखें", "यह मैं नहीं हूँ"],
+    tl: ["Magpatuloy bilang {name}?", "Magpatuloy", "Hindi ako ito"],
+    ne: ["{name} को रूपमा जारी राख्ने?", "जारी राख्नुहोस्", "यो म होइन"],
+    bn: ["{name} হিসেবে চালিয়ে যাবেন?", "চালিয়ে যান", "এটি আমি নই"],
+    ms: ["Teruskan sebagai {name}?", "Teruskan", "Bukan saya"],
+    de: ["Als {name} fortfahren?", "Weiter", "Das bin ich nicht"],
+    id: ["Lanjutkan sebagai {name}?", "Lanjutkan", "Bukan saya"],
+    ja: ["{name} として続行しますか？", "続行", "自分ではありません"],
+    ru: ["Продолжить как {name}?", "Продолжить", "Это не я"],
+    zh: ["以 {name} 的身份继续？", "继续", "不是我"]
+  };
+  // A centred pop-up of its own (every form draws its own boxes, so this one carries its look with it, set through
+  // the element's style so a page's content policy never refuses it). Escape is "Not me".
+  function confirmAs(name) {
+    var lang = String(document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    var w = ASK[lang] || ASK.en, q = w[0].replace("{name}", bare(name) || "MicroMobility");
+    return new Promise(function (done) {
+      var box = document.createElement("dialog");
+      if (typeof box.showModal !== "function") { done(window.confirm(q)); return; }
+      var h = document.createElement("h2"), yes = document.createElement("button"), no = document.createElement("button");
+      box.id = "mm-ho-ask"; yes.id = "mm-ho-yes"; no.id = "mm-ho-no"; h.id = "mm-ho-q";
+      box.setAttribute("aria-labelledby", "mm-ho-q");
+      h.textContent = q; yes.textContent = w[1]; no.textContent = w[2];
+      yes.type = no.type = "button";
+      box.style.cssText = "position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:20px;background:#fff;color:#14171a;font:inherit;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)";
+      h.style.cssText = "margin:0 0 18px;font:inherit;font-size:1.125rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere";
+      var btn = "display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;";
+      yes.style.cssText = btn + "border:0;background:#14171a;color:#fff";
+      no.style.cssText = btn + "margin-top:10px;border:1px solid rgba(20,23,26,.25);background:transparent;color:#14171a";
+      var end = function (v) { try { box.close(); } catch (e) {} box.remove(); done(v); };
+      yes.addEventListener("click", function () { end(true); });
+      no.addEventListener("click", function () { end(false); });
+      box.addEventListener("cancel", function (e) { e.preventDefault(); end(false); });
+      box.appendChild(h); box.appendChild(yes); box.appendChild(no);
+      document.body.appendChild(box);
+      box.showModal();
+    });
+  }
+
   async function redeem(rpc, code) {
+    var own = wentForIt();
     if (!/^[0-9a-f]{48}$/.test(String(code || ""))) return { error: "expired" };
     var r = await rpc("customer_handoff_redeem", { p_code: code });
+    // An expired or used code is an answer with no row; an error (a timeout, a 5xx, no network) is asked once more,
+    // as the code has already left the address and a reload cannot bring it back.
+    if (r.error) r = await rpc("customer_handoff_redeem", { p_code: code });
+    if (r.error) return { error: "network" };
     var row = Array.isArray(r.data) ? r.data[0] : null;
-    if (!row || !row.id || !row.session_token) return { error: r.error && r.error.message === "network" ? "network" : "expired" };
+    if (!row || !row.id || !row.session_token) return { error: "expired" };
+    if (!own && !(await confirmAs(row.name))) return { error: "declined" };
     return { row: row };
   }
 
@@ -2478,12 +2553,31 @@ var MMAccount = (function () {
     return { load: load, save: save, clear: clear };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft };
+  // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
+  // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
+  // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
+  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  function enterNext(box) {
+    if (!box || !box.addEventListener) return;
+    box.addEventListener("keydown", function (e) {
+      var el = e.target;
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
+      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
+      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
+      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
+      var next = shown[shown.indexOf(el) + 1];
+      if (!next) return;
+      e.preventDefault();
+      next.focus();
+    });
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
 })();
 
 ; window.MMAccount = MMAccount;
 (function () {
-  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.3ecc554990.json","hi":"/forms/petromin/t/hi.65963b732e.json","tl":"/forms/petromin/t/tl.807e6fc81e.json","es":"/forms/petromin/t/es.3e5bca5f31.json","ne":"/forms/petromin/t/ne.1cc818ba61.json","fr":"/forms/petromin/t/fr.80f66e0996.json","pt":"/forms/petromin/t/pt.b649002269.json","bn":"/forms/petromin/t/bn.a8ed5851c3.json","ur":"/forms/petromin/t/ur.a2a7475283.json","id":"/forms/petromin/t/id.0f10e18a01.json","ms":"/forms/petromin/t/ms.7cd1ccc69d.json","de":"/forms/petromin/t/de.ecd17d3dce.json","ru":"/forms/petromin/t/ru.b5cbc80f62.json","zh":"/forms/petromin/t/zh.4ad49c49aa.json","ja":"/forms/petromin/t/ja.102c71ed00.json"};
+  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.c510dc46d0.json","hi":"/forms/petromin/t/hi.87403d69d6.json","tl":"/forms/petromin/t/tl.fb5e997f15.json","es":"/forms/petromin/t/es.33eb6127c2.json","ne":"/forms/petromin/t/ne.8ceede22af.json","fr":"/forms/petromin/t/fr.31d4c4fc0c.json","pt":"/forms/petromin/t/pt.57cea5ec61.json","bn":"/forms/petromin/t/bn.6883848316.json","ur":"/forms/petromin/t/ur.487645abcc.json","id":"/forms/petromin/t/id.2213cfda97.json","ms":"/forms/petromin/t/ms.fde2a16af4.json","de":"/forms/petromin/t/de.24262315d4.json","ru":"/forms/petromin/t/ru.9b936c85da.json","zh":"/forms/petromin/t/zh.26b67302db.json","ja":"/forms/petromin/t/ja.5d2e4ec24a.json"};
   site.tBase = files;
   function start(dict) {
     var T_SITE = {}; if (dict) T_SITE[site.lang] = dict;
@@ -2876,6 +2970,8 @@ var MMAccount = (function () {
   function setError(fieldId, on, msg, args) {
     var f = document.getElementById(fieldId);
     f.classList.toggle("invalid", !!on);
+    // A message set here outlives the three seconds of a name box's "letters only" note: its timer no longer clears the box.
+    if (on) f.querySelectorAll("input").forEach(function (i) { if (i._nameHintUntil) { i._nameHintUntil = 0; clearTimeout(i._nameHintTimer); } });
     var err = f.querySelector(".err"); if (!err) return;
     if (!err.hasAttribute("data-t0")) err.setAttribute("data-t0", err.getAttribute("data-t"));
     if (msg || on) {
@@ -2941,7 +3037,15 @@ var MMAccount = (function () {
   }
   function validateStep(n) { return validatePane(paneAt(n)); }
   function validate() { for (var i = 1; i < STEPS; i++) { if (!validateStep(i)) { goStep(i); return false; } } return validateStep(STEPS); }
-  function focusInvalid() { var first = $(".field.invalid input, .field.invalid [role=radio]"); first && first.focus(); }
+  // The first wrong box takes the focus: its text box or choice, else its list (a nationality, a relation, a birth
+  // date), which is brought into view as well.
+  function focusInvalid() {
+    var f = $(".field.invalid"), first = f && f.querySelector("input:not([type=hidden]), [role=radio]"), list = !first && f ? f.querySelector("select") : null;
+    first = first || list || $(".field.invalid input, .field.invalid [role=radio]");
+    if (!first) return;
+    first.focus();
+    if (list) { try { list.scrollIntoView({ block: "center" }); } catch (e) {} }
+  }
 
   /* Loading and success */
   function setLoading(on) { $("#submit").classList.toggle("loading", !!on); $("#submit").disabled = !!on; }
@@ -3018,8 +3122,10 @@ var MMAccount = (function () {
   var RIDER_SHORT = "Write the rider's name in full, not initials";
   // A word with fewer than two letters (its marks count, as Hindi and Bengali vowel signs do). A
   // period ends a word as a space does: "Md. Rahman" is fine, "M. Rahman" is an initial.
+  // A word in Chinese characters, kana or Hangul may be one character: a family name often is.
+  var ONE_CHAR_OK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
   function nameShort(v) {
-    return String(v || "").split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2; });
+    return String(v || "").split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); });
   }
   /* Ride waiver (owner, 2026-10-03): nobody registers or saves an edit without agreeing to it.
      Title and text are the booking app's (micromobilityrentals app.src.html waiverTitle/waiverBody and
@@ -3053,16 +3159,23 @@ var MMAccount = (function () {
   /* The page loads no script from elsewhere (no supabase-js): the calls the form makes are plain POSTs to the database's
      /rest/v1/rpc, answered as supabase-js answered them ({data, error}, a refusal's code and message as PostgREST sends
      them, a network failure as an error, never thrown). */
+  // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
+  // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
+  // booking on the next try: rider_register and petromin_guest_book update it).
+  var RPC_WAIT = 20000;
   function rpcFetch(fn, args) {
-    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) })
+    var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
+    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; };
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
         return res.text().then(function (txt) {
+          clearTimeout(timer);
           var body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
           if (res.ok) return { data: body, error: null, status: res.status };
           var err = body && typeof body === "object" ? body : { message: String(body || res.statusText) };
           return { data: null, error: { message: err.message || res.statusText, code: err.code || String(res.status), details: err.details || null, hint: err.hint || null }, status: res.status };
-        });
-      }, function (e) { return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; });
+        }, lost);
+      }, lost);
   }
   function sbClient() { if (!_sb) _sb = { rpc: rpcFetch }; return _sb; }
   // A call the database does not know yet (its migration not applied): 404, PGRST202.
@@ -3138,14 +3251,29 @@ var MMAccount = (function () {
 
   /* The second step checks what rider_register checks, so Continue says it there and then: a badge of the characters
      the database takes (letters, digits, space . _ / # ’ -, at least one letter or digit), a name of two words, none
-     of them an initial, and a number of 8 to 15 digits with its country code (the database's +E.164 rule). The third
+     of them an initial, and a number of 9 to 15 digits with its country code (9 is the fewest Find my booking, Edit and Cancel can prove a booking with). The third
      checks every companion, the fourth the two boxes. */
   var BADGE_OK = /^[A-Za-z0-9 ._\/#’-]{1,40}$/;
+  // The phone box takes every calling code the account step does (the booking site's list), not the design's 29 alone:
+  // each new code once in COUNTRIES (what a typed + code and a saved number are matched against), each country a row
+  // of the picker, the Gulf first and the rest A to Z as before.
+  (function () {
+    var haveCode = {}, haveRow = {}, rest = COUNTRIES.slice(6);
+    COUNTRIES.forEach(function (x) { haveCode[x[1]] = 1; haveRow[x[0] + x[1]] = 1; });
+    ACCT.COUNTRY_CODES.forEach(function (x) {
+      var code = x[0].slice(1), row = [x[1], code];
+      if (!/^\d{1,4}$/.test(code) || haveRow[x[1] + code]) return;
+      haveRow[x[1] + code] = 1; rest.push(row);
+      if (!haveCode[code]) { haveCode[code] = 1; COUNTRIES.push(row); }
+    });
+    CC_SHOWN = COUNTRIES.slice(0, 6).concat(rest.concat([COUNTRIES[0]]).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; }));
+    var was = cc.value; fillCC(cc); if (was) cc.value = was;
+  })();
   var _phoneValidDesign = phoneValid;
   phoneValid = function () {
     if (!_phoneValidDesign()) return false;
     var all = (cc.value + nationalDigits()).length;
-    return cc.value === "966" || (all >= 8 && all <= 15);
+    return cc.value === "966" || (all >= 9 && all <= 15);
   };
   var _validatePaneDesign = validatePane;
   validatePane = function (p) {
@@ -3227,8 +3355,15 @@ var MMAccount = (function () {
     try {
       var r = await sbClient().rpc("rider_sessions", { p_source: SOURCE });
       if (r.error) throw r.error;
-      if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setSessions(Array.isArray(r.data) ? r.data : []); }
-    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setSessions([]); showBanner("Could not reach the server"); } }
+      if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = false; setNights(Array.isArray(r.data) ? r.data : []); }
+    } catch (err) { if (mine === sessionsAsked) { sessionsLoading = 0; sessionsFailed = true; setNights([]); showBanner("Could not reach the server"); } }
+  }
+  // An edit keeps its booking's night while it is the one picked, though the calendar did not answer or no longer lists
+  // it (collect() then takes the night from the booking): the list alone would unpick it and send the rider to step 1.
+  function setNights(list) {
+    var keep = editing && editing.session && editing.session.id === selectedSession ? selectedSession : null;
+    setSessions(list);
+    if (keep && !selectedSession) selectedSession = keep;
   }
   // The night step asks the calendar again when the last ask got no answer (a weak signal at boot).
   stepHooks.push(function (n) { if (paneAt(n) === "session" && sessionsFailed && !sessionsLoading) loadSessions(); });
@@ -3453,15 +3588,18 @@ var MMAccount = (function () {
   /* What each kind of ticket adds: Dukan's employee and a guest see the bike they asked for; a guest the fare paid at
      the desk and, on a full night, the booking's status (a status word only, never a place in the line). A guest's
      booking made on the old page has no account behind it: it can be cancelled here, not changed. */
+  // A guest waiting for a place has no place to save: no wallet pass and no calendar reminder (as the booking app).
+  function waitlisted(d) { return !!d && kindOfRecord(d) === "guest" && d.status === "waitlist"; }
   function paintBooking(d) {
     var k = kindOfRecord(d), ty = d && (d.type === "Hybrid" || d.type === "Mountain" || d.type === "Road") ? d.type : "";
     $("#tk-type").hidden = k === "emp" || !ty; if (ty) $("#tk-type-value").textContent = t(ty);
     var fare = k === "guest" && priced(d);
     $("#tk-price").hidden = !fare; $("#tk-price-value").innerHTML = fare ? priceHtml(d.price) : "";
-    var wl = k === "guest" && !!d && d.status === "waitlist", h = $("#success .title");
+    var wl = waitlisted(d), h = $("#success .title");
     h.setAttribute("data-t", wl ? "You're on the waitlist" : "You are registered"); render(h);
     $("#result").hidden = wl;
     $("#tk-status").hidden = !wl;
+    $("#calendar").hidden = wl;
     $("#edit").hidden = k === "guest" && !!d && d.account === false;
   }
   // The night's facts on the ticket: when bikes are handed out, where, and the way there (the circuit's map link).
@@ -3686,7 +3824,9 @@ var MMAccount = (function () {
     showSuccess(pick); // the phone's confirmation now (saved as it), the one before it kept
   });
   function startAnother() {
-    if (!current) return;
+    // While Edit is asking the server for the booking, a fresh form is not opened: the answer would fill it with
+    // that booking and make it an edit.
+    if (!current || editAsking) return;
     editing = null; another = true;
     guestForget(); // the next person signs in for themselves
     prefill({}); setSubmitLabels(false);
@@ -3813,13 +3953,15 @@ var MMAccount = (function () {
      are handed out. Neither needs an email or a text. */
   var APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   var walletOff = false;
-  function paintWallet() { $("#wallet").hidden = !APPLE || walletOff || !current; }
+  function paintWallet() { $("#wallet").hidden = !APPLE || walletOff || !current || waitlisted(current); }
   $("#wallet").addEventListener("click", async function () {
-    var btn = this; if (!current || btn.disabled) return;
+    var btn = this; if (!current || btn.disabled || waitlisted(current)) return;
     btn.disabled = true;
     try {
       var res = await fetch("/api/petromin-pass", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bookingNo: current.bookingNo, phone: current.phone, sessionId: current.session && current.session.id, lang: html.lang }) });
-      if (!res.ok) { if (res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "")) { walletOff = true; paintWallet(); } setNote(res.status === 404 ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
+      // No pass route on this host (501, or a 404 that is not the route's own JSON answer) is not a missing booking.
+      var noRoute = res.status === 501 || res.status === 404 && !/json/.test(res.headers.get("content-type") || "");
+      if (!res.ok) { if (noRoute) { walletOff = true; paintWallet(); } setNote(res.status === 404 && !noRoute ? GONE_ASK_DESK : res.status === 429 ? "Too many tries from this network. Try again in a few minutes." : "Could not reach the server"); return; }
       var url = URL.createObjectURL(await res.blob());
       // Opening the .pkpass shows iOS's "Add to Apple Wallet" sheet.
       var a = document.createElement("a"); a.href = url; a.download = "booking-" + current.bookingNo + ".pkpass"; document.body.appendChild(a); a.click(); a.remove();
@@ -3830,7 +3972,7 @@ var MMAccount = (function () {
   function icsText(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1"); }
   function icsTime(iso) { return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
   $("#calendar").addEventListener("click", function () {
-    var d = current, s = d && d.session; if (!s || !s.start) return;
+    var d = current, s = d && d.session; if (!s || !s.start || waitlisted(d)) return;
     var from = collectIso(s) || s.start, to = s.end || new Date(new Date(s.start).getTime() + 2 * 3600000).toISOString();
     var k = kindOfRecord(d), dk = k === "dukan";
     var title = t(FORM_TITLE[k] || FORM_TITLE.emp) + " · " + d.bookingNo;
@@ -4059,6 +4201,8 @@ var MMAccount = (function () {
       if ((d.error === "rider_name_chars" || d.error === "rider_name_short") && companions[ri]) { goStep(stepOf("bike")); openRider(ri, true, { field: "name", msg: (short || d.error === "rider_name_short") ? RIDER_SHORT : NAME_CHARS }); return; }
       if ((d.error === "rider_name" || d.error === "rider_height" || d.error === "rider_type") && companions[ri]) { goStep(stepOf("bike")); openRider(ri, true); return; }
       if (d.error === "duplicate" && !dukan) { goStep(stepOf("details")); setError("f-badge", true, "This badge is already registered for that session"); focusInvalid(); return; }
+      // Dukan's registrations are told apart by the mobile (no badge): the number already has one that night.
+      if (d.error === "duplicate" && dukan) { goStep(stepOf("details")); setError("f-phone", true, "This mobile number is already registered for that session"); focusInvalid(); return; }
       if (FIELD_ERR[d.error] && !(dukan && d.error === "badge")) {
         goStep(stepOf(FIELD_PANE[d.error]) || 1);
         setError("f-" + d.error, true, FIELD_ERR[d.error]);
@@ -4157,7 +4301,9 @@ var MMAccount = (function () {
   function paintAcctNav() { if (paneAt(step) === "account") $("#next").hidden = acPanel !== "details"; }
   stepHooks.push(function (n, was) {
     if (paneAt(n) !== "account") return;
-    if (acct && acPanel !== "details") acShow("details");
+    // An account made here whose details were never read (the read did not answer) is read again, not shown empty.
+    if (acct && !prof) { if (acPanel !== "create") acShow("create"); enterDetails(); }
+    else if (acct && acPanel !== "details") acShow("details");
     else if (!acct && acPanel === "details") acShow("ask");
     paintAcctNav();
   });
@@ -4423,7 +4569,7 @@ var MMAccount = (function () {
   var CCTLD = {}; "ac ad ae af ag ai al am ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw by bz ca cc cd cf cg ch ci ck cl cm cn co cr cu cv cw cx cy cz de dj dk dm do dz ec ee eg eh er es et eu fi fj fk fm fo fr ga gb gd ge gf gg gh gi gl gm gn gp gq gr gs gt gu gw gy hk hm hn hr ht hu id ie im in io iq ir is it je jm jo jp ke kg kh ki km kn kp kr kw ky kz la lb lc li lk lr ls lt lu lv ly ma mc md me mf mg mh mk ml mm mn mo mp mq mr ms mt mu mv mw mx my mz na nc ne nf ng ni nl no np nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st su sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug uk um us uy uz va vc ve vg vi vn vu wf ws ye yt za zm zw".split(" ").forEach(function (x) { CCTLD[x] = 1; });
   var PROVIDERS = ["gmail", "googlemail", "hotmail", "outlook", "icloud", "yahoo", "windowslive", "rocketmail"];
   var COM_ONLY = ["gmail", "googlemail", "icloud", "windowslive", "rocketmail"];
-  var REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud"];
+  var REAL_NEAR = ["mail", "email", "ymail", "gmx", "live", "msn", "me", "mac", "aol", "cloud", "pcloud", "myyahoo", "hostmail", "postmail", "fastmail", "protonmail", "zohomail"];
   var TLD_TYPO = ["con", "cmo", "coml", "comm", "comn", "cpm", "vom", "xom", "cim", "ocm", "cok", "clm", "ccom", "coom"];
   var FAKE_DOMAINS = ["example.com", "example.org", "example.net", "test.com", "domain.com", "mailinator.com", "yopmail.com", "10minutemail.com", "guerrillamail.com", "tempmail.com", "temp-mail.org", "trashmail.com", "sharklasers.com", "getnada.com", "dispostable.com", "maildrop.cc", "throwawaymail.com", "fakeinbox.com"];
   function dist(a, b) {
@@ -4435,33 +4581,35 @@ var MMAccount = (function () {
     }
     return d[a.length][b.length];
   }
-  // What is wrong with an email address: {hard: [message, values], fix: the address meant}, or {}.
+  // What is wrong with an email address: {hard: [message, values], fix: the address meant}, or {}. A domain that only
+  // looks like a big provider's may be a real one: {soft: ..., fix: ...}, asked once and kept if the rider says so.
   function checkEmail(em) {
     var at = em.split("@");
     if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: ["Please use your own email address, not an Apple hidden (relay) address"] };
-    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0])) return { hard: ["Please use your own, permanent email address"] };
-    var fix = null;
+    if (FAKE_DOMAINS.indexOf(dom) >= 0 || ((PROVIDERS.indexOf(root) >= 0 || REAL_NEAR.indexOf(root) >= 0) && /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0]))) return { hard: ["Please use your own, permanent email address"] };
+    var fix = null, guess = false;
     if (PROVIDERS.indexOf(root) >= 0) {
       if (COM_ONLY.indexOf(root) >= 0 && dom !== root + ".com") fix = root + ".com";
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (q) { return dist(root, q) <= (q.length >= 6 ? 2 : 1) || (root.indexOf(q) >= 0 && root.length <= q.length + 4); })[0];
+      if (p) guess = true;
       if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
-    if (fix && fix !== dom) return { hard: ["Did you mean {s}?", { s: at[0] + "@" + fix }], fix: at[0] + "@" + fix };
+    if (fix && fix !== dom) { var ask = ["Did you mean {s}?", { s: at[0] + "@" + fix }]; return guess ? { soft: ask, fix: at[0] + "@" + fix } : { hard: ask, fix: at[0] + "@" + fix }; }
     return {};
   }
-  var emailFix = null;
+  var emailFix = null, emailAsked = null; // emailAsked: the address the guess was shown for; Create account again keeps it
   function paintEmailFix() { var b = $("#ac-email-fix"); b.hidden = !emailFix; if (emailFix) b.textContent = t("Use {s}", { s: emailFix }); }
   langHooks.push(paintEmailFix);
   $("#ac-email-fix").addEventListener("click", function () { if (!emailFix) return; $("#ac-email").value = emailFix; emailFix = null; paintEmailFix(); setError("f-ac-email", false); $("#ac-email").focus(); });
   $("#ac-email").addEventListener("input", function () { emailFix = null; paintEmailFix(); setError("f-ac-email", false); });
 
   /* ── Names: letters, spaces and periods, first and last in full, in one alphabet ── */
-  function titleCase(v) { return acClean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toLocaleUpperCase(); }); }
+  function titleCase(v) { return acClean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toUpperCase(); }); }
   function fullName() { return titleCase(tidyName($("#ac-first").value) + " " + tidyName($("#ac-last").value)); }
   function nameFault(s) {
     if (!s) return "Enter your first and last name";
@@ -4492,8 +4640,10 @@ var MMAccount = (function () {
       var r = await MMAccount.signIn(arpc, $("#ac-ident").value, $("#ac-spwd").value);
       if (r.row) {
         acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false };
-        $("#ac-spwd").value = "";
         await enterDetails();
+        // The account could not be read (the banner says so): not signed in yet, so the button asks again and the
+        // details step never opens without what the account owes.
+        if (acct && !prof) acct = null; else $("#ac-spwd").value = "";
         return;
       }
       track(step, "error", "signin");
@@ -4519,7 +4669,11 @@ var MMAccount = (function () {
     if (!acGender) fail("f-ac-gender");
     var em = acClean($("#ac-email").value).toLowerCase(); emailFix = null;
     if (!em) fail("f-ac-email", "Enter your email address");
-    else { var ce = checkEmail(em); if (ce.hard) { fail("f-ac-email", ce.hard[0], ce.hard[1]); emailFix = ce.fix || null; } }
+    else {
+      var ce = checkEmail(em), ask = ce.hard || (ce.soft && emailAsked !== em ? ce.soft : null);
+      if (ask) { fail("f-ac-email", ask[0], ask[1]); emailFix = ce.fix || null; }
+      if (ce.soft) emailAsked = em;
+    }
     paintEmailFix();
     var phone = toE164(ccDigitsOf($("#ac-cc")), $("#ac-phone").value), mf = mobileFault($("#ac-phone").value, phone);
     if (mf) fail("f-ac-phone", mf[0], mf[1]);
@@ -4556,6 +4710,13 @@ var MMAccount = (function () {
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: v.name, email: v.email, phone: v.phone, made: true };
+      // Another account was signed out on this page before: what its details step held goes now, before this
+      // account's own emergency contact is copied there (enterDetails would wipe the copy otherwise).
+      if (outId) {
+        ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (k) { $("#" + k).value = ""; });
+        var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+        outId = null;
+      }
       $("#ac-pwd").value = ""; $("#ac-pwd2").value = "";
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: ACCT.PRIVACY_VERSION, p_ride_news: $("#ac-news").checked };
@@ -4612,9 +4773,9 @@ var MMAccount = (function () {
   }
   async function enterDetails() {
     var a = await readAccount();
-    if (a.signedOut) { guestSignedOut(); return; }
+    if (a.signedOut) { guestSignedOut(); return false; }
     // A contact that could not be read is not asked again as if the account had none (the answer would replace it).
-    if (a.error || a.emErr) { showBanner(NET); return; }
+    if (a.error || a.emErr) { showBanner(NET); return false; }
     prof = a.prof;
     if (outId && outId !== acct.id) {
       ["ac-company", "ac-xheight", "xem-name", "xem-phone", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; });
@@ -4640,7 +4801,7 @@ var MMAccount = (function () {
     if (a.em && a.em !== "absent" && $("#xem-name").value === "") fillEm("xem", a.em.emergency_name, a.em.emergency_phone, a.em.emergency_relation);
     paintDetails();
     acShow("details");
-    acFocus(blocked ? "#ac-who" : "#ac-company");
+    acFocus(blocked ? "#ac-blocked" : "#ac-company");
   }
   function paintDetails() {
     $("#f-ac-xheight").hidden = !owe.height;
@@ -4725,7 +4886,7 @@ var MMAccount = (function () {
     if (fx.data == null) { guestSignedOut(); return false; }
     var left = Array.isArray(fx.data) ? fx.data.map(String) : [];
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); try { $("#ac-blocked").scrollIntoView({ block: "center" }); } catch (e) {} return false;
+      blocked = true; paintDetails(); try { $("#ac-blocked").scrollIntoView({ block: "center" }); } catch (e) {} acFocus("#ac-blocked"); return false;
     }
     if (left.length) { await enterDetails(); return false; }
     blocked = false; owe = { height: false, em: false, nat: false, birth: false }; paintDetails();
@@ -4747,7 +4908,7 @@ var MMAccount = (function () {
   /* ── What live-submit.js asks of this file ── */
   // Whether the account step is done, as Check and agree needs it: signed in, a company typed, nothing left to finish.
   function guestReady() {
-    if (!acct || blocked || owe.height || owe.em || owe.nat || owe.birth) return false;
+    if (!acct || !prof || blocked || owe.height || owe.em || owe.nat || owe.birth) return false;
     if (!companyOk()) { setError("f-ac-company", true); return false; }
     return true;
   }
@@ -4772,7 +4933,10 @@ var MMAccount = (function () {
     ["ac-cc", "em-cc", "xem-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
     $("#ac-ack").checked = false; $("#ac-news").checked = false; acGender = null;
     acGenders.querySelectorAll(".tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); }); syncRoving(acGenders);
-    $("#ac-temp").hidden = true; emailFix = null; paintEmailFix();
+    $("#ac-temp").hidden = true; emailFix = null; emailAsked = null; paintEmailFix();
+    // The last person's messages go with their answers (an "already exists" or a sign-in refusal stays until its own button is pressed).
+    ["f-ac-ident", "f-ac-spwd", "f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack",
+      "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
     acShow("ask"); paintDetails();
   }
   // The account in memory belongs to the ticket on screen: a ticket of another kind, or one booked with another mobile
@@ -4840,7 +5004,8 @@ var MMAccount = (function () {
       // The account owes an answer (the nationality from its second booking on): asked on the account step, then back here.
       // An edit of a waiting booking onto a night with only a waitlist place left: the server keeps the booking where it was.
       if (d.error === "full") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, NIGHT_FULL); loadSessions(); focusInvalid(); return; }
-      if (d.error === "fix") { await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); showBanner("Your account still needs a few details before it can book."); } return; }
+      // (the account read again and failing leaves "Could not reach the server", not a panel that asks for nothing)
+      if (d.error === "fix") { var read = await enterDetails(); if (acct) { returnTo = STEPS; goStep(stepOf("account")); if (read === false) showBanner(NET); else showBanner("Your account still needs a few details before it can book."); } return; }
       failBanner("We could not save this. Please try again."); return;
     }
     failures = 0; $("#banner-help").hidden = true;
@@ -4860,8 +5025,9 @@ var MMAccount = (function () {
 })();
 
   }
+  function stale(f) { try { var k = "mm-form-words"; if (sessionStorage.getItem(k) === f) return false; sessionStorage.setItem(k, f); location.reload(); return true; } catch (e) { return false; } }
   if (!files[site.lang] || !window.fetch) start(null);
-  else fetch(files[site.lang]).then(function (r) { return r.ok ? r.json() : null; }).then(start, function () { start(null); });
+  else fetch(files[site.lang]).then(function (r) { if (r.status === 404 && stale(files[site.lang])) return; return (r.ok ? r.json() : Promise.resolve(null)).then(start, function () { start(null); }); }, function () { start(null); });
 })();
 
 ;

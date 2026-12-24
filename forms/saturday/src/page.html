@@ -34,6 +34,7 @@
    Soft corners, as the rider app has had since 2026-11-07 (the square-button rule is gone). */
 :root {
   --bg: #FBF9F4; --wash: #EEF5EF; --surface: #FFFFFF; --ink: #1A1919; --mute: #57605A; --line: #E1E5DE;
+  --edge: #949494; /* a text box's own edge: 3:1 on white (--line, 1.3:1, stays for dividers) */
   --brand: #077A4B; --brand-2: #0FA968; --on-brand: #FFFFFF; --accent: #077A4B; --ok: #077A4B; --warn: #8A5A00; --err: #B3261E;
   --amber-bg: #FFF1DD;
   --r-ctl: 12px; --r-card: 18px; --r-pill: 999px;
@@ -78,13 +79,14 @@ svg { flex: none; }
 .mm { display: block; color: var(--ink); min-width: 0; line-height: 0; text-decoration: none; }
 .mm svg { display: block; height: 34px; width: auto; max-width: 100%; }
 .lang {
-  flex: none; min-height: 36px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent;
+  flex: none; min-height: 40px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent;
   color: var(--accent); font-family: var(--f-ar); font-weight: 600; font-size: 13px;
 }
 /* The page on its own: the website's sixteen languages, each named in its own words, in the pill the English/Arabic
    button was (the user, 2026-11-09). The page of the website leaves this to the site's own menu. */
 .lang-pick { position: relative; flex: none; display: inline-flex; align-items: center; }
-select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; padding-inline: 12px 28px; cursor: pointer; }
+/* 16 px, or an iPhone zooms in on a tap */
+select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; min-height: 42px; font-size: 16px; padding-inline: 12px 28px; cursor: pointer; }
 .lang:hover { border-color: var(--accent); }
 .lang-chev { position: absolute; inset-inline-end: 10px; width: 12px; height: 12px; fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 @media (max-width: 359px) {
@@ -122,7 +124,8 @@ select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; 
 /* IMC's code (saturday_rides.code_theme imc; the user, 2026-12-22): IMC's blue (#0E5592, from IMC's logo, as the booking
    app's IMC tag) in place of MicroMobility's green, on the light page, and MicroMobility × IMC's logo over it. */
 .main.th-imc {
-  --wash: #EAF1F8; --line: #DCE3EA; --brand: #0E5592; --brand-2: #2F7FC4; --on-brand: #FFFFFF; --accent: #0E5592; --ok: #0E5592;
+  --wash: #EAF1F8; --line: #DCE3EA; --brand: #0E5592; --brand-2: #2F7FC4; --on-brand: #FFFFFF; --accent: #0E5592; --ok: #0E5592; --warn: #8A5A00; --err: #B3261E;
+  --amber-bg: #FFF1DD; /* the light page's own, or a dark-mode phone kept its pale ones on white */
   color-scheme: light; --bg: #FBF9F4; --surface: #FFFFFF; --ink: #1A1919; --mute: #57605A;
   background: var(--bg); color: var(--ink); padding-bottom: 24px;
 }
@@ -137,7 +140,7 @@ select.lang { appearance: none; -webkit-appearance: none; font-family: inherit; 
   margin: 8px 16px; padding: 10px 14px; border: 1px solid var(--err); border-radius: var(--r-ctl); color: var(--err); background: var(--surface); font-weight: 600; font-size: 14px;
 }
 .banner-text { flex: 1; }
-.banner-close { flex: none; min-height: 34px; padding: 0 12px; border: 1px solid currentColor; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: 13px; font-weight: 700; }
+.banner-close { flex: none; min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: 13px; font-weight: 700; }
 
 /* The landing */
 .hero { position: relative; padding: 18px 16px 22px; background: linear-gradient(180deg, var(--bg), var(--wash)); overflow: hidden; display: grid; gap: 10px; }
@@ -157,6 +160,10 @@ html[lang="ur"] .title { line-height: 1.4; } /* Urdu's taller letters need the r
 .fact dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .d-link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .d-link.plain { font-weight: 600; color: var(--ink); text-decoration: none; }
+/* A text link is 40 px tall to the finger and one line tall to the eye: the padding is taken back by the margin, so the
+   words around it stay where they were; the links that stand alone (Forgot password?, the footer's) are 40 px themselves. */
+.d-link { display: inline-block; padding-block: 10px; margin-block: -10px; }
+#si-other, .d-foot .d-link { display: inline-flex; align-items: center; min-height: 40px; padding-block: 0; margin-block: 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   display: inline-flex; align-items: center; gap: 7px; max-width: 100%; padding: 6px 10px;
@@ -215,11 +222,16 @@ html[dir="rtl"] .opt.choice::after { transform: rotate(-45deg); }
 .field { display: grid; gap: 6px; min-width: 0; }
 label, .label { font-size: 13px; font-weight: 600; color: var(--mute); }
 input, .sel-wrap select {
-  width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctl);
+  width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--edge); border-radius: var(--r-ctl);
   background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 500;
 }
+/* One password box with an eye that shows or hides it (as the Community form and the website's sign-up). */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-inline-end: 50px; }
+.pw-eye { position: absolute; top: 1px; inset-inline-end: 1px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--mute); display: grid; place-items: center; cursor: pointer; }
+.pw-eye:hover { color: var(--accent); }
 input::placeholder { color: var(--mute); opacity: .7; font-weight: 400; }
-input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 2px var(--wash); }
+input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent); }
 .hint { margin: 0; font-size: 12.5px; color: var(--mute); }
 .err { display: none; margin: 0; font-size: 13px; font-weight: 600; color: var(--err); }
 .field.invalid .err { display: block; }
@@ -232,8 +244,8 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 @media (max-width: 359px) { .name-row { grid-template-columns: 1fr; } }
 .phone-row { display: flex; gap: 6px; }
 .phone-row input { flex: 1; min-width: 0; }
-.cc-wrap { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 10px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font-weight: 700; }
-.cc-wrap:focus-within { border-color: var(--brand); }
+.cc-wrap { position: relative; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 10px; border: 1px solid var(--edge); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); font-weight: 700; }
+.cc-wrap:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent); }
 .cc-face { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; pointer-events: none; }
 .cc-wrap .cc { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .sel-wrap { position: relative; display: block; min-width: 0; }
@@ -243,7 +255,7 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.fix { justify-self: start; min-height: 38px; padding: 0 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; }
+.fix { justify-self: start; min-height: 40px; padding: 0 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; }
 
 /* Choices: tiles (two across), the group and ride options and the bike pills. */
 .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -274,9 +286,9 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
 .consent { gap: 4px; }
 .tick { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; user-select: none; font-size: 14px; font-weight: 600; color: var(--mute); }
 .tick-box { flex: none; width: 20px; height: 20px; margin-top: 1px; border: 2px solid var(--mute); border-radius: 6px; background: var(--surface); display: grid; place-items: center; }
-.tick[aria-checked="true"] { color: var(--ink); }
-.tick[aria-checked="true"] .tick-box { background: var(--brand); border-color: var(--brand); }
-.tick[aria-checked="true"] .tick-box::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border-right: 2.5px solid var(--on-brand); border-bottom: 2.5px solid var(--on-brand); transform: rotate(45deg); }
+.tick:has(.tick-box[aria-checked="true"]) { color: var(--ink); }
+.tick-box[aria-checked="true"] { background: var(--brand); border-color: var(--brand); }
+.tick-box[aria-checked="true"]::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border-right: 2.5px solid var(--on-brand); border-bottom: 2.5px solid var(--on-brand); transform: rotate(45deg); }
 .field.invalid .tick-box { border-color: var(--err); }
 
 /* The emergency contact */
@@ -284,7 +296,7 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
 .em-h { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 4px; font-size: 14px; font-weight: 700; color: var(--ink); }
 .em-opt { color: var(--mute); font-weight: 500; }
 .em2 { display: grid; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.em-add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1px dashed var(--mute); border-radius: var(--r-pill); background: transparent; font-size: 13.5px; font-weight: 600; }
+.em-add { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 1px dashed var(--mute); border-radius: var(--r-pill); background: transparent; font-size: 13.5px; font-weight: 600; }
 .ok-note { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--ok); border-radius: var(--r-ctl); background: var(--surface); }
 .ok-note:focus { outline: none; }
 .ok-mark { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ok); color: var(--surface); display: grid; place-items: center; }
@@ -319,7 +331,7 @@ html[dir="rtl"] .d-hub-go svg { transform: scaleX(-1); }
 /* Footer */
 .d-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; width: 100%; max-width: 1120px; margin: 18px auto 0; padding: 14px 16px 26px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--mute); }
 .d-foot a { color: var(--ink); font-weight: 600; text-decoration: none; }
-.foot-links { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.foot-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
 
 /* The pop-ups, always centred (the owner's rule). */
 .modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 18, 21, .55); }
@@ -641,8 +653,8 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
         <form id="p-create" class="panel" novalidate autocomplete="on" hidden>
           <div id="f-name" class="field">
             <div class="name-row">
-              <span class="name-part"><label for="first" data-site="firstName">First Name</label><input id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
-              <span class="name-part"><label for="last" data-site="lastName">Last Name</label><input id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
+              <span class="name-part"><label for="first" data-site="firstName">First Name</label><input id="first" enterkeyhint="next" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
+              <span class="name-part"><label for="last" data-site="lastName">Last Name</label><input id="last" enterkeyhint="next" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -657,7 +669,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
           </div>
           <div id="f-email" class="field">
             <label for="email" data-t="Email address">Email address</label>
-            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
+            <input id="email" enterkeyhint="next" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
             <button type="button" id="email-fix" class="fix" hidden></button>
@@ -670,35 +682,30 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
                 <select id="cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
               </label>
-              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
+              <input id="phone" enterkeyhint="next" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
           <div id="f-pwd" class="field">
             <label for="pwd" data-site="authPassword">Password</label>
-            <input id="pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr">
+            <div class="pw-wrap" dir="ltr"><input id="pwd" enterkeyhint="next" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="pwd"></button></div>
             <p class="hint" data-site="fixPwHint">At least 8 characters, with an uppercase letter and a number.</p>
-            <p class="err" aria-live="polite"></p>
-          </div>
-          <div id="f-pwd2" class="field">
-            <label for="pwd2" data-site="authConfirmPassword">Confirm Password</label>
-            <input id="pwd2" name="password2" type="password" autocomplete="new-password" maxlength="72" dir="ltr">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-height" class="field">
             <label for="height" data-t="Height in cm">Height in cm</label>
-            <input id="height" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
+            <input id="height" enterkeyhint="next" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
           <div id="em-slot"></div>
           <div id="f-ack" class="field consent">
-            <div id="ack" class="tick" role="checkbox" aria-checked="false" aria-required="true" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" id="ack-lbl"></span></div>
+            <div id="ack" class="tick"><span class="tick-box" role="checkbox" aria-checked="false" aria-required="true" aria-labelledby="ack-lbl" tabindex="0"></span><span class="tick-lbl" id="ack-lbl"></span></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-news" class="field consent">
-            <div id="news" class="tick" role="checkbox" aria-checked="false" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-site="rideNewsOpt">Send me ride news and announcements by WhatsApp and email. I can stop at any time.</span></div>
+            <div id="news" class="tick"><span class="tick-box" role="checkbox" aria-checked="false" aria-labelledby="news-lbl" tabindex="0"></span><span class="tick-lbl" id="news-lbl" data-site="rideNewsOpt">Send me ride news and announcements by WhatsApp and email. I can stop at any time.</span></div>
           </div>
           <button id="create" class="d-btn" type="submit">
             <span class="spinner" aria-hidden="true"></span>
@@ -711,12 +718,12 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
         <form id="p-signin" class="panel" novalidate autocomplete="on" hidden>
           <div id="f-ident" class="field">
             <label for="ident" data-site="authIdentifier">Email or phone</label>
-            <input id="ident" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254">
+            <input id="ident" enterkeyhint="next" name="username" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-spwd" class="field">
             <label for="spwd" data-site="authPassword">Password</label>
-            <input id="spwd" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr">
+            <div class="pw-wrap" dir="ltr"><input id="spwd" enterkeyhint="go" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="spwd"></button></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="si-temp" class="notice" hidden>
@@ -826,13 +833,12 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
             <button type="button" class="pill" role="radio" aria-checked="false" data-v="Any" data-t="No">No</button>
           </div>
           <p id="own-note" class="hint" role="status" hidden data-t="Come early to get the bike of your preference.">Come early to get the bike of your preference.</p>
-          <p class="hint" data-t="A helmet comes with every bike.">A helmet comes with every bike.</p>
+          <p id="helmet-note" class="hint" hidden data-t="A helmet comes with every bike.">A helmet comes with every bike.</p>
           <p class="err" aria-live="polite"></p>
         </div>
         <!-- A ride that asks each rider's T-shirt size (sessions.ask_shirt, 2026-12-18): required, shown on that ride alone. -->
         <div id="f-shirt" class="field" hidden>
           <span class="label" id="shirt-label" data-t="T-shirt size">T-shirt size</span>
-          <p class="hint" data-t="This ride asks every rider for their T-shirt size.">This ride asks every rider for their T-shirt size.</p>
           <div id="shirts" class="pills sizes" role="radiogroup" aria-labelledby="shirt-label">
             <button type="button" class="pill" role="radio" aria-checked="false" data-v="XS">XS</button>
             <button type="button" class="pill" role="radio" aria-checked="false" data-v="S">S</button>
@@ -846,7 +852,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
         <dl id="review" class="review" aria-label="Your booking" data-t-aria="Your booking"></dl>
         <p class="small start" data-t="The team chooses the riders for every Saturday ride. Your place is confirmed in My Bookings once the list is published.">The team chooses the riders for every Saturday ride. Your place is confirmed in My Bookings once the list is published.</p>
         <div id="f-waiver" class="field consent">
-          <div id="waiver" class="tick" role="checkbox" aria-checked="false" aria-required="true" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" id="waiver-lbl"></span></div>
+          <div id="waiver" class="tick"><span class="tick-box" role="checkbox" aria-checked="false" aria-required="true" aria-labelledby="waiver-lbl" tabindex="0"></span><span class="tick-lbl" id="waiver-lbl"></span></div>
           <p class="err" aria-live="polite"></p>
         </div>
         <button id="book" class="d-btn" type="submit">
@@ -1238,7 +1244,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Demasiados intentos fallidos. Espera unos 15 minutos e inténtalo de nuevo, o restablece tu contraseña.",
   "errInvalidCredentials": "Credenciales incorrectas. Inténtalo de nuevo.",
   "waiverTitle": "Exención de responsabilidad",
-  "waiverBody": "No puedes reservar ninguna salida ni actividad con MicroMobility hasta haber leído y aceptado esta exención. Montar en bicicleta es una actividad física que conlleva riesgos. Participo enteramente bajo mi propio riesgo y soy el único responsable de mí mismo, de mi seguridad y de mis pertenencias personales. También soy responsable de cualquier daño que cause a otras personas o a sus bienes. En la máxima medida permitida por la ley, MicroMobility, su personal y sus socios no son responsables de nada de lo que me ocurra a mí o a mis pertenencias, incluidas lesiones, fracturas, enfermedades, pérdidas, robos o daños, sea cual sea su causa, durante la actividad o en relación con ella. Me comprometo a usar casco y a seguir las instrucciones del equipo y el recorrido, y soy responsable de cualquier daño a la bicicleta alquilada causado por un mal uso. La bicicleta se devuelve en el estado en que se recibió. Cuando reservo para otras personas, acepto esta exención en nombre de cada una de ellas además del mío y confirmo que estoy autorizado para hacerlo. Soy el padre, la madre o el tutor legal de cada menor de mi reserva, o tengo el permiso de su tutor para traerlo, y lo supervisaré en todo momento."
+  "waiverBody": "No puedes reservar ninguna salida ni actividad con MicroMobility hasta haber leído y aceptado esta exención. Montar en bicicleta es una actividad física que conlleva riesgos. Participo enteramente bajo mi propio riesgo y soy el único responsable de mí mismo, de mi seguridad y de mis pertenencias personales. También soy responsable de cualquier daño que cause a otras personas o a sus bienes. En la máxima medida permitida por la ley, MicroMobility, su personal y sus socios no son responsables de nada de lo que me ocurra a mí o a mis pertenencias, incluidas lesiones, fracturas, enfermedades, pérdidas, robos o daños, sea cual sea su causa, durante la actividad o en relación con ella. Me comprometo a usar casco y a seguir las instrucciones del equipo y el recorrido, y soy responsable de cualquier daño a la bicicleta alquilada causado por un mal uso. La bicicleta se devuelve en el estado en que se recibió. Cuando reservo para otras personas, acepto esta exención en nombre de cada una de ellas además del mío y confirmo que estoy autorizado para hacerlo. Soy el padre, la madre o el tutor legal de cada menor de mi reserva, o tengo el permiso de su tutor para traerlo, y lo supervisaré en todo momento.",
+  "errPasswordCommon": "Esta contraseña es demasiado fácil de adivinar. Elige otra.",
+  "errPasswordOld": "Usa al menos 8 caracteres, con una mayúscula y un número.",
+  "errLoginPhoneCc": "Ninguna cuenta tiene ese número como número saudí. Si tu número es de otro país, escríbelo con el código del país, por ejemplo +20 1012345678.",
+  "errEmName": "Escribe el nombre de tu contacto.",
+  "errEmPhone": "Escribe el móvil de tu contacto.",
+  "errEmRelation": "Elige tu relación con esa persona.",
+  "errEmSelf": "El número de tu contacto no puede ser el tuyo.",
+  "errEmSame": "Los dos contactos de emergencia no pueden tener el mismo número.",
+  "errNameChars": "El nombre solo puede contener letras, espacios y puntos.",
+  "errNameShort": "Escribe cada nombre completo: cada nombre necesita al menos dos letras."
  },
  "fr": {
   "privacyAckOpt": "J’ai lu l’{0}.",
@@ -1311,7 +1327,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Trop de tentatives échouées. Attendez environ 15 minutes et réessayez, ou réinitialisez votre mot de passe.",
   "errInvalidCredentials": "Identifiants incorrects. Veuillez réessayer.",
   "waiverTitle": "Décharge de responsabilité",
-  "waiverBody": "Vous ne pouvez réserver aucune sortie ni activité auprès de MicroMobility avant d’avoir lu et accepté cette décharge. Le vélo est une activité physique qui comporte des risques. J’y participe entièrement à mes propres risques et je suis seul responsable de moi-même, de ma sécurité et de mes effets personnels. Je suis également responsable de tout dommage que je cause à autrui ou à ses biens. Dans toute la mesure permise par la loi, MicroMobility, son personnel et ses partenaires ne sont responsables de rien de ce qui peut m’arriver ou arriver à mes effets, y compris toute blessure, fracture, maladie, perte, vol ou dommage, quelle qu’en soit la cause, pendant l’activité ou en lien avec elle. Je m’engage à porter un casque et à suivre les consignes de l’équipe et le parcours, et je suis responsable de tout dommage causé au vélo loué par une mauvaise utilisation. Le vélo est rendu dans l’état où il a été reçu. Lorsque je réserve pour d’autres personnes, j’accepte cette décharge au nom de chacune d’elles ainsi qu’en mon nom propre, et je confirme être habilité à le faire. Je suis le parent ou le tuteur légal de chaque enfant de ma réservation, ou j’ai l’autorisation de son tuteur pour l’amener, et je le surveillerai en permanence."
+  "waiverBody": "Vous ne pouvez réserver aucune sortie ni activité auprès de MicroMobility avant d’avoir lu et accepté cette décharge. Le vélo est une activité physique qui comporte des risques. J’y participe entièrement à mes propres risques et je suis seul responsable de moi-même, de ma sécurité et de mes effets personnels. Je suis également responsable de tout dommage que je cause à autrui ou à ses biens. Dans toute la mesure permise par la loi, MicroMobility, son personnel et ses partenaires ne sont responsables de rien de ce qui peut m’arriver ou arriver à mes effets, y compris toute blessure, fracture, maladie, perte, vol ou dommage, quelle qu’en soit la cause, pendant l’activité ou en lien avec elle. Je m’engage à porter un casque et à suivre les consignes de l’équipe et le parcours, et je suis responsable de tout dommage causé au vélo loué par une mauvaise utilisation. Le vélo est rendu dans l’état où il a été reçu. Lorsque je réserve pour d’autres personnes, j’accepte cette décharge au nom de chacune d’elles ainsi qu’en mon nom propre, et je confirme être habilité à le faire. Je suis le parent ou le tuteur légal de chaque enfant de ma réservation, ou j’ai l’autorisation de son tuteur pour l’amener, et je le surveillerai en permanence.",
+  "errPasswordCommon": "Ce mot de passe est trop facile à deviner. Choisissez-en un autre.",
+  "errPasswordOld": "Utilisez au moins 8 caractères, dont une majuscule et un chiffre.",
+  "errLoginPhoneCc": "Aucun compte n’a ce numéro comme numéro saoudien. Si votre numéro vient d’un autre pays, saisissez-le avec l’indicatif du pays, par exemple +20 1012345678.",
+  "errEmName": "Indiquez le nom de votre contact.",
+  "errEmPhone": "Indiquez le numéro de mobile de votre contact.",
+  "errEmRelation": "Indiquez votre lien avec cette personne.",
+  "errEmSelf": "Le numéro de votre contact ne peut pas être le vôtre.",
+  "errEmSame": "Les deux contacts d’urgence ne peuvent pas avoir le même numéro.",
+  "errNameChars": "Le nom ne peut contenir que des lettres, des espaces et des points.",
+  "errNameShort": "Écrivez chaque nom en entier : chaque nom doit compter au moins deux lettres."
  },
  "pt": {
   "privacyAckOpt": "Li o {0}.",
@@ -1384,7 +1410,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Muitas tentativas falhas. Aguarde cerca de 15 minutos e tente novamente, ou redefina sua senha.",
   "errInvalidCredentials": "Credenciais incorretas. Tente novamente.",
   "waiverTitle": "Termo de responsabilidade",
-  "waiverBody": "Você não pode reservar nenhum passeio ou atividade com a MicroMobility antes de ler e aceitar este termo de responsabilidade. Andar de bicicleta é uma atividade física que envolve riscos. Participo inteiramente por minha conta e risco e sou o único responsável por mim, pela minha segurança e pelos meus pertences pessoais. Também sou responsável por qualquer dano que eu cause a outras pessoas ou aos seus bens. Na máxima extensão permitida por lei, a MicroMobility, sua equipe e seus parceiros não são responsáveis por nada que aconteça comigo ou com os meus pertences, incluindo qualquer lesão, fratura, doença, perda, furto ou dano, seja qual for a causa, durante a atividade ou em relação a ela. Comprometo-me a usar capacete e a seguir as instruções da equipe e o percurso, e sou responsável por qualquer dano à bicicleta alugada causado por mau uso. A bicicleta é devolvida no estado em que foi recebida. Quando reservo para outras pessoas, aceito este termo em nome de cada uma delas, além do meu, e confirmo que tenho autorização para fazê-lo. Sou pai, mãe ou responsável legal de cada criança da minha reserva, ou tenho a permissão do responsável para trazê-la, e vou supervisioná-la o tempo todo."
+  "waiverBody": "Você não pode reservar nenhum passeio ou atividade com a MicroMobility antes de ler e aceitar este termo de responsabilidade. Andar de bicicleta é uma atividade física que envolve riscos. Participo inteiramente por minha conta e risco e sou o único responsável por mim, pela minha segurança e pelos meus pertences pessoais. Também sou responsável por qualquer dano que eu cause a outras pessoas ou aos seus bens. Na máxima extensão permitida por lei, a MicroMobility, sua equipe e seus parceiros não são responsáveis por nada que aconteça comigo ou com os meus pertences, incluindo qualquer lesão, fratura, doença, perda, furto ou dano, seja qual for a causa, durante a atividade ou em relação a ela. Comprometo-me a usar capacete e a seguir as instruções da equipe e o percurso, e sou responsável por qualquer dano à bicicleta alugada causado por mau uso. A bicicleta é devolvida no estado em que foi recebida. Quando reservo para outras pessoas, aceito este termo em nome de cada uma delas, além do meu, e confirmo que tenho autorização para fazê-lo. Sou pai, mãe ou responsável legal de cada criança da minha reserva, ou tenho a permissão do responsável para trazê-la, e vou supervisioná-la o tempo todo.",
+  "errPasswordCommon": "Esta senha é fácil demais de adivinhar. Escolha outra.",
+  "errPasswordOld": "Use pelo menos 8 caracteres, com uma letra maiúscula e um número.",
+  "errLoginPhoneCc": "Nenhuma conta tem esse número como número saudita. Se o seu número for de outro país, escreva-o com o código do país, por exemplo +20 1012345678.",
+  "errEmName": "Informe o nome do seu contato.",
+  "errEmPhone": "Informe o celular do seu contato.",
+  "errEmRelation": "Escolha a sua relação com essa pessoa.",
+  "errEmSelf": "O número do contato não pode ser o seu.",
+  "errEmSame": "Os dois contatos de emergência não podem ter o mesmo número.",
+  "errNameChars": "O nome só pode conter letras, espaços e pontos.",
+  "errNameShort": "Escreva cada nome por completo: cada nome precisa ter pelo menos duas letras."
  },
  "tl": {
   "privacyAckOpt": "Nabasa ko ang {0}.",
@@ -1457,7 +1493,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "Masyadong maraming bigong pagsubok. Maghintay ng mga 15 minuto at subukan ulit, o i-reset ang iyong password.",
   "errInvalidCredentials": "Maling credentials. Subukan ulit.",
   "waiverTitle": "Ride waiver",
-  "waiverBody": "Hindi ka makakapag-book ng anumang ride o aktibidad sa MicroMobility hangga’t hindi mo nababasa at sinasang-ayunan ang waiver na ito. Ang pagbibisikleta ay pisikal na aktibidad na may kaakibat na panganib. Lumalahok ako nang buo sa sarili kong panganib, at ako lamang ang may pananagutan sa aking sarili, sa aking kaligtasan at sa aking mga personal na gamit. Ako rin ang mananagot sa anumang pinsalang maidudulot ko sa ibang tao o sa kanilang ari-arian. Hanggang sa pinakamalawak na pinapahintulutan ng batas, walang pananagutan ang MicroMobility, ang mga kawani nito at ang mga katuwang nito sa anumang mangyari sa akin o sa aking mga gamit, kabilang ang anumang pinsala sa katawan, bali, sakit, pagkawala, pagnanakaw o pagkasira, anuman ang sanhi, habang nasa aktibidad o may kaugnayan dito. Sumasang-ayon akong magsuot ng helmet at sumunod sa mga tagubilin ng team at sa ruta, at ako ang mananagot sa anumang pinsala sa inuupahang bisikleta dahil sa maling paggamit. Ibinabalik ang bisikleta sa kondisyong natanggap ito. Kapag nagbu-book ako para sa ibang tao, tinatanggap ko ang waiver na ito para sa bawat isa sa kanila at para sa aking sarili, at kinukumpirma kong may karapatan akong gawin ito. Ako ang magulang o legal na tagapag-alaga ng bawat bata sa aking booking, o may pahintulot ako ng kanilang tagapag-alaga na isama sila, at babantayan ko sila sa lahat ng oras."
+  "waiverBody": "Hindi ka makakapag-book ng anumang ride o aktibidad sa MicroMobility hangga’t hindi mo nababasa at sinasang-ayunan ang waiver na ito. Ang pagbibisikleta ay pisikal na aktibidad na may kaakibat na panganib. Lumalahok ako nang buo sa sarili kong panganib, at ako lamang ang may pananagutan sa aking sarili, sa aking kaligtasan at sa aking mga personal na gamit. Ako rin ang mananagot sa anumang pinsalang maidudulot ko sa ibang tao o sa kanilang ari-arian. Hanggang sa pinakamalawak na pinapahintulutan ng batas, walang pananagutan ang MicroMobility, ang mga kawani nito at ang mga katuwang nito sa anumang mangyari sa akin o sa aking mga gamit, kabilang ang anumang pinsala sa katawan, bali, sakit, pagkawala, pagnanakaw o pagkasira, anuman ang sanhi, habang nasa aktibidad o may kaugnayan dito. Sumasang-ayon akong magsuot ng helmet at sumunod sa mga tagubilin ng team at sa ruta, at ako ang mananagot sa anumang pinsala sa inuupahang bisikleta dahil sa maling paggamit. Ibinabalik ang bisikleta sa kondisyong natanggap ito. Kapag nagbu-book ako para sa ibang tao, tinatanggap ko ang waiver na ito para sa bawat isa sa kanila at para sa aking sarili, at kinukumpirma kong may karapatan akong gawin ito. Ako ang magulang o legal na tagapag-alaga ng bawat bata sa aking booking, o may pahintulot ako ng kanilang tagapag-alaga na isama sila, at babantayan ko sila sa lahat ng oras.",
+  "errPasswordCommon": "Masyadong madaling hulaan ang password na ito. Pumili ng iba.",
+  "errPasswordOld": "Gumamit ng hindi bababa sa 8 character, may isang malaking titik at isang numero.",
+  "errLoginPhoneCc": "Walang account na may ganyang numero bilang numerong Saudi. Kung mula sa ibang bansa ang numero mo, i-type ito kasama ang country code, gaya ng +20 1012345678.",
+  "errEmName": "Ilagay ang pangalan ng contact mo.",
+  "errEmPhone": "Ilagay ang mobile number ng contact mo.",
+  "errEmRelation": "Piliin ang kaugnayan niya sa iyo.",
+  "errEmSelf": "Hindi puwedeng sarili mong numero ang numero ng contact.",
+  "errEmSame": "Hindi puwedeng iisa ang numero ng dalawang emergency contact.",
+  "errNameChars": "Mga titik, espasyo at tuldok lamang ang puwede sa pangalan.",
+  "errNameShort": "Isulat nang buo ang bawat pangalan: kailangang may hindi bababa sa dalawang titik ang bawat pangalan."
  },
  "ru": {
   "privacyAckOpt": "Я прочитал(а) {0}.",
@@ -1614,7 +1660,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "بہت زیادہ ناکام کوششیں۔ تقریباً 15 منٹ انتظار کر کے دوبارہ کوشش کریں، یا اپنا پاس ورڈ ری سیٹ کریں۔",
   "errInvalidCredentials": "غلط معلومات۔ دوبارہ کوشش کریں۔",
   "waiverTitle": "رائیڈ ویور",
-  "waiverBody": "اس اقرار نامے کو پڑھ کر اس سے اتفاق کیے بغیر آپ MicroMobility کے ساتھ کوئی رائیڈ یا سرگرمی بک نہیں کر سکتے۔ سائیکل چلانا ایک جسمانی سرگرمی ہے جس میں خطرات ہوتے ہیں۔ میں مکمل طور پر اپنی ذمہ داری پر حصہ لیتا/لیتی ہوں، اور اپنی ذات، اپنی حفاظت اور اپنے ذاتی سامان کا ذمہ دار صرف میں ہوں۔ دوسروں کو یا ان کی املاک کو میری طرف سے پہنچنے والے کسی بھی نقصان کا ذمہ دار بھی میں ہوں۔ قانون کی اجازت کی آخری حد تک، MicroMobility، اس کا عملہ اور اس کے شراکت دار مجھے یا میرے سامان کو پیش آنے والی کسی بھی چیز کے ذمہ دار نہیں، بشمول کوئی بھی چوٹ، ہڈی ٹوٹنا، بیماری، گمشدگی، چوری یا نقصان، خواہ اس کی وجہ کچھ بھی ہو، سرگرمی کے دوران یا اس کے سلسلے میں۔ میں ہیلمٹ پہننے اور ٹیم کی ہدایات اور راستے پر عمل کرنے کا عہد کرتا/کرتی ہوں، اور غلط استعمال سے کرائے کی سائیکل کو پہنچنے والے کسی بھی نقصان کا ذمہ دار ہوں۔ سائیکل اسی حالت میں واپس کی جاتی ہے جس حالت میں وصول کی گئی تھی۔ جب میں دوسروں کے لیے بکنگ کرتا/کرتی ہوں تو میں اپنے ساتھ ساتھ ان میں سے ہر ایک کی طرف سے یہ اقرار نامہ قبول کرتا/کرتی ہوں اور تصدیق کرتا/کرتی ہوں کہ مجھے ایسا کرنے کا حق حاصل ہے۔ میں اپنی بکنگ کے ہر بچے کا والد/والدہ یا قانونی سرپرست ہوں، یا اسے لانے کے لیے اس کے سرپرست کی اجازت رکھتا/رکھتی ہوں، اور ہر وقت اس کی نگرانی کروں گا/گی۔"
+  "waiverBody": "اس اقرار نامے کو پڑھ کر اس سے اتفاق کیے بغیر آپ MicroMobility کے ساتھ کوئی رائیڈ یا سرگرمی بک نہیں کر سکتے۔ سائیکل چلانا ایک جسمانی سرگرمی ہے جس میں خطرات ہوتے ہیں۔ میں مکمل طور پر اپنی ذمہ داری پر حصہ لیتا/لیتی ہوں، اور اپنی ذات، اپنی حفاظت اور اپنے ذاتی سامان کا ذمہ دار صرف میں ہوں۔ دوسروں کو یا ان کی املاک کو میری طرف سے پہنچنے والے کسی بھی نقصان کا ذمہ دار بھی میں ہوں۔ قانون کی اجازت کی آخری حد تک، MicroMobility، اس کا عملہ اور اس کے شراکت دار مجھے یا میرے سامان کو پیش آنے والی کسی بھی چیز کے ذمہ دار نہیں، بشمول کوئی بھی چوٹ، ہڈی ٹوٹنا، بیماری، گمشدگی، چوری یا نقصان، خواہ اس کی وجہ کچھ بھی ہو، سرگرمی کے دوران یا اس کے سلسلے میں۔ میں ہیلمٹ پہننے اور ٹیم کی ہدایات اور راستے پر عمل کرنے کا عہد کرتا/کرتی ہوں، اور غلط استعمال سے کرائے کی سائیکل کو پہنچنے والے کسی بھی نقصان کا ذمہ دار ہوں۔ سائیکل اسی حالت میں واپس کی جاتی ہے جس حالت میں وصول کی گئی تھی۔ جب میں دوسروں کے لیے بکنگ کرتا/کرتی ہوں تو میں اپنے ساتھ ساتھ ان میں سے ہر ایک کی طرف سے یہ اقرار نامہ قبول کرتا/کرتی ہوں اور تصدیق کرتا/کرتی ہوں کہ مجھے ایسا کرنے کا حق حاصل ہے۔ میں اپنی بکنگ کے ہر بچے کا والد/والدہ یا قانونی سرپرست ہوں، یا اسے لانے کے لیے اس کے سرپرست کی اجازت رکھتا/رکھتی ہوں، اور ہر وقت اس کی نگرانی کروں گا/گی۔",
+  "errPasswordCommon": "اس پاس ورڈ کا اندازہ لگانا بہت آسان ہے۔ کوئی اور منتخب کریں۔",
+  "errPasswordOld": "کم از کم 8 حروف استعمال کریں، جن میں ایک بڑا حرف اور ایک ہندسہ ہو۔",
+  "errLoginPhoneCc": "کسی اکاؤنٹ میں یہ نمبر سعودی نمبر کے طور پر نہیں ہے۔ اگر آپ کا نمبر کسی دوسرے ملک کا ہے تو اسے ملک کے کوڈ کے ساتھ لکھیں، جیسے ‎+20 1012345678۔",
+  "errEmName": "اپنے رابطے کا نام درج کریں۔",
+  "errEmPhone": "اپنے رابطے کا موبائل نمبر درج کریں۔",
+  "errEmRelation": "منتخب کریں کہ وہ آپ کے کیا لگتے ہیں۔",
+  "errEmSelf": "رابطے کا نمبر آپ کا اپنا نمبر نہیں ہو سکتا۔",
+  "errEmSame": "دونوں ہنگامی رابطوں کا نمبر ایک نہیں ہو سکتا۔",
+  "errNameChars": "نام میں صرف حروف، خالی جگہ اور نقطے (.) ہو سکتے ہیں۔",
+  "errNameShort": "ہر نام پورا لکھیں: ہر نام میں کم از کم دو حروف ہونے چاہییں۔"
  },
  "hi": {
   "privacyAckOpt": "मैंने {0} पढ़ ली है।",
@@ -1687,7 +1743,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "बहुत अधिक असफल प्रयास। लगभग 15 मिनट रुकें और फिर कोशिश करें, या अपना पासवर्ड रीसेट करें।",
   "errInvalidCredentials": "गलत क्रेडेंशियल। कृपया फिर कोशिश करें।",
   "waiverTitle": "राइड छूट-पत्र",
-  "waiverBody": "इस छूट-पत्र को पढ़कर उससे सहमत हुए बिना आप MicroMobility के साथ कोई भी राइड या गतिविधि बुक नहीं कर सकते। साइकिल चलाना एक शारीरिक गतिविधि है जिसमें जोखिम होता है। मैं पूरी तरह अपने जोखिम पर भाग लेता/लेती हूँ, और अपने, अपनी सुरक्षा और अपने निजी सामान के लिए केवल मैं ही ज़िम्मेदार हूँ। दूसरों को या उनकी संपत्ति को मेरे द्वारा पहुँचाए गए किसी भी नुकसान के लिए भी मैं ज़िम्मेदार हूँ। कानून द्वारा अनुमत अधिकतम सीमा तक, MicroMobility, उसके कर्मचारी और उसके साझेदार मेरे या मेरे सामान के साथ होने वाली किसी भी बात के लिए ज़िम्मेदार नहीं हैं, जिसमें कोई भी चोट, हड्डी टूटना, बीमारी, गुम होना, चोरी या नुकसान शामिल है, चाहे उसका कारण कुछ भी हो, गतिविधि के दौरान या उससे जुड़े किसी भी रूप में। मैं हेलमेट पहनने और टीम के निर्देशों और रास्ते का पालन करने के लिए सहमत हूँ, और गलत इस्तेमाल से किराए की साइकिल को हुए किसी भी नुकसान के लिए ज़िम्मेदार हूँ। साइकिल उसी हालत में लौटाई जाती है जिसमें वह मिली थी। जब मैं दूसरों के लिए बुक करता/करती हूँ, तो मैं अपने साथ-साथ उनमें से हर एक की ओर से यह छूट-पत्र स्वीकार करता/करती हूँ और पुष्टि करता/करती हूँ कि मुझे ऐसा करने का अधिकार है। मेरी बुकिंग के हर बच्चे का मैं माता-पिता या कानूनी अभिभावक हूँ, या उसे लाने के लिए मेरे पास उसके अभिभावक की अनुमति है, और मैं हर समय उसकी देखरेख करूँगा/करूँगी।"
+  "waiverBody": "इस छूट-पत्र को पढ़कर उससे सहमत हुए बिना आप MicroMobility के साथ कोई भी राइड या गतिविधि बुक नहीं कर सकते। साइकिल चलाना एक शारीरिक गतिविधि है जिसमें जोखिम होता है। मैं पूरी तरह अपने जोखिम पर भाग लेता/लेती हूँ, और अपने, अपनी सुरक्षा और अपने निजी सामान के लिए केवल मैं ही ज़िम्मेदार हूँ। दूसरों को या उनकी संपत्ति को मेरे द्वारा पहुँचाए गए किसी भी नुकसान के लिए भी मैं ज़िम्मेदार हूँ। कानून द्वारा अनुमत अधिकतम सीमा तक, MicroMobility, उसके कर्मचारी और उसके साझेदार मेरे या मेरे सामान के साथ होने वाली किसी भी बात के लिए ज़िम्मेदार नहीं हैं, जिसमें कोई भी चोट, हड्डी टूटना, बीमारी, गुम होना, चोरी या नुकसान शामिल है, चाहे उसका कारण कुछ भी हो, गतिविधि के दौरान या उससे जुड़े किसी भी रूप में। मैं हेलमेट पहनने और टीम के निर्देशों और रास्ते का पालन करने के लिए सहमत हूँ, और गलत इस्तेमाल से किराए की साइकिल को हुए किसी भी नुकसान के लिए ज़िम्मेदार हूँ। साइकिल उसी हालत में लौटाई जाती है जिसमें वह मिली थी। जब मैं दूसरों के लिए बुक करता/करती हूँ, तो मैं अपने साथ-साथ उनमें से हर एक की ओर से यह छूट-पत्र स्वीकार करता/करती हूँ और पुष्टि करता/करती हूँ कि मुझे ऐसा करने का अधिकार है। मेरी बुकिंग के हर बच्चे का मैं माता-पिता या कानूनी अभिभावक हूँ, या उसे लाने के लिए मेरे पास उसके अभिभावक की अनुमति है, और मैं हर समय उसकी देखरेख करूँगा/करूँगी।",
+  "errPasswordCommon": "इस पासवर्ड का अनुमान लगाना बहुत आसान है। कोई दूसरा चुनें।",
+  "errPasswordOld": "कम से कम 8 अक्षर इस्तेमाल करें, जिनमें एक बड़ा अक्षर और एक अंक हो।",
+  "errLoginPhoneCc": "किसी खाते में यह नंबर सऊदी नंबर के रूप में नहीं है। अगर आपका नंबर किसी दूसरे देश का है, तो उसे देश कोड के साथ लिखें, जैसे +20 1012345678।",
+  "errEmName": "अपने संपर्क का नाम दर्ज करें।",
+  "errEmPhone": "अपने संपर्क का मोबाइल नंबर दर्ज करें।",
+  "errEmRelation": "चुनें कि वे आपके क्या लगते हैं।",
+  "errEmSelf": "संपर्क का नंबर आपका अपना नंबर नहीं हो सकता।",
+  "errEmSame": "दोनों आपातकालीन संपर्कों का नंबर एक नहीं हो सकता।",
+  "errNameChars": "नाम में केवल अक्षर, रिक्त स्थान और बिंदु (.) हो सकते हैं।",
+  "errNameShort": "हर नाम पूरा लिखें: हर नाम में कम से कम दो अक्षर होने चाहिए।"
  },
  "ne": {
   "privacyAckOpt": "मैले {0} पढेँ।",
@@ -1760,7 +1826,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "धेरै असफल प्रयास। लगभग 15 मिनेट पर्खेर फेरि प्रयास गर्नुहोस्, वा पासवर्ड रिसेट गर्नुहोस्।",
   "errInvalidCredentials": "गलत प्रमाण। कृपया फेरि प्रयास गर्नुहोस्।",
   "waiverTitle": "राइड छुट-पत्र",
-  "waiverBody": "यो छुटपत्र पढेर सहमति नजनाएसम्म तपाईं MicroMobility सँग कुनै पनि राइड वा गतिविधि बुक गर्न सक्नुहुन्न। साइकल चलाउनु जोखिम भएको शारीरिक गतिविधि हो। म पूर्ण रूपमा आफ्नै जोखिममा सहभागी हुन्छु, र आफू, आफ्नो सुरक्षा र आफ्ना व्यक्तिगत सामानका लागि म मात्र जिम्मेवार छु। मैले अरूलाई वा उनीहरूको सम्पत्तिलाई गरेको कुनै पनि क्षतिका लागि पनि म जिम्मेवार छु। कानूनले अनुमति दिएको अधिकतम हदसम्म, MicroMobility, यसका कर्मचारी र साझेदारहरू मलाई वा मेरा सामानलाई हुने कुनै पनि कुराका लागि जिम्मेवार हुँदैनन्, जसमा कुनै पनि चोटपटक, हड्डी भाँचिनु, बिरामी, हराउनु, चोरी वा क्षति पर्छ, जुनसुकै कारणले भए पनि, गतिविधिका क्रममा वा त्यससँग सम्बन्धित रूपमा। म हेलमेट लगाउन र टोलीका निर्देशन तथा बाटो पालना गर्न सहमत छु, र गलत प्रयोगले भाडाको साइकललाई हुने कुनै पनि क्षतिका लागि म जिम्मेवार छु। साइकल जुन अवस्थामा लिइएको हो सोही अवस्थामा फिर्ता गरिन्छ। अरूका लागि बुक गर्दा, म आफ्नो साथै उनीहरू प्रत्येकको तर्फबाट यो छुट-पत्र स्वीकार गर्छु र त्यसो गर्ने अधिकार मसँग छ भनी पुष्टि गर्छु। मेरो बुकिङका हरेक बालबालिकाको म आमाबुबा वा कानुनी अभिभावक हुँ, वा उनीहरूलाई ल्याउन उनका अभिभावकको अनुमति मसँग छ, र म सधैं उनीहरूको हेरचाह गर्नेछु।"
+  "waiverBody": "यो छुटपत्र पढेर सहमति नजनाएसम्म तपाईं MicroMobility सँग कुनै पनि राइड वा गतिविधि बुक गर्न सक्नुहुन्न। साइकल चलाउनु जोखिम भएको शारीरिक गतिविधि हो। म पूर्ण रूपमा आफ्नै जोखिममा सहभागी हुन्छु, र आफू, आफ्नो सुरक्षा र आफ्ना व्यक्तिगत सामानका लागि म मात्र जिम्मेवार छु। मैले अरूलाई वा उनीहरूको सम्पत्तिलाई गरेको कुनै पनि क्षतिका लागि पनि म जिम्मेवार छु। कानूनले अनुमति दिएको अधिकतम हदसम्म, MicroMobility, यसका कर्मचारी र साझेदारहरू मलाई वा मेरा सामानलाई हुने कुनै पनि कुराका लागि जिम्मेवार हुँदैनन्, जसमा कुनै पनि चोटपटक, हड्डी भाँचिनु, बिरामी, हराउनु, चोरी वा क्षति पर्छ, जुनसुकै कारणले भए पनि, गतिविधिका क्रममा वा त्यससँग सम्बन्धित रूपमा। म हेलमेट लगाउन र टोलीका निर्देशन तथा बाटो पालना गर्न सहमत छु, र गलत प्रयोगले भाडाको साइकललाई हुने कुनै पनि क्षतिका लागि म जिम्मेवार छु। साइकल जुन अवस्थामा लिइएको हो सोही अवस्थामा फिर्ता गरिन्छ। अरूका लागि बुक गर्दा, म आफ्नो साथै उनीहरू प्रत्येकको तर्फबाट यो छुट-पत्र स्वीकार गर्छु र त्यसो गर्ने अधिकार मसँग छ भनी पुष्टि गर्छु। मेरो बुकिङका हरेक बालबालिकाको म आमाबुबा वा कानुनी अभिभावक हुँ, वा उनीहरूलाई ल्याउन उनका अभिभावकको अनुमति मसँग छ, र म सधैं उनीहरूको हेरचाह गर्नेछु।",
+  "errPasswordCommon": "यो पासवर्ड अनुमान गर्न धेरै सजिलो छ। अर्को छान्नुहोस्।",
+  "errPasswordOld": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्, एउटा ठूलो अक्षर र एउटा अङ्कसहित।",
+  "errLoginPhoneCc": "कुनै पनि खातामा यो नम्बर साउदी नम्बरको रूपमा छैन। तपाईंको नम्बर अर्को देशको हो भने देश कोडसहित लेख्नुहोस्, जस्तै +20 1012345678।",
+  "errEmName": "आफ्नो सम्पर्क व्यक्तिको नाम लेख्नुहोस्।",
+  "errEmPhone": "आफ्नो सम्पर्क व्यक्तिको मोबाइल नम्बर लेख्नुहोस्।",
+  "errEmRelation": "उहाँ तपाईंको को हुनुहुन्छ, छान्नुहोस्।",
+  "errEmSelf": "सम्पर्क व्यक्तिको नम्बर तपाईंको आफ्नै नम्बर हुन सक्दैन।",
+  "errEmSame": "दुवै आपतकालीन सम्पर्कको नम्बर एउटै हुन सक्दैन।",
+  "errNameChars": "नाममा अक्षर, खाली ठाउँ र बिन्दु (.) मात्र हुन सक्छन्।",
+  "errNameShort": "हरेक नाम पूरा लेख्नुहोस्: हरेक नाममा कम्तीमा दुई अक्षर हुनुपर्छ।"
  },
  "bn": {
   "privacyAckOpt": "আমি {0} পড়েছি।",
@@ -1833,7 +1909,17 @@ var SITE_T_EXTRA = {
   "errLoginLocked": "অনেকবার চেষ্টা ব্যর্থ হয়েছে। অনুগ্রহ করে প্রায় 15 মিনিট অপেক্ষা করে আবার চেষ্টা করুন, অথবা পাসওয়ার্ড রিসেট করুন।",
   "errInvalidCredentials": "ভুল তথ্য। অনুগ্রহ করে আবার চেষ্টা করুন।",
   "waiverTitle": "রাইড দায়মুক্তিপত্র",
-  "waiverBody": "এই দায়মুক্তিপত্র পড়ে তাতে সম্মতি না দেওয়া পর্যন্ত আপনি MicroMobility-এর সাথে কোনো রাইড বা কার্যক্রম বুক করতে পারবেন না। সাইকেল চালানো একটি ঝুঁকিপূর্ণ শারীরিক কার্যক্রম। আমি সম্পূর্ণ নিজের ঝুঁকিতে অংশ নিচ্ছি, এবং নিজের, নিজের নিরাপত্তার ও নিজের ব্যক্তিগত জিনিসপত্রের জন্য শুধু আমিই দায়ী। অন্যদের বা তাদের সম্পত্তির যে ক্ষতি আমি করি, তার জন্যও আমি দায়ী। আইনে অনুমোদিত সর্বোচ্চ সীমা পর্যন্ত, MicroMobility, এর কর্মী ও অংশীদাররা আমার বা আমার জিনিসপত্রের সাথে যা-ই ঘটুক তার জন্য দায়ী নয়, যার মধ্যে যেকোনো আঘাত, হাড় ভাঙা, অসুস্থতা, হারানো, চুরি বা ক্ষতি অন্তর্ভুক্ত, কারণ যা-ই হোক, কার্যক্রম চলাকালে বা এর সাথে সম্পর্কিতভাবে। আমি হেলমেট পরতে এবং দলের নির্দেশনা ও পথ মেনে চলতে সম্মত, এবং ভুল ব্যবহারের কারণে ভাড়া করা সাইকেলের যেকোনো ক্ষতির জন্য আমি দায়ী। সাইকেলটি যে অবস্থায় নেওয়া হয়েছিল সেই অবস্থায় ফেরত দেওয়া হয়। অন্যদের জন্য বুক করলে, আমি নিজের পাশাপাশি তাদের প্রত্যেকের পক্ষে এই দায়মুক্তিপত্র গ্রহণ করছি এবং নিশ্চিত করছি যে আমার তা করার অধিকার আছে। আমার বুকিংয়ের প্রতিটি শিশুর আমি পিতা-মাতা বা আইনগত অভিভাবক, অথবা তাকে আনার জন্য তার অভিভাবকের অনুমতি আমার আছে, এবং আমি সারাক্ষণ তার দেখাশোনা করব।"
+  "waiverBody": "এই দায়মুক্তিপত্র পড়ে তাতে সম্মতি না দেওয়া পর্যন্ত আপনি MicroMobility-এর সাথে কোনো রাইড বা কার্যক্রম বুক করতে পারবেন না। সাইকেল চালানো একটি ঝুঁকিপূর্ণ শারীরিক কার্যক্রম। আমি সম্পূর্ণ নিজের ঝুঁকিতে অংশ নিচ্ছি, এবং নিজের, নিজের নিরাপত্তার ও নিজের ব্যক্তিগত জিনিসপত্রের জন্য শুধু আমিই দায়ী। অন্যদের বা তাদের সম্পত্তির যে ক্ষতি আমি করি, তার জন্যও আমি দায়ী। আইনে অনুমোদিত সর্বোচ্চ সীমা পর্যন্ত, MicroMobility, এর কর্মী ও অংশীদাররা আমার বা আমার জিনিসপত্রের সাথে যা-ই ঘটুক তার জন্য দায়ী নয়, যার মধ্যে যেকোনো আঘাত, হাড় ভাঙা, অসুস্থতা, হারানো, চুরি বা ক্ষতি অন্তর্ভুক্ত, কারণ যা-ই হোক, কার্যক্রম চলাকালে বা এর সাথে সম্পর্কিতভাবে। আমি হেলমেট পরতে এবং দলের নির্দেশনা ও পথ মেনে চলতে সম্মত, এবং ভুল ব্যবহারের কারণে ভাড়া করা সাইকেলের যেকোনো ক্ষতির জন্য আমি দায়ী। সাইকেলটি যে অবস্থায় নেওয়া হয়েছিল সেই অবস্থায় ফেরত দেওয়া হয়। অন্যদের জন্য বুক করলে, আমি নিজের পাশাপাশি তাদের প্রত্যেকের পক্ষে এই দায়মুক্তিপত্র গ্রহণ করছি এবং নিশ্চিত করছি যে আমার তা করার অধিকার আছে। আমার বুকিংয়ের প্রতিটি শিশুর আমি পিতা-মাতা বা আইনগত অভিভাবক, অথবা তাকে আনার জন্য তার অভিভাবকের অনুমতি আমার আছে, এবং আমি সারাক্ষণ তার দেখাশোনা করব।",
+  "errPasswordCommon": "এই পাসওয়ার্ডটি অনুমান করা খুব সহজ। অন্য একটি বেছে নিন।",
+  "errPasswordOld": "অন্তত 8টি অক্ষর ব্যবহার করুন, একটি বড় হাতের অক্ষর ও একটি সংখ্যাসহ।",
+  "errLoginPhoneCc": "কোনো অ্যাকাউন্টে এই নম্বরটি সৌদি নম্বর হিসেবে নেই। আপনার নম্বর অন্য দেশের হলে দেশের কোডসহ লিখুন, যেমন +20 1012345678।",
+  "errEmName": "আপনার যোগাযোগের ব্যক্তির নাম লিখুন।",
+  "errEmPhone": "আপনার যোগাযোগের ব্যক্তির মোবাইল নম্বর লিখুন।",
+  "errEmRelation": "তিনি আপনার কী হন, বেছে নিন।",
+  "errEmSelf": "যোগাযোগের নম্বর আপনার নিজের নম্বর হতে পারে না।",
+  "errEmSame": "দুটি জরুরি যোগাযোগের নম্বর একই হতে পারে না।",
+  "errNameChars": "নামে শুধু অক্ষর, ফাঁকা জায়গা ও বিন্দু (.) থাকতে পারে।",
+  "errNameShort": "প্রতিটি নাম পুরোটা লিখুন: প্রতিটি নামে অন্তত দুটি অক্ষর থাকতে হবে।"
  },
  "zh": {
   "privacyAckOpt": "我已阅读{0}。",
@@ -2040,6 +2126,21 @@ mmLangs16(SHARED);
    contact, ride waiver) come from shared/shared.js, in all sixteen with forms/shared/langs16.js. */
 var FORM_T = {
  "ar": {
+  "First-timers": "لأول مرة",
+  "Beginners": "المبتدئون",
+  "Intermediates": "المتوسطون",
+  "Advanced": "المتقدمون",
+  "Experts": "المحترفون",
+  "Easy": "سهلة",
+  "Moderate": "متوسطة",
+  "Challenging": "فيها تحدٍّ",
+  "Hard": "صعبة",
+  "Very hard": "صعبة جدًا",
+  "{0} to {1}": "من {0} إلى {1}",
+  "About {0} km/h": "نحو {0} كم/س",
+  "Show password": "إظهار كلمة المرور",
+  "Hide password": "إخفاء كلمة المرور",
+  "To the Jeddah Yacht Club and back.": "إلى نادي جدة لليخوت والعودة.",
   "SAR {amount}": "{amount} ر.س",
   "SAR {amount} · helmet comes with the bike": "{amount} ر.س · الخوذة مع الدراجة",
   "Price with your code: {price}": "السعر برمزك: {price}",
@@ -2140,7 +2241,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "ضع علامة في المربع للموافقة على إقرار الركوب",
   "Choose a bike": "اختر دراجة",
   "T-shirt size": "مقاس التيشيرت",
-  "This ride asks every rider for their T-shirt size.": "تطلب هذه الرحلة مقاس التيشيرت من كل راكب.",
   "Choose your T-shirt size": "اختر مقاس التيشيرت",
   "Choose your ride group": "اختر مجموعة الرحلة",
   "This sign-in link has expired. Sign in again to continue.": "انتهت صلاحية رابط تسجيل الدخول هذا. سجّل الدخول مرة أخرى للمتابعة.",
@@ -2217,6 +2317,21 @@ var FORM_T = {
   "Language": "اللغة"
  },
  "id": {
+  "First-timers": "Baru pertama kali",
+  "Beginners": "Pemula",
+  "Intermediates": "Menengah",
+  "Advanced": "Mahir",
+  "Experts": "Ahli",
+  "Easy": "Mudah",
+  "Moderate": "Sedang",
+  "Challenging": "Menantang",
+  "Hard": "Sulit",
+  "Very hard": "Sangat sulit",
+  "{0} to {1}": "{0} hingga {1}",
+  "About {0} km/h": "Sekitar {0} km/j",
+  "Show password": "Tampilkan kata sandi",
+  "Hide password": "Sembunyikan kata sandi",
+  "To the Jeddah Yacht Club and back.": "Ke Jeddah Yacht Club lalu kembali.",
   "SAR {amount}": "SAR {amount}",
   "SAR {amount} · helmet comes with the bike": "SAR {amount} · sepeda sudah termasuk helm",
   "Price with your code: {price}": "Harga dengan kode Anda: {price}",
@@ -2317,7 +2432,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "Centang kotak untuk menerima pernyataan risiko bersepeda",
   "Choose a bike": "Pilih sepeda",
   "T-shirt size": "Ukuran kaus",
-  "This ride asks every rider for their T-shirt size.": "Perjalanan ini menanyakan ukuran kaus setiap pesepeda.",
   "Choose your T-shirt size": "Pilih ukuran kaus Anda",
   "Choose your ride group": "Pilih grup gowes Anda",
   "This sign-in link has expired. Sign in again to continue.": "Tautan masuk ini sudah kedaluwarsa. Masuk lagi untuk melanjutkan.",
@@ -2394,6 +2508,21 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "ms": {
+  "First-timers": "Kali pertama",
+  "Beginners": "Pemula",
+  "Intermediates": "Pertengahan",
+  "Advanced": "Lanjutan",
+  "Experts": "Pakar",
+  "Easy": "Mudah",
+  "Moderate": "Sederhana",
+  "Challenging": "Mencabar",
+  "Hard": "Sukar",
+  "Very hard": "Sangat sukar",
+  "{0} to {1}": "{0} hingga {1}",
+  "About {0} km/h": "Kira-kira {0} km/j",
+  "Show password": "Tunjukkan kata laluan",
+  "Hide password": "Sembunyikan kata laluan",
+  "To the Jeddah Yacht Club and back.": "Ke Jeddah Yacht Club dan kembali.",
   "SAR {amount}": "SAR {amount}",
   "SAR {amount} · helmet comes with the bike": "SAR {amount} · basikal disertakan topi keledar",
   "Price with your code: {price}": "Harga dengan kod anda: {price}",
@@ -2494,7 +2623,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "Tandakan kotak untuk menerima penepian liabiliti kayuhan",
   "Choose a bike": "Pilih basikal",
   "T-shirt size": "Saiz baju-T",
-  "This ride asks every rider for their T-shirt size.": "Kayuhan ini meminta saiz baju-T setiap penunggang.",
   "Choose your T-shirt size": "Pilih saiz baju-T anda",
   "Choose your ride group": "Pilih kumpulan kayuhan anda",
   "This sign-in link has expired. Sign in again to continue.": "Pautan log masuk ini telah tamat tempoh. Log masuk semula untuk meneruskan.",
@@ -2571,6 +2699,21 @@ var FORM_T = {
   "Language": "Bahasa"
  },
  "de": {
+  "First-timers": "Erstmals Fahrende",
+  "Beginners": "Einsteiger",
+  "Intermediates": "Mittleres Niveau",
+  "Advanced": "Fortgeschritten",
+  "Experts": "Experten",
+  "Easy": "Leicht",
+  "Moderate": "Mittel",
+  "Challenging": "Anspruchsvoll",
+  "Hard": "Schwer",
+  "Very hard": "Sehr schwer",
+  "{0} to {1}": "{0} bis {1}",
+  "About {0} km/h": "Etwa {0} km/h",
+  "Show password": "Passwort anzeigen",
+  "Hide password": "Passwort verbergen",
+  "To the Jeddah Yacht Club and back.": "Zum Jeddah Yacht Club und zurück.",
   "SAR {amount}": "{amount} SAR",
   "SAR {amount} · helmet comes with the bike": "{amount} SAR · Helm gibt’s zum Rad dazu",
   "Price with your code: {price}": "Preis mit deinem Code: {price}",
@@ -2671,7 +2814,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "Setz das Häkchen, um die Haftungserklärung zur Ausfahrt zu akzeptieren",
   "Choose a bike": "Wähle ein Rad",
   "T-shirt size": "T-Shirt-Größe",
-  "This ride asks every rider for their T-shirt size.": "Diese Fahrt fragt alle Teilnehmenden nach ihrer T-Shirt-Größe.",
   "Choose your T-shirt size": "Wähle deine T-Shirt-Größe",
   "Choose your ride group": "Wähle deine Fahrgruppe",
   "This sign-in link has expired. Sign in again to continue.": "Dieser Anmeldelink ist abgelaufen. Melde dich erneut an, um fortzufahren.",
@@ -2748,6 +2890,21 @@ var FORM_T = {
   "Language": "Sprache"
  },
  "es": {
+  "First-timers": "Primera vez",
+  "Beginners": "Principiantes",
+  "Intermediates": "Intermedios",
+  "Advanced": "Avanzado",
+  "Experts": "Expertos",
+  "Easy": "Fácil",
+  "Moderate": "Moderado",
+  "Challenging": "Exigente",
+  "Hard": "Difícil",
+  "Very hard": "Muy difícil",
+  "{0} to {1}": "{0} a {1}",
+  "About {0} km/h": "Unos {0} km/h",
+  "Show password": "Mostrar contraseña",
+  "Hide password": "Ocultar contraseña",
+  "To the Jeddah Yacht Club and back.": "Hasta el Jeddah Yacht Club y vuelta.",
   "SAR {amount}": "{amount} SAR",
   "SAR {amount} · helmet comes with the bike": "{amount} SAR · la bici incluye casco",
   "Price with your code: {price}": "Precio con tu código: {price}",
@@ -2848,7 +3005,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "Marca la casilla para aceptar la exención de responsabilidad",
   "Choose a bike": "Elige una bici",
   "T-shirt size": "Talla de camiseta",
-  "This ride asks every rider for their T-shirt size.": "Esta salida pide a cada ciclista su talla de camiseta.",
   "Choose your T-shirt size": "Elige tu talla de camiseta",
   "Choose your ride group": "Elige tu grupo de ruta",
   "This sign-in link has expired. Sign in again to continue.": "Este enlace de inicio de sesión ha caducado. Vuelve a iniciar sesión para continuar.",
@@ -2925,6 +3081,21 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "fr": {
+  "First-timers": "Premières fois",
+  "Beginners": "Débutants",
+  "Intermediates": "Intermédiaires",
+  "Advanced": "Avancé",
+  "Experts": "Experts",
+  "Easy": "Facile",
+  "Moderate": "Modéré",
+  "Challenging": "Exigeante",
+  "Hard": "Difficile",
+  "Very hard": "Très difficile",
+  "{0} to {1}": "{0} à {1}",
+  "About {0} km/h": "Environ {0} km/h",
+  "Show password": "Afficher le mot de passe",
+  "Hide password": "Masquer le mot de passe",
+  "To the Jeddah Yacht Club and back.": "Jusqu’au Jeddah Yacht Club et retour.",
   "SAR {amount}": "{amount} SAR",
   "SAR {amount} · helmet comes with the bike": "{amount} SAR · casque fourni avec le vélo",
   "Price with your code: {price}": "Prix avec votre code : {price}",
@@ -3025,7 +3196,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "Cochez la case pour accepter la décharge de responsabilité",
   "Choose a bike": "Choisissez un vélo",
   "T-shirt size": "Taille de T-shirt",
-  "This ride asks every rider for their T-shirt size.": "Cette sortie demande à chaque cycliste sa taille de T-shirt.",
   "Choose your T-shirt size": "Choisissez votre taille de T-shirt",
   "Choose your ride group": "Choisissez votre groupe de sortie",
   "This sign-in link has expired. Sign in again to continue.": "Ce lien de connexion a expiré. Reconnectez-vous pour continuer.",
@@ -3102,6 +3272,21 @@ var FORM_T = {
   "Language": "Langue"
  },
  "pt": {
+  "First-timers": "Primeira vez",
+  "Beginners": "Iniciantes",
+  "Intermediates": "Intermédios",
+  "Advanced": "Avançado",
+  "Experts": "Experientes",
+  "Easy": "Fácil",
+  "Moderate": "Moderado",
+  "Challenging": "Exigente",
+  "Hard": "Difícil",
+  "Very hard": "Muito difícil",
+  "{0} to {1}": "{0} a {1}",
+  "About {0} km/h": "Cerca de {0} km/h",
+  "Show password": "Mostrar senha",
+  "Hide password": "Ocultar senha",
+  "To the Jeddah Yacht Club and back.": "Até o Jeddah Yacht Club e volta.",
   "SAR {amount}": "SAR {amount}",
   "SAR {amount} · helmet comes with the bike": "SAR {amount} · a bicicleta vem com capacete",
   "Price with your code: {price}": "Preço com o seu código: {price}",
@@ -3202,7 +3387,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "Marque a caixa para aceitar o termo de responsabilidade",
   "Choose a bike": "Escolha uma bicicleta",
   "T-shirt size": "Tamanho da camiseta",
-  "This ride asks every rider for their T-shirt size.": "Este passeio pede a cada ciclista o tamanho da camiseta.",
   "Choose your T-shirt size": "Escolha o tamanho da camiseta",
   "Choose your ride group": "Escolha o grupo do passeio",
   "This sign-in link has expired. Sign in again to continue.": "Este link de acesso expirou. Entre de novo para continuar.",
@@ -3279,6 +3463,21 @@ var FORM_T = {
   "Language": "Idioma"
  },
  "tl": {
+  "First-timers": "Unang beses",
+  "Beginners": "Baguhan",
+  "Intermediates": "Katamtaman",
+  "Advanced": "Advanced",
+  "Experts": "Eksperto",
+  "Easy": "Madali",
+  "Moderate": "Katamtaman",
+  "Challenging": "Mahirap-hirap",
+  "Hard": "Mahirap",
+  "Very hard": "Napakahirap",
+  "{0} to {1}": "{0} hanggang {1}",
+  "About {0} km/h": "Mga {0} km/h",
+  "Show password": "Ipakita ang password",
+  "Hide password": "Itago ang password",
+  "To the Jeddah Yacht Club and back.": "Papunta sa Jeddah Yacht Club at pabalik.",
   "SAR {amount}": "SAR {amount}",
   "SAR {amount} · helmet comes with the bike": "SAR {amount} · may kasamang helmet ang bisikleta",
   "Price with your code: {price}": "Presyo gamit ang code mo: {price}",
@@ -3379,7 +3578,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "I-tsek ang kahon para tanggapin ang ride waiver",
   "Choose a bike": "Pumili ng bisikleta",
   "T-shirt size": "Sukat ng T-shirt",
-  "This ride asks every rider for their T-shirt size.": "Hinihingi ng ride na ito ang sukat ng T-shirt ng bawat rider.",
   "Choose your T-shirt size": "Piliin ang sukat ng T-shirt mo",
   "Choose your ride group": "Piliin ang grupo mo sa ride",
   "This sign-in link has expired. Sign in again to continue.": "Nag-expire na ang sign-in link na ito. Mag-sign in ulit para magpatuloy.",
@@ -3456,6 +3654,21 @@ var FORM_T = {
   "Language": "Wika"
  },
  "ru": {
+  "First-timers": "Впервые на велосипеде",
+  "Beginners": "Новички",
+  "Intermediates": "Средний уровень",
+  "Advanced": "Продвинутый уровень",
+  "Experts": "Эксперты",
+  "Easy": "Лёгкий",
+  "Moderate": "Средний",
+  "Challenging": "Непростой",
+  "Hard": "Сложный",
+  "Very hard": "Очень сложный",
+  "{0} to {1}": "{0} — {1}",
+  "About {0} km/h": "Около {0} км/ч",
+  "Show password": "Показать пароль",
+  "Hide password": "Скрыть пароль",
+  "To the Jeddah Yacht Club and back.": "До Яхт-клуба Джидды и обратно.",
   "SAR {amount}": "{amount} SAR",
   "SAR {amount} · helmet comes with the bike": "{amount} SAR · шлем выдаётся с велосипедом",
   "Price with your code: {price}": "Цена по вашему коду: {price}",
@@ -3556,7 +3769,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "Отметьте флажок, чтобы принять отказ от ответственности для заезда",
   "Choose a bike": "Выберите велосипед",
   "T-shirt size": "Размер футболки",
-  "This ride asks every rider for their T-shirt size.": "На этом заезде мы спрашиваем у каждого участника размер футболки.",
   "Choose your T-shirt size": "Выберите размер футболки",
   "Choose your ride group": "Выберите группу заезда",
   "This sign-in link has expired. Sign in again to continue.": "Срок действия этой ссылки для входа истёк. Войдите снова, чтобы продолжить.",
@@ -3633,6 +3845,21 @@ var FORM_T = {
   "Language": "Язык"
  },
  "ur": {
+  "First-timers": "پہلی بار والے",
+  "Beginners": "مبتدی",
+  "Intermediates": "درمیانے",
+  "Advanced": "ایڈوانسڈ",
+  "Experts": "پیشہ ور",
+  "Easy": "آسان",
+  "Moderate": "درمیانہ",
+  "Challenging": "چیلنجنگ",
+  "Hard": "مشکل",
+  "Very hard": "بہت مشکل",
+  "{0} to {1}": "{0} سے {1}",
+  "About {0} km/h": "تقریباً {0} کلومیٹر فی گھنٹہ",
+  "Show password": "پاس ورڈ دکھائیں",
+  "Hide password": "پاس ورڈ چھپائیں",
+  "To the Jeddah Yacht Club and back.": "جدہ یاٹ کلب تک اور واپس۔",
   "SAR {amount}": "{amount} ریال",
   "SAR {amount} · helmet comes with the bike": "{amount} ریال · ہیلمٹ سائیکل کے ساتھ ملتا ہے",
   "Price with your code: {price}": "آپ کے کوڈ کے ساتھ قیمت: {price}",
@@ -3733,7 +3960,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "رائیڈ ویور قبول کرنے کے لیے خانے پر نشان لگائیں",
   "Choose a bike": "سائیکل منتخب کریں",
   "T-shirt size": "ٹی شرٹ کا سائز",
-  "This ride asks every rider for their T-shirt size.": "یہ رائیڈ ہر رائیڈر سے ٹی شرٹ کا سائز پوچھتی ہے۔",
   "Choose your T-shirt size": "اپنی ٹی شرٹ کا سائز منتخب کریں",
   "Choose your ride group": "اپنا رائیڈ گروپ منتخب کریں",
   "This sign-in link has expired. Sign in again to continue.": "سائن اِن کا یہ لنک ختم ہو چکا ہے۔ جاری رکھنے کے لیے دوبارہ سائن اِن کریں۔",
@@ -3810,6 +4036,21 @@ var FORM_T = {
   "Language": "زبان"
  },
  "hi": {
+  "First-timers": "पहली बार वाले",
+  "Beginners": "शुरुआती",
+  "Intermediates": "मध्यम स्तर",
+  "Advanced": "उन्नत",
+  "Experts": "विशेषज्ञ",
+  "Easy": "आसान",
+  "Moderate": "मध्यम",
+  "Challenging": "चुनौतीपूर्ण",
+  "Hard": "कठिन",
+  "Very hard": "बहुत कठिन",
+  "{0} to {1}": "{0} से {1}",
+  "About {0} km/h": "लगभग {0} किमी/घंटा",
+  "Show password": "पासवर्ड दिखाएँ",
+  "Hide password": "पासवर्ड छिपाएँ",
+  "To the Jeddah Yacht Club and back.": "जेद्दाह यॉट क्लब तक और वापस।",
   "SAR {amount}": "SAR {amount}",
   "SAR {amount} · helmet comes with the bike": "SAR {amount} · हेलमेट साइकिल के साथ मिलता है",
   "Price with your code: {price}": "आपके कोड के साथ कीमत: {price}",
@@ -3910,7 +4151,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "राइड छूट-पत्र स्वीकार करने के लिए बॉक्स पर टिक करें",
   "Choose a bike": "साइकिल चुनें",
   "T-shirt size": "टी-शर्ट का साइज़",
-  "This ride asks every rider for their T-shirt size.": "यह राइड हर राइडर से टी-शर्ट का साइज़ पूछती है।",
   "Choose your T-shirt size": "अपनी टी-शर्ट का साइज़ चुनें",
   "Choose your ride group": "अपना राइड ग्रुप चुनें",
   "This sign-in link has expired. Sign in again to continue.": "साइन इन का यह लिंक खत्म हो गया है। जारी रखने के लिए फिर से साइन इन करें।",
@@ -3987,6 +4227,21 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "ne": {
+  "First-timers": "पहिलो पटक",
+  "Beginners": "सुरुआती",
+  "Intermediates": "मध्यम तह",
+  "Advanced": "उन्नत",
+  "Experts": "विशेषज्ञ",
+  "Easy": "सजिलो",
+  "Moderate": "मध्यम",
+  "Challenging": "चुनौतीपूर्ण",
+  "Hard": "कठिन",
+  "Very hard": "धेरै कठिन",
+  "{0} to {1}": "{0} देखि {1}",
+  "About {0} km/h": "करिब {0} किमी/घण्टा",
+  "Show password": "पासवर्ड देखाउनुहोस्",
+  "Hide password": "पासवर्ड लुकाउनुहोस्",
+  "To the Jeddah Yacht Club and back.": "जेद्दा याट क्लबसम्म गएर फर्किने।",
   "SAR {amount}": "SAR {amount}",
   "SAR {amount} · helmet comes with the bike": "SAR {amount} · हेलमेट साइकलसँगै आउँछ",
   "Price with your code: {price}": "तपाईंको कोडसँग मूल्य: {price}",
@@ -4087,7 +4342,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "राइड छुट-पत्र स्वीकार गर्न बाकसमा चिनो लगाउनुहोस्",
   "Choose a bike": "साइकल छान्नुहोस्",
   "T-shirt size": "टी-सर्टको साइज",
-  "This ride asks every rider for their T-shirt size.": "यो राइडले हरेक राइडरसँग टी-सर्टको साइज सोध्छ।",
   "Choose your T-shirt size": "आफ्नो टी-सर्टको साइज छान्नुहोस्",
   "Choose your ride group": "आफ्नो राइड समूह छान्नुहोस्",
   "This sign-in link has expired. Sign in again to continue.": "यो साइन इन लिङ्कको म्याद सकियो। जारी राख्न फेरि साइन इन गर्नुहोस्।",
@@ -4164,6 +4418,21 @@ var FORM_T = {
   "Language": "भाषा"
  },
  "bn": {
+  "First-timers": "প্রথমবার",
+  "Beginners": "নবীন",
+  "Intermediates": "মাঝারি",
+  "Advanced": "উন্নত",
+  "Experts": "বিশেষজ্ঞ",
+  "Easy": "সহজ",
+  "Moderate": "মাঝারি",
+  "Challenging": "চ্যালেঞ্জিং",
+  "Hard": "কঠিন",
+  "Very hard": "খুব কঠিন",
+  "{0} to {1}": "{0} থেকে {1}",
+  "About {0} km/h": "প্রায় {0} কিমি/ঘণ্টা",
+  "Show password": "পাসওয়ার্ড দেখান",
+  "Hide password": "পাসওয়ার্ড লুকান",
+  "To the Jeddah Yacht Club and back.": "জেদ্দা ইয়ট ক্লাব পর্যন্ত গিয়ে ফেরা।",
   "SAR {amount}": "SAR {amount}",
   "SAR {amount} · helmet comes with the bike": "SAR {amount} · হেলমেট সাইকেলের সাথেই",
   "Price with your code: {price}": "আপনার কোডে দাম: {price}",
@@ -4264,7 +4533,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "রাইড দায়মুক্তিপত্র মেনে নিতে বক্সে টিক দিন",
   "Choose a bike": "একটি সাইকেল বেছে নিন",
   "T-shirt size": "টি-শার্টের সাইজ",
-  "This ride asks every rider for their T-shirt size.": "এই রাইড প্রত্যেক রাইডারের কাছে টি-শার্টের সাইজ জানতে চায়।",
   "Choose your T-shirt size": "আপনার টি-শার্টের সাইজ বেছে নিন",
   "Choose your ride group": "আপনার রাইড গ্রুপ বেছে নিন",
   "This sign-in link has expired. Sign in again to continue.": "এই সাইন ইন লিংকের মেয়াদ শেষ হয়ে গেছে। চালিয়ে যেতে আবার সাইন ইন করুন।",
@@ -4341,6 +4609,21 @@ var FORM_T = {
   "Language": "ভাষা"
  },
  "zh": {
+  "First-timers": "首次骑行者",
+  "Beginners": "初学者",
+  "Intermediates": "中级",
+  "Advanced": "高级",
+  "Experts": "专家",
+  "Easy": "简单",
+  "Moderate": "中等",
+  "Challenging": "有挑战",
+  "Hard": "困难",
+  "Very hard": "非常难",
+  "{0} to {1}": "{0}至{1}",
+  "About {0} km/h": "约 {0} 公里/小时",
+  "Show password": "显示密码",
+  "Hide password": "隐藏密码",
+  "To the Jeddah Yacht Club and back.": "往返吉达游艇俱乐部。",
   "SAR {amount}": "{amount} 沙特里亚尔",
   "SAR {amount} · helmet comes with the bike": "{amount} 沙特里亚尔 · 自行车配有头盔",
   "Price with your code: {price}": "使用您的代码的价格：{price}",
@@ -4441,7 +4724,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "请勾选方框以接受骑行免责声明",
   "Choose a bike": "请选择自行车",
   "T-shirt size": "T恤尺码",
-  "This ride asks every rider for their T-shirt size.": "本次骑行需要每位骑手提供T恤尺码。",
   "Choose your T-shirt size": "请选择T恤尺码",
   "Choose your ride group": "请选择您的骑行分组",
   "This sign-in link has expired. Sign in again to continue.": "该登录链接已过期。请重新登录以继续。",
@@ -4518,6 +4800,21 @@ var FORM_T = {
   "Language": "语言"
  },
  "ja": {
+  "First-timers": "初めての方",
+  "Beginners": "初心者",
+  "Intermediates": "中級者",
+  "Advanced": "上級",
+  "Experts": "上級者以上",
+  "Easy": "初級",
+  "Moderate": "中級",
+  "Challenging": "やや難しい",
+  "Hard": "上級",
+  "Very hard": "とても難しい",
+  "{0} to {1}": "{0}〜{1}",
+  "About {0} km/h": "時速約{0} km",
+  "Show password": "パスワードを表示",
+  "Hide password": "パスワードを隠す",
+  "To the Jeddah Yacht Club and back.": "ジェッダ・ヨットクラブまで往復します。",
   "SAR {amount}": "{amount} SAR",
   "SAR {amount} · helmet comes with the bike": "{amount} SAR · ヘルメット付き",
   "Price with your code: {price}": "コード適用後の料金：{price}",
@@ -4618,7 +4915,6 @@ var FORM_T = {
   "Tick the box to accept the ride waiver": "チェックボックスにチェックを入れて、ライドの免責同意書に同意してください",
   "Choose a bike": "自転車を選択してください",
   "T-shirt size": "Tシャツのサイズ",
-  "This ride asks every rider for their T-shirt size.": "このライドでは参加者全員にTシャツのサイズをお聞きしています。",
   "Choose your T-shirt size": "Tシャツのサイズを選んでください",
   "Choose your ride group": "ライドグループを選択してください",
   "This sign-in link has expired. Sign in again to continue.": "このログインリンクは有効期限が切れています。続けるには、もう一度ログインしてください。",
@@ -4710,7 +5006,11 @@ var FORM_T = {
                                 country code that is not a Saudi mobile), temp (a temporary password, changed
                                 on the booking site first)
      takeCode()               the booking site's hand-over code (?code=), taken out of the address at once
-     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network}
+     redeem(rpc, code)        customer_handoff_redeem: {row} or {error: expired | network | declined}. A code this
+                              tab did not go to the booking site for (any link can carry one, and every rider can
+                              make one for their own account) signs in only after the person has said yes to the
+                              account's name in a centred pop-up ("Continue as <name>?", the website's hand-back
+                              rule); "Not me" is declined, and the form says nothing and stays signed out
      plan(me, keys)           a signed-in account's questions (the owner, 2026-10-25: "don't ask for the fields
                               he already has filled, only if flagged"): skip what the account holds unless
                               staff flagged it (me.flags = customers.fix_fields); {skip, ask, flagged}
@@ -4723,10 +5023,10 @@ var FORM_T = {
 var MMAccount = (function () {
   "use strict";
   // Arabic-Indic, Persian, Devanagari and Bengali digits as 0-9.
-  var DIGITS = /[٠-٩۰-۹०-९০-৯]/g;
+  var DIGITS = /[٠-٩۰-۹०-९০-৯\uFF10-\uFF19]/g; // and the full-width digits of a Japanese or Chinese keyboard (2026-12-24)
   function ascii(s) {
     return String(s == null ? "" : s).replace(DIGITS, function (c) {
-      var n = c.charCodeAt(0), base = n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
+      var n = c.charCodeAt(0), base = n >= 0xFF10 ? 0xFF10 : n >= 0x09E6 ? 0x09E6 : n >= 0x0966 ? 0x0966 : n >= 0x06F0 ? 0x06F0 : 0x0660;
       return String(n - base);
     });
   }
@@ -4760,8 +5060,9 @@ var MMAccount = (function () {
       var m = errText(r.error);
       if (/LOCKED/.test(m)) return { error: "locked" };
       if (/RATE_LIMITED/.test(m)) return { error: "busy" };
-      if (r.error.message === "network" || /^HTTP 5|PGRST/.test(r.error.message || "")) return { error: "network" };
-      return { error: "wrong" };
+      // A wrong password is an answer with no row, never an error: whatever else the server refused with
+      // (a timeout, the schema cache, a 5xx or 429 with a body) is "try again", not "wrong password".
+      return { error: "network" };
     }
     var row = Array.isArray(r.data) ? r.data[0] : null;
     if (!row || !row.id || !row.session_token) {
@@ -4787,11 +5088,81 @@ var MMAccount = (function () {
     return code;
   }
 
+  // The form's own links to the booking site (…?handoff=<form>) note that this tab went for a hand-over, for an hour:
+  // the code that comes back then signs in without a word. Any other code is asked about first (confirmAs).
+  var GO_KEY = "mm_form_handoff";
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+      if (!a || !/[?&]handoff=/.test(a.getAttribute("href") || "")) return;
+      try { sessionStorage.setItem(GO_KEY, String(Date.now())); } catch (x) {}
+    }, true);
+  }
+  function wentForIt() {
+    try {
+      var at = Number(sessionStorage.getItem(GO_KEY));
+      sessionStorage.removeItem(GO_KEY);
+      return at > 0 && Date.now() - at < 3600000;
+    } catch (e) { return false; }
+  }
+  // "Continue as <name>?" in the page's language: the question, yes, no.
+  var ASK = {
+    en: ["Continue as {name}?", "Continue", "Not me"],
+    ar: ["المتابعة باسم {name}؟", "متابعة", "لست أنا"],
+    fr: ["Continuer en tant que {name} ?", "Continuer", "Ce n'est pas moi"],
+    es: ["¿Continuar como {name}?", "Continuar", "No soy yo"],
+    pt: ["Continuar como {name}?", "Continuar", "Não sou eu"],
+    ur: ["{name} کے طور پر جاری رکھیں؟", "جاری رکھیں", "یہ میں نہیں ہوں"],
+    hi: ["{name} के रूप में जारी रखें?", "जारी रखें", "यह मैं नहीं हूँ"],
+    tl: ["Magpatuloy bilang {name}?", "Magpatuloy", "Hindi ako ito"],
+    ne: ["{name} को रूपमा जारी राख्ने?", "जारी राख्नुहोस्", "यो म होइन"],
+    bn: ["{name} হিসেবে চালিয়ে যাবেন?", "চালিয়ে যান", "এটি আমি নই"],
+    ms: ["Teruskan sebagai {name}?", "Teruskan", "Bukan saya"],
+    de: ["Als {name} fortfahren?", "Weiter", "Das bin ich nicht"],
+    id: ["Lanjutkan sebagai {name}?", "Lanjutkan", "Bukan saya"],
+    ja: ["{name} として続行しますか？", "続行", "自分ではありません"],
+    ru: ["Продолжить как {name}?", "Продолжить", "Это не я"],
+    zh: ["以 {name} 的身份继续？", "继续", "不是我"]
+  };
+  // A centred pop-up of its own (every form draws its own boxes, so this one carries its look with it, set through
+  // the element's style so a page's content policy never refuses it). Escape is "Not me".
+  function confirmAs(name) {
+    var lang = String(document.documentElement.lang || "en").slice(0, 2).toLowerCase();
+    var w = ASK[lang] || ASK.en, q = w[0].replace("{name}", bare(name) || "MicroMobility");
+    return new Promise(function (done) {
+      var box = document.createElement("dialog");
+      if (typeof box.showModal !== "function") { done(window.confirm(q)); return; }
+      var h = document.createElement("h2"), yes = document.createElement("button"), no = document.createElement("button");
+      box.id = "mm-ho-ask"; yes.id = "mm-ho-yes"; no.id = "mm-ho-no"; h.id = "mm-ho-q";
+      box.setAttribute("aria-labelledby", "mm-ho-q");
+      h.textContent = q; yes.textContent = w[1]; no.textContent = w[2];
+      yes.type = no.type = "button";
+      box.style.cssText = "position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));box-sizing:border-box;padding:24px;border:0;border-radius:20px;background:#fff;color:#14171a;font:inherit;text-align:center;box-shadow:0 0 0 100vmax rgba(0,0,0,.5)";
+      h.style.cssText = "margin:0 0 18px;font:inherit;font-size:1.125rem;font-weight:700;line-height:1.35;overflow-wrap:anywhere";
+      var btn = "display:block;width:100%;box-sizing:border-box;min-height:48px;padding:12px 18px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;";
+      yes.style.cssText = btn + "border:0;background:#14171a;color:#fff";
+      no.style.cssText = btn + "margin-top:10px;border:1px solid rgba(20,23,26,.25);background:transparent;color:#14171a";
+      var end = function (v) { try { box.close(); } catch (e) {} box.remove(); done(v); };
+      yes.addEventListener("click", function () { end(true); });
+      no.addEventListener("click", function () { end(false); });
+      box.addEventListener("cancel", function (e) { e.preventDefault(); end(false); });
+      box.appendChild(h); box.appendChild(yes); box.appendChild(no);
+      document.body.appendChild(box);
+      box.showModal();
+    });
+  }
+
   async function redeem(rpc, code) {
+    var own = wentForIt();
     if (!/^[0-9a-f]{48}$/.test(String(code || ""))) return { error: "expired" };
     var r = await rpc("customer_handoff_redeem", { p_code: code });
+    // An expired or used code is an answer with no row; an error (a timeout, a 5xx, no network) is asked once more,
+    // as the code has already left the address and a reload cannot bring it back.
+    if (r.error) r = await rpc("customer_handoff_redeem", { p_code: code });
+    if (r.error) return { error: "network" };
     var row = Array.isArray(r.data) ? r.data[0] : null;
-    if (!row || !row.id || !row.session_token) return { error: r.error && r.error.message === "network" ? "network" : "expired" };
+    if (!row || !row.id || !row.session_token) return { error: "expired" };
+    if (!own && !(await confirmAs(row.name))) return { error: "declined" };
     return { row: row };
   }
 
@@ -4880,7 +5251,26 @@ var MMAccount = (function () {
     return { load: load, save: save, clear: clear };
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft };
+  // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
+  // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
+  // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
+  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  function enterNext(box) {
+    if (!box || !box.addEventListener) return;
+    box.addEventListener("keydown", function (e) {
+      var el = e.target;
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
+      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
+      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
+      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
+      var next = shown[shown.indexOf(el) + 1];
+      if (!next) return;
+      e.preventDefault();
+      next.focus();
+    });
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
 })();
 
 // Search in the country pickers (the user, 2026-12-20: "add the same search to the website forms and everywhere it can
@@ -4923,7 +5313,7 @@ var MMCountrySearch = (function () {
     ".cpk-q::-webkit-search-cancel-button{-webkit-appearance:none}" +
     ".cpk-x{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;opacity:.6;font-size:26px;line-height:1;cursor:pointer;padding:0;margin:0}" +
     ".cpk-x:hover{opacity:1}" +
-    ".cpk-list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0;margin:0}" +
+    ".cpk-list{position:relative;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0;margin:0}" +
     ".cpk-opt{box-sizing:border-box;display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:none;border:0;border-radius:0;color:inherit;font:inherit;font-size:15px;text-align:start;cursor:pointer;margin:0}" +
     ".cpk-opt:hover,.cpk-opt.on{background:rgba(127,127,127,.12)}" +
     ".cpk-opt[aria-selected=\"true\"]{color:#008f52;font-weight:700}" +
@@ -4979,10 +5369,17 @@ var MMCountrySearch = (function () {
     return out;
   }
   function match(list, q) {
-    var d = q.replace(/[\s()-]/g, "");
+    // Digits typed in Arabic-Indic, Persian, Devanagari or Bengali numerals search by code as 0-9 do.
+    var d = q.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u09E6-\u09EF]/g, function (ch) {
+      var n = ch.charCodeAt(0); return String(n - (n < 0x06F0 ? 0x0660 : n < 0x0966 ? 0x06F0 : n < 0x09E6 ? 0x0966 : 0x09E6));
+    }).replace(/[\s()-]/g, "");
     if (/^\+?\d+$/.test(d)) {
-      var c = "+" + d.replace(/^\+/, "");
-      return list.filter(function (r) { return r.c.indexOf(c) === 0; }).sort(function (a, b) { return a.c.length - b.c.length; });
+      var c = "+" + d.replace(/^\+/, ""), had = {};
+      return list.filter(function (r) {
+        if (r.c.indexOf(c) !== 0) return false;
+        var id = r.v + "|" + r.n; if (had[id]) return false; // Saudi Arabia is listed twice; a search shows it once
+        return (had[id] = true);
+      }).sort(function (a, b) { return a.c.length - b.c.length; });
     }
     var w = norm(q); if (!w) return list;
     var head = [], rest = [], seen = {};
@@ -5019,9 +5416,15 @@ var MMCountrySearch = (function () {
       '<div class="cpk-head"><label class="cpk-field">' + ICON + '<input class="cpk-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '" role="combobox" aria-expanded="true" aria-controls="cpk-list" aria-autocomplete="list"></label>' +
       '<button type="button" class="cpk-x" aria-label="' + esc(W[3]) + '">&times;</button></div>' +
       '<div class="cpk-list" id="cpk-list" role="listbox"></div></div>';
-    document.body.appendChild(back);
+    // A select inside a modal <dialog>: the rest of the page is inert and painted under it, so the pop-up goes inside
+    // the dialog, and the dialog's own Escape closes the pop-up alone.
+    var host = sel.closest ? sel.closest("dialog[open]") : null;
+    (host || document.body).appendChild(back);
     var q = back.querySelector(".cpk-q"), box = back.querySelector(".cpk-list"), was = sel.selectedIndex;
     var st = { sel: sel, back: back, shown: list, at: -1 }; cur = st;
+    var held = function (e) { if (cur === st) { e.preventDefault(); close(true); } };
+    if (host) host.addEventListener("cancel", held);
+    st.unhost = function () { if (host) host.removeEventListener("cancel", held); };
     var vv = window.visualViewport, fit = function () { if (vv) { back.style.height = vv.height + "px"; back.style.top = vv.offsetTop + "px"; } };
     fit(); if (vv) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
     st.unfit = function () { if (vv) { vv.removeEventListener("resize", fit); vv.removeEventListener("scroll", fit); } };
@@ -5051,13 +5454,27 @@ var MMCountrySearch = (function () {
       else if (e.key === "ArrowUp") { e.preventDefault(); if (n) hi(Math.max(0, st.at - 1)); }
       else if (e.key === "Enter") { e.preventDefault(); var r = st.shown[st.at >= 0 ? st.at : 0]; if (r && (st.at >= 0 || n === 1)) pick(r); }
     });
+    // Tab stays in the pop-up: the search box and the close button are its two stops
+    back.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      var x = back.querySelector(".cpk-x");
+      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
+    });
     box.addEventListener("click", function (e) { var b = e.target.closest(".cpk-opt"); if (b) { var r = st.shown[+b.getAttribute("data-i")]; if (r) pick(r); } });
     back.addEventListener("click", function (e) { if (e.target === back || e.target.closest(".cpk-x")) close(true); });
+    // Tab stays inside the pop-up: its two stops are the search box and the close button.
+    back.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      e.preventDefault();
+      var x = back.querySelector(".cpk-x");
+      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
+    });
     setTimeout(function () { if (cur === st) q.focus({ preventScroll: true }); }, 0);
   }
   function close(refocus) {
     var st = cur; if (!st) return; cur = null;
-    st.unfit(); st.back.remove();
+    st.unfit(); st.unhost(); st.back.remove();
     if (refocus && st.sel.isConnected) { try { st.sel.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
   }
   function pick(r) {
@@ -5146,7 +5563,18 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var formEl = document.getElementById("v-landing");
   function gone() { if (formEl && !formEl.isConnected) { if (stopper) stopper.abort(); return true; } return false; }
 
-  var SH = window.SHARED, T = window.FORM_T || {};
+  var SH = window.SHARED;
+  // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs,
+  // as the Community form's does): its words are laid in here, before anything is painted.
+  window.FORM_T = window.FORM_T || {};
+  function applyPack(p) {
+    if (!p || !p.lang) return;
+    window.FORM_T[p.lang] = p.T || {}; SH.SITE_T[p.lang] = p.S || {};
+    if (p.N) SH.PRIVACY_NOTICE[p.lang] = p.N;
+    if (p.C) SH.COUNTRY_AR = p.C;
+  }
+  applyPack(window.MM_FORM_PACK);
+  var T = window.FORM_T;
   var html = document.documentElement;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -5201,7 +5629,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     if (e) e.textContent = m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) + tailOf(m.err.tail) : "";
     if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + tr("If it is right, press the button again.") : "";
     if (e && !e.id) e.id = id + "-err";
-    $$("input, select, [role=radiogroup], .tick", f).forEach(function (c) {
+    $$("input, select, [role=radiogroup], .tick-box", f).forEach(function (c) {
       if (m.err) { c.setAttribute("aria-invalid", "true"); c.setAttribute("aria-describedby", e ? e.id : ""); }
       else { c.removeAttribute("aria-invalid"); c.removeAttribute("aria-describedby"); }
     });
@@ -5222,6 +5650,12 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     return "en";
   }
   function setLang(code, save) {
+    // a language the page does not carry yet (the website's page): its file first
+    var P = window.MM_FORM_PACKS;
+    if (code !== "en" && !T[code] && P && P.files && P.files[code]) {
+      fetch(P.dir + P.files[code]).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) { applyPack(p); if (!T[code]) T[code] = {}; setLang(code, save); }, function () { T[code] = {}; setLang(code, save); });
+      return;
+    }
     lang = code;
     html.lang = code; html.dir = langInfo(code).rtl ? "rtl" : "ltr";
     if (save) { try { localStorage.setItem(LANG_KEY, code); } catch (e) {} }
@@ -5250,7 +5684,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#see-ticket-a").href = bookingsUrl(); $("#done-fallback").href = bookingsUrl();
     $("#ack-lbl").innerHTML = ackLabel();
     $("#waiver-lbl").innerHTML = esc(tr("I have read and accept the {waiver}.")).replace("{waiver}", '<button type="button" class="d-link" id="wv-open">' + esc(tr("ride waiver")) + "</button>") + ' <span class="req" aria-hidden="true">*</span>';
-    buildNationalities(); buildDob(); buildCc(); buildEm(); paintWa();
+    buildNationalities(); buildDob(); buildCc(); buildEm(); paintWa(); paintEyes(); paintGroups();
     $$(".field").forEach(function (f) { paintField(f.id); });
     if (!$("#pv").hidden) renderNotice();
     paintLanding(); paintStep(); paintRides(); paintReview(); paintDone(); paintWho();
@@ -5443,7 +5877,23 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   /* ── Views and steps ─────────────────────────────────────────────────── */
   var view = "landing", step = 1;
   var STEP_TITLES = { 1: "Your account", 2: "Your details", 3: "Book your place" };
+  // The phone's Back button, on the steps, is the page's own Back (as in the booking app): one entry in the browser's
+  // history while the steps are open, taken out again when the page itself goes back to the ride or the booking is sent.
+  // histIn: that entry is this page's and is the current one; histSkip: a step back this page asked for, not the rider.
+  var histIn = false, histSkip = 0;
+  function histPush() { if (histIn) return; try { history.pushState({ mmSaturday: 1 }, ""); histIn = true; } catch (e) {} }
+  function histDrop() { if (!histIn) return; histIn = false; histSkip++; try { history.back(); } catch (e) { histSkip--; } }
+  window.addEventListener("popstate", function () {
+    if (histSkip) { histSkip--; return; }
+    if (!histIn || gone()) return;
+    histIn = false;
+    if (view !== "steps" || busy) { if (view === "steps") histPush(); return; } // a call is out: the step stays
+    closeModal(); hideBanner();
+    if (step === 1 && accPanel !== "ask") { histPush(); setTab("ask"); var h = $("#st-title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); return; }
+    backToLanding();
+  }, OWN);
   function showView(v) {
+    if (v === "steps") histPush(); else histDrop();
     view = v;
     $("#v-landing").hidden = v !== "landing";
     $("#v-steps").hidden = v !== "steps";
@@ -5504,20 +5954,15 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
-    // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
-    // all that time): it answers as a lost one does.
-    var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
         headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-        signal: ctl ? ctl.signal : undefined
+        body: JSON.stringify(body)
       });
       var data = null; try { data = await resp.json(); } catch (e) {}
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
     } catch (err) { return { error: { message: "network" } }; }
-    finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
@@ -5571,7 +6016,14 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
 
   /* ── Nationality: Saudi Arabia first and again in its alphabetical place (the owner, 2026-10-05) ── */
   function selOnce(cur) { var done = false; return function (v) { if (done || v !== cur) return false; return (done = true); }; }
-  function natLabel(name) { return lang === "ar" && SH.COUNTRY_AR[name] ? SH.COUNTRY_AR[name] : name; }
+  // A country in the page's language, as the dial-code lists name theirs: Arabic from the booking site's own list, the
+  // other languages from the browser (Intl.DisplayNames by the country's code), English where neither knows it.
+  var NAT_ISO = {}; SH.NATIONALITIES.forEach(function (x) { NAT_ISO[x[1]] = x[0]; });
+  function natLabel(name) {
+    if (lang === "en") return name;
+    if (lang === "ar") return SH.COUNTRY_AR[name] || name;
+    return NAT_ISO[name] ? regionName(NAT_ISO[name], name) : name;
+  }
   function buildNationalities() {
     var sel = $("#nat"), cur = sel.value;
     var all = SH.NATIONALITIES.map(function (x) { return x[1]; }), on = selOnce(cur);
@@ -5641,7 +6093,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function ccName(x) {
     if (lang === "en") return x[2];
     if (x[1] === "US") return regionName("US", "USA") + " / " + regionName("CA", "Canada");
-    if (SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
+    if (lang === "ar" && SH.COUNTRY_AR[x[2]]) return SH.COUNTRY_AR[x[2]];
     return regionName(x[1], x[2]);
   }
   // The list: the Gulf first, then every country by name, Saudi Arabia again in its place; never Israel (sync-shared checks).
@@ -5695,16 +6147,13 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function toE164(ccd, raw) {
     var s = toAscii(raw).trim().replace(/[\s()\-]/g, "");
     if (!s) return "";
-    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0 && !zeroKept(ccd, x.slice(ccd.length))) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
+    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
     s = s.replace(/\D/g, ""); if (!s) return "";
     if (s.slice(0, 2) === "00") return "+" + s.slice(2);
     if (ccIncluded(s, ccd)) return "+" + s;
-    if (s[0] === "0" && !zeroKept(ccd, s)) return "+" + ccd + s.slice(1);
+    if (s[0] === "0") return "+" + ccd + s.slice(1);
     return "+" + ccd + s;
   }
-  // A leading 0 that is part of the number, not a trunk prefix (Cote d'Ivoire +225 07..., Congo +242 06...): the
-  // country's own mobile rule takes the number with it, so it stays.
-  function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
   $("#phone").addEventListener("input", function () { onPhoneInput(PK); clearMsg("f-phone"); acked.create = null; });
   $("#cc").addEventListener("change", function () { ccFace(PK); $("#phone").placeholder = ccDigits(PK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-phone"); });
@@ -5737,6 +6186,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function pickWa(same, typed) {
     waSame = same; acked.details = null;
     $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", String((x.getAttribute("data-v") === "yes") === same)); });
+    rove($("#was"));
     $("#f-wanum").hidden = same; clearMsg("f-wa");
     if (same) clearMsg("f-wanum"); else if (typed) $("#wa").focus({ preventScroll: true });
   }
@@ -5750,7 +6200,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input id="' + p + '-name" type="text" enterkeyhint="next" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
@@ -5926,31 +6376,65 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   $("#height").addEventListener("input", heightInput("f-height", "create"));
   $("#xheight").addEventListener("input", heightInput("f-xheight", "details"));
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  $("#pwd2").addEventListener("input", function () { clearMsg("f-pwd2"); });
+  // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
+  $$(".pw-eye").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
+      i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
+    });
+  });
+  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
   $("#ident").addEventListener("input", function () { clearMsg("f-ident"); });
   $("#spwd").addEventListener("input", function () { clearMsg("f-spwd"); });
 
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, ack = false, news = false, waiverOk = false, group = null, bike = null, shirt = null;
+  // A group is one radio group (as the Community form's): one Tab stop (the picked one, or the first), the arrow keys
+  // move and pick, Left and Right the other way round in a right-to-left language.
+  function rove(g) {
+    var b = $$("[role=radio]", g), on = b.filter(function (x) { return x.getAttribute("aria-checked") === "true"; })[0] || b[0];
+    b.forEach(function (x) { x.tabIndex = x === on ? 0 : -1; });
+  }
+  function arrows(g) {
+    g.addEventListener("keydown", function (e) {
+      var rtl = getComputedStyle(g).direction === "rtl";
+      var keys = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 };
+      if (!(e.key in keys) || e.altKey || e.ctrlKey || e.metaKey) return;
+      var b = $$("[role=radio]", g), i = b.indexOf(document.activeElement); if (i < 0) return;
+      e.preventDefault();
+      var n = b[(i + keys[e.key] + b.length) % b.length];
+      n.focus(); n.click();
+    });
+    rove(g);
+  }
   function radios(groupSel, fieldId, onPick) {
-    $(groupSel).addEventListener("click", function (e) {
+    var g = $(groupSel);
+    g.addEventListener("click", function (e) {
       var b = e.target.closest("[role=radio]"); if (!b) return;
       pickRadio(groupSel, b.getAttribute("data-v")); onPick(b.getAttribute("data-v")); clearMsg(fieldId);
     });
+    arrows(g);
   }
-  function pickRadio(groupSel, v) { $$("[role=radio]", $(groupSel)).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); }
+  arrows($("#was")); // the WhatsApp question's Yes and No are a radio group too (its own click, above)
+  function pickRadio(groupSel, v) { var g = $(groupSel); $$("[role=radio]", g).forEach(function (x) { x.setAttribute("aria-checked", String(x.getAttribute("data-v") === v)); }); rove(g); }
   radios("#genders", "f-gender", function (v) { gender = v; });
   radios("#groups", "f-group", function (v) { group = v; paintReview(); });
   // "Do you own a bike?" (the owner, 2026-12-11): Yes is the type Own, No is Any, which saturday_book takes on a Saturday
   // ride and staff turn into a real bike at check-in; No says to come early. Never answered for the rider.
-  function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; }
+  function paintOwnNote() { $("#own-note").hidden = bike !== "Any"; $("#helmet-note").hidden = bike !== "Any"; }
   radios("#bikes", "f-bike", function (v) { bike = v; paintOwnNote(); paintReview(); });
   radios("#shirts", "f-shirt", function (v) { shirt = v; paintReview(); });
-  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintShirt(); paintReview(); });
+  radios("#rides", "f-ride", function (v) { ride = (codeRides || []).filter(function (x) { return x.session_id === v; })[0] || ride; bookState = null; paintBookState(); paintShirt(); paintGroups(); paintReview(); });
+  // The box is the checkbox (role, state and focus), named by the label beside it: the label's link (the ride waiver, the
+  // Privacy Notice) is then a control of its own for a screen reader, not a checkbox's inner text.
+  function setTick(id, v) { $("#" + id + " .tick-box").setAttribute("aria-checked", String(!!v)); }
   function tick(id, get, set, field) {
     var el = document.getElementById(id);
-    function toggle() { set(!get()); el.setAttribute("aria-checked", String(get())); if (field) clearMsg(field); }
+    function toggle() { set(!get()); setTick(id, get()); if (field) clearMsg(field); }
     el.addEventListener("click", function (e) { if (e.target.closest(".d-link")) return; toggle(); });
     el.addEventListener("keydown", function (e) { if (e.target.closest(".d-link")) return; if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(); } });
   }
@@ -6007,7 +6491,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
   var acked = {};
   var FIELDS = {
-    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-pwd2", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
+    create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd", "f-height"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
     details: ["f-birth", "f-nat", "f-wa", "f-wanum", "f-ig", "f-xheight"].concat(emFieldIds("xem")),
     book: ["f-ride", "f-group", "f-bike", "f-shirt", "f-waiver"]
@@ -6050,7 +6534,6 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (r.hard) hard["f-phone"] = r.hard; else if (r.soft) soft["f-phone"] = r.soft;
       var pw = $("#pwd").value;
       if (passwordErr(pw)) hard["f-pwd"] = [passwordErr(pw), null, true];
-      else if ($("#pwd2").value !== pw) hard["f-pwd2"] = ["errPasswordMatch", null, true];
       heightCheck("f-height", $("#height").value, hard, soft);
       emCheck("em", e164(PK), hard, false);
       if (!ack) hard["f-ack"] = ["privacyAckRequired", null, true];
@@ -6125,7 +6608,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   }
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input, select, [role=radio], .tick", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); }
+    var el = $("input, select, [role=radio], .tick-box", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "center" }); }
   }
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
@@ -6144,6 +6627,9 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   $("#ask-no").addEventListener("click", function () { setTab("create"); $("#first").focus(); });
   $$(".to-signin").forEach(function (b) { b.addEventListener("click", function () { setTab("signin"); $("#ident").focus(); }); });
   $$(".to-create").forEach(function (b) { b.addEventListener("click", function () { setTab("create"); $("#first").focus(); }); });
+
+  // Enter moves to the next box on the two account panels; in the last box it sends the panel (forms/shared/account.js)
+  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); }
 
   $("#p-create").addEventListener("submit", function (e) {
     e.preventDefault(); hideBanner(); if (busy) return;
@@ -6175,11 +6661,12 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
       acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
-      $("#pwd").value = ""; $("#pwd2").value = "";
+      $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
       var c = await rpc("customer_consents", body);
       if (c.error) c = await rpc("customer_consents", body);
+      consentOwed = c.error ? { p_id: id, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news } : null; // not recorded: sent again before the booking
       // Then the emergency contact typed with it. Should it not save, the details step asks again.
       var em = await emSave("em", false);
       if (!em.ok) { emCarry(); emRetry = true; }
@@ -6238,14 +6725,23 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var code = MMAccount.takeCode();
     if (code == null) return false;
     var r = await MMAccount.redeem(rpc, code);
-    // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, signed out as before
-    if (!r.row) { if (r.error === "network") showBanner(NET); else if (r.error !== "declined") showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
+    if (!r.row) { if (r.error === "network") showBanner(NET); else showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
     acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
     return true;
   }
 
+  // The notice the new account confirmed and its ride-news answer, when neither try recorded them (a weak connection):
+  // kept, and sent once more before the booking, so an account made here never books without its notice on record.
+  var consentOwed = null;
+  async function sendConsentOwed() {
+    if (!consentOwed || !acct || consentOwed.p_id !== acct.id) return;
+    var c = await rpc("customer_consents", { p_id: acct.id, p_token: acct.token, p_privacy: consentOwed.p_privacy, p_ride_news: consentOwed.p_ride_news });
+    if (!c.error) consentOwed = null;
+  }
+  // The waiver is accepted by the person booking, each time they sign in: never left ticked for the next account.
+  function untickWaiver() { waiverOk = false; setTick("waiver", false); clearMsg("f-waiver"); }
   function signedOut() {
-    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null;
+    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null; untickWaiver();
     showBanner("You were signed out. Sign in again to book.");
     paintWho(); openAccount("signin");
   }
@@ -6289,7 +6785,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     ["#birth-d", "#birth-m", "#birth-y"].forEach(function (x) { $(x).value = ""; }); buildDob();
     $("#nat").value = ""; $("#nat").classList.add("ph");
     $("#ig").value = ""; $("#xheight").value = "";
-    waSame = null; $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); });
+    waSame = null; $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); }); rove($("#was"));
     setCcDigits("966", WPK); $("#wa").value = "";
     ["xem", "xem2"].forEach(function (p) {
       if (!$("#" + p + "-name")) return;
@@ -6299,6 +6795,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     });
     if ($("#xem2-box")) emOpen2("xem", false);
     bike = null; group = null; pickRadio("#bikes", null); pickRadio("#groups", null); paintOwnNote();
+    untickWaiver();
   }
   async function enterDetails() {
     var a = await readAccount();
@@ -6428,7 +6925,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var left = !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [];
     var askNow = left.filter(function (k) { return ASKABLE.indexOf(k) >= 0 && saved.indexOf(k) < 0; });
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); return;
+      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: "smooth", block: "center" }); return;
     }
     if (askNow.length) { await enterDetails(); return; }
     enterBook();
@@ -6438,7 +6935,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   /* ── Step 3: the booking ──────────────────────────────────────────────── */
   var bookState = null; // null, "closed", "already", "opens" (then bookOpens: when booking opens, as said)
   var bookOpens = "", opensTimer = 0;
-  function enterBook() { bookState = null; paintRides(); paintBookState(); paintShirt(); paintReview(); goStep(3); shirtRead = loadShirt(); }
+  function enterBook() { bookState = null; paintRides(); paintBookState(); paintShirt(); paintGroups(); paintReview(); goStep(3); shirtRead = loadShirt(); }
 
   /* ── The T-shirt size, on a ride that asks it ────────────────────────────
      The user, 2026-12-18: "ask all saturday social ride that is held on 26/12/2026 for their t shirt sizes XS S M L XL
@@ -6447,7 +6944,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
      list_sessions with the account's token, the rides of the code at once); the size the account holds is picked already
      (customer_shirt). Required on that ride, and saved to the account (customer_set_shirt) before saturday_book. A
      database without the column or the functions asks nothing. */
-  var shirtAsks = {}, shirtRead = null, shirtHeld = null;
+  var shirtAsks = {}, shirtRead = null, shirtHeld = null, shirtFail = false; // shirtFail: the last read got no answer
   function shirtAsked(r) { return !!(r && shirtAsks[r.session_id]); }
   function paintShirt() {
     var on = shirtAsked(ride);
@@ -6456,15 +6953,20 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     pickRadio("#shirts", shirt);
   }
   async function loadShirt() {
+    shirtFail = false;
     if (!acct) return;
     var ids = (codeRides && codeRides.length ? codeRides : ride ? [ride] : []).map(function (x) { return x.session_id; })
       .filter(function (x) { return /^[A-Za-z0-9_-]{1,64}$/.test(String(x || "")); });
     if (!ids.length) return;
     var a = { p_id: acct.id, p_token: acct.token };
     var got = await Promise.all([rpc("list_sessions?select=id,ask_shirt&id=in.(" + ids.join(",") + ")", a), rpc("customer_shirt", a)]);
-    var asks = {};
-    if (!got[0].error && Array.isArray(got[0].data)) got[0].data.forEach(function (x) { if (x && x.ask_shirt === true) asks[x.id] = true; });
-    shirtAsks = asks;
+    // No answer (the network, the meter): what was known is kept, and Book reads it again before it books.
+    if (got[0].error && !absent(got[0].error) && !/42703|ask_shirt/.test(String(got[0].error.code || "") + " " + errText(got[0].error))) shirtFail = true;
+    else {
+      var asks = {};
+      if (!got[0].error && Array.isArray(got[0].data)) got[0].data.forEach(function (x) { if (x && x.ask_shirt === true) asks[x.id] = true; });
+      shirtAsks = asks;
+    }
     var row = !got[1].error && Array.isArray(got[1].data) ? got[1].data[0] : null;
     shirtHeld = row && /^(XS|S|M|L|XL|2XL)$/.test(String(row.size || "")) ? row.size : null;
     if (!shirt && shirtHeld) shirt = shirtHeld;
@@ -6478,6 +6980,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       var on = ride && ride.session_id === r.session_id;
       return '<button type="button" class="opt" role="radio" aria-checked="' + (on ? "true" : "false") + '" data-v="' + esc(r.session_id) + '"><b>' + esc(dateOf(r, { weekday: "long", day: "numeric", month: "long" })) + "</b><span>" + esc((r.status === "full" ? tr("Full: you join the waitlist") : tr("Places open")) + (feeOf(r) == null ? "" : " · " + sar(feeOf(r)))) + "</span></button>";
     }).join("");
+    rove(box);
   }
   function paintBookState() {
     if (!$("#s-book")) return;
@@ -6491,6 +6994,46 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#b-open").hidden = st !== "already";
     $("#book").disabled = !!st;
     paintWho();
+  }
+  // Who each group suits on the ride picked, as the booking app's and the website's cards say it (sessions.bike_slots._lvl,
+  // 2026-12-21, the keys and the tidying of apps/web/src/lib/level.ts): tiers, difficulty, average pace, or the card's own
+  // words, then staff's note (the Arabic one in Arabic, the English one elsewhere). None set: the page's own words alone.
+  var LVL_TIERS = ["first", "beg", "int", "adv", "exp"];
+  function lvlTier(k) { return k === "first" ? tr("First-timers") : k === "beg" ? tr("Beginners") : k === "int" ? tr("Intermediates") : k === "adv" ? tr("Advanced") : tr("Experts"); }
+  function lvlDiff(d) { return d === 1 ? tr("Easy") : d === 2 ? tr("Moderate") : d === 3 ? tr("Challenging") : d === 4 ? tr("Hard") : tr("Very hard"); }
+  function lvlOf(r, g) {
+    var o = r && r.bike_slots; try { if (typeof o === "string") o = JSON.parse(o); } catch (e) { o = null; }
+    var x = o && typeof o === "object" && o._lvl && typeof o._lvl === "object" ? o._lvl[g] : null;
+    if (!x || typeof x !== "object") return null;
+    var str = function (v, n) { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""; };
+    var d = Math.round(Number(x.d)), p = Number(String(x.p == null ? "" : x.p).replace(",", "."));
+    var L = {
+      t: Array.isArray(x.t) ? LVL_TIERS.filter(function (y) { return x.t.indexOf(y) >= 0; }) : [],
+      d: d >= 1 && d <= 5 ? d : 0, p: p >= 3 && p <= 80 ? Math.round(p * 10) / 10 : 0,
+      ce: str(x.ce, 60), ca: str(x.ca, 60), en: str(x.en, 200), ar: str(x.ar, 200)
+    };
+    return L.t.length || L.d || L.p || L.ce || L.ca || L.en || L.ar ? L : null;
+  }
+  function lvlTiers(ts) {
+    if (!ts.length) return "";
+    if (ts.length > 1 && LVL_TIERS.indexOf(ts[ts.length - 1]) - LVL_TIERS.indexOf(ts[0]) === ts.length - 1) return tr("{0} to {1}", { 0: lvlTier(ts[0]), 1: lvlTier(ts[ts.length - 1]) });
+    var names = ts.map(lvlTier);
+    try { return new Intl.ListFormat(locale(), { type: "conjunction" }).format(names); } catch (e) { return names.join(", "); }
+  }
+  function paintGroups() {
+    $$("#groups [role=radio]").forEach(function (b) {
+      var g = b.getAttribute("data-v"), L = lvlOf(ride, g), route = $("span[data-t]", b);
+      $$(".opt-lvl", b).forEach(function (x) { x.remove(); });
+      // the pace staff set for this ride is said in place of the page's "about 20 km/h"
+      if (g === "beg" && route) route.textContent = L && L.p ? tr("To the Jeddah Yacht Club and back.") : tr(route.getAttribute("data-t"));
+      if (!L) return;
+      var parts = [lvlTiers(L.t), L.d ? lvlDiff(L.d) : "", L.p ? tr("About {0} km/h", { 0: String(L.p) }) : ""].filter(Boolean);
+      var words = lang === "ar" ? L.ca || L.ce : L.ce || L.ca, note = lang === "ar" ? L.ar || L.en : L.en || L.ar;
+      [parts.length ? parts.join(" · ") : words, note].forEach(function (v) {
+        if (!v) return;
+        var el = document.createElement("span"); el.className = "opt-lvl"; el.textContent = v; b.appendChild(el);
+      });
+    });
   }
   function groupName(g) { return g === "beg" ? tr("Beginners · 20 km") : g === "int" ? tr("Intermediates · 40 km") : "—"; }
   // The bike's row: "My own bike" for Yes, no row at all for No (never the word "Any" to a rider).
@@ -6520,6 +7063,11 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     e.preventDefault(); hideBanner(); if (busy || !acct || bookState) return;
     // whether this ride asks the T-shirt size is read when the step opens: never booked before that answer is in
     if (shirtRead) { setLoading("#book", true); try { await shirtRead; } finally { setLoading("#book", false); } paintShirt(); }
+    if (shirtFail) { // that read got no answer: once more, and nothing is booked until it is in
+      shirtRead = loadShirt();
+      setLoading("#book", true); try { await shirtRead; } finally { setLoading("#book", false); } paintShirt();
+      if (shirtFail) { showBanner(NET); return; }
+    }
     if (!passStep("book")) return;
     var shirtNow = shirtAsked(ride) ? shirt : null;
     if (shirtNow && shirtNow !== shirtHeld) {
@@ -6537,6 +7085,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (!sv.error) shirtHeld = shirtNow;
     }
     var h = Number(prof && prof.height) || parseInt(toAscii($("#xheight").value), 10);
+    if (consentOwed) { setLoading("#book", true); try { await sendConsentOwed(); } finally { setLoading("#book", false); } }
     var entry = { id: entryId(), type_preference: bike, height: h, size: sizeFor(h, bike), ride_group: group, waiver_version: SH.WAIVER_VERSION };
     setLoading("#book", true);
     var r;
@@ -6575,10 +7124,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     }
     else if (/SESSION_CLOSED/.test(m)) { bookState = "closed"; paintBookState(); loadRides(); $("#b-notice").scrollIntoView({ block: "center" }); }
     else if (/ONE_PER_SESSION|One place per person/.test(m)) { bookState = "already"; paintBookState(); $("#b-notice").scrollIntoView({ block: "center" }); }
-    else if (/SHIRT_SIZE/.test(m)) { shirtHeld = null; setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); }
+    else if (/SHIRT_SIZE/.test(m)) { shirtHeld = null; if (ride) shirtAsks[ride.session_id] = true; paintShirt(); paintReview(); setErr("f-shirt", "Choose your T-shirt size"); focusField("f-shirt"); } // the ride asks it, whatever the read said: the question shows
     else if (/FIX_FIRST/.test(m)) { showBanner("Your account still needs a few details before it can book."); enterDetails(); }
     else if (/WAIVER_OUTDATED/.test(m)) showBanner("The ride waiver has changed. Reload this page to read the new one.");
-    else if (/WAIVER_REQUIRED/.test(m)) { waiverOk = false; $("#waiver").setAttribute("aria-checked", "false"); setErr("f-waiver", "Tick the box to accept the ride waiver"); focusField("f-waiver"); }
+    else if (/WAIVER_REQUIRED/.test(m)) { waiverOk = false; setTick("waiver", false); setErr("f-waiver", "Tick the box to accept the ride waiver"); focusField("f-waiver"); }
     else if (/PICK_TYPE/.test(m)) { setErr("f-bike", "Choose a bike"); focusField("f-bike"); }
     else if (/TYPE_CLOSED/.test(m)) { setErr("f-bike", "That bike type is closed for this ride. Choose another."); focusField("f-bike"); }
     else if (/MEMBER_BIKES_FULL|Our bikes are taken/.test(m)) { setErr("f-bike", "Our bikes are taken for this ride. You can still join with your own bike."); focusField("f-bike"); }
