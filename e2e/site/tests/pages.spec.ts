@@ -111,7 +111,7 @@ test("an unknown catalogue address under /bikes is still the site's own 404", as
 test("the staff preview's way in has a title and is never indexed", async ({ page }) => {
   await page.route("**/api/preview", (r) => r.fulfill({ status: 401, body: "{}" }));
   await open(page, "/preview?lang=en");
-  await expect(page).toHaveTitle("Staff preview · Micromobility");
+  await expect(page).toHaveTitle("Staff preview · MicroMobility");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
 });
 
@@ -127,6 +127,9 @@ test("the header's language menu switches the page's language and direction", as
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator(".mm-nav-globe")).toHaveAttribute("aria-label", /العربية/);
   await expect(page.locator("h1:visible")).toHaveCount(1);
+  // the Arabic page is a whole new document (see below): its globe answers once its scripts have run, as the first
+  // page's had (open() waits the same way); clicked sooner, the menu never opened and the test timed out
+  await page.waitForLoadState("networkidle");
   await page.locator(".mm-nav-globe").click();
   await page.locator('#mm-lang-menu [role="menuitemradio"][hreflang="de"]').click();
   await expect(page.locator("html")).toHaveAttribute("lang", "de");
