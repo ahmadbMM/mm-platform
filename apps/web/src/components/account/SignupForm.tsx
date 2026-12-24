@@ -4,7 +4,7 @@ import "./signup.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
-import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
+import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import { SIGNIN_PATH, nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import { emailMeant, type Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
@@ -58,6 +58,17 @@ function signupMessage(w: SignupWords, e: SignupError, check: string): string {
 
 type Shown = { error: SignupError; field?: SignupField };
 
+// What is typed is kept for this tab (sessionStorage), never the password nor the two tick boxes: a reload, or a phone
+// that put the page away while the rider looked up a number, brings the boxes back as they were, as the community
+// form does. Gone once the account is made.
+const DRAFT_KEY = "mm-signup-draft";
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+function emKept(v: unknown): EmFields {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const rel = str(o.rel, 20);
+  return { name: str(o.name, 80), cc: /^\+\d{1,4}$/.test(str(o.cc, 5)) ? str(o.cc, 5) : EM_EMPTY.cc, phone: str(o.phone, 24), rel: (EM_RELS as readonly string[]).includes(rel) ? (rel as EmFields["rel"]) : "" };
+}
+
 export default function SignupForm({ locale, next, notice }: { locale: string; next: string | null; notice: string }) {
   const w = signupWords(useTxLocale());
   const signin = useLocalize(SIGNIN);
@@ -82,6 +93,31 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
+
+  // The draft: saved as the boxes change (once the kept one is back), put back when the page opens.
+  const draftReady = useRef(false);
+  const [emKey, setEmKey] = useState(0);
+  useEffect(() => {
+    if (!draftReady.current) return;
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ first, last, gender, email, cc, phone, height, em1, em2 })); } catch { /* private mode, or full */ }
+  }, [first, last, gender, email, cc, phone, height, em1, em2]);
+  useEffect(() => {
+    let d: Record<string, unknown> | null = null;
+    try { d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "null") as Record<string, unknown> | null; } catch { /* nothing kept */ }
+    const kept = d && typeof d === "object" ? d : null;
+    const frame = requestAnimationFrame(() => {
+      draftReady.current = true;
+      if (!kept) return;
+      setFirst(str(kept.first, 80)); setLast(str(kept.last, 80));
+      setGender(kept.gender === "male" || kept.gender === "female" ? kept.gender : "");
+      setEmail(str(kept.email, 254));
+      if (/^\+\d{1,4}$/.test(str(kept.cc, 5))) setCc(str(kept.cc, 5));
+      setPhone(str(kept.phone, 24)); setHeight(str(kept.height, 3));
+      setEm1(emKept(kept.em1)); setEm2(emKept(kept.em2));
+      setEmKey(1); // the contacts' block opens its second contact from what it is given when it mounts
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   useEffect(() => {
     const el = focusAt ? form.current?.querySelector<HTMLElement>(target.current) : null;
@@ -130,6 +166,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       if (b.ok) {
         // Signed in: the pop-ups' quiet minutes were another account's (./quiet.ts). The button stays held while the page goes.
         forgetQuiet();
+        try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing kept */ }
         window.location.assign(next || SIGNIN_PATH);
         return;
       }
@@ -203,7 +240,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <input className="su-input" data-su="height" required aria-required="true" enterKeyHint="next" value={height} onChange={(e) => { setHeight(e.target.value); edited("height"); }} inputMode="numeric" maxLength={3} placeholder={w.phHeight} {...bad("height")} />
         {under("height")}
       </label>
-      <EmergencyFields one={em1} two={em2} onChange={(a, b) => { setEm1(a); setEm2(b); setEmErr([]); }} offerTwo problem={emErr} look={LOOK} />
+      <EmergencyFields key={emKey} one={em1} two={em2} onChange={(a, b) => { setEm1(a); setEm2(b); setEmErr([]); }} offerTwo problem={emErr} look={LOOK} />
       <label className="su-tick">
         <input type="checkbox" data-su="privacy" required checked={privacy} onChange={(e) => { setPrivacy(e.target.checked); edited("privacy"); }} aria-required="true" {...bad("privacy")} />
         <span>{before}<NoticeLink dialog={notice}>{w.privacyNotice}</NoticeLink>{after}{star}</span>

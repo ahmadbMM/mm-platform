@@ -98,6 +98,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: inherit; font-family: system-ui, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; min-height: 42px; max-width: 140px;
 }
 .lang:focus { outline: none; }
+/* the ring goes on the pill instead, as on the dial-code pill (.cc-wrap) */
+.lang-wrap:focus-within { box-shadow: var(--lq-1), 0 0 0 3px var(--go-ring); outline: 2px solid var(--go); outline-offset: 2px; }
 
 /* Layout: one column; on a wide screen the form and, beside it, the ride and what membership gives */
 .wrap { flex: 1; width: 100%; max-width: 600px; margin: 0 auto; padding: 4px 12px 32px; }
@@ -158,8 +160,8 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 .errsum[hidden] { display: none; }
 .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; }
-.errsum-list li { margin: 2px 0; }
-.errsum-list a { color: var(--red); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-block; min-height: 24px; }
+.errsum-list li { margin: 0; }
+.errsum-list a { color: var(--red); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
 
 /* Banner (the server's answers that belong to no question) */
 .banner {
@@ -169,8 +171,8 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 }
 .banner[hidden] { display: none; }
 .banner-text { flex: 1; min-width: 12em; }
-.banner-close { min-height: 36px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
-.banner-act { flex: none; min-height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; }
+.banner-close { min-height: 40px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
+.banner-act { flex: none; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; }
 .banner-act[hidden] { display: none; }
 
 /* Fields */
@@ -305,9 +307,9 @@ html[dir="rtl"] .sel-wrap select { padding: 0 16px 0 40px; }
 /* Chips: the federations picked */
 .chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips:empty { display: none; }
-.chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--go-wash); color: var(--go-2); font-size: 13px; font-weight: 500; }
-html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
-.chip-x { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 0; min-height: 40px; padding: 0 0 0 12px; border-radius: 999px; background: var(--go-wash); color: var(--go-2); font-size: 13px; font-weight: 500; }
+html[dir="rtl"] .chip { padding: 0 12px 0 0; }
+.chip-x { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; }
 .chip-x:hover { background: var(--go-ring); }
 
 /* A block inside a screen: the parent or guardian */
@@ -5551,7 +5553,16 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (d.indexOf(ccd) !== 0) { var x = ccOf(d); if (x) { var was = $(pk.sel).value; setCcDigits(x, pk); ccd = x; if (pk === PK && $(pk.sel).value !== was) ccFollow(); } }
       if (d.indexOf(ccd) === 0) d = d.slice(ccd.length); else plus = true;
     } else if (ccIncluded(d, ccd)) d = d.slice(ccd.length);
-    el.value = (plus ? "+" : "") + groupNat(ccd, d.slice(0, 15));
+    var nv = (plus ? "+" : "") + groupNat(ccd, d.slice(0, 15));
+    if (nv === el.value) return;
+    // The caret stays where the rider was typing (a digit fixed in the middle), counted in digits from the end,
+    // as the name boxes keep theirs; a box filled by the page (not in focus) is only written.
+    var at = document.activeElement === el ? el.selectionStart : null;
+    var right = at == null ? 0 : toAscii(el.value).slice(at).replace(/\D/g, "").length;
+    el.value = nv;
+    if (at == null || !right) return;
+    var i = nv.length; while (i > 0 && right > 0) { i--; if (/\d/.test(nv[i])) right--; }
+    try { el.setSelectionRange(i, i); } catch (e) {}
   }
   function e164(pk) { pk = pk || PK; return toE164(ccDigits(pk), $(pk.input).value); }
   // A number typed under the dial code `ccd` (its digits), as the database stores it: the rider's
@@ -5559,13 +5570,16 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function toE164(ccd, raw) {
     var s = toAscii(raw).trim().replace(/[\s()\-]/g, "");
     if (!s) return "";
-    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
+    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0 && !zeroKept(ccd, x.slice(ccd.length))) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
     s = s.replace(/\D/g, ""); if (!s) return "";
     if (s.slice(0, 2) === "00") return "+" + s.slice(2);
     if (ccIncluded(s, ccd)) return "+" + s;
-    if (s[0] === "0") return "+" + ccd + s.slice(1);
+    if (s[0] === "0" && !zeroKept(ccd, s)) return "+" + ccd + s.slice(1);
     return "+" + ccd + s;
   }
+  // A leading 0 that is part of the number, not a trunk prefix (Cote d'Ivoire +225 07..., Congo +242 06...): the
+  // country's own mobile rule takes the number with it, so it stays.
+  function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
   // +966551234567 as people read it: +966 55 123 4567.
   function fmtPhone(e) { var d = String(e || "").replace(/\D/g, ""), c = callingCode(d); return c ? "+" + c + " " + groupNat(c, d.slice(c.length)) : String(e || ""); }
@@ -5743,16 +5757,20 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: [k("Enter a valid email address")] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: [k("Please use your own email address, not an Apple hidden (relay) address")] };
-    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0])) return { hard: [k("Please use your own, permanent email address")] };
-    var fix = null;
+    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|x{2,}|none|null|noemail|nomail)\d*$/.test(at[0])) return { hard: [k("Please use your own, permanent email address")] };
+    var fix = null, near = false;
     if (PROVIDERS.indexOf(root) >= 0) {
       if (COM_ONLY.indexOf(root) >= 0 && dom !== root + ".com") fix = root + ".com";
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (x) { return dist(root, x) <= (x.length >= 6 ? 2 : 1) || (root.indexOf(x) >= 0 && root.length <= x.length + 4); })[0];
-      if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
+      if (p) { fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join(".")); near = TLD_TYPO.indexOf(tld) < 0; }
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
+    // A domain that only looks like a provider's (smail.uni-koeln.de, umail.ucsb.edu, yahooinc.com) may be real: asked
+    // once, with the "Use ..." button, and Continue again takes the address as typed. A provider's own name with an
+    // ending it does not have stays refused.
+    if (fix && fix !== dom && near) return { soft: [k("Did you mean {s}?"), { s: at[0] + "@" + fix }], fix: at[0] + "@" + fix };
     if (fix && fix !== dom) return { hard: [k("Did you mean {s}?"), { s: at[0] + "@" + fix }], fix: at[0] + "@" + fix };
     if (tld.length === 2 && !CCTLD[tld]) return { soft: [k("Please check the ending of your email address ({t})."), { t: "." + tld }] };
     return {};
@@ -5871,20 +5889,21 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, xgender = null, bikeType = null, grel = null, ack = false, xack = false, gack = false, news = false;
   // A group of tiles is one radio group: one Tab stop (the picked tile, or the first), the arrow keys move and pick.
+  var tileKey = false; // a pick made with the arrow keys: focus stays in the group
   function tiles(groupSel, fieldId, onPick) {
     var g = $(groupSel);
     function rove() { var b = $$(".tile", g), on = b.filter(function (x) { return x.getAttribute("aria-checked") === "true"; })[0] || b[0]; b.forEach(function (x) { x.tabIndex = x === on ? 0 : -1; }); }
     g.addEventListener("click", function (e) {
       var b = e.target.closest(".tile"); if (!b) return;
       $$(".tile", g).forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
-      rove(); onPick(b.getAttribute("data-v")); clearMsg(fieldId);
+      rove(); onPick(b.getAttribute("data-v"), tileKey); clearMsg(fieldId);
     });
     g.addEventListener("keydown", function (e) {
       var keys = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl() ? -1 : 1, ArrowLeft: rtl() ? 1 : -1 };
       if (!(e.key in keys)) return;
       e.preventDefault();
       var b = $$(".tile", g), i = b.indexOf(document.activeElement), n = b[(i + keys[e.key] + b.length) % b.length];
-      n.focus(); n.click();
+      tileKey = true; try { n.focus(); n.click(); } finally { tileKey = false; }
     });
     g.rove = rove; rove();
   }
@@ -5893,11 +5912,12 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   tiles("#xgenders", "f-xgender", function (v) { xgender = v; });
   tiles("#types", "f-type", function (v) { bikeType = v; });
   tiles("#grels", "f-grel", function (v) { grel = v; });
-  tiles("#was", "f-wa", function (v) {
+  tiles("#was", "f-wa", function (v, byKey) {
     waSame = v === "yes";
     $("#f-wanum").hidden = waSame;
-    // the rider's own No opens the number box for typing; a saved answer put back on arrival does not
-    if (waSame) clearMsg("f-wanum"); else if (!prefilling) $("#wa").focus({ preventScroll: true });
+    // the rider's own tap on No opens the number box for typing; a saved answer put back on arrival does not, nor does
+    // No reached with the arrow keys (focus stays in the group; Tab goes on to the box)
+    if (waSame) clearMsg("f-wanum"); else if (!prefilling && !byKey) $("#wa").focus({ preventScroll: true });
   });
   // A tick box beside its words: the row toggles it (its Privacy Notice link opens the notice instead).
   function tick(id, get, set) {
@@ -6189,7 +6209,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     [["f-email"], function (H, S) {
       var em = clean($("#email").value).toLowerCase(); emailFix = null;
       if (!em) { H["f-email"] = [k("Enter your email address")]; return; }
-      var r = checkEmail(em); if (r.hard) { H["f-email"] = r.hard; emailFix = r.fix || null; } else if (r.soft) S["f-email"] = r.soft;
+      var r = checkEmail(em); if (r.hard) { H["f-email"] = r.hard; emailFix = r.fix || null; } else if (r.soft) { S["f-email"] = r.soft; emailFix = r.fix || null; }
     }],
     [EM_FIELDS("em"), function (H) { emCheck("em", e164(), H); }],
     [["f-pwd"], function (H) { var b = pwdBad($("#pwd").value); if (b) H["f-pwd"] = [b === "len" ? k("Use at least 8 characters.") : k("This password is too easy to guess. Choose another.")]; }],
@@ -6203,6 +6223,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       else if (b === "bad") H["f-birth"] = [k("Enter a real date of birth")];
       else if (b > todayKsa()) H["f-birth"] = ["dobErrFuture", null, true];
       else if (b > dobMax()) H["f-birth"] = ["dobErrYoung", null, true];
+      else if (ageAt(b) > 94) H["f-birth"] = [k("Enter a real date of birth")]; // the other forms' year lists stop at 94 years
       else if (ageAt(b) > 85) S["f-birth"] = [k("Please check your date of birth.")];
     }],
     [["f-nat"], function (H) { if (!$("#nat").value && qReq("nationality")) H["f-nat"] = [$("#nat-q").value.trim() ? k("Choose your nationality from the list") : k("Choose your nationality")]; }],
@@ -6360,15 +6381,20 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   /* ── The database ───────────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
+    // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
+    // all that time): it answers as a lost one does.
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
         headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal: ctl ? ctl.signal : undefined
       });
       var data = null; try { data = await resp.json(); } catch (e) {}
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
     } catch (err) { return { error: { message: "network" } }; }
+    finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
   function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
@@ -6389,14 +6415,17 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     goScreen(nx || "check");
   }
   // Leaving "How we reach you": an email or mobile that already has an account is said there, with a way to sign in.
+  var takenFree = ""; // the email and mobile both lookups last answered "no account" for: Create account does not ask again
   async function takenCheck() {
     var email = clean($("#email").value).toLowerCase(), phone = e164();
     setLoading("#next", true);
     try {
       var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
       if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return false; }
+      var emailFree = ex.data === false;
       ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
       if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return false; }
+      if (emailFree && ex.data === false) takenFree = email + "|" + phone;
       return true; // the lookups not answering: Create account asks again
     } finally { setLoading("#next", false); }
   }
@@ -6406,11 +6435,15 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var email = clean($("#email").value).toLowerCase(), phone = e164(), name = fullName();
     setLoading("#next", true);
     try {
-      // Each on its own, so the message says which one is taken (as the sign-up page does).
-      var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
-      if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
-      ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
-      if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
+      // Each on its own, so the message says which one is taken (as the sign-up page does). Asked a moment ago for
+      // this very email and mobile (leaving "How we reach you"), they are not asked twice: the lookups are counted per
+      // network, and customer_signup refuses a taken one itself.
+      if (takenFree !== email + "|" + phone) {
+        var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
+        if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
+        ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
+        if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
+      }
       var id = uid();
       var r = await rpc("customer_signup", {
         p_id: id, p_name: name, p_email: email, p_phone: phone, p_pwd: $("#pwd").value,
@@ -6506,10 +6539,23 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     acct.pending = !!(me && me.pending);
     $("#acct-pending-a").hidden = !(me && me.pending && /^[0-9a-f]{48}$/.test(me.track || ""));
     if (me && me.track) $("#acct-pending-a").href = trackUrl(me.track);
-    prefill(me); skipKnown(me);
     // A draft typed for another account (a shared phone or tablet) never fills this one's: it is dropped, with what of
     // it was still waiting, so the other person's answers are neither shown nor sent nor kept in this one's draft.
-    if (DR && !draftMine(DR)) { clearTimeout(draftT); draftT = 0; DRAFT.clear(); DR = null; pend = null; oneLater = false; $("#draft-note").hidden = true; }
+    // What a "no account" draft had already put in the account step's boxes when the page opened goes too: the
+    // WhatsApp answer and number (asked on step 2 for a signed-in account) and the boxes a later save would keep
+    // under this account. The account's own answers are put in after.
+    if (DR && !draftMine(DR)) {
+      clearTimeout(draftT); draftT = 0; DRAFT.clear(); DR = null; pend = null; oneLater = false; $("#draft-note").hidden = true;
+      if (!acct.made) {
+        $$('#form fieldset.step[data-step="1"] input, #form fieldset.step[data-step="1"] select, #wa').forEach(function (el) {
+          if (!el.id || !touched[el.id] || el.type === "checkbox" || el.type === "hidden" || /cc$/.test(el.id)) return;
+          el.value = ""; if (el.tagName === "SELECT") el.classList.add("ph");
+        });
+        waSame = null; tileSet("#was", null); $("#f-wanum").hidden = true;
+        touched = touched["#haves"] ? { "#haves": 1 } : {};
+      }
+    }
+    prefill(me); skipKnown(me);
     if (DR && oneLater) { oneLater = false; draftPut(DR, 1); } // the account step's answers, held back until now
     if (DR) draftPut(DR, 2); // what was typed here before wins over the account's answers, in the questions still asked
     paintReq();
@@ -6669,9 +6715,16 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
         }
       }
       // Who invited them, when they came by a member's link (member_invite_code in the booking app). A separate call:
-      // the application is already in, so a failure here costs only the "Invited by" line.
+      // the application is already in, so a failure here costs only the "Invited by" line, and the thank-you shows either way.
       var inv = knownInvite(acct.id);
-      if (inv) { try { await rpc("community_app_invited", { p_id: acct.id, p_token: acct.token, p_code: inv }); } catch (x) {} try { localStorage.removeItem(INV_KEY); } catch (x) {} }
+      // rpc() never throws: its answer is read, a failure tried once more, and the invitation is forgotten only once it is
+      // recorded (kept, sending again records it; it lapses after 30 days).
+      if (inv) {
+        var ib = { p_id: acct.id, p_token: acct.token, p_code: inv }, invOk = function (x) { return !!(x.data && typeof x.data === "object" && x.data.ok === true); };
+        var ir = await rpc("community_app_invited", ib);
+        if (!invOk(ir)) ir = await rpc("community_app_invited", ib);
+        if (invOk(ir)) { try { localStorage.removeItem(INV_KEY); } catch (x) {} }
+      }
       ev("sent"); evFlush(true);
       showSuccess({ name: acct.name, phone: acct.phone, email: acct.email, track: res.track });
     } finally { setLoading("#next", false); }
@@ -7056,8 +7109,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   }
   ["#track-link", "#acct-pending-a"].forEach(function (id) { $(id).addEventListener("click", function (e) { openTrackHere(e, this.getAttribute("href")); }); });
   window.addEventListener("popstate", function () {
-    if (!trackFrom) return;
     var tok = new URLSearchParams(location.search).get("track"), on = !$("#track").hidden;
+    // Reloaded on an application's address, the page holds that view alone (no form, nowhere kept to return to): Back
+    // to the form's address, or to another application's, loads the page for it.
+    if (!trackFrom) { if (TRACK != null && tok !== TRACK) location.reload(); return; }
     if (tok) { if (acct && !on) { trackFrom = viewNow(); showTrack(tok); } return; } // forward to it again
     if (!on) return;
     var f = trackFrom;

@@ -7464,7 +7464,11 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
      /rest/v1/rpc, answered as supabase-js answered them ({data, error}, a refusal's code and message as PostgREST sends
      them, a network failure as an error, never thrown). */
   function rpcFetch(fn, args) {
-    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) })
+    // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
+    // all that time): it answers as a lost one does (status 0).
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
+    var done = function (x) { clearTimeout(tm); return x; };
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
         return res.text().then(function (txt) {
           var body = null; try { body = txt ? JSON.parse(txt) : null; } catch (e) { body = txt; }
@@ -7472,7 +7476,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
           var err = body && typeof body === "object" ? body : { message: String(body || res.statusText) };
           return { data: null, error: { message: err.message || res.statusText, code: err.code || String(res.status), details: err.details || null, hint: err.hint || null }, status: res.status };
         });
-      }, function (e) { return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; });
+      }).then(done, function (e) { clearTimeout(tm); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; });
   }
   function sbClient() { if (!_sb) _sb = { rpc: rpcFetch }; return _sb; }
   // A call the database does not know yet (its migration not applied): 404, PGRST202.
