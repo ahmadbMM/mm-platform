@@ -9,6 +9,7 @@ import { StoreBannerLine } from "@/components/store/spm-parts";
 import { payEnv, payReady } from "@/lib/pay/config";
 import { boxCookie, CART_N_COOKIE, reserveHeights, reserveOf } from "@/lib/sx-b3";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 
 // micromobility.sa/store/cart - the cart kept in this browser, priced with the store as it is now. Apple Pay's own button

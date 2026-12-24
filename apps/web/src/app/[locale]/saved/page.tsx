@@ -11,6 +11,7 @@ import { pageMeta } from "@/lib/seo";
 import { pageState } from "@/lib/page-state";
 import { storeOpen } from "@/lib/store-core";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 import "@/components/site/saved-page.css";
 

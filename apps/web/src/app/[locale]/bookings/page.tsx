@@ -7,6 +7,7 @@ import PageShell, { navFrom } from "@/components/site/PageShell";
 // the pop-up a paid ticket's Cancel opens (components/pay/TicketPay.tsx) is drawn by Experiences' rules (.bk-pop, .bk-btn):
 // first, so the ones below keep the last word wherever they share a class (staging)
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";

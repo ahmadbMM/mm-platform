@@ -19,6 +19,12 @@ export type PaySettings = {
   delivery: { pickup: Delivery; jeddah: Delivery; ksa: Delivery; freeOver: number | null };
 };
 
+/** The ride kinds never paid online, on the booking's review and on the ticket's Pay now alike: a race (the organiser's
+ *  money, by transfer), a Petromin night (the company's bill or the desk), the Tee Painting Workshop, the Wednesday
+ *  Community Ride, KAUST Triathlon Transport (a transfer staff confirm), the Friday ride and the T100 race. One list:
+ *  the ticket had its own, shorter one and offered Pay now on a transport seat awaiting its transfer (full review 2026-12-24). */
+export const NOT_PAID_ONLINE: readonly string[] = ["vlap", "arena", "petromin", "paint", "wed", "ktbus", "fri", "t100r"];
+
 const int = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi ? v : d);
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const deliv = (v: unknown, fee: number): Delivery => {

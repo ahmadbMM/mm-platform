@@ -128,3 +128,6 @@ html:is([lang="ar"], [lang="ur"]) .cb-body h2 { letter-spacing: 0; }
   .cb-opts { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .cb-frame canvas { transition: none; } }
+/* a phone held sideways: the pinned preview left a slit of about 55px for the options and the request form, so there it
+   scrolls away with the page (full review 2026-12-24) */
+@media (max-width: 1023px) and (max-height: 520px) { .cb-stage { position: static; } }

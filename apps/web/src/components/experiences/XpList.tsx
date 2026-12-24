@@ -61,7 +61,12 @@ export default function XpList({ locale, items, order, x, today, start, pageBase
     const all = [...new Set([...rows.map((d) => d.date), ...at.keys()])].sort();
     return all.map((date) => ({ date, series: at.get(date) ?? [], rows: rows.find((d) => d.date === date)?.items ?? [] }));
   }, [plan]);
-  const sel0 = shown.find((s) => s.id === selId) ?? shown.find((s) => s.act.k !== "none") ?? shown[0] ?? null;
+  // the pane's session is one of the rows drawn: in Calendar view the chosen day's (the pane stayed on a session of
+  // another day after a tap on a day, with its Book, full review 2026-12-24)
+  const calOn = calOffered(shown);
+  const plan2 = calOn && view === "cal" ? calPlan(shown, calDay, null) : null;
+  const inView = plan2 ? plan2.list : shown;
+  const sel0 = inView.find((s) => s.id === selId) ?? inView.find((s) => s.act.k !== "none") ?? inView[0] ?? null;
   // The Store's "Try it on a ride" (?bike_type=, ST11): while its chip is on, a ride booked here starts with that bike
   // picked, from the pane's Book and from a session's own page (which reads the type from its address)
   const typeFor = (s: XpItem) => (f.type && s.types.includes(f.type) ? f.type : null);
@@ -139,8 +144,6 @@ export default function XpList({ locale, items, order, x, today, start, pageBase
     </section>
   );
 
-  const calOn = calOffered(shown);
-  const plan2 = calOn && view === "cal" ? calPlan(shown, calDay, null) : null;
   const moveMonth = (f: number, fromKey: boolean) => {
     const to = plan2 ? calMove(plan2.days, plan2.day, f) : null;
     if (!to) return;

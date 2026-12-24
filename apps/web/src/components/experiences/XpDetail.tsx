@@ -159,8 +159,13 @@ export default function XpDetail({ s, x, locale, mode, pageHref }: { s: XpItem; 
           <div className="xq-more">
             {wa && <a className="xq-btn2" href={wa} target="_blank" rel="noopener"><XIc name="chat" size={17} />{t.privateGroup}</a>}
             {x.cal[s.kind] && (
-              // a webcal:// address on this site's host, which a phone's calendar subscribes to; the plain address without it
-              <a className="xq-btn2" href={x.cal[s.kind]} onClick={(e) => { e.preventDefault(); window.location.href = `webcal://${window.location.host}${x.cal[s.kind]}`; }}>
+              // a webcal:// address on this site's host, which an iPhone's, an iPad's or a Mac's calendar subscribes to; the
+              // plain address elsewhere (an Android phone or a desktop with no calendar for webcal did nothing on the tap,
+              // full review 2026-12-24) and without JavaScript: the browser opens or saves the calendar file
+              <a className="xq-btn2" href={x.cal[s.kind]} onClick={(e) => {
+                if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)) return;
+                e.preventDefault(); window.location.href = `webcal://${window.location.host}${x.cal[s.kind]}`;
+              }}>
                 <XIc name="calPlus" size={17} />{t.calendar}
               </a>
             )}

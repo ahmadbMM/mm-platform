@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PageShell from "@/components/site/PageShell";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/booking/booking.css";
 import XpDetail from "@/components/experiences/XpDetail";
 import { T } from "@/components/experiences/sx-B5.text";

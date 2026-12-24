@@ -23,6 +23,7 @@ import { dayLabel } from "@/lib/store-checkout";
 import { intlOf } from "@/i18n/locales";
 import { Suspense } from "react";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 import "@/components/store/sx-B2.css";
 

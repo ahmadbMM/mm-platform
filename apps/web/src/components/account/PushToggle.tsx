@@ -73,18 +73,18 @@ export default function PushToggle({ who }: { who: string }) {
         const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
         const sub = await reg.pushManager.getSubscription();
         const live = !!sub && Notification.permission === "granted" && sameKey(sub.options.applicationServerKey);
-        if (!gone) setOn(live);
         // Once per tab: tie this browser to the account now signed in (another account may have
-        // turned it on), as the booking app re-registers on each visit.
-        if (live && sub) {
-          let done = "";
-          try { done = sessionStorage.getItem(LINKED) || ""; } catch { /* storage blocked */ }
-          if (done !== `${who}|${sub.endpoint}`) {
-            const j = sub.toJSON();
-            const r = await tellSite({ action: "subscribe", endpoint: j.endpoint, keys: j.keys });
-            if (r.ok) { try { sessionStorage.setItem(LINKED, `${who}|${sub.endpoint}`); } catch { /* storage blocked */ } }
-          }
-        }
+        // turned it on), as the booking app re-registers on each visit. The switch says On only once
+        // that link holds: a refused or failed link left it On for an account with no subscription.
+        let done = "";
+        if (live && sub) { try { done = sessionStorage.getItem(LINKED) || ""; } catch { /* storage blocked */ } }
+        if (!live || !sub || done === `${who}|${sub.endpoint}`) { if (!gone) setOn(live); return; }
+        const j = sub.toJSON();
+        const r = await tellSite({ action: "subscribe", endpoint: j.endpoint, keys: j.keys });
+        if (r.ok) { try { sessionStorage.setItem(LINKED, `${who}|${sub.endpoint}`); } catch { /* storage blocked */ } }
+        if (gone) return;
+        setOn(r.ok);
+        if (!r.ok) setErr(r.status === 401 ? "signin" : "failed");
       } catch {
         if (!gone) setOn(false);
       }

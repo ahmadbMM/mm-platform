@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { pageMeta } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/booking/booking.css";
 // The sign-in pop-up inside the booking steps is the account page's own form (SignIn), so its styles come along.
 import "@/components/account/account.css";

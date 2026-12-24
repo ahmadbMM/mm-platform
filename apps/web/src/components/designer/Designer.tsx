@@ -76,6 +76,10 @@ export default function Designer({ locale, initial }: { locale: string; initial:
   const [tries, setTries] = useState(0);
   const [picker, setPicker] = useState<{ key: keyof Design; title: string; only?: string[] } | null>(null);
   const [flash, setFlash] = useState<"" | "saved" | "copied">("");
+  // the request's fields and its sent reference live here, not in the Summary: a tap on another step takes the Summary
+  // off the page, and what was typed, and the reference of a request already sent, went with it (full review 2026-12-24).
+  // The reference is this design's: another design asks again.
+  const [req, setReq] = useState<Req>(NO_REQ);
   const saved = useSyncExternalStore(subscribeSaved, readSaved, () => NONE);
   const canvas = useRef<HTMLCanvasElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -283,7 +287,7 @@ export default function Designer({ locale, initial }: { locale: string; initial:
         </div>
       </fieldset>
     );
-    return <Summary d={d} t={t} locale={locale} money={money} factory={o.factory} shop={o.shop} factoryTotal={o.factoryTotal} shopTotal={o.shopTotal} total={o.total}
+    return <Summary req={req} setReq={setReq} code={code} d={d} t={t} locale={locale} money={money} factory={o.factory} shop={o.shop} factoryTotal={o.factoryTotal} shopTotal={o.shopTotal} total={o.total}
       flash={flash} onSave={() => { writeSaved([{ code, at: Date.now() }, ...readSaved().filter((x) => x.code !== code)].slice(0, 12)); flashFor("saved"); }}
       onShare={async () => {
         const url = window.location.href;
@@ -300,7 +304,7 @@ export default function Designer({ locale, initial }: { locale: string; initial:
         a.click();
         window.setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       }, "image/png")}
-      onAnother={() => { setD(sanitize(null)); setStep("start"); }} />;
+      onAnother={() => { setReq(NO_REQ); setD(sanitize(null)); setStep("start"); }} />;
   };
   function nameField() {
     return (
@@ -390,17 +394,21 @@ function ColorPicker({ t, value, only, onPick }: { t: typeof T.en; value: string
   );
 }
 
+type Req = { name: string; phone: string; notes: string; done: string; doneFor: string };
+const NO_REQ: Req = { name: "", phone: "", notes: "", done: "", doneFor: "" };
 type SummaryProps = {
+  req: Req; setReq: (f: (was: Req) => Req) => void; code: string;
   d: Design; t: typeof T.en; locale: string; money: (n: number) => string; factory: Line[]; shop: Line[]; factoryTotal: number; shopTotal: number; total: number;
   flash: string; onSave: () => void; onShare: () => void; onDownload: () => void; onAnother: () => void; canDownload: boolean;
 };
-function Summary({ d, t, locale, money, factory, shop, factoryTotal, shopTotal, total, flash, onSave, onShare, onDownload, onAnother, canDownload }: SummaryProps) {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [notes, setNotes] = useState("");
+function Summary({ req, setReq, code, d, t, locale, money, factory, shop, factoryTotal, shopTotal, total, flash, onSave, onShare, onDownload, onAnother, canDownload }: SummaryProps) {
+  const { name, phone, notes } = req;
+  const setName = (v: string) => setReq((was) => ({ ...was, name: v }));
+  const setPhone = (v: string) => setReq((was) => ({ ...was, phone: v }));
+  const setNotes = (v: string) => setReq((was) => ({ ...was, notes: v }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [done, setDone] = useState("");
+  const done = req.doneFor === code ? req.done : "";
 
   async function send() {
     setErr("");
@@ -413,7 +421,7 @@ function Summary({ d, t, locale, money, factory, shop, factoryTotal, shopTotal, 
     try {
       // staff read the order in English whatever language the customer designed in
       const r = await rpc<{ ok: boolean; ref?: string; error?: string }>("custom_bike_request", { p: { name: nm, phone: ph, notes: notes.trim(), lang: locale, ...requestPayload(d, T.en) } });
-      if (r.ok && r.ref) setDone(r.ref);
+      if (r.ok && r.ref) { const ref = r.ref; setReq((was) => ({ ...was, done: ref, doneFor: code })); }
       else setErr(t.errors[r.error || ""] || t.errors.generic);
     } catch {
       setErr(t.errors.generic);

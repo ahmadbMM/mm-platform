@@ -280,3 +280,14 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 }
 .bk-root .bk-unknown p { margin: 0; font-size: 16px; color: rgba(251, 249, 244, .75); }
 .bk-root .bk-unknown .bk-cta { margin-top: 12px; padding: 0 24px; min-height: 52px; }
+
+/* The booking steps' stylesheet (components/experiences/booking-flow.css) stays loaded after a client-side move from
+   Experiences, My bookings or the payment page, and its unscoped .bk-title, .bk-cat, .bk-pill, .bk-price and .bk-foot
+   reached this page where the rules above set nothing: the price on an off-white box, a narrow centred button, a tall
+   dark-on-dark availability pill (full review 2026-12-24). What those rules set and this page never does is put back. */
+.bk-root .bk-title { margin: 0; font-size: inherit; font-weight: inherit; letter-spacing: normal; line-height: inherit; color: inherit; }
+.bk-root .bk-cat { font-weight: inherit; }
+.bk-root .bk-pill { position: static; flex: none; flex-direction: row; justify-content: flex-start; min-width: 0; min-height: 0; cursor: default; transition: none; }
+.bk-root .bk-pill:not([data-state="available"], [data-state="hold"]):hover { background: rgba(251, 249, 244, .12); }
+.bk-root .bk-price { justify-content: flex-start; background: none; border-radius: 0; padding: 0; }
+.bk-root .bk-foot { flex-wrap: nowrap; align-items: stretch; }

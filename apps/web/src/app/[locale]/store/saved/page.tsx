@@ -14,6 +14,7 @@ import { sharedSlugs } from "@/lib/sx-B2";
 import SavedShare from "@/components/store/sx-B2-saved";
 import { T as B } from "@/components/store/sx-B2.text";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 import "@/components/store/sx-B2.css";
 

@@ -51,7 +51,9 @@ export function PackUse({ kind, onUse, busy }: { kind: string; onUse: (code: str
   useEffect(() => {
     let live = true;
     fetch("/api/xp/mine", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((b: { items?: { what: string; kind: string; code: string | null; left: number; status: string; expires_on: string | null }[] } | null) => {
-      const today = new Date().toISOString().slice(0, 10);
+      // the Saudi day (UTC+3, no summer time), as the database counts a pack's last day: the UTC date was still
+      // yesterday until 03:00, and a pack past its day was offered and then refused
+      const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
       const x = (b?.items ?? []).find((y) => y.what === "pack" && y.status === "paid" && y.kind === kind && y.code && y.left > 0 && (!y.expires_on || y.expires_on >= today));
       if (live && x?.code) setCode({ code: x.code, left: x.left });
     }, () => { /* none */ });

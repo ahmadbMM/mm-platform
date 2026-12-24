@@ -14,6 +14,7 @@ import { quoteNo, quoteOf, quoteTokenOk } from "@/lib/sx-b3";
 import { serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/account/account.css";
 import "@/components/store/store.css";
 import "@/components/store/sx-B3.css";

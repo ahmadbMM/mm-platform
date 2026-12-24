@@ -15,6 +15,7 @@ import { collOpen, collProducts, inCollOrder, type StoreColl } from "@/lib/store
 import { recentItems } from "@/lib/store-listing";
 import { seoText } from "@/lib/store-rules";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 
 // micromobility.sa/store/collection/<collection> (the product-management build 2026-11-19, lib/store-colls.ts): one of

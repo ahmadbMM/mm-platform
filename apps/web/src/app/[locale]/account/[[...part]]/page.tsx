@@ -7,6 +7,7 @@ import PageShell, { navFrom } from "@/components/site/PageShell";
 // the pop-ups a wallet top-up or a gift card opens (components/pay) are drawn by Experiences' rules (.bk-pop, .bk-btn), as
 // on every page that shows one: first, so the two below keep the last word wherever they share a class (staging)
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";

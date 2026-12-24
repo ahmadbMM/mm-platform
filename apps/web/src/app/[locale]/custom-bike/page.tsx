@@ -8,6 +8,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
 import { pageMeta } from "@/lib/seo";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 import "@/components/designer/designer.css";
 

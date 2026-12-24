@@ -7,6 +7,7 @@ import PayChecking from "@/components/pay/PayChecking";
 import PayMarks from "@/components/pay/PayMarks";
 import { T } from "@/components/pay/Pay.text";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/pay/pay.css";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";

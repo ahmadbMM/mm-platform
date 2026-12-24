@@ -14,6 +14,7 @@ import { catBlurb, catChips, catName, catOf, catPath, catProducts, subsWithProdu
 import { recentItems } from "@/lib/store-listing";
 import { seoText } from "@/lib/store-rules";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 
 // micromobility.sa/store/category/<category> (O01-E): one category's products, reached from its tile on the store page.

@@ -152,7 +152,10 @@ type Modal =
   /** v2: a saved rider is taken off the account, once the rider says so. */
   | { kind: "rmrider"; rider: SavedRider }
   /** v2: a Petromin night's invitation, before the booking is sent (`wl`: the booking joins the waitlist). */
-  | { kind: "invite"; wl: boolean } | null;
+  | { kind: "invite"; wl: boolean }
+  /** staging: the locker picked on the review could not be held on a booking that goes on to its payment page: said
+   *  before the rider leaves for it (`url`: /pay/<id>). */
+  | { kind: "lkpay"; line: string; url: string } | null;
 /** `booked`: the rows the database stored (the route's), so a ticket my_bookings did not return in time is still counted. */
 type Done = { tickets: TicketRow[]; booked: { id: string; status: string }[]; session: TicketSession | null; addonsSaved: boolean; route: TicketRoute | null;
   /** The locker picked on the review, once reserved: said when the database held another door, or could not hold one. */
@@ -389,7 +392,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
   // Escape closes a pop-up.
   useEffect(() => {
     if (!modal) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setModal(null); };
+    const k = (e: KeyboardEvent) => { if (e.key !== "Escape") return; if (modal.kind === "lkpay") window.location.assign(modal.url); else setModal(null); };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [modal]);
@@ -700,8 +703,9 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       if (b.ok && typeof b.pay?.url === "string" && b.pay.url.startsWith("/pay/")) {
         funnel("booked", fk()); funnelDone();
         // The locker picked on the review is reserved on the rows just booked before the page leaves, as the other
-        // answer's is; and what did not save (the add-ons, the locker, the note, a relay team) is kept for the payment
-        // page to say (components/pay/PayScreen.tsx), which the rider used never to be told (full review 2026-12-24).
+        // answer's is; a locker refused or swapped is said in a pop-up before the payment page, where the booking stands
+        // as it is, and what else did not save (the add-ons, the note, a relay team) is kept for the payment page to
+        // say (components/pay/PayScreen.tsx), which the rider used never to be told (full review 2026-12-24).
         const heldRows = Array.isArray(b.booked) ? b.booked.filter((x) => x && typeof x.id === "string") : [];
         let lockerSaid = "";
         if (lk.period && !free && heldRows.length) {
@@ -709,9 +713,10 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
           lockerSaid = got.ok ? (got.swap ? fillN(mw.lkGotOther, got.lockers.map((x) => x.code).filter(Boolean).join(", ")) : "") : lockerSay(mw, got, true);
         }
         const te = b.tri?.error;
-        const said = [b.addonsSaved === false ? t.addonsNotSaved : "", lockerSaid, v2 && b.noteSaved === false ? xw.noteNotSaved : "",
+        const said = [b.addonsSaved === false ? t.addonsNotSaved : "", v2 && b.noteSaved === false ? xw.noteNotSaved : "",
           te ? (te === "noTeam" ? tk.ktErrNoTeam : te === "full" ? tk.ktErrFull : te === "legTaken" ? tk.ktErrLeg : te === "busy" ? tk.ktErrBusy : tk.ktTeamNone) : ""].filter(Boolean);
         if (said.length && typeof b.pay.id === "string") { try { window.sessionStorage.setItem(`${PAY_SAID}${b.pay.id}`, JSON.stringify(said)); } catch { /* private mode: nothing kept */ } }
+        if (lockerSaid) { setModal({ kind: "lkpay", line: lockerSaid, url: b.pay.url }); return; }
         window.location.assign(b.pay.url);
         return;
       }
@@ -1522,7 +1527,7 @@ export default function BookingFlow({ locale, events, prices, maxPrices, jccCap 
       {wide ? <div className="bk-layout"><div className="bk-main">{body}</div>{side()}</div> : body}
       {/* a survey whose pop-up waits for a booking (staff's pop_when after_booking, 2026-12-07): once, on the booked screen */}
       {done && <SurveyBooked locale={locale} />}
-      {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} links={links} locale={locale} sel={sel} acct={acctNow}
+      {modal && <Pop modal={modal} close={() => { if (modal.kind === "lkpay") window.location.assign(modal.url); else setModal(null); }} t={t} m={m} links={links} locale={locale} sel={sel} acct={acctNow}
         onGone={(wl) => {
           setModal(null);
           if (wl) void submit(true);
@@ -1624,6 +1629,15 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
       <div className="bk-pop-body">
         <div className="bk-pop-head"><h2 id={label} className="bk-pop-title">{t.signTitle}</h2>{x}</div>
         <SignIn locale={locale} />
+      </div>
+    );
+  } else if (modal.kind === "lkpay") {
+    inner = (
+      <div className="bk-pop-body">
+        <div className="bk-pop-head"><h2 id={label} className="bk-pop-title">{modal.line}</h2></div>
+        <div className="bk-pop-foot">
+          <a className="bk-btn" href={modal.url}>{t.cont}</a>
+        </div>
       </div>
     );
   } else if (modal.kind === "gone") {

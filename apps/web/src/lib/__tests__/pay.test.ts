@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { payReady, payMode, MOYASAR_FORM_JS, MOYASAR_FORM_CSS, MOYASAR_FORM_VERSION } from "../pay/config";
 import { MOYASAR_ID, safeEqual, sourceInfo, toHalalas, verifyWebhook } from "../pay/moyasar";
 import { isBoothCard, withoutBoothLine } from "../pay/booth";
-import { deliveryFee, paySettings, refundable } from "../pay/settings";
+import { NOT_PAID_ONLINE, deliveryFee, paySettings, refundable } from "../pay/settings";
+import { payableOnline } from "../booking-server";
 import { sar } from "../pay/money";
 import { payError, refusedVariant } from "../pay/http";
 import { confirmRefunds, holdsGiftCard, sendRefund, unsettled, type PendingRefund } from "../pay/server";
@@ -224,5 +225,20 @@ describe("a settle whose outcome is not known (the return routes, Tabby's webhoo
     for (const error of ["gateway", "generic", "config"]) expect(unsettled({ ok: false, status: "unknown", error }), error).toBe(true);
     for (const error of ["not_paid", "rejected", "expired", "closed", "amount", "metadata", "not_found"]) expect(unsettled({ ok: false, status: "initiated", error }), error).toBe(false);
     expect(unsettled({ ok: true, status: "paid" })).toBe(false);
+  });
+});
+
+// One list says which rides are never paid online, for the booking's review and the ticket's Pay now alike (full review
+// 2026-12-24: the ticket had a shorter list of its own and offered Pay now on a transport seat awaiting its transfer).
+describe("the rides never paid online", () => {
+  it("names the kinds the review never takes a payment for, and the review reads the same list", () => {
+    type S = Parameters<typeof payableOnline>[0];
+    for (const kind of ["vlap", "arena", "petromin", "paint", "wed", "ktbus", "fri", "t100r"]) {
+      expect(NOT_PAID_ONLINE).toContain(kind);
+      expect(payableOnline({ kind, free: false } as S)).toBe(false);
+    }
+    expect(NOT_PAID_ONLINE).not.toContain("jcc");
+    expect(payableOnline({ kind: "jcc", free: false })).toBe(true);
+    expect(payableOnline({ kind: "jcc", free: true })).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import { categoryHref, giftCards, paragraphs, pick } from "@/lib/store";
 import { catName, catOf } from "@/lib/store-cats";
 import { StoreBannerLine } from "@/components/store/spm-parts";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 
 // micromobility.sa/store/gift-card (F57): the store's gift cards (store_products of kind "gift_card", each variant one

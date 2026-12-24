@@ -9,7 +9,7 @@ import KtriKnow from "./KtriKnow";
 import type { KtriTeamText } from "./KtriTeam";
 import WalletPay from "./WalletPay";
 import { TicketPayCancel, TicketPayNow } from "@/components/pay/TicketPay";
-import { refundable } from "@/lib/pay/settings";
+import { NOT_PAID_ONLINE, refundable } from "@/lib/pay/settings";
 import { walletWords } from "@/components/account/Wallet.words";
 import { walletDue } from "@/lib/wallet";
 import VlTicket from "./VlTicket";
@@ -444,7 +444,8 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
   const wWords = walletWords(locale);
   // Paying online (2026-11-10): Pay now for places still unpaid on a ride paid online; Cancel with the refund's
   // choice for a booking paid online (never a race, a Petromin night, the blood drive, or a ride staff approve).
-  const payKind = !free && !s?.approval && !["vlap", "arena", "petromin", "blood"].includes(s?.kind ?? "");
+  // The kinds are the booking flow's own (NOT_PAID_ONLINE, lib/pay/settings.ts), with the blood drive.
+  const payKind = !free && !s?.approval && s?.kind !== "blood" && !NOT_PAID_ONLINE.includes(s?.kind ?? "");
   // only a row that still owes something, as the database's _pay_due counts it (its price and add-ons less what the wallet
   // paid): a row that costs nothing would only be answered "paid" and the page reloaded to the same button (bug hunt 2026-11-11)
   const owes = (r: (typeof rows)[number]) => (extrasBy
@@ -1020,7 +1021,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
             w={mw} typeNames={Object.fromEntries(RIDER_TYPES.map((x) => [x, typeName(x)]))}
             // staging: a place paid online is cancelled with where its money goes back (components/pay/TicketPay.tsx), in place of the plain Cancel
             cancel={paidOnline && online ? <TicketPayCancel ids={rows.filter((r) => r.status === "waiting" || r.status === "waitlist").map((r) => r.id)} amount={onlineBack}
-              refundable={refundable(primary.date, online.today, online.refundDays)} refundDays={online.refundDays} amountText={sar(onlineBack)} locale={locale} /> : null} />
+              refundable={refundable(primary.date, online.today, online.refundDays)} refundDays={online.refundDays} amountText={sar(onlineBack)} locale={locale} label={allWl ? t.leaveWl : undefined} /> : null} />
         {links.live && <a className="tk-btn tk-map" href={links.live}><Live />{t.liveMap}</a>}
       </div>}
       {/* "Safety feedback" once the session is over, for 7 days (the booking app's _sfyBtn): its form is the app's */}

@@ -25,6 +25,7 @@ import { storeSwitches } from "@/lib/store-settings";
 import { tabbyKeys } from "@/lib/pay/tabby";
 import { storeEnv } from "@/lib/store-api";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 
 // micromobility.sa/store - the online store, while staff have it open (store.open and pay.enabled; until

@@ -33,6 +33,7 @@ import { checkupWeeks } from "@/lib/sx-B2";
 import { pickupCode, warrantyUntil } from "@/lib/store-r2";
 import { orderNo } from "@/lib/store-order";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
 
 // micromobility.sa/store/order/<number>?k=<key> - an order's confirmation, tracking and invoice

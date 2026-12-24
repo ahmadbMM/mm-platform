@@ -90,14 +90,23 @@ async function unlinkPush(): Promise<void> {
   try { sessionStorage.removeItem(PUSH_LINKED); } catch { /* storage off */ }
   try {
     if (!("serviceWorker" in navigator)) return;
-    const reg = await navigator.serviceWorker.getRegistration("/");
-    const sub = reg ? await reg.pushManager.getSubscription() : null;
-    if (!sub) return;
-    await fetch("/api/account/push", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ action: "unsubscribe", endpoint: sub.endpoint }), signal: AbortSignal.timeout(1500),
-    });
-  } catch { /* no push here, or no answer: the sign-out goes on */ }
+    // The browser is asked for its subscription for a moment only: a service worker lookup that stalls must not hold
+    // the sign-out back (full review 2026-12-24).
+    const endpoint = await Promise.race([
+      (async () => {
+        const reg = await navigator.serviceWorker.getRegistration("/");
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        return sub ? sub.endpoint : "";
+      })(),
+      new Promise<string>((res) => setTimeout(() => res(""), 300)),
+    ]);
+    if (!endpoint) return;
+    // Sent, not waited for: it leaves with the cookie it needs, and keepalive lets it finish after the page is drawn again.
+    void fetch("/api/account/push", {
+      method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ action: "unsubscribe", endpoint }),
+    }).catch(() => null);
+  } catch { /* no push here: the sign-out goes on */ }
 }
 
 /** Signs out of this site - its own cookie only; the booking app stays signed in - and draws the
@@ -106,8 +115,10 @@ export function signOut(): void {
   forgetQuiet();
   forgetStore();
   try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
+  // The unlink is sent first (its request carries the cookie) and the sign-out right behind it, without waiting for the
+  // unlink's answer: on a shared phone the cookie was still good for the second and a half the unlink could take.
   unlinkPush()
-    .then(() => fetch("/api/account", { method: "DELETE" }))
+    .then(() => fetch("/api/account", { method: "DELETE", keepalive: true }))
     .catch(() => null)
     .finally(() => { forgetQuiet(); forgetStore(); window.location.reload(); });
 }

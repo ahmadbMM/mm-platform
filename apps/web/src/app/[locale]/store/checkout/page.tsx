@@ -6,6 +6,7 @@ import { CheckoutView } from "@/components/store/sx-b3-checkout";
 import { getAccount } from "@/lib/account";
 import { buyLinesOf } from "@/lib/store-checkout";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "@/components/account/account.css";
 import "@/components/store/store.css";
 

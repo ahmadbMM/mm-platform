@@ -16,6 +16,7 @@ import { xpBookHref, xpNextBooking } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
 import { xpDayLabel, xpTime, type XpSession } from "@/lib/xp/session";
 import "@/components/experiences/experiences.css";
+import "@/components/experiences/booking-flow.css";
 import "./xp-home.css";
 import { xpAppHomeWords, xpGreeting } from "./XpAppHome.words";
 import { xpListWords } from "./XpList.words";

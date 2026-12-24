@@ -36,8 +36,10 @@ export function TicketPayNow({ ids, held, locale }: { ids: string[]; held: strin
   );
 }
 
-export function TicketPayCancel({ ids, amount, refundable, refundDays, amountText, locale }: {
+export function TicketPayCancel({ ids, amount, refundable, refundDays, amountText, locale, label }: {
   ids: string[]; amount: number; refundable: boolean; refundDays: number; amountText: string; locale: string;
+  /** The row's words where they are not Cancel ("Leave waitlist", as the plain Cancel row says on a waitlist). */
+  label?: string;
 }) {
   const t = useLocalize(T).ticket;
   const [open, setOpen] = useState(false);
@@ -49,7 +51,8 @@ export function TicketPayCancel({ ids, amount, refundable, refundDays, amountTex
     if (!open) return;
     const from = document.activeElement as HTMLElement | null;
     requestAnimationFrame(() => box.current?.querySelector<HTMLElement>("input, button")?.focus());
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    // Escape closes this pop-up only: left to the browser it also closed the More pop-up this one stands in
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); setOpen(false); } };
     document.addEventListener("keydown", k);
     return () => { document.removeEventListener("keydown", k); try { from?.focus(); } catch { /* gone */ } };
   }, [open]);
@@ -66,7 +69,8 @@ export function TicketPayCancel({ ids, amount, refundable, refundDays, amountTex
   }
   return (
     <>
-      <button type="button" className="tk-btn red" onClick={() => setOpen(true)} aria-haspopup="dialog">{t.cancel}</button>
+      {/* a row of the ticket's More list, as the plain Cancel is drawn there (components/booking/TicketManage.tsx) */}
+      <button type="button" className="tk-act tk-act-red" onClick={() => setOpen(true)} aria-haspopup="dialog"><span>{label ?? t.cancel}</span></button>
       {open && (
         <div className="bk-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <div ref={box} className="bk-pop" role="dialog" aria-modal="true" aria-labelledby="tkp-h">
