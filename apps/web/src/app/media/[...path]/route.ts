@@ -38,6 +38,16 @@ async function fromStorage(url: string): Promise<Response | null> {
   }
 }
 
+/** True when the browser's copy is still the file: its If-None-Match names the file's ETag (weak or strong, one of a
+ *  list, or *), or, with no ETag asked about, the file is no newer than its If-Modified-Since. */
+function notChanged(req: Request, etag: string | null, modified: string | null): boolean {
+  const weak = (t: string) => t.trim().replace(/^W\//, "");
+  const inm = req.headers.get("if-none-match");
+  if (inm != null) return !!etag && (inm.trim() === "*" || inm.split(",").some((t) => weak(t) === weak(etag)));
+  const since = Date.parse(req.headers.get("if-modified-since") ?? ""), at = Date.parse(modified ?? "");
+  return Number.isFinite(since) && Number.isFinite(at) && at <= since;
+}
+
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   const rel = path.join("/");
@@ -54,16 +64,31 @@ export async function GET(req: Request, { params }: { params: Promise<{ path: st
   if (small && (!res || !res.ok) && w === "1280" && /\.png$/i.test(rel)) res = await fromStorage(base + rel.replace(/\.png$/i, ".w640.webp"));
   if (!res || !res.ok) res = await fromStorage(base + rel);
   if (!res) return new Response("The photo could not be fetched", { status: 504, headers: { "cache-control": "no-store" } });
-  if (!res.ok) return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=60" } });
+  // Only the storage's own "no such file" (404, or its 400) is a missing photo, kept for a minute. Anything else it
+  // refuses with (a 5xx, 429, a quota's refusal) is its trouble, not the photo's: 502, and nothing keeps it.
+  if (!res.ok) {
+    if (res.status === 404 || res.status === 400) return new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=60" } });
+    return new Response("The photo could not be fetched", { status: 502, headers: { "cache-control": "no-store" } });
+  }
   const type = res.headers.get("content-type") || "application/octet-stream";
-  if (/\.gpx$/i.test(rel) && !small) {
+  const gpx = /\.gpx$/i.test(rel) && !small;
+  if (!gpx && !SERVED.test(type)) return new Response("Not found", { status: 404 });
+  // The storage's own validators go with the file, so a browser whose hour has passed asks "has it changed?" and is
+  // answered 304 with no body, where it used to download the whole photo again. Compared here, against the copy the edge
+  // keeps: the question is never passed on to the storage, so the smaller-copy fallback above stays as it is.
+  const etag = res.headers.get("etag"), modified = res.headers.get("last-modified");
+  const kept: Record<string, string> = { ...(etag ? { etag } : {}), ...(modified ? { "last-modified": modified } : {}) };
+  if (notChanged(req, etag, modified)) {
+    void res.body?.cancel().catch(() => undefined);
+    return new Response(null, { status: 304, headers: { ...kept, "cache-control": MEDIA_CACHE } });
+  }
+  if (gpx) {
     return new Response(res.body, {
-      headers: { "content-type": "application/gpx+xml", "content-disposition": "attachment", "cache-control": MEDIA_CACHE, "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" },
+      headers: { ...kept, "content-type": "application/gpx+xml", "content-disposition": "attachment", "cache-control": MEDIA_CACHE, "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox" },
     });
   }
-  if (!SERVED.test(type)) return new Response("Not found", { status: 404 });
   return new Response(res.body, {
     // inline: a spec sheet opens in the browser's own viewer rather than downloading.
-    headers: { "content-type": type, "content-disposition": "inline", "cache-control": MEDIA_CACHE, "x-content-type-options": "nosniff" },
+    headers: { ...kept, "content-type": type, "content-disposition": "inline", "cache-control": MEDIA_CACHE, "x-content-type-options": "nosniff" },
   });
 }

@@ -70,6 +70,18 @@ describe("the staff preview check", () => {
     expect(await isStaffToken("aaa.bbb.review1", up as unknown as typeof fetch, 1000)).toBe(true);
     vi.unstubAllEnvs();
   });
+  it("made-up tokens that fill the cache do not push out a staff member's answer", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    const yes = vi.fn(async () => new Response("true", { status: 200, headers: { "content-type": "application/json" } }));
+    expect(await isStaffToken("aaa.bbb.staff24", yes as unknown as typeof fetch, 2000)).toBe(true);
+    const no = vi.fn(async () => new Response("{}", { status: 401 }));
+    for (let i = 0; i < 520; i++) await isStaffToken(`aaa.bbb.fake${i}`, no as unknown as typeof fetch, 3000);
+    const never = vi.fn(async () => { throw new Error("asked again"); });
+    expect(await isStaffToken("aaa.bbb.staff24", never as unknown as typeof fetch, 4000)).toBe(true);
+    expect(never).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("a booked session is named whatever its state", () => {

@@ -262,7 +262,7 @@ describe("Account > My results", () => {
     const intl = (el: ReactElement) => render(createElement(NextIntlClientProvider, { locale: "en", messages: {} } as ComponentProps<typeof NextIntlClientProvider>, el));
     const html = intl(createElement(AccResults, { locale: "en", items: [], year: 2026, places: { member: true, places: [
       { board: "year", r: 4, v: 410.5, unit: "km" as const }, { board: "rides_month", r: 2, v: 6, unit: "rides" as const }, { board: "streak", r: 1, v: 1, unit: "sat" as const },
-    ] } }));
+    ] }, failed: "could not be read" }));
     expect(html).toContain("2026 so far");
     expect(html).toContain("410.5 km · 255.1 mi");
     expect(html).toContain('href="/results?part=leaderboards&amp;b=rides_month"');
@@ -270,11 +270,15 @@ describe("Account > My results", () => {
     expect(html).toContain("6 rides");
     expect(html).toContain("1 Saturday");
     expect(html).toContain("No race results on your account yet.");
+    expect(html).not.toContain("could not be read");
     expect(html).toContain('href="/results">Find a race</a>');
     expect(html).not.toMatch(/\p{Extended_Pictographic}/u);
-    const nm = intl(createElement(AccResults, { locale: "en", items: null, year: 2026, places: { member: false, places: [] } }));
+    const nm = intl(createElement(AccResults, { locale: "en", items: null, year: 2026, places: { member: false, places: [] }, failed: "could not be read" }));
     expect(nm).toContain("Only community members are ranked on the leaderboards.");
     expect(nm).not.toContain("so far");
+    // results that could not be read are said so, never "no results yet" (full review 2026-12-24)
+    expect(nm).toContain("could not be read");
+    expect(nm).not.toContain("No race results on your account yet.");
   });
 });
 

@@ -14,7 +14,7 @@ import AccIcon from "./AccIcon";
 // ── Unsaved edits ─────────────────────────────────────────────────────────────────────────────────────────────────────
 let dirty = false;
 const subs = new Set<() => void>();
-function setDirty(v: boolean) { if (dirty !== v) { dirty = v; subs.forEach((f) => f()); } }
+export function setDirty(v: boolean) { if (dirty !== v) { dirty = v; subs.forEach((f) => f()); } }
 const sub = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 /** A page reports whether it holds edits not saved; leaving the page forgets them. */
 export function useDirty(on: boolean) {

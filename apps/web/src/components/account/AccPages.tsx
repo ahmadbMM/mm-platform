@@ -18,7 +18,7 @@ import { useTxLocale } from "@/i18n/TxProvider";
 import PasswordBox from "./PasswordBox";
 import { signOut } from "./quiet";
 import AccIcon from "./AccIcon";
-import { SaveRow, postAcc, reloadSignedOut, useDirty, useSave } from "./AccForm";
+import { SaveRow, postAcc, reloadSignedOut, setDirty, useDirty, useSave } from "./AccForm";
 import { takeParkedCode } from "./CompanyLink";
 
 const reload = reloadSignedOut;
@@ -76,7 +76,8 @@ export function AccPassword({ w }: { w: AccWords }) {
   const [next, setNext] = useState("");
   const [done, setDone] = useState(false);
   const s = useSave();
-  useDirty(!!(cur || next));
+  // only a new password is an edit to lose: the current one may be the browser's own fill, with nothing typed
+  useDirty(!!next);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (s.state === "busy") return;
@@ -250,9 +251,11 @@ export function AccCompany({ w, rows, open, when, empty }: { w: AccWords; rows: 
 }
 
 // ── Log out ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+// The page is drawn again signed out: no "leave the page?" question over edits on it first (as reloadSignedOut), or a
+// Cancel there would leave the account's details on a screen that is already signed out.
 export function AccLogOut({ label }: { label: string }) {
   return (
-    <button type="button" className="acm-row acm-row-red" onClick={signOut}>
+    <button type="button" className="acm-row acm-row-red" onClick={() => { setDirty(false); signOut(); }}>
       <span className="acm-row-ic"><AccIcon name="out" /></span>
       <span className="acm-row-t">{label}</span>
     </button>

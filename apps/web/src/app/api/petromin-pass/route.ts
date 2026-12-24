@@ -1,11 +1,14 @@
 import { sameOrigin } from "@/lib/account-core";
+import { withinLimit } from "@/lib/rate-limit";
 import { WALLET_ORIGIN, relayStatus } from "@/lib/rating";
 
 // POST /api/petromin-pass {bookingNo, phone, sessionId, lang}: the Apple Wallet pass of a Petromin registration
 // (forms/petromin, its "Add to Apple Wallet" button). The booking app makes it (its /api/wallet-pass, which reads the
 // registration through rider_lookup with the number and the phone the booking was made with, as "Find my booking"
 // does) and this route hands the file back from this site's own address: the form's page may not call another site
-// from the browser. Only this site's pages may call it, and it only ever calls the booking app's own origin.
+// from the browser. Only this site's pages may call it, and it only ever calls the booking app's own origin. The Origin
+// check stops another site's pages, not a script, and there is no account here: a connection gets thirty tries a minute
+// (lib/rate-limit.ts, "pass"), then 429, which the form says as "Too many tries from this network".
 export const dynamic = "force-dynamic";
 
 const json = (body: unknown, status = 200) =>
@@ -19,6 +22,7 @@ const LANG = /^[a-z]{2,3}$/;
 
 export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
+  if (!(await withinLimit(req, "pass"))) return json({ ok: false, error: "busy" }, 429);
   let bookingNo = "", phone = "", sessionId = "", lang = "en";
   try {
     const b = (await req.json()) as Record<string, unknown>;

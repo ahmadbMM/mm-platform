@@ -378,7 +378,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         case "results": {
           const [items, places] = resR ?? [null, null];
           if (items === null && places === null) return failed;
-          return <AccResults locale={locale} items={items} places={places} year={Number(today.slice(0, 4))} />;
+          return <AccResults locale={locale} items={items} places={places} year={Number(today.slice(0, 4))} failed={failed} />;
         }
         case "learn":
           return ladder && learnOn

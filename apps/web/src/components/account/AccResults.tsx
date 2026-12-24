@@ -14,7 +14,7 @@ import "@/components/results/results.css";
 // opening Results > Leaderboards on that board), their personal bests and every result of theirs, newest first, each
 // opening the race on their row (MyResults.tsx, my_results), and "Is this you?", which opens Results > Races to find a
 // race not on the account yet. Nobody else's names or numbers, and no count of riders.
-export default function AccResults({ locale, items, places, year }: {
+export default function AccResults({ locale, items, places, year, failed }: {
   locale: string;
   /** my_results (null: could not be read) */
   items: MyResult[] | null;
@@ -22,6 +22,9 @@ export default function AccResults({ locale, items, places, year }: {
   places: { member: boolean; places: BoardPlace[] } | null;
   /** this year in Riyadh */
   year: number;
+  /** what the account pages say of a read that failed, with Try again: shown in place of the results when they could not
+   *  be read, never "no results yet" (a rider with results would think them lost) */
+  failed: React.ReactNode;
 }) {
   const rw = rsecWords(locale), bw = boardWords(locale);
   const fw = { km: bw.km, mi: bw.mi, ride1: rw.ride1, rides: rw.rides, sat1: rw.sat1, sats: rw.sats };
@@ -34,7 +37,7 @@ export default function AccResults({ locale, items, places, year }: {
         <section aria-labelledby="rsa-y-h">
           <h2 id="rsa-y-h" className="rsa-h">{fill(rw.yearT, String(year))}</h2>
           <div className="rsy">
-            <div className="rsy-c"><span>{rw.yRaces}</span><strong dir="ltr">{y.races}</strong></div>
+            {items && <div className="rsy-c"><span>{rw.yRaces}</span><strong dir="ltr">{y.races}</strong></div>}
             {y.km != null && <div className="rsy-c"><span>{rw.yKm}</span><strong dir="ltr">{kmMi(y.km, bw)}</strong></div>}
             {y.best != null && <div className="rsy-c"><span>{rw.yBest}</span><strong dir="ltr">#{y.best}</strong></div>}
           </div>
@@ -64,7 +67,7 @@ export default function AccResults({ locale, items, places, year }: {
         </section>
       )}
 
-      {items && items.length > 0 ? <MyResults items={items} title={rw.races} /> : <p className="rsa-note">{rw.noneYet}</p>}
+      {items === null ? failed : items.length > 0 ? <MyResults items={items} title={rw.races} /> : <p className="rsa-note">{rw.noneYet}</p>}
 
       <section className="rsa-you" aria-labelledby="rsa-you-h">
         <div>

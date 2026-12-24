@@ -133,15 +133,17 @@ export function DobPicker({ idBase, value, onChange, locale, labels, disabled }:
   );
 }
 
-export function PhoneInput({ id, cc, num, onCc, onNum, ccLabel, disabled }: {
+export function PhoneInput({ id, cc, num, onCc, onNum, ccLabel, disabled, onBlur, inputProps }: {
   id?: string; cc: string; num: string; onCc: (v: string) => void; onNum: (v: string) => void; ccLabel: string; disabled?: boolean;
+  /** the number box was left, and what ties it to its problem (aria-invalid, aria-describedby) */
+  onBlur?: () => void; inputProps?: { "aria-invalid"?: true; "aria-describedby"?: string };
 }) {
   return (
     <div className="ac-phone" dir="ltr">
       <select aria-label={ccLabel} value={cc} disabled={disabled} onChange={(e) => onCc(e.target.value)}>
         {COUNTRY_CODES.map((c) => <option key={c} value={c}>{c}</option>)}
       </select>
-      <input id={id} type="tel" inputMode="tel" autoComplete="tel-national" value={num} placeholder="5x xxx xxxx" maxLength={20} disabled={disabled} onChange={(e) => onNum(e.target.value)} />
+      <input id={id} type="tel" inputMode="tel" autoComplete="tel-national" value={num} placeholder="5x xxx xxxx" maxLength={20} disabled={disabled} onChange={(e) => onNum(e.target.value)} onBlur={onBlur} {...inputProps} />
     </div>
   );
 }
