@@ -100,7 +100,7 @@ export function WordCloud({ result, t, screen, look, viz, locale }: ResultProps)
             })}
           </div>
           <ul className="mm-sr">
-            {words.map((x) => <li key={x.w} dir="auto">{x.w}{x.n > 1 ? ` (${x.n})` : ""}</li>)}
+            {words.map((x) => <li key={x.w} dir="auto">{x.w}{screen && x.n > 1 ? ` (${x.n})` : ""}</li>)}
           </ul>
         </>
       )}

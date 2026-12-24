@@ -31,4 +31,9 @@ export async function sessionProfile(s: Session): Promise<Profile | "none" | nul
 }
 
 /** How the account page names an account: its name and its email (or mobile), as it has them. */
-export const accountLabel = (p: Profile): string => [p.name, p.email || p.phone].filter(Boolean).join(" · ");
+/** An email or a mobile set apart as left-to-right text (U+2066 ... U+2069, as LearnForm does for the mobile): bare in
+ *  an Arabic or Urdu sentence, the "+" of a mobile was drawn after its digits (full review 2026-12-24). */
+const ltr = (v: string): string => (v ? `\u2066${v}\u2069` : "");
+export const accountLabel = (p: Profile): string => [p.name, ltr(p.email || p.phone)].filter(Boolean).join(" · ");
+/** The short name of an account in a sentence or on a button: its name, else its email or mobile. */
+export const accountName = (p: Profile): string => p.name || ltr(p.email || p.phone);

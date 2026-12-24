@@ -3,7 +3,7 @@
 import { askNum, rankRows } from "@/lib/ask";
 import { between } from "@/lib/ask-charts";
 import { Total } from "./Total";
-import { Values, useFlip, valueLine } from "./parts";
+import { Values, spokenLook, useFlip, valueLine } from "./parts";
 import { cssVars, type ResultProps } from "./types";
 
 // Ranking, two more ways. Podium: the best three on steps - the first in the middle and the tallest, each step as
@@ -42,7 +42,7 @@ export function RankPodium({ q, result, locale, t, look, screen }: ResultProps) 
               </ul>
             )}
           </div>
-          <ol className="mm-sr">{rows.map((r) => <li key={r.id}><span dir="auto">{r.label}</span>: {valueLine({ ...look, values: "both" }, r.score, part(r.score), locale)}</li>)}</ol>
+          <ol className="mm-sr">{rows.map((r) => <li key={r.id}><span dir="auto">{r.label}</span>: {valueLine(spokenLook(look, screen), r.score, part(r.score), locale)}</li>)}</ol>
         </>
       )}
     </>

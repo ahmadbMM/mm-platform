@@ -78,8 +78,9 @@ function Pins({ q, result, t, look, screen, own, heat }: ResultProps & { heat: b
           <img ref={pic} src={image} alt="" decoding="async" onLoad={measure} />
           <div className="ask-pin-layer" aria-hidden="true">
             {cells
+              // the number in a cell is the big screen's alone: on a rider's page the shade says it (no head counts there)
               ? <div className="ask-pin-heat" style={cssVars({ "--ask-cols": HEAT_COLS, "--ask-rows": HEAT_ROWS })}>
-                  {cells.counts.map((count, i) => <span key={i} className="ask-pin-cell" data-step={count && cells.most ? Math.min(4, Math.max(0, Math.ceil((count / cells.most) * 5) - 1)) : undefined}>{count > 0 ? <span className="mm-lat">{count}</span> : null}</span>)}
+                  {cells.counts.map((count, i) => <span key={i} className="ask-pin-cell" data-step={count && cells.most ? Math.min(4, Math.max(0, Math.ceil((count / cells.most) * 5) - 1)) : undefined}>{screen && look.values !== "none" && count > 0 ? <span className="mm-lat">{count}</span> : null}</span>)}
                 </div>
               : pins.map((p, i) => <span key={i} className="ask-pin-dot" style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }} />)}
             {correct && <span className="ask-pin-ring" style={{ left: `${correct.x * 100}%`, top: `${correct.y * 100}%`, width: `${correct.r * 200}%` }} />}

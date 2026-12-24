@@ -6,7 +6,7 @@ import { floored, squarify } from "@/lib/ask-charts";
 import { lookWords, seriesColor } from "@/lib/ask-look";
 import { cloudKey, colorOf } from "@/lib/word-cloud";
 import { Total } from "./Total";
-import { useBox, valueLine } from "./parts";
+import { spokenLook, useBox, valueLine } from "./parts";
 import type { ResultProps } from "./types";
 
 // Tiles (a treemap): one box cut into a tile a thing, each tile's area its share of the whole, the largest first.
@@ -81,7 +81,7 @@ export function ChoiceTiles({ q, result, locale, t, look, screen, colors }: Resu
         <>
           <Treemap tiles={tiles} screen={screen} least={0.045} />
           {none.length > 0 && <p className="ask-rest" aria-hidden="true">{none.map((r) => <span key={r.id}><span dir="auto">{r.label}</span> <span className="mm-lat">0</span></span>)}</p>}
-          <ul className="mm-sr">{rows.map((r) => <li key={r.id}><span dir="auto">{r.label}</span>{r.correct ? ` (${t.correct})` : ""}: {valueLine({ ...look, values: "both" }, r.n, picked ? r.n / picked : 0, locale)}</li>)}</ul>
+          <ul className="mm-sr">{rows.map((r) => <li key={r.id}><span dir="auto">{r.label}</span>{r.correct ? ` (${t.correct})` : ""}: {valueLine(spokenLook(look, screen), r.n, picked ? r.n / picked : 0, locale)}</li>)}</ul>
         </>
       )}
     </>
@@ -101,7 +101,7 @@ export function PointTiles({ q, result, locale, t, look, screen, colors }: Resul
         <>
           <Treemap tiles={tiles} screen={screen} least={0.045} />
           {none.length > 0 && <p className="ask-rest" aria-hidden="true">{none.map((r) => <span key={r.id}><span dir="auto">{r.label}</span> <span className="mm-lat">0</span></span>)}</p>}
-          <ul className="mm-sr">{rows.map((r) => <li key={r.id}><span dir="auto">{r.label}</span>: {valueLine({ ...look, values: "both" }, r.avg, given ? r.avg / given : 0, locale)}</li>)}</ul>
+          <ul className="mm-sr">{rows.map((r) => <li key={r.id}><span dir="auto">{r.label}</span>: {valueLine(spokenLook(look, screen), r.avg, given ? r.avg / given : 0, locale)}</li>)}</ul>
         </>
       )}
     </>
@@ -119,7 +119,7 @@ export function CloudTiles({ result, locale, t, look, viz, screen, colors }: Res
       {words.length > 0 && (
         <>
           <Treemap tiles={tiles} screen={screen} least={0.03} narrowMost={look.limit === null ? 10 : 0} />
-          <ul className="mm-sr">{words.map((x) => <li key={x.w} dir="auto">{x.w}{x.n > 1 ? ` (${x.n})` : ""}</li>)}</ul>
+          <ul className="mm-sr">{words.map((x) => <li key={x.w} dir="auto">{x.w}{screen && x.n > 1 ? ` (${x.n})` : ""}</li>)}</ul>
         </>
       )}
     </>

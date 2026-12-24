@@ -85,7 +85,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.amb-card-brand span, .amb-card-nums span,
 .amb-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .amb-bar span { display: block; height: 100%; background: #077a4b; }
 .amb-card-next { color: rgba(251, 249, 244, .7); font-size: 12.5px; }
-.amb-wa { display: inline-flex; align-items: center; justify-content: center; padding: 13px; border-radius: 999px; background: #25d366; color: #fff !important; font-weight: 700; font-size: 14px; min-height: 44px; }
+.amb-wa { display: inline-flex; align-items: center; justify-content: center; padding: 13px; border-radius: 999px; background: #25d366; color: #1a1919 !important; font-weight: 700; font-size: 14px; min-height: 44px; }
 .amb-side { display: flex; flex-direction: column; gap: 16px; }
 .amb-panel { background: #fff; border: 1px solid rgba(0, 0, 0, .09); border-radius: 22px; padding: 24px; }
 .amb-panel-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #4a534c; display: block; margin-bottom: 14px; }

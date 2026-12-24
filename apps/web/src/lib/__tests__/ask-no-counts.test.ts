@@ -32,3 +32,19 @@ describe("Ask results on a rider's phone", () => {
     expect(html(true)).toContain("8 of 12 got it right");
   });
 });
+
+// The same rule where a chart's own numbers do not pass through the look (full review 2026-12-24): the hidden list a
+// screen reader reads says shares on a rider's page, and counts only on the big screen.
+describe("Ask results a screen reader reads", () => {
+  const tiles = (screen: boolean) =>
+    render(createElement(AskResults, { q: { ...quiz({ viz: "tiles" }), kind: "choice" as never }, pageLook: {}, result: { n: 12, counts: { a: 4, b: 8 } }, locale: "en", t: T.en, screen }))
+      .replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  it("say shares only on a rider's page", () => {
+    const h = tiles(false);
+    expect(h).toContain("33%");
+    expect(h).not.toMatch(/\b(4|8|12)\b(?!%)/);
+  });
+  it("keep the counts on the big screen", () => {
+    expect(tiles(true)).toContain("8 · 67%");
+  });
+});

@@ -20,6 +20,12 @@ export function valueLine(look: QuestionLook, count: number | string | null, sha
   const v = valueParts(look, count, share, locale);
   return [v.count, v.pct].filter(Boolean).join(" · ");
 }
+/** The look a chart's hidden list (what a screen reader reads) says its numbers by: count and share on the big screen,
+ *  shares alone on a rider's page - no head counts on a customer's screen, for a screen reader either (full review
+ *  2026-12-24). */
+export const spokenLook = (look: QuestionLook, screen: boolean): QuestionLook => ({ ...look, values: screen ? "both" : "percent" });
+/** A count as a hidden list or a title says it: the number on the big screen, its share of `all` on a rider's page. */
+export const spokenCount = (count: number, all: number, screen: boolean, locale: string): string => (screen ? String(count) : askPct(all ? count / all : 0, locale));
 /** The numbers beside a mark, in the text's own colours: the count quieter, the share strong. */
 export function Values({ look, count, share, locale }: { look: QuestionLook; count: number | string | null; share: number | null; locale: string }) {
   const v = valueParts(look, count, share, locale);

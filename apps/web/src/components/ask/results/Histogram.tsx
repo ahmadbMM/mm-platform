@@ -5,7 +5,7 @@ import { between, dial, onDial } from "@/lib/ask-charts";
 import type { AskWords } from "../Ask.text";
 import { IconCheck } from "../icons";
 import { Total } from "./Total";
-import { useTween } from "./parts";
+import { spokenCount, useTween } from "./parts";
 import { cssVars, type ResultProps } from "./types";
 
 // A number, three ways. Histogram: the average as the figure and the answers as thin columns standing on one line,
@@ -21,13 +21,14 @@ const withUnit = (v: number, unit: string, locale: string) => `${askNum(v, local
 function RightFigure({ value, t }: { value: string; t: AskWords }) {
   return <span className="ask-figure-right"><IconCheck size={15} /><span>{t.correct}</span> <b dir="auto">{value}</b></span>;
 }
-/** What a screen reader reads of a number's chart: the least and the most given, and every group with its count. */
-function Spoken({ r, unit, t, locale }: { r: NumberResult; unit: string; t: AskWords; locale: string }) {
+/** What a screen reader reads of a number's chart: the least and the most given, and every group with its count (on
+ *  a rider's page: its share). */
+function Spoken({ r, unit, t, locale, screen }: { r: NumberResult; unit: string; t: AskWords; locale: string; screen: boolean }) {
   return (
     <ul className="mm-sr">
       {r.min !== null && <li>{t.lowest(withUnit(r.min, unit, locale))}</li>}
       {r.max !== null && <li>{t.highest(withUnit(r.max, unit, locale))}</li>}
-      {r.bins.map((b, i) => <li key={i}>{askNum(b.lo, locale, 2)} - {askNum(b.hi, locale, 2)}: {b.n}</li>)}
+      {r.bins.map((b, i) => <li key={i}>{askNum(b.lo, locale, 2)} - {askNum(b.hi, locale, 2)}: {spokenCount(b.n, r.n, screen, locale)}</li>)}
     </ul>
   );
 }
@@ -63,7 +64,7 @@ export function NumberHistogram({ q, result, locale, t, look, screen }: ResultPr
           <div className="ask-hist-axis"><span>{from === null ? "" : askNum(from, locale, 2)}</span><span>{to === null ? "" : askNum(to, locale, 2)}</span></div>
         </div>
       )}
-      <Spoken r={r} unit={unit} t={t} locale={locale} />
+      <Spoken r={r} unit={unit} t={t} locale={locale} screen={screen} />
     </>
   );
 }
@@ -89,7 +90,7 @@ export function NumberGauge({ q, result, locale, t, look, screen }: ResultProps)
         <p className="ask-hist-axis" aria-hidden="true"><span>{askNum(c.min, locale, 2)}</span><span>{askNum(c.max, locale, 2)}</span></p>
       </div>
       {r.correct !== null && <p className="ask-figure"><RightFigure value={withUnit(r.correct, unit, locale)} t={t} /></p>}
-      <Spoken r={r} unit={unit} t={t} locale={locale} />
+      <Spoken r={r} unit={unit} t={t} locale={locale} screen={screen} />
     </>
   );
 }
@@ -123,7 +124,7 @@ export function NumberStrip({ q, result, locale, t, look, screen }: ResultProps)
         {r.min !== null && r.max !== null && <li><span className="ask-strip-glyph band" aria-hidden="true" /><span dir="auto">{t.lowest(withUnit(r.min, unit, locale))}</span><span dir="auto">{t.highest(withUnit(r.max, unit, locale))}</span></li>}
         {r.correct !== null && <li><RightFigure value={withUnit(r.correct, unit, locale)} t={t} /></li>}
       </ul>
-      <ul className="mm-sr">{r.bins.map((b, i) => <li key={i}>{askNum(b.lo, locale, 2)} - {askNum(b.hi, locale, 2)}: {b.n}</li>)}</ul>
+      <ul className="mm-sr">{r.bins.map((b, i) => <li key={i}>{askNum(b.lo, locale, 2)} - {askNum(b.hi, locale, 2)}: {spokenCount(b.n, r.n, screen, locale)}</li>)}</ul>
     </>
   );
 }

@@ -94,8 +94,8 @@ export default function AmbassadorPortal(p: Props) {
           const cost = p.rewards.find((x) => x.idx === i)?.cost ?? 0;
           setData((d) => (d ? { ...d, balance: Math.max(0, (d.balance ?? 0) - cost) } : d));
         }
-      } else setNote(r.error === "points" ? t.notEnough : t.errors[r.error || ""] || t.errors.generic);
-    } catch { setNote(t.errors.generic); }
+      } else setNote(r.error === "points" ? t.notEnough : t.errors[r.error || ""] || t.redeemFailed);
+    } catch { setNote(t.redeemFailed); }
     setRedeeming(false);
   }
 
