@@ -284,7 +284,9 @@ html[dir="rtl"] .sel-wrap select { padding: 0 16px 0 40px; }
 .chips:empty { display: none; }
 .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 4px 0 12px; border-radius: 999px; background: var(--go-wash); color: var(--go-2); font-size: 13px; font-weight: 500; }
 html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
-.chip-x { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; }
+.chip-x { position: relative; width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; }
+/* a 40px place to tap around the 28px mark (the gap between chips is 8px, so two never overlap) */
+.chip-x::after { content: ""; position: absolute; inset: -6px; }
 .chip-x:hover { background: var(--go-ring); }
 
 /* A block inside a screen: the parent or guardian */

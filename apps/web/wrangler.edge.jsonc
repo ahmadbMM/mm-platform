@@ -17,6 +17,9 @@
     // routes in the dashboard (Workers & Pages > micromobility-web > Settings > Domains & Routes).
     "production": {
       "name": "micromobility-web",
+      // A variable set by hand in the dashboard (PAGE_CACHE = "off", src/lib/page-cache.ts) stays through CI's deploys:
+      // without this each deploy puts this file's variables in place of the Worker's. Not inherited, so each env says it.
+      "keep_vars": true,
       "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
       "services": [{ "binding": "SITE", "service": "micromobility-web-site" }],
       // This deploy's id: the edge page cache keeps each deploy's pages apart (src/lib/page-cache.ts).
@@ -31,6 +34,7 @@
     // (edge/front.js): noindex, robots.txt shut, titles start with [Staging].
     "staging": {
       "name": "micromobility-web-staging",
+      "keep_vars": true,
       "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
       "services": [{ "binding": "SITE", "service": "micromobility-web-staging-site" }],
       "version_metadata": { "binding": "CF_VERSION_METADATA" },

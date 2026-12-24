@@ -14,7 +14,10 @@ import { LOCALES, LOCALE_CODES } from "../i18n/locales";
 //     testimonials (/testimonials) are one page for everyone and are kept like any other;
 //   - for this deploy only: a new deploy's pages name new build files, so the key carries its id.
 // Staff edits already show within a minute (lib/site.ts reads them once a minute), so a minute's
-// copy changes nothing staff see. PAGE_CACHE = "off" (a Worker variable) turns it off at once.
+// copy changes nothing staff see. PAGE_CACHE = "off" turns it off at once: a variable of the FRONT Worker
+// (micromobility-web / micromobility-web-staging), set by hand in the dashboard (Settings > Variables and Secrets) or
+// with `wrangler secret put PAGE_CACHE -c wrangler.edge.jsonc --env production`. It stays through deploys
+// (wrangler.edge.jsonc keep_vars) until it is removed by hand.
 //
 // After the minute (the user, 2026-11-09: the first visit after a quiet spell took up to 2.5 s): the copy still answers,
 // at once, while a fresh one is drawn behind it for the next visitor - for up to six hours, and never past midnight in
