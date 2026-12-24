@@ -251,6 +251,8 @@ describe("the server's checks", () => {
     // a Petromin night is booked on the site since XB02-A (the route asks petromin_member or community_member)
     expect(liveSession({ ...row, event_kind: "community", ride_kind: "petromin" }, "2026-10-03")!.open).toBe(true);
     expect(liveSession({ ...row, event_kind: "community", ride_kind: "saturday", spots: 25 }, "2026-10-03")).toMatchObject({ approval: true, members: true, free: true, capacity: 25 });
+    // the National Day ride is never a community ride, whatever its row says (the booking app's _isCommunity)
+    expect(liveSession({ ...row, event_kind: "community", ride_kind: "snd96" }, "2026-10-03")).toMatchObject({ kind: "snd96", community: false, approval: false, members: false, free: false });
     expect(liveSession({ ...row, event_kind: "community", ride_kind: "event", paid_ride: true, price: "40", open_to_all: true }, "2026-10-03")).toMatchObject({ seat: 40, members: false });
   });
   it("cleans the body: names, types, add-ons and the code; never a price", () => {
@@ -263,6 +265,9 @@ describe("the server's checks", () => {
     const input = (riders: Rider[], waiver = true) => ({ sessionId: live.id, riders, group: null, addons: [], promo: null, waiver, payNow: false, wallet: false, seatOnly: false });
     expect(checkBooking(input([r("Road")]), live, acct)).toEqual({ ok: true, riders: [r("Road")] });
     expect(checkBooking(input([r("Road")]), { ...live, open: false }, acct)).toEqual({ ok: false, error: "closed" });
+    // a Kids bike only up to 144 cm, on the server too
+    expect(checkBooking(input([r("Kids", "180")]), live, acct)).toEqual({ ok: false, error: "invalid" });
+    expect(checkBooking(input([r("Kids", "140")]), live, acct)).toMatchObject({ ok: true });
     expect(checkBooking(input([r("Road")]), live, { ...acct, rejected: [live.id] })).toEqual({ ok: false, error: "rejected" });
     expect(checkBooking(input([r("Road")]), live, { ...acct, live: { [live.id]: 1 } })).toEqual({ ok: false, error: "already" });
     expect(checkBooking(input([r("Road", "170", "A"), r("Road", "170", "B"), r("Road", "170", "C"), r("Road", "170", "D")]), live, acct)).toEqual({ ok: false, error: "cap" });

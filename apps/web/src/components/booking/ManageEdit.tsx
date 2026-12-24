@@ -97,6 +97,7 @@ function EditBody({ onClose, onDone, ctx, reload, w, typeNames, sarWord, locale,
     setBusy(false);
     if (a.ok) { setAgree(false); onDone(); return; }
     if (a.error === "changed") { onNote(w.changed); setErr({ msg: w.changed }); await reload(); return; }
+    if (a.moved) await reload(); // some riders' changes were saved before the refusal: the form shows the booking as it is now
     if (a.error === "waiver_outdated") setTimeout(() => { try { window.location.reload(); } catch { /* none */ } }, 2500);
     setErr({ msg: sayError(w, a, { members: mfWhen(a.detail, locale) }), i: a.i, field: a.error === "paid_type" || a.error === "own_full" || a.error === "type_closed" ? "t" : undefined });
   }

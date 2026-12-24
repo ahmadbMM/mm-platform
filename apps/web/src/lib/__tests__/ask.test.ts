@@ -364,6 +364,22 @@ describe("the page as it changes", () => {
     expect(applyLive(f, more.live).reload).toBe(true);
     expect(applyLive(f, round.live).reload).toBe(true);
   });
+  it("asks for the page again when staff delete a question it holds, or edit one (its change stamp differs)", () => {
+    const f = fullOf();
+    const gone = askLive(live({ ver: 8, q: {} }));
+    if (gone.kind !== "full") throw new Error("not full");
+    expect(applyLive(f, gone.live).reload).toBe(true);
+    const held = fullOf({ questions: [question({ rev: "a1" })] });
+    const same = askLive(live({ ver: 8, q: { "11": { open: true, reveal: false, started_at: null, rev: "a1" } } }));
+    const edited = askLive(live({ ver: 8, q: { "11": { open: true, reveal: false, started_at: null, rev: "b2" } } }));
+    const bare = askLive(live({ ver: 8, q: { "11": { open: true, reveal: false, started_at: null } } })); // a database that sends no stamp yet
+    if (same.kind !== "full" || edited.kind !== "full" || bare.kind !== "full") throw new Error("not full");
+    expect(applyLive(held, same.live).reload).toBe(false);
+    expect(applyLive(held, bare.live).reload).toBe(false);
+    const a = applyLive(held, edited.live);
+    expect(a.reload).toBe(true);
+    expect(a.full.questions[0].rev).toBe("a1"); // the page's own stamp stays until the page is read again
+  });
   it("drops a version older than the one it holds: versions only ever grow", () => {
     const f = fullOf();
     const old = askLive(live({ ver: 6, results: {} }));

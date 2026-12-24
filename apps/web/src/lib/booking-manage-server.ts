@@ -21,7 +21,7 @@ import { vlCat, vlEntry } from "./vlap";
 import { isArenaId } from "./arena";
 import {
   activeCount, addonStep, cancelPatch, cancelReasons, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
-  manageRow, moveRefusal, paidOver, rawAddons, rsTarget, sessionEnded, stockBack, LOCKER_LINE,
+  manageRow, moveRefusal, paidOver, rawAddons, rsTarget, sessionEnded, stockBack, stockChunks, LOCKER_LINE,
   type EditError, type EditRider, type EditType, type LkBoard, type LkOffer, type LkRental, type LockerBody, type ManageError, type ManageRow, type MoveRefusal, type RawAddon, type Reason,
 } from "./booking-manage";
 import { jsonBody } from "./capped-body";
@@ -64,8 +64,9 @@ const ended = (r: { status: number; error: { code?: string; message?: string } |
   r.status === 401 || r.status === 403 || /STALE_SESSION|NOT_AUTHORIZED|42501/.test(`${r.error?.code ?? ""} ${r.error?.message ?? ""}`);
 /** The stock a change moves (customer_addon_stock): negative takes, positive gives back. A failure moves nothing. */
 async function moveStock(acct: Session, items: { id: string; delta: number }[], f: typeof fetch) {
-  const list = items.filter((x) => x.id !== LOCKER_LINE && x.delta !== 0 && ID.test(x.id)).slice(0, 20);
-  if (list.length) await rpcCall<boolean>("customer_addon_stock", { ...args(acct), p_items: list }, f);
+  // one net move per item, in entries of at most 20, and calls of at most 20 entries (the function refuses a longer list)
+  const list = stockChunks(items.filter((x) => x.id !== LOCKER_LINE && x.delta !== 0 && ID.test(x.id)));
+  for (let i = 0; i < list.length && i < 100; i += 20) await rpcCall<boolean>("customer_addon_stock", { ...args(acct), p_items: list.slice(i, i + 20) }, f);
 }
 
 // ── What the dialogs read ──────────────────────────────────────────────────────────────────────────
@@ -275,13 +276,22 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   // the writes, as the app sends them: the rows kept, the rows removed, then the riders added (one call for the set). A row
   // kept whose change is refused stops the edit there, before any row is cancelled or rider booked (bug hunt 2026-12-09:
   // the refusal was said after the riders added were booked and the rows removed cancelled)
-  const pRes = await Promise.all(plan.patches.map((p) => rpcCall<boolean>("customer_booking_update", { ...args(acct), p_entry_id: p.id, p_patch: p.patch }, f)));
+  // One row after another, stopping at the first refusal: sent all at once, the other rows' changes were saved and the
+  // edit still said refused. The rows already saved are said (`moved`), so the form reads the booking again.
+  const pRes: RpcAnswer<boolean>[] = [];
+  for (const p of plan.patches) {
+    const r = await rpcCall<boolean>("customer_booking_update", { ...args(acct), p_entry_id: p.id, p_patch: p.patch }, f);
+    pRes.push(r);
+    if (!wrote(r)) break;
+  }
+  const saved = pRes.filter(wrote).length;
+  const partial = saved > 0 ? { moved: saved, of: plan.patches.length } : {};
   const pBad = pRes.findIndex((r) => !wrote(r));
   if (pBad >= 0) {
     const r = pRes[pBad], p = plan.patches[pBad];
-    if (r.error) return fail(ended(r) ? "signin" : editRefusal(refusalOf(r.error)));
+    if (r.error) return fail(ended(r) ? "signin" : editRefusal(refusalOf(r.error)), partial);
     // a bare refusal: an own bike switched to ours with none left for it, a paid row onto a dearer bike, a type with no working bike
-    return fail(p.ownSwitch ? "own_full" : p.paidSwitch ? "paid_type" : p.typeSwitch ? "type_full" : "generic", { i: existing.findIndex((x) => x.id === p.id) });
+    return fail(p.ownSwitch ? "own_full" : p.paidSwitch ? "paid_type" : p.typeSwitch ? "type_full" : "generic", { i: existing.findIndex((x) => x.id === p.id), ...partial });
   }
   const rRes = await Promise.all(plan.removed.map((r) => rpcCall<boolean>("customer_booking_update", { ...args(acct), p_entry_id: r.id, p_patch: { status: "cancelled", assigned_bike_id: null } }, f)));
   let made: { status: number; data: { id: string; status: string }[] | null; error: { code?: string; message?: string; details?: string } | null } | null = null;
@@ -296,13 +306,13 @@ export async function editBooking(acct: Session, body: { session: string; key: s
     made = await rpcCall<{ id: string; status: string }[]>("customer_create_booking_checked", { ...args(acct), p_entries: entries, p_expected: expected }, f);
     if (made.error && (made.error.code === "PGRST202" || made.status === 404))
       made = await rpcCall<{ id: string; status: string }[]>("customer_create_booking", { ...args(acct), p_entries: entries }, f);
-    else if (made.error && /STALE_EDIT/.test(`${made.error.message ?? ""} ${made.error.details ?? ""}`)) return fail("changed");
+    else if (made.error && /STALE_EDIT/.test(`${made.error.message ?? ""} ${made.error.details ?? ""}`)) return fail("changed"); // the form reads the booking again on this answer already
   }
   // the removed rows whose cancel landed and that held their place give their add-ons back
   await moveStock(acct, stockBack(plan.removed.filter((_, i) => wrote(rRes[i]))), f);
   const rBad = rRes.find((r) => !wrote(r));
   if (rBad) return fail(ended(rBad) ? "signin" : "generic");
-  if (made && made.error) return fail(made.status === 0 ? "generic" : editRefusal(refusalOf(made.error)), { detail: S(made.error.details) || undefined });
+  if (made && made.error) return fail(made.status === 0 ? "generic" : editRefusal(refusalOf(made.error)), { detail: S(made.error.details) || undefined, ...partial });
   const added = Array.isArray(made?.data) ? made.data : [];
   return { ok: true, added: added.length, waitlisted: added.some((x) => x && x.status === "waitlist") };
 }
@@ -347,8 +357,12 @@ export async function addonChange(acct: Session, body: { booking: string; item: 
   const sid = S(raw.session_id) || S(raw.session_date).slice(0, 10);
   const [sr, inv] = await Promise.all([sessionRow(acct, sid, f), inventory([body.item], f)]);
   if (!sr) return fail("generic");
-  const s = liveSession(sr, "0000-00-00");
+  const now = nowRiyadh();
+  const s = sessOf(sr, now.slice(0, 10), now);
   if (!s || s.free || s.approval) return fail("off");
+  // nothing more is sold on a ride that is over (a row still 'waiting' on it took stock and grew its bill); a line may
+  // still come off
+  if (body.delta > 0 && s.ended) return fail("closed");
   const it = inv.get(body.item);
   const row = { paid: raw.paid === true, payMethod: S(raw.pay_method) || null, price: N(raw.price) ?? 0, promo: S(raw.promo_code) || null };
   const step = addonStep(rawAddons(raw.addons), body.item, body.delta, {
@@ -382,6 +396,14 @@ async function moveContext(acct: Session, from: string, f: typeof fetch) {
  *  none, except on the Petromin night. */
 const needPlaces = (moving: readonly { type: string }[], kind: string) => moving.filter((r) => r.type !== "Own" || kind === "petromin").length;
 
+/** Whether a bike type the moving riders hold has fewer places left on a target than riders on it, each rider of it
+ *  counted (rescheduleBooking's _capLeft check; the database's _type_full_guard refuses such a rider alone: TYPE_FULL).
+ *  A type the target does not count, and an own bike, are never short. */
+export function typeShort(moving: readonly { type: string }[], left: Record<string, number>): boolean {
+  const n: Record<string, number> = {};
+  return moving.some((r) => r.type !== "Own" && left[r.type] != null && (n[r.type] = (n[r.type] ?? 0) + 1) > left[r.type]);
+}
+
 /** The sessions the booking may move to (showRescheduleModal), soonest first. */
 export async function moveTargets(acct: Session, from: string, locale: string, words: { gather: string; start: string }, f: typeof fetch = fetch): Promise<{ ok: true; targets: MoveTarget[] } | Fail> {
   const c = await moveContext(acct, from, f);
@@ -404,11 +426,18 @@ export async function moveTargets(acct: Session, from: string, locale: string, w
     ended: sessionEnded(s.date, s.times, now), notOpen: notOpenYet(s.date, w, now, s.kind), mfHeld: mfHeld(s, member, nowMs),
     genderOk: genderOk(s, gender), community: s.kind !== "jcc",
   }));
+  // a date where a rider's bike type has no place left is full for this booking too (moveBooking refuses it: type_full)
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const tyFull = new Set<string>();
+  if (url && key) await Promise.all(targets.filter((s) => s.typePlaces && !(s.left != null && s.left < needPlaces(c.moving, s.kind))).map(async (s) => {
+    const ty = await typeCounts(f, url, key, s.id, s.kind === "petromin");
+    if (ty && typeShort(c.moving, typeLeftOf(s, ty))) tyFull.add(s.id);
+  }));
   return {
     ok: true,
     targets: targets.map((s) => ({
       id: s.id, day: fmtDayDate(s.date, locale), time: timesText(s.times, s.gather, (x) => fmtClock(x, locale), words),
-      full: s.left != null && s.left < needPlaces(c.moving, s.kind),
+      full: (s.left != null && s.left < needPlaces(c.moving, s.kind)) || tyFull.has(s.id),
     })),
   };
 }
@@ -441,8 +470,14 @@ export async function moveBooking(acct: Session, body: { from: string; to: strin
   // a party split across two dates
   const closed = closedOf(toRow);
   if (c.moving.some((r) => closed.includes(r.type))) return fail("type_closed");
-  // room for every rider, as a booking counts it (an own bike takes no place)
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // ... and so is a type whose own places there are all taken, each rider of it counted (the app's rescheduleBooking):
+  // the server refuses TYPE_FULL rider by rider, after the riders before were moved
+  if (url && key && ts.typePlaces && !ts.full) {
+    const ty = await typeCounts(f, url, key, ts.id, ts.kind === "petromin");
+    if (ty && typeShort(c.moving, typeLeftOf(ts, ty))) return fail("type_full");
+  }
+  // room for every rider, as a booking counts it (an own bike takes no place)
   const taken = url && key ? await placesTaken(f, url, key, ts.id, ts.kind === "petromin") : null;
   if (taken != null && (Number(toRow.capacity) || 12) - taken < needPlaces(c.moving, ts.kind)) return fail("no_room");
   // a paid booking keeps what it paid: onto a ride with another fare for its type it is the desk's (PAID_MOVE)
