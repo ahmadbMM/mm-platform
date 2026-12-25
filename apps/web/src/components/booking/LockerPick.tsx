@@ -4,7 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { isLkPeriod, LK_TIMES, lkDoors, lkFee, lkOpen, lkPeriods, lkTaken, type LkBoard, type LkOffer, type LkPeriod, type ManageError } from "@/lib/booking-manage";
 import { fmtClock } from "@/lib/tickets";
 import { riyadhClock } from "@/lib/workshop-days";
-import { lkTerms, type ManageWords } from "./Manage.words";
+import type { ManageWords } from "./Manage.words";
+import { lkTerms } from "./LockerTerms.words";
 import { ManageDialog, sayError } from "./ManageDialog";
 import { fillN, postManage } from "./manage-client";
 import { Sar } from "./Sar";
@@ -30,6 +31,9 @@ import { Sar } from "./Sar";
 //   {ok: true, swap: true} with words.lkGotOther and the code the database held instead.
 
 export type LockerChoice = { period: LkPeriod | ""; codes: string[] };
+/** The words the picker and its refusals say (Manage.words.ts); the booking steps are given these alone
+ *  (components/experiences/flow-words.ts). */
+export type LockerWords = Pick<ManageWords, "close" | "failed" | "busy" | "lkTitle" | "lkPeriod" | "lkPickDoor" | "lkDoor" | "lkOut" | "lkFull" | "lkPickGone" | "lkTermsLine" | "lkTermsLink" | "lkGotOther" | "lkErrFull" | "lkErrJustTaken" | "lkErrEnded" | "lkErrNotOpen" | "lkErrOffline">;
 /** What the picker says about the choice: the fee it adds (a time's fee for each door picked, one door while the cabinet
  *  could not be read), whether a booking may go ahead with it (a time picked has a door, once the cabinet is read), and
  *  whether the session offers lockers at all (nothing is drawn when it does not). */
@@ -44,7 +48,7 @@ export type LockerPickProps = {
   value: LockerChoice;
   onChange: (v: LockerState) => void;
   /** The words (Manage.words.ts manageWords(locale)) and "SAR" in the page's language for a screen reader. */
-  words: ManageWords; sarWord: string;
+  words: LockerWords; sarWord: string;
   /** Change mode: the rental being changed, whose own door stays its to keep; one door, a time always picked. */
   current?: { period: LkPeriod; code: string | null } | null;
   /** Draws the "Locker" heading (the ticket's dialog has its own title). */
@@ -218,7 +222,7 @@ export async function reserveLockers(bookingIds: string[], choice: LockerChoice)
   return a.ok ? { ok: true, swap: !!a.swap, lockers: Array.isArray(a.lockers) ? a.lockers : [] } : { ok: false, error: a.error };
 }
 /** A locker refusal in the booking app's words (_lkRiderSay). `booked`: said after a booking was made, which stands. */
-export function lockerSay(w: ManageWords, a: { error: ManageError | "network" }, booked = false, code = ""): string {
+export function lockerSay(w: LockerWords, a: { error: ManageError | "network" }, booked = false, code = ""): string {
   if (a.error === "lk_full") return w.lkErrFull;
   if (a.error === "lk_taken") return booked ? w.lkErrJustTaken : code ? fillN(w.lkPickGone, code) : w.lkErrFull;
   if (a.error === "lk_ended") return w.lkErrEnded;

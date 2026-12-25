@@ -17,7 +17,7 @@ import TicketRecap, { type Recap } from "@/components/booking/TicketRecap";
 import { bookDay, countLine, inDays, soonText, soonWords } from "@/components/booking/Soon.words";
 import { xpWords } from "@/components/xp/xp.words";
 import { TicketWake } from "@/components/booking/TicketParts";
-import RateRide from "@/components/account/RateRide";
+import RateRide from "@/components/account/RateRideOnDemand";
 import Qr from "@/components/booking/Qr";
 import { Appointment } from "@/components/account/AccLists";
 import { wsStatus } from "@/components/account/AccLists";

@@ -27,7 +27,8 @@ import { bizOf, faresOf } from "@/lib/biz";
 import { kindNames, oneTime, sessionName, timesText, upcoming, type RideKind, type RideSession } from "@/lib/rides";
 import { routeItems, routeNameOf, routeNames } from "@/lib/route-names";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
-import ExperienceSteps, { type StepEvent, type StepSession, type StepText } from "@/components/experiences/ExperienceSteps";
+import ExperienceSteps from "@/components/experiences/ExperienceStepsOnDemand";
+import type { StepEvent, StepSession, StepText } from "@/components/experiences/ExperienceSteps";
 import LearnTeaser, { learnTeaser } from "@/components/learn/LearnTeaser";
 import { riyadhClock } from "@/lib/workshop-days";
 import { DEFE_RACE_URL, dayWord, fmtClock, fmtDayNoYear, fmtDayTile, kmText, meetHeld, revealWhen, spotHeld, type TicketRow } from "@/lib/tickets";
@@ -60,7 +61,8 @@ import { FIX_PAGES } from "@/lib/fix-pages";
 import { membersFirstWords } from "@/components/experiences/MembersFirst.words";
 import { remindable, remindAt, remindWhen } from "@/lib/open-remind";
 import { remindWords } from "@/components/site/Remind.words";
-import BookingFlow, { type FlowEvent } from "@/components/experiences/BookingFlow";
+import BookingFlow from "@/components/experiences/BookingFlowOnDemand";
+import type { FlowEvent } from "@/components/experiences/BookingFlow";
 import { priceMap, type BookSession } from "@/lib/booking";
 import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
@@ -69,8 +71,7 @@ import { loadXp } from "@/lib/xp/load";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 import RiderScore from "@/components/care/RiderScore";
 import { riderScore } from "@/lib/care-server";
-import { bookMoreWords } from "@/components/experiences/BookMore.words";
-import { xpBookWords } from "@/components/xp/XpBook.words";
+import { flowWords } from "@/components/experiences/flow-words";
 
 // micromobility.sa/experiences - booking in steps (ExperienceSteps): the event, a date, then the
 // ride with its prices and rules, handed to the booking app on that event and date. The events,
@@ -700,7 +701,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
           // the booking steps on the date picked (BookingFlow), in place of the hero and the steps
           <div className="xp-wrap xq-flow">
             <section className="xp-sec" id="book">
-              <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={flowEvents} prices={priceMap(rides?.prices ?? [])} maxPrices={fares.max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
+              <BookingFlow locale={locale} words={flowWords(locale)} events={flowEvents} prices={priceMap(rides?.prices ?? [])} maxPrices={fares.max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
                 items={flowItems} start={{ ev: flowEv, session: flowSess }}
                 text={{ eventTitle: S(st.eventTitle), dateTitle: S(st.dateTitle), noDates: S(st.noDates), membersNote: S(d.membersNote), clubLink: S(d.clubLink), gather: S(d.gather), start: S(d.start) }}
                 links={{

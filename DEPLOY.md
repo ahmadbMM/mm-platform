@@ -218,8 +218,8 @@ or changed (`apps/web/src/lib/indexnow.ts`, run by `apps/web/edge.js`). It is of
 exists. To switch it on, signed in to the Cloudflare account, from `apps/web`:
 
 1. `npx wrangler kv namespace create INDEXNOW`, and copy the id it prints.
-2. In `wrangler.edge.jsonc`, under `production`, take the comment marks off the `kv_namespaces` and `triggers` lines and
-   put the id in. Push. (Keep the id in: a binding without one makes CI's deploy try to create the store itself, which its
+2. In `wrangler.edge.jsonc`, under `production`, take the comment marks off the `kv_namespaces` list and the `triggers` line and
+   put the id in (one list for both stores, this one and `PAGES_KV` below: leave out the entry of one not made yet). Push. (Keep the id in: a binding without one makes CI's deploy try to create the store itself, which its
    token may not do.)
 3. `https://micromobility.sa/73560a922748a3684105c137ce6d27fc.txt` answers with that same word: the proof that the site is
    ours. It is meant to be public.
@@ -227,7 +227,7 @@ exists. To switch it on, signed in to the Cloudflare account, from `apps/web`:
 The first run only keeps the list; later ones send what differs and log `indexnow: <n> addresses sent` (Workers & Pages >
 micromobility-web > Logs). A run the engines refuse shows as failed under Settings > Trigger Events > View events, and its
 addresses go again the next hour. Bing Webmaster Tools says what arrived. Off again: write `"crons": []` (a `triggers` line
-taken out leaves the hourly run in place), put the comment marks back on the `kv_namespaces` line, and push.
+taken out leaves the hourly run in place), take the `INDEXNOW` entry out of `kv_namespaces`, and push.
 
 ## Google Maps and Things to do
 
@@ -241,6 +241,42 @@ taken out leaves the hourly run in place), put the comment marks back on the `kv
   operator of our size to send its products through one of its connectivity partners. What to give that partner:
   `https://micromobility.sa/api/xp/feed` (`?lang=ar` for Arabic), every ride anyone can book now with its price, VAT
   included, and its own address (`apps/web/src/lib/xp/kind-feed.ts`).
+
+## Page copies shared between data centres
+
+A page that cannot differ between visitors is answered from a copy (`apps/web/src/lib/page-cache.ts`), kept in the
+Cloudflare data centre that drew it. A second store shares those copies between data centres, so the first visitor in a
+quiet city, or of a language few read, gets the page at once too, where they waited for it to be drawn. It is built and
+**off** until its store exists. To switch it on (once):
+
+1. Cloudflare dashboard (the account that holds micromobility.sa) > Storage & Databases > KV > **Create**: name
+   `micromobility-web-pages`. For staging, a second one: `micromobility-web-staging-pages`. (By hand instead:
+   `npx wrangler kv namespace create micromobility-web-pages`.)
+2. In `apps/web/wrangler.edge.jsonc`, take the `//` off the `kv_namespaces` list under `production` (and the line under
+   `staging`), put the namespace's id in it, and push (one list for both stores, this one and `INDEXNOW` above: leave out
+   the entry of one not made yet). The id is no secret. A binding added in the dashboard instead is dropped by the
+   next deploy. If the deploy is refused for want of permission, add Account > Workers KV Storage: Edit to the
+   `CLOUDFLARE_API_TOKEN`.
+
+To see it work: the namespace's page in the dashboard lists the copies as pages are opened. The page is drawn at the same
+time as the copy is asked for and the first to come answers, so an answer says `x-mm-page-cache: shared` when the copy won,
+as it does while the site is starting: open a page in one place, wait ten minutes and open it in another (a VPN will do),
+`curl -s -o /dev/null -D - -H 'accept: text/html' 'https://micromobility.sa/club?lang=ja'`. The Workers Paid plan includes
+10 million reads and 1 million writes a month; each page drawn afresh for everyone is one write. To switch it off, take the
+line out again and push; `PAGE_CACHE` = `off` (page-cache.ts) stops every copy at once, these too.
+
+## Early Hints
+
+Cloudflare can send a page's stylesheets and font to the browser while the page is still being drawn (an early "103"
+answer), so a page that takes a second to draw shows as soon as it arrives. The site already names them in each page's
+`Link` header; the switch is Cloudflare's: dashboard > micromobility.sa > **Speed** > Settings > Content Optimization >
+**Early Hints** > On. Off again the same way.
+
+Cloudflare keeps that header by the page's address alone and hands it to the next visitor, whoever they are and whatever
+their language. So the front (`apps/web/edge/front.js`, `src/lib/early-links.ts`) lets only the site's own files leave in
+it - never a rider's photo, which Next names there on My Account - and an Arabic page names its letters in the page itself.
+Keep that rule if the header is ever written elsewhere. To see it work: Chrome DevTools > Network ("Disable cache" not
+ticked), open a page twice; the stylesheets' Initiator says `early-hints`.
 
 ## Toolchain notes
 

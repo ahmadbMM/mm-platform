@@ -28,12 +28,19 @@
       "services": [{ "binding": "SITE", "service": "micromobility-web-site" }],
       // This deploy's id: the edge page cache keeps each deploy's pages apart (src/lib/page-cache.ts).
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      // Two stores (Workers KV), each off until it exists: PAGES_KV, the page copies every data centre shares
+      // (src/lib/page-cache.ts; DEPLOY.md, "Page copies shared between data centres"), and INDEXNOW, the last list told to
+      // Bing (below). ONE list: with the first of them take the comment marks off these lines and leave out the entry of the
+      // one that does not exist yet. A second "kv_namespaces" key would switch the first off without a word.
+      // "kv_namespaces": [
+      //   { "binding": "PAGES_KV", "id": "<the id of micromobility-web-pages>" },
+      //   { "binding": "INDEXNOW", "id": "<the id of INDEXNOW>" }
+      // ],
       "observability": { "enabled": true },
       // Once an hour Bing and the other IndexNow engines are told which addresses are new or changed (src/lib/indexnow.ts).
       // Off until the store for the last list exists, so a deploy asks nothing new of the account. To switch it on
-      // (DEPLOY.md, "Telling Bing what is new"): `npx wrangler kv namespace create INDEXNOW`, put the id it prints here,
-      // and take the comment marks off these two lines.
-      // "kv_namespaces": [{ "binding": "INDEXNOW", "id": "<the id>" }],
+      // (DEPLOY.md, "Telling Bing what is new"): `npx wrangler kv namespace create INDEXNOW`, put the id it prints in
+      // the "kv_namespaces" list above, and take the comment marks off that list and this line.
       // "triggers": { "crons": ["20 * * * *"] },
       "routes": [
         { "pattern": "micromobility.sa/*",     "zone_name": "micromobility.sa" },
@@ -47,6 +54,8 @@
       "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
       "services": [{ "binding": "SITE", "service": "micromobility-web-staging-site" }],
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
+      // as production's, a namespace of its own
+      // "kv_namespaces": [{ "binding": "PAGES_KV", "id": "the id of micromobility-web-staging-pages" }],
       "observability": { "enabled": true },
       "vars": { "MM_ENV": "staging" },
       "routes": [{ "pattern": "staging.micromobility.sa", "custom_domain": true }]

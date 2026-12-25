@@ -44,4 +44,6 @@ centred pop-up with a search box (by the name in the page's language, the Englis
 booking app's own since 2026-12-20. The static pages inline it (`COUNTRY_SEARCH_JS` in `emit.mjs`, in each form's build,
 Petromin's `merge-design.mjs` too); the website imports its copy, `apps/web/src/lib/country-search-shared.ts` (written by
 any form's build), from `components/site/CountrySearch.tsx` in the page layout, which also covers the forms the site draws.
+There it is fetched when a picker is about to be used (`lib/country-search-lazy.ts`), which tells a picker by the rule of
+`kind()` here: change the two together (`country-search-lazy.test.ts` holds them to each other).
 A select opts out with `data-no-search`.

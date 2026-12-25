@@ -153,6 +153,14 @@ jobs:
             echo "$u $code"
             if [ "$u" = /bikes/1 ]; then [ "$code" = 200 ] || [ "$code" = 404 ] || fail=1; else [ "$code" = 200 ] || fail=1; fi
           done
+          # My Account, My Bookings and the live map draw their sign-in on the server from a piece of script of its own:
+          # one the Worker cannot load is a page without it, so the form itself is looked for (its password box). A page
+          # staff have switched off (the account's is one they can) answers 307 to Home and passes.
+          for u in /account /bookings /live; do
+            code=$(curl -s -o page.html -w '%{http_code}' --retry 3 --retry-delay 10 --retry-all-errors "https://micromobility.sa$u")
+            echo "$u $code"
+            [ "$code" = 307 ] || { [ "$code" = 200 ] && grep -q 'type="password"' page.html; } || { echo "$u: no sign-in on it"; fail=1; }
+          done
           exit $fail
       # Staging: the `staging` branch deploys staging.micromobility.sa (wrangler.jsonc env
       # "staging"), never production. It sits behind Cloudflare Access, so an outside request is

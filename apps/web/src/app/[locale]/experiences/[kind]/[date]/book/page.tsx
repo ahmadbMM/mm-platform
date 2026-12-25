@@ -30,8 +30,7 @@ import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { resolveXp, xpDayLabel, xpKindShown } from "@/lib/xp/session";
-import { bookMoreWords } from "@/components/experiences/BookMore.words";
-import { xpBookWords } from "@/components/xp/XpBook.words";
+import { flowWords } from "@/components/experiences/flow-words";
 
 // micromobility.sa/experiences/<kind>/<date>/book - the booking steps for one date (the owner's picks of 2026-12-01).
 // One set of steps (XK01-B): the date is this address', so there is no "Pick a date" step and no summary screen. A
@@ -104,8 +103,10 @@ export default async function XpBookPage({ params }: Params) {
       <title>{`${s.name} · ${SITE_NAME}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
-          {await soon(reads.then(([typeLeft, items]) => (
-          <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={eventsOf(typeLeft)} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
+          {await soon(reads.then(([typeLeft, items]) => {
+            const events = eventsOf(typeLeft);
+            return (
+          <BookingFlow locale={locale} words={flowWords(locale, events[0].sessions)} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
             items={items} start={{ ev: at.kind.card, session: s.id }}
             text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
             links={{ apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
@@ -115,11 +116,12 @@ export default async function XpBookPage({ params }: Params) {
               payRow: xp.facts.general.payRow, cancelRow: xp.facts.general.cancelRow,
               collect: s.collect ? clock(s.collect) : null, gather: s.gather ? clock(s.gather) : null, ...(fw ? { gatherWord: fw.arrive } : {}),
               place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
-              notice: NOTICE,
+              notice: NOTICE, out: !xp.viewer.signedIn,
               petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
               ...(bus ? { ktbus: localHref(bus.bookHref, locale) } : {}),
             }} />
-          )), <WaitBlock locale={locale} h={520} />, xp.viewer.signedIn ? SOON_MS : Infinity)}
+            );
+          }), <WaitBlock locale={locale} h={520} />, xp.viewer.signedIn ? SOON_MS : Infinity)}
         </div>
       </div>
       <NoticeDialog id={NOTICE} locale={locale} />

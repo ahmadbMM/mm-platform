@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { EmDone } from "./EmergencyGate";
-import SportGateLoader from "./SportGateLoader";
 import { useGateCode } from "./gate-code";
 import { sayOut } from "@/lib/ahead";
-import { isAskScreen } from "@/lib/ask";
 import { releasePage } from "@/lib/pop-once";
 import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet, saidSignedOut, signMark } from "./quiet";
 import { forgetUnread } from "./pending-any";
+import { isAskScreen } from "@/lib/ask-screen";
 
 // The account's emergency contact on every page (the owner, 2026-10-07: required and unskippable for
 // every customer; the booking app's check-up), before every other pop-up: this loader holds a
@@ -30,6 +29,9 @@ import { forgetUnread } from "./pending-any";
 // one): they were in every page's download for visitors who never sign in. Code that cannot be fetched (offline) shows
 // nothing yet: it is asked for again shortly and on the next page, and the pop-ups after this one keep waiting.
 const loadGate = () => import("./EmergencyGate");
+// So do the loaders after this one, with all they read (2026-12-25): SportGateLoader and the eight behind it are a
+// signed-in account's alone, and rode in every page of every visitor, whose asking ends here when nobody is signed in.
+const loadNext = () => import("./SportGateLoader");
 const KEY = EM_QUIET;
 const QUIET_MS = 10 * 60_000;
 let off = false;
@@ -67,7 +69,7 @@ export default function EmergencyGateLoader({ locale }: { locale: string }) {
 
   // the Ask big screen is a projector, not an account page: it never asks, whoever's browser shows it
   const bare = isAskScreen(path);
-  const gate = useGateCode(loadGate, !!need && !bare);
+  const gate = useGateCode(loadGate, !!need && !bare), next = useGateCode(loadNext, clear && !need && !bare);
   useEffect(() => {
     if (need || bare) return;
     let live = true;
@@ -102,5 +104,5 @@ export default function EmergencyGateLoader({ locale }: { locale: string }) {
 
   if (bare) return null;
   if (need) return gate && <gate.default two={need.two} onDone={done} />;
-  return clear ? <SportGateLoader locale={locale} /> : null;
+  return clear && next ? <next.default locale={locale} /> : null;
 }

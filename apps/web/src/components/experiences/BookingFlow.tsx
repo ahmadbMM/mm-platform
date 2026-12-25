@@ -1,13 +1,15 @@
 "use client";
 
 import { authGen } from "@/components/account/quiet";
+import "./flow-styles";
 import { lvlView } from "@/lib/level";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useLocalize } from "@/i18n/TxProvider";
 import { fill } from "@/i18n/tx";
 import { intlOf, isRtl } from "@/i18n/locales";
-import SignIn from "@/components/account/SignIn";
-import TicketCard from "@/components/booking/TicketCard";
+import type SignInForm from "@/components/account/SignIn";
+import type Ticket from "@/components/booking/TicketCard";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import {
   EVENT_SEAT_MAX, JCC_ACCOUNT_CAP, addonCap, addonCatRank, addonsCost, asciiDigits, codeOne, eventSteps, fromPrice, genderRefused, hasDetailsStep, hasFriGroupStep, hasRideGroups, holderIndex, kidsHeight, maxRiders, needsBike, needsWaiver, nextStep, partyOf, partyRide, pgDue, prevStep, promoDiscount, topPrices,
@@ -26,32 +28,24 @@ import { CalendarIcon } from "@/components/site/Icons";
 import { T, type BookingText } from "./Booking.text";
 import type { BookMoreWords } from "./BookMore.words";
 import PartyStepper from "./PartyStepper";
-import LockerPick, { lockerSay, reserveLockers, type LockerState } from "@/components/booking/LockerPick";
-import { manageWords } from "@/components/booking/Manage.words";
-import { fillN } from "@/components/booking/manage-client";
+import { Unfetched, Waiting } from "./Unfetched";
+import type Lockers from "@/components/booking/LockerPick";
+import type { LockerState } from "@/components/booking/LockerPick";
 import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders, xpSteps, NOTE_MAX, type SavedRider, type XpPartyRider, type XpStep } from "@/lib/booking-xp";
 import { BOOTH_APPLE, BOOTH_DIR, codeReady, icsFor, icsPlace, meetHeld, meetsAt, placeLink } from "@/lib/tickets";
 import XpStepHead from "@/components/xp/XpStepHead";
 import XpBookBar from "@/components/xp/XpBookBar";
 import XpBooked, { type XpBookedRow } from "@/components/xp/XpBooked";
-import KtbusOffer from "@/components/xp/KtbusOffer";
-import SurveyBooked from "@/components/survey/SurveyBooked";
-import { ktbusWords } from "@/components/xp/Ktbus.words";
-import XpDetails from "@/components/xp/XpDetails";
+import type { XpDetailsProps } from "@/components/xp/XpDetails";
 import XpRiders from "@/components/xp/XpRiders";
-import type { XpBookWords } from "@/components/xp/XpBook.words";
+import type { FlowWords } from "./flow-words";
 import { KindFacts } from "@/components/xp/XpKindParts";
-import { xpKindsWords } from "@/components/xp/XpKinds.words";
-import XpRaceAsk from "@/components/xp/XpRaceAsk";
 import { useXpKind } from "@/components/xp/useXpKind";
 import { isRaceRegKind } from "@/lib/tickets";
 import type { TriTeam } from "@/lib/ktri";
-import { signupWords } from "@/components/account/Signup.words";
 import { noteDrawn } from "@/components/account/quiet";
-import "./booking-flow.css";
 import Ltr from "@/components/site/Ltr";
 import ShirtSizes from "@/components/account/ShirtSizes";
-import { shirtWords } from "@/components/account/Shirt.words";
 import { shirtClean, type ShirtSize } from "@/lib/shirt";
 import { glide } from "@/lib/motion";
 import { useTabLoop } from "@/components/site/use-dialog-focus";
@@ -70,6 +64,22 @@ import { useTabLoop } from "@/components/site/use-dialog-focus";
 // account is read when the steps open (/api/booking/account), never drawn into the page. The booking itself is the
 // server's (app/api/booking): every price is the database's, never this page's, and its refusals are said in the app's
 // words.
+//
+// What a rider may never reach, or reaches only later, is fetched then (2026-12-25): these pieces and their words were
+// two thirds of what opening the steps cost. Your details, for a visitor who is not signed in (fetched beside the account's
+// read when the page was drawn for one: v2.out); the lockers while the riders are filled in; the tickets while the review is read, so the
+// booked screen has them at once; and the sign-in pop-up, the race's question, the transport's card and the survey when
+// they are due. The words come from the server in the page's language alone (flow-words.ts). A piece that cannot be fetched
+// is asked for twice; the steps then say so where they cannot go on without it (Unfetched), and leave it out where they
+// can: the booked screen still says everything, and My Bookings has the ticket.
+const none = { default: () => null };
+const XpDetails = dynamic<XpDetailsProps>(() => import("@/components/xp/XpDetails").catch(() => import("@/components/xp/XpDetails")).catch(() => ({ default: Unfetched })), { ssr: false, loading: Waiting });
+const SignIn = dynamic<Parameters<typeof SignInForm>[0]>(() => import("@/components/account/SignIn").catch(() => import("@/components/account/SignIn")).catch(() => ({ default: Unfetched })), { ssr: false, loading: Waiting });
+const LockerPick = dynamic<Parameters<typeof Lockers>[0]>(() => import("@/components/booking/LockerPick").catch(() => import("@/components/booking/LockerPick")).catch(() => none), { ssr: false });
+const TicketCard = dynamic<Parameters<typeof Ticket>[0]>(() => import("@/components/booking/TicketCard").catch(() => import("@/components/booking/TicketCard")).catch(() => none), { ssr: false, loading: Waiting });
+const XpRaceAsk = dynamic<{ locale: string; ids: string[] }>(() => import("@/components/xp/XpRaceAsk").catch(() => import("@/components/xp/XpRaceAsk")).catch(() => none), { ssr: false });
+const KtbusOffer = dynamic<{ locale: string; href: string }>(() => import("@/components/xp/KtbusOffer").catch(() => import("@/components/xp/KtbusOffer")).catch(() => none), { ssr: false });
+const SurveyBooked = dynamic<{ locale: string }>(() => import("@/components/survey/SurveyBooked").catch(() => none), { ssr: false });
 
 export type FlowEvent = { key: string; title: string; meta: string; logo: string; note: string; sessions: BookSession[] };
 export type FlowText = { eventTitle: string; noDates: string; membersNote: string; clubLink: string; gather: string; start: string;
@@ -91,9 +101,9 @@ export type FlowLinks = {
 };
 type Props = {
   locale: string;
-  /** The steps' own words in the page's language alone, read on the server (bookMoreWords(locale), xpBookWords(locale)):
-   *  imported here, every language of both tables rode in the steps' script (full review 2026-12-24). */
-  words: { more: BookMoreWords; book: XpBookWords };
+  /** The steps' words in the page's language alone, read on the server (flow-words.ts): imported here, every language of
+   *  their tables rode in the steps' script (full review 2026-12-24). */
+  words: FlowWords;
   events: FlowEvent[];
   prices: Prices;
   /** Each type's highest fare (ride_prices max_price, lib/biz.ts faresOf); a type quoted above its fare reads as a range. */
@@ -137,6 +147,8 @@ export type FlowV2 = {
   gatherWord?: string;
   /** The Privacy Notice's dialog on the page, by its id (the sign-up's link opens it). */
   notice: string;
+  /** The page was drawn for a visitor who is not signed in: Your details is their first step. */
+  out?: boolean;
   /** The visitor holds the Petromin tag (petromin_member): a Petromin night is theirs to book as it is a Community
    *  member's (the database's _community_booking_gate). */
   petromin?: boolean;
@@ -196,10 +208,9 @@ const acctMark = (a: BookAccount) => `${a.name}|${a.birth}|${a.nationality}`;
 export default function BookingFlow({ locale, words, events, prices, maxPrices, jccCap = JCC_ACCOUNT_CAP, seatMax = EVENT_SEAT_MAX, groupMax, items, start, text, links, today, now, typeNames, routes, exit, v2 }: Props) {
   const t = useLocalize(T);
   const xw = words.book;
-  const kw = xpKindsWords(locale);
+  const kw = words.kinds;
   const tk = useLocalize(TICKET);
   const m = words.more;
-  const mw = manageWords(locale);
   const rtl = isRtl(locale);
   const top = useRef<HTMLDivElement>(null);
   const ev = events.find((e) => e.key === start.ev) ?? events[0] ?? null;
@@ -285,7 +296,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     on: !!v2 && !!acctNow && acctState === "ready", sel: v2 ? sel : null, locale, today,
     sess: { name: v2?.name ?? "", day: v2?.day ?? "", time: v2?.time ?? "", place: v2?.place?.name ?? "" },
     onName: (name) => setAcctNow((a) => (a ? { ...a, name } : a)),
-    member: !!acctNow?.member, height: acctNow?.height ?? null, prices,
+    member: !!acctNow?.member, height: acctNow?.height ?? null, prices, words,
   });
   const fk = () => evKey ?? sel?.kind ?? "";
 
@@ -401,6 +412,14 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       else if (a === null) setModal({ kind: "signin" });
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- the steps open once, on the date the address names
+
+  // fetched ahead of the screen that draws them: Your details with the account's read, the lockers while the riders are
+  // filled in (the review then has them at once: come later, they pushed it down under the thumb, or were booked past), the
+  // tickets while the review is read
+  const out = !!v2?.out;
+  useEffect(() => { if (out) void import("@/components/xp/XpDetails").catch(() => { /* asked for again when it is drawn */ }); }, [out]);
+  useEffect(() => { if (step >= 2) void import("@/components/booking/LockerPick").catch(() => { /* asked for again when it is drawn */ }); }, [step]);
+  useEffect(() => { if (step === 3) void import("@/components/booking/TicketCard").catch(() => { /* asked for again when it is drawn */ }); }, [step]);
 
   const rebuilt = !!v2;
   // The funnel's steps (lib/funnel.ts): the dates of an event shown, the details step, the review.
@@ -650,7 +669,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
 
   // ── Confirm (submitReg) ──────────────────────────────────────────────────────────────────
   // A refusal in the booking app's words: its own (Booking.text.ts) and the ones it has added since (BookMore.words.ts).
-  const errText = (e: Refusal | string, detail?: string): string => errWords(e, detail, t, m, locale, cap);
+  const errText = (e: Refusal | string, detail?: string): string => (e === "shirt_size" ? words.shirt.bookErr : errWords(e, detail, t, m, locale, cap));
   const refused = (e: Refusal | string, detail?: string, typeLeft?: Record<string, number>) => {
     funnel(e === "place_gone" ? "place_gone" : "refused", fk(), e === "place_gone" ? undefined : e);
     // the type filled, not the ride: said on the review, where that rider now reads Waitlist, and the button books it so
@@ -748,9 +767,11 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         let lockerPaid = 0;
         if (lk.period && !free) {
           const ids = (bookedRows.length ? bookedRows : b.tickets).filter((x) => x.status !== "active").map((x) => x.id);
-          const got = await reserveLockers(ids, lk);
-          lockerLine = got.ok ? (got.swap ? fillN(mw.lkGotOther, got.lockers.map((x) => x.code).filter(Boolean).join(", ")) : undefined) : lockerSay(mw, got, true);
-          if (got.ok) lockerPaid = lkFee;
+          // the picker's own file, here since it was drawn (a time is picked in it); the booking stands whatever comes of it
+          const lockers = await import("@/components/booking/LockerPick").catch(() => null);
+          const got = lockers ? await lockers.reserveLockers(ids, lk) : null;
+          lockerLine = !lockers || !got ? words.locker.lkErrOffline : got.ok ? (got.swap ? fill(words.locker.lkGotOther, got.lockers.map((x) => x.code).filter(Boolean).join(", ")) : undefined) : lockers.lockerSay(words.locker, got, true);
+          if (got?.ok) lockerPaid = lkFee;
         }
         setDone({
           tickets: b.tickets, booked: bookedRows, session: b.session ?? null, addonsSaved: b.addonsSaved !== false, route: b.route ?? null, locker: lockerLine,
@@ -1002,7 +1023,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     if (v2.collect && !doneWl) rows.push({ key: "collect", label: xw.collect, value: <bdi>{v2.collect}</bdi> });
     if (v2.gather) rows.push({ key: "gather", label: v2.gatherWord || xw.gather, value: <bdi>{v2.gather}</bdi> });
     // KAUST Triathlon Transport: when the bus leaves, its time and day, or "To be announced" while staff hold it back
-    if (ds?.kind === "ktbus") rows.push({ key: "leaves", label: ktbusWords(locale).leavesK, value: v2.time ? <bdi>{`${v2.time} · ${v2.day}`}</bdi> : ktbusWords(locale).tba });
+    if (ds?.kind === "ktbus" && words.ktbus) rows.push({ key: "leaves", label: words.ktbus.leavesK, value: v2.time ? <bdi>{`${v2.time} · ${v2.day}`}</bdi> : words.ktbus.tba });
     // a relay team started or joined with the booking: its code, to share (the ticket's own box changes it)
     if (done.tri?.team) rows.push({ key: "team", label: tk.ktTeamK, value: <bdi dir="ltr">{done.tri.team}</bdi> });
     // a Petromin night's invitation, to show at the gate
@@ -1412,7 +1433,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         {/* a locker for the evening, where the session offers lockers (none on a free ride): it draws nothing otherwise */}
         {!free && !priceOnly && !isAlready && (
           <div className={`bk-card bk-lk${lk.offered ? "" : " bk-lk-none"}`}>
-            <LockerPick sessionId={sel.id} day={sel.date} locale={locale} max={riders.length} value={lk} onChange={setLk} words={mw} sarWord={word} />
+            <LockerPick sessionId={sel.id} day={sel.date} locale={locale} max={riders.length} value={lk} onChange={setLk} words={words.locker} sarWord={word} />
           </div>
         )}
         <div className="bk-card">
@@ -1483,7 +1504,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             <>
               <p className="bk-sum-row"><span>{t.rental}</span>{rental}</p>
               {addonOnly > 0 && <p className="bk-sum-row"><span>{t.addons}</span><Money n={addonOnly} word={word} /></p>}
-              {lkFee > 0 && <p className="bk-sum-row"><span>{mw.lkTitle}</span><Money n={lkFee} word={word} /></p>}
+              {lkFee > 0 && <p className="bk-sum-row"><span>{words.locker.lkTitle}</span><Money n={lkFee} word={word} /></p>}
             </>
           )}
           <p className={`bk-sum-tot${addonTotal > 0 ? " sep" : ""}`}><span>{t.total}</span>{grand}</p>
@@ -1499,7 +1520,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         </div>
         {kind?.last && <div className="bk-card xpb-last" id="xpb-last">{kind.last}</div>}
         {sel.askShirt && !isAlready && (() => {
-          const sw = shirtWords(locale);
+          const sw = words.shirt;
           return (
             <div className="bk-card xpb-shirt" id="bk-shirt">
               <h3 className="bk-h3" id="bk-shirt-h">{sw.title}</h3>
@@ -1548,7 +1569,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       {wide ? <div className="bk-layout"><div className="bk-main">{body}</div>{side()}</div> : body}
       {/* a survey whose pop-up waits for a booking (staff's pop_when after_booking, 2026-12-07): once, on the booked screen */}
       {done && <SurveyBooked locale={locale} />}
-      {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} links={links} locale={locale} sel={sel} acct={acctNow}
+      {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} have={`${words.have} ${words.signIn}`} links={links} locale={locale} sel={sel} acct={acctNow}
         onGone={(wl) => {
           setModal(null);
           if (wl) void submit(true);
@@ -1583,7 +1604,6 @@ function waiverWords(s: Pick<BookSession, "kind">, t: BookingText, m: BookMoreWo
 
 /** A refusal in the booking app's words. `detail`: MEMBERS_FIRST's moment everyone may book, GROUP_CAP's number. */
 function errWords(e: string, detail: string | undefined, t: BookingText, m: BookMoreWords, locale: string, cap: number): string {
-  if (e === "shirt_size") return shirtWords(locale).bookErr;
   if (e === "busy") return t.promoMsg.busy; // too many requests in a minute (lib/rate-limit.ts)
   if (e === "type_closed") return m.typeClosed;
   if (e === "type_full") return m.typeFull;
@@ -1622,7 +1642,9 @@ function gateFor(s: BookSession, a: BookAccount, holder = false): Modal {
 
 // ── The pop-ups: centred on every screen (never a bottom sheet) ─────────────────────────────────
 type PopProps = {
-  modal: NonNullable<Modal>; close: () => void; t: BookingText; m: BookMoreWords; links: FlowLinks; locale: string; sel: BookSession | null; acct: BookAccount | null;
+  modal: NonNullable<Modal>; close: () => void; t: BookingText; m: BookMoreWords; links: FlowLinks;
+  /** "Already have an account? Sign in", as Your details says it. */
+  have: string; locale: string; sel: BookSession | null; acct: BookAccount | null;
   onGone: (waitlist: boolean) => void;
   onPickBike: (slot: number, ty: BikeType) => void; onPickGroup: (g: RideGroup) => void;
   onProfileSaved: (next: string | null, v: { birth: string; nationality: string }) => void; pillName: (ty: string) => string;
@@ -1635,8 +1657,7 @@ type PopProps = {
   /** v2: a Petromin night's invitation, shown before the booking is sent; Skip and Continue both send it. */
   inv?: { src: string; title: string; sub: string; save: string; skip: string; go: string; onGo: () => void };
 };
-function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, onSignin, pillName, onAgree, rm, inv }: PopProps) {
-  const have = signupWords(locale); // "Already have an account?" and "Sign in", as Your details says them
+function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, onSignin, pillName, onAgree, rm, inv }: PopProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -1710,7 +1731,7 @@ function Pop({ modal, close, t, m, links, locale, sel, acct, onGone, onPickBike,
         <p className="bk-pop-msg">{t.membersMsg}</p>
         <a className="bk-btn wide" href={links.apply}>{t.membersApply}</a>
         {/* a member who is not signed in yet: the sign-in is the first line of Your details, behind this pop-up */}
-        {!acct && <button type="button" className="bk-btn2 wide xpb-pop-signin" onClick={close}>{have.have} {have.signIn}</button>}
+        {!acct && <button type="button" className="bk-btn2 wide xpb-pop-signin" onClick={close}>{have}</button>}
       </div>
     );
   } else if (modal.kind === "fri") {

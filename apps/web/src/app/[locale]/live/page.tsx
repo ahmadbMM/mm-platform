@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
-import SignIn from "@/components/account/SignIn";
+import SignIn from "@/components/account/SignInOnDemand";
 import LiveMap from "@/components/live/LiveMap";
 import "@/components/account/account.css";
 import "@/components/live/live.css";

@@ -184,6 +184,8 @@ describe("with no session of the kind, nothing names the event", () => {
         const t = target(f, m[2]);
         if (t) walk(t);
       }
+      // what is fetched on demand comes to the browser as well
+      for (const m of s.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)) { const t = target(f, m[1]); if (t) walk(t); }
     };
     for (const f of sourceFiles(SRC)) if (isClient(f)) walk(f);
     expect(seen.size).toBeGreaterThan(50);

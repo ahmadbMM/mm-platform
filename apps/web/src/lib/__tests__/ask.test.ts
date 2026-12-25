@@ -7,9 +7,10 @@ import {
   charCount, choiceConfig, choiceRows, cloudResult, hasPending, isDrawn, isWritten, itemsResult, streamResult, numberConfig, numberResult, optionsOf, pageOpen, paletteVars, pointRows, pointsConfig, pollDelay, rankRows,
   rereadDue, resultsShown, scaleRows, scalesConfig, screenAt, screenStep, sentMarks, sentNumber, sentOrder, sentPicks, shapeChoice, shapeNumber, shapePoints, shapeRanking, shapeScales, shapeWritten,
   withMine, withVote, withoutMine, writtenConfig, ASK_TEXT_MAX, type AskFull, type AskQuestion,
-  isAskScreen, resultCount, stepAt,
+  resultCount, stepAt,
   POLL_LIVE_MS, isQuiz,
 } from "../ask";
+import { isAskScreen } from "../ask-screen";
 
 // "Ask" (micromobility.sa/ask): the logic the pages stand on (lib/ask.ts). The payloads here are made up to the
 // contract's shapes - the database's functions are read through these and nothing else.

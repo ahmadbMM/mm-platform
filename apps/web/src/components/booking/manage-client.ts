@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import type { ManageError } from "@/lib/booking-manage";
 import type { ManageCtx } from "@/lib/booking-manage-server";
@@ -70,6 +70,25 @@ export function useManage(session: string, on: boolean): Snap & { reload: () => 
   const reload = useCallback(() => loadManage(session, true), [session]);
   return { ...e, reload };
 }
+
+/** A part of the ticket whose code is fetched when it is asked for (its dialogs, 2026-12-25: most visits open none): the
+ *  code, null until it is here; what fetches it, twice at most (asked again, it tries again); and why it is not here, null
+ *  while it may still come. "offline": the phone has no signal, and a later tap finds it. "gone": it has one, and the files
+ *  this page names are no longer there, as after a deploy on a tab left open: only the page opened anew has it. */
+export type Missing = null | "offline" | "gone";
+export function useCode<M extends object>(load: () => Promise<M>): [M | null, () => Promise<void>, Missing] {
+  const [code, setCode] = useState<M | null>(null);
+  const [missing, setMissing] = useState<Missing>(null);
+  const get = async () => {
+    if (code) return;
+    const got = await load().catch(load).catch(() => null);
+    if (got) setCode(got);
+    setMissing(got ? null : whyMissing());
+  };
+  return [code, get, missing];
+}
+/** Why a piece did not come, by what the browser says of its signal. */
+export const whyMissing = (): "offline" | "gone" => (typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "gone");
 
 /** {0}, {1}... filled in order (the booking app's .replace('{0}', ...)). */
 export const fillN = (s: string, ...v: (string | number)[]) => v.reduce<string>((o, x, i) => o.split(`{${i}}`).join(String(x)), s);

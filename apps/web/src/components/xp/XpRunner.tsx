@@ -3,10 +3,13 @@
 import "@/components/account/signup.css";
 import "./xp-kinds.css";
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useL, useLocalize } from "@/i18n/TxProvider";
-import EmergencyFields, { emMessage, type EmLook, type EmProblem } from "@/components/account/EmergencyFields";
-import { emergencyWords } from "@/components/account/Emergency.words";
-import { signupWords } from "@/components/account/Signup.words";
+import type Fields from "@/components/account/EmergencyFields";
+import type { EmLook, EmProblem } from "@/components/account/EmergencyFields";
+import { emMessage } from "@/components/account/emergency-message";
+import type { FlowWords } from "@/components/experiences/flow-words";
+import { Unfetched, Waiting } from "@/components/experiences/Unfetched";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import { T as BOOK } from "@/components/experiences/Booking.text";
 import { nameTyped } from "@/lib/account-profile";
@@ -16,7 +19,6 @@ import { EM_EMPTY, EM_RELS, emRead, emSplit, type EmError, type EmFields, type E
 import { isRtl } from "@/i18n/locales";
 import { radioKey } from "@/lib/radio-keys";
 import { DobPick, KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
-import { xpKindsWords } from "./XpKinds.words";
 import { glide } from "@/lib/motion";
 
 // A run's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it (_runPanelHtml,
@@ -28,27 +30,28 @@ import { glide } from "@/lib/motion";
 // through /api/account/emergency), then the review. Facts are labelled rows; nothing explains itself in a sentence.
 const LOOK: EmLook = { block: "xpb-k-em", head: "su-em-h", sub: "su-em-sub", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "" };
 const BLANK: EmFields = { ...EM_EMPTY };
+// The contact's boxes, for a runner whose account has none or who changes it: fetched then, with their words
+const EmergencyFields = dynamic<Parameters<typeof Fields>[0]>(() => import("@/components/account/EmergencyFields").catch(() => import("@/components/account/EmergencyFields")).catch(() => ({ default: Unfetched })), { ssr: false, loading: Waiting });
 
 /** The account's contact as the boxes take it: its number under its own dial code (as the account's page splits it). */
 const emFill = (em: { name: string; phone: string; rel: string }): EmFields => ({ name: em.name, ...emSplit(em.phone), rel: (EM_RELS as readonly string[]).includes(em.rel) ? (em.rel as EmRel) : "" });
 
 type Load = { state: "loading" } | { state: "error" } | { state: "ready"; acct: RunnerAccount };
 
-export function useRunner({ on, sel, locale, today, sess, onName }: {
+export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds: w, run } }: {
   /** The steps stand on this date, signed in: the account is read. */
   on: boolean; sel: BookSession | null; locale: string; today: string;
   /** How the page says the date: its name, day, time and place (the agreement's pop-up says which run it is for). */
   sess: { name: string; day: string; time: string; place: string };
   /** The account's name changed here: the review's "Booked by" follows. */
   onName: (name: string) => void;
+  /** The step's words, and on a run's date the sign-up's and the emergency contact's (components/experiences/flow-words.ts). */
+  words: Pick<FlowWords, "kinds" | "run">;
 }): XpKindApi | null {
   const t = useLocalize(BOOK);
   const tk = useLocalize(TICKET);
   const tx = useL();
-  const w = xpKindsWords(locale);
   const rtl = isRtl(locale);
-  const su = signupWords(locale);
-  const ew = emergencyWords(locale);
   const mine = !!sel && kindStep(sel) === "runner";
   const defe = !!sel && isDefe(sel);
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -84,7 +87,8 @@ export function useRunner({ on, sel, locale, today, sess, onName }: {
     return () => { live = false; };
   }, [want, tries]); // eslint-disable-line react-hooks/exhaustive-deps -- read once as the step opens, and again on Try again
 
-  if (!mine || !sel) return null;
+  if (!mine || !sel || !run) return null;
+  const { su, em: ew } = run;
   const acct = load.state === "ready" ? load.acct : null;
   const show = acct ? runShows(sel, acct) : null;
   const set = (p: Partial<RunnerForm>) => { setForm((f) => ({ ...f, ...p })); setErr(null); };

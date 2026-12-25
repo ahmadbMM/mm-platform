@@ -893,6 +893,7 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-manage > .tk-btn[aria-busy] { opacity: .6; }
 .tk-manage > :is(.tk-cx-chip, .tk-stc-ok) { align-self: center; }
 .tk-manage > .tk-stc-err { flex: 1 0 100%; }
+:is(.tk-stc-err, .tk-brp-err) a[href] { text-decoration: underline; } /* Try again, in the line that says what failed (NotFetched.tsx) */
 .mg-dlg { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 .mg-dlg .tk-dlg-in { gap: 12px; }
 :is(.mg-ed-dlg, .mg-ad-dlg, .mg-rs-dlg, .tk-lk-dlg, .mg-cr-dlg) { width: min(440px, calc(100vw - 32px)); }

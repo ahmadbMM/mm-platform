@@ -71,6 +71,28 @@ test("Cancel asks why, says the party goes with it, needs Other's words, and can
   await expect(page.locator(".tk-cx-list > li")).toHaveCount(2);
 });
 
+test("dialogs that cannot be fetched are said so, with a way on; once they come, the line is gone", async ({ page, context }) => {
+  await signIn(page);
+  await open(page);
+  const said = party(page).locator(".tk-manage > [role=alert]");
+  // a deploy took the files a tab left open names: the network is fine, so the page is offered anew
+  // (every script asked for from here on: the build names its files as it likes)
+  const later = /\/_next\/static\/chunks\/.*\.js/;
+  await page.route(later, (r) => r.abort());
+  await act(party(page), "Cancel");
+  await expect(said).toHaveText("Something went wrong · Try again");
+  await expect(said.getByRole("link", { name: "Try again" })).toHaveAttribute("href", "/bookings");
+  // no signal: the network is blamed, and nothing offers to drop the page
+  await context.setOffline(true);
+  await act(party(page), "Cancel");
+  await expect(said).toHaveText("Connection error. Check your network.");
+  await context.setOffline(false);
+  await page.unroute(later);
+  await act(party(page), "Cancel");
+  await expect(dialog(page).getByRole("heading", { name: "Why are you cancelling?" })).toBeVisible();
+  await expect(said).toHaveCount(0);
+});
+
 test("Leave waitlist on a booking all on the waitlist: the same reasons, the button says so, nothing goes back to stock", async ({ page }) => {
   await signIn(page);
   await open(page);

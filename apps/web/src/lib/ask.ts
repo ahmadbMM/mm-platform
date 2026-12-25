@@ -707,10 +707,6 @@ export const screenStep = (count: number, at: number, by: 1 | -1): number => (co
  *  links (its og-image.png), not the site's photo card (lib/seo.ts DEFAULT_SHARE_IMAGE). */
 export const ASK_SHARE_IMAGE = "/ask/og-image.png";
 
-/** Whether a path is an Ask page's big screen (/ask/<slug>/screen, in any language): a projector, not an account
- *  page - the one page of the site that never puts up the account's pop-ups (account/EmergencyGateLoader.tsx). */
-export const isAskScreen = (path: string | null | undefined): boolean => /(?:^|\/)ask\/[^/]+\/screen\/?$/.test(path ?? "");
-
 /** Which question a page drawn in steps is on: the one the reader was on, by its id while it is still there, else
  *  the same place in the list, never past its ends. -1 when there is no question. */
 export function stepAt(ids: readonly number[], held: { id: number | null; index: number }): number {

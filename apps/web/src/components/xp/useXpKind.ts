@@ -3,6 +3,7 @@
 import type { BookSession } from "@/lib/booking";
 import type { XpKindApi } from "./XpKindParts";
 import type { Prices } from "@/lib/booking";
+import type { FlowWords } from "@/components/experiences/flow-words";
 import { useRunner } from "./XpRunner";
 import { useTri } from "./XpTri";
 import { useKtbus } from "./XpKtbus";
@@ -19,6 +20,9 @@ export type XpKindOpts = {
   onName: (name: string) => void;
   /** The account: a Community member or not, and its height; and the bike types' prices (a triathlon's rental). */
   member: boolean; height: number | null; prices: Prices;
+  /** The steps' words in the page's language, read on the server (components/experiences/flow-words.ts): a kind's own
+   *  tables hold every language, and the browser is never given them. */
+  words: FlowWords;
 };
 
 export function useXpKind(o: XpKindOpts): XpKindApi | null {
