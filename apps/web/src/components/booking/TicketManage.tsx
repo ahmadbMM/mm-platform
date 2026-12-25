@@ -82,6 +82,9 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   // why the read failed for the row pressed, said under the button until More is opened again
   const [missed, setMissed] = useState<string | null>(null);
   const [done, setDone] = useState<null | "cancelled" | "moved" | "movedWl">(null);
+  // a locker was added from here: its dialog stays, though no row may be left to take another, so that it still says which
+  // door was held in place of the one picked, and closing it gives the focus back as any dialog's does
+  const [added, setAdded] = useState(false);
 
   const changed = (action: BookingChange["action"]) => {
     announce({ action, session: sessionId, ids });
@@ -161,7 +164,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
           {extras && <ManageAddons open={open === "addons"} ctx={ctx} w={w} sarWord={t.sarWord} onClose={(c) => { setOpen(null); if (c) changed("addons"); }} />}
           {can.move && <ManageMove open={open === "move"} onClose={() => setOpen(null)} from={sessionId} locale={locale} w={w}
             onMoved={(wl) => { setOpen(null); setDone(wl ? "movedWl" : "moved"); mark("moved"); changed("move"); }} onPartial={() => changed("move")} />}
-          {lkOn && <LockerDialog open={open === "locker"} onClose={() => setOpen(null)} onDone={() => changed("locker")} mode={{ kind: "add", ids: free }}
+          {(lkOn || added) && <LockerDialog open={open === "locker"} onClose={() => setOpen(null)} onDone={() => { setAdded(true); changed("locker"); }} mode={{ kind: "add", ids: free }}
             sessionId={sessionId} day={day} locale={locale} words={w} sarWord={t.sarWord} />}
         </>
       )}

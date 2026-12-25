@@ -208,7 +208,7 @@ export default function LearnForm(p: LearnFormProps) {
   useEffect(() => {
     let on = true;
     fetch("/api/account/learn-track").then((r) => r.json()).then((b: { items?: unknown }) => {
-      if (on && b && Array.isArray(b.items)) setOpen((x) => x ?? openItem(trackItems({ ok: true, items: b.items })));
+      if (on && lastId.current === null && b && Array.isArray(b.items)) setOpen((x) => x ?? openItem(trackItems({ ok: true, items: b.items })));
     }).catch(() => { /* signed out, or offline: nothing to name */ });
     return () => { on = false; };
   }, []);
@@ -334,7 +334,8 @@ export default function LearnForm(p: LearnFormProps) {
     const st = "data" in e ? emState(Array.isArray(e.data) ? e.data[0] : null) : null;
     const em = st ? { need: !st.has, two: st.two } : { need: !("error" in e && emAbsent(e.error)), two: true };
     toLesson({ id, token, name: me?.name || name, email: me?.email || email, phone: me?.phone || "", made: false }, me, due, em);
-    void signups({ id, token }).then((items) => setOpen(openItem(items)));
+    setOpen(null); // the line of whoever was in before (here, or signed in on the site): this account's comes with its answer
+    void signups({ id, token }).then((items) => { if (lastId.current === id) setOpen(openItem(items)); });
     // the contacts the account holds, which a flagged one is checked against
     const row = "data" in e && Array.isArray(e.data) && e.data[0] && typeof e.data[0] === "object" ? (e.data[0] as Record<string, unknown>) : null;
     const contact = (n: string) => (row ? { name: row[`${n}_name`], phone: row[`${n}_phone`], relation: row[`${n}_relation`] } : null);
@@ -439,8 +440,8 @@ export default function LearnForm(p: LearnFormProps) {
   const [before, after] = t.privacy(SLOT).split(SLOT);
 
   // "No, I'm new" on a page another account was used on (its session ended): nothing of that account's is left in the
-  // boxes - the sign-up it was made with, its contacts, its answers. Cleared before anything is typed, so step 2 keeps
-  // what the new person typed (toLesson sees no other account).
+  // boxes - the sign-up it was made with, its contacts, its answers, the line about its earlier sign-up. Cleared before
+  // anything is typed, so step 2 keeps what the new person typed (toLesson sees no other account).
   function startNew() {
     setErr(null);
     if (lastId.current !== null) {
@@ -448,6 +449,7 @@ export default function LearnForm(p: LearnFormProps) {
       made.current = null;
       emailAsked.current = "";
       setKept(false);
+      setOpen(null);
       setA(NO_ACCOUNT); setProbs([]);
       setEm1(EM_EMPTY); setEm2(EM_EMPTY); setEmErr(null);
       setBd({ d: "", m: "", y: "" });
@@ -602,7 +604,7 @@ export default function LearnForm(p: LearnFormProps) {
         const saved = await saveEm(acct, ec.first, ec.second);
         if (saved !== true) {
           if ("problem" in saved) return emShow(saved.problem);
-          if (saved.signedOut) { setAcct(null); setStage("signin"); }
+          if (saved.signedOut) { setAcct(null); setOpen(null); setStage("signin"); }
           return setErr({ text: saved.text });
         }
         setEmNeed(false);
@@ -621,7 +623,7 @@ export default function LearnForm(p: LearnFormProps) {
         return;
       }
       const code = res.data.error || "";
-      if (code === "signed_out") { setAcct(null); setStage("signin"); return setErr({ text: t.errors.signed_out }); }
+      if (code === "signed_out") { setAcct(null); setOpen(null); setStage("signin"); return setErr({ text: t.errors.signed_out }); }
       if (code === "closed") return setClosed(true);
       // An account with no notice on record the form could not tell of: the box is shown now.
       if (code === "privacy") { setNeed((x) => ({ ...x, privacy: true })); setErr({ text: t.errors.privacy, field: "ack" }); setFocus({ to: "ack", n: ++moves.current }); return; }

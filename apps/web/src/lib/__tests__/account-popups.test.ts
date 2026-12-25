@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, createElement, Fragment, type ComponentType, type ReactElement, type ReactNode } from "react";
 import { miniPage } from "./mini-dom";
+import { popKey as merchKey } from "../merch";
 import { popKey, readPopMark, type SurveyHomeData } from "../survey";
 
 // The account's pop-ups and a survey's, run for real on a small page (./mini-dom.ts) with React's own effects (review
 // 2026-12-25): a pop-up whose code did not come is asked for again, a race result is marked seen only once it is on the
-// screen, a survey's pop-up waits behind an account's and comes back, the race question can always be answered, and a
-// rating the server refuses lets the rider go. There is no server here: every answer is stubbed.
+// screen, a survey's pop-up waits behind an account's and comes back, the race question can always be answered, a rating
+// the server refuses lets the rider go, and a ticket's locker dialog keeps its last word. There is no server here: every
+// answer is stubbed.
 const place = vi.hoisted(() => ({ path: "/" }));
 vi.mock("next/navigation", async (real) => ({ ...(await real<typeof import("next/navigation")>()), usePathname: () => place.path, useRouter: () => ({ refresh: () => {} }) }));
 vi.mock("@/i18n/navigation", () => ({ Link: ({ children }: { children?: ReactNode }) => createElement("span", null, children) }));
@@ -269,6 +271,24 @@ describe("a survey's pop-up and an account's", () => {
     await pass(1_800);
     expect(survey()).toBe(1);
   });
+
+  it("the collection's pop-up lets the race question that comes in the same moment be answered, and is left for the next visit", async () => {
+    server({ "/api/account/pending-race-reg": () => later(600, race("q1")), "/api/account/race-reg": { ok: true } });
+    document.cookie = ""; // this small page has none, and the pop-up reads it
+    const kept = vi.spyOn(localStorage, "setItem");
+    const { default: MerchPop } = await import("../../components/merch/MerchPop");
+    const { merchPopWords } = await import("../../components/merch/Merch.words");
+    const { default: XpRaceAsk } = await import("../../components/xp/XpRaceAsk");
+    await draw(createElement("div", null,
+      createElement("section", null, createElement(XpRaceAsk, { locale: "en", ids: ["q1"] })), createElement(MerchPop, { locale: "en", who: "c1", words: merchPopWords("en") })));
+    await pass(600);
+    expect(kept).toHaveBeenCalledWith(merchKey("c1"), "1"); // it did open
+    const gate = document.querySelector(".rr-gate")!;
+    expect([document.querySelectorAll(".mch-pop").length, popups(), !!gate.closest("[inert]")]).toEqual([0, 1, false]);
+    expect(localStorage.getItem(merchKey("c1"))).toBeNull(); // so it is not marked shown
+    await press("Yes");
+    expect([popups(), stuck(), locks()]).toEqual([0, 0, []]);
+  });
 });
 
 describe("a rating the server refuses", () => {
@@ -318,5 +338,47 @@ describe("a rating the server refuses", () => {
     await pass(11 * 60_000);
     await page("/");
     await until(() => popups() === 1);
+  });
+});
+
+describe("a ticket's Add a locker", () => {
+  it("says which door was held instead until the rider closes it, with no rider left to give one", async () => {
+    Object.assign(HTMLElement.prototype, { showModal(this: HTMLDialogElement) { this.open = true; }, close(this: HTMLDialogElement) { this.open = false; } }); // all a dialog does here
+    const each = <V>(v: V) => ({ early: v, late: v, both: v, pm: v });
+    const offer = { kind: "jcc", one: 10, both: 15, left: each(5), ended: each(false) };
+    const rentals: { bookingId: string; status: string }[] = [];
+    const had = server({
+      "/api/booking/manage": () => ({
+        ok: true, name: "Sara Khalid", party: true, reasons: [], addons: [], session: { bike: true }, rows: [{ id: "e1", name: "Sara Khalid", paid: false }], lockers: { kind: "jcc", offer, rentals: [...rentals] },
+      }),
+      "/api/booking/locker": () => {
+        if ((had[had.length - 1].sent as { action: string }).action === "board") return { ok: true, offer, board: { units: ["5", "7"].map((code) => ({ code, out: false })), taken: { e: [], l: [] } } };
+        rentals.push({ bookingId: "e1", status: "reserved" });
+        return { ok: true, swap: true, lockers: [{ bookingId: "e1", code: "7" }] };
+      },
+    });
+    const { default: TicketManage } = await import("../../components/booking/TicketManage");
+    const { MANAGE_WORDS: { en: w } } = await import("../../components/booking/Manage.words");
+    const t = { edit: "Edit", reschedule: "Reschedule", cancel: "Cancel", leaveWl: "Leave waitlist", vlEdit: "", cancelled: "Cancelled", sarWord: "SAR", more: "More", calendar: "Calendar", share: "Share", copied: "Copied", close: "Close menu" };
+    await draw(createElement(TicketManage, {
+      sessionId: "s1", day: "2099-03-01", ids: ["e1"], locale: "en", allWl: false, noBike: false, can: { edit: false, farm: false, move: false, extras: false }, likely: { addons: false, locker: true }, vlEdit: null, t, w, typeNames: {}, title: "Circuit",
+    }));
+    const dialog = () => document.querySelector<HTMLDialogElement>(".tk-lk-dlg");
+    const reads = () => had.filter((h) => h.path === "/api/booking/manage").length;
+    await press("More");
+    await until(() => reads() === 1);
+    await press(w.lkAdd);
+    await until(() => document.querySelectorAll(".tk-lk-p").length > 0);
+    await act(async () => { document.querySelector<HTMLElement>(".tk-lk-p")!.click(); });
+    await press("5"); // taken by someone else as it is asked for
+    await press(w.lkAddGo);
+    await until(() => reads() === 2); // the booking is read again, and its one rider holds a locker now
+    expect(had.map((h) => h.sent).filter((x) => (x as { action?: string }).action === "reserve")).toEqual([{ action: "reserve", ids: ["e1"], period: "early", codes: ["5"] }]);
+    expect([dialog()?.open, dialog()?.textContent]).toEqual([true, expect.stringContaining(w.lkGotOther.replace("{0}", "7"))]);
+    await press(w.done);
+    expect(dialog()?.open).toBe(false); // closed as any dialog is, so the focus goes back to More
+    await press("More");
+    await settle();
+    expect(document.querySelector(".tk-acts-dlg")?.textContent).not.toContain(w.lkAdd);
   });
 });

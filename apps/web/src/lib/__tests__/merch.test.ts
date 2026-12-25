@@ -232,7 +232,7 @@ describe("an order that takes no more, and an order kept across a sign-in (full 
     const order = JSON.stringify({ who: "k1", at: Date.now(), lines: [{ item: "tee", color: "black", size: "M", qty: 1 }], pickup: "branch", ref: "MK4K7Q" });
     const store = new Map([[MERCH_KEPT, order]]);
     vi.stubGlobal("sessionStorage", { getItem: (k: string) => store.get(k) ?? null, removeItem: (k: string) => void store.delete(k) });
-    vi.stubGlobal("requestAnimationFrame", () => 0);
+    vi.stubGlobal("requestAnimationFrame", (frame: () => void) => { frame(); return 0; });
     const open = (merch: ReturnType<typeof readMerch>) => {
       effects.length = 0;
       const html = renderToStaticMarkup(createElement(Merch, { locale: "en", merch, signedIn: true, who: "k1" }));

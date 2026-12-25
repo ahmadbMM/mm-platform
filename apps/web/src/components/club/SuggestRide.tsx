@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { intlOf } from "@/i18n/locales";
+import { useL } from "@/i18n/TxProvider";
 import { RSG_ERR, RSG_KINDS, rsgAnswer, type RsgAnswer, type RsgKind, type RsgRow } from "@/lib/ride-suggestions";
 import { RSG_KEPT } from "@/components/account/quiet";
 import type { MemberHubWords } from "./MemberHub.words";
@@ -13,8 +14,9 @@ import type { MemberHubWords } from "./MemberHub.words";
 // what went wrong, and Send; under it the member's own suggestions, newest first, each with its kind, Sent, Planned or
 // Done, the text, its day and the team's reply. Close folds it again. Send posts to /api/account/suggestions (ride_suggest):
 // the row the database kept leads the list, the form empties, and nothing else is said; a refusal is said under the box in
-// its own words (pick what it is, at least 3 characters, 3 a day, 10 still waiting, members only), never as a bar. The page
-// reads the rows (ride_suggestions_mine) and hands them over; a database without the function draws no card.
+// its own words (pick what it is, at least 3 characters, 3 a day, 10 still waiting, members only; the site's own for too
+// many tries, the route's 429), never as a bar. The page reads the rows (ride_suggestions_mine) and hands them over; a
+// database without the function draws no card.
 type Words = Pick<MemberHubWords, "err" | "rsgTitle" | "rsgGo" | "rsgKindQ" | "rsgKRoute" | "rsgKBreakfast" | "rsgKIdea" | "rsgKOther" | "rsgText" | "rsgSend"
   | "rsgMine" | "rsgSent" | "rsgPlanned" | "rsgDone" | "rsgReply" | "rsgPickKind" | "rsgShort" | "rsgDay" | "rsgOpenMax" | "rsgMember" | "rsgClose">;
 
@@ -49,11 +51,12 @@ function KindMark({ kind }: { kind: RsgKind }) {
 /** `me`: the member's key in this browser (lib/badge-cheer.ts storeKey), for the suggestion kept across a sign-in. */
 export default function SuggestRide({ locale, me, rows: first, words: w }: { locale: string; me: string; rows: RsgRow[]; words: Words }) {
   const id = useId();
+  const tx = useL();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(first);
   const [kind, setKind] = useState<RsgKind | "">("");
   const [text, setText] = useState("");
-  const [err, setErr] = useState<keyof Words | "">("");
+  const [err, setErr] = useState<keyof Words | "busy" | "">("");
   const [busy, setBusy] = useState(false);
   const want = useRef<"" | "kind" | "open">(""); // what takes the focus once drawn: the first chip on opening, the button on closing
   const box = useRef<HTMLTextAreaElement>(null);
@@ -99,7 +102,7 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
       window.location.reload();
       return;
     }
-    if (!a.ok) { setErr(RSG_ERR[a.error] ?? "err"); return; }
+    if (!a.ok) { setErr(a.error === "busy" ? "busy" : RSG_ERR[a.error] ?? "err"); return; }
     const row = a.row;
     setRows((l) => [row, ...l.filter((x) => x.id !== row.id)]);
     setKind(""); setText("");
@@ -126,7 +129,7 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
             <label className="club-rsg-lbl" htmlFor={`${id}-t`}>{w.rsgText}</label>
             <textarea ref={box} id={`${id}-t`} className="club-rsg-text" maxLength={500} rows={4} value={text} aria-invalid={err === "rsgShort" ? true : undefined}
               onChange={(e) => { setText(e.target.value); if (err) setErr(""); }} />
-            <p className="club-rsg-msg" role="alert">{err ? w[err] : ""}</p>
+            <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : err ? w[err] : ""}</p>
             <div className="club-int-acts">
               <button type="button" className="club-int-btn" onClick={() => { setOpen(false); setErr(""); want.current = "open"; }}>{w.rsgClose}</button>
               <button type="button" className="club-int-btn club-int-save" disabled={busy} onClick={() => void send()}>{w.rsgSend}</button>

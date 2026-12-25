@@ -61,7 +61,7 @@ test.describe("with the switch on", () => {
     // the date's own address, with its own title (where a row itself goes is the list's: xp-list.spec.ts)
     await page.goto(`/experiences/yoga/${day(5)}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Hatha Yoga for Cyclists");
-    await expect(page).toHaveTitle(/Hatha Yoga for Cyclists · .*· Micromobility/);
+    await expect(page).toHaveTitle(/Hatha Yoga for Cyclists · .*· MicroMobility/);
     await expect(page.locator('.xa-card[aria-checked="true"]')).toContainText("5 PM – 6 PM");
     await expect(page.locator(".xa-meta")).toContainText("Free");
     await expect(page.locator("[data-gone]")).toHaveCount(0);

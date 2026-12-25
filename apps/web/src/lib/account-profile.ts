@@ -98,7 +98,8 @@ export function normPhone(raw: string, cc: string = "+966"): string {
   s = s.replace(/\D/g, "");
   if (!s) return "";
   if (s.startsWith("00")) return intl(s.slice(2));
-  if (ccd && s.startsWith(ccd) && s.length >= 11 && s.length - ccd.length >= 8) return intl(s);
+  // (Brazil: ten digits after its 55, which is an area code of its own mobiles too; emPhone in lib/emergency.ts)
+  if (ccd && s.startsWith(ccd) && s.length >= 11 && s.length - ccd.length >= (ccd === "55" ? 10 : 8)) return intl(s);
   if (s[0] === "0" && !zeroKept(ccd, s)) return cc + s.slice(1);
   return cc + s;
 }

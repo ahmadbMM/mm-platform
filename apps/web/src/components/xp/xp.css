@@ -29,8 +29,9 @@ html[lang="ar"] .xp-col h1 { line-height: 1.35 !important; }
 .xp-row:hover { border-color: rgba(26, 25, 25, .32); }
 .xp-row:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .xp-row[aria-current="true"] { border-color: #077a4b; }
-.xp-row-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--xp-k, #077a4b); background: #eef2ee;
-  background: color-mix(in srgb, var(--xp-k, #077a4b) 12%, #fff); }
+.xp-row-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--xp-k, #077a4b); background: #eef2ee; }
+/* (behind @supports, not on a second line of the rule: xp-app.css says why) */
+@supports (color: color-mix(in srgb, red 10%, white)) { .xp-row-mark { background: color-mix(in srgb, var(--xp-k, #077a4b) 12%, #fff); } }
 .xp-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .xp-row-name { font-size: 15px; font-weight: 700; letter-spacing: -.2px; line-height: 1.25; overflow-wrap: anywhere; }
 html:is([lang="ar"], [lang="ur"]) .xp-row-name { letter-spacing: 0; line-height: 1.5; }

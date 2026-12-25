@@ -28,15 +28,23 @@ describe("a fallback for a browser with no color-mix (iOS before 16.2)", () => {
   // a declaration that holds a var() is taken as it is read, so a color-mix() on the next line of the same rule won there
   // too and came to no background at all: the plain one stands alone, and the mixed one comes after it, behind @supports
   it.each([
-    ["xp/xp-app.css", [".xa-hero-art::after", ".xa-band::after"]],
-    ["xp/xp-home.css", [".xh-hero > .k-art::after", ".xh-x > .k-art::after", ".xh .xh-i"]],
-  ])("%s: a plain background on its own, the mixed one after it and behind @supports", (f, sels) => {
+    ["xp/xp-app.css", [".xa-hero-art::after", ".xa-band::after"], /background: [^;]*var\(--kb/g],
+    ["xp/xp-home.css", [".xh-hero > .k-art::after", ".xh-x > .k-art::after", ".xh .xh-i"], /background: [^;]*var\(--kb/g],
+    // the survey still to answer, first on Home: white words, which stood on nothing there
+    ["survey/survey.css", [".svh-card.svh-feat"], /background: #06603b;/g],
+    ["xp/xp.css", [".xp-row-mark"], /background: #eef2ee;/g],
+    ["xp/XpList.css", [".xpl-hero-media"], /background: #eef2ee;/g],
+    ["xp/XpKind.css", [".xpk-step-n"], /background: #eef2ee;/g],
+    ["experiences/experiences.css", [".k-tile"], /background: var\(--k-tint, #eef2ee\);/g],
+    ["experiences/experiences.css", [".sc-card:not(.ev-jcc):has(> .sc-kicker) > .sc-motif::after"], /background: [^;]*var\(--kb/g],
+  ])("%s %j: a plain background on its own, the mixed one after it and behind @supports", (f, sels, own) => {
     const s = css(f);
     expect(s.replace(GUARD, "")).not.toContain("color-mix(");
     for (const sel of sels) {
-      const [plain, mixed, ...more] = declsOf(s, sel);
+      const [plain, mixed, ...more] = declsOf(s, sel).filter((d) => d.includes("background:"));
       expect(more, sel).toEqual([]);
-      expect(plain.match(/background: [^;]*var\(--kb/g), sel).toHaveLength(1);
+      expect(plain.match(own), sel).toHaveLength(1);
+      expect(plain.match(/background:/g), sel).toHaveLength(1);
       expect(plain, sel).not.toContain("color-mix(");
       expect(mixed, sel).toMatch(/^background: [^;]*color-mix\([^;]*;$/);
     }

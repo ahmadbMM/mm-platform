@@ -32,23 +32,29 @@ import WalletButton from "@/components/account/WalletButton";
 import ChallengeCard from "@/components/club/ChallengeCard";
 import { communityWords } from "@/components/club/Community.words";
 import { InterestsBox, InterestsCard } from "@/components/club/Interests";
-import { interestWords, memberHubWords } from "@/components/club/MemberHub.words";
+import { interestWords, memberHubWords, suggestWords } from "@/components/club/MemberHub.words";
 import Mentorship from "@/components/club/Mentorship";
 import PlanSaturdays from "@/components/club/PlanSaturdays";
+import SuggestRide from "@/components/club/SuggestRide";
+import LearnForm from "@/components/learn/LearnForm";
+import { T as LEARN } from "@/components/learn/LearnForm.text";
+import WorkshopForm from "@/components/workshop/WorkshopForm";
 import { xpKindsWords } from "@/components/xp/XpKinds.words";
 import { useRunner } from "@/components/xp/XpRunner";
 import { clientDict } from "@/i18n/dicts";
 import { LOCALE_CODES, intlOf } from "@/i18n/locales";
 import { shortDay } from "../account-menu";
 import type { BookSession } from "../booking";
+import { DATE_STYLES, datePattern } from "../date-pattern";
 import { resetRides } from "../rides";
 import { resetSiteContent } from "../site";
 
 // What My Account says when a save or a read does not go through (the review of 2026-12-25): a request turned away because
 // there were too many (429 "busy") says that, not "check your connection", on each screen whose save is counted since
-// 2026-12-24 (the account's pages and pop-ups, the club's cards, the wallet buttons); a profile saved in part keeps what is
-// on file and what is not apart; a badge proof the waiting ones leave no room for says so; and the Calendar page and the
-// Workshop row, drawn from what the database answered.
+// 2026-12-24 (the account's pages and pop-ups, the club's cards, the wallet buttons, a workshop request with the rider's own
+// code); a profile saved in part keeps what is on file and what is not apart; a badge proof the waiting ones leave no room
+// for says so; the Calendar page and the Workshop row, drawn from what the database answered; and Learn to ride's line about
+// an earlier sign-up, which goes with the person it is about.
 const jar = vi.hoisted(() => ({ account: "" }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
@@ -281,6 +287,19 @@ describe("a save turned away for too many requests", () => {
       await s.act(null, "onCheck", "yes", (p) => "onCheck" in p);
       return s.said();
     }, siteBusy, (l) => communityWords(l).err],
+    ["a ride suggested", async (l) => {
+      const s = open(SuggestRide, { locale: l, me: "k1", rows: [], words: suggestWords(l) }, [true, [], "route", "The north loop"]);
+      await s.act("button", "onClick", undefined, says(suggestWords(l).rsgSend));
+      return s.said();
+    }, siteBusy, (l) => suggestWords(l).err],
+    ["a workshop request with the rider's own code", async (l) => {
+      const s = open(WorkshopForm, {
+        locale: l, formTitle: "", formSub: "", services: [{ id: "tune", pos: 1, name: "Tune-up", sub: "", price: 100, mins: 0, includes: [] }], symptoms: [], parts: [], wait: false, pickup: false, pickupFee: 0,
+        now: "2099-11-20T09:00", days: 7, times: [], fridayClosed: false, closeHour: 22, dayFmt: datePattern(l, DATE_STYLES.workshopDay), doneTitle: "", doneText: "",
+      }, ["dropoff", "", 0, -1, {}, "2099-11-21", "", "Sara Khalid", "0500000001", "", "", false, "", "", "", { code: "SARA10", kind: "percent", value: 10, mine: true }]);
+      await s.act("button", "onClick", undefined, (p) => p.className === "ws-btn ws-btn-green");
+      return s.said();
+    }, site("Too many requests from this network - try again in a few minutes.", "طلبات كثيرة من هذه الشبكة - حاول بعد دقائق."), siteConn],
     ["the Apple Wallet pass", wallet("iPhone"), siteBusy, noPass],
     ["the Google Wallet pass", wallet("Android"), siteBusy, noPass],
   ];
@@ -457,6 +476,85 @@ describe("the page, drawn from what the database answered", () => {
   it("Notifications hands Ride news both refusals' words", async () => {
     const p = await draw(["notifications"], "customer_consents", () => json({ ride_news: false }), "ur");
     expect(findAll(p, RideNews)[0]?.props).toMatchObject({ errConn: accWords("ur").errConn, errBusy: accWords("ur").errBusy });
+  });
+});
+
+describe("Learn to ride's line about an earlier sign-up", () => {
+  const w = LEARN.en, SENT = "2026-12-03T10:00:00Z";
+  const props = { locale: "en", formTitle: "", formSub: "", doneTitle: "", doneText: "", closedTitle: "", closedText: "", privacyVersion: "2026-12-08", privacyAskFrom: "2026-12-08", notice: "" };
+  const button = (text: string): Is => (p) => p.className === "ln-go" && findAll(p.children, "span").some((x) => (x.props as Props).children === text);
+  /** The form and its server: an account's id is its email, and `track` answers what each has sent before. */
+  function learn(track: Record<string, () => Promise<Response>>) {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const b = JSON.parse(String(init.body)) as Record<string, string>;
+      switch (url.split("/").pop()) {
+        case "account": return json({ ok: true, id: b.identifier, token: "t", name: "", email: b.identifier });
+        case "customer_community_me": return json({ name: "Rider", email: b.p_id, phone: "+966500000001", whatsapp_same: true, gender: "female", height: 168, birth_date: "1994-03-02", nationality: "Saudi Arabia",
+          instagram: "sara.k", linkedin: "linkedin.com/in/sara-k", profession: "Engineer", workplace: "Aramco", heard_from: "friend", flags: [] });
+        case "customer_consents": return json({ privacy_version: "2026-12-08" });
+        case "customer_emergency": return json([{ emergency_name: "Ali Saleh", emergency_phone: "+966500000002", emergency_relation: "sibling", emergency2_name: null }]);
+        case "customer_learn_track": return track[b.p_id]();
+        case "customer_learn_apply": return json({ ok: false, error: "signed_out" });
+      }
+      throw new Error(`not asked for: ${url}`);
+    });
+    const s = open(LearnForm, props);
+    const signIn = async (who: string) => {
+      await s.act("input", "onChange", type(who), (p) => p.autoComplete === "username");
+      await s.act("input", "onChange", type("riding-by-the-sea"), (p) => p.type === "password");
+      await s.save();
+      expect(s.all("p").some((p) => p.className === "ln-who-am" && JSON.stringify(p.children).includes(who)), who).toBe(true); // on their lesson step
+    };
+    return {
+      ...s, signIn,
+      lines: () => s.all("p").filter((p) => p.className === "ln-who-am ln-open").length,
+      yes: () => s.act("button", "onClick", undefined, button(w.haveYes)),
+      no: () => s.act("button", "onClick", undefined, button(w.haveNo)),
+      back: () => s.act("button", "onClick", undefined, (p) => p.className === "ln-back"),
+      /** The lesson sent once the session has ended: the sign-in again. */
+      ended: async () => {
+        for (const n of ["idc0w", "idc0l"]) await s.act("input", "onChange", undefined, (p) => p.name === n);
+        await s.save();
+        expect(s.said()).toEqual([w.errors.signed_out]);
+      },
+    };
+  }
+  const one = async () => json({ ok: true, items: [{ track: "a".repeat(48), status: "pending", sent_at: SENT }] });
+
+  it("goes when the session ends, and for whoever signs in next", async () => {
+    const s = learn({ "sara@example.com": one, "omar@example.com": () => new Promise(() => {}) }); // Omar's own sign-ups are slow to come
+    await s.yes();
+    await s.signIn("sara@example.com");
+    await vi.waitFor(() => expect(s.lines()).toBe(1));
+    await s.ended();
+    await s.back();
+    expect(s.lines()).toBe(0);
+    await s.yes();
+    await s.signIn("omar@example.com");
+    expect(s.lines()).toBe(0);
+  });
+  it.each<[string, (s: ReturnType<typeof learn>, come: () => Promise<void>) => Promise<void>]>([
+    ["whoever signs in after it", async (s, come) => { await come(); await s.signIn("omar@example.com"); }],
+    ["whoever signed in before it", async (s, come) => { await s.signIn("omar@example.com"); await come(); }],
+    ["a new account", async (s, come) => { await come(); await s.back(); await s.no(); await s.back(); }],
+  ])("an answer that comes once the session has ended is not shown to %s", async (_, then) => {
+    let answer: (r: Response) => void = later;
+    const s = learn({ "sara@example.com": () => new Promise<Response>((ok) => { answer = ok; }), "omar@example.com": () => new Promise(() => {}) });
+    await s.yes();
+    await s.signIn("sara@example.com");
+    await s.ended();
+    await then(s, async () => { answer(await one()); await settled(); await settled(); });
+    expect(s.lines()).toBe(0);
+  });
+  it("is read again when the same person signs in again", async () => {
+    const s = learn({ "sara@example.com": one });
+    await s.yes();
+    await s.signIn("sara@example.com");
+    await s.ended();
+    await s.signIn("sara@example.com");
+    await vi.waitFor(() => expect(s.lines()).toBe(1));
   });
 });
 

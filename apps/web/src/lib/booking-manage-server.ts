@@ -226,8 +226,8 @@ function editRefusal(r: Refusal): ManageError {
   };
   return m[r] ?? "generic";
 }
-const fieldError = (e: EditError): Fail =>
-  e.field === "paid" ? fail("paid_type", { i: e.i }) : e.field === "waiver" ? fail("waiver") : e.field === "cap" ? fail("cap") : e.field === "closed" ? fail("type_closed", { i: e.i }) : fail("invalid", { field: e.field, i: e.i });
+const fieldError = (e: EditError, cap: number): Fail =>
+  e.field === "paid" ? fail("paid_type", { i: e.i }) : e.field === "waiver" ? fail("waiver") : e.field === "cap" ? fail("cap", { detail: String(cap) }) : e.field === "closed" ? fail("type_closed", { i: e.i }) : fail("invalid", { field: e.field, i: e.i });
 
 /** Saves the edit (submitModifyBooking): the rows kept get their new height, size and type, the rows past the new count
  *  are cancelled, the riders added are booked (customer_create_booking, under the session's waiver), and the removed
@@ -258,7 +258,7 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   const types: EditType[] = offered.map((t) => ({ type: t, closed: s.closed.includes(t), price: null }));
   const fare = (t: string) => (s.free ? 0 : s.seat != null ? s.seat : t === "Own" ? 0 : fares?.price[t] ?? null);
   const bad = checkEdit({ existing, riders: body.riders, bike, cap, types, fare, waiver: body.waiver });
-  if (bad) return fieldError(bad);
+  if (bad) return fieldError(bad, cap);
   const plan = editPlan(existing, body.riders, bike);
   // riders added meet the waitlist cap as a first booking's do: on a full night they land on the waitlist, and a capped
   // one without room for all of them refuses rather than seating riders past the cap
@@ -313,7 +313,11 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   // a cancel refused after changes were saved, or after another rider's landed, says how many did (the form reads the booking again)
   const rBad = rRes.find((r) => !wrote(r)), kept = saved + rRes.filter(wrote).length;
   if (rBad) return fail(ended(rBad) ? "signin" : "generic", kept > 0 ? { moved: kept, of: plan.patches.length + plan.removed.length } : {});
-  if (made && made.error) return fail(made.status === 0 ? "generic" : editRefusal(refusalOf(made.error)), { detail: S(made.error.details) || undefined, ...partial });
+  if (made && made.error) {
+    const why = made.status === 0 ? "generic" : editRefusal(refusalOf(made.error));
+    // the cap's number is in its message (its details are the word GROUP_CAP), as a move reads it below
+    return fail(why, { detail: (why === "cap" ? capNumber(made.error) : S(made.error.details)) || undefined, ...partial });
+  }
   const added = Array.isArray(made?.data) ? made.data : [];
   return { ok: true, added: added.length, waitlisted: added.some((x) => x && x.status === "waitlist") };
 }

@@ -64,16 +64,18 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
   // back from signing in again (the sign-in ran out at Send, and the way back is a full page load): the order kept in
   // this tab is taken back once - its lines, the place, the receipt and the SAME reference, which may already be in a
   // transfer's note (full review 2026-12-24, web-components14-5) - by the account that wrote it; anyone else's drops it.
-  // A page that could not be read has no items to match its lines with: the order waits for one that was (retry, below)
+  // A page that could not be read has no items to match its lines with: the order waits for one that was (retry, below).
+  // It leaves the tab in the same frame that puts it on the page: this effect called off before then (next dev runs each
+  // twice) leaves it for the next one
   useEffect(() => {
     if (!signedIn0 || !merch) return;
-    let d: ReturnType<typeof readDraft> = null;
-    try { d = readDraft(sessionStorage.getItem(MERCH_KEPT), who); sessionStorage.removeItem(MERCH_KEPT); } catch { return; }
-    if (!d) return;
-    const lines = d.lines.filter((l) => merch.items.some((it) => it.id === l.item));
-    if (!lines.length) return;
-    const ref0 = d.ref || newRef(), place0 = d.pickup, proof0 = d.proof;
-    const id = requestAnimationFrame(() => { setCart(lines); setPickup(place0); setRef(ref0); setProof(proof0); });
+    const id = requestAnimationFrame(() => {
+      let d: ReturnType<typeof readDraft> = null;
+      try { d = readDraft(sessionStorage.getItem(MERCH_KEPT), who); sessionStorage.removeItem(MERCH_KEPT); } catch { return; }
+      const lines = d?.lines.filter((l) => merch.items.some((it) => it.id === l.item)) ?? [];
+      if (!d || !lines.length) return;
+      setCart(lines); setPickup(d.pickup); setRef(d.ref || newRef()); setProof(d.proof);
+    });
     return () => cancelAnimationFrame(id);
   }, [signedIn0, who, merch]);
 

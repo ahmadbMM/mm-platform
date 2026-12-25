@@ -443,6 +443,22 @@ describe("the routes", () => {
     expect(calls.map((c) => c.fn).filter((fn) => fn.startsWith("customer_create_booking"))).toEqual(["customer_create_booking_checked", "customer_create_booking"]);
   });
 
+  it("update: more riders than one booking may hold says how many it may, whoever counted them", async () => {
+    const lina = { name: "Lina Khalid", height: "140", type: "Kids" };
+    const run = async (made: unknown, more = [lina]) => {
+      db({ customer_profile: PROFILE, my_bookings: [row({ session_date: day(3) })], list_sessions: [SESSION], customer_booking_update: true, customer_create_booking_checked: made });
+      return (await updatePOST(req("update", { session: "s1", key: ["e1"], riders: [{ name: "", height: "168", type: "Hybrid" }, ...more], waiver: true }))).json();
+    };
+    // the database's count: its detail is a word, and the number is in its message
+    const refused = await run(json({ code: "P0001", message: "Up to 3 riders per booking on this ride.", details: "GROUP_CAP" }, 400));
+    expect(refused).toEqual({ ok: false, error: "cap", detail: "3" });
+    expect(sayError(MANAGE_WORDS.en, refused)).toBe(MANAGE_WORDS.en.groupCap.replace("{0}", "3"));
+    // this server's own, before anything is written (staff lowered the limit after the form was read)
+    expect(await run([], [lina, lina, lina])).toEqual({ ok: false, error: "cap", detail: "3" });
+    // another refusal keeps its own detail: the moment members book first until
+    expect(await run(json({ code: "P0001", message: "MEMBERS_FIRST", details: "2099-01-01T00:00:00Z" }, 400))).toEqual({ ok: false, error: "members_first", detail: "2099-01-01T00:00:00Z" });
+  });
+
   it("update: a rider who could not be taken off says how many of the changes were saved, so the form and the ticket are read again", async () => {
     const three = ["e1", "e2", "e3"].map((id, i) => row({ id, queue_num: 4 + i, name: ["Sara Khalid", "Omar Khalid", "Lina Khalid"][i], session_date: day(3) }));
     const run = async (keep: { height: string }[], refuse: (b: Record<string, unknown>) => unknown) => {

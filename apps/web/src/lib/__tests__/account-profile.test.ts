@@ -71,6 +71,14 @@ describe("contact, height and birth date", () => {
     expect(phoneBox("५५१२३४५", "+966", 7)).toBe("+9665512345");
     expect(phoneBox("५५१२३४", "+966", 7)).toBeNull();
   });
+  it("keeps a Brazilian mobile's area code when that is 55, the country's own digits", () => {
+    expect(normPhone("55 99123-4567", "+55")).toBe("+5555991234567");
+    expect(normPhone("5555991234567", "+55")).toBe("+5555991234567"); // typed with its code
+    expect(normPhone("5511912345678", "+55")).toBe("+5511912345678");
+    // a stored one, split for the form with its last digit changed, keeps the rest of it
+    const { cc, num } = splitPhone("+5555991234567");
+    expect(normPhone(num.replace(/7$/, "8"), cc)).toBe("+5555991234568");
+  });
   it("takes a birth date at least 5 and at most 100 years ago, never in the future", () => {
     expect(dobError("2000-05-01", TODAY)).toBeNull();
     expect(dobError("2021-10-03", TODAY)).toBeNull(); // five today

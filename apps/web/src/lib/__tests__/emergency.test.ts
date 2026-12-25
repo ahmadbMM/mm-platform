@@ -73,6 +73,17 @@ describe("a contact", () => {
     expect(emPhone("+20", "010 1234 5678")).toBe("+201012345678");
     expect(emPhone("+971", "050 123 4567")).toBe("+971501234567");
   });
+  it("keeps a Brazilian mobile's area code when that is 55, the country's own digits", () => {
+    expect(emPhone("+55", "55 99123-4567")).toBe("+5555991234567"); // eleven digits, and still a number with no dial code
+    expect(emPhone("+55", "055 99123-4567")).toBe("+5555991234567");
+    expect(emPhone("+55", "55 55 99123-4567")).toBe("+5555991234567"); // the same, typed with its code
+    expect(emPhone("+55", "55 11 91234-5678")).toBe("+5511912345678");
+    expect(emPhone("+55", "55 11 3123-4567")).toBe("+551131234567"); // a landline with its code: ten digits after it
+    // a stored one, split for the boxes and saved again, stays the number it was
+    const f = emSplit("+5555991234567");
+    expect(f).toEqual({ cc: "+55", phone: "55991234567" });
+    expect(emPhone(f.cc, f.phone)).toBe("+5555991234567");
+  });
 });
 
 describe("the two contacts", () => {

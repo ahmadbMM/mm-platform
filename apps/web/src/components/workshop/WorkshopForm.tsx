@@ -182,7 +182,8 @@ export default function WorkshopForm(p: WorkshopFormProps) {
         if (r.error === "date") { setDay(""); setTime(""); }
         if (r.error === "time") setTime("");
         if (r.error === "code" || r.error === "code_bad") setPromo(null);
-        fail(r.error === "code_bad" ? t.codeBad : t.errors[r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
+        // ("busy": the site's own server, too many saves in a minute; the database's word for it is "throttled")
+        fail(r.error === "code_bad" ? t.codeBad : t.errors[r.error === "busy" ? "throttled" : r.error || ""] || t.errors.generic, r.error === "name_short" ? "name" : r.error || "");
       }
     } catch {
       fail(t.errors.generic);

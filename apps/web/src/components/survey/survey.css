@@ -11,7 +11,9 @@ html:is([lang="ar"], [lang="ur"]) .sv-kicker { letter-spacing: 0; font-size: 13p
 
 .sv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; text-decoration: none; box-sizing: border-box; }
 .sv-go { background: var(--sv-c); border: 1px solid var(--sv-c); color: #fbf9f4 !important; }
-.sv-go:hover { background: color-mix(in srgb, var(--sv-c) 84%, #000); }
+/* (a colour mixed from a var() stands behind @supports, or a browser with no color-mix, iOS before 16.2, draws no
+   background at all: xp-app.css says why) */
+@supports (color: color-mix(in srgb, red 10%, white)) { .sv-go:hover { background: color-mix(in srgb, var(--sv-c) 84%, #000); } }
 .sv-ghost { background: #fff; border: 1px solid rgba(26, 25, 25, .24); color: #1a1919; }
 .sv-btn:disabled { opacity: .6; cursor: default; }
 .sv-page :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--sv-c); outline-offset: 2px; }
@@ -44,7 +46,8 @@ html:is([lang="ar"], [lang="ur"]) .sv-kicker { letter-spacing: 0; font-size: 13p
 .sv-yn { grid-template-columns: 1fr 1fr; }
 .sv-yn .sv-opt:nth-child(n+3) { grid-column: 1 / -1; }
 .sv-opt { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; border: 1px solid rgba(26, 25, 25, .2); border-radius: 14px; background: #fff; color: #1a1919; font: inherit; font-size: 15.5px; font-weight: 600; text-align: start; cursor: pointer; }
-.sv-opt.on { border-color: var(--sv-c); box-shadow: inset 0 0 0 1.5px var(--sv-c); background: color-mix(in srgb, var(--sv-c) 6%, #fff); }
+.sv-opt.on { border-color: var(--sv-c); box-shadow: inset 0 0 0 1.5px var(--sv-c); }
+@supports (color: color-mix(in srgb, red 10%, white)) { .sv-opt.on { background: color-mix(in srgb, var(--sv-c) 6%, #fff); } }
 .sv-opt-m { flex: none; width: 20px; height: 20px; border: 2px solid rgba(26, 25, 25, .4); border-radius: 50%; box-sizing: border-box; }
 .sv-opt[role="checkbox"] .sv-opt-m { border-radius: 6px; }
 .sv-opt.on .sv-opt-m { border-color: var(--sv-c); background: var(--sv-c); box-shadow: inset 0 0 0 3px #fff; }
@@ -128,14 +131,17 @@ html:is([lang="ar"], [lang="ur"]) .svh-k { letter-spacing: 0; font-size: 12.5px;
 .svh-card .svh-t { color: #1a1919; font-size: clamp(18px, 2.4vw, 24px); font-weight: 800; letter-spacing: -.4px; line-height: 1.15; overflow-wrap: anywhere; }
 .svh-s { color: #57605a; font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .svh-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--sv-c); color: #fbf9f4; font-weight: 700; font-size: 14px; white-space: nowrap; }
-.svh-card:hover .svh-go { background: color-mix(in srgb, var(--sv-c) 84%, #000); }
+@supports (color: color-mix(in srgb, red 10%, white)) { .svh-card:hover .svh-go { background: color-mix(in srgb, var(--sv-c) 84%, #000); } }
 .svh-card:focus-visible { outline: 3px solid var(--sv-c); outline-offset: -3px; }
 .svh-done .svh-pic { background: #e9e6de; color: #4a4843; }
 :is(.svh-done, .svh-note) .svh-go { min-width: 44px; padding: 0; background: transparent; color: #4a4843; }
 :is(.svh-done, .svh-note):hover .svh-go { background: rgba(0, 0, 0, .06); }
 [dir="rtl"] .svh-arrow { transform: scaleX(-1); }
 /* A survey still to answer, first on Home above the T100 countdown (2026-12-24): filled with the survey's colour. */
-.svh-card.svh-feat { gap: 18px; padding-block: 22px; border: 0; background: #06603b; background: linear-gradient(135deg, color-mix(in srgb, var(--sv-c) 84%, #000), color-mix(in srgb, var(--sv-c) 58%, #000)); color: #fff; }
+.svh-card.svh-feat { gap: 18px; padding-block: 22px; border: 0; background: #06603b; color: #fff; }
+@supports (color: color-mix(in srgb, red 10%, white)) {
+  .svh-card.svh-feat { background: linear-gradient(135deg, color-mix(in srgb, var(--sv-c) 84%, #000), color-mix(in srgb, var(--sv-c) 58%, #000)); }
+}
 .svh-feat .svh-pic { width: 68px; height: 68px; background: rgba(255, 255, 255, .16); }
 .svh-feat .svh-k, .svh-feat .svh-s { color: #fff; }
 .svh-card.svh-feat .svh-t { color: #fff; font-size: clamp(21px, 3vw, 30px); }
