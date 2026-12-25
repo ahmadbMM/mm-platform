@@ -8,7 +8,8 @@ import { clientIp, ipNet } from "./sign-in-guard";
 // a database read), and the feedback form (/api/feedback, Care 2026-12-03: no account, so each send is counted here as
 // well as by the database's own day limits), and a Petromin registration's Wallet pass (/api/petromin-pass, "pass": no account,
 // each try a call to the booking app and a database read) and the staff preview's token (/api/preview, "preview": each
-// made-up token is a question to the database). The Origin check stops another site's pages, not a script. A connection gets 30 of
+// made-up token is a question to the database), and what browsers refused by the site's policy (/api/csp-report: a log
+// line each). The Origin check stops another site's pages, not a script. A connection gets 30 of
 // each kind a minute (Cloudflare's rate limiter, API_LIMIT in wrangler.jsonc) - far more than a
 // rider's pages ask for. With no limiter (a local run) or no address, every request goes through, as
 // the sign-in's (lib/sign-in-guard.ts).
@@ -20,7 +21,7 @@ function limiter(name: Binding = "API_LIMIT"): Limiter | undefined {
   try { return (getCloudflareContext().env as Partial<Record<Binding, Limiter>>)[name]; } catch { return undefined; }
 }
 
-type Kind = "log-error" | "account-check" | "account-save" | "booking" | "live" | "claim" | "ask" | "feedback" | "pass" | "preview";
+type Kind = "log-error" | "account-check" | "account-save" | "booking" | "live" | "claim" | "ask" | "feedback" | "pass" | "preview" | "csp-report";
 /** The kinds counted per signed-in account, each with its ceiling for the connection as a whole. */
 const CEILING: Partial<Record<Kind, Binding>> = {
   "account-check": "API_WIDE_LIMIT", "account-save": "API_WIDE_LIMIT", booking: "API_WIDE_LIMIT", live: "API_WIDE_LIMIT", ask: "ASK_WIDE_LIMIT",

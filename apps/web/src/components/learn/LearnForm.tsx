@@ -725,7 +725,7 @@ export default function LearnForm(p: LearnFormProps) {
           <span>{t.password}</span>
           <input className="ln-input" type="password" value={si.password} onChange={(e) => { setSi((x) => ({ ...x, password: e.target.value })); setErr(null); }} autoComplete="current-password" dir="ltr" maxLength={72} enterKeyHint="go" {...bad("signin")} />
         </label>
-        <Turnstile locale={p.locale} onToken={ck.onToken} resetKey={again} />
+        <Turnstile locale={p.locale} action="signin" onToken={ck.onToken} resetKey={again} />
         {problem(undefined)}
         <button type="submit" className="ln-btn ln-btn-green" disabled={busy || ck.waiting}>{busy || ck.waiting ? t.signingIn : t.signin}</button>
         {back}

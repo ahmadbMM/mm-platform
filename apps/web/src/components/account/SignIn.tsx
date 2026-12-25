@@ -127,7 +127,7 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
           autoComplete="current-password" dir="ltr" maxLength={200} required aria-required="true" enterKeyHint="go" {...bad("pwd")} />
         {under("pwd")}
       </div>
-      <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
+      <Turnstile locale={locale} action="signin" onToken={ck.onToken} resetKey={again} />
       {err && <p className="ac-err" role="alert">{err}</p>}
       <button type="submit" className="ac-go" disabled={busy || ck.waiting}>{busy || ck.waiting ? t.busy : t.go}</button>
     </form>

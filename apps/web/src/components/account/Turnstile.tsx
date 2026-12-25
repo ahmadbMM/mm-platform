@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { CheckAction } from "@/lib/sign-in-guard";
 
 // Cloudflare Turnstile, the sign-in's "are you a person" check - only when the site key is set
 // (NEXT_PUBLIC_TURNSTILE_SITE_KEY at build). Usually invisible; it asks for a tap only when
@@ -70,9 +71,9 @@ export function useCheckToken(form: RefObject<HTMLFormElement | null>, onLate: (
   return { waiting, onToken, token, clear, held, hold };
 }
 
-/** Renders the check and reports its token (empty when it expires). `resetKey` asks for a new
- *  check, after a failed sign-in used the last token. */
-export default function Turnstile({ locale, onToken, resetKey }: { locale: string; onToken: (t: string) => void; resetKey: number }) {
+/** Renders the check and reports its token (empty when it expires). `action` names the form it is on, which the server
+ *  asks of the token (lib/sign-in-guard.ts). `resetKey` asks for a new check, after a failed sign-in used the last token. */
+export default function Turnstile({ locale, action, onToken, resetKey }: { locale: string; action: CheckAction; onToken: (t: string) => void; resetKey: number }) {
   const box = useRef<HTMLDivElement>(null);
   const id = useRef<string | null>(null);
   // A script that did not load is fetched again (bug hunt 2026-12-09: one failed load left sign-in and sign-up refusing every
@@ -91,6 +92,7 @@ export default function Turnstile({ locale, onToken, resetKey }: { locale: strin
       solving.current = true;
       id.current = window.turnstile.render(box.current, {
         sitekey: TURNSTILE_SITE_KEY,
+        action,
         language: TS_LANG[locale] ?? "auto",
         callback: (t: string) => { solving.current = false; onToken(t); },
         "expired-callback": () => { solving.current = false; onToken(""); },
@@ -103,7 +105,7 @@ export default function Turnstile({ locale, onToken, resetKey }: { locale: strin
       if (tries < 3) wait = setTimeout(() => setTries((n) => n + 1), 3000 * (tries + 1));
     });
     return () => { gone = true; clearTimeout(wait); if (id.current && window.turnstile) window.turnstile.remove(id.current); id.current = null; solving.current = false; };
-  }, [locale, onToken, tries]);
+  }, [locale, action, onToken, tries]);
   useEffect(() => {
     if (!resetKey) return;
     if (id.current && window.turnstile) { if (!solving.current) { solving.current = true; window.turnstile.reset(id.current); } }

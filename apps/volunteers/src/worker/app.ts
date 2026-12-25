@@ -2,7 +2,7 @@
 // that keeps the account's session token on the server side (session.ts). A volunteer is a customer
 // account, so sign-in is the booking app's own customer_login, with its own meters and locks.
 //
-//   POST /api/login       {login, password} -> customer_login; sets the mm_volunteer cookie
+//   POST /api/login       {login, password} -> customer_login; sets the session cookie
 //   POST /api/handoff     {code} -> customer_handoff_redeem: My Account's button, and the way back from
 //                         the booking app after creating an account or a forgotten password. With {ask: true}
 //                         (a code this browser did not go and fetch itself: any link can carry one) nobody is
@@ -24,12 +24,15 @@
 //                         with the code printed on it (the staff review, 2026-11-06), metered like a sign-in.
 //                         Phone notifications use the booking app's own customer_push_subscribe / _unsubscribe,
 //                         with the same session (the volunteer rework, 2026-11-09)
+//   POST /api/csp-report  what a browser refused by the page's policy (headers.ts): a line in the Worker's log
+//                         (the website's lib/csp-report.ts)
 //
 // Every POST must come from this origin's own page, as JSON, and small.
 //
 // Caching (fix 15): app-<hash>.js, app-<hash>.css and chunks/ are named by their content (scripts/build.mjs), so they
 // are kept for a year and never asked for again; the page itself and the service worker are always checked first.
 
+import { takeCspReport } from "../../../web/src/lib/csp-report";
 import { calEventOf, icsText } from "../client/ics";
 import { gathers, sessionNameEn } from "../client/i18n";
 import { cacheFor, secure } from "./headers";
@@ -187,7 +190,7 @@ export function ipNet(ip: string): string {
  *  meter of its own (the full review, 2026-12-24): volunteers at an event share one address, and their sign-ins, the
  *  hand-overs from the booking app and the public certificate checks all spent one budget of 20 a minute. A sign-in is
  *  counted per account on that address (the database locks an account itself), with a wide count over the address. */
-export async function withinTries(req: Request, env: Env, scope: "sign-in" | "handoff" | "cert-check", who = ""): Promise<boolean> {
+export async function withinTries(req: Request, env: Env, scope: "sign-in" | "handoff" | "cert-check" | "csp-report", who = ""): Promise<boolean> {
   const ip = req.headers.get("cf-connecting-ip") || "";
   if (!ip) return true;
   const net = ipNet(ip);
@@ -420,6 +423,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
     if (req.method !== "POST") return fail("METHOD", 405);
+    if (url.pathname === "/api/csp-report") return takeCspReport(req, () => withinTries(req, env, "csp-report"));
     if (!sameOrigin(req)) return fail("ORIGIN", 403);
     if (url.pathname === "/api/login") return login(req, env);
     if (url.pathname === "/api/handoff") return handoff(req, env);

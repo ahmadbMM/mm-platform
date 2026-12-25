@@ -24,6 +24,8 @@ describe("pageCacheKey", () => {
     expect(pageCacheKey(get("/?lang=en", "NEXT_LOCALE=en; mm_preview=tok"), "v1")).toBeNull();
     // a pending account hand-off draws that account's name on the signed-out view: never kept
     expect(pageCacheKey(get("/club?lang=en", "NEXT_LOCALE=en; mm_acct_next=c1~tok"), "v1")).toBeNull();
+    // the browser's own names for them, which the front changes before it asks here (lib/cookie-names.ts), all the same
+    for (const c of ["__Host-mm_acct=a~b", "__Host-mm_acct_next=c1~tok"]) for (const p of ["/club?lang=en", "/about?lang=en"]) expect(pageCacheKey(get(p, c), "v1"), p + c).toBeNull();
     expect(pageCacheKey(get("/club?lang=en&tag=x"), "v1")).toBeNull();
     expect(pageCacheKey(get("/club?lang=en", "", "POST"), "v1")).toBeNull();
   });

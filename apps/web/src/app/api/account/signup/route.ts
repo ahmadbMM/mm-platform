@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const v = signupCheck(f);
   if ("error" in v) return json({ ok: false, ...v }, 400);
   const check = body && typeof body === "object" ? String((body as { check?: unknown }).check ?? "") : "";
-  if (!(await passesCheck(req, check))) return json({ ok: false, error: "check" }, 403);
+  if (!(await passesCheck(req, check, "signup"))) return json({ ok: false, error: "check" }, 403);
 
   // Which one is taken, each on its own. An answer that does not come is no answer: customer_signup decides.
   const byEmail = await rpcServer<boolean>("customer_exists", forVisitor(req, { p_email: v.args.p_email, p_phone: "" }));

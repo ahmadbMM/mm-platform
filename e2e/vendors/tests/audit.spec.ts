@@ -80,12 +80,12 @@ test("switching the language keeps what was typed on the sign-in form", async ({
 test("signing out ends the session on the server: the old cookie no longer works", async ({ page, request }) => {
   await ready(page, request);
   expect((await stub(request, "/__sessions")).n).toBe(1);
-  const cookie = (await page.context().cookies()).find((c) => c.name === "mm_vendor")!;
+  const cookie = (await page.context().cookies()).find((c) => c.name === "__Host-mm_vendor")!;
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   expect((await stub(request, "/__sessions")).n).toBe(0);
   const origin = new URL(page.url()).origin;
-  const res = await request.post("/api/rpc/vendor_me", { headers: { Cookie: `mm_vendor=${cookie.value}`, Origin: origin, "Content-Type": "application/json" }, data: {} });
+  const res = await request.post("/api/rpc/vendor_me", { headers: { Cookie: `__Host-mm_vendor=${cookie.value}`, Origin: origin, "Content-Type": "application/json" }, data: {} });
   expect(res.status()).toBe(401);
 });
 

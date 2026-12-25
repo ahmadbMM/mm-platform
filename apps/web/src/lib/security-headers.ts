@@ -6,8 +6,9 @@
 // tile work in a Worker it makes from a blob, hence worker-src. Of jsDelivr only MapLibre's two
 // pinned files are allowed, never the whole host (it serves any npm package or GitHub file): the
 // version is components/live/LiveMap.tsx's, and a test fails when the two differ. Next writes its own
-// small inline scripts, hence 'unsafe-inline' for scripts (DEPLOY.md: a nonce cannot be used while
-// pages are kept at the edge). No site may frame a page but the staff page, whose Website section
+// small inline scripts, hence 'unsafe-inline' for scripts: a page kept at the edge cannot carry a nonce, so the
+// front Worker gives each answer its own as it leaves, with the stricter policy made from this one
+// (lib/csp-nonce.ts). No site may frame a page but the staff page, whose Website section
 // shows the preview inside an iPhone-sized frame (rentals _webPhonePreview); there is no
 // X-Frame-Options, as it cannot name another host and would refuse that frame in some browsers.
 // next.config.ts sends these with every page and API answer but at the forms' addresses (/petromin,
@@ -30,9 +31,14 @@ export const CSP = [
   "form-action 'self'",
   "object-src 'none'",
   "upgrade-insecure-requests",
+  // What a browser refuses is told to api/csp-report (lib/csp-report.ts): report-to, by the name Reporting-Endpoints gives
+  // it below, where the browser knows it, report-uri elsewhere.
+  "report-uri /api/csp-report",
+  "report-to csp",
 ].join("; ");
 export const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: CSP },
+  { key: "Reporting-Endpoints", value: 'csp="/api/csp-report"' },
   // No includeSubDomains: company email and its webmail live on the old host (DEPLOY.md), and
   // this must not decide how those addresses are reached.
   { key: "Strict-Transport-Security", value: "max-age=31536000" },

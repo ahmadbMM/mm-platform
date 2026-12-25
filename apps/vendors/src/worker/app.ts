@@ -1,10 +1,12 @@
 // The vendor portal's Worker: the page and its files, plus a small API in front of the
 // database that keeps each venue's session token on the server side (session.ts).
 //
-//   POST /api/login       {login, password} -> vendor_login; sets the mm_vendor cookie
+//   POST /api/login       {login, password} -> vendor_login; sets the session cookie
 //   POST /api/logout      ends the session in the database (vendor_logout), then clears the cookie
 //   POST /api/rpc/<name>  one of RPCS below, with p_uid / p_token taken from the cookie
 //                         (vendor_me without a session answers {signedIn: false}, not a 401)
+//   POST /api/csp-report  what a browser refused by the page's policy (headers.ts): a line in the Worker's log
+//                         (the website's lib/csp-report.ts)
 //
 // Every POST must come from this origin's own page, as JSON, and small. Sign-in tries are metered
 // per connection by Cloudflare's rate limiter (LOGIN_LIMIT, wrangler.jsonc) on top of the
@@ -15,6 +17,7 @@
 
 import { secure } from "./headers";
 import { clearCookie, sessionOf, setCookie } from "./session";
+import { takeCspReport } from "../../../web/src/lib/csp-report";
 
 type RateLimit = { limit(o: { key: string }): Promise<{ success: boolean }> };
 type AssetFetcher = { fetch(req: Request): Promise<Response> };
@@ -133,11 +136,12 @@ export function ipNet(ip: string): string {
   return net.length === 4 && net.every((g) => /^[0-9a-f]{1,4}$/.test(g)) ? `${net.map((g) => parseInt(g, 16).toString(16)).join(":")}::/64` : ip;
 }
 
-/** False once this connection has used its sign-in tries; true when there is no limiter (local). */
-export async function withinTries(req: Request, env: Env): Promise<boolean> {
+/** False once this connection has used its tries at one thing, a sign-in or a report of what the policy refused; true
+ *  when there is no limiter (local). */
+export async function withinTries(req: Request, env: Env, scope: "sign-in" | "csp-report" = "sign-in"): Promise<boolean> {
   const ip = req.headers.get("cf-connecting-ip") || "";
   if (!env.LOGIN_LIMIT || !ip) return true;
-  try { return (await env.LOGIN_LIMIT.limit({ key: `vendor-sign-in:${ipNet(ip)}` })).success; } catch { return true; }
+  try { return (await env.LOGIN_LIMIT.limit({ key: `vendor-${scope}:${ipNet(ip)}` })).success; } catch { return true; }
 }
 
 type DbAnswer = { ok: true; data: unknown } | { ok: false; status: number; code: string };
@@ -258,6 +262,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
     if (req.method !== "POST") return fail("METHOD", 405);
+    if (url.pathname === "/api/csp-report") return takeCspReport(req, () => withinTries(req, env, "csp-report"));
     if (!sameOrigin(req)) return fail("ORIGIN", 403);
     if (url.pathname === "/api/login") return login(req, env);
     if (url.pathname === "/api/logout") return logout(req, env);

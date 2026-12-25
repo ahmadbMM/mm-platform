@@ -5,6 +5,9 @@
 // live token (it reuses it, so signing in here signs nobody out elsewhere), and the site keeps
 // it in an HttpOnly cookie that page scripts cannot read. Signing out here only forgets the
 // cookie - clearing the token would sign the rider out of the booking app on every device.
+//
+// These are the site's own names for its cookies. A browser holds them as __Host-mm_acct, __Secure-mm_pwd ..., so no
+// other host can set one: the front Worker changes the names on the way in and out (lib/cookie-names.ts).
 
 export const ACCOUNT_COOKIE = "mm_acct";
 export const ACCOUNT_MAX_AGE = 30 * 24 * 3600;

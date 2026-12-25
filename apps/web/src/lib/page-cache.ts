@@ -56,8 +56,9 @@ const jeddahDay = (ms: number) => Math.floor((ms + JEDDAH) / 86_400_000);
 const HTML_LANG = new Map<string, string>(LOCALES.map((l) => [l.html.toLowerCase(), l.code]));
 const LANGS = new Set<string>(LOCALE_CODES);
 const SKIP = /^\/(?:api|_next|media|b|petromin|community|account|bookings|ask|preview|login|en|ar|bikes\/\d{1,6}|testimonials\/write)(?:\/|$)/;
-// mm_acct_next: a pending account hand-off (lib/handoff.ts HANDOFF_COOKIE), whose signed-out view names the account
-const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next"];
+// mm_acct_next: a pending account hand-off (lib/handoff.ts HANDOFF_COOKIE), whose signed-out view names the account.
+// The front gives the site's own names here (lib/cookie-names.ts siteCookies); the browser's are private all the same.
+const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next", "__Host-mm_acct", "__Host-mm_acct_next"];
 // A date's page and its booking steps say live places and full bike types: answered from the copy only while it is fresh
 // (PAGE_TTL), never stale - an old copy showed a date open that had filled, or a type full that had a place again.
 // The lists that lead there (/experiences, /experiences/<kind>) say the same of each date - places left, fully booked -

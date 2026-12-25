@@ -100,7 +100,24 @@ keys exist:
    `cd apps/web && npx wrangler secret put TURNSTILE_SECRET_KEY --env production`.
    The order matters: with the secret set but no site key in the page, every sign-in is refused.
 
+A check counts only on the address it was solved on and for the form it is on (the widget's action, `signin` or
+`signup`), and Cloudflare is asked a second time when it does not answer. Why one was refused is a `turnstile` line in
+Workers Logs (`micromobility-web-site`): "solved on x, not micromobility.sa" means the widget is another site's.
+Cloudflare's own test keys answer for example.com, so they are refused too.
+
 To turn it off again, delete the secret first, then the variable.
+
+### The session cookies
+
+A browser holds a rider's session as `__Host-mm_acct` (and `__Host-mm_acct_next`, `__Secure-mm_pwd`,
+`__Secure-mm_ho_go`): with these names it takes them from micromobility.sa alone, over HTTPS, so no other host under
+the domain can put a rider into someone else's account. The site's own code knows them without the prefix; the front
+Worker changes the names on the way in and out (`apps/web/src/lib/cookie-names.ts`) and drops a plain one. The portals'
+are `__Host-mm_volunteer` and `__Host-mm_vendor` (`src/worker/session.ts`).
+
+The names changed on 2026-12-25. Until 2027-02-01 a plain one is still read, so nobody is signed out by the change; from
+then on it is not, and what is left of the change (`OLD_NAMES_UNTIL`, `OLD_COOKIE_UNTIL`) can be taken out. A front or a
+portal from before the change, put back, signs people out once.
 
 ## Content Security Policy
 
@@ -122,10 +139,28 @@ for f in css js; do tar -xzOf maplibre-gl-5.12.0.tgz package/dist/maplibre-gl.$f
 
 They stay out of `script-src`: a hash in it switches `'unsafe-inline'` off, which the site needs (below).
 
-`script-src` keeps `'unsafe-inline'` on purpose: Next writes small inline scripts into every page,
-and a nonce - the usual way to allow them without it - must be new on every answer, while the
-pages are kept at Cloudflare's edge for a minute and answered to everyone (`src/lib/page-cache.ts`).
-A kept copy would carry a nonce that no longer matches. Revisit it only together with that cache.
+What a browser refuses is reported to `/api/csp-report` and is a `csp-report` line in Workers Logs
+(`micromobility-web-site`; the portals' own in theirs): the page, the directive, what was refused, and `mode`: `enforce`
+when it was refused, `report` when the strict policy below would have.
+
+**The strict policy.** The site's own policy keeps `'unsafe-inline'` for scripts, as Next writes small inline scripts into
+every page and a page kept at the edge (`src/lib/page-cache.ts`) cannot carry a nonce, which must be new on every answer.
+So the front Worker adds the nonce as each page leaves (`apps/web/src/lib/csp-nonce.ts`), with the policy that asks for
+it: a script then runs only with the nonce or when such a script loads it, and no `on...=` attribute runs. Until it is
+switched on it only reports, and the site's own policy stays in force. To switch it on:
+
+1. Read the `csp-report` lines with `"mode":"report"` for a week with rides in it. The same script of ours, on a page of
+   ours, from many visitors is something to fix first; a line now and then from one visitor is mostly a browser extension.
+2. Staging first: dashboard > Workers & Pages > `micromobility-web-staging` (the front) > Settings > Variables and
+   Secrets > Add: Text, `STRICT_CSP` = `enforce`, Deploy. It stays through CI's deploys, as `PAGE_CACHE` does. Open Home,
+   sign in, book, and open the live map. In the page's source every `<script>` has the nonce, Cloudflare's own beacon
+   (the last one) too.
+3. The same on `micromobility-web`. `curl -sD - -o /dev/null https://micromobility.sa/ | grep -i ^content-security-policy`
+   then shows `'nonce-...' 'strict-dynamic'`, another nonce each time. Look at Web Analytics the next day.
+
+Off again at once: delete the variable (it only reports again), or `STRICT_CSP` = `off` (no nonce and no strict policy at
+all). `e2e/site/tests/strict-csp.spec.ts` opens the pages under it in CI, on or off. A form on its own page (`?classic=1`)
+keeps its own policy.
 
 ## Monitoring
 
@@ -221,7 +256,7 @@ TypeScript, bundled by esbuild.
   **vendors.micromobility.sa** (a Workers custom domain in its `wrangler.jsonc`; Cloudflare made
   the DNS record), staging on its workers.dev address.
 - The venue's session token stays on the server: the Worker keeps it in an HttpOnly cookie
-  (`mm_vendor`, host-only) and forwards only the allowlisted `vendor_*` functions.
+  (`__Host-mm_vendor`) and forwards only the allowlisted `vendor_*` functions.
 - Since rentals migration `20261004130000_vendor_portal_hardening.sql` (apply it BEFORE deploying the
   portal that reads its answers): every sign-in is its own session in the database (`vendor_sessions`,
   only the token's hash; 30 days, or 14 days unused), Sign out ends it there (`/api/logout` calls
@@ -251,7 +286,7 @@ staff accept work (rentals migration `20261105120000_volunteers.sql`; apply it B
   Creating an account and a forgotten password happen on the booking app
   (`?handoff=volunteer`), which hands the rider back with a one-time code (`?signin=<code>`, `customer_handoff_redeem`),
   as My Account's button does.
-- The token stays on the server: the Worker keeps it in an HttpOnly, host-only cookie (`mm_volunteer`) and forwards only the
+- The token stays on the server: the Worker keeps it in an HttpOnly, host-only cookie (`__Host-mm_volunteer`) and forwards only the
   allowlisted `volunteer_*` functions (`RPCS` in `src/worker/app.ts`), with `p_id` and `p_token` from the cookie. Signing out
   clears the cookie and leaves the token, which is the account's: ending it would sign the rider out of the booking app.
 - Run it locally: `pnpm --filter volunteers dev`. Tests: `pnpm --filter volunteers test` (unit) and

@@ -25,11 +25,18 @@ describe("the site's Content-Security-Policy", () => {
       for (const s of src.filter((x) => x.includes("jsdelivr"))) expect([`${base}.js`, `${base}.css`], `${name} ${s}`).toContain(s);
     }
   });
-  it("still lets Next's own inline scripts run (pages kept at the edge cannot carry a nonce)", async () => {
+  it("still lets Next's own inline scripts run (pages kept at the edge cannot carry a nonce: the front Worker adds it, csp-nonce.test.ts)", async () => {
     const src = (await csp())["script-src"];
     expect(src).toContain("'unsafe-inline'");
     // a hash or a nonce in the list switches 'unsafe-inline' off: MapLibre's hashes stay on its own two tags
     expect(src.filter((s) => /^'(sha\d+|nonce)-/.test(s))).toEqual([]);
+  });
+  it("tells the site what a browser refused, by the name the reporting header gives the address", async () => {
+    const c = await csp();
+    expect(c["report-uri"]).toEqual(["/api/csp-report"]);
+    expect(c["report-to"]).toEqual(["csp"]);
+    const rules = (await config.headers?.()) ?? [];
+    expect(rules.flatMap((r) => r.headers).find((h) => h.key === "Reporting-Endpoints")?.value).toBe('csp="/api/csp-report"');
   });
 });
 

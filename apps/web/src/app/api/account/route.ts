@@ -39,7 +39,7 @@ export async function POST(req: Request) {
     page = b.page === true;
   } catch { /* empty body */ }
   if (!identifier || !password) return json({ ok: false, error: "missing" }, 400);
-  if (!(await passesCheck(req, check))) return json({ ok: false, error: "check" }, 403);
+  if (!(await passesCheck(req, check, "signin"))) return json({ ok: false, error: "check" }, 403);
   // As the booking app signs in: an email in lower case, a mobile in the stored +966 form. A
   // number typed 05…/5… never matched the stored one, and every try counted toward the lock.
   identifier = identifier.includes("@") ? identifier.toLowerCase() : normalizePhone(identifier);

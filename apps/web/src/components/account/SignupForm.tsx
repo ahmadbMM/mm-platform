@@ -245,7 +245,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} />
         <span>{w.rideNews}</span>
       </label>
-      <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
+      <Turnstile locale={locale} action="signup" onToken={ck.onToken} resetKey={again} />
       {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
       <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting}>{w.submit}</button>
     </form>
