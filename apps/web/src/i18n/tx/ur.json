@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "معذرت، Tabby اس خریداری کی منظوری نہیں دے سکتا۔ براہِ کرم اپنے آرڈر کے لیے ادائیگی کا کوئی اور طریقہ استعمال کریں۔",
   "Learn more": "مزید جانیں",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "یہ خریداری Tabby پر آپ کی موجودہ خرچ کی حد سے زیادہ ہے۔ کارٹ کم کریں یا ادائیگی کا کوئی اور طریقہ استعمال کریں۔",
-  "You aborted the payment. Please retry or choose another payment method.": "آپ نے ادائیگی منسوخ کر دی۔ براہِ کرم دوبارہ کوشش کریں یا ادائیگی کا کوئی اور طریقہ منتخب کریں۔"
+  "You aborted the payment. Please retry or choose another payment method.": "آپ نے ادائیگی منسوخ کر دی۔ براہِ کرم دوبارہ کوشش کریں یا ادائیگی کا کوئی اور طریقہ منتخب کریں۔",
+  "Price adjusted": "قیمت میں ردوبدل کیا گیا",
+  "The credit note's ZATCA QR code": "کریڈٹ نوٹ کا ZATCA QR کوڈ",
+  "Credit note no.": "کریڈٹ نوٹ نمبر",
+  "Original invoice": "اصل انوائس",
+  "Items returned": "آئٹمز واپس کیے گئے",
+  "Credit note": "کریڈٹ نوٹ",
+  "Order cancelled": "آرڈر منسوخ کیا گیا",
+  "Simplified credit note": "سادہ کریڈٹ نوٹ"
 }

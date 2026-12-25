@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "Desculpe, a Tabby não pode aprovar esta compra. Use outra forma de pagamento para o seu pedido.",
   "Learn more": "Saiba mais",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Esta compra está acima do seu limite de gastos atual na Tabby. Reduza o carrinho ou use outra forma de pagamento.",
-  "You aborted the payment. Please retry or choose another payment method.": "Você cancelou o pagamento. Tente novamente ou escolha outra forma de pagamento."
+  "You aborted the payment. Please retry or choose another payment method.": "Você cancelou o pagamento. Tente novamente ou escolha outra forma de pagamento.",
+  "Price adjusted": "Preço ajustado",
+  "The credit note's ZATCA QR code": "Código QR da ZATCA da nota de crédito",
+  "Credit note no.": "Nº da nota de crédito",
+  "Original invoice": "Fatura original",
+  "Items returned": "Itens devolvidos",
+  "Credit note": "Nota de crédito",
+  "Order cancelled": "Pedido cancelado",
+  "Simplified credit note": "Nota de crédito simplificada"
 }

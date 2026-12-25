@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "К сожалению, Tabby не может одобрить эту покупку. Пожалуйста, выберите для заказа другой способ оплаты.",
   "Learn more": "Подробнее",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Эта покупка превышает ваш текущий лимит в Tabby. Уменьшите корзину или выберите другой способ оплаты.",
-  "You aborted the payment. Please retry or choose another payment method.": "Вы отменили оплату. Попробуйте ещё раз или выберите другой способ оплаты."
+  "You aborted the payment. Please retry or choose another payment method.": "Вы отменили оплату. Попробуйте ещё раз или выберите другой способ оплаты.",
+  "Price adjusted": "Цена скорректирована",
+  "The credit note's ZATCA QR code": "QR-код ZATCA для кредит-ноты",
+  "Credit note no.": "№ кредит-ноты",
+  "Original invoice": "Исходный счёт-фактура",
+  "Items returned": "Товары возвращены",
+  "Credit note": "Кредит-нота",
+  "Order cancelled": "Заказ отменён",
+  "Simplified credit note": "Упрощённая кредит-нота"
 }

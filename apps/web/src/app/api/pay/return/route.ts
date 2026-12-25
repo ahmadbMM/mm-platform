@@ -2,7 +2,9 @@ import { checkingPath } from "@/lib/pay/checking";
 import { go } from "@/lib/pay/http";
 import { MOYASAR_ID } from "@/lib/pay/moyasar";
 import { payView, readPay, settleById, unsettled } from "@/lib/pay/server";
+import { tabbyLetGo } from "@/lib/pay/tabby";
 import { withinLimit } from "@/lib/rate-limit";
+import { storeEnv } from "@/lib/store-api";
 
 // GET /api/pay/return?pay=<ours>&id=<Moyasar's>&status=&message=: Moyasar's callback_url, where the
 // rider's browser lands after paying (after 3-D Secure, or at once for Apple Pay and STC Pay). The
@@ -29,6 +31,7 @@ export async function GET(req: Request) {
   if (first === "unread" && asked) return go(req, checkingPath(pay, id));
   if (!first || first === "unread") return go(req, "/");
   const settled = asked && (await withinLimit(req, "pay", undefined, pay.toLowerCase())) ? await settleById(id, "return", pay) : null;
+  if (first.kind === "order") await tabbyLetGo(pay, id, settled, storeEnv()); // a Tabby approval this order no longer needs
   const after = settled ? await payView(pay) : first; // null: not read again, and `first` is from before the settle
   const v = after ?? first;
   const unpaid = v.status === "initiated" || v.status === "expired" || v.status === "cancelled";

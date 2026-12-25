@@ -1,7 +1,7 @@
-import { outAt, reviewable, type IssuedGiftCard, type Order, type OrderItem, type OrderReturn, type ReturnReason, RETURN_REASONS } from "./store-order";
+import { outAt, reviewable, type CreditNote, type IssuedGiftCard, type Order, type OrderItem, type OrderReturn, type ReturnReason, RETURN_REASONS } from "./store-order";
 import { DEFAULT_SLOTS, storeLegal, type Slots } from "./store-settings";
 import type { SiteContent } from "./site";
-import { zatcaQr } from "./zatca";
+import { zatcaQr, zatcaStamped } from "./zatca";
 
 // After the order (the store build, 2026-11-15, chain w5): the rules an order's page draws by, kept here so the page and
 // its tests agree. Out for delivery today (F96), the simplified tax invoice and its ZATCA QR (L06), what each way of
@@ -41,12 +41,18 @@ export const invoiceIssued = (o: Pick<Order, "paid_at" | "status">): boolean => 
 export const invoiceNumber = (o: Pick<Order, "invoice_no" | "receipt_no">): string | null =>
   o.invoice_no ?? (o.receipt_no != null ? String(o.receipt_no) : null);
 
-/** The invoice's ZATCA phase 1 QR text (seller, VAT number, the time it was paid, the total with VAT, the VAT), once it
- *  is issued and the VAT number is a real one (15 digits); null otherwise. */
-export function invoiceQr(o: Pick<Order, "paid_at" | "status" | "total" | "vat">, seller: { name: string; vat: string }): string | null {
-  if (!invoiceIssued(o) || !o.paid_at || !seller.name.trim() || !/^\d{15}$/.test(seller.vat)) return null;
-  return zatcaQr({ seller: seller.name.trim(), vat: seller.vat, at: o.paid_at, total: o.total, vatAmount: o.vat });
+/** A document's ZATCA QR text, once the seller has a name and a real VAT number (15 digits), else null: the one the
+ *  certified e-invoicing service stamped (phase 2) when there is one for it, else our own phase 1 one (seller, VAT number,
+ *  its time, the total with VAT, the VAT). */
+function docQr(d: { at: string; total: number; vat: number; stamped: string | null }, seller: { name: string; vat: string }): string | null {
+  if (!seller.name.trim() || !/^\d{15}$/.test(seller.vat)) return null;
+  return zatcaStamped(d.stamped, { vat: seller.vat, total: d.total })
+    ?? zatcaQr({ seller: seller.name.trim(), vat: seller.vat, at: d.at, total: d.total, vatAmount: d.vat });
 }
+
+/** The invoice's ZATCA QR text, from the time it was paid; null until it is issued. */
+export const invoiceQr = (o: Pick<Order, "paid_at" | "status" | "total" | "vat" | "zatca_qr">, seller: { name: string; vat: string }): string | null =>
+  invoiceIssued(o) && o.paid_at ? docQr({ at: o.paid_at, total: o.total, vat: o.vat, stamped: o.zatca_qr }, seller) : null;
 
 /** The seller the invoice names (L06): the one the order kept when its invoice was issued (bug hunt 2026-11-18 stg11-4: an
  *  issued invoice and its QR never change after the fact), each value from the shop's legal identity of today
@@ -90,6 +96,19 @@ export function refundRows(o: Pick<Order, "refunds">): RefundRow[] {
     .filter((r) => r.amount > 0 && (r.status === "pending" || r.status === "done"))
     .map((r) => ({ amount: r2(r.amount), dest: dest(r.dest), state: r.status as "pending" | "done", at: r.at }))
     .sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0));
+}
+
+// ── Credit notes ─────────────────────────────────────────────────────────────────────────────────
+
+export type CreditRow = Pick<CreditNote, "number" | "at" | "amount" | "vat" | "reason"> & { dest: RefundDest; lines: string[]; qr: string | null };
+/** The credit notes drawn under the invoice they correct, each with the lines a return took back and its own QR (the same
+ *  seller as the invoice's). None on an order never invoiced: there is nothing to correct. */
+export function creditRows(o: Pick<Order, "credit_notes" | "items" | "paid_at" | "status">, seller: { name: string; vat: string }): CreditRow[] {
+  if (!invoiceIssued(o)) return [];
+  return o.credit_notes.map((c) => ({
+    number: c.number, at: c.at, amount: r2(c.amount), vat: r2(c.vat), reason: c.reason, dest: dest(c.dest), lines: returnLines(o, c),
+    qr: docQr({ at: c.at, total: c.amount, vat: c.vat, stamped: c.zatca_qr }, seller),
+  }));
 }
 
 // ── The order's history ──────────────────────────────────────────────────────────────────────────

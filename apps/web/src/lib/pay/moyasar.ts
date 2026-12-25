@@ -14,6 +14,7 @@ export type MoyasarPayment = {
   amount: number;           // halalas
   currency: string;
   refunded?: number;
+  created_at?: string;      // ISO: a paid payment can be voided for two hours from it
   description?: string | null;
   metadata?: Record<string, string> | null;
   source?: MoyasarSource | null;
@@ -55,6 +56,18 @@ export async function paymentsFor(sk: string, payId: string, f?: typeof fetch): 
 /** A refund of so many halalas (the whole payment when omitted). Moyasar answers the payment, its `refunded` the total so far. */
 export const refundPayment = (sk: string, id: string, halalas?: number, f?: typeof fetch) =>
   call<MoyasarPayment>(sk, `/payments/${id}/refund`, { method: "POST", body: JSON.stringify(halalas ? { amount: halalas } : {}) }, f);
+
+/** A whole payment let go of instead of refunded (docs.moyasar.com, Payment Operations: "Prefer void over refund when
+ *  possible. Voids release the hold instantly and avoid processing fees."). Moyasar answers the payment with the status
+ *  "voided". Like a refund it has no idempotency key. */
+export const voidPayment = (sk: string, id: string, f?: typeof fetch) => call<MoyasarPayment>(sk, `/payments/${id}/void`, { method: "POST" }, f);
+
+/** Whether Moyasar still voids a payment: paid (never captured apart), nothing of it refunded, made in the last two hours. */
+export const voidable = (p: MoyasarPayment, now = Date.now()): boolean =>
+  p.status === "paid" && !p.refunded && now - Date.parse(p.created_at ?? "") < 2 * 3600 * 1000;
+
+/** What of a payment went back to the card, in halalas: all of a voided one, whose own `refunded` stays 0. */
+export const givenBack = (p: MoyasarPayment): number => (p.status === "voided" ? p.amount : p.refunded ?? 0);
 
 /** A webhook's one-time code sent back (docs.moyasar.com, Verify Webhook, 2026-11-14): a new webhook receives no events until
  *  it is verified, and Moyasar sends the 6-digit code once, to the webhook's own address, in a `webhook_verification` event

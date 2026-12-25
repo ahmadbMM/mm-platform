@@ -1,4 +1,5 @@
-import { payRpc, refusal, type PayView, type Refund, type Settled } from "./server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { payRpc, payView, refusal, type PayView, type Refund, type Settled } from "./server";
 import { safeEqual } from "./moyasar";
 
 // Tabby's "Pay in 4" for a store order (F84; store build 2026-11-15, chain w4). Built but off: it is offered only while
@@ -10,6 +11,8 @@ import { safeEqual } from "./moyasar";
 // Tabby sends them back to /api/pay/tabby/return (and posts to /api/pay/tabby/webhook). Neither address is believed: this
 // server reads the payment from Tabby, captures it, and settles it in the database (pay_settle, provider "tabby") as a
 // Moyasar payment is settled. A payment the database will not keep (paid twice, no longer held) is refunded through Tabby.
+// Tabby's id for the payment is kept as the session opens (payment_attempts), so when the return and the webhook are both
+// lost the reconcile run, every 5 minutes, asks Tabby itself (tabbyReconcile).
 // Register the webhook once with Tabby, at the same Saudi host as every call: POST https://api.tabby.sa/api/v1/webhooks
 // {"url": "https://<host>/api/pay/tabby/webhook", "header": {"title": "X-Webhook-Secret", "value": <TABBY_WEBHOOK_SECRET>}}
 // with the headers Authorization: Bearer <TABBY_SECRET_KEY> and X-Merchant-Code: <TABBY_MERCHANT_CODE>.
@@ -124,7 +127,7 @@ export function tabbyBody(v: PayView & TabbyOrder, a: { origin: string; lang: st
 }
 
 type Session = {
-  id?: string; status?: string;
+  id?: string; status?: string; payment?: { id?: string };
   configuration?: { available_products?: { installments?: { web_url?: string }[] }; products?: { installments?: { rejection_reason?: string | null } } };
 };
 
@@ -154,7 +157,8 @@ export async function tabbyRefusal(v: PayView, lang: string, env: TabbyEnv, f: t
 }
 
 /** Opens Tabby's checkout for one of our payments: Tabby's page to send the shopper to, or why not ("tabby_rejected",
- *  with Tabby's reason, when Tabby will not take this buyer or amount). */
+ *  with Tabby's reason, when Tabby will not take this buyer or amount). Tabby's id for the payment is kept against ours
+ *  before the shopper leaves (pay_attach); if it cannot be, they go all the same: the return and the webhook carry it too. */
 export async function tabbyCheckout(v: PayView & TabbyOrder, a: { origin: string; lang: string; showroom: string }, env: TabbyEnv, f: typeof fetch = fetch):
   Promise<{ ok: true; data: { url: string } } | { ok: false; error: string; status: number; reason?: string }> {
   if (!tabbyKeys(env)) return { ok: false, error: "tabby_off", status: 503 };
@@ -167,6 +171,9 @@ export async function tabbyCheckout(v: PayView & TabbyOrder, a: { origin: string
   }
   const url = r.data.configuration?.available_products?.installments?.[0]?.web_url;
   if (r.data.status !== "created" || !url || !/^https:\/\//.test(url)) return { ok: false, error: "tabby_rejected", status: 409, reason: reasonOf(r.data) };
+  const id = r.data.payment?.id ?? "";
+  const kept = isTabbyId(id) && (await payRpc("pay_attach", { p_pay: v.id, p_provider_id: id, p_status: "created", p_amount_halalas: halalas(v.amount), p_method: "tabby" })).status === 200;
+  if (!kept) console.error(`tabby checkout: the payment id for MM-${v.order_no} was not kept`);
   return { ok: true, data: { url } };
 }
 
@@ -177,8 +184,10 @@ export const isTabbyId = (s: string) => TABBY_ID.test(s);
 /** Settles one Tabby payment for our payment `payId`: read from Tabby (the address or the webhook is never believed),
  *  captured while it is only approved, then given to the database (pay_settle, provider "tabby"). A payment of another
  *  amount, one for a payment of ours already paid some other way, or one whose order can no longer be filled, is closed at
- *  Tabby, never captured. A refund the database answers (no longer held, paid twice) is sent through Tabby. */
-export async function tabbySettle(payId: string, tabbyId: string, source: "return" | "webhook", view: PayView | null, env: TabbyEnv, f: typeof fetch = fetch): Promise<Settled> {
+ *  Tabby, never captured. A refund the database answers (no longer held, paid twice) is sent through Tabby. An end without
+ *  money (rejected, expired, closed) is recorded when the return or the webhook brings it, not by the reconcile run, which
+ *  reads the same end on every run. */
+export async function tabbySettle(payId: string, tabbyId: string, source: "return" | "webhook" | "reconcile", view: PayView | null, env: TabbyEnv, f: typeof fetch = fetch): Promise<Settled> {
   if (!env.TABBY_SECRET_KEY || !isTabbyId(tabbyId)) return { ok: false, status: "unknown", error: "config" };
   const sk = env.TABBY_SECRET_KEY;
   const got = await call<TabbyPayment>(sk, `/payments/${tabbyId}`, {}, f);
@@ -190,8 +199,9 @@ export async function tabbySettle(payId: string, tabbyId: string, source: "retur
     p_pay: payId, p_provider_id: tabbyId, p_status: status, p_amount_halalas: amount, p_currency: String(p.currency ?? "").toUpperCase(),
     p_info: { provider: "tabby", method: "tabby", message }, p_source: source,
   });
+  const ended = async (why: string) => { if (source !== "reconcile") await settle("failed", halalas(p.amount), why); };
   if (st === "REJECTED" || st === "EXPIRED") {
-    await settle("failed", halalas(p.amount), st.toLowerCase());
+    await ended(st.toLowerCase());
     return { ok: false, status: view?.status ?? "initiated", error: st.toLowerCase() };
   }
   // What Tabby holds as captured: only its captures count. A CLOSED payment with none was closed without the money ever
@@ -237,7 +247,7 @@ export async function tabbySettle(payId: string, tabbyId: string, source: "retur
   } else if (st === "CLOSED") {
     captured = capturedOf(p);
     if (!captured) {
-      await settle("failed", halalas(p.amount), "closed");
+      await ended("closed");
       return { ok: false, status: view?.status ?? "unknown", error: "closed" };
     }
   } else {
@@ -251,6 +261,40 @@ export async function tabbySettle(payId: string, tabbyId: string, source: "retur
   if (r.status !== 200 || !r.data) return { ok: false, status: "unknown", error: refusal(r) || "gateway" };
   if (r.data.refund) await tabbyRefund(r.data.refund, env, f);
   return { ok: r.data.ok, status: r.data.status, error: r.data.error };
+}
+
+/** The reconcile run's question to Tabby about one payment of ours still open, or let go unpaid (lib/pay/server.ts
+ *  SettleElsewhere): every Tabby session opened for it (its id kept by tabbyCheckout; `moyasar`: the ids Moyasar listed for
+ *  it, never asked here) is read and settled as the return and the webhook do it, so a shopper Tabby approved gets the
+ *  order although neither reached us. Once one of them paid it, another one approved is let go at Tabby, never captured
+ *  too. The last ten are asked: no shopper opens more. True when one was settled as paid. */
+export async function tabbyReconcile(payId: string, moyasar: ReadonlySet<string>, env: TabbyEnv, f: typeof fetch = fetch): Promise<boolean> {
+  if (!env.TABBY_SECRET_KEY) return false;
+  const v = await payView(payId);
+  return !!v && v.kind === "order" && askTabby(v, moyasar, env, f);
+}
+
+/** Each Tabby session kept for a payment of ours (`not`: the ids that are not to be asked), settled one after another. */
+async function askTabby(view: PayView, not: ReadonlySet<string>, env: TabbyEnv, f: typeof fetch): Promise<boolean> {
+  let v = view, paid = false;
+  for (const id of (v.provider_ids ?? []).filter((x) => isTabbyId(x) && !not.has(x)).slice(-10)) {
+    const r = await tabbySettle(v.id, id, "reconcile", v, env, f);
+    if (r.ok && r.status === "paid") { paid = true; v = { ...v, status: "paid" }; }
+  }
+  return paid;
+}
+
+/** An order has just been paid by `paidBy` (a card payment at Moyasar, or one of Tabby's): any other approval the shopper
+ *  gave at Tabby whose answer never reached us is let go there. The reconcile run asks only about payments not paid, so
+ *  without this it stayed approved: a plan for an order already paid, which Tabby may capture itself after 14 days. Our
+ *  payment is read again first and nothing is asked unless it reads as paid, and tabbySettle never captures for a paid one.
+ *  Behind the visitor (the Worker is asked to stay until it is done), and never throws. */
+export async function tabbyLetGo(payId: string, paidBy: string, settled: Settled | null, env: TabbyEnv, f: typeof fetch = fetch): Promise<void> {
+  if (!env.TABBY_SECRET_KEY || !settled?.ok || settled.status !== "paid") return;
+  const work = payView(payId)
+    .then((v) => (v && v.kind === "order" && v.status === "paid" ? askTabby(v, new Set([paidBy]), env, f) : false))
+    .then(() => undefined, () => undefined);
+  try { getCloudflareContext().ctx.waitUntil(work); } catch { await work; }
 }
 
 /** A refund the database wrote for a Tabby payment, sent to Tabby and recorded (pay_refund_done). Tabby takes a

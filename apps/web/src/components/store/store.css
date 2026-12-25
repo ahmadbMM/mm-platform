@@ -995,6 +995,7 @@ html:is([lang="ar"], [lang="ur"]) .st-pd-spec-g th { letter-spacing: 0; text-tra
 
 /* the invoice: its title with the Arabic (or English) under it, the QR at the top-end corner */
 .st-inv-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin: 0 0 6px; }
+.st-inv-top:has(.st-zqr.wide) { flex-wrap: wrap; }
 .st-inv-top h2 { margin: 0 !important; }
 .st-zb-h { margin: 2px 0 0; font-size: 14px; font-weight: 600; color: #4a4843; }
 .st-zb { margin-inline-start: 8px; font-weight: 500; font-size: 12px; color: #6e6b63; }

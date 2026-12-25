@@ -5,10 +5,10 @@
 import site from "./.open-next/worker.js";
 export { DOQueueHandler, DOShardedTagCache, BucketCachePurge } from "./.open-next/worker.js";
 
-// Online payments (2026-11-10): every 5 minutes (wrangler.jsonc env "staging" triggers), ask Moyasar about payments
-// still open or let go, and confirm card refunds left pending (src/app/api/pay/reconcile). The request goes straight to
-// the site's own handler, never out on the network, and carries the server key. Nothing runs until the payment keys
-// are set.
+// Online payments (2026-11-10): every 5 minutes (wrangler.jsonc env "staging" triggers), ask Moyasar, and Tabby about the
+// store orders sent to it, about payments still open or let go, and confirm card refunds left pending
+// (src/app/api/pay/reconcile). The request goes straight to the site's own handler, never out on the network, and carries
+// the server key. Nothing runs until the payment keys are set.
 const worker = {
   fetch: (request, env, ctx) => site.fetch(request, env, ctx),
   scheduled: async (event, env, ctx) => {

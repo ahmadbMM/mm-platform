@@ -9,13 +9,13 @@ import { localize } from "@/i18n/tx";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
-  discountRows, eventKey, eventNote, giftState, invoiceIssued, invoiceNumber, invoiceQr, invoiceSeller, lineHref, outToday, paidParts, refundRows, returnableLines,
+  creditRows, discountRows, eventKey, eventNote, giftState, invoiceIssued, invoiceNumber, invoiceQr, invoiceSeller, lineHref, outToday, paidParts, refundRows, returnableLines,
   returnBody, returnLines, reviewItems, riyadhDayOf, serviceShown, slotWhen, statusKey, wholeCodes,
 } from "../store-after";
 import { GIFT_KEYS_KEY, giftKeyFirst, giftKeyOf, MAX_GIFT_KEYS, parseGiftKeys } from "../store-lists";
 import { orderOf, type Order } from "../store-order";
 import { DEFAULT_SLOTS } from "../store-settings";
-import { zatcaFields } from "../zatca";
+import { zatcaFields, zatcaQr, zatcaStamped } from "../zatca";
 import { resetSiteContent } from "../site";
 import { T as STORE_T } from "../../components/store/Store.text";
 import { T as W5 } from "../../components/store/w5.text";
@@ -137,6 +137,48 @@ describe("refunds under the invoice (X09)", () => {
       expect(W5.en.events[k]).toBeTruthy();
       expect(W5.ar.events[k]).toBeTruthy();
     }
+  });
+});
+
+// A refund after an invoice is a credit note (ZATCA): the database gives it a number of its own and the VAT inside it
+// (rentals store_credit_notes, the order JSON's credit_notes); the page draws it under the invoice it corrects.
+const NAME = "شركة التنقل الدقيق المحدودة", VAT = "312555068900003";
+const NOTES = [
+  { no: 12, number: "CN-000012", at: "2026-11-14T10:00:00Z", amount: "450.00", vat: 58.7, dest: "card", reason: "return", items: [{ item_id: 8, qty: 1 }] },
+  { no: 11, at: "2026-11-13T10:00:00Z", amount: 50, vat: 6.52, dest: "wallet", reason: "other", items: null },
+];
+/** A phase 2 QR as the certified service answers it: phase 1's fields, then the hash, the signature, the key and its stamp. */
+const stamped = (f: { vat?: string; total?: number; at?: string } = {}) => {
+  const bin = atob(zatcaQr({ seller: NAME, vat: f.vat ?? VAT, at: f.at ?? "2026-11-10T08:05:00Z", total: f.total ?? 8700, vatAmount: 1121.75 }));
+  const tag = (n: number, len: number) => String.fromCharCode(n, len) + String.fromCharCode(...Array.from({ length: len }, (_, i) => (i * 37 + n) % 256));
+  return btoa(bin + tag(6, 44) + tag(7, 96) + tag(8, 88) + tag(9, 71));
+};
+
+describe("credit notes and the certified service's QR", () => {
+  const seller = { name: NAME, vat: VAT };
+  it("read the notes the database issued, oldest first, each with its own number, amount, VAT and QR", () => {
+    const rows = creditRows(order({ credit_notes: NOTES }), seller);
+    expect(rows.map(({ qr, ...x }) => ({ ...x, qr: zatcaFields(qr!) }))).toEqual([
+      { number: "CN-000011", at: "2026-11-13T10:00:00Z", amount: 50, vat: 6.52, reason: "other", dest: "wallet", lines: [], qr: { 1: NAME, 2: VAT, 3: "2026-11-13T10:00:00Z", 4: "50.00", 5: "6.52" } },
+      { number: "CN-000012", at: "2026-11-14T10:00:00Z", amount: 450, vat: 58.7, reason: "return", dest: "card", lines: ["Aero Helmet · M × 1"], qr: { 1: NAME, 2: VAT, 3: "2026-11-14T10:00:00Z", 4: "450.00", 5: "58.70" } },
+    ]);
+  });
+  it("draw nothing for a database that issues none, an order never invoiced, or a note that is not whole", () => {
+    expect(order().credit_notes).toEqual([]);
+    expect(creditRows(order({ status: "cancelled", paid_at: null, credit_notes: NOTES }), seller)).toEqual([]);
+    const bad = [{ ...NOTES[0], number: "INV-000012", no: null }, { ...NOTES[0], at: "" }, { ...NOTES[0], amount: 0 }, { ...NOTES[0], vat: null }, { ...NOTES[0], vat: 451 }];
+    expect(order({ credit_notes: bad }).credit_notes).toEqual([]);
+    expect(creditRows(order({ credit_notes: NOTES }), { name: NAME, vat: "1" }).map((c) => c.qr)).toEqual([null, null]); // no real VAT number: no QR
+  });
+  it("take the certified service's phase 2 QR in place of ours, only when it is one for this document", () => {
+    const own = invoiceQr(order(), seller)!;
+    expect(invoiceQr(order({ zatca: { uuid: "u", hash: "h", qr: stamped() } }), seller)).toBe(stamped());
+    for (const zatca of [null, {}, { qr: "not base64!" }, { qr: own }, { qr: stamped({ total: 8699 }) }, { qr: stamped({ vat: "300000000000003" }) }, { qr: "A".repeat(1004) }]) {
+      expect(invoiceQr(order({ zatca }), seller)).toBe(own);
+    }
+    expect(zatcaStamped(null, { vat: VAT, total: 8700 })).toBeNull();
+    const note = { ...NOTES[0], zatca: { qr: stamped({ total: 450, at: NOTES[0].at }) } };
+    expect(creditRows(order({ credit_notes: [note] }), seller)[0].qr).toBe(note.zatca.qr);
   });
 });
 
@@ -264,6 +306,30 @@ describe("the order's page", () => {
     expect(html).toContain("Refund to your wallet");
     expect(html).toContain("Refund to your gift card");
     expect(html).toContain("On its way");
+  });
+  it("draws a credit note for each refund of the invoice, with its number, the invoice it corrects, the reason, the VAT and its QR", async () => {
+    const html = await page(order({ credit_notes: NOTES }), "en");
+    const cards = html.split(/<section class="st-invoice st-zinv" aria-labelledby="/).slice(1).map((x) => x.split("</section>")[0]);
+    expect(cards.map((c) => c.split('"')[0])).toEqual(["st-inv-h", "st-CN-000011", "st-CN-000012"]);
+    const note = cards[2];
+    for (const x of ["Simplified credit note", "إشعار دائن للفاتورة الضريبية المبسطة", "CN-000012", "Original invoice", "INV-000042", "14 Nov 2026", "Items returned",
+      "Micromobility Company Ltd.", "312555068900003", "1009107240", "Huda", "<bdi>Aero Helmet · M × 1</bdi>", "Total incl. VAT", "450", "58.70", "Refund to your card"]) expect(note, x).toContain(x);
+    expect(note).toMatch(/<span class="st-zqr"><svg role="img" aria-label="The credit note&#x27;s ZATCA QR code"/);
+    expect(cards[1]).toContain("Price adjusted");
+    expect(cards[1]).not.toContain("st-rets"); // an amount alone: no lines
+    // a company's: the credit note of a tax invoice, with the buyer's VAT number
+    const { T: SX } = await import("@/components/store/sx-B3.text");
+    const co = await page(order({ credit_notes: NOTES }), "en", { sx: { buyer: { name: "Fleet Co", vat: "300000000000003", cr: "", address: "" }, x: SX.en, bx: SX.ar } });
+    expect(co).toContain('<h2 id="st-CN-000011">Credit note</h2>');
+    expect(co.split('id="st-CN-000012"')[1]).toContain("300000000000003");
+    const ar = await page(order({ credit_notes: NOTES }), "ar");
+    expect(ar).toContain('<h2 id="st-CN-000012">إشعار دائن للفاتورة الضريبية المبسطة</h2>');
+    expect(ar.split('id="st-CN-000012"')[1]).toMatch(/هـ/); // its Hijri day too, as the invoice's
+    expect(await page(order(), "en")).not.toContain("credit note"); // a database that issues none: the page as before
+  });
+  it("draws a phase 2 QR larger, so its code can still be scanned", async () => {
+    expect(await page(order(), "en")).toMatch(/<span class="st-zqr"><svg [^>]*width="112"/);
+    expect(await page(order({ zatca: { qr: stamped() } }), "en")).toMatch(/<span class="st-zqr wide"><svg [^>]*width="208"/);
   });
   it("shows the gift cards it bought with their code, expiry and Print gift card (F57)", async () => {
     const html = await page(order(), "en");

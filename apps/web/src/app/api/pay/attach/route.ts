@@ -3,7 +3,9 @@ import { jsonBody } from "@/lib/capped-body";
 import { json } from "@/lib/pay/http";
 import { MOYASAR_ID } from "@/lib/pay/moyasar";
 import { payView, settleById } from "@/lib/pay/server";
+import { tabbyLetGo } from "@/lib/pay/tabby";
 import { withinLimit } from "@/lib/rate-limit";
+import { storeEnv } from "@/lib/store-api";
 
 // POST /api/pay/attach {pay, id}: the payment form's on_completed, right after Moyasar made the payment
 // and before 3-D Secure (Moyasar: "highly recommended to save the payment ID before redirecting"). This
@@ -20,5 +22,6 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "pay", undefined, pay.toLowerCase()))) return json({ ok: false }, 429);
   if (!(await payView(pay))) return json({ ok: false }, 404);
   const r = await settleById(id, "attach", pay);
+  await tabbyLetGo(pay, id, r, storeEnv()); // a Tabby approval this order no longer needs
   return json({ ok: r.ok, status: r.status });
 }

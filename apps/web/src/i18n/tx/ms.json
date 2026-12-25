@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "Maaf, Tabby tidak dapat meluluskan pembelian ini. Sila gunakan cara pembayaran lain untuk pesanan anda.",
   "Learn more": "Ketahui lebih lanjut",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Pembelian ini melebihi had perbelanjaan semasa anda dengan Tabby. Kurangkan isi troli atau gunakan cara pembayaran lain.",
-  "You aborted the payment. Please retry or choose another payment method.": "Anda telah membatalkan pembayaran. Sila cuba lagi atau pilih cara pembayaran lain."
+  "You aborted the payment. Please retry or choose another payment method.": "Anda telah membatalkan pembayaran. Sila cuba lagi atau pilih cara pembayaran lain.",
+  "Price adjusted": "Harga dilaraskan",
+  "The credit note's ZATCA QR code": "Kod QR ZATCA nota kredit",
+  "Credit note no.": "No. nota kredit",
+  "Original invoice": "Invois asal",
+  "Items returned": "Item dipulangkan",
+  "Credit note": "Nota kredit",
+  "Order cancelled": "Pesanan dibatalkan",
+  "Simplified credit note": "Nota kredit ringkas"
 }

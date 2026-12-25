@@ -1,7 +1,7 @@
 // The store build's words for after the order (2026-11-15, chain w5): an order's page (out for delivery today, the
-// simplified tax invoice, refunds, the gift cards it bought, returns, reviews, a workshop booking) and My Account's
-// order list. English and Arabic by hand; every other language translates the English (src/i18n/tx). Amounts come in
-// already written (sar). Words the store already has stay in Store.text.ts and are reused from there.
+// simplified tax invoice, refunds, credit notes, the gift cards it bought, returns, reviews, a workshop booking) and My
+// Account's order list. English and Arabic by hand; every other language translates the English (src/i18n/tx). Amounts
+// come in already written (sar). Words the store already has stay in Store.text.ts and are reused from there.
 export const T = {
   en: {
     // where an order is (F96) and what a gift card alone does (F57)
@@ -32,6 +32,15 @@ export const T = {
     refundsH: "Refunds",
     refundTo: { card: "Refund to your card", wallet: "Refund to your wallet", gift: "Refund to your gift card", other: "Refund" } as Record<string, string>,
     refundState: { pending: "On its way", done: "Refunded" } as Record<string, string>,
+
+    // a credit note for money given back on the invoice (ZATCA): simplified, or a company's
+    creditNoteSimple: "Simplified credit note",
+    creditNote: "Credit note",
+    creditNo: "Credit note no.",
+    creditFor: "Original invoice",
+    creditWhy: "Reason",
+    creditReason: { return: "Items returned", cancelled: "Order cancelled", other: "Price adjusted" } as Record<string, string>,
+    creditQr: "The credit note's ZATCA QR code",
 
     // the gift cards an order bought (F57)
     giftCardsH: "Your gift cards",
@@ -104,6 +113,14 @@ export const T = {
     refundsH: "المبالغ المستردة",
     refundTo: { card: "استرداد إلى بطاقتك", wallet: "استرداد إلى محفظتك", gift: "استرداد إلى بطاقة الهدية", other: "استرداد" } as Record<string, string>,
     refundState: { pending: "في الطريق", done: "تم الاسترداد" } as Record<string, string>,
+
+    creditNoteSimple: "إشعار دائن للفاتورة الضريبية المبسطة",
+    creditNote: "إشعار دائن للفاتورة الضريبية",
+    creditNo: "رقم الإشعار الدائن",
+    creditFor: "الفاتورة الأصلية",
+    creditWhy: "السبب",
+    creditReason: { return: "إرجاع منتجات", cancelled: "إلغاء الطلب", other: "تعديل السعر" } as Record<string, string>,
+    creditQr: "رمز الاستجابة السريعة للإشعار الدائن (هيئة الزكاة والضريبة والجمارك)",
 
     giftCardsH: "بطاقات الهدية",
     giftCard: "بطاقة هدية",

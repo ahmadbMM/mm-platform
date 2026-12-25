@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "抱歉，Tabby 无法批准此笔购买。请为您的订单选择其他付款方式。",
   "Learn more": "了解更多",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "此笔购买超出了您在 Tabby 的当前消费额度。请减少购物车中的商品，或使用其他付款方式。",
-  "You aborted the payment. Please retry or choose another payment method.": "您已取消付款。请重试，或选择其他付款方式。"
+  "You aborted the payment. Please retry or choose another payment method.": "您已取消付款。请重试，或选择其他付款方式。",
+  "Price adjusted": "价格已调整",
+  "The credit note's ZATCA QR code": "贷项通知单的 ZATCA 二维码",
+  "Credit note no.": "贷项通知单号",
+  "Original invoice": "原发票",
+  "Items returned": "商品已退回",
+  "Credit note": "贷项通知单",
+  "Order cancelled": "订单已取消",
+  "Simplified credit note": "简化贷项通知单"
 }

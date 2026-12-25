@@ -34,6 +34,10 @@ Never online: free rides, races (Victory Lap, Arena Heros: the organiser's money
    payment fetched again) and from the reconcile run every 5 minutes (site.js `scheduled`, on the site's own Worker
    behind the front), which asks Moyasar
    for every payment carrying an unpaid `pay_id`. Whichever comes first settles it; the others change nothing.
+   Tabby's payments settle the same three ways (`lib/pay/tabby.ts`): Tabby's id for the payment is kept as its checkout
+   opens (`pay_attach`, `payment_attempts`), so the reconcile run asks Tabby too, and captures an approved payment whose
+   return and webhook were both lost (always with the reference `cap-<our id>`, which Tabby takes once). When an order is
+   paid, by card or by Tabby, any other approval of it left at Tabby is closed there (`tabbyLetGo`).
 5. pg_cron `mm-pay-tick` (every minute) expires a payment 2 minutes after its hold and lets go of what it held
    (bookings cancelled with `cancel_reason 'unpaid'`, stock put back, lockers freed). Money that arrives later is
    applied when the place / stock / locker is still free, else refunded automatically.
@@ -42,6 +46,9 @@ Never online: free rides, races (Victory Lap, Arena Heros: the organiser's money
    refund "due" that staff decide in the staff page (Payments > Refunds). Card refunds always go through this
    site's server (`/api/pay/refund`), the only holder of the secret key; the database checks the staff member
    (admin, refund right, PIN, manager limit). Paid twice, wrong amount, or no longer held: refunded by the system.
+   The whole of a card payment made in the last two hours is voided at Moyasar, not refunded (the card is let go at once,
+   and Moyasar takes no fee); what Moyasar will not void is refunded as usual. A void Moyasar did not answer and did not do is sent as a refund by
+   the reconcile run minutes later. Either way the refund is recorded the same.
 
 The website's server reaches the database's money functions with its own key (`PAY_SERVER_KEY`); the database
 keeps only its SHA-256 (`pay_server_keys`). The public key alone opens none of them.
@@ -53,6 +60,26 @@ keeps only its SHA-256 (`pay_server_keys`). The public key alone opens none of t
 `store.orderMinutes` (30), `store.discountLicence` (shows "was" prices only when set), `store.delivery`
 (`pickup` free, `jeddah` 30 SAR 1-2 days, `ksa` 45 SAR 4-7 days, free over 500: placeholders for the owner).
 The hourly live-to-staging copy never touches `pay.*` and `store.*` (scripts/staging-sync.mjs).
+
+## Invoices, credit notes and ZATCA
+
+An order paid has a tax invoice on its page (`INV-000001`, simplified; a company's order a standard one) with ZATCA's
+phase 1 QR (`lib/zatca.ts`). Money given back on it is a credit note, drawn under the invoice with its own number, the
+invoice it corrects, the reason, the VAT inside it and its own QR. The database issues them; the page draws whatever the
+order's JSON carries, and nothing while it carries none:
+
+- `credit_notes`: `[{number: "CN-000001", at, amount, vat, dest: card|wallet|gift, reason: return|cancelled|other,
+  items: [{item_id, qty}] | null, zatca}]`
+- `zatca` (the order's, and each credit note's): `{uuid, hash, qr, status}` as the certified service answered. Its QR
+  takes the place of ours when it is a phase 2 one for the same VAT number and total.
+
+Phase 2 (integration with Fatoora) comes by waves. The 24th (VAT revenue above SAR 375,000) was due 30 June 2026; the 25th
+is for VAT revenue above SAR 187,500 in any of 2022 to 2025, due 1 February 2027. The site never builds the XML or signs it:
+a certified service or the accounting system already connected reports each invoice and credit note, and its answer is kept
+in `zatca`. To ask the accountant: which wave the company was told it is in, and which certified service it uses (with an
+API that takes the store's invoices). Until a service is connected nothing changes here. A company's standard invoice has
+to be cleared by ZATCA before the buyer gets it, so buying for a company (`store.company.on`) stays off once the company's
+wave has started until the service is connected.
 
 ## Setting up Moyasar on staging (once)
 
@@ -88,12 +115,14 @@ The hourly live-to-staging copy never touches `pay.*` and `store.*` (scripts/sta
 - Things to try: pay a ride (hold countdown, decline then success), let a hold run out (place released, then pay
   late), cancel before the ride day to wallet and to card, cancel on the ride day (no refund), store order guest +
   signed in + wallet part, KSA delivery without a short address (refused), workshop Pay, locker by card, top-up
-  (switch on first), staff refund from the staff page.
+  (switch on first), staff refund from the staff page (a whole one within two hours of paying shows as Voided in Moyasar's
+  dashboard, a part of one or a later one as Refunded).
 
 ## Before live (owner and accountant)
 
 - Owner: online prepayment on live (answered "no" 2026-10-24), delivery prices and areas, store opening.
-- Accountant / lawyer: ZATCA phase 1 invoice wording for online receipts, VAT on wallet top-ups (stored value; SAMA
+- Accountant / lawyer: ZATCA phase 1 invoice wording for online receipts and credit notes, the phase 2 wave and the
+  certified service (above), VAT on wallet top-ups (stored value; SAMA
   permission), the Terms' refund clause (switch the Terms page on), whether rides are exempt from the 7-day rescission
   (rental / event services), a Ministry of Commerce discount licence before any "was" price.
 - Moyasar activation: they review products, images, prices, policies (terms, refunds, delivery, complaints handling

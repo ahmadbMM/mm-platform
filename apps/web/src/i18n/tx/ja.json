@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "申し訳ございませんが、Tabbyではこのご購入を承認できません。ご注文には別のお支払い方法をご利用ください。",
   "Learn more": "詳しく見る",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "このご購入は、Tabbyでの現在のご利用限度額を超えています。カートの商品を減らすか、別のお支払い方法をご利用ください。",
-  "You aborted the payment. Please retry or choose another payment method.": "お支払いがキャンセルされました。もう一度お試しいただくか、別のお支払い方法をお選びください。"
+  "You aborted the payment. Please retry or choose another payment method.": "お支払いがキャンセルされました。もう一度お試しいただくか、別のお支払い方法をお選びください。",
+  "Price adjusted": "価格の調整",
+  "The credit note's ZATCA QR code": "クレジットノートのZATCA QRコード",
+  "Credit note no.": "クレジットノート番号",
+  "Original invoice": "元のインボイス",
+  "Items returned": "商品の返品",
+  "Credit note": "クレジットノート",
+  "Order cancelled": "注文のキャンセル",
+  "Simplified credit note": "簡易クレジットノート"
 }

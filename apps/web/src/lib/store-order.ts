@@ -34,6 +34,12 @@ export type OrderReturn = {
 export type IssuedGiftCard = { code: string; amount: number; balance: number; status: "active" | "void"; expires_at: string | null; masked: boolean };
 /** dest: "card", "wallet" or "gift" (back onto the gift card that paid). */
 export type OrderRefund = { amount: number; dest: string; status: string; at: string };
+export type CreditReason = "return" | "cancelled" | "other";
+/** A credit note: the document of money given back on an invoiced order (rentals store_credit_notes; ZATCA: a refund after
+ *  an invoice is one, with a number of its own, the invoice it corrects, a reason and its own QR). number: "CN-000001";
+ *  at: when it was issued; vat: the VAT inside the amount; dest: where the money went, as a refund's; items: the lines a
+ *  return took back, empty when it is an amount alone; zatca_qr: as the order's. */
+export type CreditNote = { number: string; at: string; amount: number; vat: number; dest: string; reason: CreditReason; items: { item_id: number; qty: number }[]; zatca_qr: string | null };
 /** The seller as the order kept it when its invoice was issued (rentals _store_invoice, bug hunt 2026-11-18 stg11-4): the
  *  legal name in English and Arabic, the VAT number and the CR; each null when the database does not give it (an order
  *  issued before it kept them, or not issued yet). */
@@ -61,6 +67,11 @@ export type Order = {
   returns: OrderReturn[]; gift_cards: IssuedGiftCard[];
   /** The seller its invoice was issued under, or null (lib/store-after.ts invoiceSeller falls back to today's settings). */
   seller: OrderSeller | null;
+  /** The credit notes issued on its invoice, oldest first; none from a database that does not issue them yet. */
+  credit_notes: CreditNote[];
+  /** ZATCA phase 2 (integration): the QR the company's certified e-invoicing service answered for this invoice (the JSON's
+   *  `zatca.qr`), drawn in place of our own phase 1 one; null while no service is connected. */
+  zatca_qr: string | null;
 };
 
 const STATUSES: readonly string[] = ["pending", "paid", "preparing", "ready", "shipped", "out", "delivered", "cancelled", "refunded"];
@@ -83,7 +94,7 @@ export function orderOf(data: unknown, key: string | null = null): Order | null 
     subtotal: n(o.subtotal), delivery_fee: n(o.delivery_fee), total: n(o.total), wallet_paid: n(o.wallet_paid), vat: n(o.vat),
     courier: s(o.courier), tracking_no: s(o.tracking_no), expires_at: s(o.expires_at), paid_at: s(o.paid_at), created_at: String(o.created_at ?? ""),
     receipt_no: o.receipt_no == null ? (p?.receipt_no == null ? null : n(p.receipt_no)) : n(o.receipt_no),
-    invoice_no: invoiceNoOf(o.invoice) ?? invoiceNoOf(o.invoice_no),
+    invoice_no: docNoOf("INV", o.invoice) ?? docNoOf("INV", o.invoice_no),
     cancel_reason: s(o.cancel_reason), payment_id: s(o.payment_id),
     payment: p ? { id: String(p.id ?? ""), status: String(p.status ?? ""), method: s(p.method), brand: s(p.brand), last4: s(p.last4),
       receipt_no: p.receipt_no == null ? null : n(p.receipt_no), expires_at: String(p.expires_at ?? ""), paid_at: s(p.paid_at), amount: n(p.amount) } : null,
@@ -104,6 +115,8 @@ export function orderOf(data: unknown, key: string | null = null): Order | null 
       code: String(g.code), amount: n(g.amount), balance: n(g.balance), status: g.status === "void" ? "void" : "active", expires_at: s(g.expires_at),
       masked: g.masked === true || String(g.code).includes("•") })),
     seller: sellerOf(o),
+    credit_notes: arr(o.credit_notes).map(creditNoteOf).filter((c): c is CreditNote => !!c).sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true })),
+    zatca_qr: zatcaQrOf(o.zatca),
   };
 }
 
@@ -121,11 +134,33 @@ function sellerOf(o: Record<string, unknown>): OrderSeller | null {
   return seller.name_en || seller.name_ar || seller.vat || seller.cr ? seller : null;
 }
 
-/** The invoice number as the database writes it ("INV-000042", its `invoice`), or its number (`invoice_no`) written that way. */
-function invoiceNoOf(v: unknown): string | null {
-  if (typeof v === "number" && Number.isInteger(v) && v > 0) return `INV-${String(v).padStart(6, "0")}`;
-  return typeof v === "string" && /^INV-\d{6,}$/.test(v.trim()) ? v.trim() : null;
+/** A document's number as the database writes it (an invoice's "INV-000042", its `invoice`; a credit note's "CN-000001"), or
+ *  its number alone (`invoice_no`, `no`) written that way. */
+function docNoOf(series: "INV" | "CN", v: unknown): string | null {
+  if (typeof v === "number" && Number.isInteger(v) && v > 0) return `${series}-${String(v).padStart(6, "0")}`;
+  const t = typeof v === "string" ? v.trim() : "";
+  return t.startsWith(`${series}-`) && /^\d{6,}$/.test(t.slice(series.length + 1)) ? t : null;
 }
+
+/** A credit note the page can draw whole, or null: without its number, its day, its amount and its VAT it is no document. */
+function creditNoteOf(r: Record<string, unknown>): CreditNote | null {
+  const number = docNoOf("CN", r.number) ?? docNoOf("CN", r.no), at = s(r.at);
+  const amount = n(r.amount), vat = r.vat == null ? NaN : Number(r.vat);
+  if (!number || !at || !Number.isFinite(Date.parse(at)) || amount <= 0 || !(vat >= 0 && vat <= amount)) return null;
+  return {
+    number, at, amount, vat, dest: String(r.dest ?? ""), reason: r.reason === "return" || r.reason === "cancelled" ? r.reason : "other",
+    items: linesOf(r.items), zatca_qr: zatcaQrOf(r.zatca),
+  };
+}
+
+/** The QR inside a document's `zatca` ({uuid, hash, qr, status}, as the certified service answered); base64, and under 700
+ *  characters as ZATCA builds it. */
+function zatcaQrOf(v: unknown): string | null {
+  const q = v && typeof v === "object" ? (v as Record<string, unknown>).qr : null;
+  return typeof q === "string" && q.length <= 1000 && /^[A-Za-z0-9+/]+={0,2}$/.test(q) ? q : null;
+}
+
+const linesOf = (v: unknown) => arr(v).map((x) => ({ item_id: n(x.item_id), qty: n(x.qty) })).filter((x) => x.item_id > 0 && x.qty > 0);
 
 function slotOf(v: unknown): { day: string; time: string; from?: string | null; to?: string | null } | null {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : null;
@@ -142,7 +177,7 @@ function returnOf(r: Record<string, unknown>): OrderReturn | null {
   const reason = (RETURN_REASONS as readonly string[]).includes(String(r.reason)) ? (r.reason as ReturnReason) : "other";
   return {
     id: String(r.id), kind: r.kind === "exchange" ? "exchange" : "return", status,
-    items: arr(r.items).map((x) => ({ item_id: n(x.item_id), qty: n(x.qty) })).filter((x) => x.item_id > 0 && x.qty > 0),
+    items: linesOf(r.items),
     reason, note: s(r.note), amount: r.amount == null ? null : n(r.amount), created_at: String(r.created_at ?? ""), decided_at: s(r.decided_at),
   };
 }

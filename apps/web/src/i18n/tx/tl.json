@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "Paumanhin, hindi maaprubahan ng Tabby ang pagbiling ito. Gumamit ng ibang paraan ng pagbabayad para sa iyong order.",
   "Learn more": "Alamin pa",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Lampas ang pagbiling ito sa kasalukuyan mong limitasyon sa paggastos sa Tabby. Bawasan ang laman ng cart o gumamit ng ibang paraan ng pagbabayad.",
-  "You aborted the payment. Please retry or choose another payment method.": "Kinansela mo ang pagbabayad. Subukan ulit o pumili ng ibang paraan ng pagbabayad."
+  "You aborted the payment. Please retry or choose another payment method.": "Kinansela mo ang pagbabayad. Subukan ulit o pumili ng ibang paraan ng pagbabayad.",
+  "Price adjusted": "Inayos ang presyo",
+  "The credit note's ZATCA QR code": "Ang ZATCA QR code ng credit note",
+  "Credit note no.": "Credit note blg.",
+  "Original invoice": "Orihinal na invoice",
+  "Items returned": "Ibinalik ang mga item",
+  "Credit note": "Credit note",
+  "Order cancelled": "Kinansela ang order",
+  "Simplified credit note": "Pinasimpleng credit note"
 }

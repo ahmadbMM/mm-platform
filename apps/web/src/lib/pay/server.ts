@@ -2,7 +2,7 @@ import { type RpcName, pickedCall } from "@/lib/rpc-types";
 import { forVisitor, rpcServer } from "@/lib/account";
 import { UUID } from "./checking";
 import { payEnv, type PayEnv } from "./config";
-import { fetchPayment, paymentsFor, refundPayment, sourceInfo, toHalalas, type MoyasarPayment } from "./moyasar";
+import { fetchPayment, givenBack, paymentsFor, refundPayment, sourceInfo, toHalalas, voidable, voidPayment, type MoyasarPayment } from "./moyasar";
 
 // The database's half of a payment, from this server: every pay_* function takes the server key
 // (PAY_SERVER_KEY; the database keeps its sha256), so the public key alone opens none of them.
@@ -27,6 +27,8 @@ export type PayView = {
   rides?: { id: string; name: string; type: string; date: string; title: string | null; kind: string | null; status: string; paid: boolean }[];
   lockers?: { code: string; day: string; period: string; status: string }[];
   job?: string;
+  /** Every payment at Moyasar or Tabby opened for this one, oldest first (payment_attempts), for the reconcile run. */
+  provider_ids?: string[];
 };
 
 /** One order a buyer paid before: when, its total, its status here, and how it was paid (payments.method; null when the
@@ -43,6 +45,9 @@ export type Refund = { id: string; provider_id: string | null; amount: number };
  *  the refund done, false when it is left pending or failed there, null when that provider does not hold the payment
  *  either (judged here as before). */
 export type RefundElsewhere = (rf: Refund) => Promise<boolean | null>;
+/** The other provider's half of the reconcile run for one payment still open or let go, given the ids Moyasar listed for it
+ *  (Tabby: lib/pay/tabby.ts tabbyReconcile): true when it settled one as paid. */
+export type SettleElsewhere = (payId: string, moyasar: ReadonlySet<string>) => Promise<boolean>;
 /** A refund the reconcile run lists: 'already' is what the database counted as refunded on that Moyasar payment. */
 export type PendingRefund = Refund & { already?: number; created_at?: string };
 type RpcAnswer<T> = Awaited<ReturnType<typeof rpcServer<T>>>;
@@ -80,8 +85,13 @@ export async function payView(id: string, env?: PayEnv): Promise<PayView | null>
 
 /** Sends a refund the database wrote 'pending' to Moyasar and records the answer. Moyasar documents no
  *  idempotency key for refunds, so the payment's refunded total is read first: an answer lost on the way (a
- *  timeout) is judged by whether that total grew by this refund, never by sending it again. */
-export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?: RefundElsewhere): Promise<boolean> {
+ *  timeout) is judged by whether that total grew by this refund, never by sending it again.
+ *  The whole of a payment made in the last two hours (paid twice, the wrong amount, a place no longer held, a cancel right
+ *  after paying) is voided, not refunded: the card is let go at once, where a refund takes its bank days, and Moyasar takes
+ *  no fee. What Moyasar will not void is refunded as before.
+ *  `afterVoid`: the reconcile run's, minutes after a void that did not happen (confirmRefunds): the refund alone, only
+ *  while nothing of the payment went back, and a payment that cannot be read is left for the next run. */
+export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?: RefundElsewhere, afterVoid = false): Promise<boolean> {
   if (!rf.provider_id || !env.MOYASAR_SECRET_KEY) return false;
   const sk = env.MOYASAR_SECRET_KEY, want = toHalalas(rf.amount);
   // Done only once the database recorded it so: an answer it could not record (a timeout, an error) leaves the refund
@@ -96,15 +106,31 @@ export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?:
     const there = await elsewhere(rf);
     if (there !== null) return there;
   }
+  if (!before.ok && afterVoid) return false;
   if (!before.ok) { await fail(`gateway ${before.status} ${before.message}`); return false; }
-  const r0 = before.data.refunded ?? 0;
+  const p = before.data;
+  if (p.status === "voided") return done(p.amount); // all of it went back already: a void whose record was lost, or one made on Moyasar's dashboard
+  if (afterVoid && (p.status !== "paid" || givenBack(p) > 0)) return false; // something went back meanwhile: judged on the next run
+  if (!afterVoid && want === p.amount && voidable(p)) {
+    const v = await voidPayment(sk, rf.provider_id);
+    let gone = v.ok && v.data.status === "voided";
+    if (!gone && (v.ok || v.status === 0 || v.status >= 500)) { // not a plain refusal: the payment is read again
+      const now = await fetchPayment(sk, rf.provider_id);
+      gone = now.ok && now.data.status === "voided";
+      // no answer, or none that says: it may still be let go after that reading, so no refund is sent beside it. Left
+      // pending, as a refund without an answer is below; the reconcile run reads which it was (confirmRefunds)
+      if (!gone && (v.ok || v.status === 0 || !now.ok)) return false;
+    }
+    if (gone) return done(p.amount);
+  }
+  const r0 = p.refunded ?? 0;
   const r = await refundPayment(sk, rf.provider_id, want);
   if (r.ok) return done(r.data.refunded ?? r0 + want);
   const after = await fetchPayment(sk, rf.provider_id);
   // Moyasar's total grew by this much although the request failed: this refund, or another refund of the same payment
   // sent at the same moment (the total is one number for all of them; a failed refund was recorded done on the other
   // one's money). Left pending: the reconcile run tells them apart by the amounts the database counts (confirmRefunds).
-  if (after.ok && (after.data.refunded ?? 0) >= r0 + want) return false;
+  if (after.ok && givenBack(after.data) >= r0 + want) return false;
   // No answer (a timeout: the request may still land after that reading), or Moyasar's own error with its total not
   // read again: the refund may have gone through. It stays pending for the reconcile run to judge by Moyasar's total
   // minutes later (confirmRefunds). Failed is what staff retry, and a retry of a refund that went through pays twice.
@@ -114,7 +140,7 @@ export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?:
 }
 
 /** Refunds left 'pending' minutes ago on one Moyasar payment (the server stopped between Moyasar and the database,
- *  or Moyasar never answered): never sent again. Moyasar's refunded total is one number for all of them. What it holds
+ *  or Moyasar never answered): never sent again, but for the whole of a payment (below). Moyasar's refunded total is one number for all of them. What it holds
  *  beyond the card refunds the database counts done (the oldest one's 'already', pay_reconcile_list, rentals
  *  20261110235200) is the money these pending ones may account for, and only refunds whose amounts add up to exactly
  *  that went through (bug hunt 2026-11-11: oldest first, an older refund that never left was confirmed by a newer
@@ -123,14 +149,21 @@ export async function sendRefund(rf: Refund, env: PayEnv = payEnv(), elsewhere?:
  *  sent, or one made on Moyasar's dashboard) or two different ones do, nothing is judged for an hour, then all are
  *  marked failed for staff to check Moyasar's dashboard. The database is told the total counted so far, not Moyasar's
  *  whole total; it keeps whichever is more of that and the refunds done (pay_refund_done). Answers how many were
- *  confirmed and recorded. */
+ *  confirmed and recorded.
+ *  The whole of a payment that Moyasar still reads as paid with nothing given back is the one sent again, as a refund: its
+ *  void had no answer and did not happen (sendRefund), and Moyasar's guide says to refund what cannot be voided. It cannot
+ *  pay twice: Moyasar gives back no more than was paid, so of a void or a refund still on its way and this one only one
+ *  goes through, and the other is refused. It is marked failed for staff only when Moyasar refuses it. */
 export async function confirmRefunds(list: PendingRefund[], env: PayEnv = payEnv(), elsewhere?: RefundElsewhere): Promise<number> {
   const id = list[0]?.provider_id;
   if (!id || !env.MOYASAR_SECRET_KEY || list.some((rf) => rf.provider_id !== id)) return 0;
   const f = await fetchPayment(env.MOYASAR_SECRET_KEY, id);
   if (!f.ok && f.status === 404 && elsewhere) return confirmElsewhere(list, env, elsewhere);
   if (!f.ok) return 0; // asked again on the next run
-  const total = f.data.refunded ?? 0;
+  const total = givenBack(f.data); // a voided payment gave all of it back
+  if (list.length === 1 && f.data.status === "paid" && !total && !Number(list[0].already) && toHalalas(list[0].amount) === f.data.amount) {
+    return (await sendRefund(list[0], env, undefined, true)) ? 1 : 0;
+  }
   // the smallest 'already' is the oldest refund's: the done ones alone (a database before 20261110235200 gave every
   // refund the same, the payment's refunded total, which this reads the same way)
   let counted = toHalalas(Math.max(0, Math.min(...list.map((rf) => Number(rf.already) || 0))));
@@ -214,11 +247,11 @@ export async function settleById(moyasarId: string, source: "return" | "webhook"
   return { ...(await settle(payId, f.data, source, env)), payId };
 }
 
-/** The reconcile run: every unpaid payment Moyasar may hold money for, asked by its metadata, and card
- *  refunds that never reached Moyasar. Webhooks and the return page settle nearly everything; this
- *  catches a rider who closed the tab after 3-D Secure while a webhook was lost. A refund left pending is
- *  confirmed against Moyasar, never sent twice. */
-export async function reconcile(env: PayEnv = payEnv(), elsewhere?: RefundElsewhere): Promise<{ checked: number; settled: number; refunds: number }> {
+/** The reconcile run: every unpaid payment Moyasar may hold money for, asked by its metadata, then the other provider
+ *  about its own (`settleElsewhere`: Tabby), and card refunds that never reached Moyasar. Webhooks and the return page
+ *  settle nearly everything; this catches a rider who closed the tab after 3-D Secure, or after Tabby approved them,
+ *  while a webhook was lost. A refund left pending is confirmed against Moyasar, never paid twice (confirmRefunds). */
+export async function reconcile(env: PayEnv = payEnv(), elsewhere?: RefundElsewhere, settleElsewhere?: SettleElsewhere): Promise<{ checked: number; settled: number; refunds: number }> {
   const out = { checked: 0, settled: 0, refunds: 0 };
   if (!env.MOYASAR_SECRET_KEY) return out;
   const list = await payRpc<{ payments: string[]; refunds: PendingRefund[] }>("pay_reconcile_list", {}, env);
@@ -226,10 +259,12 @@ export async function reconcile(env: PayEnv = payEnv(), elsewhere?: RefundElsewh
   for (const id of list.data.payments ?? []) {
     out.checked++;
     const r = await paymentsFor(env.MOYASAR_SECRET_KEY, id);
-    if (!r.ok) continue;
-    for (const p of r.data) {
+    const here = r.ok ? r.data : [];
+    for (const p of here) {
       if (["paid", "captured"].includes(p.status) && (await settle(id, p, "reconcile", env)).status === "paid") out.settled++;
     }
+    // after Moyasar's, so one a card just paid is read as paid there; asked too when Moyasar did not answer
+    if (settleElsewhere && (await settleElsewhere(id, new Set(here.map((p) => p.id))))) out.settled++;
   }
   if ((list.data.payments ?? []).length) await payRpc("pay_checked", { p_pays: list.data.payments }, env);
   // the pending refunds by Moyasar payment: its one refunded total judges them together (confirmRefunds)

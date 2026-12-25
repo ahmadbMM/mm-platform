@@ -3,6 +3,8 @@ import { jsonBody } from "@/lib/capped-body";
 import { payEnv, payMode } from "@/lib/pay/config";
 import { MOYASAR_ID, safeEqual, verifyWebhook } from "@/lib/pay/moyasar";
 import { settleById } from "@/lib/pay/server";
+import { tabbyLetGo } from "@/lib/pay/tabby";
+import { storeEnv } from "@/lib/store-api";
 
 // POST /api/pay/webhook: Moyasar's webhook (dashboard: Settings > Webhooks, this address, the Secret Token
 // = MOYASAR_WEBHOOK_SECRET, events payment_paid, payment_failed, payment_refunded, payment_voided). Moyasar
@@ -37,7 +39,9 @@ export async function POST(req: Request) {
   }
   const id = typeof e.data?.id === "string" ? e.data.id : "";
   if (typeof e.type === "string" && e.type.startsWith("payment_") && MOYASAR_ID.test(id)) {
-    const work = settleById(id, "webhook", null, env).then(() => undefined, () => undefined);
+    const work = settleById(id, "webhook", null, env)
+      .then((r) => tabbyLetGo(r.payId ?? "", id, r, storeEnv())) // a Tabby approval the order no longer needs
+      .catch(() => undefined);
     try { getCloudflareContext().ctx.waitUntil(work); } catch { await work; }
   }
   return new Response("ok");

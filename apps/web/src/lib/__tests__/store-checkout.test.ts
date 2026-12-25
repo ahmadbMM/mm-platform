@@ -284,9 +284,12 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
   it("open Tabby's checkout for an order still to pay, with the buyer and the part the card would pay (F84)", async () => {
     const api = await import("../store-api");
     // Saudi merchants' own host, and the secret key: a call this server makes (Tabby's Base URLs and its testing checklist)
-    const calls = db({ pay_view: view }, (url) => (url === "https://api.tabby.sa/api/v2/checkout"
-      ? new Response(JSON.stringify({ id: "s1", status: "created", configuration: { available_products: { installments: [{ web_url: "https://checkout.tabby.sa/x" }] } } }), { status: 200 }) : null));
+    const session = { id: "s1", status: "created", payment: { id: TID, status: "CREATED" }, configuration: { available_products: { installments: [{ web_url: "https://checkout.tabby.sa/x" }] } } };
+    const calls = db({ pay_view: view, pay_attach: { ok: true, status: "initiated" } }, (url) => (url === "https://api.tabby.sa/api/v2/checkout"
+      ? new Response(JSON.stringify(session), { status: 200 }) : null));
     expect(await api.tabbySession(PAY, true, TB, { origin: "https://staging.micromobility.sa", lang: "ar", showroom: "Thu Al-Nurayn St" })).toEqual({ ok: true, data: { url: "https://checkout.tabby.sa/x" } });
+    // Tabby's id for the payment is kept against ours before the shopper leaves, for the reconcile run
+    expect(calls.find((c) => c.url.endsWith("/pay_attach"))?.body).toEqual({ p_key: "k".repeat(40), p_pay: PAY, p_provider_id: TID, p_status: "created", p_amount_halalas: 40000, p_method: "tabby" });
     const s = calls.find((c) => c.url.endsWith("/checkout"))!;
     expect(s.headers.authorization).toBe("Bearer sk_test_x");
     const pay = s.body.payment as Record<string, Record<string, unknown>>;
@@ -300,6 +303,12 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
     expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "tabby_rejected", status: 409, reason: "order_amount_too_high" });
     db({ pay_view: view }, (url) => (url.endsWith("/checkout") ? rejected("something_new") : null));
     expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "tabby_rejected", status: 409, reason: "not_available" });
+    // an id that cannot be kept (or that Tabby did not give) never keeps the shopper from paying
+    const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    db({ pay_view: view, pay_attach: new Response(JSON.stringify({ message: "boom" }), { status: 500 }) }, (url) => (url.endsWith("/checkout") ? new Response(JSON.stringify(session), { status: 200 }) : null));
+    expect((await api.tabbySession(PAY, true, TB)).ok).toBe(true);
+    expect(said).toHaveBeenCalledWith("tabby checkout: the payment id for MM-1042 was not kept");
+    said.mockRestore();
     db({ pay_view: { ...view, status: "paid" } });
     expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "not_open", status: 409 });
     expect(await api.tabbySession(PAY, true, { TABBY_SECRET_KEY: "s" })).toEqual({ ok: false, error: "tabby_off", status: 503 });
@@ -501,6 +510,115 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
       (url.endsWith(`/payments/${TID}`) ? new Response(JSON.stringify({ id: TID, status: "AUTHORIZED", amount: "400.00", currency: "SAR", order: { reference_id: PAY } }), { status: 200 }) : null));
     expect((await tabbySettle(PAY, TID, "webhook", null, TB)).error).toBe("gateway");
     expect(calls.some((c) => c.url.endsWith("/close") || c.url.endsWith("/captures") || c.url.endsWith("/pay_settle"))).toBe(false);
+  });
+
+  it("asks Tabby itself about an open payment whose return and webhook were both lost, and gives the shopper the order", async () => {
+    const { tabbyReconcile } = await import("../pay/tabby");
+    const MOY = "22222222-2222-4333-8444-555555555555", TID2 = "33333333-2222-4333-8444-555555555555";
+    const at = (id: string, status: string, x: Record<string, unknown> = {}) => new Response(JSON.stringify({ id, status, amount: "400.00", currency: "SAR", order: { reference_id: PAY }, ...x }), { status: 200 });
+    const tabby = (states: Record<string, string>) => (url: string) => {
+      const m = /\/api\/v2\/payments\/([0-9a-f-]+)(\/\w+)?$/.exec(url);
+      if (!m) return null;
+      if (m[2] === "/captures") return at(m[1], "CLOSED", { captures: [{ amount: "400.00" }] });
+      if (m[2] === "/close") return at(m[1], "CLOSED");
+      return states[m[1]] ? at(m[1], states[m[1]]) : new Response("{}", { status: 404 });
+    };
+    const did = (calls: { url: string }[]) => calls.map((c) => c.url.replace(/^.*\/(rpc|v2)\//, ""));
+    // approved: captured once (the same reference as the return and the webhook) and settled; Moyasar's own id is not asked about
+    let calls = db({ pay_view: { ...view, provider_ids: [MOY, TID] }, pay_settle: { ok: true, status: "paid", refund: null } }, tabby({ [TID]: "AUTHORIZED" }));
+    expect(await tabbyReconcile(PAY, new Set([MOY]), TB)).toBe(true);
+    expect(did(calls)).toEqual(["pay_view", `payments/${TID}`, `payments/${TID}/captures`, "pay_settle"]);
+    expect(calls[2].body).toEqual({ amount: "400.00", reference_id: `cap-${PAY}` });
+    expect(calls[3].body).toMatchObject({ p_pay: PAY, p_provider_id: TID, p_status: "captured", p_amount_halalas: 40000, p_info: { provider: "tabby" }, p_source: "reconcile" });
+    // let go while the shopper was approving: the database still decides (it takes the order back, or answers a refund)
+    calls = db({ pay_view: { ...view, status: "expired", provider_ids: [TID] }, pay_settle: { ok: true, status: "paid", refund: null } }, tabby({ [TID]: "AUTHORIZED" }));
+    expect(await tabbyReconcile(PAY, new Set(), TB)).toBe(true);
+    // two sessions approved: one pays, the other is let go at Tabby and never captured
+    calls = db({ pay_view: { ...view, provider_ids: [TID, TID2] }, pay_settle: { ok: true, status: "paid", refund: null } }, tabby({ [TID]: "AUTHORIZED", [TID2]: "AUTHORIZED" }));
+    expect(await tabbyReconcile(PAY, new Set(), TB)).toBe(true);
+    expect(did(calls).filter((x) => /captures|close/.test(x))).toEqual([`payments/${TID}/captures`, `payments/${TID2}/close`]);
+    // still on Tabby's page, or ended there without money: nothing is written, run after run
+    for (const st of ["CREATED", "EXPIRED", "REJECTED", "CLOSED"]) {
+      calls = db({ pay_view: { ...view, provider_ids: [TID] } }, tabby({ [TID]: st }));
+      expect(await tabbyReconcile(PAY, new Set(), TB), st).toBe(false);
+      expect(did(calls), st).toEqual(["pay_view", `payments/${TID}`]);
+    }
+    // an id Tabby does not know (Moyasar's, when Moyasar could not be read), another kind of payment, Tabby off
+    calls = db({ pay_view: { ...view, provider_ids: [MOY] } }, tabby({}));
+    expect(await tabbyReconcile(PAY, new Set(), TB)).toBe(false);
+    calls = db({ pay_view: { ...view, kind: "booking", provider_ids: [TID] } }, tabby({ [TID]: "AUTHORIZED" }));
+    expect(await tabbyReconcile(PAY, new Set(), TB)).toBe(false);
+    expect(did(calls)).toEqual(["pay_view"]);
+    calls = db({});
+    expect(await tabbyReconcile(PAY, new Set(), {})).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("lets go at Tabby of an approval never heard of once the order is paid another way, and never captures one", async () => {
+    vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x"); vi.stubEnv("MOYASAR_WEBHOOK_SECRET", "hook");
+    vi.stubEnv("TABBY_SECRET_KEY", "sk_test_x"); vi.stubEnv("TABBY_WEBHOOK_SECRET", TB.TABBY_WEBHOOK_SECRET);
+    const CARD = U(66), LOST = U(67), O = "https://staging.micromobility.sa";
+    const tabbyPay = (id: string, status: string, captures: { amount: string }[] = []) => new Response(JSON.stringify({ id, status, amount: "400.00", currency: "SAR", order: { reference_id: PAY }, captures }), { status: 200 });
+    /** Our payment reads as `now` once it was settled; the lost approval is still AUTHORIZED at Tabby. */
+    const world = (now: string, kind = "order") => {
+      let settled = false;
+      const v = () => ({ ...view, kind, status: settled ? now : "initiated", provider_ids: [LOST, CARD, TID] });
+      const calls = db({}, (url, init) => {
+        const at = url.replace(/^https:\/\/[^/]+/, "");
+        if (url.startsWith("https://api.moyasar.com")) return new Response(JSON.stringify({ id: CARD, status: "paid", amount: 40000, currency: "SAR", metadata: { pay_id: PAY } }), { status: 200 });
+        if (at.endsWith("/rpc/pay_view")) return new Response(JSON.stringify(v()), { status: 200 });
+        if (at.endsWith("/rpc/pay_settle")) { if (/"p_status":"(paid|captured)"/.test(String(init?.body))) settled = true; return new Response(JSON.stringify({ ok: true, status: now, refund: null }), { status: 200 }); }
+        if (at.endsWith(`/payments/${TID}/captures`)) return tabbyPay(TID, "CLOSED", [{ amount: "400.00" }]);
+        if (at.endsWith(`/payments/${LOST}/close`)) return tabbyPay(LOST, "CLOSED");
+        if (at.endsWith(`/payments/${TID}`)) return tabbyPay(TID, "AUTHORIZED");
+        if (at.endsWith(`/payments/${LOST}`)) return tabbyPay(LOST, "AUTHORIZED");
+        return null;
+      });
+      return { at: () => calls.map((c) => c.url).filter((u) => /tabby\./.test(u) && /\/(captures|close)$/.test(u)).map((u) => u.replace(/^.*\/payments\//, "")), asked: () => calls.filter((c) => /tabby\./.test(c.url)) };
+    };
+    const ways: [string, () => Promise<Response>, string[]][] = [
+      ["the card's return", async () => (await import("@/app/api/pay/return/route")).GET(new Request(`${O}/api/pay/return?pay=${PAY}&id=${CARD}`)), []],
+      ["the form's attach", async () => (await import("@/app/api/pay/attach/route")).POST(new Request(`${O}/api/pay/attach`, { method: "POST", headers: { origin: O }, body: JSON.stringify({ pay: PAY, id: CARD }) })), []],
+      ["Moyasar's webhook", async () => (await import("@/app/api/pay/webhook/route")).POST(new Request(`${O}/api/pay/webhook`, { method: "POST", body: JSON.stringify({ type: "payment_paid", secret_token: "hook", data: { id: CARD } }) })), []],
+      ["Tabby's return", async () => (await import("@/app/api/pay/tabby/return/route")).GET(new Request(`${O}/api/pay/tabby/return?pay=${PAY}&payment_id=${TID}`)), [`${TID}/captures`]],
+      ["Tabby's webhook", async () => (await import("@/app/api/pay/tabby/webhook/route")).POST(new Request(`${O}/api/pay/tabby/webhook`, { method: "POST", headers: { "x-webhook-secret": TB.TABBY_WEBHOOK_SECRET }, body: JSON.stringify({ id: TID, status: "authorized", order: { reference_id: PAY } }) })), [`${TID}/captures`]],
+    ];
+    for (const [who, go, own] of ways) {
+      const w = world("paid");
+      await go();
+      const own2 = w.at().filter((x) => !x.startsWith(LOST) && x !== `${TID}/close`);
+      expect(own2, who).toEqual(own);
+      expect(w.at(), who).toContain(`${LOST}/close`);
+      expect(w.at(), who).not.toContain(`${LOST}/captures`);
+      // the one that paid is never let go by its own settle
+      if (own.length) expect(w.at(), who).not.toContain(`${TID}/close`);
+    }
+    // not paid by it (still open, or let go): nothing is asked, so nothing can be captured or closed
+    const { tabbyLetGo } = await import("../pay/tabby");
+    for (const s of [null, { ok: false, status: "paid", error: "amount" }, { ok: true, status: "initiated" }]) {
+      const w = world("initiated");
+      await tabbyLetGo(PAY, CARD, s, TB);
+      expect(w.asked()).toEqual([]);
+    }
+    const stale = world("initiated"); // our payment does not read as paid: left alone
+    await tabbyLetGo(PAY, CARD, { ok: true, status: "paid" }, TB);
+    expect(stale.asked()).toEqual([]);
+  });
+
+  it("the 5-minute reconcile run settles a shopper Tabby approved, also when Moyasar does not answer", async () => {
+    const { POST } = await import("@/app/api/pay/reconcile/route");
+    vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x"); vi.stubEnv("TABBY_SECRET_KEY", "sk_test_x");
+    const at = (status: string, captures: { amount: string }[] = []) => new Response(JSON.stringify({ id: TID, status, amount: "400.00", currency: "SAR", order: { reference_id: PAY }, captures }), { status: 200 });
+    for (const moyasar of [new Response(JSON.stringify({ payments: [{ id: U(66), status: "failed", amount: 40000, currency: "SAR" }] }), { status: 200 }), new Response("{}", { status: 503 })]) {
+      const calls = db({ pay_reconcile_list: { payments: [PAY], refunds: [] }, pay_view: { ...view, provider_ids: [U(66), TID] }, pay_settle: { ok: true, status: "paid", refund: null } }, (url) =>
+        url.startsWith("https://api.moyasar.com") ? moyasar : url.endsWith("/captures") ? at("CLOSED", [{ amount: "400.00" }]) : url.endsWith(`/payments/${TID}`) ? at("AUTHORIZED") : url.endsWith(`/payments/${U(66)}`) ? new Response("{}", { status: 404 }) : null);
+      const res = await POST(new Request("https://staging.micromobility.sa/api/pay/reconcile", { method: "POST", headers: { "x-pay-key": "k".repeat(40) } }));
+      expect(await res.json()).toEqual({ checked: 1, settled: 1, refunds: 0 });
+      expect(calls.filter((c) => c.url.endsWith("/pay_settle")).map((c) => [c.body.p_provider_id, c.body.p_status, c.body.p_source])).toEqual([[TID, "captured", "reconcile"]]);
+      expect(calls.at(-1)).toMatchObject({ url: expect.stringMatching(/\/pay_checked$/), body: { p_pays: [PAY] } });
+      // Moyasar's own id is asked of Tabby only when Moyasar could not say which are its own
+      expect(calls.some((c) => c.url.endsWith(`/payments/${U(66)}`))).toBe(!moyasar.ok);
+    }
   });
 
   it("sends a refund the database answers through Tabby", async () => {

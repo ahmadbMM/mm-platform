@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { payReady, payMode, MOYASAR_FORM_JS, MOYASAR_FORM_CSS, MOYASAR_FORM_VERSION } from "../pay/config";
-import { MOYASAR_ID, safeEqual, sourceInfo, toHalalas, verifyWebhook } from "../pay/moyasar";
+import { givenBack, MOYASAR_ID, safeEqual, sourceInfo, toHalalas, verifyWebhook, voidable } from "../pay/moyasar";
 import { isBoothCard, withoutBoothLine } from "../pay/booth";
 import { NOT_PAID_ONLINE, deliveryFee, paySettings, refundable } from "../pay/settings";
 import { payableOnline } from "../booking-server";
@@ -231,6 +231,142 @@ describe("refunds against Moyasar's one total", () => {
     expect(await sendRefund({ id: "r1", provider_id: MID, amount: 20 }, env)).toBe(false);
     stub(0, () => json({ ok: true, status: "failed" }));
     expect(await sendRefund({ id: "r1", provider_id: MID, amount: 20 }, env)).toBe(false);
+  });
+});
+
+// Paid twice, the wrong amount, a place no longer held, a cancel right after paying: a payment made in the last two hours is
+// voided whole (Moyasar: the money is back at once, no fee), and anything Moyasar will not void is refunded as before.
+describe("a whole payment just made is voided, not refunded", () => {
+  const MID = "11111111-2222-4333-8444-555555555555";
+  const env = { MOYASAR_SECRET_KEY: "sk_test_x", PAY_SERVER_KEY: "k".repeat(40) };
+  const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
+  const ago = (min: number) => new Date(Date.now() - min * 60000).toISOString();
+  /** Moyasar holding one 100 SAR payment; `onVoid` is what it does with a void: "voids" it, or answers this, or nothing
+   *  (null: a timeout; "late": a timeout, though the void went through). */
+  function moyasar(x: { status?: string; refunded?: number; created?: string; onVoid?: "voids" | "late" | Response | null }) {
+    const pay = { id: MID, status: x.status ?? "paid", amount: 10000, currency: "SAR", refunded: x.refunded ?? 0, created_at: x.created ?? ago(5) };
+    const sent: string[] = [], told: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+      const u = String(url);
+      if (!u.startsWith("https://api.moyasar.com")) { told.push(JSON.parse(String(init?.body)) as Record<string, unknown>); return json({ ok: true, status: told.at(-1)!.p_ok ? "done" : "failed" }); }
+      if (init?.method === "POST") sent.push(u.replace(/^.*\//, ""));
+      if (u.endsWith("/void")) {
+        if (x.onVoid === "voids" || x.onVoid === "late") pay.status = "voided";
+        if (x.onVoid === null || x.onVoid === "late") throw new Error("The operation was aborted due to timeout");
+        if (x.onVoid instanceof Response) return x.onVoid;
+      }
+      if (u.endsWith("/refund")) { pay.refunded += Number(JSON.parse(String(init?.body)).amount); pay.status = "refunded"; }
+      return json(pay);
+    }));
+    return { sent, told: () => told.map((b) => [b.p_refund, b.p_ok, b.p_refunded_halalas]) };
+  }
+  const whole = { id: "r1", provider_id: MID, amount: 100 };
+  beforeEach(() => { vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon"); });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it("voids it and records the refund done with the payment's amount", async () => {
+    const m = moyasar({ onVoid: "voids" });
+    expect(await sendRefund(whole, env)).toBe(true);
+    expect(m.sent).toEqual(["void"]);
+    expect(m.told()).toEqual([["r1", true, 10000]]);
+  });
+  it("refunds as before what Moyasar will not void: refused, or its own error with the payment read again as still paid", async () => {
+    for (const status of [400, 503]) {
+      const m = moyasar({ onVoid: json({ type: "invalid_request", message: "not voidable" }, status) });
+      expect(await sendRefund(whole, env)).toBe(true);
+      expect(m.sent).toEqual(["void", "refund"]);
+      expect(m.told()).toEqual([["r1", true, 10000]]);
+    }
+  });
+  it("never asks to void a part, a payment over two hours old, captured apart, refunded in part, or with no time on it", async () => {
+    const part = moyasar({ onVoid: "voids" });
+    expect(await sendRefund({ ...whole, amount: 40 }, env)).toBe(true);
+    expect(part.sent).toEqual(["refund"]);
+    for (const x of [{ created: ago(121) }, { status: "captured" }, { created: "" }]) {
+      const m = moyasar({ ...x, onVoid: "voids" });
+      expect(await sendRefund(whole, env)).toBe(true);
+      expect(m.sent).toEqual(["refund"]);
+    }
+    const p = { id: MID, status: "paid", amount: 10000, currency: "SAR", created_at: ago(5) };
+    expect(voidable(p)).toBe(true);
+    expect(voidable({ ...p, refunded: 2000 })).toBe(false);
+    expect(voidable({ ...p, created_at: ago(119) })).toBe(true);
+    expect(voidable({ ...p, created_at: undefined })).toBe(false);
+  });
+  it("sends no refund beside a void without an answer: done when it is read as voided, else left for the reconcile run", async () => {
+    const late = moyasar({ onVoid: "late" });
+    expect(await sendRefund(whole, env)).toBe(true);
+    expect([late.sent, late.told()]).toEqual([["void"], [["r1", true, 10000]]]);
+    const lost = moyasar({ onVoid: null });
+    expect(await sendRefund(whole, env)).toBe(false);
+    expect([lost.sent, lost.told()]).toEqual([["void"], []]);
+    // answered, but not as voided: not known either
+    const odd = moyasar({ onVoid: json({ id: MID, status: "paid", amount: 10000, currency: "SAR" }) });
+    expect(await sendRefund(whole, env)).toBe(false);
+    expect([odd.sent, odd.told()]).toEqual([["void"], []]);
+  });
+  it("refunds from the reconcile run a payment whose void was lost and did not happen, and fails it only when Moyasar refuses", async () => {
+    const m = moyasar({ onVoid: null });
+    expect(await sendRefund(whole, env)).toBe(false);
+    // the run, minutes later (the database's list carries no created_at)
+    expect(await confirmRefunds([{ ...whole, already: 0 }], env)).toBe(1);
+    expect([m.sent, m.told()]).toEqual([["void", "refund"], [["r1", true, 10000]]]); // never a second void
+    // the void landed between the two: nothing is sent, and it is confirmed
+    const late = moyasar({ status: "voided" });
+    expect(await confirmRefunds([{ ...whole, already: 0 }], env)).toBe(1);
+    expect(late.sent).toEqual([]);
+  });
+  it("leaves that refund for the next run when it is not known how it ended, and sends none beside money already given back", async () => {
+    /** Moyasar's answers to each reading of the payment, and to the refund. */
+    const stub = (reads: (Record<string, unknown> | null)[], refund: Response | null) => {
+      const sent: string[] = [], told: unknown[][] = [];
+      let n = 0;
+      vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        if (!u.startsWith("https://api.moyasar.com")) { const b = JSON.parse(String(init?.body)) as Record<string, unknown>; told.push([b.p_refund, b.p_ok]); return json({ ok: true, status: b.p_ok ? "done" : "failed" }); }
+        if (init?.method === "POST") { sent.push(u.replace(/^.*\//, "")); if (!refund) throw new Error("timeout"); return refund; }
+        const r = reads[Math.min(n++, reads.length - 1)];
+        return r ? json({ id: MID, status: "paid", amount: 10000, currency: "SAR", refunded: 0, created_at: ago(5), ...r }) : json({}, 503);
+      }));
+      return { sent, told };
+    };
+    const run = (list: PendingRefund[] = [{ ...whole, already: 0 }]) => confirmRefunds(list, env);
+    const refused = () => json({ message: "refused" }, 400);
+    let s = stub([{}], null); // no answer to the refund
+    expect(await run()).toBe(0);
+    expect(s).toEqual({ sent: ["refund"], told: [] });
+    s = stub([{}, {}, { status: "voided" }], refused()); // the void went through at that very moment: the refund is refused
+    expect(await run()).toBe(0);
+    expect(s).toEqual({ sent: ["refund"], told: [] });
+    s = stub([{}, null], refused()); // the payment could not be read again
+    expect(await run()).toBe(0);
+    expect(s).toEqual({ sent: [], told: [] });
+    s = stub([{}, { status: "refunded", refunded: 10000 }], refused()); // given back between the two readings
+    expect(await run()).toBe(0);
+    expect(s).toEqual({ sent: [], told: [] });
+    s = stub([{}], refused()); // refused, and still paid: staff look at it
+    expect(await run()).toBe(0);
+    expect(s).toEqual({ sent: ["refund"], told: [["r1", false]] });
+    // a part of the payment, two refunds, or one Moyasar holds apart: never sent again, as before
+    for (const list of [[{ ...whole, amount: 40, already: 0 }], [{ ...whole, amount: 60, already: 0 }, { id: "r2", provider_id: MID, amount: 40, already: 60 }]]) {
+      s = stub([{}], json({}));
+      expect(await run(list)).toBe(0);
+      expect(s.sent).toEqual([]);
+      expect(s.told).toEqual(list.map((r) => [r.id, false]));
+    }
+    s = stub([{ status: "captured" }], json({}));
+    expect(await run()).toBe(0);
+    expect(s).toEqual({ sent: [], told: [["r1", false]] });
+  });
+  it("reads a voided payment as given back whole: a retry sends nothing more, and the reconcile run confirms it", async () => {
+    expect(givenBack({ id: MID, status: "voided", amount: 10000, currency: "SAR", refunded: 0 })).toBe(10000);
+    expect(givenBack({ id: MID, status: "refunded", amount: 10000, currency: "SAR", refunded: 3000 })).toBe(3000);
+    const again = moyasar({ status: "voided" });
+    expect(await sendRefund(whole, env)).toBe(true);
+    expect([again.sent, again.told()]).toEqual([[], [["r1", true, 10000]]]);
+    const run = moyasar({ status: "voided" });
+    expect(await confirmRefunds([{ ...whole, already: 0, created_at: ago(5) }], env)).toBe(1);
+    expect([run.sent, run.told()]).toEqual([[], [["r1", true, 10000]]]);
   });
 });
 

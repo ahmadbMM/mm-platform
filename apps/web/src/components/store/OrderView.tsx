@@ -10,11 +10,12 @@ import { intlOf } from "@/i18n/locales";
 import { sized } from "@/lib/img";
 import { sar } from "@/lib/store-core";
 import {
-  discountRows, eventKey, eventNote, giftState, invoiceIssued, invoiceNumber, invoiceQr, lineHref, outToday, paidParts, refundRows,
-  returnableLines, returnLines, reviewItems, serviceShown, statusKey,
+  creditRows, discountRows, eventKey, eventNote, giftState, invoiceIssued, invoiceNumber, invoiceQr, lineHref, outToday, paidParts, refundRows,
+  returnableLines, returnLines, reviewItems, riyadhDayOf, serviceShown, statusKey,
 } from "@/lib/store-after";
 import { orderNo, orderSteps, paidWith, payable, reportable, unpaidCancel, type Order } from "@/lib/store-order";
 import { returnWindow } from "@/lib/store-policy";
+import { hijriDay } from "@/lib/sx-B4";
 import type { StoreText } from "./Store.text";
 import type { W5Text } from "./w5.text";
 import { Amt, Ic, NoPhoto, WhatsAppMark } from "./bits";
@@ -33,9 +34,10 @@ import "./r2.css";
 // expected or the day booked, the courier's tracking number once it is sent, the gift cards it bought with their codes
 // to print (whole for their buyer alone, else masked: GiftReveal), a review asked of each product once it is delivered,
 // the simplified tax invoice (every line and amount with the VAT, the seller's name, address, VAT and CR numbers, its own
-// number and ZATCA's QR, the labels in Arabic beside the page's language) with every refund under it, what happened to
-// it, the return terms with a return or exchange to ask for, and the workshop. An unpaid order offers its payment while
-// the items are held; one that was never paid can put its items back in the cart.
+// number and ZATCA's QR, the labels in Arabic beside the page's language) with every refund under it, a credit note for
+// money given back on it (its own number and QR, the invoice it corrects and why), what happened to it, the return terms
+// with a return or exchange to ask for, and the workshop. An unpaid order offers its payment while the items are held;
+// one that was never paid can put its items back in the cart.
 //   The product-management build (2026-11-19): a pre-order line says so, with the day its product ships by while the
 // order is still to be got ready (`x`: those words in the page's language).
 export type Seller = {
@@ -109,6 +111,24 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
   // the way's name in the other language: a custom one (sx.wayName) has its own beside it
   const bWay = sx?.wayName ? sx.bWayName ?? "" : o.fulfil === "pickup" ? bt.pickup : o.fulfil === "jeddah" ? bt.jeddah : o.fulfil === "ksa" ? bt.ksa : bw.wayDigital;
   const refunds = refundRows(o);
+  const notes = creditRows(o, { name: seller.qrName, vat: seller.vat });
+  // who sold and who bought, as the invoice and each credit note on it name them
+  const parties = (
+    <>
+      <div>
+        <dt>{lab(t.seller, bt.seller)}</dt>
+        <dd>{seller.trade}{seller.legal && <small>{seller.legal}</small>}
+          {issued && seller.legalBeside && seller.legalBeside !== seller.legal && <small>{other(seller.legalBeside)}</small>}</dd>
+      </div>
+      {issued && seller.address && <div><dt>{lab(t.address, bt.address)}</dt><dd>{seller.address}</dd></div>}
+      {seller.vat && <div><dt>{lab(t.vatNo, bt.vatNo)}</dt><dd><bdi dir="ltr">{seller.vat}</bdi></dd></div>}
+      {seller.cr && <div><dt>{lab(t.crNo, bt.crNo)}</dt><dd><bdi dir="ltr">{seller.cr}</bdi></dd></div>}
+      <div><dt>{lab(t.billTo, bt.billTo)}</dt><dd>{buyer ? <>{buyer.name}<small>{o.name}</small></> : o.name}</dd></div>
+      {buyer && sx && <div><dt>{lab(sx.x.buyerVat, sx.bx.buyerVat)}</dt><dd><bdi dir="ltr">{buyer.vat}</bdi></dd></div>}
+      {buyer?.cr && sx && <div><dt>{lab(sx.x.buyerCr, sx.bx.buyerCr)}</dt><dd><bdi dir="ltr">{buyer.cr}</bdi></dd></div>}
+      {buyer?.address && sx && <div><dt>{lab(sx.x.buyerAddress, sx.bx.buyerAddress)}</dt><dd>{buyer.address}</dd></div>}
+    </>
+  );
   const sent = ["shipped", "out", "delivered"].includes(o.status) && o.fulfil !== "digital";
 
   // after it is delivered: what can still be returned (F93) and reviewed (F94)
@@ -243,18 +263,7 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
           {invNo && <div><dt>{lab(t.invoiceNo, bt.invoiceNo)}</dt><dd><bdi dir="ltr">{invNo}</bdi></dd></div>}
           <div><dt>{lab(t.orderNo, bt.orderNo)}</dt><dd><bdi dir="ltr">{no}</bdi></dd></div>
           <div><dt>{lab(issued ? w.issued : t.date, bw.issued)}</dt><dd>{when(o.paid_at ?? o.created_at)}{hj?.issued && <small className="sxb-hijri">{hj.issued}</small>}</dd></div>
-          <div>
-            <dt>{lab(t.seller, bt.seller)}</dt>
-            <dd>{seller.trade}{seller.legal && <small>{seller.legal}</small>}
-              {issued && seller.legalBeside && seller.legalBeside !== seller.legal && <small>{other(seller.legalBeside)}</small>}</dd>
-          </div>
-          {issued && seller.address && <div><dt>{lab(t.address, bt.address)}</dt><dd>{seller.address}</dd></div>}
-          {seller.vat && <div><dt>{lab(t.vatNo, bt.vatNo)}</dt><dd><bdi dir="ltr">{seller.vat}</bdi></dd></div>}
-          {seller.cr && <div><dt>{lab(t.crNo, bt.crNo)}</dt><dd><bdi dir="ltr">{seller.cr}</bdi></dd></div>}
-          <div><dt>{lab(t.billTo, bt.billTo)}</dt><dd>{buyer ? <>{buyer.name}<small>{o.name}</small></> : o.name}</dd></div>
-          {buyer && sx && <div><dt>{lab(sx.x.buyerVat, sx.bx.buyerVat)}</dt><dd><bdi dir="ltr">{buyer.vat}</bdi></dd></div>}
-          {buyer?.cr && sx && <div><dt>{lab(sx.x.buyerCr, sx.bx.buyerCr)}</dt><dd><bdi dir="ltr">{buyer.cr}</bdi></dd></div>}
-          {buyer?.address && sx && <div><dt>{lab(sx.x.buyerAddress, sx.bx.buyerAddress)}</dt><dd>{buyer.address}</dd></div>}
+          {parties}
           {issued && sent && (
             <div>
               <dt>{lab(w.supplied, bw.supplied)}</dt>
@@ -311,6 +320,37 @@ export default function OrderView({ o, t, w, beside, locale, seller, now, today,
           </div>
         )}
       </section>
+
+      {notes.map((c) => {
+        const hijri = hijriDay(riyadhDayOf(c.at), locale);
+        return (
+          <section key={c.number} className="st-invoice st-zinv" aria-labelledby={`st-${c.number}`}>
+            <div className="st-inv-top">
+              <div>
+                <h2 id={`st-${c.number}`}>{buyer ? w.creditNote : w.creditNoteSimple}</h2>
+                <p className="st-zb-h">{other(buyer ? bw.creditNote : bw.creditNoteSimple)}</p>
+              </div>
+              {c.qr && <InvoiceQr text={c.qr} label={w.creditQr} />}
+            </div>
+            <dl className="st-kv">
+              <div><dt>{lab(w.creditNo, bw.creditNo)}</dt><dd><bdi dir="ltr">{c.number}</bdi></dd></div>
+              {invNo && <div><dt>{lab(w.creditFor, bw.creditFor)}</dt><dd><bdi dir="ltr">{invNo}</bdi></dd></div>}
+              <div><dt>{lab(w.issued, bw.issued)}</dt><dd>{when(c.at)}{hijri && <small className="sxb-hijri">{hijri}</small>}</dd></div>
+              <div><dt>{lab(w.creditWhy, bw.creditWhy)}</dt><dd>{lab(w.creditReason[c.reason], bw.creditReason[c.reason])}</dd></div>
+              {parties}
+            </dl>
+            {c.lines.length > 0 && (
+              <>
+                <h3 className="st-sub-h">{lab(t.items, bt.items)}</h3>
+                <ul className="st-rets">{c.lines.map((l, k) => <li key={k}><bdi>{l}</bdi></li>)}</ul>
+              </>
+            )}
+            <p className="bk-sum-tot sep"><span>{lab(w.totalVat, bw.totalVat)}</span><Amt>{sar(c.amount)}</Amt></p>
+            <p className="bk-sum-row st-vatrow"><span>{lab(w.vatRow, bw.vatRow)}</span><Amt>{sar(c.vat)}</Amt></p>
+            <p className="bk-sum-row"><span>{lab(w.refundTo[c.dest], bw.refundTo[c.dest])}</span><Amt>{sar(c.amount)}</Amt></p>
+          </section>
+        );
+      })}
 
       {o.events.length > 0 && (
         <section className="st-history" aria-labelledby="st-hist-h">

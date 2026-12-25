@@ -1,7 +1,7 @@
 import { checkingPath } from "@/lib/pay/checking";
 import { go } from "@/lib/pay/http";
 import { payView, readPay, unsettled } from "@/lib/pay/server";
-import { isTabbyId, tabbySettle } from "@/lib/pay/tabby";
+import { isTabbyId, tabbyLetGo, tabbySettle } from "@/lib/pay/tabby";
 import { storeEnv } from "@/lib/store-api";
 import { withinLimit } from "@/lib/rate-limit";
 
@@ -26,6 +26,7 @@ export async function GET(req: Request) {
   if (first === "unread" && asked) return go(req, checkingPath(pay, id, "tabby"));
   if (!first || first === "unread") return go(req, "/");
   const settled = asked && (await withinLimit(req, "pay", undefined, pay.toLowerCase())) ? await tabbySettle(pay, id, "return", first, storeEnv()) : null;
+  await tabbyLetGo(pay, id, settled, storeEnv()); // another approval of this order's, from an earlier try
   const after = settled ? await payView(pay) : first; // null: not read again, and `first` is from before the settle
   let v = after ?? first;
   // the webhook may be settling the same payment at this moment (it took the capture, ours was refused): read once more

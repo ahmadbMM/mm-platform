@@ -3553,5 +3553,13 @@
   "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "माफ गर्नुहोस्, Tabby ले यो खरिद स्वीकृत गर्न सक्दैन। कृपया आफ्नो अर्डरका लागि भुक्तानीको अर्को तरिका प्रयोग गर्नुहोस्।",
   "Learn more": "थप जान्नुहोस्",
   "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "यो खरिद Tabby मा तपाईंको हालको खर्च सीमाभन्दा बढी छ। कार्ट सानो बनाउनुहोस् वा भुक्तानीको अर्को तरिका प्रयोग गर्नुहोस्।",
-  "You aborted the payment. Please retry or choose another payment method.": "तपाईंले भुक्तानी रद्द गर्नुभयो। कृपया फेरि प्रयास गर्नुहोस् वा भुक्तानीको अर्को तरिका छान्नुहोस्।"
+  "You aborted the payment. Please retry or choose another payment method.": "तपाईंले भुक्तानी रद्द गर्नुभयो। कृपया फेरि प्रयास गर्नुहोस् वा भुक्तानीको अर्को तरिका छान्नुहोस्।",
+  "Price adjusted": "मूल्य समायोजन गरियो",
+  "The credit note's ZATCA QR code": "क्रेडिट नोटको ZATCA QR कोड",
+  "Credit note no.": "क्रेडिट नोट नं.",
+  "Original invoice": "मूल बिल",
+  "Items returned": "सामान फिर्ता गरियो",
+  "Credit note": "क्रेडिट नोट",
+  "Order cancelled": "अर्डर रद्द गरियो",
+  "Simplified credit note": "सरलीकृत क्रेडिट नोट"
 }
