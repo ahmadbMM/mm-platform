@@ -32,6 +32,9 @@ export const T = {
     keepShopping: "Keep shopping",
     checkout: "Checkout",
     toFree: (p: string) => `Add ${p} for free delivery`,
+    // ST06: Tabby's line under a product's price and the cart's total (Tabby's mark stands after "with")
+    tabby: (p: string) => `or 4 payments of ${p} with`,
+    tabbyMore: "Learn more",
     // B04, ST11, B05-C
     rentFirst: "Rent it first",
     rentLine: "The rental fee comes off if you buy within 7 days",
@@ -82,6 +85,8 @@ export const T = {
     keepShopping: "متابعة التسوق",
     checkout: "إتمام الطلب",
     toFree: (p: string) => `أضف ${p} للحصول على توصيل مجاني`,
+    tabby: (p: string) => `أو 4 دفعات بقيمة ${p} مع`,
+    tabbyMore: "اعرف المزيد",
     rentFirst: "استأجرها أولاً",
     rentLine: "تُخصم رسوم الإيجار إذا اشتريتها خلال 7 أيام",
     tryRide: "جرّبها في رحلة",

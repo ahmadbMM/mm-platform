@@ -202,7 +202,7 @@ describe("the cart", () => {
     expect(giftCodeOk("GC-ABCD-EFGH-JKMN")).toBe(true);
     expect(giftCodeOk("GC-ABCD-EFGH-JKM0")).toBe(false); // no 0, O, 1 or I in a code
     expect(promoCodeOf(" ride 10 ")).toBe("RIDE10");
-    expect(tabbyQuarter(1001)).toBe(250.25);
+    expect(tabbyQuarter(1001)).toBe(254.01); // Saudi Arabia's four carry Tabby's 1.5% (lib/store-pdp.ts tabbyPart)
   });
 });
 
@@ -275,24 +275,31 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
   const view = {
     id: PAY, kind: "order", ref: U(9), amount: 400, currency: "SAR", description: "Order MM-1042", status: "initiated", hold: true, expires_at: "", paid_at: null,
     method: null, brand: null, last4: null, message: null, refunded: 0, receipt_no: null, created_at: "2026-11-15T08:00:00Z", order_no: 1042, order_key: "a".repeat(32),
-    delivery_fee: 30, wallet_paid: 100, gift_paid: 0, items: [{ name: "Helmet", variant: null, qty: 1, unit_price: 470, image: "/media/store/h/1.webp" }],
+    delivery_fee: 30, wallet_paid: 100, gift_paid: 0, total: 500, items: [{ name: "Helmet", variant: null, qty: 1, unit_price: 470, image: "/media/store/h/1.webp" }],
     buyer: { name: "Sami Rider", phone: "966501112233", email: "sami@example.com" }, ship: { city: "Jeddah", district: "Al Rawdah", street: "Main St", postal: "23435" },
   };
 
+  const rejected = (reason?: string) => new Response(JSON.stringify({ status: "rejected", configuration: { available_products: {}, products: { installments: { rejection_reason: reason } } } }), { status: 200 });
+
   it("open Tabby's checkout for an order still to pay, with the buyer and the part the card would pay (F84)", async () => {
     const api = await import("../store-api");
-    const calls = db({ pay_view: view }, (url) => (url.endsWith("/api/v2/checkout")
-      ? new Response(JSON.stringify({ id: "s1", status: "created", configuration: { available_products: { installments: [{ web_url: "https://checkout.tabby.ai/x" }] } } }), { status: 200 }) : null));
-    expect(await api.tabbySession(PAY, true, TB, { origin: "https://staging.micromobility.sa", lang: "ar", showroom: "Thu Al-Nurayn St" })).toEqual({ ok: true, data: { url: "https://checkout.tabby.ai/x" } });
+    // Saudi merchants' own host, and the secret key: a call this server makes (Tabby's Base URLs and its testing checklist)
+    const calls = db({ pay_view: view }, (url) => (url === "https://api.tabby.sa/api/v2/checkout"
+      ? new Response(JSON.stringify({ id: "s1", status: "created", configuration: { available_products: { installments: [{ web_url: "https://checkout.tabby.sa/x" }] } } }), { status: 200 }) : null));
+    expect(await api.tabbySession(PAY, true, TB, { origin: "https://staging.micromobility.sa", lang: "ar", showroom: "Thu Al-Nurayn St" })).toEqual({ ok: true, data: { url: "https://checkout.tabby.sa/x" } });
     const s = calls.find((c) => c.url.endsWith("/checkout"))!;
-    expect(s.headers.authorization).toBe("Bearer pk_test_x");
+    expect(s.headers.authorization).toBe("Bearer sk_test_x");
     const pay = s.body.payment as Record<string, Record<string, unknown>>;
     expect(pay.amount).toBe("400.00");
     expect(pay.buyer).toMatchObject({ name: "Sami Rider", phone: "+966501112233" });
-    expect(pay.order).toMatchObject({ reference_id: PAY, shipping_amount: "30.00", discount_amount: "100.00" });
+    // the VAT in the order's total (500 x 15 / 115), as its invoice says it, not 0.00
+    expect(pay.order).toMatchObject({ reference_id: PAY, shipping_amount: "30.00", discount_amount: "100.00", tax_amount: "65.22" });
     expect(s.body).toMatchObject({ lang: "ar", merchant_code: "MM", merchant_urls: { success: `https://staging.micromobility.sa/api/pay/tabby/return?pay=${PAY}` } });
-    db({ pay_view: view }, (url) => (url.endsWith("/checkout") ? new Response(JSON.stringify({ status: "rejected" }), { status: 200 }) : null));
-    expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "tabby_rejected", status: 409 });
+    // refused at this point: why, for the tile to say; a reason Tabby does not list is its general one
+    db({ pay_view: view }, (url) => (url.endsWith("/checkout") ? rejected("order_amount_too_high") : null));
+    expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "tabby_rejected", status: 409, reason: "order_amount_too_high" });
+    db({ pay_view: view }, (url) => (url.endsWith("/checkout") ? rejected("something_new") : null));
+    expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "tabby_rejected", status: 409, reason: "not_available" });
     db({ pay_view: { ...view, status: "paid" } });
     expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "not_open", status: 409 });
     expect(await api.tabbySession(PAY, true, { TABBY_SECRET_KEY: "s" })).toEqual({ ok: false, error: "tabby_off", status: 503 });
@@ -308,6 +315,75 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
     db({ pay_view: view }, (url) => (url.endsWith("/checkout") ? new Response(JSON.stringify({ error: "bad request" }), { status: 400 }) : null));
     expect(await api.tabbySession(PAY, true, TB)).toEqual({ ok: false, error: "generic", status: 502 });
   });
+
+  it("send Tabby the buyer's real record with the store, and leave out what is not known (never an empty string or a placeholder)", async () => {
+    const { tabbyBody } = await import("../pay/tabby");
+    const body = (v: Record<string, unknown>) => JSON.parse(JSON.stringify(tabbyBody(v as never, { origin: "https://staging.micromobility.sa", lang: "en", merchant: "MM", showroom: "Thu Al-Nurayn St" }))).payment as Record<string, unknown>;
+    // a returning rider: since when they have an account, how many orders they paid, and the last of them in Tabby's words
+    const known = body({ ...view, buyer: { ...view.buyer, since: "2025-03-01T09:00:00Z", paid_orders: 3, orders: [
+      { at: "2026-10-02T10:00:00.5+00:00", amount: 1450, status: "delivered", method: "applepay" },
+      { at: "2026-08-20T07:30:00+03:00", amount: 90, status: "refunded", method: "creditcard" },
+      { at: "2026-05-11T12:00:00Z", amount: 240.5, status: "cancelled", method: "stcpay" },
+      { at: "2026-04-01T12:00:00Z", amount: 60, status: "shipped", method: null },
+    ] } });
+    expect(known.buyer_history).toEqual({ registered_since: "2025-03-01T09:00:00.000Z", loyalty_level: 3 });
+    expect(known.order_history).toEqual([
+      { purchased_at: "2026-10-02T10:00:00.500Z", amount: "1450.00", status: "complete", payment_method: "card" },
+      { purchased_at: "2026-08-20T04:30:00.000Z", amount: "90.00", status: "refunded", payment_method: "card" },
+      { purchased_at: "2026-05-11T12:00:00.000Z", amount: "240.50", status: "canceled" }, // Tabby knows card and cash only
+      { purchased_at: "2026-04-01T12:00:00.000Z", amount: "60.00", status: "processing" },
+    ]);
+    // a first order of an account: a real nought, and no history
+    expect(body({ ...view, buyer: { ...view.buyer, since: "2026-11-15T07:00:00Z", paid_orders: 0, orders: [] } })).toMatchObject({ buyer_history: { registered_since: "2026-11-15T07:00:00.000Z", loyalty_level: 0 } });
+    // a guest, or a database that does not say yet: when this order began, and nothing made up
+    const guest = body({ ...view, buyer: { name: " ", phone: "966501112233", email: "" }, ship: { city: "Jeddah", district: "Al Rawdah", street: "Main St" } });
+    expect(guest.buyer).toEqual({ phone: "+966501112233" });
+    expect(guest.shipping_address).toEqual({ city: "Jeddah", address: "Main St, Al Rawdah", zip: "" }); // Tabby requires the field: never missing
+    expect(guest.buyer_history).toEqual({ registered_since: "2026-11-15T08:00:00.000Z" });
+    expect(guest).not.toHaveProperty("order_history");
+    expect(body({ ...view, ship: { city: "Jeddah", street: "Main St", postal: "23434" } }).shipping_address).toEqual({ city: "Jeddah", address: "Main St", zip: "23434" });
+    // collected: the showroom's, its postal code read out of the address staff keep
+    expect(body({ ...view, ship: null }).shipping_address).toEqual({ city: "Jeddah", address: "Thu Al-Nurayn St", zip: "23218" });
+    const moved = tabbyBody({ ...view, ship: null } as never, { origin: "", lang: "en", merchant: "MM", showroom: "King Rd 1234567, Jeddah 23999" });
+    expect(moved.payment).toMatchObject({ shipping_address: { zip: "23999" } });
+  });
+
+  it("ask Tabby about the buyer and amount as the payment page opens, and hide it only when Tabby itself says no", async () => {
+    const { tabbyRefusal } = await import("../pay/tabby");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const ask = async (answer: () => Response, v: unknown = view) => { const calls = db({}, () => answer()); return { no: await tabbyRefusal(v as never, "ar", TB), calls }; };
+    const yes = await ask(() => new Response(JSON.stringify({ status: "created", configuration: { products: { installments: { rejection_reason: null } } } }), { status: 200 }),
+      { ...view, buyer: { ...view.buyer, since: "2025-03-01T09:00:00Z", paid_orders: 2, orders: [] } });
+    expect(yes.no).toBeNull();
+    expect(yes.calls).toHaveLength(1);
+    expect(yes.calls[0].url).toBe("https://api.tabby.sa/api/v2/checkout");
+    expect(yes.calls[0].headers.authorization).toBe("Bearer sk_test_x");
+    // its minimal request and the buyer's record: no order, no address, no name, nowhere to come back to
+    expect(yes.calls[0].body).toEqual({ lang: "ar", merchant_code: "MM", payment: {
+      amount: "400.00", currency: "SAR", buyer: { phone: "+966501112233", email: "sami@example.com" }, buyer_history: { registered_since: "2025-03-01T09:00:00.000Z", loyalty_level: 2 },
+    } });
+    for (const why of ["not_available", "order_amount_too_high", "order_amount_too_low"]) expect((await ask(() => rejected(why))).no).toBe(why);
+    expect((await ask(() => rejected())).no).toBe("not_available");
+    expect(quiet).not.toHaveBeenCalled(); // a refusal is Tabby's answer, not a fault to log
+    // an error, no answer, or an answer that cannot be read: offered, as Tabby's guide asks, and never thrown
+    expect((await ask(() => new Response(JSON.stringify({ error: "internal" }), { status: 500 }))).no).toBeNull();
+    expect((await ask(() => { throw new Error("timeout"); })).no).toBeNull();
+    expect((await ask(() => new Response("<html>", { status: 200 }))).no).toBeNull();
+    expect(quiet).toHaveBeenCalled();
+    quiet.mockRestore();
+    const off = db({});
+    expect(await tabbyRefusal(view as never, "en", { ...TB, TABBY_SECRET_KEY: "" })).toBeNull();
+    expect(off).toHaveLength(0);
+  });
+
+  it("tell the payment page why Tabby refused the checkout a press opened", async () => {
+    const { POST } = await import("@/app/api/pay/tabby/route");
+    for (const [k, v] of Object.entries({ ...TB, MOYASAR_PUBLISHABLE_KEY: "pk_test_m", MOYASAR_SECRET_KEY: "sk_test_m", MOYASAR_WEBHOOK_SECRET: "hook-secret" })) vi.stubEnv(k, v);
+    db({ pay_view: view }, (url) => (url.includes("/rest/v1/site_content") ? new Response(JSON.stringify([{ key: "store.tabby.on", value: true, updated_at: "2026-12-25T00:00:00Z" }]), { status: 200 })
+      : url.endsWith("/checkout") ? rejected("order_amount_too_low") : null));
+    const r = await POST(new Request("https://staging.micromobility.sa/api/pay/tabby", { method: "POST", headers: { "content-type": "application/json", origin: "https://staging.micromobility.sa" }, body: JSON.stringify({ pay: PAY, lang: "ar" }) }));
+    expect({ status: r.status, body: await r.json() }).toEqual({ status: 409, body: { ok: false, error: "tabby_rejected", reason: "order_amount_too_low" } });
+  }, 30_000); // the route reads the whole site's content as it loads
 
   it("settles a Tabby payment the other caller captured first, and asks the database again when its answer was lost", async () => {
     const { tabbySettle } = await import("../pay/tabby");
@@ -461,6 +537,60 @@ const render = renderUntyped as (el: ReactElement) => string;
 const wrap = (locale: string, child: ReactNode) =>
   createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
 const src = (p: string) => readFileSync(join(__dirname, "..", "..", p), "utf8");
+
+describe("Tabby's tile on the payment page (F84)", () => {
+  const ALL = { amount: 400, agreed: true, busy: false, onGo: () => {} };
+  /** The tile as the page first draws it, and as it stands once the answer is here. */
+  const first = async (x: Record<string, unknown> = {}) => {
+    const { default: TabbyTile } = await import("@/components/pay/TabbyTile");
+    return render(wrap("en", createElement(TabbyTile, { check: new Promise<never>(() => {}), refused: null, ...ALL, ...x })));
+  };
+  const tile = async (no: string | null, x: Record<string, unknown> = {}, locale = "en") => {
+    const { TabbyDrawn } = await import("@/components/pay/TabbyTile");
+    return render(wrap(locale, createElement(TabbyDrawn, { no, ...ALL, ...x })));
+  };
+  it("waits for Tabby's answer on its own button alone, then offers four payments of the amount", async () => {
+    const waiting = await first();
+    expect(waiting).toMatch(/<button[^>]*disabled=""[^>]*aria-busy="true"[^>]*>Continue with Tabby</);
+    const open = await tile(null);
+    expect(open).toMatch(/4 payments of .*101\.50/);
+    expect(open).toMatch(/<button[^>]*>Continue with Tabby</);
+    expect(open).not.toContain("disabled");
+    expect(open).not.toContain("inert");
+    expect(await tile(null, { agreed: false })).toContain('class="py-tb off" inert=""'); // behind the tick, as the card form
+  });
+  it("says why Tabby cannot take the order in Tabby's own words, with no button, and readable before the tick", async () => {
+    const no = await tile("order_amount_too_high", { agreed: false });
+    expect(no).toContain("This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method");
+    expect(no).not.toContain("<button");
+    expect(no).not.toContain("inert");
+    expect(await tile("order_amount_too_low", {}, "ar")).toContain("قيمة الطلب أقل من الحد الأدنى المطلوب لاستخدام خدمة تابي. يُرجى زيادة قيمة الطلب أو استخدام وسيلة دفع أخرى.");
+    // refused only when the press opened the checkout, whatever the first answer was
+    expect(await first({ refused: "not_available" })).toContain("Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.");
+  });
+  it("offers Tabby when the answer is cut off or never comes, and never waits on it for the page", async () => {
+    const { tabbyAnswer } = await import("@/components/pay/TabbyTile");
+    expect(await tabbyAnswer(Promise.resolve("not_available"))).toBe("not_available");
+    expect(await tabbyAnswer(Promise.resolve(null))).toBeNull();
+    expect(await tabbyAnswer(Promise.reject(new Error("Connection closed.")))).toBeNull();
+    expect(await tabbyAnswer(new Promise(() => {}), 5)).toBeNull();
+    // as the browser holds a streamed one: its `then` gives nothing back to chain on
+    expect(await tabbyAnswer({ then: (ok: (v: string) => void) => { ok("order_amount_too_low"); } } as never)).toBe("order_amount_too_low");
+    // read by an effect: `use` would throw a cut answer at the whole page, card form included
+    expect(src("components/pay/TabbyTile.tsx")).not.toMatch(/\buse\(|<Suspense/);
+  });
+  it("stands under the card form, and a shopper back from Tabby without paying reads Tabby's sentence above it", async () => {
+    const { default: PayScreen } = await import("@/components/pay/PayScreen");
+    const page = (tabbyBack: string, locale = "en") => render(wrap(locale, createElement(PayScreen, {
+      locale, pay: { id: U(77), kind: "order", ref: U(9), amount: 400, description: "Order MM-1042", hold: false, leftMs: 0 }, publishableKey: "pk_test_x", testMode: false, formJs: "", formCss: "",
+      declined: null, tried: false, tabby: Promise.resolve(null), tabbyBack,
+    })));
+    const back = page("cancel");
+    expect(back).toContain("You aborted the payment. Please retry or choose another payment method.");
+    expect(back.indexOf("py-form")).toBeLessThan(back.indexOf("py-tb"));
+    expect(page("fail", "ar")).toContain("نأسف، تابي غير قادرة على الموافقة على هذه العملية. الرجاء استخدام طريقة دفع أخرى.");
+  });
+});
 
 describe("the pages", () => {
   it("draw the gift card page's amounts, its year of validity and Buy now, in English and Arabic (F57)", async () => {

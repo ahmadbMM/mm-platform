@@ -7,6 +7,7 @@ import { allWhens, openOr404, storeState } from "@/components/store/store-data";
 import { cartProducts } from "@/components/store/slim";
 import { StoreBannerLine } from "@/components/store/spm-parts";
 import { payEnv, payReady } from "@/lib/pay/config";
+import { tabbyLine } from "@/lib/store-api";
 import { boxCookie, CART_N_COOKIE, reserveHeights, reserveOf } from "@/lib/sx-b3";
 import "@/components/experiences/experiences.css";
 import "@/components/experiences/booking-flow.css";
@@ -34,7 +35,8 @@ export default async function CartPage({ params }: Props) {
         <StoreBannerLine banner={s.banner} locale={locale} />
         <h1 className="st-title">{s.t.cart}</h1>
         <CartView locale={locale} products={cartProducts(s.store)} settings={s.settings} whens={allWhens(s, locale)} licence={s.licence}
-          applePay={s.settings.enabled && payReady() && !!payEnv().APPLE_PAY_DOMAIN_FILE} reserve={reserve} minOrder={s.rules.minOrder} freeOver={s.freeOver} />
+          applePay={s.settings.enabled && payReady() && !!payEnv().APPLE_PAY_DOMAIN_FILE} reserve={reserve} minOrder={s.rules.minOrder} freeOver={s.freeOver}
+          tabby={tabbyLine(s.content, locale)} />
       </div>
     </PageShell>
   );

@@ -2270,8 +2270,6 @@
   "Starter set": "Kit de démarrage",
   "Summary": "Récapitulatif",
   "Supplied": "Fourniture",
-  "Tabby can't take this payment. Choose another way to pay.": "Tabby ne peut pas accepter ce paiement. Choisissez un autre moyen de paiement.",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Tabby n’a pas approuvé ce paiement. Aucun montant n’a été débité. Choisissez un autre moyen de paiement.",
   "Tell me when it's back": "Me prévenir du retour en stock",
   "Tell me when {0} is back": "Me prévenir du retour de {0}",
   "Thank you for your review.": "Merci pour votre avis.",
@@ -2323,7 +2321,6 @@
   "Which items?": "Quels articles ?",
   "Why?": "Pourquoi ?",
   "Wrong size": "Mauvaise taille",
-  "You left Tabby before paying. Nothing was charged.": "Vous avez quitté Tabby avant de payer. Aucun montant n’a été débité.",
   "You save {0}": "Vous économisez {0}",
   "Your gift cards": "Vos cartes cadeaux",
   "Your height in cm": "Votre taille en cm",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "Nous apportons nos propres vélos",
   "Enter your date of birth.": "Saisissez votre date de naissance.",
   "Enter a real date of birth.": "Saisissez une date de naissance valide.",
-  "You already have a result in this race.": "Vous avez déjà un résultat dans cette course."
+  "You already have a result in this race.": "Vous avez déjà un résultat dans cette course.",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "Le montant de l’achat est inférieur au minimum requis pour utiliser Tabby. Ajoutez des articles ou utilisez un autre moyen de paiement.",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "Désolé, Tabby ne peut pas approuver cet achat. Veuillez utiliser un autre moyen de paiement pour votre commande.",
+  "Learn more": "En savoir plus",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Cet achat dépasse votre plafond de dépenses actuel chez Tabby. Réduisez votre panier ou utilisez un autre moyen de paiement.",
+  "You aborted the payment. Please retry or choose another payment method.": "Vous avez annulé le paiement. Veuillez réessayer ou choisir un autre moyen de paiement."
 }

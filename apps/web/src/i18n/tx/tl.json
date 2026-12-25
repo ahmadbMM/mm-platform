@@ -2270,8 +2270,6 @@
   "Starter set": "Starter set",
   "Summary": "Buod",
   "Supplied": "Naibigay",
-  "Tabby can't take this payment. Choose another way to pay.": "Hindi matatanggap ng Tabby ang bayad na ito. Pumili ng ibang paraan ng pagbabayad.",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Hindi inaprubahan ng Tabby ang bayad na ito. Walang siningil. Pumili ng ibang paraan ng pagbabayad.",
   "Tell me when it's back": "Sabihan ako kapag may stock na ulit",
   "Tell me when {0} is back": "Sabihan ako kapag may stock na ulit ang {0}",
   "Thank you for your review.": "Salamat sa iyong review.",
@@ -2323,7 +2321,6 @@
   "Which items?": "Aling mga item?",
   "Why?": "Bakit?",
   "Wrong size": "Maling laki",
-  "You left Tabby before paying. Nothing was charged.": "Umalis ka sa Tabby bago magbayad. Walang siningil.",
   "You save {0}": "Makakatipid ka ng {0}",
   "Your gift cards": "Ang iyong mga gift card",
   "Your height in cm": "Ang taas mo sa cm",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "Magdadala kami ng sarili naming mga bisikleta",
   "Enter your date of birth.": "Ilagay ang iyong petsa ng kapanganakan.",
   "Enter a real date of birth.": "Maglagay ng totoong petsa ng kapanganakan.",
-  "You already have a result in this race.": "May resulta ka na sa karerang ito."
+  "You already have a result in this race.": "May resulta ka na sa karerang ito.",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "Kulang ang halaga ng binili sa minimum na kailangan para magamit ang Tabby. Magdagdag ng mga item o gumamit ng ibang paraan ng pagbabayad.",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "Paumanhin, hindi maaprubahan ng Tabby ang pagbiling ito. Gumamit ng ibang paraan ng pagbabayad para sa iyong order.",
+  "Learn more": "Alamin pa",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Lampas ang pagbiling ito sa kasalukuyan mong limitasyon sa paggastos sa Tabby. Bawasan ang laman ng cart o gumamit ng ibang paraan ng pagbabayad.",
+  "You aborted the payment. Please retry or choose another payment method.": "Kinansela mo ang pagbabayad. Subukan ulit o pumili ng ibang paraan ng pagbabayad."
 }

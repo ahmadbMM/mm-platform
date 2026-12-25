@@ -96,3 +96,7 @@ html:is([lang="ar"], [lang="ur"]) .py-kind { text-transform: none; letter-spacin
 .py-tb > span { flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
 .py-tb small { font-size: 13px; color: #4a4843; }
 .py-tb .bk-btn2 { min-height: 44px; padding: 0 16px; font-size: 14px; }
+/* Tabby cannot take this order: its mark and name step back, and its own words say why across the tile */
+.py-tb.no img { opacity: .5; filter: grayscale(1); }
+.py-tb.no b { color: #6e6b63; }
+.py-tb p { flex: 1 1 100%; margin: 0; font-size: 14px; line-height: 1.5; color: #33302d; }

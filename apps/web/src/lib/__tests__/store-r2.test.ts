@@ -3,7 +3,7 @@ import { paySettings } from "../pay/settings";
 import { storeOf } from "../store-core";
 import {
   cartGoods, freeDeliveryLeft, freeDeliveryOver, inBlocks, kitsOf, marketQuery, marketSummary, onShelf, pickupCode, PRE_OWNED_HREF, preOwnedRecord,
-  priceMap, productMatches, rentHref, rideHref, searchCount, searchWords, stepDays, tabbyFits, tabbyLineFor, tabbyLineOn, marketOn, warrantyUntil,
+  priceMap, productMatches, rentHref, rideHref, searchCount, searchWords, stepDays, tabbyLineOn, marketOn, warrantyUntil,
 } from "../store-r2";
 import { stepOfField, stepsFor } from "../store-checkout";
 import { T as R2 } from "../../components/store/r2.text";
@@ -89,14 +89,6 @@ describe("Tabby's line (ST06)", () => {
     expect(tabbyLineOn({})).toBe(false);
     expect(tabbyLineOn({ "store.tabby_line": true })).toBe(true);
     expect(tabbyLineOn({ "store.tabby_line": "true" })).toBe(false);
-  });
-  it("is drawn under a bike's price inside Tabby's range only", () => {
-    expect(tabbyFits(4200)).toBe(true);
-    expect(tabbyFits(9000)).toBe(false);
-    expect(tabbyLineFor(P("rival"), true, 4200)).toBe(true);
-    expect(tabbyLineFor(P("rival"), false, 4200)).toBe(false);
-    expect(tabbyLineFor(P("strom"), true, 9000)).toBe(false);
-    expect(tabbyLineFor(P("helmet"), true, 120)).toBe(false);
   });
 });
 

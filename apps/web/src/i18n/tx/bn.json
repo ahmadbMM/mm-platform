@@ -2270,8 +2270,6 @@
   "Starter set": "স্টার্টার সেট",
   "Summary": "সারসংক্ষেপ",
   "Supplied": "সরবরাহ",
-  "Tabby can't take this payment. Choose another way to pay.": "Tabby এই পেমেন্ট নিতে পারছে না। পরিশোধের অন্য কোনো উপায় বেছে নিন।",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Tabby এই পেমেন্ট অনুমোদন করেনি। কোনো টাকা কাটা হয়নি। পরিশোধের অন্য কোনো উপায় বেছে নিন।",
   "Tell me when it's back": "স্টকে এলে আমাকে জানান",
   "Tell me when {0} is back": "{0} স্টকে এলে আমাকে জানান",
   "Thank you for your review.": "আপনার রিভিউয়ের জন্য ধন্যবাদ।",
@@ -2323,7 +2321,6 @@
   "Which items?": "কোন কোন পণ্য?",
   "Why?": "কেন?",
   "Wrong size": "ভুল সাইজ",
-  "You left Tabby before paying. Nothing was charged.": "পরিশোধের আগেই আপনি Tabby থেকে বেরিয়ে এসেছেন। কোনো টাকা কাটা হয়নি।",
   "You save {0}": "আপনার সাশ্রয় {0}",
   "Your gift cards": "আপনার গিফট কার্ড",
   "Your height in cm": "সেমিতে আপনার উচ্চতা",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "আমরা নিজেদের সাইকেল আনব",
   "Enter your date of birth.": "আপনার জন্মতারিখ লিখুন।",
   "Enter a real date of birth.": "একটি সঠিক জন্মতারিখ লিখুন।",
-  "You already have a result in this race.": "এই রেসে আপনার একটি ফলাফল আগে থেকেই আছে।"
+  "You already have a result in this race.": "এই রেসে আপনার একটি ফলাফল আগে থেকেই আছে।",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "কেনাকাটার পরিমাণ Tabby ব্যবহারের জন্য প্রয়োজনীয় ন্যূনতম পরিমাণের চেয়ে কম। আরও পণ্য যোগ করুন অথবা পরিশোধের অন্য কোনো উপায় ব্যবহার করুন।",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "দুঃখিত, Tabby এই কেনাকাটা অনুমোদন করতে পারছে না। অনুগ্রহ করে আপনার অর্ডারের জন্য পরিশোধের অন্য কোনো উপায় ব্যবহার করুন।",
+  "Learn more": "আরও জানুন",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "এই কেনাকাটা Tabby-তে আপনার বর্তমান খরচের সীমার চেয়ে বেশি। কার্ট ছোট করুন অথবা পরিশোধের অন্য কোনো উপায় ব্যবহার করুন।",
+  "You aborted the payment. Please retry or choose another payment method.": "আপনি পেমেন্ট বাতিল করেছেন। অনুগ্রহ করে আবার চেষ্টা করুন অথবা পরিশোধের অন্য কোনো উপায় বেছে নিন।"
 }

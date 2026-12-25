@@ -2270,8 +2270,6 @@
   "Starter set": "Стартовый набор",
   "Summary": "Ваш выбор",
   "Supplied": "Поставка",
-  "Tabby can't take this payment. Choose another way to pay.": "Tabby не может принять этот платёж. Выберите другой способ оплаты.",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Tabby не одобрил этот платёж. Деньги не списаны. Выберите другой способ оплаты.",
   "Tell me when it's back": "Сообщить о поступлении",
   "Tell me when {0} is back": "Сообщить, когда появится {0}",
   "Thank you for your review.": "Спасибо за отзыв.",
@@ -2323,7 +2321,6 @@
   "Which items?": "Какие товары?",
   "Why?": "Почему?",
   "Wrong size": "Не подошёл размер",
-  "You left Tabby before paying. Nothing was charged.": "Вы вышли из Tabby до оплаты. Деньги не списаны.",
   "You save {0}": "Вы экономите {0}",
   "Your gift cards": "Ваши подарочные карты",
   "Your height in cm": "Ваш рост в см",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "Приедем со своими велосипедами",
   "Enter your date of birth.": "Введите дату рождения.",
   "Enter a real date of birth.": "Введите корректную дату рождения.",
-  "You already have a result in this race.": "У вас уже есть результат в этой гонке."
+  "You already have a result in this race.": "У вас уже есть результат в этой гонке.",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "Сумма покупки меньше минимальной для оплаты через Tabby. Добавьте товары или выберите другой способ оплаты.",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "К сожалению, Tabby не может одобрить эту покупку. Пожалуйста, выберите для заказа другой способ оплаты.",
+  "Learn more": "Подробнее",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Эта покупка превышает ваш текущий лимит в Tabby. Уменьшите корзину или выберите другой способ оплаты.",
+  "You aborted the payment. Please retry or choose another payment method.": "Вы отменили оплату. Попробуйте ещё раз или выберите другой способ оплаты."
 }

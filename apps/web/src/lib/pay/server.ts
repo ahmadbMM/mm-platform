@@ -17,15 +17,21 @@ export type PayView = {
   /** The store build (2026-11-15, pay_view): the order's goods, its discount, what a gift card paid, its total, and who
    *  took the card part ("moyasar", or "tabby" once instalments are on). */
   subtotal?: number; discount?: number; gift_paid?: number; total?: number; provider?: string;
-  /** A store order's buyer and where it goes, for Tabby's session alone (F84; CONTRACTS.md, additions by w4): read by this
-   *  server, never drawn on the payment page. */
-  buyer?: { name: string; phone: string; email: string | null } | null;
+  /** A store order's buyer and where it goes, for Tabby alone (F84; CONTRACTS.md, additions by w4): read by this server,
+   *  never drawn on the payment page. A signed-in buyer's record with the store comes with it: since when they have an
+   *  account, how many orders they paid before this one, and the last of those, newest first. Absent for a guest, and from
+   *  a database whose pay_view does not say it yet. */
+  buyer?: { name: string; phone: string; email: string | null; since?: string | null; paid_orders?: number; orders?: PastOrder[] } | null;
   ship?: { city?: string; district?: string; street?: string; postal?: string } | null;
   items?: { name: string; variant: string | null; qty: number; unit_price: number; image: string | null; gift_card?: boolean }[];
   rides?: { id: string; name: string; type: string; date: string; title: string | null; kind: string | null; status: string; paid: boolean }[];
   lockers?: { code: string; day: string; period: string; status: string }[];
   job?: string;
 };
+
+/** One order a buyer paid before: when, its total, its status here, and how it was paid (payments.method; null when the
+ *  wallet or a gift card paid it all). */
+export type PastOrder = { at: string; amount: number; status: string; method: string | null };
 
 /** Whether a store order's payment buys a gift card (its lines say so: _store_order_json items.gift_card). Stored value
  *  is never offered on instalments: a card bought that way could become wallet money (full review 2026-12-24). */

@@ -151,12 +151,13 @@ describe("a bike's Extras (F60) and Buy now with them (F35)", () => {
 });
 
 describe("Tabby, WhatsApp and Latin names (F29, F32, O11-B)", () => {
-  it("splits a price in Tabby's four, rounded up to the halala", () => {
-    expect(tabbyPart(8435)).toBe(2108.75);
-    expect(tabbyPart(100.01)).toBe(25.01);
-    expect(tabbyPart(4.4)).toBe(1.1); // a quarter exactly, not a halala more from the float
-    expect(tabbyPart(1104.4)).toBe(276.1);
-    expect(tabbyPart(0.28)).toBe(0.07);
+  it("splits a price in Tabby's four as Tabby does in Saudi Arabia (total x 1.015 / 4), rounded up to the halala", () => {
+    expect(tabbyPart(400)).toBe(101.5); // exactly, not a halala more from the float
+    expect(tabbyPart(8000)).toBe(2030);
+    expect(tabbyPart(8435)).toBe(2140.39);
+    expect(tabbyPart(100.01)).toBe(25.38);
+    expect(tabbyPart(4.4)).toBe(1.12);
+    expect(tabbyPart(0)).toBe(0);
   });
   it("finds the WhatsApp number in the site's link, else its phone", () => {
     expect(waDigits("https://wa.me/966566668818", "+966 12 000 0000")).toBe("966566668818");
@@ -268,7 +269,7 @@ describe("the top of a product's page as the server draws it", () => {
   const props = (p: ReturnType<typeof P>, locale: string, x: Record<string, unknown> = {}) => ({
     p, locale, licence: null, today: "2026-11-15", related: [P(HELMET), P(OUT), P(LIGHTS)], settings: SETTINGS,
     whens: { pickup: "Mon 16 Nov", jeddah: "Mon 16 – Tue 17 Nov", ksa: null }, showroom: "Al Sharafeyah",
-    policy: [{ q: "Is there anything that can't be returned?", a: "Items made for you." }], whatsapp: "966566668818", tabby: false, applePay: false,
+    policy: [{ q: "Is there anything that can't be returned?", a: "Items made for you." }], whatsapp: "966566668818", tabby: null, applePay: false,
     href: "https://micromobility.sa/store/da54-max", ...x,
   });
   const draw = async (p: ReturnType<typeof P>, locale: string, x: Record<string, unknown> = {}) => {
@@ -309,10 +310,14 @@ describe("the top of a product's page as the server draws it", () => {
     expect(html).toContain('alt="Rider on the black DA54 MAX"');
     expect(html.indexOf("/media/store/b/2.webp?w=1280")).toBe(-1); // the red photo is not among the black ones
   });
-  it("shows Tabby's line under a bike's price only while it is switched on and in Tabby's range (round 2, ST06), and a certified bike's 1-year warranty", async () => {
-    expect(await draw(P(OLD), "en", { tabby: true })).toMatch(/or 4 payments of .*750.* with<\/span><img src="\/site\/payments\/tabby\.svg" alt="tabby"/);
-    expect(await draw(P(HELMET), "en", { tabby: true })).not.toContain("tabby.svg"); // not a bike
-    expect(await draw(P(BIKE), "en", { tabby: true })).not.toContain("tabby.svg"); // 8,000: over Tabby's range
+  it("shows Tabby's line under every product's price while it is on, with Learn more to Tabby's own page for that price (ST06), and a certified bike's 1-year warranty", async () => {
+    const tabby = "https://checkout.tabby.sa/promos/product-page/installments/en/?currency=SAR&merchant_code=MM&public_key=pk_test_x";
+    const old = await draw(P(OLD), "en", { tabby });
+    expect(old).toMatch(/or 4 payments of .*761\.25.* with<\/span><img src="\/site\/payments\/tabby\.svg" alt="tabby"/);
+    expect(old).toContain(`<a href="${tabby.replaceAll("&", "&amp;")}&amp;price=3000.00" target="_blank" rel="noopener" aria-label="Learn more: Tabby">Learn more</a>`);
+    expect(await draw(P(HELMET), "en", { tabby })).toContain("tabby.svg"); // gear too
+    expect(await draw(P(BIKE), "en", { tabby })).toMatch(/or 4 payments of .*2,030.* with/); // 8,000: Tabby sets its own limits, per shopper
+    expect(await draw(P(OLD), "ar", { tabby })).toContain(">اعرف المزيد</a>");
     expect(await draw(P(OLD), "en")).not.toContain("tabby.svg");
     expect(await draw(P(OLD), "en")).toContain("Warranty</b><em>1 year</em>");
   });

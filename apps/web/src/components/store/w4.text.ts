@@ -96,9 +96,14 @@ export const T = {
     tabbyGo: "Continue with Tabby",
     tabbyErr: {
       tabby_off: "Paying with Tabby isn't available right now. Choose another way to pay.",
-      tabby_rejected: "Tabby can't take this payment. Choose another way to pay.",
-      cancel: "You left Tabby before paying. Nothing was charged.",
-      fail: "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.",
+      // Tabby's own approved sentences, word for word in both languages (docs.tabby.ai, Checkout Flow: "Possible
+      // rejection_reason values", "Approved messages for redirects"); it checks them before going live. The next three say
+      // why it refused an order (lib/pay/tabby.ts reasonOf); cancel and fail greet a shopper back from its page unpaid
+      not_available: "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.",
+      order_amount_too_high: "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method",
+      order_amount_too_low: "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method",
+      cancel: "You aborted the payment. Please retry or choose another payment method.",
+      fail: "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.",
       generic: "That didn't work. Please try again.",
     } as Record<string, string>,
     discount: "Discount",
@@ -186,9 +191,11 @@ export const T = {
     tabbyGo: "المتابعة مع Tabby",
     tabbyErr: {
       tabby_off: "الدفع عبر Tabby غير متاح حالياً. اختر طريقة دفع أخرى.",
-      tabby_rejected: "لا يمكن إتمام هذا الدفع عبر Tabby. اختر طريقة دفع أخرى.",
-      cancel: "غادرت Tabby قبل الدفع، ولم يُخصم أي مبلغ.",
-      fail: "لم توافق Tabby على هذا الدفع، ولم يُخصم أي مبلغ. اختر طريقة دفع أخرى.",
+      not_available: "نأسف، تابي غير قادرة على الموافقة على هذه العملية. الرجاء استخدام طريقة دفع أخرى.",
+      order_amount_too_high: "قيمة الطلب تفوق الحد الأقصى المسموح به حاليًا مع تابي. يُرجى تخفيض قيمة السلة أو استخدام وسيلة دفع أخرى.",
+      order_amount_too_low: "قيمة الطلب أقل من الحد الأدنى المطلوب لاستخدام خدمة تابي. يُرجى زيادة قيمة الطلب أو استخدام وسيلة دفع أخرى.",
+      cancel: "لقد ألغيت الدفعة. فضلاً حاول مجددًا أو اختر طريقة دفع أخرى.",
+      fail: "نأسف، تابي غير قادرة على الموافقة على هذه العملية. الرجاء استخدام طريقة دفع أخرى.",
       generic: "لم تنجح العملية. حاول مرة أخرى من فضلك.",
     } as Record<string, string>,
     discount: "الخصم",

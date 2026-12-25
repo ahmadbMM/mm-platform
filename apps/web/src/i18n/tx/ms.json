@@ -2270,8 +2270,6 @@
   "Starter set": "Set permulaan",
   "Summary": "Ringkasan",
   "Supplied": "Pembekalan",
-  "Tabby can't take this payment. Choose another way to pay.": "Tabby tidak dapat menerima pembayaran ini. Pilih cara pembayaran lain.",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Tabby tidak meluluskan pembayaran ini. Tiada caj dikenakan. Pilih cara pembayaran lain.",
   "Tell me when it's back": "Beritahu saya apabila ada semula",
   "Tell me when {0} is back": "Beritahu saya apabila {0} ada semula",
   "Thank you for your review.": "Terima kasih atas ulasan anda.",
@@ -2323,7 +2321,6 @@
   "Which items?": "Barang yang mana?",
   "Why?": "Mengapa?",
   "Wrong size": "Saiz tidak sesuai",
-  "You left Tabby before paying. Nothing was charged.": "Anda keluar dari Tabby sebelum membayar. Tiada caj dikenakan.",
   "You save {0}": "Anda jimat {0}",
   "Your gift cards": "Kad hadiah anda",
   "Your height in cm": "Ketinggian anda dalam cm",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "Kami membawa basikal sendiri",
   "Enter your date of birth.": "Masukkan tarikh lahir anda.",
   "Enter a real date of birth.": "Masukkan tarikh lahir yang sah.",
-  "You already have a result in this race.": "Anda sudah mempunyai keputusan dalam perlumbaan ini."
+  "You already have a result in this race.": "Anda sudah mempunyai keputusan dalam perlumbaan ini.",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "Jumlah pembelian di bawah nilai minimum untuk menggunakan Tabby. Tambah lagi barang atau gunakan cara pembayaran lain.",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "Maaf, Tabby tidak dapat meluluskan pembelian ini. Sila gunakan cara pembayaran lain untuk pesanan anda.",
+  "Learn more": "Ketahui lebih lanjut",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Pembelian ini melebihi had perbelanjaan semasa anda dengan Tabby. Kurangkan isi troli atau gunakan cara pembayaran lain.",
+  "You aborted the payment. Please retry or choose another payment method.": "Anda telah membatalkan pembayaran. Sila cuba lagi atau pilih cara pembayaran lain."
 }

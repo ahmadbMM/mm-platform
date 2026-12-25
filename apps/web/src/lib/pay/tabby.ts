@@ -2,17 +2,21 @@ import { payRpc, refusal, type PayView, type Refund, type Settled } from "./serv
 import { safeEqual } from "./moyasar";
 
 // Tabby's "Pay in 4" for a store order (F84; store build 2026-11-15, chain w4). Built but off: it is offered only while
-// staff switch it on (site_content store.tabby.on) and the Worker holds Tabby's keys (TABBY_PUBLIC_KEY for the checkout
-// session, TABBY_SECRET_KEY for the payment calls, TABBY_MERCHANT_CODE, TABBY_WEBHOOK_SECRET for its webhook), none of
-// which exist yet. The flow is Tabby's API v2: this server opens a checkout session for our payment (its id is the
-// order's reference at Tabby), the shopper approves it on Tabby's own page, and Tabby sends them back to
-// /api/pay/tabby/return (and posts to /api/pay/tabby/webhook). Neither address is believed: this server reads the
-// payment from Tabby, captures it, and settles it in the database (pay_settle, provider "tabby") as a Moyasar payment is
-// settled. A payment the database will not keep (paid twice, no longer held) is refunded through Tabby.
-// Register the webhook once with Tabby: POST /api/v1/webhooks {"url": "https://<host>/api/pay/tabby/webhook",
-// "header": {"title": "X-Webhook-Secret", "value": <TABBY_WEBHOOK_SECRET>}} with the secret key and the merchant code.
+// staff switch it on (site_content store.tabby.on) and the Worker holds Tabby's keys (TABBY_SECRET_KEY for every call this
+// server makes, TABBY_PUBLIC_KEY for the address of Tabby's "Learn more" page alone, TABBY_MERCHANT_CODE,
+// TABBY_WEBHOOK_SECRET for its webhook), none of which exist yet. The flow is Tabby's API v2: as the payment page opens,
+// this server asks whether Tabby takes this buyer and amount (tabbyRefusal); on the shopper's press it opens a checkout
+// session for our payment (its id is the order's reference at Tabby), the shopper approves it on Tabby's own page, and
+// Tabby sends them back to /api/pay/tabby/return (and posts to /api/pay/tabby/webhook). Neither address is believed: this
+// server reads the payment from Tabby, captures it, and settles it in the database (pay_settle, provider "tabby") as a
+// Moyasar payment is settled. A payment the database will not keep (paid twice, no longer held) is refunded through Tabby.
+// Register the webhook once with Tabby, at the same Saudi host as every call: POST https://api.tabby.sa/api/v1/webhooks
+// {"url": "https://<host>/api/pay/tabby/webhook", "header": {"title": "X-Webhook-Secret", "value": <TABBY_WEBHOOK_SECRET>}}
+// with the headers Authorization: Bearer <TABBY_SECRET_KEY> and X-Merchant-Code: <TABBY_MERCHANT_CODE>.
 
-export const TABBY_API = "https://api.tabby.ai/api/v2";
+/** Tabby's host for Saudi merchants (its docs' Base URLs). api.tabby.ai is the UAE's: a Saudi merchant's call there is
+ *  refused (403, "merchant region does not match cluster region"). */
+export const TABBY_API = "https://api.tabby.sa/api/v2";
 export const TABBY_HOOK_HEADER = "x-webhook-secret";
 export type TabbyEnv = { TABBY_SECRET_KEY?: string; TABBY_PUBLIC_KEY?: string; TABBY_MERCHANT_CODE?: string; TABBY_WEBHOOK_SECRET?: string };
 type Answer<T> = { ok: true; data: T } | { ok: false; status: number; message: string };
@@ -24,13 +28,13 @@ export const tabbyKeys = (e: TabbyEnv) => !!(e.TABBY_SECRET_KEY && e.TABBY_PUBLI
  *  email is optional at our checkout. */
 export const tabbyBuyerOk = (v: TabbyOrder) => !!v.buyer?.name?.trim() && /^9665\d{8}$/.test(v.buyer.phone ?? "") && /^\S+@\S+\.\S+$/.test(v.buyer.email ?? "");
 
-async function call<T>(key: string, path: string, init: { method?: string; body?: unknown } = {}, f: typeof fetch = fetch): Promise<Answer<T>> {
+async function call<T>(key: string, path: string, init: { method?: string; body?: unknown; ms?: number } = {}, f: typeof fetch = fetch): Promise<Answer<T>> {
   try {
     const r = await f(`${TABBY_API}${path}`, {
       method: init.method ?? "GET",
       headers: { authorization: `Bearer ${key}`, accept: "application/json", ...(init.body ? { "content-type": "application/json" } : {}) },
       body: init.body ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(init.ms ?? 10000),
     });
     const data = (await r.json().catch(() => null)) as T | null;
     if (!r.ok || data == null) return { ok: false, status: r.status, message: String((data as { error?: unknown } | null)?.error ?? r.statusText ?? "") };
@@ -42,12 +46,51 @@ async function call<T>(key: string, path: string, init: { method?: string; body?
 
 const money = (n: number) => (Math.round((Number(n) || 0) * 100) / 100).toFixed(2);
 const halalas = (s: unknown) => Math.round(Number(s) * 100);
+/** A date as Tabby reads them (ISO 8601, UTC), or nothing for one that is not a date. */
+const iso = (s: string | null | undefined) => { const t = Date.parse(s ?? ""); return Number.isFinite(t) ? new Date(t).toISOString() : undefined; };
 
-export type TabbyOrder = {
-  /** The order's buyer as pay_view gives it (server only; CONTRACTS.md, additions by w4). */
-  buyer?: { name: string; phone: string; email: string | null } | null;
-  ship?: { city?: string; district?: string; street?: string; postal?: string } | null;
+/** The order's buyer and address as pay_view gives them (server only; CONTRACTS.md, additions by w4). */
+export type TabbyOrder = Pick<PayView, "buyer" | "ship">;
+
+// Tabby's testing checklist: an optional field we have nothing for is left out, never sent as "" or a placeholder
+// (JSON.stringify drops what is undefined here). The shipping address is not one of those: its reference marks city,
+// address and zip as required, so all three always go (addressOf).
+const buyerOf = (v: TabbyOrder) => ({
+  name: v.buyer?.name?.trim() || undefined,
+  phone: v.buyer?.phone && /^9665\d{8}$/.test(v.buyer.phone) ? `+${v.buyer.phone}` : undefined,
+  email: v.buyer?.email || undefined,
+});
+
+/** Our order statuses in Tabby's words for a past order; any other reads "unknown". */
+const PAST: Record<string, string> = {
+  pending: "new", paid: "processing", preparing: "processing", ready: "processing", shipped: "processing", out: "processing",
+  delivered: "complete", cancelled: "canceled", refunded: "refunded",
 };
+/** The buyer's own record with the store, which Tabby scores (a long-standing account with paid orders is approved more
+ *  often): since when they have an account, how many orders they paid (its loyalty_level is that count) and their last
+ *  ones. A guest has none of it, nor does an order read from a database whose pay_view does not say yet: only when this
+ *  order began, the one date Tabby will not do without. */
+function historyOf(v: PayView) {
+  const b = v.buyer;
+  const past = (Array.isArray(b?.orders) ? b.orders : []).slice(0, 10).map((o) => ({
+    purchased_at: iso(o.at), amount: money(o.amount), status: PAST[o.status] ?? "unknown",
+    // Tabby knows "card" and "cod" only: STC Pay, the wallet and Tabby itself are neither
+    payment_method: o.method && /^(creditcard|applepay|samsungpay|googlepay)$/.test(o.method) ? "card" : undefined,
+  }));
+  return {
+    buyer_history: { registered_since: iso(b?.since) ?? iso(v.created_at), loyalty_level: typeof b?.paid_orders === "number" ? b.paid_orders : undefined },
+    order_history: past.length ? past : undefined,
+  };
+}
+
+/** The showroom's postal code: the one in the address staff keep (Website > Whole site > Contact), else its own. */
+const showroomZip = (address: string) => /(?<!\d)\d{5}(?!\d)/.exec(address)?.[0] ?? "23218";
+/** Where the order goes: the buyer's address, or the showroom for one collected there. The postal code is optional at our
+ *  checkout and required by Tabby's reference, which does not say what to send without one: it goes empty then, as it did
+ *  before 2026-12-25, never missing (a missing required field can be a 400 on every press, and fails Tabby's go-live check). */
+const addressOf = (s: TabbyOrder["ship"], showroom: string) => (s && s.city
+  ? { city: s.city, address: [s.street, s.district].filter(Boolean).join(", "), zip: s.postal ?? "" }
+  : { city: "Jeddah", address: showroom, zip: showroomZip(showroom) });
 
 /** The checkout session Tabby is asked for: what the card part of the order is (the amount still to pay after a gift
  *  card or the wallet), the order's lines, the buyer, and where Tabby sends the shopper back. */
@@ -58,24 +101,20 @@ export function tabbyBody(v: PayView & TabbyOrder, a: { origin: string; lang: st
     ...(i.image && /^\//.test(i.image) ? { image_url: `${a.origin}${i.image}` } : {}),
   }));
   const goods = (v.items ?? []).reduce((n, i) => n + i.unit_price * i.qty, 0) + (v.delivery_fee ?? 0);
-  const phone = v.buyer?.phone && /^9665\d{8}$/.test(v.buyer.phone) ? `+${v.buyer.phone}` : undefined;
-  const s = v.ship ?? null;
   const back = (q: string) => `${a.origin}/pay/${v.id}?tabby=${q}`;
   return {
     payment: {
       amount: money(v.amount), currency: "SAR", description: v.description.slice(0, 200),
-      buyer: { name: v.buyer?.name ?? "", phone, email: v.buyer?.email ?? undefined },
-      shipping_address: s && s.city
-        ? { city: s.city, address: [s.street, s.district].filter(Boolean).join(", "), zip: s.postal ?? "" }
-        : { city: "Jeddah", address: a.showroom, zip: "" },
+      buyer: buyerOf(v),
+      shipping_address: addressOf(v.ship, a.showroom),
       order: {
-        reference_id: v.id, items, shipping_amount: money(v.delivery_fee ?? 0), tax_amount: "0.00",
+        // the VAT in the order's total, as the database works it out (_store_order_json: total * 15 / 115)
+        reference_id: v.id, items, shipping_amount: money(v.delivery_fee ?? 0), tax_amount: money(((v.total ?? v.amount) * 15) / 115),
         // what the gift card, the wallet and the discounts took: the lines and delivery less the amount Tabby takes
         discount_amount: money(Math.max(0, goods - v.amount)),
         updated_at: new Date().toISOString(),
       },
-      buyer_history: { registered_since: v.created_at, loyalty_level: 0 },
-      order_history: [],
+      ...historyOf(v),
       meta: { order_id: v.order_no != null ? `#${v.order_no}` : v.ref },
     },
     lang: a.lang === "ar" ? "ar" : "en",
@@ -84,14 +123,42 @@ export function tabbyBody(v: PayView & TabbyOrder, a: { origin: string; lang: st
   };
 }
 
-type Session = { id?: string; status?: string; configuration?: { available_products?: { installments?: { web_url?: string }[] } } };
+type Session = {
+  id?: string; status?: string;
+  configuration?: { available_products?: { installments?: { web_url?: string }[] }; products?: { installments?: { rejection_reason?: string | null } } };
+};
 
-/** Opens Tabby's checkout for one of our payments: Tabby's page to send the shopper to, or why not ("tabby_rejected"
- *  when Tabby will not take this buyer or amount). */
+/** Why Tabby will not take an order, as it names it (rejection_reason); a reason it does not list reads as its general
+ *  one. The words for each are Tabby's own (components/store/w4.text.ts tabbyErr). */
+const REASONS = ["not_available", "order_amount_too_high", "order_amount_too_low"];
+const reasonOf = (s: Session) => REASONS.find((r) => r === s.configuration?.products?.installments?.rejection_reason) ?? "not_available";
+
+/** Tabby's background check (its "pre-scoring"), asked as the payment page opens, before the shopper chooses Tabby: why
+ *  it will not take this buyer and amount, or null to offer it. It sends Tabby's minimal request (the amount, the buyer's
+ *  mobile and email, the merchant code) and the buyer's history here: this check comes before the session, so one that
+ *  knew less than the session could turn away a returning buyer whom the session would have been let through for. No
+ *  order and nowhere to come back to are in it, so it opens no checkout. Only Tabby's own "rejected" counts: with an error
+ *  or no answer in 5 seconds Tabby is offered, as its guide asks, and the press then says what is wrong. Never throws:
+ *  the payment page is drawn whatever happens here. */
+export async function tabbyRefusal(v: PayView, lang: string, env: TabbyEnv, f: typeof fetch = fetch): Promise<string | null> {
+  if (!tabbyKeys(env)) return null;
+  try {
+    const { phone, email } = buyerOf(v);
+    const r = await call<Session>(env.TABBY_SECRET_KEY!, "/checkout", {
+      method: "POST", ms: 5000,
+      body: { payment: { amount: money(v.amount), currency: "SAR", buyer: { phone, email }, ...historyOf(v) }, lang: lang === "ar" ? "ar" : "en", merchant_code: env.TABBY_MERCHANT_CODE },
+    }, f);
+    if (!r.ok) console.error(`tabby pre-scoring ${r.status} ${r.message}`.slice(0, 300));
+    return r.ok && r.data.status === "rejected" ? reasonOf(r.data) : null;
+  } catch { return null; }
+}
+
+/** Opens Tabby's checkout for one of our payments: Tabby's page to send the shopper to, or why not ("tabby_rejected",
+ *  with Tabby's reason, when Tabby will not take this buyer or amount). */
 export async function tabbyCheckout(v: PayView & TabbyOrder, a: { origin: string; lang: string; showroom: string }, env: TabbyEnv, f: typeof fetch = fetch):
-  Promise<{ ok: true; data: { url: string } } | { ok: false; error: string; status: number }> {
+  Promise<{ ok: true; data: { url: string } } | { ok: false; error: string; status: number; reason?: string }> {
   if (!tabbyKeys(env)) return { ok: false, error: "tabby_off", status: 503 };
-  const r = await call<Session>(env.TABBY_PUBLIC_KEY!, "/checkout", { method: "POST", body: tabbyBody(v, { ...a, merchant: env.TABBY_MERCHANT_CODE! }) }, f);
+  const r = await call<Session>(env.TABBY_SECRET_KEY!, "/checkout", { method: "POST", body: tabbyBody(v, { ...a, merchant: env.TABBY_MERCHANT_CODE! }) }, f);
   // Tabby's refusal of the buyer or the amount is a session it made with the status "rejected" (below). A call it would
   // not take is our fault, never the shopper's: a wrong key reads as Tabby being off, a body it could not read as an error.
   if (!r.ok) {
@@ -99,7 +166,7 @@ export async function tabbyCheckout(v: PayView & TabbyOrder, a: { origin: string
     return r.status === 401 || r.status === 403 ? { ok: false, error: "tabby_off", status: 503 } : { ok: false, error: "generic", status: 502 };
   }
   const url = r.data.configuration?.available_products?.installments?.[0]?.web_url;
-  if (r.data.status !== "created" || !url || !/^https:\/\//.test(url)) return { ok: false, error: "tabby_rejected", status: 409 };
+  if (r.data.status !== "created" || !url || !/^https:\/\//.test(url)) return { ok: false, error: "tabby_rejected", status: 409, reason: reasonOf(r.data) };
   return { ok: true, data: { url } };
 }
 
@@ -214,3 +281,9 @@ export async function tabbyRefundHeld(rf: Refund, env: TabbyEnv, f: typeof fetch
 
 /** Whether a webhook carries the secret we registered it with (constant time). */
 export const tabbyHookOk = (header: string | null, env: TabbyEnv) => !!env.TABBY_WEBHOOK_SECRET && !!header && safeEqual(header, env.TABBY_WEBHOOK_SECRET);
+
+/** Tabby's own page about paying in parts ("Learn more"), without the price, which the line adds (components/store/
+ *  TabbyLine.tsx): its guide's address for a site that writes the line itself, since our security headers load no script
+ *  of Tabby's. The merchant code and the public key are made to be public (Tabby's snippets carry them). */
+export const tabbyPromo = (env: TabbyEnv, locale: string): string =>
+  `https://checkout.tabby.sa/promos/product-page/installments/${locale === "ar" ? "ar" : "en"}/?${new URLSearchParams({ currency: "SAR", merchant_code: env.TABBY_MERCHANT_CODE ?? "", public_key: env.TABBY_PUBLIC_KEY ?? "" })}`;

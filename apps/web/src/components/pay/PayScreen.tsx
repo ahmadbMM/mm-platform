@@ -5,11 +5,10 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { useDialogFocus } from "@/components/site/use-dialog-focus";
 import { Link } from "@/i18n/navigation";
 import { payElsewhere } from "@/lib/pay/checking";
-import { sar } from "@/lib/pay/money";
-import { tabbyQuarter } from "@/lib/store-checkout";
 import { useApplePay } from "@/components/store/useCode";
 import { T as W } from "@/components/store/w4.text";
 import { T } from "./Pay.text";
+import TabbyTile from "./TabbyTile";
 import { T as SX6 } from "@/components/experiences/sx-B6.text";
 import { declineCause } from "@/lib/sx-b6";
 import { PAY_SAID } from "@/lib/booking-xp";
@@ -36,7 +35,8 @@ function timeoutSignal(ms: number): AbortSignal {
 // A payment that did not go through (store build 2026-11-15, F87) says so in a banner with two ways on: Try Apple Pay (on a
 // device that has it: Moyasar's form is drawn again with Apple Pay alone) and Use another card (the whole form again, the
 // keyboard on the card number). A store order may also be paid in 4 with Tabby (F84) while staff switch it on and the
-// Worker holds Tabby's keys: a tile under the form, behind the same tick, that opens Tabby's own page.
+// Worker holds Tabby's keys: a tile under the form, behind the same tick, that opens Tabby's own page (TabbyTile.tsx), or
+// says in Tabby's words why it cannot take this order.
 
 type MoyasarInit = (cfg: Record<string, unknown>) => void;
 declare global { interface Window { Moyasar?: { init: MoyasarInit } } }
@@ -57,8 +57,9 @@ export type PayScreenProps = {
   termsHref?: string | null;
   /** Apple Pay can be taken here (its domain file is in place): Try Apple Pay after a decline, on a device that has it. */
   applePay?: boolean;
-  /** Tabby's "Pay in 4" for a store order (F84), only while it is switched on and its keys are there. */
-  tabby?: boolean;
+  /** Tabby's "Pay in 4" for a store order (F84), only while it is switched on and its keys are there: its background
+   *  answer about this buyer and amount (lib/pay/tabby.ts tabbyRefusal), streamed in after the page; null for none. */
+  tabby?: Promise<string | null> | null;
   /** Back from Tabby without paying: "cancel" or "fail". */
   tabbyBack?: string | null;
 };
@@ -85,7 +86,7 @@ function uuid4(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
-export default function PayScreen({ locale, pay, publishableKey, testMode, formJs, formCss, declined, tried, againHref = null, termsHref = null, applePay = false, tabby = false, tabbyBack = null }: PayScreenProps) {
+export default function PayScreen({ locale, pay, publishableKey, testMode, formJs, formCss, declined, tried, againHref = null, termsHref = null, applePay = false, tabby = null, tabbyBack = null }: PayScreenProps) {
   const t = useLocalize(T);
   const w = useLocalize(W);
   const s6 = useLocalize(SX6);
@@ -97,6 +98,7 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
   const agreeBox = useRef<HTMLInputElement>(null);
   const [tabbyBusy, setTabbyBusy] = useState(false);
   const [tabbyErr, setTabbyErr] = useState(tabbyBack ? w.tabbyErr[tabbyBack] ?? w.tabbyErr.generic : "");
+  const [tabbyNo, setTabbyNo] = useState<string | null>(null); // why Tabby refused the checkout the press opened
   const el = useRef<HTMLDivElement>(null);
   // The refund policy is accepted with a tick before paying (2026-11-14, the card schemes' click-to-accept): until it is
   // ticked Moyasar's form is drawn but inert, so neither a card, STC Pay nor Apple Pay can be used. A disabled form says
@@ -250,9 +252,10 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
     setTabbyBusy(true); setTabbyErr("");
     try {
       const r = await fetch("/api/pay/tabby", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pay: pay.id, lang: locale }), signal: timeoutSignal(15000) });
-      const b = (await r.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+      const b = (await r.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string; reason?: string } | null;
       if (b?.ok && b.url && /^https:\/\//.test(b.url)) { window.location.assign(b.url); return; } // busy while Tabby's page opens
-      setTabbyErr(w.tabbyErr[b?.error ?? ""] ?? w.tabbyErr.generic);
+      if (b?.error === "tabby_rejected") setTabbyNo(b.reason ?? "not_available"); // the tile says why
+      else setTabbyErr(w.tabbyErr[b?.error ?? ""] ?? w.tabbyErr.generic);
     } catch { setTabbyErr(w.tabbyErr.generic); }
     setTabbyBusy(false);
   }
@@ -303,13 +306,7 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
       </label>
       <p className="py-note">{t.payNote}</p>
       <div ref={el} className={`py-form${agreed ? "" : " off"}${methods.length < ALL_METHODS.length ? " one" : ""}`} dir={locale === "ar" ? "rtl" : "ltr"} inert={!agreed} />
-      {tabby && pay.kind === "order" && (
-        <div className={`py-tb${agreed ? "" : " off"}`} inert={!agreed}>
-          <img src="/site/payments/tabby.svg" alt="Tabby" width={58} height={37} />
-          <span><b>{w.tabby}</b><small><bdi className="tk-amt">{w.tabbyParts(sar(tabbyQuarter(pay.amount)))}</bdi></small></span>
-          <button type="button" className="bk-btn2" onClick={() => void goTabby()} disabled={tabbyBusy} aria-busy={tabbyBusy}>{w.tabbyGo}</button>
-        </div>
-      )}
+      {tabby && pay.kind === "order" && <TabbyTile check={tabby} refused={tabbyNo} amount={pay.amount} agreed={agreed} busy={tabbyBusy} onGo={() => void goTabby()} />}
       {failed && (
         <div className="py-box" role="alert">
           <p className="py-msg">{t.loadError}</p>

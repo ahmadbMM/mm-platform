@@ -2270,8 +2270,6 @@
   "Starter set": "Kit inicial",
   "Summary": "Resumo",
   "Supplied": "Fornecimento",
-  "Tabby can't take this payment. Choose another way to pay.": "A Tabby não pode aceitar este pagamento. Escolha outra forma de pagamento.",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "A Tabby não aprovou este pagamento. Nada foi cobrado. Escolha outra forma de pagamento.",
   "Tell me when it's back": "Avise-me quando voltar",
   "Tell me when {0} is back": "Avise-me quando {0} voltar",
   "Thank you for your review.": "Obrigado pela sua avaliação.",
@@ -2323,7 +2321,6 @@
   "Which items?": "Quais itens?",
   "Why?": "Por quê?",
   "Wrong size": "Tamanho errado",
-  "You left Tabby before paying. Nothing was charged.": "Você saiu da Tabby antes de pagar. Nada foi cobrado.",
   "You save {0}": "Você economiza {0}",
   "Your gift cards": "Seus cartões-presente",
   "Your height in cm": "Sua altura em cm",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "Vamos levar nossas próprias bicicletas",
   "Enter your date of birth.": "Informe sua data de nascimento.",
   "Enter a real date of birth.": "Informe uma data de nascimento válida.",
-  "You already have a result in this race.": "Você já tem um resultado nesta prova."
+  "You already have a result in this race.": "Você já tem um resultado nesta prova.",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "O valor da compra está abaixo do mínimo exigido para usar a Tabby. Adicione mais itens ou use outra forma de pagamento.",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "Desculpe, a Tabby não pode aprovar esta compra. Use outra forma de pagamento para o seu pedido.",
+  "Learn more": "Saiba mais",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "Esta compra está acima do seu limite de gastos atual na Tabby. Reduza o carrinho ou use outra forma de pagamento.",
+  "You aborted the payment. Please retry or choose another payment method.": "Você cancelou o pagamento. Tente novamente ou escolha outra forma de pagamento."
 }

@@ -77,9 +77,9 @@ describe("one rule where two chains wrote one", () => {
     expect(buyLinesOf(q)).toEqual(buyNowLines(q));
     expect(buyLinesOf(new URLSearchParams(buyNowHref(U(101), 1).split("?")[1]))).toEqual([{ variant: U(101), qty: 1 }]);
   });
-  it("Tabby's quarter on the pay page is the product page's, in whole halalas", () => {
+  it("Tabby's payment on the pay page is the product page's and the cart's, in whole halalas", () => {
     for (const n of [4.4, 1104.4, 8435, 100.01, 1001, 0.28]) expect(tabbyQuarter(n)).toBe(tabbyPart(n));
-    expect(tabbyQuarter(4.4)).toBe(1.1);
+    expect(tabbyQuarter(4.4)).toBe(1.12);
   });
   it("the WhatsApp number of Trade in is the one Ask about this bike opens", () => {
     const cases: [string, string][] = [
@@ -115,9 +115,27 @@ describe("the Added moment (D14-E)", () => {
 
 describe("the product page promises only what the next page offers", () => {
   const top = readFileSync(fileURLToPath(new URL("../../components/store/pdp-top.ts", import.meta.url)), "utf8");
-  it("Tabby's line wants the switch and Tabby's keys, as the pay page's tile; Apple Pay wants payments on, as the cart's", () => {
-    expect(top).toMatch(/tabby: storeSwitches\(s\.content\)\.tabby && tabbyKeys\(storeEnv\(\)\)/);
+  it("Tabby's line wants the switch and Tabby's keys, as the pay page's tile, and staff's own line switch; Apple Pay wants payments on, as the cart's", async () => {
+    const { tabbyLine } = await import("../store-api");
+    const on = { "store.tabby.on": true, "store.tabby_line": true };
+    const keys = { TABBY_SECRET_KEY: "sk_test_x", TABBY_PUBLIC_KEY: "pk_test_x", TABBY_MERCHANT_CODE: "MM", TABBY_WEBHOOK_SECRET: "whsec-token" };
+    // Tabby's own page for a Saudi store, in the two languages it speaks; the public key only, never the secret one
+    expect(tabbyLine(on, "ar", keys)).toBe("https://checkout.tabby.sa/promos/product-page/installments/ar/?currency=SAR&merchant_code=MM&public_key=pk_test_x");
+    expect(tabbyLine(on, "ur", keys)).toContain("/installments/en/?");
+    expect(tabbyLine({ ...on, "store.tabby.on": false }, "en", keys)).toBeNull();
+    expect(tabbyLine({ ...on, "store.tabby_line": "true" }, "en", keys)).toBeNull();
+    expect(tabbyLine(on, "en", { ...keys, TABBY_WEBHOOK_SECRET: "" })).toBeNull();
+    expect(tabbyLine(null, "en", keys)).toBeNull();
+    expect(top).toContain("tabby: tabbyLine(s.content, locale),");
     expect(top).toMatch(/applePay: s\.settings\.enabled && payReady\(\) && !!payEnv\(\)\.APPLE_PAY_DOMAIN_FILE/);
+  });
+  it("the cart says it of its own total, right under it, and never with a gift card in the cart (not sold on instalments)", () => {
+    const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
+    expect(read("app/[locale]/store/cart/page.tsx")).toContain("tabby={tabbyLine(s.content, locale)}");
+    const cart = read("components/store/CartView.tsx");
+    const at = cart.indexOf("{!hasGiftCard(lines) && <TabbyLine r={r} amount={money.total} more={tabby} />}");
+    expect(at).toBeGreaterThan(cart.indexOf('className="bk-sum-tot sep"'));
+    expect(at).toBeLessThan(cart.indexOf("<ApplePayButton"));
   });
   it("the returns pop-up reads the Returns page's answers (lib/policies.ts returnsAnswers)", () => {
     expect(top).toContain("returnsAnswers(help.topics.returns)");

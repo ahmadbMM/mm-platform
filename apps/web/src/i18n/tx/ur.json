@@ -2270,8 +2270,6 @@
   "Starter set": "اسٹارٹر سیٹ",
   "Summary": "خلاصہ",
   "Supplied": "فراہمی",
-  "Tabby can't take this payment. Choose another way to pay.": "Tabby یہ ادائیگی قبول نہیں کر سکتا۔ ادائیگی کا کوئی اور طریقہ منتخب کریں۔",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Tabby نے یہ ادائیگی منظور نہیں کی۔ کوئی رقم نہیں کٹی۔ ادائیگی کا کوئی اور طریقہ منتخب کریں۔",
   "Tell me when it's back": "اسٹاک میں آنے پر مجھے بتائیں",
   "Tell me when {0} is back": "{0} اسٹاک میں آنے پر مجھے بتائیں",
   "Thank you for your review.": "آپ کے ریویو کا شکریہ۔",
@@ -2323,7 +2321,6 @@
   "Which items?": "کون سے آئٹمز؟",
   "Why?": "کیوں؟",
   "Wrong size": "غلط سائز",
-  "You left Tabby before paying. Nothing was charged.": "آپ ادائیگی سے پہلے Tabby سے واپس آ گئے۔ کوئی رقم نہیں کٹی۔",
   "You save {0}": "آپ کی بچت {0}",
   "Your gift cards": "آپ کے گفٹ کارڈز",
   "Your height in cm": "آپ کا قد سینٹی میٹر میں",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "ہم اپنی سائیکلیں لائیں گے",
   "Enter your date of birth.": "اپنی تاریخِ پیدائش درج کریں۔",
   "Enter a real date of birth.": "درست تاریخِ پیدائش درج کریں۔",
-  "You already have a result in this race.": "اس ریس میں آپ کا ایک نتیجہ پہلے سے موجود ہے۔"
+  "You already have a result in this race.": "اس ریس میں آپ کا ایک نتیجہ پہلے سے موجود ہے۔",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "خریداری کی رقم Tabby استعمال کرنے کے لیے درکار کم از کم رقم سے کم ہے۔ مزید اشیا شامل کریں یا ادائیگی کا کوئی اور طریقہ استعمال کریں۔",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "معذرت، Tabby اس خریداری کی منظوری نہیں دے سکتا۔ براہِ کرم اپنے آرڈر کے لیے ادائیگی کا کوئی اور طریقہ استعمال کریں۔",
+  "Learn more": "مزید جانیں",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "یہ خریداری Tabby پر آپ کی موجودہ خرچ کی حد سے زیادہ ہے۔ کارٹ کم کریں یا ادائیگی کا کوئی اور طریقہ استعمال کریں۔",
+  "You aborted the payment. Please retry or choose another payment method.": "آپ نے ادائیگی منسوخ کر دی۔ براہِ کرم دوبارہ کوشش کریں یا ادائیگی کا کوئی اور طریقہ منتخب کریں۔"
 }

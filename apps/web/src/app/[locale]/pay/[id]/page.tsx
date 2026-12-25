@@ -22,7 +22,7 @@ import { serverL, serverLocalize } from "@/i18n/dicts";
 import { fill } from "@/i18n/tx";
 import { POLICY } from "@/lib/store-policy";
 import { storeEnv } from "@/lib/store-api";
-import { tabbyBuyerOk, tabbyKeys } from "@/lib/pay/tabby";
+import { tabbyBuyerOk, tabbyKeys, tabbyRefusal } from "@/lib/pay/tabby";
 import { storeSwitches } from "@/lib/store-settings";
 import { T as W } from "@/components/store/w4.text";
 import { T as SX6 } from "@/components/experiences/sx-B6.text";
@@ -38,7 +38,8 @@ import { paidWithOf } from "@/lib/store-order";
 // Paid, it says so with the receipt number and where to go next; a store order goes to its order page.
 // A store order (store build 2026-11-15) states the store's one return sentence (X03, L07) with the Returns page beside it
 // (open whatever the switches say), lists what a discount and a gift card took, and may be paid in 4 with Tabby (F84)
-// while staff switch it on and the Worker holds Tabby's keys.
+// while staff switch it on and the Worker holds Tabby's keys: Tabby is then asked about this buyer and amount as the page
+// opens, and its answer streams into its tile (never waited for here: the card form does not wait on Tabby).
 export const dynamic = "force-dynamic";
 // the tab's title in the visitor's language, as the cart and the checkout have it (never indexed)
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
@@ -184,7 +185,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
                 pay={{ id: v.id, kind, ref: v.ref, amount: v.amount, description: v.description, hold: v.hold, leftMs: Number.isFinite(leftMs) ? leftMs : 0 }}
                 declined={q.tried ? v.message : null} tried={!!q.tried} againHref={kind === "order" ? orderAgain : null}
                 termsHref={hidden.includes("terms") ? null : "/terms"} applePay={!!env.APPLE_PAY_DOMAIN_FILE}
-                tabby={kind === "order" && !holdsGiftCard(v) && storeSwitches(content).tabby && tabbyKeys(storeEnv()) && tabbyBuyerOk(v)}
+                tabby={kind === "order" && !holdsGiftCard(v) && storeSwitches(content).tabby && tabbyKeys(storeEnv()) && tabbyBuyerOk(v) ? tabbyRefusal(v, locale, storeEnv()) : null}
                 tabbyBack={q.tabby === "cancel" || q.tabby === "fail" ? q.tabby : null} />
             ) : (
               <p className="py-msg" role="status">{t.notOpen}</p>

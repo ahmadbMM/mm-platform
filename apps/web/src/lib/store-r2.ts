@@ -29,17 +29,11 @@ export function freeDeliveryLeft(over: number | null, subtotal: number): number 
   return left > 0 ? left : null;
 }
 
-/** store.tabby_line (default off): staff's own switch for "or 4 payments with Tabby" under a bike's price (ST06), on top
- *  of Tabby itself being on (store.tabby.on and its keys: pdp-top.ts). */
+/** store.tabby_line (default off): staff's own switch for "or 4 payments with Tabby" under a product's price and the
+ *  cart's total (ST06), on top of Tabby itself being on (store.tabby.on and its keys: lib/store-api.ts tabbyLine). While it
+ *  is on every product has the line, whatever its price: Tabby asks for that before it goes live, and sets its own limits
+ *  per shopper, which the payment page asks it for (2026-12-25; it was a bike's alone, between 1 and 5,000). */
 export const tabbyLineOn = (c: SiteContent | null | undefined): boolean => c?.["store.tabby_line"] === true;
-
-/** Tabby's pay-in-4 range in Saudi Arabia (riyals, VAT included): the line is drawn only for a price inside it. */
-export const TABBY_MIN = 1;
-export const TABBY_MAX = 5000;
-export const tabbyFits = (amount: number): boolean => Number.isFinite(amount) && amount >= TABBY_MIN && amount <= TABBY_MAX;
-
-/** The Tabby line under a product's price (ST06): a bike's, while the line is on and the price is in Tabby's range. */
-export const tabbyLineFor = (p: Pick<StoreProduct, "category" | "top">, on: boolean, amount: number): boolean => on && isBike(p) && tabbyFits(amount);
 
 /** The Marketplace switch (site_content marketplace.on, off by default). */
 export const marketOn = (c: SiteContent | null | undefined): boolean => c?.["marketplace.on"] === true;

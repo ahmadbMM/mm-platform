@@ -157,9 +157,10 @@ export function buyNowLines(q: Record<string, string | string[] | undefined> | U
 
 // ── Tabby's line under the price (F29) ──────────────────────────────────────────────────────────
 
-/** One of Tabby's four payments for this amount (the last one takes what rounding leaves), worked in whole halalas: in
- *  riyals 4.4 * 25 is 110.00000000000001, which rounded up to 1.11 where a quarter of 4.40 is 1.10. */
-export const tabbyPart = (amount: number): number => Math.ceil(Math.round((Number(amount) || 0) * 100) / 4) / 100;
+/** One of Tabby's four payments for this amount, as Tabby writes it for Saudi Arabia (its checkout guide: the order's
+ *  total x 1.015 / 4, the 1.5% being the service fee it adds to four payments there; 2026-12-25, it was a bare quarter),
+ *  rounded up to the halala. Worked in whole halalas: in riyals 4.4 * 25 is 110.00000000000001. */
+export const tabbyPart = (amount: number): number => Math.ceil((Math.round((Number(amount) || 0) * 100) * 1015) / 4000) / 100;
 
 // ── Ask about it on WhatsApp (F32) ──────────────────────────────────────────────────────────────
 

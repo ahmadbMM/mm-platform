@@ -2,8 +2,11 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { CartItem } from "./cart";
 import { payError } from "./pay/http";
 import { holdsGiftCard, payRpc, payView } from "./pay/server";
-import { tabbyBuyerOk, tabbyCheckout, tabbyKeys, type TabbyOrder } from "./pay/tabby";
+import { tabbyBuyerOk, tabbyCheckout, tabbyKeys, tabbyPromo, type TabbyOrder } from "./pay/tabby";
+import type { SiteContent } from "./site";
 import { orderOf, RETURN_REASONS, type IssuedGiftCard, type Order, type ReturnReason } from "./store-order";
+import { tabbyLineOn } from "./store-r2";
+import { storeSwitches } from "./store-settings";
 
 // The store build's calls to the database from this server (2026-11-15, rentals migration 20261115235500;
 // CONTRACTS.md sections 5.1 and 6). Each takes the server key the way store_checkout does (payRpc), so the public key
@@ -12,7 +15,8 @@ import { orderOf, RETURN_REASONS, type IssuedGiftCard, type Order, type ReturnRe
 // with the status the route answers with. The three outside services (the national address, Tabby, SMSA) are built
 // but off: their keys are Worker secrets that do not exist yet, and their calls answer "*_off" until they do.
 
-export type ApiAnswer<T> = { ok: true; data: T } | { ok: false; error: string; status: number };
+/** `reason`: why Tabby refused, in its own word (lib/pay/tabby.ts reasonOf); only with "tabby_rejected". */
+export type ApiAnswer<T> = { ok: true; data: T } | { ok: false; error: string; status: number; reason?: string };
 type Rpc<T> = Awaited<ReturnType<typeof payRpc<T>>>;
 
 function answer<T>(r: Rpc<T>, ok: (d: T) => boolean = (d) => d != null): ApiAnswer<T> {
@@ -177,6 +181,12 @@ export async function tabbySession(payId: string, on: boolean, env: StoreEnv = s
   if (!tabbyBuyerOk(v as TabbyOrder)) return { ok: false, error: "tabby_off", status: 503 };
   return tabbyCheckout(v as typeof v & TabbyOrder, opts, env);
 }
+
+/** The address of Tabby's "Learn more" page while the four-payments line is drawn (a product's price and the cart's total,
+ *  ST06; components/store/TabbyLine.tsx), else null. The line promises only what the payment page offers: like its Tabby
+ *  tile it wants the switch and Tabby's keys, and on top of them staff's own store.tabby_line. */
+export const tabbyLine = (c: SiteContent | null | undefined, locale: string, env: StoreEnv = storeEnv()): string | null =>
+  storeSwitches(c).tabby && tabbyLineOn(c) && tabbyKeys(env) ? tabbyPromo(env, locale) : null;
 
 /** An SMSA label and waybill for an order staff ship (F108; w5 builds the route, the staff page the button). Off until
  *  store.smsa.on and SMSA_API_KEY. SMSA's own call is not written yet: with the switch on and the key set it answers

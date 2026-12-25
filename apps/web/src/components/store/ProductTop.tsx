@@ -10,7 +10,7 @@ import {
   wasPriceAt, type StoreProduct, type StoreVariant,
 } from "@/lib/store-core";
 import { warrantyMonths } from "@/lib/store-policy";
-import { buyNowWithHref, estimate, extrasOf, extraChoices, heightCm, keptWay, pickedSetOff, requestLabel, soldOutTarget, tabbyPart, ticked, waHref } from "@/lib/store-pdp";
+import { buyNowWithHref, estimate, extrasOf, extraChoices, heightCm, keptWay, pickedSetOff, requestLabel, soldOutTarget, ticked, waHref } from "@/lib/store-pdp";
 import { cartRoom } from "@/lib/store-sections";
 import type { Fulfil } from "@/lib/store-delivery";
 import { T } from "./Store.text";
@@ -37,7 +37,8 @@ import { ProductMarks } from "./spm-parts";
 import { T as R2 } from "./r2.text";
 import AddedPop, { type AddedItem } from "./r2-added";
 import type { AddedCtx } from "./list-data";
-import { preOwnedRecord, tabbyLineFor } from "@/lib/store-r2";
+import { preOwnedRecord } from "@/lib/store-r2";
+import TabbyLine from "./TabbyLine";
 import { Link } from "@/i18n/navigation";
 import "./r2.css";
 
@@ -72,8 +73,8 @@ export type TopProps = {
   policy: { q: string; a: string }[];
   /** The WhatsApp number (digits), "" for none. */
   whatsapp: string;
-  /** store.tabby.on (F29). */
-  tabby: boolean;
+  /** Tabby's line under the price (F29, ST06): its "Learn more" address while the line is on, else null. */
+  tabby: string | null;
   /** Payments ready and Apple Pay's domain file in place (F83). */
   applePay: boolean;
   /** The page's own address, for the WhatsApp message (the browser's is used once it runs). */
@@ -253,14 +254,8 @@ export default function ProductTop(props: TopProps) {
             {preRec && <span className="st-r2-pre-rec">{preRec}</span>}
           </p>
         )}
-        {/* ST06: under a bike's price, while Tabby and staff's line are on and the price is in Tabby's range */}
-        {tabbyLineFor(p, tabby, unit ?? lo) && (
-          <p className="st-tabby">
-            <span>{w.tabby(sar(tabbyPart(unit ?? lo)))}</span>
-            {/* Tabby's own mark, as Tabby draws it (owner: payment marks keep their original artwork) */}
-            <img src="/site/payments/tabby.svg" alt="tabby" width={52} height={20} />
-          </p>
-        )}
+        {/* ST06: under every product's price, while Tabby and staff's line are on */}
+        <TabbyLine r={r} amount={unit ?? lo} more={tabby} />
         {keys.length > 0 && (
           <ul className="st-keys" aria-label={w.keySpecs}>
             {keys.map((k, i) => (

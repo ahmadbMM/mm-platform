@@ -53,7 +53,7 @@ describe("the store's pages", () => {
     const { default: ProductTop } = await import("@/components/store/ProductTop");
     const top = (locale: string, licence: string | null) => createElement(ProductTop, {
       p: STORE.products[0], locale, licence, today: "2026-11-15", related: [], settings: paySettings({}), whens: {}, showroom: "Al Sharafeyah",
-      policy: [], whatsapp: "966566668818", tabby: false, applePay: false, href: "https://micromobility.sa/store/helmet",
+      policy: [], whatsapp: "966566668818", tabby: null, applePay: false, href: "https://micromobility.sa/store/helmet",
     });
     const en = render(wrap("en", top("en", null)));
     expect(en).toContain("VAT included");

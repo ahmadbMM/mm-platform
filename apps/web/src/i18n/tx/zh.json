@@ -2270,8 +2270,6 @@
   "Starter set": "入门套装",
   "Summary": "摘要",
   "Supplied": "交付",
-  "Tabby can't take this payment. Choose another way to pay.": "Tabby 无法受理此笔付款。请选择其他付款方式。",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Tabby 未批准此笔付款，未扣任何费用。请选择其他付款方式。",
   "Tell me when it's back": "到货通知我",
   "Tell me when {0} is back": "{0} 到货时通知我",
   "Thank you for your review.": "感谢您的评价。",
@@ -2323,7 +2321,6 @@
   "Which items?": "哪些商品？",
   "Why?": "原因",
   "Wrong size": "尺码不合适",
-  "You left Tabby before paying. Nothing was charged.": "您在付款前离开了 Tabby，未扣任何费用。",
   "You save {0}": "立省 {0}",
   "Your gift cards": "您的礼品卡",
   "Your height in cm": "您的身高（cm）",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "我们自带自行车",
   "Enter your date of birth.": "请输入您的出生日期。",
   "Enter a real date of birth.": "请输入有效的出生日期。",
-  "You already have a result in this race.": "您在本场比赛中已有一条成绩。"
+  "You already have a result in this race.": "您在本场比赛中已有一条成绩。",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "购买金额低于使用 Tabby 所需的最低金额。请添加更多商品，或使用其他付款方式。",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "抱歉，Tabby 无法批准此笔购买。请为您的订单选择其他付款方式。",
+  "Learn more": "了解更多",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "此笔购买超出了您在 Tabby 的当前消费额度。请减少购物车中的商品，或使用其他付款方式。",
+  "You aborted the payment. Please retry or choose another payment method.": "您已取消付款。请重试，或选择其他付款方式。"
 }

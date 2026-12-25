@@ -13,11 +13,10 @@ export const T = {
     prevPhoto: "Previous photo",
     nextPhoto: "Next photo",
 
-    // the name, the price and the key points (F24, F29)
+    // the name, the price and the key points (F24)
     save: "Save",
     saved: "Saved",
     keySpecs: "Key specifications",
-    tabby: (p: string) => `or 4 payments of ${p} with`,
 
     // the pickers and the steps (D11-C, F20-F22, F60)
     sizeGuide: "Size guide",
@@ -72,7 +71,6 @@ export const T = {
     save: "حفظ",
     saved: "محفوظ",
     keySpecs: "أهم المواصفات",
-    tabby: (p: string) => `أو 4 دفعات بقيمة ${p} مع`,
 
     sizeGuide: "دليل المقاسات",
     riderHeight: "طول الراكب",

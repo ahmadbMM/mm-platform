@@ -12,7 +12,7 @@ import { linePhoto, pick, priceRange, productHref, sar, variantLabel, vatIn, typ
 import { deliveryOptions, type Fulfil } from "@/lib/store-delivery";
 import { freeDeliveryLeft } from "@/lib/store-r2";
 import { T as R2 } from "./r2.text";
-import { checkoutMoney, dayLabel, digitalOnly, goesWithCart, hasBike, onlyChoice, type Way } from "@/lib/store-checkout";
+import { checkoutMoney, dayLabel, digitalOnly, goesWithCart, hasBike, hasGiftCard, onlyChoice, type Way } from "@/lib/store-checkout";
 import { T, type StoreText } from "./Store.text";
 import { T as W, type W4Text } from "./w4.text";
 import { Amt, Ic, NoPhoto } from "./bits";
@@ -25,6 +25,7 @@ import { SxIcon } from "./sx-b3-icons";
 import { useBoxCookie } from "./sx-b3-reserve";
 import { T as SPM, type SpmText } from "./spm.text";
 import { PreorderLine } from "./spm-parts";
+import TabbyLine from "./TabbyLine";
 import "./sx-B3.css";
 
 // micromobility.sa/store/cart: each line with its photo, choice, price and quantity; a line that cannot be ordered as it
@@ -45,7 +46,9 @@ export type Whens = Record<string, string | null>;
 
 //   Round 2 (2026-12-01, ST09): "Add SAR N for free delivery" with its bar only while staff promise free delivery
 // (store.delivery.freeOver, `freeOver`: lib/store-r2.ts freeDeliveryOver) and the cart is under it.
-export default function CartView({ locale, products, settings, whens, licence, applePay, reserve, minOrder = null, freeOver = null }: {
+//   Under the total, Tabby's four payments of it (2026-12-25; `tabby`: lib/store-api.ts tabbyLine), worked out again with
+// every change of the cart; not with a gift card in it, which the payment page never offers on instalments.
+export default function CartView({ locale, products, settings, whens, licence, applePay, reserve, minOrder = null, freeOver = null, tabby = null }: {
   locale: string; products: StoreProduct[]; settings: PaySettings; whens: Whens; licence: string | null; applePay: boolean;
   /** the box's height until the cart is read: narrow (under 900 px) and wide, in px */
   reserve: { narrow: number; wide: number };
@@ -53,6 +56,8 @@ export default function CartView({ locale, products, settings, whens, licence, a
   minOrder?: number | null;
   /** round 2: the free delivery staff promise (ST09), null for none */
   freeOver?: number | null;
+  /** Tabby's "Learn more" address while its line is on, null for no line */
+  tabby?: string | null;
 }) {
   const r = useLocalize(R2);
   const t = useLocalize(T);
@@ -169,6 +174,7 @@ export default function CartView({ locale, products, settings, whens, licence, a
         )}
         <p className="bk-sum-tot sep"><span>{t.total}</span><Amt>{sar(money.total)}</Amt></p>
         <p className="st-vatline">{t.vatOf(sar(vatIn(Math.max(0, money.total - giftValue))))}</p>
+        {!hasGiftCard(lines) && <TabbyLine r={r} amount={money.total} more={tabby} />}
         {lines.some((l) => l.issue) ? <p className="bk-err" role="alert">{t.fixCart}</p> : short > 0 && <p className="st-min" role="status">{sp.minLeft(sar(short))}</p>}
         {/* SM10-B: the express button first, then Checkout (both lead to the same checkout) */}
         {apple && !blocked && <ApplePayButton label={w.applePay} lang={locale} onClick={() => router.push("/store/checkout")} />}

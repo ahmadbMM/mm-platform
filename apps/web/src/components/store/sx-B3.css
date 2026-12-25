@@ -16,6 +16,9 @@
 .sx3-top .bk-btn { flex: none; min-height: 48px; padding: 0 22px; }
 @media (min-width: 900px) { .sx3-top { display: none; } }
 
+/* ST06: Tabby's line under the total, on the amounts' side as the VAT line above it */
+.st-sum .st-tabby { justify-content: flex-end; margin: -6px 0 14px; }
+
 /* P14: the amount on the Place order button never breaks from its sign */
 .st-place .sx3-amt { white-space: nowrap; }
 

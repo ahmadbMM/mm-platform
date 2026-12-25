@@ -2270,8 +2270,6 @@
   "Starter set": "スターターセット",
   "Summary": "選択内容",
   "Supplied": "引渡し",
-  "Tabby can't take this payment. Choose another way to pay.": "Tabbyではこのお支払いを受け付けられません。別のお支払い方法をお選びください。",
-  "Tabby didn't approve this payment. Nothing was charged. Choose another way to pay.": "Tabbyでこのお支払いが承認されませんでした。料金は請求されていません。別のお支払い方法をお選びください。",
   "Tell me when it's back": "再入荷を知らせる",
   "Tell me when {0} is back": "{0}の再入荷を知らせる",
   "Thank you for your review.": "レビューをありがとうございます。",
@@ -2323,7 +2321,6 @@
   "Which items?": "対象の商品は？",
   "Why?": "理由は？",
   "Wrong size": "サイズが合わない",
-  "You left Tabby before paying. Nothing was charged.": "お支払い前にTabbyを離れました。料金は請求されていません。",
   "You save {0}": "{0}お得",
   "Your gift cards": "ご購入のギフトカード",
   "Your height in cm": "身長（cm）",
@@ -3551,5 +3548,10 @@
   "We bring our own bikes": "自分たちの自転車を持参",
   "Enter your date of birth.": "生年月日を入力してください。",
   "Enter a real date of birth.": "正しい生年月日を入力してください。",
-  "You already have a result in this race.": "このレースにはすでにあなたの結果があります。"
+  "You already have a result in this race.": "このレースにはすでにあなたの結果があります。",
+  "The purchase amount is below the minimum amount required to use Tabby, try adding more items or use another payment method": "ご購入金額が、Tabbyのご利用に必要な最低金額に達していません。商品を追加するか、別のお支払い方法をご利用ください。",
+  "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.": "申し訳ございませんが、Tabbyではこのご購入を承認できません。ご注文には別のお支払い方法をご利用ください。",
+  "Learn more": "詳しく見る",
+  "This purchase is above your current spending limit with Tabby, try a smaller cart or use another payment method": "このご購入は、Tabbyでの現在のご利用限度額を超えています。カートの商品を減らすか、別のお支払い方法をご利用ください。",
+  "You aborted the payment. Please retry or choose another payment method.": "お支払いがキャンセルされました。もう一度お試しいただくか、別のお支払い方法をお選びください。"
 }

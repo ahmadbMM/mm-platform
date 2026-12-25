@@ -131,14 +131,14 @@ describe("a payment's return", () => {
   it("does the same for Tabby, which nothing else asks about an open payment", async () => {
     const tb = `/api/pay/tabby/return?pay=${PAY}&payment_id=${MID}`;
     for (const x of [{}, order]) {
-      net({ "/rpc/pay_view": () => json(view("expired", x)), "api.tabby.ai": () => json({ error: "down" }, 503) });
+      net({ "/rpc/pay_view": () => json(view("expired", x)), "api.tabby.sa": () => json({ error: "down" }, 503) });
       expect(await at(tabbyReturn, tb)).toBe(`/pay/${PAY}?checking=${MID}&by=tabby`);
     }
     meter.full = [`pay:${IP}:${PAY}`];
     net({ "/rpc/pay_view": () => json(view("initiated")) });
     expect(await at(tabbyReturn, tb)).toBe(`/pay/${PAY}?checking=${MID}&by=tabby`);
     meter.full = [];
-    net({ "/rpc/pay_view": () => json(view("initiated")), "api.tabby.ai": () => json({ id: MID, status: "REJECTED", amount: "75.00", currency: "SAR", order: { reference_id: PAY } }), "/rpc/pay_settle": () => json({ ok: true, status: "initiated", refund: null }) });
+    net({ "/rpc/pay_view": () => json(view("initiated")), "api.tabby.sa": () => json({ id: MID, status: "REJECTED", amount: "75.00", currency: "SAR", order: { reference_id: PAY } }), "/rpc/pay_settle": () => json({ ok: true, status: "initiated", refund: null }) });
     expect(await at(tabbyReturn, tb)).toBe(`/pay/${PAY}?tabby=fail`);
   });
   it("says so too when our own payment could not be read, before the settle or after it: Home is for an address that names none", async () => {
@@ -156,7 +156,7 @@ describe("a payment's return", () => {
     const paid = () => json({ ok: true, status: "paid", refund: null });
     net({ "/rpc/pay_view": once(view("initiated")), "api.moyasar.com": card("paid"), "/rpc/pay_settle": paid });
     expect(await at(moyasarReturn, back)).toBe(confirming);
-    net({ "/rpc/pay_view": once(view("initiated")), "api.tabby.ai": () => json({ id: MID, status: "CLOSED", amount: "75.00", currency: "SAR", captures: [{ amount: "75.00" }], order: { reference_id: PAY } }), "/rpc/pay_settle": paid });
+    net({ "/rpc/pay_view": once(view("initiated")), "api.tabby.sa": () => json({ id: MID, status: "CLOSED", amount: "75.00", currency: "SAR", captures: [{ amount: "75.00" }], order: { reference_id: PAY } }), "/rpc/pay_settle": paid });
     expect(await at(tabbyReturn, tb)).toBe(`${confirming}&by=tabby`);
     // one that was paid already is
     net({ "/rpc/pay_view": once(view("paid", order)), "api.moyasar.com": card("paid"), "/rpc/pay_settle": paid });
