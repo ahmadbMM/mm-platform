@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/account/account.css";
 import FeedbackForm from "@/components/care/FeedbackForm";
@@ -17,7 +17,7 @@ import { riyadhClock } from "@/lib/workshop-days";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const w = careWords(locale).fb;
-  return pageMeta({ path: "/feedback", locale, title: `${w.title} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/feedback", locale, title: `${w.title} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function FeedbackPage({ params }: { params: Promise<{ locale: string }> }) {

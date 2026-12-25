@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import ModelCard from "@/components/bikes/ModelCard";
 import { bikesState, catalogOrThrow } from "@/components/bikes/catalog-data";
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("bikes");
   const c = resolvePage(bikesSchema, content, asLocale(locale));
-  return pageMeta({ path: "/bikes", locale, title: `${c.hero.eyebrow} · MicroMobility`, description: c.hero.text, closed });
+  return pageMeta({ path: "/bikes", locale, title: `${c.hero.eyebrow} · ${SITE_NAME}`, description: c.hero.text, closed });
 }
 
 export default async function BikesPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
 import ClubRides from "@/components/club/ClubRides";
 import MembersArea from "@/components/club/MembersArea";
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("club");
   const c = resolvePage(clubSchema, content, asLocale(locale));
-  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.text), closed });
 }
 
 export default async function ClubPage({ params }: { params: Promise<{ locale: string }> }) {

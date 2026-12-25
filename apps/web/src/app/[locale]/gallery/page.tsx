@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import GalleryGrid from "@/components/gallery/GalleryGrid";
 import "@/components/pages/pages.css";
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("gallery");
   const c = resolvePage(gallerySchema, content, asLocale(locale));
-  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.title), closed, image: list(c.photos.items).map((p) => S(p.image)).find(Boolean) }) // the first photo on a shared link;
+  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.title), closed, image: list(c.photos.items).map((p) => S(p.image)).find(Boolean) }) // the first photo on a shared link;
 }
 
 export default async function GalleryPage({ params }: { params: Promise<{ locale: string }> }) {

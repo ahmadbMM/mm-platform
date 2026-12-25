@@ -1,10 +1,12 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { xpKindWords } from "@/components/xp/XpKind.words";
 import { xpWords } from "@/components/xp/xp.words";
 import { toSession, type RideSession } from "../rides";
 import { XP_KINDS, xpKindFor } from "../xp/kinds";
-import { xpDateMeta, xpEventLd, xpFactLine, xpKindMeta, xpShareImage } from "../xp/kind-meta";
+import { xpFacts } from "../xp/facts";
+import { xpDateMeta, xpEventImages, xpEventLd, xpFactLine, xpKindMeta, xpShareImage } from "../xp/kind-meta";
 import { xpSitemapPaths } from "../xp/kind-sitemap";
 import type { XpSession } from "../xp/session";
 import { at, FACTS, free, xs } from "./xp-kind-fixtures";
@@ -24,8 +26,15 @@ describe("a date's own address", () => {
     expect(m.title).toBe("Open Sports Day · Sat 5 Dec · MicroMobility");
     expect(m.description).toBe("8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
     expect(m.description!.length).toBeLessThanOrEqual(110);
+    expect(m.shareDescription).toBe(m.description); // short enough for a shared link's card as it is
     expect(m.image).toBe("/share/xp/open-sports-day.jpg");
     expect(m.noindex).toBe(false);
+  });
+  it("gives a shared link's card a line of 80 characters at most, a fact that does not fit left out whole", () => {
+    const far = { ...jcc, place: { name: "King Abdullah University of Science and Technology", map: null, pin: null } };
+    const m = xpDateMeta(far, xpKindFor("jcc"), o);
+    expect(m.description).toBe("8 PM – 10 PM · King Abdullah University of Science and Technology · from SAR 57.50 per bike");
+    expect(m.shareDescription).toBe("8 PM – 10 PM · King Abdullah University of Science and Technology");
   });
   it("says Free on a free date, and in Arabic speaks Arabic with Western digits", () => {
     const yoga = free({ id: "y", date: "2026-12-06", kind: "yoga", name: "Hatha Yoga for Cyclists", start: "17:00", end: "18:30", place: { name: "SILKDEER", map: null, pin: null } });
@@ -54,13 +63,26 @@ describe("a kind's own address", () => {
     const dates = [free({ id: "a", date: "2026-12-05", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null } }),
       free({ id: "b", date: "2026-12-12", kind: "saturday", start: "06:30", end: "08:30", place: { name: "Meeting point", map: null, pin: null } })];
     const m = xpKindMeta(at("saturday", dates), { name: "Saturday Social Ride", facts: FACTS, locale: "en", today: TODAY, every, words: EN });
-    expect(m).toEqual({ path: "/experiences/saturday-ride", title: "Saturday Social Ride · MicroMobility", description: "Every Saturday · 6:30 AM – 8:30 AM · Meeting point · Free", image: "/share/xp/saturday-ride.jpg", noindex: false });
+    const line = "Every Saturday · 6:30 AM – 8:30 AM · Meeting point · Free";
+    expect(m).toEqual({ path: "/experiences/saturday-ride", title: "Saturday Social Ride · MicroMobility", description: line, shareDescription: line, image: "/share/xp/saturday-ride.jpg", noindex: false });
     const pitched = xpKindMeta(at("saturday", dates), { name: "Saturday Social Ride", facts: { ...FACTS, pitch: "A social ride along the Corniche" }, locale: "en", today: TODAY, every, words: EN });
     expect(pitched.description).toMatch(/^A social ride along the Corniche · Every Saturday/);
+    expect(pitched.shareDescription).toBe(line); // on a card when, where and how much stay, and the pitch gives way
+  });
+  it("keeps the day, the place and the price on a shared link's card, the day said short", () => {
+    const one = [xs({ id: "a", date: "2026-12-27", start: "21:00", end: "23:00" })];
+    const m = xpKindMeta(at("jcc", one), { name: "Open Sports Day", facts: FACTS, locale: "en", today: TODAY, every, words: EN });
+    expect(m.description).toBe("Sunday · 27 Dec · 9 PM – 11 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
+    expect(m.shareDescription).toBe("Sun 27 Dec · 9 PM – 11 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
+    expect(m.shareDescription!.length).toBeLessThanOrEqual(80);
+    // between dates: the pitch and the place, in their own order while they fit
+    const kt = xpKindMeta(at("ktri", []), { name: "KAUST Triathlon", facts: { ...FACTS, pitch: "Swim · Bike · Run", placeName: "KAUST Urban Beach" }, locale: "en", today: TODAY, every, words: EN });
+    expect(kt.shareDescription).toBe("Swim · Bike · Run · KAUST Urban Beach");
   });
   it("has no description when nothing is known, and stays out of search for a kind some visitors alone see", () => {
     const none = xpKindMeta(at("workshop", []), { name: "T100 Triathlon Prep", facts: FACTS, locale: "en", today: TODAY, every, words: EN });
     expect(none.description).toBeUndefined();
+    expect(none.shareDescription).toBeUndefined();
     expect(none.noindex).toBe(false);
     expect(xpKindMeta(at("farm", []), { name: "x", facts: FACTS, locale: "en", today: TODAY, every, words: EN })).toMatchObject({ noindex: true, image: undefined });
   });
@@ -72,9 +94,10 @@ describe("a kind's own address", () => {
 
 describe("Event data (schema.org)", () => {
   const jcc = xs({ id: "2026-12-05", date: "2026-12-05", name: "Open Sports Day" });
-  const ld = (s: XpSession, more: { image?: string; description?: string } = {}) => xpEventLd(s, { locale: "en", ...more });
+  const ld = (s: XpSession, more: Omit<Parameters<typeof xpEventLd>[1], "locale"> = {}) => xpEventLd(s, { locale: "en", ...more });
+  const place = (d: unknown) => (d as { location: { name: string; address: Record<string, unknown>; geo?: unknown } }).location;
   it("is given for a public date: its name, Riyadh's times, its place and pin, its price and whether a place can be had", () => {
-    expect(ld(jcc, { image: "/share/xp/open-sports-day.jpg" })).toEqual({
+    expect(ld(jcc, { images: ["/share/xp/open-sports-day.jpg"] })).toEqual({
       "@context": "https://schema.org", "@type": "Event", name: "Open Sports Day", description: undefined,
       startDate: "2026-12-05T20:00:00+03:00", endDate: "2026-12-05T22:00:00+03:00",
       eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -84,6 +107,29 @@ describe("Event data (schema.org)", () => {
       offers: { "@type": "Offer", url: "https://micromobility.sa/experiences/open-sports-day/2026-12-05?lang=en", price: 57.5, priceCurrency: "SAR", availability: "https://schema.org/InStock" },
       organizer: { "@type": "Organization", name: "MicroMobility", url: "https://micromobility.sa" },
     });
+  });
+  it("says the town of its kind's place, and the street staff gave on the dates held there alone", () => {
+    const facts = (locale: "en" | "ar", content: Record<string, unknown> | null = null) => xpFacts(content, locale).kinds;
+    // the race at KAUST is in Thuwal, not in Jeddah; every other kind is in Jeddah, in Arabic on the Arabic page
+    const kt = free({ id: "k", date: "2026-12-05", kind: "ktri", place: { name: "KAUST Urban Beach", map: null, pin: null } });
+    expect(place(ld(kt, { at: facts("en").ktri })).address).toEqual({ "@type": "PostalAddress", streetAddress: undefined, addressLocality: "Thuwal", addressCountry: "SA" });
+    expect(place(ld(kt, { at: facts("ar").ktri })).address.addressLocality).toBe("ثول");
+    expect(place(ld(jcc, { at: facts("en").jcc })).address.addressLocality).toBe("Jeddah");
+    expect(place(ld(jcc, { at: facts("ar").jcc })).address.addressLocality).toBe("جدة");
+    expect(xpFacts(null, "fr").kinds.ktri.city).toBe("Thuwal"); // written in English and Arabic alone: search engines read it, visitors do not
+    const at2 = facts("en", { "xp.jcc.street": { en: "Al Corniche Rd", ar: "طريق الكورنيش" }, "xp.jcc.city": { en: "", ar: "" } }).jcc;
+    expect(place(ld(jcc, { at: at2 })).address).toMatchObject({ streetAddress: "Al Corniche Rd", addressLocality: "Jeddah" }); // a town cleared reads as Jeddah
+    const elsewhere = { ...jcc, place: { name: "Obhur Marina", map: null, pin: null } };
+    expect(place(ld(elsewhere, { at: at2 })).address.streetAddress).toBeUndefined();
+    expect(place(ld(elsewhere, { at: at2 })).geo).toBeUndefined();
+  });
+  it("lists the kind's card in the three shapes search engines ask for, a staff photo or the site's picture alone", () => {
+    expect(xpEventImages(xpKindFor("jcc"), "en")).toEqual(["/share/xp/open-sports-day.jpg", "/share/xp/open-sports-day-4x3.jpg", "/share/xp/open-sports-day-1x1.jpg"]);
+    expect(xpEventImages(xpKindFor("jcc"), "ar")).toEqual(["/share/xp/open-sports-day-ar.jpg", "/share/xp/open-sports-day-ar-4x3.jpg", "/share/xp/open-sports-day-ar-1x1.jpg"]);
+    expect(xpEventImages(xpKindFor("jcc"), "en", { src: "/media/circuit.jpg" })).toEqual(["/media/circuit.jpg"]);
+    expect(xpEventImages(xpKindFor("t100r"), "en")).toEqual(["/site/og.jpg"]);
+    expect((ld(jcc, { images: xpEventImages(xpKindFor("jcc"), "en") }) as { image: string[] }).image[2]).toBe("https://micromobility.sa/share/xp/open-sports-day-1x1.jpg");
+    expect((ld(jcc) as { image?: string[] }).image).toBeUndefined();
   });
   it("says 0 on a free date, sold out on a full one, no price where none is told, and the next day for an end past midnight", () => {
     const yoga = free({ id: "y", date: "2026-12-06", kind: "yoga", start: "17:00", end: "18:30", place: { name: "SILKDEER", map: null, pin: null } });
@@ -105,7 +151,7 @@ describe("Event data (schema.org)", () => {
   });
   it("never holds a number of places or people, whatever the date's state", () => {
     for (const s of [jcc, { ...jcc, status: "few" as const }, { ...jcc, status: "waitlist" as const }, { ...jcc, status: "full" as const, bookable: false }]) {
-      const text = JSON.stringify(ld(s, { image: "/share/xp/open-sports-day.jpg", description: "An evening on the circuit" }));
+      const text = JSON.stringify(ld(s, { images: xpEventImages(xpKindFor("jcc"), "en"), description: "An evening on the circuit", at: xpFacts(null, "en").kinds.jcc }));
       expect(text).not.toMatch(/capacity|remaining|attendee|inventory|maximum|spots?|seats?|left/i);
     }
   });
@@ -113,17 +159,22 @@ describe("Event data (schema.org)", () => {
 
 describe("the kinds' share pictures (scripts/xp-share-images.mjs)", () => {
   const script = readFileSync("scripts/xp-share-images.mjs", "utf8");
-  it("exist in English and in Arabic for every kind everyone sees and the public texts name, in its own colour", () => {
+  it("exist in English and in Arabic for every kind everyone sees and the public texts name, in its own colour and in three shapes", async () => {
     const wanted = XP_KINDS.filter((k) => k.public && k.nameKey);
     expect(wanted.length).toBeGreaterThan(8);
     for (const k of wanted) {
       expect(script, k.slug).toContain(`["${k.slug}", "${k.color}",`);
       for (const locale of ["en", "ar"]) {
-        const file = `public${xpShareImage(k, locale)}`;
-        expect(existsSync(file), file).toBe(true);
-        const size = statSync(file).size;
-        expect(size, file).toBeGreaterThan(10_000);
-        expect(size, file).toBeLessThan(300_000); // well under what WhatsApp will fetch
+        const shapes = xpEventImages(k, locale);
+        expect(shapes[0]).toBe(xpShareImage(k, locale));
+        for (const [i, height] of [630, 900, 1200].entries()) {
+          const file = `public${shapes[i]}`;
+          expect(existsSync(file), file).toBe(true);
+          const size = statSync(file).size;
+          expect(size, file).toBeGreaterThan(10_000);
+          expect(size, file).toBeLessThan(300_000); // well under what WhatsApp will fetch
+          expect(await sharp(file).metadata(), file).toMatchObject({ format: "jpeg", width: 1200, height });
+        }
       }
     }
   });

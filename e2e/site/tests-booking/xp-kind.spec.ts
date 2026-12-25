@@ -51,6 +51,11 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   // its own title, its line of facts, its picture, and its own address as the one search engines keep
   await expect(page).toHaveTitle(/^Open Sports Day · \w{3} \d{1,2} \w{3,4} · MicroMobility$/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
+  // a shared link's card: the name and the day without the company's name (that is og:site_name), a line of facts that fits it, the page's other languages
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /^Open Sports Day · \w{3} \d{1,2} \w{3,4}$/);
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", "8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "MicroMobility");
+  await expect(page.locator('meta[property="og:locale:alternate"][content="ar_SA"]')).toHaveCount(1);
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/xp\/open-sports-day\.jpg$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${addr}\\?lang=en$`));
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
@@ -125,11 +130,15 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   expect(data).toHaveLength(1);
   expect(data[0]).toMatchObject({
     name: "Open Sports Day", startDate: `${day(3)}T20:00:00+03:00`, endDate: `${day(3)}T22:00:00+03:00`, eventStatus: "https://schema.org/EventScheduled",
-    location: { "@type": "Place", name: "Jeddah Corniche Circuit", geo: { latitude: 21.624565, longitude: 39.106812 } },
+    location: { "@type": "Place", name: "Jeddah Corniche Circuit", address: { addressLocality: "Jeddah", addressCountry: "SA" }, geo: { latitude: 21.624565, longitude: 39.106812 } },
     offers: { price: 57.5, priceCurrency: "SAR", availability: "https://schema.org/InStock" },
     organizer: { "@type": "Organization" },
   });
   expect(String((data[0].offers as { url: string }).url)).toContain(addr);
+  // its picture in the three shapes search engines ask for, each a file of this site
+  const shapes = (data[0].image as string[]).map((u) => new URL(u).pathname);
+  expect(shapes).toEqual(["", "-4x3", "-1x1"].map((s) => `/share/xp/open-sports-day${s}.jpg`));
+  for (const p of shapes) expect((await page.request.get(p)).status(), p).toBe(200);
   expect(JSON.stringify(data[0])).not.toMatch(/capacity|remaining|attendee/i);
   expect(await page.locator(".xpk").innerText()).not.toMatch(COUNT);
 

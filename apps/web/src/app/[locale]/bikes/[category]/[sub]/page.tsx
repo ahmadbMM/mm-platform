@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import CategoryPage, { categoryDescription } from "@/components/bikes/CategoryPage";
 import ModelPage, { modelDescription, modelTitle } from "@/components/bikes/ModelPage";
 import { bikesState, catalogOrThrow } from "@/components/bikes/catalog-data";
@@ -28,11 +28,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const r = catalog ? resolve(catalog, category, sub) : null;
   if (r?.cat && r.subtype) {
     return pageMeta({ path: `/bikes/${r.cat.slug}/${r.subtype.slug}`, locale, closed, image: r.subtype.cover || r.cat.cover || undefined,
-      title: `${pick(locale, r.subtype.name_en, r.subtype.name_ar)} · ${pick(locale, r.cat.name_en, r.cat.name_ar)} · MicroMobility`,
+      title: `${pick(locale, r.subtype.name_en, r.subtype.name_ar)} · ${pick(locale, r.cat.name_en, r.cat.name_ar)} · ${SITE_NAME}`,
       description: categoryDescription(r.subtype, locale, serverL(locale)) });
   }
   if (catalog && r?.model) {
-    return pageMeta({ path: modelPath(r.model, catalog.categories), locale, closed, title: `${modelTitle(r.model)} · MicroMobility`, description: modelDescription(r.model, locale), image: coverOf(r.model, catalog.photos)?.url });
+    return pageMeta({ path: modelPath(r.model, catalog.categories), locale, closed, title: `${modelTitle(r.model)} · ${SITE_NAME}`, description: modelDescription(r.model, locale), image: coverOf(r.model, catalog.photos)?.url });
   }
   return { robots: { index: false, follow: false } };
 }

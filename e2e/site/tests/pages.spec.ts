@@ -41,6 +41,8 @@ for (const lang of ["en", "ar"] as const) {
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`lang=${lang}$`));
         expect(await page.locator('link[rel="alternate"][hreflang]').count()).toBe(17);
         await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/micromobility\.sa\//);
+        // a shared link's card says the page's own title, without the company's name at its end (lib/seo.ts shareTitleOf)
+        await expect(page.locator('meta[property="og:title"]')).not.toHaveAttribute("content", /[·|]\s*MicroMobility$/i);
       }
       expect(errors, "script errors").toEqual([]);
       expect(await axe(page), "serious accessibility problems").toEqual([]);
@@ -71,6 +73,17 @@ for (const lang of ["en", "ar"] as const) {
     }
   });
 }
+
+// What search engines read about the site itself (lib/structured-data.ts companyData): on Home alone.
+test("Home tells search engines the site's name, the company and its branches", async ({ page }) => {
+  await open(page, "/?lang=en");
+  await expect(page).toHaveTitle(/^(\[Staging\] )?MicroMobility /);
+  const data = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t) as Record<string, unknown>);
+  // the second branch is there while staff name it
+  expect(data.map((d) => d["@type"]).slice(0, 3)).toEqual(["WebSite", "Organization", "BikeStore"]);
+  expect(data.slice(3).map((d) => d["@type"]).filter((t) => t !== "BikeStore")).toEqual([]);
+  expect(data[0]).toMatchObject({ name: "MicroMobility", url: "https://micromobility.sa/", publisher: { "@id": data[1]["@id"] } });
+});
 
 test("the sitemap names every page in every language, and robots points to it", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();

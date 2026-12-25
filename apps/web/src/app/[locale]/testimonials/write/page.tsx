@@ -10,7 +10,7 @@ import "@/components/pages/pages.css";
 import "@/components/testimonials/testimonials.css";
 import { serverLocalize } from "@/i18n/dicts";
 import { askSession } from "@/lib/ask-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/testimonials/write: a signed-in rider writes a testimonial (what it is about, stars, the words, an
 // optional photo, how their name shows, and the tick that lets MicroMobility publish it) and sees their own, each with
@@ -21,7 +21,7 @@ import { pageMeta } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(T, locale);
-  return pageMeta({ path: "/testimonials/write", locale, noindex: true, title: `${t.writeTitle} · MicroMobility` });
+  return pageMeta({ path: "/testimonials/write", locale, noindex: true, title: `${t.writeTitle} · ${SITE_NAME}` });
 }
 
 export default async function TestimonialWritePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -9,7 +9,7 @@ import "@/components/ask/ask.css";
 import { serverLocalize } from "@/i18n/dicts";
 import { ASK_SHARE_IMAGE, askText } from "@/lib/ask";
 import { askKey, askSession, readAskPage } from "@/lib/ask-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/ask/<slug> - one page of questions: ask_page for this viewer (the account cookie's session when
 // there is one; a staff preview's key from ?k=), handed to the browser's component, which draws every state the
@@ -31,7 +31,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const { locale, slug, view } = await read(props);
   const name = view.head ? askText(locale, view.head.title_en, view.head.title_ar) : "";
   const intro = view.full ? askText(locale, view.full.page.intro_en, view.full.page.intro_ar) : "";
-  return pageMeta({ path: `/ask/${slug}`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · MicroMobility`, description: intro || undefined });
+  return pageMeta({ path: `/ask/${slug}`, locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${name || serverLocalize(T, locale).listTitle} · ${SITE_NAME}`, description: intro || undefined });
 }
 
 export default async function AskSlugPage(props: Props) {

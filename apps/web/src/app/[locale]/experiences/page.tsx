@@ -1,7 +1,7 @@
 import { KTB_PRICE } from "@/lib/ktbus";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/experiences/experiences.css";
 import "@/components/booking/booking.css";
@@ -181,7 +181,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (xp) return xpListMeta(xp, (await searchParams) ?? {});
   const { content, closed } = await pageState("experiences");
   const c = resolvePage(experiencesSchema, content, asLocale(locale));
-  return pageMeta({ path: "/experiences", locale, title: `${serverL(locale)("Experiences", "التجارب")} · MicroMobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/experiences", locale, title: `${serverL(locale)("Experiences", "التجارب")} · ${SITE_NAME}`, description: S(c.hero.text), closed });
 }
 
 // The kinds booked on this site (the user, 2026-11-19: "make sure all customers can do everything they want in the booking

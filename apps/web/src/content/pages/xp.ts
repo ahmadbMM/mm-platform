@@ -23,8 +23,11 @@ const lines = <I extends string>(id: I, en: string, ar: string, def: readonly Bi
   def: def.map((text): ItemValue => ({ text })),
 });
 
+const JEDDAH = bi("Jeddah", "جدة");
+const THUWAL = bi("Thuwal", "ثول"); // KAUST's town
+
 /** The facts a kind starts with (see above: only what the site already states). */
-type KindDefaults = { minutes?: number; place?: Bi; pin?: string; route?: Bi; host?: Bi; pitch?: Bi; included?: readonly Bi[]; bring?: readonly Bi[] };
+type KindDefaults = { minutes?: number; place?: Bi; city?: Bi; pin?: string; route?: Bi; host?: Bi; pitch?: Bi; included?: readonly Bi[]; bring?: readonly Bi[] };
 
 /** One kind's facts: the same fields for every kind, each with that kind's defaults. */
 const kindFields = (d: KindDefaults = {}) => [
@@ -33,6 +36,9 @@ const kindFields = (d: KindDefaults = {}) => [
   { id: "minutes", type: "number" as const, label: bi("How long it lasts (minutes)", "المدة (بالدقائق)"),
     hint: bi("0: not said. Used for a date that has no end time of its own.", "0: لا تُذكر. تُستخدم لموعد بلا وقت انتهاء."), def: d.minutes ?? 0, min: 0, max: 1440, step: 5 },
   txt("placeName", 80, "Place", "المكان", d.place, bi("Said when the date itself names no place.", "يُذكر عندما لا يحدد الموعد مكانه.")),
+  // read by search engines alone (lib/xp/kind-meta.ts xpEventLd), so written once in English and once in Arabic
+  { ...txt("city", 40, "Town", "المدينة", d.city ?? JEDDAH, bi("For search engines.", "لمحركات البحث.")), enArOnly: true },
+  { ...txt("street", 120, "Street address of the place", "عنوان المكان", bi("", ""), bi("For search engines, on the dates held at the place above.", "لمحركات البحث، في المواعيد المقامة في المكان أعلاه.")), enArOnly: true },
   { id: "pin", type: "text" as const, max: 40, mono: true, optional: true, label: bi("Map pin", "موقع الخريطة"),
     hint: bi("Latitude,longitude, for the map picture and Directions (21.624565,39.106812).", "خط العرض,خط الطول لصورة الخريطة والاتجاهات (21.624565,39.106812)."), def: bi(d.pin ?? "", d.pin ?? "") },
   txt("route", 80, "Route or distance", "المسار أو المسافة", d.route),
@@ -66,7 +72,7 @@ export const XP_FACT_KINDS = [
   ["swim", "Pool", "المسبح", {}],
   ["yoga", "Yoga", "اليوغا", { minutes: 90, host: bi("Jassim Alsaady", "جاسم الساعدي"), bring: [bi("Your yoga mat, and wear comfortable clothing", "سجادة اليوغا الخاصة بك، وارتدِ ملابس مريحة")] }],
   ["paint", "Tee Painting Workshop", "ورشة الرسم على التيشيرت", { pitch: bi("Paint and colour your own MicroMobility T-shirt", "ارسم ولوّن تيشيرت مايكروموبيليتي الخاص بك") }],
-  ["ktri", "KAUST Triathlon", "ترايثلون كاوست", { pitch: bi("Swim · Bike · Run", "سباحة · دراجة · جري"), place: bi("KAUST Urban Beach", "الشاطئ الحضري في كاوست") }],
+  ["ktri", "KAUST Triathlon", "ترايثلون كاوست", { pitch: bi("Swim · Bike · Run", "سباحة · دراجة · جري"), place: bi("KAUST Urban Beach", "الشاطئ الحضري في كاوست"), city: THUWAL }],
   ["ktbus", "KAUST Triathlon Transport", "النقل إلى ترايثلون كاوست", { pitch: bi("To KAUST Urban Beach and back", "إلى شاطئ كاوست الحضري والعودة") }],
   ["defe5k", "DEFE 5KM Run", "سباق دفء 5 كم", { pitch: bi("Breast cancer awareness run", "جري للتوعية بسرطان الثدي") }],
   ["rm10k", "Riyadh Marathon Build Up Race", "السباق التحضيري لماراثون الرياض", { place: bi("Jeddah Promenade", "بروميناد جدة") }],

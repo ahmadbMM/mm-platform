@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import ForgotPanel from "@/components/account/ForgotPanel";
 import { signupWords } from "@/components/account/Signup.words";
@@ -18,7 +18,7 @@ import { SIGNIN_PATH, safeNext } from "@/lib/signup";
 // search engines.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/forgot-password", locale, title: `${signupWords(locale).forgotTitle} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/forgot-password", locale, title: `${signupWords(locale).forgotTitle} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function ForgotPasswordPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

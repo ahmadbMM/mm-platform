@@ -9,7 +9,7 @@ import "@/components/pages/pages.css";
 import "@/components/testimonials/testimonials.css";
 import { serverLocalize } from "@/i18n/dicts";
 import { Link } from "@/i18n/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { isComingSoon, loadSiteContent, siteCanOpen } from "@/lib/site";
 import { TM_PAGE, testimonialsOn, tmAboutParam, tmAvg, tmHref, tmPageParam, tmPills, tmTotal } from "@/lib/testimonials";
 import { readTestimonials } from "@/lib/testimonials-server";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = serverLocalize(T, locale);
   const content = await loadSiteContent();
   const closed = siteCanOpen() ? isComingSoon(content) : true;
-  return pageMeta({ path: "/testimonials", locale, title: `${t.title} · MicroMobility`, description: t.metaDesc, closed, noindex: !testimonialsOn(content) });
+  return pageMeta({ path: "/testimonials", locale, title: `${t.title} · ${SITE_NAME}`, description: t.metaDesc, closed, noindex: !testimonialsOn(content) });
 }
 
 export default async function TestimonialsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

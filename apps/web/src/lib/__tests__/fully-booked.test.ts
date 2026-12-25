@@ -254,8 +254,8 @@ describe("the Events page", () => {
     expect(fb[0]).toContain(`<p class="pg-event-fbk">${CAL}<span>`);
     // the night that may be booked keeps its Book
     expect(row(JCC.id)).toMatch(/<a href="[^"]*session=2099-11-22[^"]*">Book/);
-    // and the circuit night's full date reads as sold out to search engines
-    expect(html).toContain("https://schema.org/SoldOut");
+    // search engines read it as sold out on the date's own page (xp-kind-meta.test.ts): a list of dates carries no Event data
+    expect(html).not.toContain("ld+json");
   });
   it("says it in Arabic", async () => {
     const html = await eventsPage([SAT_FB], "ar");

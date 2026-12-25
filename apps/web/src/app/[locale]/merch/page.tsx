@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import Merch from "@/components/merch/Merch";
 import { merchWords } from "@/components/merch/Merch.words";
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const w = merchWords(locale), look = await merchLook();
   // staff's title and card line (merch_settings.look) when they wrote them, read once a minute
   const title = lookText(look.text.title, locale) ?? w.title, text = lookText(look.text.card_text, locale) ?? w.hmText;
-  return pageMeta({ path: MERCH_PATH, locale, title: `${title} · MicroMobility`, description: text, image: MERCH_ART, closed });
+  return pageMeta({ path: MERCH_PATH, locale, title: `${title} · ${SITE_NAME}`, description: text, image: MERCH_ART, closed });
 }
 
 // The seller's name and its VAT and CR numbers, from the site's own settings (Website > Whole site > Legal), as the footer

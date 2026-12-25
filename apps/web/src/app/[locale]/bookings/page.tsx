@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { kindById, codeTagsOf } from "@/lib/tickets";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
@@ -101,7 +101,7 @@ const byWhen = (a: Ahead, b: Ahead) => Number(!!b.first) - Number(!!a.first) || 
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/bookings", locale, title: `${accWords(locale).bookings} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/bookings", locale, title: `${accWords(locale).bookings} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function BookingsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

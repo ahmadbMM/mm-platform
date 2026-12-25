@@ -354,11 +354,7 @@ describe("on Events, once a session exists", () => {
     const { html } = await eventsPage([BD]);
     for (const w of ["Micromobility Blood Donation", "--kind:#0b1f16", "Give blood. Ride free.", "Jeddah Corniche Circuit", "Open to everyone", "ev=blood&amp;session=2099-11-05-bd", "5 PM – 11 PM"]) expect(html, w).toContain(w);
     for (const no of ["Complimentary", "Community event", "SAR"]) expect(html, no).not.toContain(no);
-    // for search engines too: at the circuit, no price
-    const ld = /<script[^>]*ld\+json[^>]*>(.*?)<\/script>/s.exec(html)?.[1] ?? "";
-    expect(ld).toContain("Micromobility Blood Donation");
-    expect(ld).toContain("Jeddah Corniche Circuit");
-    expect(ld).not.toMatch(/"price"/);
+    expect(html).not.toContain("ld+json"); // a list carries no Event data: search engines take one event a page (lib/xp/kind-meta.ts)
   });
 });
 

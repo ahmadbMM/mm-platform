@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import PetrominSiteForm from "@/components/forms/PetrominSiteForm";
@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const tx = serverL(locale);
   return pageMeta({ path: "/petromin", locale, noindex: true,
-    title: `${tx("Employees Bike Registration Form", "نموذج تسجيل الدراجات للموظفين")} · MicroMobility`,
+    title: `${tx("Employees Bike Registration Form", "نموذج تسجيل الدراجات للموظفين")} · ${SITE_NAME}`,
     // a shared link's card says what the page is for, as its sibling form pages do
     description: tx("Register for the Petromin employees' bike night with MicroMobility.", "سجّل في أمسية الدراجات لموظفي بترومين مع MicroMobility.") });
 }

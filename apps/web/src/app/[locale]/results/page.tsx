@@ -28,7 +28,7 @@ import { asAge, asBoard, BOARD_PATH, startGender } from "@/lib/distance-board";
 import { readDistanceBoard, readMyDistances } from "@/lib/distance-board-server";
 import { bookingLink } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { firstNameOf } from "@/lib/share-picture";
 import { isComingSoon, loadSiteContent, siteCanOpen } from "@/lib/site";
 import { RESULTS_PATH, askRows, findMine, mayClaim, mergeRows, resultHref, resultIdParam, rowParam, titleOf } from "@/lib/results";
@@ -66,7 +66,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   const boards = one((await searchParams).part) === "leaderboards";
   const title = boards ? boardWords(locale).title : t.title;
   // signed-in accounts only: nothing here is for search engines
-  return pageMeta({ path: boards ? BOARD_PATH : RESULTS_PATH, locale, title: `${title} · MicroMobility`, description: t.metaDesc, closed, noindex: true });
+  return pageMeta({ path: boards ? BOARD_PATH : RESULTS_PATH, locale, title: `${title} · ${SITE_NAME}`, description: t.metaDesc, closed, noindex: true });
 }
 
 export default async function ResultsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

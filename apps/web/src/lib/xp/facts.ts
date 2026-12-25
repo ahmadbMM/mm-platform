@@ -27,6 +27,9 @@ export type XpKindFacts = {
   minutes: number;
   /** Where it is, said when the date itself names no place. */
   placeName: string;
+  /** Its town, and the street of `placeName`, for search engines alone (lib/xp/kind-meta.ts xpEventLd). */
+  city: string;
+  street: string;
   /** "lat,lng" for the map picture and Directions, or "". */
   pin: string;
   /** Its route or distance in words ("6.17 km a lap"). */
@@ -72,7 +75,7 @@ export function xpPin(v: unknown): string {
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? p : "";
 }
 
-export const EMPTY_KIND_FACTS: XpKindFacts = { pitch: "", about: "", minutes: 0, placeName: "", pin: "", route: "", host: "", included: [], bring: [], steps: [], faq: [], photos: [] };
+export const EMPTY_KIND_FACTS: XpKindFacts = { pitch: "", about: "", minutes: 0, placeName: "", city: "", street: "", pin: "", route: "", host: "", included: [], bring: [], steps: [], faq: [], photos: [] };
 
 function kindFacts(sec: Sec, about: string): XpKindFacts {
   const texts = (v: unknown) => rows(v).map((r) => S(r.text)).filter(Boolean);
@@ -81,6 +84,8 @@ function kindFacts(sec: Sec, about: string): XpKindFacts {
     about: S(sec.about) || about,
     minutes: Math.max(0, Math.round(N(sec.minutes))),
     placeName: S(sec.placeName),
+    city: S(sec.city),
+    street: S(sec.street),
     pin: xpPin(sec.pin),
     route: S(sec.route),
     host: S(sec.host),

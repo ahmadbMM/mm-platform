@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
-import JsonLd from "@/components/site/JsonLd";
-import { eventsData } from "@/lib/structured-data";
 import "@/components/pages/pages.css";
 import { BLOOD_NAME, bloodName, bloodWords } from "@/content/blood-words";
 import { eventsSchema } from "@/content/pages/events";
@@ -77,14 +75,15 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (rebuilt) return xpListMeta(rebuilt, (await searchParams) ?? {}, "/events");
   const { content, closed } = await pageState("events");
   const c = resolvePage(eventsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.text), closed });
 }
 
 export default async function EventsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }) {
   const { locale } = await params;
   // The rebuilt Experiences (the owner's pick XB05-B, 2026-12-01): while their switch is on for this request, this
   // address is the calendar view of the one list of sessions (components/xp/XpListPage.tsx), booked on this site like
-  // every other date there. Off (null), the page is as it was, with its own list and its Event data.
+  // every other date there. Off (null), the page is as it was, with its own list. No Event data on a list: search engines
+  // take one event a page, at its own address, which a date's page is (experiences/[kind]/[date]/page.tsx).
   const rebuilt = await loadXp(locale);
   if (rebuilt) return <XpListPage xp={rebuilt} query={(await searchParams) ?? {}} home="/events" />;
   const L = asLocale(locale);
@@ -158,14 +157,6 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <div className="pg">
-        {/* The public rides, for search engines; members-only ones are not advertised, nor one for a single gender:
-            every visitor sees both, but not everyone may book them. */}
-        <JsonLd data={eventsData(sessions.filter((s) => !s.members && !s.gender).map((s) => ({
-          name: name(s), date: s.date, times: s.times, gather: s.gather, full: s.full || !!s.fbk,
-          // each ride at its own address (Book on that event and date), and an event's seat price where the list says one
-          url: bookAt(s), price: s.kind === "event" && s.price != null ? s.price : undefined,
-          place: s.kind === "jcc" || s.kind === "snd96" || s.kind === "vlap" || s.kind === "defe5k" || s.kind === "blood" ? "Jeddah Corniche Circuit" : s.kind === "runher" ? "Jeddah Yacht Club" : s.kind === "arena" ? s.location || AH_VENUE : "Jeddah",
-        })))} />
         <p className="pg-eyebrow">{S(c.hero.eyebrow)}</p>
         <h1>{S(c.hero.title)}</h1>
         {S(c.hero.text) && <p className="pg-lead">{S(c.hero.text)}</p>}

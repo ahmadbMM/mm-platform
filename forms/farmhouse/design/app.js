@@ -143,7 +143,7 @@
   });
   function paint() {
     paintEyes();
-    document.title = tr("The Farmhouse Night | MicroMobility");
+    if (!SITE_FORM) document.title = tr("The Farmhouse Night | MicroMobility");
     $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
     $$("[data-t-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-t-aria"))); });
     $$("[data-site]").forEach(function (el) { el.textContent = site(el.getAttribute("data-site")); });

@@ -6,8 +6,8 @@ import XpKind from "@/components/xp/XpKind";
 import { xpKindWords } from "@/components/xp/XpKind.words";
 import "@/components/xp/xp.css";
 import { xpWords } from "@/components/xp/xp.words";
-import { DEFAULT_SHARE_IMAGE, pageMeta } from "@/lib/seo";
-import { xpDateMeta, xpEventLd, xpKindMeta } from "@/lib/xp/kind-meta";
+import { pageMeta } from "@/lib/seo";
+import { xpDateMeta, xpEventImages, xpEventLd, xpKindMeta } from "@/lib/xp/kind-meta";
 import { loadXp } from "@/lib/xp/load";
 import { resolveXp, xpKindShown } from "@/lib/xp/session";
 
@@ -31,10 +31,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!s) {
     // a dead date: the kind's own title and address, never indexed under the dead one
     const m = xpKindMeta(at, { name: xp.names[at.kind.kind], facts: xp.facts.kinds[at.kind.kind], locale, today: xp.today, every: xpKindWords(locale).every, words });
-    return pageMeta({ path: m.path, locale, title: m.title, description: m.description, image: m.image, noindex: true });
+    return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, noindex: true });
   }
   const m = xpDateMeta(s, at.kind, { locale, today: xp.today, words });
-  return pageMeta({ path: m.path, locale, title: m.title, description: m.description, image: m.image, closed: xp.closed || m.noindex });
+  return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, closed: xp.closed || m.noindex });
 }
 
 export default async function XpDatePage({ params }: Params) {
@@ -45,7 +45,7 @@ export default async function XpDatePage({ params }: Params) {
   const facts = xp.facts.kinds[at.kind.kind];
   const s = at.session;
   // Event data only for a date open to everyone, on a page visitors can open (xpEventLd answers null for the rest)
-  const ld = s && !xp.closed ? xpEventLd(s, { locale, image: xpDateMeta(s, at.kind, { locale, today: xp.today, words: xpWords(locale) }).image ?? DEFAULT_SHARE_IMAGE, description: facts.pitch }) : null;
+  const ld = s && !xp.closed ? xpEventLd(s, { locale, images: xpEventImages(at.kind, locale, s.photo), description: facts.pitch, at: facts }) : null;
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
       {ld && <JsonLd data={ld} />}

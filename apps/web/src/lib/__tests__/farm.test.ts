@@ -305,8 +305,8 @@ describe("the Farm House Night on Events, to a signed-in community member", () =
     expect(html).toContain("<span>Arrival <bdi>4:30 PM</bdi> · Dinner <bdi>8:30 PM</bdi></span>");
     expect(html).toContain("<span><bdi>Little Farmhouse, Dhahban</bdi></span>");
     expect(html).toContain("ev=community&amp;session=2099-11-19-fh");
-    // a members' date is never advertised to search engines
-    expect(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)?.[1] ?? "").not.toContain("Farm");
+    // a members' date is never advertised to search engines, and a list of dates carries no Event data at all
+    expect(html).not.toContain("ld+json");
   });
 });
 

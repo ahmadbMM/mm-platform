@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import ComingSoon from "@/components/ComingSoon";
@@ -62,13 +62,13 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (!hasLocale(routing.locales, locale)) return {};
   const tx = serverL(locale);
   // a waitlist claim link (/?claim=<token>): its own page, never in a search engine
-  if (await claimOf(searchParams)) return pageMeta({ path: "/", locale, noindex: true, title: `${tx("Waitlist", "قائمة الانتظار")} · MicroMobility` });
+  if (await claimOf(searchParams)) return pageMeta({ path: "/", locale, noindex: true, title: `${tx("Waitlist", "قائمة الانتظار")} · ${SITE_NAME}` });
   const s = await state(locale);
   return s.showHome
     ? pageMeta({
         path: "/", locale, closed: s.closed,
         image: String(resolvePage(homeSchema, s.content, asLocale(locale)).entry.image || "") || undefined, // Home's own photo on a shared link
-        title: tx("Micromobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة"),
+        title: tx("MicroMobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة"),
         description: tx("Exclusive KSA distributor of Battle, Alvas, Camp & Strauss. Bike store, experiences, workshop and cycling community in Jeddah.",
           "الموزع الحصري في السعودية لـ Battle وAlvas وCamp وStrauss. متجر دراجات وتجارب وورشة ومجتمع دراجات في جدة."),
       })

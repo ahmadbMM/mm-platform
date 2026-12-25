@@ -25,7 +25,7 @@ describe("the facts' schema", () => {
     expect(xpSchema.sections[0].fields.map((f) => f.id)).toEqual(["googleRating", "googleCount", "googleUrl", "sinceLine", "quotesOn", "ridersOn", "privateOn", "privateText", "payRow", "cancelRow", "weatherDays", "ratingMin"]);
     const kinds = xpSchema.sections.slice(1);
     expect(kinds.map((s) => s.id)).toEqual(XP_FACT_KINDS.map((k) => k[0]));
-    for (const s of kinds) expect(s.fields.map((f) => f.id), s.id).toEqual(["pitch", "about", "minutes", "placeName", "pin", "route", "host", "included", "bring", "steps", "faq", "photos"]);
+    for (const s of kinds) expect(s.fields.map((f) => f.id), s.id).toEqual(["pitch", "about", "minutes", "placeName", "city", "street", "pin", "route", "host", "included", "bring", "steps", "faq", "photos"]);
     expect(new Set(xpSchema.sections.map((s) => s.id)).size).toBe(xpSchema.sections.length);
   });
   it("describes every kind but the three whose words are the server's alone, and names none of them", () => {
@@ -47,6 +47,8 @@ describe("the facts a kind starts with", () => {
     expect(ar.kinds.yoga.host).toBe("جاسم الساعدي");
     expect(en.kinds.ktri.placeName).toBe("KAUST Urban Beach");
     expect(ar.kinds.ktri.placeName).toBe("الشاطئ الحضري في كاوست");
+    // in Jeddah, but for the race at KAUST; no street is stated anywhere
+    for (const [id] of XP_FACT_KINDS) expect([en.kinds[id].city, ar.kinds[id].city, en.kinds[id].street], id).toEqual(id === "ktri" ? ["Thuwal", "ثول", ""] : ["Jeddah", "جدة", ""]);
   });
   it("a helmet is included wherever bikes are rented, and nowhere else is anything promised", () => {
     for (const k of KINDS) {

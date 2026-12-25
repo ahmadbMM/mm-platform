@@ -13,7 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { fill } from "@/i18n/tx";
 import { resolvePage } from "@/lib/content";
 import { kindNames } from "@/lib/rides";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { fmtClock } from "@/lib/tickets";
 import { xpChips, xpHeroOf, xpListHref, xpListQuery, xpNextBooking, xpOfChip, xpPaneOf, xpWhatsApp, type XpHome } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
@@ -63,7 +63,7 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
   const name = tx("Experiences", "التجارب");
   return pageMeta({
     path: calendar ? "/experiences?view=calendar" : "/experiences", locale: xp.locale, closed: xp.closed,
-    title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · MicroMobility` : `${name} · MicroMobility`,
+    title: calendar ? `${kindThemeWords(xp.locale).cal.cal} · ${name} · ${SITE_NAME}` : `${name} · ${SITE_NAME}`,
     description: S(resolvePage(experiencesSchema, xp.content, xp.locale).hero.text),
   });
 }

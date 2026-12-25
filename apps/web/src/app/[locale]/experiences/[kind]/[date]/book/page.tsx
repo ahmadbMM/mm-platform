@@ -22,6 +22,7 @@ import { FIX_PAGES } from "@/lib/fix-pages";
 import { bookingLink, localHref } from "@/lib/links";
 import { timesText } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
+import { SITE_NAME } from "@/lib/seo";
 import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
@@ -96,7 +97,7 @@ export default async function XpBookPage({ params }: Params) {
   };
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
-      <title>{`${s.name} · MicroMobility`}</title>
+      <title>{`${s.name} · ${SITE_NAME}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
           <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}

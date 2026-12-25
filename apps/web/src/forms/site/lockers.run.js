@@ -2745,7 +2745,7 @@ var qrcode = function() {
   var OBJECT_FIRST = ["ja", "hi", "ur", "ne", "bn"]; // "a locker" then "Reserve"
   function paint() {
     paintEyes();
-    document.title = tr("Lockers | MicroMobility");
+    if (!SITE_FORM) document.title = tr("Lockers | MicroMobility");
     $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
     // The headline's two lines in the language's own order: the locker first where the verb comes last.
     var h1 = $("#title"), h1a = h1 && $("span", h1), h1b = h1 && $("em", h1), h1br = h1 && $("br", h1);

@@ -10,6 +10,7 @@ import { bikeTitle, fmtPrice, isBikeLang, tFor, type BikeLang } from "@/lib/bike
 import { siteSchema } from "@/content/pages/site";
 import { resolvePage } from "@/lib/content-core";
 import { BOOKING_URL, bookingLink } from "@/lib/links";
+import { SITE_NAME } from "@/lib/seo";
 import { loadSiteContent } from "@/lib/site";
 import "./bike.css";
 import { ArrowIcon } from "@/components/site/Icons";
@@ -44,7 +45,7 @@ const langOf = (locale: string): BikeLang => (isBikeLang(locale) ? locale : "en"
 export async function fleetBikeMeta(code: string, locale: string): Promise<Metadata> {
   const found = await lookupBike(code);
   const name = found.status === "found" ? bikeTitle(found.row, tFor(langOf(locale))).title : `#${code}`;
-  return { title: `${name} · MicroMobility`, robots: { index: false, follow: false } };
+  return { title: `${name} · ${SITE_NAME}`, robots: { index: false, follow: false } };
 }
 
 export default async function FleetBike({ code, locale }: { code: string; locale: string }) {

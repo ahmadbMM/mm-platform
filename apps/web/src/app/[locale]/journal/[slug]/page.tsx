@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
 import JsonLd from "@/components/site/JsonLd";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!p) return { robots: { index: false, follow: false } };
   // An article staff have not written in Arabic is not on the Arabic Journal: no Arabic address is named.
   const missing = ar.posts.some((x) => x.slug === slug) ? [] : ["ar"];
-  return pageMeta({ path: `/journal/${slug}`, locale, title: `${p.title} · MicroMobility`, description: p.excerpt, closed, image: p.cover || undefined, type: "article", missing });
+  return pageMeta({ path: `/journal/${slug}`, locale, title: `${p.title} · ${SITE_NAME}`, description: p.excerpt, closed, image: p.cover || undefined, type: "article", missing });
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
