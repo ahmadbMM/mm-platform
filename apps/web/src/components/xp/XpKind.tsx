@@ -23,6 +23,7 @@ import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import { xpKindRating, xpQuotes } from "@/lib/xp/kind-proof";
 import { loadXp } from "@/lib/xp/load";
+import { PART_MS, inTime } from "@/lib/soon";
 import type { XpResolved, XpSession } from "@/lib/xp/session";
 import { xpWeather } from "@/lib/xp/weather";
 import XpKindView, { type XpKindExtra } from "./XpKindView";
@@ -38,7 +39,8 @@ import type { XpWords } from "./xp.words";
 //   - the kind's average rating (lib/xp/kind-proof.ts: kept ten minutes) and, only while staff have both switches on,
 //     riders' published words, unnamed (the Testimonials' own reader, kept a minute);
 //   - the forecast at the start, on a date's own page alone, for a date within staff's days at its kind's pin
-//     (lib/xp/weather.ts: kept an hour);
+//     (lib/xp/weather.ts: kept an hour). It is asked of a service outside the site, which may take 2.5 s to say nothing:
+//     when it is not in within a moment the page goes out without it and the chip follows (lib/soon.ts);
 //   - the Saturday ride's two distances, from the sessions already read (lib/rides.ts loadRides: kept a minute).
 // What is drawn is components/xp/XpKindView.tsx. Any read that fails leaves its part out; the page is never an error.
 
@@ -92,10 +94,11 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   const who = src && own ? infoWho(src, whoW) : undefined;
   // each date says its own audience in its Details: a members' date and one open to everyone of the same kind differ
   const whoOf = own ? { members: infoWho({ members: true, kind }, whoW), open: infoWho({ members: false, kind }, whoW) } : undefined;
-  const [rating, quotes, weather, km] = await Promise.all([
+  const forecast = picked && xp ? xpWeather(picked, general.weatherDays, xp.nowMs) : Promise.resolve(null);
+  const [rating, quotes, wx, km] = await Promise.all([
     xpKindRating(kind, general.ratingMin),
     xpQuotes(xp?.content ?? null, general.quotesOn, kind, locale),
-    picked && xp ? xpWeather(picked, general.weatherDays, xp.nowMs) : null,
+    inTime(forecast, PART_MS),
     // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already)
     kind === "saturday" && src ? loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.groupKm ?? RIDE_GROUP_KM, () => RIDE_GROUP_KM) : null,
   ]);
@@ -115,7 +118,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     whoOf,
     rating,
     quotes,
-    weather,
+    ...(wx ? { weather: wx.got } : { weather: null, weatherLate: forecast }),
     satRoute: km ? {
       beg: fill(kw.km, kmText(km.beg)), int: fill(kw.km, kmText(km.int)),
       start: tx("Meeting point", "نقطة التجمع"), begPlace: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), intPlace: kindThemeWords(locale).intPlace,

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
+import { WaitBlock } from "@/components/site/PageWait";
 import "@/components/xp/xp.css";
 import "@/components/booking/booking.css";
 // "Your details" unfolds the account page's own sign-in (components/xp/XpDetails.tsx), so its styles come along.
@@ -23,6 +24,7 @@ import { bookingLink, localHref } from "@/lib/links";
 import { timesText } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
 import { SITE_NAME } from "@/lib/seo";
+import { SOON_MS, soon } from "@/lib/soon";
 import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
@@ -82,13 +84,15 @@ export default async function XpBookPage({ params }: Params) {
   const day = xpDayLabel(s.date, locale, xp.today, words.day);
   const time = timesText(ride.times, ride.gather, clock, said);
   // the places left of each bike type (a full one says Waitlist and can be picked, 2026-12-15; the database decides),
-  // and the add-ons the date sells (none on a free one)
-  const [typeLeft, items] = await Promise.all([ride.typePlaces ? typesLeft(ride) : {}, ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
+  // and the add-ons the date sells (none on a free one). Where this address leads is decided by now, so a signed-in rider's
+  // page goes out within a moment even when these two are late, and the steps follow (lib/soon.ts); a visitor's, which the
+  // edge may keep for the next one, goes out whole
+  const reads = Promise.all([ride.typePlaces ? typesLeft(ride) : {}, ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
   // the KAUST Triathlon's booked screen offers the transport (2026-12-02: "Need a ride to KAUST?"), to a member while a
   // transport date is open to book; its own address, as every date's
   // (lib/ktbus.ts ktbOfferDate: a member alone, the transport found by its kind, open, before the bus leaves)
   const bus = ride.kind === "ktri" ? ktbOfferDate(xp.sessions, { member: xp.viewer.member }, xp.nowMs) : null;
-  const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typeLeft, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
+  const eventsOf = (typeLeft: Record<string, number>): FlowEvent[] => [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typeLeft, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
   const biz = bizOf(xp.content);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
   const typeNames = {
@@ -100,7 +104,8 @@ export default async function XpBookPage({ params }: Params) {
       <title>{`${s.name} · ${SITE_NAME}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
-          <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
+          {await soon(reads.then(([typeLeft, items]) => (
+          <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={eventsOf(typeLeft)} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
             items={items} start={{ ev: at.kind.card, session: s.id }}
             text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
             links={{ apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
@@ -114,6 +119,7 @@ export default async function XpBookPage({ params }: Params) {
               petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
               ...(bus ? { ktbus: localHref(bus.bookHref, locale) } : {}),
             }} />
+          )), <WaitBlock locale={locale} h={520} />, xp.viewer.signedIn ? SOON_MS : Infinity)}
         </div>
       </div>
       <NoticeDialog id={NOTICE} locale={locale} />

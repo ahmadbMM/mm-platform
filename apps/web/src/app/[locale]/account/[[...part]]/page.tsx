@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
+import PageWait, { WaitBlock } from "@/components/site/PageWait";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";
@@ -59,6 +61,7 @@ import MyRecords from "@/components/account/MyRecords";
 import { anniversaryOf, annivLine, triedKinds } from "@/lib/landmarks";
 import { helperPathOf } from "@/lib/helper-path";
 import { shareDays } from "@/lib/share-days";
+import { SOON_MS, STAY_MS, inside, movesInAccount, soon } from "@/lib/soon";
 import { firstNameOf } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
 import { MERCH_PATH } from "@/lib/merch";
@@ -133,7 +136,27 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMeta({ path: page ? accHref(page) : accHref(view), locale, title: `${name}${name === w.account ? "" : ` · ${w.account}`} · ${SITE_NAME}`, noindex: true });
 }
 
-export default async function AccountPage({ params, searchParams }: { params: Promise<{ locale: string; part?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { params: Promise<{ locale: string; part?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** The site's header and footer, and in them the page as soon as it is read; late, grey blocks with the page to follow
+ *  (lib/soon.ts), later still for a move that starts in My Account, whose menu is on the screen. An address that is no page
+ *  of the account is not found before anything is sent. */
+export default async function AccountPage(props: Props) {
+  const { locale, part } = await props.params;
+  const route = accountRoute(part);
+  if (!route) notFound();
+  const body = drawAccount(props); // begun before the lines below wait for anything
+  body.catch(() => {}); // it is soon() that answers for it
+  const { content, previewing, hidden } = await pageState("account");
+  return (
+    <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>
+      {await soon(body, <PageWait locale={locale} shape={route.page ? "page" : route.view === "account" ? "menu" : "record"} />, movesInAccount(await headers()) ? STAY_MS : SOON_MS)}
+    </PageShell>
+  );
+}
+
+async function drawAccount({ params, searchParams }: Props) {
+  const began = Date.now();
   const { locale, part: seg } = await params;
   const route = accountRoute(seg);
   if (!route) notFound();
@@ -142,7 +165,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const L = asLocale(locale);
   const tx = serverL(locale);
   const w = accWords(locale);
-  const [{ content, previewing, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
+  const [{ content, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
   const acct = read === "unread" ? null : read;
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(accountSchema, content, L);
@@ -150,11 +173,10 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const here = page ? accHref(page) : accHref(view);
   const again = localHref(here, locale); // this page once more, when a read failed
-  const shell = (body: React.ReactNode) => <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>{body}</PageShell>;
 
-  if (read === "unread") return shell(unreadView(tx, again));
+  if (read === "unread") return unreadView(tx, again);
   // signed out: a company challenge's join link keeps its code on this device for the way back in (CompanyLink)
-  if (!acct) return shell(<>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff })}<CompanyLink signedIn={false} onPage={page === "company"} /></>);
+  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };
@@ -509,10 +531,11 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       </section>
     );
   };
-  const main = view === "account" ? await accountMain() : await recordMain(view);
+  // the record is the slow half (every night booked, then its sessions and badges): late, it follows the card and the switch
+  const main = view === "account" ? await accountMain() : await soon(recordMain(view), <WaitBlock locale={locale} />, inside(began));
   const photo = S(prof.photo);
 
-  return shell(
+  return (
     <div className={`ac ac-in acm${page ? " acm-in-pg" : ""}`}>
       <AccGuard w={w} />
       {notice}
@@ -528,7 +551,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       {/* a badge just given or earned pops up once, as the booking app's account page pops it (BadgeCelebrate) */}
       <BadgeCelebrate locale={locale} short={profilePct({ ...prof, name: acct.name, email: acct.email, phone: acct.phone }) < 100} />
       <CompanyLink signedIn onPage={page === "company"} />
-    </div>,
+    </div>
   );
 }
 

@@ -1,3 +1,5 @@
+import { sayOut } from "@/lib/ahead";
+
 // The pop-ups' quiet windows (EmergencyGateLoader, SportGateLoader, WaiverGateLoader, ShareGateLoader, RaceGateLoader, RatingGateLoader): a signed-in
 // "nothing to agree" or "nothing to rate" is kept a few minutes in this tab, so every page does not
 // ask again. It is the signed-in account's answer, and the cookie that says which account that is
@@ -125,6 +127,7 @@ export function forgetQuiet(now: "in" | "out" | "form" = "in"): void {
     const n = `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`, was = signMark();
     localStorage.setItem(AUTH_GEN, `${now === "form" && signedOut(was) ? was : `${now === "in" ? "in" : "out"}.${n}`}~${n}`);
   } catch { /* storage off */ }
+  sayOut(false); // links fetch nothing ahead for a signed-out visitor until the next check says there is one
 }
 
 /** The sign-up being typed in this tab is no one's any more: an account was made or signed in to, or signed out of. */

@@ -35,9 +35,12 @@ import { notChanged } from "./not-changed";
 // Since the review of 2026-12-24:
 //   - a move inside the site (Next asks for the page's data at the same address with ?_rsc= and its own headers) is
 //     kept too, under a key of its own - the address, the language, the deploy and what those headers say - and answered
-//     from it for its minute alone, never older: the headers name the page the visitor comes from, so each such pair is
-//     a copy of its own, and an old one outlived the page's own fresh drawing by hours. One that carries an error is
-//     never kept (FAILED_ROW). A page's data is never the answer to a request for the page, nor the reverse;
+//     from it for its minute alone, never older (an old one outlived the page's own fresh drawing by hours). One that
+//     carries an error is never kept (FAILED_ROW). A page's data is never the answer to a request for the page, nor the
+//     reverse. A first visitor's moves are
+//     so every click of a new visitor was drawn). Next's ?_rsc= and next-url, which say only where the visitor came
+//     from, are no part of the key, so a move fetched ahead (lib/ahead.ts) is one copy whichever page it is asked from; one
+//     that was not carries the tree of the page the visitor is on, and has a copy for each;
 //   - the request a kept page is drawn from carries no tracking parameter (a visitor's ad click id never reaches a page
 //     everyone is then given), and on a page that never reads the account (ACCOUNT_FREE) no account cookie;
 //   - on those pages a signed-in rider is answered from the same copies as everyone else;
@@ -59,6 +62,9 @@ const SKIP = /^\/(?:\.well-known|api|_next|media|b|petromin|community|account|bo
 // mm_acct_next: a pending account hand-off (lib/handoff.ts HANDOFF_COOKIE), whose signed-out view names the account.
 // The front gives the site's own names here (lib/cookie-names.ts siteCookies); the browser's are private all the same.
 const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next", "__Host-mm_acct", "__Host-mm_acct_next"];
+/** Whether a request carries one of them, whatever it holds: a session that has ended is still a request of its own here.
+ *  Who fetches pages ahead asks this same question (api/account/emergency, lib/ahead.ts sayOut). */
+export const hasPrivateCookie = (header: string | null): boolean => PRIVATE.some((n) => cookieOf(header, n) !== null);
 // A date's page and its booking steps say live places and full bike types: answered from the copy only while it is fresh
 // (PAGE_TTL), never stale - an old copy showed a date open that had filled, or a type full that had a place again.
 // The lists that lead there (/experiences, /experiences/<kind>) say the same of each date - places left, fully booked -
@@ -84,18 +90,22 @@ const ACCOUNT_FREE = new RegExp(`^/(?:${ACCOUNT_FREE_PAGES.join("|")})(?:/|$)`);
 const privateCookies = (pathname: string) => (ACCOUNT_FREE.test(pathname) ? PRIVATE.filter((n) => n !== ACCOUNT) : PRIVATE);
 /** A request with the same cookie named twice in a way that matters: the key would read one, the site the other. */
 const twice = (header: string | null, name: string) => (header || "").split(";").filter((p) => p.split("=")[0].trim() === name).length > 1;
-// Next's own headers on a move inside the site: the answer differs with each, so each is part of the key.
-const RSC_HEADERS = ["next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "next-url"];
+// Next's own headers on a move inside the site: the answer differs with each, so each is part of the key (they are the
+// ones its Vary names). Not next-url, the page the visitor is on: it changes an answer only where one route intercepts
+// another, and Next itself drops it everywhere else (base-server setVaryHeader); the site has no such route (a test says
+// so). Nor ?_rsc=, which is a sum of all four that Next checks itself: a wrong one is redirected, never kept.
+const RSC_HEADERS = ["next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch"];
 const isRsc = (req: Request) => req.headers.get("rsc") === "1";
-/** A short name for a long text (two 32-bit FNV-1a sums): what Next's headers say, in a key. */
-function sum(s: string): string {
-  let a = 0x811c9dc5, b = 0x01000193;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    a = Math.imul(a ^ c, 0x01000193);
-    b = Math.imul(b ^ c, 0x85ebca6b) + 0x9e3779b9;
-  }
-  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+const DATA = "&rsc=";
+/** The key as the cache holds it: what Next's headers say (the router's whole tree) in a few characters, a SHA-256 of it,
+ *  so no made-up header ever stands for another's answer. A page's own key is short already. */
+async function brief(key: string | null): Promise<string | null> {
+  const i = key ? key.indexOf(DATA) : -1;
+  if (!key || i < 0) return key;
+  try {
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key.slice(i + DATA.length))));
+    return key.slice(0, i + DATA.length) + [...sum].map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch { return null; } // no copy: the site draws it
 }
 
 type Cache = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void>; delete(k: string): Promise<boolean> };
@@ -133,20 +143,23 @@ export function pageCacheKey(req: Request, version: string): string | null {
   const saved = cookieOf(cookie, LANG_COOKIE);
   const lang = asked ?? (saved && LANGS.has(saved) ? saved : null);
   if (!lang) return null;
-  const data = rsc ? `&rsc=${encodeURIComponent((url.searchParams.get("_rsc") || "").slice(0, 40))}.${sum(RSC_HEADERS.map((h) => req.headers.get(h) || "").join("\n"))}` : "";
+  const data = rsc ? DATA + encodeURIComponent(RSC_HEADERS.map((h) => req.headers.get(h) || "").join("\n")) : "";
   return `https://page-cache.micromobility.sa${url.pathname}?lang=${lang}&v=${encodeURIComponent(version)}${data}`;
 }
 
 /** Where a first visit (no ?lang, no language cookie, nothing private) learns its language: the copy of what the site
- *  drew for the same Accept-Language, or null when the request is not a first visit to a page that may be kept. */
+ *  drew for the same Accept-Language, or null when the request is not a first visit to a page that may be kept. A first
+ *  visitor's move inside the site reads it too (the site picks the same language for the same header), and never writes
+ *  it: a language is learnt from a page's own <html lang>, never from data. */
 export function firstVisitKey(req: Request, version: string): string | null {
-  if (req.method !== "GET" || isRsc(req)) return null;
+  if (req.method !== "GET") return null;
   const url = new URL(req.url);
   if (SKIP.test(url.pathname) || /\.[a-z0-9]+$/i.test(url.pathname)) return null;
-  for (const k of url.searchParams.keys()) if (!TRACKING.test(k)) return null;
+  for (const k of url.searchParams.keys()) if (!TRACKING.test(k) && !(k === "_rsc" && isRsc(req))) return null;
   const cookie = req.headers.get("cookie");
   if (privateCookies(url.pathname).some((n) => cookieOf(cookie, n) !== null) || cookieOf(cookie, LANG_COOKIE) !== null) return null;
-  const al = (req.headers.get("accept-language") || "").trim().toLowerCase().slice(0, 200);
+  const al = (req.headers.get("accept-language") || "").trim().toLowerCase();
+  if (al.length > 200) return null; // too long for a key: cut short, two languages would have shared one, and one's page been kept as the other's
   return `https://page-cache.micromobility.sa/__first-lang?al=${encodeURIComponent(al)}&v=${encodeURIComponent(version)}`;
 }
 
@@ -204,7 +217,7 @@ function fromStore(r: Response, req: Request, state: "hit" | "stale"): Response 
 const refreshing = new Map<string, number>();
 const REFRESH_LOST_MS = 35_000;
 
-const withLang = (u: string, lang: string) => new Request(u + (u.includes("?") ? "&" : "?") + "lang=" + lang);
+const withLang = (req: Request, lang: string) => new Request(req.url + (req.url.includes("?") ? "&" : "?") + "lang=" + lang, { headers: req.headers });
 
 /** The request a page that may be kept is drawn from: no tracking parameter (the page is then everyone's, and a
  *  visitor's click id is theirs alone), and no account cookie on a page that never reads it. */
@@ -296,7 +309,7 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
   const media = mediaKey(req);
   if (media) return serveMedia(media, req, env, ctx, handler, cache);
   const version = env.CF_VERSION_METADATA?.id || "local";
-  let key = pageCacheKey(req, version);
+  let key = await brief(pageCacheKey(req, version));
   const first = key ? null : firstVisitKey(req, version);
   if (!key && !first) {
     if (!wantsPage(req)) return handler.fetch(req, env as never, ctx as never);
@@ -310,7 +323,7 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
     if (first) {
       const learnt = await cache.match(first);
       const lang = learnt ? (await learnt.text()).trim() : "";
-      if (LANGS.has(lang)) key = pageCacheKey(withLang(req.url, lang), version);
+      if (LANGS.has(lang)) key = await brief(pageCacheKey(withLang(req, lang), version));
     }
     hit = key ? await cache.match(key) : undefined;
     if (hit) {
@@ -354,14 +367,14 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
     ctx.waitUntil(copy.text().then((text) => (FAILED_ROW.test(text) ? undefined : cache.put(k, toStore(copy, now, text, PAGE_TTL)))).catch(() => {}));
   } else if (key) {
     ctx.waitUntil(cache.put(key, toStore(res.clone(), now)).catch(() => {}));
-  } else if (first) {
+  } else if (first && !rsc) {
     // A first visit whose Accept-Language is new here: the page is kept under the language it turns out to be in (read
     // from the page itself), and that language noted for the header, so the two always agree.
     const copy = res.clone();
     ctx.waitUntil((async () => {
       const text = await copy.text();
       const lang = pageLang(text);
-      const k = lang ? pageCacheKey(withLang(req.url, lang), version) : null;
+      const k = lang ? pageCacheKey(withLang(req, lang), version) : null;
       if (!lang || !k) return;
       await cache.put(first, new Response(lang, { headers: { "content-type": "text/plain", "cache-control": `public, max-age=${PAGE_STALE}` } }));
       await cache.put(k, toStore(copy, now, text));

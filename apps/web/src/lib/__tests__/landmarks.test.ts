@@ -19,7 +19,7 @@ const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
 // cookies() is a request's; here it holds the account's cookie a test sets, or none (as blood.test.ts).
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 // Personal landmarks on My Account > Stats, as the booking app's (new features build F16, 2026-11-13: _lmAnniv, _lmLine,
 // _lmKindsHtml, LM_KINDS; its tests/personal-landmarks.spec.ts): the first ride's anniversary card for its week, and the

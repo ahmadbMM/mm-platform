@@ -44,7 +44,7 @@ import { GET as waiverGet, POST as waiverPost } from "../../app/api/account/pend
 
 // cookies() is a request's; here it holds the account's cookie a test sets, or none.
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 const Tx = TxProvider as FC<{ locale: string; dict: Record<string, string> | null; children?: ReactNode }>;

@@ -359,7 +359,7 @@ describe("Bookings under the rebuilt Experiences (/bookings)", () => {
     expect(folds.map((f) => (f.children.props as CardProps).rows[0].id)).toEqual(["w2abcdef", "w3abcdef"]);
     expect(cards.map((c) => c.xp?.soon)).toEqual(["In 2 days", "In 4 days", "In 6 days"]);
     expect(cards[0].xp?.note).toBe("Note for the booth");
-    expect((p.props as { children: ReactElement }).children.props).toMatchObject({ className: "ac ac-in acm bk xpt-on" });
+    expect(findAll(p, "div").map((e) => (e.props as { className?: string }).className)).toContain("ac ac-in acm bk xpt-on");
   });
   it("on: the latest finished session of a kind, once rated, says the rider's own count and offers the next date they do not hold", async () => {
     jar.account = "c1~a1b2c3d4e5f6a7b8c9d0";
@@ -388,6 +388,6 @@ describe("Bookings under the rebuilt Experiences (/bookings)", () => {
     expect(cards.map((c) => c.rows[0].id)).toEqual(["w1abcdef", "w2abcdef", "w3abcdef"]);
     expect(cards.every((c) => c.xp == null)).toBe(true);
     expect(findAll(p, TicketRecap).filter((e) => (e.props as { recap?: Recap }).recap)).toHaveLength(0);
-    expect((p.props as { children: ReactElement }).children.props).toMatchObject({ className: "ac ac-in acm bk" });
+    expect(findAll(p, "div").map((e) => (e.props as { className?: string }).className)).toContain("ac ac-in acm bk");
   });
 });

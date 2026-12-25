@@ -49,16 +49,34 @@ describe("pageCacheKey", () => {
   it("keeps a move inside the site (Next's ?_rsc= request) under a key of its own, by what Next's headers say", () => {
     const rsc = (path: string, tree: string, headers: Record<string, string> = {}) => new Request(SITE + path, { headers: { cookie: "NEXT_LOCALE=ar", rsc: "1", "next-router-state-tree": tree, ...headers } });
     const a = pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home"), "v1");
-    expect(a).toMatch(/^https:\/\/page-cache\.micromobility\.sa\/club\?lang=ar&v=v1&rsc=abc12\.[a-z0-9]+$/);
+    expect(a).toBe("https://page-cache.micromobility.sa/club?lang=ar&v=v1&rsc=tree-from-home%0A%0A");
     expect(a).not.toBe(pageCacheKey(get("/club", "NEXT_LOCALE=ar"), "v1")); // never the page's own copy
     expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home"), "v1")).toBe(a);
     expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-about"), "v1")).not.toBe(a); // asked from another page
     expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home", { "next-router-prefetch": "1" }), "v1")).not.toBe(a);
+    expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home", { "next-router-segment-prefetch": "/_tree" }), "v1")).not.toBe(a);
+    // the page the visitor is on, and Next's sum of its headers, are not part of the answer: one copy for every page it is asked from
+    expect(pageCacheKey(rsc("/club?_rsc=zz9", "tree-from-home", { "next-url": "/ar/about" }), "v1")).toBe(a);
     expect(pageCacheKey(get("/club?_rsc=abc12", "NEXT_LOCALE=ar"), "v1")).toBeNull(); // the parameter without Next's header is another query
     expect(pageCacheKey(rsc("/club?_rsc=abc12&tag=x", "t"), "v1")).toBeNull();
-    expect(pageCacheKey(new Request(SITE + "/club?_rsc=abc12", { headers: { cookie: "NEXT_LOCALE=ar; mm_acct=a~b", rsc: "1" } }), "v1")).toBeNull(); // signed in
-    expect(pageCacheKey(rsc("/account?_rsc=abc12", "t"), "v1")).toBeNull();
-    expect(firstVisitKey(new Request(SITE + "/club", { headers: { rsc: "1" } }), "v1")).toBeNull(); // a language is never learnt from data
+  });
+  it("never keeps a move inside the site for a visitor whose page is their own, or to a page answered each time", () => {
+    const move = (path: string, cookie = "") => new Request(`${SITE}${path}?_rsc=abc12`, { headers: { rsc: "1", "next-router-state-tree": "t", ...(cookie ? { cookie } : {}) } });
+    for (const own of ["mm_acct=a~b", "mm_preview=tok", "mm_acct_next=c1~tok"]) {
+      for (const lang of ["", "NEXT_LOCALE=ar; "]) {
+        expect(pageCacheKey(move("/club", lang + own), "v1"), lang + own).toBeNull();
+        expect(firstVisitKey(move("/club", lang + own), "v1"), lang + own).toBeNull();
+      }
+    }
+    for (const p of ["/account", "/account/contact", "/bookings", "/login", "/preview", "/petromin", "/community/registration", "/ask", "/ask/farm-ideas", "/bikes/42", "/testimonials/write", "/api/account", "/en/club"]) {
+      expect(pageCacheKey(move(p, "NEXT_LOCALE=ar"), "v1"), p).toBeNull();
+      expect(firstVisitKey(move(p), "v1"), p).toBeNull();
+    }
+  });
+  it("may leave next-url out of a move's key only while no route of the site intercepts another", () => {
+    const app = resolve(__dirname, "../../app");
+    const folders = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => [e.name, ...folders(join(dir, e.name))]);
+    expect(folders(app).filter((n) => /^\(\.{1,3}\)/.test(n))).toEqual([]);
   });
   it("answers a signed-in rider from everyone's copy on a page that never reads the account, and nowhere else", () => {
     for (const p of ["/about", "/help", "/terms", "/privacy", "/journal", "/journal/chain-care", "/gallery", "/business", "/routes", "/bikes/road/carbon", "/ambassadors"]) {
@@ -136,6 +154,8 @@ describe("servePage", () => {
     const m = new Map<string, Response>();
     return { m, match: async (k: string) => m.get(k)?.clone(), put: async (k: string, r: Response) => { m.set(k, r); }, delete: async (k: string) => m.delete(k) };
   };
+  // 2026-11-09 08:00 UTC = 11:00 in Jeddah
+  const T0 = Date.UTC(2026, 10, 9, 8, 0, 0);
   const ctx = () => { const waits: Promise<unknown>[] = []; return { waits, waitUntil: (p: Promise<unknown>) => { waits.push(p); } }; };
 
   it("renders once, then answers from the copy - without anyone's cookies, asked again by the browser but kept for Back", async () => {
@@ -157,6 +177,35 @@ describe("servePage", () => {
     expect(again.headers.get("cache-control")).toBe(BROWSER_CACHE);
     expect(again.headers.get("set-cookie")).toContain("NEXT_LOCALE=ar"); // ?lang= still becomes the visitor's language
   });
+  it("keeps a page that is sent in pieces whole, sends each piece on at once, and never keeps one cut off midway", async () => {
+    // a cache that reads the copy to its end, as Cloudflare's does, and refuses one that breaks off
+    const m = new Map<string, string>();
+    const cache = { match: async (k: string) => (m.has(k) ? new Response(m.get(k), { headers: { "content-type": "text/html", "x-mm-stored": String(T0) } }) : undefined), put: async (k: string, r: Response) => { m.set(k, await r.text()); }, delete: async (k: string) => m.delete(k) };
+    const pieces = (end: (c: ReadableStreamDefaultController<Uint8Array>) => void) => {
+      let c!: ReadableStreamDefaultController<Uint8Array>;
+      const send = (t: string) => c.enqueue(new TextEncoder().encode(t));
+      const body = new ReadableStream<Uint8Array>({ start(x) { c = x; } });
+      return { body, send, end: () => end(c) };
+    };
+    const ask = async (page: ReturnType<typeof pieces>, w: ReturnType<typeof ctx>) => servePage(get("/experiences/yoga/2026-12-12?lang=en"), { CF_VERSION_METADATA: { id: "v1" } }, w, { fetch: async () => new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8" } }) }, cache, T0);
+    const cut = pieces((c) => c.error(new Error("cut off"))), c1 = ctx();
+    const broken = (await ask(cut, c1)).body!.getReader();
+    cut.send("<html>frame");
+    await broken.read();
+    cut.end();
+    await expect(broken.read()).rejects.toThrow("cut off");
+    await Promise.all(c1.waits);
+    expect(m.size).toBe(0);
+    const page = pieces((c) => c.close()), c2 = ctx();
+    const visitor = (await ask(page, c2)).body!.getReader();
+    page.send("<html>frame");
+    expect(new TextDecoder().decode((await visitor.read()).value)).toBe("<html>frame"); // while the rest is still being read
+    expect(m.size).toBe(0);
+    page.send(" the late part</html>");
+    page.end();
+    await Promise.all(c2.waits);
+    expect([...m.values()]).toEqual(["<html>frame the late part</html>"]);
+  });
   it("keeps nothing but a whole HTML page, and is off with PAGE_CACHE=off", async () => {
     const cache = fakeCache();
     const redirect = { fetch: vi.fn(async () => new Response(null, { status: 307, headers: { location: "/" } })) };
@@ -173,8 +222,6 @@ describe("servePage", () => {
     const res = await servePage(get("/club?lang=ar", "mm_acct=a~b"), {}, ctx(), handler, fakeCache());
     expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
-  // 2026-11-09 08:00 UTC = 11:00 in Jeddah
-  const T0 = Date.UTC(2026, 10, 9, 8, 0, 0);
   const env = { CF_VERSION_METADATA: { id: "v1" } };
   it("after its minute, answers from the copy at once and draws a fresh one behind it, one at a time", async () => {
     const cache = fakeCache();
@@ -290,6 +337,10 @@ describe("servePage", () => {
     expect(firstVisitKey(get("/account"), "v1")).toBeNull();
     expect(firstVisitKey(get("/club", "mm_acct=x"), "v1")).toBeNull();
     expect(firstVisitKey(get("/club?tag=x"), "v1")).toBeNull();
+    // a list of languages too long to be told from another: drawn, and nothing learnt from it
+    const many = (last: string) => new Request(SITE + "/club", { headers: { "accept-language": `${"en-GB;q=0.1,".repeat(17)}${last}` } });
+    expect([firstVisitKey(many("ar"), "v1"), firstVisitKey(many("de"), "v1")]).toEqual([null, null]);
+    expect(firstVisitKey(new Request(SITE + "/club", { headers: { "accept-language": "en-GB,en;q=0.9,ar;q=0.8" } }), "v1")).toContain("?al=en-gb%2Cen%3Bq%3D0.9%2Car%3Bq%3D0.8&v=v1");
   });
   it("draws a page that will be kept without the visitor's tracking parameters, and without the account on an account-free page", async () => {
     const cache = fakeCache();
@@ -314,6 +365,29 @@ describe("servePage", () => {
     expect(about.headers.get("cache-control")).toBe(BROWSER_CACHE);
     expect((await servePage(get("/about?lang=en"), env, ctx(), handler, cache, T0 + 1000)).headers.get("x-mm-page-cache")).toBe("hit");
     expect((await servePage(get("/about?lang=en", "mm_acct=z~z"), env, ctx(), handler, cache, T0 + 1000)).headers.get("x-mm-page-cache")).toBe("hit");
+  });
+  it("answers a first visitor's move inside the site from the copy too, in the language learnt from the page, and never learns one from data", async () => {
+    const cache = fakeCache();
+    const handler = { fetch: vi.fn(async (r: Request) => (r.headers.get("rsc") === "1"
+      ? new Response(`0:data ${r.headers.get("accept-language")}`, { headers: { "content-type": "text/x-component" } })
+      : html(`<html lang="${/^ar/.test(r.headers.get("accept-language") || "") ? "ar" : "en"}">club</html>`))) };
+    // no language cookie: a first visit sets none (next-intl keeps one only for a language other than the browser's)
+    const move = (al: string, headers: Record<string, string> = {}) => new Request(`${SITE}/events?_rsc=abc12`, { headers: { rsc: "1", "next-router-state-tree": "tree", "accept-language": al, ...headers } });
+    const ask = async (req: Request) => { const c = ctx(); const res = await servePage(req, env, c, handler, cache, T0); await Promise.all(c.waits); return res; };
+    // nothing drawn yet for these languages: drawn, nothing kept and nothing learnt
+    expect((await ask(move("ar-SA,ar;q=0.9"))).headers.get("x-mm-page-cache")).toBeNull();
+    expect(cache.m.size).toBe(0);
+    await ask(new Request(`${SITE}/club`, { headers: { "accept-language": "ar-SA,ar;q=0.9" } })); // the page they opened
+    expect((await ask(move("ar-SA,ar;q=0.9"))).headers.get("x-mm-page-cache")).toBeNull(); // the first click to it is drawn, and kept
+    const again = await ask(move("ar-SA,ar;q=0.9", { "next-url": "/ar/about" })); // the next visitor's, from any page
+    expect([again.headers.get("x-mm-page-cache"), await again.text()]).toEqual(["hit", "0:data ar-SA,ar;q=0.9"]);
+    expect(again.headers.get("set-cookie")).toBeNull();
+    // the same copy as a visitor's whose cookie says Arabic; another language's is its own
+    const cookie = new Request(`${SITE}/events?_rsc=abc12`, { headers: { rsc: "1", "next-router-state-tree": "tree", cookie: "NEXT_LOCALE=ar" } });
+    expect((await ask(cookie)).headers.get("x-mm-page-cache")).toBe("hit");
+    expect((await ask(move("en-GB"))).headers.get("x-mm-page-cache")).toBeNull();
+    // a short key, however long the router's tree
+    for (const k of cache.m.keys()) expect(k.length, k).toBeLessThan(200);
   });
   it("keeps a move inside the site as its own copy: a page's data is never the answer to a request for the page", async () => {
     const cache = fakeCache();

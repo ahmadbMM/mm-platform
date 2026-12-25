@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createElement, type ReactElement } from "react";
+import { createElement, isValidElement, Suspense, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
@@ -257,10 +257,11 @@ describe("the dates card (XpDates)", () => {
 
 describe("the page (XpKindView)", () => {
   const jcc = [xs({ id: "j1", date: "2026-12-06", collect: "19:15" }), xs({ id: "j2", date: "2026-12-08" })];
-  const page = (p: Partial<Parameters<typeof XpKindView>[0]> = {}) => render(createElement(XpKindView, {
+  const propsOf = (p: Partial<Parameters<typeof XpKindView>[0]> = {}): Parameters<typeof XpKindView>[0] => ({
     at: at("jcc", jcc, "j1"), name: "Open Sports Day", facts: { ...FACTS, placeName: "Jeddah Corniche Circuit", pin: "21.624565,39.106812", route: "6.17 km a lap", included: ["Helmet"], about: "Collect from {collect}; runs {start} to {end}." },
     locale: "en", words: EN, kw: KW, x: extra(), ...p,
-  }));
+  });
+  const page = (p: Partial<Parameters<typeof XpKindView>[0]> = {}) => render(createElement(XpKindView, propsOf(p)));
   const order = (html: string, parts: string[]) => parts.map((p) => html.indexOf(p));
 
   it("draws the app's event page: the way back, the kind's card, the short facts, the rest folded, then step one with the dates as cards", () => {
@@ -332,6 +333,26 @@ describe("the page (XpKindView)", () => {
     expect(html.replace(/<[^>]+>/g, "")).toContain("27°C at 8 PM");
     expect(html).toContain("MET Norway");
     expect(page({ at: at("jcc", jcc), x: extra({ weather: wx }) })).not.toContain("xpk-chip");
+  });
+  it("keeps the chip's room while the forecast is still being asked for, and shows nothing of it", () => {
+    const html = page({ x: extra({ weatherLate: new Promise<null>(() => {}) }) });
+    expect(html).toMatch(/<p class="xpk-chips" style="visibility:hidden">/);
+    expect(html).not.toMatch(/data-weather/);
+    expect(html).toMatch(/visibility:hidden">.*xpk-wx-credit.*MET Norway/); // the credit too: the room wraps as the chip will
+    expect(page({ x: extra() })).not.toContain("xpk-chips"); // no forecast at all: no room
+  });
+  it("keeps that room when the late answer is that there is no forecast, so the facts below do not move", async () => {
+    const waits = (n: unknown): ReactElement | null => {
+      if (Array.isArray(n)) return n.map(waits).find(Boolean) ?? null;
+      if (!isValidElement(n)) return null;
+      return n.type === Suspense ? n : waits((n.props as { children?: unknown }).children);
+    };
+    const drawn = async (w: null | { tempC: number; symbol: string }) => {
+      const el = waits(XpKindView(propsOf({ x: extra({ weatherLate: Promise.resolve(w) as never }) })));
+      return render((await (el?.props as { children: Promise<ReactElement> }).children));
+    };
+    expect(await drawn(null)).toMatch(/^<p class="xpk-chips" style="visibility:hidden">/);
+    expect(await drawn({ tempC: 27, symbol: "clearsky_day" })).toMatch(/^<p class="xpk-chips"><span class="xpk-chip" data-weather="clearsky_day"/);
   });
   it("draws the questions as folded rows and the steps numbered, only when staff wrote some", () => {
     const html = page({ facts: { ...FACTS, steps: ["Collect your bike", "Ride the circuit"], faq: [{ q: "Do I need my own bike?", a: "No." }] } });

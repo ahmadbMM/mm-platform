@@ -4,6 +4,7 @@ import { kindById, codeTagsOf } from "@/lib/tickets";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
+import PageWait from "@/components/site/PageWait";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";
@@ -66,6 +67,7 @@ import { phrase } from "@/i18n/tx";
 import { bizOf } from "@/lib/biz";
 import { asksGotBooked, careMineOf } from "@/lib/care";
 import { selfCiEntry, selfCiWindow } from "@/lib/sat-selfci";
+import { soon } from "@/lib/soon";
 import { ArrowIcon } from "@/components/site/Icons";
 import AccIcon from "@/components/account/AccIcon";
 import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
@@ -104,13 +106,29 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return pageMeta({ path: "/bookings", locale, title: `${accWords(locale).bookings} · ${SITE_NAME}`, noindex: true });
 }
 
-export default async function BookingsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** The site's header and footer, and in them the bookings as soon as they are read; late, grey blocks with the bookings to
+ *  follow (lib/soon.ts). */
+export default async function BookingsPage(props: Props) {
+  const { locale } = await props.params;
+  const body = drawBookings(props); // begun before the line below waits for anything
+  body.catch(() => {}); // it is soon() that answers for it
+  const { content, previewing, hidden } = await pageState("account");
+  return (
+    <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>
+      {await soon(body, <PageWait locale={locale} shape="bookings" />)}
+    </PageShell>
+  );
+}
+
+async function drawBookings({ params, searchParams }: Props) {
   const { locale } = await params;
   const handoffState = (await searchParams).handoff;
   const L = asLocale(locale);
   const tx = serverL(locale);
   const w = accWords(locale);
-  const [{ content, previewing, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
+  const [{ content, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
   const acct = read === "unread" ? null : read;
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(accountSchema, content, L);
@@ -119,9 +137,8 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const book = bookingLink(app, locale);
   const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const again = localHref("/bookings", locale);
-  const shell = (body: React.ReactNode) => <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>{body}</PageShell>;
-  if (read === "unread") return shell(unreadView(tx, again));
-  if (!acct) return shell(await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff }));
+  if (read === "unread") return unreadView(tx, again);
+  if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff });
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };
@@ -399,7 +416,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
     </p>
   );
 
-  return shell(
+  return (
     <div className={`ac ac-in acm bk${v2 ? " xpt-on" : ""}`}>
       {notice}
       <header className="bk-head">
@@ -492,6 +509,6 @@ export default async function BookingsPage({ params, searchParams }: { params: P
           </ul>
         </section>
       )}
-    </div>,
+    </div>
   );
 }

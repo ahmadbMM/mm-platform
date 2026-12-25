@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import JsonLd from "@/components/site/JsonLd";
 import PageShell from "@/components/site/PageShell";
+import PageWait from "@/components/site/PageWait";
 import XpKind from "@/components/xp/XpKind";
 import { xpKindWords } from "@/components/xp/XpKind.words";
 import "@/components/xp/xp.css";
 import { xpWords } from "@/components/xp/xp.words";
 import { pageMeta } from "@/lib/seo";
 import { xpCancelledLd, xpDateMeta, xpEventImages, xpEventLd, xpKindMeta } from "@/lib/xp/kind-meta";
-import { loadXp } from "@/lib/xp/load";
+import { loadXp, xpMaySend } from "@/lib/xp/load";
+import { asLocale, resolvePage } from "@/lib/content";
+import { siteSchema } from "@/content/pages/site";
+import { pageState } from "@/lib/page-state";
+import { soon } from "@/lib/soon";
 import { resolveXp, xpKindShown } from "@/lib/xp/session";
 
 // micromobility.sa/experiences/<kind>/<date> - the kind's page with one date picked (the owner's picks XB03-B and
@@ -44,7 +49,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return pageMeta({ path: m.path, locale, title: m.title, description: m.description, shareDescription: m.shareDescription, image: m.image, closed: xp.closed || m.noindex });
 }
 
-export default async function XpDatePage({ params }: Params) {
+/** The date's page. For a signed-in rider, on a kind that is a page for anyone, it does not wait for reads that are late:
+ *  the header and footer with grey blocks go out and the rest follows (lib/xp/load.ts xpMaySend, lib/soon.ts). Anyone
+ *  else's goes out whole. */
+export default async function XpDatePage(props: Params) {
+  const { locale, kind } = await props.params;
+  const body = (await xpMaySend(kind)) ? await soon(drawDate(props), <PageWait locale={locale} shape="date" />) : await drawDate(props);
+  const { content, previewing, hidden } = await pageState("experiences"); // in hand already: the page's own reads begin with it
+  return <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>{body}</PageShell>;
+}
+
+async function drawDate({ params }: Params) {
   const { locale, kind, date } = await params;
   const xp = await loadXp(locale);
   const at = xp && resolveXp(xp.sessions, kind, date);
@@ -57,13 +72,13 @@ export default async function XpDatePage({ params }: Params) {
   const said = s ?? off;
   const ld = said && !xp.closed ? (off ? xpCancelledLd : xpEventLd)(said, { locale, images: xpEventImages(at.kind, locale, said.photo), description: facts.pitch, at: facts }) : null;
   return (
-    <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
+    <>
       {ld && <JsonLd data={ld} />}
       <div className="xp-page">
         <div className="xpk-col">
           <XpKind at={at} name={xp.names[at.kind.kind]} facts={facts} locale={locale} words={xpWords(locale)} />
         </div>
       </div>
-    </PageShell>
+    </>
   );
 }

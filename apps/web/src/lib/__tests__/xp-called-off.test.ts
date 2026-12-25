@@ -28,7 +28,8 @@ async function dated(row: unknown, byCode: boolean, locale = "en") {
   const params = Promise.resolve({ locale, kind: "saturday-ride", date: "2099-12-05" });
   const meta = await generateMetadata({ params });
   const page = await XpDatePage({ params });
-  const parts = (page.props as { children: unknown[] }).children;
+  const body = (page.props as { children: ReactElement<{ children: unknown[] }> }).children; // in the frame of the page
+  const parts = body.props.children;
   const ld = parts.find((x): x is ReactElement<{ data: object }> => isValidElement(x) && x.type === JsonLd)?.props.data;
   return { meta, ld, asked: f.mock.calls.map((c) => c[0]) };
 }

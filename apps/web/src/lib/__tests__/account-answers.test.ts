@@ -56,7 +56,7 @@ import { resetSiteContent } from "../site";
 // for says so; the Calendar page and the Workshop row, drawn from what the database answered; and Learn to ride's line about
 // an earlier sign-up, which goes with the person it is about.
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 const nav = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }));
 vi.mock("next/navigation", async (importOriginal) => ({ ...(await importOriginal<object>()), useRouter: () => nav }));
 vi.mock("@/lib/proof-file", () => ({ readProof: async (f: File) => ({ url: "data:application/pdf;base64,JVBERi0x", kind: "pdf", name: f.name }) }));

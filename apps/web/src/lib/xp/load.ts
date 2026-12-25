@@ -19,7 +19,8 @@ import type { SiteContent } from "@/lib/site";
 import { riyadhClock } from "@/lib/workshop-days";
 import { serverL } from "@/i18n/dicts";
 import { xpFacts, type XpFacts } from "./facts";
-import { buildXpSessions, xpCalledOff, type XpBuildInput, type XpSession, type XpViewer } from "./session";
+import { buildXpSessions, xpCalledOff, xpKindShown, type XpBuildInput, type XpSession, type XpViewer } from "./session";
+import { xpKindOf } from "./kinds";
 import { xpOn } from "./switch-server";
 
 // Everything a page of the rebuilt Experiences starts from, read once for the request: the switch, the staff content,
@@ -102,6 +103,17 @@ async function read(locale: string): Promise<XpPage | null> {
   };
   const sessions = buildXpSessions(input);
   return { locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions, calledOff: xpCalledOff(input) };
+}
+
+/** Whether a signed-in rider's page of a kind may be sent before their own reads are in (lib/soon.ts): the address is a page
+ *  for anyone, whatever those say - the switch is on, and the kind is everyone's and keeps its page between dates
+ *  (xpKindShown, with no date and nobody signed in). Not a kind only some may see: that page is not found for the rest, and
+ *  must be before anything is sent. Nor a visitor's page, which the edge keeps for the next one and so goes out whole. */
+export async function xpMaySend(slug: string): Promise<boolean> {
+  const kind = xpKindOf(slug);
+  if (!kind || !xpKindShown({ kind, dates: [] }, { member: false, petromin: false })) return false;
+  if (!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value)) return false;
+  return xpOn((await pageState("experiences")).content);
 }
 
 /** The rebuilt Experiences for this request, or null while the switch is off for it (lib/xp/switch.ts): the caller

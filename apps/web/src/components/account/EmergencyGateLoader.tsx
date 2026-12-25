@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { EmDone } from "./EmergencyGate";
 import SportGateLoader from "./SportGateLoader";
 import { useGateCode } from "./gate-code";
+import { sayOut } from "@/lib/ahead";
 import { isAskScreen } from "@/lib/ask";
 import { releasePage } from "@/lib/pop-once";
 import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet, saidSignedOut, signMark } from "./quiet";
@@ -44,7 +45,8 @@ async function check(): Promise<Need | typeof BUSY | typeof OUT | null> {
     const r = await fetch("/api/account/emergency", { cache: "no-store", credentials: "same-origin" });
     if (r.status === 429) return BUSY; // the meter is full: not an answer, asked again shortly
     if (!r.ok) return null;
-    const b = (await r.json()) as { signedIn?: boolean; need?: boolean; two?: boolean; absent?: boolean };
+    const b = (await r.json()) as { signedIn?: boolean; need?: boolean; two?: boolean; absent?: boolean; out?: boolean };
+    sayOut(b.out === true); // the links may fetch ahead what the edge keeps for everyone (lib/ahead.ts)
     if (b.absent) off = true;
     try {
       if (b.signedIn && !b.need) sessionStorage.setItem(KEY, String(Date.now() + QUIET_MS));

@@ -7,6 +7,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // A page a link fetched ahead (src/lib/ahead.ts) is used for half a minute, Next's shortest, not its five: a date's
+  // places are never said much older than the edge's own minute (src/lib/page-cache.ts LIVE).
+  experimental: { staleTimes: { static: 30 } },
   async redirects() {
     // The NFC stickers on the fleet hold micromobility.sa/b/42 and must keep working forever; the
     // page itself moved to /bikes/42 (2026-09-27, with the bike catalogue). Permanent, so a phone

@@ -4,6 +4,7 @@ import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { EM_RELS, emAbsent, emReadBoth, emRefusal, emState, type EmFields, type EmRel } from "@/lib/emergency";
 import { jsonBody } from "@/lib/capped-body";
+import { hasPrivateCookie } from "@/lib/page-cache";
 
 // GET /api/account/emergency: whether the signed-in account still has to give its emergency contact
 // (the owner, 2026-10-07: required and unskippable for every customer; the booking app's check-up),
@@ -13,6 +14,9 @@ import { jsonBody } from "@/lib/capped-body";
 // the account's id and token. A database without the function, or one that cannot be reached, holds
 // nobody (`need: false`): the rider is let through. A connection asks 30 times a minute at most
 // (lib/rate-limit.ts; past that, 429 and the pop-up waits for the next page).
+// `out` beside a signed-out answer: the edge's kept pages answer this browser, so its links may fetch them ahead
+// (lib/ahead.ts). Not when it still holds the cookie of a session that has ended, or a staff preview's: the edge keeps
+// nothing for those (lib/page-cache.ts), and each page fetched on a guess would be drawn.
 //
 // POST /api/account/emergency {one: {name, cc, phone, rel}, two?: {...}}: saves the contacts through
 // customer_set_emergency, then customer_set_emergency2 when the second is filled, with the account
@@ -26,13 +30,13 @@ const json = (body: unknown, status = 200) =>
 
 export async function GET(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
-  if (!acct) return json({ signedIn: false });
+  if (!acct) return json({ signedIn: false, out: !hasPrivateCookie(req.headers.get("cookie")) });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);
   const r = await rpcServer<unknown[]>("customer_emergency", { p_id: acct.id, p_token: acct.token });
   if (r.status >= 400 && emAbsent(r)) return json({ signedIn: true, need: false, absent: true });
   if (!Array.isArray(r.data)) return json({ signedIn: true, need: false });
   // No row: the token is no longer the account's (its session ended) - the page is signed out.
-  if (!r.data.length) return json({ signedIn: false });
+  if (!r.data.length) return json({ signedIn: false, out: false });
   const st = emState(r.data[0]);
   return json({ signedIn: true, need: !st.has, two: st.two });
 }

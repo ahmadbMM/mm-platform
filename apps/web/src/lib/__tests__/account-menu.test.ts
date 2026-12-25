@@ -20,7 +20,7 @@ import { resetSiteContent } from "../site";
 // on booking app") and Bookings, the one place for everything ahead ("unified place to have all upcoming appointments
 // for everything"). The page is drawn signed in with every database function answered here; nothing is read or written.
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const ABSENT = () => json({ code: "PGRST202", message: "Could not find the function" }, 404);

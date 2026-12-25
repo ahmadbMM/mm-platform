@@ -93,7 +93,7 @@ describe("a page Back brings back", () => {
     const local = new Map<string, string>(mark ? [["mm_auth_gen", mark]] : []);
     vi.stubGlobal("localStorage", { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => void local.set(k, v), removeItem: (k: string) => void local.delete(k) });
     let display = "";
-    const html = { style: { setProperty: (k: string, v: string, p?: string) => { if (k === "display" && p === "important") display = v; } } }, reload = vi.fn();
+    const html = { setAttribute: () => {}, removeAttribute: () => {}, style: { setProperty: (k: string, v: string, p?: string) => { if (k === "display" && p === "important") display = v; } } }, reload = vi.fn();
     const net = { onLine: true };
     vi.stubGlobal("navigator", net);
     let shown: (e: { persisted: boolean }) => void = () => {};

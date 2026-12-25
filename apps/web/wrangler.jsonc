@@ -57,6 +57,13 @@
       "name": "micromobility-web-site",
       "main": "site.js",
       "workers_dev": false,
+      // The site runs beside its database (Supabase in Frankfurt, AWS eu-central-1), not beside the visitor (2026-12-25):
+      // a page or an API route asks the database once or several times, one after another, and each question crossed from
+      // the visitor's country to Frankfurt and back. Now that way is crossed once, by the request itself. The front
+      // (wrangler.edge.jsonc) has no such line on purpose: it stays beside the visitor with the kept pages, and the build's
+      // files are answered there too. Every answer of this Worker then says where it ran (cf-placement: remote-FRA).
+      // To undo, delete the line here and under staging and deploy; to follow a database that moves, name its region.
+      "placement": { "region": "aws:eu-central-1" },
       "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
       "ratelimits": [
         { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
@@ -75,6 +82,7 @@
       "name": "micromobility-web-staging-site",
       "main": "site.js",
       "workers_dev": false,
+      "placement": { "region": "aws:eu-central-1" }, // staging's database is in Frankfurt too (STAGING.md)
       "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
       "ratelimits": [
         { "name": "LOGIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },

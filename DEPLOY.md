@@ -20,6 +20,15 @@ Petromin registration page, changes.
     `wrangler.jsonc` env `production`), has no address of its own and is asked through the front's `SITE` service
     binding. CI deploys the site, then the front. The site's logs (page errors, failures) are under
     `micromobility-web-site` in Workers Logs.
+  - The site's Worker runs beside its database, not beside the visitor (2026-12-25): `placement` in `wrangler.jsonc`
+    names Supabase's region, `aws:eu-central-1` (Frankfurt), for `production` and `staging`, so a page or an API route that
+    asks the database several times crosses that distance once. The front has no placement: it stays beside the visitor.
+    To check after a deploy: `curl -sD- -o /dev/null https://micromobility.sa/api/health | grep -i cf-placement` should say
+    `remote-FRA` (or `local-FRA` for a visitor already there), and the first byte of `/account` or `/bookings`, signed in,
+    comes sooner (`curl -s -o /dev/null -w '%{time_starttransfer}\n' -H 'Cookie: ...' https://micromobility.sa/account`).
+    To undo, delete the two `placement` lines and deploy. A database moved to another region: change them with it. The
+    rate limits (below) are then counted in Frankfurt instead of in each visitor's own data centre, still one count for
+    each connection.
   - The two registration forms (`forms/petromin` at `/petromin`, `forms/community` at
     `/community/registration`) are served by this Worker too, outside Coming Soon. Until their
     old Workers' routes are removed (below), those more specific routes still win and the old
@@ -263,12 +272,15 @@ writing; 30 s of CPU per request by default), on the Cloudflare account that hol
 then the site keeps answering 1102 to some visitors.
 
 What the code does to keep the CPU down:
-- Links never prefetch (`src/i18n/navigation.ts`). Each prefetch is a page the Worker renders: a
-  desktop visit to Home was 17 Worker requests, 13 of them prefetches; now it is 3 (the page and the
-  two account checks), and a click on a link renders only the page it opens.
+- Links never prefetch for being in view (`src/i18n/navigation.ts`). Each such prefetch was a page the Worker
+  rendered: a desktop visit to Home was 17 Worker requests, 13 of them prefetches; then it was 3 (the page and the
+  two account checks), and a click on a link rendered only the page it opened. Since 2026-12-25 a link fetches its page
+  when a visitor goes to it (the mouse resting there, the keyboard; for a plain link a press too), and only a page the edge answers for
+  that visitor (`src/lib/ahead.ts`: the site's own links through Next's router, plain ones through the speculation rules
+  the layout writes; Chrome shows them under Application > Speculative loads).
 - A page that cannot differ between visitors is answered from the edge's copy for a minute
-  (`src/lib/page-cache.ts`), and what the pages read from the database is kept for a minute per
-  Worker instance (`src/lib/memo.ts`).
+  (`src/lib/page-cache.ts`), a move inside the site as well as a page opened anew, and what the pages read from the
+  database is kept for a minute per Worker instance (`src/lib/memo.ts`).
 - Formatters and the like are made once, not on every request (`riyadhClock`, next-intl's time zone).
 
 **Time.** Every read from the database or storage has its own timeout: 2.5 s for the site's content,
@@ -278,6 +290,11 @@ the catalogue, the rides and the staff check; 4 s for the account calls, GPX tra
 edge's copy), and one still pending after 15 s is replaced. That read can be lost for good when the
 request that started it is stopped (error 1102, or the visitor leaving), and before this every later
 request in that Worker instance waited on it.
+
+A rider's own page (My Account, Bookings; signed in, a date's page and its booking steps) does not wait for its slowest
+read: what is not in within a second (`SOON_MS`) follows in the same answer, grey blocks in its place until then
+(`src/lib/soon.ts`, which says why there is no `loading.tsx`). Once the Worker runs beside the database, time a signed-in
+`/account` and `/bookings` and set `SOON_MS` above what most of them take. To see it, `curl -N` a page signed in: the header comes first.
 
 To look again: `cd apps/web && npx wrangler tail micromobility-web-staging --format json` (or
 `micromobility-web`) while opening pages; each request's line has `outcome` and `cpuTime`.

@@ -33,7 +33,7 @@ import { GET as appSigninGet } from "../../app/api/account/app-signin/route";
 // new-badge pop-up, the one-time ask about an old comment and the company challenge's join link. Nothing real is read or
 // written: every database function is answered here.
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const ABSENT = () => json({ code: "PGRST202", message: "Could not find the function" }, 404);
