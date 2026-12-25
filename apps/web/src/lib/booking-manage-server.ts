@@ -554,13 +554,13 @@ const STATUS: Partial<Record<ManageError, number>> = { signin: 401, origin: 403,
 export const manageJson = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 export const manageAnswer = (r: { ok: boolean; error?: ManageError } & Row) => manageJson(r, r.ok ? 200 : STATUS[r.error as ManageError] ?? 409);
-/** Only this site's own pages, with the account cookie (never an id or token from the body), at most the account checks'
+/** Only this site's own pages, with the account cookie (never an id or token from the body), at most the account saves'
  *  pace (lib/rate-limit.ts): the signed-in session, or the answer that refuses the call. And the body, read once. */
 export async function manageGate(req: Request): Promise<{ acct: Session; body: unknown } | Response> {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return manageJson({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return manageJson({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return manageJson({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return manageJson({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   return { acct, body };

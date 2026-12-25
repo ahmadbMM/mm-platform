@@ -278,6 +278,8 @@ describe("the server's checks", () => {
     expect(checkBooking(input([r("Road", "170", "A"), r("Road", "170", "B")]), live, acct, 1)).toEqual({ ok: false, error: "cap" });
     expect(checkBooking(input([r("")]), live, acct)).toEqual({ ok: false, error: "pick_type" });
     expect(checkBooking(input([r("Own")]), live, acct)).toEqual({ ok: false, error: "pick_type" });
+    // a type staff closed on this date is named, as the database's TYPE_CLOSED names it: the steps open the rider on it
+    expect(checkBooking(input([r("Road", "170", "A"), r("Hybrid", "170", "B")]), { ...live, closedTypes: ["Hybrid"] }, acct)).toEqual({ ok: false, error: "type_closed", detail: "Hybrid" });
     expect(checkBooking(input([r("Road")], false), live, acct)).toEqual({ ok: false, error: "waiver" });
     expect(checkBooking(input([r("")], false), { ...live, kind: "workshop" }, acct)).toEqual({ ok: false, error: "waiver" });
     expect(checkBooking(input([r("")], false), { ...live, kind: "event" }, acct)).toEqual({ ok: false, error: "waiver" });
@@ -411,6 +413,11 @@ describe("api/booking", () => {
     expect(await (await post(book, "/api/booking", body)).json()).toMatchObject({ ok: false, error: "members" });
     db({ customer_create_booking: () => json({ code: "P0001", message: "FIX_FIRST" }, 400) });
     expect((await (await post(book, "/api/booking", body)).json()).error).toBe("fix_first");
+    // a type closed or full since the page was read comes with its name, from the site's own check and from the database's
+    db({}, { ...SESSION, closed_types: ["Road"] });
+    expect(await (await post(book, "/api/booking", body)).json()).toEqual({ ok: false, error: "type_closed", detail: "Road" });
+    db({ customer_create_booking: () => json({ code: "P0001", message: "TYPE_FULL", details: "Road" }, 400) });
+    expect(await (await post(book, "/api/booking", body)).json()).toEqual({ ok: false, error: "type_full", detail: "Road" });
     // the last place went to another device: the rider is asked, nothing was kept
     const calls = db({ customer_create_booking: () => json({ code: "P0001", message: "PLACE_GONE" }, 400) });
     expect((await (await post(book, "/api/booking", { ...body, seatOnly: true })).json()).error).toBe("place_gone");

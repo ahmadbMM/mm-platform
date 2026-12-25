@@ -18,12 +18,13 @@ export function writeSession(req: Request): { session: Session } | { refuse: Res
   return { session: s };
 }
 
-/** writeSession, then the account's own allowance of requests a minute (lib/rate-limit.ts, "account-check": thirty, as
- *  its sibling routes count theirs): past it the answer is 429 "busy" and nothing is read or written. */
+/** writeSession, then the account's own allowance of requests a minute (lib/rate-limit.ts, "account-save": thirty, as
+ *  its sibling routes count theirs, apart from the pages' own checks): past it the answer is 429 "busy" and nothing is
+ *  read or written. */
 export async function meteredSession(req: Request): Promise<{ session: Session } | { refuse: Response }> {
   const w = writeSession(req);
   if ("refuse" in w) return w;
-  if (!(await withinLimit(req, "account-check", undefined, w.session.id))) return { refuse: json({ ok: false, error: "busy" }, 429) };
+  if (!(await withinLimit(req, "account-save", undefined, w.session.id))) return { refuse: json({ ok: false, error: "busy" }, 429) };
   return w;
 }
 

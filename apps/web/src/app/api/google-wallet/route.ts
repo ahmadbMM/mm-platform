@@ -20,8 +20,8 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  // counted per account with its other checks and actions (lib/rate-limit.ts): each pass is a call to the booking app
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  // counted per account with its other saves (lib/rate-limit.ts, "account-save"): each pass is a call to the booking app
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let bookingId = "", groupIds: string[] = [], lang = "";
   try {
     const b = (await jsonBody(req)) as { bookingId?: unknown; groupIds?: unknown; lang?: unknown };

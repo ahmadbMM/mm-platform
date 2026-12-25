@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (Number(req.headers.get("content-length") || 0) > MAX_BODY) return json({ ok: false, error: "invalid" }, 413);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   const body = await jsonCapped(req, MAX_BODY);
   if (body === TOO_BIG) return json({ ok: false, error: "invalid" }, 413);
   const action = body && typeof body === "object" ? (body as { action?: unknown }).action : null;

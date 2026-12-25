@@ -15,7 +15,7 @@ import { jsonBody } from "@/lib/capped-body";
 // reminded of), "booked" (the account holds a place on it), "open" (it is open for them now: the page draws itself again),
 // "limit" (twenty asks waiting), "absent" when the database has no such function yet (the pop-up offers the calendar
 // alone), "signin" when the account is signed out, "busy" or "generic". Only this site's pages may call it; a connection
-// sends 30 a minute at most (the account's checks' meter).
+// sends 30 a minute at most (the account's saves' meter).
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 const REFUSED: Record<string, number> = { signin: 401, generic: 502 }; // the database's other answers are 409
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = remindBody(body);

@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const { id, token } = w.session;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return json({ ok: false, error: "generic" }, 502);
-  if (!(await withinLimit(req, "account-check", undefined, id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, id))) return json({ ok: false, error: "busy" }, 429);
   const len = Number(req.headers.get("content-length") || 0);
   if (len > CAKE_MAX_BYTES) return json({ ok: false, error: "large" }, 413);
   // read no further than the limit: a chunked body has no Content-Length for the check above

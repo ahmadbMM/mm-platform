@@ -18,9 +18,10 @@ import { useAskLive, type LiveMeta } from "./useAskLive";
 // micromobility.sa/ask/<slug>: one page of questions, drawn from what ask_page answered on the server and kept up to
 // date in the browser. The results come straight from the database (useAskLive); the page itself is read again
 // through the site (GET /api/ask/<slug>, which reads the account cookie) only when it must be: the live key ran out,
-// staff put a new question on or started a new round, a waiting answer may have been reviewed (the version moved; at
-// most once every 30 seconds), or an answer came back without the viewer's list. Answers, taking one back and upvotes
-// go through the site's own routes too (/api/ask/send, /unsend, /vote): the session's token never reaches this script.
+// staff put a new question on or started a new round, the page closed by the clock, a waiting answer may have been
+// reviewed (the version moved; at most once every 30 seconds), or an answer came back without the viewer's list.
+// Answers, taking one back and upvotes go through the site's own routes too (/api/ask/send, /unsend, /vote): the
+// session's token never reaches this script.
 //
 // How the page looks is staff's (the page's `look`, lib/ask-look.ts pageLook): its theme, a picture across the top, the
 // line said after an answer, and whether the questions stand one under another or come one at a time ("steps": Back
@@ -64,13 +65,17 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
   const queued = useRef(false);
   // a read that cannot wait, asked for inside the second and a half: made when that has passed, not dropped
   const soon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // reads that failed in a row, and how long even a read that cannot wait keeps from the last one
+  const tries = useRef(0);
+  const gap = useRef(1500);
   const reread = useCallback(async function again(must = false): Promise<void> {
     const now = Date.now();
     if (reading.current) { if (must) queued.current = true; return; }
-    // even a read that cannot wait keeps a second and a half from the last (a poll every 2 seconds may ask for it twice)
+    // even a read that cannot wait keeps a second and a half from the last (a poll every 2 seconds may ask for it twice),
+    // and longer from one that failed (below)
     // (not dropped: a reveal asks once, and its right answer and the reader's own result come only with this read)
-    if (must && readAt.current && now - readAt.current < 1500) {
-      soon.current ??= setTimeout(() => { soon.current = undefined; again(true); }, 1500 - (now - readAt.current));
+    if (must && readAt.current && now - readAt.current < gap.current) {
+      soon.current ??= setTimeout(() => { soon.current = undefined; again(true); }, gap.current - (now - readAt.current));
       return;
     }
     if (!must && !rereadDue(readAt.current, now)) {
@@ -80,15 +85,31 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
     reading.current = true;
     readAt.current = now;
     const seen = edits.current;
-    let stale = false;
+    let stale = false, failed = false;
     try {
       const r = await fetch(`/api/ask/${slug}${pageKey ? `?k=${encodeURIComponent(pageKey)}` : ""}`, { cache: "no-store", credentials: "same-origin" });
       const b = (await r.json().catch(() => null)) as { ok?: boolean; page?: unknown } | null;
-      if (b?.ok) { if (edits.current === seen) setView(askView(b.page)); else stale = true; }
-    } catch { /* out of reach: the page keeps what it shows */ }
+      if (!b?.ok) failed = true;
+      else if (edits.current === seen) setView(askView(b.page));
+      else stale = true;
+    } catch { failed = true; }
     reading.current = false;
+    const waits = queued.current;
+    queued.current = false;
+    if (failed) {
+      // out of reach, or refused: the page keeps what it shows and is read again, three times at most - after about 3, 6
+      // and 12 seconds, each phone at its own moment (a room refused together must not ask together again), or at the next
+      // half minute when it could wait. A reveal asks once, and no later poll would bring what this read did not.
+      tries.current = tries.current < 3 ? tries.current + 1 : waits ? 1 : 0;
+      gap.current = tries.current ? Math.round(1000 * 2 ** tries.current * (1 + Math.random())) : 1500;
+      readAt.current = Date.now();
+      if (tries.current) again(must || waits);
+      return;
+    }
+    tries.current = 0;
+    gap.current = 1500;
     // older than the reader's own change, or another read waits: the page is read once more, now
-    if (stale || queued.current) { queued.current = false; readAt.current = 0; again(true); }
+    if (stale || waits) { readAt.current = 0; again(true); }
   }, [slug, pageKey]);
   useEffect(() => () => { clearTimeout(later.current); clearTimeout(soon.current); }, []);
 
@@ -116,7 +137,14 @@ export default function AskPage({ locale, slug, initial, pageKey, create }: Prop
       return;
     }
     refused.current = 0;
-    if (a.kind === "same") { setView((v) => (v.full ? { ...v, full: applySame(v.full, a) } : v)); return; }
+    if (a.kind === "same") {
+      // closed by the clock, which moves no version: the results held back until an answer are everyone's now, and only
+      // the page read again brings them
+      const shut = pageOpen(now) && a.state === "closed";
+      setView((v) => (v.full ? { ...v, full: applySame(v.full, a) } : v));
+      if (shut) reread(true);
+      return;
+    }
     const { reload } = applyLive(now, a.live);
     // the version moved while an answer of theirs waits (and not by their own answer): staff may have approved it, or not
     const reviewed = !mine && hasPending(now) && !!now.live && a.live.ver > now.live.ver;

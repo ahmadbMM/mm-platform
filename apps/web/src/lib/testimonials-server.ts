@@ -86,7 +86,7 @@ export async function tmPost(req: Request, call: Call): Promise<Response> {
   const s = tmSessionOf(req);
   if (!s) return tmJson({ ok: false, error: "signin" }, 401);
   if (Number(req.headers.get("content-length") || 0) > call.max) return tmJson({ ok: false, error: "invalid" }, 413);
-  if (!(await withinLimit(req, "account-check", undefined, s.id))) return tmJson({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, s.id))) return tmJson({ ok: false, error: "busy" }, 429);
   const body = await jsonCapped(req, call.max);
   if (body === TOO_BIG) return tmJson({ ok: false, error: "invalid" }, 413);
   const args = call.args(body);

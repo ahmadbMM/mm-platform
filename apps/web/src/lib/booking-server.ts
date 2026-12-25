@@ -195,7 +195,8 @@ export function liveSession(r: Row, today: string): LiveSession | null {
   };
 }
 
-export type Checked = { ok: true; riders: Rider[] } | { ok: false; error: Refusal };
+/** `detail`: the type a type_closed is about, as the database's own TYPE_CLOSED names it. */
+export type Checked = { ok: true; riders: Rider[] } | { ok: false; error: Refusal; detail?: string };
 /** The booking app's checks before it books (submitReg), with the account's own rows: the ride
  *  is still on, it is for the account's gender (a session for men only or women only, the owner,
  *  2026-10-27), the party fits, each rider is complete, the waiver is ticked, the account holds
@@ -226,7 +227,7 @@ export function checkBooking(input: BookInput, s: LiveSession, acct: Pick<BookAc
       if (r.type === "Any" && !ownQ(s)) return { ok: false, error: "pick_type" };
       if (r.type === "Own" && !ownOffered(s)) return { ok: false, error: "pick_type" };
       // a type staff closed on this date (sessions.closed_types), as _type_closed_guard refuses it
-      if (r.type !== "Own" && r.type !== "Any" && !typeOffered({ noCarbon: noCarbon(s), closedTypes: s.closedTypes }, r.type) && !(noCarbon(s) && r.type === "Road Carbon")) return { ok: false, error: "type_closed" };
+      if (r.type !== "Own" && r.type !== "Any" && !typeOffered({ noCarbon: noCarbon(s), closedTypes: s.closedTypes }, r.type) && !(noCarbon(s) && r.type === "Road Carbon")) return { ok: false, error: "type_closed", detail: r.type };
       if (riders.length > 1 && !(r.name || (i === 0 ? acct.name : ""))) return { ok: false, error: "invalid" };
     }
     // carbon is off every community ride but Petromin (the app turns a carried-over pick into Road)

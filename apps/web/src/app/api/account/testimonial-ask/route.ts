@@ -22,7 +22,8 @@ import { jsonBody } from "@/lib/capped-body";
 // POST /api/account/testimonial-ask {entry, yes, nameMode, consent}: the answer (testimonial_old_answer). {ok: true} when
 //      it ends the ask for good (taken, answered before, the ride no longer due, the switch off); else {ok: false, error}:
 //      "consent", "name", "signin", "busy", "absent", "generic".
-// Only this site's pages may post; a connection asks 30 times a minute at most, with the pop-ups' checks.
+// Only this site's pages may post; an account asks 30 times a minute at most with the pop-ups' checks, and answers 30
+// times with its other saves.
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 const sessionOf = (req: Request) => decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const s = sessionOf(req);
   if (!s) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   let body: unknown = null;
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const args = tmOldArgs(body);

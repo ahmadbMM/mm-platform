@@ -76,7 +76,7 @@ export const askJson = (body: unknown, status = 200) =>
  *  (ask_page's own answer; a database without the function: {state: "none"}), or {ok: false, error: "busy"} past the
  *  minute's requests and {ok: false, error: "generic"} when the database did not answer - the page then keeps what it
  *  shows. One account asks 30 times a minute at most, and so does one connection with no account; a connection's accounts
- *  together ask 600 times a minute at most (lib/rate-limit.ts). */
+ *  together ask 6000 times a minute at most, more than a room on one Wi-Fi does (lib/rate-limit.ts). */
 export async function askPageGet(req: Request, slug: string): Promise<Response> {
   const session = sessionOf(req);
   if (!(await withinLimit(req, "ask", undefined, session?.id))) return askJson({ ok: false, error: "busy" }, 429);

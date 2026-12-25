@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const session = new URL(req.url).searchParams.get("session") ?? "";
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "network" }, 429);
+  if (!(await withinLimit(req, "live", undefined, acct.id))) return json({ ok: false, error: "network" }, 429);
   if (!SESSION_ID.test(session)) return json({ ok: false, error: "not_booked" }, 400);
   const r = await rpcServer<unknown>("live_positions_for", { p_session_id: session, p_id: acct.id, p_token: acct.token });
   const a = liveAnswer(r);

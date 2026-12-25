@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
-  if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "account-save", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   if (Number(req.headers.get("content-length") || 0) > MAX_BODY) return json({ ok: false, error: "generic" }, 413);
   const b = await jsonCapped(req, MAX_BODY); // read no further than the cap, whatever the header says
   if (b === TOO_BIG) return json({ ok: false, error: "generic" }, 413);
