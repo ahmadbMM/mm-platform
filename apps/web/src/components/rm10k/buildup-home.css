@@ -1,16 +1,22 @@
 /* The Riyadh Marathon Build Up Race's card on Home and on Experiences, under the survey's (BuildUpHome.tsx; the booking
    app's .bu-hero, 2026-12-24): the race's red into orange into yellow, white words over a red veil. On Home a band across
-   the page, as the survey's above it; on Experiences a card, as the app draws it. The drawing is kind-art.css's --art2-rmb,
-   copied here so Home does not load every kind's drawings (rm10k.test.ts holds the two the same). */
+   the page, as the survey's above it; on Experiences a card, as the app draws it. The drawing is kind-art.css's: the
+   race's own course, whole and never turned round for Arabic (--rt-rmb along the card, --rt-rmb-n north up beside a phone's
+   words), over the heat. It is copied here so Home does not load every kind's drawings (rm10k.test.ts holds the two the same). */
+.buh {
+  --rt-rmb:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 -9 421 127'%3E%3Cg transform='translate(0 109)rotate(-90)' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M76 138l-2 54 1 14 26 101 8 41-9 1 4-12-26 5 0 6 10 44 1 11-11-12-27-21-10-10-9-16-6-18-2-11-1-9 2-9 8-18 0-4-4-11-8-6-1-5 0-12 2-5 1-7 1-3 4-3 0-2 0-10-3-11-2-5-8-11-2-5-2-13 0-16-1-6-5-8-4-14-1-15 3-14 2-1 8 0 2-3 2-13 3-7 4-11 0-6-1-9-9-18-1-5 1-6 4-5 5-5 6-3 2 0 1-1 2 19 2 48-1 12-4 29 1 30-4 20 1 4 3 6 1 4 0 14 7 37 12 29 5 17 12 23 2 11 1 15 4 20 2 4' stroke='%2333312F' stroke-opacity='.6' stroke-width='11'/%3E%3Cpath d='M76 138l-2 54 1 14 26 101 8 41-9 1 4-12-26 5 0 6 10 44 1 11-11-12-27-21-10-10-9-16-6-18-2-11-1-9 2-9 8-18 0-4-4-11-8-6-1-5 0-12 2-5 1-7 1-3 4-3 0-2 0-10-3-11-2-5-8-11-2-5-2-13 0-16-1-6-5-8-4-14-1-15 3-14 2-1 8 0 2-3 2-13 3-7 4-11 0-6-1-9-9-18-1-5 1-6 4-5 5-5 6-3 2 0 1-1 2 19 2 48-1 12-4 29 1 30-4 20 1 4 3 6 1 4 0 14 7 37 12 29 5 17 12 23 2 11 1 15 4 20 2 4' stroke='%23fff' stroke-width='5.6'/%3E%3Ccircle cx='78' cy='129' r='6' fill='%23fff' stroke='%2333312F' stroke-opacity='.6' stroke-width='2.4'/%3E%3Ccircle cx='76' cy='138' r='5.6' fill='%2333312F' stroke='%23fff' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
+  --rt-rmb-n:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 -9 127 421'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M76 138l-2 54 1 14 26 101 8 41-9 1 4-12-26 5 0 6 10 44 1 11-11-12-27-21-10-10-9-16-6-18-2-11-1-9 2-9 8-18 0-4-4-11-8-6-1-5 0-12 2-5 1-7 1-3 4-3 0-2 0-10-3-11-2-5-8-11-2-5-2-13 0-16-1-6-5-8-4-14-1-15 3-14 2-1 8 0 2-3 2-13 3-7 4-11 0-6-1-9-9-18-1-5 1-6 4-5 5-5 6-3 2 0 1-1 2 19 2 48-1 12-4 29 1 30-4 20 1 4 3 6 1 4 0 14 7 37 12 29 5 17 12 23 2 11 1 15 4 20 2 4' stroke='%2333312F' stroke-opacity='.6' stroke-width='11'/%3E%3Cpath d='M76 138l-2 54 1 14 26 101 8 41-9 1 4-12-26 5 0 6 10 44 1 11-11-12-27-21-10-10-9-16-6-18-2-11-1-9 2-9 8-18 0-4-4-11-8-6-1-5 0-12 2-5 1-7 1-3 4-3 0-2 0-10-3-11-2-5-8-11-2-5-2-13 0-16-1-6-5-8-4-14-1-15 3-14 2-1 8 0 2-3 2-13 3-7 4-11 0-6-1-9-9-18-1-5 1-6 4-5 5-5 6-3 2 0 1-1 2 19 2 48-1 12-4 29 1 30-4 20 1 4 3 6 1 4 0 14 7 37 12 29 5 17 12 23 2 11 1 15 4 20 2 4' stroke='%23fff' stroke-width='5.6'/%3E%3Ccircle cx='78' cy='129' r='6' fill='%23fff' stroke='%2333312F' stroke-opacity='.6' stroke-width='2.4'/%3E%3Ccircle cx='76' cy='138' r='5.6' fill='%2333312F' stroke='%23fff' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E");
+  --buh-side: right; --buh-turn: 90deg; --buh-heat: linear-gradient(90deg, #B3200F, #FF5E00 52%, #FFB81C); }
+[dir="rtl"] .buh { --buh-side: left; --buh-turn: 270deg; --buh-heat: linear-gradient(270deg, #B3200F, #FF5E00 52%, #FFB81C); }
 .buh { position: relative; isolation: isolate; overflow: hidden; display: block; background: #b3200f; text-align: start; }
 .mm-site a.buh { color: var(--mm-white); text-decoration: none; }
-.buh-art { position: absolute; z-index: -1; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 72' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23B3200F'/%3E%3Cstop offset='.52' stop-color='%23FF5E00'/%3E%3Cstop offset='1' stop-color='%23FFB81C'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='360' height='72' fill='url(%23g)'/%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M147.2 14.6h28.9M145.3 63.2h101.4M99.4 27.5h37.3M120.2 22.4h88.1M231.2 26.2h26.1M110 26.9h67.9M118.7 36.2h58.7M134.6 13.8h63.2M223.2 34.4h33.5' stroke='%2333312F' stroke-opacity='.3' stroke-width='5'/%3E%3Cpath d='M184.3 19.3h37.6M211.4 63.3h34.1M63.8 55h43.9M181.6 39.6h20.7M126.8 54.4h66.4M86.7 54.9h24.5M104.9 25.9h53.7' stroke='%23fff' stroke-opacity='.34' stroke-width='1.6'/%3E%3Cpath d='M204 40C226 44 250 35 274 38S312 41 318 30S304 15 282 17S238 22 220 16S197 15 196 27S198 39 204 40Z' stroke='%23fff' stroke-opacity='.3' stroke-width='7'/%3E%3Cpath d='M204 40C226 44 250 35 274 38S312 41 318 30S304 15 282 17S238 22 220 16S197 15 196 27S198 39 204 40Z' stroke='%23fff' stroke-width='2.2'/%3E%3C/g%3E%3Ccircle cx='204' cy='40' r='4.2' fill='%2333312F' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") center/cover no-repeat; pointer-events: none; }
-.buh-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .82) 52%, rgba(179, 32, 15, .25) 88%); }
-[dir="rtl"] .buh-art { transform: scaleX(-1); } /* the veil turns with it: the words start at the right */
+.buh-art { position: absolute; z-index: -1; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 72' preserveAspectRatio='xMaxYMid slice'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M147.2 14.6h28.9M145.3 63.2h101.4M99.4 27.5h37.3M120.2 22.4h88.1M231.2 26.2h26.1M110 26.9h67.9M118.7 36.2h58.7M134.6 13.8h63.2M223.2 34.4h33.5' stroke='%2333312F' stroke-opacity='.22' stroke-width='5'/%3E%3Cpath d='M184.3 19.3h37.6M211.4 63.3h34.1M63.8 55h43.9M181.6 39.6h20.7M126.8 54.4h66.4M86.7 54.9h24.5M104.9 25.9h53.7' stroke='%23fff' stroke-opacity='.28' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat, var(--buh-heat); pointer-events: none; }
+.buh-art::after { content: ""; position: absolute; inset: 0; background: var(--rt-rmb) var(--buh-side) clamp(24px, 7vw, 110px) center / min(100% - 560px, 440px) auto no-repeat, linear-gradient(var(--buh-turn), rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .82) 40%, rgba(179, 32, 15, .1) 80%); }
+.buh :is(.buh-h, .buh-s) { max-width: 520px; }
 .buh-in { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; box-sizing: border-box; min-height: 148px; padding: 22px clamp(16px, 5vw, 72px); }
 .buh-k { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.35; }
 .buh-k svg, .buh-cta svg, .buh-st svg { flex: none; }
-.buh-h { font-size: clamp(22px, 3vw, 30px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.buh-h { font-size: clamp(22px, 3vw, 30px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
 .buh-s { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-15); font-weight: 600; font-variant-numeric: tabular-nums; }
 .buh-s i { flex: none; width: 1px; height: 12px; background: rgba(255, 255, 255, .6); }
 .buh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; margin-top: auto; padding-top: 6px; }
@@ -26,10 +32,23 @@
 .xh-bu .buh { --mm-ring: var(--xh-go); --mm-ring-gap: 3px; border-radius: var(--mm-r-ctl); box-shadow: var(--xh-pl-2); }
 .xh-bu .buh-in { padding: 18px 20px; padding-inline-end: 60px; }
 .xh-bu .buh-h { font-size: var(--mm-fs-26); }
-@media (max-width: 760px) { .buh-art::after { background: linear-gradient(90deg, rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .88) 60%, rgba(179, 32, 15, .6) 100%); } } /* the words reach past the middle of the card: the veil holds to the end */
+.xh-bu .buh-art::after { background-position: var(--buh-side) 72px center, 0 0; }
+.xh-bu .buh :is(.buh-h, .buh-s) { max-width: 470px; }
+/* a phone: the course stands north up between the words and the end of the card (on Experiences, its "i") */
+@media (max-width: 760px) {
+  .buh-art::after { background: var(--rt-rmb-n) var(--buh-side) 18px center / auto min(192px, 100% - 12px) no-repeat, linear-gradient(var(--buh-turn), rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .88) 56%, rgba(179, 32, 15, .35) 100%); }
+  .buh-in { padding-inline-end: 88px; }
+  .xh-bu .buh-art::after { background-position: var(--buh-side) 46px center, 0 0; }
+  .xh-bu .buh-in { padding-inline-end: 112px; }
+}
 @media (max-width: 560px) {
   .buh-s { flex-direction: column; align-items: flex-start; }
   .buh-s i { display: none; }
 }
 @media (max-width: 400px) { .xh-bu .buh-in { padding-block: 16px; padding-inline-start: 16px; } .xh-bu .buh-h { font-size: 22px; } }
+@media (max-width: 374px) {
+  .xh-bu .buh-art::after { background-size: auto min(160px, 100% - 12px), auto; }
+  .xh-bu .buh-in { padding-inline-end: 98px; }
+  .xh-bu .buh-h { font-size: var(--mm-fs-20); }
+}
 @media (forced-colors: active) { .buh { border: 1px solid CanvasText; } }

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { LOCALE_CODES } from "@/i18n/locales";
-import { SITE_ALT_NAMES, SITE_NAME, oneName, pageMeta, shareTitleOf } from "../seo";
+import { SHARE_LOGO, SITE_ALT_NAMES, SITE_NAME, oneName, pageMeta, shareTitleOf } from "../seo";
 
 // What every page says of itself to search engines and on a shared link (lib/seo.ts pageMeta).
 
-type Card = { title: string; description?: string; siteName?: string; locale?: string; alternateLocale?: string[] };
+type Card = { images?: unknown; title: string; description?: string; siteName?: string; locale?: string; alternateLocale?: string[] };
 const meta = (o: Partial<Parameters<typeof pageMeta>[0]> = {}) => {
   const m = pageMeta({ path: "/club", locale: "en", title: `The Club · ${SITE_NAME}`, ...o });
   return { title: m.title, description: m.description, og: m.openGraph as unknown as Card, tw: m.twitter as unknown as Card };
@@ -35,6 +35,12 @@ describe("a shared link's card", () => {
     expect(og).toMatchObject({ title: "Join the Club", description: "The short one." });
     expect(tw).toMatchObject({ title: "Join the Club", description: "The short one." });
     expect(meta().og.description).toBeUndefined();
+  });
+  it("shows the logo on every page, one with a picture of its own too", () => {
+    for (const o of [{}, { image: "/site/home/hero.jpg" }, { locale: "ar", image: "/share/xp/saturday-ride-ar.jpg" }]) {
+      expect(meta(o).og.images).toEqual([SHARE_LOGO]);
+      expect(meta(o).tw.images).toEqual([SHARE_LOGO]);
+    }
   });
   it("names the page's other languages, never its own nor one the page does not exist in", () => {
     const en = meta().og, ar = meta({ locale: "ar" }).og;

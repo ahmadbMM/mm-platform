@@ -56,7 +56,7 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", "8 PM – 10 PM · Jeddah Corniche Circuit · from SAR 57.50 per bike");
   await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "MicroMobility");
   await expect(page.locator('meta[property="og:locale:alternate"][content="ar_SA"]')).toHaveCount(1);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/xp\/open-sports-day\.jpg$/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/logo\.png$/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${addr}\\?lang=en$`));
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
   const pic = await page.request.get("/share/xp/open-sports-day.jpg");
@@ -303,7 +303,7 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   const [sum, go] = await page.locator('[data-bar="continue"]').evaluate((e) => [e.querySelector(".xa-bar-sum")!.getBoundingClientRect().left, e.querySelector(".xa-go")!.getBoundingClientRect().left]);
   expect(sum).toBeGreaterThan(go);
   await expect(page).toHaveTitle(/^يوم الرياضة المفتوح · .* · MicroMobility$/);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/xp\/open-sports-day-ar\.jpg$/);
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/share\/logo\.png$/);
   expect(await fixedParts(page)).toEqual([]);
   expect(await noSideScroll(page)).toBe(true);
   await page.evaluate(() => window.scrollTo(0, 0));

@@ -18,13 +18,22 @@
 /** Where the race itself is entered: the organiser's page (the booking app's BU_RACE_URL, without the tracking the link
  *  was shared with). */
 export const BU_RACE_URL = "https://in.njuko.com/riyadh-marathon-build-up-race---jeddah1796654514941?currentPage=select-competition";
-/** Jeddah Promenade's map, the race's own link (the booking app's BU_MAP_URL): where the race pack is collected. */
+/** Jeddah Promenade's map, the race's own link (the booking app's BU_MAP_URL): where the bib and the kit are collected. */
 export const BU_MAP_URL = "https://maps.app.goo.gl/csxRZ45CaBJQ7X1a9";
 /** Everyone runs 10 km (the booking app's BU_KM; the database sets run_km 10 whoever writes the row). */
 export const BU_KM = 10;
 /** Where it is when the row names no place: a row whose breakfast stop is held comes without its location (the booking
  *  app's _sessLoc). */
 export const BU_VENUE = "Jeddah Promenade";
+
+/** The day the race bib and the kit are handed out, as buKitTxt says it, and when that closes (the user, 2026-12-25: "in the
+ *  build up race booking card add bib collection point and time"; the booking app's BU_KIT_DAY, BU_KIT_END). */
+export const BU_KIT_DAY = "2026-12-25";
+export const BU_KIT_END = "2026-12-25T22:00:00+03:00";
+/** Whether the bib can still be collected: what "Your next booking" on Experiences says it until (_buBibOn). */
+export const buBibOn = (nowMs: number): boolean => nowMs < Date.parse(BU_KIT_END);
+/** buKitTxt's place, date and hours: "place · date · hours" in every language (Japanese has no space before its dot). */
+export const buKitParts = (txt: string): string[] => txt.split(/\s*·\s*/);
 
 /** A Riyadh Marathon Build Up Race date, by the session's kind. */
 export const isBu = (s: { kind?: string | null } | null | undefined): boolean => s?.kind === "rm10k";

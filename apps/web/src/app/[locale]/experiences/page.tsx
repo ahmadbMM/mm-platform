@@ -364,9 +364,10 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     kitLabel: tx("Kit collection", "استلام عُدّة السباق"), kit: tx("Jeddah Park · Wed 21 Oct · 4–10 PM", "جدة بارك · الأربعاء 21 أكتوبر · 4–10 م"),
     regLabel: tx("Race registration", "التسجيل في السباق"), regLink: tx("Defe registration", "تسجيل دفء"),
   };
-  // The Riyadh Marathon Build Up Race (2026-12-24; lib/rm10k.ts), in the booking app's words (buKitTxt, buRaceTxt,
-  // defeRaceLabel, buRegLinkShort): its Details' race pack, race and the way to the race's official page
+  // The Riyadh Marathon Build Up Race (2026-12-24; lib/rm10k.ts), in the booking app's words (buKitLabel, buKitTxt, buRaceTxt,
+  // defeRaceLabel, buRegLinkShort): its Details' bib and kit collection, race and the way to the race's official page
   const buWords = {
+    kitLabel: tx("Bib and kit collection", "استلام رقم السباق والعُدّة"),
     kit: tx("Race Village, Jeddah Promenade · Fri 25 Dec · 2–10 PM", "قرية السباق، بروميناد جدة · الجمعة 25 ديسمبر · 2–10 م"),
     raceLabel: tx("Race", "السباق"), race: tx("Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM", "بروميناد جدة · السبت 26 ديسمبر · الانطلاق على دفعات من 6:00 إلى 6:40 ص"),
     regLink: tx("Official registration page", "صفحة التسجيل الرسمية"),
@@ -532,9 +533,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
         ...((v) => (v ? { races: v.races, divs: v.divs, guide: v.guide, format: ahFormat, whenNote: ahWhen, link: { label: tx("Race details", "تفاصيل السباق"), text: tx("The workout and standards, from the organisers", "التمارين والمعايير من المنظمين"), url: AH_INFO_URL } } : {}))(infoArena(s, ahWords)),
         // the DEFE 5KM Run: when the kits go out, and where the race itself is entered (the booking app's _infoFacts)
         ...(s.kind === "defe5k" ? { kit: { label: defeWords.kitLabel, text: defeWords.kit }, race: { label: defeWords.regLabel, link: defeWords.regLink, url: DEFE_RACE_URL } } : {}),
-        // the Riyadh Marathon Build Up Race: its distance (above), the race pack, the race and where the race itself is
+        // the Riyadh Marathon Build Up Race: its distance (above), the bib and the kit, the race and where the race itself is
         // entered, in that order (the booking app's _infoFacts, 2026-12-24)
-        ...(s.kind === "rm10k" ? { more: [{ k: defeWords.kitLabel, v: buWords.kit }, { k: buWords.raceLabel, v: buWords.race }], race: { label: defeWords.regLabel, link: buWords.regLink, url: BU_RACE_URL } } : {}),
+        ...(s.kind === "rm10k" ? { more: [{ k: buWords.kitLabel, v: buWords.kit }, { k: buWords.raceLabel, v: buWords.race }], race: { label: defeWords.regLabel, link: buWords.regLink, url: BU_RACE_URL } } : {}),
         // yoga: who leads it, how long, the level and what to bring, after where (the booking app's _infoFacts)
         ...(s.kind === "yoga" ? { more: yogaKnow(ygWords, yogaLength(s.times, ygWords.min)).filter(([k]) => !(s.lvl && k === ygWords.levelK)).map(([k, v]) => ({ k, v })) } : {}), // staff's own level replaces yoga's fixed one (2026-12-21)
         // the Tee Painting Workshop: what it is, after where (2026-11-23)

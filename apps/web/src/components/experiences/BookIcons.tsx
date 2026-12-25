@@ -13,6 +13,7 @@ const CU = {
   flag: <path d="M5.4 21V3.8M5.4 4.4h11.8l-2.4 4 2.4 4H5.4" />,
   wave: <path d="M2.8 9.2c1.5-1.3 3.1-1.3 4.6 0s3.1 1.3 4.6 0 3.1-1.3 4.6 0 3.1 1.3 4.6 0M2.8 14.8c1.5-1.3 3.1-1.3 4.6 0s3.1 1.3 4.6 0 3.1-1.3 4.6 0 3.1 1.3 4.6 0" />,
   clock: <><circle cx="12" cy="12" r="8.6" /><path d="M12 7.4V12l3.2 2" /></>,
+  pin: <><path d="M12 21.2s-6.6-5.7-6.6-11.1a6.6 6.6 0 0 1 13.2 0c0 5.4-6.6 11.1-6.6 11.1z" /><circle cx="12" cy="10.1" r="2.3" /></>,
   lock: <><rect x="4.4" y="10.6" width="15.2" height="10" rx="2.2" /><path d="M8 10.6V7.6a4 4 0 0 1 8 0v3" /></>,
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
   // a T-shirt with a brush stroke across it: the Tee Painting Workshop (2026-11-23)

@@ -1,20 +1,22 @@
 import type { ReactNode } from "react";
 import { Sar } from "@/components/booking/Sar";
+import { T as TICKET } from "@/components/booking/tickets.text";
 import { Ic } from "@/components/experiences/BookIcons";
 import { KindIcon } from "@/components/experiences/KindArt";
 import MerchPop from "@/components/merch/MerchPop";
 import { merchPopWords } from "@/components/merch/Merch.words";
 import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
+import BuBib from "@/components/rm10k/BuBib";
 import BuildUpHome from "@/components/rm10k/BuildUpHome";
 import T100Home from "@/components/t100/T100Home";
 import { newRouteWords } from "@/components/experiences/NewRoute.words";
-import { serverL } from "@/i18n/dicts";
+import { serverL, serverLocalize } from "@/i18n/dicts";
 import { intlOf, isRtl } from "@/i18n/locales";
 import { fill } from "@/i18n/tx";
 import { Link } from "@/i18n/navigation";
 import { hasKindArt } from "@/lib/kind-theme";
 import { MERCH_PATH, lookText, type MerchLook } from "@/lib/merch";
-import { buHomeDate } from "@/lib/rm10k";
+import { buBibOn, buHomeDate, isBu } from "@/lib/rm10k";
 import type { SurveyHomeData } from "@/lib/survey";
 import type { T100HomeData } from "@/lib/t100";
 import { seasonNow } from "@/lib/season";
@@ -142,6 +144,9 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   const rows = xpAppRows(listed, member, xp.names, bu ? xp.weekly.filter((x) => x.kind !== bu.kind) : xp.weekly);
   const up = xpAppUp(listed, rows, member, [nt, nx]);
   const mine = xp.own;
+  // the race's place says where and when its bib and kit are collected, until that closes (the user, 2026-12-25; the booking
+  // app's .land-today-bib)
+  const bib = isBu(mine) && buBibOn(xp.nowMs) ? serverLocalize(TICKET, locale) : null;
   const greet = extras.firstName === null ? null : xpGreeting(w, extras.firstName, xp.nowMs, season === "ramadan" ? m.ram : season ? m.eid : null);
   // the price as the app's card says it: "from ⃁ 57.50" where the bike type changes it, the amount alone otherwise, Free
   const price = (s: XpSession): ReactNode => {
@@ -222,6 +227,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
           <span className="xh-next-k">{own.yourNext}{mine.held !== "booked" && <> · {words.held[mine.held]}</>}</span>
           <span className="xh-next-t"><bdi>{mine.name}</bdi></span>
           <span className="xh-next-m"><bdi>{xpWhen(mine, locale, today, words.day)}</bdi>{mine.place && <> · <bdi>{mine.place}</bdi></>}</span>
+          {bib && <span className="bu-bib xh-next-bib"><BuBib label={bib.buKitLabel} txt={bib.buKitTxt} today={today} day={words.day} /></span>}
         </Link>
       )}
       {card.up && hero}

@@ -1,0 +1,16 @@
+/* Where and when the Riyadh Marathon Build Up Race's bib and kit are collected (BuBib.tsx; the booking app's .bu-bib,
+   2026-12-25): its label with Map beside it, then the day and the hours, then the place, each on a line of its own. */
+.bu-bib { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5px 12px; min-width: 0; color: var(--bib-ink); text-align: start; --bib-ink: #33312f; --bib-k: #bd4500; --bib-ic: #c54800; }
+.bu-bib-k { font-size: var(--mm-fs-15); font-weight: 800; line-height: 1.3; color: var(--bib-k); overflow-wrap: anywhere; }
+.bu-bib-l { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 8px; min-width: 0; font-size: var(--mm-fs-15); font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.bu-bib-l > span { min-width: 0; overflow-wrap: anywhere; }
+.bu-bib-l > svg { flex: none; margin-top: 2px; color: var(--bib-ic); }
+.bu-bib-l b { font-weight: 800; }
+.bu-bib-l bdi { display: inline-block; max-width: 100%; } /* the date and the hours are never broken in two */
+.tk-card .tk-bu-when .bu-bib { padding-bottom: 10px; border-bottom: 1px solid rgba(197, 72, 0, .2); }
+.tk-card.ev-rm10k .tk-bu-when a.bu-bib-map { grid-area: 1 / 2; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 16px; border: 1px solid rgba(197, 72, 0, .4); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--bib-ink); font-size: var(--mm-fs-13); font-weight: 700; text-decoration: none; }
+.tk-card.ev-rm10k .tk-bu-when a.bu-bib-map:hover { border-color: var(--bib-ic); }
+/* on Experiences' "Your next booking" (.xh-next) */
+.xh-next > .xh-next-bib { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 12px 14px; border: 1px solid rgba(197, 72, 0, .25); border-radius: var(--mm-r-tile); background: var(--bib-bg); --bib-bg: #fff6ec; }
+/* and on the list's "Your next booking" (.xpl-mine) */
+.xpl-mine-main > .xpl-mine-bib { margin: 8px 0 6px; }
