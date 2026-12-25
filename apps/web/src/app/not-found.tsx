@@ -1,3 +1,4 @@
+import { FADE_RULE } from "@/lib/fade";
 import { cookies, headers } from "next/headers";
 import { Space_Grotesk, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { serverL } from "@/i18n/dicts";
@@ -32,6 +33,7 @@ export default async function RootNotFound() {
   const info = localeInfo(locale);
   return (
     <html lang={info.html} dir={info.dir} className={`${grotesk.variable} ${plexAr.variable}`}>
+      <head><style dangerouslySetInnerHTML={{ __html: FADE_RULE }} /></head>
       <body className="mm-404">
         <title>{stagingTitle(`${tx("Page not found", "الصفحة غير موجودة")} · ${SITE_NAME}`)}</title>
         <main className="pg pg-missing">

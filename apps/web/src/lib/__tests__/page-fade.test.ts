@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { FADE_RULE } from "../fade";
 
 // One page fades into the next where the browser loads a whole page (app/globals.css, 2026-12-25). Everything about it is
 // inside the reduced-motion question: a visitor who asked for less motion has no transition at all.
@@ -12,7 +13,10 @@ describe("the fade between pages", () => {
   const block = css.slice(from, css.indexOf("\n}", from));
   it("is only for visitors who have not asked for less motion", () => {
     expect(from).toBeGreaterThan(-1);
-    expect(block).toContain("@view-transition { navigation: auto; }");
+    expect(FADE_RULE).toBe("@media (prefers-reduced-motion: no-preference){@view-transition{navigation:auto}}");
+    // in the page, never in the stylesheet, which Chrome reads too late when it already holds it
+    expect(css).not.toContain("@view-transition");
+    for (const f of ["app/[locale]/layout.tsx", "app/not-found.tsx"]) expect(read(f)).toContain("<head><style dangerouslySetInnerHTML={{ __html: FADE_RULE }} /></head>");
     expect(css.replace(block, "")).not.toMatch(/view-transition/);
   });
   it("is short, lets a tap through, and leaves the header where it is", () => {

@@ -1,3 +1,4 @@
+import { FADE_RULE } from "@/lib/fade";
 import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
@@ -58,6 +59,7 @@ export default async function LocaleLayout({
   const info = localeInfo(locale);
   return (
     <html lang={info.html} dir={info.dir} className={`${grotesk.variable} ${plexAr.variable} ${arFace.variable} ${ygFace.variable} ${fhFace.variable}`}>
+      <head><style dangerouslySetInnerHTML={{ __html: FADE_RULE }} /></head>
       <body>
         <NextIntlClientProvider>
           {/* a signed-in rider's birthday week: confetti and a line, on its own beside the pop-ups (BirthdayConfetti) */}
