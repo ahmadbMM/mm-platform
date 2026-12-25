@@ -14,6 +14,7 @@ import { badgeReqWords } from "@/components/account/BadgeRequest.words";
 import CalendarFeed from "@/components/account/CalendarFeed";
 import ChangePassword from "@/components/account/ChangePassword";
 import DialSelect from "@/components/account/DialSelect";
+import { emergencyWords } from "@/components/account/Emergency.words";
 import EmergencyFields from "@/components/account/EmergencyFields";
 import FixGate from "@/components/account/FixGate";
 import { notifyWords } from "@/components/account/Notify.words";
@@ -34,6 +35,7 @@ import { InterestsBox, InterestsCard } from "@/components/club/Interests";
 import { interestWords, memberHubWords } from "@/components/club/MemberHub.words";
 import Mentorship from "@/components/club/Mentorship";
 import PlanSaturdays from "@/components/club/PlanSaturdays";
+import { xpKindsWords } from "@/components/xp/XpKinds.words";
 import { useRunner } from "@/components/xp/XpRunner";
 import { clientDict } from "@/i18n/dicts";
 import { LOCALE_CODES, intlOf } from "@/i18n/locales";
@@ -234,9 +236,13 @@ describe("a save turned away for too many requests", () => {
       const acct = { name: "Sara Khalid", email: "sara@example.com", birth: "1994-03-02", phone: "+966500000001", em: { name: "Ali Saleh", phone: "+966500000002", rel: "sibling" } };
       const step = useRunner as unknown as (p: Parameters<typeof useRunner>[0]) => { panel: unknown; next: (go: () => void) => void };
       let next: (go: () => void) => void = later;
-      const s = open((p: Parameters<typeof useRunner>[0]) => { const x = step(p); next = x.next; return x.panel; }, {
+      const given = {
         on: true, sel: { id: "2026-11-20-df", date: "2026-11-20", kind: "defe5k" } as BookSession, locale: l, today: "2026-11-01", sess: { name: "", day: "", time: "", place: "" }, onName: later,
-      }, [{ state: "ready", acct }, 0, { km: 5, first: "Sara", last: "Khalid", email: "sara.k@example.com", dob: acct.birth, em: null }]);
+        // the step's words, as the booking page hands them over; a step that still reads its own tables leaves them be
+        words: { kinds: xpKindsWords(l), run: { su: signupWords(l), em: emergencyWords(l) } },
+      };
+      const s = open((p: Parameters<typeof useRunner>[0]) => { const x = step(p); next = x.next; return x.panel; }, given,
+        [{ state: "ready", acct }, 0, { km: 5, first: "Sara", last: "Khalid", email: "sara.k@example.com", dob: acct.birth, em: null }]);
       s.all("p");
       next(later);
       await settled();
@@ -417,16 +423,17 @@ describe("the page, drawn from what the database answered", () => {
   });
 
   it("Calendar: a read that failed says so with Try again, and only a database that has none says there is nothing", async () => {
-    const paras = (p: unknown) => JSON.stringify(findAll(p, "p").map((x) => x.props));
+    // the open page beside the menu, all of it: its line counts whatever draws it, a paragraph or a component of the site's
+    const pane = (p: unknown) => JSON.stringify(findAll(p, "section").map((x) => x.props as Props).filter((x) => x.className === "acm-pane"));
     const WRONG = "Something went wrong at our end.", NONE = walletWords("en").empty;
     for (const bad of [() => json({ message: "boom" }, 500), () => json({}, 503), (): Response => { throw new DOMException("timed out", "TimeoutError"); }]) {
-      const said = paras(await draw(["calendar"], "calendar_link", bad));
+      const said = pane(await draw(["calendar"], "calendar_link", bad));
       expect(said).toContain(WRONG);
       expect(said).toContain("/account/calendar"); // Try again opens this page again
       expect(said).not.toContain(NONE);
     }
     for (const none of [ABSENT, () => json({ ok: false, error: "denied" })]) {
-      const said = paras(await draw(["calendar"], "calendar_link", none));
+      const said = pane(await draw(["calendar"], "calendar_link", none));
       expect(said).toContain(NONE);
       expect(said).not.toContain(WRONG);
     }
