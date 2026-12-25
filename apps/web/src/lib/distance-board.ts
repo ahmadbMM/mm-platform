@@ -8,7 +8,7 @@
 // place, the distance and the name; no count of riders.
 // A proof is what a badge request takes (lib/badge-request.ts proofKind): a JPEG, PNG or WebP picture or a PDF as a
 // data: URL, 3 MB at most.
-import { NAME_MAX, proofKind } from "./badge-request";
+import { NAME_MAX, PROOF_MAX, proofKind } from "./badge-request";
 import { fill } from "@/i18n/tx";
 import { ltrNum, type ShareSubject } from "./share-picture";
 import { arFew } from "@/lib/ar-count";
@@ -76,7 +76,9 @@ export type Claim = {
 };
 /** customer_distances: the rider's best single ride, lifetime and this year's kilometres, the switch, membership, the
  *  medal they hold, and their own distances (waiting, entered by staff, or answered in the last 90 days). */
-export type MyDistances = { best: number | null; at: string | null; lifetime: number; year: number; member: boolean; medal: 1 | 2 | 3 | null; claims: Claim[] };
+export type MyDistances = { best: number | null; at: string | null; lifetime: number; year: number; member: boolean; medal: 1 | 2 | 3 | null; claims: Claim[];
+  /** the database reads a GPX file as a proof (rentals 20261228110000); absent before that */
+  gpx?: true };
 
 /** The Longest ride medals: [the medal's drawing, its colour] (the booking app's DBD_MEDAL; Medal.tsx RACE lr1-3). */
 export const BOARD_MEDAL: Record<1 | 2 | 3, [string, string]> = { 1: ["lr1", "gold"], 2: ["lr2", "silver"], 3: ["lr3", "orange"] };
@@ -195,7 +197,7 @@ export function readMine(v: unknown): MyDistances | null {
   }
   return {
     best: num(a.best), at: day(a.at), lifetime: num(a.lifetime) ?? 0, year: num(a.year) ?? 0,
-    member: a.member !== false, medal: medalOf(a.medal), claims,
+    member: a.member !== false, medal: medalOf(a.medal), claims, ...(a.gpx === true ? { gpx: true as const } : {}),
   };
 }
 
@@ -238,6 +240,11 @@ export function claimProblem(f: ClaimForm, today: string): "eKm" | "eDate" | "eP
   return null;
 }
 
+/** A claim's proof: what a badge request takes, or a GPX file (rentals 20261228110000; a database before it refuses one as
+ *  "proof", and the form offers it only when customer_distances says the database reads it). */
+export const claimProof = (v: unknown): boolean =>
+  !!proofKind(v) || (typeof v === "string" && v.length <= PROOF_MAX && /^data:application\/gpx\+xml;base64,[A-Za-z0-9+/]+=*$/.test(v));
+
 export type ClaimArgs = { p_kind: "ride" | "total"; p_km: number; p_date: string; p_from: string | null; p_note: string | null; p_proof: string; p_proof_name: string | null };
 /** The claim a page posts, read safely ({kind, km, date, from?, note?, proof, proofName?}); null when it cannot be one.
  *  The database checks the rest again (customer_distance_claim). */
@@ -249,7 +256,7 @@ export function claimBody(body: unknown): ClaimArgs | null {
   if (typeof b.date !== "string" || !YMD.test(b.date)) return null;
   const from = b.kind === "total" ? (typeof b.from === "string" && YMD.test(b.from) ? b.from : null) : null;
   if (b.kind === "total" && !from) return null;
-  if (!proofKind(b.proof)) return null;
+  if (!claimProof(b.proof)) return null;
   const note = typeof b.note === "string" ? b.note.trim().slice(0, NOTE_MAX) || null : null;
   const name = typeof b.proofName === "string" ? b.proofName.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(-NAME_MAX) : "";
   return { p_kind: b.kind, p_km: Math.round(km * 10) / 10, p_date: b.date, p_from: from, p_note: note, p_proof: b.proof as string, p_proof_name: name || null };
@@ -260,9 +267,10 @@ export function claimRefusal(v: unknown): "signin" | "km" | "date" | "proof" | "
   const e = v && typeof v === "object" ? (v as Record<string, unknown>).error : null;
   return e === "token" ? "signin" : e === "km" || e === "date" || e === "proof" || e === "limit" ? e : "generic";
 }
-/** The claim's refusal as the form words it (the booking app's: the same four, else Something went wrong). */
-export const refusalWord = (e: unknown): "eKm" | "eDate" | "eProof" | "eLimit" | "eNet" =>
-  e === "km" ? "eKm" : e === "date" ? "eDate" : e === "proof" || e === "invalid" ? "eProof" : e === "limit" ? "eLimit" : "eNet";
+/** The claim's refusal as the form words it (the booking app's: the same four, else Something went wrong); a
+ *  GPX file refused is one no ride could be read in. */
+export const refusalWord = (e: unknown, gpx = false): "eKm" | "eDate" | "eProof" | "eGpx" | "eLimit" | "eNet" =>
+  e === "km" ? "eKm" : e === "date" ? "eDate" : e === "proof" || e === "invalid" ? (gpx ? "eGpx" : "eProof") : e === "limit" ? "eLimit" : "eNet";
 
 /** The share picture of the rider's place (the booking app's _dbdShare, drawn as its badge-share.js kind 'dist'): the
  *  board's name, the figure (kilometres and miles, rides or Saturdays), the place with the board's men or women, the

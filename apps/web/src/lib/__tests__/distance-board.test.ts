@@ -13,7 +13,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { GET as boardRoute } from "../../app/api/leaderboard/route";
 import { GET as mineRoute, POST as mineSend } from "../../app/api/account/distances/route";
-import { askChoices } from "../badge-request";
+import { askChoices, proofKind } from "../badge-request";
 import {
   asGender, boardName, boardSubject, claimBody, kmMi, startGender, claimProblem, claimRefusal, kmNum, readBoard, readKm, readMine, refusalWord,
   BOARD_LINK, BOARD_MEDAL, BOARDS, asAge, asBoard, boardHref, boardQuery, boardTop, figureText, isSigninRefusal, moveOf, nextLine, nextPlace, readPlaces, unitOf,
@@ -169,6 +169,13 @@ describe("Add a distance", () => {
   it("reads the body a page posts, and refuses one without a proof, a date or a kind", () => {
     expect(claimBody({ kind: "ride", km: "82.55", date: "2026-11-20", from: "2026-01-01", note: "  Strava  ", proof: PDF, proofName: "ride\n.pdf" }))
       .toEqual({ p_kind: "ride", p_km: 82.6, p_date: "2026-11-20", p_from: null, p_note: "Strava", p_proof: PDF, p_proof_name: "ride.pdf" });
+    const GPX = "data:application/gpx+xml;base64," + Buffer.from("<gpx></gpx>").toString("base64");
+    expect(claimBody({ kind: "ride", km: 40, date: "2026-11-20", proof: GPX, proofName: "a.gpx" })).toMatchObject({ p_proof: GPX, p_proof_name: "a.gpx" });
+    for (const bad of [GPX + "<", GPX.replace("gpx+xml", "xml"), "data:application/gpx+xml;base64," + "A".repeat(3_000_000)]) expect(claimBody({ kind: "ride", km: 40, date: "2026-11-20", proof: bad })).toBeNull();
+    expect(proofKind(GPX)).toBeNull(); // a badge request takes none
+    expect(refusalWord("proof", true)).toBe("eGpx");
+    expect(readMine({ ok: true, gpx: true })?.gpx).toBe(true);
+    expect(readMine({ ok: true })).not.toHaveProperty("gpx"); // a database that reads none yet: not offered
     expect(claimBody({ kind: "total", km: 400, date: "2026-11-20", from: "2026-01-01", proof: PDF })?.p_from).toBe("2026-01-01");
     expect(claimBody({ kind: "total", km: 400, date: "2026-11-20", proof: PDF })).toBeNull();
     expect(claimBody({ kind: "ride", km: 40, date: "2026-11-20" })).toBeNull();
@@ -180,7 +187,7 @@ describe("Add a distance", () => {
   });
   it("says the database's refusals in the form's words", () => {
     expect(["km", "date", "proof", "limit", "token", "x"].map((e) => claimRefusal({ ok: false, error: e }))).toEqual(["km", "date", "proof", "limit", "signin", "generic"]);
-    expect(["km", "date", "proof", "invalid", "limit", "busy", undefined].map(refusalWord)).toEqual(["eKm", "eDate", "eProof", "eProof", "eLimit", "eNet", "eNet"]);
+    expect(["km", "date", "proof", "invalid", "limit", "busy", undefined].map((e) => refusalWord(e))).toEqual(["eKm", "eDate", "eProof", "eProof", "eLimit", "eNet", "eNet"]);
   });
 });
 
