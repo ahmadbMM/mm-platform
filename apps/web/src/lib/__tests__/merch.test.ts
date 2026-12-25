@@ -1,10 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createElement, type ReactElement } from "react";
+// @ts-expect-error -- react-dom/server ships without type declarations here
+import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import {
   addLine, asMerch, hasLiveOrder, cartTotal, newRef, proposedRef, colorLeft, colorsOf, ibanGroups, inStockAt, itemLeft, sizesFor, merchOn, merchRefusal, orderBody, popKey, readMerch, refOf, setQty, soldOutLines, stockLines, tierKind,
   type CartLine,
 } from "../merch";
+import Merch from "@/components/merch/Merch";
 import { MERCH_WORDS } from "@/components/merch/Merch.words";
+import { MERCH_KEPT } from "@/components/account/quiet";
 import { LOCALE_CODES } from "@/i18n/locales";
+
+// The server draws the page without its effects: here they are gathered, for a test to run.
+const effects = vi.hoisted(() => [] as (() => unknown)[]);
+vi.mock("react", async (importOriginal) => ({ ...(await importOriginal<typeof import("react")>()), useEffect: (f: () => unknown) => void effects.push(f) }));
+const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
 // The MMC x KAUST collection (the owner, 2026-12-02; rentals migration 2026120212xxxx_merch_kaust): what the site reads
 // from merch_public and customer_merch, the order put together in the browser, what the route accepts, the refusals.
@@ -181,6 +191,7 @@ describe("the collection's words", () => {
 });
 
 describe("an order that takes no more, and an order kept across a sign-in (full review 2026-12-24)", () => {
+  afterEach(() => vi.unstubAllGlobals());
   it("refuses a line that would pass 10 of one colour and size, or a 21st line, and lets the rest in", async () => {
     const { addRefused } = await import("../merch");
     const cart: Parameters<typeof addLine>[0] = [{ item: "tee", color: "black", size: "M", qty: 8 }];
@@ -214,5 +225,23 @@ describe("an order that takes no more, and an order kept across a sign-in (full 
     expect(readDraft(text({}), "k2", at)).toBeNull();
     expect(readDraft(text({ who: "" }), "", at)).toBeNull();
     for (const old of [text({ who: undefined }), text({ at: undefined })]) expect(readDraft(old, "k1", at), old).toBeNull(); // kept by the page before this
+  });
+  // After the second reading of 2026-12-25: a page that could not be read took the order out of the tab, had no items to match
+  // its lines with and lost it, with the receipt and the reference already in the transfer's note.
+  it("leaves a kept order in the tab while the page cannot be read, and takes it out for the page that can", () => {
+    const order = JSON.stringify({ who: "k1", at: Date.now(), lines: [{ item: "tee", color: "black", size: "M", qty: 1 }], pickup: "branch", ref: "MK4K7Q" });
+    const store = new Map([[MERCH_KEPT, order]]);
+    vi.stubGlobal("sessionStorage", { getItem: (k: string) => store.get(k) ?? null, removeItem: (k: string) => void store.delete(k) });
+    vi.stubGlobal("requestAnimationFrame", () => 0);
+    const open = (merch: ReturnType<typeof readMerch>) => {
+      effects.length = 0;
+      const html = renderToStaticMarkup(createElement(Merch, { locale: "en", merch, signedIn: true, who: "k1" }));
+      for (const run of effects) run();
+      return html;
+    };
+    expect(open(null)).toContain(MERCH_WORDS.en.loadErr);
+    expect(store.get(MERCH_KEPT)).toBe(order);
+    expect(open(readMerch(PUBLIC))).toContain(MERCH_WORDS.en.tee);
+    expect(store.has(MERCH_KEPT)).toBe(false);
   });
 });

@@ -63,13 +63,14 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
   const sentBox = useRef<HTMLDivElement>(null);
   // back from signing in again (the sign-in ran out at Send, and the way back is a full page load): the order kept in
   // this tab is taken back once - its lines, the place, the receipt and the SAME reference, which may already be in a
-  // transfer's note (full review 2026-12-24, web-components14-5) - by the account that wrote it; anyone else's drops it
+  // transfer's note (full review 2026-12-24, web-components14-5) - by the account that wrote it; anyone else's drops it.
+  // A page that could not be read has no items to match its lines with: the order waits for one that was (retry, below)
   useEffect(() => {
-    if (!signedIn0) return;
+    if (!signedIn0 || !merch) return;
     let d: ReturnType<typeof readDraft> = null;
     try { d = readDraft(sessionStorage.getItem(MERCH_KEPT), who); sessionStorage.removeItem(MERCH_KEPT); } catch { return; }
     if (!d) return;
-    const lines = d.lines.filter((l) => merch?.items.some((it) => it.id === l.item));
+    const lines = d.lines.filter((l) => merch.items.some((it) => it.id === l.item));
     if (!lines.length) return;
     const ref0 = d.ref || newRef(), place0 = d.pickup, proof0 = d.proof;
     const id = requestAnimationFrame(() => { setCart(lines); setPickup(place0); setRef(ref0); setProof(proof0); });
@@ -102,7 +103,14 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
       return n;
     } catch { return null; }
   }
-  const retry = async () => { setReloading(true); await reload(); setReloading(false); };
+  // Try again, where the page could not be read. An order waiting in this tab comes back as the page loads (above), to the
+  // account the server then finds signed in, so the whole page is loaded and not only its data. Offline it is not: the read
+  // below fails and the page stays, with its button
+  const retry = async () => {
+    setReloading(true);
+    try { if (navigator.onLine !== false && sessionStorage.getItem(MERCH_KEPT)) { window.location.reload(); return; } } catch { /* storage off: nothing waits */ }
+    await reload(); setReloading(false);
+  };
 
   async function copy(key: string, v: string) {
     try {
