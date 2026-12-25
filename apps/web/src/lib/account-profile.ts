@@ -101,6 +101,15 @@ export function normPhone(raw: string, cc: string = "+966"): string {
   if (s[0] === "0") return cc + s.slice(1);
   return cc + s;
 }
+/** A number box as typed, read for a save: "" when it is empty, null when what it holds is no number (fewer than `min`
+ *  digits), else the number as it is stored (normPhone). The digits are read before anything is stripped: \D strips
+ *  ٠٥٥, ०५५ and ০৫৫ too, so My Account > Contact took a whole number for an empty box, cleared the mobile on file and
+ *  said it had saved. */
+export function phoneBox(raw: string, cc: string, min = 8): string | null {
+  const s = cleanIdent(raw);
+  if (!s) return "";
+  return asciiDigits(s).replace(/\D/g, "").length < min ? null : normPhone(s, cc);
+}
 /** A stored mobile split for the form: the longest dial code it starts with (every country's, as the form's picker
  *  lists them and the booking app splits it), and the rest; a number with no code the list knows keeps +966 beside it. */
 export function splitPhone(phone: string): { cc: string; num: string } {

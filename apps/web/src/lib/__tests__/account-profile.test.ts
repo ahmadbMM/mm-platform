@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   aboutArgs, cityFile, cleanChanges, cleanFix, countryOk, dobError, fixClean, fixItems, fullNameError, imageKind, initials, joinName3, nameCharsOk,
-  fixElsewhere, nameError, namePartsOk, nameTyped, normPhone, passwordError, passwordOk, photoBase, photoUrlOk, profileArgs, profileError, purchasesOf,
+  fixElsewhere, nameError, namePartsOk, nameTyped, normPhone, passwordError, passwordOk, phoneBox, photoBase, photoUrlOk, profileArgs, profileError, purchasesOf,
   socNorm, socRead, socialsChanged, splitName3, splitPhone, tierOf, daysUntil,
 } from "../account-profile";
 
@@ -56,6 +56,16 @@ describe("contact, height and birth date", () => {
     expect(splitPhone("+201001234567")).toEqual({ cc: "+20", num: "1001234567" });
     expect(splitPhone("+12025550123")).toEqual({ cc: "+1", num: "2025550123" });
     expect(splitPhone("0501234567")).toEqual({ cc: "+966", num: "0501234567" });
+  });
+  it("reads a number box in any digits before it judges it: a number is never taken for an empty box", () => {
+    for (const v of ["0551234567", "٠٥٥١٢٣٤٥٦٧", "۰۵۵۱۲۳۴۵۶۷", "०५५१२३४५६७", "০৫৫১২৩৪৫৬৭", "055 123-4567", "\u200e+966 55 123 4567\u202c"])
+      expect(phoneBox(v, "+966"), v).toBe("+966551234567");
+    // only an empty box clears the mobile on file
+    for (const v of ["", "  ", "\u00a0", "\u200f"]) expect(phoneBox(v, "+966"), JSON.stringify(v)).toBe("");
+    for (const v of ["055123", "٠٥٥١٢٣", "०५५१२३", "abc", "-"]) expect(phoneBox(v, "+966"), v).toBeNull();
+    // the WhatsApp box takes seven digits, as it did
+    expect(phoneBox("५५१२३४५", "+966", 7)).toBe("+9665512345");
+    expect(phoneBox("५५१२३४", "+966", 7)).toBeNull();
   });
   it("takes a birth date at least 5 and at most 100 years ago, never in the future", () => {
     expect(dobError("2000-05-01", TODAY)).toBeNull();

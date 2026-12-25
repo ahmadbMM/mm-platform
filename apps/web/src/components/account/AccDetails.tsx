@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   HEARD, RIDER_TYPES, SOCIAL_NETS, dobError, emailOk, heightOf, heightOk, initials, joinName3, nameError, nameTyped, normPhone,
-  socRead, socialsOf, splitName3, splitPhone, aboutText, aboutTextOk, type ProfileChanges, type SocialKey,
+  phoneBox, socRead, socialsOf, splitName3, splitPhone, aboutText, aboutTextOk, type ProfileChanges, type SocialKey,
 } from "@/lib/account-profile";
 import { BLOOD_TYPES, btShow } from "@/lib/blood-type";
 import type { AccWords } from "./AccountMenu.words";
@@ -191,12 +191,11 @@ export function AccContact({ w, initial, wa }: { w: AccWords; initial: { email: 
   const set = (patch: Partial<typeof f>) => { setF((c) => ({ ...c, ...patch })); s.edited(); };
   const check = (v: typeof f): Errs => {
     const e: Errs = {};
-    const email = v.email.trim().toLowerCase(), digits = v.num.replace(/\D/g, "");
+    const email = v.email.trim().toLowerCase(), phone = phoneBox(v.num, v.cc);
     if (email && !emailOk(email)) e["acm-email"] = w.errEmail;
-    if (digits && digits.length < 8) e["acm-phone"] = w.errPhone;
-    if (!email && !digits) e["acm-phone"] = w.errPhone;
+    if (phone === null || (!email && !phone)) e["acm-phone"] = w.errPhone;
     if (wa && wa.phone && v.same === null && waDirty) e["acm-wa"] = w.errPick;
-    if (wa && (v.same === false) && waDirty && v.waNum.replace(/\D/g, "").length < 7) e["acm-wa-num"] = w.errWa;
+    if (wa && (v.same === false) && waDirty && !phoneBox(v.waNum, v.waCc, 7)) e["acm-wa-num"] = w.errWa;
     return e;
   };
   const blur = (k: string) => setErrs((c) => ({ ...c, [k]: check(f)[k] }));
@@ -207,9 +206,9 @@ export function AccContact({ w, initial, wa }: { w: AccWords; initial: { email: 
     setErrs(ce);
     if (Object.keys(ce).length) { focusFirst(ce, ["acm-email", "acm-phone", "acm-wa", "acm-wa-num"]); return; }
     const ch: ProfileChanges = {};
-    const email = f.email.trim().toLowerCase();
+    const email = f.email.trim().toLowerCase(), phone = phoneBox(f.num, f.cc);
     if (email !== saved.email.trim().toLowerCase()) ch.email = email;
-    if (f.cc !== saved.cc || f.num !== saved.num) ch.phone = f.num.replace(/\D/g, "") ? normPhone(f.num, f.cc) : "";
+    if (phone !== null && (f.cc !== saved.cc || f.num !== saved.num)) ch.phone = phone;
     const ok = await s.run(async () => {
       const p = await saveProfile(ch, w);
       if (p || !waDirty) return p;
