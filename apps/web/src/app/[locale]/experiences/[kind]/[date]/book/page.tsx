@@ -1,7 +1,11 @@
 import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import PageShell from "@/components/site/PageShell";
+import { cookies } from "next/headers";
+import PageShell, { navFrom } from "@/components/site/PageShell";
+import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
+import { loadPlaces } from "@/lib/ticket-plus-server";
 import { BookSkeleton } from "@/components/site/Skeleton";
 import "@/components/xp/xp.css";
 import "@/components/booking/booking.css";
@@ -117,6 +121,11 @@ export default async function XpBookPage({ params, searchParams }: Params) {
   // Change and Back: the kind's own page and the date's; with several, the kind's with each of them still ticked (?pick=)
   const kindHref = mdtHref(`/experiences/${at.kind.slug}`, more.length ? [s.id, ...more.map((x) => x.id)] : [], "pick");
   const biz = bizOf(xp.content);
+  // the booked screen's "When will you come?" and calendar (2026-12-25): the place staff wrote up, read only where the date names
+  // one, and the booking app's My Bookings, which the calendar's link opens
+  const pw = ticketPlusWords(locale), me = ride.placeId ? decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value) : null;
+  const place = ride.placeId ? (await loadPlaces(me?.id ?? null, me?.token ?? null)).get(ride.placeId) ?? null : null;
+  const myBookings = (() => { try { return new URL("/my-bookings", navFrom(xp.site).booking).toString(); } catch { return null; } })();
   // Ride again (?again=1, the circuit's card on Experiences): the riders, heights and bikes of the first night, read afresh
   const acct = sp.again === "1" && !more.length && xp.viewer.signedIn ? await readAccount() : null;
   const again = acct && acct !== "unread" ? await loadAgain(xp, String(acct.name ?? "")) : null;
@@ -149,6 +158,10 @@ export default async function XpBookPage({ params, searchParams }: Params) {
               petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
               ...(again?.id === s.id ? { again: again.riders } : {}),
               ...(nf ? { next: { id: nf.id, href: localHref(nf.bookHref, locale), label: fill(xpHomeMoreWords(locale).bookOn, xpShortDay(nf.date, locale, xp.today)) } } : {}),
+              after: {
+                come: pw.comeAsk, failed: pw.errConnection, last: biz.comeLast, alarm: pw.icsAlarm, bookings: myBookings,
+                place: place?.pin ? { name: (xp.locale === "ar" && place.nameAr) || place.name, pin: place.pin, url: place.url, label: pw.meetPointLbl } : null,
+              },
               ...(bus ? { ktbus: localHref(bus.bookHref, locale) } : {}),
               ...(more.length ? { several: { dates: more, label: xpPickWords(locale).several, hrefs: Object.fromEntries(at.dates.filter((d) => more.some((x) => x.id === d.id)).map((d) => [d.id, d.bookHref])) } } : {}),
             }} />

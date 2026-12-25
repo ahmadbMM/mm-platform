@@ -31,6 +31,13 @@ import XpKindCal from "./XpKindCal";
 import XpkIcon from "./XpKindIcons";
 import XpKindPhotos from "./XpKindPhotos";
 import XpMeet from "./XpMeet";
+import type { TicketPlusWords } from "@/components/booking/TicketPlus.words";
+import { bringTicks, placeView, placeWords, privacyTicks } from "@/components/booking/TicketPlusParts";
+import PlacePop from "@/components/place/PlacePop";
+import "@/components/place/place.css";
+import { isNonBike } from "@/lib/bike-kinds";
+import { bringList, type Place } from "@/lib/ticket-plus";
+import type { BringKey } from "@/lib/ticket-plus-read";
 import XpMoveIn from "./XpMoveIn";
 import XpPick, { type XpPickItem } from "./XpPick";
 import { xpPickWords } from "./XpPick.words";
@@ -87,6 +94,9 @@ export type XpKindExtra = {
   newRoute?: NewRouteView | null;
   /** The kind's calendar feed on this site (/api/xp/cal/<kind>), or null for a kind that has none. */
   calHref: string | null;
+  /** Since 2026-12-25 (the owner's picks 28, 50, 60): the places staff wrote up, what each kind's riders usually bring, and the
+   *  words they are said with. */
+  plus?: { w: TicketPlusWords; places: ReadonlyMap<string, Place>; usual: Readonly<Record<string, BringKey[]>> };
   /** The kind's own facts, as labelled rows (a triathlon's races and entry fees, a run's distance): the booking app's
    *  Details say the same (_infoFacts). */
   own?: readonly { k: string; label: string; value: string | readonly string[] }[];
@@ -129,6 +139,11 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   const priced = !!src && (src.free || src.priceFrom != null);
   const place = src?.place?.name ? src.place : facts.placeName ? { name: facts.placeName, map: null, pin: facts.pin || null } : undefined;
   const art = hasKindArt(kind);
+  // what staff ticked for a date (or usually do for its kind), what they say of a men's or women's one, and the place they wrote up
+  const P = x.plus;
+  const bringOn = (s: XpSession | null) => { const b = P && s ? bringList({ kind, bikes: !isNonBike(kind, s.id), free: s.free, approval: !!s.approval, bring: s.bring }, P.usual, null, s.priceFrom != null) : null; return b && P ? { all: bringTicks(b.all, P.w), own: bringTicks(b.own, P.w) } : null; };
+  const bring = bringOn(src);
+  const richOf = (s: XpSession | null) => { const v = P && s?.placeId && s.place ? placeView(P.places.get(s.placeId), P.w, locale === "ar") : null; return v && P ? { p: v, w: placeWords(P.w, kw.close) } : null; };
 
   // the short block (E-B): what a rider needs before picking a date; the rest is folded below it
   const top: XpFact[] = [
@@ -143,7 +158,9 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   ];
   const more: XpFact[] = [
     { k: "included", label: kw.included, value: facts.included },
-    { k: "bring", label: kw.bring, value: facts.bring },
+    { k: "bring", label: kw.bring, value: bring?.all && (src?.bring || !facts.bring.length) ? bring.all : facts.bring },
+    { k: "bringOwn", label: P?.w.brOwnK ?? "", value: bring?.own ?? null },
+    { k: "onDate", label: P?.w.ptLbl ?? "", value: P && picked ? privacyTicks(picked.privacy, picked.gender, P.w) : null },
   ];
   // the cancel rule is this site's own booking's: said for the kinds booked here
   const terms: XpFact[] = at.kind.here ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
@@ -200,7 +217,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       !samePrice && <Price key="p" s={s} words={words} />,
     ].filter(Boolean);
     const when = [fmtDayNoYear(s.date, locale, x.today), xpTime(s, locale)].filter(Boolean).join(" · ");
-    const where = s.place?.name || facts.placeName;
+    const where = s.place?.name || facts.placeName, br = bringOn(s), pt = P ? privacyTicks(s.privacy, s.gender, P.w) : null, rich = richOf(s);
     return {
       id: s.id, day: s.date, near: head.near, dayRest: head.rest, ...(kind === "jcc" ? { tile: xpDayTile(s.date, locale) } : {}),
       time: xpTime(s, locale) || fmtDayNoYear(s.date, locale, x.today), barDay: xpDayLabel(s.date, locale, x.today, words.day),
@@ -218,10 +235,13 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           { k: "when", label: kw.when, value: <bdi>{when}</bdi> },
           ...(s.gather ? [{ k: "gathering", label: kw.gathering, value: clock(s.gather) }] : []),
           ...(s.collect ? [{ k: "collect", label: kw.collect, value: clock(s.collect) }] : []),
-          ...(where ? [{ k: "where", label: kw.where, value: where }] : []),
+          ...(where ? [{ k: "where", label: kw.where, value: rich ? <PlacePop p={rich.p} w={rich.w} className="xa-dlg-place">{where}</PlacePop> : where }] : []),
           ...(s.free || s.priceFrom != null ? [{ k: "price", label: kw.price, value: <Price s={s} words={words} /> }] : []),
           { k: "who", label: kw.who, value: (x.whoOf ? (s.members ? x.whoOf.members : x.whoOf.open) : x.who) || xpWho(s, { everyone: kw.everyone, members: words.members, gender: words.gender }) },
           ...(s.host ? [{ k: "host", label: kw.host, value: s.host }] : []),
+          ...(pt && P ? [{ k: "onDate", label: P.w.ptLbl, value: pt }] : []),
+          ...(br?.all && (s.bring || !facts.bring.length) ? [{ k: "bring", label: kw.bring, value: br.all }] : []),
+          ...(br?.own && P ? [{ k: "bringOwn", label: P.w.brOwnK, value: br.own }] : []),
         ],
         text: s.description || (aboutOf(s) ? xpFill(aboutOf(s), s, locale) : "") || undefined,
       },
@@ -264,7 +284,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           {facts.photos.length > 0 && <XpKindPhotos photos={facts.photos} words={{ photos: kw.photos, photoOf: kw.photoOf, prev: kw.prevPhoto, next: kw.nextPhoto }} />}
           <XpFacts rows={more} className="more" />
           {x.own && x.own.length > 0 && <XpFacts rows={x.own} className="more own" />}
-          <XpMeet place={place} title={kw.meet} words={kw} />
+          <XpMeet place={place} title={kw.meet} words={kw} rich={richOf(src)} />
           {hasRoute && (
             <section className="xpk-sec xpk-route">
               <h2 className="xpk-h">{kw.route}</h2>

@@ -1,4 +1,5 @@
 import type { XpSession } from "@/lib/xp/session";
+import PlacePop, { type PlaceView, type PlaceWords } from "@/components/place/PlacePop";
 import XpKindDir from "./XpKindDir";
 import XpkIcon from "./XpKindIcons";
 import type { XpKindWords } from "./XpKind.words";
@@ -11,8 +12,9 @@ import type { XpKindWords } from "./XpKind.words";
 // nothing; the real map is one tap away, in the visitor's own maps app.
 // Directions go to the pin (Google Maps, with Apple Maps offered on an iPhone or iPad, as the ticket does); a date
 // with its own place and map link (no pin) goes to that link; a place with neither has no Directions.
+// Where staff wrote the place up (2026-12-25, `rich`), Directions opens its photo, its note and what is there first.
 
-export type XpMeetProps = { place: XpSession["place"]; title: string; words: Pick<XpKindWords, "directions" | "apple" | "google" | "close"> };
+export type XpMeetProps = { place: XpSession["place"]; title: string; words: Pick<XpKindWords, "directions" | "apple" | "google" | "close">; rich?: { p: PlaceView; w: PlaceWords } | null };
 
 /** Where Directions lead for a pin: the place in Google Maps, and in Apple Maps. */
 export function xpDirections(pin: string): { google: string; apple: string } {
@@ -42,7 +44,7 @@ function MapCard() {
   );
 }
 
-export default function XpMeet({ place, title, words }: XpMeetProps) {
+export default function XpMeet({ place, title, words, rich = null }: XpMeetProps) {
   if (!place?.name) return null;
   const pin = place.pin ? xpDirections(place.pin) : null;
   const href = pin?.google ?? (place.map && /^https?:\/\//.test(place.map) ? place.map : null);
@@ -53,7 +55,7 @@ export default function XpMeet({ place, title, words }: XpMeetProps) {
         {pin && <MapCard />}
         <div className="xpk-meet-row">
           <span className="xpk-meet-name"><XpkIcon name="pin" size={18} /><span>{place.name}</span></span>
-          {href && <XpKindDir href={href} apple={pin?.apple} words={{ title: place.name, apple: words.apple, google: words.google, close: words.close }}>{words.directions}</XpKindDir>}
+          {rich ? <PlacePop p={rich.p} w={rich.w} className="xpk-btn2 xpk-dir">{words.directions}</PlacePop> : href && <XpKindDir href={href} apple={pin?.apple} words={{ title: place.name, apple: words.apple, google: words.google, close: words.close }}>{words.directions}</XpKindDir>}
         </div>
       </div>
     </section>

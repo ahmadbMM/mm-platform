@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { routeItems } from "../route-names";
-import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayHeads, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, codeTagsOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
+import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayHeads, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor as icsFile, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, codeTagsOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import TicketCard from "@/components/booking/TicketCard";
 import { createElement, type ReactElement } from "react";
@@ -11,6 +11,9 @@ import { loadAddonItems } from "../ticket-addons";
 import { vlDivName } from "../vlap";
 import { bfFor, bfForRows, bfIn, moreLikely, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
 import { QR_INK, QR_TICKET_DARK } from "../qr-paint";
+
+/** The calendar file with its folded lines whole again (RFC 5545 3.1; folded since 2026-12-25). */
+const icsFor = (...a: Parameters<typeof icsFile>) => icsFile(...a).replace(/\r\n /g, "");
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 

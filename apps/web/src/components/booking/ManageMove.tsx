@@ -16,7 +16,8 @@ import { Sk } from "@/components/site/Sk";
 // /api/booking/move). A refusal is said in the app's words by the list, which stays open for another date; a move the
 // server made for some riders only says how many moved.
 
-type Props = { open: boolean; onClose: () => void; onMoved: (waitlisted: boolean) => void; onPartial: () => void; from: string; locale: string; w: ManageWords };
+// `ids` (2026-12-25): the riders ticked in "Who can't come?" alone.
+type Props = { ids?: readonly string[]; open: boolean; onClose: () => void; onMoved: (waitlisted: boolean) => void; onPartial: () => void; from: string; locale: string; w: ManageWords };
 
 export default function ManageMove(p: Props) {
   return (
@@ -27,23 +28,24 @@ export default function ManageMove(p: Props) {
 }
 
 /** The list, read each time the dialog opens. */
-function MoveBody({ onMoved, onPartial, from, locale, w }: Props) {
+function MoveBody({ onMoved, onPartial, from, ids, locale, w }: Props) {
+  const some = ids?.join(",") ?? "";
   const [list, setList] = useState<MoveTarget[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => {
     let gone = false;
-    void postManage<{ targets: MoveTarget[] }>("/api/booking/move", { from, list: true, locale }).then((a) => {
+    void postManage<{ targets: MoveTarget[] }>("/api/booking/move", { from, list: true, locale, ...(some ? { ids: some.split(",") } : {}) }).then((a) => {
       if (gone) return;
       if (a.ok) setList(a.targets); else { setList([]); setErr(sayError(w, a)); }
     });
     return () => { gone = true; };
-  }, [from, locale, w]);
+  }, [from, some, locale, w]);
 
   async function move(to: string) {
     if (busy) return;
     setBusy(to); setErr("");
-    const a = await postManage<{ waitlisted: boolean }>("/api/booking/move", { from, to });
+    const a = await postManage<{ waitlisted: boolean }>("/api/booking/move", { from, to, ...(some ? { ids: some.split(",") } : {}) });
     setBusy(null);
     if (a.ok) { onMoved(!!a.waitlisted); return; }
     const why = a.error === "type_closed" ? w.rsTyClosed : a.error === "type_full" ? w.rsTyFull : sayError(w, a, { members: mfWhen(a.detail, locale) });

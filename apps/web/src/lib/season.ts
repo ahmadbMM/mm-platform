@@ -16,6 +16,13 @@ export function seasonOf(r: { status: number; data: unknown }): Season | null {
   return d?.ok === true && from && to && from <= to ? { from, to } : null;
 }
 
+/** The month where staff made it public (site_content 'biz.public', its `season`: the same {starts_on, ends_on}), or null: no
+ *  such setting is written yet (2026-12-25), and until it is a visitor who is not signed in reads nothing of the month. */
+export function publicSeason(v: unknown): Season | null {
+  const d = v && typeof v === "object" ? (v as Record<string, unknown>) : null, from = ymd(d?.starts_on), to = ymd(d?.ends_on);
+  return from && to && from <= to ? { from, to } : null;
+}
+
 /** Whether a day falls in the month. */
 export const inRamadan = (s: Season | null, day: string): boolean => !!s && day >= s.from && day <= s.to;
 

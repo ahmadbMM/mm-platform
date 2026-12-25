@@ -15,10 +15,10 @@
 
 /* A choice, a file button or a search pill whose input is unseen or has no edge of its own, and a picture that is one
    control in a clipped frame: the whole of it wears the ring, on the page and never over the picture. */
-:root :is(.ln-opt, .ask-opt, .ask-mark, .ask-field, .tm-radios label, .tm-starpick label, .tm-file, .tk-brp-opt, .mg-ty, .mg-who-o, .vt-pick, .ck-pick, .bdr-up, .mc-up,
+:root :is(.ln-opt, .ask-opt, .ask-mark, .ask-field, .tm-radios label, .tm-starpick label, .tm-file, .tk-brp-opt, .mg-ty, .mg-who-o, .mg-who-t, .vt-pick, .ck-pick, .bdr-up, .mc-up,
   .acm-btn, .lb-find, .rs-find, .cpk-field, .xpk-photos, .ask-pin):has(:is(input, textarea, .xpk-strip, .ask-pin-area):focus-visible) { outline: 2px solid var(--mm-ring); outline-offset: var(--mm-ring-gap); }
 @supports not selector(:has(a)) {
-  :root :is(.ln-opt, .ask-opt, .ask-mark, .ask-field, .tm-radios label, .tm-starpick label, .tm-file, .tk-brp-opt, .mg-ty, .mg-who-o, .vt-pick, .ck-pick, .bdr-up, .mc-up,
+  :root :is(.ln-opt, .ask-opt, .ask-mark, .ask-field, .tm-radios label, .tm-starpick label, .tm-file, .tk-brp-opt, .mg-ty, .mg-who-o, .mg-who-t, .vt-pick, .ck-pick, .bdr-up, .mc-up,
     .lb-find, .rs-find, .cpk-field, .ask-pin):focus-within { outline: 2px solid var(--mm-ring); outline-offset: var(--mm-ring-gap); }
 }
 :is(.ask-field, .lb-find, .rs-find, .cpk-field) :is(input, textarea), .xpk-strip, .ask-pin-area { --mm-ring: transparent; }

@@ -22,6 +22,8 @@ import { fmtClock, kmText } from "@/lib/tickets";
 import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import { xpAnswers } from "@/content/xp-answers";
+import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
+import { loadPlaces } from "@/lib/ticket-plus-server";
 import { bizOf } from "@/lib/biz";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { newRouteFor } from "@/lib/new-route-server";
@@ -139,9 +141,13 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     one: one && friKmV?.length ? kmW(friKmV[0]) : undefined, free: !!src?.free, cap: bizOf(xp?.content ?? null).jccAccountCap,
   });
   const wk = at.dates.length ? undefined : xp?.weekly?.find((w) => w.kind === kind);
+  // the places staff wrote up, asked only when a date here names one (2026-12-25)
+  const acct = at.dates.some((s) => s.placeId) ? decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value) : null;
+  const places = at.dates.some((s) => s.placeId) ? await loadPlaces(acct?.id ?? null, acct?.token ?? null) : new Map();
   return {
     general,
     said,
+    plus: { w: ticketPlusWords(locale), places, usual: bizOf(xp?.content ?? null).bringUsual },
     newcomer: fresh,
     ...(wk && xp ? { weekly: weeklyLine(wk, locale, xp.today, xp.season) } : {}),
     newRoute: src?.newRoute ? newRouteFor(raw, xp?.content ?? null, locale) : null,

@@ -1,3 +1,4 @@
+import PublicHours from "./PublicHours";
 import type { ReactNode } from "react";
 import SiteNav from "@/components/site/SiteNav";
 import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
@@ -48,7 +49,7 @@ export default function PageShell({ locale, site, preview, hidden = [], plain = 
     <div className="mm-site" dir={localeInfo(locale).dir}>
       <SiteNav locale={locale} hidden={hidden} {...navFrom(site)} noCart={plain} />
       <main id="mm-main" style={{ paddingTop: 52 }}>{children}</main>
-      <SiteFooter locale={locale} c={footerFrom(site)} hidden={hidden} booking={navFrom(site).booking} slim={plain} hours={hours} />
+      <SiteFooter locale={locale} c={footerFrom(site)} hidden={hidden} booking={navFrom(site).booking} slim={plain} hours={hours ?? (S(site.contact?.hoursRam) ? <PublicHours hours={S(site.contact?.hoursText)} ram={S(site.contact?.hoursRam)} /> : undefined)} />
       {preview && <PreviewBar locale={locale} />}
     </div>
   );

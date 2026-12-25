@@ -28,13 +28,16 @@ import { CalendarIcon } from "@/components/site/Icons";
 import EmptyState from "@/components/site/EmptyState";
 import BookShape from "@/components/xp/BookShape";
 import { T, type BookingText } from "./Booking.text";
+import { ComeSection } from "@/components/booking/ComeTimes";
+import { comeTimes } from "@/lib/still-coming";
+import "@/components/booking/ticket-plus.css";
 import type { BookMoreWords } from "./BookMore.words";
 import PartyStepper from "./PartyStepper";
 import { Unfetched, Waiting } from "./Unfetched";
 import type Lockers from "@/components/booking/LockerPick";
 import type { LockerState } from "@/components/booking/LockerPick";
 import { barFixed, orderRiders, payDue, riderOfSaved, ridersToSave, ticksRiders, xpSteps, NOTE_MAX, type SavedRider, type XpPartyRider, type XpStep } from "@/lib/booking-xp";
-import { BOOTH_APPLE, BOOTH_DIR, codeReady, fmtClock, icsFor, icsPlace, meetHeld, meetsAt, placeLink, wlCollectTime } from "@/lib/tickets";
+import { BOOTH_APPLE, BOOTH_DIR, codeReady, fmtClock, icsFor, icsPin, icsPlace, meetHeld, meetsAt, placeLink, wlCollectTime } from "@/lib/tickets";
 import XpStepHead from "@/components/xp/XpStepHead";
 import XpStrip, { XpStepsSaid, hasStrip } from "@/components/xp/XpStrip";
 import { BikeCompare, BikeTiles, bikeSrc, type BikeOption } from "@/components/xp/XpBikes";
@@ -178,6 +181,9 @@ export type FlowV2 = {
   again?: readonly XpAgainRider[];
   /** The kind's next date with places: where the riders go, with what they answered, when the last place here is gone. */
   next?: { id: string; href: string; label: string };
+  /** Since 2026-12-25 (the owner's picks 23 and 26): "When will you come?" on a circuit night's booked screen, with the last time
+   *  staff take, and what the calendar file says: its reminder, the booking app's My Bookings, and the place's pin. */
+  after?: { come: string; failed: string; last: number; alarm: string; bookings: string | null; place: { name: string; pin: string; url: string | null; label: string } | null };
 };
 
 type Modal =
@@ -1327,11 +1333,21 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     const wlAt = face && doneWl ? wlCollectTime(ds) : null;
     if (wlAt) rows.unshift({ key: "collect", label: xw.collect, value: <bdi>{fmtClock(wlAt, locale)}</bdi> });
     let ics = "";
-    if (ds && !doneWl && !multi) {
+    // a calendar only for a place held: not while staff have still to say yes (2026-12-25)
+    const held = !!ds && (done.tickets.length ? codeReady(done.tickets, ds) : !doneAppr), after = v2.after;
+    if (ds && !doneWl && !multi && held) {
       let weekday = "";
       try { weekday = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "long", timeZone: "UTC" }).format(new Date(`${ds.date}T12:00:00Z`)); } catch { /* the name alone */ }
-      ics = icsFor(ds, weekday ? `${v2.name} - ${weekday}` : v2.name, icsPlace(ds), new Date(), { id: first }, { ...tk, locale });
+      const pin = icsPin(ds, now, after?.place?.pin);
+      ics = icsFor(ds, weekday ? `${v2.name} - ${weekday}` : v2.name, pin && after?.place ? after.place.name : icsPlace(ds), new Date(), {
+        id: first, pin, url: after?.bookings && first ? `${after.bookings}?tk=${encodeURIComponent(first)}` : null,
+        more: after?.place?.url && !meetHeld(ds, now) ? [`${after.place.label}: ${after.place.url}`] : [],
+        ...(after ? { alarm: after.alarm.replace("{0}", [v2.name, v2.day, ds.times ? fmtClock(ds.times[0], locale) : "", meetHeld(ds, now) ? "" : v2.place?.name ?? ""].filter(Boolean).join(" · ")) } : {}),
+      }, { ...tk, locale });
     }
+    // "When will you come?", one tap on a circuit night with a place; nothing on a database without the time (2026-12-25)
+    const seat = !multi && ds?.kind === "jcc" ? done.tickets.find((r) => r.status === "waiting" && r.comeTime !== undefined) : undefined;
+    const comes = seat && ds && after ? comeTimes(ds, now, after.last) : [];
     const dir = ds && !multi && !meetHeld(ds, now) ? placeLink(ds, BOOTH_DIR) : null;
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;
     // a pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, as the ticket's own
@@ -1349,6 +1365,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         directions={dir ? { href: dir, apple: dir === BOOTH_DIR ? BOOTH_APPLE : null, label: dirLabel, words: { title: dirLabel, apple: tk.mapsApple, google: tk.mapsGoogle, close: tk.vtClose } } : null}
         wallet={pass ? { bookingId: done.tickets[0].id, groupIds: done.tickets.map((r) => r.id) } : null}
         face={face && ds ? <XpBookedFace rows={done.tickets} session={ds} now={now} bikes={needsBike({ kind: ds.kind })} t={tk} /> : undefined}
+        come={seat && after && comes.length > 0 ? <ComeSection id={seat.id} times={comes.map((x) => ({ v: x, label: fmtClock(x, locale) }))} at={seat.comeTime ?? null} title={after.come} failed={after.failed} /> : null}
         bookings={{ href: links.account, label: t.myBookings }} another={{ href: v2.listHref, label: xw.another }}>
         {!face && done.tickets.map((r) => (
           <TicketCard key={r.id} locale={locale} today={today} rows={[r]} session={done.sessions?.[r.sessionId] ?? ds ?? undefined} name={v2.name}

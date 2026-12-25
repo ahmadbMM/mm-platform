@@ -10,6 +10,7 @@ import { mfAt } from "@/lib/members-first";
 import { oneTime, sessionName, upcoming, type RideKind, type RideOther, type RidePrice, type RideSession } from "@/lib/rides";
 import { eventCity, type EventCity } from "@/lib/structured-data";
 import { SG_KINDS } from "@/lib/session-gender";
+import type { BringKey, Privacy } from "@/lib/ticket-plus-read";
 import { dayWord, fmtClock, fmtDayNoYear, meetHeld, type TicketRow } from "@/lib/tickets";
 import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug, type XpUnit } from "./kinds";
 
@@ -104,6 +105,11 @@ export type XpSession = {
   one?: true;
   /** A Saturday ride on a new route (bike_slots._nrt, 2026-12-25; lib/new-route.ts): marked so wherever the date is said. */
   newRoute?: true;
+  /** The place staff wrote up, by its id; what they ticked to bring for this date; what they say of a men's or women's date
+   *  (2026-12-25; lib/ticket-plus-read.ts). */
+  placeId?: string;
+  bring?: BringKey[];
+  privacy?: Privacy;
 };
 
 export type XpViewer = {
@@ -272,6 +278,7 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       ...(byCode ? { byCode: true as const } : {}),
       ...(s.one ? { one: true as const } : {}),
       ...(s.newRoute ? { newRoute: true as const } : {}),
+      ...(s.placeId ? { placeId: s.placeId } : {}), ...(s.bring ? { bring: s.bring } : {}), ...(s.privacy ? { privacy: s.privacy } : {}),
     };
   });
 }

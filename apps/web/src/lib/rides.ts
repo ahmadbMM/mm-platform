@@ -1,3 +1,4 @@
+import { type BringKey, bringOf, placeIdOf, type Privacy, privacyOf } from "./ticket-plus-read";
 import { newRouteOf } from "./new-route";
 import { edgeStore, memo, resetMemo } from "./memo";
 import { riyadhClock } from "./workshop-days";
@@ -266,6 +267,12 @@ export type RideSession = {
    *  hostOf): the name as staff wrote it, said "with <name>" on its row and page. Set only when the session carries one;
    *  a kind's usual host is the Website editor's (content/pages/xp.ts). */
   host?: string;
+  /** Since 2026-12-25 (the owner's picks 28, 50, 60; lib/ticket-plus-read.ts): the place staff wrote up, by its id
+   *  (bike_slots._pl), what they ticked to bring for this date (_more.br; empty: nothing), and what they say of a men's or
+   *  women's date (_pt). Each set only when the session carries it. */
+  placeId?: string;
+  bring?: BringKey[];
+  privacy?: Privacy;
   /** A Petromin night's invitation into the circuit, a picture staff upload for the night (bike_slots._inv, the booking
    *  app's _pmInvImg, 2026-10-23; inviteOf): shown before the night is booked and on its ticket, to show at the gate. */
   invite?: string;
@@ -624,6 +631,9 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     ...((c) => (c != null ? { wlCap: c } : {}))(waitlistCap(r.bike_slots, num(r.spots) || seats || 0)),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
     ...((h) => (h ? { host: h } : {}))(hostOf(r.bike_slots)),
+    ...((id) => (id ? { placeId: id } : {}))(placeIdOf(r.bike_slots)),
+    ...((b) => (b ? { bring: b } : {}))(bringOf(r.bike_slots)),
+    ...((p) => (p ? { privacy: p } : {}))(privacyOf(r.bike_slots, !!sessionGender(r.gender_only))),
     ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
     ...revealOf(r),
     ...publicAtOf(r),

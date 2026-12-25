@@ -24,6 +24,7 @@ import { sessionGender, type SessionGender } from "./session-gender";
 import { satRouteOf } from "./sat-selfci";
 import { newRouteOf } from "./new-route";
 import { rideGroupKm } from "./kind-theme";
+import { rowPlus, sessPlus, type RowPlus, type SessPlus } from "./ticket-plus-read";
 
 export type TicketStatus = "waiting" | "waitlist" | "active" | "done";
 /** An add-on line on a booking (the booking app's entryAddons): the inventory item, how many, and
@@ -119,7 +120,7 @@ export type TicketRow = {
   /** The live ticket code's secret (queue_entries.ticket_key, rentals 20261222232000), only from my_bookings' own rows;
    *  the code then turns every 30 s (lib/ticket-code.ts). */
   ticketKey?: string;
-};
+} & RowPlus;
 /** The kinds of code a booking used (the booking app's _codeKindOf): the friend's referral discount (RW-), the referrer's
  *  free ride (RF-) and bonus (RB-), the blood donation free ride (BD-), a volunteer's free ride for an event worked (VL-,
  *  rentals 20261109120000, on the blood donors' rules), a code staff made, and a Saturday ride code. */
@@ -235,7 +236,7 @@ export type TicketSession = {
   /** Whether it sells add-ons (sessions.addons) and rents lockers (sessions.lockers), for the ticket's More (moreLikely).
    *  Absent when the read had no such column. */
   sells?: boolean; lockers?: boolean;
-};
+} & SessPlus;
 
 type Row = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
@@ -295,6 +296,7 @@ export function ticketRow(r: Row): TicketRow | null {
     ...("rider_note" in r ? { riderNote: S(r.rider_note).trim().slice(0, 200) || null } : {}),
     ...("bike_report_at" in r ? { bikeReportAt: S(r.bike_report_at) || null } : {}),
     ...(bikes.length > 1 && bikes[0] === bike ? { bikeIds: bikes } : {}),
+    ...rowPlus(r), // the waitlist, the bike set aside, a request for another (2026-12-25; lib/ticket-plus-read.ts)
     // the live ticket code's secret (2026-12-22), only from a read that carries it
     ...(ticketKeyOf(r.ticket_key) ? { ticketKey: ticketKeyOf(r.ticket_key) as string } : {}),
   };
@@ -475,7 +477,10 @@ export function doneToday(rows: Row[], today: string): Group[] {
 /** A cancelled booking, as My Account lists it under the tickets (the booking app's _mrCxRow): its session, its day,
  *  who cancelled it (queue_entries.cancelled_by: 'staff', 'customer', or '' when nobody knows), and when (the server's
  *  own stamp, queue_entries.cancelled_at, the latest of the ticket's rows; '' for a row cancelled before the column, 2026-11-20). */
-export type CancelledGroup = { key: string; sessionId: string; date: string; by: "staff" | "customer" | ""; at: string };
+export type CancelledGroup = { key: string; sessionId: string; date: string; by: "staff" | "customer" | ""; at: string;
+  /** The rows Book again brings back: the rider's own, cancelled within ten minutes of the last, every one cancelled by them
+   *  and none with money on it (the booking app's _cxCan); none when it cannot be. */
+  back?: string[] };
 /** The account's cancelled bookings whose day has not gone, one per ticket, soonest first (the booking app's _mrCancelled,
  *  2026-11-10): with no email or SMS the page is the rider's only record, and a booking cancelled by the rider, or by
  *  staff (a whole session cancelled with its refunds among them), used to vanish without a word. A ticket that still
@@ -483,7 +488,7 @@ export type CancelledGroup = { key: string; sessionId: string; date: string; by:
  *  approve (approval 'rejected') is never told by this row. */
 export function cancelledGroups(rows: Row[], today: string): CancelledGroup[] {
   const live = new Set(rows.map(ticketRow).filter((r): r is TicketRow => !!r).map(groupKey));
-  const by = new Map<string, CancelledGroup & { who: Set<string> }>();
+  const by = new Map<string, CancelledGroup & { who: Set<string>; rows: { id: string; at: number; money: boolean }[] }>();
   for (const r of rows) {
     const date = S(r.session_date);
     if (r.status !== "cancelled" || r.approval === "rejected" || !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < today) continue;
@@ -492,14 +497,18 @@ export function cancelledGroups(rows: Row[], today: string): CancelledGroup[] {
     // Victory Lap's Singles and Doubles are two tickets (groupKey); an Arena Heros place reads its own column
     const key = groupKey({ sessionId, vl: isArenaId(sessionId) ? null : vlEntry(r.vl) });
     if (live.has(key)) continue;
-    const g = by.get(key) ?? { key, sessionId, date, by: "" as const, at: "", who: new Set<string>() };
+    const g = by.get(key) ?? { key, sessionId, date, by: "" as const, at: "", who: new Set<string>(), rows: [] };
     g.who.add(S(r.cancelled_by));
+    g.rows.push({ id: S(r.id), at: Date.parse(S(r.cancelled_at)) || 0, money: (N(r.wallet_paid) ?? 0) > 0 || (r.paid === true && (N(r.price) ?? 0) > 0) });
     const at = S(r.cancelled_at);
     if (at && (Date.parse(at) || 0) > (Date.parse(g.at) || 0)) g.at = at;
     by.set(key, g);
   }
   return [...by.values()]
-    .map(({ who, ...g }) => ({ ...g, by: who.has("staff") ? "staff" as const : who.has("customer") ? "customer" as const : "" as const }))
+    .map(({ who, rows: cx, ...g }) => {
+      const last = Date.parse(g.at) || 0, back = last && who.size === 1 && who.has("customer") && !cx.some((r) => r.money) ? cx.filter((r) => r.at >= last - 10 * 6e4).map((r) => r.id) : [];
+      return { ...g, ...(back.length ? { back } : {}), by: who.has("staff") ? "staff" as const : who.has("customer") ? "customer" as const : "" as const };
+    })
     .sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
 }
 
@@ -564,6 +573,7 @@ export function ticketSession(r: Row): TicketSession | null {
     ...((x) => (x ? { satRoute: x } : {}))(satRouteOf(r)),
     ...("addons" in r ? { sells: addonIds(r.addons).length > 0 } : {}),
     ...("lockers" in r ? { lockers: r.lockers === true } : {}),
+    ...sessPlus(r, kind, !!sessionGender(r.gender_only)), // (2026-12-25; lib/ticket-plus-read.ts)
   };
 }
 
@@ -1048,6 +1058,28 @@ const ICS_EN: IcsSay = {
   revealSpotsAt: (n) => `Breakfast spot: announced ${n}`, today: "Today", tomorrow: "Tomorrow", venueCircuit: "Jeddah Corniche Circuit", locale: "en",
 };
 
+/** When a calendar reminds (the owner's pick 26, 2026-12-25; the booking app's _icsAlarms): two hours before a session from ten
+ *  in the morning on; before an earlier one at eight the evening before, while that is still ahead, and an hour before. */
+export function icsAlarms(day: string, sMin: number, now: number): string[] {
+  if (sMin >= 600) return ["-PT2H"];
+  const m = sMin + 240;
+  return [...(now < Date.parse(`${day}T00:00:00+03:00`) - 4 * 3600e3 ? [`-PT${Math.floor(m / 60)}H${m % 60 ? `${m % 60}M` : ""}`] : []), "-PT1H"];
+}
+/** A line of a calendar file, folded at 75 bytes as the format asks (a longer one broke in some calendars). */
+export function icsFold(line: string): string {
+  let out = "", n = 0;
+  for (const ch of line) {
+    const c = ch.codePointAt(0) ?? 0, b = c < 128 ? 1 : c < 2048 ? 2 : c < 65536 ? 3 : 4;
+    if (n + b > 75) { out += "\r\n "; n = 1; }
+    out += ch; n += b;
+  }
+  return out;
+}
+/** The point a calendar's map draws: the place's own as staff wrote it, the booth at the circuit, else none; never one that is
+ *  still held back. */
+export const icsPin = (s: TicketSession, now: number, own?: string | null): string | null =>
+  meetHeld(s, now) ? null : own || (venueOf(s).kind === "circuit" && !s.meetUrl ? BOOTH_PIN : null);
+
 /** The calendar file the booking app's Add to Calendar gives (downloadBookingICS): a window, or
  *  on a ride that gathers, from the gathering to two hours after the start; a window that runs
  *  past midnight ends on the next day. One event per booking that stays one event (the booking app's _icsBody,
@@ -1055,8 +1087,9 @@ const ICS_EN: IcsSay = {
  *  change could find the first), SEQUENCE grows with every file, so a calendar that knows the event keeps the newer one,
  *  and URL leads back to the booking app's My Bookings (`booking.url`). A session with no times yet (KAUST Triathlon
  *  Transport while its hour is to be announced) is an all-day entry with no alarm: it used to say 09:00-11:00, a time
- *  nobody set (full review 2026-12-24; rideEndsAt reads "no times" as the whole day too). */
-export function icsFor(s: TicketSession, summary: string, place: string, now: Date = new Date(), booking: { id?: string; url?: string | null } = {}, say: IcsSay = ICS_EN): string {
+ *  nobody set (full review 2026-12-24; rideEndsAt reads "no times" as the whole day too). `pin` is where it is on the map (the
+ *  place then goes by its name), `more` the lines under its description, `alarm` what a reminder says (2026-12-25). */
+export function icsFor(s: TicketSession, summary: string, place: string, now: Date = new Date(), booking: { id?: string; url?: string | null; pin?: string | null; more?: readonly string[]; alarm?: string } = {}, say: IcsSay = ICS_EN): string {
   const date = s.date.replace(/-/g, "");
   const win = rideWindow(s);
   const [sMin, eMin] = win ?? [0, 1440];
@@ -1071,17 +1104,19 @@ export function icsFor(s: TicketSession, summary: string, place: string, now: Da
   // the breakfast spot told later: the entry says when; a held ride without its meeting point has no place rather than the circuit
   const told = spotHeld(s, now.getTime()) && !s.bfOff ? `\n\n${say.revealSpotsAt(revealWhen(s.revealAt, say.locale, riyadhClock(now).slice(0, 10), { today: say.today, tomorrow: say.tomorrow }))}` : "";
   const noPlace = meetHeld(s, now.getTime());
+  const pin = !noPlace && booking.pin && /^-?[\d.]+,-?[\d.]+$/.test(booking.pin) ? booking.pin : null, where = place || say.venueCircuit;
   const bid = (booking.id ?? "").replace(/[^\w-]/g, "");
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MicroMobility//Bookings//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
     `UID:${bid ? `booking-${bid}` : `session-${s.id.replace(/[^\w-]/g, "")}`}@micromobility.sa`, `SEQUENCE:${Math.floor(now.getTime() / 1000)}`, `DTSTAMP:${stamp}`,
     ...(win ? [`DTSTART:${utc(sMin)}`, `DTEND:${utc(eMin)}`] : [`DTSTART;VALUE=DATE:${date}`, `DTEND;VALUE=DATE:${dayAfter}`]),
-    `SUMMARY:${esc(summary)}`, ...(noPlace ? [] : [`LOCATION:${esc(place || say.venueCircuit)}`]),
-    `DESCRIPTION:${esc(words.desc + told)}`,
+    `SUMMARY:${esc(summary)}`, ...(noPlace ? [] : [`LOCATION:${esc(where)}`]),
+    ...(pin ? [`GEO:${pin.replace(",", ";")}`, `X-APPLE-STRUCTURED-LOCATION;VALUE=URI;X-APPLE-RADIUS=100;X-TITLE="${where.replace(/["\r\n]/g, " ")}":geo:${pin}`] : []),
+    `DESCRIPTION:${esc([words.desc, ...(booking.more ?? [])].filter(Boolean).join("\n") + told)}`,
     ...(booking.url && /^https:\/\//i.test(booking.url) ? [`URL:${booking.url}`] : []),
-    ...(win ? ["BEGIN:VALARM", "TRIGGER:-PT2H", "ACTION:DISPLAY", `DESCRIPTION:${esc(words.alarm)}`, "END:VALARM"] : []),
+    ...(win ? icsAlarms(s.date, sMin, now.getTime()) : []).flatMap((x) => ["BEGIN:VALARM", `TRIGGER:${x}`, "ACTION:DISPLAY", `DESCRIPTION:${esc(booking.alarm || words.alarm)}`, "END:VALARM"]),
     "END:VEVENT", "END:VCALENDAR",
-  ].join("\r\n");
+  ].map(icsFold).join("\r\n");
 }
 
 // ── My Bookings under the rebuilt Experiences (the owner's picks of 2026-12-01: XA02-B, XF15, XF09) ──

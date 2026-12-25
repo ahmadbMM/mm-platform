@@ -41,7 +41,7 @@ export function TicketMore({ label, children }: { label: string; children: React
 /** The rider's own booking as words and a link: what, when and where, and the booking app's page for the same date.
  *  Never a picture of the code (a code in someone else's hand is a ticket) and nobody's name. Without a share sheet the
  *  words are copied and the button wears a tick for two seconds; nothing else is said. */
-export function TicketShare({ text, url, label, copied, wide = false }: { text: string; url: string; label: string; copied: string;
+export function TicketShare({ text, url, label, copied, wide = false }: { text: string; /** None where the words hold their own. */ url?: string; label: string; copied: string;
   /** In the More pop-up (bk9, 2026-12-09): a full-width row with its word beside the mark; the pop-up stays open. */
   wide?: boolean }) {
   const [done, setDone] = useState(false);
@@ -52,10 +52,10 @@ export function TicketShare({ text, url, label, copied, wide = false }: { text: 
   }, [done]);
   async function share() {
     if (navigator.share) {
-      try { await navigator.share({ text, url }); } catch { /* the sheet was closed */ }
+      try { await navigator.share(url ? { text, url } : { text }); } catch { /* the sheet was closed */ }
       return;
     }
-    try { await navigator.clipboard.writeText(`${text}\n${url}`); } catch { return; }
+    try { await navigator.clipboard.writeText(url ? `${text}\n${url}` : text); } catch { return; }
     setDone(true);
   }
   const name = done ? copied : label;

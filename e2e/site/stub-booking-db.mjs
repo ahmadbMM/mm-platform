@@ -14,7 +14,9 @@
 // customer_consents, customer_set_emergency(2), and customer_login (any identifier with the password "ride-safe-2026").
 // A scene may add sessions of its own ({extra: [{id, n, ...columns}]}, n days from today, on the circuit night's columns): one
 // today for the booked screen, a past one for the last booking's riders. booking_wl_also keeps the other bikes a waiting rider
-// would take; {alsoOff: true} is a database without it.
+// would take; {alsoOff: true} is a database without it. {plus: true} is a database with the ticket's enhancements of 2026-12-25
+// (tests-booking/xp-ticket.spec.ts): the columns my_bookings gained and the functions behind them, with {offers: {id: token}},
+// {news: [...]} and one place written up ("p1"); without it each of them is absent, as before the migrations.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 
@@ -25,13 +27,13 @@ const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.ge
 const day = (n) => { const d = ksa(); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const wd = (s) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(`${s}T12:00:00Z`).getUTCDay()];
 
-const base = { title: null, meet_url: null, location: null, breakfast_name: null, breakfast_name_ar: null, reveal_at: null, vl: null, gender_only: null, closed_types: [], title_ar: null,
+const base = { required_tag_id: null, title: null, meet_url: null, location: null, breakfast_name: null, breakfast_name_ar: null, reveal_at: null, vl: null, gender_only: null, closed_types: [], title_ar: null,
   out_bikes: null, hide_queue: true, cancelled_at: null, draft: false, opens_at: null, spots: null, public_at: null, description: null, price: null, route_slug: null, addons: "[]" };
 const SESSIONS = () => [
   { ...base, id: "t-jcc", session_date: day(3), day: wd(day(3)), status: "open", ride_kind: null, event_kind: "regular", bike_slots: JSON.stringify({ _time: "20:00-22:00", Road: 10, Hybrid: 12, Mountain: 8, Kids: 4, "Road Carbon": 2 }), open_to_all: true, paid_ride: true, capacity: 40, needs_approval: false, addons: JSON.stringify(["inv-gel", "inv-water"]) },
   { ...base, id: "t-sat", session_date: day(2), day: wd(day(2)), status: "open", ride_kind: "saturday", event_kind: "community", bike_slots: JSON.stringify({ _time: "06:00-06:30" }), open_to_all: false, paid_ride: false, capacity: 200, needs_approval: true, hide_queue: false },
-  { ...base, id: "t-swim", session_date: day(4), day: wd(day(4)), status: "open", ride_kind: "swim", event_kind: "community", bike_slots: JSON.stringify({ _time: "19:00-20:00" }), open_to_all: true, paid_ride: false, capacity: 20, needs_approval: true, gender_only: "male" },
-  { ...base, id: "t-yg", session_date: day(5), day: wd(day(5)), status: "open", ride_kind: "yoga", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00-18:00" }), open_to_all: true, paid_ride: false, capacity: 15, needs_approval: false },
+  { ...base, id: "t-swim", session_date: day(4), day: wd(day(4)), status: "open", ride_kind: "swim", event_kind: "community", bike_slots: JSON.stringify({ _time: "19:00-20:00", _pt: { coach: 1, nophoto: 1 } }), open_to_all: true, paid_ride: false, capacity: 20, needs_approval: true, gender_only: "male" },
+  { ...base, id: "t-yg", session_date: day(5), day: wd(day(5)), status: "open", ride_kind: "yoga", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00-18:00", _pl: "p1", _more: { br: ["water", "mat"] } }), open_to_all: true, paid_ride: false, capacity: 15, needs_approval: false },
   { ...base, id: "t-fh", session_date: day(6), day: wd(day(6)), status: "open", ride_kind: "farm", event_kind: "community", bike_slots: JSON.stringify({ _time: "18:00-19:00" }), open_to_all: false, paid_ride: false, capacity: 130, needs_approval: true },
   // a ticketed event twice (the rebuilt Experiences' list, tests-booking/xp-list.spec.ts): the first closed as fully booked,
   // the next with places, paid per person and featured by staff's switch
@@ -68,20 +70,23 @@ function fresh() {
     riders: [], ridersOff: false, emergency: null, consents: null,
     // KAUST Triathlon relay teams of the date, by code: { race, taken: "swim,run", n, mates: [{ first, legs }] }
     teams: {},
-    bookings: [], extra: [], alsoOff: false,
+    bookings: [], extra: [], alsoOff: false, plus: false, offers: {}, news: [], links: {},
     writes: [],
     seq: 1,
   };
 }
 let st = fresh();
-const sessions = () => [...SESSIONS(), ...st.extra.map(({ n, ...x }) => ({ ...SESSIONS()[0], session_date: day(n), day: wd(day(n)), ...x }))].map((s) => (st.full.includes(s.id) ? { ...s, status: "full" } : s));
+/** A date as it was before the enhancements: no place written up, no ticks. */
+const bare = (s) => { const b = JSON.parse(s.bike_slots || "{}"); if (!b._pl && !b._pt && !b._more?.br) return s; delete b._pl; delete b._pt; delete b._more; return { ...s, bike_slots: JSON.stringify(b) }; };
+const sessions = () => [...SESSIONS(), ...st.extra.map(({ n, ...x }) => ({ ...SESSIONS()[0], session_date: day(n), day: wd(day(n)), ...x }))].map((s) => (st.full.includes(s.id) ? { ...s, status: "full" } : s)).map((s) => (st.plus ? s : bare(s)));
 
+const PLUS_ROW = { promoted_at: null, wl_told_at: null, here_at: null, here_ok: null, come_time: null, bike_problem: null, coming_at: null };
 const READS = {
   customer_profile: () => [st.profile],
   customer_pwd_state: () => false,
   customer_token_ok: () => true,
   customer_seen: () => null,
-  my_bookings: () => (st.alsoOff ? st.bookings : st.bookings.map((b) => ({ wl_also: null, ...b }))),
+  my_bookings: () => (st.alsoOff ? st.bookings : st.bookings.map((b) => ({ wl_also: null, ...(st.plus ? PLUS_ROW : {}), ...b }))),
   community_member: () => st.member,
   petromin_member: () => st.petromin,
   vlap_member: () => false,
@@ -193,7 +198,10 @@ const WRITES = {
   customer_booking_update: (a) => {
     const b = st.bookings.find((x) => x.id === a.p_entry_id);
     if (!b) return { status: 200, body: false };
+    const ty = (a.p_patch ?? {}).type_preference;
     Object.assign(b, a.p_patch ?? {});
+    // the database gives a waitlisted rider who changes to a type with a place that place at once
+    if (b.status === "waitlist" && ty && !st.fullTypes.includes(ty)) Object.assign(b, { status: "waiting", queue_num: 21, promoted_at: new Date().toISOString() });
     return { status: 200, body: true };
   },
   customer_addon_stock: () => ({ status: 200, body: true }),
@@ -294,8 +302,35 @@ const WRITES = {
 
 // a function this database does not have, as PostgREST says it
 const GONE = (fn) => ({ status: 404, body: { code: "PGRST202", message: `Could not find the function public.${fn}` } });
+/** One of the functions of 2026-12-25: absent unless the scene has them. `f` answers the booking row, or null when it is not there. */
+const plusFn = (fn, f) => (a) => {
+  if (!st.plus) return GONE(fn);
+  const b = st.bookings.find((x) => x.id === (a.p_entry_id ?? a.p_booking) && x.status !== "cancelled");
+  return { status: 200, body: b ? f(b, a) : { ok: false, error: "gone" } };
+};
+const CODE = (n) => n.toString(16).padStart(48, "0");
+Object.assign(WRITES, {
+  customer_wl_told: (a) => {
+    if (!st.plus) return GONE("customer_wl_told");
+    const L = st.bookings.filter((b) => a.p_entry_ids.includes(b.id) && b.status === "waiting");
+    for (const b of L) { b.wl_told_at = new Date().toISOString(); if (a.p_coming) b.coming_at = b.wl_told_at; }
+    return { status: 200, body: L.length ? { ok: true, n: L.length } : { ok: false, error: "gone" } };
+  },
+  booking_here: plusFn("booking_here", (b, a) => { b.here_at = a.p_here ? new Date().toISOString() : null; b.here_ok = a.p_ok; return { ok: true, here_at: b.here_at }; }),
+  booking_come_time: plusFn("booking_come_time", (b, a) => { b.come_time = a.p_time; b.coming_at ??= new Date().toISOString(); return { ok: true, come_time: b.come_time, coming_at: b.coming_at, n: 1 }; }),
+  customer_session_news_seen: (a) => { if (!st.plus) return GONE("customer_session_news_seen"); st.news = st.news.filter((n) => !a.p_session_ids.includes(n.session_id)); return { status: 200, body: { ok: true } }; },
+  customer_ticket_link: plusFn("customer_ticket_link", (b, a) => { if (st.links[b.id] && !a.p_new) return { ok: true, open: true, mark: "m" }; st.links[b.id] = CODE(st.seq++); return { ok: true, code: st.links[b.id], mark: "m" }; }),
+  customer_ticket_link_end: plusFn("customer_ticket_link_end", (b) => { delete st.links[b.id]; return { ok: true }; }),
+  bike_report: plusFn("bike_report", (b, a) => { const at = new Date().toISOString(); b.bike_report_at = at; if (a.p_swap) b.bike_problem = { at, fault: a.p_fault, type: b.type_preference, bike: a.p_bike }; return { ok: true, at, ...(a.p_swap ? { problem: b.bike_problem } : {}) }; }),
+});
 // reads that may be refused (never counted among the writes)
 const ASKS = {
+  customer_booking_state: (a) => (!st.plus ? GONE("customer_booking_state") : { status: 200, body: { ok: true, rows: st.bookings.filter((b) => a.p_entry_ids.includes(b.id)).map((b) => ({ id: b.id, session_id: b.session_id, status: b.status,
+    approval: null, queue_num: b.queue_num, type_preference: b.type_preference, size: null, price: b.price, promoted_at: b.promoted_at ?? null, wl_told_at: b.wl_told_at ?? null, here_at: b.here_at ?? null, closed: false,
+    offer: st.offers[b.id] ? { token: st.offers[b.id], expires_at: new Date(Date.now() + 6e5).toISOString(), second: false, type: b.type_preference, size: null, price: b.price } : null })) } }),
+  customer_session_news: () => (!st.plus ? GONE("customer_session_news") : { status: 200, body: { ok: true, rows: st.news } }),
+  session_places: () => (!st.plus ? GONE("session_places") : { status: 200, body: { ok: true, rows: [{ id: "p1", name: "Corniche Lawn", name_ar: "مرج الكورنيش", lat: 21.6085, lng: 39.1043, url: "https://maps.app.goo.gl/abc123", park_lat: 21.609, park_lng: 39.105, park_url: null,
+    photo: "", note: "By the blue gate, next to the water fountain.", note_ar: "عند البوابة الزرقاء بجانب نافورة المياه.", ticks: ["toilets", "prayer", "water", "parking"] }] } }),
   customer_riders_list: () => (st.ridersOff ? GONE("customer_riders_list") : { status: 200, body: st.riders }),
   // a relay team's code read before the booking (rentals 20261201170000 tri_team_peek): one row, or none
   tri_team_peek: (a) => {

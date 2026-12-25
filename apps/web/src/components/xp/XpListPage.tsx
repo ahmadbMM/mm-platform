@@ -26,6 +26,7 @@ import { xpDayLabel, xpOldAddress } from "@/lib/xp/session";
 import RiderScore from "@/components/care/RiderScore";
 import type { RiderScore as RiderScoreValue } from "@/lib/care";
 import XpAppHome, { type XpAppExtras } from "./XpAppHome";
+import BookingNews from "@/components/booking/BookingNews";
 import XpCalendar from "./XpCalendar";
 import XpHero from "./XpHero";
 import XpList from "./XpList";
@@ -188,6 +189,8 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
             </div>
           </div>
         </XpListNav>
+        {/* a place from the waitlist, and what changed on a ride the rider is on (2026-12-25) */}
+        {xp.viewer.signedIn && <BookingNews locale={locale} />}
       </div>
     </PageShell>
   );

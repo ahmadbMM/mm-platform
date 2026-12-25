@@ -6,10 +6,11 @@ import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { jsonBody } from "@/lib/capped-body";
 
-// POST /api/account/bike-report {booking, fault, note?, bike?}: "Report a bike problem" from a ticket (TicketCard,
+// POST /api/account/bike-report {booking, fault, note?, bike?, swap?}: "Problem with the bike" from a ticket (TicketCard,
 // TicketBikeReport; the booking app's bike-report.js, 2026-11-13), through bike_report (rentals migration 20261114081500)
 // with the account cookie's id and token: the account's own booking, checked in, the bike on it (the first when none is
-// named), one of the seven faults and a note of 300 characters at most. Answers {ok: true, at}, or {ok: false, error}:
+// named), one of the faults and a note of 300 characters at most; `swap` asks for another bike too (p_swap, rentals
+// 20261227160000), sent only from a ticket whose row carries the request, and `on` in the answer says it stands. Answers {ok: true, at}, or {ok: false, error}:
 // "limit" when the database's limits refuse it (the ticket shows the same chip as after a report taken and says nothing),
 // "none" when the booking or bike is not one it takes, "closed" more than 3 hours after the session (the ticket draws the
 // page again for both), "absent" when the database has no such function yet (the button goes), "invalid" for a body it
@@ -28,7 +29,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = bikeReportBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<unknown>("bike_report", { p_id: acct.id, p_token: acct.token, p_booking: b.booking, p_fault: b.fault, p_note: b.note, p_bike: b.bike });
+  const r = await rpcServer<unknown>("bike_report", { p_id: acct.id, p_token: acct.token, p_booking: b.booking, p_fault: b.fault, p_note: b.note, p_bike: b.bike, ...(b.swap ? { p_swap: true } : {}) });
   if (r.status === 0 || r.status >= 500) return json({ ok: false, error: "generic" }, 502);
   if (r.status >= 400) return emAbsent(r) ? json({ ok: false, error: "absent" }, 404) : json({ ok: false, error: "generic" }, 502);
   const a = bikeReportAnswer(r.data);

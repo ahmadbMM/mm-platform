@@ -1,6 +1,8 @@
 import { edgeStore, memo, peek, resetMemo } from "./memo";
 import { reviewUrl } from "./care";
 import type { SiteContent } from "./site";
+import { publicSeason, type Season } from "./season";
+import { bringKeys, type BringKey } from "./ticket-plus-read";
 
 // The business values admins change in the booking app's staff page without a deploy (Settings >
 // Business and Settings > Pricing, 2026-10-09), read here from the same two public places the
@@ -51,6 +53,16 @@ export type BizPublic = {
   hoursRam: Record<string, string> | null;
   /** The VAT number (15 digits), or null when Settings has none. */
   vatNo: string | null;
+  /** How many minutes before the time to turn up "Still coming?" is asked, by kind (ask_min, 2026-12-25); a kind without
+   *  one asks as lib/still-coming.ts askMinutes says. */
+  askMin: Record<string, number>;
+  /** The latest a circuit rider may say they will come (come_last), in minutes of the day. */
+  comeLast: number;
+  /** What riders usually bring, by kind (bring_usual), where a date says nothing of its own. */
+  bringUsual: Record<string, BringKey[]>;
+  /** This year's Ramadan where staff made its dates public (season: {starts_on, ends_on}), or null: a visitor who is not
+   *  signed in reads the month's opening hours by it (components/site/StoreHours.tsx). */
+  season: Season | null;
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -61,6 +73,13 @@ const words = (v: unknown): Record<string, string> | null => {
   for (const [k, s] of Object.entries(v)) if (/^[a-z]{2}$/.test(k) && typeof s === "string" && s.trim()) out[k] = s.trim().slice(0, 160);
   return Object.keys(out).length ? out : null;
 };
+
+const byKind = <T>(v: unknown, read: (x: unknown) => T | null): Record<string, T> => {
+  const out: Record<string, T> = {};
+  if (isObj(v)) for (const [k, x] of Object.entries(v)) { const r = /^[a-z0-9]{2,20}$/.test(k) ? read(x) : null; if (r !== null) out[k] = r; }
+  return out;
+};
+const minutesOf = (v: unknown): number | null => { const m = typeof v === "string" ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(v) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 
 /** An admin's own cancel reason's code as the booking app makes it (_cxOwnCode): queue_entries' check
  *  and the rider's cancel take only ^[a-z_]{1,24}$, so a code with a digit (an Arabic label's hash, a
@@ -113,6 +132,10 @@ export function bizOf(content: SiteContent | null | undefined): BizPublic {
     hours: words(b.hours),
     hoursRam: words(b.hours_ram),
     vatNo: /^\d{15}$/.test(vat) ? vat : null,
+    askMin: byKind(b.ask_min, (x) => (Number.isInteger(x) && (x as number) >= 15 && (x as number) <= 2700 ? (x as number) : null)),
+    comeLast: minutesOf(b.come_last) ?? 1305,
+    bringUsual: byKind(b.bring_usual, bringKeys),
+    season: publicSeason(b.season),
   };
 }
 

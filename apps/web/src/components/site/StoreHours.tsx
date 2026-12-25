@@ -4,8 +4,8 @@ import { viewerSeason } from "@/lib/season-server";
 import { riyadhClock } from "@/lib/workshop-days";
 
 // The store's hours in the footer (the owner, 2026-12-25): in Ramadan the month's own, which staff set in Settings beside the
-// everyday ones. The month's two dates are told to a signed-in rider alone (lib/season.ts), so everyone else reads the
-// everyday hours, and so does a page served from the copy kept for all. Nothing waits for them: the everyday hours stand
+// everyday ones. The month's two dates are told to a signed-in rider (lib/season.ts), and to everyone once staff make them
+// public (biz.public's `season`); until then everyone else reads the everyday hours. Nothing waits for them: the everyday hours stand
 // until they are in. Handed to PageShell by the pages that read the account alone: the others are one copy for everyone
 // (lib/page-cache.ts ACCOUNT_FREE_PAGES), and must not read the request.
 async function Ramadan({ hours, ram }: { hours: string; ram: string }) {

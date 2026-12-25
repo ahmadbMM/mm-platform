@@ -25,6 +25,15 @@ export function xpNextFree(dates: readonly XpSession[], s: XpSession, viewer: { 
   return dates.find((x, i) => i > from && x.kind === s.kind && !x.held && !x.out && (viewer.member || s.members || !x.members) && (soon ? x.status === "notOpen" && !!x.opensAt : places(x))) ?? null;
 }
 
+/** The next date to offer in place of a ride that is off, full of a waitlist nobody gets a place from, or changed (the owner's
+ *  picks 18 and 21, 2026-12-25; the booking app's _nextFree): of its kind, with places, not held, after it (from today on where it
+ *  has gone by), never a members' date unless it was one, nor a men's or women's date other than its own. */
+export function xpNextAfter(dates: readonly XpSession[], s: { id: string; kind: string; date: string; start?: string | null; members?: boolean; gender?: "male" | "female" | "mixed" | null }, today: string): XpSession | null {
+  const at = (d: string, h?: string | null) => `${d} ${h ?? ""}`, from = s.date < today ? "" : at(s.date, s.start);
+  return dates.find((x) => x.kind === s.kind && x.id !== s.id && !x.held && !x.out && places(x) && at(x.date, x.start) > from && (s.members || !x.members)
+    && (!x.gender || x.gender === "mixed" || x.gender === s.gender)) ?? null;
+}
+
 /** Whether the circuit has a card at all (never in Ramadan while no night can be booked: no Open Sports Day sessions then),
  *  and whether it stands at the top, right under the rider's own booking: on the day of a night they hold no place on, and
  *  every day for an account that never booked. */

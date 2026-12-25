@@ -47,13 +47,15 @@ export type XpBookedProps = {
   /** A ride booked for today: its number and code (XpBookedFace), first under the heading (the owner's pick 17,
    *  2026-12-25); Directions and Wallet then stand side by side, the calendar under them, and Book another is a quiet link. */
   face?: ReactNode;
+  /** "When will you come?" on a circuit night (2026-12-25; ComeTimes.tsx). */
+  come?: ReactNode;
   /** The ticket cards. */
   children?: ReactNode;
   bookings: { href: string; label: string };
   another: { href: string; label: string };
 };
 
-export default function XpBooked({ title, tick, warns, again, each, sub, rows, calendar, directions, wallet, face, children, bookings, another }: XpBookedProps) {
+export default function XpBooked({ title, tick, warns, again, each, sub, rows, calendar, directions, wallet, face, come, children, bookings, another }: XpBookedProps) {
   const cal = calendar && <a className="tk-btn tk-cal" href={calendar.href} download={calendar.file}><Cal />{calendar.label}</a>;
   return (
     <section className="xpb-booked" aria-labelledby="bk-done-h">
@@ -79,6 +81,7 @@ export default function XpBooked({ title, tick, warns, again, each, sub, rows, c
         </div>
       )}
       {face && cal && <div className="xpb-acts cal">{cal}</div>}
+      {come}
       <div className={`tk-grid bk-tickets${each ? "" : " xpb-tickets"}`}>{children}</div>
       <div className="xpb-end">
         <a className="bk-btn2" href={bookings.href}>{bookings.label}</a>

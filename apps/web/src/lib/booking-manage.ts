@@ -102,10 +102,19 @@ export function cancelReasons(off: readonly string[] = [], custom: readonly (rea
   const mine: Reason[] = custom.filter(([c, l]) => /^[a-z_]{1,24}$/.test(c) && !!l.trim()).slice(0, 20).map(([code, label]) => ({ code, label: label.trim().slice(0, 60) }));
   return [...base, ...mine, { code: CANCEL_OTHER }];
 }
+/** "Can't come" on the ticket and on "You have a place" (the owner's pick 20, 2026-12-25): its own reason, never in the list. */
+export const CANT_COME = "cant_come";
+/** The rows of the booking a change is for (one of a party who cannot come), read safely: none named is every one, and
+ *  false for a list it cannot take. */
+export function onlyIds(v: unknown): string[] | undefined | false {
+  if (v == null) return undefined;
+  return Array.isArray(v) && v.length > 0 && v.length <= 20 && v.every((x) => typeof x === "string" && ID.test(x)) ? [...new Set(v as string[])] : false;
+}
 export const NOTE_MAX = 300;
-/** What the cancel's body says, cleaned: the booking (any of its rows), the reason's code, and Other's words. Null when it
+/** What the cancel's body says, cleaned: the booking (any of its rows), the reason's code, Other's words, and the rows it is
+ *  for when not all of them. Null when it
  *  cannot be read; a reason this list does not hold is the route's to refuse. */
-export function cancelBody(b: unknown): { booking: string; reason: string; note: string | null } | null {
+export function cancelBody(b: unknown): { booking: string; reason: string; note: string | null; ids?: string[] } | null {
   if (!b || typeof b !== "object") return null;
   const o = b as Row;
   const booking = S(o.booking), reason = S(o.reason);
@@ -113,7 +122,9 @@ export function cancelBody(b: unknown): { booking: string; reason: string; note:
   if (o.note != null && typeof o.note !== "string") return null;
   const note = S(o.note).replace(/\s+/g, " ").trim().slice(0, NOTE_MAX) || null;
   if (reason === CANCEL_OTHER && !note) return null; // Other needs its words (cancelReasonWrite)
-  return { booking, reason, note: reason === CANCEL_OTHER ? note : null };
+  const ids = onlyIds(o.ids);
+  if (ids === false) return null;
+  return { booking, reason, note: reason === CANCEL_OTHER ? note : null, ...(ids ? { ids } : {}) };
 }
 /** The cancel's write, the same for every rider of the booking (the reason rides on the cancel itself). */
 export const cancelPatch = (reason: string, note: string | null): Row =>

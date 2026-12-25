@@ -1,6 +1,6 @@
 import { experiencesSchema } from "@/content/pages/experiences";
 import { asLocale, resolvePage } from "@/lib/content";
-import { ID } from "@/lib/booking-manage";
+import { ID, onlyIds } from "@/lib/booking-manage";
 import { manageAnswer, manageGate, manageJson, moveBooking, moveTargets } from "@/lib/booking-manage-server";
 import { loadSiteContent } from "@/lib/site";
 
@@ -20,13 +20,15 @@ export async function POST(req: Request) {
   const o = g.body && typeof g.body === "object" ? (g.body as Record<string, unknown>) : {};
   const from = typeof o.from === "string" ? o.from : "";
   if (!ID.test(from)) return manageJson({ ok: false, error: "invalid" }, 400);
+  const ids = onlyIds(o.ids); // some of the party alone ("Who can't come?", 2026-12-25)
+  if (ids === false) return manageJson({ ok: false, error: "invalid" }, 400);
   if (o.list === true) {
     const locale = typeof o.locale === "string" && /^[a-z]{2}$/.test(o.locale) ? o.locale : "en";
     const d = resolvePage(experiencesSchema, await loadSiteContent(), asLocale(locale)).dates as Record<string, unknown>;
     const w = (k: string) => (typeof d[k] === "string" ? (d[k] as string) : "");
-    return manageAnswer(await moveTargets(g.acct, from, locale, { gather: w("gather"), start: w("start") }));
+    return manageAnswer(await moveTargets(g.acct, from, locale, { gather: w("gather"), start: w("start") }, undefined, ids));
   }
   const to = typeof o.to === "string" ? o.to : "";
   if (!ID.test(to) || to === from) return manageJson({ ok: false, error: "invalid" }, 400);
-  return manageAnswer(await moveBooking(g.acct, { from, to }));
+  return manageAnswer(await moveBooking(g.acct, { from, to, ids }));
 }

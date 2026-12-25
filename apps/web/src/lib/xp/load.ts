@@ -62,7 +62,7 @@ export type XpPage = {
   own: XpOwn | null;
   /** The weekly rides with no date now (lib/xp/weekly.ts). */
   weekly: XpWeekly[];
-  /** This year's Ramadan, told to a signed-in rider alone (lib/season.ts), or null. */
+  /** This year's Ramadan, told to a signed-in rider, and to everyone once staff make it public (lib/season-server.ts), or null. */
   season: Season | null;
 };
 

@@ -4,7 +4,7 @@ import { ENTRY_ID } from "./rating";
 import { SESSION_ID } from "./waiver";
 
 // "Still coming?" on My Account's ticket (the booking app's new features build F2, 2026-11-13: _stcTm, _stcAt, _stcHtml,
-// _stcYes; rentals migration 20261114080200). From 24 hours before the time to turn up until the session starts, a booking
+// _stcYes; rentals migration 20261114080200). From three hours before the time to turn up (askMinutes, 2026-12-25; it was 24) until the session starts, a booking
 // that holds a place shows two buttons: "I'm coming" stamps it (booking_coming, through app/api/account/coming: the
 // rider's own seated rows on that session, every rider of the booking at once, the first answer for the date stands) and
 // "Can't come" opens the booking app's My Bookings at that ticket (/my-bookings?tk=<booking>&no=1: the evening-before
@@ -75,23 +75,50 @@ export function lateSaid(r: Pick<TicketRow, "lateMin" | "lateAt">, m: { go: numb
 /** What the ticket's "Still coming?" row shows (the booking app's _stcHtml): `ask` I'm coming / Can't come within its
  *  window, `ok` every waiting rider said yes, `late` the minutes the party said it will be late (its chip, which reopens the
  *  pop-up), `lateOn` Running late may be offered now; the session the answers go to and the booking Can't come opens. */
-export type StillComing = { ask: boolean; ok: boolean; late: number; lateOn: boolean; sessionId: string; bookingId: string } | null;
+export type StillComing = { ask: boolean; ok: boolean; late: number; lateOn: boolean; sessionId: string; bookingId: string;
+  /** On a circuit night the times a rider may say they will come ("20:00"), and the one they said (2026-12-25). */
+  times?: string[]; at?: string | null } | null;
+
+/** How long before the time to turn up it is asked (the owner's pick 22, 2026-12-25; the booking app's _askMin): what staff
+ *  set for the kind, else three hours, and the evening before for a ride that meets before ten in the morning. */
+export function askMinutes(kind: string, go: number, set: Readonly<Record<string, number>> = {}): number {
+  return Object.hasOwn(set, kind) ? set[kind] : new Date(go + 3 * 3600e3).getUTCHours() < 10 ? 1080 : 180;
+}
+
+const mins = (x: string | null | undefined) => { const m = x ? /^(\d{1,2}):(\d{2})$/.exec(x) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+/** The times a circuit rider may say they will come (the owner's pick 23; the booking app's _comeTimes): up to five from bike
+ *  collection to the last one staff take (`last`, minutes of the day), none that has gone by. */
+export function comeTimes(s: Pick<TicketSession, "date" | "times" | "collect" | "kind" | "calledOff"> | undefined, now: number, last = 1305): string[] {
+  if (!s || s.kind !== "jcc" || s.calledOff || !s.times) return [];
+  const st = mins(s.times[0]), end = mins(s.times[1]), go = mins(s.collect) ?? st;
+  if (st === null || go === null) return [];
+  let z = last;
+  if (z <= st) { const en = end === null || end < st ? 1425 : end; z = Math.min(st + 45, en, 1425); }
+  const step = Math.max(15, Math.ceil((z - Math.ceil(go / 15) * 15) / 60) * 15), out: string[] = [];
+  for (let m = Math.ceil(go / 15) * 15; m <= z && out.length < 5; m += step) out.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  return out.filter((x) => ksaAt(s.date, x) >= now);
+}
 
 /** What the ticket shows (the booking app's _stcHtml, drawn where `_held` and the first row waits): null nothing; else
  *  StillComing. `now` is the server's clock when it drew the page. */
-export function stillComing(rows: TicketRow[], s: TicketSession | undefined, now: number, past = false): StillComing {
+export function stillComing(rows: TicketRow[], s: TicketSession | undefined, now: number, past = false, set: { askMin?: Readonly<Record<string, number>>; comeLast?: number } = {}): StillComing {
   if (past || !s || s.calledOff || !rows.length || !codeReady(rows, s)) return null;
-  const st = rows.some((r) => r.status === "active") ? "active" : rows[0].status;
-  if (st !== "waiting") return null;
   const L = rows.filter((r) => r.status === "waiting");
-  if (!L.length) return null;
+  // nobody still to come, somebody in already, or somebody who said "I'm here" and got a place: nothing to ask
+  if (!L.length || rows.some((r) => r.status === "active") || L.some((r) => r.hereAt)) return null;
   const m = comingMoments(s);
   if (!m) return null;
-  const ask = !L.some((r) => r.comingAt === undefined) && now >= m.go - DAY && now < m.st;
+  const from = m.go - askMinutes(s.kind, m.go, set.askMin) * 6e4;
+  const said = L.find((r) => comingCounts(r.comingAt, m)), e = said ?? L[0];
+  // a place booked once the question is already open was just said yes to: it is not asked again
+  const ask = now >= from && now < m.st && L.some((r) => r.comingAt !== undefined && !comingCounts(r.comingAt, m) && !(Date.parse(r.registeredAt ?? "") >= from));
+  const comes = e.comeTime ? ksaAt(s.date, e.comeTime) : 0;
+  const ok = !ask && !!said && now < Math.max(m.st, comes);
   const rlOn = !L.some((r) => r.lateMin === undefined);
   const lateOn = rlOn && lateWindow(s, m, now);
-  if (!ask && !lateOn) return null;
-  return { ask, ok: ask && L.every((r) => comingCounts(r.comingAt, m)), late: rlOn ? lateSaid(L[0], m) : 0, lateOn, sessionId: L[0].sessionId, bookingId: L[0].id };
+  if (!ask && !ok && !lateOn) return null;
+  const times = e.comeTime !== undefined ? comeTimes(s, now, set.comeLast) : [];
+  return { ask, ok, late: rlOn ? lateSaid(e, m) : 0, lateOn, sessionId: e.sessionId, bookingId: e.id, ...(times.length ? { times } : {}), ...(e.comeTime ? { at: e.comeTime } : {}) };
 }
 
 /** The booking app's My Bookings at this booking's ticket (its reminder's link, read by _readStcTk), with no=1 so the
