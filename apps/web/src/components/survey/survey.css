@@ -36,7 +36,7 @@ html:is([lang="ar"], [lang="ur"]) .sv-kicker { letter-spacing: 0; font-size: 13p
 .sv-qs { min-width: 0; }
 .sv-qs-page { display: flex; flex-direction: column; gap: 30px; }
 .sv-q { min-width: 0; }
-.sv-q-l { margin: 0 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; outline: none; scroll-margin-top: 96px; overflow-wrap: anywhere; }
+.sv-q-l { margin: 0 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; outline: none; scroll-margin-top: 32px; overflow-wrap: anywhere; }
 .sv-qs-page .sv-q-l { font-size: 18px; }
 .sv-req { display: inline-block; margin-inline-start: 4px; padding: 2px 9px; border-radius: 999px; background: #f1efe9; font-size: 12px; font-weight: 700; letter-spacing: 0; color: #4a4843; vertical-align: middle; white-space: nowrap; }
 .sv-q-h { margin: 0 0 4px; font-size: 14.5px; line-height: 1.5; color: #57605a; white-space: pre-line; }

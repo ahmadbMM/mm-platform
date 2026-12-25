@@ -59,3 +59,14 @@ describe("stylesheets that must not leak", () => {
     expect(readFileSync(join("src", "components/forms/SiteForm.tsx"), "utf8")).toMatch(/classList\.remove\("modal-open"\)/);
   });
 });
+
+// WCAG 2.2, held here as no browser suite can show either: the suites' browser knows :has(), and none of them draws a ticket
+// with a stored route (enhancements accessibility-1 and accessibility-3, 2026-12-25).
+describe("stylesheets the keyboard and a finger rely on", () => {
+  it("site.css keeps the gap under the fixed header in a browser that does not know :has()", () => {
+    expect(css("components/site/site.css")).toMatch(/\nhtml \{ scroll-padding-top: 64px; \}/);
+  });
+  it("booking.css gives the ticket's Open the map and Route details, one right under the other, at least 24px each", () => {
+    expect(css("components/booking/booking.css")).toMatch(/\n\.tk-rt-a, \.tk-rt-open \{[^}]*min-height: 24px; \}/);
+  });
+});

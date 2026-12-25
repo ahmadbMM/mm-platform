@@ -72,7 +72,6 @@ html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: 13px; }
 }
 
 /* ── Booking in steps (ExperienceSteps) ── */
-.xs { scroll-margin-top: 70px; }
 .xs-bar { list-style: none; margin: 0 0 30px; padding: 0; display: flex; align-items: center; }
 .xs-bar li { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .xs-bar li:last-child { flex: 0 1 auto; }

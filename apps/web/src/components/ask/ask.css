@@ -134,7 +134,7 @@ html:is([lang="ar"], [lang="ur"]) .ask :is(h1, h2) { letter-spacing: 0; }
 
 /* one question at a time: where the reader is among them, the question, Back and Next */
 .ask-steps { display: flex; flex-direction: column; gap: 14px; }
-.ask-progress { margin: 0; display: flex; flex-direction: column; gap: 8px; color: var(--ask-pg-ink2); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; scroll-margin-top: 96px; }
+.ask-progress { margin: 0; display: flex; flex-direction: column; gap: 8px; color: var(--ask-pg-ink2); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; scroll-margin-top: 32px; }
 .mm-site .ask-progress:focus, .mm-site .ask-progress:focus-visible { outline: none; }
 .ask-progress-bar { display: block; height: 4px; border-radius: 999px; background: var(--ask-pg-track); overflow: hidden; }
 .ask-progress-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--ask-pg-accent); transition: inline-size .4s ease; }

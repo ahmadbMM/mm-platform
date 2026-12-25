@@ -186,7 +186,7 @@ test("Arabic: the page mirrors and the rows speak Arabic", async ({ page }) => {
   expect(ic && box && ic.x > box.x + box.width / 2).toBe(true); // the icon on the right
 });
 
-// No serious accessibility problems (axe, WCAG 2.1 A/AA), as the site's every page is checked (tests/pages.spec.ts), and no
+// No serious accessibility problems (axe, WCAG 2.2 A/AA), as the site's every page is checked (tests/pages.spec.ts), and no
 // script errors, on the menu, a page, Bookings and the two lists, in both directions.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 for (const lang of ["en", "ar"]) {
@@ -201,7 +201,7 @@ for (const lang of ["en", "ar"]) {
       await page.addScriptTag({ content: AXE });
       const bad = await page.evaluate(async () => {
         const w = window as unknown as { axe: { run(d: Document, o: object): Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } };
-        const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+        const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
         return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} x${v.nodes.length}`);
       });
       expect(bad, path).toEqual([]);

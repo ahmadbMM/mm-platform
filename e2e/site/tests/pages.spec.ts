@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 
 // Every page of the site opens, in English and in Arabic: the right language and direction, one
 // heading, its search-engine tags, no script errors, and no serious accessibility problems (axe,
-// WCAG 2.1 A/AA). An unknown address gets the site's own 404.
+// WCAG 2.2 A/AA). An unknown address gets the site's own 404.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const PAGES = ["/", "/about", "/club", "/experiences", "/experiences/learn", "/workshop", "/help", "/events", "/journal", "/business", "/ambassadors", "/gallery", "/routes", "/privacy", "/terms", "/account", "/bookings", "/bikes", "/live", "/testimonials", "/testimonials/write", "/leaderboard", "/results"];
 // The account page, Bookings and the live ride map are private: no canonical address, never indexed.
@@ -24,7 +24,7 @@ async function axe(page: Page) {
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
     const w = window as unknown as { axe: { run(d: Document, o: object): Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } };
-    const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
     return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} x${v.nodes.length}`);
   });
 }

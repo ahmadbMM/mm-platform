@@ -55,7 +55,7 @@ html:is([lang="ar"], [lang="ur"]) .ab-eyebrow { letter-spacing: 0; font-size: 13
 .ab-faq details[open] summary::after { content: "−"; }
 .ab-faq p { color: #57605a; font-size: 14px; line-height: 1.7; margin: 0; padding: 0 20px 18px; }
 
-.ab-contact { padding: 0 7vw 60px; display: grid; grid-template-columns: .8fr 1.2fr; gap: 40px; align-items: stretch; scroll-margin-top: 70px; }
+.ab-contact { padding: 0 7vw 60px; display: grid; grid-template-columns: .8fr 1.2fr; gap: 40px; align-items: stretch; }
 .ab-contact-card { border-radius: 34px; background: linear-gradient(135deg, #e9f2e7, #fbf9f4); border: 1px solid rgba(0, 0, 0, .08); padding: 38px; display: flex; flex-direction: column; gap: 22px; }
 .ab-contact-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ab-contact-head h2 { font-size: clamp(28px, 3vw, 42px); letter-spacing: -1.5px; margin: 0; }
@@ -86,7 +86,7 @@ html:is([lang="ar"], [lang="ur"]) .ab-contact dt { letter-spacing: 0; font-size:
 html:is([lang="ar"], [lang="ur"]) .ab-company dt { letter-spacing: 0; font-size: 13px; }
 .ab-company dd { margin: 0; color: #2b332d; font-size: 14.5px; line-height: 1.55; }
 .ab-company dd small { display: block; color: #57605a; font-size: 12.5px; margin-top: 2px; }
-.ab-jobs { padding: 0 7vw 80px; scroll-margin-top: 70px; }
+.ab-jobs { padding: 0 7vw 80px; }
 .ab-jobs-card { border-radius: 26px; background: #11150f; color: #fbf9f4; padding: clamp(24px, 3vw, 40px); display: grid; grid-template-columns: .8fr 1.2fr; gap: 32px; align-items: start; }
 .ab-jobs-info h2 { font-size: clamp(26px, 3vw, 38px); letter-spacing: -1.2px; margin: 0 0 10px; }
 .ab-jobs-info p { color: #aab3ac; font-size: 15px; line-height: 1.6; margin: 0 0 14px; }

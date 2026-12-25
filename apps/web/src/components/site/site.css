@@ -28,6 +28,11 @@ html:is([lang="ar"], [lang="ur"]) .mm-site p { line-height: 1.85; }
 .mm-skip:focus { top: 8px; }
 
 /* ── Header ── */
+/* The header stays at the top (52px): whatever the keyboard, an in-page link or a scroll moves to is never left under it
+   (WCAG 2.2 Focus Not Obscured, technique C43). One rule for every page; a box that needs more adds its own
+   scroll-margin-top on top of this. On html alone, never html:has(.mm-nav): Firefox before 121 and iPhones before iOS 15.4
+   do not know :has() and would lose the gap. On a page without the header a jump only stops 64px from the top. */
+html { scroll-padding-top: 64px; }
 .mm-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
   padding: 0 clamp(16px, 4vw, 40px); background: rgba(255, 255, 255, .94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid rgba(0, 0, 0, .08); color: #1a1919; }
