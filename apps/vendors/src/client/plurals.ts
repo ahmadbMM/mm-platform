@@ -10,6 +10,9 @@ type Forms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
 const en = {
   ridersBooked: { one: "1 rider booked", other: "{n} riders booked" },
+  ridersSoFar: { one: "1 rider booked so far", other: "{n} riders booked so far" },
+  ridersFinal: { one: "Final number: 1 rider", other: "Final number: {n} riders" },
+  licenceSoon: { one: "Your food licence expires in 1 day. Renew it and update the date on the Venue page.", other: "Your food licence expires in {n} days. Renew it and update the date on the Venue page." },
   srRiders: { one: "1 rider rated the breakfast", other: "{n} riders rated the breakfast" },
   srLow: { one: "{label}: 1 rider gave it a low score", other: "{label}: {n} riders gave it a low score" },
   fbBanner: { one: "1 breakfast is waiting for your feedback.", other: "{n} breakfasts are waiting for your feedback." },
@@ -26,6 +29,9 @@ export type PluralKey = keyof typeof en;
 
 const ar: Record<PluralKey, Forms> = {
   ridersBooked: { zero: "لا يوجد درّاجون مسجّلون", one: "درّاج واحد مسجّل", two: "درّاجان مسجّلان", few: "{n} درّاجين مسجّلين", many: "{n} درّاجًا مسجّلًا", other: "{n} درّاج مسجّل" },
+  ridersSoFar: { zero: "لا يوجد درّاجون مسجّلون حتى الآن", one: "درّاج واحد مسجّل حتى الآن", two: "درّاجان مسجّلان حتى الآن", few: "{n} درّاجين مسجّلين حتى الآن", many: "{n} درّاجًا مسجّلًا حتى الآن", other: "{n} درّاج مسجّل حتى الآن" },
+  ridersFinal: { zero: "العدد النهائي: لا يوجد درّاجون", one: "العدد النهائي: درّاج واحد", two: "العدد النهائي: درّاجان", few: "العدد النهائي: {n} درّاجين", many: "العدد النهائي: {n} درّاجًا", other: "العدد النهائي: {n} درّاج" },
+  licenceSoon: { one: "تنتهي رخصة الأغذية خلال يوم واحد. جدّدها وحدّث التاريخ في صفحة المنشأة.", two: "تنتهي رخصة الأغذية خلال يومين. جدّدها وحدّث التاريخ في صفحة المنشأة.", few: "تنتهي رخصة الأغذية خلال {n} أيام. جدّدها وحدّث التاريخ في صفحة المنشأة.", many: "تنتهي رخصة الأغذية خلال {n} يومًا. جدّدها وحدّث التاريخ في صفحة المنشأة.", other: "تنتهي رخصة الأغذية خلال {n} يوم. جدّدها وحدّث التاريخ في صفحة المنشأة." },
   srRiders: { one: "قيّم درّاج واحد الفطور", two: "قيّم درّاجان الفطور", few: "قيّم {n} درّاجين الفطور", many: "قيّم {n} درّاجًا الفطور", other: "قيّم {n} درّاج الفطور" },
   srLow: { one: "{label}: أعطاه درّاج واحد درجة منخفضة", two: "{label}: أعطاه درّاجان درجة منخفضة", few: "{label}: أعطاه {n} درّاجين درجة منخفضة", many: "{label}: أعطاه {n} درّاجًا درجة منخفضة", other: "{label}: أعطاه {n} درّاج درجة منخفضة" },
   fbBanner: { one: "لديك موعد فطور واحد بانتظار ملاحظاتك.", two: "لديك موعدا فطور بانتظار ملاحظاتك.", few: "لديك {n} مواعيد فطور بانتظار ملاحظاتك.", many: "لديك {n} موعدًا للفطور بانتظار ملاحظاتك.", other: "لديك {n} موعد فطور بانتظار ملاحظاتك." },
@@ -40,6 +46,9 @@ const ar: Record<PluralKey, Forms> = {
 
 const ms: Record<PluralKey, Forms> = {
   ridersBooked: { other: "{n} penunggang telah menempah" },
+  ridersSoFar: { other: "{n} penunggang telah menempah setakat ini" },
+  ridersFinal: { other: "Jumlah akhir: {n} penunggang" },
+  licenceSoon: { other: "Lesen makanan anda tamat dalam {n} hari. Perbaharuinya dan kemas kini tarikh di halaman Premis." },
   srRiders: { other: "{n} penunggang menilai sarapan" },
   srLow: { other: "{label}: {n} penunggang memberikan skor rendah" },
   fbBanner: { other: "{n} sarapan sedang menunggu maklum balas anda." },

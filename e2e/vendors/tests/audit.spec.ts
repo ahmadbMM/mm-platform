@@ -95,7 +95,8 @@ test("a confirmed breakfast inside 48 hours: the policy, a reason required, and 
   await page.getByRole("navigation").getByRole("link", { name: "My bookings" }).click();
   const card = page.locator(".booking").first();
   await expect(card.getByRole("heading", { name: "Breakfast brief" })).toBeVisible();
-  await expect(card).toContainText("12 riders booked");
+  await expect(card).toContainText("12 riders booked so far");
+  await expect(card.getByRole("link", { name: "Add to calendar" })).toHaveAttribute("href", /^\/cal\/\d+\.ics\?lang=en$/);
   await expect(card).toContainText(/Riders gather at 5:45\s?am; the ride starts at 6:15\s?am\./i);
   await expect(card).toContainText(/Expected at your venue: about 7:45\s?am to 8:45\s?am\./i);
   await expect(card.getByRole("link", { name: "+966 56 666 8818" })).toHaveAttribute("href", "tel:+966566668818");

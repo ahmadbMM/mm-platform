@@ -1,6 +1,6 @@
 // What the database answers, and the plain rules the page draws from it. Pure (tested).
 
-import { addDays, localeTag, type Iso } from "./dates";
+import { addDays, isIso, localeTag, type Iso } from "./dates";
 import { plural } from "./plurals";
 import { fmt, type Key, type Lang } from "./strings";
 
@@ -33,6 +33,11 @@ export type Venue = {
   offer_ar: string;
   tier_id: string;
   status: string;
+  /** The municipal food licence's expiry and the commercial registration number: present once the database has the
+   *  columns AND vendor_me names them; absent before. It has sent a list of named columns, not the venue's whole row,
+   *  since rentals migration 20261225100000, so a new column does not reach the page by itself. */
+  licence_expires?: string | null;
+  cr_number?: string | null;
 };
 
 export type Role = "owner" | "manager" | "viewer";
@@ -58,6 +63,13 @@ export type Feedback = {
   improve: string;
   created_at: string;
   updated_at: string;
+  /** The three short questions (null: not answered) and MicroMobility's reply: absent until vendor_calendar and
+   *  vendor_feedback_save name them (both list the feedback's columns, as vendor_me does the venue's). Without them Edit
+   *  feedback opens with its questions blank, whatever the venue answered. */
+  arrived_ok?: boolean | null;
+  size_ok?: boolean | null;
+  host_again?: boolean | null;
+  staff_reply?: string | null;
 };
 
 /** feedback / feedback_open came with the feedback migration: an older database leaves both out. */
@@ -74,6 +86,9 @@ export type Mine = {
   cancelled_by?: "venue" | "mm" | null;
   cancel_reason?: string;
   late_cancel?: boolean;
+  /** The database takes the feedback's three short questions (p_arrived_ok, p_size_ok, p_host_again), and MicroMobility's
+   *  staff have a screen that shows the answers; absent before. */
+  fb_questions?: boolean;
 };
 
 /** One date of vendor_calendar. riders: the live bookings on that Saturday's social ride, on the
@@ -83,7 +98,39 @@ export type Mine = {
 export type CalDay = {
   day: Iso; state: "open" | "closed"; reason: string; mine: Mine | null; taken: boolean; riders: number | null;
   ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; declined?: boolean;
+  /** The Saturday codes have closed for the date, so riders is the final number (absent: still "so far"). */
+  riders_final?: boolean | null;
 };
+
+/** How the riders' number reads: on a date still ahead "so far" until the Saturday codes have closed and "final" after;
+ *  on the day itself plainly booked where the closing is not known; on a past date plainly booked. */
+export function ridersKey(d: Pick<CalDay, "day" | "riders_final">, today: Iso): "ridersFinal" | "ridersSoFar" | "ridersBooked" {
+  if (d.day < today) return "ridersBooked";
+  if (d.riders_final === true) return "ridersFinal";
+  return d.day > today ? "ridersSoFar" : "ridersBooked";
+}
+
+/** More riders booked than the venue has seats (neither unknown). */
+export const overSeats = (riders: number | null | undefined, seats: number | null | undefined) =>
+  riders != null && seats != null && seats > 0 && riders > seats;
+
+/** Days from today to the licence's expiry (negative once expired), or null when no date is kept. */
+export function licenceDays(expires: string | null | undefined, today: Iso): number | null {
+  if (!expires || !/^\d{4}-\d{2}-\d{2}$/.test(expires.slice(0, 10))) return null;
+  return Math.round((Date.parse(`${expires.slice(0, 10)}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86400000);
+}
+
+/** A licence date the form may save: a whole date whose year is from 2020 to ten years on, or "" for none. A year typed
+ *  as 27 on a computer is the year 0027 to its browser, a whole date: saved, it would close every free Saturday. */
+export function licenceDateOk(v: string, today: Iso): boolean {
+  return !v || (isIso(v) && Number(v.slice(0, 4)) >= 2020 && Number(v.slice(0, 4)) <= Number(today.slice(0, 4)) + 10);
+}
+
+/** A Saudi commercial registration number: 10 digits (Arabic digits read as Western ones); "" is fine. */
+export function crValue(raw: string): string | null {
+  const v = westernDigits(raw.replace(/\s/g, ""));
+  return !v || /^\d{10}$/.test(v) ? v : null;
+}
 
 export type Verdict = "ok" | "taken" | "closed" | "not_open" | "too_soon" | "too_far" | "mine" | "over_quota" | "not_allowed";
 
@@ -91,13 +138,17 @@ export type Checked = { day: Iso; verdict: Verdict; reason: string };
 
 export type DayStatus = "available" | "requested" | "confirmed" | "declined" | "cancelled" | "taken" | "closed" | "not_open" | "past" | "soon" | "far" | "quota" | "paused";
 
-/** What the database refuses whatever the date (_vendor_check): paused: the venue is not active, or its plan is no
- *  longer offered ('not_allowed'); full: the months ("YYYY-MM") whose dates the venue already holds up to its plan's
+/** What the database refuses whatever the date (_vendor_check): paused: the venue is not active, its plan is no
+ *  longer offered or its food licence has expired ('not_allowed'); full: the months ("YYYY-MM") whose dates the venue already holds up to its plan's
  *  monthly limit ('over_quota'). */
 export type Limits = { paused: boolean; full: Set<string> };
 
-/** Whether the venue can request dates at all: it is active and its plan still offered. */
-export const venueOpen = (me: Pick<Me, "venue" | "tier">) => (me.venue.status || "active") === "active" && me.tier.active !== false;
+type Standing = Pick<Me, "venue" | "tier"> & { today?: Iso };
+/** Whether the venue can request dates at all: it is active, its plan still offered and its food licence not expired. */
+export const venueOpen = (me: Standing) => (me.venue.status || "active") === "active" && me.tier.active !== false
+  && !(me.today && (licenceDays(me.venue.licence_expires, me.today) ?? 0) < 0);
+/** Why it cannot: the licence, when renewing it is all that is missing; else MicroMobility paused the venue or its plan. */
+export const pausedKey = (me: Standing): Key => (venueOpen({ venue: me.venue, tier: me.tier }) ? "licenceExpired" : "venuePaused");
 
 /** The months in which the venue's pending and confirmed dates have reached its plan's monthly limit, counted from
  *  the dates read (a month read only in part counts short, and the database has the last word). */
@@ -114,7 +165,7 @@ export function fullMonths(days: Iterable<CalDay>, tier: Tier): Set<string> {
   return full;
 }
 
-export const limitsOf = (me: Pick<Me, "venue" | "tier">, days: Iterable<CalDay>): Limits => ({ paused: !venueOpen(me), full: fullMonths(days, me.tier) });
+export const limitsOf = (me: Standing, days: Iterable<CalDay>): Limits => ({ paused: !venueOpen(me), full: fullMonths(days, me.tier) });
 
 /** What a calendar cell shows for a day. With the plan, a free date inside the notice period
  *  reads "soon" and one past the booking window "far"; with the venue's limits, one of a month already at the plan's
@@ -175,7 +226,7 @@ export function verdictText(lang: Lang, c: Checked, tier: Tier): string {
     case "too_far": return fmt(lang, "vTooFar");
     case "mine": return fmt(lang, "vMine");
     case "over_quota": return fmt(lang, "vOverQuota", { n: tier.max_per_month ?? "" });
-    case "not_allowed": return fmt(lang, "vNotAllowed");
+    case "not_allowed": return fmt(lang, c.reason === "licence" ? "vLicence" : "vNotAllowed");
     default: return String(c.verdict);
   }
 }
@@ -403,6 +454,7 @@ export function errorKey(code: string): Key {
     case "BAD_PHONE": return "errPhone";
     case "BAD_EMAIL": return "errEmail";
     case "TOO_LONG": return "errTooLong";
+    case "BAD_CR": return "errCr";
     default: return "errServer";
   }
 }

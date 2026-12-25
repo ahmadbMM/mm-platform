@@ -239,6 +239,7 @@ html[dir="rtl"] .dialog-head { padding: 18px 24px 14px 16px; }
 .modes { border: 0; padding: 0; margin: 0 0 1rem; display: grid; gap: 8px; }
 .modes legend { font-size: 13.5px; font-weight: 700; color: #2e352f; margin-bottom: 8px; padding: 0; }
 .mode { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 12px 14px; border: 1px solid rgba(0, 0, 0, .14); border-radius: 14px; background: var(--mm-white); }
+.modes.yes-no { grid-template-columns: 1fr 1fr; }
 .mode:has(input:checked) { border-color: var(--accent); background: rgba(7, 122, 75, .06); }
 .mode label { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; cursor: pointer; }
 .mode .hint { grid-column: 2; margin: 0; }
@@ -281,7 +282,7 @@ section > h2 { margin-bottom: 14px; }
 .booking.bs-pending, .booking.bs-declined, .booking.bs-cancelled { border-color: var(--line); }
 .booking.bs-confirmed { border-color: rgba(7, 122, 75, .4); }
 .booking .btn .icon { color: inherit; }
-main > .note { margin-bottom: 1.5rem; }
+main > .note, .licence-note .note { margin-bottom: 1.5rem; }
 .b-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
 .b-head h3 { margin: 0; font-size: 16px; letter-spacing: 0; }
 .b-meta { display: flex; align-items: center; gap: 6px; color: var(--muted); margin: 4px 0; font-size: 14px; }

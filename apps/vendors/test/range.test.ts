@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aheadDays, calendarRange, CAL_SPAN } from "../src/client/calendar";
-import { addDays, spans } from "../src/client/dates";
+import { aheadDays, calendarRange } from "../src/client/calendar";
+import { addDays, CAL_SPAN, spans } from "../src/client/dates";
 
 // vendor_calendar answers BAD_RANGE when its two dates are more than 400 days apart, and plans allow a
 // horizon of up to 730: bookings past 400 days were never read, so never seen or cancellable. The

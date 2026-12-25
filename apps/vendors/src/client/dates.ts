@@ -161,6 +161,9 @@ export function patternValid(p: Pattern): boolean {
   return [1, 2, 3, 4, -1].includes(p.ordinal) && [1, 2, 3].includes(p.interval) && isIso(p.from) && isIso(p.until) && p.until >= p.from;
 }
 
+/** The most days apart vendor_calendar's two dates may be (it answers BAD_RANGE past it). */
+export const CAL_SPAN = 400;
+
 /** [from, to] cut into consecutive pieces whose two ends are at most `max` days apart (vendor_calendar
  *  answers BAD_RANGE past 400), in order; nothing when to is before from. */
 export function spans(from: Iso, to: Iso, max: number): [Iso, Iso][] {

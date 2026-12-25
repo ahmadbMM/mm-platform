@@ -3,6 +3,7 @@
 //
 //   POST /api/login       {login, password} -> vendor_login; sets the session cookie
 //   POST /api/logout      ends the session in the database (vendor_logout), then clears the cookie
+//   GET  /cal/<id>.ics    a confirmed breakfast (?series=1: its series) as a calendar file (ics.ts)
 //   POST /api/rpc/<name>  one of RPCS below, with p_uid / p_token taken from the cookie
 //                         (vendor_me without a session answers {signedIn: false}, not a 401)
 //   POST /api/csp-report  what a browser refused by the page's policy (headers.ts): a line in the Worker's log
@@ -15,7 +16,12 @@
 // stores its hash in the database (vendor_gate, rentals migration 20261004130000), sign-in works only
 // through this Worker. The browser's User-Agent goes along, so the venue's device list can name it.
 
+import { MM_PHONE_TEXT } from "../client/contact";
+import { addDays, CAL_SPAN, spans } from "../client/dates";
+import type { CalDay, Me } from "../client/model";
+import { fmt, LANGS, type Key, type Lang } from "../client/strings";
 import { secure } from "./headers";
+import { breakfastIcs, breakfastsOf } from "./ics";
 import { clearCookie, sessionOf, setCookie } from "./session";
 import { takeCspReport } from "../../../web/src/lib/csp-report";
 
@@ -88,6 +94,8 @@ const KNOWN: Record<string, number> = {
   // vendor_profile_save / vendor_feedback_save: seats outside 1-2000, a turnout outside 0-1000, or a
   // count that is not a number (raised as BAD_INPUT, which otherwise read as a server fault, 502).
   BAD_INPUT: 400,
+  // vendor_profile_save, once the database keeps it: a commercial registration number that is not 10 digits.
+  BAD_CR: 400,
 };
 
 /** The status a code the database raises or answers on purpose takes, or null for any other text
@@ -271,6 +279,74 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   return json(r.data ?? null);
 }
 
+/** The calendar link opens in place of the portal, so a file that cannot be made is answered with a page, not a line of
+ *  text: the portal's words in its language and the way back, on the 404 page's card (static/404.html). Nothing of the
+ *  request goes into it but the language, one of LANGS. */
+function noCalendarFile(lang: Lang, status: number): Response {
+  const w = (k: Key) => fmt(lang, k);
+  return new Response(`<!doctype html>
+<html lang="${lang}" dir="${LANGS.some((l) => l.code === lang && l.rtl) ? "rtl" : "ltr"}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>${w("calAdd")} · ${w("appName")}</title>
+<link rel="icon" href="/favicon.png" type="image/png">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="app" data-screen="signin">
+<main id="main" class="narrow">
+  <section class="card" aria-labelledby="cal-h">
+    <img class="signin-logo" src="/site/logo-dark.png" alt="MicroMobility" width="32" height="34">
+    <p class="eyebrow">${w("portalName")}</p>
+    <h1 id="cal-h">${w("calAdd")}</h1>
+    <p class="lede">${w("errServer")}</p>
+    <div class="actions"><a class="btn btn-primary" href="/#bookings"><span>${w("navBookings")}</span></a></div>
+  </section>
+</main>
+</div>
+</body>
+</html>
+`, { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+/** GET /cal/<booking>.ics[?series=1][&lang=ar]: a confirmed breakfast, or every confirmed date still ahead of its series,
+ *  as a calendar file. Only this venue's own dates, read with its session, over the plan's whole horizon as My bookings
+ *  reads them (400 days a call). Signed out, with a password still to choose, or for a date that is no longer confirmed
+ *  it goes to the portal: the sign-in, the password, or My bookings, which draws the date as it now stands. */
+async function calendarFile(req: Request, env: Env, booking: number): Promise<Response> {
+  const url = new URL(req.url);
+  const asked = url.searchParams.get("lang");
+  const lang = LANGS.find((l) => l.code === asked)?.code ?? "en";
+  const portal = () => new Response(null, { status: 302, headers: { Location: `${url.origin}/#bookings`, "Cache-Control": "no-store" } });
+  const s = sessionOf(req);
+  if (!s) return portal();
+  const who = { p_uid: s.id, p_token: s.token };
+  const refused = (r: { status: number; code: string }) => (r.code === "BAD_TOKEN" || r.code === "MUST_CHANGE" ? portal() : noCalendarFile(lang, r.status));
+  const m = await callDb(env, req, "vendor_me", who);
+  if (!m.ok) return refused(m);
+  const me = m.data as Me | null;
+  if (!me?.venue || !me.today) return noCalendarFile(lang, 502);
+  const parts = await Promise.all(spans(me.today, addDays(me.today, Math.max(CAL_SPAN, me.tier?.horizon_days || 0)), CAL_SPAN)
+    .map(([a, b]) => callDb(env, req, "vendor_calendar", { ...who, p_from: a, p_to: b })));
+  const days: CalDay[] = [];
+  for (const r of parts) {
+    if (!r.ok) return refused(r);
+    if (Array.isArray(r.data)) days.push(...(r.data as CalDay[]));
+  }
+  const events = breakfastsOf(days, booking, url.searchParams.get("series") === "1");
+  if (!events.length) return portal();
+  const v = me.venue;
+  const text = breakfastIcs(events, { lang, venue: lang === "ar" && v.name_ar ? v.name_ar : v.name, map: v.map_url || "", phone: MM_PHONE_TEXT, url: `${url.origin}/#bookings` });
+  return new Response(text, { headers: {
+    "Content-Type": "text/calendar; charset=utf-8",
+    // inline: an iPhone opens it straight into its calendar; other browsers save it, as they cannot show it
+    "Content-Disposition": `inline; filename="micromobility-breakfast-${booking}.ics"`,
+    "Cache-Control": "no-store",
+  } });
+}
+
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
@@ -284,6 +360,8 @@ async function route(req: Request, env: Env): Promise<Response> {
     return fail("NOT_FOUND", 404);
   }
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
+  const cal = /^\/cal\/(\d{1,15})\.ics$/.exec(url.pathname);
+  if (cal) return calendarFile(req, env, Number(cal[1]));
   if (!env.ASSETS) return new Response("Not found", { status: 404 });
   return env.ASSETS.fetch(req);
 }
