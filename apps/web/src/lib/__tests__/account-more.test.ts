@@ -119,7 +119,8 @@ describe("Notifications and Updates", () => {
     expect(updatesOf({ ok: false })).toBeNull();
     expect(updLang("ar")).toBe("ar");
     expect(updLang("ms")).toBe("ms");
-    expect(updLang("de")).toBe("en");
+    for (const l of ["de", "id", "ja", "ru", "zh"]) expect(updLang(l), l).toBe(l); // the app's too since 2026-12-25
+    expect(updLang("xx")).toBe("en");
   });
   it("sends a row where the app's would go, on this site", () => {
     const claim = "0123456789abcdef0123456789abcdef";
