@@ -38,7 +38,7 @@ import { riyadhClock } from "@/lib/workshop-days";
 // w4FooterWithRules). Staff place or reword it by keeping a link to that address in any column.
 export type FooterLink = { label: string; href: string };
 export type FooterContent = {
-  contact: { address: string; mapsHref: string; jccName: string; jccAddress: string; jccHref: string; email: string; phone: string; supportPhone: string; hoursText: string };
+  contact: { address: string; mapsHref: string; jccName: string; jccAddress: string; jccHref: string; email: string; phone: string; supportPhone: string; communityPhone: string; hoursText: string };
   social: Record<string, string>;
   legal: { company: string; vat: string; cr: string; legalName: string; unified: string; address: string };
   trust: string[];
@@ -104,6 +104,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
             {c.contact.email && <p><span>{tx("Email", "البريد")}:</span> <a href={`mailto:${c.contact.email}`}>{c.contact.email}</a></p>}
             {c.contact.phone && <p><span>{tx("Phone", "الجوال")}:</span> <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`} className="mm-lat">{showPhone(c.contact.phone)}</a></p>}
             {c.contact.supportPhone && <p><span>{tx("Tech support", "الدعم الفني")}:</span> <a href={`https://wa.me/${c.contact.supportPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.supportPhone)}</a></p>}
+            {c.contact.communityPhone && <p><span>{tx("Community & Saturday Social Ride inquiries", "استفسارات المجتمع وجولة السبت الاجتماعية")}:</span> <a href={`https://wa.me/${c.contact.communityPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.communityPhone)}</a></p>}
             {c.contact.hoursText && <p className="mm-foot-hours"><span>{tx("Store Hours", "ساعات العمل")}:</span> {hours ?? c.contact.hoursText}</p>}
             <div className="mm-foot-dirs">
               {c.contact.mapsHref && <a href={c.contact.mapsHref} target="_blank" rel="noopener noreferrer">{tx("Store directions", "اتجاهات المتجر")}<Arrow /></a>}

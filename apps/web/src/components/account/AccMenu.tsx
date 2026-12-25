@@ -7,8 +7,9 @@ import { AccLogOut } from "./AccPages";
 // groups, each with its value on the right (what is missing in amber, "Add profile photo") and a chevron, then Log out
 // and, last, Delete my account in red. Every row is a link to its page's own address; the open page's row is the current
 // page (aria-current), which the highlight is drawn from. A row that leaves the account (Help, Tech support, a
-// testimonial) is a plain link; Tech support opens WhatsApp in a new tab.
-export type MenuRow = { id: string; label: string; icon: AccIconName; href: string; value?: (RowValue & { node?: React.ReactNode }) | null; out?: boolean; red?: boolean };
+// testimonial) is a plain link; Tech support opens WhatsApp in a new tab, and so do the
+// Community and Saturday Social Ride inquiries, whose label is long: `under` puts the number below it.
+export type MenuRow = { id: string; label: string; icon: AccIconName; href: string; value?: (RowValue & { node?: React.ReactNode }) | null; out?: boolean; red?: boolean; under?: boolean };
 export type MenuGroup = { id: string; title?: string; rows: MenuRow[] };
 export type MenuTile = { id: string; label: string; icon: AccIconName; href: string; value: string; ltr?: boolean; node?: React.ReactNode };
 
@@ -20,8 +21,8 @@ function Row({ r, current, add }: { r: MenuRow; current: string | null; add: str
   const body = (
     <>
       <span className="acm-row-ic"><AccIcon name={r.icon} /></span>
-      <span className="acm-row-t">{r.label}</span>
-      {r.value && (r.value.text || r.value.node) ? (
+      <span className="acm-row-t">{r.label}{r.under && r.value && <span className="acm-row-n"><bdi dir="ltr">{r.value.text}</bdi></span>}</span>
+      {r.value && !r.under && (r.value.text || r.value.node) ? (
         short ? <span className="acm-row-v is-add" title={r.value.text}><span aria-hidden="true">{add}</span><span className="acm-sr">{r.value.text}</span></span>
           : <span className={`acm-row-v${r.value.add ? " is-add" : ""}`}>{r.value.node ?? (r.value.ltr ? <bdi dir="ltr">{r.value.text}</bdi> : <bdi>{r.value.text}</bdi>)}</span>
       ) : null}
