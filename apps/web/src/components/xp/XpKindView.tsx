@@ -20,7 +20,7 @@ import type { XpFaq as Faq, XpGeneral, XpKindFacts } from "@/lib/xp/facts";
 import type { NewRouteView } from "@/lib/new-route";
 import { xpNextFree } from "@/lib/xp/home";
 import type { XpQuote } from "@/lib/xp/kind-proof";
-import { xpDateAct, xpDayHead, xpDuration, xpRides, xpShortDay, xpWho } from "@/lib/xp/kind-view";
+import { xpDateAct, xpDayHead, xpDayTile, xpDuration, xpRides, xpShortDay, xpWho } from "@/lib/xp/kind-view";
 import { xpDayLabel, xpFill, xpTime, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
 import Price from "./Price";
 import StatusWord from "./StatusWord";
@@ -188,7 +188,9 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     const nfAct = nf ? xpDateAct(nf, at.kind, x.viewer, x.handoff) : null;
     const bell = (d: XpSession, at: number) => <RemindBell id={d.id} at={at} when={remindWhen(at, locale)} label={`${d.name} · ${fmtDayNoYear(d.date, locale, x.today)}`} href={remindIcsHref(d.id, locale)} signedIn={x.viewer.signedIn} words={rem} />;
     const head = xpDayHead(s.date, locale, x.today, words.day);
+    const sg = kind === "jcc" && s.gender ? s.gender : null; // a night for one gender, or mixed, on its own row
     const sub = [
+      sg && <span key="g0" className={`sg-chip sg-${sg}`}>{words.gender[sg]}</span>,
       s.id === pointTo && <span key="n" className="xa-tag">{kw.nextPlaces}</span>,
       s.newRoute && <span key="nr" className="nr-mark">{nw.mark}</span>,
       membersOnlyDate(s) && <span key="m" className="xa-tag members"><Ic name="lock" size={13} />{words.members}</span>,
@@ -200,7 +202,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     const when = [fmtDayNoYear(s.date, locale, x.today), xpTime(s, locale)].filter(Boolean).join(" · ");
     const where = s.place?.name || facts.placeName;
     return {
-      id: s.id, day: s.date, near: head.near, dayRest: head.rest,
+      id: s.id, day: s.date, near: head.near, dayRest: head.rest, ...(kind === "jcc" ? { tile: xpDayTile(s.date, locale) } : {}),
       time: xpTime(s, locale) || fmtDayNoYear(s.date, locale, x.today), barDay: xpDayLabel(s.date, locale, x.today, words.day),
       // the kind's drawing across the card with the date's name on it, as the app draws every themed kind but the
       // circuit, whose cards are time slots with its stripe along the foot

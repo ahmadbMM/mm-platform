@@ -82,6 +82,7 @@ test("a locker for the evening on the review: a time, a door, its fee in the tot
   await page.locator('.bk-pill[data-ty="Hybrid"]').click();
   await page.locator(".bk-foot .bk-btn").click();
   const lk = page.locator(".bk-card.bk-lk");
+  await page.locator(".xpb-more [data-more=lk]").click(); // under its link since 2026-12-25
   await expect(lk).toBeVisible();
   await shot(page, "locker");
   await lk.getByRole("radio").first().click();

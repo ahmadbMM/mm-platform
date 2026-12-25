@@ -1,6 +1,7 @@
 import { visitorHeaders } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
-import { makeBooking, makeSeveral, readInput, rpcCall } from "@/lib/booking-server";
+import { makeBooking, makeSeveral, readInput, rpcCall, saveAlso } from "@/lib/booking-server";
+import { alsoOf } from "@/lib/xp/party";
 import { noteOf, saveRidersOf } from "@/lib/booking-xp";
 import { mdtIdsOf } from "@/lib/booking-draft";
 import { triTeamsOf } from "@/lib/ktri";
@@ -67,6 +68,24 @@ export async function POST(req: Request) {
   // (booking_note_set, as the booking app saves its own), and the riders added in place, kept on the account for the
   // next booking (customer_rider_save, XK03-B; a database without it keeps none and nothing is said).
   const more = (body ?? {}) as Record<string, unknown>;
+  // The other bikes a rider who waits for a full type would take (`also`, by rider; booking_wl_also): saved on the rows
+  // that wait. One the database seats at once is told as it now stands, its number read again.
+  const also = alsoOf(more.also, input.riders.length);
+  let booked = r.booked, alsoLost = false;
+  if (also && r.booked.some((b) => b.status === "waitlist")) {
+    const a = await saveAlso({ p_id: acct.id, p_token: acct.token }, r.booked, input.riders, also);
+    alsoLost = a.lost;
+    if (a.seated.length) {
+      const now = await rpcCall<Record<string, unknown>[]>("my_bookings", { p_id: acct.id, p_token: acct.token });
+      const fresh = new Map((Array.isArray(now.data) ? now.data : []).map((x) => [String(x.id ?? ""), x]));
+      booked = r.booked.map((b) => { const x = a.seated.find((y) => y.id === b.id); return x ? { ...b, status: x.status, price: x.price } : b; });
+      tickets = tickets.map((x) => {
+        const at = a.seated.find((y) => y.id === x.id), row = at && fresh.get(x.id);
+        if (!at) return x;
+        return (row && row.status !== "waitlist" && ticketRow(row)) || { ...x, status: "waiting" as const, type: at.type || x.type, size: at.size ?? undefined };
+      });
+    }
+  }
   const note = noteOf(more.note);
   let noteSaved: boolean | undefined;
   if (note) {
@@ -99,8 +118,9 @@ export async function POST(req: Request) {
     session,
     route,
     // the rows as the database stored them, for a ticket my_bookings did not return in time
-    booked: r.booked,
+    booked,
     addonsSaved: r.addonsSaved,
+    ...(alsoLost ? { alsoSaved: false } : {}),
     ...(r.lockerSay ? { locker: r.lockerSay } : {}),
     ...(noteSaved === undefined ? {} : { noteSaved }),
     // a KAUST Triathlon relay: the team started or joined with the booking, or why it was not (the ticket asks again)

@@ -12,6 +12,9 @@
 // does not have them yet); the note for the booth (booking_note_set); and an account made or signed in from inside the
 // steps - customer_exists, customer_signup (the stub's one rider becomes the new account: no booking, not a member),
 // customer_consents, customer_set_emergency(2), and customer_login (any identifier with the password "ride-safe-2026").
+// A scene may add sessions of its own ({extra: [{id, n, ...columns}]}, n days from today, on the circuit night's columns): one
+// today for the booked screen, a past one for the last booking's riders. booking_wl_also keeps the other bikes a waiting rider
+// would take; {alsoOff: true} is a database without it.
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 
@@ -65,20 +68,20 @@ function fresh() {
     riders: [], ridersOff: false, emergency: null, consents: null,
     // KAUST Triathlon relay teams of the date, by code: { race, taken: "swim,run", n, mates: [{ first, legs }] }
     teams: {},
-    bookings: [],
+    bookings: [], extra: [], alsoOff: false,
     writes: [],
     seq: 1,
   };
 }
 let st = fresh();
-const sessions = () => SESSIONS().map((s) => (st.full.includes(s.id) ? { ...s, status: "full" } : s));
+const sessions = () => [...SESSIONS(), ...st.extra.map(({ n, ...x }) => ({ ...SESSIONS()[0], session_date: day(n), day: wd(day(n)), ...x }))].map((s) => (st.full.includes(s.id) ? { ...s, status: "full" } : s));
 
 const READS = {
   customer_profile: () => [st.profile],
   customer_pwd_state: () => false,
   customer_token_ok: () => true,
   customer_seen: () => null,
-  my_bookings: () => st.bookings,
+  my_bookings: () => (st.alsoOff ? st.bookings : st.bookings.map((b) => ({ wl_also: null, ...b }))),
   community_member: () => st.member,
   petromin_member: () => st.petromin,
   vlap_member: () => false,
@@ -113,7 +116,8 @@ const READS = {
   list_sessions: (_a, q) => {
     const s = decodeURIComponent(q);
     const ids = /id=in\.\(([^)]*)\)/.exec(s)?.[1]?.split(",") ?? (/id=eq\.([A-Za-z0-9_-]+)/.exec(s)?.[1] ? [/id=eq\.([A-Za-z0-9_-]+)/.exec(s)[1]] : null);
-    return sessions().filter((x) => !ids || ids.includes(x.id));
+    const from = /session_date=gte\.([\d-]+)/.exec(s)?.[1] ?? "", to = /session_date=lt\.([\d-]+)/.exec(s)?.[1] ?? "~";
+    return sessions().filter((x) => (!ids || ids.includes(x.id)) && x.session_date >= from && x.session_date < to);
   },
 };
 const refusal = (code) => ({
@@ -223,6 +227,14 @@ const WRITES = {
     const n = st.riders.length;
     st.riders = st.riders.filter((x) => x.id !== a.p_rider_id);
     return { status: 200, body: st.riders.length < n };
+  },
+  // the other bikes a waiting rider would take, by type with a frame size (rentals 20261227140000)
+  booking_wl_also: (a) => {
+    if (st.alsoOff) return GONE("booking_wl_also");
+    const b = st.bookings.find((x) => x.id === a.p_entry_id && x.status === "waitlist");
+    if (!b) return { status: 200, body: { ok: false, error: "gone" } };
+    b.wl_also = a.p_also;
+    return { status: 200, body: { ok: true, status: b.status, wl_also: b.wl_also } };
   },
   // the rider's note for the booth, on the booking named (rentals 20261119600300)
   booking_note_set: (a) => {

@@ -149,3 +149,121 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { line-height: 1.4 !important
 .xpb-fails { list-style: none; display: grid; gap: 10px; margin: 0 0 18px; padding: 0; font-size: 14.5px; line-height: 1.5; }
 .xpb-fails strong { display: block; }
 .xpb-again { margin: 0 0 18px; }
+
+/* ── The owner's picks of 2026-12-25 on the booking steps ── */
+/* 35: the ride on top of the steps, in its kind's colour and on its drawing, the veil in the same colour under the words */
+.xpb-head:has(> .xpb-strip) { margin-bottom: 14px; }
+.xpb-strip { position: relative; isolation: isolate; overflow: hidden; display: grid; align-content: center; min-height: 76px; box-sizing: border-box; padding: 11px 16px 18px; border-radius: var(--xa-r-ctl); box-shadow: var(--xa-pl-1);
+  background: var(--kb, var(--xa-go)); color: var(--ko, var(--mm-white)); }
+.xpb-strip-art { position: absolute; z-index: -1; inset: 0; background: var(--k-art); pointer-events: none; }
+.xpb-strip-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 82%); }
+@supports (color: color-mix(in srgb, red 10%, white)) {
+  .xpb-strip-art::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 46%, transparent 82%); }
+}
+.xpb .xpb-strip-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 0; font-size: var(--mm-fs-17); line-height: 1.25; color: inherit; }
+.xpb-strip-h strong { min-width: 0; font-family: var(--xa-fh); font-weight: 700; overflow-wrap: anywhere; }
+html:is([lang="ar"], [lang="ur"]) .xpb-strip-h { line-height: 1.45; }
+.xpb-strip-p { flex: none; padding: 2px 10px; border-radius: var(--mm-r-pill); background: var(--kb, var(--xa-go)); font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.xpb-strip-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; }
+.xpb-strip-w { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.4; }
+.xpb-strip-w bdi { white-space: nowrap; }
+.xpb .bk-rv-meta .bk-wl-chip { margin: 0; }
+.xpb-strip-w .bk-wl-chip { margin: 0; background: var(--mm-white); }
+.xpb .xpb-strip .xpb-change { min-height: 44px; margin-block: -9px; padding: 0 8px; margin-inline-end: -8px; border-radius: var(--mm-r-chip); background: linear-gradient(var(--kb, transparent) 0 0) center / 100% 26px no-repeat; color: inherit; font-size: var(--mm-fs-14); }
+.xpb-strip-b { position: absolute; inset: auto 16px 8px; display: flex; gap: 4px; }
+.xpb-strip-b i { flex: 1; height: 4px; border-radius: var(--mm-r-pill); background: currentColor; opacity: .35; }
+.xpb-strip-b i.on { opacity: 1; }
+/* from 900 px it heads the summary beside the steps, edge to edge */
+.xpb .bk-side > .xpb-strip { margin: -18px -20px 14px; border-radius: var(--xa-r-card) var(--xa-r-card) 0 0; box-shadow: none; }
+@media (min-width: 900px) {
+  .xpb .bk-layout .bk-main .xpb-head:has(> .xpb-strip) { display: contents; }
+  .xpb .bk-layout .bk-main .xpb-strip { display: none; }
+}
+
+/* 16: the bikes as pictures, three to a row; a last row of one or two shares its width */
+.xpb-tl { display: flex; align-items: center; gap: 2px; min-height: 44px; }
+.xpb-tl .bk-label { margin: 0; }
+.xpb-tl-i { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mm-ink-2); cursor: pointer; }
+.xpb-tl-i:hover { color: var(--mm-black); }
+.xpb-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.xpb-tiles .xpb-tile { grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 10px 6px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-ctl); text-align: center; }
+.xpb-tiles .xpb-tile.on { border-color: var(--mm-green-ink); box-shadow: inset 0 0 0 1px var(--mm-green-ink); background: var(--mm-green-wash); }
+.xpb-tiles .xpb-tile.on::before { content: none; }
+.xpb-tiles .xpb-tile.w2 { grid-column: span 3; }
+.xpb-tiles .xpb-tile.w1 { grid-column: 1 / -1; }
+.xpb-tiles .xpb-tile:is(.w1, .w2) { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 10px; text-align: start; }
+.xpb-tile-t { display: flex; flex-direction: column; align-items: inherit; gap: 2px; min-width: 0; max-width: 100%; }
+.xpb-tile:is(.w1, .w2) .xpb-tile-t { flex: 1; align-items: flex-start; }
+.xpb-tile.w1 .xpb-tile-t { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.xpb-tiles .bk-pill-p { opacity: 1; font-weight: 600; color: var(--mm-ink-2); }
+.xpb-tiles .bk-pill-p .tk-amt { white-space: nowrap; }
+.xpb-pic { flex: none; display: grid; place-items: center; width: 100%; aspect-ratio: 8 / 5; border-radius: var(--mm-r-chip); overflow: hidden; color: var(--mm-ink-3); }
+.xpb-pic img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.xpb-tile.w2 .xpb-pic { width: 64px; }
+.xpb-tile.w1 .xpb-pic { width: 80px; }
+.xpb-tiles .xpb-tile.shut { opacity: 1; background: var(--mm-offwhite); border-color: var(--mm-line); color: var(--mm-ink-3); }
+:is(.xpb-tile, .xpb-cmp li).shut .xpb-pic { opacity: .45; filter: grayscale(1); }
+@media (max-width: 359px) {
+  .xpb-tiles .xpb-tile { padding-inline: 4px; }
+  .xpb-tiles .xpb-tile.w2 { flex-direction: column; gap: 6px; padding: 10px 6px; text-align: center; }
+  .xpb-tile.w2 .xpb-pic { width: 100%; max-width: 96px; }
+  .xpb-tile.w2 .xpb-tile-t { flex: none; align-items: center; }
+}
+/* every bike side by side, in the steps' own centred pop-up */
+.bk-pop.cmp { max-width: 820px; }
+.xpb-cmp { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; }
+@media (min-width: 760px) { .xpb-cmp { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } }
+.xpb-cmp li { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 10px; border: 1px solid var(--mm-line); border-radius: var(--mm-r-ctl); }
+.xpb-cmp h3 { margin: 0; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.3; }
+.xpb-cmp .bk-level { margin: 0; font-size: var(--mm-fs-12); line-height: 1.35; }
+.xpb-cmp p { margin: 0; font-size: var(--mm-fs-13); line-height: 1.45; color: var(--mm-ink-2); overflow-wrap: anywhere; }
+.xpb-cmp-p { margin-top: auto; font-size: var(--mm-fs-15); font-weight: 700; }
+.xpb-cmp .bk-btn2 { width: 100%; min-height: 44px; height: auto; padding: 6px 8px; font-size: var(--mm-fs-14); line-height: 1.25; }
+
+/* 49, 56: a rider answered is one line with Change and, in a party, a way off the booking */
+.xpb-rl { display: flex; align-items: center; gap: 10px; min-height: 60px; box-sizing: border-box; padding-block: 6px; }
+.xpb-rl + .xpb-rl, .xpb-rl + .xpb-rb, .xpb-rb + .xpb-rl, .xpb-rb + .xpb-rb { border-top: 1px solid var(--mm-line); }
+.xpb-rl-b { flex: 1; min-width: 0; overflow-x: clip; display: flex; flex-direction: column; gap: 2px; }
+.xpb-rl-n { font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+/* a dot leads each word, and is cut off at the start of a line */
+.xpb-rl-m { display: flex; flex-wrap: wrap; margin-inline-start: -13px; font-size: var(--mm-fs-13); line-height: 1.4; color: var(--mm-ink-2); }
+.xpb-rl-m > span { position: relative; padding-inline-start: 13px; }
+.xpb-rl-m > span::before { content: "\00b7"; position: absolute; inset-inline-start: 5px; }
+.xpb-rl .bk-change { min-width: 0; padding: 0 4px; font-size: var(--mm-fs-14); }
+.xpb-rl-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -12px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mm-ink-2); cursor: pointer; }
+.xpb-rl-x:hover { color: var(--mm-black); }
+.xpb-rb { padding: 4px 0 10px; }
+.xpb-solo { min-height: 52px; margin-bottom: 8px; }
+/* the names to tap over an empty name box */
+.xpb-names { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 10px; }
+.xpb-names button, .xpb-also button { min-height: 44px; max-width: 100%; padding: 6px 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+@media (hover: hover) { .xpb-names button:hover, .xpb-also button:not(.on):hover { background: var(--mm-sand); } }
+/* 24: the other bikes a waiting rider would take */
+.xpb-also { display: flex; flex-wrap: wrap; gap: 8px; }
+.xpb-also-l { margin: 12px 0 8px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-ink-2); }
+.xpb-also button.on { border-color: var(--mm-green-ink); box-shadow: inset 0 0 0 1px var(--mm-green-ink); background: var(--mm-green-wash); }
+.xpb-also .tk-amt { font-weight: 500; color: var(--mm-ink-2); }
+
+/* 14: the last step's own card, then what may be added to it as links; each opens under them */
+.xpb-more { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 4px 4px 0; }
+.xpb-more button { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--mm-fs-15); font-weight: 700; color: var(--mm-green-ink); cursor: pointer; }
+.xpb-more button[aria-expanded="true"] svg { transform: rotate(45deg); }
+.bk .xpb-more + .bk-card, .bk .xpb-panel + .bk-card, .bk .xpb-more + .xpb-panel { margin-top: 6px; }
+.xpb-panel .bk-promo { margin-top: 0; }
+.bk .xpb-panel[hidden] { display: none; }
+
+/* 17: a ride booked for today: the number and the code first */
+.xpb-face { display: flex; align-items: center; gap: 18px; margin: 0 0 14px; padding: 14px; border-radius: var(--mm-r-panel); --fa: #04213a; --fb: #0a4a94; --fn: #a3d8ff; background: linear-gradient(160deg, var(--fa), var(--fb)); color: var(--mm-white); }
+.xpb-face-t { min-width: 0; }
+.xpb-face p { margin: 0; }
+.xpb-face-k { font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.4; }
+.xpb-face-n { font-family: var(--xa-fh); font-size: 60px; font-weight: 800; line-height: 1.1; color: var(--fn); font-variant-numeric: tabular-nums; }
+.xpb-face-n.long { font-size: clamp(22px, 8vw, 40px); overflow-wrap: anywhere; }
+.xpb-face.wl { background: var(--mm-white); color: var(--mm-black); border: 1px solid var(--mm-line); }
+.xpb-face.wl .xpb-face-k { font-size: var(--mm-fs-20); font-weight: 700; }
+@media (max-width: 359px) { .xpb-face { gap: 12px; padding: 12px; } .xpb-face-n { font-size: 40px; } }
+.xpb-acts.cal { margin-top: -8px; }
+.xpb-end .bk-link { justify-content: center; flex: 1 1 100%; }
+.xpb .xpb-by { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 0 12px; }
+.xpb .xpb-by p { margin: 0; }
+.bk-lk.xpb-panel[hidden] { display: none; }

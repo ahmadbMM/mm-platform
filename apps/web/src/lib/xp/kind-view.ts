@@ -41,6 +41,9 @@ export function xpDayHead(date: string, locale: string, today: string, words: { 
   const dm = fmt(date, locale, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
   return { near: near ? words[near] : null, rest: wd === date ? date : `${wd} · ${dm}` };
 }
+/** The date on its tile (a circuit night's row): "Sun", "27", "Dec". */
+export const xpDayTile = (date: string, locale: string): { dow: string; n: string; month: string } =>
+  ({ dow: fmt(date, locale, { weekday: "short" }), n: String(Number(date.slice(8, 10))), month: fmt(date, locale, { month: "short" }) });
 /** A month and its year, as a quote is signed: "November 2026". "" for anything that is not a date. */
 export function xpMonthYear(iso: string | null | undefined, locale: string): string {
   const day = /^\d{4}-\d{2}-\d{2}/.exec(iso ?? "")?.[0];

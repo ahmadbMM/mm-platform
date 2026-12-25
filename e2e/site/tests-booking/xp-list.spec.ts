@@ -212,10 +212,10 @@ test.describe("the list, with the switch on", () => {
     expect(await cal.locator(".xpl-cal-dow").evaluateAll((els) => els.map((e) => e.classList.contains("we")))).toEqual([false, false, false, false, false, true, true]);
     const first = new Date(`${month}-01T12:00:00Z`).getUTCDay();
     await expect(cal.locator(".xpl-cal-pad")).toHaveCount(first);
-    // a day with a session is a link with a dot in the kind's colour, at least 44 px to the touch; no day is picked for the visitor
+    // a day with a session is a link with the kind's mark in its colour, at least 44 px to the touch; no day is picked for the visitor
     const yoga = cal.locator(`.xpl-cal-day.has[data-day="${day(5)}"]`);
     await expect(yoga).toHaveAttribute("aria-label", /Hatha Yoga for Cyclists/);
-    await expect(yoga.locator(".xpl-cal-dots i")).toHaveCount(1);
+    await expect(yoga.locator(".xpl-cal-ics svg")).toHaveCount(1);
     const box = (await yoga.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(40);

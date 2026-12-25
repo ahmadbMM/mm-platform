@@ -44,8 +44,8 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), v
 .xa-k.ev-ktri { --kb: #F8FAFC; --ko: #0B2F57; --k-art: var(--art2-ktri); --k-motif: var(--motif2-ktri); }
 .xa-k.ev-t100r { --kb: #02162D; --ko: #FFFFFF; --k-art: var(--art2-race); --k-motif: var(--motif2-race); }
 .xa-k.ev-tyouth { --kb: #006C35; --ko: #FFFFFF; }
-[dir="rtl"] .xa .k-art { transform: scaleX(-1); }
-[dir="rtl"] .xa.ev-workshop .k-art { transform: none; } /* its drawing holds the T100 name */
+[dir="rtl"] :is(.xa, .xpb) .k-art { transform: scaleX(-1); }
+[dir="rtl"] :is(.xa, .xpb-strip).ev-workshop .k-art { transform: none; } /* its drawing holds the T100 name */
 
 /* ── The event page (E-B): one centred column at every width, as the app's own on a computer ── */
 .xpk.xa, .xpk.xa:not(.pane) { display: block; max-width: 680px; margin-inline: auto; color: var(--xa-ink); }
@@ -175,6 +175,31 @@ html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
   color: var(--ko, #fff); font-family: var(--xa-fh); font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.1; overflow: hidden; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 html:is([lang="ar"], [lang="ur"]) .xa-band-t { font-size: var(--mm-fs-17); transform: none; line-height: 1.35; }
 .xa-wrap:has(.xa-band) .xa-i { bottom: auto; top: 92px; }
+
+/* a circuit's nights, one row each (the owner's pick 36, 2026-12-25): the date's tile, the kind's edge, the time, then the
+   (i) and the tick side by side; a night on its own is picked from its tile too */
+.xa-days.dt { gap: 10px; }
+.xa-dt { position: relative; display: flex; overflow: hidden; background: var(--mm-white); border-radius: var(--mm-r-tile); box-shadow: var(--xa-pl-1); }
+.xa-dt::before { content: ""; flex: 0 0 5px; background: var(--xpk-c, var(--xa-go)); }
+.xa-dt:has(.xa-card.on) { box-shadow: var(--xa-pl-1), inset 0 0 0 2px var(--xa-go); }
+.xa-dt.one:has(.xa-card.on) { background: var(--xa-go-wash); }
+.xa-dt-d { flex: 0 0 82px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 2px; text-align: center; font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.2; color: var(--xa-ink-2); }
+.xa-dt-d b { font-family: var(--xa-fh); font-size: var(--mm-fs-26); font-weight: 800; line-height: 1.1; color: var(--xa-ink); font-variant-numeric: tabular-nums; }
+.xa-dt-l { flex: 1; min-width: 0; display: grid; }
+.xa-dt .xa-card { overflow: visible; justify-content: center; min-height: 80px; padding: 12px 8px; padding-inline-end: 98px; background: none; }
+.xa-dt:not(.one) .xa-card.on { background: var(--xa-go-wash); }
+.xa-dt.one .xa-card::before { content: ""; position: absolute; inset-block: 0; inset-inline: -82px 0; }
+.xa-dt .xa-card:not(.on):not([aria-disabled="true"]):hover { background: none; }
+.xa-dt .xa-card-time { font-size: var(--mm-fs-17); }
+.xa-dt .xa-card-sub { padding-inline-end: 0; }
+.xa-near { font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.3; color: var(--xa-go); }
+.xa-dt .xa-tick { position: absolute; inset-inline-end: 14px; top: calc(50% - 14px); width: 28px; height: 28px; }
+.xa-dt .xa-i, .xa-dt .xa-wrap:has(.xa-extra) .xa-i { bottom: auto; top: 18px; inset-inline-end: 50px; }
+.xa-dt .xa-wrap:has(.xa-card-sub) .xa-i { top: calc(50% - 22px); }
+.xa-dt .xa-wrap:has(.xa-extra) .xa-i { top: 18px; }
+.xa-dt .xa-extra { padding: 0 8px 12px; }
+.xa-dt:has(.xa-wrap.off) .xa-dt-d b { color: var(--xa-ink-2); }
+@media (max-width: 359px) { .xa-dt-d { flex-basis: 64px; } .xa-dt.one .xa-card::before { inset-inline-start: -64px; } }
 
 /* the Continue bar (the app's mm-reg-foot): it floats over the screen's foot while the dates are on it and settles under
    the last one; the day and time picked at its start, the green Continue at its end */

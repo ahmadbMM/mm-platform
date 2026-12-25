@@ -29,6 +29,7 @@ export type Rpcs = {
   booking_coming: { p_id: unknown; p_token: unknown; p_session: unknown };
   booking_late: { p_id: unknown; p_token: unknown; p_session: unknown; p_min: unknown };
   booking_note_set: { p_id: unknown; p_token: unknown; p_booking: unknown; p_note: unknown };
+  booking_wl_also: { p_id: unknown; p_token: unknown; p_entry_id: unknown; p_also: unknown };
   calendar_club_set: { p_id: unknown; p_token: unknown; p_on: unknown };
   calendar_feed: { p_key: unknown };
   calendar_link: { p_id: unknown; p_token: unknown; p_lang?: unknown; p_op?: unknown };

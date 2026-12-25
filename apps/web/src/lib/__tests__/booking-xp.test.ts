@@ -177,9 +177,9 @@ describe("the steps' own words (XpBook.words.ts)", () => {
     const en = xpBookWords("en");
     expect(en).toMatchObject({ details: "Your details", review: "Review", pay: "Pay", cancel: "Cancel", note: "Note for the booth", payAt: "{0} at the booth", another: "Book another" });
     expect(JSON.stringify(XP_BOOK_WORDS.en)).not.toMatch(/\bdesk\b|Complimentary|\bClub\b/i);
-    // a non-bike session never reads a cycling word from here, but for the two labels a bike ride's own screens use
-    const { addRider, collect, ...rest } = en;
-    expect(`${addRider} ${collect}`).toMatch(/rider|bikes/i);
+    // a non-bike session never reads a cycling word from here, but for the labels a bike ride's own screens use
+    const { addRider, collect, compare, alsoErr, ...rest } = en;
+    expect(`${addRider} ${collect} ${compare} ${alsoErr}`).toMatch(/rider|bikes/i);
     expect(Object.values(rest).join(" ")).not.toMatch(/\b(riders?|rides?|bikes?|cycling)\b/i);
   });
 });
@@ -270,6 +270,28 @@ describe("api/booking, with what the rebuilt steps add", () => {
     expect(fns.indexOf("booking_note_set")).toBeGreaterThan(fns.indexOf("customer_create_booking"));
     expect(calls.find((c) => c.fn === "booking_note_set")!.body).toEqual({ p_id: "c1", p_token: TOKEN, p_booking: "q1", p_note: "first time on a road bike" });
     expect(calls.filter((c) => c.fn === "customer_rider_save").map((c) => c.body)).toEqual([{ p_id: "c1", p_token: TOKEN, p_rider: { name: "Lina Mai", height_cm: 138, bike_type: "Kids" } }]);
+  });
+  it("keeps the other bikes of a rider who waits, by size, once the booking stands, and never says so when it did not", async () => {
+    const wait = () => json([{ id: "q1", queue_num: 0, status: "waitlist", waitlist_num: 3, price: 75 }]);
+    let calls = db({ customer_create_booking: wait, booking_wl_also: () => json({ ok: true, status: "waitlist" }) });
+    const ask = { ...body, also: [["Hybrid", "Road", "Any"]] };
+    let b = await (await book(req("POST", "/api/booking", ask))).json();
+    expect(b.ok).toBe(true);
+    expect(b).not.toHaveProperty("alsoSaved");
+    expect(calls.find((c) => c.fn === "booking_wl_also")!.body).toMatchObject({ p_id: "c1", p_token: TOKEN, p_entry_id: "q1", p_also: { Hybrid: expect.any(String) } });
+    expect(Object.keys(calls.find((c) => c.fn === "booking_wl_also")!.body.p_also as object)).toEqual(["Hybrid"]);
+    // a database without the function: the waitlist place stands, and the steps are told the bikes were not kept
+    db({ customer_create_booking: wait, booking_wl_also: () => json({ code: "PGRST202", message: "no such function" }, 404) });
+    b = await (await book(req("POST", "/api/booking", ask))).json();
+    expect(b).toMatchObject({ ok: true, alsoSaved: false });
+    // seated at once: told as it now stands
+    db({ customer_create_booking: wait, booking_wl_also: () => json({ ok: true, status: "waiting", type_preference: "Hybrid", size: "M", price: 57.5 }) });
+    b = await (await book(req("POST", "/api/booking", ask))).json();
+    expect(b.booked[0]).toMatchObject({ id: "q1", status: "waiting", price: 57.5 });
+    // a rider with a place is asked nothing
+    calls = db();
+    await book(req("POST", "/api/booking", ask));
+    expect(calls.map((c) => c.fn)).not.toContain("booking_wl_also");
   });
   it("still answers the booking when the note or a rider cannot be saved", async () => {
     db({ booking_note_set: () => json({ ok: false, error: "none" }), customer_rider_save: () => json({ code: "PGRST202", message: "no such function" }, 404) });

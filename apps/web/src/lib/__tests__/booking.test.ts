@@ -687,10 +687,12 @@ describe("the waiver wording (the booking app's 2026-11-v4)", () => {
 });
 
 describe("the account holder's height (the booking app's 2026-11-11 rule)", () => {
-  it("is the one rider's on a booking for one, else rider 1 unnamed or the rider named as the account, else none", async () => {
+  it("is rider 1 unnamed or the rider named as the account, else none: a booking for one in another name is somebody else's", async () => {
     const { holderIndex } = await import("../booking");
     const r = (name: string) => ({ name });
-    expect(holderIndex("Sara Haddad", [r("Lina")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("sara haddad")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("Lina")])).toBe(-1); // one bike booked for a child: its height is not the parent's
     expect(holderIndex("Sara Haddad", [r(""), r("Lina")])).toBe(0);
     expect(holderIndex("Sara Haddad", [r("Lina"), r(" sara  haddad ")])).toBe(1);
     expect(holderIndex("Sara Haddad", [r("Lina"), r("Omar")])).toBe(-1);

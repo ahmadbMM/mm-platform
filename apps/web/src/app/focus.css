@@ -34,11 +34,11 @@
 /* the white boxes that stand on one of them */
 :is(dialog, .bk-lang-menu, .ab-jobs-form, .tk-wallet-sw, .tk-card.ev-t100r .tk-rr:not(.tk-rr-done)) { --mm-ring: var(--mm-green-ink, #077a4b); }
 /* a kind's own card, light or dark (Experiences): in the ink its words are set in there */
-:is(.xa-hero, .xh-hero-go, .xh-i) { --mm-ring: var(--ko, var(--mm-green-ink, #077a4b)); }
+:is(.xa-hero, .xh-hero-go, .xh-i, .xpb-strip) { --mm-ring: var(--ko, var(--mm-green-ink, #077a4b)); }
 
 /* ── Drawn just inside: rows that fill a clipped card, cards as wide as the window, white marks lying on a picture, and the
    live ride's map, whose canvas fills its clipped box and takes the keyboard (the arrows move it) ── */
 :is(.acm-row, .acm-upd-row, .rsp a, .ab-faq summary, .ws-svc > button, .mm-search-list a, .xa-card, .hm-feature-img, .ct-thumbs button, .xpk-photo-nav, .sc-about, .lv-map,
-  .mch-card, .t1h, .svh-card, .orm-btn, .rs-cmpchip button) { --mm-ring-gap: -4px; }
+  .mch-card, .t1h, .svh-card, .orm-btn, .rs-cmpchip button, .xpb-strip .xpb-change) { --mm-ring-gap: -4px; }
 /* chips in a row that scrolls sideways: against the edge, the 2px the row leaves round them */
 :is(.xpl-chip, .xs-kind) { --mm-ring-gap: 0px; }

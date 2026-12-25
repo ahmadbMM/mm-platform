@@ -78,7 +78,7 @@ export function savedRidersOf(data: unknown): SavedRider[] | null {
 }
 
 /** A rider of this booking: the account holder ("You"), one of the account's saved riders, or one added in place. */
-export type XpPartyRider = PartyRider & { you?: true; sid?: string; fresh?: true };
+export type XpPartyRider = PartyRider & { you?: true; sid?: string; fresh?: true; /** The other bikes they would take while they wait for a full one. */ also?: BikeType[] };
 
 /** Whether the riders are ticked from a list: a ride with bikes that takes several riders on one account (a circuit
  *  night, the National Day ride). A members' ride takes one rider and shows no list; an event's seats and the Farm House

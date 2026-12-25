@@ -218,7 +218,7 @@ test.describe("Run for Her", () => {
     await scene(page);
     await page.goto(`${RUNHER()}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Runner details");
-    await expect(page.locator(".xpb-sess strong")).toHaveText("Run for Her");
+    await expect(page.locator(".xpb-head .xpb-strip strong")).toHaveText("Run for Her");
     await expect(page.locator(".xpb-k > .xpb-kfacts [data-row=age]")).toHaveText("Age18 and over on race day");
     // the account lacks nothing, so only the distance is asked; the emergency contact is a fact with Change
     await expect(page.locator("#xpb-run-first-in, #xpb-run-email-in, [data-dob]")).toHaveCount(0);
@@ -533,7 +533,7 @@ test.describe("a Petromin night", () => {
     await page.route(INVITE, (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: PIXEL }));
     await page.goto(`${PETROMIN()}?lang=en`);
     await expect(page.locator("h1")).toHaveText("Rider details");
-    await expect(page.locator(".xpb-sess strong")).toHaveText("Petromin");
+    await expect(page.locator(".xpb-head .xpb-strip strong")).toHaveText("Petromin");
     await expect(page.locator(".xs.bk")).not.toHaveAttribute("data-view", "blocked"); // a holder is not asked to join the Community
     // Road Carbon is offered on a Petromin night, and so is the rider's own bike
     const you = page.locator('.xpb-rd[data-rider="you"]');

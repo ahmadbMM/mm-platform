@@ -336,7 +336,7 @@ export const capNumber = (err: { message?: string } | null | undefined): string 
 /** A locker is rented for an evening's time (the owner, 2026-11-09): early (6-8 PM) or late (9-11 PM) or both on a JCC
  *  night, pm (7-9 PM) on a Petromin night. Each time holds its slots: e, l or both. */
 export type LkPeriod = "early" | "late" | "both" | "pm";
-export const LK_TIMES: Record<LkPeriod, [string, string]> = { early: ["18:00", "20:00"], late: ["21:00", "23:00"], both: ["18:00", "23:00"], pm: ["19:00", "21:00"] };
+export { LK_TIMES } from "./locker-times";
 export const LK_SLOTS: Record<LkPeriod, ("e" | "l")[]> = { early: ["e"], late: ["l"], both: ["e", "l"], pm: ["e", "l"] };
 export const isLkPeriod = (v: unknown): v is LkPeriod => v === "early" || v === "late" || v === "both" || v === "pm";
 export const lkPeriods = (kind: string): LkPeriod[] => (kind === "pm" ? ["pm"] : kind === "jcc" ? ["early", "late", "both"] : []);
