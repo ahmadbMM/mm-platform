@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FEATURE_OK, FEATURED_KINDS, bfMembersOf, fbkOf, featuredOf, kindNames, loadRides, loadSessionsById, oneTime, readSessions, resetRides, rideKind, routeSlugOf, sessionGenders, sessionName, sessionRows, SESSION_COLS, slotTimes, timesText, toSession, upcoming, withoutPetromin, type RideSession, collectTime } from "../rides";
+import { FEATURE_OK, FEATURED_KINDS, bfMembersOf, fbkOf, featuredOf, kindNames, loadRides, loadSessionsById, oneTime, readSessions, resetRides, rideKind, routeSlugOf, sessionGenders, sessionName, sessionRows, SESSION_COLS, slotTimes, timesText, toSession, upcoming, withoutPetromin, type RideData, type RideSession, collectTime } from "../rides";
 import { memoSettled } from "../memo";
 import { typeOffered } from "../bike-kinds";
 
@@ -243,7 +243,7 @@ describe("loadRides", () => {
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
   });
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
   it("asks for the prices and today's sessions on, and keeps them for a minute", async () => {
     const f = ok();
@@ -269,17 +269,53 @@ describe("loadRides", () => {
     const closed = { id: "2026-09-27-sw", session_date: "2026-09-27", ride_kind: "swim", event_kind: "community", bike_slots: JSON.stringify({ _time: "17:00 - 18:00" }) };
     const van = { id: "2026-09-27-kv", session_date: "2026-09-27", ride_kind: "ktbus", event_kind: "community", bike_slots: JSON.stringify({ _time: "05:00", _veh: "van" }) };
     let down = false;
-    const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? J([]) : url.includes("status=not.in.(open,full)") ? (down ? J({}, 503) : J([closed, van])) : url.includes(LISTED) ? J([shown]) : J([])));
+    const f = vi.fn(async (url: string) => (url.includes("ride_prices") ? J([]) : url.includes("status=not.in.(open,full,deleted)") ? (down ? J({}, 503) : J([closed, van])) : url.includes(LISTED) ? J([shown]) : J([])));
     const at = Date.parse("2026-09-24T21:30:00Z");
     const a = await loadRides(f as unknown as typeof fetch, at);
     expect(a?.sessions.map((x) => x.id)).toEqual(["2026-09-27-sw-2"]); // never listed
     expect(a?.others).toEqual([{ id: "2026-09-27-sw", kind: "swim", date: "2026-09-27", times: ["17:00", "18:00"] }]); // the transport's two vehicles are one entry: left out
+    // never the ones staff deleted (empty, made by mistake: the row stays): one held the plain date, and the one made in its place got -2
     const other = f.mock.calls.map((c) => String(c[0])).find((u) => u.includes("status=not.in."));
-    expect(other).toContain("/rpc/list_sessions?select=id,session_date,ride_kind,event_kind,bike_slots&session_date=gte.2026-09-25&status=not.in.(open,full)&order=session_date.asc,id.asc&limit=200");
+    expect(other).toContain("/rpc/list_sessions?select=id,session_date,ride_kind,event_kind,bike_slots&session_date=gte.2026-09-25&status=not.in.(open,full,deleted)&order=session_date.asc,id.asc&limit=200");
     down = true;
     await loadRides(f as unknown as typeof fetch, at + 61_000);
     await memoSettled();
     expect((await loadRides(f as unknown as typeof fetch, at + 62_000))?.others).toEqual(a?.others);
+  });
+
+  it("shares a whole read alone with the other Worker instances: one that half worked stays with its own, and the edge keeps the last whole copy", async () => {
+    type Part = "prices" | "sessions" | "others" | "places" | "types";
+    /** The database with Road at this price, one part of the read not answering. */
+    const db = (road: number, down?: Part) => vi.fn(async (url: string, init?: RequestInit) => {
+      const part: Part = init?.method === "HEAD" ? "places" : url.includes("/queue_public?") ? "types" : url.includes("ride_prices") ? "prices" : url.includes(LISTED) ? "sessions" : "others";
+      if (part === down) return json({ message: "down" }, 503);
+      if (part === "places") return new Response(null, { status: 200, headers: { "content-range": "0-0/3" } });
+      if (part === "sessions") return json([row({}), row({ id: "2026-09-28", session_date: "2026-09-28", bike_slots: '{"_time":"21:00 - 23:00","Road":10,"Hybrid":5}' })]);
+      return json(part === "prices" ? [{ type: "Road", price: road }] : []);
+    });
+    const edge = new Map<string, Response>();
+    vi.stubGlobal("caches", { default: { match: async (k: string) => edge.get(k)?.clone(), put: async (k: string, r: Response) => { edge.set(k, r); } } });
+    const copy = async () => { const r = [...edge.values()][0].clone(); return { at: Number(r.headers.get("x-mm-read-at")), road: ((await r.json()) as RideData).prices[0].price }; };
+    const read = async (f: ReturnType<typeof db>, now: number) => { const r = await loadRides(f as unknown as typeof fetch, now); await memoSettled(); return r; };
+    const at = Date.parse("2026-09-24T21:30:00Z");
+    for (const part of ["prices", "sessions", "others", "places", "types"] as const) {
+      edge.clear();
+      resetRides();
+      expect((await read(db(75), at))?.sessions.map((x) => x.left), part).toEqual([9, 12]);
+      expect(await copy(), part).toEqual({ at, road: 75 });
+      // its minute is up, and a part of the read does not answer: what came back is this instance's alone
+      await read(db(80, part), at + 61_000);
+      expect(await copy(), part).toEqual({ at, road: 75 });
+      // another instance a moment later finds nothing fresh at the edge, so it asks the database, and shares what it read
+      resetRides();
+      expect((await read(db(90), at + 70_000))?.prices, part).toEqual([{ type: "Road", price: 90 }]);
+      expect(await copy(), part).toEqual({ at: at + 70_000, road: 90 });
+    }
+    // a new instance with no copy anywhere, its prices not answering: it shows its dates without them, and shares nothing
+    edge.clear();
+    resetRides();
+    const cold = await read(db(75, "prices"), at);
+    expect([cold?.prices, cold?.sessions.length, edge.size]).toEqual([[], 2, 0]);
   });
 
   it("reads every session ahead, a page at a time, and keeps the last copy when a page fails (bug hunt 2026-11-18)", async () => {

@@ -53,7 +53,8 @@ export type MemoOptions<T> = {
   /** How long a copy is served without a fresh read, in milliseconds. */
   ttl: number;
   /** The read; null when it could not be read. It is given the copy it replaces, so a read of
-   *  several things can keep the parts that failed. */
+   *  several things can keep the parts that failed; its `keep` then leaves the edge's copy as it is, or every other
+   *  instance takes the half read for a fresh one (lib/rides.ts loadRides). */
   read: (prev: T | null) => Promise<T | null>;
   keep?: Keep<T>;
   /** How long a read that gave nothing (null, with no copy) is held before it is tried again; the ttl when not given. */

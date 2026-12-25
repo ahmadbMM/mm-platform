@@ -1,3 +1,5 @@
+import { notChanged } from "@/lib/not-changed";
+
 // Photos staff upload in the staff page live in Supabase Storage (bucket "site"). The site shows
 // them from here, so Cloudflare's edge keeps a copy and the database's egress is paid once per
 // photo per location and day, not once per visitor. Upload names are unique, so a copy never goes
@@ -38,16 +40,6 @@ async function fromStorage(url: string): Promise<Response | null> {
   }
 }
 
-/** True when the browser's copy is still the file: its If-None-Match names the file's ETag (weak or strong, one of a
- *  list, or *), or, with no ETag asked about, the file is no newer than its If-Modified-Since. */
-function notChanged(req: Request, etag: string | null, modified: string | null): boolean {
-  const weak = (t: string) => t.trim().replace(/^W\//, "");
-  const inm = req.headers.get("if-none-match");
-  if (inm != null) return !!etag && (inm.trim() === "*" || inm.split(",").some((t) => weak(t) === weak(etag)));
-  const since = Date.parse(req.headers.get("if-modified-since") ?? ""), at = Date.parse(modified ?? "");
-  return Number.isFinite(since) && Number.isFinite(at) && at <= since;
-}
-
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path } = await params;
   const rel = path.join("/");
@@ -75,7 +67,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ path: st
   if (!gpx && !SERVED.test(type)) return new Response("Not found", { status: 404 });
   // The storage's own validators go with the file, so a browser whose hour has passed asks "has it changed?" and is
   // answered 304 with no body, where it used to download the whole photo again. Compared here, against the copy the edge
-  // keeps: the question is never passed on to the storage, so the smaller-copy fallback above stays as it is.
+  // keeps: the question is never passed on to the storage, so the smaller-copy fallback above stays as it is. The front
+  // answers the same from its own copy (lib/page-cache.ts serveMedia) and asks here for the whole photo, to keep it.
   const etag = res.headers.get("etag"), modified = res.headers.get("last-modified");
   const kept: Record<string, string> = { ...(etag ? { etag } : {}), ...(modified ? { "last-modified": modified } : {}) };
   if (notChanged(req, etag, modified)) {

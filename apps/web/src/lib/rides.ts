@@ -928,8 +928,9 @@ export function mainTypesFull(left: Record<string, number>, closed: readonly str
  *  Few spots left turns itself on (the booking app's _sessFew, 2026-11-18) once those places reach the number staff set
  *  (fewAt), on a date that counts them (_fewCounts: its capacity set). A ride staff approve says no count, but one with
  *  the number and places of its own (spots, else capacity) is counted for it alone (at most 6 a read): those places less
- *  the requests holding one, a waitlisted request not. */
-async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, url: string, key: string): Promise<RideSession[]> {
+ *  the requests holding one, a waitlisted request not. `missed` is called when a count did not come back, as its date
+ *  then reads as open whatever is booked on it (loadRides keeps such a read to its own instance). */
+async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, url: string, key: string, missed: () => void): Promise<RideSession[]> {
   // never the Wednesday Community Ride, which has no place limit to say (the user, 2026-11-25)
   const ask = sessions.filter((s) => !s.full && !s.fbk && !s.approval && s.kind !== "wed" && s.kind !== "ktbus" && s.kind !== "fri" && s.kind !== "t100r").slice(0, 12);
   const auto = sessions.filter((s) => s.approval && !s.full && !s.fbk && s.fewAt && (s.spots || s.capacity)).slice(0, 6);
@@ -942,6 +943,7 @@ async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, 
   const taken = async (s: RideSession, mark: boolean) => {
     const own = s.kind === "petromin";
     const c = s.typePlaces ? await typeCounts(fetchImpl, url, key, s.id, own) : null;
+    if (s.typePlaces && !c) missed();
     if (!c) return placesTaken(fetchImpl, url, key, s.id, own);
     if (mark && mainTypesFull(typeLeftOf(s, c), s.closedTypes)) wait.add(s.id);
     return c.taken - waitingByType(s, c);
@@ -951,6 +953,7 @@ async function withPlacesLeft(sessions: RideSession[], fetchImpl: typeof fetch, 
     Promise.all(auto.map((s) => placesTaken(fetchImpl, url, key, s.id, s.kind === "petromin", true))),
     Promise.all(fewOnly.map((s) => taken(s, false))),
   ]);
+  if ([...counts, ...autoCounts, ...fewCounts].some((n) => n == null)) missed();
   const fewLeft = new Map(fewOnly.map((s, i) => [s.id, fewCounts[i] == null ? null : Math.max(0, (s.capacity || 12) - (s.out ?? 0) - (fewCounts[i] as number))]));
   const left = new Map(ask.map((s, i) => [s.id, counts[i] == null ? null : Math.max(0, (s.capacity || 12) - (s.out ?? 0) - (counts[i] as number))]));
   const autoLeft = new Map(auto.map((s, i) => [s.id, autoCounts[i] == null ? null : Math.max(0, (s.spots || s.capacity || 12) - (autoCounts[i] as number))]));
@@ -1005,12 +1008,14 @@ async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, 
 
 // The sessions from today on that the lists do not show (closed, called off, a draft), read only to number a day's
 // addresses: without them the day's second session moved from <date>-2 to <date> the moment staff closed the first, and
-// the address a rider held or shared named another session or none. Never listed, never booked. KAUST Triathlon
-// Transport's are left out: its bus and van are two sessions of one kind and one entry (ktbOneEntry).
+// the address a rider held or shared named another session or none. Never listed, never booked. One staff deleted (an
+// empty one made by mistake: staff_delete_session leaves the row, its status 'deleted') holds no number, so the one made
+// in its place has the plain date. KAUST Triathlon Transport's are left out: its bus and van are two sessions of one kind
+// and one entry (ktbOneEntry).
 const OTHERS_MAX = 200;
-/** The rest of SESSION_STATUS_SHOWN (a PostgREST filter); a session closed as Full, no waitlist comes in both reads and
- *  counts once (buildXpSessions). */
-export const SESSION_STATUS_NOT_SHOWN = "status=not.in.(open,full)";
+/** The rest of SESSION_STATUS_SHOWN but the deleted ones (a PostgREST filter); a session closed as Full, no waitlist comes
+ *  in both reads and counts once (buildXpSessions). */
+export const SESSION_STATUS_NOT_SHOWN = "status=not.in.(open,full,deleted)";
 async function sessionsNotShown(fetchImpl: typeof fetch, url: string, key: string, today: string): Promise<RideOther[]> {
   // only what names a session's kind, day and times; through list_sessions as every read of the sessions
   const rows = await readSessions(fetchImpl, url, key, `select=id,session_date,ride_kind,event_kind,bike_slots&session_date=gte.${today}&${SESSION_STATUS_NOT_SHOWN}&order=session_date.asc,id.asc&limit=${OTHERS_MAX}`);
@@ -1020,8 +1025,9 @@ async function sessionsNotShown(fetchImpl: typeof fetch, url: string, key: strin
 }
 
 /** One read of both: the prices and the sessions from today (Riyadh) on. Each keeps the copy it
- *  replaces when its own read fails; null when neither has ever been read. */
-async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: number): Promise<RideData | null> {
+ *  replaces when its own read fails; null when neither has ever been read. `missed` is called when any part of the read
+ *  did not work this time, so what comes back is partly older, or partly nothing. */
+async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: number, missed: () => void): Promise<RideData | null> {
   let prices = prev?.prices ?? null;
   let sessions = prev?.sessions ?? null;
   let others = prev?.others ?? null;
@@ -1034,6 +1040,7 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
       sessionsAhead(fetchImpl, url, key, today, now),
       sessionsNotShown(fetchImpl, url, key, today),
     ]);
+    if (p.status !== "fulfilled" || !Array.isArray(p.value) || s.status !== "fulfilled" || o.status !== "fulfilled") missed();
     if (o.status === "fulfilled") others = o.value; // a failed read keeps the copy held
     if (p.status === "fulfilled" && Array.isArray(p.value)) prices = priceRows(p.value);
     if (s.status === "fulfilled" && Array.isArray(s.value)) {
@@ -1043,7 +1050,7 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
       // the Friday Ride's dates too, for everyone since 2026-12-10 (lib/fri.ts): its tag's holders alone book one
       // never a Triathlon Youth Session from this read, kept for everyone: it is its tag holders' alone (taggedRides), so
       // a tyouth row the public read does give (one saved without its tag) is shown to nobody rather than to everyone
-      sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null))), fetchImpl, url, key);
+      sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null))), fetchImpl, url, key, missed);
     }
   }
   // the sessions never read here (a cold instance whose sessions read failed while the prices answered): nothing to
@@ -1059,9 +1066,18 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
  * while it is refreshed, and the last good copy - this instance's, else the edge's - stands in for
  * a failed read). Null only when nothing has ever been read; the page then shows its own words
  * without prices or dates.
+ * Only a whole read goes to the edge: one whose prices, sessions or counts did not all come back serves this instance
+ * alone until its next, and the edge keeps the last whole copy with its own date. Written there dated now, it replaced
+ * the good copy of every neighbour that came due within the minute (lib/memo.ts run).
  */
 export async function loadRides(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<RideData | null> {
-  const data = await memo<RideData>(KEY, { ttl: TTL_MS, now, read: (prev) => readRides(prev, fetchImpl, now), keep: edgeStore("rides") });
+  let whole = true;
+  const edge = edgeStore<RideData>("rides");
+  const data = await memo<RideData>(KEY, {
+    ttl: TTL_MS, now,
+    read: (prev) => readRides(prev, fetchImpl, now, () => { whole = false; }),
+    keep: { ...edge, write: async (v, at) => { if (whole) await edge.write(v, at); } },
+  });
   // the T100 race's dates leave a copy read while it was on as soon as staff switch it off (lib/t100.ts): the copy is
   // kept a minute and stands in for a failed read, the switch is asked each time (itself kept a minute, lib/site.ts)
   if (!data?.sessions.some((s) => s.kind === "t100r")) return data;

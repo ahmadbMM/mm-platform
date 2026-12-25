@@ -278,7 +278,8 @@ export function xpNext(sessions: readonly XpSession[], slug: string, but?: Pick<
 
 export type XpResolved = {
   kind: XpKind;
-  /** The date the address names, when it is one the visitor is listed. */
+  /** The date the address names, when it is one the visitor is listed (a plain date: that day's only one, whatever its
+   *  number). Its own address is session.href. */
   session: XpSession | null;
   /** The address named a date and it is not one: past, closed, unknown or misspelt ("This date is no longer open."). */
   gone: boolean;
@@ -289,13 +290,18 @@ export type XpResolved = {
 };
 
 /** What an address names: /experiences/<slug> (no date) or /experiences/<slug>/<dateSlug>. Null when the slug is no
- *  kind's. A date that is past, closed, unknown or not a date at all still resolves, as `gone` with the kind's next
- *  date, so the page can say so instead of answering not found. */
+ *  kind's. The session with that very address comes first; else a plain date names the only session of the kind the
+ *  visitor is listed that day: /club links a ride by its day alone, and one closed, called off or drafted earlier that
+ *  day takes the plain date and leaves the listed one with -2 (xpDateSlugs). With two or more listed that day, and for a
+ *  -2 nobody holds, nothing is guessed. A date that is past, closed, unknown or not a date at all still resolves, as
+ *  `gone` with the kind's next date, so the page can say so instead of answering not found. */
 export function resolveXp(sessions: readonly XpSession[], slug: string, dateSlug?: string | null): XpResolved | null {
   const kind = xpKindOf(slug);
   if (!kind) return null;
   const dates = xpOfKind(sessions, kind.slug);
-  const session = dateSlug ? dates.find((s) => s.dateSlug === dateSlug) ?? null : null;
+  const at = xpDateOf(dateSlug);
+  const sameDay = at?.n === 1 ? dates.filter((s) => s.date === at.date) : [];
+  const session = dateSlug ? dates.find((s) => s.dateSlug === dateSlug) ?? (sameDay.length === 1 ? sameDay[0] : null) : null;
   return { kind, session, gone: !!dateSlug && !session, next: xpNext(sessions, kind.slug, session), dates };
 }
 

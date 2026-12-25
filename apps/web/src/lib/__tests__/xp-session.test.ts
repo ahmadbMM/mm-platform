@@ -88,7 +88,8 @@ describe("a session's address", () => {
     const after = buildXpSessions(input([pm], { others: [am] }));
     expect(after.map((s) => [s.id, s.dateSlug])).toEqual([["pm", "2026-12-05-2"]]);
     expect(resolveXp(after, "pool", "2026-12-05-2")?.session?.id).toBe("pm");
-    expect(resolveXp(after, "pool", "2026-12-05")).toMatchObject({ session: null, gone: true });
+    // the plain date, shared before it closed or linked by its day alone (/club's rides), opens the one still listed that day
+    expect(resolveXp(after, "pool", "2026-12-05")).toMatchObject({ session: { id: "pm", href: "/experiences/pool/2026-12-05-2" }, gone: false });
     // one both listed and among the others (a copy read a moment apart) counts once
     expect(buildXpSessions(input([pm], { others: [am, { id: "pm", kind: "swim", date: "2026-12-05", times: ["21:00", "22:00"] }] })).map((s) => s.dateSlug)).toEqual(["2026-12-05-2"]);
   });
@@ -138,6 +139,23 @@ describe("what an address names (resolveXp)", () => {
     // a kind with no date at all still resolves, with nothing next
     const none = resolveXp(xs, "pool", "2026-12-05")!;
     expect([none.gone, none.next, none.dates]).toEqual([true, null, []]);
+  });
+  it("a plain date: that day's only listed session whatever its number, its own address first, and nothing guessed between two", () => {
+    const swim = (id: string, time: string) => sess({ id, date: "2026-12-05", kind: "swim", time });
+    // one staff called off (or have as a draft) comes first that day, so it holds the plain date
+    const others: XpBuildInput["others"] = [{ id: "off", kind: "swim", date: "2026-12-05", times: ["06:00", "07:00"] }];
+    const named = (list: XpSession[], d: string) => { const at = resolveXp(list, "pool", d)!; return [at.session?.id ?? null, at.gone, at.next?.id ?? null]; };
+    const one = buildXpSessions(input([swim("a", "17:00 - 18:00")], { others }));
+    expect(one.map((s) => s.dateSlug)).toEqual(["2026-12-05-2"]);
+    expect(named(one, "2026-12-05")).toEqual(["a", false, null]);
+    expect(named(one, "2026-12-05-2")).toEqual(["a", false, null]);
+    expect(named(one, "2026-12-05-3")).toEqual([null, true, "a"]); // a number nobody holds is not that day's plain date
+    expect(named(one, "2026-12-06")).toEqual([null, true, "a"]); // nor is another day
+    const two = buildXpSessions(input([swim("a", "17:00 - 18:00"), swim("b", "21:00 - 22:00")], { others }));
+    expect(two.map((s) => s.dateSlug)).toEqual(["2026-12-05-2", "2026-12-05-3"]);
+    expect(named(two, "2026-12-05")).toEqual([null, true, "a"]);
+    // with none called off before them the plain date is the first one's own
+    expect(named(buildXpSessions(input([swim("a", "17:00 - 18:00"), swim("b", "21:00 - 22:00")])), "2026-12-05")).toEqual(["a", false, "b"]);
   });
   it("nothing for a word that is no kind's", () => {
     for (const bad of ["learn", "jcc", "Yoga", "", "yoga ", "s"]) expect(resolveXp(xs, bad), bad).toBeNull();

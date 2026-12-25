@@ -224,15 +224,16 @@ describe("servePage", () => {
     expect(await draw(beforeMidnight, beforeMidnight + 20 * 60 * 1000)).toEqual({ state: null, drawn: 2 }); // 00:10 the next day
   });
   it("answers a date's page and its booking steps from the copy only while fresh: they say live places", async () => {
-    // ...and so do the lists that lead there (each date's places left, or fully booked): /experiences and a kind's dates
-    for (const path of ["/experiences/saturday-ride/2026-12-12", "/experiences/saturday-ride/2026-12-12/book", "/experiences", "/experiences/saturday-ride"]) {
+    // ...and so do the lists that lead there (each date's places left, or fully booked): /experiences, /events (the same list
+    // as a calendar) and a kind's dates; a day's later session has its date with -2
+    for (const path of ["/experiences/saturday-ride/2026-12-12", "/experiences/saturday-ride/2026-12-12/book", "/experiences/pool/2026-12-05-2", "/experiences/pool/2026-12-05-2/book", "/experiences", "/experiences/saturday-ride", "/events"]) {
       const cache = fakeCache();
       const handler = { fetch: vi.fn(async () => html()) };
       const c = ctx();
       await servePage(get(`${path}?lang=en`), env, c, handler, cache, T0);
       await Promise.all(c.waits);
-      expect((await servePage(get(`${path}?lang=en`), env, ctx(), handler, cache, T0 + 30_000)).headers.get("x-mm-page-cache")).toBe("hit");
-      expect((await servePage(get(`${path}?lang=en`), env, ctx(), handler, cache, T0 + 20 * 60 * 1000)).headers.get("x-mm-page-cache")).toBeNull();
+      expect((await servePage(get(`${path}?lang=en`), env, ctx(), handler, cache, T0 + 30_000)).headers.get("x-mm-page-cache"), path).toBe("hit");
+      expect((await servePage(get(`${path}?lang=en`), env, ctx(), handler, cache, T0 + 20 * 60 * 1000)).headers.get("x-mm-page-cache"), path).toBeNull();
       expect(handler.fetch).toHaveBeenCalledTimes(2);
     }
   });
@@ -241,7 +242,7 @@ describe("servePage", () => {
       const cache = fakeCache();
       let n = 0;
       const handler = { fetch: vi.fn(async () => (++n === 1 ? html() : answer())) };
-      const visit = async (at: number) => { const c = ctx(); const res = await servePage(get("/events?lang=en"), env, c, handler, cache, at); await Promise.all(c.waits); return res; };
+      const visit = async (at: number) => { const c = ctx(); const res = await servePage(get("/club?lang=en"), env, c, handler, cache, at); await Promise.all(c.waits); return res; };
       await visit(T0);
       const stale = await visit(T0 + 20 * 60 * 1000); // the old page at once; the fresh answer drawn behind it
       const next = await visit(T0 + 21 * 60 * 1000);
@@ -331,6 +332,60 @@ describe("servePage", () => {
     await Promise.all(c2.waits);
     expect(odd.m.size).toBe(0);
   });
+  it("answers a move inside the site from its copy for the minute alone, never older, not even when the site fails: Next then loads the page itself", async () => {
+    const move = () => new Request(`${SITE}/club?_rsc=abc12`, { headers: { cookie: "NEXT_LOCALE=ar", rsc: "1", "next-router-state-tree": "tree" } });
+    for (const fail of [async (): Promise<Response> => { throw new Error("down"); }, async () => new Response("error", { status: 500 })]) {
+      const cache = fakeCache();
+      let n = 0, down = false;
+      const handler = { fetch: vi.fn(async (r: Request) => (down ? fail() : r.headers.get("rsc") === "1" ? new Response(`0:"drawn ${++n}"`, { headers: { "content-type": "text/x-component" } }) : html('<html lang="ar">kept</html>'))) };
+      const visit = async (r: Request, at: number) => { const c = ctx(); const res = await servePage(r, env, c, handler, cache, at); await Promise.all(c.waits); return res; };
+      await visit(move(), T0);
+      expect([...cache.m.values()][0].headers.get("cache-control")).toBe("public, max-age=60"); // the edge drops it then
+      await visit(get("/club", "NEXT_LOCALE=ar"), T0);
+      expect(await (await visit(move(), T0 + 60_000)).text()).toBe('0:"drawn 1"');
+      const later = await visit(move(), T0 + 20 * 60 * 1000); // a page would be answered from the copy here, a fresh one behind it
+      expect([later.headers.get("x-mm-page-cache"), await later.text()]).toEqual([null, '0:"drawn 2"']);
+      down = true;
+      const at = T0 + 40 * 60 * 1000;
+      const failed = await servePage(move(), env, ctx(), handler, cache, at).then((r) => String(r.status), (e: Error) => e.message);
+      expect(["500", "down"]).toContain(failed);
+      const page = await visit(get("/club", "NEXT_LOCALE=ar"), at); // what Next asks for next: the page, which still has its copy
+      expect([page.status, page.headers.get("x-mm-page-cache"), await page.text()]).toEqual([200, "stale", '<html lang="ar">kept</html>']);
+    }
+  });
+  it("never keeps a move's data with an error, a page not found or a redirect in it (Next answers those 200), and keeps nobody waiting to find out", async () => {
+    const move = () => new Request(`${SITE}/bikes?_rsc=abc12`, { headers: { cookie: "NEXT_LOCALE=en", rsc: "1", "next-router-state-tree": "tree" } });
+    const data = (body: BodyInit) => new Response(body, { headers: { "content-type": "text/x-component" } });
+    const kept = async (body: string) => {
+      const cache = fakeCache(), c = ctx();
+      const res = await servePage(move(), env, c, { fetch: vi.fn(async () => data(body)) }, cache, T0);
+      const text = await res.text();
+      await Promise.all(c.waits);
+      return { text, copies: cache.m.size };
+    };
+    const rows = '0:{"b":"v1","f":[["","$L1"]]}\n1:["$","main",null,{}]\n';
+    for (const digest of ["1234567890", "", "NEXT_HTTP_ERROR_FALLBACK;404", "NEXT_REDIRECT;replace;/;307;"]) {
+      const body = `${rows}3:E${JSON.stringify({ digest })}\n`;
+      expect(await kept(body), digest).toEqual({ text: body, copies: 0 }); // the visitor's own answer is as the site gave it
+    }
+    expect((await kept(`${rows}2:T4,text1f:E{"digest":"9"}\n`)).copies).toBe(0); // a long text's row ends with no new line
+    // the same words written on a page are text in its data, their quotes escaped
+    const said = `${rows}2:["$","p",null,{"children":${JSON.stringify('3:E{"digest":"1"}')}}]\n`;
+    expect(await kept(said)).toEqual({ text: said, copies: 1 });
+    // the answer is given while its data is still coming; the copy is made once all of it has
+    let coming!: ReadableStreamDefaultController<Uint8Array>;
+    const slow = new ReadableStream<Uint8Array>({ start: (s) => { coming = s; } });
+    const bytes = (s: string) => new TextEncoder().encode(s);
+    coming.enqueue(bytes(rows));
+    const cache = fakeCache(), c = ctx();
+    const res = await servePage(move(), env, c, { fetch: vi.fn(async () => data(slow)) }, cache, T0);
+    expect(new TextDecoder().decode((await res.body!.getReader().read()).value)).toBe(rows);
+    expect(cache.m.size).toBe(0);
+    coming.enqueue(bytes('2:"end"\n'));
+    coming.close();
+    await Promise.all(c.waits);
+    expect(await [...cache.m.values()][0].text()).toBe(`${rows}2:"end"\n`);
+  });
   it("gives the copy in hand when the site cannot answer, and a plain page in English and Arabic when there is none", async () => {
     const page = (path: string, accept = "text/html,application/xhtml+xml") => new Request(SITE + path, { headers: { accept } });
     for (const fail of [async () => { throw new Error("Worker threw exception"); }, async () => new Response("error", { status: 500 })]) {
@@ -393,6 +448,41 @@ describe("servePage", () => {
     expect(none.m.size).toBe(0);
     const stg = await servePage(new Request("https://staging.micromobility.sa/media/home/x.jpg?w=640"), env, ctx(), handler, cache, T0);
     expect(stg.headers.get("x-mm-page-cache")).toBeNull();
+    // every width a photo route answers is a copy of its own (staging's gives 320 and 1600 files of their own too)
+    const sizes = fakeCache(), c3 = ctx(), widths = ["", "?w=320", "?w=640", "?w=1280", "?w=1600"];
+    for (const w of widths) await servePage(get(`/media/home/x.jpg${w}`), env, c3, handler, sizes, T0);
+    await Promise.all(c3.waits);
+    for (const w of widths) {
+      const res = await servePage(get(`/media/home/x.jpg${w}`), env, ctx(), handler, sizes, T0);
+      expect([res.headers.get("x-mm-page-cache"), await res.text()], w).toEqual(["hit", `photo ${w}`]);
+    }
+  });
+  it("answers a browser's \"has it changed?\" about a photo with a 304 and no body, from the copy or from the site, and keeps the whole photo either way", async () => {
+    const CC = "public, max-age=3600, stale-while-revalidate=86400", ETAG = '"abc123"', MOD = "Tue, 01 Dec 2026 10:00:00 GMT";
+    // the site as its route answers (app/media/[...path]/route.ts): asked the question, a 304 of its own, which has nothing to keep
+    const site = () => vi.fn(async (r: Request) => (r.headers.has("if-none-match") || r.headers.has("if-modified-since")
+      ? new Response(null, { status: 304, headers: { etag: ETAG, "cache-control": CC } })
+      : new Response("photo bytes", { headers: { "content-type": "image/webp", "content-length": "11", "cache-control": CC, etag: ETAG, "last-modified": MOD } })));
+    const ask = (h: Record<string, string> = {}) => new Request(`${SITE}/media/home/x.jpg?w=640`, { headers: h });
+    const same: Record<string, string>[] = [{ "if-none-match": ETAG }, { "if-none-match": `W/${ETAG}` }, { "if-none-match": `"zzz", ${ETAG}` }, { "if-none-match": "*" }, { "if-modified-since": MOD }];
+    const other: Record<string, string>[] = [{ "if-none-match": '"old"' }, { "if-none-match": '"old"', "if-modified-since": MOD }, { "if-modified-since": "Mon, 30 Nov 2026 10:00:00 GMT" }];
+    for (const h of [...same, ...other]) {
+      const cache = fakeCache(), fetch = site(), c = ctx(), changed = other.includes(h), told = JSON.stringify(h);
+      // no copy yet: the site is asked for the photo itself, the browser's question is answered from it, and it is kept whole
+      const miss = await servePage(ask(h), env, c, { fetch }, cache, T0);
+      expect([miss.status, await miss.text(), miss.headers.get("etag"), miss.headers.get("cache-control")], told).toEqual([changed ? 200 : 304, changed ? "photo bytes" : "", ETAG, CC]);
+      if (!changed) expect(miss.headers.get("content-length")).toBeNull();
+      await Promise.all(c.waits);
+      const whole = await servePage(ask(), env, ctx(), { fetch }, cache, T0);
+      expect([whole.status, whole.headers.get("x-mm-page-cache"), await whole.text()], told).toEqual([200, "hit", "photo bytes"]);
+      // and from the copy
+      const hit = await servePage(ask(h), env, ctx(), { fetch }, cache, T0);
+      expect([hit.status, hit.headers.get("x-mm-page-cache"), await hit.text(), hit.headers.get("etag"), hit.headers.get("cache-control")], told).toEqual([changed ? 200 : 304, "hit", changed ? "photo bytes" : "", ETAG, CC]);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    }
+    // a photo that is not there is said so, whatever the browser holds
+    const none = await servePage(ask({ "if-none-match": ETAG }), env, ctx(), { fetch: vi.fn(async () => new Response("Not found", { status: 404, headers: { "cache-control": "public, max-age=60" } })) }, fakeCache(), T0);
+    expect(none.status).toBe(404);
   });
   it("never keeps a page drawn without the site's state (the proxy marks it)", async () => {
     const cache = fakeCache();
@@ -401,6 +491,16 @@ describe("servePage", () => {
     await servePage(get("/?lang=en"), {}, c, handler, cache);
     await Promise.all(c.waits);
     expect(cache.m.size).toBe(0);
+  });
+});
+
+describe("the front Worker's settings (wrangler.edge.jsonc)", () => {
+  it("keep a variable set by hand (PAGE_CACHE=off) through deploys: keep_vars at the top level, the only place wrangler reads it", () => {
+    const text = readFileSync(resolve(__dirname, "../../../wrangler.edge.jsonc"), "utf8");
+    const cfg = JSON.parse(text.replace(/^\s*\/\/.*$/gm, "")) as { keep_vars?: unknown; env: Record<string, object> };
+    expect(cfg.keep_vars).toBe(true);
+    expect(Object.keys(cfg.env)).toEqual(["production", "staging"]);
+    for (const env of Object.values(cfg.env)) expect(env).not.toHaveProperty("keep_vars");
   });
 });
 
