@@ -1,25 +1,9 @@
-/* A page still being read (PageWait.tsx, 2026-12-25): grey blocks where its parts will be, breathing slowly (still for a
-   visitor who asked for less motion: site.css stops everything on the site). The sizes are the pages' own: the account's
-   (account-menu.css: the profile card, the switch, from 900px the menu beside the open page), a ticket's, and a kind's
-   card with its facts (xp-app.css). */
+/* A date's page still being read (PageWait.tsx, 2026-12-25): grey blocks where its parts will be, breathing slowly (still
+   for a visitor who asked for less motion: site.css stops everything on the site), at the sizes of a kind's card with its
+   facts (xp-app.css). */
 .mm-wait-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .mm-wait-b { position: relative; border-radius: 22px; background: #ece8df; animation: mm-wait-breathe 1.6s ease-in-out infinite; }
 @keyframes mm-wait-breathe { 50% { opacity: .55; } }
-.mm-wait { min-height: 100svh; }
-.mm-wait-id { height: 84px; }
-.mm-wait-sw { width: 320px; max-width: 100%; height: 52px; margin: 14px 0 16px; border-radius: 999px; }
-.mm-wait-menu, .mm-wait-pane { height: 520px; }
-.mm-wait-h { width: 220px; max-width: 60%; height: 42px; margin: 0 0 28px; border-radius: 14px; }
-.mm-wait-tk { max-width: 760px; height: 300px; }
-.mm-wait-tk + .mm-wait-tk { height: 76px; margin-top: 16px; }
-.mm-wait[data-shape="date"] { max-width: 680px; margin: 52px auto 0; } /* 52px: the way back's line */
+.mm-wait { min-height: 100svh; max-width: 680px; margin: 52px auto 0; } /* 52px: the way back's line */
 .mm-wait-hero { height: 148px; }
 .mm-wait-facts { height: 196px; margin-top: 14px; }
-@media (max-width: 767px) { .mm-wait-sw { width: 100%; } }
-@media (max-width: 899px) {
-  .mm-wait[data-shape="menu"] .mm-wait-pane, .mm-wait[data-shape="page"] :is(.mm-wait-id, .mm-wait-sw, .mm-wait-menu) { display: none; }
-}
-@media (min-width: 900px) {
-  .mm-wait:is([data-shape="menu"], [data-shape="page"]) .mm-wait-in { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 28px; }
-}
-.mm-wait[data-shape="record"] .mm-wait-menu { display: none; }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
+import EmptyState from "@/components/site/EmptyState";
 import "@/components/journal/journal.css";
 import { fmtDate, journalState } from "@/components/journal/journal-data";
 import { siteSchema } from "@/content/pages/site";
@@ -9,6 +10,7 @@ import { readMinutes } from "@/lib/journal";
 import { serverL } from "@/i18n/dicts";
 import { fill } from "@/lib/fill";
 import { bg } from "@/lib/img";
+import { localHref } from "@/lib/links";
 import { ArrowIcon } from "@/components/site/Icons";
 
 // micromobility.sa/journal - the articles staff write, newest first, with their tags as filters.
@@ -45,7 +47,7 @@ export default async function JournalPage({ params, searchParams }: { params: Pr
           </nav>
         )}
         {!feature ? (
-          <p className="jr-empty">{S(j.hero.empty)}</p>
+          <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{S(j.hero.empty)}</EmptyState>
         ) : (
           <>
             <a className="jr-feature" href={href(feature.slug)}>

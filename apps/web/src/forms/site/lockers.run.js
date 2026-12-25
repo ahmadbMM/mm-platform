@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.70a3703046.json","id":"id.3a8f12fa46.json","ms":"ms.3bb176bd87.json","de":"de.724c4606e3.json","es":"es.d12c427aab.json","fr":"fr.e416440daa.json","pt":"pt.b5759ae18b.json","tl":"tl.97cc2eaf8a.json","ru":"ru.447b80f1aa.json","ur":"ur.c1966451c8.json","hi":"hi.d51d28960f.json","ne":"ne.1e0cc8a0d5.json","bn":"bn.ec837b7f86.json","zh":"zh.45d7ec1641.json","ja":"ja.f216dcc62e.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.d4bb69da5c.json","id":"id.b00f425d94.json","ms":"ms.d17f843b0a.json","de":"de.020caa5b4e.json","es":"es.1c2b9f14cf.json","fr":"fr.8586838482.json","pt":"pt.a9828cd079.json","tl":"tl.3b560350d6.json","ru":"ru.c5b86280de.json","ur":"ur.f3ddd7368c.json","hi":"hi.2c9ede7f4e.json","ne":"ne.598e8ad645.json","bn":"bn.c8eb5c2142.json","zh":"zh.b2e7700034.json","ja":"ja.0d53fa6dc4.json"}};
   var box = document.querySelector(".mmf-lockers");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -2913,7 +2913,7 @@ var qrcode = function() {
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   /* ── The evenings and the cabinet ─────────────────────────────────────── */
   var evenings = undefined;     // undefined: not read yet; [] none coming; else [{day, kind}], soonest first
@@ -3082,7 +3082,7 @@ var qrcode = function() {
     // The cabinet read again first: a locker someone reserved meanwhile is dropped and said here, on the cabinet,
     // not after the account step (the owner, 2026-11-09: "whenever a locker is reserved dont allow other customers to
     // choose it"). Reserve is refused by the database all the same.
-    if ($("#go").classList.contains("loading")) return;
+    if ($("#go").hasAttribute("aria-busy")) return;
     var n = picked.length;
     setLoading("#go", true);
     // settle() said something on the cabinet (a pick gone, or the time over and another one taken): the rider stays there
@@ -3120,7 +3120,7 @@ var qrcode = function() {
     var grid = $("#cab-grid"), had = document.activeElement && document.activeElement.closest && document.activeElement.closest(".door[data-code]");
     var keep = had ? had.getAttribute("data-code") : null;
     if (!board || board.day !== day || !period) {
-      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="spinner-dark" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
+      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
       grid.classList.add("waiting");
       return;
     }
@@ -4012,7 +4012,7 @@ var qrcode = function() {
     // With the wallet out of reach, the desk is the one way, already chosen.
     if (!pay && wallet !== undefined && !useW) pay = "desk";
     pickRadio("#pays", pay);
-    if (!$("#book").classList.contains("loading")) $("#book").disabled = !picked.length;
+    if (!$("#book").hasAttribute("aria-busy")) $("#book").disabled = !picked.length;
     paintNames();
     putHtml($("#terms-line"), esc(tr("By reserving you accept the {terms}.")).replace("{terms}",
       '<button type="button" class="d-link" id="lt-open">' + esc(tr("locker terms")) + "</button>")); // a pop-up: the website's Terms page is not open yet

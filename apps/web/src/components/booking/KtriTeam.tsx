@@ -30,7 +30,7 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
   const [mode, setMode] = useState<Mode>("");
   const [code, setCode] = useState("");
   const [legs, setLegs] = useState<TriLeg[]>(team?.legs ?? []);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "new" | "join" | "legs" | "leave">(""); // what is on its way
   const [note, setNote] = useState<Note>(null);
   const legName = (l: TriLeg) => (l === "swim" ? t.swim : l === "bike" ? t.bike : t.run);
   const legsTxt = (v: readonly TriLeg[]) => v.map(legName).join(" · ") || "—";
@@ -47,7 +47,7 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
       if (op === "join" && !/^(KT-?)?[A-Z0-9]{2,12}$/.test(code)) { setNote({ ok: false, text: t.errCode }); return; }
       if (!triLegsOf(legs).length) { setNote({ ok: false, text: t.errLegs }); return; }
     }
-    setBusy(true); setNote(null);
+    setBusy(op); setNote(null);
     try {
       const r = await fetch("/api/account/tri-team", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -69,7 +69,7 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
       setNote({ ok: false, text: e === "noTeam" ? t.errNoTeam : e === "full" ? t.errFull : e === "legTaken" ? t.errLeg : e === "busy" ? t.errBusy : t.failed });
     } catch {
       setNote({ ok: false, text: t.failed });
-    } finally { setBusy(false); }
+    } finally { setBusy(""); }
   }
 
   async function copy(v: string) {
@@ -82,7 +82,7 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
       <p className="tk-kt-k">{t.legsQ}</p>
       <div className="tk-kt-legs" role="group" aria-label={t.legsQ}>
         {KT_LEGS.map((l) => (
-          <button key={l} type="button" className={`tk-kt-leg${legs.includes(l) ? " on" : ""}`} aria-pressed={legs.includes(l)} disabled={busy} onClick={() => tick(l)}>{legName(l)}</button>
+          <button key={l} type="button" className={`tk-kt-leg${legs.includes(l) ? " on" : ""}`} aria-pressed={legs.includes(l)} disabled={!!busy} onClick={() => tick(l)}>{legName(l)}</button>
         ))}
       </div>
       <p className="tk-kt-note">{t.legsNote}</p>
@@ -90,8 +90,8 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
   );
   const save = (op: "new" | "join" | "legs", cancel: boolean) => (
     <div className="tk-kt-acts">
-      <button type="button" className="tk-kt-btn tk-kt-main" disabled={busy} onClick={() => (op === "new" && !mode ? setNote({ ok: false, text: t.errTeam }) : call(op))}>{t.set}</button>
-      {cancel && <button type="button" className="tk-kt-btn" disabled={busy} onClick={() => { setMode(""); setLegs(team?.legs ?? []); setNote(null); }}>{t.cancel}</button>}
+      <button type="button" className="tk-kt-btn tk-kt-main" disabled={!!busy} aria-busy={busy === op || undefined} onClick={() => (op === "new" && !mode ? setNote({ ok: false, text: t.errTeam }) : call(op))}>{t.set}</button>
+      {cancel && <button type="button" className="tk-kt-btn" disabled={!!busy} onClick={() => { setMode(""); setLegs(team?.legs ?? []); setNote(null); }}>{t.cancel}</button>}
     </div>
   );
 
@@ -111,8 +111,8 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
         <p className={`tk-kt-need${need.length ? "" : " ok"}`}>{need.length ? fill(t.need, need.map(legName).join(" · ")) : t.allDone}</p>
         {!done && (
           <div className="tk-kt-acts">
-            <button type="button" className="tk-kt-btn" disabled={busy} onClick={() => { setMode("legs"); setLegs(team.legs); setNote(null); }}>{t.legsEdit}</button>
-            <button type="button" className="tk-kt-btn" disabled={busy} onClick={() => call("leave")}>{t.leave}</button>
+            <button type="button" className="tk-kt-btn" disabled={!!busy} onClick={() => { setMode("legs"); setLegs(team.legs); setNote(null); }}>{t.legsEdit}</button>
+            <button type="button" className="tk-kt-btn" disabled={!!busy} aria-busy={busy === "leave" || undefined} onClick={() => call("leave")}>{t.leave}</button>
           </div>
         )}
         {said}
@@ -132,7 +132,7 @@ export default function KtriTeam({ entryId, race, done, team, onTeam, onRace, ra
   }
   const codeId = `tk-kt-code-${entryId}`;
   const opt = (v: "new" | "join", name: string, d: string) => (
-    <button type="button" role="radio" aria-checked={mode === v} className={`tk-kt-opt${mode === v ? " on" : ""}`} disabled={busy} onClick={() => { setMode(v); setNote(null); }}>
+    <button type="button" role="radio" aria-checked={mode === v} className={`tk-kt-opt${mode === v ? " on" : ""}`} disabled={!!busy} onClick={() => { setMode(v); setNote(null); }}>
       <span className="tk-kt-dot" aria-hidden="true" />
       <span className="tk-kt-copy"><span className="tk-kt-name">{name}</span><span className="tk-kt-d">{d}</span></span>
     </button>

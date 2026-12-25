@@ -99,7 +99,7 @@ export default function TicketBikeReport({ options, reported: first, now: drawn,
           </div>
           {err && <p className="tk-brp-err" role="alert">{err}</p>}
           <div className="tk-dlg-acts">
-            <button type="button" className="tk-brp-send" disabled={busy} onClick={send}>{words.send}</button>
+            <button type="button" className="tk-brp-send" disabled={busy} aria-busy={busy || undefined} onClick={send}>{words.send}</button>
             <button type="button" className="tk-brp-close" onClick={close}>{words.close}</button>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
-import { WaitBlock } from "@/components/site/PageWait";
+import { BookSkeleton } from "@/components/site/Skeleton";
 import "@/components/xp/xp.css";
 import "@/components/booking/booking.css";
 // "Your details" unfolds the account page's own sign-in (components/xp/XpDetails.tsx), so its styles come along.
@@ -121,7 +121,7 @@ export default async function XpBookPage({ params }: Params) {
               ...(bus ? { ktbus: localHref(bus.bookHref, locale) } : {}),
             }} />
             );
-          }), <WaitBlock locale={locale} h={520} />, xp.viewer.signedIn ? SOON_MS : Infinity)}
+          }), <BookSkeleton label={tx("Loading…", "جارٍ التحميل…")} />, xp.viewer.signedIn ? SOON_MS : Infinity)}
         </div>
       </div>
       <NoticeDialog id={NOTICE} locale={locale} />

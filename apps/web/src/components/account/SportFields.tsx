@@ -55,7 +55,7 @@ export default function SportFields({ value, onChange, onNo, w, locale, id, labe
     <div className="sp-fields">
       <div className="sp-yn" role="group" aria-labelledby={labelledBy}>
         <button type="button" aria-pressed={value.competes === true} disabled={disabled} onClick={() => pick(true)}>{w.yes}</button>
-        <button type="button" aria-pressed={value.competes === false} disabled={disabled} onClick={() => pick(false)}>{w.no}</button>
+        <button type="button" aria-pressed={value.competes === false} disabled={disabled} aria-busy={(disabled && !!onNo && value.competes === false) || undefined} onClick={() => pick(false)}>{w.no}</button>
       </div>
       {value.competes === true && (
         <div className="sp-feds">

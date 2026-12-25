@@ -389,7 +389,30 @@ test("a visitor who is not signed in makes an account inside the steps and books
   expect(await stayed(page)).toBe(true);
   st = await state(page);
   expect((await entries(page))[0]).toMatchObject({ session_id: "t-jcc", name: "Nora Hassan", type_preference: "Hybrid", height: 165 });
+
+  // a change made on the booked screen (a locker taken off its ticket, a relay team joined) draws the page again, now for a
+  // signed-in rider (the review of 2026-12-25): the screen and its ticket stay, where the steps used to start over
+  const again = page.waitForResponse((r) => new URL(r.url()).pathname === JCC() && r.request().headers().rsc === "1");
+  await page.evaluate(() => (window as unknown as { next: { router: { refresh(): void } } }).next.router.refresh());
+  await (await again).finished();
+  await page.waitForTimeout(1000); // the page drawn again is in
+  await expect(page.locator("h1")).toHaveText("You’re booked");
+  await expect(page.locator(".tk-card")).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+test("a wait's ring turns slowly when less motion is asked for, and never stands still like a broken one", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await scene(page);
+  await page.goto(`${JCC()}?lang=en`);
+  await expect(page.locator("h1")).toBeVisible();
+  expect(await page.evaluate(() => {
+    const ring = document.createElement("span");
+    ring.className = "mm-ring";
+    document.querySelector(".xs.bk")!.append(ring);
+    const s = getComputedStyle(ring);
+    return [s.animationName, s.animationDuration, s.animationIterationCount];
+  })).toEqual(["mm-busy", "2.4s", "infinite"]);
 });
 
 test("\"Sign in\" at the top of Your details unfolds the sign-in in place, and the booking goes on without losing the address", async ({ page }) => {

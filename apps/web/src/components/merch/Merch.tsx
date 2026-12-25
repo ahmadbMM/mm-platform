@@ -130,7 +130,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     return (
       <div className="mc-err" role="alert">
         <span>{w.loadErr}</span>
-        <button type="button" className="mc-btn mc-ghost" disabled={reloading} onClick={() => void retry()}>{w.retry}</button>
+        <button type="button" className="mc-btn mc-ghost" disabled={reloading} aria-busy={reloading || undefined} onClick={() => void retry()}>{w.retry}</button>
       </div>
     );
   }
@@ -435,7 +435,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
               </div>
 
               {err && <p className="mc-errline" role="alert">{err}{err === w.eSignin && <> <a href={signInHref}>{w.signIn}</a></>}</p>}
-              <button type="submit" className="mc-btn mc-go mc-send" disabled={busy}>{busy ? w.sending : w.send}</button>
+              <button type="submit" className="mc-btn mc-go mc-send" disabled={busy} aria-busy={busy || undefined}>{w.send}</button>
             </form>
           )}
           {!cart.length && err && <p className="mc-errline" role="alert">{err}</p>}

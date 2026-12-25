@@ -42,7 +42,7 @@ export default function WorkshopTrack({ locale, whenFmt }: { locale: string; whe
       <div className="ws-track-row">
         <input className="ws-input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={t.ref} aria-label={t.ref} dir="ltr" maxLength={12} />
         <input className="ws-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} dir="ltr" inputMode="tel" maxLength={20} />
-        <button type="button" className="ws-btn ws-btn-dark" onClick={check} disabled={busy || !ref.trim() || !phone.trim()}>{busy ? t.busy : t.go}</button>
+        <button type="button" className="ws-btn ws-btn-dark" onClick={check} disabled={busy || !ref.trim() || !phone.trim()} aria-busy={busy || undefined}>{t.go}</button>
       </div>
       {msg && <p className="ws-err" role="alert">{msg}</p>}
       {res && (

@@ -16,6 +16,7 @@ import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields"
 import { emMessage } from "./emergency-message";
 import { emergencyWords } from "./Emergency.words";
 import { useTxLocale } from "@/i18n/TxProvider";
+import EmptyState from "@/components/site/EmptyState";
 import PasswordBox from "./PasswordBox";
 import { signOut } from "./quiet";
 import AccIcon from "./AccIcon";
@@ -126,7 +127,7 @@ export function AccDelete({ w, locale, requestedAt }: { w: AccWords; locale: str
       {at ? (
         <>
           <p className="acm-state" role="status">{w.delRequested.replace("{0}", day(at))}</p>
-          <button type="button" className="acm-btn acm-btn-line" onClick={() => send(false)} aria-disabled={busy || undefined}>{w.delWithdraw}</button>
+          <button type="button" className="acm-btn acm-btn-line" onClick={() => send(false)} aria-disabled={busy || undefined} aria-busy={busy || undefined}>{w.delWithdraw}</button>
         </>
       ) : (
         <>
@@ -139,7 +140,7 @@ export function AccDelete({ w, locale, requestedAt }: { w: AccWords; locale: str
         <h2 id="acm-del-dh">{w.delConfirmTitle}</h2>
         <p className="acm-text">{w.delConfirmBody}</p>
         <div className="acm-dlg-btns">
-          <button type="button" className="acm-btn acm-btn-red" onClick={() => send(true)} aria-disabled={busy || undefined}>{w.delConfirmBtn}</button>
+          <button type="button" className="acm-btn acm-btn-red" onClick={() => send(true)} aria-disabled={busy || undefined} aria-busy={busy || undefined}>{w.delConfirmBtn}</button>
           <button type="button" className="acm-btn acm-btn-line" onClick={() => dlg.current?.close()}>{w.cancel}</button>
         </div>
       </dialog>
@@ -212,7 +213,7 @@ export function AccCompany({ w, rows, open, when, empty }: { w: AccWords; rows: 
     setLinked(false);
     void send(code);
   }
-  if (!rows.length && !open && !linked) return <p className="acm-card acm-empty">{empty}</p>;
+  if (!rows.length && !open && !linked) return <EmptyState>{empty}</EmptyState>;
   return (
     <>
       {rows.map((r) => (

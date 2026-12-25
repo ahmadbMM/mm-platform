@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.cc94375475.json","id":"id.b9d20c57c0.json","ms":"ms.5869346f7c.json","de":"de.9dff742e63.json","es":"es.b7ee380de9.json","fr":"fr.2d6869295f.json","pt":"pt.eff885c204.json","tl":"tl.3ff3c378a1.json","ru":"ru.3f1f8b731b.json","ur":"ur.533ccff189.json","hi":"hi.3a96d1d399.json","ne":"ne.5e21e8cd78.json","bn":"bn.aa30fc6bce.json","zh":"zh.216f5fcfb1.json","ja":"ja.ebb84a8fcc.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.536b541877.json","id":"id.54d0cd0d08.json","ms":"ms.760e8dddc5.json","de":"de.c628992b43.json","es":"es.5c07cfc764.json","fr":"fr.a48f14c2bf.json","pt":"pt.cca180b15b.json","tl":"tl.e5674e6d84.json","ru":"ru.bf74f13124.json","ur":"ur.890dea4d3f.json","hi":"hi.9bfce20aa6.json","ne":"ne.0caf4d86b4.json","bn":"bn.1365558912.json","zh":"zh.d006d23f8e.json","ja":"ja.4345e14a02.json"}};
   var box = document.querySelector(".mmf-saturday");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -646,7 +646,7 @@ var MMAccount = (function () {
     // Never a number of places or bookings: open, full (the waitlist), opening later, none.
     var state = landState(), st = $("#state"), note = $("#land-notice");
     st.className = "chip state st-" + state;
-    st.innerHTML = state === "loading" ? '<span class="spinner-dark" aria-hidden="true"></span>' + esc(tr("Loading...")) :
+    st.innerHTML = state === "loading" ? '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading...")) :
       '<svg aria-hidden="true"><use href="#' + (state === "open" || state === "full" ? "i-open" : "i-stop") + '"/></svg>' + esc(tr(STATES[state]));
     var n = null;
     if (state === "full") n = ["This ride is full.", "Book now to join its waitlist. If a place opens, it goes to the waitlist in order."];
@@ -820,7 +820,7 @@ var MMAccount = (function () {
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   async function loadRides() {
     ridesErr = false; rides = undefined; paintLanding();

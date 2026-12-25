@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
+import EmptyState from "@/components/site/EmptyState";
 import "@/components/pages/pages.css";
 import { BLOOD_NAME, bloodName, bloodWords } from "@/content/blood-words";
 import { eventsSchema } from "@/content/pages/events";
@@ -234,7 +235,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
             ))}
           </div>
         ) : (
-          <p className="pg-empty">{S(d.empty)}</p>
+          <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{S(d.empty)}</EmptyState>
         )}
         {S(c.host.text) && (
           <div className="pg-host">

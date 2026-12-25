@@ -119,16 +119,9 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .mmf-farmhouse .titl
 }
 html:is([lang="ar"], [lang="ur"]) .mmf-farmhouse .d-btn { font-family: var(--f-ar); font-weight: 700; letter-spacing: 0; }
 .mmf-farmhouse .d-btn:hover { filter: brightness(1.06); }
-.mmf-farmhouse .d-btn[disabled] { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
+.mmf-farmhouse .d-btn[disabled]:not([aria-busy="true"]) { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
 .mmf-farmhouse .d-btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-pill); text-transform: none; font: 600 14px var(--f-body); letter-spacing: 0; min-height: 44px; }
 html:is([lang="ar"], [lang="ur"]) .mmf-farmhouse .d-btn.ghost { font-family: var(--f-ar); }
-.mmf-farmhouse .d-btn .spinner, .mmf-farmhouse .d-btn .btn-busy { display: none; }
-.mmf-farmhouse .d-btn.loading { pointer-events: none; }
-.mmf-farmhouse .d-btn.loading .btn-label { display: none; }
-.mmf-farmhouse .d-btn.loading .btn-busy { display: inline; }
-.mmf-farmhouse .d-btn.loading .spinner { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; opacity: .8; animation: mmf-farmhouse-spin .8s linear infinite; }
-.mmf-farmhouse .spinner-dark { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: mmf-farmhouse-spin .8s linear infinite; }
-@keyframes mmf-farmhouse-spin { to { transform: rotate(360deg); } }
 .mmf-farmhouse .steps { list-style: none; display: flex; gap: 6px; margin: 4px 0 0; padding: 0 16px; }
 .mmf-farmhouse .steps li { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--line); }
 .mmf-farmhouse .steps li.on { background: var(--brand); }
@@ -274,7 +267,6 @@ html:is([lang="ar"], [lang="ur"]) .mmf-farmhouse .landing .title { font-size: cl
 }
 @media (prefers-reduced-motion: reduce) {
 .mmf-farmhouse, .mmf-farmhouse *, .mmf-farmhouse::before, .mmf-farmhouse *::before, .mmf-farmhouse::after, .mmf-farmhouse *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
-.mmf-farmhouse .spinner-dark, .mmf-farmhouse .d-btn.loading .spinner { animation-duration: 2s !important; }
 }
 .mmf-farmhouse #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .mmf-farmhouse #land-form #code::placeholder { text-transform: none; letter-spacing: 0; }

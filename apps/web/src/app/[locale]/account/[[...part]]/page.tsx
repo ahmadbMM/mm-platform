@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
-import PageShell, { navFrom } from "@/components/site/PageShell";
-import PageWait, { WaitBlock } from "@/components/site/PageWait";
+import { navFrom } from "@/components/site/PageShell";
+import { WaitBlock } from "@/components/site/PageWait";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";
@@ -44,6 +44,7 @@ import { buBadge } from "@/content/rm10k-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { btOf } from "@/lib/blood-type";
 import { spName, spOf, spOptionsOf } from "@/lib/sport";
 import { shirtOf } from "@/lib/shirt";
@@ -61,7 +62,7 @@ import MyRecords from "@/components/account/MyRecords";
 import { anniversaryOf, annivLine, triedKinds } from "@/lib/landmarks";
 import { helperPathOf } from "@/lib/helper-path";
 import { shareDays } from "@/lib/share-days";
-import { SOON_MS, STAY_MS, inside, movesInAccount, soon } from "@/lib/soon";
+import { SOON_MS, STAY_MS, inside, movesInAccount, soon, soonPage } from "@/lib/soon";
 import { firstNameOf } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
 import { MERCH_PATH } from "@/lib/merch";
@@ -77,7 +78,8 @@ import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { LOCALES, intlOf, localeInfo } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
-import { ArrowIcon } from "@/components/site/Icons";
+import EmptyState from "@/components/site/EmptyState";
+import { AccountSkeleton } from "@/components/site/Skeleton";
 import { accWords } from "@/components/account/AccountMenu.words";
 import AccMenu, { type MenuGroup, type MenuRow, type MenuTile } from "@/components/account/AccMenu";
 import AccIcon from "@/components/account/AccIcon";
@@ -138,21 +140,18 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 type Props = { params: Promise<{ locale: string; part?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** The site's header and footer, and in them the page as soon as it is read; late, grey blocks with the page to follow
- *  (lib/soon.ts), later still for a move that starts in My Account, whose menu is on the screen. An address that is no page
- *  of the account is not found before anything is sent. */
+/** The page as soon as it is read, or its shape within a moment with the page to follow (lib/soon.ts). An address that is no
+ *  page of the account is not found before anything is sent, and a browser with no account in it has nothing to wait for:
+ *  its sign-in goes out whole. */
 export default async function AccountPage(props: Props) {
   const { locale, part } = await props.params;
   const route = accountRoute(part);
   if (!route) notFound();
-  const body = drawAccount(props); // begun before the lines below wait for anything
-  body.catch(() => {}); // it is soon() that answers for it
-  const { content, previewing, hidden } = await pageState("account");
-  return (
-    <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>
-      {await soon(body, <PageWait locale={locale} shape={route.page ? "page" : route.view === "account" ? "menu" : "record"} />, movesInAccount(await headers()) ? STAY_MS : SOON_MS)}
-    </PageShell>
-  );
+  const drawn = drawAccount(props); // begun before the lines below wait for anything
+  drawn.catch(() => {}); // whoever waits for it answers for it
+  if (!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value)) await drawn;
+  return soonPage(drawn, <AccountSkeleton label={serverL(locale)("Loading…", "جارٍ التحميل…")} at={route.page ? "page" : route.view === "account" ? "menu" : "record"} />,
+    movesInAccount(await headers()) ? STAY_MS : SOON_MS); // later still for a move that starts in My Account, whose menu is on the screen
 }
 
 async function drawAccount({ params, searchParams }: Props) {
@@ -174,6 +173,7 @@ async function drawAccount({ params, searchParams }: Props) {
   const here = page ? accHref(page) : accHref(view);
   const again = localHref(here, locale); // this page once more, when a read failed
 
+  // (the header and the footer round every view are the layout's: ../layout.tsx)
   if (read === "unread") return unreadView(tx, again);
   // signed out: a company challenge's join link keeps its code on this device for the way back in (CompanyLink)
   if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
@@ -188,9 +188,7 @@ async function drawAccount({ params, searchParams }: Props) {
   const tryAgain = tx("Try again", "حاول مرة أخرى");
   const sar = tx("SAR", "ريال");
   const failed = (
-    <p className="ac-empty" role="alert">
-      {tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")} <a href={again}>{tryAgain} <ArrowIcon size={15} /></a>
-    </p>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")}</EmptyState>
   );
   // Invite friends (rentals 20261108160000): the account's code is made the first time it is asked for; no tile while the
   // database has none, referrals are switched off, or it cannot be read. Stats and Badges ask too: the Recruiter badge
@@ -344,7 +342,9 @@ async function drawAccount({ params, searchParams }: Props) {
     const delRow: MenuRow | null = del ? { ...row("delete", "trash", del.at ? { text: w.requested, add: true } : null), red: true } : null;
 
     // ── the open page ──
-    const empty = <p className="acm-card acm-empty">{walletWords(locale).empty}</p>;
+    const empty = <EmptyState>{walletWords(locale).empty}</EmptyState>;
+    // nothing bought yet, nothing in the wallet yet: the way on is the dates (Experiences), while that page is on
+    const dates = hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") };
     const pane = async (): Promise<React.ReactNode> => {
       switch (shown) {
         case "personal":
@@ -379,7 +379,7 @@ async function drawAccount({ params, searchParams }: Props) {
         case "about":
           return <AccAbout w={w} aboutOn={aboutOn} initial={{ profession: S(about?.profession), workplace: S(about?.workplace), heard: S(about?.heard_from), socials: prof.socials ?? null }} />;
         case "wallet":
-          return wallet ? <div className="acm-card acm-host"><WalletCard wallet={wallet} locale={locale} /></div> : down(walletR) ? failed : empty;
+          return wallet ? <div className="acm-card acm-host"><WalletCard wallet={wallet} locale={locale} next={dates} /></div> : down(walletR) ? failed : empty;
         case "invite":
           return referral ? <div className="acm-card acm-host"><ReferralCard r={referral} locale={locale} /></div> : down(refR) ? failed : empty;
         case "ambassador":
@@ -387,7 +387,7 @@ async function drawAccount({ params, searchParams }: Props) {
         case "volunteer":
           return volunteerCardShows(volunteer) ? <div className="acm-card acm-host"><VolunteerCard me={volunteer} locale={locale} /></div> : down(volR) ? failed : empty;
         case "purchases":
-          return purch ? <AccPurchases rows={purch.rows} total={purch.total} w={w} locale={locale} sarWord={sar} /> : down(purR) ? failed : <p className="acm-card acm-empty">{w.purchEmpty}</p>;
+          return purch || !down(purR) ? <AccPurchases rows={purch?.rows ?? []} total={purch?.total ?? 0} w={w} locale={locale} sarWord={sar} next={dates} /> : failed;
         case "workshop": {
           if (down(wsR)) return failed;
           const t = serverLocalize(WS_TRACK, locale);

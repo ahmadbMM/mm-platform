@@ -33,7 +33,7 @@
       return { error: r.error };
     });
   }
-  function acLoading(sel, on) { acBusy = !!on; var b = $(sel); b.classList.toggle("loading", !!on); b.disabled = !!on; $("#back").disabled = !!on; }
+  function acLoading(sel, on) { acBusy = !!on; atWork($(sel), on); $("#back").disabled = !!on; }
 
   /* The panels of the step: the question, sign in, create, and (signed in) what the booking needs. Continue belongs to
      the last one alone; the others have their own button. */

@@ -46,6 +46,11 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   // Stable between renders (it changes only with the page), so the effect below can depend on it.
   const setMenu = useCallback((next: Menu | ((m: Menu) => Menu)) =>
     setOpened((o) => ({ menu: typeof next === "function" ? next(o.at === path ? o.menu : "") : next, at: path })), [path]);
+  // A page of My Account gives way to another under the same header (app/[locale]/account/layout.tsx): Back on a phone, with
+  // the sheet or the search open, must not leave it lying over the page before. Whatever is open belongs to the page it was
+  // opened on, and is shut for good when that page is left (not open again on the way back to it).
+  const [on, setOn] = useState(path);
+  if (on !== path) { setOn(path); setOpen(false); setSearch(false); setOpened({ menu: "", at: "" }); }
   const bar = useRef<HTMLElement>(null);
   const searchBtn = useRef<HTMLButtonElement>(null);
   const burger = useRef<HTMLButtonElement>(null);

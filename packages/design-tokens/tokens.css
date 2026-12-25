@@ -1,30 +1,86 @@
-/* MicroMobility design tokens v1, extracted from the DC bundles (Aug 2026).
-   Rules: neon green only on dark surfaces/fills; #077A4B for text/links on light;
+/* GENERATED from mm.tokens.json by build.mjs. Do not edit here: change the JSON, then run `node build.mjs`.
+   MicroMobility design tokens, extracted from the DC bundles (Aug 2026); the sizes, corners, shadows and motion since
+   2026-12-25. Rules: neon green only on dark surfaces/fills; #077A4B for text/links on light;
    logotype + backgrounds at 100% tint only. Staff portal uses its own palette (below). */
 :root {
   /* brand */
   --mm-black: #1A1919;
   --mm-offwhite: #FBF9F4;
-  --mm-green-neon: #03FF89;   /* dark surfaces + fills only, never small text on light */
-  --mm-green-ink: #077A4B;    /* text/links on light backgrounds */
+  --mm-green-neon: #03FF89; /* dark surfaces + fills only, never small text on light */
+  --mm-green-ink: #077A4B; /* text/links on light backgrounds, and the main button */
+  --mm-green-press: #06603B; /* the main button hovered or pressed */
+  --mm-green-wash: rgba(7, 122, 75, .08); /* a picked or good thing's ground */
+
+  /* the second and third inks on the cream paper (the booking app's --ink-2 and --ink-3) */
+  --mm-ink-2: #4A4843;
+  --mm-ink-3: #6E6B63;
 
   /* neutrals (from bundle usage) */
   --mm-n900: #0D100D;
   --mm-n800: #2B332D;
-  --mm-n600: #57605A;
+  --mm-n700: #2E352F; /* a field's label */
+  --mm-n600: #57605A; /* quiet text */
   --mm-n400: #8A938C;
   --mm-n300: #B9C0BA;
   --mm-n200: #D5DBD6;
   --mm-white: #FFFFFF;
+  --mm-sand: #F4F1EA; /* a panel inside a card */
+  --mm-track: #ECE8DF; /* a switch's or a bar's track */
+  --mm-line: rgba(26, 25, 25, .12); /* a card's edge */
+  --mm-line-2: rgba(26, 25, 25, .24); /* a control's edge */
 
   /* semantic */
   --mm-warning: #F5B301;
+  --mm-amber: #8A5C14; /* text of a thing that waits: a waitlist, a payment */
   --mm-error: #B3261E;
   --mm-error-soft: #FF8A80;
+  --mm-red: #A33B2E; /* a button that takes something away */
 
-  /* type */
+  /* type: the two faces */
   --mm-font-en: "Space Grotesk", system-ui, sans-serif;
   --mm-font-ar: "IBM Plex Sans Arabic", system-ui, sans-serif;
+
+  /* type: the sizes. The booking app's seven steps (12 13 15 17 20 26 34) and 14, and the size of what is typed */
+  --mm-fs-12: 12px; /* the smallest: a caption, a chip */
+  --mm-fs-13: 13px;
+  --mm-fs-14: 14px;
+  --mm-fs-15: 15px; /* body text, a button */
+  --mm-fs-17: 17px;
+  --mm-fs-20: 20px;
+  --mm-fs-26: 26px;
+  --mm-fs-34: 34px;
+  --mm-fs-field: 16px; /* a typed box: an iPhone zooms the page into one set smaller */
+
+  /* corners, the booking app's ladder */
+  --mm-r-chip: 8px;
+  --mm-r-tile: 12px;
+  --mm-r-ctl: 14px; /* a control, a row */
+  --mm-r-panel: 20px;
+  --mm-r-card: 26px;
+  --mm-r-pill: 999px; /* a button, a chip */
+
+  /* the spacing grid, in fours */
+  --mm-sp-1: 4px;
+  --mm-sp-2: 8px;
+  --mm-sp-3: 12px;
+  --mm-sp-4: 16px;
+  --mm-sp-5: 20px;
+  --mm-sp-6: 24px;
+  --mm-sp-8: 32px;
+
+  /* depth: a card on the page, one raised over it, a pop-up */
+  --mm-sh-card: 0 0 0 1px rgba(26, 25, 25, .06), 0 1px 2px rgba(64, 52, 44, .08), 0 8px 20px -8px rgba(64, 52, 44, .16);
+  --mm-sh-raised: 0 0 0 1px rgba(26, 25, 25, .06), 0 2px 4px rgba(64, 52, 44, .08), 0 18px 36px -12px rgba(64, 52, 44, .22);
+  --mm-sh-pop: 0 30px 90px rgba(10, 13, 9, .3);
+
+  /* motion: how long */
+  --mm-t-fast: .15s;
+  --mm-t-base: .2s; /* a hover, a press */
+  --mm-t-slow: .5s;
+
+  /* motion: how it moves. std is CSS's own `ease`; out is the booking app's, for what arrives */
+  --mm-ease-std: cubic-bezier(.25, .1, .25, 1);
+  --mm-ease-out: cubic-bezier(.2, .8, .2, 1);
 }
 html[dir="rtl"] body { font-family: var(--mm-font-ar); letter-spacing: 0; line-height: 1.7; }
 html[dir="ltr"] body { font-family: var(--mm-font-en); }

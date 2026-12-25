@@ -32,7 +32,7 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
   const [late, setLate] = useState(lateFirst);
   const [gone, setGone] = useState(false); // a database without booking_coming
   const [lateOff, setLateOff] = useState(false); // a database without booking_late
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(""); // what is on its way: "yes", or the minutes late ("0": on time)
   const [err, setErr] = useState("");
   const [dlgErr, setDlgErr] = useState("");
   const [said, setSaid] = useState(""); // a refusal, said in the pop-up; closing it draws the page again
@@ -41,7 +41,7 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
 
   async function yes() {
     if (busy) return;
-    setBusy(true); setErr("");
+    setBusy("yes"); setErr("");
     try {
       const r = await fetch("/api/account/coming", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ session: sessionId }),
@@ -53,7 +53,7 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
       setErr(failed);
     } catch {
       setErr(failed);
-    } finally { setBusy(false); }
+    } finally { setBusy(""); }
   }
 
   function open() {
@@ -64,7 +64,7 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
 
   async function save(min: number | null) {
     if (busy) return;
-    setBusy(true); setDlgErr("");
+    setBusy(String(min ?? 0)); setDlgErr("");
     try {
       const r = await fetch("/api/account/late", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ session: sessionId, min }),
@@ -77,7 +77,7 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
       setDlgErr(failed);
     } catch {
       setDlgErr(failed);
-    } finally { setBusy(false); }
+    } finally { setBusy(""); }
   }
 
   const rw = lateOn && !lateOff;
@@ -91,9 +91,9 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
         {said ? <p className="tk-rl-said" role="alert">{said}</p> : (
           <div className="tk-rl-acts" role="group" aria-labelledby={`${id}-t`}>
             {RL_MINS.map((n) => (
-              <button key={n} type="button" aria-pressed={late === n} disabled={busy} onClick={() => save(n)}>{words.lateMin.replace("{0}", String(n))}</button>
+              <button key={n} type="button" aria-pressed={late === n} disabled={!!busy} aria-busy={busy === String(n) || undefined} onClick={() => save(n)}>{words.lateMin.replace("{0}", String(n))}</button>
             ))}
-            {late > 0 && <button type="button" className="tk-rl-ontime" disabled={busy} onClick={() => save(null)}>{words.onTime}</button>}
+            {late > 0 && <button type="button" className="tk-rl-ontime" disabled={!!busy} aria-busy={busy === "0" || undefined} onClick={() => save(null)}>{words.onTime}</button>}
           </div>
         )}
         {dlgErr && <p className="tk-brp-err" role="alert">{dlgErr}</p>}
@@ -113,7 +113,7 @@ export default function TicketComing({ sessionId, cancel, ask = true, ok: okFirs
   if (ok) return <div className={`tk-stc${rb ? " rl-ok" : ""}`}><span className="tk-stc-ok"><TickIcon size={16} />{words.ok}</span>{rb}{dialog}</div>;
   return (
     <div className={`tk-stc${rb ? " rl-3" : ""}`} role="group" aria-label={words.ask}>
-      <button type="button" className="tk-btn solid" disabled={busy} onClick={yes}>{words.yes}</button>
+      <button type="button" className="tk-btn solid" disabled={!!busy} aria-busy={busy === "yes" || undefined} onClick={yes}>{words.yes}</button>
       {rb}
       <a className="tk-btn" href={cancel}>{words.no}</a>
       {err && <p className="tk-stc-err" role="alert">{err}</p>}

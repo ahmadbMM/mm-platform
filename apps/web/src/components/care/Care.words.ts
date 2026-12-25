@@ -20,7 +20,7 @@ export type CareWords = {
   score: string;
   fb: {
     kicker: string; title: string; name: string; phone: string; dialCode: string; date: string; kind: string; kinds: Record<FeedbackKind, string>;
-    score: string; text: string; send: string; sending: string; thanks: string;
+    score: string; text: string; send: string; thanks: string;
     errors: { name: string; phone: string; date: string; kind: string; score: string; bad: string; generic: string };
   };
 };
@@ -37,7 +37,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Feedback", title: "How was your ride?", name: "Your name", phone: "Mobile number", dialCode: "Country code", date: "Ride date (optional)", kind: "Which ride?",
       kinds: { circuit: "Jeddah Corniche Circuit", petromin: "Petromin", other: "Another ride" },
-      score: "Your score", text: "Tell us more (optional)", send: "Send", sending: "Sending…", thanks: "Thank you for your feedback.",
+      score: "Your score", text: "Tell us more (optional)", send: "Send", thanks: "Thank you for your feedback.",
       errors: { name: "Please enter your name.", phone: "Please enter a valid mobile number.", date: "Pick a date that has passed.", kind: "Pick which ride.", score: "Pick a score from 1 to 10.", bad: "Check the details and try again.", generic: "It could not be sent. Check the connection and try again." },
     },
   },
@@ -52,7 +52,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "رأيك", title: "كيف كانت رحلتك؟", name: "اسمك", phone: "رقم الجوال", dialCode: "رمز الدولة", date: "تاريخ الرحلة (اختياري)", kind: "أي رحلة؟",
       kinds: { circuit: "حلبة كورنيش جدة", petromin: "بترومين", other: "رحلة أخرى" },
-      score: "تقييمك", text: "أخبرنا المزيد (اختياري)", send: "إرسال", sending: "جارٍ الإرسال…", thanks: "شكراً على ملاحظاتك.",
+      score: "تقييمك", text: "أخبرنا المزيد (اختياري)", send: "إرسال", thanks: "شكراً على ملاحظاتك.",
       errors: { name: "يرجى كتابة اسمك.", phone: "يرجى كتابة رقم جوال صحيح.", date: "اختر تاريخاً مضى.", kind: "اختر الرحلة.", score: "اختر تقييماً من 1 إلى 10.", bad: "تحقق من البيانات وحاول مجدداً.", generic: "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً." },
     },
   },
@@ -67,7 +67,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Masukan", title: "Bagaimana gowes Anda?", name: "Nama Anda", phone: "Nomor ponsel", dialCode: "Kode negara", date: "Tanggal gowes (opsional)", kind: "Gowes yang mana?",
       kinds: { circuit: "Sirkuit Corniche Jeddah", petromin: "Petromin", other: "Gowes lain" },
-      score: "Nilai Anda", text: "Ceritakan lebih lanjut (opsional)", send: "Kirim", sending: "Mengirim…", thanks: "Terima kasih atas masukan Anda.",
+      score: "Nilai Anda", text: "Ceritakan lebih lanjut (opsional)", send: "Kirim", thanks: "Terima kasih atas masukan Anda.",
       errors: { name: "Mohon isi nama Anda.", phone: "Mohon isi nomor ponsel yang valid.", date: "Pilih tanggal yang sudah lewat.", kind: "Pilih gowes yang mana.", score: "Pilih nilai dari 1 sampai 10.", bad: "Periksa data Anda, lalu coba lagi.", generic: "Tidak dapat dikirim. Periksa koneksi, lalu coba lagi." },
     },
   },
@@ -82,7 +82,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Maklum balas", title: "Bagaimana kayuhan anda?", name: "Nama anda", phone: "Nombor telefon bimbit", dialCode: "Kod negara", date: "Tarikh kayuhan (pilihan)", kind: "Kayuhan yang mana?",
       kinds: { circuit: "Litar Corniche Jeddah", petromin: "Petromin", other: "Kayuhan lain" },
-      score: "Markah anda", text: "Ceritakan lebih lanjut (pilihan)", send: "Hantar", sending: "Menghantar…", thanks: "Terima kasih atas maklum balas anda.",
+      score: "Markah anda", text: "Ceritakan lebih lanjut (pilihan)", send: "Hantar", thanks: "Terima kasih atas maklum balas anda.",
       errors: { name: "Sila masukkan nama anda.", phone: "Sila masukkan nombor telefon bimbit yang sah.", date: "Pilih tarikh yang telah berlalu.", kind: "Pilih kayuhan yang mana.", score: "Pilih markah dari 1 hingga 10.", bad: "Semak butiran dan cuba lagi.", generic: "Tidak dapat dihantar. Semak sambungan dan cuba lagi." },
     },
   },
@@ -97,7 +97,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Feedback", title: "Wie war deine Fahrt?", name: "Dein Name", phone: "Handynummer", dialCode: "Ländervorwahl", date: "Datum der Fahrt (optional)", kind: "Welche Fahrt?",
       kinds: { circuit: "Jeddah Corniche Circuit", petromin: "Petromin", other: "Eine andere Fahrt" },
-      score: "Deine Bewertung", text: "Erzähl uns mehr (optional)", send: "Senden", sending: "Wird gesendet …", thanks: "Danke für dein Feedback.",
+      score: "Deine Bewertung", text: "Erzähl uns mehr (optional)", send: "Senden", thanks: "Danke für dein Feedback.",
       errors: { name: "Bitte gib deinen Namen ein.", phone: "Bitte gib eine gültige Handynummer ein.", date: "Wähle ein Datum, das schon vorbei ist.", kind: "Wähle die Fahrt.", score: "Wähle eine Bewertung von 1 bis 10.", bad: "Prüfe deine Angaben und versuche es erneut.", generic: "Das Senden ist fehlgeschlagen. Prüfe die Verbindung und versuche es erneut." },
     },
   },
@@ -112,7 +112,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Tu opinión", title: "¿Qué tal tu recorrido?", name: "Tu nombre", phone: "Número de móvil", dialCode: "Prefijo del país", date: "Fecha de la salida (opcional)", kind: "¿Qué salida?",
       kinds: { circuit: "Circuito de la Corniche de Yeda", petromin: "Petromin", other: "Otra salida" },
-      score: "Tu puntuación", text: "Cuéntanos más (opcional)", send: "Enviar", sending: "Enviando…", thanks: "Gracias por tu opinión.",
+      score: "Tu puntuación", text: "Cuéntanos más (opcional)", send: "Enviar", thanks: "Gracias por tu opinión.",
       errors: { name: "Escribe tu nombre.", phone: "Escribe un número de móvil válido.", date: "Elige una fecha que ya haya pasado.", kind: "Elige la salida.", score: "Elige una puntuación del 1 al 10.", bad: "Revisa los datos e inténtalo de nuevo.", generic: "No se pudo enviar. Comprueba la conexión e inténtalo de nuevo." },
     },
   },
@@ -127,7 +127,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Votre avis", title: "Comment s'est passée votre sortie ?", name: "Votre nom", phone: "Numéro de mobile", dialCode: "Indicatif du pays", date: "Date de la sortie (facultatif)", kind: "Quelle sortie ?",
       kinds: { circuit: "Circuit de la Corniche de Djeddah", petromin: "Petromin", other: "Une autre sortie" },
-      score: "Votre note", text: "Dites-nous en plus (facultatif)", send: "Envoyer", sending: "Envoi en cours…", thanks: "Merci pour votre avis.",
+      score: "Votre note", text: "Dites-nous en plus (facultatif)", send: "Envoyer", thanks: "Merci pour votre avis.",
       errors: { name: "Saisissez votre nom.", phone: "Saisissez un numéro de mobile valide.", date: "Choisissez une date passée.", kind: "Choisissez la sortie.", score: "Choisissez une note de 1 à 10.", bad: "Vérifiez les informations et réessayez.", generic: "Envoi impossible. Vérifiez la connexion et réessayez." },
     },
   },
@@ -142,7 +142,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Sua opinião", title: "Como foi seu passeio?", name: "Seu nome", phone: "Número de celular", dialCode: "Código do país", date: "Data do passeio (opcional)", kind: "Qual passeio?",
       kinds: { circuit: "Circuito da Corniche de Jeddah", petromin: "Petromin", other: "Outro passeio" },
-      score: "Sua nota", text: "Conte mais (opcional)", send: "Enviar", sending: "Enviando…", thanks: "Obrigado pela sua opinião.",
+      score: "Sua nota", text: "Conte mais (opcional)", send: "Enviar", thanks: "Obrigado pela sua opinião.",
       errors: { name: "Digite seu nome.", phone: "Digite um número de celular válido.", date: "Escolha uma data que já passou.", kind: "Escolha o passeio.", score: "Escolha uma nota de 1 a 10.", bad: "Confira os dados e tente novamente.", generic: "Não foi possível enviar. Verifique a conexão e tente novamente." },
     },
   },
@@ -157,7 +157,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Feedback", title: "Kumusta ang iyong ride?", name: "Pangalan mo", phone: "Mobile number", dialCode: "Country code", date: "Petsa ng ride (opsyonal)", kind: "Aling ride?",
       kinds: { circuit: "Jeddah Corniche Circuit", petromin: "Petromin", other: "Ibang ride" },
-      score: "Ang marka mo", text: "Magkuwento pa (opsyonal)", send: "Ipadala", sending: "Ipinapadala…", thanks: "Salamat sa iyong feedback.",
+      score: "Ang marka mo", text: "Magkuwento pa (opsyonal)", send: "Ipadala", thanks: "Salamat sa iyong feedback.",
       errors: { name: "Pakilagay ang pangalan mo.", phone: "Pakilagay ang tamang mobile number.", date: "Pumili ng petsang lumipas na.", kind: "Piliin kung aling ride.", score: "Pumili ng marka mula 1 hanggang 10.", bad: "Suriin ang mga detalye at subukan ulit.", generic: "Hindi ito maipadala. Suriin ang koneksyon at subukan ulit." },
     },
   },
@@ -172,7 +172,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "Отзыв", title: "Как прошёл заезд?", name: "Ваше имя", phone: "Номер мобильного", dialCode: "Код страны", date: "Дата заезда (необязательно)", kind: "Какой заезд?",
       kinds: { circuit: "Трасса Джидда-Корниш", petromin: "Petromin", other: "Другой заезд" },
-      score: "Ваша оценка", text: "Расскажите подробнее (необязательно)", send: "Отправить", sending: "Отправка…", thanks: "Спасибо за отзыв.",
+      score: "Ваша оценка", text: "Расскажите подробнее (необязательно)", send: "Отправить", thanks: "Спасибо за отзыв.",
       errors: { name: "Введите ваше имя.", phone: "Введите правильный номер мобильного.", date: "Выберите прошедшую дату.", kind: "Выберите заезд.", score: "Выберите оценку от 1 до 10.", bad: "Проверьте данные и попробуйте ещё раз.", generic: "Не удалось отправить. Проверьте подключение и попробуйте ещё раз." },
     },
   },
@@ -187,7 +187,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "آپ کی رائے", title: "آپ کی رائیڈ کیسی رہی؟", name: "آپ کا نام", phone: "موبائل نمبر", dialCode: "ملک کا کوڈ", date: "رائیڈ کی تاریخ (اختیاری)", kind: "کون سی رائیڈ؟",
       kinds: { circuit: "جدہ کورنیش سرکٹ", petromin: "Petromin", other: "کوئی اور رائیڈ" },
-      score: "آپ کا اسکور", text: "مزید بتائیں (اختیاری)", send: "بھیجیں", sending: "بھیجا جا رہا ہے…", thanks: "آپ کی رائے کا شکریہ۔",
+      score: "آپ کا اسکور", text: "مزید بتائیں (اختیاری)", send: "بھیجیں", thanks: "آپ کی رائے کا شکریہ۔",
       errors: { name: "براہ کرم اپنا نام لکھیں۔", phone: "براہ کرم درست موبائل نمبر لکھیں۔", date: "گزری ہوئی تاریخ منتخب کریں۔", kind: "رائیڈ منتخب کریں۔", score: "1 سے 10 تک کوئی اسکور منتخب کریں۔", bad: "تفصیلات چیک کریں اور دوبارہ کوشش کریں۔", generic: "بھیجا نہیں جا سکا۔ کنکشن چیک کریں اور دوبارہ کوشش کریں۔" },
     },
   },
@@ -202,7 +202,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "फ़ीडबैक", title: "आपकी राइड कैसी रही?", name: "आपका नाम", phone: "मोबाइल नंबर", dialCode: "देश कोड", date: "राइड की तारीख (वैकल्पिक)", kind: "कौन-सी राइड?",
       kinds: { circuit: "जेद्दाह कॉर्निश सर्किट", petromin: "Petromin", other: "कोई और राइड" },
-      score: "आपका स्कोर", text: "हमें और बताएँ (वैकल्पिक)", send: "भेजें", sending: "भेजा जा रहा है…", thanks: "आपके फ़ीडबैक के लिए धन्यवाद।",
+      score: "आपका स्कोर", text: "हमें और बताएँ (वैकल्पिक)", send: "भेजें", thanks: "आपके फ़ीडबैक के लिए धन्यवाद।",
       errors: { name: "कृपया अपना नाम लिखें।", phone: "कृपया सही मोबाइल नंबर लिखें।", date: "बीती हुई तारीख चुनें।", kind: "राइड चुनें।", score: "1 से 10 तक कोई स्कोर चुनें।", bad: "जानकारी जाँचें और फिर कोशिश करें।", generic: "यह भेजा नहीं जा सका। कनेक्शन जाँचें और फिर कोशिश करें।" },
     },
   },
@@ -217,7 +217,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "प्रतिक्रिया", title: "तपाईंको राइड कस्तो रह्यो?", name: "तपाईंको नाम", phone: "मोबाइल नम्बर", dialCode: "देश कोड", date: "राइडको मिति (वैकल्पिक)", kind: "कुन राइड?",
       kinds: { circuit: "जेद्दा कोर्निश सर्किट", petromin: "Petromin", other: "अर्को राइड" },
-      score: "तपाईंको स्कोर", text: "थप बताउनुहोस् (वैकल्पिक)", send: "पठाउनुहोस्", sending: "पठाइँदैछ…", thanks: "तपाईंको प्रतिक्रियाका लागि धन्यवाद।",
+      score: "तपाईंको स्कोर", text: "थप बताउनुहोस् (वैकल्पिक)", send: "पठाउनुहोस्", thanks: "तपाईंको प्रतिक्रियाका लागि धन्यवाद।",
       errors: { name: "कृपया आफ्नो नाम लेख्नुहोस्।", phone: "कृपया सही मोबाइल नम्बर लेख्नुहोस्।", date: "बितिसकेको मिति छान्नुहोस्।", kind: "राइड छान्नुहोस्।", score: "1 देखि 10 सम्मको स्कोर छान्नुहोस्।", bad: "विवरण जाँचेर फेरि प्रयास गर्नुहोस्।", generic: "पठाउन सकिएन। जडान जाँचेर फेरि प्रयास गर्नुहोस्।" },
     },
   },
@@ -232,7 +232,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "মতামত", title: "আপনার রাইড কেমন ছিল?", name: "আপনার নাম", phone: "মোবাইল নম্বর", dialCode: "দেশের কোড", date: "রাইডের তারিখ (ঐচ্ছিক)", kind: "কোন রাইড?",
       kinds: { circuit: "জেদ্দা কর্নিশ সার্কিট", petromin: "Petromin", other: "অন্য রাইড" },
-      score: "আপনার স্কোর", text: "আরও বলুন (ঐচ্ছিক)", send: "পাঠান", sending: "পাঠানো হচ্ছে…", thanks: "আপনার মতামতের জন্য ধন্যবাদ।",
+      score: "আপনার স্কোর", text: "আরও বলুন (ঐচ্ছিক)", send: "পাঠান", thanks: "আপনার মতামতের জন্য ধন্যবাদ।",
       errors: { name: "অনুগ্রহ করে আপনার নাম লিখুন।", phone: "অনুগ্রহ করে সঠিক মোবাইল নম্বর লিখুন।", date: "পেরিয়ে যাওয়া একটি তারিখ বেছে নিন।", kind: "রাইড বেছে নিন।", score: "1 থেকে 10 এর মধ্যে একটি স্কোর বেছে নিন।", bad: "তথ্যগুলো দেখে আবার চেষ্টা করুন।", generic: "পাঠানো যায়নি। সংযোগ দেখে আবার চেষ্টা করুন।" },
     },
   },
@@ -247,7 +247,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "意见反馈", title: "这次骑行感觉如何？", name: "您的姓名", phone: "手机号码", dialCode: "国家/地区代码", date: "骑行日期（选填）", kind: "哪一次骑行？",
       kinds: { circuit: "吉达滨海赛道", petromin: "Petromin", other: "其他骑行" },
-      score: "您的评分", text: "详细说说（选填）", send: "发送", sending: "正在发送…", thanks: "感谢您的反馈。",
+      score: "您的评分", text: "详细说说（选填）", send: "发送", thanks: "感谢您的反馈。",
       errors: { name: "请输入您的姓名。", phone: "请输入有效的手机号码。", date: "请选择已经过去的日期。", kind: "请选择骑行。", score: "请选择 1 到 10 分。", bad: "请检查填写的信息后重试。", generic: "发送失败。请检查网络连接后重试。" },
     },
   },
@@ -262,7 +262,7 @@ export const CARE_WORDS: Record<Locale, CareWords> = {
     fb: {
       kicker: "ご意見", title: "ライドはいかがでしたか？", name: "お名前", phone: "携帯電話番号", dialCode: "国番号", date: "ライドの日付（任意）", kind: "どのライドですか？",
       kinds: { circuit: "ジェッダ・コーニッシュ・サーキット", petromin: "Petromin", other: "その他のライド" },
-      score: "あなたの評価", text: "詳しく教えてください（任意）", send: "送信", sending: "送信中…", thanks: "ご意見をありがとうございます。",
+      score: "あなたの評価", text: "詳しく教えてください（任意）", send: "送信", thanks: "ご意見をありがとうございます。",
       errors: { name: "お名前を入力してください。", phone: "正しい携帯電話番号を入力してください。", date: "過去の日付を選んでください。", kind: "ライドを選んでください。", score: "1〜10で点数を選んでください。", bad: "入力内容を確認して、もう一度お試しください。", generic: "送信できませんでした。接続を確認して、もう一度お試しください。" },
     },
   },

@@ -23,7 +23,7 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
   const box = useRef<HTMLDivElement>(null);
   const [v, setV] = useState("");
   const [bad, setBad] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "save" | "none">(""); // which of the two answers is on its way
   const [fail, setFail] = useState(false);
   const [out, setOut] = useState(false);
   const id = `cg-${w.sessionId}`, d = w.words;
@@ -50,7 +50,7 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
     if (busy) return;
     const club = none ? "" : v.trim().replace(/\s+/g, " ").slice(0, 80);
     if (!none && !club) { setBad(true); return; }
-    setBusy(true);
+    setBusy(none ? "none" : "save");
     setBad(false);
     setFail(false);
     try {
@@ -64,7 +64,7 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
       if (b?.error === "signin") return window.location.reload();
     } catch { /* offline: say so below */ }
     setFail(true);
-    setBusy(false);
+    setBusy("");
   }
 
   return (
@@ -79,17 +79,14 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
         <p id={`${id}-sub`} className="wg-sub">{d.sub}</p>
         {/* a form, as the other pop-ups a rider cannot skip: Enter, or the phone keyboard's Go, saves */}
         <form className="cg-form" noValidate onSubmit={(e) => { e.preventDefault(); void send(false); }}>
-        <input className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={busy}
+        <input className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={!!busy}
           onChange={(e) => { setV(e.target.value); setBad(false); setFail(false); }} />
         {bad && <p className="wg-err" role="alert">{d.err}</p>}
         {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.")}</p>}
-        <button type="submit" className="wg-btn" disabled={busy}>
-          {busy && <span className="sg-spin" aria-hidden="true" />}
-          {busy ? tx("Sending…", "جارٍ الإرسال…") : d.save}
-        </button>
+        <button type="submit" className="wg-btn" disabled={!!busy} aria-busy={busy === "save" || undefined}>{d.save}</button>
         </form>
-        <button type="button" className="cg-none" disabled={busy} onClick={() => void send(true)}>{d.none}</button>
-        <button type="button" className="wg-out" onClick={() => { setOut(true); signOut(); }} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
+        <button type="button" className="cg-none" disabled={!!busy} aria-busy={busy === "none" || undefined} onClick={() => void send(true)}>{d.none}</button>
+        <button type="button" className="wg-out" onClick={() => { setOut(true); signOut(); }} disabled={out || !!busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>
     </div>
   );

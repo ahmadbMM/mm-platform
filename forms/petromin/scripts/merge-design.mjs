@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node
 import { resolve, basename } from 'node:path';
 import { createHash } from 'node:crypto';
 import { emitSite } from '../../shared/site-form.mjs';
-import { ACCOUNT_JS, COUNTRY_SEARCH_JS } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS } from '../../shared/emit.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const d = (f) => resolve(root, 'design', f);
@@ -139,7 +139,7 @@ const IMG_REFS = 'document.querySelectorAll("img[data-img-ref]").forEach(functio
 // 4. Real WhatsApp number, noindex, inline CSS, inline JS. No script from elsewhere (the calls are plain POSTs).
 html = html.replace(/https:\/\/wa\.me\/\d+/g, 'https://wa.me/966566668818');
 html = html.replace('<link rel="stylesheet" href="styles.css">',
-  () => '<meta name="robots" content="noindex">\n<link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">\n<style>\n' + css + '\n</style>');
+  () => '<meta name="robots" content="noindex">\n<link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">\n<style>\n' + BUSY_CSS + css + '\n</style>');
 // The QR generator is inlined (MIT, vendor/): the desk scans the code to open the booking.
 const qrlib = readFileSync(resolve(root, 'vendor/qrcode-generator-1.4.4.js'), 'utf8');
 // A function replacer: a plain string would have $& and $' inside the scripts read as patterns.

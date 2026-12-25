@@ -333,7 +333,7 @@
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
   onStop(function () { clearTimeout(autoTimer); });
 
   /* ── Nationality: Saudi Arabia first and again in its alphabetical place (the owner, 2026-10-05) ── */

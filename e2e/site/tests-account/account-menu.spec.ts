@@ -209,3 +209,26 @@ for (const lang of ["en", "ar"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("Back inside My Account shuts the header's sheet and its search, which lie over the page", async ({ page, isMobile }) => {
+  // the header is the layout's and stays from one page of My Account to the next (the review of 2026-12-25)
+  await signIn(page);
+  await page.goto("/account");
+  for (const what of ["search", ...(isMobile ? ["sheet"] : [])]) {
+    await row(page, "contact").click();
+    await expect(page).toHaveURL(/\/account\/contact$/);
+    const over = page.locator(what === "sheet" ? "#mm-nav-sheet" : '[role="dialog"]');
+    await page.locator(what === "sheet" ? ".mm-nav-burger" : ".mm-nav-end > button.mm-nav-icon").first().click();
+    await expect(over, what).toBeVisible();
+    await page.goBack();
+    await expect(page, what).toHaveURL(/\/account$/);
+    await expect(over, what).toHaveCount(0);
+    await expect(row(page, "contact"), what).toBeVisible();
+    expect(await page.evaluate(() => document.body.style.overflow), what).toBe("");
+    // and it is not open again on the way forward
+    await page.goForward();
+    await expect(page, what).toHaveURL(/\/account\/contact$/);
+    await expect(over, what).toHaveCount(0);
+    await page.goBack();
+  }
+});

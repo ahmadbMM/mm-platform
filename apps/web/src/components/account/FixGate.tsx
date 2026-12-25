@@ -68,7 +68,7 @@ export default function FixGate({ locale, to, shirt, onSaved }: FixGateProps) {
             <p className="sh-why">{sw.gateText}</p>
             <ShirtSizes value={size} labelledBy="fx-gate-h" disabled={busy} bad={!!err && !size} onPick={(s) => { setSize(s); setErr(""); }} />
             {err && <p className="eg-err" role="alert">{err}</p>}
-            <button type="submit" className="rr-send fx-gate-go" disabled={busy} aria-busy={busy}>{sw.save}</button>
+            <button type="submit" className="rr-send fx-gate-go" disabled={busy} aria-busy={busy || undefined}>{sw.save}</button>
           </form>
         ) : (
           <>

@@ -150,7 +150,6 @@ html:is([lang="ar"], [lang="ur"]) .club-members h3 { letter-spacing: 0; }
 .club-mine .club-lb-go a:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .club-att-nums { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 12px; font-size: 15px; font-weight: 700; color: #1a1919; }
 .club-att-sub { margin: 0 0 6px; font-size: 12.5px; color: #57605a; font-weight: 700; }
-.club-att-empty { margin: 0; color: #57605a; font-size: 14px; }
 .club-last, .club-up ul, .club-ann ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .club-last li, .club-up li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; padding: 8px 0; border-bottom: 1px dashed rgba(0, 0, 0, .08); }
 .club-last li > span, .club-up-when { color: #57605a; font-size: 13px; flex: none; }
@@ -275,7 +274,7 @@ html:is([lang="ar"], [lang="ur"]) .club-rsg-k { text-transform: none; letter-spa
 .club-ssn-on .club-up h3 { color: var(--ssn-gold-2); }
 .club-ssn-on .club-up li { border-bottom-color: var(--ssn-line); }
 .club-ssn-on .club-up li strong { color: var(--ssn-ink); }
-.club-ssn-on .club-up .club-up-when, .club-ssn-on .club-up .club-att-empty { color: rgba(251, 246, 233, .75); }
+.club-ssn-on .club-up .club-up-when, .club-ssn-on .club-up .mm-empty { color: rgba(251, 246, 233, .75); }
 .club-ssn-on .club-up em { background: rgba(243, 213, 142, .16); color: var(--ssn-gold-2); }
 .club-mine.club-ssn-on .club-up a { color: var(--ssn-gold-2); }
 .club-ssn-on .club-up li small { color: var(--ssn-gold); }

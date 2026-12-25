@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { askSite } from "@/components/ask/AskFrame";
+import EmptyState from "@/components/site/EmptyState";
 import Stars from "@/components/testimonials/Stars";
 import TestimonialCard from "@/components/testimonials/TestimonialCard";
 import TmFrame from "@/components/testimonials/TmFrame";
@@ -65,7 +66,7 @@ export default async function TestimonialsPage({ params, searchParams }: { param
         )}
         {list.items.length > 0
           ? <div className="tm-grid">{list.items.map((c) => <TestimonialCard key={c.id} c={c} w={t} />)}</div>
-          : <p className="tm-empty">{t.empty}</p>}
+          : <EmptyState>{t.empty}</EmptyState>}
         {(page > 1 || more) && (
           <nav className="tm-pager" aria-label={t.pages}>
             {page > 1 && <Link href={tmHref(about, page - 1)} rel="prev">{t.prev}</Link>}

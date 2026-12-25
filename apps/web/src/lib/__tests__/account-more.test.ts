@@ -7,6 +7,7 @@ import AccLearn from "@/components/account/AccLearn";
 import BadgeCelebrate from "@/components/account/BadgeCelebrate";
 import CompanyLink from "@/components/account/CompanyLink";
 import { AccCompany } from "@/components/account/AccPages";
+import EmptyState from "@/components/site/EmptyState";
 import { NOTIFY_WORDS } from "@/components/account/Notify.words";
 import { LEARN_WORDS } from "@/components/account/LearnLadder.words";
 import { TM_ASK_WORDS } from "@/components/account/TestimonialAsk.words";
@@ -192,7 +193,7 @@ describe("Notifications and Updates", () => {
   it("says so when the list could not be read, and shows it empty for a database without it", async () => {
     const failed = await draw(["updates"], (fn) => (fn === "customer_updates" ? json({ message: "boom" }, 500) : null));
     expect(findAll(failed.p, AccUpdates)).toHaveLength(0);
-    expect(JSON.stringify(findAll(failed.p, "p").map((x) => x.props))).toContain("Something went wrong");
+    expect(findAll(failed.p, EmptyState)[0]?.props).toMatchObject({ role: "alert", children: expect.stringContaining("Something went wrong"), next: { href: "/account/updates", label: "Try again" } });
     const absent = await draw(["updates"]);
     expect((findAll(absent.p, AccUpdates)[0]?.props as { rows: unknown[] }).rows).toEqual([]);
   });

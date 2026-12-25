@@ -9,6 +9,18 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">
 <style>
+.mm-ring,
+:is(button, a, label, [role="button"])[aria-busy="true"]::after {
+  content: ""; display: inline-block; flex: none; align-self: center; box-sizing: border-box; width: 16px; height: 16px; vertical-align: -3px;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mm-busy .8s linear infinite;
+}
+:is(button, a, label, [role="button"])[aria-busy="true"] { column-gap: 0 !important; opacity: 1 !important; cursor: progress; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::before { content: ""; display: inline-block; flex: none; width: 0; margin-inline-start: -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::after { margin-inline: 6px -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"] > svg { margin-inline-end: 8px; } @keyframes mm-busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-ring.mm-ring, :is(button, a, label, [role="button"])[aria-busy="true"]::after { animation: mm-busy 2.4s linear infinite !important; }
+}
 /* The fonts come from the website itself (apps/web/public/fonts/forms, under the SIL Open Font
    License beside them), never from Google Fonts, which the page used to wait 4-5 s for.
    Text shows at once in the next face of its stack and swaps when the font arrives; each face
@@ -51,7 +63,7 @@
   --lq-2: 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
   --lq-3: 0 2px 4px rgba(64, 52, 44, .05), 0 8px 16px rgba(64, 52, 44, .06), 0 16px 32px rgba(64, 52, 44, .07), 0 32px 64px rgba(64, 52, 44, .09);
   --wash: rgba(7, 122, 75, 0.06); --wash-edge: rgba(7, 122, 75, 0.3); --ring: rgba(7, 122, 75, 0.16); --glow: rgba(7, 122, 75, 0.28);
-  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4; --on-green-dim: rgba(251, 249, 244, 0.35);
+  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4;
   --tile-on: var(--ink); --tile-on-ink: var(--neon);
   --w7: 700; --w6: 600; --w5: 500;
   --font-latin: "Space Grotesk", system-ui, sans-serif;
@@ -291,18 +303,10 @@ input:focus-visible { outline: none; }
 }
 .submit:hover { background: var(--green-press); box-shadow: 0 10px 26px var(--glow); }
 .submit:active { transform: scale(0.98); }
-.submit .spinner, .submit .submit-busy { display: none; }
-.submit.loading { pointer-events: none; transform: none; box-shadow: none; opacity: 0.92; }
-.submit.loading .submit-label { display: none; }
-.submit.loading .submit-busy { display: inline; }
-.submit.loading .spinner {
-  display: block; width: 18px; height: 18px; border-radius: 50%;
-  border: 2.5px solid var(--on-green-dim); border-top-color: var(--on-green);
-  animation: spin 0.8s linear infinite;
-}
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
+.submit[aria-busy="true"] { pointer-events: none; transform: none; box-shadow: none; }
 .submit.danger { background: var(--red); }
 .submit.danger:hover { box-shadow: 0 10px 26px rgba(179, 38, 30, 0.25); }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* Companions: one card each (name, height, bike), with Change and Remove. */
 .riders { display: flex; flex-direction: column; gap: 10px; }
@@ -535,7 +539,7 @@ input:focus-visible { outline: none; }
 html[data-co="dukan"] {
   --bg: #f4f9f8; --ink: #111111; --green: #1b7563; --green-press: #004f3d; --accent: #ec2f04; --edge: #8a8a8a;
   --wash: rgba(27, 117, 99, 0.07); --wash-edge: rgba(27, 117, 99, 0.3); --ring: rgba(27, 117, 99, 0.2); --glow: rgba(27, 117, 99, 0.28);
-  --notice: #004f3d; --on-green: #fff; --on-green-dim: rgba(255, 255, 255, 0.35);
+  --notice: #004f3d; --on-green: #fff;
   --tile-on: var(--green); --tile-on-ink: #fff;
   --w7: 600; --w6: 500; --w5: 400;
   --lq-1: 0 1px 2px rgba(16, 48, 42, .06), 0 2px 6px rgba(16, 48, 42, .05);
@@ -564,7 +568,6 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 @media (prefers-reduced-motion: reduce) {
   .tile, .submit, .session, .company, .pill, .edit, .back { transition: none; }
   .check path { animation: none; stroke-dashoffset: 0; }
-  .submit .spinner { animation-duration: 2s !important; }
   /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
   *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
   .session:active, .company:active, .tile:active, .submit:active { transform: none; }
@@ -666,9 +669,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
             <a class="pill ac-app" href="https://experiences.micromobility.sa/" target="_blank" rel="noopener" data-t="Open the booking site">Open the booking site</a>
           </div>
           <button type="button" id="ac-signin-btn" class="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="submit-label" data-t="Sign in">Sign in</span>
-            <span class="submit-busy" data-t="Signing in...">Signing in...</span>
           </button>
           <a id="ac-forgot" class="quiet ac-app" href="https://experiences.micromobility.sa/?auth=forgot" target="_blank" rel="noopener" data-t="Forgot password?">Forgot password?</a>
           <p class="ac-switch"><span data-t="No account yet?">No account yet?</span> <button type="button" class="quiet ac-to-create" data-t="Create account">Create account</button></p>
@@ -734,9 +735,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
             <label class="privacy-check"><input id="ac-news" type="checkbox"> <span data-t="Send me ride news and announcements by WhatsApp. I can stop at any time.">Send me ride news and announcements by WhatsApp. I can stop at any time.</span></label>
           </div>
           <button type="button" id="ac-create-btn" class="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="submit-label" data-t="Create account">Create account</span>
-            <span class="submit-busy" data-t="Creating your account...">Creating your account...</span>
           </button>
           <p class="ac-switch"><span data-t="Already have a MicroMobility account?">Already have a MicroMobility account?</span> <button type="button" class="quiet ac-to-signin" data-t="Sign in">Sign in</button></p>
         </div>
@@ -859,14 +858,10 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
           <span data-t="Back">Back</span>
         </button>
         <button id="next" class="submit" type="button">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="submit-label" data-t="Continue">Continue</span>
-          <span class="submit-busy" data-t="Saving...">Saving...</span>
         </button>
         <button id="submit" class="submit" type="submit" hidden>
-          <span class="spinner" aria-hidden="true"></span>
           <span class="submit-label" data-t="Agree and register">Agree and register</span>
-          <span class="submit-busy" data-t="Registering...">Registering...</span>
         </button>
       </div>
     </form>
@@ -1007,7 +1002,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
     <p id="fd-miss" class="sheet-err" role="alert" hidden></p>
     <div class="sheet-actions">
       <button type="button" id="fd-cancel" class="back" data-t="Cancel">Cancel</button>
-      <button type="submit" id="fd-go" class="submit"><span class="spinner" aria-hidden="true"></span><span class="submit-label" data-t="Find my booking">Find my booking</span></button>
+      <button type="submit" id="fd-go" class="submit"><span class="submit-label" data-t="Find my booking">Find my booking</span></button>
     </div>
   </form>
 </dialog>
@@ -3908,7 +3903,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "جبلية",
       "Road": "طريق",
       "Register": "تسجيل",
-      "Registering...": "جارٍ التسجيل...",
       "Enter your badge number": "أدخل رقم بطاقتك",
       "Enter your full name": "أدخل اسمك الكامل",
       "Enter your height in cm (100 to 250)": "أدخل طولك بالسنتيمتر (100 إلى 250)",
@@ -3943,7 +3937,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "تعديل حجزي",
       "Edit your booking": "تعديل حجزك",
       "Save changes": "حفظ التغييرات",
-      "Saving...": "جارٍ الحفظ...",
       "Your booking was updated.": "تم تحديث حجزك.",
       "We could not find your booking. Please register again.": "لم نجد حجزك. يرجى التسجيل من جديد.",
       "You have already checked in. Ask the desk to change your booking.": "لقد سجّلت الدخول بالفعل. اطلب من المكتب تغيير حجزك.",
@@ -4019,11 +4012,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "لا، أنا جديد في MicroMobility",
       "Gender": "الجنس",
       "Email address": "البريد الإلكتروني",
-      "Creating your account...": "جارٍ إنشاء حسابك...",
       "Already have a MicroMobility account?": "لديك حساب في MicroMobility؟",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "لحسابك كلمة مرور مؤقتة. اختر كلمة مرورك في موقع الحجز، ثم عد إلى هذه الصفحة.",
       "Open the booking site": "افتح موقع الحجز",
-      "Signing in...": "جارٍ تسجيل الدخول...",
       "Forgot password?": "نسيت كلمة المرور؟",
       "No account yet?": "ليس لديك حساب بعد؟",
       "Your account has been created": "تم إنشاء حسابك",
@@ -4123,7 +4114,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "माउंटेन",
       "Road": "रोड",
       "Register": "पंजीकरण करें",
-      "Registering...": "पंजीकरण हो रहा है...",
       "Enter your badge number": "अपना बैज नंबर दर्ज करें",
       "Enter your full name": "अपना पूरा नाम दर्ज करें",
       "Enter your height in cm (100 to 250)": "अपनी ऊँचाई सेमी में दर्ज करें (100 से 250)",
@@ -4158,7 +4148,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "मेरी बुकिंग संपादित करें",
       "Edit your booking": "अपनी बुकिंग संपादित करें",
       "Save changes": "बदलाव सहेजें",
-      "Saving...": "सहेजा जा रहा है...",
       "Your booking was updated.": "आपकी बुकिंग अपडेट हो गई।",
       "We could not find your booking. Please register again.": "हमें आपकी बुकिंग नहीं मिली। कृपया फिर से पंजीकरण करें।",
       "You have already checked in. Ask the desk to change your booking.": "आप पहले ही चेक-इन कर चुके हैं। बुकिंग बदलने के लिए डेस्क से कहें।",
@@ -4234,11 +4223,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "नहीं, MicroMobility मेरे लिए नया है",
       "Gender": "लिंग",
       "Email address": "ईमेल पता",
-      "Creating your account...": "आपका खाता बन रहा है...",
       "Already have a MicroMobility account?": "क्या आपका पहले से MicroMobility खाता है?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "आपके खाते का पासवर्ड अस्थायी है। बुकिंग साइट पर अपना पासवर्ड चुनें, फिर इस पेज पर लौट आएँ।",
       "Open the booking site": "बुकिंग साइट खोलें",
-      "Signing in...": "साइन इन हो रहा है...",
       "Forgot password?": "पासवर्ड भूल गए?",
       "No account yet?": "अभी खाता नहीं है?",
       "Your account has been created": "आपका खाता बन गया है",
@@ -4338,7 +4325,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Mountain",
       "Road": "Road",
       "Register": "Magparehistro",
-      "Registering...": "Nagpaparehistro...",
       "Enter your badge number": "Ilagay ang iyong numero ng badge",
       "Enter your full name": "Ilagay ang iyong buong pangalan",
       "Enter your height in cm (100 to 250)": "Ilagay ang iyong taas sa cm (100 hanggang 250)",
@@ -4373,7 +4359,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "I-edit ang booking ko",
       "Edit your booking": "I-edit ang iyong booking",
       "Save changes": "I-save ang mga pagbabago",
-      "Saving...": "Sine-save...",
       "Your booking was updated.": "Na-update ang iyong booking.",
       "We could not find your booking. Please register again.": "Hindi namin nahanap ang iyong booking. Magparehistro muli.",
       "You have already checked in. Ask the desk to change your booking.": "Naka-check in ka na. Hilingin sa desk na baguhin ang iyong booking.",
@@ -4449,11 +4434,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Wala, bago ako sa MicroMobility",
       "Gender": "Kasarian",
       "Email address": "Email address",
-      "Creating your account...": "Ginagawa ang iyong account...",
       "Already have a MicroMobility account?": "May MicroMobility account ka na?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Pansamantala ang password ng account mo. Pumili ng sarili mong password sa booking site, saka bumalik sa page na ito.",
       "Open the booking site": "Buksan ang booking site",
-      "Signing in...": "Nagsa-sign in...",
       "Forgot password?": "Nakalimutan ang password?",
       "No account yet?": "Wala ka pang account?",
       "Your account has been created": "Nagawa na ang iyong account",
@@ -4553,7 +4536,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Montaña",
       "Road": "Carretera",
       "Register": "Registrarse",
-      "Registering...": "Registrando...",
       "Enter your badge number": "Introduce tu número de credencial",
       "Enter your full name": "Introduce tu nombre completo",
       "Enter your height in cm (100 to 250)": "Introduce tu altura en cm (de 100 a 250)",
@@ -4588,7 +4570,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Editar mi reserva",
       "Edit your booking": "Editar tu reserva",
       "Save changes": "Guardar cambios",
-      "Saving...": "Guardando...",
       "Your booking was updated.": "Tu reserva se ha actualizado.",
       "We could not find your booking. Please register again.": "No encontramos tu reserva. Inscríbete de nuevo.",
       "You have already checked in. Ask the desk to change your booking.": "Ya has registrado tu llegada. Pide en el mostrador que cambien tu reserva.",
@@ -4664,11 +4645,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "No, es mi primera vez en MicroMobility",
       "Gender": "Género",
       "Email address": "Dirección de correo",
-      "Creating your account...": "Creando tu cuenta...",
       "Already have a MicroMobility account?": "¿Ya tienes una cuenta de MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Tu cuenta tiene una contraseña temporal. Elige la tuya en el sitio de reservas y luego vuelve a esta página.",
       "Open the booking site": "Abrir el sitio de reservas",
-      "Signing in...": "Iniciando sesión...",
       "Forgot password?": "¿Olvidaste la contraseña?",
       "No account yet?": "¿Aún no tienes cuenta?",
       "Your account has been created": "Tu cuenta se ha creado",
@@ -4768,7 +4747,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "माउन्टेन",
       "Road": "रोड",
       "Register": "दर्ता गर्नुहोस्",
-      "Registering...": "दर्ता हुँदैछ...",
       "Enter your badge number": "आफ्नो ब्याज नम्बर लेख्नुहोस्",
       "Enter your full name": "आफ्नो पूरा नाम लेख्नुहोस्",
       "Enter your height in cm (100 to 250)": "आफ्नो उचाइ से.मी.मा लेख्नुहोस् (100 देखि 250)",
@@ -4803,7 +4781,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "मेरो बुकिङ सम्पादन गर्नुहोस्",
       "Edit your booking": "आफ्नो बुकिङ सम्पादन गर्नुहोस्",
       "Save changes": "परिवर्तनहरू सुरक्षित गर्नुहोस्",
-      "Saving...": "सुरक्षित गर्दै...",
       "Your booking was updated.": "तपाईंको बुकिङ अद्यावधिक भयो।",
       "We could not find your booking. Please register again.": "तपाईंको बुकिङ फेला परेन। कृपया फेरि दर्ता गर्नुहोस्।",
       "You have already checked in. Ask the desk to change your booking.": "तपाईं पहिले नै चेक-इन भइसक्नुभयो। बुकिङ बदल्न डेस्कलाई भन्नुहोस्।",
@@ -4879,11 +4856,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "छैन, म MicroMobility मा नयाँ हुँ",
       "Gender": "लिङ्ग",
       "Email address": "इमेल ठेगाना",
-      "Creating your account...": "तपाईंको खाता बन्दैछ...",
       "Already have a MicroMobility account?": "पहिल्यै MicroMobility खाता छ?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "तपाईंको खाताको पासवर्ड अस्थायी हो। बुकिङ साइटमा आफ्नै पासवर्ड छान्नुहोस्, अनि यो पेजमा फर्कनुहोस्।",
       "Open the booking site": "बुकिङ साइट खोल्नुहोस्",
-      "Signing in...": "साइन इन हुँदैछ...",
       "Forgot password?": "पासवर्ड बिर्सनुभयो?",
       "No account yet?": "अझै खाता छैन?",
       "Your account has been created": "तपाईंको खाता बनिसकेको छ",
@@ -4983,7 +4958,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "VTT",
       "Road": "Route",
       "Register": "S'inscrire",
-      "Registering...": "Inscription en cours...",
       "Enter your badge number": "Saisissez votre numéro de badge",
       "Enter your full name": "Saisissez votre nom complet",
       "Enter your height in cm (100 to 250)": "Saisissez votre taille en cm (de 100 à 250)",
@@ -5018,7 +4992,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Modifier ma réservation",
       "Edit your booking": "Modifier votre réservation",
       "Save changes": "Enregistrer les modifications",
-      "Saving...": "Enregistrement...",
       "Your booking was updated.": "Votre réservation a été mise à jour.",
       "We could not find your booking. Please register again.": "Nous n'avons pas trouvé votre réservation. Veuillez vous inscrire à nouveau.",
       "You have already checked in. Ask the desk to change your booking.": "Vous avez déjà été enregistré à l'arrivée. Demandez au comptoir de modifier votre réservation.",
@@ -5094,11 +5067,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Non, je découvre MicroMobility",
       "Gender": "Genre",
       "Email address": "Adresse e-mail",
-      "Creating your account...": "Création de votre compte...",
       "Already have a MicroMobility account?": "Vous avez déjà un compte MicroMobility ?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Votre compte a un mot de passe temporaire. Choisissez le vôtre sur le site de réservation, puis revenez sur cette page.",
       "Open the booking site": "Ouvrir le site de réservation",
-      "Signing in...": "Connexion...",
       "Forgot password?": "Mot de passe oublié ?",
       "No account yet?": "Pas encore de compte ?",
       "Your account has been created": "Votre compte a été créé",
@@ -5198,7 +5169,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Montanha",
       "Road": "Estrada",
       "Register": "Registar",
-      "Registering...": "A registar...",
       "Enter your badge number": "Introduza o número do seu crachá",
       "Enter your full name": "Introduza o seu nome completo",
       "Enter your height in cm (100 to 250)": "Introduza a sua altura em cm (100 a 250)",
@@ -5233,7 +5203,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Editar a minha reserva",
       "Edit your booking": "Editar a sua reserva",
       "Save changes": "Guardar alterações",
-      "Saving...": "A guardar...",
       "Your booking was updated.": "A sua reserva foi atualizada.",
       "We could not find your booking. Please register again.": "Não encontrámos a sua reserva. Inscreva-se novamente.",
       "You have already checked in. Ask the desk to change your booking.": "Já fez o check-in. Peça ao balcão para alterar a sua reserva.",
@@ -5309,11 +5278,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Não, é minha primeira vez na MicroMobility",
       "Gender": "Gênero",
       "Email address": "Endereço de e-mail",
-      "Creating your account...": "Criando sua conta...",
       "Already have a MicroMobility account?": "Já tem uma conta MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Sua conta tem uma senha temporária. Escolha a sua no site de reservas e depois volte para esta página.",
       "Open the booking site": "Abrir o site de reservas",
-      "Signing in...": "Entrando...",
       "Forgot password?": "Esqueceu a senha?",
       "No account yet?": "Ainda não tem conta?",
       "Your account has been created": "Sua conta foi criada",
@@ -5413,7 +5380,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "মাউন্টেন",
       "Road": "রোড",
       "Register": "রেজিস্টার করুন",
-      "Registering...": "রেজিস্টার করা হচ্ছে...",
       "Enter your badge number": "আপনার ব্যাজ নম্বর লিখুন",
       "Enter your full name": "আপনার পুরো নাম লিখুন",
       "Enter your height in cm (100 to 250)": "সেন্টিমিটারে আপনার উচ্চতা লিখুন (100 থেকে 250)",
@@ -5448,7 +5414,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "আমার বুকিং সম্পাদনা করুন",
       "Edit your booking": "আপনার বুকিং সম্পাদনা করুন",
       "Save changes": "পরিবর্তন সংরক্ষণ করুন",
-      "Saving...": "সংরক্ষণ হচ্ছে...",
       "Your booking was updated.": "আপনার বুকিং হালনাগাদ হয়েছে।",
       "We could not find your booking. Please register again.": "আমরা আপনার বুকিংটি খুঁজে পাইনি। অনুগ্রহ করে আবার রেজিস্টার করুন।",
       "You have already checked in. Ask the desk to change your booking.": "আপনি আগেই চেক ইন করেছেন। বুকিং বদলাতে ডেস্কে বলুন।",
@@ -5524,11 +5489,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "না, আমি MicroMobility-তে নতুন",
       "Gender": "লিঙ্গ",
       "Email address": "ইমেইল ঠিকানা",
-      "Creating your account...": "আপনার অ্যাকাউন্ট তৈরি হচ্ছে...",
       "Already have a MicroMobility account?": "আগে থেকেই MicroMobility অ্যাকাউন্ট আছে?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "আপনার অ্যাকাউন্টের পাসওয়ার্ডটি অস্থায়ী। বুকিং সাইটে নিজের পাসওয়ার্ড বেছে নিন, তারপর এই পেজে ফিরে আসুন।",
       "Open the booking site": "বুকিং সাইট খুলুন",
-      "Signing in...": "সাইন ইন হচ্ছে...",
       "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
       "No account yet?": "এখনও অ্যাকাউন্ট নেই?",
       "Your account has been created": "আপনার অ্যাকাউন্ট তৈরি হয়েছে",
@@ -5628,7 +5591,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "ماؤنٹین",
       "Road": "روڈ",
       "Register": "رجسٹر کریں",
-      "Registering...": "رجسٹریشن ہو رہی ہے...",
       "Enter your badge number": "اپنا بیج نمبر درج کریں",
       "Enter your full name": "اپنا پورا نام درج کریں",
       "Enter your height in cm (100 to 250)": "اپنا قد سینٹی میٹر میں درج کریں (100 سے 250 تک)",
@@ -5663,7 +5625,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "میری بکنگ میں ترمیم کریں",
       "Edit your booking": "اپنی بکنگ میں ترمیم کریں",
       "Save changes": "تبدیلیاں محفوظ کریں",
-      "Saving...": "محفوظ ہو رہا ہے...",
       "Your booking was updated.": "آپ کی بکنگ اپ ڈیٹ ہو گئی۔",
       "We could not find your booking. Please register again.": "ہمیں آپ کی بکنگ نہیں ملی۔ براہِ کرم دوبارہ رجسٹر کریں۔",
       "You have already checked in. Ask the desk to change your booking.": "آپ پہلے ہی چیک اِن کر چکے ہیں۔ اپنی بکنگ بدلنے کے لیے ڈیسک سے کہیں۔",
@@ -5739,11 +5700,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "نہیں، MicroMobility میرے لیے نیا ہے",
       "Gender": "جنس",
       "Email address": "ای میل ایڈریس",
-      "Creating your account...": "آپ کا اکاؤنٹ بن رہا ہے...",
       "Already have a MicroMobility account?": "پہلے سے MicroMobility اکاؤنٹ ہے؟",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "آپ کے اکاؤنٹ کا پاس ورڈ عارضی ہے۔ بکنگ سائٹ پر اپنا پاس ورڈ منتخب کریں، پھر اس صفحے پر واپس آئیں۔",
       "Open the booking site": "بکنگ سائٹ کھولیں",
-      "Signing in...": "سائن ان ہو رہا ہے...",
       "Forgot password?": "پاس ورڈ بھول گئے؟",
       "No account yet?": "ابھی اکاؤنٹ نہیں ہے؟",
       "Your account has been created": "آپ کا اکاؤنٹ بن گیا ہے",
@@ -5843,7 +5802,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Gunung",
       "Road": "Jalan raya",
       "Register": "Daftar",
-      "Registering...": "Mendaftarkan...",
       "Enter your badge number": "Masukkan nomor kartu karyawan Anda",
       "Enter your full name": "Masukkan nama lengkap Anda",
       "Enter your height in cm (100 to 250)": "Masukkan tinggi badan Anda dalam cm (100 hingga 250)",
@@ -5878,7 +5836,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Ubah pemesanan saya",
       "Edit your booking": "Ubah pemesanan Anda",
       "Save changes": "Simpan perubahan",
-      "Saving...": "Menyimpan...",
       "Your booking was updated.": "Pemesanan Anda sudah diperbarui.",
       "We could not find your booking. Please register again.": "Kami tidak dapat menemukan pemesanan Anda. Silakan daftar ulang.",
       "You have already checked in. Ask the desk to change your booking.": "Anda sudah check-in. Minta petugas loket untuk mengubah pemesanan Anda.",
@@ -5954,11 +5911,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Belum, saya baru di MicroMobility",
       "Gender": "Jenis kelamin",
       "Email address": "Alamat email",
-      "Creating your account...": "Membuat akun Anda...",
       "Already have a MicroMobility account?": "Sudah punya akun MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akun Anda memakai kata sandi sementara. Pilih kata sandi Anda sendiri di situs pemesanan, lalu kembali ke halaman ini.",
       "Open the booking site": "Buka situs pemesanan",
-      "Signing in...": "Sedang masuk...",
       "Forgot password?": "Lupa kata sandi?",
       "No account yet?": "Belum punya akun?",
       "Your account has been created": "Akun Anda sudah dibuat",
@@ -6058,7 +6013,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Gunung",
       "Road": "Jalan raya",
       "Register": "Daftar",
-      "Registering...": "Mendaftar...",
       "Enter your badge number": "Masukkan nombor kad pekerja anda",
       "Enter your full name": "Masukkan nama penuh anda",
       "Enter your height in cm (100 to 250)": "Masukkan ketinggian anda dalam cm (100 hingga 250)",
@@ -6093,7 +6047,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Ubah tempahan saya",
       "Edit your booking": "Ubah tempahan anda",
       "Save changes": "Simpan perubahan",
-      "Saving...": "Menyimpan...",
       "Your booking was updated.": "Tempahan anda telah dikemas kini.",
       "We could not find your booking. Please register again.": "Kami tidak dapat mencari tempahan anda. Sila daftar semula.",
       "You have already checked in. Ask the desk to change your booking.": "Anda telah mendaftar masuk. Minta petugas kaunter untuk menukar tempahan anda.",
@@ -6169,11 +6122,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Belum, saya baharu di MicroMobility",
       "Gender": "Jantina",
       "Email address": "Alamat e-mel",
-      "Creating your account...": "Mencipta akaun anda...",
       "Already have a MicroMobility account?": "Sudah ada akaun MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akaun anda menggunakan kata laluan sementara. Pilih kata laluan anda sendiri di laman tempahan, kemudian kembali ke halaman ini.",
       "Open the booking site": "Buka laman tempahan",
-      "Signing in...": "Sedang log masuk...",
       "Forgot password?": "Terlupa kata laluan?",
       "No account yet?": "Belum ada akaun?",
       "Your account has been created": "Akaun anda telah dicipta",
@@ -6273,7 +6224,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Mountainbike",
       "Road": "Rennrad",
       "Register": "Anmelden",
-      "Registering...": "Wird angemeldet …",
       "Enter your badge number": "Gib deine Badge-Nummer ein",
       "Enter your full name": "Gib deinen vollständigen Namen ein",
       "Enter your height in cm (100 to 250)": "Gib deine Körpergröße in cm ein (100 bis 250)",
@@ -6308,7 +6258,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Meine Buchung bearbeiten",
       "Edit your booking": "Deine Buchung bearbeiten",
       "Save changes": "Änderungen speichern",
-      "Saving...": "Wird gespeichert …",
       "Your booking was updated.": "Deine Buchung wurde aktualisiert.",
       "We could not find your booking. Please register again.": "Wir konnten deine Buchung nicht finden. Bitte melde dich erneut an.",
       "You have already checked in. Ask the desk to change your booking.": "Du hast schon eingecheckt. Wende dich an den Schalter, um deine Buchung zu ändern.",
@@ -6384,11 +6333,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Nein, ich bin neu bei MicroMobility",
       "Gender": "Geschlecht",
       "Email address": "E-Mail-Adresse",
-      "Creating your account...": "Dein Konto wird erstellt …",
       "Already have a MicroMobility account?": "Du hast schon ein MicroMobility-Konto?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Dein Konto hat ein vorläufiges Passwort. Wähle auf der Buchungsseite dein eigenes und komm dann auf diese Seite zurück.",
       "Open the booking site": "Buchungsseite öffnen",
-      "Signing in...": "Anmeldung läuft …",
       "Forgot password?": "Passwort vergessen?",
       "No account yet?": "Noch kein Konto?",
       "Your account has been created": "Dein Konto wurde erstellt",
@@ -6488,7 +6435,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Горный",
       "Road": "Шоссейный",
       "Register": "Зарегистрироваться",
-      "Registering...": "Регистрируем…",
       "Enter your badge number": "Введите номер пропуска",
       "Enter your full name": "Введите имя и фамилию",
       "Enter your height in cm (100 to 250)": "Укажите свой рост в см (от 100 до 250)",
@@ -6523,7 +6469,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Изменить моё бронирование",
       "Edit your booking": "Изменить бронирование",
       "Save changes": "Сохранить изменения",
-      "Saving...": "Сохранение…",
       "Your booking was updated.": "Бронирование обновлено.",
       "We could not find your booking. Please register again.": "Не удалось найти ваше бронирование. Зарегистрируйтесь ещё раз.",
       "You have already checked in. Ask the desk to change your booking.": "Вы уже отметились по прибытии. Чтобы изменить бронирование, обратитесь на стойку.",
@@ -6599,11 +6544,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Нет, я впервые в MicroMobility",
       "Gender": "Пол",
       "Email address": "Адрес электронной почты",
-      "Creating your account...": "Создаём аккаунт…",
       "Already have a MicroMobility account?": "Уже есть аккаунт MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "У вашего аккаунта временный пароль. Придумайте свой на сайте бронирования, а затем вернитесь на эту страницу.",
       "Open the booking site": "Открыть сайт бронирования",
-      "Signing in...": "Входим…",
       "Forgot password?": "Забыли пароль?",
       "No account yet?": "Ещё нет аккаунта?",
       "Your account has been created": "Аккаунт создан",
@@ -6703,7 +6646,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "山地车",
       "Road": "公路车",
       "Register": "登记",
-      "Registering...": "正在登记…",
       "Enter your badge number": "请输入您的工牌号",
       "Enter your full name": "请输入您的完整姓名",
       "Enter your height in cm (100 to 250)": "请输入您的身高（厘米，100 到 250）",
@@ -6738,7 +6680,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "修改我的预订",
       "Edit your booking": "修改您的预订",
       "Save changes": "保存修改",
-      "Saving...": "正在保存…",
       "Your booking was updated.": "您的预订已更新。",
       "We could not find your booking. Please register again.": "找不到您的预订。请重新登记。",
       "You have already checked in. Ask the desk to change your booking.": "您已签到。如需修改预订，请联系服务台。",
@@ -6814,11 +6755,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "没有，我是 MicroMobility 新用户",
       "Gender": "性别",
       "Email address": "电子邮箱地址",
-      "Creating your account...": "正在创建账户…",
       "Already have a MicroMobility account?": "已有 MicroMobility 账户？",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "您的账户使用的是临时密码。请在预订网站上设置您自己的密码，然后返回此页面。",
       "Open the booking site": "打开预订网站",
-      "Signing in...": "正在登录…",
       "Forgot password?": "忘记密码？",
       "No account yet?": "还没有账户？",
       "Your account has been created": "您的账户已创建",
@@ -6918,7 +6857,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "マウンテンバイク",
       "Road": "ロードバイク",
       "Register": "登録する",
-      "Registering...": "登録中…",
       "Enter your badge number": "社員証番号を入力してください",
       "Enter your full name": "フルネームを入力してください",
       "Enter your height in cm (100 to 250)": "身長をcmで入力してください（100〜250）",
@@ -6953,7 +6891,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "予約を変更",
       "Edit your booking": "予約の変更",
       "Save changes": "変更を保存",
-      "Saving...": "保存中…",
       "Your booking was updated.": "予約を更新しました。",
       "We could not find your booking. Please register again.": "予約が見つかりませんでした。もう一度登録してください。",
       "You have already checked in. Ask the desk to change your booking.": "すでにチェックイン済みです。予約の変更は受付にお申し付けください。",
@@ -7029,11 +6966,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "いいえ、MicroMobilityは初めてです",
       "Gender": "性別",
       "Email address": "メールアドレス",
-      "Creating your account...": "アカウントを作成中…",
       "Already have a MicroMobility account?": "すでにMicroMobilityアカウントをお持ちですか？",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "アカウントに仮パスワードが設定されています。予約サイトでご自身のパスワードを設定してから、このページに戻ってください。",
       "Open the booking site": "予約サイトを開く",
-      "Signing in...": "ログイン中…",
       "Forgot password?": "パスワードをお忘れですか？",
       "No account yet?": "まだアカウントをお持ちでないですか？",
       "Your account has been created": "アカウントが作成されました",
@@ -7584,7 +7519,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   }
 
   /* Loading and success */
-  function setLoading(on) { $("#submit").classList.toggle("loading", !!on); $("#submit").disabled = !!on; }
+  function atWork(b, on) { if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); b.disabled = !!on; }
+  function setLoading(on) { atWork($("#submit"), on); }
   var STORE = "mm-petromin-registration";
   /* Sequential booking numbers: pm-001, pl-001 ... The server should issue the real one; this demo counter lives on the device. */
   function bookingNumber() {
@@ -8287,19 +8223,24 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   /* The notice a rider opens is their own kind's: the employees' (Petromin and Petrolube, also before a company is
      picked), Dukan's while Dukan's look shows, and for an invited guest, whose details are an account's, the full
      notice on the website (their account records it; the form has none of its own for them). */
-  function openPrivacy() {
-    if (KIND === "guest" && html.getAttribute("data-co") !== "dukan" && (step > 1 || $("#card").getAttribute("data-state") === "success")) { try { window.open("https://micromobility.sa/privacy", "_blank", "noopener"); } catch (e) {} return; }
+  function paintPrivacy() {
     var PV = html.getAttribute("data-co") === "dukan" ? PV_DUKAN : PV_EMP;
     var full = PV[html.lang] ? html.lang : null, body = $("#pv-body");
     body.innerHTML = PV[full || "en"];
     if (full) { body.removeAttribute("dir"); body.removeAttribute("lang"); } else { body.setAttribute("dir", "ltr"); body.setAttribute("lang", "en"); }
     $("#pv-note").hidden = !!full;
+  }
+  function openPrivacy() {
+    if (KIND === "guest" && html.getAttribute("data-co") !== "dukan" && (step > 1 || $("#card").getAttribute("data-state") === "success")) { try { window.open("https://micromobility.sa/privacy", "_blank", "noopener"); } catch (e) {} return; }
+    paintPrivacy(); var body = $("#pv-body");
     if (pvDialog.showModal) pvDialog.showModal(); else pvDialog.setAttribute("open", "");
     body.scrollTop = 0;
   }
   function closePrivacy() { if (pvDialog.close) pvDialog.close(); else pvDialog.removeAttribute("open"); }
   document.querySelectorAll("[data-privacy-open]").forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); openPrivacy(); }); });
   $("#pv-close").addEventListener("click", closePrivacy);
+  // opened while another language was still on its way: written again once it is here
+  langHooks.push(function () { if (pvDialog.open) paintPrivacy(); });
   pvDialog.addEventListener("click", function (e) { if (e.target === pvDialog) closePrivacy(); }); // a tap on the backdrop
 
   $("#privacy").addEventListener("change", function () { setError("f-privacy", false); });
@@ -8377,9 +8318,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
      the rows. */
   var editing = null;
   function setSubmitLabels(edit) {
-    var l = $("#submit .submit-label"), b = $("#submit .submit-busy");
+    var l = $("#submit .submit-label");
     l.setAttribute("data-t", edit ? "Save changes" : "Agree and register"); render(l);
-    b.setAttribute("data-t", edit ? "Saving..." : "Registering..."); render(b);
     titleKey = edit ? "Edit your booking" : null; paintLook();
     $("#cancel-edit").hidden = !(edit || another); // Cancel goes back to the confirmation on the phone
     paintAsked();
@@ -8608,18 +8548,18 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     setError("fd-f-no", !no); setError("fd-f-phone", digits.length < 9);
     if (!no) { $("#fd-no").focus(); return; }
     if (digits.length < 9) { $("#fd-phone").focus(); return; }
-    var go = $("#fd-go"); go.disabled = true; go.classList.add("loading");
+    var go = $("#fd-go"); atWork(go, true);
     var r; try { r = await lookupCall(no, ph); } catch (err) { r = { error: err }; }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     if (!r || r.error || !r.data) { fdMiss("Could not reach the server"); return; }
     var d = r.data;
     // a number the desk moved to another night: the booking under its new number, and a note saying so
     var movedNo = null;
     if (!d.ok && d.error === "moved" && d.booking_no && d.session_id) {
       movedNo = String(d.booking_no); no = movedNo;
-      go.disabled = true; go.classList.add("loading");
+      atWork(go, true);
       try { r = await lookupCall(no, ph, String(d.session_id)); } catch (err) { r = null; }
-      go.disabled = false; go.classList.remove("loading");
+      atWork(go, false);
       d = r && !r.error && r.data ? r.data : { ok: false, error: "notfound" };
     }
     if (!d.ok) { fdMiss(d.error === "throttled" ? "Too many submissions from this network" : "We could not find a booking with this number and mobile number."); return; }
@@ -8627,12 +8567,12 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
        database names the others ('more', their night ids), each is asked for by its night and kept on the phone,
        listed under the ticket. A night that is over is not shown as a ticket to change. */
     var nights = [fromLookup(d, ph)], more = (Array.isArray(d.more) ? d.more : []).slice(0, 4);
-    if (more.length) { go.disabled = true; go.classList.add("loading"); }
+    if (more.length) { atWork(go, true); }
     for (var i = 0; i < more.length; i++) {
       var x = null; try { x = await lookupCall(no, ph, more[i]); } catch (err) {}
       if (x && !x.error && x.data && x.data.ok) nights.push(fromLookup(x.data, ph));
     }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     nights = nights.filter(function (b) { return !ended(b); });
     if (!nights.length) { fdMiss("We could not find a booking with this number and mobile number."); return; }
     var found = nights[0];
@@ -8825,7 +8765,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       return { error: r.error };
     });
   }
-  function acLoading(sel, on) { acBusy = !!on; var b = $(sel); b.classList.toggle("loading", !!on); b.disabled = !!on; $("#back").disabled = !!on; }
+  function acLoading(sel, on) { acBusy = !!on; atWork($(sel), on); $("#back").disabled = !!on; }
 
   /* The panels of the step: the question, sign in, create, and (signed in) what the booking needs. Continue belongs to
      the last one alone; the others have their own button. */

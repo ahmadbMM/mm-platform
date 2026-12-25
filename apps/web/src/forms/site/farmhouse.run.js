@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.fc4bc6998f.json","id":"id.be3c550e53.json","ms":"ms.5fd6d5f80f.json","de":"de.7435030350.json","es":"es.076736bfc8.json","fr":"fr.e7dc4819e8.json","pt":"pt.6d8b9740c3.json","tl":"tl.d15d99e940.json","ru":"ru.0d36e018a2.json","ur":"ur.cd8edcd4a5.json","hi":"hi.416ea64630.json","ne":"ne.8dcc9562bd.json","bn":"bn.053cafa239.json","zh":"zh.8fc7c45177.json","ja":"ja.ce33711658.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.70a42a3cae.json","id":"id.b8ee9b3c70.json","ms":"ms.3588a3a515.json","de":"de.3ac773492b.json","es":"es.8d735c0f3b.json","fr":"fr.c7599632f9.json","pt":"pt.19463c25e5.json","tl":"tl.8735671675.json","ru":"ru.4da2a24b12.json","ur":"ur.69c5371584.json","hi":"hi.f7d4ed851e.json","ne":"ne.3ae61d4914.json","bn":"bn.ff47518fdc.json","zh":"zh.df7bfd95f3.json","ja":"ja.1240014bbe.json"}};
   var box = document.querySelector(".mmf-farmhouse");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -679,7 +679,7 @@ var MMAccount = (function () {
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
   onStop(function () { clearTimeout(autoTimer); });
 
   /* ── Nationality: Saudi Arabia first and again in its alphabetical place (the owner, 2026-10-05) ── */

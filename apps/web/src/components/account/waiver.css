@@ -37,17 +37,13 @@ html:is([lang="ar"], [lang="ur"]) .wg-sec { letter-spacing: 0; font-size: 12px; 
 }
 /* A Run for Her runner's agreement to share their details with the race's hosts (ShareGate, the owner
    2026-10-06): the same frame and look, with the run's pink on its kicker (#a3325b for the words, as on
-   the ticket's distance chip, so 12px stays readable), the list of what is shared, and a spinner on the
-   button while it is sent. */
+   the ticket's distance chip, so 12px stays readable), the list of what is shared. */
 .sg-kicker { color: #a3325b; }
 .sg-kicker .rg-flag { background: rgba(194, 65, 110, .12); color: #c2416e; }
 .sg-list { list-style: none; margin: 0; border: 1px solid rgba(0, 0, 0, .12); border-radius: 12px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
 .sg-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; line-height: 1.4; color: #1a1919; min-width: 0; overflow-wrap: anywhere; }
 .sg-list svg { flex: none; color: #077a4b; }
 .sg-note { margin: 0; color: #57605a; font-size: 13px; line-height: 1.5; }
-.sg-spin { display: inline-block; width: 14px; height: 14px; margin-inline-end: 8px; vertical-align: -2px; box-sizing: border-box; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: sg-spin .8s linear infinite; }
-@keyframes sg-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .sg-spin { animation-duration: 2.4s; } }
 @media (max-width: 420px) {
   .sg-list { padding: 10px 12px; }
 }

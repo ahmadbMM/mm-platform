@@ -114,7 +114,7 @@ export default function FeedbackForm({ today, careLow }: { today: string; careLo
       )}
       <label className="rr-note">{f.text}<textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={FEEDBACK_TEXT_MAX} rows={4} /></label>
       {fail && <p className="ac-err" role="alert">{fail}</p>}
-      <button type="submit" className="rr-send" disabled={busy}>{busy ? f.sending : f.send}</button>
+      <button type="submit" className="rr-send" disabled={busy} aria-busy={busy || undefined}>{f.send}</button>
     </form>
   );
 }

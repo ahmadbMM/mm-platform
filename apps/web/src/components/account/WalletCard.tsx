@@ -1,11 +1,12 @@
 import { sarText as sar } from "@/components/booking/Sar";
 import { fmtDayDate } from "@/lib/tickets";
 import { walletKindWord, type Wallet } from "@/lib/wallet";
+import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import { walletWords } from "./Wallet.words";
 
 // The wallet on My Account (the booking app's #cw-mine): the balance and its last ten lines. Nothing here is
 // staff's note: customer_wallet does not send it.
-export default function WalletCard({ wallet, locale }: { wallet: Wallet; locale: string }) {
+export default function WalletCard({ wallet, locale, next = null }: { wallet: Wallet; locale: string; next?: EmptyNext | null }) {
   const t = walletWords(locale);
   return (
     <section className="ac-sec ac-wal" aria-labelledby="ac-wal-h">
@@ -20,7 +21,7 @@ export default function WalletCard({ wallet, locale }: { wallet: Wallet; locale:
             </li>
           ))}
         </ul>
-      ) : <p className="ac-text">{t.empty}</p>}
+      ) : <EmptyState bare next={next}>{t.empty}</EmptyState>}
     </section>
   );
 }

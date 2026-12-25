@@ -2,7 +2,7 @@
 // (src/i18n/tx), a sentence with values in it as its template.
 export const T = {
   en: {
-    name: "Name", company: "Company", email: "Email", phone: "Mobile", message: "Message", sending: "Sending…",
+    name: "Name", company: "Company", email: "Email", phone: "Mobile", message: "Message",
     placeholderBiz: "What would you like to build with us?", placeholderHelp: "How can we help?", ref: "Reference", another: "Send another",
     gdate: "Wanted date", gpeople: "Number of people", gcity: "City", gbikes: "Bikes", gnone: "Not decided", jeddah: "Jeddah", riyadh: "Riyadh",
     bikesOurs: "We need your bikes", bikesOwn: "We bring our own bikes",
@@ -15,7 +15,7 @@ export const T = {
     } as Record<string, string>,
   },
   ar: {
-    name: "الاسم", company: "الشركة", email: "البريد الإلكتروني", phone: "الجوال", message: "الرسالة", sending: "جارٍ الإرسال…",
+    name: "الاسم", company: "الشركة", email: "البريد الإلكتروني", phone: "الجوال", message: "الرسالة",
     placeholderBiz: "ماذا تريد أن تبني معنا؟", placeholderHelp: "كيف نقدر نساعدك؟", ref: "رقم الرسالة", another: "رسالة أخرى",
     gdate: "التاريخ المطلوب", gpeople: "عدد الأشخاص", gcity: "المدينة", gbikes: "الدراجات", gnone: "لم يُحدَّد بعد", jeddah: "جدة", riyadh: "الرياض",
     bikesOurs: "نحتاج إلى دراجاتكم", bikesOwn: "سنحضر دراجاتنا معنا",

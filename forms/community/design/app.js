@@ -1046,9 +1046,7 @@
     var two = f.filter(function (s) { return SCREEN_STEP[s] === 2; });
     // No way back from the first membership screen: the account exists by then (going back would make a second).
     $("#back").hidden = gate || (step === 2 && screen === two[0]);
-    var last = screen === "password" ? [site("authSignupBtn"), tr("Creating your account...")] : screen === "check" ? [tr("Send application"), tr("Sending...")]
-      : screen === "reach" && !acct ? [tr("Continue"), tr("Checking...")] : [tr("Continue"), tr("Loading...")];
-    $("#next-label").textContent = last[0]; $("#next-busy").textContent = last[1];
+    $("#next-label").textContent = screen === "password" ? site("authSignupBtn") : screen === "check" ? tr("Send application") : tr("Continue");
     $("#birth-title").textContent = titleOf("birth");
     // what the account step left: said once, on the first membership screen
     var first2 = step === 2 && screen === two[0];
@@ -1279,7 +1277,7 @@
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   /* ── Forward: Continue, Create account, Send application ─────────────────── */
   $("#form").addEventListener("submit", function (e) { e.preventDefault(); if (screen === "gate") { if (!$("#login-box").hidden) doLogin(); return; } forward(); });
@@ -1974,7 +1972,7 @@
     var my = ++trackSeq; trackTok = tok;
     $("#card").setAttribute("data-state", "track");
     $("#form").hidden = true; $("#success").hidden = true; $("#member").hidden = true; $("#track").hidden = false; $("#track-err").hidden = true;
-    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="spinner-dark" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
+    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="mm-ring" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
     var ok = /^[0-9a-f]{48}$/.test(tok), a = { p_token: tok };
     if (acct && acct.id && acct.token) { a.p_cid = acct.id; a.p_ctoken = acct.token; }
     var r = ok ? await rpc("community_track", a) : { data: { ok: false, error: "gone" } };

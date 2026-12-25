@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { isLkPeriod, LK_TIMES, lkDoors, lkFee, lkOpen, lkPeriods, lkTaken, type LkBoard, type LkOffer, type LkPeriod, type ManageError } from "@/lib/booking-manage";
 import { fmtClock } from "@/lib/tickets";
+import { Sk } from "@/components/site/Sk";
 import { riyadhClock } from "@/lib/workshop-days";
 import type { ManageWords } from "./Manage.words";
 import { lkTerms } from "./LockerTerms.words";
@@ -134,7 +135,7 @@ export default function LockerPick({ sessionId, day, locale, max, value, onChang
     const tm = setTimeout(() => setRead((r) => r && { ...r }), ms + 50);
     return () => clearTimeout(tm);
   }, [one, value.period, day]);
-  if (!o) return !dialog || (read && !failed) ? null : failed ? <p className="tk-brp-err" role="alert">{w.failed}</p> : <p className="mg-wait" aria-busy="true" />;
+  if (!o) return !dialog || (read && !failed) ? null : failed ? <p className="tk-brp-err" role="alert">{w.failed}</p> : <div aria-busy="true"><Sk h={96} kind="tile" /></div>;
   // no time left tonight: nothing to draw, but why the picked one went
   if (!ps.length) return one || !msg ? null : <div className="tk-lk-pick">{heading && <p className="tk-lk-h">{w.lkTitle}</p>}<p className="tk-brp-err" role="alert">{msg}</p></div>;
   const p = value.period && ps.includes(value.period) ? value.period : "";

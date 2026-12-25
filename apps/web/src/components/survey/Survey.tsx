@@ -101,7 +101,7 @@ export default function Survey({ locale, view: view0, who, dialog }: { locale: s
       {view.mode === "err" && (
         <div className="sv-box sv-refuse" role="alert">
           <p>{w.loadErr}</p>
-          <button type="button" className="sv-btn sv-go" disabled={loading} onClick={() => void retry()}>{w.retry}</button>
+          <button type="button" className="sv-btn sv-go" disabled={loading} aria-busy={loading || undefined} onClick={() => void retry()}>{w.retry}</button>
         </div>
       )}
     </div>
@@ -470,8 +470,8 @@ function Questionnaire({ locale, w, survey, state0, answers0, who, dialog }: { l
               <span className="sv-foot-sp" />
               {!page && q && asks(q) && !q.required && !last && <button type="button" className="sv-skip" disabled={m.busy} onClick={() => next(true)}>{w.skip}</button>}
               {page
-                ? <button type="button" className="sv-btn sv-go sv-send" disabled={m.busy} onClick={() => void send(live.current)}>{m.busy ? w.sending : w.send}</button>
-                : <button type="button" className={`sv-btn sv-go ${last ? "sv-send" : "sv-next"}`} disabled={m.busy} onClick={() => next()}>{last ? (m.busy ? w.sending : w.send) : w.next}</button>}
+                ? <button type="button" className="sv-btn sv-go sv-send" disabled={m.busy} onClick={() => void send(live.current)} aria-busy={m.busy || undefined}>{w.send}</button>
+                : <button type="button" className={`sv-btn sv-go ${last ? "sv-send" : "sv-next"}`} disabled={m.busy} aria-busy={(last && m.busy) || undefined} onClick={() => next()}>{last ? w.send : w.next}</button>}
             </div>
           </div>
         </>

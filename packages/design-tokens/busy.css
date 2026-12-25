@@ -1,0 +1,21 @@
+/* What is at work looks the same everywhere (2026-12-25): the website's buttons, its waits and the registration forms, in
+   place of a ring of each one's own, faded buttons and labels that changed to "Sending...". A button (or the <label> of a
+   file's picker) says it is busy with aria-busy="true", which a screen reader hears too, and keeps its own label; the ring
+   is drawn after it in the button's own colour. The button never changes width: the ring's 16px and the 6px before it are
+   taken, half and half, from the room at its two ends. The website imports this file (app/globals.css); the forms' builds
+   inline it (forms/shared/emit.mjs). */
+.mm-ring,
+:is(button, a, label, [role="button"])[aria-busy="true"]::after {
+  content: ""; display: inline-block; flex: none; align-self: center; box-sizing: border-box; width: 16px; height: 16px; vertical-align: -3px;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mm-busy .8s linear infinite;
+}
+:is(button, a, label, [role="button"])[aria-busy="true"] { column-gap: 0 !important; opacity: 1 !important; cursor: progress; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::before { content: ""; display: inline-block; flex: none; width: 0; margin-inline-start: -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::after { margin-inline: 6px -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"] > svg { margin-inline-end: 8px; } /* an icon before the label keeps its gap */
+@keyframes mm-busy { to { transform: rotate(360deg); } }
+/* less motion asked for: a slow turn, not a stopped ring, which would read as a broken one (.mm-ring twice: the site's own
+   ".mm-site * { animation: none !important }", components/site/site.css, weighs as much as one class and loads later) */
+@media (prefers-reduced-motion: reduce) {
+  .mm-ring.mm-ring, :is(button, a, label, [role="button"])[aria-busy="true"]::after { animation: mm-busy 2.4s linear infinite !important; }
+}

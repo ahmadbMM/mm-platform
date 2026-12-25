@@ -82,7 +82,8 @@
       "name": "micromobility-web-staging-site",
       "main": "site.js",
       "workers_dev": false,
-      "placement": { "region": "aws:eu-central-1" }, // staging's database is in Frankfurt too (STAGING.md)
+      // staging's database is in Frankfurt too (STAGING.md)
+      "placement": { "region": "aws:eu-central-1" },
       "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
       "ratelimits": [
         { "name": "LOGIN_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },

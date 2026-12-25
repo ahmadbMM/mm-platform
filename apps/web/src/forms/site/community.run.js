@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/community/lang/","files":{"ar":"ar.6e46a76b7e.json","id":"id.fa956dc6b6.json","ms":"ms.913bafdf6d.json","de":"de.e52fe64350.json","es":"es.3271c33905.json","fr":"fr.43a8bf9792.json","pt":"pt.f36cc173de.json","tl":"tl.4c5c14199a.json","ru":"ru.907a05ec27.json","ur":"ur.82cf9e4e1c.json","hi":"hi.edd7a3f8a7.json","ne":"ne.f1b77d4d1e.json","bn":"bn.f2bc27021d.json","zh":"zh.d36dcbcff2.json","ja":"ja.488c048d60.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/community/lang/","files":{"ar":"ar.ca04afcfdd.json","id":"id.2e2209ba1b.json","ms":"ms.19b82c2621.json","de":"de.b08832670c.json","es":"es.343215bf74.json","fr":"fr.5cc0bea776.json","pt":"pt.7c0d1a8419.json","tl":"tl.71b1a38324.json","ru":"ru.3d760f383e.json","ur":"ur.6e7687f2bf.json","hi":"hi.3878e18168.json","ne":"ne.7366e8f032.json","bn":"bn.e6de9331a5.json","zh":"zh.d938c2740a.json","ja":"ja.caa921556e.json"}};
   var box = document.querySelector(".mmf-community");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -1393,9 +1393,7 @@ var MMAccount = (function () {
     var two = f.filter(function (s) { return SCREEN_STEP[s] === 2; });
     // No way back from the first membership screen: the account exists by then (going back would make a second).
     $("#back").hidden = gate || (step === 2 && screen === two[0]);
-    var last = screen === "password" ? [site("authSignupBtn"), tr("Creating your account...")] : screen === "check" ? [tr("Send application"), tr("Sending...")]
-      : screen === "reach" && !acct ? [tr("Continue"), tr("Checking...")] : [tr("Continue"), tr("Loading...")];
-    $("#next-label").textContent = last[0]; $("#next-busy").textContent = last[1];
+    $("#next-label").textContent = screen === "password" ? site("authSignupBtn") : screen === "check" ? tr("Send application") : tr("Continue");
     $("#birth-title").textContent = titleOf("birth");
     // what the account step left: said once, on the first membership screen
     var first2 = step === 2 && screen === two[0];
@@ -1626,7 +1624,7 @@ var MMAccount = (function () {
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   /* ── Forward: Continue, Create account, Send application ─────────────────── */
   $("#form").addEventListener("submit", function (e) { e.preventDefault(); if (screen === "gate") { if (!$("#login-box").hidden) doLogin(); return; } forward(); });
@@ -2321,7 +2319,7 @@ var MMAccount = (function () {
     var my = ++trackSeq; trackTok = tok;
     $("#card").setAttribute("data-state", "track");
     $("#form").hidden = true; $("#success").hidden = true; $("#member").hidden = true; $("#track").hidden = false; $("#track-err").hidden = true;
-    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="spinner-dark" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
+    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="mm-ring" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
     var ok = /^[0-9a-f]{48}$/.test(tok), a = { p_token: tok };
     if (acct && acct.id && acct.token) { a.p_cid = acct.id; a.p_ctoken = acct.token; }
     var r = ok ? await rpc("community_track", a) : { data: { ok: false, error: "gone" } };

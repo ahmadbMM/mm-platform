@@ -1,0 +1,9 @@
+/* Nothing to show (EmptyState.tsx): one look on every page - the line, an icon before it, the next step at its end or, on a
+   phone, under it. Bare: the line alone, inside a card or a pop-up. */
+.mm-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mm-sp-1) var(--mm-sp-3); box-sizing: border-box; max-width: 980px; margin: 0; padding: var(--mm-sp-3) var(--mm-sp-5);
+  background: var(--mm-white); border: 1px dashed var(--mm-line-2); border-radius: var(--mm-r-ctl); color: var(--mm-n600); font-size: var(--mm-fs-15); line-height: 1.5; text-align: start; }
+.mm-empty > p { flex: 0 1 auto; min-width: 0; margin: 0; padding-block: var(--mm-sp-2); overflow-wrap: anywhere; }
+.mm-empty-ic { flex: none; display: inline-flex; color: var(--mm-ink-3); }
+.mm-empty > .mm-empty-go { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--mm-green-ink); font-weight: 700; text-decoration: none; }
+.mm-empty > .mm-empty-go:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mm-empty.bare { max-width: none; padding: 0; border: 0; border-radius: 0; background: none; font-size: var(--mm-fs-14); }

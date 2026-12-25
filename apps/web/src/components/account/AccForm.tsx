@@ -123,8 +123,8 @@ export function SaveRow({ state, err, w, label }: { state: SaveState; err: strin
     <>
       {err && <p className="acm-err" role="alert">{err}</p>}
       <div className="acm-save-row">
-        <button type="submit" className={`acm-btn acm-save${state === "saved" ? " is-saved" : ""}`} aria-disabled={state === "busy" || undefined}>
-          {state === "saved" ? <><AccIcon name="tick" size={18} /> {w.saved}</> : state === "busy" ? w.saving : label ?? w.save}
+        <button type="submit" className={`acm-btn acm-save${state === "saved" ? " is-saved" : ""}`} aria-disabled={state === "busy" || undefined} aria-busy={state === "busy" || undefined}>
+          {state === "saved" ? <><AccIcon name="tick" size={18} /> {w.saved}</> : label ?? w.save}
         </button>
       </div>
       <p className="acm-sr" aria-live="polite">{state === "saved" ? w.saved : ""}</p>

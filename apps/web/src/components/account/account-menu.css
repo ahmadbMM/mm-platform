@@ -4,12 +4,12 @@
    Personal details beside the menu when none is picked. All by CSS: nothing in the page asks how wide the screen is.
    Logical properties throughout, so Arabic and Urdu mirror; the chevrons and Back turn round with them. */
 .acm {
-  --acm-card: #fff; --acm-card-2: #f4f1ea; --acm-card-3: #ece8df;
-  --acm-ink: #1a1919; --acm-ink-2: #4a4843; --acm-ink-3: #6e6b63; --acm-line: rgba(26, 25, 25, .12); --acm-line-2: rgba(26, 25, 25, .24);
-  --acm-go: #077a4b; --acm-go-2: #06603b; --acm-go-wash: rgba(7, 122, 75, .08);
-  --acm-amber: #8a5c14; --acm-red: #a33b2e; --acm-red-wash: rgba(163, 59, 46, .08);
-  --acm-r: 22px; --acm-r-ctl: 14px;
-  --acm-sh: 0 0 0 1px rgba(26, 25, 25, .06), 0 1px 2px rgba(64, 52, 44, .08), 0 8px 20px -8px rgba(64, 52, 44, .16);
+  --acm-card: var(--mm-white); --acm-card-2: var(--mm-sand); --acm-card-3: var(--mm-track);
+  --acm-ink: var(--mm-black); --acm-ink-2: var(--mm-ink-2); --acm-ink-3: var(--mm-ink-3); --acm-line: var(--mm-line); --acm-line-2: var(--mm-line-2);
+  --acm-go: var(--mm-green-ink); --acm-go-2: var(--mm-green-press); --acm-go-wash: var(--mm-green-wash);
+  --acm-amber: var(--mm-amber); --acm-red: var(--mm-red); --acm-red-wash: rgba(163, 59, 46, .08);
+  --acm-r: var(--mm-r-panel); --acm-r-ctl: var(--mm-r-ctl);
+  --acm-sh: var(--mm-sh-card);
   padding: 32px max(16px, 4vw) 72px; color: var(--acm-ink);
 }
 .acm > * { max-width: 1120px; margin-inline: auto; }
@@ -90,7 +90,6 @@
 .acm-host { max-width: 40rem; }
 .acm-host > :is(.ac-sec, .ac-wal, .ac-ref) { margin: 0; }
 .acm-host :is(.ac-wal > .ac-wal-top > h2, .ac-ref > h2, .ac-wal > h2) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
-.acm-empty { color: var(--acm-ink-2); font-size: 15px; line-height: 1.5; }
 .acm-text { margin: 0 0 16px; color: var(--acm-ink-2); font-size: 14px; line-height: 1.55; }
 .acm-state { margin: 0 0 14px; color: var(--acm-amber); font-size: 15px; font-weight: 600; line-height: 1.5; }
 .acm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; }
@@ -146,7 +145,7 @@
 .acm .acm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; min-height: 48px; padding: 0 22px; border: 1px solid var(--acm-go); border-radius: 999px;
   background: var(--acm-go); color: #fbf9f4; font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .acm .acm-btn:hover { background: var(--acm-go-2); border-color: var(--acm-go-2); }
-.acm .acm-btn[aria-disabled="true"], .acm .acm-btn.is-busy { opacity: .65; cursor: progress; }
+.acm .acm-btn[aria-disabled="true"] { opacity: .65; cursor: default; }
 .acm .acm-btn-line { background: #fff; color: var(--acm-ink); border-color: var(--acm-line-2); }
 .acm .acm-btn-line:hover { background: var(--acm-card-2); border-color: var(--acm-line-2); }
 .acm .acm-btn-red { background: var(--acm-red); border-color: var(--acm-red); color: #fff; }
@@ -216,9 +215,6 @@
 .acm-upd-b { font-size: 14px; line-height: 1.5; color: var(--acm-ink-2); overflow-wrap: anywhere; white-space: pre-line; }
 .acm-upd-m { font-size: 12.5px; color: var(--acm-ink-3); }
 .acm-upd-row .acm-row-go { margin-top: 10px; }
-.acm-upd-none { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding-block: 28px; }
-.acm-upd-none .acm-ic { color: var(--acm-ink-3); }
-.acm-upd-none strong { color: var(--acm-ink); font-weight: 600; }
 /* Learn to ride: the learner's own ladder */
 .acm-ll { max-width: 40rem; }
 .acm-ll .acm-card { margin-bottom: 12px; }
@@ -260,7 +256,7 @@
 .acm-dlg h2 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.3px; }
 .acm-dlg-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .acm-dlg-btns > .acm-btn { flex: 1 1 140px; }
-.acm-dlg { --acm-go: #077a4b; --acm-go-2: #06603b; --acm-red: #a33b2e; --acm-line-2: rgba(26, 25, 25, .24); --acm-card-2: #f4f1ea; --acm-ink: #1a1919; --acm-ink-2: #4a4843; --acm-r: 22px; }
+.acm-dlg { --acm-go: var(--mm-green-ink); --acm-go-2: var(--mm-green-press); --acm-red: var(--mm-red); --acm-line-2: var(--mm-line-2); --acm-card-2: var(--mm-sand); --acm-ink: var(--mm-black); --acm-ink-2: var(--mm-ink-2); --acm-r: var(--mm-r-panel); }
 .acm-dlg .acm-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; border: 1px solid var(--acm-line-2); }
 .acm-dlg .acm-btn-red { background: var(--acm-red); border-color: var(--acm-red); color: #fff; }
 .acm-dlg .acm-btn-line { background: #fff; color: var(--acm-ink); }

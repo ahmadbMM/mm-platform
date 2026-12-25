@@ -296,13 +296,13 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       ) : (
         <div className="ws-code">
           <input className="ws-input" value={codeIn} onChange={(e) => { setCodeIn(e.target.value); setCodeErr(""); }} placeholder={t.code} aria-label={t.code} dir="ltr" maxLength={40} autoCapitalize="characters" />
-          <button type="button" className="ws-btn ws-btn-line" onClick={applyCode} disabled={!codeIn.trim() || codeBusy}>{t.apply}</button>
+          <button type="button" className="ws-btn ws-btn-line" onClick={applyCode} disabled={!codeIn.trim() || codeBusy} aria-busy={codeBusy || undefined}>{t.apply}</button>
         </div>
       )}
       {codeErr && <p className="ws-err" role="alert">{codeErr}</p>}
       <div className="ws-total"><span>{t.total}</span><strong>{money(total)}</strong></div>
       {err && <p id={errId} className="ws-err" role="alert">{err}</p>}
-      <button type="button" className="ws-btn ws-btn-green" onClick={send} disabled={busy}>{busy ? t.sending : t.send}</button>
+      <button type="button" className="ws-btn ws-btn-green" onClick={send} disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
     </div>
   );
 }

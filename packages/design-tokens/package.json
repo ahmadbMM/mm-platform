@@ -1,1 +1,11 @@
-{ "name": "@mm/design-tokens", "version": "0.0.1", "main": "tokens.css" }
+{
+  "name": "@mm/design-tokens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "tokens.css",
+  "scripts": {
+    "build": "node build.mjs",
+    "lint": "node build.mjs --check"
+  }
+}

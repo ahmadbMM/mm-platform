@@ -196,10 +196,7 @@ export default function ShareGate({ onDone, ...w }: PendingShare & { onDone: (r:
         {fail && <p className="wg-err" role="alert">{fail === "busy"
           ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.")
           : tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.")}</p>}
-        <button type="button" className="wg-btn" disabled={!ok || busy} onClick={agree}>
-          {busy && <span className="sg-spin" aria-hidden="true" />}
-          {busy ? tx("Sending…", "جارٍ الإرسال…") : tx("Agree and continue", "أوافق وأتابع")}
-        </button>
+        <button type="button" className="wg-btn" disabled={!ok || busy} aria-busy={busy || undefined} onClick={agree}>{tx("Agree and continue", "أوافق وأتابع")}</button>
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>
     </div>

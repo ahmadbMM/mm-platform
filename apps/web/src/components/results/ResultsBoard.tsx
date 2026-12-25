@@ -591,7 +591,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         )}
         {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{w.errLoad}</p>}
         {more && !loading && (
-          <button type="button" className="rs-more" disabled={moreBusy} onClick={showMore}>{moreBusy ? w.loading : w.more}</button>
+          <button type="button" className="rs-more" disabled={moreBusy} aria-busy={moreBusy || undefined} onClick={showMore}>{w.more}</button>
         )}
       </div>
       {pair && reg[pair[0]] && reg[pair[1]] && (

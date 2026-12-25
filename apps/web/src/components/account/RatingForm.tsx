@@ -212,7 +212,7 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
       )}
       {part !== "bf" && <label className="rr-note">{t.note}<textarea value={note} onChange={(ev) => setNote(ev.target.value)} maxLength={NOTE_MAX} rows={3} /></label>}
       {fail && <p className="ac-err" role="alert">{fail}</p>}
-      <button type="submit" className="rr-send" disabled={busy}>{busy ? t.sending : t.send}</button>
+      <button type="submit" className="rr-send" disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
       {footer}
     </form>
   );

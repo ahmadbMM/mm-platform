@@ -3,8 +3,8 @@ import { ktbOfferDate } from "@/lib/ktbus";
 import { kindById, codeTagsOf } from "@/lib/tickets";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
-import PageShell, { navFrom } from "@/components/site/PageShell";
-import PageWait from "@/components/site/PageWait";
+import { navFrom } from "@/components/site/PageShell";
+import { cookies } from "next/headers";
 import "@/components/account/account.css";
 import "@/components/account/account-menu.css";
 import "@/components/booking/booking.css";
@@ -36,6 +36,7 @@ import { isT100Id, isT100Relay, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { bloodRewards, isBloodId, rewardGood } from "@/lib/blood";
 import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
@@ -67,8 +68,9 @@ import { phrase } from "@/i18n/tx";
 import { bizOf } from "@/lib/biz";
 import { asksGotBooked, careMineOf } from "@/lib/care";
 import { selfCiEntry, selfCiWindow } from "@/lib/sat-selfci";
-import { soon } from "@/lib/soon";
-import { ArrowIcon } from "@/components/site/Icons";
+import { soonPage } from "@/lib/soon";
+import EmptyState from "@/components/site/EmptyState";
+import { BookingsSkeleton } from "@/components/site/Skeleton";
 import AccIcon from "@/components/account/AccIcon";
 import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
 import { safetyWords } from "@/components/booking/SafetyFeedback.words";
@@ -108,18 +110,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-/** The site's header and footer, and in them the bookings as soon as they are read; late, grey blocks with the bookings to
- *  follow (lib/soon.ts). */
+/** The page as soon as it is read, or its shape within a moment with the bookings to follow (lib/soon.ts). A browser with no
+ *  account in it has nothing to wait for: its sign-in goes out whole. */
 export default async function BookingsPage(props: Props) {
   const { locale } = await props.params;
-  const body = drawBookings(props); // begun before the line below waits for anything
-  body.catch(() => {}); // it is soon() that answers for it
-  const { content, previewing, hidden } = await pageState("account");
-  return (
-    <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>
-      {await soon(body, <PageWait locale={locale} shape="bookings" />)}
-    </PageShell>
-  );
+  const drawn = drawBookings(props); // begun before the line below waits for anything
+  drawn.catch(() => {}); // whoever waits for it answers for it
+  if (!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value)) await drawn;
+  return soonPage(drawn, <BookingsSkeleton label={serverL(locale)("Loading…", "جارٍ التحميل…")} />);
 }
 
 async function drawBookings({ params, searchParams }: Props) {
@@ -137,6 +135,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const book = bookingLink(app, locale);
   const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const again = localHref("/bookings", locale);
+  // (the header and the footer round every view are the layout's: layout.tsx)
   if (read === "unread") return unreadView(tx, again);
   if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff });
 
@@ -411,9 +410,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const heads = items.length >= 2 ? dayHeads(items, today) : [];
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
-    <p className="ac-empty" role="alert">
-      {tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")} <a href={again}>{tryAgain} <ArrowIcon size={15} /></a>
-    </p>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")}</EmptyState>
   );
 
   return (
@@ -433,7 +430,7 @@ async function drawBookings({ params, searchParams }: Props) {
         {groups.some((g) => todayCode(g.rows, sessions.get(g.sessionId), today)) && <TicketWake />}
         {/* bookings that could not be read are said so, whatever else is ahead (a locker, a workshop appointment ...) */}
         {unread || [lockR, wsR, volR, learnR].some(down) ? failed : items.length === 0 && past.length === 0 ? (
-          <p className="ac-empty">{S(c.home.noRides)} {!hidden.includes("experiences") && <a href={localHref("/experiences", locale)}>{tx("See the dates", "المواعيد")} <ArrowIcon size={15} /></a>}</p>
+          <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{S(c.home.noRides)}</EmptyState>
         ) : null}
         {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (
           <div className="tk-grid bk-grid">

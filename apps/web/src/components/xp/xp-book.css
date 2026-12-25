@@ -141,4 +141,4 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { line-height: 1.4 !important
 .xpb .bk-agree.on { border-color: var(--xa-go); }
 /* the summary beside the steps from 900 px: the app's "Your booking" card */
 .xpb .bk-side { border: 0; border-radius: var(--xa-r-card); background: #fff; box-shadow: var(--xa-pl-1); }
-.xpb .bk-btn:disabled { opacity: 1; background: var(--xa-track); color: #4a4843 !important; }
+.xpb .bk-btn:disabled:not([aria-busy="true"]) { opacity: 1; background: var(--xa-track); color: #4a4843 !important; }

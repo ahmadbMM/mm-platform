@@ -61,7 +61,7 @@ export default function RaceRegQuestion({ entryId, initial, url, t }: { entryId:
     );
   }
   const btn = (v: RaceRegAnswer, label: string) => (
-    <button type="button" aria-pressed={answer === v} disabled={busy} onClick={() => set(v)}>{label}</button>
+    <button type="button" aria-pressed={answer === v} disabled={busy} aria-busy={(busy && answer === v) || undefined} onClick={() => set(v)}>{label}</button>
   );
   return (
     <div className="tk-rr" role="group" aria-labelledby={qId}>

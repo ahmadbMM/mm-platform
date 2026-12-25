@@ -300,7 +300,7 @@
     // Never a number of places or bookings: open, full (the waitlist), opening later, none.
     var state = landState(), st = $("#state"), note = $("#land-notice");
     st.className = "chip state st-" + state;
-    st.innerHTML = state === "loading" ? '<span class="spinner-dark" aria-hidden="true"></span>' + esc(tr("Loading...")) :
+    st.innerHTML = state === "loading" ? '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading...")) :
       '<svg aria-hidden="true"><use href="#' + (state === "open" || state === "full" ? "i-open" : "i-stop") + '"/></svg>' + esc(tr(STATES[state]));
     var n = null;
     if (state === "full") n = ["This ride is full.", "Book now to join its waitlist. If a place opens, it goes to the waitlist in order."];
@@ -474,7 +474,7 @@
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   async function loadRides() {
     ridesErr = false; rides = undefined; paintLanding();

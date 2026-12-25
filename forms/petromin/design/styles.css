@@ -40,7 +40,7 @@
   --lq-2: 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
   --lq-3: 0 2px 4px rgba(64, 52, 44, .05), 0 8px 16px rgba(64, 52, 44, .06), 0 16px 32px rgba(64, 52, 44, .07), 0 32px 64px rgba(64, 52, 44, .09);
   --wash: rgba(7, 122, 75, 0.06); --wash-edge: rgba(7, 122, 75, 0.3); --ring: rgba(7, 122, 75, 0.16); --glow: rgba(7, 122, 75, 0.28);
-  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4; --on-green-dim: rgba(251, 249, 244, 0.35);
+  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4;
   --tile-on: var(--ink); --tile-on-ink: var(--neon);
   --w7: 700; --w6: 600; --w5: 500;
   --font-latin: "Space Grotesk", system-ui, sans-serif;
@@ -280,18 +280,10 @@ input:focus-visible { outline: none; }
 }
 .submit:hover { background: var(--green-press); box-shadow: 0 10px 26px var(--glow); }
 .submit:active { transform: scale(0.98); }
-.submit .spinner, .submit .submit-busy { display: none; }
-.submit.loading { pointer-events: none; transform: none; box-shadow: none; opacity: 0.92; }
-.submit.loading .submit-label { display: none; }
-.submit.loading .submit-busy { display: inline; }
-.submit.loading .spinner {
-  display: block; width: 18px; height: 18px; border-radius: 50%;
-  border: 2.5px solid var(--on-green-dim); border-top-color: var(--on-green);
-  animation: spin 0.8s linear infinite;
-}
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
+.submit[aria-busy="true"] { pointer-events: none; transform: none; box-shadow: none; }
 .submit.danger { background: var(--red); }
 .submit.danger:hover { box-shadow: 0 10px 26px rgba(179, 38, 30, 0.25); }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* Companions: one card each (name, height, bike), with Change and Remove. */
 .riders { display: flex; flex-direction: column; gap: 10px; }
@@ -524,7 +516,7 @@ input:focus-visible { outline: none; }
 html[data-co="dukan"] {
   --bg: #f4f9f8; --ink: #111111; --green: #1b7563; --green-press: #004f3d; --accent: #ec2f04; --edge: #8a8a8a;
   --wash: rgba(27, 117, 99, 0.07); --wash-edge: rgba(27, 117, 99, 0.3); --ring: rgba(27, 117, 99, 0.2); --glow: rgba(27, 117, 99, 0.28);
-  --notice: #004f3d; --on-green: #fff; --on-green-dim: rgba(255, 255, 255, 0.35);
+  --notice: #004f3d; --on-green: #fff;
   --tile-on: var(--green); --tile-on-ink: #fff;
   --w7: 600; --w6: 500; --w5: 400;
   --lq-1: 0 1px 2px rgba(16, 48, 42, .06), 0 2px 6px rgba(16, 48, 42, .05);
@@ -553,7 +545,6 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 @media (prefers-reduced-motion: reduce) {
   .tile, .submit, .session, .company, .pill, .edit, .back { transition: none; }
   .check path { animation: none; stroke-dashoffset: 0; }
-  .submit .spinner { animation-duration: 2s !important; }
   /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
   *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
   .session:active, .company:active, .tile:active, .submit:active { transform: none; }

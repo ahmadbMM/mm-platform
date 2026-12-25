@@ -4,15 +4,15 @@
    shadows, the kinds' colours and drawings (--kb, --ko, --k-art: the app's session themes, which experiences.css holds
    as --art2-*). Arabic and Urdu take the site's Arabic face, as the app sets them in IBM Plex Sans Arabic. */
 .xp-app-page {
-  --xh-ink: #1a1919;
-  --xh-ink-2: #4a4843;
-  --xh-line: rgba(26, 25, 25, .12);
-  --xh-bg: #fbf9f4;
-  --xh-card: #fff;
-  --xh-go: #077a4b;
-  --xh-r: 14px;
-  --xh-pl-1: 0 0 0 1px rgba(26, 25, 25, .06), 0 1px 2px rgba(64, 52, 44, .08), 0 8px 20px -8px rgba(64, 52, 44, .16);
-  --xh-pl-2: 0 0 0 1px rgba(26, 25, 25, .06), 0 2px 4px rgba(64, 52, 44, .08), 0 18px 36px -12px rgba(64, 52, 44, .22);
+  --xh-ink: var(--mm-black);
+  --xh-ink-2: var(--mm-ink-2);
+  --xh-line: var(--mm-line);
+  --xh-bg: var(--mm-offwhite);
+  --xh-card: var(--mm-white);
+  --xh-go: var(--mm-green-ink);
+  --xh-r: var(--mm-r-ctl);
+  --xh-pl-1: var(--mm-sh-card);
+  --xh-pl-2: var(--mm-sh-raised);
   background: var(--xh-bg);
   color: var(--xh-ink);
   font-family: var(--cs-font-fh), "IBM Plex Sans Arabic", system-ui, sans-serif;

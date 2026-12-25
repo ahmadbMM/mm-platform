@@ -178,7 +178,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
     ? [{ key: "km", label: w.distance, value: <bdi>{kmWord(5)}</bdi> }, { key: "kit", label: tk.defeKitLabel, value: tk.defeKitTxt }, { key: "race", label: tk.defeRaceLabel, value: tk.defeRaceTxt }]
     : [{ key: "age", label: w.ageK, value: w.ageV }];
   let panel: React.ReactNode;
-  if (load.state === "loading") panel = <p className="bk-wait" role="status"><span className="bk-spin" aria-hidden="true" /></p>;
+  if (load.state === "loading") panel = <p className="bk-wait" role="status"><span className="mm-ring" aria-hidden="true" /></p>;
   else if (!acct || !show) {
     panel = (
       <div className="bk-wait"><p className="bk-err" role="alert">{t.err.offline}</p>

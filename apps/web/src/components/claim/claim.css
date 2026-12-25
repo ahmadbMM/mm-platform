@@ -15,11 +15,6 @@
 .wlc-link { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; background: none; color: #3d4540; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wlc-btn:disabled, .wlc-link:disabled { opacity: .6; cursor: default; }
 .wlc-btn:focus-visible, .wlc-link:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
-/* loading: four grey lines where the card's words will be */
+/* loading: four grey lines where the card's words will be (components/site/Sk.tsx draws them) */
 .wlc-skel { display: grid; gap: 12px; justify-items: center; }
-.wlc-skel span { display: block; height: 14px; width: 40%; border-radius: 7px; background: linear-gradient(90deg, #eceeec 25%, #f5f6f5 50%, #eceeec 75%); background-size: 200% 100%; animation: wlc-shine 1.2s linear infinite; }
-.wlc-skel span:nth-child(2) { height: 24px; width: 80%; }
-.wlc-skel span:nth-child(3) { width: 65%; }
-.wlc-skel span:nth-child(4) { height: 52px; width: 100%; border-radius: 26px; margin-top: 8px; }
-@keyframes wlc-shine { to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .wlc-skel span { animation: none; } }
+.wlc-skel > :last-child { margin-top: 8px; }

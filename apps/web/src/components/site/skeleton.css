@@ -1,0 +1,59 @@
+/* What a page shows while it is on its way (Skeleton.tsx, Sk.tsx; 2026-12-25): grey blocks in the shape of what is coming, with one
+   soft shimmer - the waitlist claim card's, now the site's: .mm-sk is the block, wherever something is being read
+   (--sk and --sk-hi its two colours, for a dark ground). No words are drawn (a screen reader hears "Loading"). Less motion
+   asked for: the blocks stand still. */
+.mm-sk { display: block; flex: none; max-width: 100%; height: 14px; border-radius: var(--mm-r-chip); background: linear-gradient(90deg, var(--sk, var(--mm-track)) 25%, var(--sk-hi, var(--mm-sand)) 50%, var(--sk, var(--mm-track)) 75%); background-size: 200% 100%; animation: mm-shine 1.2s linear infinite; }
+.mm-sk.round { border-radius: 50%; }
+.mm-sk.pill { border-radius: var(--mm-r-pill); }
+.mm-sk.tile { border-radius: var(--mm-r-tile); }
+.mm-sk.grow { flex: 1 1 0; min-width: 0; }
+@keyframes mm-shine { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .mm-sk { animation: none; } }
+
+/* The page's ground and column, as My Account's and Bookings' own (.acm): tall enough to keep the footer off the screen */
+.mm-sk-pg { box-sizing: border-box; min-height: 100svh; padding: var(--mm-sp-8) max(16px, 4vw) 72px; background: var(--mm-offwhite); }
+.mm-sk-pg > * { max-width: 1120px; margin-inline: auto; }
+.mm-sk-row { display: flex; align-items: center; gap: var(--mm-sp-3); }
+.mm-sk-row.wrap { flex-wrap: wrap; }
+.mm-sk-row.apart { justify-content: space-between; }
+.mm-sk-col { display: grid; align-content: start; gap: var(--mm-sp-2); flex: 1 1 auto; min-width: 0; }
+.mm-sk-card { box-sizing: border-box; padding: var(--mm-sp-4); border-radius: var(--mm-r-panel); background: var(--mm-white); box-shadow: var(--mm-sh-card); }
+.mm-sk-card.big { border-radius: var(--mm-r-card); padding: var(--mm-sp-5); }
+.mm-sk-gap { margin-top: var(--mm-sp-5); }
+
+/* My Account: the profile card, the switch, the tiles and the rows; a page beside them from 900px, alone under it */
+.mm-sk-list { display: grid; padding-block: var(--mm-sp-1); }
+.mm-sk-list > .mm-sk-row { min-height: 56px; }
+.mm-sk-part { margin-top: 14px; }
+.mm-sk-back { display: flex; align-items: center; min-height: 44px; }
+.mm-sk-two { display: grid; gap: var(--mm-sp-3); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mm-sk-field { display: grid; gap: var(--mm-sp-2); }
+.mm-sk-field + .mm-sk-field { margin-top: var(--mm-sp-4); }
+.mm-sk-acc { display: grid; gap: var(--mm-sp-5); }
+.mm-sk-acc > .mm-sk-pane { display: none; }
+.mm-sk-pg.open :is(.mm-sk-who, .mm-sk-menu) { display: none; }
+.mm-sk-pg.open .mm-sk-pane { display: block; }
+@media (min-width: 768px) { .mm-sk-part { max-width: 330px; margin-inline: max(0px, calc((100% - 1120px) / 2)) auto; } }
+@media (min-width: 900px) {
+  .mm-sk-back { display: none; }
+  .mm-sk-acc { grid-template-columns: minmax(300px, 380px) minmax(0, 40rem); gap: 28px; align-items: start; }
+  .mm-sk-acc > .mm-sk-pane { display: block; }
+  .mm-sk-pg.open .mm-sk-who { display: flex; }
+  .mm-sk-pg.open .mm-sk-part { display: block; }
+  .mm-sk-pg.open .mm-sk-menu { display: grid; }
+}
+.mm-sk-menu { display: grid; gap: var(--mm-sp-5); }
+.mm-sk-badges { display: grid; gap: var(--mm-sp-2); grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+.mm-sk-badges > .mm-sk { width: auto; height: 86px; }
+
+/* The sign-in card (.ac-card), Bookings' tickets (.bk-grid), the live map and the booking steps (.xpb-col, .bk-layout) */
+.mm-sk-tickets { display: grid; gap: var(--mm-sp-4); grid-template-columns: minmax(0, 760px); }
+.mm-sk-tk { display: grid; gap: var(--mm-sp-4); }
+.mm-sk-tk > hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--mm-line); }
+.mm-sk-map { height: min(62svh, 560px); border-radius: var(--mm-r-panel); }
+.mm-sk-book { box-sizing: border-box; min-height: 80svh; max-width: 1040px; display: grid; gap: var(--mm-sp-8); align-items: start; }
+.mm-sk-book > aside { display: none; }
+@media (min-width: 900px) { .mm-sk-book { grid-template-columns: minmax(0, 1fr) 380px; } .mm-sk-book > aside { display: block; } }
+/* the Club's members' area (.club-mine), its card 1.586 : 1 */
+.mm-sk-club { display: grid; gap: 14px; }
+.mm-sk-club > .mm-sk-face { height: auto; aspect-ratio: 1.586 / 1; border-radius: var(--mm-r-panel); }

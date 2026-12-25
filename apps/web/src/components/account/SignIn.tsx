@@ -131,7 +131,7 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
       </div>
       <Turnstile locale={locale} action="signin" onToken={ck.onToken} resetKey={again} />
       {err && <p className="ac-err" role="alert">{err}</p>}
-      <button type="submit" className="ac-go" disabled={busy || ck.waiting}>{busy || ck.waiting ? t.busy : t.go}</button>
+      <button type="submit" className="ac-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{t.go}</button>
     </form>
   );
 }

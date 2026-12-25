@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import "@/components/site/empty-state.css";
 import "@/components/site/remind.css"; // the page's own, where it always was (flow-styles.ts says why)
 import type Steps from "./ExperienceSteps";
 

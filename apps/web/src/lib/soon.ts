@@ -5,7 +5,7 @@ import Later from "@/components/site/Later";
 // visit, and used to be sent only when its last read was in: until then the phone showed the page before it, frozen
 // (2026-12-25). Now what is ready within a second is sent as it is, and only what is not is streamed: the page goes out with
 // grey blocks where the part will be, and the part follows in the same answer, in its place. The header and footer are never
-// part of what waits: the page draws its PageShell around soon(), so they work from the start and stand still when the part
+// part of what waits: they are drawn around soon(), by the page or its layout (PageFrame), so they work from the start and stand still when the part
 // comes (an open menu, words typed in the search).
 //
 // Not a loading.tsx, on purpose, for three reasons a page of this site meets:
@@ -58,4 +58,10 @@ export async function inTime<T>(read: Promise<T>, ms: number = SOON_MS): Promise
 export async function soon(part: Promise<ReactNode>, wait: ReactNode, ms: number = SOON_MS): Promise<ReactElement> {
   const now = await inTime(part, ms);
   return now ? createElement(Later, null, now.got) : createElement(Later, { wait }, part as Promise<Awaited<ReactNode>>);
+}
+
+/** A whole page, the same way, in one element of its own. A pop-up the rider cannot skip (the rating, a waiver, the details
+ *  an account owes) makes everything beside it inert as it opens, once: a page that comes after that is still behind it. */
+export async function soonPage(page: Promise<ReactNode>, wait: ReactNode, ms: number = SOON_MS): Promise<ReactElement> {
+  return createElement("div", null, await soon(page, wait, ms));
 }

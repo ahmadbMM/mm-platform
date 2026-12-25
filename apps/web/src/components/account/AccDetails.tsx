@@ -62,7 +62,7 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
   const [saved, setSaved] = useState(base);
   const [errs, setErrs] = useState<Errs>({});
   const [photo, setPhoto] = useState(initial.photo);
-  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState<"" | "add" | "remove">(""); // what the photo is waiting for
   const [photoErr, setPhotoErr] = useState("");
   const s = useSave();
   const isDirty = f.first !== saved.first || f.middle !== saved.middle || f.last !== saved.last || f.birth !== saved.birth || f.birthPartial
@@ -84,22 +84,22 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setPhotoBusy(true); setPhotoErr("");
+    setPhotoBusy("add"); setPhotoErr("");
     const r = await uploadPhoto(file);
-    setPhotoBusy(false);
+    setPhotoBusy("");
     if ("photo" in r) { setPhoto(r.photo); router.refresh(); }
     else if (r.error === "signin") signedOut();
     // a file the browser could not read, or one the route refused as no picture: the picture is the problem, not the network
     else setPhotoErr(r.error === "read" || r.error === "invalid" || r.error === "large" ? cakeWords(locale).errRead : r.error === "busy" ? w.errBusy : w.errConn);
   }
   async function removePhoto() {
-    setPhotoBusy(true); setPhotoErr("");
+    setPhotoBusy("remove"); setPhotoErr("");
     try {
       const r = await fetch("/api/account/photo", { method: "DELETE" });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (b.ok) { setPhoto(null); router.refresh(); } else if (b.error === "signin") signedOut(); else setPhotoErr(b.error === "busy" ? w.errBusy : w.errConn);
     } catch { setPhotoErr(w.errConn); }
-    setPhotoBusy(false);
+    setPhotoBusy("");
   }
 
   async function submit(e: React.FormEvent) {
@@ -133,11 +133,11 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
         <div className="acm-photo-col">
           <span className="acm-k" id="acm-photo-k">{w.photo}</span>
           <div className="acm-btns">
-            <label className={`acm-btn acm-btn-line${photoBusy ? " is-busy" : ""}`}>
-              {photoBusy ? w.saving : w.upload}
-              <input type="file" accept="image/*" className="acm-file" onChange={pickPhoto} disabled={photoBusy} aria-describedby="acm-photo-k" />
+            <label className="acm-btn acm-btn-line" aria-busy={photoBusy === "add" || undefined}>
+              {w.upload}
+              <input type="file" accept="image/*" className="acm-file" onChange={pickPhoto} disabled={!!photoBusy} aria-describedby="acm-photo-k" />
             </label>
-            {photo && <button type="button" className="acm-btn acm-btn-line" onClick={removePhoto} disabled={photoBusy}>{w.remove}</button>}
+            {photo && <button type="button" className="acm-btn acm-btn-line" onClick={removePhoto} disabled={!!photoBusy} aria-busy={photoBusy === "remove" || undefined}>{w.remove}</button>}
           </div>
           {photoErr && <p className="acm-f-err" role="alert">{photoErr}</p>}
         </div>

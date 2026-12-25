@@ -7,7 +7,7 @@ export const T = {
     sub: "You signed in with a temporary password from our team. Choose your own password to continue.",
     pwd: "New password",
     hint: "At least 8 characters.",
-    save: "Save password", saving: "Saving…", back: "Back",
+    save: "Save password", back: "Back",
     errors: {
       weak: "Use at least 8 characters.",
       common: "This password is too easy to guess. Choose another.",
@@ -23,7 +23,7 @@ export const T = {
     sub: "سجّلت الدخول بكلمة مرور مؤقتة من فريقنا. اختر كلمة مرورك الخاصة للمتابعة.",
     pwd: "كلمة المرور الجديدة",
     hint: "8 أحرف على الأقل.",
-    save: "حفظ كلمة المرور", saving: "جارٍ الحفظ…", back: "رجوع",
+    save: "حفظ كلمة المرور", back: "رجوع",
     errors: {
       weak: "استخدم 8 أحرف على الأقل.",
       common: "كلمة المرور هذه سهلة التخمين. اختر كلمة مرور أخرى.",

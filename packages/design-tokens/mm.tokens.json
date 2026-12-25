@@ -1,0 +1,120 @@
+{
+  "$description": "MicroMobility's design tokens: every colour, size, corner, shadow and motion the website, the portals and the forms may use, named once. Design Tokens Format Module 2025.10 (designtokens.org). Edit this file, then run `node build.mjs` in packages/design-tokens: tokens.css is written from it and never edited by hand.",
+  "color": {
+    "$type": "color",
+    "$description": "Colours",
+    "brand": {
+      "$description": "brand",
+      "black": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "hex": "#1A1919" } },
+      "offwhite": { "$value": { "colorSpace": "srgb", "components": [0.9843, 0.9765, 0.9569], "hex": "#FBF9F4" } },
+      "green-neon": { "$value": { "colorSpace": "srgb", "components": [0.0118, 1, 0.5373], "hex": "#03FF89" }, "$description": "dark surfaces + fills only, never small text on light" },
+      "green-ink": { "$value": { "colorSpace": "srgb", "components": [0.0275, 0.4784, 0.2941], "hex": "#077A4B" }, "$description": "text/links on light backgrounds, and the main button" },
+      "green-press": { "$value": { "colorSpace": "srgb", "components": [0.0235, 0.3765, 0.2314], "hex": "#06603B" }, "$description": "the main button hovered or pressed" },
+      "green-wash": { "$value": { "colorSpace": "srgb", "components": [0.0275, 0.4784, 0.2941], "alpha": 0.08, "hex": "#077A4B" }, "$description": "a picked or good thing's ground" }
+    },
+    "ink": {
+      "$description": "the second and third inks on the cream paper (the booking app's --ink-2 and --ink-3)",
+      "ink-2": { "$value": { "colorSpace": "srgb", "components": [0.2902, 0.2824, 0.2627], "hex": "#4A4843" } },
+      "ink-3": { "$value": { "colorSpace": "srgb", "components": [0.4314, 0.4196, 0.3882], "hex": "#6E6B63" } }
+    },
+    "neutral": {
+      "$description": "neutrals (from bundle usage)",
+      "n900": { "$value": { "colorSpace": "srgb", "components": [0.051, 0.0627, 0.051], "hex": "#0D100D" } },
+      "n800": { "$value": { "colorSpace": "srgb", "components": [0.1686, 0.2, 0.1765], "hex": "#2B332D" } },
+      "n700": { "$value": { "colorSpace": "srgb", "components": [0.1804, 0.2078, 0.1843], "hex": "#2E352F" }, "$description": "a field's label" },
+      "n600": { "$value": { "colorSpace": "srgb", "components": [0.3412, 0.3765, 0.3529], "hex": "#57605A" }, "$description": "quiet text" },
+      "n400": { "$value": { "colorSpace": "srgb", "components": [0.5412, 0.5765, 0.549], "hex": "#8A938C" } },
+      "n300": { "$value": { "colorSpace": "srgb", "components": [0.7255, 0.7529, 0.7294], "hex": "#B9C0BA" } },
+      "n200": { "$value": { "colorSpace": "srgb", "components": [0.8353, 0.8588, 0.8392], "hex": "#D5DBD6" } },
+      "white": { "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#FFFFFF" } },
+      "sand": { "$value": { "colorSpace": "srgb", "components": [0.9569, 0.9451, 0.9176], "hex": "#F4F1EA" }, "$description": "a panel inside a card" },
+      "track": { "$value": { "colorSpace": "srgb", "components": [0.9255, 0.9098, 0.8745], "hex": "#ECE8DF" }, "$description": "a switch's or a bar's track" },
+      "line": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.12, "hex": "#1A1919" }, "$description": "a card's edge" },
+      "line-2": { "$value": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.24, "hex": "#1A1919" }, "$description": "a control's edge" }
+    },
+    "semantic": {
+      "$description": "semantic",
+      "warning": { "$value": { "colorSpace": "srgb", "components": [0.9608, 0.702, 0.0039], "hex": "#F5B301" } },
+      "amber": { "$value": { "colorSpace": "srgb", "components": [0.5412, 0.3608, 0.0784], "hex": "#8A5C14" }, "$description": "text of a thing that waits: a waitlist, a payment" },
+      "error": { "$value": { "colorSpace": "srgb", "components": [0.702, 0.149, 0.1176], "hex": "#B3261E" } },
+      "error-soft": { "$value": { "colorSpace": "srgb", "components": [1, 0.5412, 0.502], "hex": "#FF8A80" } },
+      "red": { "$value": { "colorSpace": "srgb", "components": [0.6392, 0.2314, 0.1804], "hex": "#A33B2E" }, "$description": "a button that takes something away" }
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "$description": "type: the two faces",
+    "$extensions": { "sa.micromobility.css": { "prefix": "font-" } },
+    "en": { "$value": ["Space Grotesk", "system-ui", "sans-serif"] },
+    "ar": { "$value": ["IBM Plex Sans Arabic", "system-ui", "sans-serif"] }
+  },
+  "type": {
+    "$type": "dimension",
+    "$description": "type: the sizes. The booking app's seven steps (12 13 15 17 20 26 34) and 14, and the size of what is typed",
+    "$extensions": { "sa.micromobility.css": { "prefix": "fs-" } },
+    "12": { "$value": { "value": 12, "unit": "px" }, "$description": "the smallest: a caption, a chip" },
+    "13": { "$value": { "value": 13, "unit": "px" } },
+    "14": { "$value": { "value": 14, "unit": "px" } },
+    "15": { "$value": { "value": 15, "unit": "px" }, "$description": "body text, a button" },
+    "17": { "$value": { "value": 17, "unit": "px" } },
+    "20": { "$value": { "value": 20, "unit": "px" } },
+    "26": { "$value": { "value": 26, "unit": "px" } },
+    "34": { "$value": { "value": 34, "unit": "px" } },
+    "field": { "$value": { "value": 16, "unit": "px" }, "$description": "a typed box: an iPhone zooms the page into one set smaller" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "$description": "corners, the booking app's ladder",
+    "$extensions": { "sa.micromobility.css": { "prefix": "r-" } },
+    "chip": { "$value": { "value": 8, "unit": "px" } },
+    "tile": { "$value": { "value": 12, "unit": "px" } },
+    "ctl": { "$value": { "value": 14, "unit": "px" }, "$description": "a control, a row" },
+    "panel": { "$value": { "value": 20, "unit": "px" } },
+    "card": { "$value": { "value": 26, "unit": "px" } },
+    "pill": { "$value": { "value": 999, "unit": "px" }, "$description": "a button, a chip" }
+  },
+  "space": {
+    "$type": "dimension",
+    "$description": "the spacing grid, in fours",
+    "$extensions": { "sa.micromobility.css": { "prefix": "sp-" } },
+    "1": { "$value": { "value": 4, "unit": "px" } },
+    "2": { "$value": { "value": 8, "unit": "px" } },
+    "3": { "$value": { "value": 12, "unit": "px" } },
+    "4": { "$value": { "value": 16, "unit": "px" } },
+    "5": { "$value": { "value": 20, "unit": "px" } },
+    "6": { "$value": { "value": 24, "unit": "px" } },
+    "8": { "$value": { "value": 32, "unit": "px" } }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "$description": "depth: a card on the page, one raised over it, a pop-up",
+    "$extensions": { "sa.micromobility.css": { "prefix": "sh-" } },
+    "card": { "$value": [{ "color": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.06, "hex": "#1A1919" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 0, "unit": "px" }, "blur": { "value": 0, "unit": "px" }, "spread": { "value": 1, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.08, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 1, "unit": "px" }, "blur": { "value": 2, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.16, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 8, "unit": "px" }, "blur": { "value": 20, "unit": "px" }, "spread": { "value": -8, "unit": "px" } }] },
+    "raised": { "$value": [{ "color": { "colorSpace": "srgb", "components": [0.102, 0.098, 0.098], "alpha": 0.06, "hex": "#1A1919" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 0, "unit": "px" }, "blur": { "value": 0, "unit": "px" }, "spread": { "value": 1, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.08, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 2, "unit": "px" }, "blur": { "value": 4, "unit": "px" }, "spread": { "value": 0, "unit": "px" } }, { "color": { "colorSpace": "srgb", "components": [0.251, 0.2039, 0.1725], "alpha": 0.22, "hex": "#40342C" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 18, "unit": "px" }, "blur": { "value": 36, "unit": "px" }, "spread": { "value": -12, "unit": "px" } }] },
+    "pop": { "$value": { "color": { "colorSpace": "srgb", "components": [0.0392, 0.051, 0.0353], "alpha": 0.3, "hex": "#0A0D09" }, "offsetX": { "value": 0, "unit": "px" }, "offsetY": { "value": 30, "unit": "px" }, "blur": { "value": 90, "unit": "px" }, "spread": { "value": 0, "unit": "px" } } }
+  },
+  "duration": {
+    "$type": "duration",
+    "$description": "motion: how long",
+    "$extensions": { "sa.micromobility.css": { "prefix": "t-" } },
+    "fast": { "$value": { "value": 0.15, "unit": "s" } },
+    "base": { "$value": { "value": 0.2, "unit": "s" }, "$description": "a hover, a press" },
+    "slow": { "$value": { "value": 0.5, "unit": "s" } }
+  },
+  "easing": {
+    "$type": "cubicBezier",
+    "$description": "motion: how it moves. std is CSS's own `ease`; out is the booking app's, for what arrives",
+    "$extensions": { "sa.micromobility.css": { "prefix": "ease-" } },
+    "std": { "$value": [0.25, 0.1, 0.25, 1] },
+    "out": { "$value": [0.2, 0.8, 0.2, 1] }
+  },
+  "staff": {
+    "$type": "color",
+    "$description": "staff portal palette (back-office only)",
+    "$extensions": { "sa.micromobility.css": { "selector": ":root[data-surface=\"staff\"]" } },
+    "bg": { "$value": { "colorSpace": "srgb", "components": [0.949, 0.949, 0.9255], "hex": "#F2F2EC" } },
+    "card": { "$value": { "colorSpace": "srgb", "components": [1, 1, 1], "hex": "#FFFFFF" } },
+    "hairline": { "$value": { "colorSpace": "srgb", "components": [0.8863, 0.8863, 0.8471], "hex": "#E2E2D8" } },
+    "accent": { "$value": { "colorSpace": "srgb", "components": [0.0471, 0.4784, 0.2392], "hex": "#0C7A3D" } }
+  }
+}

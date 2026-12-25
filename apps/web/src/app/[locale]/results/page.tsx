@@ -9,6 +9,7 @@ import { rrWords, sportNames } from "@/components/results/ResultsRework.words";
 import FavStar from "@/components/results/FavStar";
 import Leaderboard from "@/components/leaderboard/Leaderboard";
 import { boardWords } from "@/components/leaderboard/Leaderboard.words";
+import EmptyState from "@/components/site/EmptyState";
 import { BackIcon } from "@/components/site/Icons";
 import { navFrom } from "@/components/site/PageShell";
 import TmFrame from "@/components/testimonials/TmFrame";
@@ -26,7 +27,7 @@ import { askSession } from "@/lib/ask-server";
 import { asLocale, resolvePage } from "@/lib/content";
 import { asAge, asBoard, BOARD_PATH, startGender } from "@/lib/distance-board";
 import { readDistanceBoard, readMyDistances } from "@/lib/distance-board-server";
-import { bookingLink } from "@/lib/links";
+import { bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { firstNameOf } from "@/lib/share-picture";
@@ -134,6 +135,8 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
   }
 
   const boards = one(sp.part) === "leaderboards";
+  // no race, or a board with nobody on it: the way on is the dates, while the site and that page are open
+  const next = at.alone || at.hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: serverL(locale)("See the dates", "المواعيد") };
   const head = (
     <>
       <h1>{t.title}</h1>
@@ -156,7 +159,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
       <div className="pg rs-page">
         {head}
         <div className="lb-page">
-          <Leaderboard locale={locale} b={b} g={g} a={a} board={board} mine={mine} first={firstNameOf(acct.name)} />
+          <Leaderboard locale={locale} b={b} g={g} a={a} board={board} mine={mine} first={firstNameOf(acct.name)} emptyNext={next} />
         </div>
       </div>,
     );
@@ -173,7 +176,7 @@ export default async function ResultsPage({ params, searchParams }: { params: Pr
           <Link className="pg-btn line rs-retry" href={RESULTS_PATH}>{t.retry}</Link>
         </>
       ) : list.length === 0 ? (
-        <p className="rs-note">{t.empty}</p>
+        <EmptyState next={next}>{t.empty}</EmptyState>
       ) : (
         <RacesList list={list} w={{ find: rw.findRace, none: rw.noRace }} rw={xw} sports={sportNames(locale)} />
       )}

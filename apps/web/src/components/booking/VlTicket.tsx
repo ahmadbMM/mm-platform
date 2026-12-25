@@ -87,7 +87,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
   const [isPaid, setPaid] = useState(paid); // a new picture waits for staff again (2026-10-24)
   const [off, setOff] = useState(false);
   const [step, setStep] = useState<Step | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "have" | "later" | "send">(""); // which answer is on its way
   const [err, setErr] = useState("");
   const [img, setImg] = useState("");
   const [copied, setCopied] = useState("");
@@ -119,7 +119,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
 
   async function save(v: VlTicketAnswer, picture?: string): Promise<boolean> {
     if (busy) return false;
-    setBusy(true); setErr("");
+    setBusy(picture ? "send" : v === "have" ? "have" : "later"); setErr("");
     try {
       const r = await fetch("/api/account/vl-ticket", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
@@ -135,7 +135,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
       if (b?.error === "absent") { setStep(null); setOff(true); return false; }
       // signed out, or the booking is no longer one the question is for: the page drawn again says so
       if (b?.error === "signin" || b?.error === "refused") { window.location.reload(); return false; }
-    } catch { /* offline: say so below */ } finally { setBusy(false); }
+    } catch { /* offline: say so below */ } finally { setBusy(""); }
     setErr(t.failed);
     return false;
   }
@@ -192,8 +192,8 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
       <div className="vt-tk" role="group" aria-labelledby={`${id}-q`}>
         <p className="vt-tk-q" id={`${id}-q`}>{t.q}</p>
         <div className="vt-tk-btns">
-          <button type="button" className="vt-b" disabled={busy} onClick={(e) => { opener.current = e.currentTarget; void save("have"); }}>{t.have}</button>
-          <button type="button" className="vt-b solid" disabled={busy} onClick={(e) => open("buy", e.currentTarget)}>{t.buy}</button>
+          <button type="button" className="vt-b" disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={(e) => { opener.current = e.currentTarget; void save("have"); }}>{t.have}</button>
+          <button type="button" className="vt-b solid" disabled={!!busy} onClick={(e) => open("buy", e.currentTarget)}>{t.buy}</button>
         </div>
         {err && !step && <p className="vt-err" role="alert">{err}</p>}
       </div>
@@ -206,7 +206,7 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
         onCancel={(e) => { e.preventDefault(); shut(); }}>
         {step && (
           <div className="vt-in">
-            <button type="button" className="vt-x" aria-label={t.close} disabled={busy} onClick={shut}><Ic d={X} size={18} /></button>
+            <button type="button" className="vt-x" aria-label={t.close} disabled={!!busy} onClick={shut}><Ic d={X} size={18} /></button>
             {step === "ask" ? (
               <>
                 <h2 id={`${id}-title`} className="vt-title" tabIndex={-1}>{t.title}</h2>
@@ -216,8 +216,8 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
                 </div>
                 <p id={`${id}-sub`} className="vt-sub vt-q">{t.q}</p>
                 <div className="vt-yn">
-                  <button type="button" aria-pressed={answer === "have"} disabled={busy} onClick={have}>{t.have}</button>
-                  <button type="button" aria-pressed={answer === "buy"} disabled={busy} onClick={() => { setErr(""); setStep("buy"); }}>{t.buy}</button>
+                  <button type="button" aria-pressed={answer === "have"} disabled={!!busy} aria-busy={busy === "have" || undefined} onClick={have}>{t.have}</button>
+                  <button type="button" aria-pressed={answer === "buy"} disabled={!!busy} onClick={() => { setErr(""); setStep("buy"); }}>{t.buy}</button>
                 </div>
                 {err && <p className="vt-err" role="alert">{err}</p>}
               </>
@@ -239,15 +239,15 @@ export default function VlTicket({ arena = false, entryId, answer: initial, rece
                   {receipt && !img && <p className="vt-done" role="status"><Ic d={isPaid ? TICK : CLOCK} /><span>{isPaid ? t.paidNote : t.sentNote}</span></p>}
                   {img && <img className="vt-prev" src={img} alt={t.rcptLabel} />}
                   <label className="vt-pick">
-                    <input type="file" accept="image/*" className="vt-file" disabled={busy} onChange={(e) => pick(e.currentTarget)} />
+                    <input type="file" accept="image/*" className="vt-file" disabled={!!busy} onChange={(e) => pick(e.currentTarget)} />
                     <Ic d={PLUS} /><span>{img || receipt ? t.rcptChange : t.rcptPick}</span>
                   </label>
                 </div>
                 {err && <p className="vt-err" role="alert">{err}</p>}
-                <button type="button" className="vt-send" disabled={busy || !img} onClick={send}>{busy ? t.saving : t.send}</button>
+                <button type="button" className="vt-send" disabled={!!busy || !img} aria-busy={busy === "send" || undefined} onClick={send}>{t.send}</button>
                 <div className="vt-foot">
-                  {!arena && !receipt && <button type="button" className="vt-link" disabled={busy} onClick={() => { setErr(""); setStep("ask"); }}>{t.back}</button>}
-                  {!receipt && <button type="button" className="vt-link" disabled={busy} onClick={later}>{t.later}</button>}
+                  {!arena && !receipt && <button type="button" className="vt-link" disabled={!!busy} onClick={() => { setErr(""); setStep("ask"); }}>{t.back}</button>}
+                  {!receipt && <button type="button" className="vt-link" disabled={!!busy} aria-busy={busy === "later" || undefined} onClick={later}>{t.later}</button>}
                 </div>
               </>
             )}

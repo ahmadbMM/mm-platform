@@ -727,7 +727,7 @@ export default function LearnForm(p: LearnFormProps) {
         </label>
         <Turnstile locale={p.locale} action="signin" onToken={ck.onToken} resetKey={again} />
         {problem(undefined)}
-        <button type="submit" className="ln-btn ln-btn-green" disabled={busy || ck.waiting}>{busy || ck.waiting ? t.signingIn : t.signin}</button>
+        <button type="submit" className="ln-btn ln-btn-green" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{t.signin}</button>
         {back}
       </form>
     );
@@ -806,7 +806,7 @@ export default function LearnForm(p: LearnFormProps) {
           <span>{t.news}</span>
         </label>
         {problem(undefined)}
-        <button type="submit" className="ln-btn ln-btn-green" disabled={busy}>{busy ? t.creating : t.create}</button>
+        <button type="submit" className="ln-btn ln-btn-green" disabled={busy} aria-busy={busy || undefined}>{t.create}</button>
         {back}
       </form>
     );
@@ -999,7 +999,7 @@ export default function LearnForm(p: LearnFormProps) {
       <p className="ln-use">{t.use}</p>
 
       {problem(undefined)}
-      <button type="submit" className="ln-btn ln-btn-green" disabled={busy}>{busy ? t.sending : t.send}</button>
+      <button type="submit" className="ln-btn ln-btn-green" disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
     </form>
   );
 }

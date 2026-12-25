@@ -155,7 +155,7 @@ export default function MessageForm(p: Props) {
       )}
       <textarea className="mf-input mf-wide" {...mark("message")} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={p.placeholder || (p.kind === "business" ? t.placeholderBiz : t.placeholderHelp)} aria-label={t.message} rows={p.kind === "jobs" ? 5 : 4} maxLength={p.withGroup ? 2000 - GROUP_LINES_ROOM : 2000} />
       {err && <p id={errId} className="mf-err mf-wide" role="alert">{err}</p>}
-      <button type="button" className="mf-send mf-wide" onClick={send} disabled={busy}>{busy ? t.sending : p.sendLabel}</button>
+      <button type="button" className="mf-send mf-wide" onClick={send} disabled={busy} aria-busy={busy || undefined}>{p.sendLabel}</button>
     </div>
   );
 }

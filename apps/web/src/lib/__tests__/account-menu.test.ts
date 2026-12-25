@@ -8,6 +8,8 @@ import { Appointment, AccPurchases, AccWorkshop } from "@/components/account/Acc
 import { AccPersonal, AccRiding } from "@/components/account/AccDetails";
 import { AccDelete } from "@/components/account/AccPages";
 import TicketCard from "@/components/booking/TicketCard";
+import WalletCard from "@/components/account/WalletCard";
+import EmptyState from "@/components/site/EmptyState";
 import { ACC_WORDS, accWords } from "@/components/account/AccountMenu.words";
 import { BOOKINGS_WORD } from "@/components/site/Bookings.words";
 import { LOCALE_CODES } from "@/i18n/locales";
@@ -20,6 +22,7 @@ import { resetSiteContent } from "../site";
 // on booking app") and Bookings, the one place for everything ahead ("unified place to have all upcoming appointments
 // for everything"). The page is drawn signed in with every database function answered here; nothing is read or written.
 const jar = vi.hoisted(() => ({ account: "" }));
+let content: { key: string; value: unknown }[] = []; // what staff have set (site_content)
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
@@ -53,7 +56,7 @@ async function draw(part: string[] | undefined | "bookings", answer: (fn: string
     if (fn === "customer_purchases") return json([]);
     if (fn === "my_bookings" || fn === "list_sessions") return json([]);
     if (fn) return ABSENT();
-    return json([]);
+    return json(String(url).includes("/site_content") ? content : []);
   });
   vi.stubGlobal("fetch", f);
   const p = part === "bookings"
@@ -69,7 +72,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
 });
-afterEach(() => { jar.account = ""; vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+afterEach(() => { content = []; jar.account = ""; vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe("the addresses", () => {
   it("are the menu, the record's two parts, and one per page by the booking app's ids; anything else is no page", () => {
@@ -267,8 +270,17 @@ describe("Bookings", () => {
     });
     expect(seq).toEqual(["Tune-up", "Wheel true", "[Today]", "Full service", "[This week]", "e1", "[Later]", "e2"]);
   });
+  const EXPERIENCES_ON = [{ key: "page.experiences.visible", value: true }];
   it("with nothing ahead says so, as before, with the way to the dates", async () => {
-    const { p } = await draw("bookings");
-    expect(JSON.stringify(findAll(p, "p").map((x) => x.props))).toContain("No rides booked yet");
+    const none = async () => findAll((await draw("bookings")).p, EmptyState)[0]?.props as { children: string; next: unknown };
+    expect(await none()).toMatchObject({ children: expect.stringContaining("No rides booked yet"), next: null }); // Experiences not switched on: nowhere to send them
+    resetSiteContent(); content = EXPERIENCES_ON;
+    expect((await none()).next).toEqual({ href: "/experiences", label: "See the dates" });
+  });
+  it("an account that has bought nothing, or has nothing in its wallet, is shown the dates (2026-12-25)", async () => {
+    const dates = { href: "/experiences", label: "See the dates" };
+    content = EXPERIENCES_ON;
+    expect((findAll((await draw(["purchases"])).p, AccPurchases)[0]?.props as { rows: unknown[]; next: unknown })).toMatchObject({ rows: [], next: dates });
+    expect((findAll((await draw(["wallet"])).p, WalletCard)[0]?.props as { next: unknown }).next).toEqual(dates);
   });
 });

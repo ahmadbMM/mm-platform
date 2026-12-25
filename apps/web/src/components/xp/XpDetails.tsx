@@ -243,7 +243,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
         </label>
         <Turnstile locale={locale} action="signup" onToken={ck.onToken} resetKey={again} />
         {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
-        <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting}>{go}</button>
+        <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{go}</button>
       </form>
     </div>
   );

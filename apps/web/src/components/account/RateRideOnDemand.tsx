@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import "./rating.css";
 import "@/components/testimonials/testimonials.css";
+import "@/components/site/empty-state.css";
 import type Card from "./RateRide";
 import NotFetched from "@/components/booking/NotFetched";
 
@@ -10,6 +11,6 @@ import NotFetched from "@/components/booking/NotFetched";
 // Care's, in every language, rode in the page of riders with none. Drawn on the server as before; its stylesheets stay the
 // page's own (components/experiences/flow-styles.ts says why). One that cannot be fetched says so in its own place: the
 // tickets above it stay on the screen.
-const Missing = () => <NotFetched className="ac-empty" />;
+const Missing = () => <NotFetched className="mm-empty" />;
 const RateRide = dynamic<Parameters<typeof Card>[0]>(() => import("./RateRide").catch(() => import("./RateRide")).catch(() => ({ default: Missing })));
 export default RateRide;

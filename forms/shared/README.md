@@ -47,3 +47,10 @@ any form's build), from `components/site/CountrySearch.tsx` in the page layout, 
 There it is fetched when a picker is about to be used (`lib/country-search-lazy.ts`), which tells a picker by the rule of
 `kind()` here: change the two together (`country-search-lazy.test.ts` holds them to each other).
 A select opts out with `data-no-search`.
+
+# A button at work
+
+`packages/design-tokens/busy.css`, the website's own (2026-12-25): a button that works says `aria-busy="true"` (each form's
+`setLoading`), keeps its label and draws a ring after it without changing width; `.mm-ring` is the ring of a wait. The static
+pages inline it before their own styles (`BUSY_CSS` in `emit.mjs`); on the website the site has it already. After a change
+of it, build the five forms and commit what they write.

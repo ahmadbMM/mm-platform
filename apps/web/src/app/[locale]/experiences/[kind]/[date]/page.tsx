@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
  *  else's goes out whole. */
 export default async function XpDatePage(props: Params) {
   const { locale, kind } = await props.params;
-  const body = (await xpMaySend(kind)) ? await soon(drawDate(props), <PageWait locale={locale} shape="date" />) : await drawDate(props);
+  const body = (await xpMaySend(kind)) ? await soon(drawDate(props), <PageWait locale={locale} />) : await drawDate(props);
   const { content, previewing, hidden } = await pageState("experiences"); // in hand already: the page's own reads begin with it
   return <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>{body}</PageShell>;
 }

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { ADDON_MAX, addonQty, LOCKER_LINE, paidLock, type RawAddon } from "@/lib/booking-manage";
+import EmptyState from "@/components/site/EmptyState";
 import type { ManageCtx, SoldItem } from "@/lib/booking-manage-server";
 import type { ManageWords } from "./Manage.words";
 import { ManageDialog, sayError } from "./ManageDialog";
@@ -94,7 +95,7 @@ function AddonsBody({ ctx, w, sarWord, onChange, onDone }: { ctx: ManageCtx; w: 
             );
           })}
         </ul>
-      ) : <p className="mg-empty">{w.adNone}</p>}
+      ) : <EmptyState bare>{w.adNone}</EmptyState>}
       {err && <p className="tk-brp-err" role="alert">{err}</p>}
       <div className="mg-tot"><span>{w.total}</span><Sar n={total} word={sarWord} className="mg-tot-n" /></div>
       <div className="tk-dlg-acts"><button type="button" className="mg-btn mg-go" onClick={onDone}>{w.done}</button></div>

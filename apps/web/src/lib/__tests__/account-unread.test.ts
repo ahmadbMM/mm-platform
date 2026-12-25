@@ -11,6 +11,7 @@ import SportCard from "@/components/account/SportCard";
 import Later from "@/components/site/Later";
 import PageShell from "@/components/site/PageShell";
 import PageWait from "@/components/site/PageWait";
+import { AccountSkeleton, BookingsSkeleton } from "@/components/site/Skeleton";
 import XpKind from "@/components/xp/XpKind";
 import { resetRides } from "../rides";
 import { resetSiteContent } from "../site";
@@ -128,23 +129,25 @@ describe("a rider's own page whose reads are late (lib/soon.ts)", () => {
     return { p, out };
   };
   const waits = (p: ReactElement) => (p.props as { wait?: ReactElement }).wait;
-  /** The page inside the header and footer, which are drawn once, around what waits: their buttons work while it is read,
-   *  and nothing opened in them is lost when it comes. */
+  /** One of the rider's own pages, in its one element (soonPage): the header and footer are its layout's (PageFrame). */
+  const own = (p: ReactElement) => { expect(p.type).toBe("div"); return (p.props as { children: ReactElement }).children; };
+  /** A date's page inside the header and footer, which are drawn once, around what waits: their buttons work while it is
+   *  read, and nothing opened in them is lost when it comes. */
   const page1 = (p: ReactElement) => { expect(p.type).toBe(PageShell); return (p.props as { children: ReactElement }).children; };
-  it("goes out with its header, and an address that is no page of the account is not found first", async () => {
-    for (const [part, shape] of [[undefined, "menu"], [["contact"], "page"], [["stats"], "record"], [["badges"], "record"], ["bookings" as const, "bookings"]] as const) {
-      const p = page1(await (await sent("customer_profile", part as string[] | "bookings" | undefined)).p);
+  it("goes out with its shape, and an address that is no page of the account is not found first", async () => {
+    for (const [part, shape] of [[undefined, "menu"], [["contact"], "page"], [["stats"], "record"], [["badges"], "record"], ["bookings" as const, undefined]] as const) {
+      const p = own(await (await sent("customer_profile", part as string[] | "bookings" | undefined)).p);
       expect(p.type, String(part)).toBe(Later);
-      expect(waits(p)?.type, String(part)).toBe(PageWait);
-      expect((waits(p)?.props as { shape: string }).shape, String(part)).toBe(shape);
+      expect(waits(p)?.type, String(part)).toBe(shape ? AccountSkeleton : BookingsSkeleton);
+      expect((waits(p)?.props as { at?: string }).at, String(part)).toBe(shape);
     }
     await expect((await sent("customer_profile", ["nope"])).p).rejects.toMatchObject({ digest: expect.stringContaining("404") });
   });
   it("draws no header, footer or main of its own in what waits", () => {
-    for (const shape of ["menu", "page", "record", "bookings", "date"] as const) {
-      const wait = PageWait({ locale: "en", shape });
-      expect(findAll(wait, PageShell), shape).toHaveLength(0);
-      expect(findAll(wait, "main"), shape).toHaveLength(0);
+    const label = "Loading…";
+    for (const wait of [PageWait({ locale: "en" }), BookingsSkeleton({ label }), ...(["menu", "page", "record"] as const).map((at) => AccountSkeleton({ label, at }))]) {
+      expect(findAll(wait, PageShell)).toHaveLength(0);
+      expect(findAll(wait, "main")).toHaveLength(0);
     }
   });
   it("waits longer for a move that starts in My Account, so the card and the menu stay on the screen", async () => {
@@ -161,7 +164,7 @@ describe("a rider's own page whose reads are late (lib/soon.ts)", () => {
     }
   });
   it("shows the profile card and the switch while the record is still being read", async () => {
-    const p = page1(await (await sent("customer_helper_path", ["badges"])).p); // the bookings are in, the badges are not
+    const p = own(await (await sent("customer_helper_path", ["badges"])).p); // the bookings are in, the badges are not
     expect(waits(p)).toBeUndefined(); // the page itself is here
     const inside = findAll(p, Later).slice(1);
     expect(inside).toHaveLength(1);
@@ -191,7 +194,7 @@ describe("a rider's own page whose reads are late (lib/soon.ts)", () => {
     const rider = await ask("open-sports-day");
     expect(rider.sent()).toBe(true);
     const el = page1((await rider.p) as ReactElement);
-    expect([el.type, waits(el)?.type, waits(el)?.props]).toEqual([Later, PageWait, { locale: "en", shape: "date" }]);
+    expect([el.type, waits(el)?.type, waits(el)?.props]).toEqual([Later, PageWait, { locale: "en" }]);
     rider.answer();
     // a visitor's page the edge keeps for the next one: it waits, and goes out whole
     const visitor = await ask("open-sports-day", { signedIn: false });

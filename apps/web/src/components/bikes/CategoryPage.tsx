@@ -1,4 +1,5 @@
 import PageShell from "@/components/site/PageShell";
+import EmptyState from "@/components/site/EmptyState";
 import JsonLd from "@/components/site/JsonLd";
 import Crumbs from "./Crumbs";
 import ModelCard from "./ModelCard";
@@ -62,7 +63,7 @@ export default function CategoryPage({ locale, category, subtype, catalog, s }: 
             })}
           </div>
         )}
-        {models.length === 0 && <p className="pg-empty">{emptyText(tx)}</p>}
+        {models.length === 0 && <EmptyState next={{ href: "/bikes", label: tx("All bikes", "كل الدراجات") }}>{emptyText(tx)}</EmptyState>}
         {loose.length > 0 && (
           <div className="ct-grid">
             {loose.map((m) => <ModelCard key={m.id} model={m} catalog={catalog} locale={locale} />)}

@@ -1,66 +1,65 @@
 @import "./kind-art.css";
 /* Experiences - from Rentals.dc.html (Claude Design launch package). */
-.xp { background: #fbf9f4; }
+.xp { background: var(--mm-offwhite); }
 .xp-hero { position: relative; min-height: 64svh; display: flex; flex-direction: column; justify-content: flex-end; background-size: cover; background-position: center; background-color: #123019;
-  color: #fbf9f4; padding: 80px clamp(22px, 6vw, 72px) 56px; }
-.xp-eyebrow { color: #03ff89; text-transform: uppercase; letter-spacing: 2.4px; font-size: 11.5px; font-weight: 700; margin: 0 0 12px; }
+  color: var(--mm-offwhite); padding: 80px clamp(22px, 6vw, 72px) 56px; }
+.xp-eyebrow { color: var(--mm-green-neon); text-transform: uppercase; letter-spacing: 2.4px; font-size: var(--mm-fs-12); font-weight: 700; margin: 0 0 12px; }
 .xp-hero h1 { font-size: clamp(36px, 5.4vw, 66px); line-height: .96; letter-spacing: -2.2px; margin: 0 0 14px; max-width: 720px; }
-.xp-hero-text { color: #d5dbd6; font-size: clamp(15px, 1.5vw, 17px); line-height: 1.55; margin: 0 0 24px; max-width: 520px; text-wrap: pretty; }
+.xp-hero-text { color: var(--mm-n200); font-size: clamp(var(--mm-fs-15), 1.5vw, var(--mm-fs-17)); line-height: 1.55; margin: 0 0 24px; max-width: 520px; text-wrap: pretty; }
 .xp-btns { display: flex; flex-wrap: wrap; gap: 10px; }
-.xp .xp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: 999px; background: #077a4b; color: #fbf9f4;
-  font-weight: 700; font-size: 15px; border: 1.5px solid #077a4b; transition: background .2s ease; }
-.xp .xp-btn:hover { background: #06603b; }
-.xp .xp-btn.ghost { background: transparent; border-color: rgba(251, 249, 244, .55); color: #fbf9f4; }
+.xp .xp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 26px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite);
+  font-weight: 700; font-size: var(--mm-fs-15); border: 1.5px solid var(--mm-green-ink); transition: background var(--mm-t-base) var(--mm-ease-std); }
+.xp .xp-btn:hover { background: var(--mm-green-press); }
+.xp .xp-btn.ghost { background: transparent; border-color: rgba(251, 249, 244, .55); color: var(--mm-offwhite); }
 .xp .xp-btn.ghost:hover { background: rgba(251, 249, 244, .12); }
-.xp .xp-btn.line { background: #fff; border-color: rgba(26, 25, 25, .25); color: #1a1919; height: 48px; font-size: 14px; }
+.xp .xp-btn.line { background: var(--mm-white); border-color: rgba(26, 25, 25, .25); color: var(--mm-black); height: 48px; font-size: var(--mm-fs-14); }
 .xp .xp-btn.line:hover { background: #f3f1ea; }
 
 .xp-wrap { max-width: 1040px; margin: 0 auto; padding: 64px clamp(22px, 6vw, 72px) 96px; }
 .xp-sec { margin-bottom: 64px; }
-.xp-sec h2 { font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
-.xp-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; color: #57605a; margin: 0 0 10px; }
-.xp-lead { color: #57605a; font-size: 15px; line-height: 1.55; margin: -8px 0 20px; max-width: 600px; }
-.xp-note { color: #57605a; font-size: 13.5px; line-height: 1.55; margin: 14px 0 0; max-width: 640px; text-wrap: pretty; }
-.xp-note a { color: #077a4b; font-weight: 700; white-space: nowrap; }
-.xp-empty { background: #fff; border: 1px dashed rgba(26, 25, 25, .25); border-radius: 12px; padding: 22px; color: #57605a; font-size: 15px; margin: 0; }
+.xp-sec h2 { font-size: clamp(var(--mm-fs-26), 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
+.xp-label { font-size: var(--mm-fs-12); font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; color: var(--mm-n600); margin: 0 0 10px; }
+.xp-lead { color: var(--mm-n600); font-size: var(--mm-fs-15); line-height: 1.55; margin: -8px 0 20px; max-width: 600px; }
+.xp-note { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 14px 0 0; max-width: 640px; text-wrap: pretty; }
+.xp-note a { color: var(--mm-green-ink); font-weight: 700; white-space: nowrap; }
 
 .xp-rides { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.xp-ride { background: #fff; border: 1.5px solid rgba(26, 25, 25, .12); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+.xp-ride { background: var(--mm-white); border: 1.5px solid var(--mm-line); border-radius: var(--mm-r-ctl); padding: 20px; display: flex; flex-direction: column; gap: 8px; }
 .xp-kind { display: inline-flex; align-items: center; gap: 7px; color: var(--kind); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.6px; }
 .xp-kind i { width: 7px; height: 7px; border-radius: 50%; background: var(--kind); flex: none; }
-.xp-ride strong { font-size: 18px; letter-spacing: -.4px; line-height: 1.15; }
-.xp-ride-when { color: #57605a; font-size: 13px; font-weight: 600; }
-.xp-ride p { color: #57605a; font-size: 13.5px; line-height: 1.55; margin: 2px 0 0; text-wrap: pretty; }
-.xp-ride-price { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 700; color: #077a4b; }
+.xp-ride strong { font-size: var(--mm-fs-17); letter-spacing: -.4px; line-height: 1.15; }
+.xp-ride-when { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: 600; }
+.xp-ride p { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 2px 0 0; text-wrap: pretty; }
+.xp-ride-price { margin-top: auto; padding-top: 6px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-green-ink); }
 
 .xp-dates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.xp .xp-date { background: #fff; color: #1a1919; border: 1.5px solid rgba(26, 25, 25, .14); border-inline-start: 4px solid var(--kind); border-radius: 12px; padding: 14px 16px;
-  display: flex; flex-direction: column; gap: 4px; min-height: 64px; transition: border-color .2s ease, box-shadow .2s ease; }
+.xp .xp-date { background: var(--mm-white); color: var(--mm-black); border: 1.5px solid rgba(26, 25, 25, .14); border-inline-start: 4px solid var(--kind); border-radius: var(--mm-r-tile); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 4px; min-height: 64px; transition: border-color var(--mm-t-base) var(--mm-ease-std), box-shadow var(--mm-t-base) var(--mm-ease-std); }
 .xp .xp-date:hover { border-color: rgba(7, 122, 75, .55); border-inline-start-color: var(--kind); box-shadow: 0 0 0 3px rgba(7, 122, 75, .12); }
-.xp-date-day { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--kind); }
+.xp-date-day { font-size: var(--mm-fs-12); font-weight: 700; text-transform: uppercase; letter-spacing: 1.2px; color: var(--kind); }
 .xp-date strong { font-size: 16px; letter-spacing: -.3px; line-height: 1.2; }
-.xp-date-time { color: #57605a; font-size: 13px; font-weight: 600; }
+.xp-date-time { color: var(--mm-n600); font-size: var(--mm-fs-13); font-weight: 600; }
 .xp-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .xp-tags:empty { display: none; }
-.xp-tags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(7, 122, 75, .1); color: #077a4b; }
+.xp-tags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--mm-r-pill); background: rgba(7, 122, 75, .1); color: var(--mm-green-ink); }
 .xp-tags em.warn { background: rgba(122, 90, 16, .12); color: #7a5a10; }
-.xp-date-go { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 700; color: #077a4b; }
+.xp-date-go { margin-top: auto; padding-top: 8px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-green-ink); }
 .xp-date.is-full .xp-date-go { color: #7a5a10; }
 
 .xp-prices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-.xp-prices div { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 12px; padding: 14px 18px; }
-.xp-prices span { font-size: 15px; font-weight: 600; }
-.xp-prices strong { font-size: 18px; letter-spacing: -.4px; white-space: nowrap; }
+.xp-prices div { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--mm-white); border: 1px solid var(--mm-line); border-radius: var(--mm-r-tile); padding: 14px 18px; }
+.xp-prices span { font-size: var(--mm-fs-15); font-weight: 600; }
+.xp-prices strong { font-size: var(--mm-fs-17); letter-spacing: -.4px; white-space: nowrap; }
 
 .xp-good { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.xp-good div { background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 14px; padding: 18px 20px; }
+.xp-good div { background: var(--mm-white); border: 1px solid var(--mm-line); border-radius: var(--mm-r-ctl); padding: 18px 20px; }
 .xp-good strong { display: block; font-size: 16px; margin-bottom: 6px; }
-.xp-good p { color: #57605a; font-size: 14px; line-height: 1.55; margin: 0; text-wrap: pretty; }
+.xp-good p { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 0; text-wrap: pretty; }
 
-.xp-end { border-top: 2px solid #1a1919; padding-top: 24px; }
+.xp-end { border-top: 2px solid var(--mm-black); padding-top: 24px; }
 
 html:is([lang="ar"], [lang="ur"]) :is(.xp-eyebrow, .xp-label, .xp-kind, .xp-date-day) { letter-spacing: 0; }
-html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: 13px; }
+html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: var(--mm-fs-13); }
 
 @media (max-width: 767px) {
   .xp-hero { min-height: 58svh; padding: 64px 20px 40px; }
@@ -76,23 +75,23 @@ html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: 13px; }
 .xs-bar li { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
 .xs-bar li:last-child { flex: 0 1 auto; }
 .xs-bar li:not(:last-child)::after { content: ""; flex: 1; min-width: 12px; height: 1px; background: rgba(26, 25, 25, .14); margin: 0 8px; }
-.xs-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #fff; color: #57605a; border: 1.5px solid rgba(26, 25, 25, .25); flex: none; }
-.xs-bar li.cur .xs-dot, .xs-bar li.done .xs-dot { background: #077a4b; color: #fbf9f4; border-color: #077a4b; }
+.xs-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: var(--mm-fs-13); font-weight: 700; background: var(--mm-white); color: var(--mm-n600); border: 1.5px solid rgba(26, 25, 25, .25); flex: none; }
+.xs-bar li.cur .xs-dot, .xs-bar li.done .xs-dot { background: var(--mm-green-ink); color: var(--mm-offwhite); border-color: var(--mm-green-ink); }
 /* A long name (Russian, French, Nepali) is cut short rather than run into the next step. */
-.xs-lbl { font-size: 13.5px; font-weight: 600; color: #57605a; min-width: 0; overflow-wrap: anywhere; } /* a long label wraps, never cut (UX round 2026-12-08) */
-.xs-bar li.cur .xs-lbl { color: #1a1919; }
-.xs-title { font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
+.xs-lbl { font-size: var(--mm-fs-14); font-weight: 600; color: var(--mm-n600); min-width: 0; overflow-wrap: anywhere; } /* a long label wraps, never cut (UX round 2026-12-08) */
+.xs-bar li.cur .xs-lbl { color: var(--mm-black); }
+.xs-title { font-size: clamp(var(--mm-fs-26), 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
 .xs-title:focus { outline: none; } /* focused when its step opens (ExperienceSteps), to read on from */
-.xs-picked { margin: 0 0 6px; color: #077a4b; font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
-html:is([lang="ar"], [lang="ur"]) .xs-picked { letter-spacing: 0; font-size: 13px; }
-.xs-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; margin: 0 0 18px; min-height: 36px; color: #57605a; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
-.xs-back:hover { color: #077a4b; }
+.xs-picked { margin: 0 0 6px; color: var(--mm-green-ink); font-size: var(--mm-fs-12); font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+html:is([lang="ar"], [lang="ur"]) .xs-picked { letter-spacing: 0; font-size: var(--mm-fs-13); }
+.xs-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; margin: 0 0 18px; min-height: 36px; color: var(--mm-n600); font: inherit; font-weight: 700; font-size: var(--mm-fs-14); cursor: pointer; }
+.xs-back:hover { color: var(--mm-green-ink); }
 
 /* The booking app's event cards (styles.css .landing-event-card.lec2): a poster - the mark in a band across the top, the name and line under it. */
 .xs-events { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 /* every card one height, except beside the Blood Donation card, which keeps its own height and leaves its neighbours alone (the booking app, 2026-12-01) */
 .xs-events:not(:has(.xs-event.ev-blood)) { grid-auto-rows: 1fr; }
-.xs-event { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 16px; text-align: start; background: #fff; border: 1px solid rgba(26, 25, 25, .14); border-radius: 12px; padding: 26px 28px; min-height: 132px; cursor: pointer; font: inherit; color: #1a1919; transition: border-color .2s ease, box-shadow .2s ease; }
+.xs-event { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 16px; text-align: start; background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); padding: 26px 28px; min-height: 132px; cursor: pointer; font: inherit; color: var(--mm-black); transition: border-color var(--mm-t-base) var(--mm-ease-std), box-shadow var(--mm-t-base) var(--mm-ease-std); }
 .xs-event:hover { border-color: rgba(26, 25, 25, .25); box-shadow: 0 1px 3px rgba(26, 25, 25, .06); }
 .xs-event:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
 .xs-logo { height: 62px; max-width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
@@ -100,39 +99,38 @@ html:is([lang="ar"], [lang="ur"]) .xs-picked { letter-spacing: 0; font-size: 13p
 .xs-logo.small { height: 40px; }
 .xs-copy { display: flex; flex-direction: column; min-width: 0; }
 .xs-ev-title { font-weight: 700; text-transform: uppercase; font-size: 24px; letter-spacing: .3px; line-height: 1.1; }
-html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size: 21px; letter-spacing: 0; }
-.xs-ev-meta { font-size: 13px; font-weight: 700; color: #57605a; margin-top: 8px; }
+html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size: var(--mm-fs-20); letter-spacing: 0; }
+.xs-ev-meta { font-size: var(--mm-fs-13); font-weight: 700; color: var(--mm-n600); margin-top: 8px; }
 
 .xs-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .xs-tags:empty { display: none; }
-.xs-tags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(7, 122, 75, .1); color: #077a4b; }
+.xs-tags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: var(--mm-r-pill); background: rgba(7, 122, 75, .1); color: var(--mm-green-ink); }
 .xs-tags em.warn { background: rgba(122, 90, 16, .12); color: #7a5a10; }
-.xs-empty { background: #fff; border: 1px dashed rgba(26, 25, 25, .25); border-radius: 12px; padding: 22px; color: #57605a; margin: 0; }
-.xs-note { color: #57605a; font-size: 13.5px; line-height: 1.55; margin: 14px 0 0; }
-.xs .xs-note a { color: #077a4b; font-weight: 700; white-space: nowrap; }
+.xs-note { color: var(--mm-n600); font-size: var(--mm-fs-14); line-height: 1.55; margin: 14px 0 0; }
+.xs .xs-note a { color: var(--mm-green-ink); font-weight: 700; white-space: nowrap; }
 
-.xs-summary { background: #fff; border: 1px solid rgba(26, 25, 25, .12); border-radius: 14px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+.xs-summary { background: var(--mm-white); border: 1px solid var(--mm-line); border-radius: var(--mm-r-ctl); padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
 .xs-sum-head { display: flex; align-items: center; gap: 14px; }
-.xs-sum-head strong { display: block; font-size: 18px; letter-spacing: -.3px; }
-.xs-sum-head span { color: #57605a; font-size: 14px; }
-.xs-rules { margin: 0; color: #2e352f; font-size: 14.5px; line-height: 1.6; }
+.xs-sum-head strong { display: block; font-size: var(--mm-fs-17); letter-spacing: -.3px; }
+.xs-sum-head span { color: var(--mm-n600); font-size: var(--mm-fs-14); }
+.xs-rules { margin: 0; color: var(--mm-n700); font-size: var(--mm-fs-15); line-height: 1.6; }
 .xs-prices { border-top: 1px solid rgba(26, 25, 25, .1); padding-top: 12px; }
-.xs-prices-h { margin: 0 0 4px; font-weight: 700; font-size: 15px; }
-.xs-prices-t { margin: 0 0 10px; color: #57605a; font-size: 13.5px; }
+.xs-prices-h { margin: 0 0 4px; font-weight: 700; font-size: var(--mm-fs-15); }
+.xs-prices-t { margin: 0 0 10px; color: var(--mm-n600); font-size: var(--mm-fs-14); }
 .xs-prices > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; margin-bottom: 10px; }
-.xs-prices > div > span { display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; padding: 6px 0; border-bottom: 1px dashed rgba(26, 25, 25, .12); }
-.xs .xs-go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 30px; border-radius: 999px; background: #077a4b; color: #fbf9f4; font-weight: 700; font-size: 16px; }
-.xs .xs-go:hover { background: #06603b; }
-.xs-handoff { color: #57605a; font-size: 13px; margin: 10px 0 0; }
+.xs-prices > div > span { display: flex; justify-content: space-between; gap: 10px; font-size: var(--mm-fs-15); padding: 6px 0; border-bottom: 1px dashed var(--mm-line); }
+.xs .xs-go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 30px; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-offwhite); font-weight: 700; font-size: 16px; }
+.xs .xs-go:hover { background: var(--mm-green-press); }
+.xs-handoff { color: var(--mm-n600); font-size: var(--mm-fs-13); margin: 10px 0 0; }
 /* A session for the other gender (the owner, 2026-10-27): why it cannot be booked, in place of the button. */
-.xs-refuse { margin: 0; padding: 14px 16px; border-inline-start: 4px solid #7a5a10; background: rgba(122, 90, 16, .08); color: #1a1919; font-weight: 700; font-size: 15px; line-height: 1.5; }
+.xs-refuse { margin: 0; padding: 14px 16px; border-inline-start: 4px solid #7a5a10; background: rgba(122, 90, 16, .08); color: var(--mm-black); font-weight: 700; font-size: var(--mm-fs-15); line-height: 1.5; }
 @media (max-width: 767px) {
   .xs-prices > div { grid-template-columns: 1fr; }
   .xs-event { padding: 20px; gap: 14px; min-height: 104px; }
-  .xs-ev-title { font-size: 20px; }
+  .xs-ev-title { font-size: var(--mm-fs-20); }
   .xs-logo { height: 54px; }
   .xs .xs-go { width: 100%; }
-  .xs-lbl { font-size: 12.5px; }
+  .xs-lbl { font-size: var(--mm-fs-13); }
 }
 /* Victory Lap's card (the owner picked D for the booking app, 2026-10-17; its styles.css .landing-event-card.ev-vlap):
    white, square, the race's logo, its line, the date, doors and place, a checkered flag down the end edge. Every
@@ -144,10 +142,10 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-ev-wrap.has-about > .xs-event.ev-vlap .xs-vl-main { padding-bottom: 58px; }
 .xs-vl-logo { height: 58px; }
 .xs-vl-title { font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--vl-ink); overflow-wrap: anywhere; }
-.xs-vl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 6px; font-size: 13px; font-weight: 600; color: #4a4a46; max-width: 100%; }
+.xs-vl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; margin-top: 6px; font-size: var(--mm-fs-13); font-weight: 600; color: #4a4a46; max-width: 100%; }
 .xs-vl-meta > span { display: inline-flex; align-items: center; gap: 9px; }
 .xs-vl-meta i { width: 1px; height: 12px; background: rgba(13, 13, 13, .3); display: inline-block; flex: none; }
-.xs-vl-flag { flex: 0 0 44px; background-color: var(--vl-ink); background-image: linear-gradient(45deg, #fff 25%, transparent 25%, transparent 75%, #fff 75%), linear-gradient(45deg, #fff 25%, transparent 25%, transparent 75%, #fff 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
+.xs-vl-flag { flex: 0 0 44px; background-color: var(--vl-ink); background-image: linear-gradient(45deg, var(--mm-white) 25%, transparent 25%, transparent 75%, var(--mm-white) 75%), linear-gradient(45deg, var(--mm-white) 25%, transparent 25%, transparent 75%, var(--mm-white) 75%); background-size: 16px 16px; background-position: 0 0, 8px 8px; }
 .xs-vl-price { font-weight: 700; }
 @media (max-width: 767px) {
   .xs-event.ev-vlap { padding: 0; }
@@ -162,7 +160,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
    for keep their own face, upright), the date, hours and venue, its line in red, a neon red edge; square like every
    card that stands for one race. Every part stays inside the card at any width. With the logo emptied by staff,
    the organisers' wordmark ("ARENA HEROS Competition") stands in. */
-.xs-event.ev-arena { --ah-red: #e3262f; flex-direction: row; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: 0; color: #fff;
+.xs-event.ev-arena { --ah-red: #e3262f; flex-direction: row; align-items: stretch; gap: 0; padding: 0; overflow: hidden; border-radius: 0; color: var(--mm-white);
   background: linear-gradient(180deg, rgba(8, 8, 10, .1) 0%, rgba(8, 8, 10, .5) 40%, rgba(8, 8, 10, .92) 76%), url(/site/arena-heros-hall.webp) center 40% / cover no-repeat, #0b0b0b;
   border: 1px solid rgba(255, 90, 97, .72); box-shadow: 0 0 0 1px rgba(227, 38, 47, .22), 0 0 22px rgba(227, 38, 47, .3); }
 .xs-event.ev-arena:hover { border-color: #ff5a61; box-shadow: 0 0 0 1px rgba(255, 90, 97, .5), 0 0 30px rgba(227, 38, 47, .45); }
@@ -171,25 +169,25 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-ev-wrap.has-about > .xs-event.ev-arena { padding-bottom: 0; }
 .xs-ev-wrap.has-about > .xs-event.ev-arena .xs-ah-main { padding-bottom: 58px; }
 .xs-ah-mark { align-self: flex-start; max-width: 100%; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-bottom: 8px; border-bottom: 4px solid var(--ah-red); direction: ltr; }
-.xs-ah-mark b { font-size: 30px; font-weight: 900; font-style: italic; line-height: 1; letter-spacing: .5px; text-transform: uppercase; overflow-wrap: anywhere; color: #fff; }
-.xs-ah-mark i { font-size: 12px; font-weight: 700; font-style: normal; line-height: 1; letter-spacing: 3px; text-transform: uppercase; color: #ff5a61; }
+.xs-ah-mark b { font-size: 30px; font-weight: 900; font-style: italic; line-height: 1; letter-spacing: .5px; text-transform: uppercase; overflow-wrap: anywhere; color: var(--mm-white); }
+.xs-ah-mark i { font-size: var(--mm-fs-12); font-weight: 700; font-style: normal; line-height: 1; letter-spacing: 3px; text-transform: uppercase; color: #ff5a61; }
 .xs-ah-logo { height: 84px; }
 .xs-ah-logo img { object-position: 0 50%; }
 [dir="rtl"] .xs-ah-logo img { object-position: 100% 50%; }
-.xs-ah-name { display: block; font-family: var(--cs-font-ah), var(--cs-font-en), sans-serif; font-size: 27px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: .3px; line-height: 1; color: #fff; overflow-wrap: anywhere; text-shadow: 0 2px 12px rgba(0, 0, 0, .6); }
-:is(:lang(ar), :lang(ur), :lang(hi), :lang(ne), :lang(bn), :lang(zh), :lang(ja), :lang(ru)) .xs-ah-name { font-family: inherit; font-size: 21px; font-weight: 700; font-style: normal; text-transform: none; letter-spacing: 0; line-height: 1.3; }
+.xs-ah-name { display: block; font-family: var(--cs-font-ah), var(--cs-font-en), sans-serif; font-size: 27px; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: .3px; line-height: 1; color: var(--mm-white); overflow-wrap: anywhere; text-shadow: 0 2px 12px rgba(0, 0, 0, .6); }
+:is(:lang(ar), :lang(ur), :lang(hi), :lang(ne), :lang(bn), :lang(zh), :lang(ja), :lang(ru)) .xs-ah-name { font-family: inherit; font-size: var(--mm-fs-20); font-weight: 700; font-style: normal; text-transform: none; letter-spacing: 0; line-height: 1.3; }
 /* the date, the hours and the venue: a rule between two, none starting a line when the row wraps (the row reaches
    10px past its box at the start, where .xs-ah-meta clips the rule each line's first item carries) */
-.xs-ah-meta { display: block; margin-top: 8px; overflow: hidden; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .88); max-width: 100%; }
+.xs-ah-meta { display: block; margin-top: 8px; overflow: hidden; font-size: var(--mm-fs-13); font-weight: 600; color: rgba(255, 255, 255, .88); max-width: 100%; }
 .xs-ah-mi { display: flex; flex-wrap: wrap; align-items: center; row-gap: 3px; margin-inline-start: -10px; }
 .xs-ah-mi > span { position: relative; padding-inline-start: 10px; margin-inline-end: 9px; }
 .xs-ah-mi > span::before { content: ""; position: absolute; inset-inline-start: 0; top: 50%; width: 1px; height: 12px; margin-top: -6px; background: currentColor; opacity: .4; }
-.xs-ah-must { display: block; margin-top: 8px; padding: 6px 8px; border: 2px solid #e3262f; background: rgba(227, 38, 47, .14); font-size: 13px; font-weight: 800; line-height: 1.4; color: #fff; overflow-wrap: anywhere; }
-.xs-ah-title { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; line-height: 1.4; color: #ff5a61; overflow-wrap: anywhere; }
-.xs-about.ab-arena { color: #fff; inset-inline-start: 23px; } /* Arena Heros: white on its black, under its words */
+.xs-ah-must { display: block; margin-top: 8px; padding: 6px 8px; border: 2px solid #e3262f; background: rgba(227, 38, 47, .14); font-size: var(--mm-fs-13); font-weight: 800; line-height: 1.4; color: var(--mm-white); overflow-wrap: anywhere; }
+.xs-ah-title { display: block; margin-top: 6px; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.4; color: #ff5a61; overflow-wrap: anywhere; }
+.xs-about.ab-arena { color: var(--mm-white); inset-inline-start: 23px; } /* Arena Heros: white on its black, under its words */
 /* Arena Heros' divisions in its Details: each with its level, then what it asks (the booking app's arGuide_*) */
-.xs-ah-div { display: block; margin-top: 8px; font-size: 13px; line-height: 1.5; color: #4a4843; }
-.xs-ah-div strong { display: block; color: #1a1919; }
+.xs-ah-div { display: block; margin-top: 8px; font-size: var(--mm-fs-13); line-height: 1.5; color: var(--mm-ink-2); }
+.xs-ah-div strong { display: block; color: var(--mm-black); }
 @media (max-width: 767px) {
   .xs-event.ev-arena { padding: 0; }
   .xs-ev-wrap.has-about > .xs-event.ev-arena .xs-ah-main { padding-bottom: 50px; }
@@ -201,17 +199,17 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 /* The donation event's card (2026-11-03; the booking app's .bld-card): the hosts' plate, its name in crimson, when and
    where, its tagline and the short rules on white, a crimson edge across the top. An ordinary card's padding, so its
    height and its About link line up with its neighbours (.xs-events' equal rows, .xs-about). */
-.xs-event.ev-blood { position: relative; overflow: hidden; gap: 12px; background: #fff; color: #0b1f16; border: 1px solid rgba(11, 31, 22, .4); border-top: 4px solid #03fe8a; }
+.xs-event.ev-blood { position: relative; overflow: hidden; gap: 12px; background: var(--mm-white); color: #0b1f16; border: 1px solid rgba(11, 31, 22, .4); border-top: 4px solid #03fe8a; }
 /* the owner's picture of a donor's arm is the card (2026-11-04): white as the card is, it runs off the bottom and the far side, the words in its empty part, mirrored where the page reads from the right */
 .xs-event.ev-blood { border-radius: 0; }
 /* "Different types": the eight blood types on the card, the owner's pick of the looks (2026-11-04; the booking app's .bld-ti); the neon is a fill, never text on white */
 .xs-bld-tiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; width: 100%; max-width: 420px; direction: ltr; }
-.xs-bld-ti { display: flex; align-items: center; justify-content: center; height: 36px; font-size: 13px; font-weight: 700; letter-spacing: -.02em; background: #e6f2ec; color: #0b1f16; }
+.xs-bld-ti { display: flex; align-items: center; justify-content: center; height: 36px; font-size: var(--mm-fs-13); font-weight: 700; letter-spacing: -.02em; background: #e6f2ec; color: #0b1f16; }
 .xs-bld-ti.on { background: #03fe8a; }
 .xs-bld-pic { position: absolute; inset-inline-end: 0; bottom: 0; z-index: 0; width: 74%; max-width: 280px; height: auto; pointer-events: none; }
 [dir="rtl"] .xs-bld-pic { transform: scaleX(-1); }
 .xs-event.ev-blood > :not(.xs-bld-pic) { position: relative; z-index: 1; }
-.xs-about.ab-blood { background: #fff; padding-inline: 4px; margin-inline-start: -4px; } /* a long translation reaches the picture */
+.xs-about.ab-blood { background: var(--mm-white); padding-inline: 4px; margin-inline-start: -4px; } /* a long translation reaches the picture */
 .xs-event.ev-blood:hover { border-color: #0b1f16; }
 .xs-event.ev-blood:focus-visible { outline-color: rgba(11, 31, 22, .45); }
 .xs-event.ev-blood .bld-plate, .xs-summary > .bld-plate, .xs-info .bld-plate { width: 100%; padding: 0; }
@@ -222,7 +220,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-event.ev-blood .bld-plate { max-width: 280px; }
 /* the cause line: on the card it keeps to the side the picture leaves empty, with room for it (the summary has no picture
    and takes the whole width). It stands before the wide-screen rules: placed after them, it overrode them at every width */
-.xs-bld-cause { margin: 0; font-size: 13px; font-weight: 800; line-height: 1.3; color: #0b1f16; }
+.xs-bld-cause { margin: 0; font-size: var(--mm-fs-13); font-weight: 800; line-height: 1.3; color: #0b1f16; }
 .xs-event .xs-bld-cause { max-width: 54%; min-height: 72px; }
 /* a card is a short teaser with the details one tap away; on a wide screen it takes the row, words beside the picture (the owner, 2026-11-04) */
 @media (min-width: 600px) {
@@ -234,7 +232,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
   .xs-bld-pic { width: 46%; max-width: none; }
   .xs-event .xs-bld-cause { max-width: none; min-height: 0; }
 }
-.xs .xs-go.ev-blood { background: #0b1f16; color: #fff; }
+.xs .xs-go.ev-blood { background: #0b1f16; color: var(--mm-white); }
 .xs .xs-go.ev-blood:hover { background: #173a2a; }
 
 /* ── Featured (2026-11-13; the booking app's FEATURED block, .feat-* and .sess-sec-h) ──
@@ -245,29 +243,29 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
    booking.css), and the Farm House Night's its rust tile, peach name and fan of feathers (the --fh-* tokens). In an event's dates the same heading leads the featured ones and "Upcoming" the rest (.xs-sec-h). */
 .xs-feat { margin: 0 0 34px; }
 .xs .xs-feat-h, .xs-sec-h { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; letter-spacing: 0; line-height: 1.3; color: var(--mm-black); text-align: start; }
-.xs .xs-feat-h { margin-bottom: 14px; font-size: 20px; }
+.xs .xs-feat-h { margin-bottom: 14px; font-size: var(--mm-fs-20); }
 .xs-feat-h:focus { outline: none; } /* focused when the first step opens again (ExperienceSteps), to read on from */
-.xs-sec-h { font-size: 17px; }
+.xs-sec-h { font-size: var(--mm-fs-17); }
 .xs-sec-h.xs-sec-rest { margin-top: 12px; }
 .xs-star { flex: none; display: inline-flex; padding: 5px; border-radius: 50%; background: var(--mm-green-neon); color: var(--mm-black); }
 .xs-star svg { display: block; }
 /* auto-fill: a single card keeps one column's width */
 .xs-feat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
 .xs-feat-card { --ev: #077a4b; position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; margin: 0; padding: 14px 16px;
-  text-align: start; font: inherit; color: var(--mm-black); background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .14); border-radius: 12px; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease; }
+  text-align: start; font: inherit; color: var(--mm-black); background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); cursor: pointer; transition: border-color var(--mm-t-base) var(--mm-ease-std), box-shadow var(--mm-t-base) var(--mm-ease-std); }
 .xs-feat-card:hover { border-color: rgba(26, 25, 25, .25); box-shadow: 0 1px 3px rgba(26, 25, 25, .06); }
 .xs-feat-card:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
 /* the day as a calendar leaf: the weekday in white on a band of the kind's colour (4.5:1 or more on every kind's), the
    day and the month under it on a light tile */
-.xs-feat-day { flex: none; display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 56px; padding: 0 0 8px; overflow: hidden; border-radius: 10px; background: #f3f1ea; line-height: 1; }
+.xs-feat-day { flex: none; display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 56px; padding: 0 0 8px; overflow: hidden; border-radius: var(--mm-r-tile); background: #f3f1ea; line-height: 1; }
 .xs-feat-day b { font-size: 22px; font-weight: 700; color: var(--mm-black); font-variant-numeric: tabular-nums; }
-.xs-feat-day span { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--mm-n600); white-space: nowrap; }
+.xs-feat-day span { padding: 0 6px; font-size: var(--mm-fs-12); font-weight: 600; color: var(--mm-n600); white-space: nowrap; }
 .xs-feat-day .xs-feat-wd { justify-self: stretch; margin-bottom: 2px; padding: 5px 6px; text-align: center; font-weight: 700; color: var(--mm-white); background: var(--ev); }
 .xs-feat-copy { flex: 1 1 auto; display: grid; gap: 4px; min-width: 0; }
-.xs-feat-name { font-size: 17px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.xs-feat-name { font-size: var(--mm-fs-17); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 /* a rule between the parts of a line, drawn before each part: the row reaches 17px past its box at the start, where
    .xs-feat-meta cuts the rule each line's first part carries, so no line starts or ends on a rule */
-.xs-feat-meta { display: block; min-width: 0; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--mm-n600); }
+.xs-feat-meta { display: block; min-width: 0; overflow: hidden; font-size: var(--mm-fs-13); font-weight: 600; line-height: 1.4; color: var(--mm-n600); }
 .xs-feat-mi { display: flex; flex-wrap: wrap; align-items: flex-start; row-gap: 2px; margin-inline-start: -17px; }
 .xs-feat-mi > span { position: relative; min-width: 0; padding-inline-start: 17px; overflow-wrap: anywhere; }
 .xs-feat-mi > span::before { content: ""; position: absolute; inset-inline-start: 8px; top: calc(.7em - 6px); width: 1px; height: 12px; background: rgba(26, 25, 25, .25); }
@@ -289,7 +287,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-yg .xs-feat-day span { color: var(--yg-ink-2); }
 .xs-feat-yg .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--yg-clay); }
 .xs-feat-yg .sc-dw { color: var(--yg-clay-dk); }
-.xs-feat-yg .xs-feat-name.sc-yg-title { font-size: 20px; }
+.xs-feat-yg .xs-feat-name.sc-yg-title { font-size: var(--mm-fs-20); }
 .xs-feat-yg .xs-feat-meta { color: var(--yg-ink-2); }
 .xs-feat-yg .xs-feat-mi > span::before { background: rgba(126, 63, 152, .35); }
 .xs-feat-yg .xs-feat-with { font-weight: 700; color: var(--yg-sage-ink); }
@@ -307,7 +305,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-fh .xs-feat-day span { color: var(--fh-ink-2); }
 .xs-feat-fh .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--fh-rust); }
 .xs-feat-fh .sc-dw { color: var(--fh-peach); }
-.xs-feat-fh .xs-feat-name.sc-fh-title { font-size: 19px; }
+.xs-feat-fh .xs-feat-name.sc-fh-title { font-size: var(--mm-fs-20); }
 .xs-feat-fh .xs-feat-meta { color: var(--fh-milk); }
 .xs-feat-fh .xs-feat-mi > span::before { background: rgba(243, 199, 169, .5); }
 .xs-feat-fh .xs-feat-with { font-weight: 700; color: var(--fh-peach-lt); }
@@ -315,16 +313,16 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 /* the KAUST Triathlon's card (the booking app's .feat-kt): the sky going pale to white, the sea along its foot, the day on
    white under a blue band, KAUST in heavy blue, the rest in navy, what a tap does in deep blue */
 .xs-feat-card.xs-feat-kt { position: relative; overflow: hidden; isolation: isolate; color: var(--kt-navy); padding-bottom: 22px; border-color: rgba(21, 101, 180, .3);
-  background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 60%, #fff 100%); }
+  background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 60%, var(--mm-white) 100%); }
 .xs-feat-card.xs-feat-kt:hover { border-color: rgba(21, 101, 180, .6); box-shadow: 0 0 14px rgba(21, 101, 180, .12); }
 .xs-feat-card.xs-feat-kt:focus-visible { outline: 2px solid var(--kt-blue); }
 .xs-feat-kt .sc-kt-scene { height: 22px; }
-.xs-feat-kt .xs-feat-day { background: #fff; box-shadow: inset 0 0 0 1px rgba(21, 101, 180, .2); }
+.xs-feat-kt .xs-feat-day { background: var(--mm-white); box-shadow: inset 0 0 0 1px rgba(21, 101, 180, .2); }
 .xs-feat-kt .xs-feat-day b { color: var(--kt-navy); }
 .xs-feat-kt .xs-feat-day span { color: var(--kt-ink-2); }
 .xs-feat-kt .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--kt-blue); }
 .xs-feat-kt .sc-dw { color: var(--kt-blue-dk); }
-.xs-feat-kt .xs-feat-name.sc-kt-title { font-size: 20px; }
+.xs-feat-kt .xs-feat-name.sc-kt-title { font-size: var(--mm-fs-20); }
 .xs-feat-kt .xs-feat-meta { font-weight: 600; color: var(--kt-ink-2); }
 .xs-feat-kt .xs-feat-mi > span::before { background: rgba(21, 101, 180, .35); }
 .xs-feat-kt .xs-feat-with { font-weight: 700; color: var(--kt-blue-dk); }
@@ -332,14 +330,14 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 /* the Tee Painting Workshop's card (2026-11-23, "Paint Splash"): the white canvas, the palette splashed from the far corner,
    the day on the wash under an indigo band, the name in indigo ink, its price in deep indigo */
 .xs-feat-card.xs-feat-tp { position: relative; overflow: hidden; isolation: isolate; color: var(--tp-ink); background: var(--tp-canvas); border-color: rgba(61, 52, 165, .28); }
-.xs-feat-card.xs-feat-tp:hover { background: #fff; border-color: rgba(61, 52, 165, .6); box-shadow: 0 0 14px rgba(61, 52, 165, .12); }
+.xs-feat-card.xs-feat-tp:hover { background: var(--mm-white); border-color: rgba(61, 52, 165, .6); box-shadow: 0 0 14px rgba(61, 52, 165, .12); }
 .xs-feat-card.xs-feat-tp:focus-visible { outline: 2px solid var(--tp-indigo); }
 .xs-feat-tp .xs-feat-day { background: var(--tp-wash); box-shadow: inset 0 0 0 1px rgba(61, 52, 165, .18); }
 .xs-feat-tp .xs-feat-day b { color: var(--tp-ink); }
 .xs-feat-tp .xs-feat-day span { color: var(--tp-ink-2); }
 .xs-feat-tp .xs-feat-day .xs-feat-wd { color: var(--mm-white); background: var(--tp-indigo); }
 .xs-feat-tp .sc-dw { color: var(--tp-indigo-dk); }
-.xs-feat-tp .xs-feat-name.sc-tp-title { font-size: 20px; }
+.xs-feat-tp .xs-feat-name.sc-tp-title { font-size: var(--mm-fs-20); }
 .xs-feat-tp .xs-feat-meta { font-weight: 600; color: var(--tp-ink-2); }
 .xs-feat-tp .xs-feat-mi > span::before { background: rgba(61, 52, 165, .35); }
 .xs-feat-tp .xs-feat-with { font-family: "MM Riyal", var(--cs-font-en), var(--cs-font-ar), sans-serif; font-weight: 800; color: var(--tp-indigo-dk); }
@@ -355,11 +353,11 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 @media (max-width: 400px) {
   .xs-feat-card { gap: 12px; padding: 12px 14px; }
   .xs-feat-day { min-width: 50px; }
-  .xs-feat-day b { font-size: 20px; }
-  .xs-feat-yg .xs-feat-name.sc-yg-title { font-size: 18px; }
-  .xs-feat-fh .xs-feat-name.sc-fh-title { font-size: 17px; }
-  .xs-feat-kt .xs-feat-name.sc-kt-title { font-size: 18px; }
-  .xs-feat-tp .xs-feat-name.sc-tp-title { font-size: 18px; }
+  .xs-feat-day b { font-size: var(--mm-fs-20); }
+  .xs-feat-yg .xs-feat-name.sc-yg-title { font-size: var(--mm-fs-17); }
+  .xs-feat-fh .xs-feat-name.sc-fh-title { font-size: var(--mm-fs-17); }
+  .xs-feat-kt .xs-feat-name.sc-kt-title { font-size: var(--mm-fs-17); }
+  .xs-feat-tp .xs-feat-name.sc-tp-title { font-size: var(--mm-fs-17); }
 }
 
 /* A phone names only the step it is on; the others keep their names for screen readers. */
@@ -379,23 +377,23 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 /* A date's Details is the booking app's "i" (the research's row 17, 2026-11-10): a 44px round button at the card's end,
    halfway down, the card keeping that end clear for it. */
 .sc-wrap.has-about > .sc-card { padding-inline-end: 64px; }
-.xs-about { position: absolute; z-index: 1; margin: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; line-height: 1.3;
+.xs-about { position: absolute; z-index: 1; margin: 0; border: 0; background: none; font: inherit; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.3;
   text-align: start; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .sc-about { position: absolute; z-index: 1; top: 50%; inset-inline-end: 10px; width: 44px; height: 44px; margin: -22px 0 0; padding: 0; display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid rgba(26, 25, 25, .14); border-radius: 50%; background: #fff; color: var(--ev, #077a4b); font: inherit; cursor: pointer; transition: background .2s, border-color .2s; }
-.sc-about:hover { background: #f4f1ea; border-color: currentColor; }
+  border: 1px solid rgba(26, 25, 25, .14); border-radius: 50%; background: var(--mm-white); color: var(--ev, #077a4b); font: inherit; cursor: pointer; transition: background var(--mm-t-base), border-color var(--mm-t-base); }
+.sc-about:hover { background: var(--mm-sand); border-color: currentColor; }
 /* The date chosen (a radio, aria-checked): the one selection mark of the booking pages, an ink ring and a filled dot, the
    same as a chosen option pill in the booking flow. */
-.sc-card[aria-checked="true"] { border-color: #1a1919; box-shadow: inset 0 0 0 1px #1a1919; }
-.sc-card[aria-checked="true"] .sc-dot { background: #1a1919; border-color: #1a1919; }
+.sc-card[aria-checked="true"] { border-color: var(--mm-black); box-shadow: inset 0 0 0 1px var(--mm-black); }
+.sc-card[aria-checked="true"] .sc-dot { background: var(--mm-black); border-color: var(--mm-black); }
 /* A date not open yet: a clock beside when it opens, never the grey alone (WCAG 1.4.1). */
 .sc-spots.closed::before { content: none; }
 .sc-spots.closed .mm-ic { flex: none; }
-.xs-about { inset-inline-start: 28px; bottom: 18px; max-width: calc(100% - 56px); padding: 4px 0; color: #1a1919; }
+.xs-about { inset-inline-start: 28px; bottom: 18px; max-width: calc(100% - 56px); padding: 4px 0; color: var(--mm-black); }
 .xs-about.ab-runher { color: #c2416e; } /* Run for Her's pink, as on its date cards */
 /* The DEFE 5KM Run (2026-10-18): its summary wears Defe's logo and its cause, its Details' links Defe's berry */
 .xs-logo.xs-defe-logo img { height: 40px; width: auto; }
-.xs-defe-cause { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: #a22b63; }
+.xs-defe-cause { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: var(--mm-fs-13); font-weight: 700; color: #a22b63; }
 .xs .xs-info.ev-defe5k .xs-info-facts a { color: #a22b63; }
 .xs .xs-info.ev-rm10k .xs-info-facts a { color: #bd4500; } /* the Riyadh Marathon Build Up Race: the race's orange (2026-12-24) */
 /* Yoga (2026-11-12, the booking app's flow head .yg-flow-*): its summary wears the mark, its name in Marcellus clay and who
@@ -403,27 +401,27 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-logo.xs-yoga-logo img { height: 36px; width: auto; }
 .xs-summary .xs-yg-name { font-family: var(--cs-font-yg), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", Georgia, serif; font-weight: 400; letter-spacing: .3px; color: var(--yg-clay); }
 html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; font-weight: 700; letter-spacing: 0; }
-.xs-yg-with { margin: 0; font-size: 13px; font-weight: 700; color: var(--yg-sage-ink); }
-.xs .xs-go.ev-yoga { background: var(--yg-clay); color: #fff; }
+.xs-yg-with { margin: 0; font-size: var(--mm-fs-13); font-weight: 700; color: var(--yg-sage-ink); }
+.xs .xs-go.ev-yoga { background: var(--yg-clay); color: var(--mm-white); }
 .xs .xs-go.ev-yoga:hover { background: var(--yg-clay-dk); }
 .xs .xs-info.ev-yoga .xs-info-facts a { color: var(--yg-clay-dk); }
-.xs-info.ev-yoga .xs-info-go { background: var(--yg-clay); border-color: var(--yg-clay); color: #fff; }
+.xs-info.ev-yoga .xs-info-go { background: var(--yg-clay); border-color: var(--yg-clay); color: var(--mm-white); }
 .xs-info.ev-yoga .xs-info-go:hover { background: var(--yg-clay-dk); border-color: var(--yg-clay-dk); }
 .xs-info.ev-yoga .xs-info-btns button:focus-visible { outline-color: rgba(126, 63, 152, .45); }
 /* The KAUST Triathlon (2026-11-22, the booking app's flow head .kt-flow-*): its summary's head is the sky plate with the sea
    along its foot, the mark, its name as the poster sets it and SWIM · BIKE · RUN; when to report and where under it; for a
    member the blue hand-over with the race step's line, for anyone else why and the race's registration website */
-.xs-kt-head { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 16px 26px; border-radius: 12px;
-  background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 60%, #fff 100%); border: 1px solid rgba(21, 101, 180, .26); border-inline-start: 3px solid var(--kt-blue); color: var(--kt-navy); }
+.xs-kt-head { position: relative; overflow: hidden; isolation: isolate; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 14px 16px 26px; border-radius: var(--mm-r-tile);
+  background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 60%, var(--mm-white) 100%); border: 1px solid rgba(21, 101, 180, .26); border-inline-start: 3px solid var(--kt-blue); color: var(--kt-navy); }
 .xs-kt-mark { height: 40px; width: auto; flex: none; display: block; }
 .xs-kt-copy { min-width: 0; flex: 1 1 auto; display: grid; gap: 4px; }
-.xs-kt-head .xs-kt-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: 20px; font-weight: 800; line-height: 1.15; color: var(--kt-navy); overflow-wrap: anywhere; }
-.xs-kt-meta { margin: 0; font-size: 13px; font-weight: 600; color: var(--kt-ink-2); }
-.xs-kt-out { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--kt-navy); }
-.xs .xs-go.ev-ktri { background: var(--kt-blue); color: #fff; }
+.xs-kt-head .xs-kt-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: var(--mm-fs-20); font-weight: 800; line-height: 1.15; color: var(--kt-navy); overflow-wrap: anywhere; }
+.xs-kt-meta { margin: 0; font-size: var(--mm-fs-13); font-weight: 600; color: var(--kt-ink-2); }
+.xs-kt-out { margin: 0 0 12px; font-size: var(--mm-fs-14); line-height: 1.5; color: var(--kt-navy); }
+.xs .xs-go.ev-ktri { background: var(--kt-blue); color: var(--mm-white); }
 .xs .xs-go.ev-ktri:hover { background: var(--kt-blue-dk); }
 .xs .xs-info.ev-ktri .xs-info-facts a { color: var(--kt-blue-dk); }
-.xs-info.ev-ktri .xs-info-go { background: var(--kt-blue); border-color: var(--kt-blue); color: #fff; }
+.xs-info.ev-ktri .xs-info-go { background: var(--kt-blue); border-color: var(--kt-blue); color: var(--mm-white); }
 .xs-info.ev-ktri .xs-info-go:hover { background: var(--kt-blue-dk); border-color: var(--kt-blue-dk); }
 .xs-info.ev-ktri .xs-info-btns button:focus-visible { outline-color: rgba(21, 101, 180, .45); }
 @media (max-width: 400px) { .xs-kt-mark { height: 34px; } }
@@ -431,35 +429,35 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
    link and button indigo */
 .xs-logo.xs-paint-logo img { height: 36px; width: auto; }
 .xs-summary .xs-tp-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-weight: 800; color: var(--tp-indigo); }
-.xs .xs-go.ev-paint { background: var(--tp-indigo); color: #fff; }
+.xs .xs-go.ev-paint { background: var(--tp-indigo); color: var(--mm-white); }
 .xs .xs-go.ev-paint:hover { background: var(--tp-indigo-dk); }
 .xs .xs-info.ev-paint .xs-info-facts a { color: var(--tp-indigo-dk); }
-.xs-info.ev-paint .xs-info-go { background: var(--tp-indigo); border-color: var(--tp-indigo); color: #fff; }
+.xs-info.ev-paint .xs-info-go { background: var(--tp-indigo); border-color: var(--tp-indigo); color: var(--mm-white); }
 .xs-info.ev-paint .xs-info-go:hover { background: var(--tp-indigo-dk); border-color: var(--tp-indigo-dk); }
 .xs-info.ev-paint .xs-info-btns button:focus-visible { outline-color: rgba(61, 52, 165, .45); }
 /* The Farm House Night (2026-11-13, the booking app's flow head .fh-flow-*): its summary's head is the venue's rust plate,
    the mark, its name in Rubik 800 peach, when in cream and who it is for under it; its button and its Details' link and
    button in rust */
-.xs-sum-head.xs-fh-head { padding: 14px 16px; border-radius: 12px; color: var(--fh-milk);
+.xs-sum-head.xs-fh-head { padding: 14px 16px; border-radius: var(--mm-r-tile); color: var(--fh-milk);
   background: linear-gradient(135deg, var(--fh-rust-lt) 0%, var(--fh-rust) 50%, var(--fh-rust-dk) 100%);
   border: 1px solid rgba(110, 44, 28, .55); border-inline-start: 3px solid var(--fh-peach); }
 [dir="rtl"] .xs-sum-head.xs-fh-head { background: linear-gradient(225deg, var(--fh-rust-lt) 0%, var(--fh-rust) 50%, var(--fh-rust-dk) 100%); }
 .xs-fh-head > div { min-width: 0; }
 .xs-logo.xs-farm-logo img { height: 40px; width: 40px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px rgba(243, 199, 169, 0.75); }
-.xs-summary .xs-fh-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 0; line-height: 1.2; color: var(--fh-peach); overflow-wrap: anywhere; }
+.xs-summary .xs-fh-name { font-family: var(--cs-font-fh), var(--cs-font-ar), var(--cs-font-en), "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif; font-size: var(--mm-fs-20); font-weight: 800; letter-spacing: 0; line-height: 1.2; color: var(--fh-peach); overflow-wrap: anywhere; }
 .xs-fh-head span { color: var(--fh-milk); }
-.xs-fh-head .xs-fh-sub { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 700; color: var(--fh-milk); }
+.xs-fh-head .xs-fh-sub { display: block; margin-top: 3px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--fh-milk); }
 /* the venue's Instagram on the plate (the booking app's .fh-flow-ig, 2026-11-14): milk on the rust, underlined, the mark in peach */
-.xs-fh-head .xs-fh-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--fh-milk); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.xs-fh-head .xs-fh-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-top: 4px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--fh-milk); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .xs-fh-head .xs-fh-ig .xs-ig-ic { flex: none; color: var(--fh-peach); }
 .xs-fh-head .xs-fh-ig:focus-visible { outline: 2px solid var(--fh-peach); outline-offset: 2px; border-radius: 4px; }
-.xs .xs-go.ev-farm { background: var(--fh-rust); color: #fff; }
+.xs .xs-go.ev-farm { background: var(--fh-rust); color: var(--mm-white); }
 .xs .xs-go.ev-farm:hover { background: var(--fh-rust-dk); }
 .xs .xs-info.ev-farm .xs-info-facts a { color: var(--fh-rust); }
 /* the venue's Instagram on a date's Details (the booking app's .ev-info-ig, 2026-11-13): its mark before the handle */
 .xs-info-ig { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 .xs-ig-ic { flex: none; }
-.xs-info.ev-farm .xs-info-go { background: var(--fh-rust); border-color: var(--fh-rust); color: #fff; }
+.xs-info.ev-farm .xs-info-go { background: var(--fh-rust); border-color: var(--fh-rust); color: var(--mm-white); }
 .xs-info.ev-farm .xs-info-go:hover { background: var(--fh-rust-dk); border-color: var(--fh-rust-dk); }
 .xs-info.ev-farm .xs-info-btns button:focus-visible { outline-color: rgba(138, 63, 39, .45); }
 .xs-about.ab-petromin { color: #d6202a; } /* Petromin Days: Petromin's red, as on its date cards (2026-10-12) */
@@ -472,47 +470,47 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
    and scrolling inside when it is taller than the screen. Its top edge and kicker take the kind's
    colour (booking.css). */
 .xs-info { --ev: #077a4b; width: min(440px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px);
-  margin: auto; padding: 0; border: 1px solid rgba(26, 25, 25, .12); border-top: 3px solid var(--ev); border-radius: 18px; background: #fff; color: #1a1919;
-  box-shadow: 0 30px 90px rgba(10, 13, 9, .3); overflow: auto; overscroll-behavior: contain; }
+  margin: auto; padding: 0; border: 1px solid var(--mm-line); border-top: 3px solid var(--ev); border-radius: var(--mm-r-panel); background: var(--mm-white); color: var(--mm-black);
+  box-shadow: var(--mm-sh-pop); overflow: auto; overscroll-behavior: contain; }
 .xs-info::backdrop { background: rgba(10, 13, 9, .55); }
 .xs-info-in { padding: 22px 24px 20px; }
-.xs-info-kick { margin: 0 0 6px; color: var(--ev); font-size: 12px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
-html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 13px; }
+.xs-info-kick { margin: 0 0 6px; color: var(--ev); font-size: var(--mm-fs-12); font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
+html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: var(--mm-fs-13); }
 .xs-info .xs-info-title { margin: 0; font-size: 22px; letter-spacing: -.4px; line-height: 1.2; }
 .xs-info-title:focus { outline: none; } /* focused as the dialog opens, to read on from */
-.xs-info-text { margin: 10px 0 0; color: #2e352f; font-size: 14.5px; line-height: 1.6; text-wrap: pretty; }
-.xs-info-extra { margin: 10px 0 0; color: #2e352f; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.xs-info-text { margin: 10px 0 0; color: var(--mm-n700); font-size: var(--mm-fs-15); line-height: 1.6; text-wrap: pretty; }
+.xs-info-extra { margin: 10px 0 0; color: var(--mm-n700); font-size: var(--mm-fs-14); line-height: 1.55; overflow-wrap: anywhere; }
 /* The facts as two columns, the labels' as wide as the widest label up to two fifths of the dialog. */
 .xs-info-facts { display: grid; grid-template-columns: fit-content(42%) minmax(0, 1fr); gap: 8px 14px; margin: 16px 0 0; padding: 14px 0 0;
-  border-top: 1px solid rgba(26, 25, 25, .1); font-size: 14px; line-height: 1.45; }
+  border-top: 1px solid rgba(26, 25, 25, .1); font-size: var(--mm-fs-14); line-height: 1.45; }
 .xs-info-facts > div { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
-.xs-info-facts dt { font-weight: 700; color: #57605a; }
+.xs-info-facts dt { font-weight: 700; color: var(--mm-n600); }
 .xs-info-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.xs .xs-info-facts a { color: #077a4b; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.xs .xs-info-facts a { color: var(--mm-green-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
 .xs-info-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.xs-info-btns button { flex: 1 1 auto; min-height: 46px; padding: 0 20px; border-radius: 999px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
-.xs-info-close { background: #fff; color: #1a1919; border: 1.5px solid rgba(26, 25, 25, .25); }
+.xs-info-btns button { flex: 1 1 auto; min-height: 46px; padding: 0 20px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-15); font-weight: 700; cursor: pointer; }
+.xs-info-close { background: var(--mm-white); color: var(--mm-black); border: 1.5px solid rgba(26, 25, 25, .25); }
 .xs-info-close:hover { background: #f3f1ea; }
-.xs-info-go { background: #077a4b; color: #fbf9f4; border: 1.5px solid #077a4b; }
-.xs-info-go:hover { background: #06603b; }
+.xs-info-go { background: var(--mm-green-ink); color: var(--mm-offwhite); border: 1.5px solid var(--mm-green-ink); }
+.xs-info-go:hover { background: var(--mm-green-press); }
 .xs-info-btns button:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 /* The donation event's poster, in the same dialog (2026-11-03): the plate, Arabic or English, its sections, the PDF. */
-.xs-info.ev-blood .xs-info-go { background: #0b1f16; border-color: #0b1f16; color: #fff; }
+.xs-info.ev-blood .xs-info-go { background: #0b1f16; border-color: #0b1f16; color: var(--mm-white); }
 .xs-info.ev-blood .xs-info-go:hover { background: #173a2a; border-color: #173a2a; }
 .xs-info.ev-blood .xs-info-btns button:focus-visible { outline-color: rgba(11, 31, 22, .45); }
 .xs-info .bld-plate { margin-top: 12px; }
 .xs-bld-lang { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.xs-bld-lang button { min-height: 40px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; background: #fff; color: #0b1f16; border: 1px solid rgba(11, 31, 22, .28); }
-.xs-bld-lang button[aria-pressed="true"] { background: #0b1f16; border-color: #0b1f16; color: #fff; }
+.xs-bld-lang button { min-height: 40px; padding: 0 12px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; cursor: pointer; background: var(--mm-white); color: #0b1f16; border: 1px solid rgba(11, 31, 22, .28); }
+.xs-bld-lang button[aria-pressed="true"] { background: #0b1f16; border-color: #0b1f16; color: var(--mm-white); }
 .xs-bld-lang button:focus-visible { outline: 3px solid rgba(11, 31, 22, .45); outline-offset: 2px; }
-.xs-bld-poster { margin-top: 8px; font-size: 14px; line-height: 1.6; text-align: start; overflow-wrap: anywhere; }
+.xs-bld-poster { margin-top: 8px; font-size: var(--mm-fs-14); line-height: 1.6; text-align: start; overflow-wrap: anywhere; }
 .xs-bld-sec { padding: 10px 0; border-top: 1px solid rgba(11, 31, 22, .12); }
 .xs-bld-sec:first-child { border-top: 0; }
 .xs-bld-sec summary { font-weight: 800; color: #0b1f16; cursor: pointer; }
 .xs-bld-sec p { margin: 6px 0 0; }
 .xs-bld-sec ol { margin: 6px 0 0; padding-inline-start: 22px; }
-.xs-bld-src { margin: 8px 0 0; font-size: 12px; opacity: .75; }
-.xs .xs-bld-pdf { display: block; margin-top: 10px; font-size: 13px; font-weight: 700; color: #0b1f16; text-decoration: underline; text-underline-offset: 3px; }
+.xs-bld-src { margin: 8px 0 0; font-size: var(--mm-fs-12); opacity: .75; }
+.xs .xs-bld-pdf { display: block; margin-top: 10px; font-size: var(--mm-fs-13); font-weight: 700; color: #0b1f16; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 767px) {
   .xs-ev-wrap.has-about > .xs-event { padding-bottom: 50px; }
   .xs-about { inset-inline-start: 20px; bottom: 14px; max-width: calc(100% - 40px); }
@@ -568,35 +566,35 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 [dir="rtl"] .ev-workshop .k-art { transform: none; } /* its drawing holds the T100 name */
 /* The card (Q1 c, Q2 c): the brand pattern fading in from its far top corner, no lockup, and what it holds as marks on
    their tints, 34px each. */
-.xs-event.ev-community { background-color: #fff; border-color: rgba(3, 255, 137, .34);
-  background-image: linear-gradient(to bottom right, #fff 0 30%, rgba(255, 255, 255, .84) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg);
+.xs-event.ev-community { background-color: var(--mm-white); border-color: rgba(3, 255, 137, .34);
+  background-image: linear-gradient(to bottom right, var(--mm-white) 0 30%, rgba(255, 255, 255, .84) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg);
   background-size: 100% 100%, 112px auto; background-position: 0 0, right -16px top -12px; background-repeat: no-repeat, repeat; }
-[dir="rtl"] .xs-event.ev-community { background-image: linear-gradient(to bottom left, #fff 0 30%, rgba(255, 255, 255, .84) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg); background-position: 0 0, left -16px top -12px; }
-.xs-event.ev-community:hover { border-color: #03ff89; }
+[dir="rtl"] .xs-event.ev-community { background-image: linear-gradient(to bottom left, var(--mm-white) 0 30%, rgba(255, 255, 255, .84) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg); background-position: 0 0, left -16px top -12px; }
+.xs-event.ev-community:hover { border-color: var(--mm-green-neon); }
 .xs-marks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.xs-mk { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--k-tint, #f4f1ea); color: var(--k-ink, #4a4843); box-shadow: 0 0 0 1px rgba(26, 25, 25, .12); }
+.xs-mk { width: 34px; height: 34px; border-radius: var(--mm-r-tile); display: grid; place-items: center; background: var(--k-tint, #f4f1ea); color: var(--k-ink, #4a4843); box-shadow: 0 0 0 1px var(--mm-line); }
 /* The list's heading in the card's pattern, the card's name small above it (B1): it takes the heading's place. */
-.xs-band { margin: 0 0 18px; padding: 14px 18px 16px; border: 1px solid rgba(3, 255, 137, .34); border-radius: 12px; background-color: #fff;
-  background-image: linear-gradient(to bottom right, #fff 0 34%, rgba(255, 255, 255, .86) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg);
+.xs-band { margin: 0 0 18px; padding: 14px 18px 16px; border: 1px solid rgba(3, 255, 137, .34); border-radius: var(--mm-r-tile); background-color: var(--mm-white);
+  background-image: linear-gradient(to bottom right, var(--mm-white) 0 34%, rgba(255, 255, 255, .86) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg);
   background-size: 100% 100%, 112px auto; background-position: 0 0, right -16px top -12px; background-repeat: no-repeat, repeat; }
-[dir="rtl"] .xs-band { background-image: linear-gradient(to bottom left, #fff 0 34%, rgba(255, 255, 255, .86) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg); background-position: 0 0, left -16px top -12px; }
-.xs-band-k { margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #4a4843; }
+[dir="rtl"] .xs-band { background-image: linear-gradient(to bottom left, var(--mm-white) 0 34%, rgba(255, 255, 255, .86) 62%, rgba(255, 255, 255, 0) 100%), url(/site/mm-pattern.svg); background-position: 0 0, left -16px top -12px; }
+.xs-band-k { margin: 0 0 4px; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-ink-2); }
 .xs-band .xs-title { margin: 0; }
 /* The kind switch (B5): All, then each kind with its mark; the one picked in ink. It scrolls sideways when it is wider
    than the screen, never the page. */
 .xs-kinds { display: flex; gap: 8px; margin: 0 0 14px; padding: 2px; overflow-x: auto; scrollbar-width: none; }
 .xs-kinds::-webkit-scrollbar { display: none; }
-.xs-kind { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(26, 25, 25, .24);
-  background: #fff; color: #1a1919; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.xs-kind { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2);
+  background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-13); font-weight: 600; cursor: pointer; }
 .xs-kind .k-ic { flex: none; color: var(--k-ink, #4a4843); }
-.xs-kind[aria-pressed="true"] { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
+.xs-kind[aria-pressed="true"] { background: var(--mm-black); border-color: var(--mm-black); color: var(--mm-offwhite); }
 .xs-kind[aria-pressed="true"] .k-ic { color: currentColor; }
 .xs-kind:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 /* A named date (B2): its kind's mark on its tint before the name (the kind's own tint, else its colour washed into
    white), and its kind's motif along the foot. */
-.sc-chip.has-ic { gap: 8px; font-size: 13px; }
+.sc-chip.has-ic { gap: 8px; font-size: var(--mm-fs-13); }
 .sc-chip.has-ic::before { content: none; }
-.k-tile { flex: none; width: 26px; height: 26px; border-radius: 9px; display: inline-grid; place-items: center;
+.k-tile { flex: none; width: 26px; height: 26px; border-radius: var(--mm-r-chip); display: inline-grid; place-items: center;
   background: var(--k-tint, #eef2ee); color: var(--k-ink, var(--ev)); }
 /* (a colour mixed from a var() stands behind @supports, or a browser with no color-mix, iOS before 16.2, draws no
    background at all: xp-app.css says why) */
@@ -618,72 +616,72 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 }
 [dir="rtl"] .ev-workshop > .sc-motif::after { transform: scaleX(-1); }
 .sc-card.has-motif:not(.ev-jcc) > .sc-kicker { position: absolute; z-index: 1; inset: 0 0 auto 0; box-sizing: border-box; height: 84px; padding: 10px 16px; align-items: flex-end; flex-wrap: nowrap; }
-.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { min-width: 0; color: var(--ko); font-size: 17px; line-height: 1.2; font-weight: 700; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
+.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { min-width: 0; color: var(--ko); font-size: var(--mm-fs-17); line-height: 1.2; font-weight: 700; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: skewX(var(--k-lean, 0deg)); transform-origin: 0 100%; }
 .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic > .k-tile { flex: none; }
 /* its Details button sits beside the card's own text, under the band */
 .sc-wrap:has(> .sc-card.has-motif:not(.ev-jcc)) > .sc-about, .sc-wrap:has(> .sc-card > .sc-band) > .sc-about { top: calc(50% + 42px); }
-:is([lang="ar"], [lang="ur"]) .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { font-size: 17px; transform: none; }
-.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-tag { flex: none; background: rgba(255, 255, 255, .9); color: #1a1919; }
+:is([lang="ar"], [lang="ur"]) .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { font-size: var(--mm-fs-17); transform: none; }
+.sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-tag { flex: none; background: rgba(255, 255, 255, .9); color: var(--mm-black); }
 .sc-card > .sc-motif { position: absolute; inset: auto 0 0 0; height: 7px; background: var(--k-motif); pointer-events: none; }
 /* A date's Details (C3, D1): its kind's drawing across the top, under the dialog's own edge; the Saturday ride's dawn
    shows its pink band, the sea and the lamps. Its two routes above the facts. */
-.xs-info.has-art { border-top: 1px solid rgba(26, 25, 25, .12); }
+.xs-info.has-art { border-top: 1px solid var(--mm-line); }
 .xs-info > .xs-info-art { display: block; height: 72px; background: var(--k-art); }
 .sr-route { display: block; width: 100%; height: auto; margin: 14px 0 2px; overflow: visible; }
 .sr-ln { fill: none; stroke: var(--k-sat); stroke-width: 3; stroke-linecap: round; }
 .sr-back { fill: none; stroke: var(--k-sat); stroke-width: 1.4; stroke-dasharray: 2 5; stroke-linecap: round; opacity: .55; }
-.sr-st { fill: #fff; stroke: var(--k-sat); stroke-width: 2.4; }
+.sr-st { fill: var(--mm-white); stroke: var(--k-sat); stroke-width: 2.4; }
 .sr-tn, .sr-pill rect { fill: var(--k-sat); }
-.sr-pill text { fill: #fff; font-size: 10px; font-weight: 600; }
-.sr-lb { fill: #4a4843; font-size: 10px; font-weight: 500; }
+.sr-pill text { fill: var(--mm-white); font-size: 10px; font-weight: 600; }
+.sr-lb { fill: var(--mm-ink-2); font-size: 10px; font-weight: 500; }
 /* The date step's calendar (2026-11-16, the booking app's Reserve calendar): List and Calendar at the end of the kind
    switch's row, the one picked in ink; then one month, weeks from Sunday, whose days with dates are buttons carrying a
    dot per kind (booking.css gives each kind's colour); the day shown in ink, the picked date's day ringed green, today
    ringed, the days before it muted, a day the visitor holds a place on ticked in its top corner. */
 .xs-tools { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; }
 .xs-tools > .xs-kinds { flex: 1 1 auto; min-width: 0; margin: 0; }
-.xs-views { flex: none; display: inline-flex; gap: 2px; margin-inline-start: auto; padding: 3px; border-radius: 999px; border: 1px solid rgba(26, 25, 25, .24); background: #fff; }
-.xs-view { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #4a4843; cursor: pointer; }
-.xs-view[aria-pressed="true"] { background: #1a1919; color: #fbf9f4; }
+.xs-views { flex: none; display: inline-flex; gap: 2px; margin-inline-start: auto; padding: 3px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2); background: var(--mm-white); }
+.xs-view { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--mm-r-pill); background: transparent; color: var(--mm-ink-2); cursor: pointer; }
+.xs-view[aria-pressed="true"] { background: var(--mm-black); color: var(--mm-offwhite); }
 .xs-view:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
-.xs-cal { margin: 0 0 18px; padding: 12px 12px 14px; border: 1px solid rgba(26, 25, 25, .14); border-radius: 12px; background: #fff; }
+.xs-cal { margin: 0 0 18px; padding: 12px 12px 14px; border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); background: var(--mm-white); }
 .xs-cal-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
-.xs .xs-cal-t { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: 17px; font-weight: 700; letter-spacing: 0; line-height: 1.3; color: #1a1919; }
-.xs-cal-nav { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: #f4f1ea; color: #1a1919; cursor: pointer; }
-.xs-cal-nav:disabled { background: transparent; color: #b9c0ba; cursor: default; }
-.xs-cal-nav:focus-visible, .xs-cal-day:focus-visible { outline: 2px solid #077a4b; outline-offset: 1px; }
+.xs .xs-cal-t { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: var(--mm-fs-17); font-weight: 700; letter-spacing: 0; line-height: 1.3; color: var(--mm-black); }
+.xs-cal-nav { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--mm-r-tile); background: var(--mm-sand); color: var(--mm-black); cursor: pointer; }
+.xs-cal-nav:disabled { background: transparent; color: var(--mm-n300); cursor: default; }
+.xs-cal-nav:focus-visible, .xs-cal-day:focus-visible { outline: 2px solid var(--mm-green-ink); outline-offset: 1px; }
 .xs-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .xs-cal-dows { display: contents; }
-.xs-cal-dow { padding: 2px 0 6px; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.3; color: #57605a; }
+.xs-cal-dow { padding: 2px 0 6px; text-align: center; font-size: var(--mm-fs-12); font-weight: 600; line-height: 1.3; color: var(--mm-n600); }
 .xs-cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 46px; padding: 4px 0;
-  border: 0; border-radius: 10px; background: transparent; color: #57605a; font: inherit; font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
-.xs-cal-day.past { color: #8a938c; }
+  border: 0; border-radius: var(--mm-r-tile); background: transparent; color: var(--mm-n600); font: inherit; font-size: var(--mm-fs-15); font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
+.xs-cal-day.past { color: var(--mm-n400); }
 .xs-cal-day.today { box-shadow: inset 0 0 0 1.5px rgba(26, 25, 25, .4); }
-.xs-cal-day.has { background: #f4f1ea; color: #1a1919; font-weight: 700; cursor: pointer; }
-.xs-cal-day.has.sel { box-shadow: inset 0 0 0 2px #077a4b; }
-.xs-cal-day.has.on { background: #1a1919; color: #fbf9f4; box-shadow: none; }
-.xs-cal-day.has.on.sel { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #077a4b; }
-.xs-cal-day.fb:not(.on) { color: #57605a; font-weight: 500; }
+.xs-cal-day.has { background: var(--mm-sand); color: var(--mm-black); font-weight: 700; cursor: pointer; }
+.xs-cal-day.has.sel { box-shadow: inset 0 0 0 2px var(--mm-green-ink); }
+.xs-cal-day.has.on { background: var(--mm-black); color: var(--mm-offwhite); box-shadow: none; }
+.xs-cal-day.has.on.sel { box-shadow: 0 0 0 2px var(--mm-white), 0 0 0 4px var(--mm-green-ink); }
+.xs-cal-day.fb:not(.on) { color: var(--mm-n600); font-weight: 500; }
 .xs-cal-marks { display: flex; gap: 3px; height: 6px; }
 .xs-cal-mk { width: 6px; height: 6px; border-radius: 50%; background: var(--ev, #077a4b); }
-.xs-cal-day.on .xs-cal-mk { box-shadow: 0 0 0 1.5px #fbf9f4; }
+.xs-cal-day.on .xs-cal-mk { box-shadow: 0 0 0 1.5px var(--mm-offwhite); }
 .xs-cal-day.fb .xs-cal-mk { opacity: .4; }
 /* 12px at 2px from the corner, so it stays clear of the day's number on a phone's 44px day */
-.xs-cal-mine { position: absolute; top: 2px; inset-inline-end: 2px; display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; background: #077a4b; color: #fff; }
+.xs-cal-mine { position: absolute; top: 2px; inset-inline-end: 2px; display: inline-grid; place-items: center; width: 12px; height: 12px; border-radius: 50%; background: var(--mm-green-ink); color: var(--mm-white); }
 .xs-cal-mine svg { stroke-width: 3; }
 /* Members book first (2026-11-18, the booking app's .spots-mf and .sess-card-mf): a member's mark in the good state's green
    beside two people; to anyone else the held date's status behind a padlock (the not-open-yet amber) and, under its time,
    when everyone may book beside a clock. */
 .sc-spots.mf { gap: 5px; }
-.sc-spots.mf:not(.closed) { color: #06603b; }
+.sc-spots.mf:not(.closed) { color: var(--mm-green-press); }
 .sc-spots.mf::before { content: none; }
 .sc-spots.mf .mm-ic { flex: none; }
-.sc-mf-l { display: inline-flex; align-items: center; gap: 6px; color: #8a5c14; font-weight: 600; }
+.sc-mf-l { display: inline-flex; align-items: center; gap: 6px; color: var(--mm-amber); font-weight: 600; }
 .sc-mf-l .mm-ic { flex: none; }
 /* on a kind's own card too (yoga, paint, KAUST Triathlon, Farm House, DEFE); peach on the Farm House's rust tile */
 .sc-card.sc-farm .sc-mf-l { color: var(--fh-peach); }
 /* Care (2026-12-03, W04; components/care/RiderScore.tsx): last month's share of 9s and 10s, in the hero */
-.xp-score { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.xp-score { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--mm-fs-14); font-weight: 600; line-height: 1.4; }
 .xp-score svg { flex: none; }
-.xp-score-hero { color: #fbf9f4; margin: -12px 0 22px; }
+.xp-score-hero { color: var(--mm-offwhite); margin: -12px 0 22px; }
 .xp-score-hero svg { color: #f2c14e; }

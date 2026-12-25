@@ -56,7 +56,7 @@ export default function ChallengeCard({ me: first, locale, w, name }: { me: HubM
           <span className="club-hub-k" id="club-hub-pick-l">{w.chPick}</span>
           <div className="club-hub-pick" role="group" aria-labelledby="club-hub-pick-l">
             {me.levels.map((k) => (
-              <button key={k} type="button" className={`club-hub-lv${k === tg ? " on" : ""}`} aria-pressed={k === tg} disabled={busy} onClick={() => void pick(k)}><bdi>{N(k)}</bdi></button>
+              <button key={k} type="button" className={`club-hub-lv${k === tg ? " on" : ""}`} aria-pressed={k === tg} disabled={busy} aria-busy={(busy && k === tg) || undefined} onClick={() => void pick(k)}><bdi>{N(k)}</bdi></button>
             ))}
           </div>
           {err && <p className="club-hub-err" role="alert">{err}</p>}

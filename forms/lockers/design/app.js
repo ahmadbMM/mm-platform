@@ -277,7 +277,7 @@
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   /* ── The evenings and the cabinet ─────────────────────────────────────── */
   var evenings = undefined;     // undefined: not read yet; [] none coming; else [{day, kind}], soonest first
@@ -446,7 +446,7 @@
     // The cabinet read again first: a locker someone reserved meanwhile is dropped and said here, on the cabinet,
     // not after the account step (the owner, 2026-11-09: "whenever a locker is reserved dont allow other customers to
     // choose it"). Reserve is refused by the database all the same.
-    if ($("#go").classList.contains("loading")) return;
+    if ($("#go").hasAttribute("aria-busy")) return;
     var n = picked.length;
     setLoading("#go", true);
     // settle() said something on the cabinet (a pick gone, or the time over and another one taken): the rider stays there
@@ -484,7 +484,7 @@
     var grid = $("#cab-grid"), had = document.activeElement && document.activeElement.closest && document.activeElement.closest(".door[data-code]");
     var keep = had ? had.getAttribute("data-code") : null;
     if (!board || board.day !== day || !period) {
-      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="spinner-dark" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
+      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
       grid.classList.add("waiting");
       return;
     }
@@ -1376,7 +1376,7 @@
     // With the wallet out of reach, the desk is the one way, already chosen.
     if (!pay && wallet !== undefined && !useW) pay = "desk";
     pickRadio("#pays", pay);
-    if (!$("#book").classList.contains("loading")) $("#book").disabled = !picked.length;
+    if (!$("#book").hasAttribute("aria-busy")) $("#book").disabled = !picked.length;
     paintNames();
     putHtml($("#terms-line"), esc(tr("By reserving you accept the {terms}.")).replace("{terms}",
       '<button type="button" class="d-link" id="lt-open">' + esc(tr("locker terms")) + "</button>")); // a pop-up: the website's Terms page is not open yet

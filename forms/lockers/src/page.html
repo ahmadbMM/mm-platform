@@ -17,6 +17,18 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">
 <style>
+.mm-ring,
+:is(button, a, label, [role="button"])[aria-busy="true"]::after {
+  content: ""; display: inline-block; flex: none; align-self: center; box-sizing: border-box; width: 16px; height: 16px; vertical-align: -3px;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mm-busy .8s linear infinite;
+}
+:is(button, a, label, [role="button"])[aria-busy="true"] { column-gap: 0 !important; opacity: 1 !important; cursor: progress; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::before { content: ""; display: inline-block; flex: none; width: 0; margin-inline-start: -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::after { margin-inline: 6px -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"] > svg { margin-inline-end: 8px; } @keyframes mm-busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-ring.mm-ring, :is(button, a, label, [role="button"])[aria-busy="true"]::after { animation: mm-busy 2.4s linear infinite !important; }
+}
 /* The fonts come from the website itself (apps/web/public/fonts/forms, under the SIL Open Font
    License beside them), never from Google Fonts. Archivo (wide and heavy, its width and weight axes)
    draws the display lines; Space Grotesk the Latin text; IBM Plex Sans Arabic the Arabic. The riyal
@@ -159,16 +171,10 @@ html[lang="ur"] .title { line-height: 1.4; } /* Urdu's taller letters need the r
 }
 html:is([lang="ar"], [lang="ur"]) .d-btn { font-family: var(--f-ar); font-weight: 700; letter-spacing: 0; }
 .d-btn:hover { filter: brightness(1.06); }
-.d-btn[disabled] { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
+.d-btn[disabled]:not([aria-busy="true"]) { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
 .d-btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-pill); text-transform: none; font: 600 14px var(--f-body); letter-spacing: 0; min-height: 44px; }
 html:is([lang="ar"], [lang="ur"]) .d-btn.ghost { font-family: var(--f-ar); }
-.d-btn .spinner, .d-btn .btn-busy { display: none; }
-.d-btn.loading { pointer-events: none; }
-.d-btn.loading .btn-label { display: none; }
-.d-btn.loading .btn-busy { display: inline; }
-.d-btn.loading .spinner { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; opacity: .8; animation: spin .8s linear infinite; }
-.spinner-dark { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
 
 /* The steps */
 .steps { list-style: none; display: flex; gap: 6px; margin: 4px 0 0; padding: 0 16px; }
@@ -329,7 +335,6 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
 @media (prefers-reduced-motion: reduce) {
   /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
   *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
-  .spinner-dark, .d-btn.loading .spinner { animation-duration: 2s !important; }
 }
 
 /* The cabinet, drawn as it stands: a steel case, three doors across and six down, numbered across the rows (1-2-3 on
@@ -687,9 +692,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
       </div>
       <p id="pick-sum" class="pick-sum" hidden></p>
       <button id="go" class="d-btn" type="button" disabled>
-        <span class="spinner" aria-hidden="true"></span>
         <span class="btn-label" id="go-label">Continue</span>
-        <span class="btn-busy" data-t="Loading...">Loading...</span>
       </button>
     </div>
   </section>
@@ -772,9 +775,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
             <div id="news" class="tick" role="checkbox" aria-checked="false" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-site="rideNewsOpt">Send me ride news and announcements by WhatsApp and email. I can stop at any time.</span></div>
           </div>
           <button id="create" class="d-btn" type="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="btn-label" data-site="authSignupBtn">Create account</span>
-            <span class="btn-busy" data-t="Creating your account...">Creating your account...</span>
           </button>
           <p class="small"><span data-t="Already have a MicroMobility account?">Already have a MicroMobility account?</span> <button type="button" class="d-link to-signin" data-site="authLogin">Sign in</button></p>
         </form>
@@ -797,9 +798,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
             <a id="si-temp-a" class="d-btn ghost" href="https://experiences.micromobility.sa/?handoff=lockers" data-t="Open the booking site">Open the booking site</a>
           </div>
           <button id="signin" class="d-btn" type="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="btn-label" data-site="authLogin">Sign in</span>
-            <span class="btn-busy" data-t="Signing in...">Signing in...</span>
           </button>
           <p class="small"><a id="si-other" class="d-link" href="https://experiences.micromobility.sa/?handoff=lockers" data-t="Forgot password?">Forgot password?</a></p>
           <p class="small"><span data-t="No account yet?">No account yet?</span> <button type="button" class="d-link to-create" data-site="authSignupBtn">Create account</button></p>
@@ -826,9 +825,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
         </div>
         <p id="terms-line" class="small start terms-line"></p>
         <button id="book" class="d-btn" type="submit">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="btn-label" data-t="Reserve">Reserve</span>
-          <span class="btn-busy" data-t="Reserving...">Reserving...</span>
         </button>
         <button type="button" id="back-pick" class="d-btn ghost" data-t="Back">Back</button>
       </form>
@@ -896,9 +893,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
     <p class="modal-body" id="rm-body" data-t="The money goes back to your wallet.">The money goes back to your wallet.</p>
     <div class="modal-acts">
       <button type="button" id="rm-go" class="d-btn danger">
-        <span class="spinner" aria-hidden="true"></span>
         <span class="btn-label" data-t="Remove">Remove</span>
-        <span class="btn-busy" data-t="Removing...">Removing...</span>
       </button>
       <button type="button" id="rm-keep" class="d-btn ghost" data-t="Keep it">Keep it</button>
     </div>
@@ -2149,13 +2144,11 @@ var FORM_T = {
   "Mobile number": "رقم الجوال",
   "Country code": "رمز الدولة",
   "Height in cm": "الطول بالسنتيمتر",
-  "Creating your account...": "جارٍ إنشاء حسابك...",
   "Already have a MicroMobility account?": "لديك حساب في MicroMobility؟",
   "Sign in with the account you use in the MicroMobility app.": "سجّل الدخول بالحساب الذي تستخدمه في تطبيق MicroMobility.",
   "Finish signing in on the booking site": "أكمل تسجيل الدخول في موقع الحجز",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "لحسابك كلمة مرور مؤقتة. اختر كلمة مرورك في موقع الحجز، ثم عد إلى هذه الصفحة.",
   "Open the booking site": "افتح موقع الحجز",
-  "Signing in...": "جارٍ تسجيل الدخول...",
   "Forgot password?": "نسيت كلمة المرور؟",
   "No account yet?": "ليس لديك حساب بعد؟",
   "Back": "رجوع",
@@ -2164,14 +2157,12 @@ var FORM_T = {
   "How to pay": "طريقة الدفع",
   "Pay from wallet": "الدفع من المحفظة",
   "Pay at the desk": "الدفع في المكتب",
-  "Reserving...": "جارٍ الحجز...",
   "Reserved": "محجوزة",
   "Reserve another": "احجز خزانة أخرى",
   "Lockers · Jeddah": "الخزائن · جدة",
   "Need help? WhatsApp us": "تحتاج مساعدة؟ راسلنا على WhatsApp",
   "The money goes back to your wallet.": "يعود المبلغ إلى محفظتك.",
   "Remove": "إزالة",
-  "Removing...": "جارٍ الإزالة...",
   "Keep it": "إبقاؤها",
   "If it is right, press the button again.": "إذا كان صحيحًا، فاضغط الزر مرة أخرى.",
   "If {typed} is right, press the button again.": "إذا كان {typed} صحيحًا، فاضغط الزر مرة أخرى.",
@@ -2296,13 +2287,11 @@ var FORM_T = {
   "Mobile number": "Nomor ponsel",
   "Country code": "Kode negara",
   "Height in cm": "Tinggi badan dalam cm",
-  "Creating your account...": "Membuat akun Anda...",
   "Already have a MicroMobility account?": "Sudah punya akun MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Masuk dengan akun yang Anda gunakan di aplikasi MicroMobility.",
   "Finish signing in on the booking site": "Selesaikan proses masuk di situs pemesanan",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akun Anda memakai kata sandi sementara. Pilih kata sandi Anda sendiri di situs pemesanan, lalu kembali ke halaman ini.",
   "Open the booking site": "Buka situs pemesanan",
-  "Signing in...": "Sedang masuk...",
   "Forgot password?": "Lupa kata sandi?",
   "No account yet?": "Belum punya akun?",
   "Back": "Kembali",
@@ -2311,14 +2300,12 @@ var FORM_T = {
   "How to pay": "Cara bayar",
   "Pay from wallet": "Bayar dari dompet",
   "Pay at the desk": "Bayar di loket",
-  "Reserving...": "Memesan...",
   "Reserved": "Direservasi",
   "Reserve another": "Pesan loker lain",
   "Lockers · Jeddah": "Loker · Jeddah",
   "Need help? WhatsApp us": "Butuh bantuan? Hubungi kami via WhatsApp",
   "The money goes back to your wallet.": "Uangnya kembali ke dompet Anda.",
   "Remove": "Hapus",
-  "Removing...": "Menghapus...",
   "Keep it": "Tetap simpan",
   "If it is right, press the button again.": "Jika sudah benar, tekan tombolnya sekali lagi.",
   "If {typed} is right, press the button again.": "Jika {typed} sudah benar, tekan tombolnya sekali lagi.",
@@ -2443,13 +2430,11 @@ var FORM_T = {
   "Mobile number": "Nombor telefon",
   "Country code": "Kod negara",
   "Height in cm": "Ketinggian dalam cm",
-  "Creating your account...": "Mencipta akaun anda...",
   "Already have a MicroMobility account?": "Sudah ada akaun MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Log masuk dengan akaun yang anda gunakan dalam aplikasi MicroMobility.",
   "Finish signing in on the booking site": "Selesaikan log masuk di laman tempahan",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akaun anda menggunakan kata laluan sementara. Pilih kata laluan anda sendiri di laman tempahan, kemudian kembali ke halaman ini.",
   "Open the booking site": "Buka laman tempahan",
-  "Signing in...": "Sedang log masuk...",
   "Forgot password?": "Terlupa kata laluan?",
   "No account yet?": "Belum ada akaun?",
   "Back": "Kembali",
@@ -2458,14 +2443,12 @@ var FORM_T = {
   "How to pay": "Cara bayar",
   "Pay from wallet": "Bayar dengan dompet",
   "Pay at the desk": "Bayar di kaunter",
-  "Reserving...": "Menempah...",
   "Reserved": "Dikhaskan",
   "Reserve another": "Tempah lagi",
   "Lockers · Jeddah": "Loker · Jeddah",
   "Need help? WhatsApp us": "Perlukan bantuan? WhatsApp kami",
   "The money goes back to your wallet.": "Wang dikembalikan ke dompet anda.",
   "Remove": "Buang",
-  "Removing...": "Membuang...",
   "Keep it": "Kekalkan",
   "If it is right, press the button again.": "Jika betul, tekan butang itu sekali lagi.",
   "If {typed} is right, press the button again.": "Jika {typed} betul, tekan butang itu sekali lagi.",
@@ -2590,13 +2573,11 @@ var FORM_T = {
   "Mobile number": "Handynummer",
   "Country code": "Ländervorwahl",
   "Height in cm": "Körpergröße in cm",
-  "Creating your account...": "Dein Konto wird erstellt …",
   "Already have a MicroMobility account?": "Du hast schon ein MicroMobility-Konto?",
   "Sign in with the account you use in the MicroMobility app.": "Melde dich mit dem Konto an, das du in der MicroMobility-App nutzt.",
   "Finish signing in on the booking site": "Schließ die Anmeldung auf der Buchungsseite ab",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Dein Konto hat ein vorläufiges Passwort. Wähle auf der Buchungsseite dein eigenes und komm dann auf diese Seite zurück.",
   "Open the booking site": "Buchungsseite öffnen",
-  "Signing in...": "Anmeldung läuft …",
   "Forgot password?": "Passwort vergessen?",
   "No account yet?": "Noch kein Konto?",
   "Back": "Zurück",
@@ -2605,14 +2586,12 @@ var FORM_T = {
   "How to pay": "Zahlungsart",
   "Pay from wallet": "Mit Guthaben bezahlen",
   "Pay at the desk": "Am Schalter bezahlen",
-  "Reserving...": "Wird reserviert...",
   "Reserved": "Reserviert",
   "Reserve another": "Noch eins reservieren",
   "Lockers · Jeddah": "Schließfächer · Dschidda",
   "Need help? WhatsApp us": "Brauchst du Hilfe? Schreib uns auf WhatsApp",
   "The money goes back to your wallet.": "Der Betrag geht zurück auf dein Guthaben.",
   "Remove": "Entfernen",
-  "Removing...": "Wird entfernt...",
   "Keep it": "Behalten",
   "If it is right, press the button again.": "Wenn es stimmt, drück noch einmal auf den Button.",
   "If {typed} is right, press the button again.": "Wenn {typed} stimmt, drück noch einmal auf den Button.",
@@ -2737,13 +2716,11 @@ var FORM_T = {
   "Mobile number": "Número de móvil",
   "Country code": "Código de país",
   "Height in cm": "Estatura en cm",
-  "Creating your account...": "Creando tu cuenta...",
   "Already have a MicroMobility account?": "¿Ya tienes una cuenta de MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Inicia sesión con la cuenta que usas en la app de MicroMobility.",
   "Finish signing in on the booking site": "Termina de iniciar sesión en el sitio de reservas",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Tu cuenta tiene una contraseña temporal. Elige la tuya en el sitio de reservas y luego vuelve a esta página.",
   "Open the booking site": "Abrir el sitio de reservas",
-  "Signing in...": "Iniciando sesión...",
   "Forgot password?": "¿Olvidaste la contraseña?",
   "No account yet?": "¿Aún no tienes cuenta?",
   "Back": "Atrás",
@@ -2752,14 +2729,12 @@ var FORM_T = {
   "How to pay": "Cómo pagar",
   "Pay from wallet": "Pagar con saldo",
   "Pay at the desk": "Pagar en el mostrador",
-  "Reserving...": "Reservando...",
   "Reserved": "Reservada",
   "Reserve another": "Reservar otra",
   "Lockers · Jeddah": "Taquillas · Yeda",
   "Need help? WhatsApp us": "¿Necesitas ayuda? Escríbenos por WhatsApp",
   "The money goes back to your wallet.": "El dinero vuelve a tu saldo.",
   "Remove": "Quitar",
-  "Removing...": "Quitando...",
   "Keep it": "Conservarla",
   "If it is right, press the button again.": "Si es correcto, pulsa el botón de nuevo.",
   "If {typed} is right, press the button again.": "Si {typed} es correcto, pulsa el botón de nuevo.",
@@ -2884,13 +2859,11 @@ var FORM_T = {
   "Mobile number": "Numéro de mobile",
   "Country code": "Indicatif du pays",
   "Height in cm": "Taille en cm",
-  "Creating your account...": "Création de votre compte...",
   "Already have a MicroMobility account?": "Vous avez déjà un compte MicroMobility ?",
   "Sign in with the account you use in the MicroMobility app.": "Connectez-vous avec le compte que vous utilisez dans l’appli MicroMobility.",
   "Finish signing in on the booking site": "Terminez la connexion sur le site de réservation",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Votre compte a un mot de passe temporaire. Choisissez le vôtre sur le site de réservation, puis revenez sur cette page.",
   "Open the booking site": "Ouvrir le site de réservation",
-  "Signing in...": "Connexion...",
   "Forgot password?": "Mot de passe oublié ?",
   "No account yet?": "Pas encore de compte ?",
   "Back": "Retour",
@@ -2899,14 +2872,12 @@ var FORM_T = {
   "How to pay": "Comment payer",
   "Pay from wallet": "Payer avec votre solde",
   "Pay at the desk": "Payer à l’accueil",
-  "Reserving...": "Réservation en cours...",
   "Reserved": "Réservé",
   "Reserve another": "Réserver un autre casier",
   "Lockers · Jeddah": "Casiers · Djeddah",
   "Need help? WhatsApp us": "Besoin d’aide ? Écrivez-nous sur WhatsApp",
   "The money goes back to your wallet.": "L’argent revient sur votre solde.",
   "Remove": "Retirer",
-  "Removing...": "Retrait en cours...",
   "Keep it": "Le garder",
   "If it is right, press the button again.": "Si c’est correct, appuyez de nouveau sur le bouton.",
   "If {typed} is right, press the button again.": "Si {typed} est correct, appuyez de nouveau sur le bouton.",
@@ -3031,13 +3002,11 @@ var FORM_T = {
   "Mobile number": "Número de celular",
   "Country code": "Código do país",
   "Height in cm": "Altura em cm",
-  "Creating your account...": "Criando sua conta...",
   "Already have a MicroMobility account?": "Já tem uma conta MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Entre com a conta que você usa no app da MicroMobility.",
   "Finish signing in on the booking site": "Termine de entrar no site de reservas",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Sua conta tem uma senha temporária. Escolha a sua no site de reservas e depois volte para esta página.",
   "Open the booking site": "Abrir o site de reservas",
-  "Signing in...": "Entrando...",
   "Forgot password?": "Esqueceu a senha?",
   "No account yet?": "Ainda não tem conta?",
   "Back": "Voltar",
@@ -3046,14 +3015,12 @@ var FORM_T = {
   "How to pay": "Como pagar",
   "Pay from wallet": "Pagar com a carteira",
   "Pay at the desk": "Pagar no balcão",
-  "Reserving...": "Reservando...",
   "Reserved": "Reservada",
   "Reserve another": "Reservar outro",
   "Lockers · Jeddah": "Cacifos · Jeddah",
   "Need help? WhatsApp us": "Precisa de ajuda? Fale com a gente no WhatsApp",
   "The money goes back to your wallet.": "O dinheiro volta para sua carteira.",
   "Remove": "Remover",
-  "Removing...": "Removendo...",
   "Keep it": "Manter",
   "If it is right, press the button again.": "Se estiver certo, toque no botão de novo.",
   "If {typed} is right, press the button again.": "Se {typed} estiver certo, toque no botão de novo.",
@@ -3178,13 +3145,11 @@ var FORM_T = {
   "Mobile number": "Numero ng mobile",
   "Country code": "Country code",
   "Height in cm": "Taas sa cm",
-  "Creating your account...": "Ginagawa ang iyong account...",
   "Already have a MicroMobility account?": "May MicroMobility account ka na?",
   "Sign in with the account you use in the MicroMobility app.": "Mag-sign in gamit ang account na ginagamit mo sa MicroMobility app.",
   "Finish signing in on the booking site": "Tapusin ang pag-sign in sa booking site",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Pansamantala ang password ng account mo. Pumili ng sarili mong password sa booking site, saka bumalik sa page na ito.",
   "Open the booking site": "Buksan ang booking site",
-  "Signing in...": "Nagsa-sign in...",
   "Forgot password?": "Nakalimutan ang password?",
   "No account yet?": "Wala ka pang account?",
   "Back": "Bumalik",
@@ -3193,14 +3158,12 @@ var FORM_T = {
   "How to pay": "Paano magbayad",
   "Pay from wallet": "Magbayad mula sa wallet",
   "Pay at the desk": "Magbayad sa desk",
-  "Reserving...": "Nirereserba...",
   "Reserved": "Naka-reserve",
   "Reserve another": "Mag-reserve ng isa pa",
   "Lockers · Jeddah": "Mga locker · Jeddah",
   "Need help? WhatsApp us": "Kailangan ng tulong? I-WhatsApp kami",
   "The money goes back to your wallet.": "Babalik ang pera sa iyong wallet.",
   "Remove": "Alisin",
-  "Removing...": "Inaalis...",
   "Keep it": "Panatilihin",
   "If it is right, press the button again.": "Kung tama ito, pindutin muli ang button.",
   "If {typed} is right, press the button again.": "Kung tama ang {typed}, pindutin muli ang button.",
@@ -3325,13 +3288,11 @@ var FORM_T = {
   "Mobile number": "Номер мобильного",
   "Country code": "Код страны",
   "Height in cm": "Рост в см",
-  "Creating your account...": "Создаём аккаунт…",
   "Already have a MicroMobility account?": "Уже есть аккаунт MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Войдите в аккаунт, которым вы пользуетесь в приложении MicroMobility.",
   "Finish signing in on the booking site": "Завершите вход на сайте бронирования",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "У вашего аккаунта временный пароль. Придумайте свой на сайте бронирования, а затем вернитесь на эту страницу.",
   "Open the booking site": "Открыть сайт бронирования",
-  "Signing in...": "Входим…",
   "Forgot password?": "Забыли пароль?",
   "No account yet?": "Ещё нет аккаунта?",
   "Back": "Назад",
@@ -3340,14 +3301,12 @@ var FORM_T = {
   "How to pay": "Способ оплаты",
   "Pay from wallet": "Оплатить из кошелька",
   "Pay at the desk": "Оплатить на стойке",
-  "Reserving...": "Бронируем…",
   "Reserved": "Забронирован",
   "Reserve another": "Забронировать ещё",
   "Lockers · Jeddah": "Шкафчики · Джидда",
   "Need help? WhatsApp us": "Нужна помощь? Напишите нам в WhatsApp",
   "The money goes back to your wallet.": "Деньги вернутся в ваш кошелёк.",
   "Remove": "Удалить",
-  "Removing...": "Удаляем…",
   "Keep it": "Оставить",
   "If it is right, press the button again.": "Если всё верно, нажмите кнопку ещё раз.",
   "If {typed} is right, press the button again.": "Если {typed} — верный адрес, нажмите кнопку ещё раз.",
@@ -3472,13 +3431,11 @@ var FORM_T = {
   "Mobile number": "موبائل نمبر",
   "Country code": "ملک کا کوڈ",
   "Height in cm": "قد (سینٹی میٹر میں)",
-  "Creating your account...": "آپ کا اکاؤنٹ بن رہا ہے...",
   "Already have a MicroMobility account?": "پہلے سے MicroMobility اکاؤنٹ ہے؟",
   "Sign in with the account you use in the MicroMobility app.": "اسی اکاؤنٹ سے سائن اِن کریں جو آپ MicroMobility ایپ میں استعمال کرتے ہیں۔",
   "Finish signing in on the booking site": "بکنگ سائٹ پر سائن اِن مکمل کریں",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "آپ کے اکاؤنٹ کا پاس ورڈ عارضی ہے۔ بکنگ سائٹ پر اپنا پاس ورڈ منتخب کریں، پھر اس صفحے پر واپس آئیں۔",
   "Open the booking site": "بکنگ سائٹ کھولیں",
-  "Signing in...": "سائن ان ہو رہا ہے...",
   "Forgot password?": "پاس ورڈ بھول گئے؟",
   "No account yet?": "ابھی اکاؤنٹ نہیں ہے؟",
   "Back": "واپس",
@@ -3487,14 +3444,12 @@ var FORM_T = {
   "How to pay": "ادائیگی کا طریقہ",
   "Pay from wallet": "والٹ سے ادائیگی",
   "Pay at the desk": "ڈیسک پر ادائیگی",
-  "Reserving...": "بکنگ ہو رہی ہے...",
   "Reserved": "ریزرو",
   "Reserve another": "ایک اور لاکر بک کریں",
   "Lockers · Jeddah": "لاکرز · جدہ",
   "Need help? WhatsApp us": "مدد چاہیے؟ ہمیں WhatsApp کریں",
   "The money goes back to your wallet.": "رقم آپ کے والٹ میں واپس آ جائے گی۔",
   "Remove": "ہٹائیں",
-  "Removing...": "ہٹایا جا رہا ہے...",
   "Keep it": "رہنے دیں",
   "If it is right, press the button again.": "اگر یہ درست ہے تو بٹن دوبارہ دبائیں۔",
   "If {typed} is right, press the button again.": "اگر {typed} درست ہے تو بٹن دوبارہ دبائیں۔",
@@ -3619,13 +3574,11 @@ var FORM_T = {
   "Mobile number": "मोबाइल नंबर",
   "Country code": "देश कोड",
   "Height in cm": "लंबाई (सेमी में)",
-  "Creating your account...": "आपका खाता बन रहा है...",
   "Already have a MicroMobility account?": "क्या आपका पहले से MicroMobility खाता है?",
   "Sign in with the account you use in the MicroMobility app.": "उसी खाते से साइन इन करें जो आप MicroMobility ऐप में इस्तेमाल करते हैं।",
   "Finish signing in on the booking site": "बुकिंग साइट पर साइन इन पूरा करें",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "आपके खाते का पासवर्ड अस्थायी है। बुकिंग साइट पर अपना पासवर्ड चुनें, फिर इस पेज पर लौट आएँ।",
   "Open the booking site": "बुकिंग साइट खोलें",
-  "Signing in...": "साइन इन हो रहा है...",
   "Forgot password?": "पासवर्ड भूल गए?",
   "No account yet?": "अभी खाता नहीं है?",
   "Back": "पीछे",
@@ -3634,14 +3587,12 @@ var FORM_T = {
   "How to pay": "भुगतान का तरीका",
   "Pay from wallet": "वॉलेट से भुगतान",
   "Pay at the desk": "डेस्क पर भुगतान",
-  "Reserving...": "बुकिंग हो रही है...",
   "Reserved": "आरक्षित",
   "Reserve another": "एक और लॉकर बुक करें",
   "Lockers · Jeddah": "लॉकर · जेद्दाह",
   "Need help? WhatsApp us": "मदद चाहिए? हमें WhatsApp करें",
   "The money goes back to your wallet.": "पैसे आपके वॉलेट में वापस आ जाएँगे।",
   "Remove": "हटाएँ",
-  "Removing...": "हटाया जा रहा है...",
   "Keep it": "रहने दें",
   "If it is right, press the button again.": "अगर यह सही है, तो बटन फिर से दबाएँ।",
   "If {typed} is right, press the button again.": "अगर {typed} सही है, तो बटन फिर से दबाएँ।",
@@ -3766,13 +3717,11 @@ var FORM_T = {
   "Mobile number": "मोबाइल नम्बर",
   "Country code": "देश कोड",
   "Height in cm": "उचाइ (सेमीमा)",
-  "Creating your account...": "तपाईंको खाता बन्दैछ...",
   "Already have a MicroMobility account?": "पहिल्यै MicroMobility खाता छ?",
   "Sign in with the account you use in the MicroMobility app.": "MicroMobility एपमा प्रयोग गर्ने खाताबाट साइन इन गर्नुहोस्।",
   "Finish signing in on the booking site": "बुकिङ साइटमा साइन इन पूरा गर्नुहोस्",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "तपाईंको खाताको पासवर्ड अस्थायी हो। बुकिङ साइटमा आफ्नै पासवर्ड छान्नुहोस्, अनि यो पेजमा फर्कनुहोस्।",
   "Open the booking site": "बुकिङ साइट खोल्नुहोस्",
-  "Signing in...": "साइन इन हुँदैछ...",
   "Forgot password?": "पासवर्ड बिर्सनुभयो?",
   "No account yet?": "अझै खाता छैन?",
   "Back": "पछाडि",
@@ -3781,14 +3730,12 @@ var FORM_T = {
   "How to pay": "भुक्तानी विधि",
   "Pay from wallet": "वालेटबाट भुक्तानी",
   "Pay at the desk": "डेस्कमा भुक्तानी",
-  "Reserving...": "बुक हुँदैछ...",
   "Reserved": "आरक्षित",
   "Reserve another": "अर्को लकर बुक गर्नुहोस्",
   "Lockers · Jeddah": "लकरहरू · जेद्दा",
   "Need help? WhatsApp us": "सहयोग चाहियो? हामीलाई WhatsApp गर्नुहोस्",
   "The money goes back to your wallet.": "रकम तपाईंको वालेटमा फिर्ता हुन्छ।",
   "Remove": "हटाउनुहोस्",
-  "Removing...": "हटाउँदै...",
   "Keep it": "राख्नुहोस्",
   "If it is right, press the button again.": "सही छ भने, बटन फेरि थिच्नुहोस्।",
   "If {typed} is right, press the button again.": "{typed} सही छ भने, बटन फेरि थिच्नुहोस्।",
@@ -3913,13 +3860,11 @@ var FORM_T = {
   "Mobile number": "মোবাইল নম্বর",
   "Country code": "দেশের কোড",
   "Height in cm": "উচ্চতা (সেমি)",
-  "Creating your account...": "আপনার অ্যাকাউন্ট তৈরি হচ্ছে...",
   "Already have a MicroMobility account?": "আগে থেকেই MicroMobility অ্যাকাউন্ট আছে?",
   "Sign in with the account you use in the MicroMobility app.": "MicroMobility অ্যাপে যে অ্যাকাউন্ট ব্যবহার করেন, সেটি দিয়ে সাইন ইন করুন।",
   "Finish signing in on the booking site": "বুকিং সাইটে সাইন ইন শেষ করুন",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "আপনার অ্যাকাউন্টের পাসওয়ার্ডটি অস্থায়ী। বুকিং সাইটে নিজের পাসওয়ার্ড বেছে নিন, তারপর এই পেজে ফিরে আসুন।",
   "Open the booking site": "বুকিং সাইট খুলুন",
-  "Signing in...": "সাইন ইন হচ্ছে...",
   "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
   "No account yet?": "এখনও অ্যাকাউন্ট নেই?",
   "Back": "পেছনে",
@@ -3928,14 +3873,12 @@ var FORM_T = {
   "How to pay": "পেমেন্টের পদ্ধতি",
   "Pay from wallet": "ওয়ালেট থেকে পেমেন্ট",
   "Pay at the desk": "ডেস্কে পেমেন্ট",
-  "Reserving...": "বুক হচ্ছে...",
   "Reserved": "রিজার্ভ করা",
   "Reserve another": "আরেকটি লকার বুক করুন",
   "Lockers · Jeddah": "লকার · জেদ্দা",
   "Need help? WhatsApp us": "সাহায্য দরকার? আমাদের WhatsApp করুন",
   "The money goes back to your wallet.": "টাকা আপনার ওয়ালেটে ফেরত যাবে।",
   "Remove": "সরান",
-  "Removing...": "সরানো হচ্ছে...",
   "Keep it": "রেখে দিন",
   "If it is right, press the button again.": "ঠিক থাকলে বোতামটি আবার চাপুন।",
   "If {typed} is right, press the button again.": "{typed} ঠিক থাকলে বোতামটি আবার চাপুন।",
@@ -4060,13 +4003,11 @@ var FORM_T = {
   "Mobile number": "手机号",
   "Country code": "国家/地区代码",
   "Height in cm": "身高（厘米）",
-  "Creating your account...": "正在创建账户…",
   "Already have a MicroMobility account?": "已有 MicroMobility 账户？",
   "Sign in with the account you use in the MicroMobility app.": "请使用您在 MicroMobility App 中的账户登录。",
   "Finish signing in on the booking site": "请在预订网站上完成登录",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "您的账户使用的是临时密码。请在预订网站上设置您自己的密码，然后返回此页面。",
   "Open the booking site": "打开预订网站",
-  "Signing in...": "正在登录…",
   "Forgot password?": "忘记密码？",
   "No account yet?": "还没有账户？",
   "Back": "返回",
@@ -4075,14 +4016,12 @@ var FORM_T = {
   "How to pay": "付款方式",
   "Pay from wallet": "钱包支付",
   "Pay at the desk": "服务台付款",
-  "Reserving...": "正在预订…",
   "Reserved": "已预留",
   "Reserve another": "再预订一个",
   "Lockers · Jeddah": "储物柜 · 吉达",
   "Need help? WhatsApp us": "需要帮助？通过 WhatsApp 联系我们",
   "The money goes back to your wallet.": "款项将退回您的钱包。",
   "Remove": "移除",
-  "Removing...": "正在移除…",
   "Keep it": "保留",
   "If it is right, press the button again.": "如果无误，请再按一次按钮。",
   "If {typed} is right, press the button again.": "如果 {typed} 无误，请再按一次按钮。",
@@ -4207,13 +4146,11 @@ var FORM_T = {
   "Mobile number": "携帯電話番号",
   "Country code": "国番号",
   "Height in cm": "身長（cm）",
-  "Creating your account...": "アカウントを作成中…",
   "Already have a MicroMobility account?": "すでにMicroMobilityアカウントをお持ちですか？",
   "Sign in with the account you use in the MicroMobility app.": "MicroMobilityアプリで使っているアカウントでログインしてください。",
   "Finish signing in on the booking site": "予約サイトでログインを完了してください",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "アカウントに仮パスワードが設定されています。予約サイトでご自身のパスワードを設定してから、このページに戻ってください。",
   "Open the booking site": "予約サイトを開く",
-  "Signing in...": "ログイン中…",
   "Forgot password?": "パスワードをお忘れですか？",
   "No account yet?": "まだアカウントをお持ちでないですか？",
   "Back": "戻る",
@@ -4222,14 +4159,12 @@ var FORM_T = {
   "How to pay": "お支払い方法",
   "Pay from wallet": "ウォレットで支払う",
   "Pay at the desk": "受付で支払う",
-  "Reserving...": "予約中…",
   "Reserved": "予約済み",
   "Reserve another": "もう1つ予約する",
   "Lockers · Jeddah": "ロッカー · ジェッダ",
   "Need help? WhatsApp us": "お困りですか？WhatsAppでご連絡ください",
   "The money goes back to your wallet.": "代金はウォレットに返金されます。",
   "Remove": "削除",
-  "Removing...": "削除中…",
   "Keep it": "削除しない",
   "If it is right, press the button again.": "正しければ、もう一度ボタンを押してください。",
   "If {typed} is right, press the button again.": "{typed}が正しければ、もう一度ボタンを押してください。",
@@ -7465,7 +7400,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   /* ── The evenings and the cabinet ─────────────────────────────────────── */
   var evenings = undefined;     // undefined: not read yet; [] none coming; else [{day, kind}], soonest first
@@ -7634,7 +7569,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     // The cabinet read again first: a locker someone reserved meanwhile is dropped and said here, on the cabinet,
     // not after the account step (the owner, 2026-11-09: "whenever a locker is reserved dont allow other customers to
     // choose it"). Reserve is refused by the database all the same.
-    if ($("#go").classList.contains("loading")) return;
+    if ($("#go").hasAttribute("aria-busy")) return;
     var n = picked.length;
     setLoading("#go", true);
     // settle() said something on the cabinet (a pick gone, or the time over and another one taken): the rider stays there
@@ -7672,7 +7607,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var grid = $("#cab-grid"), had = document.activeElement && document.activeElement.closest && document.activeElement.closest(".door[data-code]");
     var keep = had ? had.getAttribute("data-code") : null;
     if (!board || board.day !== day || !period) {
-      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="spinner-dark" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
+      grid.innerHTML = '<p class="cab-wait">' + (boardErr ? esc(tr(NET)) : '<span class="mm-ring" aria-hidden="true"></span>' + esc(tr("Loading..."))) + "</p>";
       grid.classList.add("waiting");
       return;
     }
@@ -8564,7 +8499,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     // With the wallet out of reach, the desk is the one way, already chosen.
     if (!pay && wallet !== undefined && !useW) pay = "desk";
     pickRadio("#pays", pay);
-    if (!$("#book").classList.contains("loading")) $("#book").disabled = !picked.length;
+    if (!$("#book").hasAttribute("aria-busy")) $("#book").disabled = !picked.length;
     paintNames();
     putHtml($("#terms-line"), esc(tr("By reserving you accept the {terms}.")).replace("{terms}",
       '<button type="button" class="d-link" id="lt-open">' + esc(tr("locker terms")) + "</button>")); // a pop-up: the website's Terms page is not open yet

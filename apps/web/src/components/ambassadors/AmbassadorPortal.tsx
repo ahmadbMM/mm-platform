@@ -107,7 +107,7 @@ export default function AmbassadorPortal(p: Props) {
         <div className="amb-lookup-row">
           <input ref={codeBox} className="amb-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.code} aria-label={t.code} dir="ltr" maxLength={20} autoCapitalize="characters" />
           <input className="amb-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} dir="ltr" inputMode="tel" maxLength={20} />
-          <button type="button" className="amb-btn amb-btn-green" onClick={() => { follow.current = true; open(); }} disabled={busy || !code.trim() || !phone.trim()}>{busy ? t.opening : t.open}</button>
+          <button type="button" className="amb-btn amb-btn-green" onClick={() => { follow.current = true; open(); }} disabled={busy || !code.trim() || !phone.trim()} aria-busy={busy || undefined}>{t.open}</button>
         </div>
         {err && <p className="amb-err" role="alert">{err}</p>}
       </div>

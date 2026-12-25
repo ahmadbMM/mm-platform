@@ -63,7 +63,7 @@ export default function ChangePassword({ page = false, look = AC, onDone, onBack
         <small className={look.hint}>{t.hint}</small>
       </label>
       {err && <p className={look.err} role="alert">{err}</p>}
-      <button type="submit" className={look.btn} disabled={busy}>{busy ? t.saving : t.save}</button>
+      <button type="submit" className={look.btn} disabled={busy} aria-busy={busy || undefined}>{t.save}</button>
       <button type="button" className={look.back} onClick={onBack} disabled={busy}>{t.back}</button>
     </form>
   );

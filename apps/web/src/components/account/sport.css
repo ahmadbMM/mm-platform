@@ -25,7 +25,6 @@
 .spg-ic { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(7, 122, 75, .1); color: #077a4b; }
 .spg-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
 .spg-save { margin-top: 2px; }
-.spg-busy { margin: 0; color: #57605a; font-size: 14px; font-weight: 600; }
 /* My Account's card */
 .sp-ask { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: #1a1919; }
 .sp-held { display: flex; align-items: center; gap: 12px; }

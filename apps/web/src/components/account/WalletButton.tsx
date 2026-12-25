@@ -98,8 +98,8 @@ export default function WalletButton({ bookingId, groupIds }: { bookingId: strin
   return (
     <div className="tk-wallet">
       {apple
-        ? <button type="button" className="tk-btn-wallet" onClick={addApple} disabled={busy} aria-label={busy ? undefined : t.apple}>{busy ? t.adding : <><WalletGlyph /> {t.apple}</>}</button>
-        : <button type="button" className="tk-btn-wallet gwallet" onClick={addGoogle} disabled={busy} aria-label={busy ? undefined : t.add}>{busy ? t.adding : t.add}</button>}
+        ? <button type="button" className="tk-btn-wallet" onClick={addApple} disabled={busy} aria-busy={busy || undefined} aria-label={t.apple}><WalletGlyph /> {t.apple}</button>
+        : <button type="button" className="tk-btn-wallet gwallet" onClick={addGoogle} disabled={busy} aria-busy={busy || undefined}>{t.add}</button>}
       {msg && <p className="tk-wallet-msg" role="status">{msg}</p>}
     </div>
   );

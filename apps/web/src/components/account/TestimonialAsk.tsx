@@ -21,7 +21,7 @@ export default function TestimonialAsk({ ask, onDone }: TestimonialAskProps) {
   const box = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<TmNameMode>(() => firstChoice(ask.mine.names));
   const [consent, setConsent] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "yes" | "no">(""); // which of the two answers is on its way
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const later = useRef(0);
@@ -44,7 +44,7 @@ export default function TestimonialAsk({ ask, onDone }: TestimonialAskProps) {
   async function answer(yes: boolean) {
     if (busy || sent) return;
     if (yes && !consent) { setErr("consent"); return; }
-    setBusy(true);
+    setBusy(yes ? "yes" : "no");
     setErr(null);
     let b: { ok?: boolean; error?: string } | null = null;
     try {
@@ -54,7 +54,7 @@ export default function TestimonialAsk({ ask, onDone }: TestimonialAskProps) {
       });
       b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
     } catch { b = null; }
-    setBusy(false);
+    setBusy("");
     if (b?.ok) {
       if (!yes) { onDone(true); return; }
       setSent(true);
@@ -74,11 +74,11 @@ export default function TestimonialAsk({ ask, onDone }: TestimonialAskProps) {
         <blockquote className="tm-old-q" dir="auto">{ask.body}</blockquote>
         {sent ? <p className="rr-thanks" role="status">{t.sent}</p> : (
           <div className="tm-ask">
-            <NameChoice mine={ask.mine} value={mode} onChange={edit(setMode)} w={t} disabled={busy} />
-            <ConsentTick checked={consent} onChange={edit(setConsent)} w={t} disabled={busy} invalid={err === "consent"} />
+            <NameChoice mine={ask.mine} value={mode} onChange={edit(setMode)} w={t} disabled={!!busy} />
+            <ConsentTick checked={consent} onChange={edit(setConsent)} w={t} disabled={!!busy} invalid={err === "consent"} />
             {err && <p className="ac-err" role="alert">{t.errors[err] ?? t.errors.generic}</p>}
-            <button type="button" className="rr-send" disabled={busy} onClick={() => answer(true)}>{busy ? t.sending : w.askYes}</button>
-            <button type="button" className="rg-fin-done" disabled={busy} onClick={() => answer(false)}>{w.askNo}</button>
+            <button type="button" className="rr-send" disabled={!!busy} aria-busy={busy === "yes" || undefined} onClick={() => answer(true)}>{w.askYes}</button>
+            <button type="button" className="rg-fin-done" disabled={!!busy} aria-busy={busy === "no" || undefined} onClick={() => answer(false)}>{w.askNo}</button>
           </div>
         )}
       </div>

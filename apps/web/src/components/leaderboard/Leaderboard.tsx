@@ -8,6 +8,7 @@ import ShareImage, { ShareIc } from "@/components/account/ShareImage";
 import { shareWords } from "@/components/account/BadgeShare.words";
 import { SearchIcon } from "@/components/results/ResultView";
 import { rsecWords } from "@/components/results/ResultsSection.words";
+import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import { boardWords } from "./Leaderboard.words";
 import { fill } from "@/i18n/tx";
 import { onBackdrop } from "@/lib/backdrop";
@@ -73,9 +74,11 @@ export type LeaderboardProps = {
   b: Board; g: BoardGender; a: BoardAge | null; board: BoardAnswer | null;
   /** The account's own figures and distances (null while they could not be read) and its first name for the picture. */
   mine: MyDistances | null; first: string;
+  /** Where a board with nobody on it leads (EmptyState). */
+  emptyNext?: EmptyNext | null;
 };
 
-export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: mine0, first }: LeaderboardProps) {
+export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: mine0, first, emptyNext = null }: LeaderboardProps) {
   const w = boardWords(locale), rw = rsecWords(locale), sw = shareWords(locale);
   const [b, setB] = useState<Board>(b0);
   const [g, setG] = useState<BoardGender>(g0);
@@ -303,10 +306,10 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
             {want ? (
               hits === undefined ? <div className="lb-wait sm" role="status" aria-label={rw.find} />
                 : hits === null ? <div className="lb-err" role="alert"><span>{w.loadErr}</span></div>
-                : hits.length === 0 ? <p className="lb-none" role="status">{rw.noHit}</p>
+                : hits.length === 0 ? <EmptyState role="status">{rw.noHit}</EmptyState>
                 : <ol className="lb-list" aria-label={`${rw.find}: ${listLabel}`}>{hits.map(row)}</ol>
             ) : cur.rows.length === 0 ? (
-              <p className="lb-none">{rw.empty}</p>
+              <EmptyState next={emptyNext}>{rw.empty}</EmptyState>
             ) : (
               <>
                 {top.podium.length > 0 && (
@@ -397,7 +400,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, mine: 
               {form.err && <p className="bdr-err" role="alert">{form.err}</p>}
               <div className="bdr-act">
                 <button type="button" className="bdr-cancel" disabled={form.busy} onClick={() => dlg.current?.close()}>{w.cancel}</button>
-                <button type="submit" className="bdr-send" disabled={form.busy}>{w.cSend}</button>
+                <button type="submit" className="bdr-send" disabled={form.busy} aria-busy={form.busy || undefined}>{w.cSend}</button>
               </div>
             </form>
           )}

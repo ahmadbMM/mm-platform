@@ -2623,7 +2623,7 @@ var MMAccount = (function () {
 
 ; window.MMAccount = MMAccount;
 (function () {
-  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.4b363e3d30.json","hi":"/forms/petromin/t/hi.f323bd7ee7.json","tl":"/forms/petromin/t/tl.402261067b.json","es":"/forms/petromin/t/es.289008d4f4.json","ne":"/forms/petromin/t/ne.a0b746e88a.json","fr":"/forms/petromin/t/fr.37ef6ec31e.json","pt":"/forms/petromin/t/pt.de1644799c.json","bn":"/forms/petromin/t/bn.23d4795480.json","ur":"/forms/petromin/t/ur.ba43179116.json","id":"/forms/petromin/t/id.7e7a21bd0b.json","ms":"/forms/petromin/t/ms.ff18b29540.json","de":"/forms/petromin/t/de.f174388081.json","ru":"/forms/petromin/t/ru.4e269569a8.json","zh":"/forms/petromin/t/zh.d6e57ac5b5.json","ja":"/forms/petromin/t/ja.24fb79c0cc.json"};
+  var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.67d8c59cde.json","hi":"/forms/petromin/t/hi.3edf3bd7a8.json","tl":"/forms/petromin/t/tl.b1acaf6bfa.json","es":"/forms/petromin/t/es.3f9bffdcfe.json","ne":"/forms/petromin/t/ne.70a198cdf5.json","fr":"/forms/petromin/t/fr.1653529002.json","pt":"/forms/petromin/t/pt.b75426fcf1.json","bn":"/forms/petromin/t/bn.31bb4f6006.json","ur":"/forms/petromin/t/ur.1586af621b.json","id":"/forms/petromin/t/id.3fb046efcc.json","ms":"/forms/petromin/t/ms.b3f77e95c3.json","de":"/forms/petromin/t/de.55f7beaa49.json","ru":"/forms/petromin/t/ru.c0c27048c2.json","zh":"/forms/petromin/t/zh.fbd98640ca.json","ja":"/forms/petromin/t/ja.c6b44cad14.json"};
   site.tBase = files;
   var box = document.querySelector(".mmf-petromin");
   function left() { return !!box && !box.isConnected; }
@@ -3105,7 +3105,8 @@ var MMAccount = (function () {
   }
 
   /* Loading and success */
-  function setLoading(on) { $("#submit").classList.toggle("loading", !!on); $("#submit").disabled = !!on; }
+  function atWork(b, on) { if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); b.disabled = !!on; }
+  function setLoading(on) { atWork($("#submit"), on); }
   var STORE = "mm-petromin-registration";
   /* Sequential booking numbers: pm-001, pl-001 ... The server should issue the real one; this demo counter lives on the device. */
   function bookingNumber() {
@@ -3808,19 +3809,24 @@ var MMAccount = (function () {
   /* The notice a rider opens is their own kind's: the employees' (Petromin and Petrolube, also before a company is
      picked), Dukan's while Dukan's look shows, and for an invited guest, whose details are an account's, the full
      notice on the website (their account records it; the form has none of its own for them). */
-  function openPrivacy() {
-    if (KIND === "guest" && html.getAttribute("data-co") !== "dukan" && (step > 1 || $("#card").getAttribute("data-state") === "success")) { try { window.open("https://micromobility.sa/privacy", "_blank", "noopener"); } catch (e) {} return; }
+  function paintPrivacy() {
     var PV = html.getAttribute("data-co") === "dukan" ? PV_DUKAN : PV_EMP;
     var full = PV[html.lang] ? html.lang : null, body = $("#pv-body");
     body.innerHTML = PV[full || "en"];
     if (full) { body.removeAttribute("dir"); body.removeAttribute("lang"); } else { body.setAttribute("dir", "ltr"); body.setAttribute("lang", "en"); }
     $("#pv-note").hidden = !!full;
+  }
+  function openPrivacy() {
+    if (KIND === "guest" && html.getAttribute("data-co") !== "dukan" && (step > 1 || $("#card").getAttribute("data-state") === "success")) { try { window.open("https://micromobility.sa/privacy", "_blank", "noopener"); } catch (e) {} return; }
+    paintPrivacy(); var body = $("#pv-body");
     if (pvDialog.showModal) pvDialog.showModal(); else pvDialog.setAttribute("open", "");
     body.scrollTop = 0;
   }
   function closePrivacy() { if (pvDialog.close) pvDialog.close(); else pvDialog.removeAttribute("open"); }
   document.querySelectorAll("[data-privacy-open]").forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); openPrivacy(); }); });
   $("#pv-close").addEventListener("click", closePrivacy);
+  // opened while another language was still on its way: written again once it is here
+  langHooks.push(function () { if (pvDialog.open) paintPrivacy(); });
   pvDialog.addEventListener("click", function (e) { if (e.target === pvDialog) closePrivacy(); }); // a tap on the backdrop
 
   $("#privacy").addEventListener("change", function () { setError("f-privacy", false); });
@@ -3898,9 +3904,8 @@ var MMAccount = (function () {
      the rows. */
   var editing = null;
   function setSubmitLabels(edit) {
-    var l = $("#submit .submit-label"), b = $("#submit .submit-busy");
+    var l = $("#submit .submit-label");
     l.setAttribute("data-t", edit ? "Save changes" : "Agree and register"); render(l);
-    b.setAttribute("data-t", edit ? "Saving..." : "Registering..."); render(b);
     titleKey = edit ? "Edit your booking" : null; paintLook();
     $("#cancel-edit").hidden = !(edit || another); // Cancel goes back to the confirmation on the phone
     paintAsked();
@@ -4129,18 +4134,18 @@ var MMAccount = (function () {
     setError("fd-f-no", !no); setError("fd-f-phone", digits.length < 9);
     if (!no) { $("#fd-no").focus(); return; }
     if (digits.length < 9) { $("#fd-phone").focus(); return; }
-    var go = $("#fd-go"); go.disabled = true; go.classList.add("loading");
+    var go = $("#fd-go"); atWork(go, true);
     var r; try { r = await lookupCall(no, ph); } catch (err) { r = { error: err }; }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     if (!r || r.error || !r.data) { fdMiss("Could not reach the server"); return; }
     var d = r.data;
     // a number the desk moved to another night: the booking under its new number, and a note saying so
     var movedNo = null;
     if (!d.ok && d.error === "moved" && d.booking_no && d.session_id) {
       movedNo = String(d.booking_no); no = movedNo;
-      go.disabled = true; go.classList.add("loading");
+      atWork(go, true);
       try { r = await lookupCall(no, ph, String(d.session_id)); } catch (err) { r = null; }
-      go.disabled = false; go.classList.remove("loading");
+      atWork(go, false);
       d = r && !r.error && r.data ? r.data : { ok: false, error: "notfound" };
     }
     if (!d.ok) { fdMiss(d.error === "throttled" ? "Too many submissions from this network" : "We could not find a booking with this number and mobile number."); return; }
@@ -4148,12 +4153,12 @@ var MMAccount = (function () {
        database names the others ('more', their night ids), each is asked for by its night and kept on the phone,
        listed under the ticket. A night that is over is not shown as a ticket to change. */
     var nights = [fromLookup(d, ph)], more = (Array.isArray(d.more) ? d.more : []).slice(0, 4);
-    if (more.length) { go.disabled = true; go.classList.add("loading"); }
+    if (more.length) { atWork(go, true); }
     for (var i = 0; i < more.length; i++) {
       var x = null; try { x = await lookupCall(no, ph, more[i]); } catch (err) {}
       if (x && !x.error && x.data && x.data.ok) nights.push(fromLookup(x.data, ph));
     }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     nights = nights.filter(function (b) { return !ended(b); });
     if (!nights.length) { fdMiss("We could not find a booking with this number and mobile number."); return; }
     var found = nights[0];
@@ -4346,7 +4351,7 @@ var MMAccount = (function () {
       return { error: r.error };
     });
   }
-  function acLoading(sel, on) { acBusy = !!on; var b = $(sel); b.classList.toggle("loading", !!on); b.disabled = !!on; $("#back").disabled = !!on; }
+  function acLoading(sel, on) { acBusy = !!on; atWork($(sel), on); $("#back").disabled = !!on; }
 
   /* The panels of the step: the question, sign in, create, and (signed in) what the booking needs. Continue belongs to
      the last one alone; the others have their own button. */

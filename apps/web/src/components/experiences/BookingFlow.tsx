@@ -25,6 +25,8 @@ import { genderChip } from "@/lib/session-gender";
 import { ticketCue, type AddonItem as TicketAddonItem, type TicketRoute, type TicketRow, type TicketSession } from "@/lib/tickets";
 import { Ic, KindIc } from "./BookIcons";
 import { CalendarIcon } from "@/components/site/Icons";
+import EmptyState from "@/components/site/EmptyState";
+import BookShape from "@/components/xp/BookShape";
 import { T, type BookingText } from "./Booking.text";
 import type { BookMoreWords } from "./BookMore.words";
 import PartyStepper from "./PartyStepper";
@@ -992,6 +994,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       </div>
     );
   };
+  // while the account is read: the steps' own shape, the one the page showed while the server read the date (rebuilt steps)
+  const shape = <><p className="mm-sr" role="status">{m.loading}</p><BookShape /></>;
   let body: React.ReactNode = null;
   // Back on every step goes to the step before it; from the first step (or a step the date opened on), to Experiences.
   const back = (from: Step) => {
@@ -1094,7 +1098,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     body = (
       <section aria-labelledby="xs-h1">
         <h2 id="xs-h1" className="xs-title" tabIndex={-1} data-step-title>{text.eventTitle}</h2>
-        <div className="xs-empty"><p>{text.noDates || t.noRides}</p></div>
+        <EmptyState>{text.noDates || t.noRides}</EmptyState>
         <div className="bk-foot"><a className="bk-btn2" href={exit}><Ic name="back" flip /> {t.back}</a></div>
       </section>
     );
@@ -1104,7 +1108,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       <section aria-labelledby="bk-wait-h">
         {v2 ? <h1 id="bk-wait-h" className="mm-sr">{v2.name}</h1> : <h2 id="bk-wait-h" className="mm-sr">{ev.title}</h2>}
         {acctState === "loading"
-          ? <p className="bk-wait" role="status"><span className="bk-spin" aria-hidden="true" /> {m.loading}</p>
+          ? (v2 ? shape : <p className="bk-wait" role="status"><span className="mm-ring" aria-hidden="true" /> {m.loading}</p>)
           : <div className="bk-wait"><p className="bk-err" role="alert">{t.err.offline}</p><button type="button" className="bk-btn" onClick={() => void loadAcct().then((a) => { if (a && sel) pick(sel, a, true); })}>{m.retry}</button></div>}
       </section>
     );
@@ -1113,7 +1117,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     body = (
       <section aria-labelledby="bk-wait-h">
         <h1 id="bk-wait-h" className="mm-sr">{v2.name}</h1>
-        <p className="bk-wait" role="status"><span className="bk-spin" aria-hidden="true" /> {m.loading}</p>
+        {shape}
       </section>
     );
   } else if (v2 && view === "details") {
@@ -1154,7 +1158,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         <p className="xs-picked">{ev.title}</p>
         {ev.note && <p className="bk-evnote">{ev.note}</p>}
         {ev.sessions.length === 0 ? (
-          <div className="xs-empty"><p>{text.noDates || t.noRides}</p></div>
+          <EmptyState>{text.noDates || t.noRides}</EmptyState>
         ) : (
           <>
             {oneMeta && <p className="sc-common">{shared.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</p>}
@@ -1184,7 +1188,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       <section aria-labelledby="bk-kind-h">
         {head(kind.name, "bk-kind-h")}
         <div className="bk-card">{kind.panel}</div>
-        {bar(2, <button type="button" className="bk-btn grow" disabled={kind.busy} aria-busy={kind.busy} onClick={() => kind.next(() => go(3))}>{kind.busy ? <span className="bk-spin" aria-hidden="true" /> : null}{t.toReview}</button>)}
+        {bar(2, <button type="button" className="bk-btn grow" disabled={kind.busy} aria-busy={kind.busy || undefined} onClick={() => kind.next(() => go(3))}>{t.toReview}</button>)}
       </section>
     );
   } else if (step === 2 && hasFriGroupStep(sel)) {
@@ -1554,8 +1558,8 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             )}
             {/* the button says the outcome: Join waitlist on a full session, else Book; it rests until the waiver is ticked */}
             {v2 && !free && <span className="bk-foot-sum tot xpb-tot"><span className="bk-foot-k">{t.total}</span><span className="bk-foot-v">{grand}</span></span>}
-            <button type="button" className="bk-btn grow" disabled={busy || (wvAsk && !wvOk) || !lk.ready || kind?.lastReady === false} aria-busy={busy} onClick={() => void submit(soldOut)}>
-              {busy ? <span className="bk-spin" aria-hidden="true" /> : null}{full ? t.joinWl : t.book}
+            <button type="button" className="bk-btn grow" disabled={busy || (wvAsk && !wvOk) || !lk.ready || kind?.lastReady === false} aria-busy={busy || undefined} onClick={() => void submit(soldOut)}>
+              {full ? t.joinWl : t.book}
             </button>
           </>
         ), v2 && wvAsk ? wvRow : null)}
@@ -1695,7 +1699,7 @@ function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPic
         {rm.failed && <p className="bk-err bk-pop-msg" role="alert">{t.err.generic}</p>}
         <div className="bk-pop-foot">
           <button type="button" className="bk-btn2" onClick={close}>{rm.keep}</button>
-          <button type="button" className="bk-btn" disabled={rm.busy} aria-busy={rm.busy} onClick={() => rm.go(modal.rider)}>{t.promoRemove}</button>
+          <button type="button" className="bk-btn" disabled={rm.busy} aria-busy={rm.busy || undefined} onClick={() => rm.go(modal.rider)}>{t.promoRemove}</button>
         </div>
       </div>
     );
@@ -1884,7 +1888,7 @@ function ProfileForm({ t, locale, acct, community, ask, onSaved, onSignin, close
         {errs.n && <p className="bk-ferr" role="alert">{errs.n}</p>}
       </div>}
       {errs.net && <p className="bk-err" role="alert">{errs.net}</p>}
-      <button type="submit" className="bk-btn wide" disabled={saving || !filled}>{saving ? t.pgSaving : t.pgSave}</button>
+      <button type="submit" className="bk-btn wide" disabled={saving || !filled} aria-busy={saving || undefined}>{t.pgSave}</button>
     </form>
   );
 }

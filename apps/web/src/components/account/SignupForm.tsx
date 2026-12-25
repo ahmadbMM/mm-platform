@@ -247,7 +247,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       </label>
       <Turnstile locale={locale} action="signup" onToken={ck.onToken} resetKey={again} />
       {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
-      <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting}>{w.submit}</button>
+      <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{w.submit}</button>
     </form>
   );
 }

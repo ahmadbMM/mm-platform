@@ -152,7 +152,7 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
               <button type="button" className="tm-btn tm-btn-line" disabled={busy} onClick={() => { setPhoto(null); setErr(null); }}>{t.photoRemove}</button>
             </div>
           )}
-          <label className={`tm-btn tm-btn-line tm-file${photoBusy ? " busy" : ""}`}>
+          <label className="tm-btn tm-btn-line tm-file" aria-busy={photoBusy || undefined}>
             <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" aria-labelledby="tm-photo-l" disabled={busy || photoBusy} onChange={(e) => void pickPhoto(e.currentTarget)} />
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3" /><circle cx="12" cy="12.5" r="3.6" /><path d="M8.5 5l1.4-2h4.2l1.4 2" /></svg>
             {photo ? t.photoChange : t.photoPick}
@@ -161,7 +161,7 @@ function Ready({ locale, mine, onChanged, onSignedOut }: { locale: string; mine:
         <NameChoice mine={mine} value={mode} onChange={edit(setMode)} w={t} disabled={busy} />
         <ConsentTick checked={consent} onChange={edit(setConsent)} w={t} disabled={busy} invalid={bad("consent")} />
         {err && <p ref={errRef} className="ac-err" role="alert">{t.errors[err.key] ?? t.errors.generic}</p>}
-        <button type="submit" className="tm-btn" disabled={busy || photoBusy}>{busy ? t.sending : t.send}</button>
+        <button type="submit" className="tm-btn" disabled={busy || photoBusy} aria-busy={busy || undefined}>{t.send}</button>
       </form>
       {mine.items.length > 0 && <Mine items={mine.items} onChanged={onChanged} onSignedOut={onSignedOut} />}
     </>
@@ -224,7 +224,7 @@ function Mine({ items, onChanged, onSignedOut }: { items: TmMineItem[]; onChange
               <p className="tm-mine-body" dir="auto">{x.body}</p>
               <p className="tm-mine-name">{x.displayName ? <bdi dir="auto">{x.displayName}</bdi> : t.anonymous}</p>
               {failed?.id === x.id && <p className="ac-err" role="alert">{failed.key === "removeFail" ? t.removeFail : t.errors[failed.key]}</p>}
-              <button type="button" className={`tm-del${sure === x.id ? " sure" : ""}`} disabled={busy !== null} onClick={() => void remove(x.id)}>
+              <button type="button" className={`tm-del${sure === x.id ? " sure" : ""}`} disabled={busy !== null} aria-busy={busy === x.id || undefined} onClick={() => void remove(x.id)}>
                 {sure === x.id ? t.removeSure : t.remove}
               </button>
             </li>
