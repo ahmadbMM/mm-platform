@@ -158,6 +158,34 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 /* the smallest phones: six buttons, the bag's among them, beside the logo */
 @media (max-width: 359px) { .mm-nav { gap: 8px; } .mm-nav-icon { width: 36px; } .mm-lang-sw { width: 62px; font-size: var(--mm-fs-13); margin-inline: 0; } }
 
+/* An English or Arabic page's word is wider than the globe it stands for, and here it stands beside the store's icons: the
+   bar ran 20px off a 360px phone. It closes up below 400px, and up to 480px while the Saved heart is in it (icons 40px or
+   36px wide, still 44px tall). On the smallest phones the heart takes the word's place: the sheet's Language button has it. */
+@media (min-width: 360px) and (max-width: 399px) {
+  html:is([lang="en"], [lang="ar"]) .mm-nav { gap: 8px; }
+  html:is([lang="en"], [lang="ar"]) .mm-nav-end { gap: 0; }
+  html:is([lang="en"], [lang="ar"]) .mm-nav-icon { width: 40px; }
+  html:is([lang="en"], [lang="ar"]) .mm-lang-sw { width: 62px; font-size: var(--mm-fs-13); margin-inline: 0; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { padding-inline: 8px; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-icon { width: 36px; }
+}
+@media (min-width: 400px) and (max-width: 480px) {
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { gap: 8px; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-end { gap: 0; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-icon { width: 40px; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-lang-sw { width: 62px; margin-inline: 0; }
+}
+/* From 481px the globe is back beside the word: with the heart as well, the gaps close up until there is room for all */
+@media (min-width: 481px) and (max-width: 540px) {
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav { gap: 8px; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-nav-end { gap: 0; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-lang-sw { width: 70px; margin-inline: 0; }
+}
+@media (max-width: 359px) {
+  html:is([lang="en"], [lang="ar"]) .mm-nav { padding-inline: 8px; }
+  html:is([lang="en"], [lang="ar"]) .mm-site:has(.mm-nav-end a[href$="/store/saved"]) .mm-lang-sw { display: none; }
+}
+
 /* ── Announcement bar ── */
 .mm-ann { background: #1a1919; color: #d5dbd6; font-size: 13px; display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; padding: 9px 16px; text-align: center; }
 .mm-ann a { color: #03ff89 !important; font-weight: 600; flex: none; }
