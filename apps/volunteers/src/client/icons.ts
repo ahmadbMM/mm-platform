@@ -51,9 +51,11 @@ export type IconName = keyof typeof P;
 // The marks that point along the line of reading, mirrored in Arabic and Urdu wherever they are used.
 const FLIP = new Set(["go", "back"]);
 
+const NS = "http://www.w3.org/2000/svg";
+
 /** A mark, sized in px, inked by currentColor and hidden from screen readers (its button or line says it). */
 export function icon(name: string, px = 18, flip = FLIP.has(name)): SVGSVGElement {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("class", `ic${flip ? " ic-flip" : ""}`);
   svg.setAttribute("width", String(px));
@@ -64,6 +66,11 @@ export function icon(name: string, px = 18, flip = FLIP.has(name)): SVGSVGElemen
   svg.setAttribute("stroke-width", "1.75");
   svg.setAttribute("stroke-linecap", "round");
   svg.setAttribute("stroke-linejoin", "round");
-  svg.innerHTML = P[name] ?? ""; // our own constants above, never anything the database said
+  // drawn node by node from our own constants above: no text is ever read as HTML
+  for (const [, tag, attrs] of (P[name] ?? "").matchAll(/<(\w+) ([^>]*)\/>/g)) {
+    const shape = document.createElementNS(NS, tag);
+    for (const [, k, v] of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) shape.setAttribute(k, v);
+    svg.append(shape);
+  }
   return svg;
 }

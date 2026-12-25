@@ -5,6 +5,7 @@
 // Whether it is on is read from the browser itself (its subscription and permission), never from storage.
 
 import { rpc } from "./api";
+import { ownScript } from "./trusted";
 
 // The Notifications switch on Profile. Off (the user, 2026-11-09: "no notifications for now"): nothing is sent until the
 // push keys are set, so a switch would promise what never comes. The worker and the subscribing stay, ready to turn on.
@@ -63,7 +64,7 @@ export async function pushOn(): Promise<"on" | "denied" | "failed"> {
   try {
     const asked = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
     if (asked !== "granted") return asked === "denied" ? "denied" : "failed";
-    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    await navigator.serviceWorker.register(ownScript("/sw.js"), { scope: "/" });
     const reg = await navigator.serviceWorker.ready;
     const sub = (await reg.pushManager.getSubscription())
       ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));

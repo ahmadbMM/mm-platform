@@ -15,6 +15,9 @@ export const CSP = [
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'self'",
+  // text becomes HTML or a script's address only through the page's one named policy (client/trusted.ts)
+  "require-trusted-types-for 'script'",
+  "trusted-types mm",
   "report-uri /api/csp-report",
   "report-to csp",
 ].join("; ");
