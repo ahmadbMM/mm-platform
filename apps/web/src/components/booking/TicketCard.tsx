@@ -326,14 +326,15 @@ const TK_MARK: Partial<Record<RideKind, { src: string; cls: string }>> = {
   farm: { src: FARM_MARK, cls: "farm" }, paint: { src: "/site/tk/paint-mark.svg", cls: "paint" },
 };
 // The white tickets told apart (the booking app's TK_KMARK, bk9 #7): the kind's drawn mark beside the logo, in its band's colour.
-type KMarkKind = "saturday" | "wed" | "fri" | "event" | "workshop" | "defe5k"; // the Riyadh Marathon Build Up Race wears the runner too (the booking app's TK_KMARK rm10k: 'run')
-const KMARK_OF: Partial<Record<RideKind, KMarkKind>> = { saturday: "saturday", wed: "wed", fri: "fri", event: "event", workshop: "workshop", defe5k: "defe5k", rm10k: "defe5k" };
+type KMarkKind = "saturday" | "wed" | "fri" | "event" | "workshop" | "testride" | "defe5k"; // the Riyadh Marathon Build Up Race wears the runner too (the booking app's TK_KMARK rm10k: 'run')
+const KMARK_OF: Partial<Record<RideKind, KMarkKind>> = { saturday: "saturday", wed: "wed", fri: "fri", event: "event", workshop: "workshop", testride: "testride", defe5k: "defe5k", rm10k: "defe5k" };
 const KMARK: Record<KMarkKind, React.ReactNode> = {
   saturday: <><circle cx="5.9" cy="15.6" r="3.9" /><circle cx="18.1" cy="15.6" r="3.9" /><path d="M5.9 15.6L9.4 8.7l2.3 6.9zM9.4 8.7h6.4l-4.1 6.9M15.8 8.7l2.3 6.9M9.4 8.7L8.9 6.6M7.5 6.6h3M15.8 8.7l-.7-2.5h2.7" /></>,
   wed: <><circle cx="9" cy="8.6" r="3.1" /><path d="M3.4 19.4c.6-3.2 2.8-5 5.6-5s5 1.8 5.6 5M15.2 5.9a3 3 0 0 1 0 5.6M17.6 14.6c1.7.6 2.8 2.2 3.1 4.8" /></>,
   fri: <path d="M5.4 21V3.8M5.4 4.4h11.8l-2.4 4 2.4 4H5.4" />,
   event: <path d="M12 3.6l2.55 5.2 5.75.84-4.16 4.05.98 5.72L12 16.7l-5.12 2.7.98-5.72L3.7 9.64l5.75-.84z" />,
   workshop: <><rect x="3" y="7.5" width="18" height="12" rx="2" /><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3 13h18" /></>,
+  testride: <path d="M9.4 5.4L16 12l-6.4 6.6" />,
   defe5k: <><circle cx="14.9" cy="4.6" r="1.9" /><path d="M13.9 8.1l-2.5 4.9 3 2.4-.9 4.9M11.4 13l-3 1.6-2.6-1.2M13.6 8.6l-3.1.7-1.6 2.1M13.6 8.6l2.6 2.4 2.6-.6" /></>,
 };
 // The booking app's bike for a type chip (its _ART bike): the wheels in a lighter tone under the frame

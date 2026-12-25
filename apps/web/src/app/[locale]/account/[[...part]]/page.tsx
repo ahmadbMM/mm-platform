@@ -37,6 +37,7 @@ import { accountSchema } from "@/content/pages/account";
 import { BLOOD_NAME, bloodName, bloodWords } from "@/content/blood-words";
 import { FARM_NAME, farmBadge, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { paintBadge } from "@/content/paint-words";
@@ -481,8 +482,8 @@ async function drawAccount({ params, searchParams }: Props) {
     if (booked === null) return <section className="ac-sec" aria-label={p === "stats" ? recordBase.stats : recordBase.badges}>{failed}</section>;
     const rows = booked;
     const d = resolvePage(experiencesSchema, content, L).dates;
-    const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), t100r: t100Name(tx) };
-    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
+    const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
+    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
     const ticketText = serverLocalize(TICKET, locale);
     const record = recordRows(rows);
     const anyBikes = p === "stats" ? record.filter((r) => r.type === "Any" && r.bikeId && (r.status === "done" || r.status === "active")).map((r) => r.bikeId as string) : [];

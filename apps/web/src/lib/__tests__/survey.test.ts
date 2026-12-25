@@ -51,6 +51,14 @@ describe("a survey's answers from the database", () => {
     expect([Q("q2").maxlen, Q("q8").maxlen, Q("q3").maxlen]).toEqual([20, 200, 2000]);
   });
 
+  it("offers Edit only while the database still takes a second answer: can_edit false hides it, none is as before (2026-12-25)", () => {
+    expect(read({ ...ANSWER, can_edit: false }).survey.settings.allowEdit).toBe(false);
+    expect(read({ ...ANSWER, can_edit: true }).survey.settings.allowEdit).toBe(true);
+    expect(read().survey.settings.allowEdit).toBe(true);
+    // never more than the survey's own setting
+    expect(read({ ...ANSWER, can_edit: true, survey: { ...ANSWER.survey, settings: {} } }).survey.settings.allowEdit).toBe(false);
+  });
+
   it("reads the defaults: steps, a count, back, kept as the rider goes, the estimate worked out", () => {
     const r = read({ ...ANSWER, state: "x", version: "x", survey: { ...ANSWER.survey, settings: {} } });
     expect(r.survey.settings).toEqual({ layout: "steps", progress: "count", back: true, estMin: estimate(r.survey.questions), anonymous: false, allowEdit: false, autosave: true });

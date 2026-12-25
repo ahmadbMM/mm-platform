@@ -15,7 +15,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum, fmtSar } from "@/lib/fill";
 import { BOOKING_URL, bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
-import { accountBookings, communityMember, genderViewer, getAccount, rpcServer } from "@/lib/account";
+import { accountBookings, communityMember, genderViewer, readAccount, rpcServer } from "@/lib/account";
 import { storeKey } from "@/lib/badge-cheer";
 import { merchHome } from "@/lib/merch-server";
 import { surveyHome } from "@/lib/survey-server";
@@ -206,9 +206,10 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     // reads, each the one Home already makes (app/[locale]/page.tsx): the account's first name for the greeting (one
     // read, only with the account's cookie), the T100 countdown, the collection's card and pop-up, the featured survey.
     const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
-    const [account, mLook, survey] = await Promise.all([acct ? getAccount() : null, merchHome(), surveyHome(acct)]);
+    const [account, mLook, survey] = await Promise.all([acct ? readAccount() : null, merchHome(), surveyHome(acct)]);
     const app = {
-      firstName: acct ? String(account?.name ?? "").trim().split(/\s+/)[0] ?? "" : null,
+      // a session the booking app no longer takes (Log out of all devices, 2026-12-25) is no greeting: the page is a visitor's
+      firstName: account === null ? null : account === "unread" ? "" : String(account.name ?? "").trim().split(/\s+/)[0] ?? "",
       t100: t100Home(xp.content, xp.nowMs),
       t100Href: xp.hidden.includes("experiences") ? null : "/experiences/saudi-arabia-t100",
       merch: mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null,

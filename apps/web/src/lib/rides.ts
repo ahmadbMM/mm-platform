@@ -103,6 +103,9 @@ import type { Rpcs } from "./rpc-names";
 //            sibling, a date inside MicroMobility Experiences every visitor sees, registered in the booking app by a
 //            community member or a T100 tag holder. Hidden until staff switch it on (site_content 't100.on'): while that
 //            is not true every sessions read drops its rows (sessionRows), and loadRides a copy it already keeps.
+//   testride A test ride of a shop bike (ride_kind 'testride', the booking app's EF23, 2026-11-18; here since 2026-12-25,
+//            before which it read as a Saturday ride): anyone's, free, with a bike, no gathering, breakfast or approval. It
+//            is listed nowhere (UNLISTED_KINDS) and booked from its own link in the booking app; a rider's ticket names it.
 //   featured _featured (2026-11-13): a date inside MicroMobility Experiences (the Saturday ride, a Petromin night, the
 //            pool, the DEFE 5KM Run, yoga, the Farm House Night) that staff switched on (bike_slots._feat, beside _time:
 //            no column); with no _feat the kind answers (yoga, the DEFE 5KM Run and the Farm House Night are featured as
@@ -112,7 +115,7 @@ import type { Rpcs } from "./rpc-names";
 //            takes it for called off; never a night called off (cancelled_at), a draft, or one waiting on its timer
 //            (opens_at). A closed session without the mark stays out of every list, as before.
 
-export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "rm10k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed" | "ktbus" | "fri" | "t100r" | "tyouth";
+export type RideKind = "jcc" | "saturday" | "swim" | "workshop" | "petromin" | "snd96" | "event" | "runher" | "vlap" | "defe5k" | "rm10k" | "arena" | "blood" | "yoga" | "farm" | "ktri" | "paint" | "wed" | "ktbus" | "fri" | "t100r" | "tyouth" | "testride";
 /** A ride_prices row: the fare, and (lib/biz.ts faresOf) the highest fare quoted and the employees' fare when the database has them. */
 export type RidePrice = PriceRow;
 export type RideSession = {
@@ -293,8 +296,8 @@ export function rideKind(r: Row): RideKind {
   // a kind this list does not know reads as the Saturday ride, as the booking app's _rideKind does: every kind
   // the booking app makes is named here (Arena Heros since 2026-10-28, which read as a Saturday ride before; yoga since
   // 2026-11-12; the Farm House Night since 2026-11-13; the KAUST Triathlon since 2026-11-22; the Tee Painting Workshop since 2026-11-23;
-  // the Wednesday Community Ride since 2026-11-25)
-  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "rm10k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" || k === "ktbus" || k === "fri" || k === "t100r" || k === "tyouth" ? k : "saturday";
+  // the Wednesday Community Ride since 2026-11-25; a test ride of a shop bike since 2026-12-25, which read as a Saturday ride)
+  return k === "petromin" || k === "swim" || k === "workshop" || k === "event" || k === "runher" || k === "vlap" || k === "defe5k" || k === "rm10k" || k === "arena" || k === "blood" || k === "yoga" || k === "farm" || k === "ktri" || k === "paint" || k === "wed" || k === "ktbus" || k === "fri" || k === "t100r" || k === "tyouth" || k === "testride" ? k : "saturday";
 }
 
 /** A route's slug as the Routes page writes one (content/pages/routes.ts): lower-case letters,
@@ -550,6 +553,11 @@ function publishedOf(r: Row, community: boolean): Pick<RideSession, "published">
   return { published: community && r.hide_queue === false };
 }
 
+/** The kinds no list names (2026-12-25; the booking app's _evMatch and _featOk): a test ride of a shop bike is reached by
+ *  its own link into the booking app alone, never from the site's dates, its calendar, Home or a day's addresses. */
+export const UNLISTED_KINDS: readonly RideKind[] = ["testride"];
+const listedKind = (s: { kind: RideKind }): boolean => !UNLISTED_KINDS.includes(s.kind);
+
 /** A session row as this site shows it, or null for one it does not show: an open or full session, and one closed as
  *  Full, no waitlist (fbkOf). Petromin nights are
  *  left out unless `petromin` (or `keepAll`): only Experiences lists them, under Petromin Days to a
@@ -642,10 +650,10 @@ export const withoutPetromin = (sessions: RideSession[]): RideSession[] => sessi
 /** The names a page gives each kind of session (Experiences > Next dates). The Blood Donation event's is no field of
  *  the Website editor, whose schema anyone may read (api/site-schema): a page that may show one adds its name
  *  (content/blood-words.ts bloodName), as it adds Petromin's; nor the Farm House Night's, which is for community members'
- *  eyes alone (content/farm-words.ts farmName, 2026-11-13), nor the Friday Ride's (content/fri-words.ts friName, 2026-12-06). */
+ *  eyes alone (content/farm-words.ts farmName, 2026-11-13), nor the Friday Ride's (content/fri-words.ts friName, 2026-12-06); nor a test ride's (content/testride-words.ts, 2026-12-25). */
 export function kindNames(d: Record<string, unknown>): Record<RideKind, string> {
   const S = (v: unknown) => (typeof v === "string" ? v : "");
-  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), rm10k: S(d.buName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "", fri: "", t100r: "", tyouth: "" };
+  return { jcc: S(d.jccName), saturday: S(d.satName), swim: S(d.swimName), workshop: S(d.workshopName), snd96: S(d.snd96Name), event: S(d.eventName), runher: S(d.runHerName), vlap: S(d.vlName), defe5k: S(d.defeName), rm10k: S(d.buName), arena: S(d.arName), yoga: S(d.yogaName), ktri: S(d.ktriName), paint: S(d.paintName), wed: S(d.wedName), ktbus: S(d.ktbusName), petromin: "", blood: "", farm: "", fri: "", t100r: "", tyouth: "", testride: "" };
 }
 
 /** What to call a session, as the booking app does: a circuit night by its fixed name, any other
@@ -1032,7 +1040,7 @@ async function sessionsNotShown(fetchImpl: typeof fetch, url: string, key: strin
   if (!Array.isArray(rows)) throw new Error("sessions");
   return (rows as Row[]).flatMap((r) => {
     const s = toSession(r, true, true);
-    if (!s || s.kind === "ktbus") return [];
+    if (!s || s.kind === "ktbus" || !listedKind(s)) return [];
     const off = r.cancelled_at != null && r.draft !== true && r.opens_at == null;
     return [{ id: s.id, kind: s.kind, date: s.date, times: s.times, ...(off ? { off: s } : {}) }];
   });
@@ -1063,8 +1071,9 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
       // KAUST Triathlon Transport's van is booked from the bus's entry: one entry for riders (lib/ktbus.ts ktbOneEntry)
       // the Friday Ride's dates too, for everyone since 2026-12-10 (lib/fri.ts): its tag's holders alone book one
       // never a Triathlon Youth Session from this read, kept for everyone: it is its tag holders' alone (taggedRides), so
-      // a tyouth row the public read does give (one saved without its tag) is shown to nobody rather than to everyone
-      sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null))), fetchImpl, url, key, missed);
+      // a tyouth row the public read does give (one saved without its tag) is shown to nobody rather than to everyone;
+      // nor a test ride, which no list names (UNLISTED_KINDS)
+      sessions = await withPlacesLeft(ktbOneEntry(withoutTagged((s.value as Row[]).map((r) => toSession(r, false, true)).filter((x): x is RideSession => x !== null && listedKind(x)))), fetchImpl, url, key, missed);
     }
   }
   // the sessions never read here (a cold instance whose sessions read failed while the prices answered): nothing to

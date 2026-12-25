@@ -58,6 +58,8 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
   const [oErr, setOErr] = useState("");
   const [copied, setCopied] = useState("");
   const [reloading, setReloading] = useState(false);
+  // what the database said this very cart comes to, when its prices could not be read again after that refusal (send)
+  const [due, setDue] = useState<{ cart: CartLine[]; total: number } | null>(null);
   const [ref, setRef] = useState(""); // the reference for the transfer note, made once the first item goes in
   const orderBox = useRef<HTMLElement>(null);
   const sentBox = useRef<HTMLDivElement>(null);
@@ -99,7 +101,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
       const j = (await r.json().catch(() => null)) as { ok?: boolean; signedIn?: boolean; merch?: unknown } | null;
       const n = j?.ok ? asMerch(j.merch) : null;
       if (n) {
-        setM(n); setSignedIn(!!j?.signedIn);
+        setM(n); setSignedIn(!!j?.signedIn); setDue(null);
         setPicks((p) => Object.fromEntries(n.items.map((it) => [it.id, p[it.id] ?? { color: firstColor(it), size: null, shot: 0, qty: 1 }])));
       }
       return n;
@@ -136,7 +138,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
   }
 
   const kind = signedIn ? tierKind(m.tier) : null;
-  const total = cartTotal(cart, m.items);
+  const total = due?.cart === cart ? due.total : cartTotal(cart, m.items);
   const ordering = signedIn && m.open;
   const pickups = pickupsFor(m), look = m.look;
   const place = pickup && pickups.includes(pickup) ? pickup : null;
@@ -181,13 +183,16 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     if (!proof) { setErr(w.eProof); return; }
     if (soldOutLines(cart, m.items).length) { setErr(w.eStock); return; }
     setBusy(true); setErr("");
-    let res: { ok?: boolean; error?: string; ref?: string; total?: number } = {};
+    let res: { ok?: boolean; error?: string; ref?: string; total?: number } = {}, now: MerchData | null = null;
     try {
       const r = await fetch("/api/account/merch", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "order", lines: cart, pickup: place, proof: proof.url, proofName: proof.name, ref: ref || null }),
+        body: JSON.stringify({ action: "order", lines: cart, pickup: place, proof: proof.url, proofName: proof.name, ref: ref || null, ...(m.checksTotal ? { total } : {}) }),
       });
       res = await r.json().catch(() => ({}));
+      // the prices changed since the page was read (2026-12-25, rentals 20261225200200): the new amount is on the page
+      // before the words that name it, and nothing is sent meanwhile
+      if (res.error === "price") now = await reload();
     } catch { /* no connection: said below */ }
     setBusy(false);
     if (res.ok && res.ref) {
@@ -200,6 +205,12 @@ export default function Merch({ locale, merch, signedIn: signedIn0, who = "", le
     }
     const e2 = res.error;
     if (e2 === "stock" || e2 === "closed" || e2 === "pickup") void reload();
+    if (e2 === "price") {
+      // the prices could not be read again, or do not add up to the order's: the total the database answered is shown
+      const t = Number(res.total);
+      if (t > 0 && (!now || cartTotal(cart, now.items) !== t)) setDue({ cart, total: t });
+      setErr(w.ePrice); return;
+    }
     // the reference shown is already another order's (bug hunt 2026-12-09, mod8-5): a new one is shown beside the bank details
     if (e2 === "ref") { setRef(newRef()); setErr(w.eRef); return; }
     // the sign-in ran out: the order waits in this tab for the way back from signing in (the receipt too when it fits)

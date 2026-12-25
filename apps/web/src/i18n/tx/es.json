@@ -2232,5 +2232,7 @@
   "We need your bikes": "Necesitamos bicicletas",
   "We bring our own bikes": "Llevamos nuestras propias bicicletas",
   "Enter your date of birth.": "Introduce tu fecha de nacimiento.",
-  "Enter a real date of birth.": "Introduce una fecha de nacimiento válida."
+  "Enter a real date of birth.": "Introduce una fecha de nacimiento válida.",
+  "Test ride": "Prueba de bicicleta",
+  "You already have a result in this race.": "Ya tienes un resultado en esta carrera."
 }

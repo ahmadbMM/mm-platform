@@ -283,13 +283,12 @@ export type AskQuestion = {
 /** `score`: a quiz answer's points (0 for a wrong one), null for every other kind. The page says it only once staff
  *  reveal the question (lib/ask-pace.ts). */
 export type AskMine = { id: number; value: Record<string, unknown>; body: string; status: "pending" | "approved" | "rejected"; answered: boolean; votes: number; created_at: string; score: number | null };
-export type AskStats = { answers: number; people: number };
-/** ask_live's full answer (and `live` inside ask_page and ask_screen). */
+/** ask_live's full answer (and `live` inside ask_page and ask_screen). Its `stats` (how many answers, from how many
+ *  people) are not read (2026-12-25): no page shows them, and never a head count for riders is the owner's rule. */
 export type AskLive = {
   ver: number; state: "ok" | "closed"; open: boolean; pace: "self" | "live"; current_q: number | null; round: number;
   q: Record<string, { open: boolean; reveal: boolean; started_at: string | null; rev?: string }>;
   results: Record<string, unknown>;
-  stats: AskStats | null;
   /** The database's own time when it answered: a quiz clock counts against it, never the device's. */
   now: string | null;
   /** How many gave each reaction to each question: {"<question id>": {like: 3}}. */
@@ -351,7 +350,6 @@ function liveOf(raw: unknown): AskLive | null {
     const o = obj(v);
     if (o) q[id] = { open: o.open !== false, reveal: o.reveal === true, started_at: when(o.started_at), ...(str(o.rev) ? { rev: str(o.rev) } : {}) };
   }
-  const stats = obj(l.stats);
   const reactions: AskLive["reactions"] = {};
   for (const [id, v] of Object.entries(obj(l.reactions) ?? {})) {
     const counts: Record<string, number> = {};
@@ -361,7 +359,6 @@ function liveOf(raw: unknown): AskLive | null {
   return {
     ver: Math.max(0, num(l.ver) ?? 0), state: l.state === "closed" ? "closed" : "ok", open: l.open !== false, pace: l.pace === "live" ? "live" : "self",
     current_q: int(l.current_q), round: int(l.round) ?? 1, q, results: obj(l.results) ?? {},
-    stats: stats ? { answers: Math.max(0, int(stats.answers) ?? 0), people: Math.max(0, int(stats.people) ?? 0) } : null,
     now: when(l.now), reactions,
   };
 }

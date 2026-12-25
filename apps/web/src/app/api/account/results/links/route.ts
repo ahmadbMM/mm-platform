@@ -11,7 +11,7 @@ import { jsonBody } from "@/lib/capped-body";
 // POST /api/account/results/links
 //   {do: "claim", rid, row, legs}  "This is me" on a finisher's row (a relay's with the rider's legs): result_claim, which
 //        waits for staff. {ok: true, status, link} | {ok: false, error: signin | gone | members | legs | taken | declined |
-//        limit | generic}.
+//        limit | one | generic}.
 //   {do: "cancel", link}  takes back an ask staff have not decided (result_claim_cancel). {ok: true} | {ok: false, error}.
 //   {do: "seen", link}    the linked result's pop-up was shown: never again (result_link_seen). {ok: true} | {ok: false, error}.
 // The session stays on the server (the HttpOnly cookie). Only this site's pages may post; a connection asks 30 times a

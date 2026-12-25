@@ -609,11 +609,12 @@ describe("results linked to the account", () => {
     expect(readPost({ ...POST, mine: [{ link: 31, row: "p2", legs: [], status: "linked" }] })?.mine).toHaveLength(1);
     expect(readPost(POST)?.mine).toBeNull();
   });
-  it("reads my_results' cards: the post, the contest, the row and how many finished; anything broken is left out", () => {
+  it("reads my_results' cards: the post, the contest, and the row, never how many finished; anything broken is left out", () => {
     const items = readMyResults({ ok: true, items: [card(31, 1), card(32, 3, { status: "claimed", legs: ["bike", "walk"] }), { link: 1 }, card(33, 1, { row: { n: "No Id" } })] })!;
     expect(items.map((x) => x.link)).toEqual([31, 32]);
-    expect(items[0]).toMatchObject({ row: "p2", status: "linked", n: 3, result: { id: 5, event: "KAUST Triathlon", date: "2026-12-04" }, contest: { k: "oly", d: "Olympic", dAr: "أولمبي" } });
+    expect(items[0]).toMatchObject({ row: "p2", status: "linked", result: { id: 5, event: "KAUST Triathlon", date: "2026-12-04" }, contest: { k: "oly", d: "Olympic", dAr: "أولمبي" } });
     expect(items[0].rowData).toMatchObject({ n: "Sara Khalid", r: 2, t: "2:39:45" });
+    for (const k of ["n", "ng", "nag"]) expect(items[0]).not.toHaveProperty(k); // how many finished is never carried (2026-12-25)
     expect(items[1].legs).toEqual(["bike"]); // only a leg the row has
     expect(readMyResults({ ok: false, error: "signin" })).toBeNull();
     expect(readMyResult(null)).toBeNull();
@@ -677,7 +678,7 @@ describe("results linked to the account", () => {
   it("reads result_claim's answer, and what a page posts", () => {
     expect(readClaim({ ok: true, status: "claimed", link: 40 })).toEqual({ ok: true, status: "claimed", link: 40 });
     expect(readClaim({ ok: true, status: "linked", link: "41" })).toEqual({ ok: true, status: "linked", link: 41 });
-    for (const e of ["taken", "declined", "limit", "legs", "gone", "members", "signin"]) expect(readClaim({ ok: false, error: e })).toEqual({ ok: false, error: e });
+    for (const e of ["taken", "declined", "limit", "legs", "gone", "members", "signin", "one"]) expect(readClaim({ ok: false, error: e })).toEqual({ ok: false, error: e });
     expect(readClaim({ ok: false, error: "boom" })).toEqual({ ok: false, error: "generic" });
     expect(readClaim(null)).toEqual({ ok: false, error: "generic" });
     expect(linkAsk({ do: "claim", rid: 5, row: "t1", legs: ["Bike", "bike", "<x>"] })).toEqual({ do: "claim", rid: 5, row: "t1", legs: ["bike"] });

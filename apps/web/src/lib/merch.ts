@@ -50,6 +50,10 @@ export type Merch = {
   open: boolean; items: MerchItem[]; ktriOpen: boolean; vatNo: string; crNo: string;
   /** Signed in only: the rider's tier, the bank details and their own orders. */
   tier: Tier | null; bank: Bank | null; orders: MerchOrder[] | null;
+  /** The database compares an order's total with the one the page showed (customer_merch's checks_total, 2026-12-25,
+   *  rentals 20261225200200): the page sends its total only then, since an older customer_merch_order has no p_total and
+   *  would refuse the whole call. Absent on a copy from before. */
+  checksTotal?: boolean;
   chart: SizeChart | null;
   /** Staff's look for the page (merch_settings.look); empty = today's page exactly. */
   look: MerchLook;
@@ -149,6 +153,7 @@ export function readMerch(v: unknown, store?: string): Merch | null {
   return {
     open: o.open === true, items, ktriOpen: o.ktri_open === true, vatNo: str(o.vat_no), crNo: str(o.cr_no),
     tier, bank: bankOf(o.bank), orders: tier || "orders" in o ? ordersOf(o.orders) : null,
+    ...(o.checks_total === true ? { checksTotal: true } : {}),
     chart: chartOf(o.size_chart), look: readLook(o.look, store),
   };
 }
@@ -361,9 +366,10 @@ export const soldOutLines = (cart: CartLine[], items: MerchItem[]) =>
 
 // ── What the page posts, read safely on the server ──────────────────────────────────────────────────────────────────
 const NAME_MAX = 120;
-export type OrderBody = { lines: CartLine[]; pickup: Pickup; proof: string; proofName: string | null; ref: string | null };
+export type OrderBody = { lines: CartLine[]; pickup: Pickup; proof: string; proofName: string | null; ref: string | null; total: number | null };
 
-/** The order a page posts, {lines, pickup, proof, proofName?, ref?}; null when it cannot be one. The receipt is required. */
+/** The order a page posts, {lines, pickup, proof, proofName?, ref?, total?}; null when it cannot be one. The receipt is
+ *  required. `total`: what the page showed the rider, sent only while the database compares it (Merch.checksTotal). */
 export function orderBody(body: unknown): OrderBody | null {
   const b = obj(body);
   if (!b || !Array.isArray(b.lines) || !b.lines.length || b.lines.length > MAX_LINES || !isPickup(b.pickup)) return null;
@@ -376,7 +382,8 @@ export function orderBody(body: unknown): OrderBody | null {
   }
   if (!proofKind(b.proof)) return null;
   const name = typeof b.proofName === "string" ? b.proofName.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(-NAME_MAX) : "";
-  return { lines, pickup: b.pickup, proof: b.proof as string, proofName: name || null, ref: proposedRef(b.ref) };
+  return { lines, pickup: b.pickup, proof: b.proof as string, proofName: name || null, ref: proposedRef(b.ref),
+    total: typeof b.total === "number" ? num(b.total) : null };
 }
 
 /** An order reference as the database makes them (MK7QX2; MK-4821 before 2026-12-03): letters, digits and at most one dash, 3 to 16 long. */
@@ -394,14 +401,16 @@ export function newRef(rand: (n: number) => number = (n) => { const a = new Uint
 export const proposedRef = (v: unknown): string | null => (typeof v === "string" && /^MK-?[2-9A-HJ-NP-Z]{4}$/.test(v) ? v : null); // a page loaded before 2026-12-03 proposes MK-XXXX
 export const refOf = (v: unknown): string | null => (typeof v === "string" && REF.test(v.trim().toUpperCase()) ? v.trim().toUpperCase() : null);
 
-/** "limit": three orders already wait for staff's check (the database refuses a fourth pending one per person). */
-export type MerchRefusal = "signin" | "closed" | "stock" | "proof" | "reused" | "ref" | "pickup" | "limit" | "gone" | "generic";
+/** "limit": three orders already wait for staff's check (the database refuses a fourth pending one per person). "price"
+ *  (2026-12-25): the order does not come to the total the page showed; nothing is taken, and the answer says its own. */
+export type MerchRefusal = "signin" | "closed" | "stock" | "price" | "proof" | "reused" | "ref" | "pickup" | "limit" | "gone" | "generic";
 const REFUSALS: MerchRefusal[] = ["closed", "stock", "proof", "reused", "ref", "pickup", "limit"];
 
 /** The database's refusal, as the route says it: from an answer {ok: false, error} or from a raised message. */
 export function merchRefusal(v: unknown, message = ""): MerchRefusal {
   const e = obj(v)?.error;
   if (e === "token") return "signin";
+  if (e === "price") return "price"; // from an answer alone, never read out of a raised message
   if (typeof e === "string" && (REFUSALS as string[]).includes(e)) return e as MerchRefusal;
   if (e === "state" || e === "gone" || e === "not_pending" || e === "status") return "gone";
   const m = message.toLowerCase();

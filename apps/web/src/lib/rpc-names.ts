@@ -97,7 +97,7 @@ export type Rpcs = {
   customer_login: { p_identifier: unknown; p_pwd: unknown };
   customer_merch: { p_id: unknown; p_token: unknown };
   customer_merch_cancel: { p_id: unknown; p_token: unknown; p_ref: unknown };
-  customer_merch_order: { p_id: unknown; p_token: unknown; p_lines: unknown; p_pickup: unknown; p_proof: unknown; p_proof_name?: unknown; p_ref?: unknown };
+  customer_merch_order: { p_id: unknown; p_token: unknown; p_lines: unknown; p_pickup: unknown; p_proof: unknown; p_proof_name?: unknown; p_ref?: unknown; p_total?: unknown };
   customer_my_badge_requests: { p_id: unknown; p_token: unknown };
   customer_my_badges: { p_id: unknown; p_token: unknown };
   customer_my_titles: { p_id: unknown; p_token: unknown };
@@ -351,6 +351,7 @@ export type Rpcs = {
   staff_archived_list: Record<string, never>;
   staff_ask_answers: { p_page: unknown; p_status?: unknown; p_round?: unknown; p_before?: unknown; p_limit?: unknown };
   staff_ask_control: { p_page: unknown; p_action: unknown; p_question?: unknown };
+  staff_ask_live: { p_page: unknown };
   staff_ask_page: { p_page: unknown; p_round?: unknown };
   staff_ask_pages: Record<string, never>;
   staff_ask_pending: Record<string, never>;
@@ -369,6 +370,7 @@ export type Rpcs = {
   staff_care_cases: { p_status?: unknown; p_since?: unknown };
   staff_care_change_add: { p_week: unknown; p_text: unknown };
   staff_care_changes: { p_week?: unknown };
+  staff_care_counts: { p_since?: unknown };
   staff_care_marks: Record<string, never>;
   staff_care_open: { p_customer: unknown; p_entry: unknown; p_source: unknown; p_note: unknown };
   staff_care_remedy: { p_id: unknown; p_kind: unknown };
@@ -411,6 +413,7 @@ export type Rpcs = {
   staff_delete_customer: { p_id: unknown; p_op?: unknown; p_approval?: unknown };
   staff_delete_session: { p_id: unknown; p_op: unknown; p_approval: unknown };
   staff_desk_report: { p_session: unknown };
+  staff_desk_wl_reorder: { p_ids: unknown };
   staff_distance_add: { p_customer: unknown; p_kind: unknown; p_km: unknown; p_date: unknown; p_from?: unknown; p_note?: unknown; p_session?: unknown };
   staff_distance_answer: { p_id: unknown; p_ok: unknown; p_km?: unknown; p_reply?: unknown };
   staff_distance_board: { p_board?: unknown; p_gender?: unknown; p_members?: unknown };
@@ -455,7 +458,7 @@ export type Rpcs = {
   staff_kt_bus_docs: { p_session: unknown };
   staff_kt_bus_docs_del: { p_id: unknown };
   staff_kt_bus_docs_put: { p_session: unknown; p_label: unknown; p_img: unknown };
-  staff_last_seen: Record<string, never>;
+  staff_last_seen: { p_since?: unknown };
   staff_learn_ask_changes: { p_id: unknown; p_fields: unknown; p_note?: unknown; p_by?: unknown };
   staff_learn_decide: { p_id: unknown; p_status: unknown; p_by?: unknown };
   staff_learn_new_password: { p_id: unknown };
@@ -619,6 +622,7 @@ export type Rpcs = {
   staff_store_order_note: { p_order: unknown; p_note: unknown };
   staff_store_order_set: { p_order: unknown; p_status: unknown; p_note?: unknown; p_courier?: unknown; p_tracking?: unknown };
   staff_store_orders: { p_status?: unknown; p_limit?: unknown };
+  staff_store_orders_page: { p?: unknown };
   staff_store_pickup_ok: { p_no: unknown; p_code: unknown };
   staff_store_quote_save: { p_quote: unknown };
   staff_store_quote_void: { p_id: unknown };
@@ -658,9 +662,11 @@ export type Rpcs = {
   staff_testimonials: { p_status?: unknown };
   staff_ticket_keys: Record<string, never>;
   staff_title_auto_holders: { p_title: unknown };
+  staff_tri_save: { p_entry_id: unknown; p_race: unknown; p_team?: unknown; p_legs?: unknown; p_type?: unknown; p_size?: unknown; p_height?: unknown };
   staff_undo_checkin: { p_booking_id: unknown; p_op_id?: unknown; p_bike?: unknown; p_to?: unknown };
   staff_unlink_rider: { p_user?: unknown };
   staff_unmerge_customers: { p_id: unknown };
+  staff_unreturn: { p_booking_id: unknown; p_op_id?: unknown; p_unpay?: unknown; p_reopen?: unknown };
   staff_updates_interest: { p_interest: unknown; p_en: unknown; p_ar: unknown };
   staff_vendor_date_set: { p_day: unknown; p_state: unknown; p_reason?: unknown; p_capacity?: unknown; p_by?: unknown };
   staff_vendor_dates_open: { p_from: unknown; p_to: unknown; p_weekday?: unknown };
@@ -716,6 +722,7 @@ export type Rpcs = {
   staff_wallet_refund_receipt: { p_receipt_id: unknown; p_reason: unknown; p_op: unknown; p_approval: unknown; p_op_id?: unknown };
   staff_wallet_undo_pay: { p_booking_id: unknown };
   staff_wallet_unpay_sale: { p_receipt_id: unknown };
+  staff_wl_reorder: { p_session: unknown; p_ids: unknown };
   staff_xp_pack_save: { p_pack: unknown };
   staff_xp_packs: Record<string, never>;
   staff_xp_purchases: { p_limit?: unknown };

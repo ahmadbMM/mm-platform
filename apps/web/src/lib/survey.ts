@@ -182,7 +182,10 @@ export function readSurvey(v: unknown): SurveyRead | null {
         layout: st.layout === "page" ? "page" : "steps",
         progress: st.progress === "bar" ? "bar" : st.progress === "off" || st.progress === false ? "off" : "count",
         back: st.back !== false, estMin: Math.max(1, int(st.est_min) ?? estimate(questions)),
-        anonymous: st.anonymous === true, allowEdit: st.allow_edit === true, autosave: st.autosave !== false,
+        anonymous: st.anonymous === true,
+        // can_edit false (2026-12-25, rentals 20261225200200): this account cannot change these answers, sent from an
+        // account merged into it, though the survey lets answers be changed; an answer without the key reads as before
+        allowEdit: st.allow_edit === true && o.can_edit !== false, autosave: st.autosave !== false,
       },
     },
     version: o.version === "member" ? "member" : "other",

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { makeL } from "@/i18n/tx";
 import { bookingAt, dateText, EVENT_CARDS, EVENT_OF, eventCards, FEATURED_MAX, featuredDates, featuredFirst, fillTimes, infoBreakfast, infoDistance, infoPlace, infoPlaces, infoPrice, infoShown, infoTimes, infoVl, infoWho, memberOn, membersOnlyDate, membersOnlyEvent, rentsBikes, type DateTexts } from "../event-info";
-import { FEATURE_OK, type RideKind } from "../rides";
+import { FEATURE_OK, UNLISTED_KINDS, type RideKind } from "../rides";
 import { fmtClock } from "../tickets";
 import { yogaKnow, yogaLength, yogaMinutes } from "../yoga";
 
@@ -78,7 +78,7 @@ describe("the Featured cards and the featured dates' place in a list (2026-11-13
   const cardsFor = (all: D[], v: { member: boolean; petromin: boolean }, count = 9) => eventCards(all, v).map(({ card, sessions }) => ({ card, sessions: sessions.slice(0, count) }));
   const anyone = { member: false, petromin: false };
   it("can feature every kind a card lists (XF12, 2026-12-01): the community card's, and a circuit night or a kind with a card of its own on staff's switch", () => {
-    expect([...FEATURE_OK].sort()).toEqual((Object.keys(EVENT_OF) as RideKind[]).sort());
+    expect([...FEATURE_OK].sort()).toEqual((Object.keys(EVENT_OF) as RideKind[]).filter((k) => !UNLISTED_KINDS.includes(k)).sort()); // a test ride is in no list (2026-12-25)
     // such a date's Featured card names the card it is booked under
     const all = [d("jcc1", "jcc", "2099-11-17", true), d("rh", "runher", "2099-11-20", true), d("yg", "yoga", "2099-11-21", true)];
     expect(featuredDates(cardsFor(all, anyone))).toEqual([{ ev: "jcc", id: "jcc1" }, { ev: "runher", id: "rh" }, { ev: "community", id: "yg" }]);

@@ -2232,5 +2232,7 @@
   "We need your bikes": "我们需要自行车",
   "We bring our own bikes": "我们自带自行车",
   "Enter your date of birth.": "请输入您的出生日期。",
-  "Enter a real date of birth.": "请输入有效的出生日期。"
+  "Enter a real date of birth.": "请输入有效的出生日期。",
+  "Test ride": "试骑",
+  "You already have a result in this race.": "您在本场比赛中已有一条成绩。"
 }

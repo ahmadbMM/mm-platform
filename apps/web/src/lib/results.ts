@@ -896,11 +896,12 @@ export function readMine(v: unknown): ResultLink[] | null {
   return out;
 }
 
-/** One of the account's results (my_results' item, results_popup's `linked`): the link, the post, the contest, the row,
- *  and how many finished the contest (n; ng, nag: of the row's gender, of its age group). */
+/** One of the account's results (my_results' item, results_popup's `linked`): the link, the post, the contest and the
+ *  row. How many finished the contest (the answer's n, ng, nag) is not read (2026-12-25): never a count of others for
+ *  riders, the owner's rule. */
 export type MyResult = ResultLink & {
   result: { id: number; event: string; eventAr: string; title: string; titleAr: string; date: string | null };
-  contest: RaceContest; rowData: RaceRow; n: number | null; ng: number | null; nag: number | null;
+  contest: RaceContest; rowData: RaceRow;
 };
 export function readMyResult(v: unknown): MyResult | null {
   if (!isObj(v) || !isObj(v.result) || !isObj(v.row)) return null;
@@ -912,7 +913,7 @@ export function readMyResult(v: unknown): MyResult | null {
   return {
     link, row: rowData.id, legs: legList(v.legs).filter((k) => rowData.legs.some((l) => l.k === k)), status,
     result: { id, event: S(v.result.event), eventAr: S(v.result.event_ar), title: S(v.result.title), titleAr: S(v.result.title_ar), date: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null },
-    contest, rowData, n: placeOf(v.n), ng: placeOf(v.ng), nag: placeOf(v.nag),
+    contest, rowData,
   };
 }
 /** my_results' answer: the account's results (linked and waiting), or null when it is not {ok: true}. */
@@ -993,15 +994,16 @@ export function askRows(d: RaceDetail, links: ResultLink[], accountName: string)
   return findMine(d, accountName).filter((r) => mayClaim(d, links, r));
 }
 
-export type ClaimError = "signin" | "gone" | "members" | "legs" | "taken" | "declined" | "limit" | "generic";
-/** result_claim's answer: {ok, status, link} or why not. */
+export type ClaimError = "signin" | "gone" | "members" | "legs" | "taken" | "declined" | "limit" | "one" | "generic";
+/** result_claim's answer: {ok, status, link} or why not ("one", 2026-12-25: the account already has a row, linked or
+ *  waiting, in that contest of individuals; rentals 20261225200200). */
 export function readClaim(raw: unknown): { ok: true; status: LinkStatus; link: number } | { ok: false; error: ClaimError } {
   if (isObj(raw) && raw.ok === true) {
     const link = int(raw.link);
     if (link !== null) return { ok: true, status: statusOf(raw.status) ?? "claimed", link };
   }
   const e = isObj(raw) ? raw.error : null;
-  return { ok: false, error: e === "signin" || e === "gone" || e === "members" || e === "legs" || e === "taken" || e === "declined" || e === "limit" ? e : "generic" };
+  return { ok: false, error: e === "signin" || e === "gone" || e === "members" || e === "legs" || e === "taken" || e === "declined" || e === "limit" || e === "one" ? e : "generic" };
 }
 /** What a page posts to /api/account/results/links: {do: "claim", rid, row, legs} | {do: "cancel" | "seen", link}; null
  *  for anything else. */

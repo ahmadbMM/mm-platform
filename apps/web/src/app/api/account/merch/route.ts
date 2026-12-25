@@ -11,12 +11,13 @@ import { withinLimit } from "@/lib/rate-limit";
 // the booking app's own functions with the account cookie's id and token, as its collection page does:
 //   GET  {ok: true, signedIn, merch} (merch as lib/merch.ts reads it): customer_merch for a signed-in rider (their price, the bank details, their orders),
 //        merch_public otherwise; {ok: false, error: "absent"} while the database has neither.
-//   POST {action: "order", lines, pickup, proof, proofName?, ref?}: customer_merch_order, with the reference the page made
+//   POST {action: "order", lines, pickup, proof, proofName?, ref?, total?}: customer_merch_order, with the reference the page made
 //        for the transfer note (the database keeps it when free, else makes another: the answer's is the one). The prices are the database's (the
 //        rider's tier), never the page's; the receipt (a picture the page made small, or a PDF of 2 MB at most, as a
 //        data: URL) is required. Answers {ok: true, ref, total}, or {ok: false, error, lines?}: "invalid" for a body it
 //        cannot read, "signin", "closed", "stock" (with the sold-out lines), "proof", "reused" (the same receipt on
-//        another order), "pickup" (the KAUST Triathlon's collection is over), "limit"
+//        another order), "pickup" (the KAUST Triathlon's collection is over), "price" (with
+//        `total`, what the order comes to now: not the one the page showed and sent, 2026-12-25), "limit"
 //        (three orders already wait for the check), "absent", "busy" or "generic".
 //   POST {action: "cancel", ref}: customer_merch_cancel, while the order waits; "gone" once it no longer does.
 // Only this site's pages may post; a connection sends 30 a minute at most.
@@ -54,7 +55,8 @@ export async function POST(req: Request) {
     const b = orderBody(body);
     if (!b) return json({ ok: false, error: "invalid" }, 400);
     r = await rpcServer<unknown>("customer_merch_order",
-      { p_id: acct.id, p_token: acct.token, p_lines: b.lines, p_pickup: b.pickup, p_proof: b.proof, p_proof_name: b.proofName, p_ref: b.ref }, 20_000);
+      { p_id: acct.id, p_token: acct.token, p_lines: b.lines, p_pickup: b.pickup, p_proof: b.proof, p_proof_name: b.proofName, p_ref: b.ref,
+        ...(b.total === null ? {} : { p_total: b.total }) }, 20_000); // named only when the page sent it: an older function has no p_total
   } else return json({ ok: false, error: "invalid" }, 400);
 
   if (r.status === 0 || r.status >= 500) return json({ ok: false, error: "generic" }, 502);
@@ -72,5 +74,5 @@ export async function POST(req: Request) {
   }
   if (r.data == null) return json({ ok: false, error: "signin" }, 401); // null: a token the database refused
   const e = merchRefusal(d);
-  return json({ ok: false, error: e, ...(e === "stock" ? { lines: stockLines(d) } : {}) }, e === "signin" ? 401 : e === "generic" ? 502 : 409);
+  return json({ ok: false, error: e, ...(e === "stock" ? { lines: stockLines(d) } : e === "price" ? { total: Number(d?.total) || 0 } : {}) }, e === "signin" ? 401 : e === "generic" ? 502 : 409);
 }
