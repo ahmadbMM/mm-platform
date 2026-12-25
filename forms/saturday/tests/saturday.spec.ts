@@ -258,7 +258,7 @@ async function bookSignedIn(page: Page) {
 
 test("a member's booking shows the month's challenge with this booking as an outlined dot, linking to the members' area", async ({ page }) => {
   const { errs, of } = await open(page, '', { hub_pulse: pulse(ME) });
-  await page.route('**/club?**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Club</title><p>members</p>' }));
+  await page.route('**/club?**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>@view-transition{navigation:auto}</style><title>Club</title><p>members</p>' })); // the site's pages fade into each other
   await bookSignedIn(page);
   const hub = page.locator('#done-hub');
   await expect(hub).toBeVisible();
@@ -1320,6 +1320,7 @@ test('a long misspelt email and its suggestion stay inside a 320 px screen, in b
 test('the website\'s own title is kept: "Error:" comes before it and goes', async ({ page }) => {
   await page.addInitScript(() => { (window as unknown as { MM_SITE_FORM: unknown }).MM_SITE_FORM = { lang: 'en' }; });
   await open(page);
+  await page.waitForLoadState('networkidle'); // on the website's page its scripts write the title once more as they start
   await page.evaluate(() => { document.title = 'Saturday rides · MicroMobility'; });
   await toAsk(page);
   await expect(page).toHaveTitle('Saturday rides · MicroMobility');
