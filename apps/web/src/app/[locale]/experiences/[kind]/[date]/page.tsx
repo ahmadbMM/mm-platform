@@ -14,6 +14,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { siteSchema } from "@/content/pages/site";
 import { pageState } from "@/lib/page-state";
 import { soon } from "@/lib/soon";
+import { mdtIdsOf } from "@/lib/booking-draft";
 import { resolveXp, xpKindShown } from "@/lib/xp/session";
 
 // micromobility.sa/experiences/<kind>/<date> - the kind's page with one date picked (the owner's picks XB03-B and
@@ -23,8 +24,9 @@ import { resolveXp, xpKindShown } from "@/lib/xp/session";
 // unknown or misspelt answered as the kind's page saying so with its next dates (XG04), never as not found.
 // A link to it says the date's own name and day, its time, place and price, and its kind's picture (XF01,
 // lib/xp/kind-meta.ts). A date open to everyone, of a kind everyone sees, also carries schema.org Event data; a
-// members' date carries none and, like a dead date, stays out of search engines.
-type Params = { params: Promise<{ locale: string; kind: string; date: string }> };
+// members' date carries none and, like a dead date, stays out of search engines. ?pick= names the dates ticked here with
+// "Several dates" (XpPick.tsx), found ticked again.
+type Params = { params: Promise<{ locale: string; kind: string; date: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, kind, date } = await params;
@@ -59,8 +61,9 @@ export default async function XpDatePage(props: Params) {
   return <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>{body}</PageShell>;
 }
 
-async function drawDate({ params }: Params) {
+async function drawDate({ params, searchParams }: Params) {
   const { locale, kind, date } = await params;
+  const pick = mdtIdsOf((await searchParams)?.pick, "");
   const xp = await loadXp(locale);
   const at = xp && resolveXp(xp.sessions, kind, date);
   if (!xp || !at || !xpKindShown(at, xp.viewer)) notFound();
@@ -76,7 +79,7 @@ async function drawDate({ params }: Params) {
       {ld && <JsonLd data={ld} />}
       <div className="xp-page">
         <div className="xpk-col">
-          <XpKind at={at} name={xp.names[at.kind.kind]} facts={facts} locale={locale} words={xpWords(locale)} />
+          <XpKind at={at} name={xp.names[at.kind.kind]} facts={facts} locale={locale} words={xpWords(locale)} pick={pick} />
         </div>
       </div>
     </>

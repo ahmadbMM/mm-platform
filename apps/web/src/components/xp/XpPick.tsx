@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Ic } from "@/components/experiences/BookIcons";
 import Ltr from "@/components/site/Ltr";
+import { mdtHref } from "@/lib/booking-draft";
 import "./xp-app.css";
 
 // The booking app's "Choose your ride" (its session-cards-grid under sess-day headings, round two; the owner's pick E-B,
@@ -45,15 +46,49 @@ export type XpPickProps = {
   labelledBy: string;
   words: { cont: string; details: string; close: string; chooseDate: string };
   rtl: boolean;
+  /** The booking app's "Several dates" (its _mdtSwHtml, circuit nights only): the dates that may be ticked together
+   *  (lib/booking-draft.ts mdtOk), at most `max`, and the switch's words. Absent, or under two dates: no switch. While it
+   *  is on the cards are ticks, and Continue opens the first date's booking with the others in its address (?more=).
+   *  `on`: the ones ticked as the page opens (?pick=), the switch on with them; `keep`: the ticks stay in the page's own
+   *  address, so the booking's Back and Change, the phone's Back and a reload find them. */
+  multi?: { ids: readonly string[]; max: number; label: string; on?: readonly string[]; keep?: boolean };
 };
 
-export default function XpPick({ items, picked, kind, labelledBy, words, rtl }: XpPickProps) {
-  const [sel, setSel] = useState<string | null>(() => (picked && items.some((x) => x.id === picked && x.go) ? picked : null));
+export default function XpPick({ items, picked, kind, labelledBy, words, rtl, multi }: XpPickProps) {
+  // the dates ticked while "Several dates" is on, in the list's order (null: the switch is off)
+  const [many, setMany] = useState<string[] | null>(() => { const on = items.map((x) => x.id).filter((id) => multi?.on?.includes(id)); return on.length ? on : null; });
+  const [sel, setSel] = useState<string | null>(() => many?.[0] ?? (picked && items.some((x) => x.id === picked && x.go) ? picked : null));
+  const mdtOn = !!multi && multi.ids.length > 1;
+  const tickable = (id: string) => !!multi && multi.ids.includes(id);
+  // a date can be ticked now, or its tick taken off
+  const canTick = (id: string) => tickable(id) && (!!many?.includes(id) || (many?.length ?? 0) < (multi?.max ?? 0));
+  const setSwitch = () => {
+    if (many) { setSel(many[0] ?? null); setMany(null); return; }
+    // a date that cannot be one of several (a waitlist, a session for one gender) leaves the bar with the switch
+    const first = sel && tickable(sel) ? sel : null;
+    setSel(first); setMany(first ? [first] : []);
+  };
+  const tick = (id: string) => {
+    if (!many || !canTick(id)) return;
+    const on = many.includes(id);
+    const next = items.map((x) => x.id).filter((x) => (x === id ? !on : many.includes(x)));
+    setMany(next); setSel(next[0] ?? null);
+  };
   const [info, setInfo] = useState<XpPickItem | null>(null);
   const dlg = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const can = items.filter((x) => x.go);
-  const stop = sel ?? can[0]?.id ?? null; // the one card Tab reaches (roving tabindex, as a radio group)
+  const keep = !!multi?.keep, ticked = many?.join(",") ?? "";
+  useEffect(() => {
+    if (!keep) return;
+    try {
+      const u = new URL(window.location.href);
+      if ((u.searchParams.get("pick") ?? "") === ticked) return;
+      if (ticked) u.searchParams.set("pick", ticked); else u.searchParams.delete("pick");
+      window.history.replaceState(window.history.state, "", u.toString());
+    } catch { /* ticked again by hand */ }
+  }, [keep, ticked]);
+  const can = items.filter((x) => x.go && (!many || canTick(x.id)));
+  const stop = sel ?? can[0]?.id ?? null; // the one radio Tab reaches (roving tabindex); it reaches every tick that can be set
   const cur = items.find((x) => x.id === sel) ?? null;
 
   useEffect(() => {
@@ -70,12 +105,14 @@ export default function XpPick({ items, picked, kind, labelledBy, words, rtl }: 
     if (!fwd && !back && k !== "Home" && k !== "End") return;
     if (!can.length) return;
     // only a date's own card answers the arrows: never its Details button nor the reminder's pop-up inside the group
-    if ((e.target as HTMLElement).getAttribute("role") !== "radio") return;
+    const role = (e.target as HTMLElement).getAttribute("role");
+    if (role !== "radio" && role !== "checkbox") return;
     e.preventDefault();
-    const at = can.findIndex((x) => x.id === (sel ?? (e.target as HTMLElement).dataset.id));
+    const at = can.findIndex((x) => x.id === (many ? (e.target as HTMLElement).dataset.id : sel ?? (e.target as HTMLElement).dataset.id));
     const next = k === "Home" ? 0 : k === "End" ? can.length - 1 : at < 0 ? 0 : (at + (fwd ? 1 : -1) + can.length) % can.length;
     const id = can[next].id;
-    setSel(id);
+    // ticks: the arrows move the focus alone (Space ticks); a radio group picks as it moves
+    if (!many) setSel(id);
     document.getElementById(`xa-c-${id}`)?.focus();
   };
   const open = (x: XpPickItem, el: HTMLElement) => { opener.current = el; setInfo(x); };
@@ -90,22 +127,32 @@ export default function XpPick({ items, picked, kind, labelledBy, words, rtl }: 
 
   return (
     <div className="xa-pick" data-kind={kind}>
-      <div className="xa-days" role="radiogroup" aria-labelledby={labelledBy} onKeyDown={keys}>
+      {mdtOn && (
+        <p className="xa-mdt">
+          <button type="button" id="xa-mdt-sw" className={`xa-mdt-sw${many ? " on" : ""}`} aria-pressed={!!many} onClick={setSwitch}>
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12" rx="2" /><path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4" /></svg>
+            <span>{multi!.label}</span>
+          </button>
+        </p>
+      )}
+      <div className="xa-days" role={many ? "group" : "radiogroup"} aria-labelledby={labelledBy} onKeyDown={keys}>
         {days.map((d) => (
           <div key={d.day} className="xa-day">
             <h3 className="xa-day-h" id={`xa-d-${d.day}`}>{d.near && <><strong>{d.near}</strong> · </>}{d.rest}</h3>
             <div className="xa-day-list">
               {d.list.map((x) => {
-                const on = x.id === sel;
+                const on = many ? many.includes(x.id) : x.id === sel;
+                // with ticks: a date that cannot be one of several, or past the eight, cannot be ticked now
+                const off = !x.go || (!!many && !canTick(x.id));
                 return (
-                  <div key={x.id} className={`xa-wrap${x.go ? "" : " off"}`} data-session={x.id}>
-                    <button type="button" id={`xa-c-${x.id}`} role="radio" aria-checked={on} aria-disabled={!x.go || undefined} tabIndex={x.id === stop ? 0 : -1} data-id={x.id}
+                  <div key={x.id} className={`xa-wrap${off ? " off" : ""}`} data-session={x.id}>
+                    <button type="button" id={`xa-c-${x.id}`} role={many ? "checkbox" : "radio"} aria-checked={on} aria-disabled={off || undefined} tabIndex={(many ? !off : x.id === stop) ? 0 : -1} data-id={x.id}
                       aria-labelledby={`xa-d-${d.day} xa-t-${x.id}`} aria-describedby={x.sub ? `xa-s-${x.id}` : undefined}
-                      className={`xa-card ev-${kind}${x.band ? " has-band" : ""}${on ? " on" : ""}`} onClick={() => { if (x.go) setSel(x.id); }}>
+                      className={`xa-card ev-${kind}${x.band ? " has-band" : ""}${on ? " on" : ""}`} onClick={() => { if (many) tick(x.id); else if (x.go) setSel(x.id); }}>
                       {x.band && <><span className="k-art xa-band" aria-hidden="true" /><span className="xa-band-t" aria-hidden="true">{x.band}</span></>}
                       <span className="xa-card-head">
                         <span className="xa-card-time" id={`xa-t-${x.id}`}><Ltr>{x.time}</Ltr></span>
-                        {x.go && <span className="xa-tick" aria-hidden="true"><svg viewBox="0 0 12 12" width="14" height="14"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg></span>}
+                        {x.go && !(many && off) && <span className="xa-tick" aria-hidden="true"><svg viewBox="0 0 12 12" width="14" height="14"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg></span>}
                       </span>
                       {x.sub && <span className="xa-card-sub" id={`xa-s-${x.id}`}>{x.sub}</span>}
                       <span className="k-art xa-motif" aria-hidden="true" />
@@ -121,9 +168,11 @@ export default function XpPick({ items, picked, kind, labelledBy, words, rtl }: 
       </div>
 
       <div className={`xa-bar${cur ? " has-sum" : ""}`} data-bar="continue">
-        {cur && <div className="xa-bar-sum"><span>{cur.barDay}</span><strong><Ltr>{cur.time}</Ltr></strong></div>}
+        {cur && (many && many.length > 1
+          ? <div className="xa-bar-sum"><span>{multi!.label}</span><strong><bdi dir="ltr">{many.length}</bdi></strong></div>
+          : <div className="xa-bar-sum"><span>{cur.barDay}</span><strong><Ltr>{cur.time}</Ltr></strong></div>)}
         {cur?.go
-          ? <a className="xa-go xp-go" href={cur.go.href} {...(cur.go.out ? { target: "_blank", rel: "noopener" } : {})}>{cur.go.label}</a>
+          ? <a className="xa-go xp-go" href={many && many.length > 1 ? mdtHref(cur.go.href, many.slice(1)) : cur.go.href} {...(cur.go.out ? { target: "_blank", rel: "noopener" } : {})}>{cur.go.label}</a>
           : <button type="button" className="xa-go" disabled>{words.cont}</button>}
       </div>
 
@@ -138,7 +187,7 @@ export default function XpPick({ items, picked, kind, labelledBy, words, rtl }: 
             )}
             {info.info.text && <p className="xa-dlg-p">{info.info.text}</p>}
             <div className="xa-dlg-acts">
-              {info.go && <button type="button" className="xa-go" onClick={() => { const id = info.id; setInfo(null); setSel(id); requestAnimationFrame(() => document.getElementById(`xa-c-${id}`)?.focus()); }}>{words.chooseDate}</button>}
+              {info.go && (!many || canTick(info.id)) && <button type="button" className="xa-go" onClick={() => { const id = info.id; setInfo(null); if (!many) setSel(id); else if (!many.includes(id)) tick(id); requestAnimationFrame(() => document.getElementById(`xa-c-${id}`)?.focus()); }}>{words.chooseDate}</button>}
               <button type="button" className="xa-btn2" onClick={shut}>{words.close}</button>
             </div>
           </div>

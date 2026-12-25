@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { waitPlan } from "../booking";
+import { draftWho } from "../booking-draft";
 import { typesLeft } from "../booking-server";
 import { mainTypesFull, toSession, typePlacesOf, waitingByType } from "../rides";
 import { GET as account } from "../../app/api/booking/account/route";
@@ -74,6 +75,8 @@ describe("GET /api/booking/account", () => {
     }));
     const b = await (await account(req("mm_acct=c1~0123456789abcdef"))).json();
     expect(b).toMatchObject({ ok: true, signedIn: true, acct: { name: "Sara Ali", height: 168, member: true, live: { s1: 1 }, gender: "female", profileGate: "none" } });
+    // the steps' draft is filed under the account itself, whatever its name and details become; the id stays on the server
+    expect(b.who).toBe(draftWho("c1"));
     expect(calls.every((c) => c.body.p_id === "c1" && c.body.p_token === "0123456789abcdef")).toBe(true);
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
     expect((await account(req("mm_acct=c1~0123456789abcdef"))).status).toBe(502);

@@ -227,6 +227,7 @@ export function useTri({ on, sel, locale, member, height, prices, words: { kinds
         <div className="bk-pop-foot"><button type="button" className="bk-btn" onClick={() => setPop(false)}>{t.rejOk}</button></div>
       </KindPop>
     ) : null,
+    shut: () => setPop(false),
     refused: () => false,
   };
 }

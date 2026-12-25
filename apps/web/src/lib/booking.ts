@@ -474,6 +474,10 @@ export function pgDue(a: { birth: string; nationality: string }, n: number): PgF
   if (n >= PG_NAT_AFTER && !a.nationality.trim()) out.push("nat");
   return out;
 }
+/** What several dates in one go make due before the last of them is booked: each date is a booking of its own, one row a
+ *  rider, and the database counts the rows of the ones before it. Asked before anything is sent (the steps) and once more
+ *  before the first is booked (lib/booking-server.ts), so the dates are never half booked for want of a detail. */
+export const mdtDue = (a: { birth: string; nationality: string; count: number }, riders: number, dates: number): PgField[] => pgDue(a, a.count + riders * Math.max(0, dates - 1));
 /** A birth date the booking app takes (_dobErr): a real day, at least five and at most a hundred years ago. */
 export function birthOk(v: string, today: string): boolean {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
@@ -498,6 +502,10 @@ export const REFUSALS = ["signin", "closed", "members", "rejected", "already", "
   "type_closed", "type_full", "members_first", "member_bikes_full", "run_age", "run_km", "run_details", "share", "blood_age", "blood_details",
   "vl_age", "vl_one_each", "vl_no_team", "vl_team_full", "vl_team_self", "vl_gender", "vl_race", "vl_div", "vl_shirt", "vl_team_locked", "vl_details", "bus_full", "van_full", "fri_tag", "shirt_size"] as const;
 export type Refusal = (typeof REFUSALS)[number];
+/** Several dates in one go: the refusals that are the account's or the database's own, not one date's. The dates after one
+ *  would meet the same, so none is tried (lib/booking-server.ts makeSeveral), and it is said once, as a single booking says
+ *  it, where no date was booked. */
+export const MDT_STOPS: readonly string[] = ["signin", "fix_first", "waiver", "waiver_outdated", "shirt_size", "generic"] satisfies Refusal[];
 
 /** A session for one gender that this account may not book (lib/session-gender.ts genderOk; the booking app's _sgOk):
  *  the refusal that words it ("This session is for women only."), else null. An account with no gender on file books

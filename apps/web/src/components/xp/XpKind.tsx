@@ -54,6 +54,8 @@ export type XpKindProps = {
   words: XpWords;
   /** Drawn inside the list's pane beside the sessions (XL10-C): one column, no page parts. */
   inPane?: boolean;
+  /** The dates the page's address names as ticked (?pick=): "Several dates" opens on with them. */
+  pick?: readonly string[];
 };
 
 /** The kinds whose "Who" is more than members or everyone, in the words today's Details say (lib/event-info.ts infoWho;
@@ -182,6 +184,6 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
   return [];
 }
 
-export default async function XpKind({ at, name, facts, locale, words, inPane = false }: XpKindProps) {
-  return <XpKindView at={at} name={name} facts={facts} locale={locale} words={words} kw={xpKindWords(locale)} x={await extra(at, locale)} inPane={inPane} />;
+export default async function XpKind({ at, name, facts, locale, words, inPane = false, pick }: XpKindProps) {
+  return <XpKindView at={at} name={name} facts={facts} locale={locale} words={words} kw={xpKindWords(locale)} x={await extra(at, locale)} inPane={inPane} pick={pick} />;
 }

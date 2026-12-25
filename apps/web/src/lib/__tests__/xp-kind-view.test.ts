@@ -290,6 +290,32 @@ describe("the page (XpKindView)", () => {
     expect(signed).toContain("Step 1 of 3");
     expect(signed).not.toContain("Your details");
   });
+  it("opens with the dates its address names ticked (?pick=): every date that can be ticked is a box Tab reaches, any other has none", () => {
+    const open = (html: string, id: string) => new RegExp(`<button[^>]*id="xa-c-${id}"[^>]*>`).exec(html)?.[0] ?? "";
+    const four = [...jcc, xs({ id: "j3", date: "2026-12-10", status: "waitlist" }), xs({ id: "j4", date: "2026-12-12" })];
+    const html = page({ at: at("jcc", four), pick: ["j2", "j1", "gone"] });
+    expect(html).toMatch(/id="xa-mdt-sw"[^>]*aria-pressed="true"/);
+    expect(html.match(/role="checkbox"/g)).toHaveLength(4);
+    for (const [id, on] of [["j1", true], ["j2", true], ["j4", false]] as const) {
+      expect(open(html, id), id).toContain(`aria-checked="${on}"`);
+      expect(open(html, id), id).toContain('tabindex="0"');
+    }
+    expect(open(html, "j3")).toContain('aria-disabled="true"');
+    expect(open(html, "j3")).toContain('tabindex="-1"');
+    expect(html.match(/class="xa-tick"/g)).toHaveLength(3); // no box on the waitlist date
+    expect(html).toContain('href="/experiences/open-sports-day/2026-12-06/book?more=j2"'); // Continue, with both
+    // eight at most: the ninth steps back until one is taken off
+    const nine = Array.from({ length: 9 }, (_, i) => xs({ id: `n${i}`, date: `2026-12-${10 + i}` }));
+    const full = page({ at: at("jcc", nine), pick: nine.slice(0, 8).map((x) => x.id) });
+    expect(open(full, "n7")).toContain('aria-checked="true"');
+    expect(open(full, "n8")).toContain('aria-disabled="true"');
+    expect(full.match(/class="xa-tick"/g)).toHaveLength(8);
+    // no date named: the cards are radios and the switch is off, as the page always opened
+    const plain = page({ at: at("jcc", four) });
+    expect(plain).toMatch(/id="xa-mdt-sw"[^>]*aria-pressed="false"/);
+    expect(plain.match(/role="radio"/g)).toHaveLength(4);
+    expect(plain.match(/class="xa-tick"/g)).toHaveLength(4);
+  });
   it("leaves out every empty fact and section, and never fixes anything to the screen", () => {
     const html = page({ facts: FACTS, at: at("yoga", [free({ id: "y1", date: "2026-12-06", kind: "yoga", start: "17:00", end: "18:00", minutes: 60, place: undefined })], "y1") });
     for (const none of ['data-fact="bring"', 'data-fact="included"', 'data-fact="host"', 'data-fact="where"', 'data-fact="pay"', 'data-fact="gathering"', "xpk-meet", "xpk-route", "xpk-about", "xpk-steps", "xpk-faq", "xpk-quotes", "xpk-chips", "xpk-proof", "xpk-cal"]) {

@@ -288,6 +288,76 @@ test("the whole path in Arabic: mirrored, Arabic words, Western digits", async (
   expect(errors).toEqual([]);
 });
 
+/** The phone's own Back, and the page's address once it stands. */
+const back = (page: Page) => page.evaluate(() => { window.setTimeout(() => window.history.back(), 0); });
+const stands = (page: Page, path: string) => expect.poll(() => new URL(page.url()).pathname).toBe(path);
+test("after a booking the phone's Back opens the date's page once and never the review that was sent, and the next is the page before", async ({ page }) => {
+  const night = JCC().replace(/\/book$/, "");
+  const book = async () => {
+    await expect(page.locator("h1")).toHaveText("Rider details");
+    await page.locator('.bk-pill[data-ty="Hybrid"]').click();
+    await page.locator(".bk-foot .bk-btn").click();
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
+    await page.locator("#bk-wv-cb").check();
+    await page.locator(".bk-foot .bk-btn.grow").click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+  };
+  // the steps opened from the list: the date's page takes their place, with the list right behind it
+  await scene(page);
+  await page.goto("/experiences?lang=en");
+  await page.goto(`${JCC()}?lang=en`);
+  await book();
+  await back(page);
+  await stands(page, night);
+  await back(page);
+  await stands(page, "/experiences");
+  // and from the date's own page, by its Continue: Back returns to it, never to a second copy in front of it
+  await scene(page);
+  await page.goto("/experiences?lang=en");
+  await page.goto(`${night}?lang=en`);
+  await page.locator('[data-bar="continue"] a.xa-go').click();
+  await book();
+  await back(page);
+  await stands(page, night);
+  await expect(page.locator(".xpk")).toBeVisible();
+  await back(page);
+  await stands(page, "/experiences");
+});
+
+test("the phone's Back goes to the step before with its answers, and with a pop-up open closes that and nothing else", async ({ page }) => {
+  await scene(page);
+  await page.goto("/experiences?lang=en");
+  await page.goto(`${JCC()}?lang=en`);
+  const pop = page.getByRole("dialog"), hybrid = page.locator('.bk-pill[data-ty="Hybrid"]');
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  await mark(page);
+  // over the first step: the pop-up closes and the steps stay
+  await page.locator(".bk-info").first().click();
+  await expect(pop).toBeVisible();
+  await back(page);
+  await expect(pop).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  await hybrid.click();
+  await page.locator(".bk-foot .bk-btn").click();
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
+  // the waiver read on the review: closed by Back, the review stays; closed by its own button, one Back is the step before
+  await page.locator("#bk-wv-l").click();
+  await expect(pop).toBeVisible();
+  await back(page);
+  await expect(pop).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
+  await page.locator("#bk-wv-l").click();
+  await pop.locator(".bk-x").click();
+  await expect(pop).toHaveCount(0);
+  await back(page);
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  await expect(hybrid).toHaveAttribute("aria-checked", "true");
+  expect(await stayed(page)).toBe(true); // no page was loaded on the way
+  await back(page);
+  await stands(page, "/experiences");
+  expect((await state(page)).writes).toEqual([]);
+});
+
 test("yoga opens straight on the review: free, so no Pay row before or after, and no cycling words", async ({ page }) => {
   await scene(page);
   await page.goto(`/experiences/yoga/${day(5)}/book?lang=en`);

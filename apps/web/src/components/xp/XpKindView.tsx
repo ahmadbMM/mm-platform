@@ -11,6 +11,7 @@ import { hasKindArt } from "@/lib/kind-theme";
 import { localHref } from "@/lib/links";
 import { membersOnlyDate } from "@/lib/event-info";
 import { xpSteps } from "@/lib/booking-xp";
+import { MDT_MAX, mdtOk } from "@/lib/booking-draft";
 import { remindIcsHref, remindWhen } from "@/lib/open-remind";
 import { fmtClock, fmtDayNoYear } from "@/lib/tickets";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
@@ -87,6 +88,8 @@ export type XpKindViewProps = {
   kw: XpKindWords;
   x: XpKindExtra;
   inPane?: boolean;
+  /** The dates the page's address names as ticked (?pick=). */
+  pick?: readonly string[];
 };
 
 /** The same value for every date, or null when they differ (the app says a shared line once above the cards). */
@@ -96,7 +99,7 @@ function shared<T>(list: readonly XpSession[], f: (s: XpSession) => T): T | null
   return list.every((s) => JSON.stringify(f(s)) === k) ? f(list[0]) : null;
 }
 
-export default function XpKindView({ at, name, facts, locale, words, kw, x, inPane = false }: XpKindViewProps) {
+export default function XpKindView({ at, name, facts, locale, words, kw, x, inPane = false, pick = [] }: XpKindViewProps) {
   const picked = at.session;
   // the date the facts are read from: the picked one; on the kind's own address its next date, never marked as picked
   const src = picked ?? at.next ?? at.dates[0] ?? null;
@@ -197,6 +200,8 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     };
   });
   const pickedId = picked && items.some((i) => i.id === picked.id && i.go) ? picked.id : null;
+  // "Several dates" (the booking app's, circuit nights only): the dates this visitor could book now, booked here
+  const mdtIds = kind === "jcc" && at.kind.here ? at.dates.filter((s) => mdtOk(s) && items.some((i) => i.id === s.id && i.go && !i.go.out)).map((s) => s.id) : [];
   // MET Norway's forecast, credited where the chip is, as its licence (CC BY 4.0) asks
   const chip = (w: XpWeather | null) => picked && w && picked.start ? (
     <p className="xpk-chips"><span className="xpk-chip" data-weather={w.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, w.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
@@ -264,7 +269,8 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           : <>
             {meta.length > 0 && <p className="xa-meta">{meta.map((m, i) => <span key={i}>{i > 0 && " · "}{m}</span>)}</p>}
             <XpPick key={`${kind}:${pickedId ?? ""}`} items={items} picked={pickedId} kind={kind} labelledBy="xa-pick-h" rtl={rtl}
-              words={{ cont: t.cont, details, close: kw.close, chooseDate: pw.chooseDate }} />
+              words={{ cont: t.cont, details, close: kw.close, chooseDate: pw.chooseDate }}
+              {...(mdtIds.length > 1 ? { multi: { ids: mdtIds, max: MDT_MAX, label: pw.several, on: mdtIds.filter((id) => pick.includes(id)), keep: !inPane } } : {})} />
           </>}
       </div>
     </article>

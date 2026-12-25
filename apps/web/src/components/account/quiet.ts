@@ -7,6 +7,8 @@ import { sayOut } from "@/lib/ahead";
 // sign-in form (it is shown only to a visitor who is signed out) and the booking app's hand-over (isQuiet). Kept, the next rider on a shared
 // tablet would have their waiting waiver, run agreement or rating hidden for up to ten minutes.
 // Nothing else changes when the gates ask.
+import { forgetDrafts } from "@/lib/booking-draft";
+
 export const EM_QUIET = "mm_em_none";
 export const SPORT_QUIET = "mm_sport_none";
 export const WAIVER_QUIET = "mm_waiver_none";
@@ -142,6 +144,8 @@ export function signOut(): void {
   forgetSignup();
   try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
   try { sessionStorage.removeItem(RSG_KEPT); sessionStorage.removeItem(MERCH_KEPT); } catch { /* storage off: nothing kept */ }
+  // a booking half filled in (lib/booking-draft.ts) is never handed to the next rider on a shared phone
+  try { forgetDrafts(sessionStorage); } catch { /* storage off: nothing kept */ }
   fetch("/api/account", { method: "DELETE" })
     .catch(() => null)
     .finally(() => { forgetQuiet("out"); window.location.reload(); });

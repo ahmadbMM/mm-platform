@@ -287,6 +287,7 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
     payload: { runKm: km, share: !defe && agreed === sel.id },
     rows: km ? [{ key: "km", label: w.distance, value: <bdi>{kmWord(km)}</bdi> }] : [],
     pop: popNode,
+    shut: () => setPop(null),
     refused: (e, back) => {
       if (e === "run_age") { setPop({ kind: "age" }); return true; }
       if (e === "run_km" || e === "run_details") {
