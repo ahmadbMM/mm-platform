@@ -296,6 +296,62 @@ describe("a ride's payment page as Pay is tapped", () => {
     now({ id: null, amount: 0, status: "paid" });
     expect(await ask({ pay: PAY })).toEqual([200, { ok: true, paid: true }]);
   });
+  it("is told the payment it is on while the bill is the same, though that one ran out or gave way meanwhile", async () => {
+    const AT = "2026-12-25T08:00:00.123456+00:00", BEFORE = "2026-12-25T07:59:58.5+00:00", AFTER = "2026-12-25T08:10:00+00:00";
+    /** Which payment is answered to a page of `was`, when the database gives another one of `amount`, started AT. */
+    const told = async (was: Record<string, unknown>, amount = 75) => {
+      net({
+        "/rpc/pay_view": () => json(view("initiated", { hold: false, expires_at: BEFORE, rides: [ride("q1", "waiting")], ...was })),
+        "/rpc/pay_booking_start": () => json({ ...view("initiated", { hold: false, created_at: AT }), id: NOW_DUE, amount }),
+      });
+      const [status, a] = await ask({ pay: PAY, lang: "en" });
+      expect([status, a]).toEqual([200, { ok: true, pay: a.pay, url: `/pay/${a.pay}` }]);
+      return a.pay;
+    };
+    // an hour in the open tab, or the last seconds of a hold: the card typed there is charged there, and nothing is held again
+    for (const hold of [false, true]) for (const status of ["initiated", "expired"]) {
+      expect(await told({ hold, status }), status).toBe(PAY);
+      expect(calls).toHaveLength(2);
+    }
+    // it gave way to one with a locker, given up since
+    expect(await told({ status: "cancelled", expires_at: AFTER })).toBe(PAY);
+    // another total is another bill, run out or not
+    for (const expires_at of [BEFORE, AFTER]) expect(await told({ expires_at }, 100)).toBe(NOW_DUE);
+    // one that took money before would be refunded as paid twice
+    for (const status of ["paid", "refunded", "partly_refunded"]) expect(await told({ status }), status).toBe(NOW_DUE);
+    // a ride cancelled, or paid at the desk, while the other came to owe what the two did
+    for (const other of [ride("q2", "cancelled"), ride("q2", "waiting", true)]) expect(await told({ rides: [ride("q1", "waiting"), other] })).toBe(NOW_DUE);
+    // two rides: while it was open the database compared them ride by ride (a locker moved from one to the other)
+    const rides = [ride("q1", "waiting"), ride("q2", "active")];
+    expect(await told({ rides })).toBe(PAY);
+    expect(await told({ rides, expires_at: AFTER })).toBe(NOW_DUE);
+  });
+  it("keeps the places held when it goes to another payment: the hold of the one left behind starts again", async () => {
+    const says = (message: string) => () => json({ code: "P0001", message }, 400);
+    const given = (id: string, amount: number, hold: boolean, extend: () => Response = OUTAGE) => net({
+      "/rpc/pay_view": () => json(view("initiated", { hold, rides: [ride("q1", "waiting")] })),
+      "/rpc/pay_booking_start": () => json({ ...view("initiated", { hold: false }), id, amount }),
+      "/rpc/pay_hold_extend": extend,
+    });
+    const extended = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes("/rpc/pay_hold_extend")).map(([, i]) => JSON.parse(String(i?.body)) as Record<string, unknown>);
+    const moved = [200, { ok: true, pay: NOW_DUE, url: `/pay/${NOW_DUE}` }];
+    given(NOW_DUE, 100, true, () => json(view("initiated")));
+    expect(await ask({ pay: PAY })).toEqual(moved);
+    expect(extended()).toEqual([{ p_key: "k".repeat(40), p_pay: PAY }]);
+    // the hold ran out, was kept to its limit, or cannot be asked for: the rider goes there all the same
+    for (const no of [says("PAY_NOT_OPEN"), says("PAY_HOLD_MAX"), OUTAGE, () => { throw new TypeError("unreachable"); }]) {
+      given(NOW_DUE, 100, true, no);
+      expect(await ask({ pay: PAY })).toEqual(moved);
+      expect(extended()).toHaveLength(1);
+    }
+    // nothing held, or the same payment still: no hold to start again
+    given(NOW_DUE, 100, false);
+    expect(await ask({ pay: PAY })).toEqual(moved);
+    expect(extended()).toEqual([]);
+    given(PAY, 75, true);
+    expect(await ask({ pay: PAY })).toEqual([200, { ok: true, pay: PAY, url: `/pay/${PAY}` }]);
+    expect(extended()).toEqual([]);
+  });
   it("is told nothing sure while that cannot be read, nor for a payment of someone else's or of no ride", async () => {
     net({ "/rpc/pay_view": OUTAGE });
     expect(await ask({ pay: PAY })).toEqual([400, { ok: false, error: "invalid" }]);

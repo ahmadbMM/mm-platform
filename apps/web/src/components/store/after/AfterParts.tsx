@@ -5,7 +5,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { sized } from "@/lib/img";
 import {
   afterSettings, arriveOpen, bikeLines, bookedSlot, checkupDays, claimLines, CHECK_KEYS, handedOver, hijriDay, hijriRange, orderPath,
-  passOpen, riyadhDay, slotCalendarOpen, slotChangeOpen, type After, type AfterOrder,
+  passOpen, riyadhDay, slotCalendarOpen, slotChangeOpen, slotStartDay, type After, type AfterOrder,
 } from "@/lib/sx-B4";
 import type { SiteContent } from "@/lib/site";
 import { T } from "../sx-B4.text";
@@ -57,7 +57,7 @@ export function afterParts(a: {
     issued: hijriDay(riyadhDay(o.paid_at ?? o.created_at), locale),
     supplied: hijriDay(riyadhDay(o.delivered_at), locale),
     expected: a.expected ? hijriRange(a.expected.from, a.expected.to, locale) : null,
-    slot: slot ? hijriDay(slot.day, locale) : null,
+    slot: slot ? hijriDay(slotStartDay(o, slot), locale) : null,
   };
   const cal = (what: "slot" | "checkup") => k ? `/api/store/calendar?no=${o.no}&k=${k}&what=${what}&lang=${lang}` : null;
 
@@ -77,8 +77,9 @@ export function afterParts(a: {
   const way = (pickupLine || change || (after && k && arriveOpen(o, today))) ? (
     <div className="sxb-way">
       {pickupLine && slot && (
-        // the hours as one left-to-right run, so an Arabic line never shows "16:20–16:00"
-        <p className="st-expected">{t.pickupOn(`${short(slot.day)} · \u2066${slot.from}–${slot.to}\u2069`)}{hijri.slot && <span className="sxb-hijri">{hijri.slot}</span>}</p>
+        // the day it really starts on, as its calendar entry has it (slotStartDay; Change time below keeps the database's); the
+        // hours as one left-to-right run, so an Arabic line never shows "16:20–16:00"
+        <p className="st-expected">{t.pickupOn(`${short(slotStartDay(o, slot))} · \u2066${slot.from}–${slot.to}\u2069`)}{hijri.slot && <span className="sxb-hijri">{hijri.slot}</span>}</p>
       )}
       {change && slot && k && <div className="sxb-change"><SlotChange no={o.no} k={k} current={{ day: slot.day, time: slot.time }} /></div>}
       {after && k && arriveOpen(o, today) && <Arrive no={o.no} k={k} was={after.arrival} />}

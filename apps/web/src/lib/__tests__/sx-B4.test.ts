@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { isValidElement, type ReactElement } from "react";
+// @ts-expect-error -- react-dom/server ships without type declarations here
+import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import {
   addMonths, afterOf, afterSettings, APP_META, arriveOpen, bikeLines, bookedSlot, carOf, checkupDays, claimLines, claimText, fold, handoverOf, hijriDay,
   hijriParts, hijriRange, icsText, orderPath, passOpen, photoPathOk, riyadhAt, riyadhDay, riyadhHm, shrinkSize, slotCalendarOpen, slotChangeOpen, slotStartDay,
@@ -9,6 +12,8 @@ import {
 import { orderOf, type Order } from "../store-order";
 import type { AfterOrder } from "../sx-B4";
 import { T } from "../../components/store/sx-B4.text";
+import { afterParts } from "../../components/store/after/AfterParts";
+import SlotChange from "../../components/store/after/SlotChange";
 
 // After the sale on an order's page (builder B4, 2026-11-18): what the database's store_after_read answers, the settings
 // staff keep, when each part shows, the calendar file, the Hijri date on Arabic pages, and the server's calls.
@@ -328,6 +333,32 @@ describe("the server's calls (lib/sx-B4-api.ts)", () => {
     expect(await api.handoverDays()).toBeNull();
     db(404, {});
     expect(await api.handoverDays()).toBeNull();
+  });
+});
+
+describe("the booked slot on the order's page", () => {
+  const all = (n: unknown): ReactElement<Record<string, unknown>>[] => (Array.isArray(n) ? n.flatMap(all) : isValidElement<Record<string, unknown>>(n) ? [n, ...all(n.props.children)] : []);
+  /** A pickup at these hours, kept under Saturday 20 February 2027 (13 Ramadan 1448): the line that names it, and the slot
+   *  Change time starts from. */
+  const pickup = (at: string, to: string, locale: string) => {
+    const { way } = afterParts({
+      o: { ...order({ status: "paid" }), handover: { day: "2027-02-20", at, to } }, after: afterOf({}), content: null, locale, today: "2027-02-15",
+      now: Date.parse("2027-02-15T09:00:00Z"), bikes: new Set(), monthsOf: () => 24, owner: false, workshop: false, expected: null,
+    });
+    const line = all(way).find((x) => x.props.className === "st-expected"), change = all(way).find((x) => x.type === SlotChange);
+    return { says: (renderUntyped as (el: unknown) => string)(line), change: change?.props.current };
+  };
+  it("is on the day it really starts, as its calendar entry has it, while Change time keeps the evening's day the database has", () => {
+    const night = pickup("00:20", "00:40", "en"), ar = pickup("00:20", "00:40", "ar");
+    expect(night.says).toMatch(/Pickup on Sun,? 21 Feb · \u206600:20–00:40\u2069/);
+    expect(night.change).toEqual({ day: "2027-02-20", time: "00:20" });
+    expect(ar.says).toContain("الأحد");
+    expect(ar.says).toContain("14 رمضان 1448 هـ");
+    // the evening's own slots, one that ends after midnight, and the daytime's
+    for (const [at, to] of [["21:00", "21:20"], ["23:50", "00:10"], ["10:00", "10:20"]]) {
+      expect(pickup(at, to, "en").says, at).toMatch(/Pickup on Sat,? 20 Feb · /);
+      expect(pickup(at, to, "ar").says, at).toContain("13 رمضان 1448 هـ");
+    }
   });
 });
 

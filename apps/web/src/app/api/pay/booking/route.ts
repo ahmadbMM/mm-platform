@@ -1,3 +1,4 @@
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { guard, json, langOf, payError } from "@/lib/pay/http";
 import { payRpc, payView, type PayView } from "@/lib/pay/server";
 import { NOT_PAID_ONLINE } from "@/lib/pay/settings";
@@ -18,13 +19,26 @@ async function notOnline(acct: { id: string; token: string }, ids: string[]): Pr
   } catch { return false; }
 }
 
+/** The payment a rider is on still pays what its rides owe, though the database gave another for them: it finds an open one
+ *  alone, and this one ran out (its hour, or its hold) or gave way to one of another total since. Charged, it is applied all
+ *  the same (rentals pay_settle); only one that took money before is refunded, as paid twice. So: the same rides, all still
+ *  to pay, under the same total. Several rides can owe other amounts each under one total (a locker moved from one rider to
+ *  the other), and the database compares them ride by ride while a payment is open: theirs is the same only when it had run
+ *  out before the other was started. */
+function sameBill(open: PayView, now: PayView): boolean {
+  const rides = open.rides ?? [];
+  return ["initiated", "expired", "cancelled"].includes(open.status) && now.amount === open.amount
+    && rides.every((x) => !x.paid && (x.status === "waiting" || x.status === "active"))
+    && (rides.length === 1 || Date.parse(open.expires_at) <= Date.parse(now.created_at));
+}
+
 // POST /api/pay/booking {ids, wallet?, lang}: "Pay now" on a ticket (My Account): the rider's own unpaid
 // bookings, paid from their payment page. Nothing is held here (the places are the rider's already); a
 // booking made on the website pays through /api/booking, which holds its places while the rider pays.
 // {pay, lang}: a ride's payment page asks as Pay is tapped, before anything is charged (components/pay/PayScreen.tsx), for
-// the payment of what its rides owe now. That is the same one while nothing changed, and another once a locker or an add-on
-// was added, or a ride cancelled, in another tab or at the desk: the database refunds a payment short of the bill whole and
-// leaves the ride unpaid (rentals _pay_apply).
+// the payment of what its rides owe now. That is the same one while nothing changed, also when it ran out (sameBill), and
+// another once a locker or an add-on was added, or a ride cancelled, in another tab or at the desk: the database refunds a
+// payment short of the bill whole and leaves the ride unpaid (rentals _pay_apply).
 export async function POST(req: Request) {
   const g = await guard(req, { signin: true });
   if (!g.ok) return g.res;
@@ -38,5 +52,14 @@ export async function POST(req: Request) {
   });
   if (r.status !== 200 || !r.data) { const e = payError(r); return json({ ok: false, error: e.error }, e.status); }
   if (!r.data.id) return json({ ok: true, paid: true });  // the wallet covered it
-  return json({ ok: true, pay: r.data.id, url: `/pay/${r.data.id}` });
+  const id = open && sameBill(open, r.data) ? open.id : r.data.id;
+  // The payment left behind keeps the places it holds, and lets them go when it runs out (pay_booking_start); the page of the
+  // other one counts nothing down. So its hold starts again, as with Keep my place (/api/pay/extend), and there is time to
+  // pay there. The answer does not wait for it (the page gives it eight seconds, then charges as it stands), and a refusal
+  // (the hold ran out, or was kept to its limit) changes nothing.
+  if (open?.hold && id !== open.id) {
+    const kept = payRpc("pay_hold_extend", { p_pay: open.id });
+    try { getCloudflareContext().ctx.waitUntil(kept); } catch { await kept; }
+  }
+  return json({ ok: true, pay: id, url: `/pay/${id}` });
 }
