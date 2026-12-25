@@ -260,7 +260,8 @@ html[dir="rtl"] .mmf-community .chip { padding: 0 12px 0 4px; }
 .mmf-community .tick-lbl { font-size: 15px; color: var(--ink-2); line-height: 1.45; }
 .mmf-community .field.invalid .tick { border-color: var(--red); }
 .mmf-community .pv-link { display: inline; padding: 0; border: 0; background: none; color: var(--go); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.mmf-community .tick-lbl .pv-link, .mmf-community .note .pv-link, .mmf-community .errsum .pv-link { padding-block: 4px; }
+.mmf-community .tick-lbl .pv-link, .mmf-community .note .pv-link { padding-block: 4px; }
+.mmf-community .errsum .pv-link { display: inline-flex; align-items: center; min-height: 40px; }
 .mmf-community .check-list { margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); }
 .mmf-community .ck-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .mmf-community .ck-row dt { grid-column: 1; font-size: 13px; font-weight: 600; color: var(--ink-2); }

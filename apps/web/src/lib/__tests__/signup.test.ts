@@ -429,6 +429,7 @@ describe("the sign-in's dial-code picker", () => {
     expect(signinIdentifier("0551234567", "+966")).toBe("0551234567");
     expect(signinIdentifier("sara@example.com", "+20")).toBe("sara@example.com");
     expect(signinIdentifier("+971501234567", "+20")).toBe("+971501234567");
+    expect(signinIdentifier("07 48 29 15 36", "+225")).toBe("+2250748291536"); // its own 0, as the form pages store it
   });
   it("reads Arabic, Persian, Devanagari and Bengali digits in a mobile", () => {
     expect(toAsciiDigits("٠١۲३৪")).toBe("01234");

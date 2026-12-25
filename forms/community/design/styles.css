@@ -309,7 +309,9 @@ html[dir="rtl"] .chip { padding: 0 12px 0 4px; }
 .tick-lbl { font-size: 15px; color: var(--ink-2); line-height: 1.45; }
 .field.invalid .tick { border-color: var(--red); }
 .pv-link { display: inline; padding: 0; border: 0; background: none; color: var(--go); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.tick-lbl .pv-link, .note .pv-link, .errsum .pv-link { padding-block: 4px; }
+.tick-lbl .pv-link, .note .pv-link { padding-block: 4px; }
+/* "Sign in instead", under the summary's links and as tall as they are */
+.errsum .pv-link { display: inline-flex; align-items: center; min-height: 40px; }
 
 /* Check your answers */
 .check-list { margin: 0 0 18px; padding: 0; border-top: 1px solid var(--line); }

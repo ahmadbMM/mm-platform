@@ -47,11 +47,11 @@
      them, a network failure as an error, never thrown). */
   // A connection that stalls without failing is given up after 20 seconds and answered as a network failure, so the
   // form unlocks and says "Could not reach the server" (a registration that did reach the database is the same
-  // booking on the next try: rider_register and petromin_guest_book update it).
+  // booking on the next try: rider_register and petromin_guest_book update it). `slow` says it was given up.
   var RPC_WAIT = 20000;
   function rpcFetch(fn, args) {
     var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
-    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "" }, status: 0 }; };
+    var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
     return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
         return res.text().then(function (txt) {

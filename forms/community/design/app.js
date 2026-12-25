@@ -409,7 +409,7 @@
     var g = ccd === "966" && d[0] === "5" ? [2, 5] : [3, 6];
     return d.length > g[1] ? d.slice(0, g[0]) + " " + d.slice(g[0], g[1]) + " " + d.slice(g[1]) : d.length > g[0] ? d.slice(0, g[0]) + " " + d.slice(g[0]) : d;
   }
-  function onPhoneInput(pk) {
+  function onPhoneInput(pk, e) {
     pk = pk || PK;
     var el = $(pk.input), raw = toAscii(el.value).trim(), d = raw.replace(/\D/g, "");
     var ccd = ccDigits(pk), intl = raw[0] === "+" || d.slice(0, 2) === "00", plus = false;
@@ -427,6 +427,9 @@
     el.value = nv;
     if (at == null || !right) return;
     var i = nv.length; while (i > 0 && right > 0) { i--; if (/\d/.test(nv[i])) right--; }
+    // Between two groups, before their space: a Backspace after it would take only the space, which is put back here,
+    // so every press did nothing. A forward Delete is the same the other way round, and stays after it.
+    if (nv[i - 1] === " " && !(e && /Forward/.test(e.inputType || ""))) i--;
     try { el.setSelectionRange(i, i); } catch (e) {}
   }
   function e164(pk) { pk = pk || PK; return toE164(ccDigits(pk), $(pk.input).value); }
@@ -448,7 +451,7 @@
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
   // +966551234567 as people read it: +966 55 123 4567.
   function fmtPhone(e) { var d = String(e || "").replace(/\D/g, ""), c = callingCode(d); return c ? "+" + c + " " + groupNat(c, d.slice(c.length)) : String(e || ""); }
-  $("#phone").addEventListener("input", function () { onPhoneInput(); clearMsg("f-phone"); paintWa(); });
+  $("#phone").addEventListener("input", function (e) { onPhoneInput(PK, e); clearMsg("f-phone"); paintWa(); });
   $("#cc").addEventListener("change", function () { ccFace(); clearMsg("f-phone"); paintWa(); ccFollow(); });
   // The other numbers start from the applicant's own country code until someone changes them: the code picked, or the
   // one a mobile typed with it (+971 ...) set, which changes the picker without a change event (bug hunt 2026-11-18).
@@ -489,7 +492,7 @@
     var r = checkMobile($("#wa").value.replace(/\D/g, ""), e164(WPK), true);
     if (r.hard) H["f-wanum"] = r.hard; else if (r.soft) S["f-wanum"] = r.soft;
   }
-  $("#wa").addEventListener("input", function () { onPhoneInput(WPK); clearMsg("f-wanum"); });
+  $("#wa").addEventListener("input", function (e) { onPhoneInput(WPK, e); clearMsg("f-wanum"); });
   $("#wacc").addEventListener("change", function () { ccFace(WPK); clearMsg("f-wanum"); });
 
   /* ── The emergency contact (the owner, 2026-10-07: "make the emergency contact obligatory only the
@@ -918,7 +921,7 @@
       grel = "parent"; tileSet("#grels", "parent");
     }
   }
-  $("#gphone").addEventListener("input", function () { onPhoneInput(GPK); clearMsg("f-gphone"); });
+  $("#gphone").addEventListener("input", function (e) { onPhoneInput(GPK, e); clearMsg("f-gphone"); });
   $("#gcc").addEventListener("change", function () { ccFace(GPK); clearMsg("f-gphone"); });
   function vGuardian(H) {
     if (!minorNow()) return;
@@ -1253,7 +1256,8 @@
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
     // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
-    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in.
+    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in, and
+    // says so (slow), so that what follows does not wait another 20 s each for the same connection.
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
@@ -1264,7 +1268,7 @@
       });
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network" } }; }
+    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
@@ -1293,6 +1297,7 @@
     try {
       var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
       if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return false; }
+      if (ex.error && ex.error.slow) return true; // given up after 20 s: the second would wait as long
       var emailFree = ex.data === false;
       ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
       if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return false; }
@@ -1308,11 +1313,14 @@
     try {
       // Each on its own, so the message says which one is taken (as the sign-up page does). Asked a moment ago for
       // this very email and mobile (leaving "How we reach you"), they are not asked twice: the lookups are counted per
-      // network, and customer_signup refuses a taken one itself.
+      // network, and customer_signup refuses a taken one itself. One given up after 20 s ends it there: the rest is not
+      // tried, and the lost connection is said.
       if (takenFree !== email + "|" + phone) {
         var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
+        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
         if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
         ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
+        if (ex.error && ex.error.slow) { showBanner(k("Could not reach the server. Please try again.")); return; }
         if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
       }
       var id = uid();
@@ -1773,11 +1781,15 @@
   // The account step's answers of a draft whose account signs in again, held back until it is in and the draft is its own.
   var oneLater = false;
   function pendOf(d) { return d ? { v: Object.assign({}, d.v || {}), tiles: Object.assign({}, d.tiles || {}), made: !!d.made, email: d.email || "", id: d.id || "", sp: d.sp || null } : null; }
-  // Whose draft it is: the account it was kept for (its id, else its email), so it is put back for that account only.
+  // Whose draft it is: the account it was kept for (its id, else its email or its mobile), so it is put back for that
+  // account only. The mobile is for a rider told that theirs has an account already: they typed another email than the
+  // account's, and sign in to it. Its box holds the number without its code, 8 digits in Bahrain, Kuwait, Oman and Qatar.
   function draftMine(d) {
     if (d.id && acct.id) return d.id === acct.id;
     var e = String(acct.email || "").toLowerCase();
-    return !!e && String(d.email || "").toLowerCase() === e;
+    if (e && String(d.email || "").toLowerCase() === e) return true;
+    var n = String((d.v && d.v.phone) || "").replace(/\D/g, "").replace(/^0+/, "");
+    return n.length >= 8 && String(acct.phone || "").replace(/\D/g, "").slice(-n.length) === n;
   }
   function draftData() {
     var v = pend ? Object.assign({}, pend.v) : {}, tl = pend ? Object.assign({}, pend.tiles) : {};

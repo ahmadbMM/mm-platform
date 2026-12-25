@@ -1,6 +1,6 @@
 import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, PENDING_COOKIE, PENDING_MAX_AGE, PENDING_PATH, encodeSession, mustChange, sameOrigin } from "@/lib/account-core";
 import { forVisitor, rpcServer } from "@/lib/account";
-import { normalizePhone } from "@/lib/rpc-client";
+import { normalizePhone, zeroDropped } from "@/lib/rpc-client";
 import { passesCheck, withinTries } from "@/lib/sign-in-guard";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { jsonBody } from "@/lib/capped-body";
@@ -43,7 +43,12 @@ export async function POST(req: Request) {
   // As the booking app signs in: an email in lower case, a mobile in the stored +966 form. A
   // number typed 05…/5… never matched the stored one, and every try counted toward the lock.
   identifier = identifier.includes("@") ? identifier.toLowerCase() : normalizePhone(identifier);
-  const r = await rpcServer<{ id?: string; name?: string; email?: string; session_token?: string }[]>("customer_login", forVisitor(req, { p_identifier: identifier, p_pwd: password }));
+  const login = (id: string) => rpcServer<{ id?: string; name?: string; email?: string; session_token?: string }[]>("customer_login", forVisitor(req, { p_identifier: id, p_pwd: password }));
+  let r = await login(identifier);
+  // A number that starts with a 0 of its own (+225 07...) is stored without it on an account made in the booking app, or
+  // here until 25 December 2026: when it signs nobody in as typed, it is asked for once more that way.
+  const bare = zeroDropped(identifier);
+  if (bare && r.status === 200 && !r.data?.[0]?.id) r = await login(bare);
   if (/LOCKED/.test(r.message)) return json({ ok: false, error: "locked" }, 429);
   const row = Array.isArray(r.data) ? r.data[0] : null;
   if (!row?.id || !row.session_token) return json({ ok: false, error: r.status === 0 || r.status >= 500 ? "generic" : "wrong" }, r.status === 0 || r.status >= 500 ? 502 : 401);

@@ -2840,7 +2840,8 @@ var qrcode = function() {
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
     // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
-    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in.
+    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in, and
+    // says so (slow), so that what follows does not wait another 20 s each for the same connection.
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
@@ -2851,7 +2852,7 @@ var qrcode = function() {
       });
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network" } }; }
+    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -3574,10 +3575,13 @@ var qrcode = function() {
     var email = clean($("#email").value).toLowerCase(), phone = e164(), name = fullName();
     setLoading("#create", true);
     try {
-      // Each on its own, so the message says which one is taken (as the sign-up page does).
+      // Each on its own, so the message says which one is taken (as the sign-up page does). One given up after 20 s ends
+      // it there: the rest is not tried, and the lost connection is said.
       var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setErr("f-email", "An account with this email already exists. Sign in to book with it."); focusField("f-email"); return; }
       ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setErr("f-phone", "An account with this mobile number already exists. Sign in to book with it."); focusField("f-phone"); return; }
       var id = uid();
       var r = await rpc("customer_signup", {

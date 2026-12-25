@@ -783,8 +783,13 @@ test('a hand-over code this tab did not go for asks "Continue as ...?": Not me s
   expect(errs).toEqual([]);
 });
 
-// Every call is given up after 20 s (forms-family-7, web-resilience-3). The page asks for less motion too, so the box a
-// refusal goes to is there at once (web-a11y-9).
+// Every call is given up after 20 s (forms-family-7, web-resilience-3): that one timer is 300 ms while an answer stays
+// away, and itself again for the calls that are answered.
+const quick = (page: Page, on: boolean) => page.evaluate((x) => {
+  const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
+  window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
+}, on);
+// The page asks for less motion too, so the box a refusal goes to is there at once (web-a11y-9).
 test('a call that is never answered is given up and said; less motion asked for, a refused box is brought up at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
@@ -793,11 +798,6 @@ test('a call that is never answered is given up and said; less motion asked for,
     w.__into = [];
     Element.prototype.scrollIntoView = function (o?: boolean | ScrollIntoViewOptions) { w.__into.push(String((o as ScrollIntoViewOptions)?.behavior)); return f.call(this, o); };
   });
-  // that one timer is 300 ms while the answer stays away, and itself again for the calls that are answered
-  const quick = (on: boolean) => page.evaluate((x) => {
-    const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
-    window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
-  }, on);
   let stalled = true;
   await page.route('**/rest/v1/rpc/customer_login', async (r) => { if (!stalled) await r.fallback(); });
   await ready(page);
@@ -811,11 +811,45 @@ test('a call that is never answered is given up and said; less motion asked for,
   expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).not.toContain('smooth');
   await page.fill('#ident', 'sara.alharbi@gmail.com');
   await page.fill('#spwd', 'Ride2Work');
-  await quick(true);
+  await quick(page, true);
   await page.click('#signin');
   await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
   await expect(page.locator('#signin')).toBeEnabled();
-  stalled = false; await quick(false);
+  stalled = false; await quick(page, false);
   await page.click('#signin');
   await expect(page.locator('#s-review')).toBeVisible();
+});
+
+// Create account's calls go one after another, so the wait was 20 s for each: the first one given up is the last one made.
+test('Create account on a connection that never answers: one lookup is waited for, then the lost connection is said', async ({ page }) => {
+  const { of } = await open(page);
+  const asked: Body[] = [];
+  let stalled = (b: Body) => b.p_email !== '';
+  await page.route('**/rest/v1/rpc/customer_exists', async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fallback();
+    const b = JSON.parse(r.request().postData() || '{}') as Body;
+    asked.push(b);
+    if (!stalled(b)) await r.fallback();
+  });
+  await ready(page);
+  await door(page, 1).click();
+  await page.click('#go');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await quick(page, true);
+  const lost = async (n: number) => {
+    await expect(page.locator('#create')).toBeEnabled();
+    await expect(page.locator('#banner')).toBeVisible();
+    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+    expect(asked).toHaveLength(n);
+    expect(of('customer_signup')).toEqual([]);
+  };
+  await signUp(page);
+  await lost(1); // the email's, once
+  stalled = (b) => b.p_phone !== ''; // the email's is answered, the mobile's is not
+  await page.click('#create');
+  await lost(3);
+  stalled = () => false; await quick(page, false);
+  await page.click('#create');
+  await expect(page.locator('#s-review')).toBeVisible();
+  expect(of('customer_signup')).toHaveLength(1);
 });

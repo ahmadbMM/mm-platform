@@ -24,11 +24,11 @@
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
   // The form's own call, as the shared account step asks for it: {data} or {error: {message, code...}}, never thrown;
-  // no answer at all is the message "network".
+  // no answer at all is the message "network", with `slow` when it was given up after 20 seconds.
   function arpc(fn, body) {
     return rpcFetch(fn, body).then(function (r) {
       if (!r.error) return { data: r.data };
-      if (!r.status) return { error: { message: "network" } };
+      if (!r.status) return { error: { message: "network", slow: r.error.slow } };
       if (r.status >= 500) return { error: { message: "HTTP " + r.status, code: r.error.code, details: r.error.details, hint: r.error.hint } };
       return { error: r.error };
     });
@@ -130,13 +130,16 @@
   function toE164(ccd, raw) {
     var s = toAscii(raw).trim().replace(/[\s()\-]/g, "");
     if (!s) return "";
-    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
+    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0 && !zeroKept(ccd, x.slice(ccd.length))) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
     s = s.replace(/\D/g, ""); if (!s) return "";
     if (s.slice(0, 2) === "00") return "+" + s.slice(2);
     if (ccIncluded(s, ccd)) return "+" + s;
-    if (s[0] === "0") return "+" + ccd + s.slice(1);
+    if (s[0] === "0" && !zeroKept(ccd, s)) return "+" + ccd + s.slice(1);
     return "+" + ccd + s;
   }
+  // A leading 0 that is part of the number, not a trunk prefix (Cote d'Ivoire +225 07..., Congo +242 06...): the
+  // country's own mobile rule takes the number with it, so it stays.
+  function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   // A number typed with its + or 00 code names its country: the picker follows it.
   function followCode(sel, inp) {
     var raw = toAscii(inp.value).trim(), d = raw.replace(/\D/g, "");
@@ -442,11 +445,13 @@
     acLoading("#ac-create-btn", true);
     try {
       // Each on its own, so the message says which one is taken (as the sign-up page does); a check that got no answer
-      // is asked once more.
-      var exists = async function (b) { var x = await arpc("customer_exists", b); return x.error ? arpc("customer_exists", b) : x; };
+      // is asked once more. One given up after 20 seconds is not, and the rest is not tried: the lost connection is said.
+      var exists = async function (b) { var x = await arpc("customer_exists", b); return x.error && !x.error.slow ? arpc("customer_exists", b) : x; };
       var ex = await exists({ p_email: v.email, p_phone: "" });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setError("f-ac-email", true, "An account with this email already exists. Sign in to book with it."); focusInvalid(); return; }
       ex = await exists({ p_email: "", p_phone: v.phone });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setError("f-ac-phone", true, "An account with this mobile number already exists. Sign in to book with it."); focusInvalid(); return; }
       var id = uid();
       var r = await arpc("customer_signup", { p_id: id, p_name: v.name, p_email: v.email, p_phone: v.phone, p_pwd: v.pwd, p_height: v.height, p_type_preference: "Any", p_gender: acGender });

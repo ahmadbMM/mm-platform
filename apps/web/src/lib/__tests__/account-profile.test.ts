@@ -49,6 +49,10 @@ describe("contact, height and birth date", () => {
     // a code typed with its own + or 00 loses its trunk 0 whatever code is picked (bug hunt 2026-12-09)
     expect(normPhone("+966 0501234567", "+971")).toBe("+966501234567");
     expect(normPhone("00971 0501234567", "+966")).toBe("+971501234567");
+    // a 0 that is part of the number stays (Cote d'Ivoire, Congo), so a form's account saved here again keeps it
+    for (const typed of ["07 48 29 15 36", "+225 0748291536", "00225 0748291536", "225 0748291536"]) expect(normPhone(typed, "+225"), typed).toBe("+2250748291536");
+    expect(normPhone("06 612 34 56", "+242")).toBe("+242066123456");
+    expect(normPhone("010 1234 5678", "+20")).toBe("+201012345678");
     expect(splitPhone("+971501234567")).toEqual({ cc: "+971", num: "501234567" });
     // every country's code, the longest that fits (full review 2026-12-24: only six Gulf codes were known, so a UK number
     // showed whole beside +966)

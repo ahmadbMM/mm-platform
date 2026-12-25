@@ -5017,7 +5017,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
     // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
-    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in.
+    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in, and
+    // says so (slow), so that what follows does not wait another 20 s each for the same connection.
     var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
@@ -5028,7 +5029,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       });
       var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
-    } catch (err) { return { error: { message: "network" } }; }
+    } catch (err) { return { error: { message: "network", slow: !!(ctl && ctl.signal.aborted) } }; }
     finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
@@ -5692,11 +5693,13 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     setLoading("#create", true);
     try {
       // Each on its own, so the message says which one is taken (as the sign-up page does); a check that got no answer
-      // is asked once more.
-      var exists = async function (b) { var x = await rpc("customer_exists", b); return x.error ? rpc("customer_exists", b) : x; };
+      // is asked once more. One given up after 20 s is not, and the rest is not tried: the lost connection is said.
+      var exists = async function (b) { var x = await rpc("customer_exists", b); return x.error && !x.error.slow ? rpc("customer_exists", b) : x; };
       var ex = await exists({ p_email: email, p_phone: "" });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setErr("f-email", "An account with this email already exists. Sign in to book with it."); focusField("f-email"); return; }
       ex = await exists({ p_email: "", p_phone: phone });
+      if (ex.error && ex.error.slow) { showBanner(NET); return; }
       if (ex.data === true) { setErr("f-phone", "An account with this mobile number already exists. Sign in to book with it."); focusField("f-phone"); return; }
       var id = uid();
       var r = await rpc("customer_signup", {
@@ -5971,14 +5974,34 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var bookState = null; // null, "closed", "full", "cap" (four on the account already)
   var heldNames = [], ppl = 1, fam = [];
   // A booking sent whose answer never came (a stalled connection given up, a phone changing networks) may have been made:
-  // {held, added}, the places held before it and the ones it asked for. Book pressed again reads the night first, and the
-  // names held there say so; sent a second time, each family member would get a second place.
+  // the names the night held before it, kept until the night has been read again. Who has a place since then is not sent
+  // a second time: each family member would get two.
   var unsure = null;
+  // The night just read: the names it holds are the step's. After a lost answer the boxes keep only who has no place yet,
+  // one held name for one typed, whatever its capitals (the holder's own is the first when they had none). True when that
+  // booking was made.
+  function holdNight() {
+    var was = unsure, typed = famNames(), now = Array.isArray(night.held) ? night.held.map(String) : null;
+    if (was && !now) return false; // signed out meanwhile: no names, and farm_book says so
+    heldNames = now || []; unsure = null;
+    if (!was) return false;
+    var low = function (n) { return clean(n).toLowerCase(); }, since = heldNames.map(low);
+    var take = function (n) { var i = since.indexOf(low(n)); if (i >= 0) since.splice(i, 1); return i >= 0; };
+    was.forEach(take);
+    var made = since.length > 0;
+    if (made && !was.length) since.shift();
+    fam = typed.filter(function (n) { return !take(n); });
+    ppl = Math.max(pplMin(), fam.length + (holderIn() ? 1 : 0));
+    return made;
+  }
+  // Book pressed after it reads the night first: null when someone still has to be sent, {all} when everyone typed has a
+  // place, {net} or {err} when the night could not be read, and then nothing is sent.
   async function lostBooking() {
-    var x = await readNight(code), was = unsure, now = x.ok && Array.isArray(night.held) ? night.held.map(String) : [];
-    if (x.net) return { net: true };
-    unsure = null;
-    return now.length >= was.held + was.added ? { people: now, added: was.added } : null;
+    var x = await readNight(code);
+    if (!x.ok) return x;
+    var made = holdNight();
+    paintPeople(); paintReview();
+    return made && !fam.length ? { all: true } : null;
   }
   function holderIn() { return !heldNames.length; }
   function room() { return Math.max(0, SEAT_MAX - heldNames.length); }
@@ -5987,12 +6010,12 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // The family members' names typed so far (the holder is never sent: farm_book adds them when the account holds no place).
   function famNames() { var n = Math.max(0, holderIn() ? ppl - 1 : ppl), out = []; for (var i = 0; i < n; i++) out.push(fam[i] || ""); return out.map(function (v) { return titleCase(nameDots(clean(String(v || "").replace(DASHES, " ")))); }); }
   async function enterBook() {
-    bookState = null; heldNames = []; unsure = null;
+    bookState = null;
     var r = await readNight(code);
     if (r.net) { showBanner(NET); return; }
     if (r.err === "throttled") { showBanner("Too many wrong codes. Wait a few minutes, then try again."); return; }
     if (r.err) { codeRefused(r.err); return; }
-    heldNames = Array.isArray(night.held) ? night.held.map(String) : [];
+    holdNight();
     SEAT_MAX = seatMaxOf(night);
     if (night.state !== "open") bookState = night.state === "full" ? "full" : "closed";
     else if (!room()) bookState = "cap";
@@ -6080,14 +6103,15 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var r = null, was = null;
     try {
       if (consentOwed) await sendConsents();
-      if (unsure) was = await lostBooking();
+      if (unsure) { was = await lostBooking(); body.p_family = famNames(); }
       if (!was) r = await rpc("farm_book", body);
     }
     finally { setLoading("#book", false); }
-    if (was) { if (was.net) { showBanner(NET); return; } booked = { night: night, code: code, people: was.people, added: was.added }; showDone(); return; }
+    if (was && was.all) { booked = { night: night, code: code, people: heldNames }; showDone(); return; }
+    if (was) { if (was.net) showBanner(NET); else if (was.err === "throttled") showBanner("Too many wrong codes. Wait a few minutes, then try again."); else codeRefused(was.err); return; }
     var d = !r.error && r.data && typeof r.data === "object" ? r.data : null;
     if (!d) {
-      if (!r.error || !r.error.code) unsure = { held: heldNames.length, added: (holderIn() ? 1 : 0) + body.p_family.length }; // no answer, not a refusal
+      if (!r.error || !r.error.code) unsure = heldNames; // no answer, not a refusal
       showBanner(/RATE_LIMITED/.test(errText(r.error)) ? SITE_TOO_MANY : NET); return;
     }
     if (d.ok !== true) { bookRefused(d); return; }

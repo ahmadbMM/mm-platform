@@ -61,6 +61,18 @@ describe("a contact", () => {
     expect(emPhone("+7", "7012345678")).toBe("+77012345678"); // a Kazakh mobile
     expect(emPhone("+91", "919198765432")).toBe("+919198765432"); // the same, typed with its code
   });
+  it("keeps a 0 that is part of the number, as the form pages do, however it is typed; a trunk 0 still goes", () => {
+    for (const typed of ["07 48 29 15 36", "+225 07 48 29 15 36", "00225 07 48 29 15 36", "225 0748291536"]) expect(emPhone("+225", typed), typed).toBe("+2250748291536");
+    expect(emPhone("+226", "01 23 45 67")).toBe("+22601234567"); // Burkina Faso
+    expect(emPhone("+229", "01 96 12 34 56")).toBe("+2290196123456"); // Benin
+    expect(emPhone("+241", "06 03 12 34")).toBe("+24106031234"); // Gabon
+    expect(emPhone("+242", "06 612 34 56")).toBe("+242066123456"); // Congo
+    expect(emPhone("+992", "012 345 678")).toBe("+992012345678"); // Tajikistan
+    expect(emPhone("+241", "0 6031234")).toBe("+24106031234");
+    expect(emPhone("+242", "0 612 34 56")).toBe("+2426123456"); // too short to be a number there with its 0
+    expect(emPhone("+20", "010 1234 5678")).toBe("+201012345678");
+    expect(emPhone("+971", "050 123 4567")).toBe("+971501234567");
+  });
 });
 
 describe("the two contacts", () => {
@@ -105,7 +117,7 @@ describe("the dial codes", () => {
     expect(emSplit("00447911123456")).toEqual({ cc: "+44", phone: "7911123456" });
     expect(emSplit("966501234567")).toEqual({ cc: "+966", phone: "501234567" });
     expect(emSplit("0501234567")).toEqual({ cc: "+966", phone: "0501234567" });
-    for (const stored of ["+447911123456", "447911123456", "+966501234567", "0501234567"]) {
+    for (const stored of ["+447911123456", "447911123456", "+966501234567", "0501234567", "+2250748291536"]) {
       const f = emSplit(stored);
       expect(emPhone(f.cc, f.phone)).toBe(stored.startsWith("0") ? "+966501234567" : "+" + stored.replace(/^\+/, ""));
     }

@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { json, pickCompany, toCheck, stubAccount, guestSignIn, guestCreate, guestBook, GUEST } from './flow';
+import { json, pickCompany, toCheck, stubAccount, guestSignIn, guestFill, guestCreate, guestBook, GUEST } from './flow';
 import { setLang } from './lang';
 
 // Petromin's invited guests on the Petromin page (the owner, 2026-11-13: guests "create an account and go through the
@@ -259,6 +259,65 @@ test('creating an account is checked as the booking site checks it', async ({ pa
   expect(codes.filter((v) => v === 'SA+966')).toHaveLength(2);
   expect(codes.length).toBeGreaterThan(150);
   expect(codes.some((v) => /^IL\+/.test(v))).toBe(false);
+});
+
+// Cote d'Ivoire (+225 07 ...) and Congo (+242 06 ...): the leading 0 is part of the number there (form-community-1-1).
+test('a number whose country keeps its leading 0 (+225 07 ...) is taken with it; a trunk 0 still goes', async ({ page }) => {
+  await nights(page);
+  const acct = await stubAccount(page);
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await guestFill(page, { phone: '+225 07 48 29 15 36', em: '06 612 34 56', emCc: 'CG+242' });
+  await expect(page.locator('#ac-cc')).toHaveValue('CI+225'); // the picker follows the code typed
+  await page.fill('#ac-phone', '07 48 29 15 36'); // as it is typed at home, under the code picked
+  await page.click('#ac-create-btn');
+  await expect(page.locator('#ac-details')).toBeVisible();
+  expect(acct.of('customer_exists')[1]).toEqual({ p_email: '', p_phone: '+2250748291536' });
+  expect(acct.of('customer_signup')[0].p_phone).toBe('+2250748291536');
+  expect(acct.of('customer_set_emergency')[0].p_phone).toBe('+242066123456');
+  await page.reload();
+  await pickCompany(page, 'Guest');
+  await guestCreate(page, { phone: '+225 07 48 29 15 36', em: '055 123 4567' });
+  expect(acct.of('customer_signup')[1].p_phone).toBe('+2250748291536');
+  expect(acct.of('customer_set_emergency')[1].p_phone).toBe('+966551234567');
+});
+
+// Every call is given up after 20 s (forms-family-7), and Create account's go one after another: the first one given up is
+// the last one made. That one timer is 300 ms here while an answer stays away.
+test('Create account on a connection that never answers: one lookup is waited for, then the lost connection is said', async ({ page }) => {
+  await nights(page);
+  const acct = await stubAccount(page);
+  const asked: Record<string, unknown>[] = [];
+  let stalled = (b: Record<string, unknown>) => b.p_email !== '';
+  await page.route('**/rest/v1/rpc/customer_exists', async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fallback();
+    const b = JSON.parse(r.request().postData() || '{}') as Record<string, unknown>;
+    asked.push(b);
+    if (!stalled(b)) await r.fallback();
+  });
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  await guestFill(page);
+  const quick = (on: boolean) => page.evaluate((x) => {
+    const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
+    window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
+  }, on);
+  const lost = async (n: number) => {
+    await page.click('#ac-create-btn');
+    await expect(page.locator('#ac-create-btn')).toBeEnabled();
+    await expect(page.locator('#banner')).toBeVisible();
+    await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server');
+    expect(asked).toHaveLength(n);
+    expect(acct.of('customer_signup')).toEqual([]);
+  };
+  await quick(true);
+  await lost(1); // the email's, once
+  stalled = (b) => b.p_phone !== ''; // the email's is answered, the mobile's is not
+  await lost(3);
+  stalled = () => false; await quick(false);
+  await page.click('#ac-create-btn');
+  await expect(page.locator('#ac-details')).toBeVisible();
+  expect(acct.of('customer_signup')).toHaveLength(1);
 });
 
 test('an account that owes an answer is asked it here: an emergency contact, a nationality, a date of birth, a height', async ({ page }) => {

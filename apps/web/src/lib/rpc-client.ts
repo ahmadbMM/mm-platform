@@ -68,6 +68,19 @@ export function normalizePhone(raw: string): string {
   return d;
 }
 
+/** The countries where a mobile can start with a 0 of its own, and its length with it: Cote d'Ivoire
+ *  (+225 07 48 29 15 36), Burkina Faso, Benin, Gabon, Congo and Tajikistan. The form pages keep that 0 by each
+ *  country's mobile rule (their zeroKept) and the sign-in compares every digit, so the site keeps it too. */
+const OWN_ZERO: Readonly<Record<string, number>> = { "225": 10, "226": 8, "229": 10, "241": 8, "242": 9, "992": 9 };
+/** Whether the 0 a number starts with is part of it ("225", "0748291536"), not a trunk 0, which goes. */
+export const zeroKept = (code: string, nat: string) => nat.startsWith("0") && nat.length === OWN_ZERO[code];
+/** A stored number with such a 0 as the booking app stores it, and this site did until 25 December 2026: without it
+ *  ("+2250748291536" is "+225748291536"). "" for any other number. */
+export function zeroDropped(phone: string): string {
+  const code = Object.keys(OWN_ZERO).find((c) => phone.startsWith(`+${c}`) && zeroKept(c, phone.slice(c.length + 1)));
+  return code ? `+${code}${phone.slice(code.length + 2)}` : "";
+}
+
 /** The site-wide name rule (the booking app's, and the database's _name_chars_ok): letters of any
  *  script with their marks (Hindi, Nepali and Bengali vowel signs, Arabic harakat), spaces and
  *  periods ("Md. Rahman"). A typed dash becomes a space; a period that would start the name or a

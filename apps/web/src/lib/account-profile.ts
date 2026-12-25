@@ -18,7 +18,7 @@ import { DIAL_CODES } from "@/content/dial-codes";
 import { NATIONALITIES } from "@/content/nationalities";
 import { HEARD, type Heard } from "./learn";
 import { passwordProblem, riyadhToday } from "./learn";
-import { toAsciiDigits } from "./rpc-client";
+import { toAsciiDigits, zeroKept } from "./rpc-client";
 
 export { HEARD, type Heard };
 
@@ -82,7 +82,8 @@ const asciiDigits = toAsciiDigits;
 /** A number typed after a country code, stored as +<code><number> (_normPhone): an explicit + or 00
  *  keeps its own code, a trunk 0 goes, a number that already starts with the code keeps it. The trunk
  *  0 after the code goes however the code came (+, 00 or its digits): "00966 05..." was kept as
- *  +9660..., which the sign-in (966 05... read as +9665...) and the taken-number check never matched. */
+ *  +9660..., which the sign-in (966 05... read as +9665...) and the taken-number check never matched.
+ *  A 0 that is part of the number stays (zeroKept: +225 07...). */
 export function normPhone(raw: string, cc: string = "+966"): string {
   const ccd = cc.replace(/\D/g, "");
   let s = asciiDigits(String(raw ?? "")).replace(INVISIBLE, "").trim().replace(/[\s()\-.]/g, "");
@@ -90,7 +91,7 @@ export function normPhone(raw: string, cc: string = "+966"): string {
   // the picked code, then any code the form offers (none of them is ever followed by a 0): "+966 05..." typed with
   // +971 picked keeps its own 966 and loses the trunk 0, as the sign-in reads it
   const intl = (d: string) => {
-    const code = [ccd, ...COUNTRY_CODES.map((c) => c.slice(1))].find((c) => c && d.startsWith(`${c}0`));
+    const code = [ccd, ...COUNTRY_CODES.map((c) => c.slice(1))].find((c) => c && d.startsWith(`${c}0`) && !zeroKept(c, d.slice(c.length)));
     return `+${code ? code + d.slice(code.length + 1) : d}`;
   };
   if (s[0] === "+") return intl(s.slice(1).replace(/\D/g, ""));
@@ -98,7 +99,7 @@ export function normPhone(raw: string, cc: string = "+966"): string {
   if (!s) return "";
   if (s.startsWith("00")) return intl(s.slice(2));
   if (ccd && s.startsWith(ccd) && s.length >= 11 && s.length - ccd.length >= 8) return intl(s);
-  if (s[0] === "0") return cc + s.slice(1);
+  if (s[0] === "0" && !zeroKept(ccd, s)) return cc + s.slice(1);
   return cc + s;
 }
 /** A number box as typed, read for a save: "" when it is empty, null when what it holds is no number (fewer than `min`

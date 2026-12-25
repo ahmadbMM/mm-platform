@@ -111,21 +111,27 @@ export async function guestSignIn(page: Page) {
   await expect(page.locator('#ac-details')).toBeVisible();
 }
 
-/** The account step, creating an account: every box of the sign-up, then the signed-in panel showing. */
-export async function guestCreate(page: Page) {
+/** Every box of the sign-up, filled; `phone` and `em` (the emergency contact's, under `emCc`) as they are typed. */
+export async function guestFill(page: Page, o: { phone?: string; em?: string; emCc?: string } = {}) {
   await page.click('#ac-no');
   await page.fill('#ac-first', 'Sara');
   await page.fill('#ac-last', 'Alharbi');
   await page.click('#ac-genders .tile[data-v="female"]');
   await page.fill('#ac-email', GUEST.email);
-  await page.fill('#ac-phone', '512345678');
+  await page.fill('#ac-phone', o.phone ?? '512345678');
   await page.fill('#ac-pwd', 'ridewithme9');
   await page.fill('#ac-pwd2', 'ridewithme9');
   await page.fill('#ac-height', '170');
   await page.fill('#em-name', 'Omar Alharbi');
-  await page.fill('#em-phone', '598765432');
+  if (o.emCc) await page.selectOption('#em-cc', o.emCc);
+  await page.fill('#em-phone', o.em ?? '598765432');
   await page.selectOption('#em-rel', 'sibling');
   await page.check('#ac-ack');
+}
+
+/** The account step, creating an account: the sign-up filled and sent, then the signed-in panel showing. */
+export async function guestCreate(page: Page, o: Parameters<typeof guestFill>[1] = {}) {
+  await guestFill(page, o);
   await page.click('#ac-create-btn');
   await expect(page.locator('#ac-details')).toBeVisible();
 }
