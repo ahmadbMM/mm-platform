@@ -111,6 +111,17 @@ differ, so a new MapLibre version changes both). The registration forms send the
 (`apps/web/src/forms/headers.ts`); none of them loads a script from elsewhere (the Petromin page, `forms/petromin`, where
 Dukan's employees and Petromin's guests register too since 2026-11-13, talks to the database with plain POSTs).
 
+Both MapLibre files are asked for with their sha384 (`MAPLIBRE_SRI`, beside the version in `LiveMap.tsx`): the
+browser refuses a copy changed on jsDelivr, and the page says the map could not be loaded. A new version needs its
+own two, taken from its npm package, not from the CDN they check (the same unit test pins them):
+
+```
+npm pack maplibre-gl@5.12.0
+for f in css js; do tar -xzOf maplibre-gl-5.12.0.tgz package/dist/maplibre-gl.$f | openssl dgst -sha384 -binary | openssl base64 -A; echo; done
+```
+
+They stay out of `script-src`: a hash in it switches `'unsafe-inline'` off, which the site needs (below).
+
 `script-src` keeps `'unsafe-inline'` on purpose: Next writes small inline scripts into every page,
 and a nonce - the usual way to allow them without it - must be new on every answer, while the
 pages are kept at Cloudflare's edge for a minute and answered to everyone (`src/lib/page-cache.ts`).
