@@ -6,6 +6,7 @@
 // row (_enforce_booking_price, _fare_now), gate the members' rides, cap the parties and the solo
 // rides and coerce a booking past capacity onto the waitlist; nothing here can make a booking
 // cheaper or let one through that the database would refuse.
+import type { NewRouteView } from "./new-route";
 import { typeOffered } from "./bike-kinds";
 import type { RideKind } from "./rides";
 import { genderOk, type SessionGender } from "./session-gender";
@@ -93,6 +94,9 @@ export type BookSession = {
   /** The ride asks each rider's T-shirt size (sessions.ask_shirt, lib/shirt.ts; the user, 2026-12-18): the review asks it,
    *  required, and the booking saves it to the account first (/api/booking, customer_set_shirt). */
   askShirt?: true;
+  /** A Saturday ride on a new route (lib/new-route.ts, 2026-12-25): what the Ride group step draws of it in place of the
+   *  usual turns' pop-ups, or true while there is nothing to draw (held back, or no route picked). */
+  newRoute?: NewRouteView | true;
 };
 
 /** The signed-in account, as the wizard needs it (lib/booking-server.ts bookingAccount). */

@@ -6,6 +6,7 @@ import "@/components/account/signup.css";
 import "@/components/account/emergency.css";
 import "@/components/account/password-box.css";
 import "@/components/booking/vl-ticket.css";
+import "@/components/experiences/new-route.css";
 import "@/components/xp/xp-app.css";
 import "@/components/xp/xp-book.css";
 import "@/components/account/rating.css";

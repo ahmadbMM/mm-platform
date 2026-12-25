@@ -1,0 +1,12 @@
+/* A Saturday ride on a new route (components/experiences/NewRoute.tsx, the booking app's .nr-mark and .nr-l): the mark on the
+   date, and each group's distance and turn. */
+.nr-mark { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; background: #e6f2ec; color: #077a4b; font-size: 12px; font-weight: 700; line-height: 1.4; }
+.nr-l { display: grid; gap: 4px; margin: 8px 0 4px; font-size: 14px; line-height: 1.4; }
+.nr-l > div { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.nr-l dt { font-weight: 700; }
+.nr-l dd { margin: 0; color: #4a4843; }
+.xpb .sr-route { display: block; width: 100%; max-width: 420px; height: auto; margin: 14px 0 2px; overflow: visible; }
+.xpb .sr-ln { fill: none; stroke: #077a4b; stroke-width: 3; stroke-linecap: round; }
+.xpb .sr-st { fill: #fff; stroke: #077a4b; stroke-width: 2.4; }
+.xpb :is(.sr-tn, .sr-pill rect) { fill: #077a4b; }
+.xpb .sr-pill text { fill: #fff; font-size: 10px; font-weight: 600; }

@@ -124,6 +124,7 @@ export type Rpcs = {
   customer_rider_save: { p_id: unknown; p_token: unknown; p_rider: unknown };
   customer_riders_list: { p_id: unknown; p_token: unknown };
   customer_sat_selfci: { p_id: unknown; p_token: unknown; p_booking: unknown; p_code: unknown; p_lat: unknown; p_lng: unknown; p_acc?: unknown };
+  customer_season: { p_id: unknown; p_token: unknown };
   customer_seen: { p_id: unknown; p_token: unknown; p_via?: unknown };
   customer_set_about: { p_id: unknown; p_token: unknown; p_profession: unknown; p_workplace: unknown; p_heard_from?: unknown; p_gender?: unknown };
   customer_set_birth_nat: { p_id: unknown; p_token: unknown; p_birth_date: unknown; p_nationality: unknown };

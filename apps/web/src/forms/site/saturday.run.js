@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.2d1c05ad10.json","id":"id.4fee76085e.json","ms":"ms.d63fc42bb9.json","de":"de.a102ef9576.json","es":"es.58303f9617.json","fr":"fr.5f349f36d8.json","pt":"pt.23667413f7.json","tl":"tl.ed01089df1.json","ru":"ru.b930c7d175.json","ur":"ur.e086cfb004.json","hi":"hi.a92eabddd1.json","ne":"ne.8222719b03.json","bn":"bn.a8e07c815e.json","zh":"zh.536bd67fa2.json","ja":"ja.1523384662.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.05f35d56c8.json","id":"id.75c30a0a38.json","ms":"ms.1f008508ef.json","de":"de.ce859c51c8.json","es":"es.01f2afdf3c.json","fr":"fr.5315857b54.json","pt":"pt.e46b5540ce.json","tl":"tl.d3e7b00921.json","ru":"ru.816e8b22da.json","ur":"ur.b108a1e7a7.json","hi":"hi.45653a8b63.json","ne":"ne.b66ec906b1.json","bn":"bn.fc8502c1a2.json","zh":"zh.c5a95e000e.json","ja":"ja.8b4d9aa502.json"}};
   var box = document.querySelector(".mmf-saturday");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -698,7 +698,7 @@ var MMAccount = (function () {
       var p = pickupOf(r); if (p) f += fact(tr("Bike pickup"), "<bdi dir=\"ltr\">" + esc(p.join(" – ")) + "</bdi>");
       var m = meetOf(r); if (m) f += fact(tr("Meeting point"), '<a class="d-link" href="' + esc(m) + '" target="_blank" rel="noopener">' + esc(tr("Open in Maps")) + "</a>");
     }
-    f += fact(tr("Routes"), esc(tr("Beginners 20 km to the Jeddah Yacht Club")) + "<br>" + esc(tr("Intermediates 40 km to just before the Marine Sciences roundabout")));
+    f += newRoute(r) ? fact(tr("Routes"), esc(tr("New route"))) : fact(tr("Routes"), esc(tr("Beginners 20 km to the Jeddah Yacht Club")) + "<br>" + esc(tr("Intermediates 40 km to just before the Marine Sciences roundabout")));
     var lf = code ? feeOf(ride) : null;
     f += fact(tr("Cost"), esc(lf == null ? tr("Free · helmet comes with the bike") : tr("SAR {amount} · helmet comes with the bike", { amount: isolate(lf % 1 ? lf.toFixed(2) : String(lf)) })));
     $("#facts").innerHTML = f;
@@ -2057,8 +2057,11 @@ var MMAccount = (function () {
   var LVL_TIERS = ["first", "beg", "int", "adv", "exp"];
   function lvlTier(k) { return k === "first" ? tr("First-timers") : k === "beg" ? tr("Beginners") : k === "int" ? tr("Intermediates") : k === "adv" ? tr("Advanced") : tr("Experts"); }
   function lvlDiff(d) { return d === 1 ? tr("Easy") : d === 2 ? tr("Moderate") : d === 3 ? tr("Challenging") : d === 4 ? tr("Hard") : tr("Very hard"); }
+  function slotsOf(r) { var o = r && r.bike_slots; try { if (typeof o === "string") o = JSON.parse(o); } catch (e) { o = null; } return o && typeof o === "object" ? o : null; }
+  // staff marked the ride as on a new route (bike_slots._nrt, 2026-12-25): the usual two turns are then named nowhere
+  function newRoute(r) { var o = slotsOf(r); return !!(o && o._nrt); }
   function lvlOf(r, g) {
-    var o = r && r.bike_slots; try { if (typeof o === "string") o = JSON.parse(o); } catch (e) { o = null; }
+    var o = slotsOf(r);
     var x = o && typeof o === "object" && o._lvl && typeof o._lvl === "object" ? o._lvl[g] : null;
     if (!x || typeof x !== "object") return null;
     var str = function (v, n) { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""; };
@@ -2082,6 +2085,7 @@ var MMAccount = (function () {
       $$(".opt-lvl", b).forEach(function (x) { x.remove(); });
       // the pace staff set for this ride is said in place of the page's "about 20 km/h"
       if (g === "beg" && route) route.textContent = L && L.p ? tr("To the Jeddah Yacht Club and back.") : tr(route.getAttribute("data-t"));
+      if (route) route.hidden = newRoute(ride);
       if (!L) return;
       var parts = [lvlTiers(L.t), L.d ? lvlDiff(L.d) : "", L.p ? tr("About {0} km/h", { 0: String(L.p) }) : ""].filter(Boolean);
       var words = lang === "ar" ? L.ca || L.ce : L.ce || L.ca, note = lang === "ar" ? L.ar || L.en : L.en || L.ar;

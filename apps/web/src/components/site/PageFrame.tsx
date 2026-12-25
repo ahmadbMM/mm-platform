@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { ReactNode } from "react";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
@@ -10,5 +11,5 @@ import PageShell from "./PageShell";
  *  inside is read, and while one page of My Account gives way to another. `page`: the switch that opens the page. */
 export default async function PageFrame({ locale, page, children }: { locale: string; page?: SwitchedPage; children: ReactNode }) {
   const { content, previewing, hidden } = await pageState(page);
-  return <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} preview={previewing} hidden={hidden}>{children}</PageShell>;
+  return <PageShell locale={locale} site={resolvePage(siteSchema, content, asLocale(locale))} hours={<StoreHours site={resolvePage(siteSchema, content, asLocale(locale))} />} preview={previewing} hidden={hidden}>{children}</PageShell>;
 }

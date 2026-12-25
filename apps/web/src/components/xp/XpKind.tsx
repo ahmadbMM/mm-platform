@@ -21,6 +21,14 @@ import { ktbusWords } from "./Ktbus.words";
 import { fmtClock, kmText } from "@/lib/tickets";
 import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
+import { xpAnswers } from "@/content/xp-answers";
+import { bizOf } from "@/lib/biz";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
+import { newRouteFor } from "@/lib/new-route-server";
+import { loadRecordSessions } from "@/lib/ride-record-data";
+import { ticketRow } from "@/lib/tickets";
+import { weeklyLine } from "./weekly-line";
+import { cookies } from "next/headers";
 import { xpKindRating, xpQuotes } from "@/lib/xp/kind-proof";
 import { loadXp } from "@/lib/xp/load";
 import { PART_MS, inTime } from "@/lib/soon";
@@ -65,6 +73,15 @@ const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "rm10k", "petromin", "
 /** The shared lines when the request's Experiences cannot be read: nothing is said. */
 const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, ridersOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
 
+/** Whether the visitor is new to a kind: no finished ride of it on their account (a visitor with no account is). Asked of
+ *  the dates they finished alone; one that cannot be read leaves them a newcomer. */
+async function newcomer(kind: RideKind, mine: readonly unknown[] | null | undefined): Promise<boolean> {
+  const done = [...new Set((mine ?? []).flatMap((r) => { const t = ticketRow(r as Parameters<typeof ticketRow>[0]); return t?.status === "done" ? [t.sessionId] : []; }))];
+  if (!done.length) return true;
+  const kinds = await loadRecordSessions(done, decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value));
+  return ![...kinds.values()].some((s) => s.kind === kind);
+}
+
 async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   const xp = await loadXp(locale);
   const kind = at.kind.kind;
@@ -97,22 +114,37 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   // each date says its own audience in its Details: a members' date and one open to everyone of the same kind differ
   const whoOf = own ? { members: infoWho({ members: true, kind }, whoW), open: infoWho({ members: false, kind }, whoW) } : undefined;
   const forecast = picked && xp ? xpWeather(picked, general.weatherDays, xp.nowMs) : Promise.resolve(null);
-  const [rating, quotes, wx, km] = await Promise.all([
+  const raw = (kind === "saturday" || kind === "fri") && src ? await loadRides().then((r) => r?.sessions.find((s) => s.id === src.id), () => undefined) : undefined;
+  const [rating, quotes, wx, fresh] = await Promise.all([
     xpKindRating(kind, general.ratingMin),
     xpQuotes(xp?.content ?? null, general.quotesOn, kind, locale),
     inTime(forecast, PART_MS),
-    // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already)
-    kind === "saturday" && src ? loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.groupKm ?? RIDE_GROUP_KM, () => RIDE_GROUP_KM) : null,
+    newcomer(kind, xp?.mine),
   ]);
+  // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already); a date on a
+  // new route has that route's own drawing, and never the two usual turns' (2026-12-25)
+  const satKm = kind === "saturday" && src ? raw?.groupKm ?? RIDE_GROUP_KM : null;
+  const km = src?.newRoute ? null : satKm;
   // the Friday Ride's two options' distances, as staff set them on the date (lib/fri.ts friGroupKm; 60 and 80 km as made,
   // 2026-12-20); a date that is one ride (_one, 2026-12-21) its one distance (_km.all), none when staff gave none
-  const friKmV = kind === "fri" && src ? await loadRides().then((r) => r?.sessions.find((s) => s.id === src.id), () => undefined).then((s): number[] => {
+  const friKmV = kind === "fri" && src ? ((s): number[] => {
     if (src.one || s?.one) return s?.kmAll ? [s.kmAll] : [];
     const k = s?.friGroupKm ?? FRI_GROUP_KM;
     return [k.f60, k.f80];
-  }) : null;
+  })(raw) : null;
+  // what a newcomer is told while staff wrote nothing of their own (content/xp-answers.ts), from the date's own figures
+  const kmW = (n: number) => fill(kw.km, kmText(n)), one = kind === "fri" && !!(src?.one || raw?.one);
+  const said = xpAnswers(kind, locale, {
+    km: satKm ? [kmW(satKm.beg), kmW(satKm.int)] : friKmV && !one ? friKmV.map(kmW) : undefined,
+    one: one && friKmV?.length ? kmW(friKmV[0]) : undefined, free: !!src?.free, cap: bizOf(xp?.content ?? null).jccAccountCap,
+  });
+  const wk = at.dates.length ? undefined : xp?.weekly?.find((w) => w.kind === kind);
   return {
     general,
+    said,
+    newcomer: fresh,
+    ...(wk && xp ? { weekly: weeklyLine(wk, locale, xp.today, xp.season) } : {}),
+    newRoute: src?.newRoute ? newRouteFor(raw, xp?.content ?? null, locale) : null,
     today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
     viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),

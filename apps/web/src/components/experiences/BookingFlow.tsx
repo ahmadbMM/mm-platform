@@ -51,6 +51,9 @@ import ShirtSizes from "@/components/account/ShirtSizes";
 import { shirtClean, type ShirtSize } from "@/lib/shirt";
 import { glide } from "@/lib/motion";
 import { useTabLoop } from "@/components/site/use-dialog-focus";
+import NewRoute from "./NewRoute";
+import { heightOk } from "@/lib/booking";
+import type { XpAgainRider } from "@/lib/xp/again";
 import { atOfState, cameFrom, draftKey, draftWorth, forgetDrafts, mdtHref, parseDraft, popMove, prevOfState, stepOfState, type BookDraft } from "@/lib/booking-draft";
 import { kindStep } from "@/lib/booking-kinds";
 
@@ -165,6 +168,10 @@ export type FlowV2 = {
   /** Several dates booked in one go (the booking app's _mdt, circuit nights only): the other dates ticked with the
    *  address' own, the switch's words, and each date's booking address by its id. */
   several?: { dates: BookSession[]; label: string; hrefs: Record<string, string> };
+  /** Ride again (lib/xp/again.ts, 2026-12-25): the riders the steps open with, each answer theirs to change. */
+  again?: readonly XpAgainRider[];
+  /** The kind's next date with places: where the riders go, with what they answered, when the last place here is gone. */
+  next?: { id: string; href: string; label: string };
 };
 
 type Modal =
@@ -505,9 +512,14 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
   // never kept. Reloaded on the review: the review again (its own checks still stand before anything is sent), but where
   // the kind asks questions of its own, which the draft does not hold.
   const openAtDate = (s: BookSession, a: BookAccount) => {
-    const d = readDraft(s.id), at = stepOfState(window.history.state), party = d?.riders as XpPartyRider[] | undefined;
+    const d = readDraft(s.id), at = stepOfState(window.history.state), again = d ? undefined : v2?.again;
+    const party = (d?.riders ?? again?.map((r) => ({ name: r.you ? "" : r.name, height: r.height, type: r.type, ...(r.you ? { you: true as const } : {}) }))) as XpPartyRider[] | undefined;
     if (party) setRiders(party); // kept also where a gate stands in front of the date
     pick(s, a, true, party ?? riders, true);
+    if (again?.length === 1 && again[0].you && !gateFor(s, a, holder)) { // one rider, all answered and the bike still offered: on to the review
+      const r = again[0];
+      if (heightOk(r.height || String(a.height ?? "")) && typeOptions(s, a.hidden).includes(r.type as BikeType) && !typeTaken(withLeft(s), [], 0, r.type)) { mark(3, "replace"); setStep(3); }
+    }
     if (!d) return;
     setGroup(d.group as RideGroup | null); setNote(d.note); setNoteOpen(!!d.note);
     const sz = shirtClean(d.shirt);
@@ -601,10 +613,16 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         setSaved(list);
         // a rider the draft kept and the account no longer does
         if (list) setRiders((rs) => (rs.some((r) => r.sid && !list.some((x) => x.id === r.sid)) ? rs.filter((r) => !r.sid || list.some((x) => x.id === r.sid)) : rs));
+        // Ride again's riders: the account's own saved one of that name, else one added here, so each has a row of the list
+        if (list && v2?.again) setRiders((rs) => rs.map((r) => {
+          if (r.you || r.sid || r.fresh) return r;
+          const k = list.find((x) => x.name.trim().toLowerCase() === r.name.trim().toLowerCase());
+          return k ? { ...r, sid: k.id } : { ...r, fresh: true as const };
+        }));
       })
       .catch(() => { if (live) setSaved(null); });
     return () => { live = false; };
-  }, [wantSaved]);
+  }, [wantSaved, v2?.again]);
   useEffect(() => {
     if (!stepName) return;
     const base = document.title;
@@ -1148,13 +1166,14 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
                 <span className="bk-pill-n">{t.groups[g]}</span><span className="bk-pill-p">{[fill(t.km, groupKmOf(s.km, g)), lvlPill[g]].filter(Boolean).join(" · ")}</span>
               </button>
             );
-            return GROUP_IMG[g] ? (
+            return GROUP_IMG[g] && !s.newRoute ? (
               <span key={g} className={`bk-pick${on === g ? " on" : ""}`}>{pill}
                 <button type="button" className="bk-info" aria-haspopup="dialog" aria-label={fill(t.groupAria, t.groups[g])} onClick={() => setModal({ kind: "group", g })}><Ic name="info" size={15} /></button>
               </span>
             ) : <span key={g} className={`bk-pick solo${on === g ? " on" : ""}`}>{pill}</span>;
           })}
         </div>
+        {s.newRoute && s.newRoute !== true && <NewRoute v={s.newRoute} />}
         {fErr("group")}
       </div>
     );
@@ -1752,6 +1771,12 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       {/* a survey whose pop-up waits for a booking (staff's pop_when after_booking, 2026-12-07): once, on the booked screen */}
       {done && <SurveyBooked locale={locale} />}
       {modal && <Pop modal={modal} close={() => setModal(null)} t={t} m={m} have={`${words.have} ${words.signIn}`} links={links} locale={locale} sel={sel} acct={acctNow}
+        next={v2?.next && !v2.several ? { label: v2.next.label, go: () => {
+          // what was answered here goes with them: the draft of this date, under the next one's key
+          const w = who.current, to = v2.next!;
+          try { const d = w && sel ? window.sessionStorage.getItem(draftKey(w, sel.id)) : null; if (w && d) window.sessionStorage.setItem(draftKey(w, to.id), d); } catch { /* storage off: the steps start empty */ }
+          window.location.assign(to.href);
+        } } : undefined}
         onGone={(wl) => {
           setModal(null);
           if (wl) void submit(true);
@@ -1838,12 +1863,14 @@ type PopProps = {
   onAgree?: () => void;
   /** v2: the confirm before a saved rider leaves the account - its question ({0} the rider's name), its "no", and the removal. */
   rm?: { ask: string; keep: string; busy: boolean; failed: boolean; go: (r: SavedRider) => void };
+  /** v2: the kind's next date with places, offered when the last place here is gone. */
+  next?: { label: string; go: () => void };
   /** v2: several dates and none booked: each date and why. */
   fails?: { title: string; rows: { id: string; when: React.ReactNode; why: string }[] };
   /** v2: a Petromin night's invitation, shown before the booking is sent; Skip and Continue both send it. */
   inv?: { src: string; title: string; sub: string; save: string; skip: string; go: string; onGo: () => void };
 };
-function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, onSignin, pillName, onAgree, rm, fails, inv }: PopProps) {
+function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPickBike, onPickGroup, onProfileSaved, onSignin, pillName, onAgree, rm, fails, inv, next }: PopProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const from = document.activeElement as HTMLElement | null;
@@ -1869,7 +1896,8 @@ function Pop({ modal, close, t, m, have, links, locale, sel, acct, onGone, onPic
       <div className="bk-pop-body">
         <div className="bk-pop-head"><h2 id={label} className="bk-pop-title">{t.goneTitle}</h2>{x}</div>
         <div className="bk-pop-foot">
-          <button type="button" className="bk-btn2" onClick={() => onGone(false)}>{sel && !needsBike(sel) ? t.goneOtherNb : t.goneOther}</button>
+          {next ? <button type="button" className="bk-btn2" onClick={next.go}>{next.label}</button>
+            : <button type="button" className="bk-btn2" onClick={() => onGone(false)}>{sel && !needsBike(sel) ? t.goneOtherNb : t.goneOther}</button>}
           <button type="button" className="bk-btn" onClick={() => onGone(true)}>{t.joinWl}</button>
         </div>
       </div>

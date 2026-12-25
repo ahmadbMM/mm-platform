@@ -61,6 +61,10 @@ import TicketManage from "./TicketManage";
 import TicketLockers from "./TicketLockers";
 import { manageWords } from "./Manage.words";
 import { routePageWords } from "./RoutePage.words";
+import "@/components/experiences/new-route.css";
+import NewRoute from "@/components/experiences/NewRoute";
+import { newRouteWords } from "@/components/experiences/NewRoute.words";
+import type { NewRouteView } from "@/lib/new-route";
 import { gpxFileName, type RoutePage } from "@/lib/route-track";
 import TicketRecap, { type Recap } from "./TicketRecap";
 import Ltr from "@/components/site/Ltr";
@@ -205,6 +209,8 @@ type Props = {
   /** The route's own page (2026-11-13, lib/route-track.ts routePageOf): its stored line and turn points, opened from
    *  the route's block by Route details; null when nothing is stored for the route. */
   routePage?: RoutePage | null;
+  /** A Saturday date's new route (lib/new-route-server.ts, 2026-12-25): each group's distance and turn, once it may be told. */
+  newRoute?: NewRouteView | null;
   /** The signed-in account's name, which "Need help?"'s WhatsApp message gives first (the booking app's _rhOpen: the
    *  account's, else the booking's); the first rider's when not given. */
   account?: string | null;
@@ -350,7 +356,7 @@ const PARTY_KINDS = ["event", "workshop", "petromin"];
 /** The bike types a rider picks from (lib/booking.ts RIDER_TYPES), named in the page's language for the edit's pills. */
 const RIDER_TYPES = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon", "Own"];
 
-export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null, selfci = null, member = null }: Props) {
+export default function TicketCard({ locale, today, rows, session: s, name, cue, t, gather, start, typeName, links, route = null, wallet = null, bikeName = null, past = false, now, addonItems = null, lockers = null, ownLockers = null, vlPartners = null, ktTeams = null, t100 = null, balance = null, blood = null, bikeNames = null, newRoute, routePage = null, account = null, typePrices = null, xp = null, ktbusHref = null, care = null, codeTags = null, selfci = null, member = null }: Props) {
   const primary = rows[0];
   const noNum = !s || s.approval; // a ride staff approve never shows its order (nor prices, nor edit)
   // ...except a Saturday ride's booking number once its list is out, to a rider on it (satNumOk, 2026-10-25)
@@ -589,6 +595,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
           <bdi className="tk-seg">{day}</bdi>
           {when && <><span className="tk-sep" aria-hidden="true">·</span><Ltr>{whenFace}</Ltr></>}
         </p>
+        {s?.newRoute && <p className="tk-nr"><span className="nr-mark">{newRouteWords(locale).mark}</span></p>}
         {/* tonight's past card keeps only the chip (2026-10-27) */}
         {(!past || sg) && (
           <p className="tk-when-p">
@@ -754,6 +761,7 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
                       {route.track ? t.rtCircuitNote : route.note}
                     </p>
                   )}
+                  {newRoute && <NewRoute v={{ ...newRoute, draw: null }} />}
                   {past && <p className="tk-rt-done"><Tick /><span>{t.rtRidden}</span></p>}
                   {route.href && <a className="tk-rt-a" href={route.href} target="_blank" rel="noopener">{t.rtMapLink}</a>}
                   {/* the route's own page: its line, the facts, the turn points and a GPX file (the booking app's _rtBtn) */}

@@ -46,6 +46,7 @@ import { kindNames, loadRides, sessionName, UNLISTED_KINDS } from "@/lib/rides";
 import { isTriRelay, ktriBike, triTeamsOf } from "@/lib/ktri";
 import { routeItems } from "@/lib/route-names";
 import { routePageOf } from "@/lib/route-track";
+import { newRouteFor } from "@/lib/new-route-server";
 import { RATE_FROM, formOf, pendingRating, ratingNoBike, rideWord, unratedRides } from "@/lib/rating";
 import { tmAboutOfKind } from "@/lib/testimonials";
 import { isNonBike } from "@/lib/bike-kinds";
@@ -343,7 +344,7 @@ async function drawBookings({ params, searchParams }: Props) {
           // the live map follows the ride leader: a bike session's only (2026-10-18)
           live: g.date === today && (s ? s.bikes : !isNonBike(null, g.sessionId)) ? localHref(`/live?session=${encodeURIComponent(g.sessionId)}`, locale) : null,
           share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
-        route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
+        route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
         wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t100Words(tx) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames} account={acct.name} typePrices={typePrices} ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} selfci={selfciOf.get(g.key) ?? null}/>
     ) };
   });
@@ -465,7 +466,7 @@ async function drawBookings({ params, searchParams }: Props) {
                 <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s} member={satMember}
                   name={rideName(s, g.sessionId)} xp={v2 ? { note: sw.noteBooth, recap } : null}
                   cue={null} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
-                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />
+                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />
               );
             })}
           </div>

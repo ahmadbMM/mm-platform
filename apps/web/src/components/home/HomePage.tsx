@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import SiteNav from "@/components/site/SiteNav";
 import SiteFooter, { type FooterContent } from "@/components/site/SiteFooter";
 import { footerFrom, navFrom } from "@/components/site/PageShell";
@@ -246,7 +247,7 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
           <LazyMap title={S(v.title)} src="https://www.google.com/maps?q=Micromobility+Jeddah+Saudi+Arabia&output=embed" />
         </section>
       </main>
-      <SiteFooter locale={locale} c={footer} hidden={hidden} booking={book0} />
+      <SiteFooter locale={locale} c={footer} hidden={hidden} booking={book0} hours={<StoreHours site={site} />} />
       {preview && <PreviewBar locale={locale} />}
     </div>
   );

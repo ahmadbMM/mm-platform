@@ -7,35 +7,52 @@ import { merchPopWords } from "@/components/merch/Merch.words";
 import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
 import BuildUpHome from "@/components/rm10k/BuildUpHome";
 import T100Home from "@/components/t100/T100Home";
-import { intlOf } from "@/i18n/locales";
+import { newRouteWords } from "@/components/experiences/NewRoute.words";
+import { serverL } from "@/i18n/dicts";
+import { intlOf, isRtl } from "@/i18n/locales";
+import { fill } from "@/i18n/tx";
 import { Link } from "@/i18n/navigation";
 import { hasKindArt } from "@/lib/kind-theme";
 import { MERCH_PATH, lookText, type MerchLook } from "@/lib/merch";
 import { buHomeDate } from "@/lib/rm10k";
 import type { SurveyHomeData } from "@/lib/survey";
 import type { T100HomeData } from "@/lib/t100";
-import { xpBookHref, xpNextBooking } from "@/lib/xp-list";
+import { seasonNow } from "@/lib/season";
+import { xpBookHref } from "@/lib/xp-list";
+import { againBikes, type XpAgain } from "@/lib/xp/again";
+import { xpCircuit, xpCircuitCard } from "@/lib/xp/home";
+import { xpShortDay } from "@/lib/xp/kind-view";
+import { xpKindFor } from "@/lib/xp/kinds";
 import type { XpPage } from "@/lib/xp/load";
-import { xpDayLabel, xpTime, type XpSession } from "@/lib/xp/session";
+import { xpTime, type XpSession } from "@/lib/xp/session";
+import { HX_MEM, type XpWeekly } from "@/lib/xp/weekly";
 import { xpWhen } from "@/lib/xp/when";
 import "@/components/experiences/experiences.css";
 import "./xp-home.css";
 import { xpAppHomeWords, xpGreeting } from "./XpAppHome.words";
+import { xpHomeMoreWords } from "./XpHomeMore.words";
+import { xpKindWords } from "./XpKind.words";
 import { xpListWords } from "./XpList.words";
+import { weeklyLine } from "./weekly-line";
 import { xpWords } from "./xp.words";
 
 // /experiences drawn as the booking app's Home (the owner, 2026-12-20: "i want the experiences page on
 // micromobility.sa/experiences to look exactly like experiences.micromobility.sa"; their pick L-B, the app as it is, in
 // the site's header and footer). Top to bottom, as app.src.html renderLandingAvail draws a signed-in rider's Home:
 //   the greeting by the hour and the first name (_lqGreetHtml), or "Experiences" before sign-in;
+//   (in Ramadan and on Eid, that season's greeting: lib/season.ts);
+//   the rider's own next booking, whatever its day (_todayCardHtml), then the circuit's card on the day of a night they hold
+//     no place on, and every day for an account that never booked (the owner, 2026-12-25; lib/xp/home.ts);
 //   a survey still to answer (_svyLandHtml; SurveyHome), then, for a member, the Riyadh Marathon Build Up Race while it is
 //     featured (_buLandHtml; BuildUpHome), then the Saudi Arabia T100 countdown while staff have it on (_t1LandHtml; the
 //     site's own T100Home, already the app's card);
-//   for anyone outside the community, Open Sports Day as its own large card with its next open date and Book
-//     (_osdHeroHtml); a member instead gets their next booking and the next open ride (_todayCardHtml, _landNextHtml);
-//   Coming up: the next three dates this visitor can book now, not one they hold nor the one the card above names (_hxUpHtml);
+//   Open Sports Day as its own large card (_osdHeroHtml), here for anyone outside the community and first in the first
+//     column for a member: its next night and Book; a full night says Waitlist or Fully booked and offers the next night with
+//     places too, by its day; a first night that went well is offered again as it was (lib/xp/again.ts). In Ramadan it steps
+//     aside while no night can be booked;
+//   Coming up: the next three dates this visitor can book now, not one they hold nor one the card above names (_hxUpHtml);
 //   Experiences: one row per kind in its own theme, soonest first, a kind whose dates are all the members' shown to
-//     anyone else with the lock and no date, a member's own next session leading (_hxRows, _hxRowsHtml);
+//     anyone else with the lock and no date, a member's own next session leading, and a weekly ride kept in its place, last, in a week without a date (_hxRows, _hxRowsHtml, _hxWk);
 //   For you: the MMC x KAUST collection and the featured survey, side by side in a row that scrolls (hx-fy).
 // Two columns on a computer (Coming up beside Experiences, 5fr / 7fr), as the app. The site's own parts follow under
 // it (XpListPage: Learn to ride, Good to know, a group's own session), as the owner asked. The app's tab bar is not
@@ -48,18 +65,18 @@ export type XpAppExtras = {
   t100Href: string | null;
   merch: { who: string | null; look: MerchLook } | null;
   survey: SurveyHomeData | null;
+  /** The rider's first circuit night, offered again as it was (lib/xp/again-server.ts), or null. */
+  again?: XpAgain | null;
 };
 
-/** The kinds only members are shown on Home (the app's HX_MEM): anyone else does not see their row. */
-const HX_MEM = new Set(["farm", "paint", "wed", "rm10k"]);
 const open = (s: XpSession) => s.bookable && (s.status === "open" || s.status === "few") && !s.held;
 const kindHref = (s: XpSession) => s.href.replace(/\/[^/]+$/, "");
 
-type Row = { kind: string; s: XpSession | null; lock: boolean; lead: boolean; name: string; href: string };
+type Row = { kind: string; s: XpSession | null; lock: boolean; lead: boolean; name: string; href: string; wk?: XpWeekly };
 
-/** The rows of Experiences (the app's _hxRows): every kind but the circuit and the T100 race, then the circuit's row
- *  unless its own card leads the page. */
-export function xpAppRows(sessions: readonly XpSession[], member: boolean, names: Record<string, string>, osd: boolean): Row[] {
+/** The rows of Experiences (the app's _hxRows): every kind but the circuit, which has a card of its own, and the T100 race,
+ *  then the weekly rides that have no date this week. */
+export function xpAppRows(sessions: readonly XpSession[], member: boolean, names: Record<string, string>, weekly: readonly XpWeekly[] = []): Row[] {
   const by = new Map<string, XpSession[]>();
   for (const s of sessions) {
     if (s.kind === "jcc" || s.kind === "t100r") continue;
@@ -75,8 +92,10 @@ export function xpAppRows(sessions: readonly XpSession[], member: boolean, names
     // a locked row, or a member's, opens the kind's own page (its dates, its gate); anyone else's opens its date
     rows.push({ kind, s, lock, lead: false, name: one ? l[0].name : names[kind] || l[0].name, href: lock || member ? kindHref(s) : s.href });
   }
-  const jcc = sessions.find((s) => s.kind === "jcc") ?? null;
-  if (!osd && jcc) rows.push({ kind: "jcc", s: jcc, lock: false, lead: false, name: jcc.name, href: kindHref(jcc) });
+  for (const wk of weekly) {
+    if (by.has(wk.kind) || !names[wk.kind] || (!member && HX_MEM.has(wk.kind))) continue;
+    rows.push({ kind: wk.kind, s: null, lock: !member && wk.members, lead: false, name: names[wk.kind], href: `/experiences/${xpKindFor(wk.kind).slug}`, wk });
+  }
   const dated = (r: Row) => !!r.s && !r.lock;
   const at = (r: Row) => `${r.s?.date ?? ""}${r.s?.start ?? ""}`;
   rows.sort((a, b) => (dated(a) ? 0 : 1) - (dated(b) ? 0 : 1) || (dated(a) ? at(a).localeCompare(at(b)) : 0));
@@ -90,10 +109,10 @@ export function xpAppRows(sessions: readonly XpSession[], member: boolean, names
 }
 
 /** Coming up (the app's _hxUpHtml): the next three dates this visitor can book now, of the circuit and of the rows not
- *  locked, never a members' date to anyone else, nor a date held, nor `but` (the date the card above names). */
-export function xpAppUp(sessions: readonly XpSession[], rows: readonly Row[], member: boolean, but: XpSession | null): XpSession[] {
+ *  locked, never a members' date to anyone else, nor a date held, nor `but` (the dates the circuit's card names). */
+export function xpAppUp(sessions: readonly XpSession[], rows: readonly Row[], member: boolean, but: readonly (XpSession | null)[]): XpSession[] {
   const ks = new Set(rows.filter((r) => !r.lock).map((r) => r.kind));
-  return sessions.filter((s) => open(s) && s.id !== but?.id && s.kind !== "t100r" && (s.kind === "jcc" || ks.has(s.kind)) && (member || !s.members)).slice(0, 3);
+  return sessions.filter((s) => open(s) && !but.some((b) => b?.id === s.id) && s.kind !== "t100r" && (s.kind === "jcc" || ks.has(s.kind)) && (member || !s.members)).slice(0, 3);
 }
 
 function dayBlock(date: string, locale: string): { wd: string; dn: string } {
@@ -109,19 +128,21 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   const { locale, viewer, today, sessions } = xp;
   const w = xpAppHomeWords(locale), words = xpWords(locale), own = xpListWords(locale);
   const member = viewer.member;
-  const osd = !member;
-  // the next circuit date that can be booked now (the app's _hxNext), and the card's date when none can
-  const nx = sessions.find((s) => s.kind === "jcc" && open(s)) ?? null;
-  const heroS = nx ?? sessions.find((s) => s.kind === "jcc") ?? null;
+  const m = xpHomeMoreWords(locale), kw = xpKindWords(locale), rtl = isRtl(locale), tx = serverL(locale);
+  // the circuit's next night the rider holds no place on, full or not (`nt`), and the next one with places (`nx`)
+  const circuit = xpCircuit(sessions), { nt, nx } = circuit;
+  const heroS = nt ?? sessions.find((s) => s.kind === "jcc") ?? null;
+  const season = seasonNow(xp.season, today);
+  const card = xpCircuitCard(circuit, { today, season: xp.season, never: viewer.signedIn && xp.mine?.length === 0 });
   // The Riyadh Marathon Build Up Race's own large card, under the survey and above the T100 countdown (the booking app's
   // _buLandHtml; the user, 2026-12-24: "feature the build up race under the survey"). Its date is said there alone: it
   // leaves Coming up and the Experiences rows, as Open Sports Day's and the T100 race's do for their cards.
   const bu = buHomeDate(sessions, member);
   const listed = bu ? sessions.filter((s) => s.id !== bu.id) : sessions;
-  const rows = xpAppRows(listed, member, xp.names, osd);
-  const up = xpAppUp(listed, rows, member, nx);
-  const mine = member ? xpNextBooking(sessions) : null;
-  const greet = extras.firstName === null ? null : xpGreeting(w, extras.firstName, xp.nowMs);
+  const rows = xpAppRows(listed, member, xp.names, bu ? xp.weekly.filter((x) => x.kind !== bu.kind) : xp.weekly);
+  const up = xpAppUp(listed, rows, member, [nt, nx]);
+  const mine = xp.own;
+  const greet = extras.firstName === null ? null : xpGreeting(w, extras.firstName, xp.nowMs, season === "ramadan" ? m.ram : season ? m.eid : null);
   // the price as the app's card says it: "from ⃁ 57.50" where the bike type changes it, the amount alone otherwise, Free
   const price = (s: XpSession): ReactNode => {
     if (s.free) return words.free;
@@ -132,23 +153,41 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   const svyTop = surveyFeatured(extras.survey); // a survey still to answer: first on the page, above the T100 countdown (2026-12-24)
   const fy = !!(extras.merch?.look.show.home_card || (extras.survey && !svyTop));
 
-  const hasA = !!mine || (!osd && !!nx) || up.length > 0;
+  // Open Sports Day's own card. A full night says so in words: its waitlist where it has one, and the next night with places
+  // by its day. A first night that went well is offered again with its riders and bikes (Ride again).
+  const again = extras.again && nt && nt === nx && extras.again.id === nt.id ? extras.again : null;
+  const typeName: Record<string, string> = { Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق كربون"), Kids: tx("Kids", "أطفال"), Gravel: tx("Gravel", "حصى") };
+  const full = !!nt && nt.status === "full", wl = !!nt && nt.status === "waitlist";
+  const goes: { k: string; s: XpSession; label: string; href: string }[] = !nt ? [] : [
+    ...(full ? [] : [{ k: "go", s: nt, label: wl ? kw.joinWl : words.book, href: again ? `${nt.bookHref}?again=1` : xpBookHref(nt) }]),
+    ...(nx && nx !== nt ? [{ k: "nx", s: nx, label: fill(m.bookOn, xpShortDay(nx.date, locale, today)), href: xpBookHref(nx) }] : []),
+  ];
+  const hero = card.on && heroS && (
+    <div className={`xh-hero-w ev-jcc${goes.length ? " has-go" : ""}`} data-card="circuit">
+      <a className="xh-hero ev-jcc" href={kindHref(heroS)} data-session={heroS.id}>
+        {hasKindArt("jcc") && <span className="k-art" aria-hidden="true" />}
+        <span className="xh-hero-t">{again ? m.again : heroS.name}</span>
+        <span className="xh-hero-s">
+          <span><bdi>{xpWhen(heroS, locale, today, words.day)}</bdi>{nt && nt === nx && price(nt) && <> · <bdi>{price(nt)}</bdi></>}</span>
+          {(full || wl) && <span className="xh-hero-st">{full ? words.status.full : words.status.waitlist}</span>}
+        </span>
+        {again && <span className="xh-hero-ag"><KindIcon kind="jcc" size={16} /><bdi>{fill(m.asLast, againBikes(again.riders, (k) => typeName[k] ?? k, rtl))}</bdi></span>}
+        {/* the buttons' room, whatever their words wrap to: they lie over the card, which is one link itself */}
+        {goes.length > 0 && <span className="xh-hero-gos ghost" aria-hidden="true">{goes.map((g) => <span key={g.k} className="xh-hero-gh">{g.label}</span>)}</span>}
+      </a>
+      {goes.length > 0 && (
+        <div className="xh-hero-gos">
+          {goes.map((g) => <a key={g.k} className={`xh-hero-go${g.k === "nx" && goes.length > 1 ? " g2" : ""}`} data-go={g.k} href={g.href} aria-label={`${g.label} · ${heroS.name} · ${xpWhen(g.s, locale, today, words.day)}`}>{g.label}</a>)}
+        </div>
+      )}
+      <a className="xh-i" href={`${kindHref(heroS)}#about`} aria-label={`${w.details} · ${heroS.name}`}><Info /></a>
+    </div>
+  );
+  const heroA = member && !card.up ? hero : null; // a member's stands first in the first column
+  const hasA = !!heroA || up.length > 0;
   const colA = (
     <>
-      {mine && (
-        <Link className="xh-next" href="/bookings" data-session={mine.id}>
-          <span className="xh-next-k">{own.yourNext}</span>
-          <span className="xh-next-t"><bdi>{mine.name}</bdi></span>
-          <span className="xh-next-m"><bdi>{xpWhen(mine, locale, today, words.day, mine.gather ?? mine.start)}</bdi></span>
-        </Link>
-      )}
-      {!osd && nx && (
-        <a className="xh-next" href={xpBookHref(nx)} data-session={nx.id}>
-          <span className="xh-next-k">{w.nextRide}</span>
-          <span className="xh-next-t"><bdi>{xpDayLabel(nx.date, locale, today, words.day)}</bdi></span>
-          <span className="xh-next-m"><bdi>{xpTime(nx, locale)}</bdi>{price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
-        </a>
-      )}
+      {heroA}
       {up.length > 0 && (
         <>
           <h2 className="xh-h" id="xh-up-h">{w.up}</h2>
@@ -162,7 +201,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
                     <span className="xh-d-day"><span>{wd}</span><b>{dn}</b></span>
                     <span className="xh-d-c">
                       <span className="xh-d-t">{s.name}</span>
-                      <span className="xh-d-s"><bdi>{xpTime(s, locale)}</bdi>{sg && <span className="xh-chip">{sg}</span>}</span>
+                      <span className="xh-d-s"><bdi>{xpTime(s, locale)}</bdi>{s.newRoute && <span className="nr-mark">{newRouteWords(locale).mark}</span>}{sg && <span className="xh-chip">{sg}</span>}</span>
                     </span>
                     <span className="xh-d-k"><KindIcon kind={s.kind} size={18} /></span>
                   </a>
@@ -178,6 +217,14 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   return (
     <div className="xh">
       {greet ? <h1 className="xh-greet"><bdi>{greet}</bdi></h1> : <h1 className="xh-greet">{title}</h1>}
+      {mine && (
+        <Link className="xh-next" href="/bookings" data-session={mine.id}>
+          <span className="xh-next-k">{own.yourNext}{mine.held !== "booked" && <> · {words.held[mine.held]}</>}</span>
+          <span className="xh-next-t"><bdi>{mine.name}</bdi></span>
+          <span className="xh-next-m"><bdi>{xpWhen(mine, locale, today, words.day)}</bdi>{mine.place && <> · <bdi>{mine.place}</bdi></>}</span>
+        </Link>
+      )}
+      {card.up && hero}
       {extras.survey && svyTop && <div className="xh-svy"><SurveyHome locale={locale} data={extras.survey} /></div>}
       {bu && (
         <div className="xh-bu">
@@ -186,17 +233,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
         </div>
       )}
       {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
-      {osd && heroS && (
-        <div className={`xh-hero-w ev-jcc${nx ? " has-go" : ""}`}>
-          <a className="xh-hero ev-jcc" href={kindHref(heroS)} data-session={heroS.id}>
-            {hasKindArt("jcc") && <span className="k-art" aria-hidden="true" />}
-            <span className="xh-hero-t">{heroS.name}</span>
-            <span className="xh-hero-s"><bdi>{xpWhen(heroS, locale, today, words.day)}</bdi>{nx && price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
-          </a>
-          {nx && <a className="xh-hero-go" href={xpBookHref(nx)} aria-label={`${words.book} · ${heroS.name} · ${xpWhen(nx, locale, today, words.day)}`}>{words.book}</a>}
-          <a className="xh-i" href={`${kindHref(heroS)}#about`} aria-label={`${w.details} · ${heroS.name}`}><Info /></a>
-        </div>
-      )}
+      {!member && !card.up && hero}
       <div className={`xh-cols${hasA && rows.length ? "" : " one"}`}>
         {hasA && <div className="xh-a">{colA}</div>}
         {rows.length > 0 && (
@@ -209,15 +246,16 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
                     {hasKindArt(r.kind) && <span className="k-art" aria-hidden="true" />}
                     <span className="xh-x-c">
                       <span className="xh-x-t">{r.name}</span>
-                      {(r.s && !r.lock) || r.s?.members ? (
+                      {!r.lock || r.s?.members || r.wk?.members ? (
                         <span className="xh-x-s">
-                          {r.s && !r.lock && <bdi>{xpWhen(r.s, locale, today, words.day)}</bdi>}
-                          {r.s?.members && r.kind !== "fri" && <span className="xh-mo"><Ic name="lock" size={13} />{words.members}</span>}
+                          {!r.lock && <bdi>{r.s ? xpWhen(r.s, locale, today, words.day) : r.wk ? weeklyLine(r.wk, locale, today, xp.season) : ""}</bdi>}
+                          {r.s?.newRoute && <span className="nr-mark">{newRouteWords(locale).mark}</span>}
+                          {(r.s ?? r.wk)?.members && r.kind !== "fri" && <span className="xh-mo"><Ic name="lock" size={13} />{words.members}</span>}
                         </span>
                       ) : null}
                     </span>
                   </a>
-                  {r.s && <a className={`xh-i ev-${r.kind}`} href={`${kindHref(r.s)}#about`} aria-label={`${w.details} · ${r.name}`}><Info /></a>}
+                  {(r.s || r.wk) && <a className={`xh-i ev-${r.kind}${r.lock ? " lock" : ""}`} href={`${r.s ? kindHref(r.s) : r.href}#about`} aria-label={`${w.details} · ${r.name}`}><Info /></a>}
                 </li>
               ))}
             </ul>

@@ -102,6 +102,8 @@ export type XpSession = {
   byCode?: true;
   /** A Friday Ride date that is one ride (bike_slots._one, 2026-12-21): no Ride group step in its booking. */
   one?: true;
+  /** A Saturday ride on a new route (bike_slots._nrt, 2026-12-25; lib/new-route.ts): marked so wherever the date is said. */
+  newRoute?: true;
 };
 
 export type XpViewer = {
@@ -111,6 +113,8 @@ export type XpViewer = {
   vlap: boolean;
   /** The account's live bookings by session (lib/held.ts heldRows); empty when not signed in. */
   held: ReadonlyMap<string, TicketRow[]>;
+  /** The kinds that ran weekly until lately and have no date now (lib/xp/weekly.ts): they keep their page meanwhile. */
+  weekly?: ReadonlySet<string>;
 };
 
 export type XpKindInput = { minutes: number; placeName: string; pin: string; host: string; photos: readonly { src: string; alt: string }[] };
@@ -267,6 +271,7 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       ...(out ? { out } : {}),
       ...(byCode ? { byCode: true as const } : {}),
       ...(s.one ? { one: true as const } : {}),
+      ...(s.newRoute ? { newRoute: true as const } : {}),
     };
   });
 }
@@ -331,8 +336,8 @@ export function resolveXp(sessions: readonly XpSession[], slug: string, dateSlug
  *  whose names are the server's words alone (a Petromin night, the Blood Donation event, the Farm House Night, the Friday
  *  Ride), only while they are listed a date of it - nothing names those before that. Every other kind keeps its page between
  *  dates. */
-export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin">): boolean =>
-  xpSeenBy(at.kind, v) && (at.dates.length > 0 || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
+export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin" | "weekly">): boolean =>
+  xpSeenBy(at.kind, v) && (at.dates.length > 0 || !!v.weekly?.has(at.kind.kind) || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
 
 /** Where an old address goes (/experiences?ev=<card>&session=<id>): the date's own address when the visitor is listed
  *  it; else, for a card that is one kind the visitor may see, that kind's page on the day the id starts with (which says

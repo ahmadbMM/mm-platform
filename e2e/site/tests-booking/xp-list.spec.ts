@@ -144,32 +144,30 @@ test.describe("the list, with the switch on", () => {
     await ctx.close();
   });
 
-  test("a signed-in member: the greeting with their first name, their next booking, the next open ride, their row leading", async ({ page }) => {
+  test("a signed-in member: the greeting with their first name, their next booking, then Open Sports Day's card and no row of it", async ({ page }) => {
     await scene(page, true, { bookings: [booking()] });
     await page.goto("/experiences?lang=en");
     await expect(page.locator("h1.xh-greet")).toHaveText(/^Good (morning|afternoon|evening), Sara$/);
-    // no Open Sports Day card for a member: their next booking, then the next ride they can book
-    await expect(page.locator(".xh-hero")).toHaveCount(0);
+    // their own booking first; Open Sports Day's card stands under it, with nothing to book on the one night they hold
+    await expect(page.locator(".xh-hero")).toHaveCount(1);
+    await expect(page.locator(".xh-hero-go")).toHaveCount(0);
     const next = page.locator("a.xh-next");
     await expect(next.first()).toHaveAttribute("href", "/bookings");
     await expect(next.first().locator(".xh-next-k")).toHaveText("Your next booking");
     await expect(next.first().locator(".xh-next-t")).toHaveText("Open Sports Day");
-    // the stub's one circuit night is the one they hold, so no ride is offered (the app's _hxNext skips a date held)
     await expect(next).toHaveCount(1);
     expect((await next.first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    // the members' kinds are theirs: no lock, the Farm House Night listed; the circuit's row leads, as they hold a date of it
+    // the members' kinds are theirs: no lock, the Farm House Night listed; the circuit has its card, never a row
     await expect(page.locator("a.xh-x.lock")).toHaveCount(0);
     await expect(page.locator('a.xh-x[data-kind="farm"]')).toHaveCount(1);
-    await expect(page.locator("a.xh-x").first()).toHaveAttribute("data-kind", "jcc");
-    await expect(page.locator("a.xh-x").first()).toHaveClass(/lead/);
+    await expect(page.locator('a.xh-x[data-kind="jcc"]')).toHaveCount(0);
     // Coming up never names a date they hold
     expect(await ids(page, ".xh-up a.xh-d")).not.toContain("t-jcc");
     // with nothing booked, the next circuit night they can book is offered, straight to its booking
     await scene(page, true);
     await page.goto("/experiences?lang=en");
-    await expect(page.locator("a.xh-next")).toHaveCount(1);
-    await expect(page.locator("a.xh-next .xh-next-k")).toHaveText("Next open ride");
-    await expect(page.locator("a.xh-next")).toHaveAttribute("href", new RegExp(`/experiences/[a-z-]+/${day(3)}/book$`));
+    await expect(page.locator("a.xh-next")).toHaveCount(0);
+    await expect(page.locator(".xh-hero-go")).toHaveAttribute("href", new RegExp(`/experiences/[a-z-]+/${day(3)}/book$`));
     // nobody else is greeted
     await page.context().clearCookies({ name: "mm_acct" });
     await page.goto("/experiences?lang=en");

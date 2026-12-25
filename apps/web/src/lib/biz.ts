@@ -47,6 +47,8 @@ export type BizPublic = {
   /** The store address and opening hours as Settings has them, per language ({en, ar}); null when unset. */
   addr: Record<string, string> | null;
   hours: Record<string, string> | null;
+  /** The hours of Ramadan (hours_ram, 2026-12-25), said in the month in place of the everyday ones; null when unset. */
+  hoursRam: Record<string, string> | null;
   /** The VAT number (15 digits), or null when Settings has none. */
   vatNo: string | null;
 };
@@ -109,6 +111,7 @@ export function bizOf(content: SiteContent | null | undefined): BizPublic {
     }),
     addr: words(b.addr),
     hours: words(b.hours),
+    hoursRam: words(b.hours_ram),
     vatNo: /^\d{15}$/.test(vat) ? vat : null,
   };
 }

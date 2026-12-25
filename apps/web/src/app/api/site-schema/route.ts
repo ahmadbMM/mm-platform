@@ -1,4 +1,7 @@
 import { PAGES } from "@/content";
+import { withServerKinds } from "@/content/pages/xp-server";
+import { loadSiteContent } from "@/lib/site";
+import { t100On } from "@/lib/t100";
 
 // What staff can edit, for the staff page's Website editor (staff.micromobility.sa). Public:
 // it holds labels and the design's default words, nothing more.
@@ -16,8 +19,8 @@ function cors(req: Request): Record<string, string> {
     : {};
 }
 
-export function GET(req: Request) {
-  return new Response(JSON.stringify({ version: 1, pages: PAGES }), {
+export async function GET(req: Request) {
+  return new Response(JSON.stringify({ version: 1, pages: withServerKinds(PAGES, t100On(await loadSiteContent())) }), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", ...cors(req) },
   });
 }

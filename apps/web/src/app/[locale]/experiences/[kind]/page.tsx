@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
@@ -37,7 +38,7 @@ export default async function XpKindPage({ params, searchParams }: Params) {
   const at = xp && resolveXp(xp.sessions, kind);
   if (!xp || !at || !xpKindShown(at, xp.viewer)) notFound();
   return (
-    <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
+    <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden}>
       <div className="xp-page">
         <div className="xpk-col">
           <XpKind at={at} name={xp.names[at.kind.kind]} facts={xp.facts.kinds[at.kind.kind]} locale={locale} words={xpWords(locale)} pick={pick} />

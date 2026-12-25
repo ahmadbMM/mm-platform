@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
@@ -199,7 +200,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     );
   };
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden}>
       <div className="club">
         <section className="club-hero">
           <div>

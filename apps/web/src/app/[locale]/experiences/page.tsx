@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import { KTB_PRICE } from "@/lib/ktbus";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -68,6 +69,10 @@ import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
 import { fmtDayDate } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
+import { newRouteWords } from "@/components/experiences/NewRoute.words";
+import { newRouteFor } from "@/lib/new-route-server";
+import { xpFill } from "@/lib/xp/session";
+import { loadAgain } from "@/lib/xp/again-server";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 import RiderScore from "@/components/care/RiderScore";
 import { riderScore } from "@/lib/care-server";
@@ -214,6 +219,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       t100Href: xp.hidden.includes("experiences") ? null : "/experiences/saudi-arabia-t100",
       merch: mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null,
       survey,
+      again: account && account !== "unread" ? await loadAgain(xp, String(account.name ?? "")) : null, // Ride again (2026-12-25)
     };
     return <XpListPage xp={xp} query={q} score={score} app={app} />;
   }
@@ -393,7 +399,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // The Saturday ride's sunrise over the Corniche that day, in the page's clock (lib/kind-theme.ts), and its two routes'
   // words; null on any other kind.
   const sunrise = (s: RideSession) => (s.kind === "saturday" ? ((v) => (v ? clock(v) : null))(sunriseHhmm(s.date)) : null);
-  const routeOf = (s: RideSession) => (s.kind === "saturday"
+  const routeOf = (s: RideSession) => (s.kind === "saturday" && !s.newRoute // a date on a new route names no usual turn (lib/new-route.ts)
     ? { beg: fillAt(kmWord, kmText(s.groupKm?.beg ?? 20)), int: fillAt(kmWord, kmText(s.groupKm?.int ?? 40)), start: venueWords.meetingPoint, begPlace: venueWords.venueJyc, intPlace: kw.intPlace }
     : null);
   // the booking steps on a date (BookingFlow): this page again, on that event's card and that date
@@ -502,7 +508,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       breakfast: bfOff ? null : infoBreakfast(s, locale),
       reveal: held ? fillAt(tx("Breakfast spot: announced {0}", "موقع الفطور: يُعلَن عنه {0}"), held) : null,
       left: s.left ?? null,
-      meta: [collect, from, sr && fillAt(kw.sunriseAt, sr)].filter((x): x is string => !!x),
+      meta: [s.newRoute ? newRouteWords(locale).mark : null, collect, from, sr && fillAt(kw.sunriseAt, sr)].filter((x): x is string => !!x),
       // within a day of opening, a countdown to the real window that the browser keeps up to date each minute (opensAt);
       // never on a date closed as fully booked, which no window opens
       opens: !s.fbk && window && notOpenYet(s.date, window, now, s.kind) ? opensText(s.date, window, locale, tx, drawn.getTime()) : null,
@@ -513,7 +519,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // description is the text
       ...((v) => (v ? { level: v } : {}))(s.lvl ? lvlView(s.kind, s.lvl, lvlW, lvlGroupNames) : null),
       info: {
-        text: dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
+        text: s.newRoute ? xpFill(newRouteWords(locale).body, { start: s.times?.[1] ?? null, end: null, gather: s.times?.[0] }, locale) : dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
         // a session for one gender open to everyone: its chip says who, never "Everyone" beside it
         who: s.gender && !s.members ? "" : infoWho(s, whoWords), price: s.kind === "t100r" || s.kind === "fri" ? null : infoPrice(s, { free: S(d.free), seat: seatPrice && fill(S(d.perSeat), { price: seatPrice }), from, athlete: athletePrice(s) }),
         collect, place: place.name, map: place.map,
@@ -669,6 +675,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       ...(s.wait ? { wait: true as const } : {}),
       gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: !!s.fbk,
       ...(s.askShirt ? { askShirt: true as const } : {}),
+      ...(s.newRoute ? { newRoute: newRouteFor(s, content, locale) ?? true } : {}),
       ...(HERE.has(s.kind) ? {} : { handoff: bookingAt(book, EVENT_OF[s.kind], s.id) }),
       // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
       ...(s.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}),
@@ -696,7 +703,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const whatsapp = S(site.social.whatsapp);
 
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden}>
       <div className="xp">
         {flowOn ? (
           // the booking steps on the date picked (BookingFlow), in place of the hero and the steps

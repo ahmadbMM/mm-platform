@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
@@ -36,6 +37,8 @@ import { ArrowIcon, CalendarIcon } from "@/components/site/Icons";
 import OpensIn from "@/components/site/OpensIn";
 import { mfAt } from "@/lib/members-first";
 import { membersFirstWords } from "@/components/experiences/MembersFirst.words";
+import "@/components/experiences/new-route.css";
+import { newRouteWords } from "@/components/experiences/NewRoute.words";
 import { loadXp } from "@/lib/xp/load";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 
@@ -156,7 +159,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const hostShown = hostHref && !hidden.includes(hostHref.replace(/^\/(?:en\/|ar\/)?/, "").split(/[/?#]/)[0]);
   const places = list(c.places.items).filter((p) => S(p.name));
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden}>
       <div className="pg">
         <p className="pg-eyebrow">{S(c.hero.eyebrow)}</p>
         <h1>{S(c.hero.title)}</h1>
@@ -184,6 +187,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
                         {s.kind !== "ktri" && s.times && (s.gather && !oneTime(s.times)
                           ? <span>{s.kind === "farm" ? fw.arrive : S(d.gather)} <bdi>{clock(s.times[0])}</bdi> · {s.kind === "farm" ? fw.dinner : S(d.start)} <bdi>{clock(s.times[1])}</bdi></span>
                           : <span><bdi>{timesText(s.times, false, clock, { gather: "", start: "" })}</bdi></span>)}
+                        {s.newRoute && <span className="nr-mark">{newRouteWords(locale).mark}</span>}
                         {routeNameOf(routes, s.routeSlug) && <span>{tx("Route", "المسار")}: {routeNameOf(routes, s.routeSlug)}</span>}
                         {/* an event's seat price and seats; a copy kept at the edge from before these fields existed has none */}
                         {s.kind === "event" && s.price != null && <span>{fill(S(d.perSeat), { price: fmtSar(s.price, locale) })}</span>}

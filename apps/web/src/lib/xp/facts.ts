@@ -1,5 +1,6 @@
 import { experiencesSchema } from "@/content/pages/experiences";
 import { XP_FACT_KINDS, xpSchema } from "@/content/pages/xp";
+import { XP_SERVER_KINDS } from "@/content/pages/xp-server";
 import { farmWords } from "@/content/farm-words";
 import { friAbout } from "@/content/fri-words";
 import { t100About } from "@/content/t100-words";
@@ -124,6 +125,8 @@ export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { m
     const section = xpSchema.sections.find((s) => s.id === id);
     if (section) kinds[id] = kindFacts(resolveSection(xpSchema.page, section, content, locale) as Sec, details[id]);
   }
+  // the Friday Ride's and the Saudi Arabia T100 race's, the same way, with a date of them listed
+  for (const s of XP_SERVER_KINDS) if (s.id === "fri" ? viewer.fri : viewer.t100) kinds[s.id] = kindFacts(resolveSection(xpSchema.page, s, content, locale) as Sec, details[s.id]);
   // the Triathlon Youth Session is no field of the public schema (its words are the server's, content/tyouth-words.ts): a
   // helmet comes with every bike, as on every ride that rents them
   kinds.tyouth = { ...kinds.tyouth, included: [serverL(locale)("Helmet", "خوذة")] };

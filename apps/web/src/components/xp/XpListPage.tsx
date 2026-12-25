@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -108,7 +109,7 @@ export default function XpListPage({ xp, query, home = "/experiences", score = n
   const asApp = !!app && home === "/experiences" && q.view === "list" && query.view === undefined && !q.kind && !q.s && !q.day && !q.month;
 
   return (
-    <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
+    <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden}>
       <div className={`xp-page xpl-page${asApp ? " xp-app-page" : ""}`}>
         <XpListNav picked={picked ? picked.href : null} chip={q.kind}>
           <div className="xp-col xpl-col">

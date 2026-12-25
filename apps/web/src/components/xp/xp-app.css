@@ -1,4 +1,5 @@
 @import "../experiences/kind-art.css";
+@import "../experiences/new-route.css";
 
 /* The booking app's look on the rebuilt Experiences (the owner's picks of 2026-12-20: L-B "the app as it is", E-B the
    event page, S-A the booking steps). Every class here starts xa-. The values are the app's own (rentals styles.css,
@@ -158,6 +159,8 @@ html:is([lang="ar"], [lang="ur"]) .xa-card-time { letter-spacing: 0; }
 .xa-i:hover { color: var(--xa-ink); }
 .xa-wrap:has(.xa-extra) .xa-i { bottom: auto; top: 38px; }
 .xa-extra { display: block; padding: 0 16px 14px; }
+.xa .xa-nf { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 18px; border: 1.5px solid var(--xa-go); border-radius: 999px; color: var(--xa-go); font-size: 14px; font-weight: 700; text-decoration: none; } /* a Fully booked date's next with places */
+.xa .xa-lead { margin: 12px 4px 0; }
 /* the circuit's stripe along the foot (its cards are time slots) */
 .xa-motif { position: absolute; inset: auto 0 0 0; height: 7px; background: var(--k-motif, none); pointer-events: none; }
 .xa-card.has-band .xa-motif { display: none; }

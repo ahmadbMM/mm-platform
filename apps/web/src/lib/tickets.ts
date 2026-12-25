@@ -22,6 +22,8 @@ import { PAINT_VENUE } from "./paint";
 import { wedMeetUrl } from "./wed";
 import { sessionGender, type SessionGender } from "./session-gender";
 import { satRouteOf } from "./sat-selfci";
+import { newRouteOf } from "./new-route";
+import { rideGroupKm } from "./kind-theme";
 
 export type TicketStatus = "waiting" | "waitlist" | "active" | "done";
 /** An add-on line on a booking (the booking app's entryAddons): the inventory item, how many, and
@@ -174,6 +176,9 @@ export type TicketSession = {
   bikes: boolean;
   /** The route the ride follows (an item's slug on the Routes page), or null. */
   routeSlug: string | null;
+  /** A Saturday ride on a new route (lib/new-route.ts, 2026-12-25), with its two groups' distances. Set only when it is. */
+  newRoute?: true;
+  groupKm?: { beg: number; int: number };
   /** Where staff said the ride is (sessions.location): "JCC", "JYC" (the Jeddah Yacht Club, where
    *  Run for Her meets), a place's name, or null (the circuit). */
   location: string | null;
@@ -530,6 +535,7 @@ export function ticketSession(r: Row): TicketSession | null {
     // no bike is handed out on the Friday Ride: riders bring their own (2026-12-10)
     bikes: kind !== "fri" && kind !== "swim" && kind !== "workshop" && kind !== "event" && kind !== "runher" && kind !== "vlap" && kind !== "defe5k" && kind !== "rm10k" && kind !== "arena" && kind !== "blood" && kind !== "yoga" && kind !== "farm" && kind !== "ktri" && kind !== "paint" && kind !== "ktbus" && kind !== "t100r",
     routeSlug: routeSlugOf(r.route_slug),
+    ...(newRouteOf(kind, r.bike_slots) ? { newRoute: true as const, groupKm: rideGroupKm(r.bike_slots) } : {}),
     location: S(r.location).trim() || null,
     breakfast: S(r.breakfast_name).trim()
       ? {

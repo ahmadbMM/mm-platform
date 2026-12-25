@@ -1,3 +1,4 @@
+import { newRouteOf } from "./new-route";
 import { edgeStore, memo, resetMemo } from "./memo";
 import { riyadhClock } from "./workshop-days";
 import { priceRows, type PriceRow } from "./biz";
@@ -240,6 +241,9 @@ export type RideSession = {
   /** The Saturday ride's two groups' distances in km (bike_slots._km, the usual 20 and 40 when unset; lib/kind-theme.ts
    *  rideGroupKm): its Details draw the two routes with them. Only on the Saturday ride. */
   groupKm?: { beg: number; int: number };
+  /** A Saturday ride on a new route (bike_slots._nrt, the owner, 2026-12-25; lib/new-route.ts newRouteOf): the date says so,
+   *  and nothing on it names the usual turns. Set only when staff ticked it. */
+  newRoute?: true;
   /** The Friday Ride's two options' distances in km (bike_slots._km {f60, f80}, 60 and 80 as made; lib/fri.ts friGroupKm,
    *  2026-12-20). Only on the Friday Ride. */
   friGroupKm?: { f60: number; f80: number };
@@ -598,6 +602,7 @@ export function toSession(r: Row, keepAll = false, petromin = false): RideSessio
     collect: kind === "swim" || kind === "workshop" || kind === "event" || kind === "saturday" || kind === "snd96" || kind === "runher" || kind === "vlap" || kind === "defe5k" || kind === "rm10k" || kind === "arena" || kind === "blood" || kind === "yoga" || kind === "farm" || kind === "ktri" || kind === "paint" || kind === "wed" || kind === "ktbus" || kind === "fri" || kind === "t100r" || kind === "tyouth" ? null : collectTime(r.bike_slots),
     ...titleArOf(r),
     ...(kind === "saturday" ? { groupKm: rideGroupKm(r.bike_slots) } : {}),
+    ...(newRouteOf(kind, r.bike_slots) ? { newRoute: true as const } : {}),
     // a one-ride Friday date has no options, so no options' distances (2026-12-21)
     ...(kind === "fri" ? (isOneRide(kind, r.bike_slots) ? { one: true as const } : { friGroupKm: friGroupKm(r.bike_slots) }) : {}),
     ...((k) => (k ? { kmAll: k } : {}))(kmAllOf(r.bike_slots)),
@@ -1105,6 +1110,34 @@ export async function loadRides(fetchImpl: typeof fetch = fetch, now: number = D
   // kept a minute and stands in for a failed read, the switch is asked each time (itself kept a minute, lib/site.ts)
   if (!data?.sessions.some((s) => s.kind === "t100r")) return data;
   return t100On(await loadSiteContent(fetchImpl, now)) ? data : { ...data, sessions: withoutT100(data.sessions) };
+}
+
+// ── The Experiences dates of the last seven weeks, for the weekly rides (lib/xp/weekly.ts; the owner, 2026-12-25) ──────────
+/** A date that ran: its kind, its day, its first time and whether it was the members'. Nothing else of it is kept. */
+export type PastRide = { kind: RideKind; date: string; start: string | null; members: boolean };
+export const PAST_DAYS = 49;
+const PAST_TTL_MS = 60 * 60_000;
+/** The community dates of the last seven weeks that were not called off (never a draft, one deleted, or a kind for a tag's
+ *  holders alone), read as anyone may read them and kept an hour: they are over, so they change only when staff correct one.
+ *  Empty when they cannot be read. */
+export async function loadPastRides(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<PastRide[]> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return [];
+  const day = (ms: number) => riyadhClock(new Date(ms)).slice(0, 10), today = day(now);
+  const data = await memo<{ rows: PastRide[] }>("rides:past", {
+    ttl: PAST_TTL_MS, failTtl: TTL_MS, now, keep: edgeStore<{ rows: PastRide[] }>("rides-past"),
+    read: async () => {
+      const rows = await sessionRows(fetchImpl, url, key,
+        `event_kind=eq.community&session_date=gte.${day(now - PAST_DAYS * 864e5)}&session_date=lt.${today}&status=neq.deleted&order=session_date.desc,id.asc&limit=300`,
+        SESSION_COLS, now, { optional: [SESSION_COLS_FBK] });
+      if (!Array.isArray(rows)) throw new Error("sessions");
+      return { rows: (rows as Row[]).flatMap((r) => {
+        const s = r.draft === true || r.cancelled_at != null ? null : toSession(r, true, true);
+        return s && listedKind(s) && !TAGGED_KINDS.includes(s.kind) ? [{ kind: s.kind, date: s.date, start: s.times?.[0] ?? null, members: s.members }] : [];
+      }) };
+    },
+  }).catch(() => null);
+  return (data?.rows ?? []).filter((r) => r.date < today);
 }
 
 /** The kinds whose dates are for the holders of a tag alone (sessions.required_tag_id, read through list_sessions with the

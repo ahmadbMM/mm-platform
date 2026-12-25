@@ -1,3 +1,4 @@
+import { xpOwnNext } from "@/lib/xp/home";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -217,7 +218,8 @@ describe("its own large card on Home and on Experiences", () => {
   const SURVEY = homeData(readPublic({ id: 7, title: { en: "Rider survey 2026", ar: "" }, est_min: 3, est_member: 3, est_other: 3, n_member: 9, n_other: 9, closes_at: null, audience: "all", signed_out: true, card_after: true }),
     readMine({ ok: true, id: 7, state: "new", eligible: true, version: "other" }), true, null);
   const home = (rows: Record<string, unknown>[], o: Partial<XpBuildInput> = {}, member = true) => {
-    const xp = { locale: "en", today: "2026-12-24", nowMs: NOW, viewer: { ...MINE, member, held: o.viewer?.held ?? new Map(), signedIn: true }, names: names("en"), sessions: list(rows, o, member) };
+    const sessions = list(rows, o, member), held = o.viewer?.held ?? new Map();
+    const xp = { locale: "en", today: "2026-12-24", nowMs: NOW, viewer: { ...MINE, member, held, signedIn: true }, names: names("en"), sessions, mine: null, own: xpOwnNext(sessions, [], held, names("en"), "2026-12-24T09:00"), weekly: [], season: null };
     return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: {} } as never, createElement(XpAppHome, { xp: xp as unknown as XpPage, title: "Experiences",
       extras: { firstName: "Sara", t100: { at: Date.parse("2027-04-23T03:00:00Z"), now: NOW, open: false }, t100Href: null, merch: null, survey: SURVEY } })));
   };
@@ -251,7 +253,7 @@ describe("its own large card on Home and on Experiences", () => {
   });
   it("booked: Your next booking says the meeting time, as the card does", () => {
     const html = home([HELD, yoga], mine("waiting"));
-    expect(words(/<a class="xh-next"[\s\S]*?<\/a>/.exec(html)![0])).toBe("Your next booking Riyadh Marathon Build Up Race Sat 26 Dec · 5:30 AM");
+    expect(words(/<a class="xh-next"[\s\S]*?<\/a>/.exec(html)![0])).toBe("Your next booking Riyadh Marathon Build Up Race Sat 26 Dec · 5:30 AM · Jeddah Promenade");
     expect([cta(html), said(html)]).toEqual([null, "Booked"]);
     expect(comingUp(html)).toEqual(["2026-12-27-yg"]);
   });

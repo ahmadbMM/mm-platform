@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
@@ -28,6 +29,13 @@ import { SOON_MS, soon } from "@/lib/soon";
 import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
+import { loadAgain } from "@/lib/xp/again-server";
+import { xpNextFree } from "@/lib/xp/home";
+import { xpShortDay } from "@/lib/xp/kind-view";
+import { newRouteFor } from "@/lib/new-route-server";
+import { readAccount } from "@/lib/account";
+import { fill } from "@/i18n/tx";
+import { xpHomeMoreWords } from "@/components/xp/XpHomeMore.words";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { resolveXp, xpDayLabel, xpKindShown } from "@/lib/xp/session";
 import { flowWords } from "@/components/experiences/flow-words";
@@ -98,7 +106,7 @@ export default async function XpBookPage({ params, searchParams }: Params) {
   // transport date is open to book; its own address, as every date's
   // (lib/ktbus.ts ktbOfferDate: a member alone, the transport found by its kind, open, before the bus leaves)
   const bus = ride.kind === "ktri" ? ktbOfferDate(xp.sessions, { member: xp.viewer.member }, xp.nowMs) : null;
-  const eventsOf = (typeLeft: Record<string, number>): FlowEvent[] => [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typeLeft, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
+  const eventsOf = (typeLeft: Record<string, number>): FlowEvent[] => [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typeLeft, newRoute: newRouteFor(ride, xp.content, locale) ?? undefined, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
   // "Several dates" (XpPick's switch, the booking app's _mdt): the other circuit nights ticked with this one (?more=), each
   // one this visitor could book now; any other is left out, and the server checks every one again as it books
   const more = mdtOk(s) ? asked.flatMap((id) => {
@@ -109,13 +117,18 @@ export default async function XpBookPage({ params, searchParams }: Params) {
   // Change and Back: the kind's own page and the date's; with several, the kind's with each of them still ticked (?pick=)
   const kindHref = mdtHref(`/experiences/${at.kind.slug}`, more.length ? [s.id, ...more.map((x) => x.id)] : [], "pick");
   const biz = bizOf(xp.content);
+  // Ride again (?again=1, the circuit's card on Experiences): the riders, heights and bikes of the first night, read afresh
+  const acct = sp.again === "1" && !more.length && xp.viewer.signedIn ? await readAccount() : null;
+  const again = acct && acct !== "unread" ? await loadAgain(xp, String(acct.name ?? "")) : null;
+  // the last place gone while they were answering: the kind's next date with places, by its day (2026-12-25)
+  const nf = more.length ? null : xpNextFree(at.dates, s, xp.viewer);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
   const typeNames = {
     Road: tx("Road", "طريق"), Hybrid: tx("Hybrid", "هجين"), Mountain: tx("Mountain", "جبلي"), "Road Carbon": tx("Road Carbon", "طريق كربون"),
     Kids: tx("Kids", "أطفال"), Gravel: tx("Gravel", "حصى"), Any: tx("No preference", "بلا تفضيل"),
   };
   return (
-    <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
+    <PageShell locale={locale} site={xp.site} hours={<StoreHours site={xp.site} />} preview={xp.previewing} hidden={xp.hidden}>
       <title>{`${s.name} · ${SITE_NAME}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
@@ -134,6 +147,8 @@ export default async function XpBookPage({ params, searchParams }: Params) {
               place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
               notice: NOTICE, out: !xp.viewer.signedIn,
               petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
+              ...(again?.id === s.id ? { again: again.riders } : {}),
+              ...(nf ? { next: { id: nf.id, href: localHref(nf.bookHref, locale), label: fill(xpHomeMoreWords(locale).bookOn, xpShortDay(nf.date, locale, xp.today)) } } : {}),
               ...(bus ? { ktbus: localHref(bus.bookHref, locale) } : {}),
               ...(more.length ? { several: { dates: more, label: xpPickWords(locale).several, hrefs: Object.fromEntries(at.dates.filter((d) => more.some((x) => x.id === d.id)).map((d) => [d.id, d.bookHref])) } } : {}),
             }} />

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import ToTop from "@/components/site/ToTop";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
 import { BOOKING_URL, bookingLink, pageOf } from "@/lib/links";
@@ -38,7 +39,8 @@ const Arrow = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" 
 
 /** `slim`: a registration form's page, where nothing is bought - the mark, the contact lines and the legal lines, without
  *  the payment marks, the store's link columns or its "returns" and "secure checkout" line. */
-export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_URL, slim = false }: { locale: string; c: FooterContent; hidden?: string[]; booking?: string; slim?: boolean }) {
+/** `hours`: the store hours as a page that knows its rider says them (StoreHours.tsx: Ramadan's in the month). */
+export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_URL, slim = false, hours }: { locale: string; c: FooterContent; hidden?: string[]; booking?: string; slim?: boolean; hours?: ReactNode }) {
   const tx = serverL(locale);
   const year = riyadhClock(new Date()).slice(0, 4);
   const socials = SOCIAL_ORDER.map((id) => [id, c.social[id]] as const).filter(([, href]) => !!href);
@@ -68,7 +70,7 @@ export default function SiteFooter({ locale, c, hidden = [], booking = BOOKING_U
             {c.contact.email && <p><span>{tx("Email", "البريد")}:</span> <a href={`mailto:${c.contact.email}`}>{c.contact.email}</a></p>}
             {c.contact.phone && <p><span>{tx("Phone", "الجوال")}:</span> <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`} className="mm-lat">{showPhone(c.contact.phone)}</a></p>}
             {c.contact.supportPhone && <p><span>{tx("Tech support", "الدعم الفني")}:</span> <a href={`https://wa.me/${c.contact.supportPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.supportPhone)}</a></p>}
-            {c.contact.hoursText && <p className="mm-foot-hours"><span>{tx("Store Hours", "ساعات العمل")}:</span> {c.contact.hoursText}</p>}
+            {c.contact.hoursText && <p className="mm-foot-hours"><span>{tx("Store Hours", "ساعات العمل")}:</span> {hours ?? c.contact.hoursText}</p>}
             <div className="mm-foot-dirs">
               {c.contact.mapsHref && <a href={c.contact.mapsHref} target="_blank" rel="noopener noreferrer">{tx("Store directions", "اتجاهات المتجر")}<Arrow /></a>}
               {c.contact.jccHref && <a href={c.contact.jccHref} target="_blank" rel="noopener noreferrer">{tx("JCC Pop-up directions", "اتجاهات JCC")}<Arrow /></a>}
