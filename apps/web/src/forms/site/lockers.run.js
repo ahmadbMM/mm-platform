@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.56c1ac025c.json","id":"id.ce815b71d1.json","ms":"ms.69c4f379a2.json","de":"de.8e42448b9a.json","es":"es.e97fdd801d.json","fr":"fr.be73179839.json","pt":"pt.402dc3dff1.json","tl":"tl.bb9e6f6ec8.json","ru":"ru.1de757a8fe.json","ur":"ur.0414889086.json","hi":"hi.b118ea1339.json","ne":"ne.301497ad80.json","bn":"bn.5b31d4a4b2.json","zh":"zh.4374347327.json","ja":"ja.25bca696ee.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/lockers/lang/","files":{"ar":"ar.7840aaa37b.json","id":"id.0bd402f334.json","ms":"ms.1d1c915257.json","de":"de.d9c0d98df5.json","es":"es.a4188cbc0c.json","fr":"fr.5255220d40.json","pt":"pt.3304cd409b.json","tl":"tl.8a1a5281cd.json","ru":"ru.d9d48627eb.json","ur":"ur.444adbddf0.json","hi":"hi.522293b7f0.json","ne":"ne.010720aa86.json","bn":"bn.8916cd227a.json","zh":"zh.743a8ca649.json","ja":"ja.da377fecdc.json"}};
   var box = document.querySelector(".mmf-lockers");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -206,7 +206,7 @@ var MMAccount = (function () {
     own_bike: function (me) { return typeof me.own_bike === "boolean"; },
     bike_type: function (me) { return !!bare(me.bike_type); },
     heard_from: function (me) { return !!bare(me.heard_from); },
-    height: function (me) { return typeof me.height === "number" && me.height >= 100 && me.height <= 250; },
+    height: function (me) { return typeof me.height === "number" && me.height >= 80 && me.height <= 250; },
     gender: function (me) { return me.gender === "male" || me.gender === "female"; }
   };
   // A question under another name than staff flag it by: the bike (and whether it is their own) is the account's
@@ -2712,7 +2712,7 @@ var qrcode = function() {
   // function that checks the session token and throttles on the server.
   // On the website's page for it (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the site's
   // globe picked and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The page built on its own (?classic=1) uses these.
+  // {lang, db: {url, key}}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";
@@ -3642,7 +3642,7 @@ var qrcode = function() {
       var pw = $("#pwd").value;
       if (passwordErr(pw)) hard["f-pwd"] = [passwordErr(pw), null, true];
       var h = parseInt(toAscii($("#height").value), 10);
-      if (!(h >= 100 && h <= 250)) hard["f-height"] = ["Enter your height in cm (100 to 250)"];
+      if (!(h >= 80 && h <= 250)) hard["f-height"] = ["Enter your height in cm (80 to 250)"];
       else if (h < 140 || h > 209) soft["f-height"] = ["Is {n} cm right?", { n: h }];
       emCheck(e164(), hard);
       if (!ack) hard["f-ack"] = ["privacyAckRequired", null, true];
@@ -3797,7 +3797,7 @@ var qrcode = function() {
     else if (/RATE_LIMITED/.test(m)) showBanner(SITE_TOO_MANY);
     else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#pwd").value; setErr("f-pwd", !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "errPasswordOld" : "errPasswordCommon", null, true); focusField("f-pwd"); } // a database before 2026-11-11 still asks for an upper-case letter and a digit
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) { setErr("f-phone", "Enter a valid mobile number"); focusField("f-phone"); }
-    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (100 to 250)"); focusField("f-height"); }
+    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (80 to 250)"); focusField("f-height"); }
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) { setErr("f-email", "Enter a valid email address"); focusField("f-email"); }
     else showBanner(NET);
   }

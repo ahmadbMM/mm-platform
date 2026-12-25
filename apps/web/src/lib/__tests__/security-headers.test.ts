@@ -117,9 +117,8 @@ describe("the site's Permissions-Policy", () => {
   });
 });
 
-// Full review 2026-12-24: the rule named two of the five forms, so /saturday, /lockers and /farmhouse on their own
-// (?classic=1) went out under the site's headers as well as their own (src/forms/headers.ts).
-describe("the addresses the site's headers leave to the forms' own pages", () => {
+// The proxy sends the site's headers at the forms' addresses (proxy.ts), so the config leaves all five out.
+describe("the addresses the config leaves to the proxy's headers", () => {
   it("leaves out every form's address, and nothing that only looks like one", async () => {
     const source = ((await config.headers?.()) ?? [])[0]?.source ?? "";
     const re = new RegExp(`^${source}$`);

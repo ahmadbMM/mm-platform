@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.2d1c05ad10.json","id":"id.4fee76085e.json","ms":"ms.d63fc42bb9.json","de":"de.a102ef9576.json","es":"es.58303f9617.json","fr":"fr.5f349f36d8.json","pt":"pt.23667413f7.json","tl":"tl.ed01089df1.json","ru":"ru.b930c7d175.json","ur":"ur.e086cfb004.json","hi":"hi.a92eabddd1.json","ne":"ne.8222719b03.json","bn":"bn.a8e07c815e.json","zh":"zh.536bd67fa2.json","ja":"ja.1523384662.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/saturday/lang/","files":{"ar":"ar.5a80220c13.json","id":"id.0f2d3278e1.json","ms":"ms.d024a73abc.json","de":"de.b6c689de4e.json","es":"es.2c6c683c5c.json","fr":"fr.764860da93.json","pt":"pt.9135fb8128.json","tl":"tl.dc941dba62.json","ru":"ru.b84bd692e8.json","ur":"ur.9bb88f9228.json","hi":"hi.3de3c7b419.json","ne":"ne.3d942c7161.json","bn":"bn.bc8fcdbb45.json","zh":"zh.32481e46fc.json","ja":"ja.589c95b741.json"}};
   var box = document.querySelector(".mmf-saturday");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -206,7 +206,7 @@ var MMAccount = (function () {
     own_bike: function (me) { return typeof me.own_bike === "boolean"; },
     bike_type: function (me) { return !!bare(me.bike_type); },
     heard_from: function (me) { return !!bare(me.heard_from); },
-    height: function (me) { return typeof me.height === "number" && me.height >= 100 && me.height <= 250; },
+    height: function (me) { return typeof me.height === "number" && me.height >= 80 && me.height <= 250; },
     gender: function (me) { return me.gender === "male" || me.gender === "female"; }
   };
   // A question under another name than staff flag it by: the bike (and whether it is their own) is the account's
@@ -419,7 +419,7 @@ var MMAccount = (function () {
   // function that checks the session token and throttles on the server.
   // On the website's page for the form (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the
   // site's globe picked and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The page built on its own (?classic=1) uses these.
+  // {lang, db: {url, key}}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";
@@ -1445,7 +1445,7 @@ var MMAccount = (function () {
   function passwordErr(pw) { if (Array.from(pw).length < 8) return "errPasswordLen"; if (/^([\s\S])\1*$/u.test(pw) || PWD_COMMON.indexOf(pw.toLowerCase()) >= 0) return "errPasswordCommon"; return ""; }
   function heightCheck(id, val, hard, soft) {
     var h = parseInt(toAscii(val), 10);
-    if (!(h >= 100 && h <= 250)) hard[id] = ["Enter your height in cm (100 to 250)"];
+    if (!(h >= 80 && h <= 250)) hard[id] = ["Enter your height in cm (80 to 250)"];
     else if (soft && (h < 140 || h > 209)) soft[id] = ["Is {n} cm right?", { n: h }];
   }
   function check(n) {
@@ -1742,7 +1742,7 @@ var MMAccount = (function () {
     else if (/RATE_LIMITED/.test(m)) showBanner(SITE_TOO_MANY);
     else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#pwd").value; setErr("f-pwd", !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "errPasswordOld" : "errPasswordCommon", null, true); focusField("f-pwd"); } // a database before 2026-11-11 still asks for an upper-case letter and a digit
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) { setErr("f-phone", "Enter a valid mobile number"); focusField("f-phone"); }
-    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (100 to 250)"); focusField("f-height"); }
+    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (80 to 250)"); focusField("f-height"); }
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) { setErr("f-email", "Enter a valid email address"); focusField("f-email"); }
     else showBanner(NET);
   }
@@ -1970,7 +1970,7 @@ var MMAccount = (function () {
     if (h !== Number(prof.height)) {
       r = await rpc("customer_set_height", { p_id: acct.id, p_token: acct.token, p_height: h });
       if (gone(r)) { signedOut(); return; }
-      if (r.error) { if (/height/i.test(errText(r.error))) { setErr("f-xheight", "Enter your height in cm (100 to 250)"); focusField("f-xheight"); } else showBanner(NET); return; }
+      if (r.error) { if (/height/i.test(errText(r.error))) { setErr("f-xheight", "Enter your height in cm (80 to 250)"); focusField("f-xheight"); } else showBanner(NET); return; }
       prof.height = h;
     }
     saved.push("height");

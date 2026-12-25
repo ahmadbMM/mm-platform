@@ -1,18 +1,17 @@
 // The blood type card's words in every language the site speaks (BloodTypeCard.tsx). Kept apart from
 // the site's translation dictionaries (src/i18n/tx), as the emergency contact's are
 // (Emergency.words.ts): the ten languages the booking app speaks take its own wording word for word
-// (btTitle, btSub, btPick, btUnknown, errBloodType, saveBtn, accountSaved: English and Arabic in
+// (btTitle, btPick, btUnknown, errBloodType, saveBtn, accountSaved: English and Arabic in
 // app.src.html, the others in its i18n/<code>.json, 2026-10-14). Indonesian, Malay, German, Russian,
 // Chinese and Japanese, which the booking app does not speak, follow src/i18n/TRANSLATING.md. Change a
 // text here in every language at once.
 import type { Locale } from "@/i18n/locales";
 
-export type BloodTypeWords = { title: string; sub: string; pick: string; unknown: string; err: string; save: string; saved: string };
+export type BloodTypeWords = { title: string; pick: string; unknown: string; err: string; save: string; saved: string };
 
 export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   en: {
     title: "Blood type",
-    sub: "Helps us at blood donation events. Only you and our team can see it.",
     pick: "Choose your blood type",
     unknown: "I don't know my blood type",
     err: "Choose a blood type from the list.",
@@ -21,7 +20,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   ar: {
     title: "فصيلة الدم",
-    sub: "تساعدنا في فعاليات التبرع بالدم. لا يراها إلا أنت وفريقنا.",
     pick: "اختر فصيلة دمك",
     unknown: "لا أعرف فصيلة دمي",
     err: "اختر فصيلة دم من القائمة.",
@@ -30,7 +28,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   id: {
     title: "Golongan darah",
-    sub: "Membantu kami di acara donor darah. Hanya Anda dan tim kami yang dapat melihatnya.",
     pick: "Pilih golongan darah Anda",
     unknown: "Saya tidak tahu golongan darah saya",
     err: "Pilih golongan darah dari daftar.",
@@ -39,7 +36,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   ms: {
     title: "Kumpulan darah",
-    sub: "Membantu kami di acara derma darah. Hanya anda dan pasukan kami yang boleh melihatnya.",
     pick: "Pilih kumpulan darah anda",
     unknown: "Saya tidak tahu kumpulan darah saya",
     err: "Pilih kumpulan darah daripada senarai.",
@@ -48,7 +44,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   de: {
     title: "Blutgruppe",
-    sub: "Hilft uns bei Blutspendeaktionen. Nur du und unser Team können sie sehen.",
     pick: "Wähle deine Blutgruppe",
     unknown: "Ich kenne meine Blutgruppe nicht",
     err: "Wähle eine Blutgruppe aus der Liste.",
@@ -57,7 +52,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   es: {
     title: "Grupo sanguíneo",
-    sub: "Nos ayuda en los eventos de donación de sangre. Solo tú y nuestro equipo pueden verlo.",
     pick: "Elige tu grupo sanguíneo",
     unknown: "No sé mi grupo sanguíneo",
     err: "Elige un grupo sanguíneo de la lista.",
@@ -66,7 +60,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   fr: {
     title: "Groupe sanguin",
-    sub: "Utile lors des collectes de sang. Seuls vous et notre équipe pouvez le voir.",
     pick: "Choisissez votre groupe sanguin",
     unknown: "Je ne connais pas mon groupe sanguin",
     err: "Choisissez un groupe sanguin dans la liste.",
@@ -75,7 +68,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   pt: {
     title: "Tipo sanguíneo",
-    sub: "Ajuda-nos nos eventos de doação de sangue. Só você e a nossa equipe podem ver.",
     pick: "Escolha seu tipo sanguíneo",
     unknown: "Não sei meu tipo sanguíneo",
     err: "Escolha um tipo sanguíneo da lista.",
@@ -84,7 +76,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   tl: {
     title: "Blood type",
-    sub: "Nakatutulong ito sa amin sa mga blood donation event. Ikaw at ang aming team lang ang makakakita nito.",
     pick: "Piliin ang iyong blood type",
     unknown: "Hindi ko alam ang aking blood type",
     err: "Pumili ng blood type mula sa listahan.",
@@ -93,7 +84,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   ru: {
     title: "Группа крови",
-    sub: "Помогает нам на акциях по сдаче крови. Её видите только вы и наша команда.",
     pick: "Выберите свою группу крови",
     unknown: "Я не знаю свою группу крови",
     err: "Выберите группу крови из списка.",
@@ -102,7 +92,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   ur: {
     title: "بلڈ گروپ",
-    sub: "خون کے عطیے کی تقریبات میں ہماری مدد کرتا ہے۔ اسے صرف آپ اور ہماری ٹیم دیکھ سکتی ہے۔",
     pick: "اپنا بلڈ گروپ منتخب کریں",
     unknown: "مجھے اپنا بلڈ گروپ معلوم نہیں",
     err: "فہرست سے بلڈ گروپ منتخب کریں۔",
@@ -111,7 +100,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   hi: {
     title: "ब्लड ग्रुप",
-    sub: "रक्तदान कार्यक्रमों में यह हमारी मदद करता है। इसे केवल आप और हमारी टीम देख सकती है।",
     pick: "अपना ब्लड ग्रुप चुनें",
     unknown: "मुझे अपना ब्लड ग्रुप नहीं पता",
     err: "सूची से ब्लड ग्रुप चुनें।",
@@ -120,7 +108,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   ne: {
     title: "रक्त समूह",
-    sub: "रक्तदान कार्यक्रमहरूमा यसले हामीलाई मद्दत गर्छ। यो तपाईं र हाम्रो टोलीले मात्र देख्न सक्छ।",
     pick: "आफ्नो रक्त समूह छान्नुहोस्",
     unknown: "मलाई आफ्नो रक्त समूह थाहा छैन",
     err: "सूचीबाट रक्त समूह छान्नुहोस्।",
@@ -129,7 +116,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   bn: {
     title: "রক্তের গ্রুপ",
-    sub: "রক্তদান অনুষ্ঠানে এটি আমাদের সাহায্য করে। শুধু আপনি এবং আমাদের টিম এটি দেখতে পারে।",
     pick: "আপনার রক্তের গ্রুপ বেছে নিন",
     unknown: "আমি আমার রক্তের গ্রুপ জানি না",
     err: "তালিকা থেকে একটি রক্তের গ্রুপ বেছে নিন।",
@@ -138,7 +124,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   zh: {
     title: "血型",
-    sub: "在献血活动中帮助我们。只有您和我们的团队可以看到。",
     pick: "选择您的血型",
     unknown: "我不知道自己的血型",
     err: "请从列表中选择血型。",
@@ -147,7 +132,6 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   ja: {
     title: "血液型",
-    sub: "献血イベントで役立ちます。ご本人と当チームだけが見られます。",
     pick: "血液型を選んでください",
     unknown: "自分の血液型がわかりません",
     err: "リストから血液型を選んでください。",

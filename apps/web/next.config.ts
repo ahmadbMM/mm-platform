@@ -31,10 +31,9 @@ const config: NextConfig = {
     ];
   },
   async headers() {
-    // Every page and API answer but the forms' addresses below, whose own pages (?classic=1) send their own headers
-    // (src/forms/headers.ts). The website's pages at those addresses get these from the proxy (proxy.ts): a rule
-    // here that tells them apart by the query (`missing`) works under `next start` but not on Cloudflare, where the
-    // two pages went out with no security headers at all (2026-11-09).
+    // Every page and API answer but the forms' addresses below, which get the same headers from the proxy (proxy.ts):
+    // each had a second page of its own there with other headers until 2026-12-25, and the config could not tell the two
+    // apart on Cloudflare (2026-11-09).
     return [{ source: "/((?!petromin$|community/registration$|saturday$|lockers$|farmhouse$).*)", headers: SECURITY_HEADERS }];
   },
 };

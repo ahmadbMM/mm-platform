@@ -38,7 +38,7 @@ html:is(:lang(ar), :lang(ur)) :is(
 
 /* ── Words that run on: 1.5 ── and names kept to one line by a box that would cut their tails ── */
 html:is(:lang(ar), :lang(ur)) :is(
-  .acm-id-n, .acm-id-s, .acm-tile-v, .acm-upd-t, .ac-hint, .bdr-pick small, .badge-lvl-t small, .bdfx-hi, .eg-sub, .rr-gate .rr-note, .rg-why-l, .shr-err, .su-switch, .su-em-sub,
+  .acm-id-n, .acm-id-s, .acm-tile-v, .acm-upd-t, .ac-hint, .bdr-pick small, .badge-lvl-t small, .bdfx-hi, .eg-sub, .rr-gate .rr-note, .rg-why-l, .shr-err, .su-switch,
   .sp-chip, .wg-agree, .sg-list li, .amb-tier li, .ct-card strong, .bk-root :is(.bk-value, .bk-notice), .sv-ta,
   .xpt-row-sub, .tk-when, .tk-wl-note, .tk-rt-open, .tk-kt-team, .tk-vl-pay, .tk-ah-pay, .bld-sum, .tk-bld-rw, .tk-rtp-facts > div, .tk-card.tk-card .tk-wl-collect, .tk-label.tk-wl-lead,
   .tk-card.tk-card .tk-qr-hold span, .tk-card.tk-card .tk-ok small, .tk-card.tk-card .tk-wallet-txt small, .mg-cr-opt, .vt-tk,

@@ -118,7 +118,7 @@ describe("the save", () => {
     expect(cleanChanges({ name: "Malik Al-Najjar" }, cur, TODAY)).toEqual({ error: "name_chars" });
     expect(cleanChanges({ email: "nope" }, cur, TODAY)).toEqual({ error: "email" });
     expect(cleanChanges({ email: "", phone: "" }, cur, TODAY)).toEqual({ error: "contact" });
-    expect(cleanChanges({ height: 99 }, cur, TODAY)).toEqual({ error: "height" });
+    expect(cleanChanges({ height: 79 }, cur, TODAY)).toEqual({ error: "height" });
     expect(cleanChanges({ birth_date: "2024-01-01" }, cur, TODAY)).toEqual({ error: "birth_young" });
     expect(cleanChanges({ nationality: "Israel" }, cur, TODAY)).toEqual({ error: "nationality" });
     expect(cleanChanges({ country: "Israel" }, cur, TODAY)).toEqual({ error: "country" });
@@ -171,7 +171,7 @@ describe("passwords, corrections, photos, purchases, the season", () => {
     expect(fixElsewhere(null)).toEqual([]);
     expect(fixItems(["name", "country", "city", "photo"])).toEqual(["name", "residence", "photo"]);
     const base = photoBase("https://x.supabase.co");
-    expect(cleanFix(["name", "email", "height"], { name: "Ali K", email: "a@privaterelay.appleid.com", height: "99" }, base, TODAY))
+    expect(cleanFix(["name", "email", "height"], { name: "Ali K", email: "a@privaterelay.appleid.com", height: "79" }, base, TODAY))
       .toEqual({ errors: { name: "name_short", email: "relay", height: "height" } });
     expect(cleanFix(["name", "country", "city", "photo", "password"], { name: "ali khan", country: "Palestine", city: "Jerusalem", photo: `${base}p/abc123.jpg`, password: "Secret12" }, base, TODAY))
       .toEqual({ values: { name: "Ali Khan", country: "Palestine", city: "Jerusalem", photo: `${base}p/abc123.jpg`, password: "Secret12" } });

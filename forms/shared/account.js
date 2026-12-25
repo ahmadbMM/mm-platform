@@ -188,7 +188,7 @@ var MMAccount = (function () {
     own_bike: function (me) { return typeof me.own_bike === "boolean"; },
     bike_type: function (me) { return !!bare(me.bike_type); },
     heard_from: function (me) { return !!bare(me.heard_from); },
-    height: function (me) { return typeof me.height === "number" && me.height >= 100 && me.height <= 250; },
+    height: function (me) { return typeof me.height === "number" && me.height >= 80 && me.height <= 250; },
     gender: function (me) { return me.gender === "male" || me.gender === "female"; }
   };
   // A question under another name than staff flag it by: the bike (and whether it is their own) is the account's

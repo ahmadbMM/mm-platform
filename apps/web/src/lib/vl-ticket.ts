@@ -35,9 +35,9 @@ export const AH_BANK = {
   acct: "615128816720008",
 } as const;
 
-/** The account's name and bank in the reader's language: Arabic on the Arabic and Urdu pages, as the booking app does. */
+/** The account's name and bank in the reader's language: Arabic on the Arabic page, English on every other, Urdu among them (the owner, 2026-12-25), as the booking app does. */
 export const vlBankWords = (locale: string, b: { name: string; nameAr: string; bank: string; bankAr: string } = VL_BANK): { name: string; bank: string } =>
-  locale === "ar" || locale === "ur" ? { name: b.nameAr, bank: b.bankAr } : { name: b.name, bank: b.bank };
+  locale === "ar" ? { name: b.nameAr, bank: b.bankAr } : { name: b.name, bank: b.bank };
 
 /** An IBAN as it is read out, in groups of four (_vtIbanFmt). */
 export const ibanGroups = (v: string): string => v.replace(/(.{4})/g, "$1 ").trim();

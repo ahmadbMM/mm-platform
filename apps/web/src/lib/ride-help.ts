@@ -1,9 +1,9 @@
 import { ksaAt, type TicketRow, type TicketSession } from "./tickets";
-import { BRP_AFTER_MS, reportEnd } from "./bike-report";
+import { brpAfterMs, reportEnd } from "./bike-report";
 
 // "Need help?" on My Account's ticket (the booking app's help on the ride, 2026-11-16: _rhRows, _rhHtml, _rhOpen,
 // _rhWaHref, RH_MSG, RH_BIZ). A booking that holds a place (booked, checked in or back) has the button from an hour before
-// the session's first time until 3 hours after its last; never on a waitlist, nor on the Blood Donation event. It opens a
+// the session's first time until 3 hours after its last (6 on a Saturday ride, 2026-12-25); never on a waitlist, nor on the Blood Donation event. It opens a
 // centred pop-up (TicketHelp): what is wrong as real radios (no bike choice on a session without bikes), WhatsApp us on the
 // business line with a message that names the rider, the session and, once the phone gives it, where the rider is; Call
 // us; the ambulance (997). Nothing is stored or sent by the site: the location goes only into the message the rider
@@ -14,8 +14,6 @@ import { BRP_AFTER_MS, reportEnd } from "./bike-report";
 export const RH_BIZ = "966566668818";
 /** How long before the session's first time the button shows. */
 export const RH_BEFORE_MS = 3600e3;
-/** How long after the session's last time it still shows (as "Report a bike problem"). */
-export const RH_AFTER_MS = BRP_AFTER_MS;
 
 /** What is wrong, in the pop-up's order. */
 export const RH_KINDS = ["lost", "hurt", "bike", "other"] as const;
@@ -28,10 +26,10 @@ export const RH_MSG: Record<"en" | "ar", Record<RhKind | "loc", string>> = {
 };
 
 /** When the button shows, as epoch milliseconds: from an hour before the session's first time (the gathering on a ride
- *  that gathers, else the start; 9 o'clock on a session without times) until 3 hours after its last (reportEnd: an end
+ *  that gathers, else the start; 9 o'clock on a session without times) until 3 hours after its last, 6 on a Saturday ride (reportEnd: an end
  *  before its start is the next day's). */
-export function helpWindow(s: Pick<TicketSession, "date" | "times">): { from: number; until: number } {
-  return { from: ksaAt(s.date, s.times ? s.times[0] : "09:00") - RH_BEFORE_MS, until: reportEnd(s) + RH_AFTER_MS };
+export function helpWindow(s: Pick<TicketSession, "date" | "times" | "kind">): { from: number; until: number } {
+  return { from: ksaAt(s.date, s.times ? s.times[0] : "09:00") - RH_BEFORE_MS, until: reportEnd(s) + brpAfterMs(s) };
 }
 
 /** The booking's rows that may ask now (the booking app's _rhRows): booked, checked in or done; none on a session not

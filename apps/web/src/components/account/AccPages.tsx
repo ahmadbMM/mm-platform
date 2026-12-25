@@ -30,7 +30,7 @@ export type EmRow = { name: string; phone: string; rel: string };
 const asFields = (r: EmRow | null): EmFields => (r && (r.name || r.phone)
   ? { name: r.name, ...emSplit(r.phone), rel: (EM_RELS as readonly string[]).includes(r.rel) ? (r.rel as EmRel) : "" }
   : EM_EMPTY);
-const LOOK: EmLook = { block: "acm-em", head: "acm-k", sub: "acm-hide", field: "acm-f", input: "acm-in", select: "acm-in", ph: "ph", err: "acm-f-err", add: "acm-btn acm-btn-line acm-add", opt: "acm-opt" };
+const LOOK: EmLook = { block: "acm-em", head: "acm-k", field: "acm-f", input: "acm-in", select: "acm-in", ph: "ph", err: "acm-f-err", add: "acm-btn acm-btn-line acm-add", opt: "acm-opt" };
 
 export function AccEmergency({ w, initial, offerTwo, own }: { w: AccWords; initial: { one: EmRow | null; two: EmRow | null }; offerTwo: boolean; own: string }) {
   const ew = emergencyWords(useTxLocale());

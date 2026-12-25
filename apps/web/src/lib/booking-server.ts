@@ -84,7 +84,7 @@ export function accountFrom(name: string, profile: Row, rows: Row[], member: boo
     ? (fixFields as string[]).filter((k) => k === "birth_date" || k === "nationality").map((k): PgField => (k === "birth_date" ? "birth" : "nat"))
     : pgDue({ birth, nationality }, count);
   return {
-    name, height: Number.isInteger(h) && h >= 100 && h <= 250 ? h : null, hidden, house, member,
+    name, height: Number.isInteger(h) && h >= 80 && h <= 250 ? h : null, hidden, house, member,
     rejected: [...rejected], live, asks,
     profileGate: communityOnly ? "community" : pgAsk.length ? "profile" : "none",
     pgAsk, count,

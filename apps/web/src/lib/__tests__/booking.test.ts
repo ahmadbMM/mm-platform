@@ -166,7 +166,7 @@ describe("add-ons", () => {
 describe("validation", () => {
   it("checks the group, each height, each type, each name in a party, in the app's order", () => {
     expect(validateRiders(base, [r("Road")], null, "Sara")).toBeNull();
-    expect(validateRiders(base, [r("Road", "99")], null, "Sara")).toEqual({ i: 0, field: "height" });
+    expect(validateRiders(base, [r("Road", "79")], null, "Sara")).toEqual({ i: 0, field: "height" });
     expect(validateRiders(base, [r("Road"), r("", "160", "Omar")], null, "Sara")).toEqual({ i: 1, field: "type" });
     expect(validateRiders(base, [r("Road", "170", "Sara"), r("Road", "160")], null, "Sara")).toEqual({ i: 1, field: "name" });
     expect(validateRiders(sat, [r("Road")], null, "Sara")).toEqual({ i: -1, field: "group" });

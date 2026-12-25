@@ -18,7 +18,7 @@
   // The public anon key (the same one the booking site ships): the RPCs below are SECURITY DEFINER functions that
   // check and throttle on the server. On the website (forms/shared/site-form.mjs) the page hands over its language,
   // the database it talks to itself (staging's on staging) and the booking site that reads that database:
-  // window.MM_SITE_FORM = {lang, db: {url, key}, booking}. The page built on its own (?classic=1) uses these.
+  // window.MM_SITE_FORM = {lang, db: {url, key}, booking}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";

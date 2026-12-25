@@ -437,7 +437,7 @@ export function heightToSize(h: number, type: string): string {
   const chart = type === "Hybrid" || type === "Mountain" ? HYBRID : ROAD;
   return (chart.find(([max]) => h <= max) as [number, string])[1];
 }
-export const heightOk = (v: string | number) => { const h = typeof v === "number" ? v : parseInt(String(v), 10); return Number.isInteger(h) && h >= 100 && h <= 250; };
+export const heightOk = (v: string | number) => { const h = typeof v === "number" ? v : parseInt(String(v), 10); return Number.isInteger(h) && h >= 80 && h <= 250; };
 /** Arabic-Indic, Persian, Devanagari and Bengali digits as ASCII (the booking app\'s _asciiDigits): "١٦٥" is read as 165, never as nothing. */
 export const asciiDigits = toAsciiDigits;
 /** The owner's chart (heightToSize): a rider of 144 cm or under rides the Kids bike, and the Kids bike is for them alone

@@ -7,8 +7,8 @@ booking does. One self-contained page that the website (`apps/web`) serves at th
 built the way the Defe page (`forms/defe`, turned off 2026-11-09, in the git history) was.
 In the website's sixteen languages (`?lang=`; Arabic and Urdu right to left), light and dark as the device is set. The
 website draws it as one of its own pages (`apps/web/src/app/[locale]/<address>`: the site's header, footer and language
-menu around it, its scripts run by the page; `forms/shared/site-form.mjs`); `?classic=1` answers with the page built on
-its own, whose header has a menu of the sixteen languages (the user, 2026-11-09).
+menu around it, its scripts run by the page; `forms/shared/site-form.mjs`); the page built on its own,
+for the specs, has a menu of the sixteen languages (the user, 2026-11-09).
 
 ## What it does, in order
 
@@ -74,7 +74,7 @@ anywhere else. The website's Experiences sends Saturday dates here too while it 
   `RENTALS_DIR`): the Privacy Notice, the ride waiver and their versions, nationalities, calling codes, phone rules
   and the site's own strings for the account step. Re-sync whenever the site changes the notice or the waiver; the
   website's unit test checks the waiver is the one `content/waivers.ts` has.
-- `src/page.html` — **generated** by `npm run build` (with `apps/web/src/forms/saturday-page.ts`). Never edit it by
+- `src/page.html` — **generated** by `npm run build` (with the website's `apps/web/src/forms/site/saturday.*`). Never edit it by
   hand. The build refuses a page whose Arabic misses a string or has one it no longer shows.
 
 ## Change it
@@ -82,9 +82,9 @@ anywhere else. The website's Experiences sends Saturday dates here too while it 
 cd forms/saturday
 npm install
 npm run sync      # only when the site's notice, waiver or lists changed
-npm run build     # writes src/page.html and apps/web/src/forms/saturday-page.ts
+npm run build     # writes src/page.html and the website's copy (apps/web/src/forms/site/saturday.*)
 ```
-Commit both files. CI refuses a push whose committed page is not what `npm run build` makes.
+Commit everything it writes. CI refuses a push whose committed page is not what `npm run build` makes.
 
 ## Tests
 ```bash

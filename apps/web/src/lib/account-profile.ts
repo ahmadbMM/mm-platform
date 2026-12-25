@@ -4,7 +4,7 @@
 // (components/account/ProfileForm.tsx) so both check the same way and can be tested:
 //   - names: letters of any script with their marks, spaces and periods, every word at least two
 //     letters, first and last required (_nameCharsOk, _namePartsOk, _nameErr3);
-//   - an email, a mobile with its country code (_normPhone), a height of 100 to 250 cm, a birth
+//   - an email, a mobile with its country code (_normPhone), a height of 80 to 250 cm, a birth
 //     date at least 5 and at most 100 years ago and never in the future (_dobErr);
 //   - country and nationality from the app's own list (content/nationalities.ts - Israel is not
 //     on it), a city of that country;
@@ -125,7 +125,7 @@ export const phoneOk = (p: string) => /^\+?[0-9]{8,15}$/.test(p);
 
 // ── Height, birth date ───────────────────────────────────────────────────────────────────────
 
-export const HEIGHT = [100, 250] as const;
+export const HEIGHT = [80, 250] as const;
 /** A height typed in any digits, or null for one that is not a whole number of centimetres. */
 export function heightOf(raw: string): number | null {
   const d = asciiDigits(String(raw ?? "")).trim();

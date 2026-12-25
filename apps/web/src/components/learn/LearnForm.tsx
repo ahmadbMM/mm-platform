@@ -117,7 +117,7 @@ const dashless = (v: string) => v.replace(/[-‐-―]/g, " ");
 // The booking app's own account ids.
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 // The emergency contact's boxes, in this card's look.
-const EM_LOOK: EmLook = { block: "ln-em", head: "ln-em-h", sub: "ln-hint ln-em-sub", field: "ln-field", input: "ln-input", select: "ln-input ln-select", ph: "ln-ph", err: "ln-err", add: "ln-add ln-em-add", opt: "ln-em-opt" };
+const EM_LOOK: EmLook = { block: "ln-em", head: "ln-em-h", field: "ln-field", input: "ln-input", select: "ln-input ln-select", ph: "ln-ph", err: "ln-err", add: "ln-add ln-em-add", opt: "ln-em-opt" };
 // Choosing their own password after a temporary one, in this card's look.
 const PWD_LOOK: PwdLook = { h: "h3", form: "ln-pc", title: "ln-step-title", sub: "ln-hint ln-pc-sub", field: "ln-field", input: "ln-input", hint: "ln-hint", err: "ln-err", btn: "ln-btn ln-btn-green", back: "ln-back" };
 

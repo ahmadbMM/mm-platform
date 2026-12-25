@@ -244,7 +244,7 @@ test("Insights, Team and the privacy notice", async ({ page, request }) => {
 
   await page.getByRole("link", { name: "Privacy notice" }).click();
   await expect(page.getByRole("heading", { name: "Privacy notice for venue logins" })).toBeVisible();
-  await expect(page.getByText("Draft: this notice is waiting for MicroMobility's approval")).toBeVisible();
+  await expect(page.getByText(/Draft:|to be confirmed/)).toHaveCount(0); // approved by the owner, 2026-12-25
   await page.getByRole("button", { name: "Sign out" }).click();
   // Signed out, the footer still leads to it, and back to sign-in.
   await page.getByRole("link", { name: "Privacy notice" }).click();

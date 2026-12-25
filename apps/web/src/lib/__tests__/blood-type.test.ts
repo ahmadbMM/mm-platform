@@ -37,11 +37,11 @@ describe("the words", () => {
       }
     }
     expect(BLOOD_TYPE_WORDS.en).toEqual({
-      title: "Blood type", sub: "Helps us at blood donation events. Only you and our team can see it.", pick: "Choose your blood type",
+      title: "Blood type", pick: "Choose your blood type",
       unknown: "I don't know my blood type", err: "Choose a blood type from the list.", save: "Save", saved: "Saved.",
     });
     expect(BLOOD_TYPE_WORDS.ar).toEqual({
-      title: "فصيلة الدم", sub: "تساعدنا في فعاليات التبرع بالدم. لا يراها إلا أنت وفريقنا.", pick: "اختر فصيلة دمك",
+      title: "فصيلة الدم", pick: "اختر فصيلة دمك",
       unknown: "لا أعرف فصيلة دمي", err: "اختر فصيلة دم من القائمة.", save: "حفظ", saved: "تم الحفظ.",
     });
   });

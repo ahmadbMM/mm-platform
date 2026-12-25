@@ -42,7 +42,7 @@ export default function BloodTypeCard({ initial }: { initial: BloodType | "" }) 
 
   return (
     <form className="bt-card" onSubmit={save} noValidate>
-      <select id="ac-bt-sel" className={`eg-input${v ? "" : " eg-ph"}`} value={v} aria-invalid={err === w.err ? true : undefined} aria-labelledby="ac-bt-h" aria-describedby="ac-bt-sub"
+      <select id="ac-bt-sel" className={`eg-input${v ? "" : " eg-ph"}`} value={v} aria-invalid={err === w.err ? true : undefined} aria-labelledby="ac-bt-h"
         onChange={(e) => { setV(e.target.value); setErr(""); setOk(false); }}>
         <option value="">{w.pick}</option>
         {BLOOD_TYPES.map((x) => <option key={x} value={x} dir="ltr">{btShow(x)}</option>)}

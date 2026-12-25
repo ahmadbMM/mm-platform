@@ -3204,7 +3204,7 @@
   var html = document.documentElement;
   // On the website's page for the form (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the
   // site's globe picked, and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The form's own page (?classic=1) has its own picker and none of this.
+  // {lang, db: {url, key}}. The form's own page (src/page.html, for the specs) has its own picker and none of this.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var params = new URLSearchParams(location.search);
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);

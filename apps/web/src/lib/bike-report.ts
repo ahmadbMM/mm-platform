@@ -16,8 +16,9 @@ export type BrpFault = (typeof BRP_FAULTS)[number];
 export const BRP_NOTE_MAX = 300;
 /** How long the chip stands after a report (the server's one-a-booking limit). */
 export const BRP_QUIET_MS = 10 * 6e4;
-/** How long after the session's last time a report is taken. */
-export const BRP_AFTER_MS = 3 * 3600e3;
+/** How long after the session's last time a report is taken: 6 hours on a Saturday Social Ride, whose window ends as the ride
+ *  leaves (the owner, 2026-12-25), 3 on every other (the booking app's _brpFor; bike_report, 20261226180000). */
+export const brpAfterMs = (s: Pick<TicketSession, "kind">): number => (s.kind === "saturday" ? 6 : 3) * 3600e3;
 
 /** The session's last moment as the server reads it (the booking app's _brpEnd, _session_window): its window's end, an
  *  end before its start being the next day's; a single time is its own end; a session without times runs 9 to 11. */
@@ -33,7 +34,7 @@ export const rowBikes = (r: Pick<TicketRow, "bikeId" | "bikeIds">): string[] => 
 /** The booking's rows that may report now (the booking app's _brpRows): checked in or done, with a bike, carrying the
  *  column, on a bike session known to the page, until 3 hours after its last time. */
 export function reportRows(rows: TicketRow[], s: TicketSession | undefined, now: number): TicketRow[] {
-  if (!s || !s.bikes || !(now < reportEnd(s) + BRP_AFTER_MS)) return [];
+  if (!s || !s.bikes || !(now < reportEnd(s) + brpAfterMs(s))) return [];
   return rows.filter((r) => (r.status === "active" || r.status === "done") && r.bikeReportAt !== undefined && rowBikes(r).length > 0);
 }
 

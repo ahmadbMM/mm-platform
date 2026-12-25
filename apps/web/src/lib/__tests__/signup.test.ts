@@ -121,9 +121,9 @@ describe("signupCheck", () => {
     expect(problem({ privacy: false })).toEqual({ error: "privacy", field: "privacy" });
     expect(problem({ news: false })).toBeNull();
   });
-  it("takes a height of 100 to 250 cm", () => {
-    for (const h of ["99", "251", "1.65", "abc", ""]) expect(problem({ height: h })).toEqual({ error: "height", field: "height" });
-    expect(problem({ height: "100" })).toBeNull();
+  it("takes a height of 80 to 250 cm", () => {
+    for (const h of ["79", "251", "1.65", "abc", ""]) expect(problem({ height: h })).toEqual({ error: "height", field: "height" });
+    expect(problem({ height: "80" })).toBeNull();
     expect(problem({ height: "250" })).toBeNull();
   });
 });

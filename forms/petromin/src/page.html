@@ -3524,7 +3524,7 @@ var MMAccount = (function () {
     own_bike: function (me) { return typeof me.own_bike === "boolean"; },
     bike_type: function (me) { return !!bare(me.bike_type); },
     heard_from: function (me) { return !!bare(me.heard_from); },
-    height: function (me) { return typeof me.height === "number" && me.height >= 100 && me.height <= 250; },
+    height: function (me) { return typeof me.height === "number" && me.height >= 80 && me.height <= 250; },
     gender: function (me) { return me.gender === "male" || me.gender === "female"; }
   };
   // A question under another name than staff flag it by: the bike (and whether it is their own) is the account's
@@ -7152,7 +7152,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   var html = document.documentElement;
   // On the website's page for the form (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the
   // site's globe picked, and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The form's own page (?classic=1) has its own picker and none of this.
+  // {lang, db: {url, key}}. The form's own page (src/page.html, for the specs) has its own picker and none of this.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var params = new URLSearchParams(location.search);
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
