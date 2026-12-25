@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
-import type { RatingGateProps } from "./RatingGate";
 import FixGateLoader from "./FixGateLoader";
+import { useGateCode } from "./gate-code";
 import { nothingWaits } from "./pending-any";
 import { RATE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 import type { RatingForm as Form, RatingPart } from "@/lib/rating";
@@ -34,7 +33,7 @@ type Pending = {
   careLow?: number; askBooked?: boolean; googleReviewUrl?: string | null;
 };
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const RatingGate = dynamic<RatingGateProps>(() => import("./RatingGate").catch(() => import("./RatingGate")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./RatingGate");
 const KEY = RATE_QUIET;
 const QUIET_MS = 10 * 60_000;
 
@@ -61,6 +60,7 @@ export default function RatingGateLoader({ locale }: { locale: string }) {
   const [round, setRound] = useState(0); // bumped once a rating lands, to ask for the next ride
   const [retry, setRetry] = useState(0); // bumped to ask again after the meter turned a check away
   const [clear, setClear] = useState(false); // asked, and no ride waits to be rated
+  const gate = useGateCode(loadGate, !!pending);
 
   useEffect(() => {
     if (pending) return;
@@ -76,5 +76,5 @@ export default function RatingGateLoader({ locale }: { locale: string }) {
   }, [path, locale, pending, round, retry]);
 
   if (!pending) return clear ? <FixGateLoader locale={locale} /> : null;
-  return <RatingGate key={`${pending.entryId}-${pending.part ?? ""}`} {...pending} onDone={() => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); }} />;
+  return gate && <gate.default key={`${pending.entryId}-${pending.part ?? ""}`} {...pending} onDone={() => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); }} />;
 }

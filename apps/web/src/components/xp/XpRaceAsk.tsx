@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+// @ts-expect-error -- react-dom ships without type declarations here
+import { createPortal } from "react-dom";
 import RaceGate, { type PendingRaceReg } from "@/components/account/RaceGate";
 import { RACE_QUIET } from "@/components/account/quiet";
 
@@ -9,6 +11,8 @@ import { RACE_QUIET } from "@/components/account/quiet";
 // loads (RaceGateLoader), and a booking made in place loads none, so the booked screen asks here, once: the same
 // question from the same route (/api/account/pending-race-reg), in the same pop-up, for the place just booked. Yes, or
 // Done after No, takes it down; the next page load asks again as it always does until the answer is Yes.
+// It is drawn straight in the body, as the pop-ups every page asks are: inside the booked screen it came up in a part a
+// survey's pop-up had made inert, and could not be answered (review 2026-12-25).
 export default function XpRaceAsk({ locale, ids }: { locale: string; ids: string[] }) {
   const [pending, setPending] = useState<PendingRaceReg | null>(null);
   const key = ids.join(",");
@@ -22,5 +26,5 @@ export default function XpRaceAsk({ locale, ids }: { locale: string; ids: string
       .catch(() => { /* the next page asks */ });
     return () => { live = false; };
   }, [key, locale]);
-  return pending ? <RaceGate {...pending} onDone={() => setPending(null)} /> : null;
+  return pending ? createPortal(<RaceGate {...pending} onDone={() => setPending(null)} />, document.body) : null;
 }

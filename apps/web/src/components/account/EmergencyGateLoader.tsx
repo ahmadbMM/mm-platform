@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import type { EmDone } from "./EmergencyGate";
 import SportGateLoader from "./SportGateLoader";
+import { useGateCode } from "./gate-code";
 import { isAskScreen } from "@/lib/ask";
 import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
@@ -23,10 +23,10 @@ import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // A signed-out answer ends the asking for this page (full review 2026-12-24): the pop-ups after this one are all the
 // signed-in account's, and each used to ask its own route on every page of every visitor only to hear "signed out" ten
 // times over. The next page asks this one route again, and a sign-in loads the page anew.
-// The pop-up's own code, words and styles come only when it must show (next/dynamic, the same in every loader after this
+// The pop-up's own code, words and styles come only when it must show (./gate-code.ts, the same in every loader after this
 // one): they were in every page's download for visitors who never sign in. Code that cannot be fetched (offline) shows
-// nothing and holds nobody until the page is loaded again.
-const EmergencyGate = dynamic<{ two: boolean; onDone: (r: EmDone) => void }>(() => import("./EmergencyGate").catch(() => import("./EmergencyGate")).catch(() => ({ default: () => null })), { ssr: false });
+// nothing yet: it is asked for again shortly and on the next page, and the pop-ups after this one keep waiting.
+const loadGate = () => import("./EmergencyGate");
 const KEY = EM_QUIET;
 const QUIET_MS = 10 * 60_000;
 let off = false;
@@ -59,6 +59,7 @@ export default function EmergencyGateLoader({ locale }: { locale: string }) {
 
   // the Ask big screen is a projector, not an account page: it never asks, whoever's browser shows it
   const bare = isAskScreen(path);
+  const gate = useGateCode(loadGate, !!need && !bare);
   useEffect(() => {
     if (need || bare) return;
     let live = true;
@@ -81,6 +82,6 @@ export default function EmergencyGateLoader({ locale }: { locale: string }) {
   };
 
   if (bare) return null;
-  if (need) return <EmergencyGate two={need.two} onDone={done} />;
+  if (need) return gate && <gate.default two={need.two} onDone={done} />;
   return clear ? <SportGateLoader locale={locale} /> : null;
 }

@@ -13,11 +13,13 @@ import type { ResultsWords } from "@/components/results/Results.text";
 // Race results' two pop-ups themselves (ResultsPopupLoader.tsx says when each comes): in a file of their own so their
 // code, words and styles (the results page's whole sheet) are fetched only when one must show (full review 2026-12-24).
 
-/** The centred pop-up's frame: modal (the rest of the page inert), Escape and a tap outside close it, focus comes back. */
-function Gate({ onClose, label, children }: { onClose: () => void; label: string; children: React.ReactNode }) {
+/** The centred pop-up's frame: modal (the rest of the page inert), Escape and a tap outside close it, focus comes back.
+ *  `onShown`: told once it is on the screen. */
+function Gate({ onShown, onClose, label, children }: { onShown: () => void; onClose: () => void; label: string; children: React.ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
+  const close = useRef(onClose), shown = useRef(onShown);
   useEffect(() => { close.current = onClose; });
+  useEffect(() => { shown.current(); }, []);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -47,11 +49,11 @@ function Gate({ onClose, label, children }: { onClose: () => void; label: string
   );
 }
 
-export function ResultsPopup({ post, onClose }: { post: ResultPost; onClose: () => void }) {
+export function ResultsPopup({ post, onShown, onClose }: { post: ResultPost; onShown: () => void; onClose: () => void }) {
   const t = useLocalize(T);
   const locale = useTxLocale();
   return (
-    <Gate onClose={onClose} label="rs-pop-h">
+    <Gate onShown={onShown} onClose={onClose} label="rs-pop-h">
       <p className="rg-kicker">
         <span className="rg-flag" aria-hidden="true"><FlagIcon size={12} /></span>
         {t.latest}
@@ -70,12 +72,12 @@ export function ResultsPopup({ post, onClose }: { post: ResultPost; onClose: () 
 const legWord = (k: string, w: ResultsWords) => legName(k, w);
 
 /** A result staff linked to the account: once. */
-export function LinkedPopup({ x, onClose }: { x: MyResult; onClose: () => void }) {
+export function LinkedPopup({ x, onShown, onClose }: { x: MyResult; onShown: () => void; onClose: () => void }) {
   const t = useLocalize(T);
   const locale = useTxLocale();
   const f = myFigures(x), dt = resultDate(x.result.date, locale), ev = pick(locale, x.result.event, x.result.eventAr);
   return (
-    <Gate onClose={onClose} label="rs-link-h">
+    <Gate onShown={onShown} onClose={onClose} label="rs-link-h">
       <p className="rg-kicker">
         <span className="rg-flag" aria-hidden="true"><FlagIcon size={12} /></span>
         {t.myResults}

@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import RatingGateLoader from "./RatingGateLoader";
 import type { PendingRaceReg, RaceRegDone } from "./RaceGate";
+import { useGateCode } from "./gate-code";
 import { nothingWaits } from "./pending-any";
 import { RACE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
@@ -16,7 +16,7 @@ import { RACE_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 // a place waiting puts up the pop-up the runner cannot skip. Yes, or Done after No, asks for the next
 // place (or nothing) at once; a place passed with Done is not asked again until the page is loaded again.
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const RaceGate = dynamic<PendingRaceReg & { onDone: (r: RaceRegDone) => void }>(() => import("./RaceGate").catch(() => import("./RaceGate")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./RaceGate");
 const KEY = RACE_QUIET;
 const QUIET_MS = 2 * 60_000;
 const passed = new Set<string>();
@@ -45,6 +45,7 @@ export default function RaceGateLoader({ locale }: { locale: string }) {
   const [clear, setClear] = useState(false); // asked, and no place waits: the rating may ask now
   const [retry, setRetry] = useState(0); // bumped to ask again after the meter turned a check away
   const [round, setRound] = useState(0);
+  const gate = useGateCode(loadGate, !!pending);
 
   useEffect(() => {
     if (pending) return;
@@ -67,6 +68,6 @@ export default function RaceGateLoader({ locale }: { locale: string }) {
     setRound((n) => n + 1);
   };
 
-  if (pending) return <RaceGate key={`${pending.entryId}-${round}`} {...pending} onDone={(r) => done(pending.entryId, r)} />;
+  if (pending) return gate && <gate.default key={`${pending.entryId}-${round}`} {...pending} onDone={(r) => done(pending.entryId, r)} />;
   return clear ? <RatingGateLoader locale={locale} /> : null;
 }

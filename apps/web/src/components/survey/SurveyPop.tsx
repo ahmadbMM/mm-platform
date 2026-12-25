@@ -20,7 +20,8 @@ import { accentStyle, homeHref, popDue, popKey, readPopMark, tx, type Mark, type
 // booked screen for a survey whose pop-up waits for a booking (pop_when after_booking; SurveyBooked.tsx). On Home it also
 // tells the database, once a page, that the account saw the card (seen).
 // A browser with storage switched off never sees it (it could not be kept to once).
-// A gate that comes up after it (they mount after their own loads) takes its place: it closes without a skip told.
+// A gate that comes up after it (they mount after their own loads) takes its place: it closes without a skip told, and is
+// back once no gate or dialog is up, with no mark written again (review 2026-12-25: it was marked shown and never came back).
 // `words`: its few words, picked by the server (Survey.words.ts surveyPopWords), so the table of every language stays there.
 
 /** The drawn mark of a survey: a speech bubble with two ticked lines. */
@@ -35,9 +36,12 @@ const mark = (survey: number, what: Mark) => {
 };
 // the collection's pop-up looks every 600 ms and goes first; this one looks a little later
 const LOOK_MS = 900, TRIES = 40;
+/** Whether another pop-up is up: this one never shows over it. */
+const othersUp = () => !!document.querySelector(".rg-gate, dialog[open]");
 
 export default function SurveyPop({ locale, data, when = "home", words }: { locale: string; data: SurveyHomeData; when?: "home" | "booked"; words: SurveyPopWords }) {
   const [open, setOpen] = useState(false);
+  const [held, setHeld] = useState(false); // shown, and a gate took its place: it comes back once that is answered
   const { id, who, signedIn, state, popup, popWhen, popAgainDays, popN, popAt } = data;
   const live = state === "new" || state === "partial";
   useEffect(() => {
@@ -55,7 +59,7 @@ export default function SurveyPop({ locale, data, when = "home", words }: { loca
     let tries = 0;
     const t = window.setInterval(() => {
       tries++;
-      if (document.querySelector(".rg-gate, dialog[open]")) { if (tries > TRIES) window.clearInterval(t); return; }
+      if (othersUp()) { if (tries > TRIES) window.clearInterval(t); return; }
       window.clearInterval(t);
       if (popShown()) return; // one pop-up a visit: after the collection's, this one waits for the next visit (lib/pop-once.ts)
       try { localStorage.setItem(key, JSON.stringify({ n: n + 1, at: Date.now() })); } catch { return; }
@@ -65,9 +69,21 @@ export default function SurveyPop({ locale, data, when = "home", words }: { loca
     }, LOOK_MS);
     return () => window.clearInterval(t);
   }, [id, who, signedIn, live, popup, popWhen, popAgainDays, popN, popAt, when]);
+  useEffect(() => {
+    if (!held) return;
+    let free = 0; // looks in a row with nothing up: one gate's answer may bring the next a moment later
+    const t = window.setInterval(() => {
+      free = othersUp() ? 0 : free + 1;
+      if (free < 2) return;
+      window.clearInterval(t);
+      setHeld(false);
+      setOpen(true);
+    }, LOOK_MS);
+    return () => window.clearInterval(t);
+  }, [held]);
   if (!open) return null;
   const skip = () => { setOpen(false); if (signedIn) mark(id, "skip"); };
-  return <Pop locale={locale} data={data} w={words} onSkip={skip} onGate={() => setOpen(false)} />;
+  return <Pop locale={locale} data={data} w={words} onSkip={skip} onGate={() => { setOpen(false); setHeld(true); }} />;
 }
 
 function Pop({ locale, data, w, onSkip, onGate }: { locale: string; data: SurveyHomeData; w: SurveyPopWords; onSkip: () => void; onGate: () => void }) {
@@ -77,6 +93,8 @@ function Pop({ locale, data, w, onSkip, onGate }: { locale: string; data: Survey
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    // a gate that came up in the same moment goes first: made inert here, it could not be answered
+    if (document.querySelectorAll(".rg-gate").length > 1) { gate.current(); return; }
     // a modal pop-up: everything else on the page is inert while it is up, as the other pop-ups' are
     const made: Element[] = [];
     for (let n: Element | null = el.closest(".rg-gate"); n && n !== document.body; n = n.parentElement) {

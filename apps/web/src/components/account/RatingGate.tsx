@@ -179,7 +179,7 @@ export default function RatingGate({ part, entryId, name, when, form, noBike, re
           <p className="rr-thanks" role="status">{thanks}</p>
         ) : (
           <RatingForm entryId={entryId} part={part} form={form} noBike={noBike} restaurant={restaurant} rgLow={rgLow} careLow={careLow} askBooked={askBooked} run={run} session={session}
-            onRated={(w, sent) => rated(w.thanks, sent)}
+            onRated={(w, sent) => rated(w.thanks, sent)} onStale={finish}
             footer={<button type="button" className="rg-out" onClick={leave} disabled={out}>{t.signOut}</button>} />
         )}
       </div>

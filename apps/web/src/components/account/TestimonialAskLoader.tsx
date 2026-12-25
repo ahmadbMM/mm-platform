@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
 import type { TmMine } from "@/lib/testimonials";
-import type { Ask, TestimonialAskProps } from "./TestimonialAsk";
+import type { Ask } from "./TestimonialAsk";
+import { useGateCode } from "./gate-code";
 import { TM_ASK_QUIET, isQuiet } from "./quiet";
 import ResultsPopupLoader from "./ResultsPopupLoader";
 
@@ -18,7 +18,7 @@ import ResultsPopupLoader from "./ResultsPopupLoader";
 // good; a No thanks that did not reach us is asked again another day. The tab asks the server at most once an hour.
 // With nothing to ask (or once answered), race results' pop-up may come next (ResultsPopupLoader).
 // The pop-up's own code, words and styles are fetched only when it must show (EmergencyGateLoader.tsx says why).
-const TestimonialAsk = dynamic<TestimonialAskProps>(() => import("./TestimonialAsk").catch(() => import("./TestimonialAsk")).catch(() => ({ default: () => null })), { ssr: false });
+const loadGate = () => import("./TestimonialAsk");
 const QUIET_MS = 60 * 60_000;
 const DAY = 864e5;
 const markKey = (who: string) => `mm_tst_ask_${who}`;
@@ -31,6 +31,7 @@ export default function TestimonialAskLoader({ locale }: { locale: string }) {
   const path = usePathname();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [clear, setClear] = useState(false); // asked, and nothing to ask: race results' pop-up may come now
+  const gate = useGateCode(loadGate, !!ask);
   useEffect(() => {
     if (ask) return;
     let live = true;
@@ -56,5 +57,5 @@ export default function TestimonialAskLoader({ locale }: { locale: string }) {
     return () => { live = false; };
   }, [path, locale, ask]);
   if (!ask) return clear ? <ResultsPopupLoader /> : null;
-  return <TestimonialAsk key={ask.entry} ask={ask} onDone={(ended) => { if (ended) mark(ask.who, { done: 1 }); setAsk(null); setClear(true); }} />;
+  return gate && <gate.default key={ask.entry} ask={ask} onDone={(ended) => { if (ended) mark(ask.who, { done: 1 }); setAsk(null); setClear(true); }} />;
 }
