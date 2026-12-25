@@ -14,7 +14,7 @@ import CareEnd from "./CareEnd";
 // mobile under its dial code, which ride (its date if they like; the circuit, Petromin or another), a score from 1 to
 // 10, what went wrong under a low score (the rating's chips) and their words. It goes to /api/feedback, which hands it
 // to public_feedback_send; the database opens a case for staff's Care section. The thank-you follows ('limit' too, the
-// owner's rule), after a low score the team's promise to message. Each problem is said under its own box.
+// owner's rule), after a low score Message us on WhatsApp instead (card 32), the ride, its date, the score and the causes typed. Each problem is said under its own box.
 
 export default function FeedbackForm({ today, careLow }: { today: string; careLow: number }) {
   const locale = useTxLocale();
@@ -34,7 +34,7 @@ export default function FeedbackForm({ today, careLow }: { today: string; careLo
   const [done, setDone] = useState<"low" | "ok" | null>(null);
   const low = score > 0 && score <= careLow;
 
-  if (done) return <div className="fb-card"><CareEnd low={done === "low"} text={f.thanks} /></div>;
+  if (done) return <div className="fb-card"><CareEnd low={done === "low"} tell={[[kind && f.kinds[kind], date].filter(Boolean).join(" · "), `${f.score} ${score}/10`, ...causes.map((c) => `- ${w.cause[c]}`)]} text={f.thanks} /></div>;
 
   async function send(e: React.FormEvent) {
     e.preventDefault();

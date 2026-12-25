@@ -16,9 +16,9 @@ export const accountSchema = {
       fields: [
         txt("eyebrow", 40, "Small label", "العبارة الصغيرة", "One account for everything", "حساب واحد لكل شيء"),
         txt("title", 40, "Title", "العنوان", "Welcome back", "أهلاً بعودتك"),
-        long("text", 200, "Text", "النص", "Sign in with your Micromobility account - the one you book rides with.", "سجّل الدخول بحساب مايكروموبيليتي - الحساب نفسه الذي تحجز به جولاتك."),
+        long("text", 200, "Text", "النص", "Sign in with your Micromobility account - the one you book rides with.", "تسجيل الدخول بحساب مايكروموبيليتي، الحساب نفسه المستخدم لحجز الجولات."),
         long("create", 160, "New here", "جديد هنا", "New here? Create your account in the booking app - it takes a minute, and you come back here signed in.", "جديد هنا؟ أنشئ حسابك في تطبيق الحجز خلال دقيقة، وستعود إلى هنا مسجّلاً دخولك."),
-        long("forgot", 200, "Forgot your password", "نسيت كلمة المرور", "Forgot your password? Message us on WhatsApp from the phone number on your account. We will send you a temporary password, and you choose your own when you sign in.", "نسيت كلمة المرور؟ راسلنا على واتساب من رقم الهاتف المسجّل في حسابك. سنرسل لك كلمة مرور مؤقتة، وتختار كلمة مرورك عند تسجيل الدخول."),
+        long("forgot", 200, "Forgot your password", "نسيت كلمة المرور", "Forgot your password? Message us on WhatsApp from the phone number on your account. We will send you a temporary password, and you choose your own when you sign in.", "نسيت كلمة المرور؟ يُرجى مراسلتنا عبر واتساب من رقم الجوال المسجّل في حسابك. سنرسل لك كلمة مرور مؤقتة، وتختار كلمة مرورك عند تسجيل الدخول."),
       ],
     },
     {
@@ -28,7 +28,7 @@ export const accountSchema = {
       fields: [
         txt("hello", 60, "Greeting", "الترحيب", "Welcome back, {name}", "أهلاً بعودتك، {name}"),
         txt("ridesTitle", 40, "Rides: heading", "الجولات: العنوان", "Your next rides", "جولاتك القادمة"),
-        long("noRides", 160, "No ride booked", "لا جولات محجوزة", "No rides booked yet - pick a date and book one.", "لا جولات محجوزة بعد - اختر موعداً واحجز."),
+        long("noRides", 160, "No ride booked", "لا جولات محجوزة", "No rides booked yet - pick a date and book one.", "لا جولات محجوزة بعد. المواعيد متاحة للحجز."),
         txt("manage", 50, "Link: booking app", "الرابط: تطبيق الحجز", "Tickets and changes in the booking app", "التذاكر والتعديلات في تطبيق الحجز"),
         txt("clubTitle", 40, "Club card: heading", "بطاقة النادي: العنوان", "Your Club card", "بطاقة النادي"),
       ],

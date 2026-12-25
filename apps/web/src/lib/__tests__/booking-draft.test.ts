@@ -17,6 +17,12 @@ describe("the booking steps' draft", () => {
     for (const bad of [null, "", "{", "[]", "{}", '{"riders":[]}', '{"riders":["x"]}']) expect(parseDraft(bad), String(bad)).toBeNull();
     expect(parseDraft(JSON.stringify({ ...draft, addons: [{ id: "a1", qty: 0 }, null, { id: "", qty: 1 }], waiver: true }))).toEqual({ ...draft, addons: [] });
   });
+  it("keeps the other bikes a waiting rider named, and nothing that is not a bike of ours", () => {
+    const also = (v: unknown) => parseDraft(JSON.stringify({ ...draft, riders: [{ name: "", height: "168", type: "Road", also: v }] }))?.riders[0].also;
+    expect(also(["Hybrid", "Mountain"])).toEqual(["Hybrid", "Mountain"]);
+    expect(also(["Any", "Hybrid", 3])).toEqual(["Hybrid"]);
+    expect(also("Hybrid")).toBeUndefined();
+  });
   it("is kept only once something was answered", () => {
     const none: BookDraft = { riders: [{ name: "", height: "", type: "" }], group: null, addons: [], promo: "", promoOn: false, note: " ", shirt: null };
     expect(draftWorth(none)).toBe(false);

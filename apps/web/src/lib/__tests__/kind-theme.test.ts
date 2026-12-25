@@ -136,7 +136,7 @@ describe("the words (KindTheme.words.ts)", () => {
   });
   it("are the booking app's own in its languages", () => {
     expect(kindThemeWords("en")).toMatchObject({ about: "About", seeDates: "See dates", sunrise: "Sunrise", sunriseAt: "Sunrise {0}", show: "Show", all: "All", chooseDate: "Choose a date", kinds: { saturday: "Saturday", swim: "Pool", petromin: "Petromin" } });
-    expect(kindThemeWords("ar")).toMatchObject({ about: "نبذة", seeDates: "عرض المواعيد", sunrise: "الشروق", sunriseAt: "الشروق {0}", show: "عرض", all: "الكل", chooseDate: "اختر موعدًا", kinds: { saturday: "السبت", swim: "المسبح", petromin: "بترومين" } });
+    expect(kindThemeWords("ar")).toMatchObject({ about: "نبذة", seeDates: "عرض المواعيد", sunrise: "الشروق", sunriseAt: "الشروق {0}", show: "عرض", all: "الكل", chooseDate: "اختيار الموعد", kinds: { saturday: "السبت", swim: "المسبح", petromin: "بترومين" } });
     expect(kindThemeWords("ur").about).toBe("تعارف");
     expect(kindThemeWords("hi").kinds.petromin).toBe("पेट्रोमिन");
     expect(kindThemeWords("xx")).toBe(KIND_THEME_WORDS.en);
@@ -208,7 +208,7 @@ describe.skip("Experiences' card, list and Saturday ride", () => {
     const ar = (await experiences([SAT, POOL, YG], "ar")).props.text;
     expect(ar.info).toMatchObject({ aboutShort: "نبذة", seeDates: "عرض المواعيد", sunrise: "الشروق" });
     expect(ar.kinds).toEqual({ show: "عرض", all: "الكل", names: { saturday: "السبت", swim: "المسبح", yoga: "هاثا يوغا لراكبي الدراجات" } });
-    expect(ar.chooseDate).toBe("اختر موعدًا");
+    expect(ar.chooseDate).toBe("اختيار الموعد");
     const de = (await experiences([SAT], "de")).props.text;
     expect([de.info.aboutShort, de.info.seeDates, de.kinds.all, de.kinds.names.saturday]).toEqual(["Überblick", "Termine ansehen", "Alle", "Samstag"]);
   });
@@ -230,7 +230,7 @@ describe.skip("Experiences' card, list and Saturday ride", () => {
     expect(pool.info.route).toBeUndefined();
     const ar = (await experiences([SAT], "ar")).props.events[0].sessions[0];
     expect(ar.meta?.[0]).toBe(`الشروق ${fmtClock(sunriseHhmm("2099-11-14")!, "ar")}`);
-    expect(ar.info.route).toEqual({ beg: "22 كم", int: "40 كم", start: "نقطة التجمع", begPlace: "نادي جدة لليخوت", intPlace: "دوار علوم البحار" });
+    expect(ar.info.route).toEqual({ beg: "22 كم", int: "40 كم", start: "نقطة التجمع", begPlace: "نادي جدة لليخوت", intPlace: "دوار العلوم البحرية" });
   });
   it("asks list_sessions for the Arabic name and names a session by it on the Arabic page alone", async () => {
     const f = db([SAT, POOL]);

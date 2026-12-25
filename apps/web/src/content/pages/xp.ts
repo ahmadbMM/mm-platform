@@ -12,7 +12,8 @@ import { bi, type Bi, type ItemValue, type PageSchema } from "@/content/types";
 // staff write it, and an empty fact's row is left out of the page. Nothing here is a value the owner has not given.
 // The session itself says the rest and always wins: its times, its place and map, its price, who may book it.
 // Not the Blood Donation event nor the Farm House Night: their words are the server's alone, never this public schema's
-// (content/blood-words.ts, content/farm-words.ts; lib/xp/facts.ts gives them empty facts).
+// (content/blood-words.ts, content/farm-words.ts; lib/xp/facts.ts gives them empty facts). Two more kinds' fields are in
+// content/pages/xp-server.ts, which the server alone reads and adds to what the staff editor is given.
 const txt = <I extends string>(id: I, max: number, en: string, ar: string, def: Bi = bi("", ""), hint?: Bi) =>
   ({ id, type: "text" as const, max, optional: true, label: bi(en, ar), ...(hint ? { hint } : {}), def });
 const long = <I extends string>(id: I, max: number, en: string, ar: string, def: Bi = bi("", ""), hint?: Bi) =>
@@ -29,9 +30,12 @@ const THUWAL = bi("Thuwal", "ثول"); // KAUST's town
 /** The facts a kind starts with (see above: only what the site already states). */
 type KindDefaults = { minutes?: number; place?: Bi; city?: Bi; pin?: string; route?: Bi; host?: Bi; pitch?: Bi; included?: readonly Bi[]; bring?: readonly Bi[] };
 
+/** The rides that have a line and three answers of the site's own while staff write none (content/xp-answers.ts). */
+const OWN = bi("Empty: the site's own words are shown, where it has them.", "فارغ: تظهر كلمات الموقع نفسه إن وُجدت.");
+
 /** One kind's facts: the same fields for every kind, each with that kind's defaults. */
-const kindFields = (d: KindDefaults = {}) => [
-  txt("pitch", 120, "One line about it", "سطر واحد عنها", d.pitch),
+export const kindFields = (d: KindDefaults = {}) => [
+  txt("pitch", 120, "One line about it", "سطر واحد عنها", d.pitch, OWN),
   long("about", 900, "About it", "نبذة عنها", bi("", ""), bi("Empty: the date's Details text (Experiences > Next dates) is used.", "فارغ: يُستخدم نص تفاصيل الموعد (التجارب > المواعيد القادمة).")),
   { id: "minutes", type: "number" as const, label: bi("How long it lasts (minutes)", "المدة (بالدقائق)"),
     hint: bi("0: not said. Used for a date that has no end time of its own.", "0: لا تُذكر. تُستخدم لموعد بلا وقت انتهاء."), def: d.minutes ?? 0, min: 0, max: 1440, step: 5 },
@@ -44,10 +48,10 @@ const kindFields = (d: KindDefaults = {}) => [
   txt("route", 80, "Route or distance", "المسار أو المسافة", d.route),
   txt("host", 60, "Usual host", "المقدّم المعتاد", d.host, bi("Said as \"with <name>\" unless the date names its own.", "يُذكر بصيغة «مع <الاسم>» ما لم يحدد الموعد مقدّمه.")),
   lines("included", "Included", "ما هو مشمول", d.included),
-  lines("bring", "Bring", "أحضر معك", d.bring),
+  lines("bring", "Bring", "ما يلزم إحضاره", d.bring),
   lines("steps", "What you'll do, in order", "ما ستفعله بالترتيب"),
   {
-    id: "faq", type: "list" as const, maxItems: 12, label: bi("Questions and answers", "أسئلة وأجوبة"),
+    id: "faq", type: "list" as const, maxItems: 12, label: bi("Questions and answers", "أسئلة وأجوبة"), hint: OWN,
     item: [txt("q", 140, "Question", "السؤال"), long("a", 600, "Answer", "الجواب")] as const,
     def: [] as readonly ItemValue[],
   },
@@ -70,8 +74,8 @@ export const XP_FACT_KINDS = [
   ["saturday", "Saturday Social Ride", "جولة السبت الاجتماعية", { included: [HELMET] }],
   ["wed", "Wednesday Community Ride", "جولة الأربعاء المجتمعية", { included: [HELMET] }],
   ["swim", "Pool", "المسبح", {}],
-  ["yoga", "Yoga", "اليوغا", { minutes: 90, host: bi("Jassim Alsaady", "جاسم الساعدي"), bring: [bi("Your yoga mat, and wear comfortable clothing", "سجادة اليوغا الخاصة بك، وارتدِ ملابس مريحة")] }],
-  ["paint", "Tee Painting Workshop", "ورشة الرسم على التيشيرت", { pitch: bi("Paint and colour your own MicroMobility T-shirt", "ارسم ولوّن تيشيرت مايكروموبيليتي الخاص بك") }],
+  ["yoga", "Yoga", "اليوغا", { minutes: 90, host: bi("Jassim Alsaady", "جاسم الساعدي"), bring: [bi("Your yoga mat, and wear comfortable clothing", "سجادة اليوغا، مع ارتداء ملابس مريحة")] }],
+  ["paint", "Tee Painting Workshop", "ورشة الرسم على التيشيرت", { pitch: bi("Paint and colour your own MicroMobility T-shirt", "الرسم والتلوين على تيشيرت مايكروموبيليتي الخاص بك") }],
   ["ktri", "KAUST Triathlon", "ترايثلون كاوست", { pitch: bi("Swim · Bike · Run", "سباحة · دراجة · جري"), place: bi("KAUST Urban Beach", "الشاطئ الحضري في كاوست"), city: THUWAL }],
   ["ktbus", "KAUST Triathlon Transport", "النقل إلى ترايثلون كاوست", { pitch: bi("To KAUST Urban Beach and back", "إلى شاطئ كاوست الحضري والعودة") }],
   ["defe5k", "DEFE 5KM Run", "سباق دفء 5 كم", { pitch: bi("Breast cancer awareness run", "جري للتوعية بسرطان الثدي") }],

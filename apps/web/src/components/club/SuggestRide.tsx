@@ -129,7 +129,7 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
             <label className="club-rsg-lbl" htmlFor={`${id}-t`}>{w.rsgText}</label>
             <textarea ref={box} id={`${id}-t`} className="club-rsg-text" maxLength={500} rows={4} value={text} aria-invalid={err === "rsgShort" ? true : undefined}
               onChange={(e) => { setText(e.target.value); if (err) setErr(""); }} />
-            <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : err ? w[err] : ""}</p>
+            <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : err ? w[err] : ""}</p>
             <div className="club-int-acts">
               <button type="button" className="club-int-btn" onClick={() => { setOpen(false); setErr(""); want.current = "open"; }}>{w.rsgClose}</button>
               <button type="button" className="club-int-btn club-int-save" disabled={busy} aria-busy={busy || undefined} onClick={() => void send()}>{w.rsgSend}</button>

@@ -9,7 +9,7 @@ export type ShareWords = { share: string; close: string; badge: string; title: s
 
 export const SHARE_WORDS: Record<Locale, ShareWords> = {
   en: { share: "Share", close: "Close", badge: "Badge earned", title: "Title", name: "Include my first name", save: "Save image", making: "Making the image", err: "We could not make the image. Please try again.", retry: "Try again" },
-  ar: { share: "مشاركة", close: "إغلاق", badge: "وسام مكتسب", title: "لقب", name: "إضافة اسمي الأول", save: "حفظ الصورة", making: "جارٍ تجهيز الصورة", err: "تعذّر تجهيز الصورة. يرجى المحاولة مرة أخرى.", retry: "حاول مرة أخرى" },
+  ar: { share: "مشاركة", close: "إغلاق", badge: "وسام مكتسب", title: "لقب", name: "إضافة اسمي الأول", save: "حفظ الصورة", making: "جارٍ تجهيز الصورة", err: "تعذّر تجهيز الصورة. يُرجى المحاولة مرة أخرى.", retry: "إعادة المحاولة" },
   fr: { share: "Partager", close: "Fermer", badge: "Badge obtenu", title: "Titre", name: "Ajouter mon prénom", save: "Enregistrer l’image", making: "Création de l’image", err: "Impossible de créer l’image. Veuillez réessayer.", retry: "Réessayer" },
   es: { share: "Compartir", close: "Cerrar", badge: "Insignia conseguida", title: "Título", name: "Incluir mi nombre", save: "Guardar imagen", making: "Creando la imagen", err: "No se pudo crear la imagen. Inténtalo de nuevo.", retry: "Reintentar" },
   pt: { share: "Compartilhar", close: "Fechar", badge: "Conquista obtida", title: "Título", name: "Incluir o meu primeiro nome", save: "Guardar imagem", making: "A criar a imagem", err: "Não foi possível criar a imagem. Tente novamente.", retry: "Tentar novamente" },

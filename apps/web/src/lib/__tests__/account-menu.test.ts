@@ -181,7 +181,7 @@ describe("the menu", () => {
   it("speaks the reader's language: Arabic from the booking app's words", async () => {
     const { p } = await draw(undefined, () => null, "ar");
     expect(menuOf(p)?.groups.map((g) => g.title)).toEqual(["بياناتك", "النشاط", "الإعدادات"]);
-    expect(rowOf(p, "personal")?.value?.text).toBe("أضف صورة الملف");
+    expect(rowOf(p, "personal")?.value?.text).toBe("إضافة صورة الملف");
   });
 });
 

@@ -16,7 +16,7 @@ describe("the Help page's Rides & bookings tab", () => {
     expect(en.ridesTab).toBe("Rides & bookings");
     expect(ar.ridesTab).toBe("الجولات والحجوزات");
     expect((en.rides as { q: string }[]).map((x) => x.q)).toEqual(["How do I book?", "Can I cancel my booking?", "Where do we meet?", "Do I need my own helmet?", "What if I need help during a ride?", "I left something behind."]);
-    expect((ar.rides as { q: string }[])[5].q).toBe("نسيت شيئاً بعد الجولة.");
+    expect((ar.rides as { q: string }[])[5].q).toBe("ماذا عن الأغراض المنسية بعد الجولة؟");
     expect((resolvePage(helpSchema, null, "fr").topics.rides as { q: string }[])[0].q).toBe("Comment réserver ?");
   });
 });

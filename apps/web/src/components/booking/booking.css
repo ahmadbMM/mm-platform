@@ -1122,6 +1122,23 @@ html:not([lang="ar"], [lang="ur"]) .tk-card .tk-t1-know .tk-t1-go, html:not([lan
 .tk-card .tk-t1-know .tk-t1-go { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill); text-decoration: none; background: var(--t1-aqua); color: var(--t1-navy); font-size: var(--mm-fs-14); font-weight: 800; }
 .tk-card .tk-t1-know .tk-t1-go:hover { background: var(--t1-cyan); }
 @media (max-width: 400px) { .tk-t1-k { min-width: 0; width: 100%; } }
+/* the bike on a T100 ticket (T100Bike.tsx, card 61): Change beside it, or Choose your bike, and the pop-up */
+.tk-card .tk-t1-ch { min-height: 44px; margin-block: -8px; margin-inline-start: auto; padding: 0 6px; border: 0; background: none; color: var(--t1-aqua); font: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tk-card .tk-t1-pick { min-height: 44px; padding: 0 16px; border: 1px solid var(--t1-aqua); border-radius: 6px; background: none; color: var(--t1-aqua); font: inherit; font-size: var(--mm-fs-14); font-weight: 800; cursor: pointer; }
+.tk-card .tk-t1-pick:hover { background: rgba(0, 255, 202, .13); }
+.t1b-l { display: grid; }
+.t1b-o { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 0; cursor: pointer; }
+.t1b-o + .t1b-o { border-top: 1px solid var(--mm-line); }
+.t1b-o input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--mm-green-ink); }
+.t1b-n { flex: 1 1 auto; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.t1b-note { margin: 0; font-size: var(--mm-fs-13); line-height: 1.45; color: var(--mm-ink-2); }
+.t1b-h { display: grid; gap: 6px; font-weight: 700; }
+.t1b-hi { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.t1b-hi input { width: 96px; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-field); }
+.t1b-err { margin: 0; color: var(--mm-error); font-size: var(--mm-fs-14); font-weight: 600; }
+.t1b-err:empty { display: none; }
+.t1b-save { min-height: 48px; border: 0; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-white); font: inherit; font-weight: 700; cursor: pointer; }
+.t1b-save:disabled { opacity: .55; cursor: default; }
 /* the race question on its ticket, in its colours */
 .tk-card.ev-t100r .tk-rr { border-color: var(--t1-navy); color: var(--mm-black); background: var(--mm-white); }
 .tk-card.ev-t100r .tk-rr-q { color: var(--t1-navy); }

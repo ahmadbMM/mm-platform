@@ -38,7 +38,7 @@ export default function ChallengeCard({ me: first, locale, w, name }: { me: HubM
       const r = await fetch("/api/account/hub-level", { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ level }) });
       const a = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (a?.error === "signin") { window.location.reload(); return; }
-      if (a?.error === "busy") said = tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.");
+      if (a?.error === "busy") said = tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.");
       ok = a?.ok === true;
     } catch { /* said below */ }
     setBusy(false);

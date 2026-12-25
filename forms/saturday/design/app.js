@@ -302,7 +302,7 @@
       var p = pickupOf(r); if (p) f += fact(tr("Bike pickup"), "<bdi dir=\"ltr\">" + esc(p.join(" – ")) + "</bdi>");
       var m = meetOf(r); if (m) f += fact(tr("Meeting point"), '<a class="d-link" href="' + esc(m) + '" target="_blank" rel="noopener">' + esc(tr("Open in Maps")) + "</a>");
     }
-    f += fact(tr("Routes"), esc(tr("Beginners 20 km to the Jeddah Yacht Club")) + "<br>" + esc(tr("Intermediates 40 km to just before the Marine Sciences roundabout")));
+    f += newRoute(r) ? fact(tr("Routes"), esc(tr("New route"))) : fact(tr("Routes"), esc(tr("Beginners 20 km to the Jeddah Yacht Club")) + "<br>" + esc(tr("Intermediates 40 km to just before the Marine Sciences roundabout")));
     var lf = code ? feeOf(ride) : null;
     f += fact(tr("Cost"), esc(lf == null ? tr("Free · helmet comes with the bike") : tr("SAR {amount} · helmet comes with the bike", { amount: isolate(lf % 1 ? lf.toFixed(2) : String(lf)) })));
     $("#facts").innerHTML = f;
@@ -746,10 +746,10 @@
     return '<fieldset id="' + pre + '-block" class="em-block"' + (hidden ? " hidden" : "") + '>' +
       '<legend class="em-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-site="emTitle"></span></legend>' +
-      '<p class="hint" data-site="emSubAcc"></p>' + emFields(pre) +
+      emFields(pre) +
       '<button type="button" id="' + pre + '2-add" class="em-add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-site="em2Add"></span></button>' +
       '<div id="' + pre + '2-box" class="em2" hidden><p class="em-h"><span data-site="em2Title"></span> <span class="em-opt">(<span data-site="optionalLabel"></span>)</span></p>' +
-      '<p class="hint" data-site="em2Sub"></p>' + emFields(pre + "2") + '</div></fieldset>';
+      emFields(pre + "2") + '</div></fieldset>';
   }
   $("#em-slot").outerHTML = emBlock("em", false);
   $("#xem-slot").outerHTML = emBlock("xem", true);
@@ -1661,8 +1661,11 @@
   var LVL_TIERS = ["first", "beg", "int", "adv", "exp"];
   function lvlTier(k) { return k === "first" ? tr("First-timers") : k === "beg" ? tr("Beginners") : k === "int" ? tr("Intermediates") : k === "adv" ? tr("Advanced") : tr("Experts"); }
   function lvlDiff(d) { return d === 1 ? tr("Easy") : d === 2 ? tr("Moderate") : d === 3 ? tr("Challenging") : d === 4 ? tr("Hard") : tr("Very hard"); }
+  function slotsOf(r) { var o = r && r.bike_slots; try { if (typeof o === "string") o = JSON.parse(o); } catch (e) { o = null; } return o && typeof o === "object" ? o : null; }
+  // staff marked the ride as on a new route (bike_slots._nrt, 2026-12-25): the usual two turns are then named nowhere
+  function newRoute(r) { var o = slotsOf(r); return !!(o && o._nrt); }
   function lvlOf(r, g) {
-    var o = r && r.bike_slots; try { if (typeof o === "string") o = JSON.parse(o); } catch (e) { o = null; }
+    var o = slotsOf(r);
     var x = o && typeof o === "object" && o._lvl && typeof o._lvl === "object" ? o._lvl[g] : null;
     if (!x || typeof x !== "object") return null;
     var str = function (v, n) { return typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, n) : ""; };
@@ -1686,6 +1689,7 @@
       $$(".opt-lvl", b).forEach(function (x) { x.remove(); });
       // the pace staff set for this ride is said in place of the page's "about 20 km/h"
       if (g === "beg" && route) route.textContent = L && L.p ? tr("To the Jeddah Yacht Club and back.") : tr(route.getAttribute("data-t"));
+      if (route) route.hidden = newRoute(ride);
       if (!L) return;
       var parts = [lvlTiers(L.t), L.d ? lvlDiff(L.d) : "", L.p ? tr("About {0} km/h", { 0: String(L.p) }) : ""].filter(Boolean);
       var words = lang === "ar" ? L.ca || L.ce : L.ce || L.ca, note = lang === "ar" ? L.ar || L.en : L.en || L.ar;

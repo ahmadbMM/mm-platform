@@ -44,13 +44,19 @@ export type XpBookedProps = {
   /** `apple`: the booth's Apple Maps link, offered beside Google Maps on an iPhone. */
   directions?: { href: string; apple: string | null; label: string; words: { title: string; apple: string; google: string; close: string } } | null;
   wallet?: { bookingId: string; groupIds: string[] } | null;
+  /** A ride booked for today: its number and code (XpBookedFace), first under the heading (the owner's pick 17,
+   *  2026-12-25); Directions and Wallet then stand side by side, the calendar under them, and Book another is a quiet link. */
+  face?: ReactNode;
+  /** "When will you come?" on a circuit night (2026-12-25; ComeTimes.tsx). */
+  come?: ReactNode;
   /** The ticket cards. */
   children?: ReactNode;
   bookings: { href: string; label: string };
   another: { href: string; label: string };
 };
 
-export default function XpBooked({ title, tick, warns, again, each, sub, rows, calendar, directions, wallet, children, bookings, another }: XpBookedProps) {
+export default function XpBooked({ title, tick, warns, again, each, sub, rows, calendar, directions, wallet, face, come, children, bookings, another }: XpBookedProps) {
+  const cal = calendar && <a className="tk-btn tk-cal" href={calendar.href} download={calendar.file}><Cal />{calendar.label}</a>;
   return (
     <section className="xpb-booked" aria-labelledby="bk-done-h">
       <div className="bk-head">
@@ -61,22 +67,25 @@ export default function XpBooked({ title, tick, warns, again, each, sub, rows, c
       </div>
       {warns.map((w, i) => <p key={i} className="bk-warn" role="status">{w}</p>)}
       {again && <p className="xpb-again"><a className="bk-btn2" href={again.href} aria-label={again.aria}>{again.label}</a></p>}
+      {face}
       {rows.length > 0 && (
         <dl className="xpb-next">
           {rows.map((r) => <div key={r.key} className="xpb-next-r" data-row={r.key}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
         </dl>
       )}
-      {(calendar || directions || wallet) && (
+      {((calendar && !face) || directions || wallet) && (
         <div className="xpb-acts">
-          {calendar && <a className="tk-btn tk-cal" href={calendar.href} download={calendar.file}><Cal />{calendar.label}</a>}
+          {!face && cal}
           {directions && <TicketDir href={directions.href} apple={directions.apple} words={directions.words}><Pin />{directions.label}</TicketDir>}
           {wallet && <WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} />}
         </div>
       )}
+      {face && cal && <div className="xpb-acts cal">{cal}</div>}
+      {come}
       <div className={`tk-grid bk-tickets${each ? "" : " xpb-tickets"}`}>{children}</div>
       <div className="xpb-end">
         <a className="bk-btn2" href={bookings.href}>{bookings.label}</a>
-        <a className="bk-btn" href={another.href}>{another.label}</a>
+        <a className={face ? "bk-link" : "bk-btn"} href={another.href}>{another.label}</a>
       </div>
     </section>
   );

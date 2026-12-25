@@ -217,7 +217,7 @@ describe("the KAUST Triathlon Visitor badge, earned", () => {
   });
   it("says how it is earned in the booking app's words", () => {
     expect(RECORD.en.names.kaust_triathlon_visitor[2]).toBe("For coming to cheer at the KAUST Triathlon with the MicroMobility community. Earned when our team checks you in as a visitor, or given by our team.");
-    expect(RECORD.ar.names.kaust_triathlon_visitor[2]).toContain("تُكتسب عندما يسجّل فريقنا حضورك كزائر");
+    expect(RECORD.ar.names.kaust_triathlon_visitor[2]).toContain("لمن حضر لتشجيع المتسابقين");
     expect(serverLocalize(RECORD, "fr").names.kaust_triathlon_visitor[2]).toContain("comme visiteur");
   });
 });

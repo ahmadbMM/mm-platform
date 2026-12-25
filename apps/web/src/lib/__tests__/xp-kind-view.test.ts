@@ -9,7 +9,7 @@ import { XP_KIND_WORDS, xpKindWords } from "@/components/xp/XpKind.words";
 import { xpWords } from "@/components/xp/xp.words";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { xpKindFor } from "../xp/kinds";
-import { XP_DATES_CAP, XP_JOIN_HREF, xpDateAct, xpDatesOrder, xpDayHead, xpDuration, xpMonthYear, xpPriceText, xpShortDay, xpUsual, xpWhen, xpWho } from "../xp/kind-view";
+import { XP_DATES_CAP, XP_JOIN_HREF, xpDateAct, xpDatesOrder, xpDayHead, xpDayTile, xpDuration, xpMonthYear, xpPriceText, xpShortDay, xpUsual, xpWhen, xpWho } from "../xp/kind-view";
 import type { XpSession } from "../xp/session";
 import { at, FACTS, free, GENERAL, xs } from "./xp-kind-fixtures";
 
@@ -80,7 +80,7 @@ describe("a day, a length, a price as the page says them", () => {
     const untold = xs({ id: "a", date: "2026-12-05", kind: "vlap", unit: null, from: false });
     delete untold.priceFrom;
     expect(xpPriceText(untold, EN, "en")).toBe("");
-    expect(xpPriceText(xs({ id: "a", date: "2026-12-05" }), xpWords("ar"), "ar")).toBe("من 57.50 ر.س للدراجة");
+    expect(xpPriceText(xs({ id: "a", date: "2026-12-05" }), xpWords("ar"), "ar")).toBe("يبدأ من 57.50 ر.س للدراجة");
   });
 });
 
@@ -250,7 +250,7 @@ describe("the dates card (XpDates)", () => {
   it("in Arabic says its words in Arabic with Western digits", () => {
     const html = render(createElement(XpDates, { dates: seven.slice(0, 1), locale: "ar", words: xpWords("ar"), today: TODAY }));
     expect(html).toContain("المواعيد القادمة");
-    expect(html).toContain("احجز");
+    expect(html).toContain("حجز");
     expect(html).not.toMatch(/[٠-٩]/);
   });
 });
@@ -419,6 +419,13 @@ describe("the page (XpKindView)", () => {
   });
 });
 
+describe("the date's tile (xpDayTile)", () => {
+  it("is the weekday, the number and the month, in the page's language", () => {
+    expect(xpDayTile("2026-12-07", "en")).toEqual({ dow: "Mon", n: "7", month: "Dec" });
+    expect(xpDayTile("2026-12-07", "ar").n).toBe("7");
+    expect(xpDayTile("2026-12-07", "ar").month).not.toBe("Dec");
+  });
+});
 describe("the day over the cards (xpDayHead)", () => {
   const w = { today: "Today", tomorrow: "Tomorrow" };
   it("says Today or Tomorrow apart, then the weekday in full and the day, as the booking app heads its dates", () => {

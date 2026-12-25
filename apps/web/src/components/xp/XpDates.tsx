@@ -5,6 +5,7 @@ import { membersOnlyDate } from "@/lib/event-info";
 import { remindIcsHref, remindWhen } from "@/lib/open-remind";
 import { fmtDayNoYear } from "@/lib/tickets";
 import { xpKindFor, type XpKind } from "@/lib/xp/kinds";
+import { appliedWords } from "./Applied.words";
 import { XP_DATES_CAP, xpDateAct, xpDatesOrder, xpShortDay } from "@/lib/xp/kind-view";
 import { xpTime, type XpSession } from "@/lib/xp/session";
 import Price from "./Price";
@@ -91,7 +92,7 @@ export default function XpDates({ dates, picked = null, locale, words, kw = xpKi
               ? <a className="xp-go xpk-book" href={act.href} target="_blank" rel="noopener">{kw.register}<XpkIcon name="out" size={15} /></a>
               : <a className="xp-go xpk-book" href={act.href}>{words.book}</a>)}
             {act.k === "waitlist" && <a className="xp-go xpk-book wl" href={act.href}>{kw.joinWl}</a>}
-            {act.k === "join" && <a className="xpk-btn2 xpk-join" href={act.href}>{kw.join}</a>}
+            {act.k === "join" && <a className="xpk-btn2 xpk-join" href={act.href}>{act.waits ? appliedWords(locale).see : kw.join}</a>}
             {act.k === "remind" && (
               <RemindBell id={s.id} at={act.at} when={remindWhen(act.at, locale)} label={`${s.name} · ${fmtDayNoYear(s.date, locale, today ?? s.date)}`}
                 href={remindIcsHref(s.id, locale)} signedIn={viewer.signedIn} words={rem} />

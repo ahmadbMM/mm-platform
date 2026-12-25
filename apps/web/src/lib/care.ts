@@ -1,11 +1,12 @@
 import type { RatingForm } from "./rating";
+import { RH_BIZ } from "./help-number";
 
 // Care (the user, 2026-12-03; rentals migration 20261203160000_care): what riders tell us, and what we do about it. The
 // plain logic of the website's part, so it can be tested:
 //   W01  the post-ride rating asks the booking app's three new things (its A02, A03 and secs) and stores them in
 //        rating_detail under the same keys: `causes` (what went wrong, only under a low score), `got_booked` (on a
 //        circuit or Petromin night with one of our bikes) and `secs` (from the form opening to send). A low rating ends
-//        on "a member of the team will message you", and every rating offers the Google review link staff set.
+//        on a button to the team's WhatsApp (2026-12-25, card 32), and every rating offers the Google review link staff set.
 //        The rider's next ticket says what the team promised or the code they gave (customer_care_mine).
 //   W03  micromobility.sa/feedback: the form a QR at the return desk opens, no account needed (public_feedback_send).
 //   W04  Experiences says last month's share of 9s and 10s (public_rider_score).
@@ -32,6 +33,13 @@ export const cleanSecs = (v: unknown): number | null =>
 export const anyLow = (s: Record<string, number>, careLow: number = CARE_LOW): boolean =>
   Object.values(s).some((v) => Number.isInteger(v) && v >= 1 && v <= careLow);
 
+/** The link after a low score: a chat with the business line, the message typed and never sent by the site (the booking
+ *  app's _rcxWaHref): a line each - the ride and its date, the booking number, the scores, the causes ticked. */
+export const careWaHref = (lines: string[]): string => {
+  const x = lines.map((l) => l.replace(/<[^>]*>/g, "").trim()).filter(Boolean).join("\n");
+  return `https://wa.me/${RH_BIZ}${x ? `?text=${encodeURIComponent(x)}` : ""}`;
+};
+
 /** The score a case is opened on (the booking app's _rgLowest): the lower of service and bike on a rental (or the one
  *  given), the overall score on the Saturday ride. Null when there is none. */
 export function lowestOf(form: RatingForm, s: Record<string, number>): number | null {
@@ -41,7 +49,7 @@ export function lowestOf(form: RatingForm, s: Record<string, number>): number | 
   return xs.length ? Math.min(...xs) : null;
 }
 
-/** The rating ends on "a member of the team will message you" (A04): its case-opening score is at or under the line. */
+/** The rating ends on the button to the team's WhatsApp (A04): its case-opening score is at or under the line. */
 export const isLowRating = (form: RatingForm, s: Record<string, number>, careLow: number = CARE_LOW): boolean => {
   const v = lowestOf(form, s);
   return v !== null && v <= careLow;

@@ -3,8 +3,8 @@
 //
 // The session is the account's own booking-app session: customer_login hands back the account's
 // live token (it reuses it, so signing in here signs nobody out elsewhere), and the site keeps
-// it in an HttpOnly cookie that page scripts cannot read. Signing out here only forgets the
-// cookie - clearing the token would sign the rider out of the booking app on every device.
+// it in an HttpOnly cookie that page scripts cannot read. Signing out forgets this
+// browser's cookies and keys, here and in the booking app (lib/keep.ts) - clearing the token would sign the rider out of the booking app on every device.
 //
 // These are the site's own names for its cookies. A browser holds them as __Host-mm_acct, __Secure-mm_pwd ..., so no
 // other host can set one: the front Worker changes the names on the way in and out (lib/cookie-names.ts).
@@ -31,6 +31,17 @@ export const HANDOFF_START_PATH = "/api/account/handoff";
  *  link carries no nonce of this browser's. */
 export const HANDOFF_NONCE_PARAM = "hn";
 export const HANDOFF_NONCE = /^[0-9a-f]{32}$/;
+
+/** The sign-in this site's own server keeps (lib/keep.ts; 2026-12-27), so a rider stays signed in for 400 days and is known
+ *  on both sites. KEEP_COOKIE is the key, which no script reads. IN_COOKIE holds no secret: which of the two sites hold a
+ *  key in this browser, one letter each (b the booking app, w this site), for both sites and their pages to read.
+ *  OFF_COOKIE = 1: logged out in the booking app, or here with no signal: ACCOUNT_COOKIE counts as signed out until the
+ *  next sign-in takes it away (the front Worker leaves it out of the request, lib/cookie-names.ts). These are the
+ *  browser's own names: no other host can set the two that begin with __Host-, and a plain one is never read for them. */
+export const KEEP_COOKIE = "__Host-mm_keep";
+export const IN_COOKIE = "mm_in";
+export const OFF_COOKIE = "__Host-mm_off";
+export const KEEP_MAX_AGE = 400 * 24 * 3600;
 
 export type Session = { id: string; token: string };
 

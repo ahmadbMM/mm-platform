@@ -199,7 +199,7 @@ describe.skip("the KAUST Triathlon on Experiences", () => { // staging: main's E
     const ar = ktOf(await experiences([KT], "ar"));
     expect(ar.name).toBe("ترايثلون كاوست");
     expect(ar.ktri?.sbr).toBe("سباحة · دراجة · جري");
-    expect(ar.ktri?.foot).toBe("سجّل عبر موقع السباق");
+    expect(ar.ktri?.foot).toBe("التسجيل عبر موقع السباق");
     const de = ktOf(await experiences([KT], "de"));
     expect(de.ktri?.sbr).toBe("Schwimmen · Rad · Laufen");
     expect(de.ktri?.foot).toBe("Auf der Rennwebsite anmelden");
@@ -428,7 +428,7 @@ describe("the KAUST Triathlon Visitor badge", () => {
     expect(svg).toMatch(/>KAUST<\/text>/);
     expect(svg).toContain('fill="#e2bd7f"');
     expect(RECORD.en.names.kaust_triathlon_visitor[0]).toBe("KAUST Triathlon Visitor");
-    expect(RECORD.ar.names.kaust_triathlon_visitor[0]).toBe("زائر ترايثلون كاوست");
+    expect(RECORD.ar.names.kaust_triathlon_visitor[0]).toBe("زيارة ترايثلون كاوست");
     expect(serverLocalize(RECORD, "ja").names.kaust_triathlon_visitor[0]).toBe("KAUST Triathlon 応援");
   });
 });

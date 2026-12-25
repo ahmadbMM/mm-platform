@@ -2,13 +2,14 @@ import { visitorHeaders } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "@/lib/account-core";
 import { lockerBody } from "@/lib/booking-manage";
 import { lockerAction } from "@/lib/booking-manage-server";
-import { makeBooking, makeSeveral, payableOnline, readInput, rpcCall } from "@/lib/booking-server";
+import { makeBooking, makeSeveral, payableOnline, readInput, rpcCall, saveAlso } from "@/lib/booking-server";
 import { payReady } from "@/lib/pay/config";
 import { langOf } from "@/lib/pay/http";
 import { payRpc, refusal } from "@/lib/pay/server";
 import { paySettings } from "@/lib/pay/settings";
 import { severalDates } from "@/lib/pay/several";
 import { loadSiteContent } from "@/lib/site";
+import { alsoOf } from "@/lib/xp/party";
 import { noteOf, saveRidersOf } from "@/lib/booking-xp";
 import { mdtIdsOf } from "@/lib/booking-draft";
 import { triTeamsOf } from "@/lib/ktri";
@@ -83,6 +84,26 @@ export async function POST(req: Request) {
   // undo it: the rider's note for the booth, on the booking's first row (booking_note_set, as the booking app saves its own), and the riders added in place, kept on the account for the
   // next booking (customer_rider_save, XK03-B; a database without it keeps none and nothing is said).
   const more = (body ?? {}) as Record<string, unknown>;
+  // The other bikes a rider who waits for a full type would take (`also`, by rider; booking_wl_also): saved on the rows
+  // that wait. One the database seats at once is told as it now stands, its number read again.
+  const also = alsoOf(more.also, input.riders.length);
+  // staging: before the payment, which asks for a place seated here as for any other (seated, rows below)
+  let booked = r.booked, rows = r.rows, alsoLost = false;
+  let took: Awaited<ReturnType<typeof saveAlso>>["seated"] = [];
+  if (also && r.booked.some((b) => b.status === "waitlist")) {
+    const a = await saveAlso({ p_id: acct.id, p_token: acct.token }, r.booked, input.riders, also);
+    alsoLost = a.lost;
+    took = a.seated;
+    if (a.seated.length) {
+      const now = await rpcCall<Record<string, unknown>[]>("my_bookings", { p_id: acct.id, p_token: acct.token });
+      const fresh = new Map((Array.isArray(now.data) ? now.data : []).map((x) => [String(x.id ?? ""), x]));
+      booked = r.booked.map((b) => { const x = a.seated.find((y) => y.id === b.id); return x ? { ...b, status: x.status, price: x.price } : b; });
+      rows = rows.map((x) => {
+        const row = a.seated.some((y) => y.id === String(x.id ?? "")) ? fresh.get(String(x.id)) : undefined;
+        return row && row.status !== "waitlist" ? (row as typeof x) : x;
+      });
+    }
+  }
   const note = noteOf(more.note);
   let noteSaved: boolean | undefined;
   const first = r.booked[0].id;
@@ -98,9 +119,9 @@ export async function POST(req: Request) {
   // pays nothing now. If the payment cannot even start where paying is required, the booking is undone
   // rather than left as a place nobody pays for.
   const ps = paySettings(await loadSiteContent());
-  const seated = r.booked.filter((b) => b.status !== "waitlist").map((b) => b.id);
+  const seated = booked.filter((b) => b.status !== "waitlist").map((b) => b.id);
   let payDue = false;
-  let rows = r.rows, walletPaid = false;
+  let walletPaid = false;
   let lockerRes: Awaited<ReturnType<typeof lockerFor>> = null;
   if (ps.enabled && payReady() && ps.bookings !== "off" && payableOnline(r.session) && seated.length
       && (ps.bookings === "required" || input.payNow)) {
@@ -108,7 +129,7 @@ export async function POST(req: Request) {
     // reserved after it (as the page did) made the booking owe more than the card then paid, and the whole payment was
     // refunded with the ride left unpaid (review of 2026-12-25). A locker that could not be had changes nothing else: the
     // ride is still booked and paid, and the page says it (lockerRes, in the pay answer and the tickets' alike).
-    lockerRes = await lockerFor(acct, more.locker, r.booked);
+    lockerRes = await lockerFor(acct, more.locker, booked);
     const p = await payRpc<{ id: string | null }>("pay_booking_start", {
       p_id: acct.id, p_token: acct.token, p_ids: seated, p_hold: true, p_wallet: input.wallet, p_lang: langOf((body as Record<string, unknown> | null)?.lang),
     });
@@ -118,7 +139,7 @@ export async function POST(req: Request) {
     if (p.status === 200 && p.data?.id) {
       return json({
         ok: true, pay: { id: p.data.id, url: `/pay/${p.data.id}` }, addonsSaved: r.addonsSaved, ...(lockerRes ? { lockerRes } : {}),
-        ...(noteSaved === undefined ? {} : { noteSaved }), ...(r.tri ? { tri: r.tri } : {}),
+        ...(noteSaved === undefined ? {} : { noteSaved }), ...(alsoLost ? { alsoSaved: false } : {}), ...(r.tri ? { tri: r.tri } : {}),
       });
     }
     // The wallet paid it all (pay_booking_start answers no payment to make): the rows makeBooking read were read before
@@ -148,6 +169,11 @@ export async function POST(req: Request) {
   // The tickets as My Account draws them: my_bookings' rows, and the session as the ticket reads it.
   const order = new Map(r.booked.map((b, i) => [b.id, i]));
   let tickets = rows.map(ticketRow).filter((x): x is TicketRow => !!x).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  // a waiting rider seated above whose row was not read again: as the database answered it
+  tickets = tickets.map((x) => {
+    const at = x.status === "waitlist" ? took.find((y) => y.id === x.id) : undefined;
+    return at ? { ...x, status: "waiting" as const, type: at.type || x.type, size: at.size ?? undefined } : x;
+  });
   if (noteSaved) tickets = tickets.map((x) => (x.id === first ? { ...x, riderNote: note } : x));
   // a relay team just started or joined: the ticket shows each teammate's first name and legs, nothing more
   // (customer_tri_teams, as My Bookings reads them); a read that fails names nobody yet
@@ -172,8 +198,9 @@ export async function POST(req: Request) {
     session,
     route,
     // the rows as the database stored them, for a ticket my_bookings did not return in time
-    booked: r.booked,
+    booked,
     addonsSaved: r.addonsSaved,
+    ...(alsoLost ? { alsoSaved: false } : {}),
     ...(r.lockerSay ? { locker: r.lockerSay } : {}),
     // the locker asked for above already, before a payment that turned out not to be needed or could not start
     ...(lockerRes ? { lockerRes } : {}),

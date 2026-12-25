@@ -267,7 +267,7 @@ describe("api/account/signup", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, name: "Sara Al Harbi" });
     const c = calls(f);
-    expect(c.map(([fn]) => fn)).toEqual(["customer_exists", "customer_exists", "customer_signup", "customer_consents", "customer_set_emergency", "customer_set_emergency2"]);
+    expect(c.map(([fn]) => fn)).toEqual(["customer_exists", "customer_exists", "customer_signup", "customer_consents", "customer_set_emergency", "customer_set_emergency2", "customer_keep_create"]);
     expect(c[0][1]).toEqual({ p_email: "sara@example.com", p_phone: "" });
     expect(c[1][1]).toEqual({ p_email: "", p_phone: "+966551234567" });
     const id = c[2][1].p_id as string;
@@ -339,7 +339,7 @@ describe("api/account/signup", () => {
     const res = await post(BODY);
     expect([res.status, await res.json()]).toEqual([200, { ok: true, name: "Sara Al Harbi" }]);
     const c = calls(f as unknown as ReturnType<typeof db>);
-    expect(c.map(([fn]) => fn)).toEqual(["customer_exists", "customer_exists", "customer_signup", "customer_login", "customer_consents", "customer_set_emergency", "customer_set_emergency2"]);
+    expect(c.map(([fn]) => fn)).toEqual(["customer_exists", "customer_exists", "customer_signup", "customer_login", "customer_consents", "customer_set_emergency", "customer_set_emergency2", "customer_keep_create"]);
     expect(c[3][1]).toEqual({ p_identifier: "sara@example.com", p_pwd: "ride the corniche" });
     expect(res.headers.getSetCookie()[0]).toBe(`mm_acct=${made}~${TOK}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`);
     // another account's session (the email was someone's all along) is never taken for the one made here

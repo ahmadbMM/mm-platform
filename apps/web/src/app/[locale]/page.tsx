@@ -28,6 +28,7 @@ import { merchHome } from "@/lib/merch-server";
 import { buildUpHome } from "@/lib/rm10k-server";
 import { surveyHome } from "@/lib/survey-server";
 import { t100Home } from "@/lib/t100";
+import { t100MineAt } from "@/lib/t100-server";
 
 // micromobility.sa. While the site is closed (Coming Soon on in the staff page, or Home not
 // released yet) visitors get the Coming Soon screen and staff previewing get the real Home.
@@ -109,12 +110,14 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   //     a visitor the survey is for (lib/survey-server.ts; the account's own state is asked only while there is one);
   //   - the Riyadh Marathon Build Up Race's card under it, for a member while the race is featured (lib/rm10k-server.ts).
   const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
-  const [featured, mLook, survey, buildUp, xp] = await Promise.all([testimonialsOn(s.content) ? readFeatured() : [], merchHome(), surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale), xpOn(s.content)]);
+  const t100 = t100Home(s.content, new Date().getTime());
+  //   - and, for a signed-in rider while the T100 card is up, whether they are registered and the next date to train at.
+  const [featured, mLook, survey, buildUp, xp, mine] = await Promise.all([testimonialsOn(s.content) ? readFeatured() : [], merchHome(), surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale), xpOn(s.content), acct && t100?.open && !hidden.includes("experiences") ? t100MineAt(locale) : null]);
   const merch = mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null;
   return (
     <>
       <JsonLd data={companyData(site as Record<string, Record<string, unknown>>, locale)} />
-      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} shop={storeOpen(s.content)} featured={featured} xp={xp} merch={merch} survey={survey} buildUp={buildUp} t100={t100Home(s.content, new Date().getTime())} />
+      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} shop={storeOpen(s.content)} featured={featured} xp={xp} merch={merch} survey={survey} buildUp={buildUp} t100={t100} t100Mine={mine} />
     </>
   );
 }

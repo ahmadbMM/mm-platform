@@ -145,8 +145,8 @@ afterEach(() => { jar.account = ""; vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
 
 /** A site sentence in the page's language, from the browser's dictionary alone: a language without it fails here. */
 const site = (en: string, ar: string) => (l: string) => (l === "en" ? en : l === "ar" ? ar : clientDict(l)?.[en] ?? `no ${l} for: ${en}`);
-const siteBusy = site("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.");
-const siteConn = site("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.");
+const siteBusy = site("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.");
+const siteConn = site("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.");
 const mineBusy = (l: string) => accWords(l).errBusy, mineConn = (l: string) => accWords(l).errConn;
 
 const personal = (l: string, photo: string | null = null) => ({

@@ -34,7 +34,7 @@ export default function FixGate({ locale, to, shirt, onSaved }: FixGateProps) {
       const b = (await r.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
       if (b?.ok) { onSaved(); return; }
       if (b?.error === "signin") { window.location.reload(); return; }
-      setErr(b?.error === "refused" ? sw.pick : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : sw.failed);
+      setErr(b?.error === "refused" ? sw.pick : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : sw.failed);
     } catch {
       setErr(sw.failed);
     }

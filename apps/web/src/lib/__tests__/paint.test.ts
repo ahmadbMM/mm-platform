@@ -206,7 +206,7 @@ describe.skip("the Tee Painting Workshop on Experiences", () => { // staging: ma
   it("says it in Arabic and in the booking app's own words where it speaks the language (Spanish), and in German", async () => {
     const ar = tpOf(await experiences([TP], "ar"));
     expect(ar.name).toBe("ورشة الرسم على التيشيرت");
-    expect(ar.info.more).toEqual([{ k: "ماذا", v: "ارسم ولوّن تيشيرت مايكروموبيليتي الخاص بك" }]);
+    expect(ar.info.more).toEqual([{ k: "ماذا", v: "الرسم والتلوين على تيشيرت مايكروموبيليتي الخاص بك" }]);
     expect(ar.paint?.price).toContain("للشخص");
     const de = tpOf(await experiences([TP], "de"));
     expect(de.name).toBe("T-Shirt-Malworkshop");
@@ -288,7 +288,7 @@ describe("a Tee Painting Workshop ticket (My Account)", () => {
   });
   it("says it in Arabic", () => {
     const html = card([ticketRow(base)!], true);
-    expect(html).toContain('<span class="tk-tp-k">ماذا</span><span class="tk-tp-v">ارسم ولوّن تيشيرت مايكروموبيليتي الخاص بك</span>');
+    expect(html).toContain('<span class="tk-tp-k">ماذا</span><span class="tk-tp-v">الرسم والتلوين على تيشيرت مايكروموبيليتي الخاص بك</span>');
   });
 });
 

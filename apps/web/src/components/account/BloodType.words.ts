@@ -20,9 +20,9 @@ export const BLOOD_TYPE_WORDS: Record<Locale, BloodTypeWords> = {
   },
   ar: {
     title: "فصيلة الدم",
-    pick: "اختر فصيلة دمك",
+    pick: "اختيار فصيلة الدم",
     unknown: "لا أعرف فصيلة دمي",
-    err: "اختر فصيلة دم من القائمة.",
+    err: "يُرجى اختيار فصيلة دم من القائمة.",
     save: "حفظ",
     saved: "تم الحفظ.",
   },

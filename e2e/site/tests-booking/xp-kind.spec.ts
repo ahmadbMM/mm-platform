@@ -76,10 +76,10 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   expect(rows[3][2]).toBe("Everyone");
   expect(rows[4][2]).toBe("At the booth, on arrival");
   // the rest behind one disclosure, folded until asked for
-  const more = page.locator("details.xa-more");
-  await expect(more.locator("summary")).toHaveText("Meeting point · Route · About");
+  const more = page.locator("details.xa-more").first(); // each question folds inside it
+  await expect(more.locator("summary").first()).toHaveText("Meeting point · Route · About");
   await expect(page.locator(".xpk-route")).toBeHidden();
-  await more.locator("summary").click();
+  await more.locator("summary").first().click();
   expect(await facts(page, ".xa-more .xpk-facts.more")).toEqual([["included", "Included", "Helmet"]]);
   expect(await facts(page, ".xa-more .xpk-facts.terms")).toEqual([["cancel", "Cancel", "Free, any time before the start"]]);
   await expect(page.locator(".xpk-route")).toContainText("6.17 km a lap");
@@ -96,7 +96,7 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   await expect(card).toHaveAttribute("aria-checked", "true"); // the address' own date, picked as the page opens
   await expect(card).toContainText("8 PM – 10 PM");
   expect((await card.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await expect(step.locator(".xa-day-h").first()).toHaveText(/^\w+day · \d{1,2} \w{3,4}$/);
+  await expect(step.locator(".xa-dt-d").first()).toHaveText(/^\w{3}\s*\d{1,2}\s*\w{3,4}$/); // the date as a tile on its row
   // no Book a row: the Continue bar names the date picked and goes on to its booking
   await expect(page.locator(".xpk a.xpk-book")).toHaveCount(0);
   const bar = page.locator('[data-bar="continue"]');
@@ -175,7 +175,7 @@ test("a kind's own page: no date picked, the next date's facts, its calendar, an
   expect(rows[0][2]).toBe("1 h");
   expect(rows[1][2]).toBe("Free");
   expect(rows[3]).toEqual(["host", "Host", "Jassim Alsaady"]);
-  await page.locator("details.xa-more summary").click();
+  await page.locator("details.xa-more summary").first().click();
   expect(await facts(page, ".xa-more .xpk-facts.more")).toEqual([["bring", "Bring", "Your yoga mat, and wear comfortable clothing"]]);
   // a free session says its cancel rule and has no pay row; and no Event data on a kind's own address
   expect((await facts(page, ".xa-more .xpk-facts.terms")).map((r) => r[0])).toEqual(["cancel"]);
@@ -283,11 +283,11 @@ test("in Arabic: mirrored, Arabic words, Western digits and Gregorian dates", as
   expect(rows[3][2]).toBe("الجميع");
   await expect(page.locator(".xa-hero")).toContainText("حلبة كورنيش جدة");
   const card = page.locator(".xa-step");
-  await expect(card.locator(".xa-prog ol li")).toHaveText(["الرحلة", "بياناتك", "الركّاب", "التأكيد"]);
+  await expect(card.locator(".xa-prog ol li")).toHaveText(["الجولة", "بياناتك", "المشاركون", "التأكيد"]);
   await expect(card.locator("h2")).toHaveText("جولتك");
   await expect(card.locator('.xa-card[aria-checked="true"]')).toHaveCount(1);
   await expect(page.locator('[data-bar="continue"] a.xa-go')).toHaveText("متابعة");
-  await page.locator("details.xa-more summary").click();
+  await page.locator("details.xa-more summary").first().click();
   await expect(page.locator(".xpk-meet a.xpk-dir")).toHaveText("الاتجاهات");
   await expect(page.locator("a.xpk-back")).toHaveText("كل التجارب");
   // Western digits and a Gregorian month everywhere on the page

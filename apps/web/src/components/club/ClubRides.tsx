@@ -19,7 +19,7 @@ type Ride = { title: string; date: string; time: string | null; kind: string | n
  *  (/experiences/<word>/<date>), so a ride opens its own page on this site; without it every ride opens `href`. */
 type Props = { locale: string; href: string; empty: string; dayFmt: DatePattern; dated?: Record<string, string> };
 const KIND: Record<string, { en: string; ar: string }> = {
-  saturday: phrase("Saturday Social Ride", "ركبة السبت الاجتماعية"),
+  saturday: phrase("Saturday Social Ride", "جولة السبت الاجتماعية"),
   swim: phrase("Triathlon Pool Session", "جلسة سباحة للترياثلون"),
   workshop: phrase("Club workshop", "ورشة النادي"),
   event: phrase("Event", "فعالية"),
@@ -48,7 +48,7 @@ export default function ClubRides(p: Props) {
   const nameOf = (r: Ride) => {
     const k = r.kind && KIND[r.kind] ? KIND[r.kind] : null;
     if (r.title && !(k && r.title.trim().toLowerCase() === k.en.toLowerCase())) return r.title;
-    return k ? tx(k.en, k.ar) : tx("Community ride", "ركبة المجتمع");
+    return k ? tx(k.en, k.ar) : tx("Community ride", "جولة المجتمع");
   };
   const whenOf = (r: Ride) => {
     const m = /^(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})$/.exec(String(r.time || "").trim());

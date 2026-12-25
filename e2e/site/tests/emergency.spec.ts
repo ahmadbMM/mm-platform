@@ -100,8 +100,8 @@ test("the check-up reads well in Arabic, offers no second contact on an older da
   await gate(page, { two: false });
   await page.goto("/?lang=ar");
   const dlg = page.getByRole("dialog");
-  await expect(dlg.getByRole("heading")).toHaveText("أضف جهة اتصال للطوارئ");
-  await expect(dlg).toContainText("نطلب الآن من كل راكب شخصًا نتصل به إن احتجت إلى مساعدة في رحلة أو فعالية. أضفه مرة واحدة وتستطيع الحجز.");
+  await expect(dlg.getByRole("heading")).toHaveText("إضافة جهة اتصال للطوارئ");
+  await expect(dlg).toContainText("نطلب الآن من كل مشارك شخصًا نتصل به عند الحاجة إلى مساعدة في جولة أو فعالية. يُضاف مرة واحدة ثم يمكنك الحجز.");
   await expect(dlg.getByRole("button", { name: "إضافة جهة اتصال ثانية" })).toHaveCount(0);
   await page.addScriptTag({ content: AXE });
   const bad = await page.evaluate(async () => {

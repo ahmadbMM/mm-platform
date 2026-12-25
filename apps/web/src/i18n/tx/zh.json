@@ -1294,7 +1294,6 @@
   "Saving…": "正在保存…",
   "This ride is over. The live map is no longer updated.": "本次骑行已结束，实时地图不再更新。",
   "You can sign up at most 5 learners in all, including the ones you have already signed up.": "您总共最多可为 5 位学员报名，包括已报名的学员。",
-  "You signed in with a temporary password from our team. Choose your own password to continue.": "您使用了我们团队提供的临时密码登录。请设置您自己的密码以继续。",
   "Your account's name needs a first and a last name. Update it in the booking app before you sign up here.": "您账户中的姓名需要同时包含名和姓。请先在预订 App 中更新，再在此报名。",
   "Your sign-in has timed out. Please sign in again.": "登录已超时，请重新登录。",
   "Switch account?": "切换账户？",
@@ -3563,5 +3562,7 @@
   "Simplified credit note": "简化贷项通知单",
   "This frame or serial number is on our list of stolen items. Contact our team.": "此车架号或序列号在我们的失窃物品名单中。请联系我们的团队。",
   "Photo of the number, for our team only": "编号照片，仅供我们的团队查看",
-  "Add the photo of the number again.": "请重新添加编号照片。"
+  "Add the photo of the number again.": "请重新添加编号照片。",
+  "Results, new": "成绩，有更新",
+  "Choose a password that only you know. You sign in with it from now on.": "请设置一个只有您知道的密码。从现在起，您将用它登录。"
 }

@@ -5,6 +5,7 @@ import { useLocalize } from "@/i18n/TxProvider";
 import { passwordOldRuleMiss, passwordProblem } from "@/lib/learn";
 import { T } from "./ChangePassword.text";
 import PasswordBox from "./PasswordBox";
+import { signInFetch } from "./keep-turn";
 
 // A password staff issued (a temporary one: an account made from an application, or one staff gave
 // a new password) is replaced before the account is used, as the booking app asks (_pwdMustShow):
@@ -18,13 +19,15 @@ const AC: PwdLook = { h: "h2", form: "ac-form", title: "ac-pc-title", sub: "ac-p
 
 type Props = {
   page?: boolean;
+  /** What the rider signed in with: the browser saves the new password under it. */
+  who?: string;
   look?: PwdLook;
   /** The password is the rider's own now: signed in (the site's cookie), or the form's session (`page`). */
   onDone: (session: { id: string; token: string } | null) => void;
   onBack: () => void;
 };
 
-export default function ChangePassword({ page = false, look = AC, onDone, onBack }: Props) {
+export default function ChangePassword({ page = false, who = "", look = AC, onDone, onBack }: Props) {
   const t = useLocalize(T);
   const box = useRef<HTMLInputElement>(null);
   const [a, setA] = useState("");
@@ -40,7 +43,7 @@ export default function ChangePassword({ page = false, look = AC, onDone, onBack
     if (pp) return setErr(pp === "short" ? t.errors.weak : t.errors.common);
     setBusy(true);
     try {
-      const r = await fetch("/api/account/password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: a, page }) });
+      const r = await (page ? fetch : signInFetch)("/api/account/password", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: a, page }) });
       const j = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string; id?: unknown; token?: unknown };
       const session = typeof j.id === "string" && typeof j.token === "string" ? { id: j.id, token: j.token } : null;
       if (j.ok && (!page || session)) return onDone(session);
@@ -57,9 +60,10 @@ export default function ChangePassword({ page = false, look = AC, onDone, onBack
     <form className={look.form} onSubmit={save} noValidate>
       <H className={look.title}>{t.title}</H>
       <p className={look.sub}>{t.sub}</p>
+      {who && <input type="text" name="username" autoComplete="username" value={who} readOnly hidden aria-hidden="true" tabIndex={-1} />}
       <label className={look.field}>
         <span>{t.pwd}</span>
-        <PasswordBox inputRef={box} className={look.input} value={a} onChange={(e) => { setA(e.target.value); setErr(""); }} autoComplete="new-password" dir="ltr" maxLength={72} />
+        <PasswordBox inputRef={box} name="new-password" className={look.input} value={a} onChange={(e) => { setA(e.target.value); setErr(""); }} autoComplete="new-password" dir="ltr" maxLength={72} />
         <small className={look.hint}>{t.hint}</small>
       </label>
       {err && <p className={look.err} role="alert">{err}</p>}

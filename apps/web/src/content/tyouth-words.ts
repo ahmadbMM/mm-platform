@@ -17,7 +17,7 @@ export const tyouthWho = (tx: L): string => tx("Triathlon KSA Federation Nationa
 export const tyouthAbout = (tx: L): string =>
   tx(
     "A training session for the national team's young triathletes. We start at {start}. Bikes are free: pick your type when you book.",
-    "جلسة تدريبية للرياضيين الناشئين في المنتخب الوطني للترايثلون. نبدأ في {start}. الدراجات مجانية: اختر نوعها عند الحجز.",
+    "جلسة تدريبية للرياضيين الناشئين في المنتخب الوطني للترايثلون. نبدأ في {start}. الدراجات مجانية: يُختار نوعها عند الحجز.",
   );
 
 /** Beside each type's crossed-out fare on the bike step. */

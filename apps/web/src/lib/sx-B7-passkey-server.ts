@@ -81,14 +81,16 @@ const challengeOf = (req: Request): string => {
   return PK_CHALLENGE_RE.test(v) ? v : "";
 };
 
-/** POST /api/account/passkey/<action>. */
-export async function passkeyPost(req: Request, action: string): Promise<Response> {
+/** POST /api/account/passkey/<action>. `kept`: the Set-Cookie lines beside the account cookie of a sign-in (the route gives
+ *  lib/keep.ts keepSignIn: only a route under app/api may ask for those cookies). */
+type Kept = (s: Session) => Promise<string[]>;
+export async function passkeyPost(req: Request, action: string, kept: Kept = async () => []): Promise<Response> {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return no("origin", 403);
   const c = await ready(req);
   if (!c) return no("off", 404);
   switch (action) {
     case "signin-start": return signinStart(c);
-    case "signin": return signin(c);
+    case "signin": return signin(c, kept);
     case "add-start": return addStart(c);
     case "add": return add(c);
     case "list": return list(c);
@@ -125,7 +127,7 @@ export function signedOf(d: unknown): { id: string; token: string; name: string 
   return s ? { ...s, name: typeof o.name === "string" ? o.name : "" } : null;
 }
 
-async function signin(c: Ctx): Promise<Response> {
+async function signin(c: Ctx, kept: Kept): Promise<Response> {
   if (!(await withinLimit(c.req, "passkey"))) return no("slow", 429);
   const body = await jsonCapped(c.req, MAX_BODY);
   const input = body === TOO_BIG ? null : assertionInput(body);
@@ -154,7 +156,7 @@ async function signin(c: Ctx): Promise<Response> {
   const must = mustChange(await rpcServer<boolean>("customer_pwd_state", { p_id: session.id, p_token: session.token }));
   if (must === null) return no("generic", 502, [forget()]);
   if (must) return no("must_change", 409, [forget(), keep(PENDING_COOKIE, encodeSession(session), PENDING_MAX_AGE, PENDING_PATH)]);
-  return out({ ok: true, name: row.name }, 200, [forget(), sessionCookie(encodeSession(session)), keep(HANDOFF_COOKIE, "", 0)]);
+  return out({ ok: true, name: row.name }, 200, [forget(), sessionCookie(encodeSession(session)), keep(HANDOFF_COOKIE, "", 0), ...(await kept(session))]);
 }
 
 /* ------------------------------------------------------------------ the account's passkeys */

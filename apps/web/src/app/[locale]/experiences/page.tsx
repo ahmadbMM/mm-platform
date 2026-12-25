@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import { KTB_PRICE } from "@/lib/ktbus";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
@@ -14,6 +15,7 @@ import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum, fmtSar } from "@/lib/fill";
+import { appliedWords } from "@/components/xp/Applied.words";
 import { BOOKING_URL, bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import { accountBookings, communityMember, genderViewer, readAccount, rpcServer } from "@/lib/account";
@@ -21,6 +23,7 @@ import { storeKey } from "@/lib/badge-cheer";
 import { merchHome } from "@/lib/merch-server";
 import { surveyHome } from "@/lib/survey-server";
 import { t100Home } from "@/lib/t100";
+import { t100Mine } from "@/lib/t100-server";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { typeOffered } from "@/lib/bike-kinds";
 import { dateText, eventCards, featuredDates, infoArena, infoBreakfast, infoDistance, infoPlace, infoPlaces, infoPrice, infoTimes, infoVl, infoWho, nextOpen, rentsBikes, type DateTexts } from "@/lib/event-info";
@@ -70,6 +73,10 @@ import { EVENT_OF, bookingAt } from "@/lib/event-info";
 import { XP_HERE } from "@/lib/sx-B5";
 import { fmtDayDate } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
+import { newRouteWords } from "@/components/experiences/NewRoute.words";
+import { newRouteFor } from "@/lib/new-route-server";
+import { xpFill } from "@/lib/xp/session";
+import { loadAgain } from "@/lib/xp/again-server";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 import RiderScore from "@/components/care/RiderScore";
 import { riderScore } from "@/lib/care-server";
@@ -128,7 +135,7 @@ const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
 // The booking app's bike types, in the order a rider meets them there.
 const TYPE_ORDER = ["Road", "Hybrid", "Mountain", "Road Carbon", "Kids", "Gravel"];
 const TYPE_NAME: Record<string, { en: string; ar: string }> = {
-  Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق كربون"),
+  Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق (كربون)"),
   Kids: phrase("Kids", "أطفال"), Gravel: phrase("Gravel", "حصى"), Any: phrase("No preference", "بلا تفضيل"),
 };
 
@@ -213,9 +220,11 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // a session the booking app no longer takes (Log out of all devices, 2026-12-25) is no greeting: the page is a visitor's
       firstName: account === null ? null : account === "unread" ? "" : String(account.name ?? "").trim().split(/\s+/)[0] ?? "",
       t100: t100Home(xp.content, xp.nowMs),
+      t100Mine: await t100Mine(xp, locale),
       t100Href: xp.hidden.includes("experiences") ? null : "/experiences/saudi-arabia-t100",
       merch: mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null,
       survey,
+      again: account && account !== "unread" ? await loadAgain(xp, String(account.name ?? "")) : null, // Ride again (2026-12-25)
     };
     return <XpListPage xp={xp} query={q} score={score} app={app} />;
   }
@@ -273,7 +282,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // What a ride costs before anything is picked (_sessFromPrice): the cheapest bike it offers.
   const fromPrice = (s: RideSession) => {
     const ps = prices.filter((p) => p.type !== "Any" && p.type !== "Own" && typeOffered(s, p.type)).map((p) => p.price);
-    return ps.length ? fillAt(tx("from {0}", "من {0}"), sar(Math.min(...ps))) : null;
+    return ps.length ? fillAt(tx("from {0}", "يبدأ من {0}"), sar(Math.min(...ps))) : null;
   };
   // A route's distance on the booking summary (the booking app's reg-side row): the route's own,
   // or a lap of the circuit on a circuit night without one.
@@ -291,11 +300,11 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   // The booking window (site_content booking.window): a date not open yet is shown greyed, never hidden.
   const window = siteBookingWindow(content);
   const directions = S(site.contact.jccHref);
-  const waitWord = tx("Waitlist", "قائمة الانتظار"), left1 = tx("{0} spot left", "{0} مقعد متبقي"), leftN = tx("{0} spots left", "{0} مقاعد متبقية");
+  const waitWord = tx("Waitlist", "قائمة الانتظار"), left1 = tx("{0} spot left", "بقي {0} مكان"), leftN = tx("{0} spots left", "بقيت {0} أماكن");
   // Full, no waitlist (lib/rides.ts fbkOf): the booking app's sessFbk, sessFbkSat and sessFbkNext
   const fbkWord = tx("Fully booked", "محجوز بالكامل");
   // Few spots left where staff say so (lib/rides.ts fewOf, 2026-11-15): the booking app's fewSpots
-  const fewWord = tx("Few spots left", "أماكن قليلة متبقية");
+  const fewWord = tx("Few spots left", "بقيت أماكن قليلة");
   // Members book first (lib/members-first.ts, 2026-11-18): the booking app's mfMark, mfStatus and mfEveryone
   const mfW = membersFirstWords(locale);
   const fbkLine = (s: RideSession) => (s.kind === "saturday" ? tx("See you next Saturday", "نراك السبت القادم") : tx("See you at the next session", "نراك في الجلسة القادمة"));
@@ -311,7 +320,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     petromin: tx("Community members and Petromin's team", "أعضاء المجتمع وفريق بترومين"), // a Petromin night (the booking app's infoWhoPetromin, 2026-10-12)
     vlap: tx("Community members and Victory Lap athletes, 16 and over", "أعضاء المجتمع ورياضيو فيكتوري لاب، من 16 عامًا فأكثر"), // the booking app's infoWhoVlap (2026-10-17)
     arena: tx("Community members, in teams of two", "أعضاء المجتمع، في فرق من شخصين"), // the booking app's infoWhoArena (2026-10-28)
-    arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."), // infoWhoArenaAll (2026-11-02)
+    arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. لا بد من شريك."), // infoWhoArenaAll (2026-11-02)
     farm: fw.who, // the Farm House Night (the booking app's fhWho, 2026-11-13)
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."), // the KAUST Triathlon (the booking app's ktWho, 2026-11-22)
     t100r: t1w?.whoLong, // the Saudi Arabia T100 race, open to everyone since 2026-12-10 (the booking app's t1Who)
@@ -331,7 +340,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     // the Tee Painting Workshop's per person (2026-11-23): the price alone, never how to pay (announced later)
     : s.kind === "paint" && s.price != null ? `${sar(s.price)} · ${tx("per person", "للشخص")}`
     // KAUST Triathlon Transport's from its lowest option (2026-12-02; lib/ktbus.ts KTB_PRICE): the van, 50 SAR
-    : s.kind === "ktbus" ? fillAt(tx("from {0}", "من {0}"), sar(Math.min(...Object.values(KTB_PRICE)))) : null);
+    : s.kind === "ktbus" ? fillAt(tx("from {0}", "يبدأ من {0}"), sar(Math.min(...Object.values(KTB_PRICE)))) : null);
   // Arena Heros' facts (lib/arena.ts), in the booking app's words (arFormatTxt, arLvl_*, arGuide_*, arRulesLink): its
   // two races in Victory Lap's words, the organisers' two divisions (their names kept as the booking app keeps
   // Victory Lap's), each with its level and what it asks, the race's format, the prayer break under its window,
@@ -374,17 +383,17 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     with: tx("with Jassim Alsaady", "مع جاسم الساعدي"), min: tx("{0} min", "{0} دقيقة"),
     leadK: tx("Led by", "يقدّمها"), leadV: tx("Jassim Alsaady", "جاسم الساعدي"), durK: tx("Length", "المدة"),
     levelK: tx("Level", "المستوى"), levelV: tx("All levels, no yoga experience needed", "جميع المستويات، ولا تلزم خبرة سابقة في اليوغا"),
-    bringK: tx("Bring", "أحضر معك"), bringV: tx("Your yoga mat, and wear comfortable clothing", "سجادة اليوغا الخاصة بك، وارتدِ ملابس مريحة"),
+    bringK: tx("Bring", "ما يلزم إحضاره"), bringV: tx("Your yoga mat, and wear comfortable clothing", "سجادة اليوغا، مع ارتداء ملابس مريحة"),
   };
   // The KAUST Triathlon (2026-11-22; lib/ktri.ts), in the booking app's words (ktSwimBikeRun, ktReportK, ktCardMem, ktCardReg,
   // ktOutMsg, ktOutBtn, ktStepMsg, ktWho, ktRacesK, ktRacesV, ktFeesK, ktFeesV, ktClosesK, ktClosesV, ktGateK, ktGateV,
   // ktRegLinkShort): its card's line and foot, the last step for a member and for anyone else, and its Details' rows
   const ktWords = {
     sbr: tx("Swim · Bike · Run", "سباحة · دراجة · جري"), report: tx("Report", "الحضور"),
-    cardMem: tx("Book your place in our group", "احجز مكانك في مجموعتنا"), cardReg: tx("Register on the race website", "سجّل عبر موقع السباق"),
-    outMsg: tx("Registration for the race is on the KAUST Triathlon website. Booking a place in the MicroMobility group is for our community members.", "التسجيل في السباق يكون عبر موقع ترايثلون كاوست، أما حجز مكان في مجموعة مايكروموبيليتي فهو لأعضاء مجتمعنا."), outBtn: tx("Go to registration", "اذهب إلى التسجيل"), step: tx("Which race are you doing? Pick one. You enter and pay for the race itself on the KAUST Triathlon website, as the last step.", "في أي سباق ستشارك؟ اختر واحدًا. التسجيل في السباق نفسه ودفع رسومه يكون عبر موقع ترايثلون كاوست، وهي الخطوة الأخيرة."),
+    cardMem: tx("Book your place in our group", "حجز مكان في مجموعتنا"), cardReg: tx("Register on the race website", "التسجيل عبر موقع السباق"),
+    outMsg: tx("Registration for the race is on the KAUST Triathlon website. Booking a place in the MicroMobility group is for our community members.", "التسجيل في السباق يكون عبر موقع ترايثلون كاوست، أما حجز مكان في مجموعة مايكروموبيليتي فهو لأعضاء مجتمعنا."), outBtn: tx("Go to registration", "الذهاب إلى التسجيل"), step: tx("Which race are you doing? Pick one. You enter and pay for the race itself on the KAUST Triathlon website, as the last step.", "في أي سباق المشاركة؟ يُختار سباق واحد. التسجيل في السباق نفسه ودفع رسومه يكون عبر موقع ترايثلون كاوست، وهي الخطوة الأخيرة."),
     racesK: tx("Races", "السباقات"), racesV: tx("Olympic {0} · Sprint {1} · Future Champs {2}", "الأولمبي {0} · السريع {1} · أبطال المستقبل {2}"), feesK: tx("Race entry", "رسوم السباق"), feesV: tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"),
-    closesK: tx("Registration closes", "يغلق التسجيل"), closesV: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م"), gateK: tx("Gate pass", "تصريح الدخول"), gateV: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "لا تسكن في كاوست؟ بعد التسجيل، قدّم على تصريح الدخول عبر الرابط الذي يرسله المنظمون. بدونه لا يمكنك دخول كاوست."),
+    closesK: tx("Registration closes", "يغلق التسجيل"), closesV: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م"), gateK: tx("Gate pass", "تصريح الدخول"), gateV: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "للقادمين من خارج كاوست: بعد التسجيل، يُطلب تصريح الدخول عبر الرابط الذي يرسله المنظمون. لا يمكن دخول كاوست دونه."),
     regLink: tx("Registration website", "موقع التسجيل"),
     // where the bikes are collected, and when (the booking app's ktBikeK, ktBikeV; the user, 2026-11-22: "mention that bikes
     // are gonna be collected from sharafeyah branch on thursday working hours")
@@ -392,21 +401,21 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   };
   const ktReport = `${ktWords.report} ${clock(KTRI_REPORT)}`;
   // The Tee Painting Workshop (2026-11-23; lib/paint.ts): what it is, a row of its Details
-  const tpWords = { whatK: tx("What", "ماذا"), whatV: tx("Paint and colour your own MicroMobility T-shirt", "ارسم ولوّن تيشيرت مايكروموبيليتي الخاص بك") };
+  const tpWords = { whatK: tx("What", "ماذا"), whatV: tx("Paint and colour your own MicroMobility T-shirt", "الرسم والتلوين على تيشيرت مايكروموبيليتي الخاص بك") };
   // The Saturday ride's sunrise over the Corniche that day, in the page's clock (lib/kind-theme.ts), and its two routes'
   // words; null on any other kind.
   const sunrise = (s: RideSession) => (s.kind === "saturday" ? ((v) => (v ? clock(v) : null))(sunriseHhmm(s.date)) : null);
-  const routeOf = (s: RideSession) => (s.kind === "saturday"
+  const routeOf = (s: RideSession) => (s.kind === "saturday" && !s.newRoute // a date on a new route names no usual turn (lib/new-route.ts)
     ? { beg: fillAt(kmWord, kmText(s.groupKm?.beg ?? 20)), int: fillAt(kmWord, kmText(s.groupKm?.int ?? 40)), start: venueWords.meetingPoint, begPlace: venueWords.venueJyc, intPlace: kw.intPlace }
     : null);
   // the booking steps on a date (BookingFlow): this page again, on that event's card and that date
   const flowHref = (s: RideSession) => localHref(`/experiences?ev=${EVENT_OF[s.kind]}&session=${encodeURIComponent(s.id)}`, locale);
   // Who a ride suits (the booking app's _lvl*, 2026-12-21): its words, said on a date's card and in its Details
   const lvlW: LvlWords = {
-    tiers: { first: tx("First-timers", "لأول مرة"), beg: tx("Beginners", "المبتدئون"), int: tx("Intermediates", "المتوسطون"), adv: tx("Advanced", "المتقدمون"), exp: tx("Experts", "المحترفون") },
+    tiers: { first: tx("First-timers", "أول مشاركة"), beg: tx("Beginners", "المبتدئين"), int: tx("Intermediates", "المتوسطين"), adv: tx("Advanced", "المتقدمين"), exp: tx("Experts", "أصحاب الخبرة") },
     diff: ["", tx("Easy", "سهلة"), tx("Moderate", "متوسطة"), tx("Challenging", "فيها تحدٍّ"), tx("Hard", "صعبة"), tx("Very hard", "صعبة جدًا")],
     range: tx("{0} to {1}", "من {0} إلى {1}"), pace: tx("About {0} km/h", "نحو {0} كم/س"),
-    suits: tx("Suitable for", "مناسبة لـ"), difficulty: tx("Difficulty", "الصعوبة"), paceK: tx("Pace", "السرعة"), note: tx("Good to know", "معلومة تهمّك"),
+    suits: tx("Suitable for", "مناسبة لـ"), difficulty: tx("Difficulty", "الصعوبة"), paceK: tx("Pace", "السرعة"), note: tx("Good to know", "معلومة مهمة"),
     intl: locale === "en" ? "en-GB" : intlOf(locale), ar: locale === "ar",
   };
   // More about a ride (the booking app's _more, 2026-12-21): its distance with the elevation gain, the ride time, what to
@@ -491,9 +500,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // announced later (the owner, 2026-10-28), unless staff wrote how (sessions.vl.pay)
       // (none on the Tee Painting Workshop, whose payment is announced later: its price alone, 2026-11-23)
       ...(athletePrice(s) && s.kind !== "paint" ? { payNote: s.kind === "arena" || s.kind === "ktbus"
-        ? s.kind === "ktbus" ? tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "ادفع بتحويل بنكي بعد الحجز وارفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع.")
-        : ahPayLine(ahConfig(s.vl), locale, tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "ادفع بتحويل بنكي بعد الحجز وارفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع."))
-        : vlPayLine(vlConfig(s.vl), locale, tx("Once booked, tell us whether you already have a ticket or buy one by bank transfer.", "بعد الحجز، أخبرنا إن كانت لديك تذكرة بالفعل أو اشترِ واحدة بتحويل بنكي.")) } : {}),
+        ? s.kind === "ktbus" ? tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "الدفع بتحويل بنكي بعد الحجز مع رفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع.")
+        : ahPayLine(ahConfig(s.vl), locale, tx("Pay by bank transfer after booking and upload the receipt. Your QR code and number appear once your payment is confirmed.", "الدفع بتحويل بنكي بعد الحجز مع رفع الإيصال. يظهر رمز QR ورقمك بعد تأكيد الدفع."))
+        : vlPayLine(vlConfig(s.vl), locale, tx("Once booked, tell us whether you already have a ticket or buy one by bank transfer.", "بعد الحجز نسأل عن التذكرة: إن لم تكن لديك واحدة، يمكنك شراؤها بتحويل بنكي.")) } : {}),
       route: routeNameOf(routes, s.routeSlug),
       routeKm: kmOf(s),
       // men only, women only or mixed (the owner, 2026-10-27): its chip, and the refusal a signed-in account of the
@@ -503,9 +512,9 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       refusal: genderBlock(s, gv, sgWords),
       // the Saturday ride's (and Run for Her's) breakfast stop, by its Arabic name on the Arabic page when it has one
       breakfast: bfOff ? null : infoBreakfast(s, locale),
-      reveal: held ? fillAt(tx("Breakfast spot: announced {0}", "موقع الفطور: يُعلَن عنه {0}"), held) : null,
+      reveal: held ? fillAt(tx("Breakfast spot: announced {0}", "موقع الإفطار: يُعلَن عنه {0}"), held) : null,
       left: s.left ?? null,
-      meta: [collect, from, sr && fillAt(kw.sunriseAt, sr)].filter((x): x is string => !!x),
+      meta: [s.newRoute ? newRouteWords(locale).mark : null, collect, from, sr && fillAt(kw.sunriseAt, sr)].filter((x): x is string => !!x),
       // within a day of opening, a countdown to the real window that the browser keeps up to date each minute (opensAt);
       // never on a date closed as fully booked, which no window opens
       opens: !s.fbk && window && notOpenYet(s.date, window, now, s.kind) ? opensText(s.date, window, locale, tx, drawn.getTime()) : null,
@@ -516,7 +525,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       // description is the text
       ...((v) => (v ? { level: v } : {}))(s.lvl ? lvlView(s.kind, s.lvl, lvlW, lvlGroupNames) : null),
       info: {
-        text: dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
+        text: s.newRoute ? xpFill(newRouteWords(locale).body, { start: s.times?.[1] ?? null, end: null, gather: s.times?.[0] }, locale) : dateText(s, dateTexts, infoTimes(s, clock)), extra: s.kind === "event" ? null : s.description ?? null,
         // a session for one gender open to everyone: its chip says who, never "Everyone" beside it
         who: s.gender && !s.members ? "" : infoWho(s, whoWords), price: s.kind === "t100r" || s.kind === "fri" ? null : infoPrice(s, { free: S(d.free), seat: seatPrice && fill(S(d.perSeat), { price: seatPrice }), from, athlete: athletePrice(s) }),
         collect, place: place.name, map: place.map,
@@ -605,7 +614,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     // named for a screen reader by the kinds' names
     ...(key === "community" ? ((m) => (m.length ? { marks: { kinds: m, label: m.map((k) => kindName[k as RideKind]).join(" · ") } } : {}))(kindMarks(onBooks)) : {}),
     // (their soonest date that may be booked: never one closed as fully booked, the booking app's _vlSoon and _bldSess)
-    ...(key === "vlap" ? { line: vlLine(nextOpen(onBooks)) } : key === "arena" ? { line: ahLine(nextOpen(onBooks)), name: kindName.arena, must: tx("You must have a partner to take part. There are no individual entries.", "يجب أن يكون لديك شريك للمشاركة. لا يوجد تسجيل فردي.") } : key === "blood" ? bloodCard(nextOpen(onBooks)) : {}),
+    ...(key === "vlap" ? { line: vlLine(nextOpen(onBooks)) } : key === "arena" ? { line: ahLine(nextOpen(onBooks)), name: kindName.arena, must: tx("You must have a partner to take part. There are no individual entries.", "لا بد من شريك للمشاركة. لا يوجد تسجيل فردي.") } : key === "blood" ? bloodCard(nextOpen(onBooks)) : {}),
   }));
   const text: StepText = {
     steps: [S(st.stepEvent), S(st.stepDate), S(st.stepBook)], eventTitle: S(st.eventTitle), dateTitle: S(st.dateTitle), bookTitle: S(st.bookTitle),
@@ -613,7 +622,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     members: S(d.members), free: S(d.free), full: S(d.full), gather: S(d.gather), start: S(d.start), membersNote: S(d.membersNote), clubLink: S(d.clubLink),
     // a date without a bike says booking, participants and sessions (2026-10-18)
     bookTitleNb: tx("Your booking", "حجزك"),
-    handoffNb: S(st.handoff) ? tx("The booking app opens on this date: sign in, add the participants and confirm.", "يفتح تطبيق الحجز على هذا الموعد: سجّل الدخول وأضف المشاركين وأكّد.") : "",
+    handoffNb: S(st.handoff) ? tx("The booking app opens on this date: sign in, add the participants and confirm.", "يفتح تطبيق الحجز على هذا الموعد: تسجيل الدخول ثم إضافة المشاركين ثم التأكيد.") : "",
     membersNoteNb: tx("Sessions marked Members are for Club members.", "الفعاليات المعلَّمة «للأعضاء» مخصصة لأعضاء النادي."),
     available: tx("Available", "متاح"), waitlisted: waitWord, left1, leftN,
     // the booking app's featTitle and featRest (2026-11-13)
@@ -627,7 +636,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     opensIn: opensInWords(tx),
     info: {
       about: tx("About this event", "عن هذه الفعالية"), details: tx("Details", "التفاصيل"),
-      bookEvent: tx("Book this event", "احجز هذه الفعالية"), chooseDate: tx("Choose this date", "اختر هذا الموعد"),
+      bookEvent: tx("Book this event", "حجز هذه الفعالية"), chooseDate: tx("Choose this date", "اختيار هذا الموعد"),
       who: tx("Who", "لمن"), price: tx("Price", "السعر"), when: tx("When", "الموعد"), next: tx("Next date", "الموعد القادم"),
       where: tx("Where", "المكان"), map: tx("Map", "الخريطة"), distance: tx("Distance", "المسافة"), places: tx("Places", "الأماكن"),
       races: tx("Races", "السباقات"), divs: tx("Divisions", "الفئات"), format: tx("Format", "النظام"),
@@ -672,6 +681,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
       ...(s.wait ? { wait: true as const } : {}),
       gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: !!s.fbk,
       ...(s.askShirt ? { askShirt: true as const } : {}),
+      ...(s.newRoute ? { newRoute: newRouteFor(s, content, locale) ?? true } : {}),
       ...(HERE.has(s.kind) ? {} : { handoff: bookingAt(book, EVENT_OF[s.kind], s.id) }),
       // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
       ...(s.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}),
@@ -699,7 +709,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
   const whatsapp = S(site.social.whatsapp);
 
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden} plain>
       <div className="xp">
         {flowOn ? (
           // the booking steps on the date picked (BookingFlow), in place of the hero and the steps
@@ -709,7 +719,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
                 items={flowItems} start={{ ev: flowEv, session: flowSess }}
                 text={{ eventTitle: S(st.eventTitle), dateTitle: S(st.dateTitle), noDates: S(st.noDates), membersNote: S(d.membersNote), clubLink: S(d.clubLink), gather: S(d.gather), start: S(d.start) }}
                 links={{
-                  apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: hidden.includes("club") ? "" : localHref("/club", locale),
+                  apply: localHref("/community/registration", locale), applied: appliedWords(locale), account: localHref("/bookings", locale), club: hidden.includes("club") ? "" : localHref("/club", locale),
                   signup: localHref(`/signup?next=${encodeURIComponent(flowHref(flowCard!.onBooks.find((x) => x.id === flowSess) ?? flowCard!.onBooks[0]))}`, locale),
                   place: directions || null, fix: FIX_PAGES,
                 }}

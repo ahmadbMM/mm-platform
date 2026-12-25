@@ -61,7 +61,7 @@ export function InterestsCard({ at }: { at: "first" | "end" }) {
     const done = a;
     c.set((st) => (done.ok
       ? { busy: false, err: "", edit: null, x: { ...st.x, saved: true, keys: done.keys, suggested: [] }, focus: "change" }
-      : { busy: false, err: done.error === "limit" ? st.w.intLimit : done.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : st.w.err }));
+      : { busy: false, err: done.error === "limit" ? st.w.intLimit : done.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : st.w.err }));
   }
 
   if (!draft) {

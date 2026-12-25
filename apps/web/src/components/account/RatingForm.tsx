@@ -45,8 +45,9 @@ type Props = {
   /** A session without a bike that is not a run (lib/rating.ts rideWord "session"): the thank-you says session. */
   session?: boolean;
   /** Called once the rating has landed, with the headline score sent (a Saturday's overall, any other ride's service)
-   *  and the comment: a 9 or 10 may be shared as a testimonial (components/testimonials/RatingTestimonial.tsx). */
-  onRated: (t: RatingWords, sent: { score: number; note: string; low: boolean }) => void;
+   *  and the comment, and `tell`: the scores and the causes ticked, a line each, for the message to the team after a low
+   *  one (CareEnd): a 9 or 10 may be shared as a testimonial (components/testimonials/RatingTestimonial.tsx). */
+  onRated: (t: RatingWords, sent: { score: number; note: string; low: boolean; tell: string[] }) => void;
   /** Under the send button: the gate's sign-out. */
   footer?: ReactNode;
   /** The server will never take this rating (refused: rated elsewhere meanwhile, or the booking can no longer be rated).
@@ -91,6 +92,11 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
     const [a, b = ""] = t.bfAt.split("{0}");
     return <>{a}<bdi>{restaurant}</bdi>{b}</>;
   };
+
+  const tellOf = (sent: Record<string, number>): string[] => [
+    ...Object.keys(sent).map((k) => `${k === "breakfast" && restaurant ? fill(t.bfAt, restaurant) : t.q[k] ?? k} ${sent[k]}/10`),
+    ...(anyLow(sent, careLow) ? causes.map((c) => `- ${cw.cause[c]}`) : []),
+  ];
 
   const pick = (k: string, v: number) => {
     setS((cur) => ({ ...cur, [k]: v }));
@@ -140,10 +146,10 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
         }),
       });
       const b = (await r.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-      if (b.ok && part === "bf") { onRated({ ...t, thanks: skipBf ? t.thanks : t.bf.thanks }, { score: 0, note: "", low: false }); return; }
-      if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim(), low: isLowRating(form, sent, careLow) }); return; }
+      if (b.ok && part === "bf") { onRated({ ...t, thanks: skipBf ? t.thanks : t.bf.thanks }, { score: 0, note: "", low: false, tell: [] }); return; }
+      if (b.ok) { onRated(run ? { ...t, thanks: t.run.thanks } : session ? { ...t, thanks: t.session.thanks } : t, { score: sent.overall ?? sent.service ?? 0, note: note.trim(), low: isLowRating(form, sent, careLow), tell: tellOf(sent) }); return; }
       if (b.error === "refused" && onStale) { onStale(); return; }
-      setFail(b.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
+      setFail(b.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : t.errors[(b.error || "") as keyof RatingWords["errors"]] || t.errors.generic);
     } catch {
       setFail(t.errors.generic);
     }

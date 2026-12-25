@@ -43,7 +43,7 @@ export default function ShirtCard({ initial, asked }: { initial: ShirtSize | nul
       // the account's session has ended: the page drawn again is signed out
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "refused") return setErr(b.problem === "owed" ? w.owed : w.pick);
-      setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : w.failed);
+      setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : w.failed);
     } catch {
       setErr(w.failed);
     } finally { setBusy(""); }

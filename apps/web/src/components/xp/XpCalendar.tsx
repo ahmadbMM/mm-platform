@@ -1,13 +1,14 @@
 import type { CSSProperties } from "react";
 import { Ic } from "@/components/experiences/BookIcons";
+import { KindIcon } from "@/components/experiences/KindArt";
 import { calLong, calTitle, calWeekdays } from "@/lib/reserve-calendar";
 import { xpListHref, xpMonth } from "@/lib/xp-list";
 import { xpKindFor } from "@/lib/xp/kinds";
 import { XpDays, type XpRowsProps } from "./XpList";
 
 // The calendar view of the list (/experiences?view=calendar, and /events: the owner's picks XB05-B and XL09-A,
-// 2026-12-01): one month, weeks from Sunday with Friday and Saturday shaded as the weekend, a dot in each kind's colour
-// on a day with sessions, a tick on a day the visitor is booked on, today ringed. A day with sessions is a link: picking
+// 2026-12-01): one month, weeks from Sunday with Friday and Saturday shaded as the weekend, each kind's icon in its
+// colour on a day with sessions (2026-12-25: two at most, and a plus for more; one kind chosen, the day in its tint), a tick on a day the visitor is booked on, today ringed. A day with sessions is a link: picking
 // it lists that day's sessions under the month, and picking it again lists the month's. No day is picked for the
 // visitor (the owner's rule): until they pick one, every session of the month is listed there under its day. The arrows
 // go to the month before or after that has sessions. Every choice is in the address (?month=, ?day=), so it all works
@@ -40,16 +41,20 @@ export default function XpCalendar({ labels, empty, ...p }: XpCalendarProps) {
           {calWeekdays(locale).map((w, i) => <span key={`w${i}`} className={`xpl-cal-dow${i >= 5 ? " we" : ""}`} aria-hidden="true">{w}</span>)}
           {Array.from({ length: m.lead }, (_, i) => <span key={`p${i}`} className="xpl-cal-pad" />)}
           {m.days.map((d) => {
+            const one = q.kind && d.kinds[0] ? ({ "--xp-k": xpKindFor(d.kinds[0]).color } as CSSProperties) : undefined;
             const cls = `xpl-cal-day${d.weekend ? " we" : ""}${d.today ? " today" : ""}${d.past ? " past" : ""}`;
             if (!d.sessions.length) return <span key={d.date} className={cls}><span className="xpl-cal-n">{d.n}</span></span>;
             const on = d.date === m.day;
             const label = [calLong(d.date, locale), d.today ? labels.today : "", [...new Set(d.sessions.map((s) => s.name))].join(", "), d.booked ? labels.booked : ""].filter(Boolean).join(" · ");
             return (
-              <a key={d.date} className={`${cls} has${on ? " on" : ""}`} href={on ? to({ month: m.month }) : to({ day: d.date })} aria-label={label} aria-current={on ? "date" : undefined} data-day={d.date} data-xpl-soft="">
+              <a key={d.date} className={`${cls} has${one ? " one" : ""}${on ? " on" : ""}`} style={one} href={on ? to({ month: m.month }) : to({ day: d.date })} aria-label={label} aria-current={on ? "date" : undefined} data-day={d.date} data-xpl-soft="">
                 <span className="xpl-cal-n">{d.n}</span>
-                <span className="xpl-cal-dots" aria-hidden="true">
-                  {d.kinds.slice(0, 4).map((k) => <i key={k} style={{ "--xp-k": xpKindFor(k).color } as CSSProperties} />)}
-                </span>
+                {!q.kind && (
+                  <span className="xpl-cal-ics" aria-hidden="true">
+                    {d.kinds.slice(0, d.kinds.length > 2 ? 1 : 2).map((k) => <i key={k} style={{ "--xp-k": xpKindFor(k).color } as CSSProperties}><KindIcon kind={k} size={15} /></i>)}
+                    {d.kinds.length > 2 && <b>+</b>}
+                  </span>
+                )}
                 {d.booked && <span className="xpl-cal-tick" aria-hidden="true"><Ic name="tick" size={11} /></span>}
               </a>
             );

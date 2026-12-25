@@ -91,7 +91,7 @@ describe.skip("yoga on Experiences", () => {
     expect(s.name).toBe("هاثا يوغا لراكبي الدراجات");
     expect(s.yoga?.with).toBe("مع جاسم الساعدي");
     expect(s.yoga?.meta[1]).toBe("90 دقيقة");
-    expect(s.info.more?.map((x) => x.k)).toEqual(["يقدّمها", "المدة", "المستوى", "أحضر معك"]);
+    expect(s.info.more?.map((x) => x.k)).toEqual(["يقدّمها", "المدة", "المستوى", "ما يلزم إحضاره"]);
     expect(s.info.text).toContain("هاثا يوغا");
   });
   it("says its words in a language the booking app does not speak (German)", async () => {

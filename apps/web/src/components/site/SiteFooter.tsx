@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import ToTop from "@/components/site/ToTop";
 import FootShopOnly from "@/components/site/FootShopOnly";
 import { SOCIAL_ICONS } from "@/components/site/social-icons";
@@ -50,6 +51,9 @@ const SOCIAL_NAMES: Record<string, { en: string; ar: string }> = {
 };
 const SOCIAL_ORDER = ["instagram", "x", "snapchat", "tiktok", "youtube", "facebook", "whatsapp", "telegram"];
 
+/** The one row of links a page without the store's columns keeps. */
+const SLIM_ROW = ["experiences", "routes", "help", "account", "privacy"];
+
 /** "+966566668818" in international format: "+966 56 666 8818". */
 export function showPhone(p: string): string {
   const m = /^\+966(5\d)(\d{3})(\d{4})$/.exec(p.replace(/\s/g, ""));
@@ -58,9 +62,11 @@ export function showPhone(p: string): string {
 /** The site page a link opens ("/help#returns" -> "help"), or "" for anything else. */
 const Arrow = () => <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" /></svg>;
 
-/** `slim`: a registration form's page, where nothing is bought - the mark, the contact lines and the legal lines, without
- *  the payment marks, the store's link columns or its "returns" and "secure checkout" line. */
-export default async function SiteFooter({ locale, c, hidden = [], booking = BOOKING_URL, slim = false }: { locale: string; c: FooterContent; hidden?: string[]; booking?: string; slim?: boolean }) {
+/** `slim`: a registration form's page and the pages rides are booked on, where nothing of the store's is bought - the mark,
+ *  the contact lines and the legal lines, without the payment marks, the store's link columns or its "returns" and "secure
+ *  checkout" line. Five of the columns' own links stay as one row (SLIM_ROW), in the words staff gave them there. */
+/** `hours`: the store hours as a page that knows its rider says them (StoreHours.tsx: Ramadan's in the month). */
+export default async function SiteFooter({ locale, c, hidden = [], booking = BOOKING_URL, slim = false, hours }: { locale: string; c: FooterContent; hidden?: string[]; booking?: string; slim?: boolean; hours?: ReactNode }) {
   const tx = serverL(locale);
   const t = serverLocalize(W1, locale);
   const content = await loadSiteContent();
@@ -71,6 +77,8 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
   const policies = { title: t.policies, links: policyLinks(hidden).map((p) => ({ label: t[p.key], href: p.href })) };
   const shown = footerColumns(c.columns, policies, (links) => links.map(link).filter((l) => l.label && l.href && !(pageOf(l.href) && pageOf(l.href) !== "account" && hidden.includes(pageOf(l.href)))));
   const columns = hidden.includes("marketplace") ? shown : w4FooterWithRules(shown, serverLocalize(MARKET, locale).rules);
+  const all = columns.flatMap((col) => col.links);
+  const row = slim ? SLIM_ROW.map((k) => all.find((l) => l.href === `/${k}`) ?? all.find((l) => pageOf(l.href) === k && !l.href.includes("#"))).filter((l): l is FooterLink => !!l) : [];
   // The trust line as staff keep it, read in English too, so a replaced line is known in any language.
   const enList = resolvePage(siteSchema, content, "en").footer.trust as unknown;
   const trustEn = (Array.isArray(enList) ? (enList as Record<string, unknown>[]) : []).map((x) => (typeof x.text === "string" ? x.text : ""));
@@ -96,7 +104,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
             {c.contact.email && <p><span>{tx("Email", "البريد")}:</span> <a href={`mailto:${c.contact.email}`}>{c.contact.email}</a></p>}
             {c.contact.phone && <p><span>{tx("Phone", "الجوال")}:</span> <a href={`tel:${c.contact.phone.replace(/\s/g, "")}`} className="mm-lat">{showPhone(c.contact.phone)}</a></p>}
             {c.contact.supportPhone && <p><span>{tx("Tech support", "الدعم الفني")}:</span> <a href={`https://wa.me/${c.contact.supportPhone.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" className="mm-lat">{showPhone(c.contact.supportPhone)}</a></p>}
-            {c.contact.hoursText && <p className="mm-foot-hours"><span>{tx("Store Hours", "ساعات العمل")}:</span> {c.contact.hoursText}</p>}
+            {c.contact.hoursText && <p className="mm-foot-hours"><span>{tx("Store Hours", "ساعات العمل")}:</span> {hours ?? c.contact.hoursText}</p>}
             <div className="mm-foot-dirs">
               {c.contact.mapsHref && <a href={c.contact.mapsHref} target="_blank" rel="noopener noreferrer">{tx("Store directions", "اتجاهات المتجر")}<Arrow /></a>}
               {c.contact.jccHref && <a href={c.contact.jccHref} target="_blank" rel="noopener noreferrer">{tx("JCC Pop-up directions", "اتجاهات JCC")}<Arrow /></a>}
@@ -118,6 +126,7 @@ export default async function SiteFooter({ locale, c, hidden = [], booking = BOO
             </div>
           ))}
         </div>
+        {row.length > 0 && <nav className="mm-foot-row" aria-label={tx("Sections", "الأقسام")}>{row.map((l) => <a key={l.href} href={l.href}>{l.label}</a>)}</nav>}
         <div className="mm-foot-up"><ToTop label={tx("Back to top", "العودة للأعلى")} /></div>
         {!slim && (
           <div className="mm-foot-trust">

@@ -25,7 +25,7 @@ const tee = (page: Page) => page.locator("article.mc-item").filter({ has: page.g
 test.describe("Home", () => {
   test.use({ storageState: MERCH_POP });
 
-  test("the card sits at the very top of Home, and the pop-up shows once, centred, then never again", async ({ page }) => {
+  test("the card sits at the very top of Home; the pop-up is for a signed-in rider who has booked, once, centred, then never again", async ({ page }) => {
     await start(page, { cookie: false });
     await page.goto("/");
     const card = page.locator("a.mch-card");
@@ -35,6 +35,10 @@ test.describe("Home", () => {
     // the first thing in the page's main part
     expect(await page.locator("#mm-main").evaluate((m) => m.firstElementChild?.className)).toContain("mch-card");
     const pop = page.getByRole("dialog", { name: "MMC x KAUST" });
+    await page.waitForTimeout(1500);
+    await expect(pop).toHaveCount(0); // signed out: the card alone (2026-12-27)
+    await start(page);
+    await page.goto("/");
     await expect(pop).toBeVisible();
     // centred on the screen
     const box = await pop.boundingBox(), vp = page.viewportSize()!;
@@ -45,8 +49,8 @@ test.describe("Home", () => {
     await expect(page.locator("a.mch-card")).toBeVisible();
     await page.waitForTimeout(1500);
     await expect(page.getByRole("dialog", { name: "MMC x KAUST" })).toHaveCount(0);
-    // after sign-in it shows once more, for the account
-    await start(page);
+    // Shop the collection, on a browser that has not seen it
+    await page.evaluate(() => localStorage.clear());
     await page.goto("/");
     await expect(page.getByRole("dialog", { name: "MMC x KAUST" })).toBeVisible();
     await page.getByRole("dialog").getByRole("link", { name: "Shop the collection" }).click();

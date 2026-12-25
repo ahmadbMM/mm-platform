@@ -120,8 +120,8 @@ export default function WaiverGate({ onDone, ...w }: PendingWaiver & { onDone: (
           <span>{w.copy.agree}</span>
         </label>
         {fail && <p className="wg-err" role="alert">{fail === "busy"
-          ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.")
-          : tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.")}</p>}
+          ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.")
+          : tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>}
         <button type="button" className="wg-btn" disabled={!ok || busy} aria-busy={busy || undefined} onClick={agree}>{tx("Agree and continue", "أوافق وأتابع")}</button>
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

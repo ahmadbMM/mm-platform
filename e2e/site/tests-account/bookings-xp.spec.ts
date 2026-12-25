@@ -165,9 +165,9 @@ test.describe("with the switch on", () => {
     // the recap, and the booth
     const sat = page.locator(".bk-past > li").nth(0);
     await expect(sat.locator(".xpt-recap-n")).toHaveText("جولتك الثانية في جولات السبت");
-    await expect(sat.locator("a.xpt-recap-go")).toHaveText(/^احجز /);
+    await expect(sat.locator("a.xpt-recap-go")).toHaveText(/^حجز /);
     await expect(sat.locator("a.xpt-recap-go")).toHaveAttribute("href", `/experiences/saturday-ride/${day(11)}`);
-    await expect(page.locator('.bk-appt-qr [aria-label="اعرض هذا عند الكشك"]').first()).toBeAttached();
+    await expect(page.locator('.bk-appt-qr [aria-label="يُرجى إظهار هذا عند الكشك"]').first()).toBeAttached();
     // no Arabic-Indic digits anywhere in the list or the past rides
     expect(await page.locator(".bk").evaluate((b) => /[٠-٩۰-۹]/.test(b.textContent ?? ""))).toBe(false);
     await rows(page).nth(0).locator("summary").click();

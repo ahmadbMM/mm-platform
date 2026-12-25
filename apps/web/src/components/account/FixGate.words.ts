@@ -8,7 +8,7 @@ export type FixGateWords = { kicker: string; title: string; add: string; logOut:
 
 export const FIX_GATE_WORDS: Record<Locale, FixGateWords> = {
   en: {"kicker":"Account check-up","title":"A few details for your account","add":"Add details","logOut":"Log out"},
-  ar: {"kicker":"مراجعة الحساب","title":"بعض التفاصيل لحسابك","add":"أضف التفاصيل","logOut":"تسجيل الخروج"},
+  ar: {"kicker":"مراجعة الحساب","title":"بعض التفاصيل لحسابك","add":"إضافة التفاصيل","logOut":"تسجيل الخروج"},
   fr: {"kicker":"Vérification du compte","title":"Quelques informations pour votre compte","add":"Ajouter les informations","logOut":"Se déconnecter"},
   es: {"kicker":"Revisión de la cuenta","title":"Algunos datos para tu cuenta","add":"Añadir los datos","logOut":"Cerrar sesión"},
   pt: {"kicker":"Revisão da conta","title":"Alguns dados para a sua conta","add":"Adicionar os dados","logOut":"Sair"},

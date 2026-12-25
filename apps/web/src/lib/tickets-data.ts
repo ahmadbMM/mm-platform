@@ -24,6 +24,9 @@ const OFF_COLS = ["cancelled_at", "ride_status"];
 const SAT_COLS = "route_url,route_km,route_note,route_note_ar,moved_from";
 // Whether the session sells add-ons and rents lockers: the rows its ticket's More keeps room for (lib/tickets.ts moreLikely).
 const MORE_COLS = "addons,lockers";
+// Since 2026-12-25 (rentals 20261227140000): whether staff closed the waitlist; and the tag a private ride asks for, whose
+// tickets are never sent on (lib/ticket-plus.ts sendable).
+const PLUS_COLS = ["wl_closed_at", "required_tag_id"];
 
 /** The booked sessions by id, whatever their state (a closed night still shows its ticket), as
  *  `account` may see them (every public session, and the private ones it holds a booking on). */
@@ -32,7 +35,7 @@ export async function loadTicketSessions(ids: string[], account: SessionReader |
   const clean = [...new Set(ids)].filter((x) => ID.test(x)).slice(0, 120); // room for a regular's finished sessions too: the recap on a past ticket counts them (ids are short, the address stays under 3 KB)
   if (!url || !key || !clean.length) return new Map();
   try {
-    const rows = await sessionRows(fetchImpl, url, key, `id=in.(${clean.join(",")})`, COLS, Date.now(), { optional: [BF_COLS, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, SESSION_COLS_TITLE_AR, ...OFF_COLS, SAT_COLS, MORE_COLS], account });
+    const rows = await sessionRows(fetchImpl, url, key, `id=in.(${clean.join(",")})`, COLS, Date.now(), { optional: [BF_COLS, SESSION_COLS_REVEAL, SESSION_COLS_VL, SESSION_COLS_GENDER, SESSION_COLS_TITLE_AR, ...OFF_COLS, SAT_COLS, MORE_COLS, ...PLUS_COLS], account });
     const list = Array.isArray(rows) ? rows.map((r) => ticketSession(r as Record<string, unknown>)).filter((x): x is TicketSession => x !== null) : [];
     return new Map(list.map((s) => [s.id, s]));
   } catch {

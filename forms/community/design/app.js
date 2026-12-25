@@ -27,6 +27,9 @@
   // database belongs to: a hand-over code or a change link made in one database means nothing in the other.
   var BOOKING_URL = SITE_FORM && /^https:\/\/[^\s"'<>\\?#]+\/$/.test(SITE_FORM.booking || "") ? SITE_FORM.booking : "https://experiences.micromobility.sa/";
   var HELP_WA = "https://wa.me/966566668818";
+  // The website says whether a circuit night can be booked now (SITE_FORM.night): "Application sent" then offers one. The
+  // page built on its own does not know, and keeps "Open the booking site".
+  var NIGHT = !!(SITE_FORM && SITE_FORM.night === true);
 
   var SH = window.SHARED, SPD = window.SPORT_DATA || null;
   // On the website the page carries English only and its reader's language comes as a file (forms/shared/site-form.mjs):
@@ -175,8 +178,9 @@
     $$("[data-site-placeholder]").forEach(function (el) { el.placeholder = site(el.getAttribute("data-site-placeholder")); });
     $$("#signin-link2, #banner-signin, #si-temp-a").forEach(function (a) { a.href = signInUrl() + (a.id === "signin-link2" ? "&auth=forgot" : ""); }); // signin-link2 is Forgot password (no Google or Apple sign-in, 2026-11-09)
     if (TRACK_D) trackPaint(); else if (!$("#track-seen").hidden) paintSeen();
-    $("#member-go").href = BOOKING_URL + "?lang=" + lang;
-    $("#book-link").href = BOOKING_URL + "?lang=" + lang;
+    $("#member-go").href = appUrl("");
+    $("#book-link").textContent = NIGHT ? tr("Book a circuit night") : tr("Open the booking site");
+    $("#book-link").href = appUrl(NIGHT ? "ev=jcc" : "");
     $("#ack-lbl").innerHTML = ackLabel(site("privacyAckOpt"), "pv-open");
     $("#xack-lbl").innerHTML = ackLabel(site("privacyAckOpt"), "pv-open-x");
     $("#gack-lbl").innerHTML = ackLabel(tr("I am their parent or legal guardian, I agree to this application, and I have read the {0}"), "pv-open-g");
@@ -1635,6 +1639,34 @@
     document.title = tr("Application sent") + " | " + tr("Community membership") + " | MicroMobility";
     if (!repaint) { $("#success-title").focus({ preventScroll: true }); var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" }); }
   }
+  // The booking app, on Home or on the circuit's dates.
+  function appUrl(to) { return BOOKING_URL + "?" + (to ? to + "&" : "") + "lang=" + lang; }
+  // The two ways to it from here open it signed in, as the Saturday and Farm House forms do: a one-time code (two minutes,
+  // one use; customer_handoff_create) asked for at the tap, the button busy meanwhile. With no code the app opens as the
+  // link says, and goes on after its own sign-in. A tap that opens another tab keeps the plain link.
+  var going = false, handedOff = false;
+  function toApp(id, to) {
+    $(id).addEventListener("click", async function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (going) { e.preventDefault(); return; }
+      if (!acct) return;
+      e.preventDefault();
+      var a = $(id), url = appUrl(to()); going = true; a.setAttribute("aria-busy", "true");
+      var r = await Promise.race([rpc("customer_handoff_create", { p_id: acct.id, p_token: acct.token }), new Promise(function (y) { setTimeout(function () { y({ error: { message: "slow" } }); }, 8000); })]);
+      var hc = !r.error && typeof r.data === "string" && /^[0-9a-f]{48}$/.test(r.data) ? r.data : "";
+      // The session goes with the code: the page the browser may keep for Back holds none of it for the next person here.
+      if (hc) { handedOff = true; acct = null; url = url.replace("?", "?signin=" + hc + "&"); }
+      location.assign(url);
+    });
+  }
+  toApp("#book-link", function () { return NIGHT ? "ev=jcc" : ""; });
+  toApp("#member-go", function () { return ""; });
+  // Back from the booking app to this page as the browser kept it.
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    if (handedOff) { location.reload(); return; } // signed in over there: a fresh page here, not the last applicant's
+    going = false; $("#book-link").removeAttribute("aria-busy"); $("#member-go").removeAttribute("aria-busy");
+  });
   function showMember() {
     hideBanner(); DRAFT.clear(); DR = null; $("#draft-note").hidden = true;
     $("#card").setAttribute("data-state", "member");

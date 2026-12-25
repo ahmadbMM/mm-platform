@@ -2,7 +2,7 @@
 // (MicromobilityRentalsSystem app.src.html). Do not edit here: change it in the booking app and
 // run the script again, so the two never disagree.
 export type NoticeBlock = { h?: string; p?: string; ul?: string[]; table?: { head: string[]; rows: string[][] } };
-export const PRIVACY_VERSION = "2026-12-08";
+export const PRIVACY_VERSION = "2026-12-27";
 // The last version riders must confirm: an account that confirmed it or any later one is not asked again.
 export const PRIVACY_ASK_FROM = "2026-10-02";
 export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
@@ -36,6 +36,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "Password",
       "Required",
       "Protecting your account. It is stored scrambled and we can never read it."
+     ],
+     [
+      "Staying signed in: a cookie with a random key, of which our server keeps only a scrambled copy with your account and when it was made and last used; and small cookies that say which of our two sites you are signed in to, or that you logged out. If you forget your password and our staff give you a one-use sign-in link or QR code: who made it, and when it was made and used",
+      "Created when you sign in, unless you turn Remember me off. Log out deletes the key.",
+      "Keeping you signed in between visits, and letting you in when you forget your password"
      ],
      [
       "Gender",
@@ -111,6 +116,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "Blood type, if you give it (or that you don’t know it)",
       "Always optional: given in Account, or when you sign up for a blood donation event. Seen only by you, our staff, and the partners and third parties of a blood donation event you agree to share your details with; you can change or clear it in Account at any time.",
       "Letting our team plan a blood donation event. We share it only with the partners and third parties of a blood donation event you agree to share your details with, and use it for nothing else."
+     ],
+     [
+      "Help when you arrive: which kinds of help you tick (help getting on the bike; walking or standing is hard for you; you do not hear well; someone comes with you to help), and when you agreed",
+      "Always optional: only if you tick it in Account and agree that we keep it. This is health information. Seen only by you and our staff who work with bookings; never by other riders or volunteers, and never on a screen at the venue. You can change or remove it in Account at any time.",
+      "So our team is ready to help you when you arrive. We share it with nobody and use it for nothing else."
      ],
      [
       "Whether you compete in a sport, as a professional or an amateur, and the sports federations you compete under",
@@ -194,18 +204,18 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
      ],
      [
       "Leaderboards: the distances of the bike sessions you finish, a distance our team enters for you, and a distance you add (one ride or a total over dates) with its proof (a picture or a PDF) and your comment; how many bike sessions you finish in a month and in a year; how many of our Saturday rides in a row you have joined; and, each week, your place on each leaderboard",
-      "The leaderboards are worked out from your rides, and your age group (from your date of birth) is used when a rider filters a leaderboard by age. Adding a distance is always optional. Members are ranked on leaderboards that only riders signed in to our app or website can open: your full name, your place, your figure (distance, rides or Saturdays) and how your place moved this week show there. The proof and comment are seen by you and our staff only.",
+      "The leaderboards are worked out from your rides, and your age group (worked out from your birth date) is used when a rider filters a leaderboard by age. Adding a distance is always optional. Members are ranked on leaderboards that only riders signed in to our app or website can open: your full name, your place, your figure (distance, rides or Saturdays) and how your place moved this week show there. The proof and comment are seen by you and our staff only.",
       "Showing the leaderboards, how places moved this week, and their Gold, Silver and Bronze badges, and deciding whether to count a distance you add. The proof is deleted as soon as our team answers."
      ],
      [
       "Race and competition results: when you take part in a race or competition (such as Race Arabia, Victory Lap, Masafat or the KAUST Triathlon), your full name, your bib number, your age group, your place and your times, each part of the race included, as the organisers publish them",
-      "Only when our team posts the results of an event you took part in. Shown to riders signed in to our app or website, with a link to the organisers’ full results. We also note which posts your account has already seen, so each one pops up only once. When our team links a result to your account, or you tell us a result is yours and our team confirms it, it is shown under your account as your result, with your personal bests; you can ask us to remove that link at any time.",
+      "Only when our team posts the results of an event you took part in. Shown to riders signed in to our app or website, with a link to the organisers’ full results. We also note which posts and race medals your account has already seen, how you came to a post and when you last opened Results, so each one pops up only once; our staff see only how many riders came each way. When our team links a result to your account, or you tell us a result is yours and our team confirms it, it is shown under your account as your result, with your personal bests; you can ask us to remove that link at any time.",
       "Sharing and celebrating our riders’ results"
      ],
      [
-      "Bookings and rides: rides booked, when you booked, your party, check-in and return times, bike used, payments, add-ons, waiver agreement, ratings, whether you said before a session that you are still coming or running late (and by about how many minutes), a note for the desk if you write one with a booking (seen only by you and our staff), and any bike problem you report from your ticket (the fault you pick, a short note if you add one, and when)",
+      "Bookings and rides: rides booked, when you booked, your party, check-in and return times, bike used, payments, add-ons, waiver agreement, ratings, the reason you pick when you cancel, whether you said before a session that you are still coming or running late (and by about how many minutes) and the time you said you will come, a note for the desk if you write one with a booking (seen only by you and our staff), and any bike problem you report or other bike you ask for from your ticket (the fault you pick, your bike’s type and size, a short note if you add one, and when). While you wait for a place: the other bike types you would also take, when you said you are here and, if you let your phone check, only whether it was at the venue, never your position; and when you answered that you got a place",
       "Created as you use the service",
-      "Running your rides, safety, payments and records. Our staff read a bike problem report to fix the bike."
+      "Running your rides, safety, payments and records. Our staff read a bike problem report to fix the bike or hand you another. While you wait for another bike, the screen at the bike collection area shows your booking number, your first name and your bike’s type and size, never the problem. Our staff see who is already at the venue when they give out places."
      ],
      [
       "Your choice about ride news, and when you made it",
@@ -218,9 +228,9 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "Sending the notifications you chose and keeping proof of your choice. Each message passes, encrypted, through your browser’s own notification service, outside Saudi Arabia."
      ],
      [
-      "Your Updates list: the messages the app addresses to you (reminders, changes to sessions you booked, waitlist places, booking opening for a Saturday you planned or a date you asked about, a new challenge, the Saturday recap, notes from our team), and when you opened the list",
-      "Kept for every account, with notifications on or off, for 90 days",
-      "Showing you in the app every message we sent you, and which ones you have not read yet"
+      "Your Updates list: the messages the app addresses to you (reminders, changes to sessions you booked, waitlist places, booking opening for a Saturday you planned or a date you asked about, a new challenge, the Saturday recap, our answer when you ask to join a ride or the community, notes from our team), when you opened the list, and that you have seen a change to a ride you booked",
+      "Kept for every account, with notifications on or off, for 90 days; that you have seen a change, for 60 days. Our staff see who has not seen a change yet.",
+      "Showing you in the app every message we sent you, and which ones you have not read yet, and letting our staff tell you about a change you have not seen"
      ],
      [
       "Booking reminders: the dates you ask us to tell you about when booking opens, when you asked, and when we told you",
@@ -240,7 +250,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
      [
       "Your calendar address: a random key and the language of your calendar, made when you open Calendar in Account, and when it was last read",
       "Always optional: only if you open Calendar. You can replace the address at any time, and the old one stops working.",
-      "Putting your upcoming sessions in the calendar you choose. The calendar service you add it to reads them through that address: each session’s name, start and end, gathering time and meeting point, nobody else’s, and no prices."
+      "Putting your upcoming sessions in the calendar you choose. The calendar service you add it to reads them through that address: each session’s name, start and end, gathering time, meeting point, and your ride group and its distance, nobody else’s, and no prices."
      ],
      [
       "A note on your account, set by our staff, to leave you out when they name riders’ milestones at a Saturday ride",
@@ -256,12 +266,12 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
   {
    "ul": [
     "<strong>From you,</strong> when you sign up, edit your profile, book or give feedback.",
-    "<strong>From the person who booked you,</strong> if someone booked you as part of their party. They give us your name and height.",
+    "<strong>From the person who booked you,</strong> if someone booked you as part of their party. They give us your name and height. The app offers these and your bike type to them again when they next book for you, and may keep them in a list on their account; they can remove you from that list, and a removed name is deleted after 30 days.",
     "<strong>From our community membership application</strong> at micromobility.sa/community/registration, if you apply to join our riding community. Our staff read it and reply. If you are accepted and have no account yet, we create one from those details with a temporary password, which you must change the first time you sign in. The form also keeps anonymous counts of which of its screens were reached and where people left it: never your answers or your name, and kept for 180 days.",
     "<strong>From a community member who invites you,</strong> if you apply through their link: the application records who invited you, and our staff see it. We hold nothing about you until you apply yourself.",
     "<strong>From a friend who refers you,</strong> if you make your account with their link or code: we record who referred you, and our staff see it. Your friend sees only how many friends joined and rode, never your name.",
     "<strong>From our learn-to-ride sign-up</strong> at micromobility.sa/experiences/learn, if you sign up for a riding lesson for yourself, your children or other adults. Our staff contact you to arrange the lesson. If you have no account yet, we create one from your details with a temporary password, which you must change the first time you sign in. If you sign up another adult, tell them first and make sure they agree.",
-    "<strong>From your device:</strong> a short technical report if the website hits an error (the error, the page and your browser type), and anonymous visit counts through Cloudflare Web Analytics, which uses no cookies."
+    "<strong>From your device:</strong> a short technical report if the website hits an error (the error, the page and your browser type), and anonymous visit counts through Cloudflare Web Analytics, which uses no cookies. We also count, without names, how far a visit to our booking app gets, from the sign-in page to the booking: the steps reached, how the sign-in went, what was opened first on Home, the kind of ride and how many riders, the language, the app or browser it opened in, and the word in the link that led to it. A random number joins the steps of one visit; your name, your account and what you type are never part of it, and the counts are kept for 180 days. While you book, your browser keeps what you filled in, in that tab only, until you book, log out or 12 hours pass."
    ]
   },
   {
@@ -269,7 +279,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
   },
   {
    "ul": [
-    "<strong>To provide the service you asked for</strong> (bookings, check-in, bike fitting, the ride waiver, contacting you about your rides): this is needed to carry out our agreement with you.",
+    "<strong>To provide the service you asked for</strong> (keeping you signed in, bookings, check-in, bike fitting, the ride waiver, contacting you about your rides): this is needed to carry out our agreement with you.",
     "<strong>To keep financial records:</strong> the law requires it.",
     "<strong>For anonymised totals and to improve our service:</strong> our legitimate interest. Totals never identify anyone.",
     "<strong>For optional details and ride news:</strong> your consent. You give it by filling in those fields or choosing ride news, and you can withdraw it at any time.",
@@ -280,7 +290,8 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>To share a mentor’s or a mentee’s first name and WhatsApp number with their match:</strong> your consent, which we ask for when you register and which you withdraw by stepping back.",
     "<strong>To publish your testimonial on our website:</strong> your consent, the box you tick when you send it, which you withdraw by deleting it.",
     "<strong>To show your full name with your messages in the Community chat:</strong> your consent, which we ask for with your first message; you withdraw it by taking your messages off the chat or by asking us to.",
-    "<strong>Safety feedback, including any injury details:</strong> your explicit consent, given with the tick when you send it; you can ask us to delete it at any time."
+    "<strong>Safety feedback, including any injury details:</strong> your explicit consent, given with the tick when you send it; you can ask us to delete it at any time.",
+    "<strong>The help you need when you arrive, which is health information:</strong> your explicit consent, which we ask for each time you save it; you withdraw it by removing it in Account."
    ]
   },
   {
@@ -373,6 +384,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "Saudi Arabia"
      ],
      [
+      "Anyone who has a ticket link you sent",
+      "Only if you book for others and send a rider their own ticket link: that rider’s first name, the ride, its day, time and place, whether they are on the waitlist or checked in, the check-in code and, once the place is confirmed, the booking number. Never a last name, mobile number, email, price or another rider. You can withdraw the link at any time.",
+      "Wherever they are"
+     ],
+     [
       "Supabase",
       "Hosts our database",
       "Frankfurt, Germany (European Union)"
@@ -384,12 +400,12 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
      ],
      [
       "WhatsApp",
-      "When we message you there",
+      "When we message you there, for example with a sign-in link, or you message us",
       "Outside Saudi Arabia"
      ],
      [
       "The calendar service you add your calendar address to",
-      "Only if you add it: your upcoming bookings (each session’s name, start and end, gathering time and meeting point), which it reads through your calendar address",
+      "Only if you add it: your upcoming bookings (each session’s name, start and end, gathering time, meeting point, and your ride group and its distance), which it reads through your calendar address",
       "Wherever that service is, often outside Saudi Arabia"
      ],
      [
@@ -427,11 +443,14 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>Account and profile:</strong> kept while you have an account. If you ask us to delete it, we close it within 30 days: you can no longer sign in and we stop contacting you. We keep the closed account and its history under your name, seen only by our admin team, and you can open a new account with the same email.",
     "<strong>Booking and payment records:</strong> kept for 10 years, because the law requires financial records. Then destroyed.",
     "<strong>Technical error reports:</strong> deleted after 90 days.",
+    "<strong>Staying signed in:</strong> the key ends 400 days after you last used it, or at once when you log out or change your password. A sign-in link works once and for 12 hours at most, a QR code for 10 minutes; the record of it is deleted 30 days later.",
+    "<strong>The help you need when you arrive:</strong> kept until you remove it or your account is closed, then deleted at once.",
+    "<strong>Ticket links you send:</strong> a link shows the ticket until the day of the ride ends and only the first name the day after, then nothing, and we delete it. The phone that opened it keeps a locked copy, for places with no signal, that only the link can open.",
     "<strong>The proof you attach to a badge request:</strong> deleted as soon as our team answers the request.",
     "<strong>The proof you attach to a distance for the leaderboards:</strong> deleted as soon as our team answers; the distance itself is kept while you have an account. The weekly copy of each leaderboard’s places is deleted after 10 weeks.",
     "<strong>The payment proof you attach to an MMC x KAUST collection order:</strong> deleted 30 days after our team approves or declines the order (or you cancel it); the order itself is kept as a payment record.",
-    "<strong>Race and competition results:</strong> kept until our staff remove the post; which posts your account has seen, and any link between a result and your account, are deleted with your account.",
-    "<strong>Your Updates list:</strong> each message is deleted after 90 days.",
+    "<strong>Race and competition results:</strong> kept until our staff remove the post; which posts and medals your account has seen, and any link between a result and your account, are deleted with your account.",
+    "<strong>Your Updates list:</strong> each message is deleted after 90 days; the one about choosing your T100 bike after 400 days, so that we send it only once.",
     "<strong>Booking reminders:</strong> kept until 30 days after we tell you, or after the reminder ends because the date can no longer be booked by you; deleted at once if you remove it, or when its date passes before booking opens.",
     "<strong>The Saturdays you plan to come:</strong> deleted when the month ends.",
     "<strong>Your interests:</strong> kept until you change them or your account is deleted.",
@@ -514,6 +533,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "حماية حسابك. تُحفظ بصيغة مشفّرة ولا يمكننا قراءتها إطلاقًا."
      ],
      [
+      "البقاء مسجّلًا للدخول: ملف تعريف ارتباط يحمل مفتاحًا عشوائيًا، ولا يحتفظ خادمنا إلا بنسخة مشفّرة منه مع حسابك ووقت إنشائه وآخر استخدام له؛ وملفات تعريف ارتباط صغيرة تبيّن في أي من موقعينا سُجّل دخولك، أو أنه تم تسجيل خروجك. وعند نسيان كلمة المرور وحصولك من موظفينا على رابط دخول أو رمز QR يُستخدم مرة واحدة: من أنشأه، ووقت إنشائه واستخدامه",
+      "يُنشأ عند تسجيل دخولك، ما لم توقف خيار «تذكرني». ويحذف تسجيل الخروج المفتاح.",
+      "إبقاؤك مسجّلًا للدخول بين الزيارات، وتمكينك من الدخول عند نسيان كلمة المرور"
+     ],
+     [
       "الجنس",
       "إلزامي",
       "قد تكون بعض رحلاتنا وجلساتنا وفعالياتنا مخصّصة للنساء فقط أو منظّمة بشكل منفصل للرجال والنساء، لذا نحتاج إلى معرفة جنسك لنعرض لك ما يمكنك حجزه، ولترتيب الطاقم والمرافق المناسبة. كما نحتسب المشاركة في إحصاءات مجمّعة لا تحدد هوية أحد."
@@ -587,6 +611,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "فصيلة الدم إن أعطيتنا إياها (أو أنك لا تعرفها)",
       "اختيارية دائمًا: تُعطى في الحساب، أو عند التسجيل في فعالية للتبرع بالدم. لا يراها إلا أنت وموظفونا والشركاء والأطراف الثالثة لفعالية تبرع بالدم توافق على مشاركة بياناتك معها، ويمكنك تغييرها أو حذفها من الحساب في أي وقت.",
       "مساعدة فريقنا في التخطيط لفعالية التبرع بالدم. لا نشاركها إلا مع الشركاء والأطراف الثالثة لفعالية تبرع بالدم توافق على مشاركة بياناتك معها، ولا نستخدمها لأي غرض آخر."
+     ],
+     [
+      "المساعدة عند وصولك: أنواع المساعدة التي تحددها (المساعدة في ركوب الدراجة؛ أو صعوبة المشي أو الوقوف؛ أو ضعف السمع؛ أو حضور شخص معك لمساعدتك)، ووقت موافقتك",
+      "اختيارية دائمًا: فقط إذا حددتها في الحساب ووافقت على أن نحتفظ بها. هذه معلومات صحية. لا يراها إلا أنت وموظفونا الذين يعملون على الحجوزات؛ ولا يراها الراكبون الآخرون ولا المتطوعون، ولا تظهر على أي شاشة في الموقع. يمكنك تغييرها أو إزالتها من الحساب في أي وقت.",
+      "ليكون فريقنا مستعدًا لمساعدتك عند وصولك. لا نشاركها مع أحد ولا نستخدمها لأي غرض آخر."
      ],
      [
       "هل تنافس في رياضة ما بشكل احترافي أو كهاوٍ، والاتحادات الرياضية التي تنافس تحت مظلتها",
@@ -675,13 +704,13 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
      ],
      [
       "نتائج السباقات والمنافسات: عند مشاركتك في سباق أو منافسة (مثل ريس أرابيا أو فيكتوري لاب أو مسافات أو ترايثلون كاوست)، اسمك الكامل ورقم صدريتك وفئتك العمرية ومركزك وأوقاتك، بما فيها كل مرحلة من السباق، كما ينشرها المنظمون",
-      "فقط عندما ينشر فريقنا نتائج فعالية شاركت فيها. تظهر للراكبين المسجّلين دخولهم في تطبيقنا أو موقعنا، مع رابط إلى النتائج الكاملة لدى المنظمين. ونسجّل أيضًا المنشورات التي رآها حسابك، لكي يظهر كل منشور مرة واحدة فقط. وعندما يربط فريقنا نتيجة بحسابك، أو تخبرنا أن نتيجة ما لك ويؤكدها فريقنا، تظهر ضمن حسابك كنتيجتك مع أفضل أرقامك؛ ويمكنك أن تطلب منا إزالة هذا الربط في أي وقت.",
+      "فقط عندما ينشر فريقنا نتائج فعالية شاركت فيها. تظهر للراكبين المسجّلين دخولهم في تطبيقنا أو موقعنا، مع رابط إلى النتائج الكاملة لدى المنظمين. ونسجّل أيضًا المنشورات وميداليات السباقات التي رآها حسابك، وكيف وصلت إلى المنشور، ووقت آخر فتح لك لصفحة النتائج، لكي يظهر كل منها مرة واحدة فقط؛ ولا يرى موظفونا إلا عدد الراكبين الذين وصلوا بكل طريقة. وعندما يربط فريقنا نتيجة بحسابك، أو تخبرنا أن نتيجة ما لك ويؤكدها فريقنا، تظهر ضمن حسابك كنتيجتك مع أفضل أرقامك؛ ويمكنك أن تطلب منا إزالة هذا الربط في أي وقت.",
       "مشاركة نتائج راكبينا والاحتفاء بها"
      ],
      [
-      "الحجوزات والرحلات: الرحلات المحجوزة، ووقت الحجز، ومرافقوك، وأوقات تسجيل الوصول والإرجاع، والدراجة المستخدمة، والمدفوعات، والإضافات، والموافقة على الإقرار، والتقييمات، وما إذا أكّدت قبل الجلسة أنك ما زلت قادمًا أو أنك ستتأخر (وبكم دقيقة تقريبًا)، وملاحظة لفريق الاستقبال إن كتبتها مع الحجز (لا يراها إلا أنت وموظفونا)، وأي مشكلة في الدراجة تُبلغ عنها من تذكرتك (العطل الذي تختاره، وملاحظة قصيرة إن أضفتها، ووقت البلاغ)",
+      "الحجوزات والرحلات: الرحلات المحجوزة، ووقت الحجز، ومرافقوك، وأوقات تسجيل الوصول والإرجاع، والدراجة المستخدمة، والمدفوعات، والإضافات، والموافقة على الإقرار، والتقييمات، والسبب الذي تختاره عند الإلغاء، وما إذا أكّدت قبل الجلسة أنك ما زلت قادمًا أو أنك ستتأخر (وبكم دقيقة تقريبًا)، والوقت الذي ذكرت أنك ستصل فيه، وملاحظة لفريق الاستقبال إن كتبتها مع الحجز (لا يراها إلا أنت وموظفونا)، وأي مشكلة في الدراجة تُبلغ عنها أو دراجة أخرى تطلبها من تذكرتك (العطل الذي تختاره، ونوع دراجتك ومقاسها، وملاحظة قصيرة إن أضفتها، ووقت البلاغ). وأثناء انتظارك مكانًا: أنواع الدراجات الأخرى التي تقبل بها، ووقت إخبارك لنا بوصولك، وإن سمحت لهاتفك بالتحقق، فقط ما إذا كان في موقع الجلسة، دون مكانك أبدًا؛ ووقت ردّك على حصولك على مكان",
       "تُسجَّل أثناء استخدامك للخدمة",
-      "تشغيل رحلاتك، والسلامة، والمدفوعات، والسجلات. يقرأ موظفونا بلاغ مشكلة الدراجة لإصلاحها."
+      "تشغيل رحلاتك، والسلامة، والمدفوعات، والسجلات. يقرأ موظفونا بلاغ مشكلة الدراجة لإصلاحها أو لتسليمك دراجة أخرى. وأثناء انتظارك دراجة أخرى، تعرض الشاشة في منطقة استلام الدراجات رقم حجزك واسمك الأول ونوع دراجتك ومقاسها، دون المشكلة أبدًا. ويرى موظفونا من وصل إلى الموقع عند توزيع الأماكن."
      ],
      [
       "اختيارك بشأن أخبار الرحلات ووقت اختيارك",
@@ -694,9 +723,9 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "إرسال الإشعارات التي اخترتها والاحتفاظ بإثبات اختيارك. تمر كل رسالة مشفّرةً عبر خدمة الإشعارات الخاصة بمتصفحك، خارج المملكة العربية السعودية."
      ],
      [
-      "قائمة التحديثات: الرسائل التي يوجّهها إليك التطبيق (التذكيرات، والتغييرات على الجلسات التي حجزتها، والأماكن من قائمة الانتظار، وفتح الحجز ليوم سبت خطّطت له أو لموعد طلبت التذكير به، وتحدٍّ جديد، وملخص السبت، وملاحظات فريقنا)، ووقت فتحك للقائمة",
-      "تُحفظ لكل حساب، سواء كانت الإشعارات مفعّلة أم لا، لمدة 90 يومًا",
-      "أن نعرض لك داخل التطبيق كل رسالة أرسلناها إليك، وما لم تقرأه منها بعد"
+      "قائمة التحديثات: الرسائل التي يوجّهها إليك التطبيق (التذكيرات، والتغييرات على الجلسات التي حجزتها، والأماكن من قائمة الانتظار، وفتح الحجز ليوم سبت خطّطت له أو لموعد طلبت التذكير به، وتحدٍّ جديد، وملخص السبت، وردّنا على طلبك الانضمام إلى جولة أو إلى المجتمع، وملاحظات فريقنا)، ووقت فتحك للقائمة، واطّلاعك على تغيير في رحلة حجزتها",
+      "تُحفظ لكل حساب، سواء كانت الإشعارات مفعّلة أم لا، لمدة 90 يومًا؛ ويُحفظ اطّلاعك على التغيير لمدة 60 يومًا. ويرى موظفونا من لم يطّلع على التغيير بعد.",
+      "أن نعرض لك داخل التطبيق كل رسالة أرسلناها إليك، وما لم تقرأه منها بعد، وأن يتمكن موظفونا من إخبارك بتغيير لم تطّلع عليه"
      ],
      [
       "تذكيرات الحجز: المواعيد التي تطلب أن نخبرك عند فتح الحجز لها، ووقت طلبك، ووقت إخبارك",
@@ -716,7 +745,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
      [
       "عنوان تقويمك: مفتاح عشوائي ولغة تقويمك، يُنشآن عندما تفتح التقويم في الحساب، ووقت آخر قراءة له",
       "اختياري دائمًا: فقط إذا فتحت التقويم. يمكنك استبدال العنوان في أي وقت، فيتوقف العنوان القديم عن العمل.",
-      "إضافة جلساتك القادمة إلى التقويم الذي تختاره. تقرأها خدمة التقويم التي تضيفه إليها عبر ذلك العنوان: اسم كل جلسة وبدايتها ونهايتها ووقت التجمّع ومكان اللقاء، دون بيانات أي شخص آخر ودون أسعار."
+      "إضافة جلساتك القادمة إلى التقويم الذي تختاره. تقرأها خدمة التقويم التي تضيفه إليها عبر ذلك العنوان: اسم كل جلسة وبدايتها ونهايتها ووقت التجمّع ومكان اللقاء ومجموعتك في الجولة ومسافتها، دون بيانات أي شخص آخر ودون أسعار."
      ],
      [
       "ملاحظة في حسابك يضعها موظفونا لاستثنائك عند ذكر إنجازات الراكبين في جولة السبت",
@@ -732,12 +761,12 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
   {
    "ul": [
     "<strong>منك مباشرة،</strong> عند التسجيل أو تعديل ملفك الشخصي أو الحجز أو تقديم ملاحظاتك.",
-    "<strong>من الشخص الذي حجز لك،</strong> إذا حجز لك أحدهم ضمن مجموعته، فيزوّدنا باسمك وطولك.",
+    "<strong>من الشخص الذي حجز لك،</strong> إذا حجز لك أحدهم ضمن مجموعته، فيزوّدنا باسمك وطولك. ويعرض التطبيق عليه هذه البيانات ونوع دراجتك من جديد عندما يحجز لك مرة أخرى، وقد يحفظها في قائمة ضمن حسابه؛ ويمكنه إزالتك من تلك القائمة، ويُحذف الاسم المُزال بعد 30 يومًا.",
     "<strong>من طلب عضوية المجتمع</strong> عبر micromobility.sa/community/registration، إذا تقدّمت للانضمام إلى مجتمع الركوب لدينا. يطّلع موظفونا على طلبك ويردّون عليك. وإذا قُبلت ولم يكن لديك حساب، ننشئ لك حسابًا من تلك البيانات بكلمة مرور مؤقتة، يجب عليك تغييرها عند أول تسجيل دخول. ويحتفظ النموذج أيضًا بأعداد مجهولة الهوية للشاشات التي وصل إليها الزوار والمواضع التي غادروه عندها، دون إجاباتك أو اسمك، لمدة 180 يومًا.",
     "<strong>من عضو في المجتمع يدعوك،</strong> إذا تقدّمت عبر رابطه: يسجّل الطلب من دعاك ويطّلع على ذلك موظفونا. ولا نحتفظ بأي شيء عنك حتى تتقدّم بنفسك.",
     "<strong>من صديق يحيلك،</strong> إذا أنشأت حسابك عبر رابطه أو رمزه: نسجّل من أحالك ويطّلع على ذلك موظفونا. ولا يرى صديقك إلا عدد الأصدقاء الذين انضموا وركبوا، ولا يرى اسمك أبدًا.",
     "<strong>من التسجيل في دروس تعلّم الركوب</strong> عبر micromobility.sa/experiences/learn، إذا سجّلت في درس ركوب لنفسك أو لأطفالك أو لبالغين آخرين. يتواصل معك موظفونا لترتيب الدرس. وإذا لم يكن لديك حساب، ننشئ لك حسابًا من بياناتك بكلمة مرور مؤقتة يجب تغييرها عند أول تسجيل دخول. وإذا سجّلت شخصًا بالغًا آخر، فأبلغه أولًا وتأكد من موافقته.",
-    "<strong>من جهازك:</strong> تقرير تقني مختصر إذا واجه الموقع خطأً (الخطأ والصفحة ونوع المتصفح)، وأعداد زيارات مجهولة الهوية عبر Cloudflare Web Analytics الذي لا يستخدم ملفات تعريف الارتباط."
+    "<strong>من جهازك:</strong> تقرير تقني مختصر إذا واجه الموقع خطأً (الخطأ والصفحة ونوع المتصفح)، وأعداد زيارات مجهولة الهوية عبر Cloudflare Web Analytics الذي لا يستخدم ملفات تعريف الارتباط. ونحسب أيضًا، دون أسماء، إلى أين تصل كل زيارة لتطبيق الحجز، من صفحة تسجيل الدخول إلى الحجز: الخطوات التي وصلت إليها، ونتيجة تسجيل الدخول، وأول ما فُتح في الصفحة الرئيسية، ونوع الرحلة وعدد الراكبين، واللغة، والتطبيق أو المتصفح الذي فُتحت فيه، والكلمة الواردة في الرابط الذي أدى إليها. ويربط رقم عشوائي خطوات الزيارة الواحدة؛ ولا يدخل فيها اسمك ولا حسابك ولا ما تكتبه، ونحتفظ بهذه الأعداد 180 يومًا. وأثناء الحجز يحتفظ متصفحك بما أدخلته، في علامة التبويب نفسها فقط، حتى يتم الحجز أو تسجيل الخروج أو تمر 12 ساعة."
    ]
   },
   {
@@ -745,7 +774,7 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
   },
   {
    "ul": [
-    "<strong>لتقديم الخدمة التي طلبتها</strong> (الحجوزات، وتسجيل الوصول، واختيار مقاس الدراجة، وإقرار الركوب، والتواصل معك بشأن رحلاتك): وهذا لازم لتنفيذ الاتفاق بيننا وبينك.",
+    "<strong>لتقديم الخدمة التي طلبتها</strong> (إبقاؤك مسجّلًا للدخول، والحجوزات، وتسجيل الوصول، واختيار مقاس الدراجة، وإقرار الركوب، والتواصل معك بشأن رحلاتك): وهذا لازم لتنفيذ الاتفاق بيننا وبينك.",
     "<strong>لحفظ السجلات المالية:</strong> لأن النظام يُلزمنا بذلك.",
     "<strong>للإحصاءات المجمّعة وتحسين خدماتنا:</strong> مصلحتنا المشروعة، ولا تحدد الإحصاءات هوية أحد.",
     "<strong>للبيانات الاختيارية وأخبار الرحلات:</strong> موافقتك، وتمنحها بتعبئة تلك الحقول أو باختيار أخبار الرحلات، ويمكنك سحبها في أي وقت.",
@@ -756,7 +785,8 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>لمشاركة الاسم الأول ورقم واتساب للمرشد أو المسترشد مع من تتم مطابقته معه:</strong> موافقتك، ونطلبها عند تسجيلك، وتسحبها بالانسحاب.",
     "<strong>لنشر شهادتك على موقعنا الإلكتروني:</strong> موافقتك، أي المربع الذي تضع عليه علامة عند إرسالها، وتسحبها بحذف الشهادة.",
     "<strong>لإظهار اسمك الكامل مع رسائلك في دردشة المجتمع:</strong> موافقتك، ونطلبها مع أول رسالة ترسلها؛ وتسحبها بحذف رسائلك أو بطلب ذلك منا.",
-    "<strong>ملاحظات السلامة، بما فيها تفاصيل أي إصابة:</strong> موافقتك الصريحة، وتمنحها بوضع العلامة عند الإرسال؛ ويمكنك أن تطلب منا حذفها في أي وقت."
+    "<strong>ملاحظات السلامة، بما فيها تفاصيل أي إصابة:</strong> موافقتك الصريحة، وتمنحها بوضع العلامة عند الإرسال؛ ويمكنك أن تطلب منا حذفها في أي وقت.",
+    "<strong>المساعدة التي تحتاج إليها عند وصولك، وهي معلومات صحية:</strong> موافقتك الصريحة، ونطلبها في كل مرة تحفظها فيها؛ وتسحبها بإزالتها من الحساب."
    ]
   },
   {
@@ -849,6 +879,11 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
       "المملكة العربية السعودية"
      ],
      [
+      "كل من لديه رابط تذكرة أرسلته",
+      "فقط إذا حجزت لآخرين وأرسلت إلى أحد الراكبين رابط تذكرته: الاسم الأول لذلك الراكب، والرحلة ويومها ووقتها ومكانها، وما إذا كان في قائمة الانتظار أو سُجّل حضوره، ورمز تسجيل الحضور، ورقم الحجز بعد تأكيد المكان. ولا يظهر أبدًا اسم العائلة أو رقم الجوال أو البريد الإلكتروني أو السعر أو أي راكب آخر. ويمكنك إلغاء الرابط في أي وقت.",
+      "أينما كانوا"
+     ],
+     [
       "Supabase",
       "استضافة قاعدة بياناتنا",
       "فرانكفورت، ألمانيا (الاتحاد الأوروبي)"
@@ -860,12 +895,12 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
      ],
      [
       "واتساب",
-      "عند مراسلتك عبره",
+      "عند مراسلتك عبره، مثل إرسال رابط دخول، أو عند مراسلتك لنا",
       "خارج المملكة العربية السعودية"
      ],
      [
       "خدمة التقويم التي تضيف إليها عنوان تقويمك",
-      "فقط إذا أضفته إليها: حجوزاتك القادمة (اسم كل جلسة وبدايتها ونهايتها ووقت التجمّع ومكان اللقاء)، تقرأها عبر عنوان تقويمك",
+      "فقط إذا أضفته إليها: حجوزاتك القادمة (اسم كل جلسة وبدايتها ونهايتها ووقت التجمّع ومكان اللقاء ومجموعتك في الجولة ومسافتها)، تقرأها عبر عنوان تقويمك",
       "حيثما توجد تلك الخدمة، وغالبًا خارج المملكة العربية السعودية"
      ],
      [
@@ -903,11 +938,14 @@ export const PRIVACY_NOTICE: { en: NoticeBlock[]; ar: NoticeBlock[] } = {
     "<strong>الحساب والملف الشخصي:</strong> نحتفظ بهما ما دام حسابك قائمًا. وإذا طلبت حذف حسابك نغلقه خلال 30 يومًا: فلا يمكنك تسجيل الدخول إليه ونتوقف عن التواصل معك. ونحتفظ بالحساب المغلق وسجله باسمك، ولا يطّلع عليه إلا فريق الإدارة لدينا، ويمكنك فتح حساب جديد بالبريد الإلكتروني نفسه.",
     "<strong>سجلات الحجز والدفع:</strong> نحتفظ بها 10 سنوات لأن النظام يُلزم بحفظ السجلات المالية، ثم نتلفها.",
     "<strong>تقارير الأخطاء التقنية:</strong> تُحذف بعد 90 يومًا.",
+    "<strong>البقاء مسجّلًا للدخول:</strong> ينتهي المفتاح بعد 400 يوم من آخر استخدام له، أو فورًا عند تسجيل خروجك أو تغيير كلمة المرور. ويعمل رابط الدخول مرة واحدة ولمدة 12 ساعة على الأكثر، ورمز QR لمدة 10 دقائق؛ ويُحذف سجلّهما بعد ذلك بـ 30 يومًا.",
+    "<strong>المساعدة التي تحتاج إليها عند وصولك:</strong> نحتفظ بها حتى تزيلها أو يُغلق حسابك، ثم تُحذف فورًا.",
+    "<strong>روابط التذاكر التي ترسلها:</strong> يعرض الرابط التذكرة حتى نهاية يوم الرحلة، والاسم الأول فقط في اليوم التالي، ثم لا يعرض شيئًا، ونحذفه. ويحتفظ الهاتف الذي فتحه بنسخة مقفلة، للأماكن التي لا إشارة فيها، لا يفتحها إلا الرابط.",
     "<strong>الإثبات الذي ترفقه بطلب وسام:</strong> يُحذف فور ردّ فريقنا على الطلب.",
     "<strong>الإثبات الذي ترفقه بمسافة للوحات المتصدرين:</strong> يُحذف فور ردّ فريقنا؛ وتُحفظ المسافة نفسها ما دام حسابك قائمًا. وتُحذف النسخة الأسبوعية من المراكز في كل لوحة بعد 10 أسابيع.",
     "<strong>إثبات الدفع الذي ترفقه بطلب من مجموعة MMC x KAUST:</strong> يُحذف بعد 30 يومًا من قبول فريقنا للطلب أو رفضه (أو إلغائك له)؛ ويُحفظ الطلب نفسه سجلًّا للدفع.",
-    "<strong>نتائج السباقات والمنافسات:</strong> نحتفظ بها حتى يزيل موظفونا المنشور؛ وتُحذف سجلات المنشورات التي رآها حسابك، وأي ربط بين نتيجة وحسابك، مع حسابك.",
-    "<strong>قائمة التحديثات:</strong> تُحذف كل رسالة بعد 90 يومًا.",
+    "<strong>نتائج السباقات والمنافسات:</strong> نحتفظ بها حتى يزيل موظفونا المنشور؛ وتُحذف سجلات المنشورات والميداليات التي رآها حسابك، وأي ربط بين نتيجة وحسابك، مع حسابك.",
+    "<strong>قائمة التحديثات:</strong> تُحذف كل رسالة بعد 90 يومًا؛ أما رسالة اختيار دراجتك لـ T100 فتُحذف بعد 400 يوم، لكي نرسلها مرة واحدة فقط.",
     "<strong>تذكيرات الحجز:</strong> تُحفظ حتى 30 يومًا بعد إخبارك، أو بعد انتهاء التذكير لأن الموعد لم يعد متاحًا لك؛ وتُحذف فورًا إن أزلتها، أو عند مرور الموعد قبل فتح الحجز.",
     "<strong>أيام السبت التي تنوي الحضور فيها:</strong> تُحذف بانتهاء الشهر.",
     "<strong>اهتماماتك:</strong> نحتفظ بها حتى تغيّرها أو يُحذف حسابك.",

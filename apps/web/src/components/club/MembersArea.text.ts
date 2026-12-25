@@ -13,13 +13,13 @@ export const T = {
     community: "Community", yourTitle: "Your title", noTitle: "You do not have a title yet.", seeMembers: "Open Community", manageTitle: "Choose your title",
   },
   ar: {
-    title: "عضويتك", label: "بطاقة العضوية", credits: "رصيد ركوب", since: "عضو منذ", top: "أعلى مستوى - استمتع بكل المزايا",
+    title: "عضويتك", label: "بطاقة العضوية", credits: "رصيد ركوب", since: "عضو منذ", top: "أعلى مستوى، بكل المزايا",
     toNext: (n: string, t: string) => `${n} رصيد للوصول إلى ${t}`,
-    attendance: "رحلاتك", rides: (n: string) => `${n} ${arFew(n) ? "رحلات" : "رحلة"}`, groupRides: (n: string) => `${n} ${arFew(n) ? "ركبات مجتمعية" : "ركبة مجتمعية"}`,
-    last: "آخر الرحلات", noLast: "لا رحلات مكتملة بعد.", rated: "تم التقييم", rate: "قيّمها",
-    upcoming: "جلسات الأعضاء القادمة", booked: "محجوزة", waitlist: "على قائمة الانتظار", book: "احجز",
+    attendance: "جولاتك", rides: (n: string) => `${n} ${arFew(n) ? "جولات" : "جولة"}`, groupRides: (n: string) => `${n} ${arFew(n) ? "جولات مجتمعية" : "جولة مجتمعية"}`,
+    last: "آخر الجولات", noLast: "لا جولات مكتملة بعد.", rated: "تم التقييم", rate: "قيّمها",
+    upcoming: "جلسات الأعضاء القادمة", booked: "محجوزة", waitlist: "على قائمة الانتظار", book: "حجز",
     birthday: (name: string) => `كل عام وأنت بخير يا ${name}!`, birthdayText: "نتمنى لك سنة رائعة على الدراجة، من كل فريق مايكروموبيليتي.",
     announcements: "الإعلانات",
-    community: "المجتمع", yourTitle: "لقبك", noTitle: "ليس لديك لقب بعد.", seeMembers: "افتح المجتمع", manageTitle: "اختر لقبك",
+    community: "المجتمع", yourTitle: "لقبك", noTitle: "ليس لديك لقب بعد.", seeMembers: "فتح المجتمع", manageTitle: "اختيار اللقب",
   },
 };

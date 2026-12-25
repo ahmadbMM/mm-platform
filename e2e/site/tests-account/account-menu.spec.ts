@@ -178,9 +178,9 @@ test("Arabic: the page mirrors and the rows speak Arabic", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(row(page, "personal")).toContainText("البيانات الشخصية");
   // a plain "Add" in amber, the whole phrase its title and what a screen reader hears
-  await expect(row(page, "personal").locator(".acm-row-v.is-add > [aria-hidden]")).toHaveText("أضف");
-  await expect(row(page, "personal").locator(".acm-row-v.is-add")).toHaveAttribute("title", "أضف صورة الملف");
-  await expect(row(page, "personal").locator(".acm-row-v.is-add .acm-sr")).toHaveText("أضف صورة الملف");
+  await expect(row(page, "personal").locator(".acm-row-v.is-add > [aria-hidden]")).toHaveText("إضافة");
+  await expect(row(page, "personal").locator(".acm-row-v.is-add")).toHaveAttribute("title", "إضافة صورة الملف");
+  await expect(row(page, "personal").locator(".acm-row-v.is-add .acm-sr")).toHaveText("إضافة صورة الملف");
   await expect(menu(page).locator(".acm-grp-h")).toHaveText(["بياناتك", "النشاط", "الإعدادات"]);
   const box = await row(page, "personal").boundingBox(), ic = await row(page, "personal").locator(".acm-row-ic").boundingBox();
   expect(ic && box && ic.x > box.x + box.width / 2).toBe(true); // the icon on the right

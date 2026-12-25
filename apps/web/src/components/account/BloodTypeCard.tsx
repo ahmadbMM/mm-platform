@@ -18,7 +18,7 @@ export default function BloodTypeCard({ initial }: { initial: BloodType | "" }) 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState(false);
-  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.");
+  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.");
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -34,7 +34,7 @@ export default function BloodTypeCard({ initial }: { initial: BloodType | "" }) 
       if (b?.ok) return setOk(true);
       // the account's session has ended: the page drawn again is signed out
       if (b?.error === "signin") return window.location.reload();
-      setErr(b?.error === "refused" ? w.err : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : failed());
+      setErr(b?.error === "refused" ? w.err : b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : failed());
     } catch {
       setErr(failed());
     } finally { setBusy(false); }

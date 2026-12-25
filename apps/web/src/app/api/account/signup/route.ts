@@ -2,6 +2,7 @@ import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, encodeSession, sameOrigin } from "@/li
 import { forVisitor, rpcServer } from "@/lib/account";
 import { passesCheck, withinTries } from "@/lib/sign-in-guard";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
+import { keepSignIn } from "@/lib/keep";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { newCustomerId, signupCheck, signupFieldsOf, signupRefusal } from "@/lib/signup";
 import { builtCall } from "@/lib/rpc-types";
@@ -71,5 +72,5 @@ export async function POST(req: Request) {
     await rpcServer("customer_set_emergency2", { p_id: id, p_token: token, p_name: v.em2.name, p_phone: v.em2.phone, p_relation: v.em2.rel });
   }
   // Signed in, as a sign-in leaves it; a session the booking app handed over for an earlier visitor goes.
-  return json({ ok: true, name: v.args.p_name }, 200, [cookie(ACCOUNT_COOKIE, encodeSession({ id, token }), ACCOUNT_MAX_AGE), cookie(HANDOFF_COOKIE, "", 0)]);
+  return json({ ok: true, name: v.args.p_name }, 200, [cookie(ACCOUNT_COOKIE, encodeSession({ id, token }), ACCOUNT_MAX_AGE), cookie(HANDOFF_COOKIE, "", 0), ...(await keepSignIn(req, { id, token }))]);
 }

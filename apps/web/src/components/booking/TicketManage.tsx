@@ -7,6 +7,7 @@ import type { ManageWords } from "./Manage.words";
 import type { ManageOpen as Open } from "./TicketManageDialogs";
 import { ManageDialog } from "./ManageDialog";
 import { TicketShare } from "./TicketParts";
+import type { WhoWords } from "./WhoTicks";
 import { announce, loadManage, manageNow, useCode, useManage, useRefresh, type BookingChange } from "./manage-client";
 import NotFetched from "./NotFetched";
 
@@ -46,7 +47,7 @@ const Again = () => (
 
 const dialogs = () => import("./TicketManageDialogs");
 
-export default function TicketManage({ sessionId, day, ids, locale, allWl, noBike, can, likely = { addons: false, locker: false }, vlEdit, t, w, typeNames, change = true, title, who = "", cal = null, share = null, cancel = null }: {
+export default function TicketManage({ sessionId, day, ids, locale, allWl, noBike, can, likely = { addons: false, locker: false }, vlEdit, t, w, typeNames, change = true, title, who = "", cal = null, share = null, split = null, moveLabel = "", plan = null, cancel = null }: {
   sessionId: string; day: string; ids: string[]; locale: string; allWl: boolean; noBike: boolean;
   /** Whether the booking can still be changed (a seat or a waitlist place ahead): the changes and Cancel in the pop-up. */
   change?: boolean;
@@ -58,6 +59,9 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   cal?: { href: string; download: string } | null;
   /** Share: what is said and the link sent; none for no Share. */
   share?: { text: string; url: string } | null;
+  /** One of the party may be cancelled alone (lib/ticket-plus.ts splitable), with its words; "Move to another night" from the
+   *  cancel dialog on a circuit night; and the plan a party's organiser sends the others (2026-12-25), none for one rider. */
+  split?: WhoWords | null; moveLabel?: string; plan?: { text: string; label: string } | null;
   /** What this ticket offers (TicketCard decides it by the kind, as the booking app's ticket does). */
   can: { edit: boolean; farm: boolean; move: boolean; extras: boolean };
   /** The rows the booking's read decides, as the ticket expects them (lib/tickets.ts moreLikely): each keeps its place in the
@@ -144,7 +148,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
 
   const Dialogs = code?.default;
 
-  if (!change && !cal && !share) return null;
+  if (!change && !cal && !share && !plan) return null;
   return (
     <div className="tk-manage" ref={box}>
       <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onPointerDown={read} onFocus={read} onClick={more}><Dots />{t.more}</button>
@@ -155,6 +159,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
         <div className="tk-acts-list">
           {cal && <a className="tk-act" href={cal.href} download={cal.download} onClick={() => setTimeout(() => setOpen(null), 0)}><CalIc /><span>{t.calendar}</span></a>}
           {share && <TicketShare wide text={share.text} url={share.url} label={t.share} copied={t.copied} />}
+          {plan && <TicketShare wide text={plan.text} label={plan.label} copied={t.copied} />}
           {change && vlEdit && <a className="tk-act" href={vlEdit}><span>{t.vlEdit}</span></a>}
           {change && drawn.edit && <button type="button" className="tk-act" {...byRead(can.farm ? "farm" : "edit", editOn)} onClick={() => show(can.farm ? "farm" : "edit")}><span>{t.edit}</span></button>}
           {change && can.move && <button type="button" className="tk-act" {...busy("move")} onClick={() => show("move")}><Again /><span>{t.reschedule}</span></button>}
@@ -167,6 +172,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
       {ctx && change && Dialogs && (
         <Dialogs open={open} close={() => setOpen(null)} ctx={ctx} reload={reload} w={w} sarWord={t.sarWord} locale={locale} typeNames={typeNames} sessionId={sessionId} day={day}
           title={title} who={whole || !rows.length ? who : rows.map((r) => r.name).join(", ")} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={allWl} noBike={noBike} can={can} extras={extras} lockerFor={lkOn || added ? free : null}
+          party={split && rows.length > 1 ? { rows: rows.map((r) => ({ id: r.id, name: r.name })), t: split } : null} moveLabel={moveLabel} reopen={setOpen}
           onCancelled={() => { setOpen(null); if (whole) { setDone("cancelled"); mark("cancelled"); } changed("cancel"); }}
           onMoved={(wl) => { setOpen(null); if (whole) { setDone(wl ? "movedWl" : "moved"); mark("moved"); } changed("move"); }} changed={(a) => { if (a === "locker") setAdded(true); changed(a); }} />
       )}

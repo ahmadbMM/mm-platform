@@ -48,6 +48,15 @@ select.su-input.su-ph { color: #6b736d; }
 select.su-input option { color: #1a1919; }
 .su-ferr { margin: 0; color: #b3261e; font-size: 13px; font-weight: 600; line-height: 1.45; }
 
+/* The one button beside a mistake that puts it right (SignIn.tsx, SignupFix.tsx) */
+.su-ferr, .ac-err { overflow-wrap: anywhere; }
+.su-fix, .ac a.su-fix {
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin: 0; padding: 10px 16px;
+  border: 1.5px solid #05603b; border-radius: var(--mm-r-tile); background: var(--mm-white); color: #05603b; font: inherit; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.35;
+  text-align: center; text-decoration: none; overflow-wrap: anywhere; cursor: pointer;
+}
+.su-fix:hover { background: var(--mm-green-wash); }
+
 /* Gender: Male / Female, the chosen one filled (the booking app's pills) */
 .su-pills { display: flex; gap: 8px; }
 .su-pill {

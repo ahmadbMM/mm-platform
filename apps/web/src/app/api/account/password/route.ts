@@ -1,10 +1,11 @@
-import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, PENDING_COOKIE, PENDING_PATH, decodeSession, encodeSession, pwdAnswer, sameOrigin, sessionCookie } from "@/lib/account-core";
+import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, PENDING_COOKIE, PENDING_PATH, decodeSession, encodeSession, pwdAnswer, sameOrigin, sessionCookie, type Session } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
 import { bodyOf, json as jsonOut, unreachable, meteredSession } from "@/lib/account-route";
 import { passwordError } from "@/lib/account-profile";
 import { passwordProblem } from "@/lib/learn";
 import { cookieValue } from "@/lib/live";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
+import { keepSignIn } from "@/lib/keep";
 
 // POST /api/account/password: one route for the website's password changes.
 //
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
   if (page) return json({ ok: true, id: session.id, token: session.token }, 200, [unhold()]);
   // As a sign-in (api/account): a session the booking app handed over for an earlier visitor (kept aside, lib/handoff.ts)
   // is dropped, or the account page offered this rider "Switch to <that rider>".
-  return json({ ok: true }, 200, [cookie(ACCOUNT_COOKIE, encodeSession(session), ACCOUNT_MAX_AGE), unhold(), cookie(HANDOFF_COOKIE, "", 0)]);
+  return json({ ok: true }, 200, [cookie(ACCOUNT_COOKIE, encodeSession(session), ACCOUNT_MAX_AGE), unhold(), cookie(HANDOFF_COOKIE, "", 0), ...(await keepSignIn(req, session))]);
 }
 
 /** A password change for the account signed in on this site (the account cookie). */
@@ -78,5 +79,6 @@ async function signedIn(req: Request, b: Record<string, unknown>) {
   if (r.data === "BAD_PASSWORD") return jsonOut({ ok: false, error: "bad" }, STATUS.bad);
   const tok = typeof r.data === "string" ? r.data : "";
   if (!/^[A-Za-z0-9_-]{16,200}$/.test(tok)) return jsonOut({ ok: false, error: "generic" }, 502);
-  return jsonOut({ ok: true }, 200, { "set-cookie": sessionCookie(encodeSession({ id, token: tok })) });
+  const session: Session = { id, token: tok }; // the kept key was the old token's: another takes its place (lib/keep.ts)
+  return json({ ok: true }, 200, [sessionCookie(encodeSession(session)), ...(await keepSignIn(req, session))]);
 }

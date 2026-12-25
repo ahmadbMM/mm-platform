@@ -7,7 +7,7 @@ import "./password-box.css";
 
 // A box for a new password, typed once, with show/hide at its end (2026-11-11, as the booking app's _pwEyeBtn): the
 // second box to type it again is gone from the Learn to ride sign-up and the choose-your-own-password card. The
-// input takes every attribute it is given (its class, value, onChange, aria-invalid...); the type is the button's.
+// input takes every attribute it is given (its class, value, onChange, aria-invalid...); the type is the button's. While it is shown the keyboard changes nothing in it.
 type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & { inputRef?: React.Ref<HTMLInputElement> };
 
 export default function PasswordBox({ inputRef, ...input }: Props) {
@@ -15,7 +15,7 @@ export default function PasswordBox({ inputRef, ...input }: Props) {
   const [show, setShow] = useState(false);
   return (
     <span className="pw-box">
-      <input ref={inputRef} {...input} type={show ? "text" : "password"} />
+      <input ref={inputRef} autoCapitalize="none" autoCorrect="off" spellCheck={false} {...input} type={show ? "text" : "password"} />
       <button type="button" className="pw-eye" aria-pressed={show} aria-label={show ? t.hide : t.show} title={show ? t.hide : t.show} onClick={() => setShow((s) => !s)}>
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
           {show

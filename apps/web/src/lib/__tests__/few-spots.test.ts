@@ -134,8 +134,8 @@ describe("Experiences", () => {
   });
   it("says it in Arabic", async () => {
     const { props, dates } = await experiences([FH, SAT], "ar");
-    expect(props.text.few).toBe("أماكن قليلة متبقية");
-    expect(dates.find((s) => s.id === FH.id)?.info.places).toBe("أماكن قليلة متبقية");
+    expect(props.text.few).toBe("بقيت أماكن قليلة");
+    expect(dates.find((s) => s.id === FH.id)?.info.places).toBe("بقيت أماكن قليلة");
   });
 });
 

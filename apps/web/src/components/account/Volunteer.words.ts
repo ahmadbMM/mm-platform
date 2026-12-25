@@ -10,7 +10,7 @@ export type VolunteerWords = { title: string; hours: string; open: string; join:
 
 export const VOLUNTEER_WORDS: Record<Locale, VolunteerWords> = {
   en: { title: "Volunteering", hours: "Your volunteering hours: {0}", open: "Open the volunteer portal", join: "Help at our events and earn volunteering hours.", recent: "Recent hours", hrs: { one: "{0} hour", other: "{0} hours" } },
-  ar: { title: "التطوع", hours: "ساعات تطوعك: {0}", open: "افتح بوابة المتطوعين", join: "ساعد في فعالياتنا واكسب ساعات تطوع.", recent: "الساعات الأخيرة", hrs: { zero: "{0} ساعة", one: "ساعة واحدة", two: "ساعتان", few: "{0} ساعات", many: "{0} ساعة", other: "{0} ساعة" } },
+  ar: { title: "التطوع", hours: "ساعات تطوعك: {0}", open: "فتح بوابة المتطوعين", join: "ساعات تطوع تُكتسب بالمساعدة في فعالياتنا.", recent: "الساعات الأخيرة", hrs: { zero: "{0} ساعة", one: "ساعة واحدة", two: "ساعتان", few: "{0} ساعات", many: "{0} ساعة", other: "{0} ساعة" } },
   bn: { title: "স্বেচ্ছাসেবা", hours: "আপনার স্বেচ্ছাসেবার ঘণ্টা: {0}", open: "স্বেচ্ছাসেবক পোর্টাল খুলুন", join: "আমাদের ইভেন্টে সাহায্য করুন এবং স্বেচ্ছাসেবার ঘণ্টা অর্জন করুন।", recent: "সাম্প্রতিক ঘণ্টা", hrs: { other: "{0} ঘণ্টা" } },
   de: { title: "Ehrenamt", hours: "Deine Stunden als Freiwilliger: {0}", open: "Freiwilligenportal öffnen", join: "Hilf bei unseren Veranstaltungen und sammle Freiwilligenstunden.", recent: "Letzte Stunden", hrs: { one: "{0} Stunde", other: "{0} Stunden" } },
   es: { title: "Voluntariado", hours: "Tus horas de voluntariado: {0}", open: "Abrir el portal de voluntarios", join: "Ayuda en nuestros eventos y gana horas de voluntariado.", recent: "Horas recientes", hrs: { one: "{0} hora", other: "{0} horas" } },

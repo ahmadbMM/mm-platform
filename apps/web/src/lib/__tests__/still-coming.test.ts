@@ -52,16 +52,16 @@ describe("when to turn up and when it starts (_stcTm)", () => {
 });
 
 describe("what the ticket shows (_stcHtml)", () => {
-  it("asks from 24 hours before the time to turn up until the start, for the session and its first waiting booking", () => {
+  it("asks from three hours before the time to turn up until the start, for the session and its first waiting booking", () => {
     const rows = [entry(jcc)];
-    expect(stillComing(rows, jcc, GO - 24 * H - 1)).toBeNull();
-    expect(stillComing(rows, jcc, GO - 24 * H)).toEqual({ ask: true, ok: false, late: 0, lateOn: false, sessionId: jcc.id, bookingId: "q1abcdef" });
+    expect(stillComing(rows, jcc, GO - 3 * H - 1)).toBeNull();
+    expect(stillComing(rows, jcc, GO - 3 * H)).toEqual({ ask: true, ok: false, late: 0, lateOn: false, sessionId: jcc.id, bookingId: "q1abcdef" });
     expect(stillComing(rows, jcc, ST - 1)).toEqual({ ask: true, ok: false, late: 0, lateOn: false, sessionId: jcc.id, bookingId: "q1abcdef" });
     expect(stillComing(rows, jcc, ST)).toBeNull();
   });
   it("is one chip once every waiting rider said yes for this date, the party's first answer standing for all", () => {
     const yes = new Date(GO - 2 * H).toISOString(), old = new Date(GO - 72 * H).toISOString();
-    expect(stillComing([entry(jcc, { coming_at: yes })], jcc, GO - H)).toEqual({ ask: true, ok: true, late: 0, lateOn: false, sessionId: jcc.id, bookingId: "q1abcdef" });
+    expect(stillComing([entry(jcc, { coming_at: yes })], jcc, GO - H)).toEqual({ ask: false, ok: true, late: 0, lateOn: false, sessionId: jcc.id, bookingId: "q1abcdef" });
     expect(stillComing([entry(jcc, { coming_at: old })], jcc, GO - H)?.ok).toBe(false); // a yes for another date
     const party = [entry(jcc, { coming_at: yes }), entry(jcc, { id: "q2abcdef", queue_num: 5, coming_at: null })];
     expect(stillComing(party, jcc, GO - H)?.ok).toBe(false);
@@ -293,7 +293,7 @@ describe("Running late", () => {
     expect(stillComing(rows, sat, SST + H)).toBeNull();
     // said: the chip, which counts as coming (booking_late stamps coming_at)
     const said = [satL({ late_min: 20, late_at: new Date(SGO - H).toISOString(), coming_at: new Date(SGO - H).toISOString() })];
-    expect(stillComing(said, sat, SGO - 30 * 60e3)).toMatchObject({ ask: true, ok: true, late: 20, lateOn: true });
+    expect(stillComing(said, sat, SGO - 30 * 60e3)).toMatchObject({ ask: false, ok: true, late: 20, lateOn: true });
     expect(stillComing(said, sat, SST + 30 * 60e3)).toMatchObject({ ask: false, late: 20, lateOn: true });
   });
   it("offers nothing on the circuit, from a read without the columns, to a rider checked in or on a ride called off", () => {
@@ -359,7 +359,7 @@ describe("Running late", () => {
   it("speaks the page's language, and offers nothing on the circuit", () => {
     const ar = satCard([satL({ late_min: 10, late_at: new Date(SGO - H).toISOString() })], SGO - 30 * 60e3, "ar");
     expect(ar).toContain("سأتأخر نحو 10 دقيقة");
-    expect(ar).toContain("كم ستتأخر؟");
+    expect(ar).toContain("كم مدة التأخر المتوقعة؟");
     expect(cardOf(jcc, [entry(jcc, { late_min: null, late_at: null })], GO - H)).not.toContain("Running late");
   });
 });

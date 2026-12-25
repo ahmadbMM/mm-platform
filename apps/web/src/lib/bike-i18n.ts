@@ -71,7 +71,7 @@ const AR: Dict = {
   service: "الصيانة",
   errTitle: "لا يمكننا تحميل بيانات هذه الدراجة الآن",
   errBody: "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.",
-  errCta: "حاول مرة أخرى",
+  errCta: "إعادة المحاولة",
   unknownTitle: "لا نتعرف على هذه الشريحة",
   unknownBody: "هذا الملصق غير مرتبط بدراجة بعد.",
   unknownCta: "اذهب إلى micromobility.sa",

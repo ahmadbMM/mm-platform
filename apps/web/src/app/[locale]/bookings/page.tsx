@@ -15,6 +15,11 @@ import "@/components/booking/booking.css";
 import "../account/handoff.css";
 import "@/components/xp/xp.css";
 import "@/components/booking/TicketXp.css";
+import BookingNews from "@/components/booking/BookingNews";
+import { T as BOOKING } from "@/components/experiences/Booking.text";
+import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
+import type { TicketPlus } from "@/components/booking/TicketPlusParts";
+import { xpHomeMoreWords } from "@/components/xp/XpHomeMore.words";
 import TicketCard, { TicketCancelled } from "@/components/booking/TicketCard";
 import TicketFold from "@/components/booking/TicketFold";
 import TicketRecap, { type Recap } from "@/components/booking/TicketRecap";
@@ -37,7 +42,9 @@ import { FRI_NAME, friName } from "@/content/fri-words";
 import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
-import { isT100Id, isT100Relay, t100On } from "@/lib/t100";
+import { isT100Id, isT100Relay, T100_BIKE_TYPES, t100BikePrice, t100BikesOut, t100On } from "@/lib/t100";
+import { t100BikeWords } from "@/content/t100-bike.words";
+import { fmtSar } from "@/lib/fill";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
@@ -53,20 +60,30 @@ import { kindNames, loadRides, sessionName, UNLISTED_KINDS } from "@/lib/rides";
 import { isTriRelay, ktriBike, triTeamsOf } from "@/lib/ktri";
 import { routeItems } from "@/lib/route-names";
 import { routePageOf } from "@/lib/route-track";
+import { newRouteFor } from "@/lib/new-route-server";
 import { RATE_FROM, formOf, pendingRating, ratingNoBike, rideWord, unratedRides } from "@/lib/rating";
 import { tmAboutOfKind } from "@/lib/testimonials";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadAddonItems } from "@/lib/ticket-addons";
 import { BOOTH_DIR, bfForRows, bloodDone, breakfastFor, cancelledGroups, countNoun, doneToday, fmtClock, fmtDayDate, fmtDayShort, fmtDayTile, lockersOf, lockerStart, lockerText, ownCounts, ownLockersOf, placeLink, rowTime,
-  shareLink, soonOf, dayHeads, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
+  bookingRef, shareLink, soonOf, dayHeads, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
+import { mayReturn, wlNone } from "@/lib/ticket-plus";
+import { loadOffers, loadPlaces, waitTypes } from "@/lib/ticket-plus-server";
+import { ridesForViewer } from "@/lib/rides-viewer";
+import { notOpenYet, siteBookingWindow } from "@/lib/booking-window";
+import { FRI_GROUP_KM } from "@/lib/fri";
+import { RIDE_GROUP_KM } from "@/lib/kind-theme";
+import { xpNextAfter } from "@/lib/xp/home";
+import { xpShortDay } from "@/lib/xp/kind-view";
+import { fill } from "@/i18n/tx";
 import { xpSlug } from "@/lib/xp/kinds";
 import { loadXp } from "@/lib/xp/load";
 import { xpNext, type XpHeld } from "@/lib/xp/session";
 import { xpOn } from "@/lib/xp/switch-server";
 import { anyoneAhead, loadTicketSessions } from "@/lib/tickets-data";
-import { bikeReport } from "@/lib/bike-report";
+import { bikeReport, bikeSwap } from "@/lib/bike-report";
 import { loadBikeNames } from "@/lib/ride-record-data";
 import { walletOf } from "@/lib/wallet";
 import { riyadhClock } from "@/lib/workshop-days";
@@ -96,9 +113,12 @@ import type { VolunteerMe } from "@/components/account/VolunteerCard";
 // (XA02-B, TicketFold); "In 3 days" stands beside each of those dates (XF15); the latest finished session of each kind,
 // once rated, says which of the rider's own it was and offers the kind's next date (XF09, TicketRecap); and the desk is
 // "the booth" (XQ03).
+// Since 2026-12-25 (the owner's picks 18 to 60; TicketPlusParts.tsx) each ticket ahead also gets its `plus`: the place staff
+// wrote up, the bike types a waiting rider may take, a place on offer, the next date; a cancelled booking may be brought back,
+// a waitlist no place opened from stays a week, and what happened since the last look is told (BookingNews.tsx).
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const TYPE_NAME: Record<string, { en: string; ar: string }> = {
-  Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق كربون"),
+  Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق (كربون)"),
   Kids: phrase("Kids", "أطفال"), Gravel: phrase("Gravel", "حصى"), Any: phrase("Any bike", "أي دراجة"), Own: phrase("Own bike", "دراجتي الخاصة"),
 };
 /** One booking among those ahead, for the soonest-first order: its day and time (HH:MM, "" when not known). */
@@ -131,6 +151,7 @@ export default async function BookingsPage(props: Props) {
 async function drawBookings({ params, searchParams }: Props) {
   const { locale } = await params;
   const handoffState = (await searchParams).handoff;
+  const tkAsked = S((await searchParams).tk); // the booking whose row opens (BookingNews' Show my ticket)
   const L = asLocale(locale);
   const tx = serverL(locale);
   const w = accWords(locale);
@@ -154,9 +175,9 @@ async function drawBookings({ params, searchParams }: Props) {
   const unread = booked === null;
   // never a booking on the Saudi Arabia T100 race while staff have it switched off (lib/t100.ts): its session is not
   // read then either (lib/rides.ts sessionRows), so nothing of it is on the page
-  const t1On = t100On(content);
+  const t1On = t100On(content), t1Out = t100BikesOut(content);
   const rows = (booked ?? []).filter((r) => t1On || !isT100Id((r as { session_id?: unknown }).session_id));
-  const tryAgain = tx("Try again", "حاول مرة أخرى");
+  const tryAgain = tx("Try again", "إعادة المحاولة");
   const now = riyadhClock(new Date());
   const today = now.slice(0, 10);
   // paying online (staging, 2026-11-10): Pay now and Cancel with a refund on the tickets, where payments are open here
@@ -171,6 +192,9 @@ async function drawBookings({ params, searchParams }: Props) {
   const groups = ticketGroups(rows, today);
   const doneTonight = doneToday(rows, today);
   const cancelled = cancelledGroups(rows, today); // kept, said as such, until their day has gone (2026-11-10)
+  // a waitlist whose night went by, for a week: said "No place opened" where the database closed it that way (_wtWeek)
+  const weekAgo = new Date(Date.parse(`${today}T12:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
+  const waited = ticketGroups(rows.filter((r) => S((r as { session_date?: unknown }).session_date) < today), weekAgo).filter((g) => g.rows.every((r) => r.status === "waitlist" && r.wlToldAt !== undefined));
   const donorEarlier = bloodDone(rows, today); // the Blood Donation event, over: kept while its free ride is good
   // Finished rides not rated yet, one per night: the booking app's post-ride rating. The oldest from the day it went live
   // on is the pop-up the rider cannot skip (RatingGateLoader, on every page); only rides from before that day are cards.
@@ -191,9 +215,9 @@ async function drawBookings({ params, searchParams }: Props) {
   const recapMay = v2 && [...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)].some((id) => !unrated.has(id));
   // every booked session, whatever its state now (a Petromin night, one staff closed since), read with the account's token
   // so a private ride (one its tag holders alone may see) keeps its name
-  const [sessions, walletRead, lockR, wsR, volR, learnR, xp, careMine, codeTags] = await Promise.all([
+  const [sessions, walletRead, lockR, wsR, volR, learnR, xpRead, careMine, codeTags, rideData] = await Promise.all([
     loadTicketSessions([...groups.map((g) => g.sessionId), ...doneTonight.map((g) => g.sessionId), ...donorEarlier.map((g) => g.sessionId), ...toRate.map((r) => r.sessionId),
-      ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
+      ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...waited.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
     // the wallet (rentals 20261102210000): no pay button while the database has none or cannot be read
     rpcServer<unknown>("customer_wallet", a).then((r) => (r.status === 200 ? walletOf(r.data) : null)),
     // the lockers (rentals 20261109120000): the period and number on a ticket's locker line, and the ones taken alone
@@ -214,7 +238,12 @@ async function drawBookings({ params, searchParams }: Props) {
     // a ride code's tag picture beside the code (rentals 20261207160000, 2026-12-07): asked only when a booking has a ride
     // code; nothing on a database without the function
     rows.some((r) => !!(r as { ride_code?: unknown }).ride_code) ? rpcServer<unknown>("my_ride_code_tags", a).then((r) => (r.status === 200 ? codeTagsOf(r.data) : null)) : null,
+    // the dates open now, kept a minute for everyone: whether another night stands to move to, a waiting rider's bike types,
+    // and whether a cancelled booking may be brought back
+    groups.length || cancelled.some((g) => g.back) ? ridesForViewer() : null,
   ]);
+  // the next date is offered where nobody else gets a place, so the visitor's own list is read there too
+  const xp = xpRead ?? (waited.length || groups.some((g) => g.rows.every((r) => r.status === "waitlist")) ? await loadXp(locale) : null);
   // the ticket that says it: the soonest booking ahead that holds a place (never a waitlist)
   const careKey = careMine ? [...groups].sort((x, y) => x.date.localeCompare(y.date)).find((g) => g.rows.some((r) => r.status === "waiting" || r.status === "active"))?.key ?? null : null;
   // Self check-in on a Saturday ride (2026-12-13; lib/sat-selfci.ts, the booking app's _sr3mTkHtml): an approved place on
@@ -231,18 +260,23 @@ async function drawBookings({ params, searchParams }: Props) {
   const firstBike = (g: (typeof drawnGroups)[number]) => g.rows.find((r) => r.bikeId)?.bikeId ?? null;
   // "Report a bike problem" (2026-11-13): a booking holding more than one bike asks which one, by the bikes' names
   const brpBikes = [...new Set(drawnGroups.flatMap((g) => {
-    const o = bikeReport(g.rows, sessions.get(g.sessionId), drawn)?.options ?? [];
-    return o.length > 1 ? o.map((x) => x.bike) : [];
+    const s = sessions.get(g.sessionId), o = (bikeSwap(g.rows, s, drawn) ?? bikeReport(g.rows, s, drawn))?.options ?? [];
+    return o.length > 1 ? o.map((x) => x.bike).filter(Boolean) : [];
   }))].slice(0, 12);
+  // a bike set aside before the ride is named on its rider's line (2026-12-25)
+  const asideBikes = groups.flatMap((g) => g.rows.flatMap((r) => (r.reserved && r.status === "waiting" && r.bikeId ? [r.bikeId] : []))).slice(0, 12);
+  const waiting = groups.flatMap((g) => g.rows.filter((r) => r.status === "waitlist"));
+  const hiddenTypes = S((acct as { hidden_types?: unknown }).hidden_types).split(",").map((x) => x.trim()).filter(Boolean);
+  const rideOf = (id: string) => rideData?.sessions.find((x) => x.id === id);
   // What the tickets say beyond their rows, asked together: none of these reads waits on another.
-  const [memR, winR, donorRewards, bikeNames, addonItems, vlPartners, ktTeams, typePrices, ahead] = await Promise.all([
+  const [memR, winR, donorRewards, bikeNames, addonItems, vlPartners, ktTeams, typePrices, ahead, places, offers, typesOf] = await Promise.all([
     // A ride whose breakfast spot is for community members only (bike_slots._bfm) tells it to a member alone, and self
     // check-in is a member's: whether the account is one is asked once for both.
     [...sessions.values()].some((x) => x.bfMembers || x.kind === "saturday") || sciWant.length ? rpcServer<boolean>("community_member", a) : null,
     sciWant.length ? rpcServer<unknown>("sat_selfci_window", {}) : null,
     drawnGroups.some((g) => isDonation(g.sessionId)) ? rpcServer<unknown>("customer_blood_rewards", a).then((r) => bloodRewards(r.data)) : null,
     // the bikes' names in one read: today's tickets' own (the first bike of each) and the bike-problem picker's
-    loadBikeNames([...drawnGroups.filter((g) => g.date === today).map(firstBike), ...brpBikes]),
+    loadBikeNames([...drawnGroups.filter((g) => g.date === today).map(firstBike), ...brpBikes, ...asideBikes]),
     loadAddonItems(drawnGroups.flatMap((g) => g.rows.flatMap((r) => r.addonLines.map((x) => x.id)))),
     // Victory Lap and Arena Heros: each Doubles booking's partner by first name (customer_vl_teams), asked only when a ticket
     // holds a team; a database without the function, or a failed read, names nobody.
@@ -260,7 +294,7 @@ async function drawBookings({ params, searchParams }: Props) {
       : null,
     // A KAUST Triathlon member's rented bike is paid at the Sharafeyah branch at the type's usual fare (2026-11-22): the site's
     // ride prices, read only while such a ticket is ahead
-    groups.some((g) => sessions.get(g.sessionId)?.kind === "ktri" && ktriBike(g.rows[0]?.type) === "rent")
+    groups.some((g) => (sessions.get(g.sessionId)?.kind === "ktri" && ktriBike(g.rows[0]?.type) === "rent") || (t1Out && isT100Id(g.sessionId)))
       ? loadRides().then((x) => Object.fromEntries((x?.prices ?? []).map((p) => [p.type, p.price] as const)))
       : null,
     // "You're next" on a numbered night: said on the ride's day only, as the booking app does.
@@ -268,7 +302,23 @@ async function drawBookings({ params, searchParams }: Props) {
       const s = sessions.get(g.sessionId), first = g.rows.find((r) => r.status === "waiting" && r.queueNum != null);
       return s && !s.approval && first && g.date === today ? anyoneAhead(g.sessionId, first.queueNum as number) : Promise.resolve(null);
     })),
+    // since 2026-12-25, each asked only where a booking could show it and nothing on a database without the function: the places
+    // staff wrote up, a place on offer to a rider waiting, and the types such a rider may take
+    groups.some((g) => sessions.get(g.sessionId)?.place) ? loadPlaces(acct.id, acct.token) : null,
+    loadOffers(acct, waiting.filter((r) => r.wlAlso !== undefined || r.hereAt !== undefined).map((r) => r.id)),
+    Promise.all(groups.map(async (g) => [g.key, g.rows.some((r) => r.status === "waitlist" && r.wlAlso !== undefined) ? await waitTypes(rideOf(g.sessionId), rideData?.prices ?? [], hiddenTypes) : []] as const)).then((x) => new Map(x)),
   ]);
+  // the T100 race's bike is chosen on its ticket once its prices are out (card 61): the account's height leads the field, and
+  // a type staff hid from the account is not offered
+  const t1Hid = S(acct.profile?.hidden_types).split(",").map((x) => x.trim());
+  const t1Words = (g: { rows: TicketRow[] }) => ({
+    ...t100Words(tx),
+    bike: {
+      out: t1Out, height: Number(acct.profile?.height) || null, w: t100BikeWords(locale),
+      types: T100_BIKE_TYPES.filter((ty) => !t1Hid.includes(ty) || g.rows.some((r) => r.type === ty))
+        .map((ty) => { const p = t1Out ? t100BikePrice(content, ty, typePrices ?? {}) : null; return { type: ty, name: typeName(ty), price: p === null ? "" : fmtSar(p, locale) }; }),
+    },
+  });
   // A Saturday ride tells its breakfast only to a rider checked in on it, or one staff let in (2026-12-11; lib/tickets.ts bfIn).
   {
     const mem = memR?.data === true;
@@ -331,6 +381,25 @@ async function drawBookings({ params, searchParams }: Props) {
       return [id, { line: n.n ? countLine(locale, countNoun(n.kind), n.n) : null, book: next ? { href: localHref(next.href, locale), label: bookDay(locale, fmtDayShort(next.date, locale)) } : null }] as const;
     }));
 
+  // ── What the tickets gained on 2026-12-25 (TicketPlusParts.tsx) ──
+  const biz = bizOf(content), pw = ticketPlusWords(locale), bw = serverLocalize(BOOKING, locale);
+  const bwin = siteBookingWindow(content), hmw = xpHomeMoreWords(locale);
+  const nextOf = (s: TicketSession | undefined) => {
+    const n = s && xp && !hidden.includes("experiences") ? xpNextAfter(xp.sessions, { id: s.id, kind: s.kind, date: s.date, start: s.times?.[0], members: !s.open, gender: s.gender }, today) : null;
+    return n ? { href: localHref(n.bookHref, locale), label: fill(hmw.bookOn, xpShortDay(n.date, locale, today)) } : null;
+  };
+  const bookableRide = (id: string) => { const r = rideOf(id); return r && !r.fbk && !notOpenYet(r.date, bwin, now, r.kind) ? r : null; };
+  const origin = (() => { try { return new URL(app).origin; } catch { return null; } })();
+  const plusOf = (g: (typeof groups)[number], s: TicketSession | undefined): TicketPlus => ({
+    w: pw, set: biz, place: (s?.place && places?.get(s.place)) || null,
+    next: wlNone(g.rows, s, drawn, g.rows.some((r) => offers.has(r.id))) ? nextOf(s) : null,
+    types: typesOf.get(g.key) ?? [],
+    offers: new Map(g.rows.flatMap((r) => { const o = offers.get(r.id); return o ? [[r.id, localHref(`/?claim=${o}`, locale)] as const] : []; })),
+    groups: { names: bw.groups, pace: bw.lvl.pace, km: ticketText.rtKm }, usualKm: { ...RIDE_GROUP_KM, ...FRI_GROUP_KM }, origin,
+    // another circuit night to move to: open, not this one and not one the account is on
+    moves: s?.kind === "jcc" && !!rideData?.sessions.some((x) => x.kind === "jcc" && x.id !== s.id && !x.full && x.left !== 0 && !groups.some((o) => o.sessionId === x.id) && !!bookableRide(x.id)),
+  });
+
   // ── What is ahead, soonest first ──
   const items: Ahead[] = groups.map((g, i) => {
     const s = sessions.get(g.sessionId);
@@ -340,21 +409,21 @@ async function drawBookings({ params, searchParams }: Props) {
     const place = placeLink(s, BOOTH_DIR);
     const soon = soonOf(g.date, today);
     const name = rideName(s, g.sessionId);
-    const asks = stillComing(g.rows, s, drawn, false);
+    const asks = stillComing(g.rows, s, drawn, false, biz);
     return { key: `t-${g.key}`, date: g.date, time: s?.times?.[0] ?? "",
       // its row (XA02-B): how the booking stands is the ticket's own rule (lib/held.ts); drawn open while it asks "Still coming?" and has no answer
       row: { sessionId: g.sessionId, name, time: rowTime(s, (x) => fmtClock(x, locale)), held: HELD[heldState(g.rows, s ?? {}) ?? "ok"],
-        soon: v2 ? soonText(locale, soon, ticketText) : "", open: !!asks && asks.ask && !asks.ok },
+        soon: v2 ? soonText(locale, soon, ticketText) : "", open: (!!asks && asks.ask && !asks.ok) || g.rows.some((r) => r.id === tkAsked) },
       node: (
-      <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s} member={satMember}
+      <TicketCard key={g.key} locale={locale} today={today} rows={g.rows} session={s} member={satMember} plus={plusOf(g, s)}
         name={name} xp={v2 ? { soon: soon?.key === "days" ? inDays(locale, soon.n) : undefined, note: sw.noteBooth } : null}
         cue={ticketCue(g.rows, s, ahead[i])} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
         links={{ edit: ev ? appLink({ ev, session: g.sessionId }) : null, manage, place,
           // the live map follows the ride leader: a bike session's only (2026-10-18)
           live: g.date === today && (s ? s.bikes : !isNonBike(null, g.sessionId)) ? localHref(`/live?session=${encodeURIComponent(g.sessionId)}`, locale) : null,
           share: shareLink(app, ev, g.sessionId), bookings: myBookings, safety: sfyLink(g.rows, s) }}
-        route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
-        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t100Words(tx) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames}
+        route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn}
+        wallet={{ bookingId: g.rows[0].id, groupIds: g.rows.map((r) => r.id) }} addonItems={addonItems} lockers={lockers} ownLockers={own.filter((l) => l.day === g.date)} vlPartners={vlPartners} ktTeams={ktTeams} t100={s?.kind === "t100r" ? t1Words(g) : null} balance={walletRead?.balance ?? null} blood={donor} bikeNames={bikeNames}
         online={payOnline ? { open: payCfg.bookings !== "off", refundDays: payCfg.refundDays, today } : null} account={acct.name} typePrices={typePrices}
         ktbusHref={s?.kind === "ktri" ? ktbusHref : null} care={g.key === careKey ? careMine : null} codeTags={codeTags} selfci={selfciOf.get(g.key) ?? null} />
     ) };
@@ -370,12 +439,12 @@ async function drawBookings({ params, searchParams }: Props) {
           {ls.map((l) => (
             <li key={l.id}>
               {[lockerText("", { period: l.period, code: null, status: l.status }, locale), l.name && l.name.trim() !== acct.name.trim() ? l.name : "",
-                l.paid ? tx("Paid from your wallet", "مدفوعة من محفظتك") : l.pay === "desk" ? (v2 ? sw.payBooth : tx("Pay at the desk", "الدفع في المكتب")) : ""]
+                l.paid ? tx("Paid from your wallet", "مدفوعة من محفظتك") : l.pay === "desk" ? (v2 ? sw.payBooth : tx("Pay at the desk", "الدفع عند الكشك")) : ""]
                 .filter(Boolean).map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}
             </li>
           ))}
         </ul>
-        {due && <div className="bk-appt-qr"><Qr payload={`https://micromobility.sa/lockers/r/${due.id}`} label={v2 ? sw.showBooth : tx("Show this at the desk", "اعرض هذا في المكتب")} /></div>}
+        {due && <div className="bk-appt-qr"><Qr payload={`https://micromobility.sa/lockers/r/${due.id}`} label={v2 ? sw.showBooth : tx("Show this at the desk", "يُرجى إظهار هذا عند الكشك")} /></div>}
       </Appointment>
     ) });
   }
@@ -415,6 +484,7 @@ async function drawBookings({ params, searchParams }: Props) {
     ) });
   }
   items.sort(byWhen);
+  const noPlace = waited.filter((g) => wlNone(g.rows, sessions.get(g.sessionId), drawn));
   // XA02-B: the soonest ticket and today's whole, each later one a row (on whatever the switch says since the booking app's
   // Bookings research, bk9 2026-12-09: the owner's Q1, "next whole, later as rows", for the app and the website)
   const whole = wholeTickets(items.filter((x) => x.row), today);
@@ -423,7 +493,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const heads = items.length >= 2 ? dayHeads(items, today) : [];
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
-    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")}</EmptyState>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</EmptyState>
   );
 
   return (
@@ -432,8 +502,8 @@ async function drawBookings({ params, searchParams }: Props) {
       <header className="bk-head">
         <h1>{w.bookings}</h1>
         <div className="bk-head-links">
-          {!hidden.includes("experiences") && <a className="acm-btn" href={localHref("/experiences", locale)}><AccIcon name="bike" size={18} />{tx("Book a ride", "احجز جولة")}</a>}
-          {!hidden.includes("workshop") && <a className="acm-btn acm-btn-line" href={localHref("/workshop", locale)}><AccIcon name="wrench" size={18} />{tx("Request a service", "اطلب صيانة")}</a>}
+          {!hidden.includes("experiences") && <a className="acm-btn" href={localHref("/experiences", locale)}><AccIcon name="bike" size={18} />{tx("Book a ride", "حجز جولة")}</a>}
+          {!hidden.includes("workshop") && <a className="acm-btn acm-btn-line" href={localHref("/workshop", locale)}><AccIcon name="wrench" size={18} />{tx("Request a service", "طلب صيانة")}</a>}
         </div>
       </header>
 
@@ -445,7 +515,7 @@ async function drawBookings({ params, searchParams }: Props) {
         {unread || [lockR, wsR, volR, learnR].some(down) ? failed : items.length === 0 && past.length === 0 ? (
           <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{S(c.home.noRides)}</EmptyState>
         ) : null}
-        {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (
+        {(items.length > 0 || past.length > 0 || cancelled.length > 0 || noPlace.length > 0) && (
           <div className="tk-grid bk-grid">
             {items.map((x, i) => {
               const hd = heads[i];
@@ -461,11 +531,17 @@ async function drawBookings({ params, searchParams }: Props) {
               );
             })}
             {/* the bookings cancelled, after the bookings ahead: one quiet row each, until their day has gone */}
-            {cancelled.length > 0 && (
+            {(cancelled.length > 0 || noPlace.length > 0) && (
               <ul className="tk-cx-list">
-                {cancelled.map((g) => {
+                {/* a waitlist no place opened from, for a week after its night, with the next date to book (2026-12-25) */}
+                {noPlace.map((g) => {
                   const s = sessions.get(g.sessionId);
-                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
+                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by="" none={pw.wtNone} next={nextOf(s)} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
+                })}
+                {cancelled.map((g) => {
+                  const s = sessions.get(g.sessionId), r = g.back && bookableRide(g.sessionId);
+                  const again = g.back && r && mayReturn(s, drawn, true) ? { ids: g.back, session: g.sessionId, label: r.full || r.wait || r.left === 0 ? pw.regJoinWlBtn : pw.cxBackBtn, no: pw.cxBackNo, failed: pw.errConnection } : null;
+                  return <li key={g.key}><TicketCancelled locale={locale} date={g.date} session={s} name={rideName(s, g.sessionId)} by={g.by} at={g.at} again={again} t={ticketText} gather={S(d.gather)} start={S(d.start)} /></li>;
                 })}
               </ul>
             )}
@@ -477,7 +553,7 @@ async function drawBookings({ params, searchParams }: Props) {
                 <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s} member={satMember}
                   name={rideName(s, g.sessionId)} xp={v2 ? { note: sw.noteBooth, recap } : null}
                   cue={null} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
-                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />
+                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />
               );
             })}
           </div>
@@ -493,7 +569,7 @@ async function drawBookings({ params, searchParams }: Props) {
               // a Saturday ride's form names the restaurant its breakfast was at, as the pop-up's does
               const word = rideWord(s?.kind, r.sessionId);
               return <RateRide key={r.entryId} entryId={r.entryId} name={rideName(s, r.sessionId)} when={fmtDayDate(r.date, locale)} form={formOf(s?.kind)} noBike={ratingNoBike(r.ownBike, s, r.sessionId)} run={word === "run"} session={word === "session"} restaurant={breakfastFor(s, locale)?.name ?? null} rgLow={bizOf(content).rgLow} about={tmAboutOfKind(s?.kind)}
-                careLow={bizOf(content).careLow} askBooked={asksGotBooked(s?.kind, ratingNoBike(r.ownBike, s, r.sessionId))} googleReviewUrl={bizOf(content).googleReviewUrl} />;
+                careLow={bizOf(content).careLow} askBooked={asksGotBooked(s?.kind, ratingNoBike(r.ownBike, s, r.sessionId))} googleReviewUrl={bizOf(content).googleReviewUrl} bookingNo={rows.map(ticketRow).flatMap((x) => (x && x.id === r.entryId ? [bookingRef(x, s)] : []))[0]} />;
             })}
           </div>
         </section>
@@ -519,6 +595,7 @@ async function drawBookings({ params, searchParams }: Props) {
           </ul>
         </section>
       )}
+      {!unread && <BookingNews locale={locale} />}
     </div>
   );
 }

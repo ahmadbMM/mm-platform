@@ -48,7 +48,7 @@ export default function SportGate({ added, onDone }: { added: readonly SportOpti
     };
   }, []);
 
-  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.");
+  const failed = () => tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.");
   async function send(a: SportAnswer) {
     if (busy) return;
     setErr(""); setBad(null);
@@ -68,7 +68,7 @@ export default function SportGate({ added, onDone }: { added: readonly SportOpti
       // the account's session has ended: the page drawn again asks with whatever the cookie holds now
       if (b?.error === "signin") return window.location.reload();
       if (b?.error === "refused") { say(b.problem ?? "feds"); setBusy(false); return; }
-      setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : failed());
+      setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : failed());
     } catch {
       setErr(failed());
     }

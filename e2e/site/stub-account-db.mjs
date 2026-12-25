@@ -42,10 +42,14 @@
 // sees its card or pop-up: POST /__survey {on, status, featured, audience, split, member, settings, def, resp, rate}
 // changes the scene and answers it (with the marks and the saves made: `marks`, `saves`). The checks on a save follow the
 // database's in outline (the version's questions only, show_if, option ids, ranges, required on Send, done, autosave).
+// The rest of the Experiences enhancements (rentals 20261227*; tests-rest/xp-rest.spec.ts): POST /__fn {name: answer} makes a
+// function the database may not have yet answer this, and notes each call in st.writes; none answers until a spec says so, as
+// a database before those migrations. With CONTENT in the environment (JSON {key: value}) the site's content answers it.
 // Nothing here reaches a real database.
 import { createServer } from "node:http";
 
 const PORT = Number(process.env.STUB_PORT || 8797);
+const CONTENT = Object.entries(JSON.parse(process.env.CONTENT || "{}")).map(([key, value]) => ({ key, value, updated_at: "2026-12-25T00:00:00Z" }));
 const pad = (n) => String(n).padStart(2, "0");
 const ksa = () => new Date(Date.now() + 3 * 3600e3);
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -700,6 +704,8 @@ createServer((req, res) => {
     }
     if (url.pathname === "/__scene") { try { Object.assign(st.scene, JSON.parse(raw || "{}")); } catch { /* the scene as it was */ } return send(res, 200, st.scene); }
     if (url.pathname === "/__state") return send(res, 200, st);
+    if (url.pathname === "/__fn") { try { st.fn = { ...st.fn, ...JSON.parse(raw || "{}") }; } catch { /* as it was */ } return send(res, 200, { ok: true }); }
+    if (url.pathname === "/rest/v1/site_content" && CONTENT.length) return send(res, 200, CONTENT);
     if (url.pathname === "/__care") {
       try { const o = JSON.parse(raw || "{}"); if (typeof o.fb === "string") st.care.fb = o.fb; if (Array.isArray(o.mine)) st.care.mine = o.mine; } catch { /* the scene as it was */ }
       return send(res, 200, st.care);
@@ -733,6 +739,7 @@ createServer((req, res) => {
       let a = {};
       try { a = raw ? JSON.parse(raw) : {}; } catch { a = {}; }
       const fn = m[1];
+      if (st.fn && fn in st.fn) { st.writes.push({ fn, a }); return send(res, 200, st.fn[fn]); }
       if (fn in WRITES) { st.writes.push({ fn, a }); return send(res, 200, WRITES[fn](a)); }
       if (fn in RR_WRITES) { st.writes.push({ fn, a }); return send(res, 200, RR_WRITES[fn](a)); }
       if (fn in MERCH) { if (fn.includes("_order") || fn.includes("_cancel")) st.writes.push({ fn, a: { ...a, p_proof: a.p_proof ? "<proof>" : a.p_proof } }); return send(res, 200, MERCH[fn](a)); }

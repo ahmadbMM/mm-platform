@@ -17,8 +17,8 @@ export const RIDE_HELP_WORDS: Record<Locale, RideHelpWords> = {
     wa: "WhatsApp us", call: "Call us", amb: "Ambulance 997", loc: "with your location", close: "Close",
   },
   ar: {
-    btn: "تحتاج مساعدة؟", lost: "لا أجد المجموعة", hurt: "أنا مصاب أو لست بخير", bike: "تعطلت دراجتي", other: "شيء آخر",
-    wa: "راسلنا واتساب", call: "اتصل بنا", amb: "الإسعاف 997", loc: "مع موقعك", close: "إغلاق",
+    btn: "طلب المساعدة", lost: "لا أجد المجموعة", hurt: "تعرّضت لإصابة أو وعكة", bike: "تعطلت دراجتي", other: "شيء آخر",
+    wa: "مراسلتنا عبر واتساب", call: "الاتصال بنا", amb: "الإسعاف 997", loc: "مع موقعك", close: "إغلاق",
   },
   id: {
     btn: "Butuh bantuan?", lost: "Saya tidak menemukan grup", hurt: "Saya cedera atau tidak enak badan", bike: "Sepeda saya rusak", other: "Lainnya",

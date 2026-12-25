@@ -6,9 +6,11 @@
 // (components/account/quiet.ts signOut), and when another account (or nobody) is signed in on this tab (the shared-phone
 // rule). Plain logic, so it can be tested.
 
+import { isRiderType, type BikeType } from "./booking";
+
 export const DRAFT_PREFIX = "mm-bk-draft:";
 
-export type DraftRider = { name: string; height: string; type: string; you?: true; sid?: string; fresh?: true; child?: boolean };
+export type DraftRider = { name: string; height: string; type: string; you?: true; sid?: string; fresh?: true; child?: boolean; also?: BikeType[] };
 export type BookDraft = {
   riders: DraftRider[];
   group: string | null;
@@ -47,6 +49,7 @@ export function parseDraft(raw: string | null): BookDraft | null {
       name: S(r.name, 60), height: S(r.height, 3).replace(/\D/g, ""), type: S(r.type, 20),
       ...(r.you === true ? { you: true as const } : {}), ...(typeof r.sid === "string" && r.sid ? { sid: r.sid.slice(0, 64) } : {}),
       ...(r.fresh === true ? { fresh: true as const } : {}), ...(r.child === true ? { child: true as const } : {}),
+      ...(Array.isArray(r.also) && r.also.length ? { also: r.also.filter(isRiderType).slice(0, 2) } : {}),
     });
   }
   const addons = Array.isArray(d.addons)

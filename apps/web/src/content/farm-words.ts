@@ -26,7 +26,7 @@ export function farmWords(tx: L) {
     // infoDtFarm: what its Details say, {gather} its arrival and {start} its dinner (lib/event-info.ts dateText)
     about: tx(
       "An evening at the farm for community members and their families. Arrive from {gather}, enjoy the farm with the community, and stay for dinner at {start}. Add each family member to your booking by name. Our team confirms every request, as for the Saturday ride.",
-      "أمسية في المزرعة لأعضاء المجتمع وعائلاتهم. الوصول من {gather}، استمتع بالمزرعة مع المجتمع، وابقَ لتناول العشاء في {start}. أضف كل فرد من عائلتك إلى حجزك باسمه. يؤكّد فريقنا كل طلب، كما في جولة السبت.",
+      "أمسية في المزرعة لأعضاء المجتمع وعائلاتهم. الوصول من {gather}، ووقت في المزرعة مع المجتمع، ثم العشاء في {start}. يُضاف كل فرد من العائلة إلى الحجز باسمه. يؤكّد فريقنا كل طلب، كما في جولة السبت.",
     ),
   };
 }
@@ -37,7 +37,7 @@ export type FarmWords = ReturnType<typeof farmWords>;
  *  the account page hands them on only to one who holds it, as bloodWords' visitorBadge. */
 export const farmBadge = (tx: L): [string, string, string] => [
   tx("Farmhouse Night", "ليلة فارم هاوس"),
-  tx("Come to one of our farmhouse nights.", "احضر ليلة فارم هاوس معنا."),
+  tx("Come to one of our farmhouse nights.", "حضور ليلة فارم هاوس معنا."),
   tx(
     "For joining a MicroMobility farmhouse night, an evening at the farm for community members and their families. Given once our team checks you in.",
     "لحضورك ليلة فارم هاوس مع مايكروموبيليتي، أمسية في المزرعة لأعضاء المجتمع وعائلاتهم. تُمنح بعد أن يسجّل فريقنا حضورك.",

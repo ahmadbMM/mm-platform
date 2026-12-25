@@ -35,7 +35,7 @@ const RULES = ["mtR1", "mtR2", "mtR3", "mtR4", "mtR5"] as const;
 const doing = (act: unknown, id?: unknown, answer?: unknown) => [act, id, answer].map((x) => String(x ?? "")).join(":");
 
 /** A refusal in its own words, too many tries (429) in the site's. */
-const refusal = (e: string, w: Words, tx: L) => (e === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : w[mtErrKey(e)]);
+const refusal = (e: string, w: Words, tx: L) => (e === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : w[mtErrKey(e)]);
 
 async function call(body: Record<string, unknown> | null): Promise<{ ok: true; feed: MtFeed } | { ok: false; error: string }> {
   try {

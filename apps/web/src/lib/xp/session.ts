@@ -10,6 +10,7 @@ import { mfAt } from "@/lib/members-first";
 import { oneTime, sessionName, upcoming, type RideKind, type RideOther, type RidePrice, type RideSession } from "@/lib/rides";
 import { eventCity, type EventCity } from "@/lib/structured-data";
 import { SG_KINDS } from "@/lib/session-gender";
+import type { BringKey, Privacy } from "@/lib/ticket-plus-read";
 import { dayWord, fmtClock, fmtDayNoYear, meetHeld, type TicketRow } from "@/lib/tickets";
 import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug, type XpUnit } from "./kinds";
 
@@ -102,6 +103,13 @@ export type XpSession = {
   byCode?: true;
   /** A Friday Ride date that is one ride (bike_slots._one, 2026-12-21): no Ride group step in its booking. */
   one?: true;
+  /** A Saturday ride on a new route (bike_slots._nrt, 2026-12-25; lib/new-route.ts): marked so wherever the date is said. */
+  newRoute?: true;
+  /** The place staff wrote up, by its id; what they ticked to bring for this date; what they say of a men's or women's date
+   *  (2026-12-25; lib/ticket-plus-read.ts). */
+  placeId?: string;
+  bring?: BringKey[];
+  privacy?: Privacy;
 };
 
 export type XpViewer = {
@@ -111,6 +119,10 @@ export type XpViewer = {
   vlap: boolean;
   /** The account's live bookings by session (lib/held.ts heldRows); empty when not signed in. */
   held: ReadonlyMap<string, TicketRow[]>;
+  /** A rider who is not a member and whose application waits for staff: where it is read, in place of Join the Community. */
+  applied?: string;
+  /** The kinds that ran weekly until lately and have no date now (lib/xp/weekly.ts): they keep their page meanwhile. */
+  weekly?: ReadonlySet<string>;
 };
 
 export type XpKindInput = { minutes: number; placeName: string; pin: string; host: string; photos: readonly { src: string; alt: string }[] };
@@ -267,6 +279,8 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       ...(out ? { out } : {}),
       ...(byCode ? { byCode: true as const } : {}),
       ...(s.one ? { one: true as const } : {}),
+      ...(s.newRoute ? { newRoute: true as const } : {}),
+      ...(s.placeId ? { placeId: s.placeId } : {}), ...(s.bring ? { bring: s.bring } : {}), ...(s.privacy ? { privacy: s.privacy } : {}),
     };
   });
 }
@@ -331,15 +345,24 @@ export function resolveXp(sessions: readonly XpSession[], slug: string, dateSlug
  *  whose names are the server's words alone (a Petromin night, the Blood Donation event, the Farm House Night, the Friday
  *  Ride), only while they are listed a date of it - nothing names those before that. Every other kind keeps its page between
  *  dates. */
-export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin">): boolean =>
-  xpSeenBy(at.kind, v) && (at.dates.length > 0 || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
+export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpViewer, "member" | "petromin" | "weekly">): boolean =>
+  xpSeenBy(at.kind, v) && (at.dates.length > 0 || !!v.weekly?.has(at.kind.kind) || (at.kind.nameKey !== null && at.kind.seen !== "tag"));
 
 /** Where an old address goes (/experiences?ev=<card>&session=<id>): the date's own address when the visitor is listed
  *  it; else, for a card that is one kind the visitor may see, that kind's page on the day the id starts with (which says
- *  the date is no longer open) or the kind's page; else null, and the list answers as it always did. */
-export function xpOldAddress(sessions: readonly XpSession[], ev: string | null | undefined, sessionId: string | null | undefined, v: Pick<XpViewer, "member" | "petromin">): string | null {
+ *  the date is no longer open) or the kind's page; else null, and the list answers as it always did. The community card is
+ *  many kinds, and the mark an id ends with says which (COMMUNITY_MARK, the ids the booking app's shared links carry):
+ *  for a day that is over, before `today`, that kind's page on that day, which says so and shows the next one. A day still
+ *  to come that is not listed is left to the list: it may be one this visitor is not to be told of. */
+const COMMUNITY_MARK: Record<string, RideKind> = { "": "saturday", "-yg": "yoga", "-df": "defe5k", "-kt": "ktri" };
+export function xpOldAddress(sessions: readonly XpSession[], ev: string | null | undefined, sessionId: string | null | undefined, v: Pick<XpViewer, "member" | "petromin">, today?: string): string | null {
   const found = sessionId ? sessions.find((s) => s.id === sessionId) : undefined;
   if (found) return found.href;
+  if (ev === "community" && today) {
+    const m = /^(\d{4}-\d\d-\d\d)(-[a-z]{2})?(?:-\d{1,2})?$/.exec(sessionId ?? ""), kind = m && COMMUNITY_MARK[m[2] ?? ""];
+    const past = m && xpDateOf(m[1]), at = kind ? xpKindFor(kind) : null;
+    return past && at && past.date < today && xpSeenBy(at, v) ? `/experiences/${at.slug}/${past.date}` : null;
+  }
   const kinds = xpKindsOfCard(ev);
   if (kinds.length !== 1 || !xpSeenBy(kinds[0], v)) return null;
   const day = xpDateOf((sessionId ?? "").slice(0, 10));

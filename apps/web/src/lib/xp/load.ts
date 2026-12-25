@@ -7,20 +7,24 @@ import { T100_NAME, t100Name } from "@/content/t100-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
-import { accountBookings, communityMember, rpcServer } from "@/lib/account";
-import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
+import { communityApplied, communityMember, readBookings, rpcServer } from "@/lib/account";
+import { ACCOUNT_COOKIE, decodeSession, type BookingRow } from "@/lib/account-core";
 import { siteBookingWindow } from "@/lib/booking-window";
 import { asLocale, resolvePage, type Locale } from "@/lib/content";
 import { heldRows } from "@/lib/held";
 import { pageState } from "@/lib/page-state";
-import { kindNames, type RideKind } from "@/lib/rides";
+import { kindNames, loadPastRides, type RideKind } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
+import type { Season } from "@/lib/season";
+import { viewerSeason } from "@/lib/season-server";
 import type { SiteContent } from "@/lib/site";
 import { riyadhClock } from "@/lib/workshop-days";
 import { serverL } from "@/i18n/dicts";
 import { xpFacts, type XpFacts } from "./facts";
 import { buildXpSessions, xpCalledOff, xpKindShown, type XpBuildInput, type XpSession, type XpViewer } from "./session";
 import { xpKindOf } from "./kinds";
+import { xpOwnNext, type XpOwn } from "./home";
+import { xpWeekly, type XpWeekly } from "./weekly";
 import { xpOn } from "./switch-server";
 
 // Everything a page of the rebuilt Experiences starts from, read once for the request: the switch, the staff content,
@@ -52,6 +56,14 @@ export type XpPage = {
   sessions: XpSession[];
   /** The public dates ahead staff called off, for their own addresses' Event data alone (lib/xp/session.ts xpCalledOff). */
   calledOff?: XpSession[];
+  /** The account's bookings as read, or null when nobody is signed in or they could not be read. */
+  mine: BookingRow[] | null;
+  /** The rider's next booking, whatever its day (lib/xp/home.ts), or null. */
+  own: XpOwn | null;
+  /** The weekly rides with no date now (lib/xp/weekly.ts). */
+  weekly: XpWeekly[];
+  /** This year's Ramadan, told to a signed-in rider, and to everyone once staff make it public (lib/season-server.ts), or null. */
+  season: Season | null;
 };
 
 // The visitor's tags and bookings, each the booking app's own answer for the account's cookie (as the old page asks
@@ -61,9 +73,9 @@ async function flag(fn: "petromin_member" | "vlap_member"): Promise<boolean> {
   if (!s) return false;
   return (await rpcServer<boolean>(fn, { p_id: s.id, p_token: s.token })).data === true;
 }
-async function heldDates(): Promise<XpViewer["held"]> {
+async function ownRows(): Promise<BookingRow[] | null> {
   const s = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
-  return s ? heldRows(await accountBookings(s)) : new Map();
+  return s ? readBookings(s) : null;
 }
 
 async function read(locale: string): Promise<XpPage | null> {
@@ -71,20 +83,27 @@ async function read(locale: string): Promise<XpPage | null> {
   if (!(await xpOn(state.content))) return null;
   const L = asLocale(locale);
   const tx = serverL(locale);
-  const [rides, member, petromin, held] = await Promise.all([ridesForViewer(), communityMember(), flag("petromin_member"), heldDates()]);
+  const [rides, member, petromin, mine, past, season] = await Promise.all([ridesForViewer(), communityMember(), flag("petromin_member"), ownRows(), loadPastRides(), viewerSeason()]);
+  const held = heldRows(mine);
   const all = rides?.sessions ?? [];
   // asked only while such a date is on the books, as the old page does, and for a Saturday ride staff called off: while the
   // rides are taken by code it was open to everyone, so it is told as cancelled (lib/xp/session.ts xpCalledOff)
   const sat = all.some((s) => s.kind === "saturday") || rides?.others?.some((o) => o.off && o.kind === "saturday");
-  const [vlap, satLink] = await Promise.all([
+  const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
+  const [vlap, satLink, applied] = await Promise.all([
     all.some((s) => s.kind === "vlap") ? flag("vlap_member") : false,
     sat ? rpcServer<boolean>("saturday_link_only", {}).then((r) => r.data === true) : false,
+    signedIn && !member && all.some((s) => s.members) ? communityApplied() : null, // asked only where Join the Community could show
   ]);
-  const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const { content } = state;
   const site = resolvePage(siteSchema, content, L);
-  // the Friday Ride's words with a date of it, which every visitor is listed since 2026-12-10 (lib/fri.ts)
-  const fri = all.some((s) => s.kind === "fri");
+  const drawn = new Date();
+  const now = riyadhClock(drawn);
+  // the kinds listed to this visitor are known once the records are made; what ran weekly until lately, from every date read
+  const ran = xpWeekly(past, [], rides?.others, { member }, now.slice(0, 10));
+  // the Friday Ride's words with a date of it, which every visitor is listed since 2026-12-10 (lib/fri.ts), and in a week
+  // between two
+  const fri = all.some((s) => s.kind === "fri") || ran.some((w) => w.kind === "fri");
   // the Saudi Arabia T100 race's only with a date of it, which is read only while staff have it switched on (lib/t100.ts)
   const t100 = all.some((s) => s.kind === "t100r");
   // the Triathlon Youth Session's only to a visitor listed a date of it: its tag's holders (lib/tyouth.ts, lib/rides-viewer.ts)
@@ -93,16 +112,16 @@ async function read(locale: string): Promise<XpPage | null> {
   // each kind's name, the three the public schema does not hold added here (the old page's kindName and enName)
   const names: Record<RideKind, string> = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: fri ? friName(tx) : "", t100r: t100 ? t100Name(tx) : "", tyouth: tyouth ? tyouthName(tx) : "" };
   const enNames: Record<RideKind, string> = L === "en" ? names : { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), petromin: "Petromin", blood: BLOOD_NAME, farm: FARM_NAME, fri: fri ? FRI_NAME : "", t100r: t100 ? T100_NAME : "", tyouth: tyouth ? TYOUTH_NAME : "" };
-  const drawn = new Date();
-  const now = riyadhClock(drawn);
-  const viewer = { member, petromin, vlap, held, signedIn };
+  const viewer: XpPage["viewer"] = { member, petromin, vlap, held, signedIn, ...(applied ? { applied } : {}) };
   const input: XpBuildInput = {
     sessions: all, others: rides?.others, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
     venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") },
     circuitMap: site.contact.jccHref,
   };
   const sessions = buildXpSessions(input);
-  return { locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions, calledOff: xpCalledOff(input) };
+  const weekly = ran.filter((w) => !sessions.some((s) => s.kind === w.kind));
+  viewer.weekly = new Set(weekly.map((w) => w.kind));
+  return { mine, own: xpOwnNext(sessions, rides?.others, held, names, now), weekly, season, locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions, calledOff: xpCalledOff(input) };
 }
 
 /** Whether a signed-in rider's page of a kind may be sent before their own reads are in (lib/soon.ts): the address is a page

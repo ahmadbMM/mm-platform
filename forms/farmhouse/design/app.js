@@ -562,10 +562,10 @@
     return '<fieldset id="' + pre + '-block" class="em-block"' + (hidden ? " hidden" : "") + '>' +
       '<legend class="em-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-site="emTitle"></span></legend>' +
-      '<p class="hint" data-site="emSubAcc"></p>' + emFields(pre) +
+      emFields(pre) +
       '<button type="button" id="' + pre + '2-add" class="em-add"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-site="em2Add"></span></button>' +
       '<div id="' + pre + '2-box" class="em2" hidden><p class="em-h"><span data-site="em2Title"></span> <span class="em-opt">(<span data-site="optionalLabel"></span>)</span></p>' +
-      '<p class="hint" data-site="em2Sub"></p>' + emFields(pre + "2") + '</div>' +
+      emFields(pre + "2") + '</div>' +
       (pre === "xem" ? '<div id="xem2-none" class="tick" role="checkbox" aria-checked="false" tabindex="0" hidden><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-site="fixNone"></span></div>' : "") + '</fieldset>';
   }
   $("#em-slot").outerHTML = emBlock("em", false);

@@ -16,6 +16,8 @@ import "./xp-app.css";
 // (not open yet, fully booked with no waitlist, one the visitor already holds) says why in words and keeps its
 // "Remind me" bell, and is passed over by the arrows. Nothing is picked for the visitor on a kind's own address; on
 // a date's own address that date is picked, as the app opens on the date it was handed.
+// A circuit's nights (the owner's pick 36, 2026-12-25) are one row each: the date on a tile at the start, its colour along the
+// edge, the time beside it, the (i) and the tick at the end; two sessions of one day share its tile.
 // The bar is the app's (mm-reg-foot): it floats at the screen's foot while the dates are on the screen and settles
 // under the last one (position: sticky, so it never covers the footer). It is the one bar the owner allows at the foot.
 
@@ -27,6 +29,8 @@ export type XpPickItem = {
   time: string; barDay: string;
   /** The date's own name across the kind's drawing (every themed kind but the circuit's time slots), or null. */
   band: string | null;
+  /** The date on its tile (a circuit night's row): its short weekday, day number and short month. */
+  tile?: { dow: string; n: string; month: string };
   /** What the card says under the time: its status in words, the Members mark, its price where dates differ. */
   sub: ReactNode;
   /** A control beside the card (the "Remind me" bell of a date not open yet). */
@@ -135,36 +139,41 @@ export default function XpPick({ items, picked, kind, labelledBy, words, rtl, mu
           </button>
         </p>
       )}
-      <div className="xa-days" role={many ? "group" : "radiogroup"} aria-labelledby={labelledBy} onKeyDown={keys}>
-        {days.map((d) => (
-          <div key={d.day} className="xa-day">
-            <h3 className="xa-day-h" id={`xa-d-${d.day}`}>{d.near && <><strong>{d.near}</strong> · </>}{d.rest}</h3>
-            <div className="xa-day-list">
-              {d.list.map((x) => {
-                const on = many ? many.includes(x.id) : x.id === sel;
-                // with ticks: a date that cannot be one of several, or past the eight, cannot be ticked now
-                const off = !x.go || (!!many && !canTick(x.id));
-                return (
-                  <div key={x.id} className={`xa-wrap${off ? " off" : ""}`} data-session={x.id}>
-                    <button type="button" id={`xa-c-${x.id}`} role={many ? "checkbox" : "radio"} aria-checked={on} aria-disabled={off || undefined} tabIndex={(many ? !off : x.id === stop) ? 0 : -1} data-id={x.id}
-                      aria-labelledby={`xa-d-${d.day} xa-t-${x.id}`} aria-describedby={x.sub ? `xa-s-${x.id}` : undefined}
-                      className={`xa-card ev-${kind}${x.band ? " has-band" : ""}${on ? " on" : ""}`} onClick={() => { if (many) tick(x.id); else if (x.go) setSel(x.id); }}>
-                      {x.band && <><span className="k-art xa-band" aria-hidden="true" /><span className="xa-band-t" aria-hidden="true">{x.band}</span></>}
-                      <span className="xa-card-head">
-                        <span className="xa-card-time" id={`xa-t-${x.id}`}><Ltr>{x.time}</Ltr></span>
-                        {x.go && !(many && off) && <span className="xa-tick" aria-hidden="true"><svg viewBox="0 0 12 12" width="14" height="14"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg></span>}
-                      </span>
-                      {x.sub && <span className="xa-card-sub" id={`xa-s-${x.id}`}>{x.sub}</span>}
-                      <span className="k-art xa-motif" aria-hidden="true" />
-                    </button>
-                    <button type="button" className="xa-i" aria-haspopup="dialog" aria-label={`${words.details} · ${x.info.title}`} onClick={(e) => open(x, e.currentTarget)}><Ic name="info" size={20} /></button>
-                    {x.extra && <span className="xa-extra">{x.extra}</span>}
-                  </div>
-                );
-              })}
+      <div className={`xa-days${items[0]?.tile ? " dt" : ""}`} role={many ? "group" : "radiogroup"} aria-labelledby={labelledBy} onKeyDown={keys}>
+        {days.map((d) => {
+          const tile = d.list[0].tile;
+          const rows = d.list.map((x) => {
+            const on = many ? many.includes(x.id) : x.id === sel;
+            // with ticks: a date that cannot be one of several, or past the eight, cannot be ticked now
+            const off = !x.go || (!!many && !canTick(x.id));
+            return (
+              <div key={x.id} className={`xa-wrap${off ? " off" : ""}`} data-session={x.id}>
+                <button type="button" id={`xa-c-${x.id}`} role={many ? "checkbox" : "radio"} aria-checked={on} aria-disabled={off || undefined} tabIndex={(many ? !off : x.id === stop) ? 0 : -1} data-id={x.id}
+                  aria-labelledby={`xa-d-${d.day} xa-t-${x.id}`} aria-describedby={x.sub ? `xa-s-${x.id}` : undefined}
+                  className={`xa-card ev-${kind}${x.band ? " has-band" : ""}${on ? " on" : ""}`} onClick={() => { if (many) tick(x.id); else if (x.go) setSel(x.id); }}>
+                  {x.band && <><span className="k-art xa-band" aria-hidden="true" /><span className="xa-band-t" aria-hidden="true">{x.band}</span></>}
+                  {tile && d.near && <span className="xa-near" aria-hidden="true">{d.near}</span>}
+                  <span className="xa-card-head">
+                    <span className="xa-card-time" id={`xa-t-${x.id}`}><Ltr>{x.time}</Ltr></span>
+                    {x.go && !(many && off) && <span className="xa-tick" aria-hidden="true"><svg viewBox="0 0 12 12" width="14" height="14"><path d="M2.5 6.2l2.3 2.3 4.7-5" /></svg></span>}
+                  </span>
+                  {x.sub && <span className="xa-card-sub" id={`xa-s-${x.id}`}>{x.sub}</span>}
+                  {!tile && <span className="k-art xa-motif" aria-hidden="true" />}
+                </button>
+                <button type="button" className="xa-i" aria-haspopup="dialog" aria-label={`${words.details} · ${x.info.title}`} onClick={(e) => open(x, e.currentTarget)}><Ic name="info" size={20} /></button>
+                {x.extra && <span className="xa-extra">{x.extra}</span>}
+              </div>
+            );
+          });
+          const h = <h3 className={tile ? "mm-sr" : "xa-day-h"} id={`xa-d-${d.day}`}>{d.near && <><strong>{d.near}</strong> · </>}{d.rest}</h3>;
+          return tile ? (
+            <div key={d.day} className={`xa-day xa-dt${rows.length === 1 ? " one" : ""}`}>
+              {h}
+              <span className="xa-dt-d" aria-hidden="true"><span>{tile.dow}</span><b>{tile.n}</b><span>{tile.month}</span></span>
+              <div className="xa-dt-l">{rows}</div>
             </div>
-          </div>
-        ))}
+          ) : <div key={d.day} className="xa-day">{h}<div className="xa-day-list">{rows}</div></div>;
+        })}
       </div>
 
       <div className={`xa-bar${cur ? " has-sum" : ""}`} data-bar="continue">

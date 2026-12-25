@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { routeItems } from "../route-names";
-import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayHeads, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, codeTagsOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
+import { addonLines, addonsCost, bookingRef, breakfastFor, cdLine, codeReady, countdownAt, countdownMoments, dayHeads, dayWord, doneToday, entryAddons, meetsAt, ticketRoute, ticketRow, ticketStages, fmtClock, fmtDayDate, icsFor as icsFile, icsPlace, meetHeld, queueNumbers, revealWhen, rideCompleted, rideEndsAt, spotHeld, ticketCue, ticketGroups, ticketLook, ticketSession, venueOf, venueText, codeKindOf, codeTagsOf, DEFE_RACE_CODE, DEFE_RACE_URL, isDefe, raceRegAsked, type TicketRow } from "../tickets";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import TicketCard from "@/components/booking/TicketCard";
 import { createElement, type ReactElement } from "react";
@@ -11,6 +11,9 @@ import { loadAddonItems } from "../ticket-addons";
 import { vlDivName } from "../vlap";
 import { bfFor, bfForRows, bfIn, moreLikely, placeLink, qrTone, satNumOk, wlCollectTime, type TicketSession } from "../tickets";
 import { QR_INK, QR_TICKET_DARK } from "../qr-paint";
+
+/** The calendar file with its folded lines whole again (RFC 5545 3.1; folded since 2026-12-25). */
+const icsFor = (...a: Parameters<typeof icsFile>) => icsFile(...a).replace(/\r\n /g, "");
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
@@ -425,7 +428,7 @@ describe("the Saturday ride's breakfast spot told at staff's time, the meeting p
     expect(html).toContain("tk-venue\">Meeting point<");
     expect(html).toContain('href="https://maps.app.goo.gl/x"');
     expect(html).not.toContain("Jeddah Corniche Circuit");
-    expect(TICKET.ar.revealSpotsAt("غداً · 8 م")).toBe("موقع الفطور: يُعلَن عنه غداً · 8 م");
+    expect(TICKET.ar.revealSpotsAt("غداً · 8 م")).toBe("موقع الإفطار: يُعلَن عنه غداً · 8 م");
   });
 });
 
@@ -686,7 +689,7 @@ describe("a Victory Lap ticket (ride_kind 'vlap', 2026-10-17)", () => {
     expect(a.athleteNumber).toBe("رقم الرياضي");
     expect(a.vlRaces.xd).toBe("زوجي مختلط");
     expect(a.vlWithPartner("عمر")).toBe("مع عمر");
-    expect(a.vtQ).toBe("هل لديك تذكرة بالفعل، أم تودّ شراء واحدة؟");
+    expect(a.vtQ).toBe("هل لديك تذكرة بالفعل، أم المطلوب شراء واحدة؟");
     for (const v of [...Object.values(a.vlRaces), a.vlTeamCode, a.vlWaitPartner, a.vlPairWait, a.vlEdit]) expect(v).not.toMatch(/Victory|[A-Za-z]{3,}/);
     // the divisions are Kamin Sports' names: in Arabic in Arabic, in English in every other language, as the booking app keeps them
     expect(vlDivName("el", "ar")).toBe("النخبة");
@@ -783,12 +786,12 @@ describe("a DEFE 5KM Run ticket (ride_kind 'defe5k', 2026-10-18)", () => {
   });
   it("has the booking app's words in Arabic", () => {
     expect(TICKET.ar.defeRegQ).toBe("هل سجّلت في السباق؟");
-    expect(TICKET.ar.defeRegYesNote).toBe("أخبرتنا أنك مسجّل في السباق عبر موقع دفء.");
+    expect(TICKET.ar.defeRegYesNote).toBe("سبق أن أكّدت تسجيلك في السباق عبر موقع دفء.");
     expect(TICKET.ar.defeKitTxt).toBe("جدة بارك · الأربعاء 21 أكتوبر · 4–10 م");
     expect(DEFE_RACE_URL).toBe("https://in.njuko.com/defe5k?utm_id=97760_v0_s00_e0_tv5");
     expect(DEFE_RACE_CODE).toBe("MICRO50");
-    expect(TICKET.ar.defeRegNoNote).toBe("سجّل عبر دفء لتشارك في السباق.");
-    expect(TICKET.ar.defeRegCode).toBe("استخدم كود الخصم {0} لخصم 50%، لأول 50 عضوًا.");
+    expect(TICKET.ar.defeRegNoNote).toBe("المشاركة في السباق تتطلب التسجيل عبر دفء.");
+    expect(TICKET.ar.defeRegCode).toBe("رمز الخصم {0} يمنح خصم 50%، لأول 50 عضوًا.");
   });
 });
 
@@ -855,7 +858,7 @@ describe("a yoga ticket (ride_kind 'yoga', 2026-11-12)", () => {
     expect(ar).toContain("يقدّمها");
     expect(ar).toContain("جاسم الساعدي");
     expect(TICKET.ar.ygLevelV).toBe("جميع المستويات، ولا تلزم خبرة سابقة في اليوغا");
-    expect(TICKET.ar.ygBringV).toBe("سجادة اليوغا الخاصة بك، وارتدِ ملابس مريحة");
+    expect(TICKET.ar.ygBringV).toBe("سجادة اليوغا، مع ارتداء ملابس مريحة");
     expect(ar).toContain("مجاني");
   });
   it("is priced as any other kind when staff make it a paid one: each place's price, and no Free", () => {

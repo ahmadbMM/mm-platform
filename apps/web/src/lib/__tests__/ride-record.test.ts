@@ -41,6 +41,16 @@ describe("week runs", () => {
     // two quiet weeks in a row (4 and 5) still end it
     expect(weekRuns([1, 2, 3, 6, 7, 8, 9, 10, 11].map(wk), today)).toEqual({ best: 6, bestS: 6, curS: 6 });
   });
+  it("the Saturday ride called off on 26 December 2026 breaks nothing for whoever rides on 2 January", () => {
+    const three = ["2026-12-05", "2026-12-12", "2026-12-19"], back = [...three, "2027-01-02"];
+    for (const d of ["2026-12-26", "2026-12-27", "2027-01-02"]) expect(weekStreak(three, d)).toBe(3); // kept until that ride is over
+    expect(weekStreak(three, "2027-01-03")).toBe(0);
+    expect(weekStreak(back, "2027-01-02")).toBe(4);
+    expect(weekStreak(back, "2027-01-08")).toBe(4);
+    expect(weekRuns(back, "2027-01-08")).toEqual({ best: 4, bestS: 4, curS: 4 });
+    expect(weekStreak([...three, "2027-01-01"], "2027-01-05")).toBe(1); // another day of that week does not bring it back
+    expect(weekStreak([...three, "2026-12-23", "2027-01-02"], "2027-01-03")).toBe(5); // ridden on another day: counted as ever
+  });
 });
 
 describe("dated badges and perfect weeks", () => {
@@ -113,7 +123,7 @@ describe("the badges", () => {
     expect(held[0]).toMatchObject({ slug: "company_challenge", on: true, icon: "briefcase", color: "blue", given: { note: null, at: "2026-11-30T21:00:00Z" }, lv: null });
     expect(GLYPH.briefcase).toBeTruthy();
     expect(RECORD.en.names.company_challenge[0]).toBe("Company Challenge");
-    expect(RECORD.ar.names.company_challenge[1]).toBe("أكمل جلسة ضمن تحدي شركتك");
+    expect(RECORD.ar.names.company_challenge[1]).toBe("إكمال جلسة ضمن تحدي شركتك");
     expect(serverLocalize(RECORD, "es").names.company_challenge[0]).toBe("Reto de empresa");
     expect(serverLocalize(RECORD, "zh").names.company_challenge[0]).toBe("企业挑战赛");
     const html = renderToStaticMarkup(createElement(RideRecord, { locale: "en", stats: null, led: 0, badges: held, t: RECORD.en, typeName: (x: string) => x, dur: { h: "{h} h", hm: "{h} h {m} min", m: "{m} min" } }));
@@ -539,7 +549,7 @@ describe("the Blood Donor and Volunteer badges (2026-11-05)", () => {
     expect(L.find((x) => x.slug === "volunteer")).toMatchObject({ on: true, icon: "hand", color: "volunteer", given: { note: "Blood Donation night" } });
     expect(badgeList([], new Map(), empty, today, null).find((x) => x.slug === "volunteer")).toMatchObject({ on: false });
     expect(RECORD.en.names.blood_donor[0]).toBe("Blood Donor");
-    expect(RECORD.ar.names.volunteer[0]).toBe("متطوع");
+    expect(RECORD.ar.names.volunteer[0]).toBe("التطوع");
   });
 });
 
@@ -576,7 +586,7 @@ describe("the Blood Donation Visitor badge (blood_visitor, 2026-11-06)", () => {
 
   it("is worded by the event's own words, never the browser's dictionary", () => {
     expect(bloodWords(serverL("en")).visitorBadge[0]).toBe("Blood Donation Visitor");
-    expect(bloodWords(serverL("ar")).visitorBadge[0]).toBe("زائر حملة التبرع بالدم");
+    expect(bloodWords(serverL("ar")).visitorBadge[0]).toBe("زيارة حملة التبرع بالدم");
     expect(RECORD.en.names.blood_visitor).toBeUndefined();
   });
 });
@@ -627,7 +637,7 @@ describe("the Farmhouse Night badge (farmhouse_night, 2026-11-14)", () => {
   it("is worded by the night's own words on the server, never the browser's dictionary", () => {
     expect(farmBadge(serverL("en"))).toEqual(["Farmhouse Night", "Come to one of our farmhouse nights.",
       "For joining a MicroMobility farmhouse night, an evening at the farm for community members and their families. Given once our team checks you in."]);
-    expect(farmBadge(serverL("ar"))).toEqual(["ليلة فارم هاوس", "احضر ليلة فارم هاوس معنا.",
+    expect(farmBadge(serverL("ar"))).toEqual(["ليلة فارم هاوس", "حضور ليلة فارم هاوس معنا.",
       "لحضورك ليلة فارم هاوس مع مايكروموبيليتي، أمسية في المزرعة لأعضاء المجتمع وعائلاتهم. تُمنح بعد أن يسجّل فريقنا حضورك."]);
     expect(farmBadge(serverL("fr"))[0]).toBe("Soirée à la ferme"); // the booking app's own French
     expect(farmBadge(serverL("de"))[0]).toBe("Farmhaus-Abend");
@@ -664,7 +674,7 @@ describe("the DEFE 5KM Run's finisher badge (defe_5k, 2026-10-18)", () => {
     expect(html).toContain('r="9.6"');
     expect(html).toContain("scale(.7)");
     expect(RECORD.en.names.defe_5k[0]).toBe("DEFE 5K");
-    expect(RECORD.ar.names.defe_5k[1]).toBe("أكمل سباق دفء 5 كم.");
+    expect(RECORD.ar.names.defe_5k[1]).toBe("إكمال سباق دفء 5 كم.");
   });
 });
 

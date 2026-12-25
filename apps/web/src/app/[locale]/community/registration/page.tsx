@@ -3,6 +3,8 @@ import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import CommunitySiteForm from "@/components/forms/CommunitySiteForm";
+import { loadSiteContent } from "@/lib/site";
+import { circuitOpen } from "@/lib/xp/circuit-open";
 
 // micromobility.sa/community/registration - the Community Membership Application as a page of the website (the user,
 // 2026-11-09): the site's header, footer and languages around the form forms/community builds, which keeps every rule
@@ -20,9 +22,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 
 export default async function CommunityRegistrationPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
+  const night = await circuitOpen(await loadSiteContent());
   return (
     <FormPage locale={locale}>
-      <CommunitySiteForm lang={locale} />
+      <CommunitySiteForm lang={locale} night={night} />
     </FormPage>
   );
 }

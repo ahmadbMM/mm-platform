@@ -22,7 +22,7 @@ const writes = async (page: Page, fn: string) =>
   ((await (await page.request.get(`${STUB}/__state`)).json()) as { writes: { fn: string; a: Record<string, unknown> }[] }).writes.filter((w) => w.fn === fn).map((w) => w.a);
 
 test.describe("the feedback page (W03)", () => {
-  test("anyone sends how a ride went; a low score asks what went wrong and ends on the team's promise", async ({ page }) => {
+  test("anyone sends how a ride went; a low score asks what went wrong and ends on Message us on WhatsApp", async ({ page }) => {
     await start(page);
     await page.goto("/feedback");
     await expect(page.locator("h1")).toHaveText("How was your ride?");
@@ -50,7 +50,12 @@ test.describe("the feedback page (W03)", () => {
     await form.getByLabel("Tell us more (optional)").fill("The queue for bikes was long.");
     expect(await writes(page, "public_feedback_send")).toEqual([]);
     await form.getByRole("button", { name: "Send" }).click();
-    await expect(page.getByRole("status")).toHaveText("Thank you. A member of the team will message you within a day.");
+    // no promise of a message (the owner, 2026-12-25): the rider writes, with the score and the reasons typed, never a name or what they wrote
+    await expect(page.getByRole("status")).toHaveText("Thank you.");
+    const wa = page.locator("a.ce-wa");
+    await expect(wa).toHaveText("Message us on WhatsApp");
+    await expect(wa).toHaveAttribute("href", /^https:\/\/wa\.me\/966566668818\?text=/);
+    expect(decodeURIComponent((await wa.getAttribute("href"))!)).not.toMatch(/Lina|queue for bikes/);
     await expect(page.locator("form.fb-card")).toHaveCount(0);
     expect(await writes(page, "public_feedback_send")).toEqual([{ p: {
       name: "Lina Haddad", phone: "+966500000123", ride_date: null, kind: "circuit", score: 4, causes: ["waiting"], text: "The queue for bikes was long.", lang: "en",
@@ -60,7 +65,7 @@ test.describe("the feedback page (W03)", () => {
   test("a day's limit is thanked the same way; a high score has no chips; the page speaks Arabic", async ({ page }) => {
     await start(page, { lang: "ar", care: { fb: "limit" } });
     await page.goto("/feedback");
-    await expect(page.locator("h1")).toHaveText("كيف كانت رحلتك؟");
+    await expect(page.locator("h1")).toHaveText("كيف كانت جولتك؟");
     const form = page.locator("form.fb-card");
     await form.getByLabel("اسمك").fill("Omar Saleh");
     await form.getByLabel("رقم الجوال").fill("555000111");
@@ -89,7 +94,7 @@ async function rating(page: Page, pending: Record<string, unknown>) {
 }
 
 test.describe("the post-ride rating (W01)", () => {
-  test("a low rating asks what went wrong and whether the bike was the one booked, and ends on the team's promise and the Google line", async ({ page }) => {
+  test("a low rating asks what went wrong and whether the bike was the one booked, and ends on Message us on WhatsApp and the Google line", async ({ page }) => {
     await start(page);
     const sent = await rating(page, { ...PENDING, googleReviewUrl: "https://g.page/r/micromobility-test/review" });
     await page.goto("/terms");
@@ -106,7 +111,9 @@ test.describe("the post-ride rating (W01)", () => {
     await dlg.getByRole("button", { name: "Bike problem" }).click();
     await dlg.getByRole("button", { name: "No", exact: true }).click();
     await dlg.locator("button[type=submit]").click();
-    await expect(dlg.getByRole("status")).toHaveText("Thank you. A member of the team will message you within a day.");
+    await expect(dlg.getByRole("status")).toHaveText("Thank you.");
+    await expect(dlg.locator("a.ce-wa")).toHaveAttribute("href", /^https:\/\/wa\.me\/966566668818\?text=/);
+    expect(decodeURIComponent((await dlg.locator("a.ce-wa").getAttribute("href"))!)).not.toContain("slipping");
     const google = dlg.getByRole("link", { name: "Review MicroMobility on Google" });
     await expect(google).toHaveAttribute("href", "https://g.page/r/micromobility-test/review");
     await expect(google).toHaveAttribute("target", "_blank");

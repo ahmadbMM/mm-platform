@@ -1,3 +1,4 @@
+import { xpOwnNext } from "@/lib/xp/home";
 import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
@@ -217,7 +218,8 @@ describe("its own large card on Home and on Experiences", () => {
   const SURVEY = homeData(readPublic({ id: 7, title: { en: "Rider survey 2026", ar: "" }, est_min: 3, est_member: 3, est_other: 3, n_member: 9, n_other: 9, closes_at: null, audience: "all", signed_out: true, card_after: true }),
     readMine({ ok: true, id: 7, state: "new", eligible: true, version: "other" }), true, null);
   const home = (rows: Record<string, unknown>[], o: Partial<XpBuildInput> = {}, member = true, at: { today: string; nowMs: number } = { today: "2026-12-24", nowMs: NOW }) => {
-    const xp = { locale: "en", ...at, viewer: { ...MINE, member, held: o.viewer?.held ?? new Map(), signedIn: true }, names: names("en"), sessions: list(rows, o, member) };
+    const sessions = list(rows, o, member), held = o.viewer?.held ?? new Map();
+    const xp = { locale: "en", ...at, viewer: { ...MINE, member, held, signedIn: true }, names: names("en"), sessions, mine: null, own: xpOwnNext(sessions, [], held, names("en"), `${at.today}T09:00`), weekly: [], season: null };
     return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: {} } as never, createElement(XpAppHome, { xp: xp as unknown as XpPage, title: "Experiences",
       extras: { firstName: "Sara", t100: { at: Date.parse("2027-04-23T03:00:00Z"), now: NOW, open: false }, t100Href: null, merch: null, survey: SURVEY } })));
   };
@@ -377,7 +379,7 @@ describe("the race registration question", () => {
       link: "Register for the race",
       yesNote: "You told us you registered for the race on its official page.",
     });
-    expect(buRegText(TICKET.ar)).toMatchObject({ q: "هل سجّلت في السباق عبر صفحته الرسمية؟", code: "", link: "سجّل في السباق" });
+    expect(buRegText(TICKET.ar)).toMatchObject({ q: "هل سجّلت في السباق عبر صفحته الرسمية؟", code: "", link: "التسجيل في السباق" });
     for (const l of LOCALE_CODES) {
       const t = buRegText(serverLocalize(TICKET, l));
       expect(t.code, l).toBe("");
@@ -470,7 +472,7 @@ describe("its ticket (My Account)", () => {
     expect(html).toContain('<span class="bu-bib-k">استلام رقم السباق والعُدّة</span>');
     expect(html).toContain("<b>غداً</b> · <bdi>الجمعة 25 ديسمبر</bdi> · <bdi>2–10 م</bdi>");
     expect(html).toContain("<span>قرية السباق، بروميناد جدة</span>");
-    expect(html).toContain("أخبرتنا أنك سجّلت في السباق عبر صفحته الرسمية.");
+    expect(html).toContain("سبق أن أكّدت تسجيلك في السباق عبر صفحته الرسمية.");
   });
 });
 
@@ -550,7 +552,7 @@ describe("the Build Up 10K badge (rm_buildup)", () => {
   });
   it("is worded by the server alone, in the booking app's words, to one who holds it", () => {
     expect(buBadge(serverL("en"))).toEqual(["Build Up 10K", "Finish the Riyadh Marathon Build Up Race.", "For everyone who ran the 10 km Riyadh Marathon build-up race in Jeddah with the MicroMobility community."]);
-    expect(buBadge(serverL("ar"))).toEqual(["التحضيري 10 كم", "أكمل السباق التحضيري لماراثون الرياض.", "لكل من ركض السباق التحضيري لماراثون الرياض (10 كم) في جدة مع مجتمع مايكروموبيليتي."]);
+    expect(buBadge(serverL("ar"))).toEqual(["التحضيري 10 كم", "إكمال السباق التحضيري لماراثون الرياض.", "لكل من ركض السباق التحضيري لماراثون الرياض (10 كم) في جدة مع مجتمع مايكروموبيليتي."]);
     expect(buBadge(serverL("fr"))[1]).toBe("Terminer la Riyadh Marathon Build Up Race."); // the booking app's own French
     for (const l of LOCALE_CODES) for (const v of buBadge(serverL(l))) expect(v.trim().length, l).toBeGreaterThan(0);
     expect((RECORD.en.names as Record<string, unknown>).rm_buildup).toBeUndefined();

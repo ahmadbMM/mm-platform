@@ -17,8 +17,8 @@ export type RemindWords = {
 export const REMIND_WORDS: Record<Locale, RemindWords> = {
   en: { btn: "Remind me", set: "Reminder set", opens: "Booking opens {0}", cal: "Add to my calendar", upd: "Tell me in Updates", rm: "Remove reminder",
     isOpen: "Booking is open now", no: "A reminder can’t be set for this date", failed: "Connection error. Check your network.", close: "Close", icsT: "Booking opens: {0}", ride: "MicroMobility Ride" },
-  ar: { btn: "ذكّرني", set: "تم ضبط التذكير", opens: "يفتح الحجز {0}", cal: "أضف إلى تقويمي", upd: "أخبرني في التحديثات", rm: "إزالة التذكير",
-    isOpen: "الحجز مفتوح الآن", no: "لا يمكن ضبط تذكير لهذا الموعد", failed: "خطأ في الاتصال. تحقق من شبكتك.", close: "إغلاق", icsT: "يفتح الحجز: {0}", ride: "جولة MicroMobility" },
+  ar: { btn: "تذكير", set: "تم ضبط التذكير", opens: "يفتح الحجز {0}", cal: "إضافة إلى تقويمي", upd: "إشعار في التحديثات", rm: "إزالة التذكير",
+    isOpen: "الحجز مفتوح الآن", no: "لا يمكن ضبط تذكير لهذا الموعد", failed: "خطأ في الاتصال. يُرجى التحقق من الشبكة.", close: "إغلاق", icsT: "يفتح الحجز: {0}", ride: "جولة مايكروموبيليتي" },
   id: { btn: "Ingatkan saya", set: "Pengingat dipasang", opens: "Pemesanan dibuka {0}", cal: "Tambahkan ke kalender saya", upd: "Beri tahu saya di Updates", rm: "Hapus pengingat",
     isOpen: "Pemesanan sudah dibuka", no: "Pengingat tidak dapat dipasang untuk tanggal ini", failed: "Kesalahan koneksi. Periksa jaringan Anda.", close: "Tutup", icsT: "Pemesanan dibuka: {0}", ride: "Bersepeda MicroMobility" },
   ms: { btn: "Ingatkan saya", set: "Peringatan ditetapkan", opens: "Tempahan dibuka {0}", cal: "Tambah ke kalendar saya", upd: "Beritahu saya dalam Updates", rm: "Buang peringatan",

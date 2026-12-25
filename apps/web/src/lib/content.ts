@@ -45,6 +45,9 @@ function withBiz(page: Record<string, Record<string, unknown>>, content: SiteCon
   const addr = bizWords(biz.addr, locale), hours = bizWords(biz.hours, locale);
   if (addr && !own("site.contact.address")) contact.address = addr;
   if (hours && !own("site.contact.hoursText")) contact.hoursText = hours;
+  // Ramadan's hours stand by the everyday ones: the footer says them in the month (components/site/StoreHours.tsx)
+  const ram = bizWords(biz.hoursRam, locale);
+  if (ram && !own("site.contact.hoursText")) contact.hoursRam = ram;
   if (biz.vatNo && !own("site.legal.vat")) legal.vat = biz.vatNo;
   return { ...page, contact, legal };
 }

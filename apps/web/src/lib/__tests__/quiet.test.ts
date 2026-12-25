@@ -74,7 +74,8 @@ describe("the quiet windows", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
     for (const k of [q.SIGNUP_KEPT, q.RSG_KEPT, q.MERCH_KEPT]) store.set(k, "{}");
     q.signOut();
-    expect([...store.keys()]).toEqual([]);
+    // the nameless counts begin a new visit, the one thing left (funnel.ts)
+    expect([...store.keys()].filter((k) => k !== "mm_fnl")).toEqual([]);
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
   it("ask when storage is off", async () => {
@@ -99,7 +100,7 @@ describe("a sign-out", () => {
     store.set("mm-cart-fulfil", "jeddah");
     store.set(q.WAIVER_QUIET, String(Date.now() + 60_000));
     q.signOut();
-    expect([...store.keys()]).toEqual(["mm-cart-fulfil"]); // the way picked names nobody
+    expect([...store.keys()].filter((k) => k !== "mm_fnl")).toEqual(["mm-cart-fulfil"]); // the way picked, and the visit's counts, name nobody
     await vi.waitFor(() => expect(reload).toHaveBeenCalled());
   });
 });

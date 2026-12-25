@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { pageMeta, SITE_NAME } from "@/lib/seo";
@@ -44,7 +45,7 @@ export default async function MerchPage({ params }: { params: Promise<{ locale: 
   // staff's words (merch_settings.look) in the visitor's language, else English, else the page's own; their accent colour
   const T = (k: "title" | "intro", own: string) => lookText(look.text[k], locale) ?? own;
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden}>
       <div className="ac ac-in">
         <div className={`mc-page${look.accent ? " mc-ac" : ""}`} style={accentStyle(look.accent)}>
           <p className="mc-kicker">{w.kicker}</p>

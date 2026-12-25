@@ -1294,7 +1294,6 @@
   "Saving…": "Guardando…",
   "This ride is over. The live map is no longer updated.": "Este recorrido ha terminado. El mapa en vivo ya no se actualiza.",
   "You can sign up at most 5 learners in all, including the ones you have already signed up.": "Puedes inscribir como máximo 5 participantes en total, incluidos los que ya inscribiste.",
-  "You signed in with a temporary password from our team. Choose your own password to continue.": "Iniciaste sesión con una contraseña temporal de nuestro equipo. Elige tu propia contraseña para continuar.",
   "Your account's name needs a first and a last name. Update it in the booking app before you sign up here.": "El nombre de tu cuenta debe incluir nombre y apellido. Actualízalo en la app de reservas antes de inscribirte aquí.",
   "Your sign-in has timed out. Please sign in again.": "Tu inicio de sesión ha caducado. Vuelve a iniciar sesión.",
   "Switch account?": "¿Cambiar de cuenta?",
@@ -3563,5 +3562,7 @@
   "Simplified credit note": "Nota de crédito simplificada",
   "This frame or serial number is on our list of stolen items. Contact our team.": "Este número de cuadro o de serie está en nuestra lista de artículos robados. Contacta con nuestro equipo.",
   "Photo of the number, for our team only": "Foto del número, solo para nuestro equipo",
-  "Add the photo of the number again.": "Vuelve a añadir la foto del número."
+  "Add the photo of the number again.": "Vuelve a añadir la foto del número.",
+  "Results, new": "Resultados, novedades",
+  "Choose a password that only you know. You sign in with it from now on.": "Elige una contraseña que solo tú conozcas. Desde ahora entrarás con ella."
 }

@@ -33,7 +33,7 @@ describe("the Summer Splash Finisher badge", () => {
     ]);
     expect(RECORD.ar.names.summer_splash).toEqual([
       "إنجاز سمر سبلاش",
-      "أكمل سمر سبلاش جدة 2026",
+      "إكمال سمر سبلاش جدة 2026",
       "لإكمال سمر سبلاش جدة 2026، سباق 5 كم أو 2 كم. تُمنح عندما يربط فريقنا نتيجتك في السباق بحسابك.",
     ]);
     expect(serverLocalize(RECORD, "ja").names.summer_splash[0]).toBe("Summer Splash 完走");

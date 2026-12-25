@@ -1,6 +1,7 @@
 // The server's half of booking on the website (lib/booking.ts has the shared rules): the
 // signed-in account as the wizard needs it, and the booking itself, made through the booking
 // app's own token-checked functions with the id and token from the account cookie only.
+import { applicationHref } from "./application";
 import type { Session } from "./account-core";
 import {
   EVENT_SEAT_MAX, GROUP_RIDE_MAX, MDT_STOPS, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, kidsHeight, maxRiders, mdtDue, needsBike, needsWaiver, noCarbon, ownOffered, ownQ,
@@ -20,6 +21,9 @@ import {
 import { sessionGender } from "./session-gender";
 import { isOneRide } from "./more";
 import { NOT_PAID_ONLINE } from "./pay/settings";
+import { loadRecordSessions } from "./ride-record-data";
+import { pastRiders, usualAsks, usualParty } from "./xp/party";
+import { riyadhClock } from "./workshop-days";
 import { publicKeyHeaders } from "./public-key";
 
 export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string } | null };
@@ -108,7 +112,52 @@ export async function bookingAccount(acct: Session & { name: string; profile?: R
     rpcCall<string[]>("customer_fix_fields", args, fetchImpl),
     rpcCall<boolean>("fri_holder", args, fetchImpl),
   ]);
-  return { ...accountFrom(acct.name, acct.profile ?? {}, Array.isArray(rows.data) ? rows.data : [], member.data === true, fix.data), fri: fri.data === true };
+  const mine = Array.isArray(rows.data) ? rows.data : [];
+  // The riders of its last circuit booking and the people of its past ones (lib/xp/party.ts), each date's kind read as the
+  // account may see it; a read that fails leaves them out, and the steps ask everything as they always did.
+  const asks = usualAsks(mine);
+  const [kinds, wlAlso, applied] = await Promise.all([asks.length ? loadRecordSessions(asks, acct, fetchImpl).catch(() => null) : null, wlAlsoReady(args, mine, fetchImpl),
+    member.data === false ? rpcCall<unknown>("customer_community_me", args, fetchImpl).then((r) => applicationHref(r.data), () => null) : null]);
+  const past = pastRiders(mine, acct.name, riyadhClock(new Date()).slice(0, 10));
+  const usual = kinds ? usualParty(mine, acct.name, (id) => kinds.get(id)?.kind === "jcc") : [];
+  return {
+    ...accountFrom(acct.name, acct.profile ?? {}, mine, member.data === true, fix.data), fri: fri.data === true, ...(applied ? { applied } : {}),
+    ...(past.length ? { past } : {}), ...(usual.length ? { usual } : {}), ...(wlAlso ? { wlAlso: true as const } : {}),
+  };
+}
+
+// ── The other bikes a waiting rider would take (booking_wl_also, the booking app's 2026-12-27 migration) ─────────
+/** Asked once of a database seen without it, again after ten minutes; one that has it is not asked again. */
+let alsoSeen: { on: boolean; at: number } | null = null;
+/** Whether the database keeps them: an account's rows say so (their wl_also column), else the function itself, asked about
+ *  no booking at all. Any doubt reads as no, and the steps then offer nothing they could not save. */
+async function wlAlsoReady(args: { p_id: string; p_token: string }, rows: Row[], fetchImpl: typeof fetch): Promise<boolean> {
+  if (rows.length) return "wl_also" in rows[0];
+  if (alsoSeen && (alsoSeen.on || Date.now() - alsoSeen.at < 6e5)) return alsoSeen.on;
+  const r = await rpcCall<unknown>("booking_wl_also", { ...args, p_entry_id: "", p_also: null }, fetchImpl);
+  if (r.status === 0 || r.status >= 500) return false;
+  alsoSeen = { on: !r.error, at: Date.now() };
+  return alsoSeen.on;
+}
+type AlsoRow = { id: string; status: string; type: string; size: string | null; price: number | null };
+/** Saves, for each row just booked that waits, the other bikes its rider named, each with its frame size (`also`: by
+ *  rider, in the booking's order). A row the database seats at once comes back in `seated` as it now stands; `lost`: at least
+ *  one was not saved, which the booked screen says (never for a row that is gone or no longer waits). */
+export async function saveAlso(args: { p_id: string; p_token: string }, booked: readonly Booked[], riders: readonly Pick<Rider, "height" | "type">[], also: readonly (readonly string[])[], fetchImpl: typeof fetch = fetch): Promise<{ lost: boolean; seated: AlsoRow[] }> {
+  let lost = false;
+  const seated: AlsoRow[] = [];
+  for (const [i, b] of booked.entries()) {
+    const types = (also[i] ?? []).filter((t) => t !== riders[i]?.type);
+    if (b.status !== "waitlist" || !types.length) continue;
+    const h = parseInt(riders[i]?.height ?? "", 10);
+    const r = await rpcCall<Row>("booking_wl_also", { ...args, p_entry_id: b.id, p_also: Object.fromEntries(types.map((t) => [t, heightToSize(h, t)])) }, fetchImpl);
+    if (r.error || r.data?.ok !== true) { if (r.error || S(r.data?.error) !== "gone") lost = true; continue; }
+    if (S(r.data.status) === "waiting") {
+      const price = Number(r.data.price);
+      seated.push({ id: b.id, status: "waiting", type: S(r.data.type_preference), size: S(r.data.size) || null, price: r.data.price != null && Number.isFinite(price) ? price : null });
+    }
+  }
+  return { lost, seated };
 }
 
 // ── The booking ──────────────────────────────────────────────────────────────────────────────

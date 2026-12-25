@@ -10,7 +10,7 @@ import type { L } from "@/i18n/tx";
  *  in the booking app's words (bdgRmBuildup, D and A). */
 export const buBadge = (tx: L): [string, string, string] => [
   tx("Build Up 10K", "التحضيري 10 كم"),
-  tx("Finish the Riyadh Marathon Build Up Race.", "أكمل السباق التحضيري لماراثون الرياض."),
+  tx("Finish the Riyadh Marathon Build Up Race.", "إكمال السباق التحضيري لماراثون الرياض."),
   tx(
     "For everyone who ran the 10 km Riyadh Marathon build-up race in Jeddah with the MicroMobility community.",
     "لكل من ركض السباق التحضيري لماراثون الرياض (10 كم) في جدة مع مجتمع مايكروموبيليتي.",

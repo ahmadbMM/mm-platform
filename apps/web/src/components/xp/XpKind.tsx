@@ -12,7 +12,7 @@ import { fmtSar } from "@/lib/fill";
 import { RUN_KMS } from "@/lib/booking-kinds";
 import { BU_KM, buKitParts } from "@/lib/rm10k";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
-import { T100_RACES } from "@/lib/t100";
+import { T100_RACES, t100BikesOut } from "@/lib/t100";
 import { t100Words } from "@/content/t100-words";
 import { friWho } from "@/content/fri-words";
 import { FRI_GROUP_KM } from "@/lib/fri";
@@ -21,6 +21,16 @@ import { ktbusWords } from "./Ktbus.words";
 import { fmtClock, kmText } from "@/lib/tickets";
 import { xpKindsWords } from "./XpKinds.words";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
+import { xpAnswers } from "@/content/xp-answers";
+import { ticketPlusWords } from "@/components/booking/TicketPlus.words";
+import { loadPlaces } from "@/lib/ticket-plus-server";
+import { bizOf } from "@/lib/biz";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
+import { newRouteFor } from "@/lib/new-route-server";
+import { loadRecordSessions } from "@/lib/ride-record-data";
+import { ticketRow } from "@/lib/tickets";
+import { weeklyLine } from "./weekly-line";
+import { cookies } from "next/headers";
 import { xpKindRating, xpQuotes } from "@/lib/xp/kind-proof";
 import { loadXp } from "@/lib/xp/load";
 import { severalDates } from "@/lib/pay/several";
@@ -66,6 +76,15 @@ const OWN_WHO: ReadonlySet<RideKind> = new Set(["runher", "rm10k", "petromin", "
 /** The shared lines when the request's Experiences cannot be read: nothing is said. */
 const NO_GENERAL: XpGeneral = { googleRating: 0, googleCount: 0, googleUrl: "", sinceLine: "", quotesOn: false, ridersOn: false, privateOn: false, privateText: "", payRow: "", cancelRow: "", weatherDays: 0, ratingMin: 20 };
 
+/** Whether the visitor is new to a kind: no finished ride of it on their account (a visitor with no account is). Asked of
+ *  the dates they finished alone; one that cannot be read leaves them a newcomer. */
+async function newcomer(kind: RideKind, mine: readonly unknown[] | null | undefined): Promise<boolean> {
+  const done = [...new Set((mine ?? []).flatMap((r) => { const t = ticketRow(r as Parameters<typeof ticketRow>[0]); return t?.status === "done" ? [t.sessionId] : []; }))];
+  if (!done.length) return true;
+  const kinds = await loadRecordSessions(done, decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value));
+  return ![...kinds.values()].some((s) => s.kind === kind);
+}
+
 async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   const xp = await loadXp(locale);
   const kind = at.kind.kind;
@@ -85,7 +104,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
     petromin: tx("Community members and Petromin's team", "أعضاء المجتمع وفريق بترومين"),
     vlap: tx("Community members and Victory Lap athletes, 16 and over", "أعضاء المجتمع ورياضيو فيكتوري لاب، من 16 عامًا فأكثر"),
     arena: tx("Community members, in teams of two", "أعضاء المجتمع، في فرق من شخصين"),
-    arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. يجب أن يكون لديك شريك."),
+    arenaAll: tx("Everyone, in teams of two. You must have a partner.", "الجميع، في فرق من شخصين. لا بد من شريك."),
     // the KAUST Triathlon (the booking app's ktWho): a members' date is listed to everyone, and says who books what
     ktri: tx("Community members book a place in our group. Anyone can enter the race on the KAUST Triathlon website.", "يحجز أعضاء المجتمع مكانهم في مجموعتنا، ويمكن لأي شخص التسجيل في السباق عبر موقع ترايثلون كاوست."),
     // the Saudi Arabia T100 race (the booking app's t1Who): listed to everyone, registered by anyone (2026-12-10)
@@ -98,25 +117,45 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
   // each date says its own audience in its Details: a members' date and one open to everyone of the same kind differ
   const whoOf = own ? { members: infoWho({ members: true, kind }, whoW), open: infoWho({ members: false, kind }, whoW) } : undefined;
   const forecast = picked && xp ? xpWeather(picked, general.weatherDays, xp.nowMs) : Promise.resolve(null);
-  const [rating, quotes, wx, km] = await Promise.all([
+  const raw = (kind === "saturday" || kind === "fri") && src ? await loadRides().then((r) => r?.sessions.find((s) => s.id === src.id), () => undefined) : undefined;
+  const [rating, quotes, wx, fresh] = await Promise.all([
     xpKindRating(kind, general.ratingMin),
     xpQuotes(xp?.content ?? null, general.quotesOn, kind, locale),
     inTime(forecast, PART_MS),
-    // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already)
-    kind === "saturday" && src ? loadRides().then((r) => r?.sessions.find((s) => s.id === src.id)?.groupKm ?? RIDE_GROUP_KM, () => RIDE_GROUP_KM) : null,
+    newcomer(kind, xp?.mine),
   ]);
+  // the Saturday ride's two groups' distances, as staff set them on the date (the sessions are read already); a date on a
+  // new route has that route's own drawing, and never the two usual turns' (2026-12-25)
+  const satKm = kind === "saturday" && src ? raw?.groupKm ?? RIDE_GROUP_KM : null;
+  const km = src?.newRoute ? null : satKm;
   // the Friday Ride's two options' distances, as staff set them on the date (lib/fri.ts friGroupKm; 60 and 80 km as made,
   // 2026-12-20); a date that is one ride (_one, 2026-12-21) its one distance (_km.all), none when staff gave none
-  const friKmV = kind === "fri" && src ? await loadRides().then((r) => r?.sessions.find((s) => s.id === src.id), () => undefined).then((s): number[] => {
+  const friKmV = kind === "fri" && src ? ((s): number[] => {
     if (src.one || s?.one) return s?.kmAll ? [s.kmAll] : [];
     const k = s?.friGroupKm ?? FRI_GROUP_KM;
     return [k.f60, k.f80];
-  }) : null;
+  })(raw) : null;
+  // what a newcomer is told while staff wrote nothing of their own (content/xp-answers.ts), from the date's own figures
+  const kmW = (n: number) => fill(kw.km, kmText(n)), one = kind === "fri" && !!(src?.one || raw?.one);
+  const said = xpAnswers(kind, locale, {
+    km: satKm ? [kmW(satKm.beg), kmW(satKm.int)] : friKmV && !one ? friKmV.map(kmW) : undefined,
+    one: one && friKmV?.length ? kmW(friKmV[0]) : undefined, free: !!src?.free, cap: bizOf(xp?.content ?? null).jccAccountCap,
+    bikesOut: t100BikesOut(xp?.content),
+  });
+  const wk = at.dates.length ? undefined : xp?.weekly?.find((w) => w.kind === kind);
+  // the places staff wrote up, asked only when a date here names one (2026-12-25)
+  const acct = at.dates.some((s) => s.placeId) ? decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value) : null;
+  const places = at.dates.some((s) => s.placeId) ? await loadPlaces(acct?.id ?? null, acct?.token ?? null) : new Map();
   return {
     general,
     ...(xp && !severalDates(xp.content) ? { oneByOne: true } : {}),
+    said,
+    plus: { w: ticketPlusWords(locale), places, usual: bizOf(xp?.content ?? null).bringUsual },
+    newcomer: fresh,
+    ...(wk && xp ? { weekly: weeklyLine(wk, locale, xp.today, xp.season) } : {}),
+    newRoute: src?.newRoute ? newRouteFor(raw, xp?.content ?? null, locale) : null,
     today: xp?.today ?? new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10),
-    viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn },
+    viewer: { member: !!xp?.viewer.member, petromin: !!xp?.viewer.petromin, signedIn: !!xp?.viewer.signedIn, ...(xp?.viewer.applied ? { applied: xp.viewer.applied } : {}) },
     handoff: (s) => bookingAt(app, at.kind.card, s.id),
     who,
     whoOf,
@@ -147,7 +186,7 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
       { k: "races", label: tx("Races", "السباقات"), value: fill(tx("Olympic {0} · Sprint {1} · Future Champs {2}", "الأولمبي {0} · السريع {1} · أبطال المستقبل {2}"), clock(KTRI_RACES[0].start), clock(KTRI_RACES[1].start), clock(KTRI_RACES[4].start)) },
       { k: "fees", label: tx("Race entry", "رسوم السباق"), value: fill(tx("Individual {0} · Relay team {1} · Future Champs {2}", "فردي {0} · فريق تتابع {1} · أبطال المستقبل {2}"), sar(KTRI_RACES[0].fee), sar(KTRI_RACES[2].fee), sar(KTRI_RACES[4].fee)) },
       { k: "closes", label: tx("Registration closes", "يغلق التسجيل"), value: tx("Wed 2 Dec · 11:50 PM", "الأربعاء 2 ديسمبر · 11:50 م") },
-      { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "لا تسكن في كاوست؟ بعد التسجيل، قدّم على تصريح الدخول عبر الرابط الذي يرسله المنظمون. بدونه لا يمكنك دخول كاوست.") },
+      { k: "gate", label: tx("Gate pass", "تصريح الدخول"), value: tx("Not living at KAUST? After you register, apply for your gate pass with the link the organisers send you. Without it you cannot enter KAUST.", "للقادمين من خارج كاوست: بعد التسجيل، يُطلب تصريح الدخول عبر الرابط الذي يرسله المنظمون. لا يمكن دخول كاوست دونه.") },
     ];
   }
   if (kind === "t100r") {

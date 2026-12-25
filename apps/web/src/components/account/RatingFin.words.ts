@@ -21,7 +21,7 @@ export type RatingFinWords = {
 
 export const RATING_FIN_WORDS: Record<Locale, RatingFinWords> = {
   en: { badge: "New badge!", first: "Your first session", second: "Your second session", back: "Back this month", level: "{0} sessions this month", community: "Community", done: "Done", p5: "Your first five rides", p5Of: "{0} of {1}", book: "Book your next ride" },
-  ar: { badge: "وسام جديد!", first: "جلستك الأولى", second: "جلستك الثانية", back: "عُد هذا الشهر", level: "{0} جلسات هذا الشهر", community: "المجتمع", done: "تم", p5: "جولاتك الخمس الأولى", p5Of: "{0} من {1}", book: "احجز جولتك القادمة" },
+  ar: { badge: "وسام جديد!", first: "جلستك الأولى", second: "جلستك الثانية", back: "العودة هذا الشهر", level: "{0} جلسات هذا الشهر", community: "المجتمع", done: "تم", p5: "جولاتك الخمس الأولى", p5Of: "{0} من {1}", book: "حجز الجولة القادمة" },
   id: { badge: "Lencana baru!", first: "Sesi pertama Anda", second: "Sesi kedua Anda", back: "Kembali bulan ini", level: "{0} sesi bulan ini", community: "Komunitas", done: "Selesai", p5: "Lima gowes pertama Anda", p5Of: "{0} dari {1}", book: "Pesan gowes Anda berikutnya" },
   ms: { badge: "Lencana baharu!", first: "Sesi pertama anda", second: "Sesi kedua anda", back: "Kembali bulan ini", level: "{0} sesi bulan ini", community: "Komuniti", done: "Selesai", p5: "Lima kayuhan pertama anda", p5Of: "{0} daripada {1}", book: "Tempah kayuhan anda seterusnya" },
   de: { badge: "Neues Abzeichen!", first: "Deine erste Session", second: "Deine zweite Session", back: "Diesen Monat wieder dabei", level: "Sessions diesen Monat: {0}", community: "Community", done: "Fertig", p5: "Deine ersten fünf Ausfahrten", p5Of: "{0} von {1}", book: "Buche deine nächste Ausfahrt" },

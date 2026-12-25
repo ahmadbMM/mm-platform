@@ -18,9 +18,9 @@ export default function PageError({ error, retry }: { error: Error & { digest?: 
   return (
     <main id="mm-main" className="pg pg-missing" style={{ paddingTop: 96 }}>
       <h1>{tx("Something went wrong", "حدث خطأ ما")}</h1>
-      <p className="pg-lead">{tx("Please try again in a moment.", "يرجى المحاولة مرة أخرى بعد قليل.")}</p>
+      <p className="pg-lead">{tx("Please try again in a moment.", "يُرجى المحاولة مرة أخرى بعد قليل.")}</p>
       <p className="pg-actions">
-        <button type="button" className="pg-btn" onClick={() => (isChunkError(error) ? window.location.reload() : retry())}>{tx("Try again", "حاول مرة أخرى")}</button>
+        <button type="button" className="pg-btn" onClick={() => (isChunkError(error) ? window.location.reload() : retry())}>{tx("Try again", "إعادة المحاولة")}</button>
         <Link className="pg-btn line" href="/">{tx("Back to home", "العودة إلى الرئيسية")}</Link>
       </p>
     </main>

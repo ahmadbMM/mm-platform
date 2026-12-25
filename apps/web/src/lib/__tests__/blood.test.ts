@@ -312,7 +312,7 @@ describe("on Experiences, once a session exists", () => {
   });
   it("reads from the right: its plate and its words in Arabic and Urdu", async () => {
     const ar = (await experiences([BD], "ar")).html;
-    for (const w of ["/site/blood-partners-rtl.webp", "مايكروموبيليتي التبرع بالدم", "تبرّع بدمك واركب مجانًا.", "حلبة كورنيش جدة"]) expect(ar, w).toContain(w);
+    for (const w of ["/site/blood-partners-rtl.webp", "مايكروموبيليتي التبرع بالدم", "التبرع بالدم، وركوبة مجانية لك.", "حلبة كورنيش جدة"]) expect(ar, w).toContain(w);
     expect(ar).not.toContain("/site/blood-partners.webp");
     resetRides();
     expect((await experiences([BD], "ur")).html).toContain("/site/blood-partners-rtl.webp");

@@ -1,0 +1,26 @@
+/* The place before the map (PlacePop.tsx): a centred pop-up of its own, for the ticket and for the Experiences pages, neither
+   of which loads the other's styles. Ink on white, the one action green; logical properties, so Arabic and Urdu mirror. */
+:root { --pl-ink-2: #4f565c; --pl-ph: #eef1ee; --pl-hover: #f4f3ee; --pl-fs: 18px; }
+.pl-dlg { width: min(420px, calc(100vw - 32px)); max-width: calc(100vw - 32px); max-height: calc(100dvh - 40px); margin: auto; padding: 0; overflow: hidden auto; border: 1px solid rgba(26, 25, 25, .16);
+  border-radius: var(--mm-r-panel); background: var(--mm-white); color: var(--mm-black); text-align: start; }
+.pl-dlg::backdrop { background: rgba(10, 13, 9, .55); }
+.pl-in { position: relative; }
+.pl-ph { aspect-ratio: 3 / 2; max-height: 46vh; width: 100%; background: var(--pl-ph); }
+.pl-ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pl-b { display: grid; gap: 12px; padding: 20px; }
+.pl-dlg .pl-t { margin: 0; font-size: var(--pl-fs); font-weight: 700; line-height: 1.3; color: var(--mm-black); overflow-wrap: anywhere; }
+.pl-dlg:not(.has-ph) .pl-t { padding-inline-end: 40px; }
+.pl-dlg .pl-note { margin: -4px 0 0; font-size: var(--mm-fs-15); line-height: 1.45; color: var(--pl-ink-2); overflow-wrap: anywhere; }
+.pl-ticks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--mm-fs-14); line-height: 1.35; }
+.pl-ticks li { display: inline-flex; align-items: center; gap: 6px; }
+.pl-ticks svg { flex: none; }
+.pl-dlg .pl-ticks svg { color: var(--mm-green-ink); }
+.pl-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.pl-dlg .pl-a { flex: 1 1 130px; min-width: 0; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 12px; box-sizing: border-box; border-radius: var(--mm-r-tile);
+  border: 1px solid rgba(26, 25, 25, .2); background: var(--mm-white); color: var(--mm-black); font: inherit; font-size: var(--mm-fs-15); font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
+.pl-dlg .pl-a:hover { background: var(--pl-hover); }
+.pl-dlg .pl-a.go { flex-basis: 100%; background: var(--mm-green-ink); border-color: var(--mm-green-ink); color: var(--mm-white); }
+.pl-dlg .pl-a.go:hover { background: var(--mm-green-press); }
+.pl-a svg { flex: none; }
+.pl-x { position: absolute; top: 10px; inset-inline-end: 10px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--pl-ink-2); cursor: pointer; }
+.has-ph .pl-x { background: rgba(255, 255, 255, .92); color: var(--mm-black); }

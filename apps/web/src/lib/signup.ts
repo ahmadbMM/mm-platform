@@ -1,3 +1,4 @@
+import { SIGNIN_PATH, safeNext } from "./next-path";
 import { ACCOUNT_HEIGHT, GENDERS, emailAsk, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
 import { toAsciiDigits } from "./rpc-client";
 import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
@@ -288,18 +289,6 @@ export function newCustomerId(now: number = Date.now(), bytes: Uint8Array = cryp
   return Array.from(bytes.slice(0, 7), (b) => a[b % 36]).join("") + now.toString(36);
 }
 
-/** Where to go once signed in: a path on this site ("/ask/x?y=1"), never another site ("//x.com", "https://x.com",
- *  "/\\x.com"), the site's API or anything with a control character in it; null for anything else. */
-export function safeNext(raw: unknown): string | null {
-  if (typeof raw !== "string") return null;
-  const s = raw.trim();
-  if (!s.startsWith("/") || s.startsWith("//") || s.length > 600 || s.includes("\\") || [...s].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127)) return null;
-  let u: URL;
-  try { u = new URL(s, "https://site.invalid"); } catch { return null; }
-  if (u.origin !== "https://site.invalid" || /^\/api(\/|$)/i.test(u.pathname)) return null;
-  return u.pathname + u.search + u.hash;
-}
-
 /** Where a sign-up or a forgotten password comes back to, from the page a sign-in is on (`pathname`, `search`): where
  *  that page was itself to go (its ?next=), else the page, less ?lang= (the language travels in its cookie) and
  *  ?handoff= (the booking app's hand-back said its piece on that page already). */
@@ -315,7 +304,7 @@ export function herePath(pathname: string, search: string): string {
 /** The site's own sign-up and forgotten-password pages. */
 export const SIGNUP_PATH = "/signup";
 export const FORGOT_PATH = "/forgot-password";
-export const SIGNIN_PATH = "/account";
+export { SIGNIN_PATH, safeNext };
 
 /** A page's address with ?next= (left off when it is where the page goes anyway, My Account) and ?lang=. */
 export function withNext(path: string, next: string | null | undefined, lang?: string | null): string {

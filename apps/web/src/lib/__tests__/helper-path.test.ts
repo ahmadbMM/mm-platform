@@ -54,7 +54,7 @@ describe("the Helper path's words", () => {
       expect(HELPER_WORDS[code].line, code).toContain("{0}");
     }
     expect(helperWords("en")).toEqual({ title: "Helper path", s0: "Rider", s1: "Helper", s2: "Trainee ride leader", s3: "Ride leader", next: "Next step: {0}", days: "Helper days", line: "Helper days: {0}", b1: "1 helper day", b5: "5 helper days", b10: "10 helper days", b25: "25 helper days" });
-    expect(helperWords("ar")).toMatchObject({ title: "مسار المساعد", s0: "راكب", s1: "مساعد", s2: "قائد جولة متدرّب", s3: "قائد الجولة", b1: "يوم مساعدة واحد" });
+    expect(helperWords("ar")).toMatchObject({ title: "مسار المساعدة", s0: "راكب", s1: "مساعد", s2: "قائد جولة متدرّب", s3: "قائد الجولة", b1: "يوم مساعدة واحد" });
     expect(helperWords("fr").s2).toBe("Chef de sortie en formation");
     expect(helperWords("bn").b25).toBe("সহায়তার 25 দিন");
     expect(helperWords("tl").s3).toBe("Ride leader");

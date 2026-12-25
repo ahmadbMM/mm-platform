@@ -184,6 +184,9 @@ describe("where a ticket leads", () => {
   it("shares the booking app's page for the same date, or its front page for a ride not booked from a list", () => {
     expect(shareLink("https://book.example.test/?lang=en", "jcc", "2099-03-01")).toBe("https://book.example.test/reserve?ev=jcc&session=2099-03-01");
     for (const ev of ["community", "petromin", "blood", undefined]) expect(shareLink("https://book.example.test/", ev, "x")).toBe("https://book.example.test/");
+    // the community card's rides anyone may open (the booking app's mmRide), by the mark in the id
+    for (const id of ["2099-03-06", "2099-03-06-2", "2099-03-06-yg", "2099-03-06-df", "2099-03-06-kt"]) expect(shareLink("https://book.example.test/", "community", id)).toBe(`https://book.example.test/reserve?ev=community&session=${id}`);
+    for (const id of ["2099-03-06-fr", "2099-03-06-wd", "s_abc"]) expect(shareLink("https://book.example.test/", "community", id)).toBe("https://book.example.test/");
     expect(shareLink("not a url", "jcc", "x")).toBeNull();
   });
 });

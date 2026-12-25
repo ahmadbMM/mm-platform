@@ -195,6 +195,7 @@ async function apply(page: Page, o: O = {}) {
 }
 
 test('the account in four screens, the membership questions, Check your answers and the thank-you card', async ({ page }) => {
+  await night(page, false); // no circuit night to offer, whatever the site's database holds
   const { errs, of, calls } = await open(page);
   await expect(scr(page, 'about')).toBeVisible();
   await expect(page.locator('#next-label')).toHaveText('Continue');
@@ -549,7 +550,7 @@ test('first question: Yes signs in and asks only what is missing or flagged, nev
   await page.click('#next');
   await expect(page.locator('#f-ig .err')).toHaveText(SAME);
   await setLang(page, 'ar');
-  await expect(page.locator('#f-ig .err')).toHaveText('هذا مطابق لما هو مسجل في حسابك. يرجى تصحيحه.');
+  await expect(page.locator('#f-ig .err')).toHaveText('هذا مطابق لما هو مسجل في حسابك. يُرجى تصحيحه.');
   await setLang(page, 'en');
   await page.fill('#ig', 'karim.rides.jed');
   await next(page, 'work');
@@ -1020,7 +1021,7 @@ test('company: required, beside the profession, and in the page language', async
   expect(of('customer_community_apply')).toEqual([]);
   await setLang(page, 'ar');
   await expect(page.locator('#f-work label')).toHaveText(lbl('الشركة'));
-  await expect(page.locator('#f-work .err')).toHaveText('أدخل اسم شركتك');
+  await expect(page.locator('#f-work .err')).toHaveText('يُرجى إدخال اسم الشركة');
   await page.fill('#work', 'جامعة الملك عبدالعزيز');
   await next(page, 'work');
   await page.click('#next');
@@ -1064,7 +1065,7 @@ test('how they heard of us: every answer the booking site knows, required, in th
   await expect(page.locator('#heard option[value="invited"]')).toHaveText('Invited by MicroMobility');
   await page.selectOption('#heard', 'passed_by');
   await setLang(page, 'ar');
-  await expect(page.locator('#f-heard label')).toHaveText(lbl('كيف عرفت عنا؟'));
+  await expect(page.locator('#f-heard label')).toHaveText(lbl('كيف سمعت عنا؟'));
   await expect(page.locator('#heard')).toHaveValue('passed_by');
   expect(errs).toEqual([]);
 });
@@ -1165,6 +1166,51 @@ test('a member already is told so, and a used or late code asks to sign in again
   await expect(late.locator('#banner-signin')).toBeVisible();
   await expect(scr(late, 'gate')).toBeVisible();
   expect(of('customer_community_me')).toEqual([]);
+});
+
+// A circuit night can be booked now (the website says so, MM_SITE_FORM.night): "Application sent" offers one, and the tap
+// goes to the booking app signed in, by a one-time code asked for at that moment (the owner, 2026-12-25, card 44).
+const HC = 'cd'.repeat(24);
+/** The booking app's address the page went to; the app itself is never reached. */
+async function wentTo(page: Page, tap: () => Promise<unknown>) {
+  await page.route('https://experiences.micromobility.sa/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<title>app</title>' }));
+  await tap();
+  await page.waitForURL('https://experiences.micromobility.sa/**');
+  return page.url();
+}
+// on the website's page too, which sets MM_SITE_FORM itself (playwright.site.config.ts)
+const night = (page: Page, on = true) => page.addInitScript((yes) => {
+  let site: object | null = yes ? { night: true } : null;
+  Object.defineProperty(window, 'MM_SITE_FORM', { get: () => site, set: (v: object) => { site = { ...v, night: yes }; } });
+}, on);
+
+for (const [what, code, address] of [
+  ['with a code', HC, `https://experiences.micromobility.sa/?signin=${HC}&ev=jcc&lang=en`],
+  ['with no code', null, 'https://experiences.micromobility.sa/?ev=jcc&lang=en'],
+] as const) {
+  test(`Application sent, a circuit night open: Book a circuit night opens the booking app on the circuit's dates (${what})`, async ({ page }) => {
+    await night(page);
+    const { of } = await open(page, '?lang=en', { customer_community_apply: () => json({ ok: true, updated: false, track: TRACK }), customer_handoff_create: () => json(code) });
+    await accountStep(page);
+    await apply(page);
+    await expect(page.locator('#book-link')).toHaveText('Book a circuit night');
+    await expect(page.locator('#track-link')).toBeVisible();
+    expect(of('customer_handoff_create')).toEqual([]); // asked for at the tap, not before
+    expect(await wentTo(page, () => page.click('#book-link'))).toBe(address);
+    expect(of('customer_handoff_create')).toHaveLength(1);
+  });
+}
+test('no circuit night open: Open the booking site, signed in all the same; a member goes Home signed in', async ({ page }) => {
+  await night(page, false);
+  await open(page, '?lang=en', { customer_community_apply: () => json({ ok: true, updated: false, track: TRACK }), customer_handoff_create: () => json(HC) });
+  await accountStep(page);
+  await apply(page);
+  await expect(page.locator('#book-link')).toHaveText('Open the booking site');
+  expect(await wentTo(page, () => page.click('#book-link'))).toBe(`https://experiences.micromobility.sa/?signin=${HC}&lang=en`);
+
+  const p2 = await page.context().newPage();
+  await open(p2, `?code=${CODE}&lang=en`, { customer_community_me: () => json({ ...ME, member: true }), customer_handoff_create: () => json(HC) });
+  expect(await wentTo(p2, () => p2.click('#member-go'))).toBe(`https://experiences.micromobility.sa/?signin=${HC}&lang=en`);
 });
 
 // A code that fails leaves the applicant here to sign in: what they type for it is saved on top of the membership
@@ -1340,10 +1386,10 @@ test('handed over signed in: the question names the account\'s mobile on step 2,
 test('the WhatsApp question in Arabic', async ({ page }) => {
   await open(page, '?lang=ar');
   await fillAbout(page); await next(page, 'about');
-  await expect(page.locator('#wa-label')).toHaveText(lbl('هل رقم الجوال هذا هو رقمك على WhatsApp أيضًا؟'));
+  await expect(page.locator('#wa-label')).toHaveText(lbl('هل رقم الجوال هذا هو رقمك على واتساب أيضًا؟'));
   await expect(page.locator('#was .tile')).toHaveText(['نعم', 'لا']);
   await page.click('#was .tile[data-v="no"]');
-  await expect(page.locator('#f-wanum label[for="wa"]')).toHaveText(lbl('رقم WhatsApp'));
+  await expect(page.locator('#f-wanum label[for="wa"]')).toHaveText(lbl('رقم واتساب'));
 });
 
 // Bug hunt 2026-10-14.
@@ -1950,7 +1996,7 @@ test('an email whose domain only looks like a big provider\'s: "Did you mean ...
   await expect(scr(page, 'reach')).toBeVisible();
   expect(of('customer_exists')).toEqual([]);
   await setLang(page, 'ar');
-  await expect(warn).toHaveText('هل تقصد karim@gmail.com؟ إذا كان karim@smail.uni-koeln.de صحيحًا، فاضغط «متابعة».');
+  await expect(warn).toHaveText('هل تقصد karim@gmail.com؟ إذا كان karim@smail.uni-koeln.de صحيحًا، يمكنك المتابعة بزر «متابعة».');
   await setLang(page, 'en');
   await next(page, 'reach');
   expect(of('customer_exists')[0]).toEqual({ p_email: 'karim@smail.uni-koeln.de', p_phone: '' });

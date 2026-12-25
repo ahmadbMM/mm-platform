@@ -152,12 +152,22 @@ export function climb(on: Iterable<string>): Set<string> {
 /** Weeks since 1970 on the rides' calendar, Sunday first (_bdgWk), from a YYYY-MM-DD. */
 export const weekOf = (ds: string) => Math.floor((Date.parse(`${ds.slice(0, 10)}T00:00:00Z`) / 864e5 + 4) / 7);
 
+/** The Saturday ride of 26 December 2026 was called off, and whoever rides on 2 January 2027 keeps their weeks in a row
+ *  (the booking app's _wkKept, 2026-12-25). From a rider's ridden days, how to number them: that week, when nothing was
+ *  ridden in it, is taken out (the weeks before it move up by one) until 2 January is over, and for good for those who
+ *  rode that day. */
+export function keptWeek(days: string[], today: string): (ds: string) => number {
+  const off = weekOf("2026-12-26"), back = "2027-01-02", d10 = days.map((d) => d.slice(0, 10));
+  const on = weekOf(today) >= off && (today <= back || d10.includes(back)) && !d10.some((d) => weekOf(d) === off);
+  return (ds) => { const w = weekOf(ds); return on && w < off ? w + 1 : w; };
+}
+
 /** The longest run of ridden weeks, strict (best) and with one quiet week in any four forgiven
  *  (bestS), and the forgiving run still going (curS); this week is never a miss (_bdgRuns). A second
  *  quiet week too soon after the first starts the run again the week after the first, with the second
  *  as its one forgiven week; two quiet weeks in a row end it. */
 export function weekRuns(dates: string[], today: string): { best: number; bestS: number; curS: number } {
-  const W = new Set(dates.map(weekOf).filter(Number.isFinite)), now = weekOf(today);
+  const W = new Set(dates.map(keptWeek(dates, today)).filter(Number.isFinite)), now = weekOf(today);
   let best = 0, run = 0, bestS = 0, start: number | null = null, last: number | null = null, miss: number | null = null;
   for (let w = W.size ? Math.min(...W) : now + 1; w <= now; w++) {
     if (W.has(w)) { run++; best = Math.max(best, run); if (start == null) start = w; last = w; bestS = Math.max(bestS, last - start + 1); continue; }
@@ -171,7 +181,7 @@ export function weekRuns(dates: string[], today: string): { best: number; bestS:
 
 /** Consecutive ridden weeks counted back from this week, or last week (_mrStreak). */
 export function weekStreak(dates: string[], today: string): number {
-  const W = new Set(dates.map(weekOf)), now = weekOf(today);
+  const W = new Set(dates.map(keptWeek(dates, today))), now = weekOf(today);
   let w = W.has(now) ? now : W.has(now - 1) ? now - 1 : null;
   if (w == null) return 0;
   let n = 0;

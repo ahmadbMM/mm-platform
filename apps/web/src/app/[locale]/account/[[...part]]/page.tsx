@@ -72,7 +72,12 @@ import UnreadBadge from "@/components/market/UnreadBadge";
 import { pageState } from "@/lib/page-state";
 import { kindNames, type RideKind } from "@/lib/rides";
 import { MEMBERS_EYES } from "@/lib/farm";
-import { badgeList, ledRides, recordRows, rideMore, rideStats } from "@/lib/ride-record";
+import { badgeList, ledRides, recordRows, rideMore, rideStats, type BadgeItem } from "@/lib/ride-record";
+import { badgeStrip } from "@/lib/badge-strip";
+import Medal from "@/components/account/Medal";
+import ArriveHelp from "@/components/account/ArriveHelp";
+import { shareWords } from "@/components/account/BadgeShare.words";
+import { arriveWords } from "@/components/account/ArriveHelp.words";
 import { loadBadgeData, loadBikeTypes, loadOpenKinds, loadRecordSessions } from "@/lib/ride-record-data";
 import { myRecords } from "@/lib/my-records";
 import MyRecords from "@/components/account/MyRecords";
@@ -153,7 +158,7 @@ import { readMyResultsFor } from "@/lib/results-server";
 // results, personal bests, year and places on the leaderboards; everyone's race posts are in Results (/results).
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const TYPE_NAME: Record<string, { en: string; ar: string }> = {
-  Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق كربون"),
+  Road: phrase("Road", "طريق"), Hybrid: phrase("Hybrid", "هجين"), Mountain: phrase("Mountain", "جبلي"), "Road Carbon": phrase("Road Carbon", "طريق (كربون)"),
   Kids: phrase("Kids", "أطفال"), Gravel: phrase("Gravel", "حصى"), Any: phrase("Any bike", "أي دراجة"), Own: phrase("Own bike", "دراجتي الخاصة"),
 };
 const TECH_WA = "966579543997";
@@ -222,10 +227,10 @@ async function drawAccount({ params, searchParams }: Props) {
   const today = now.slice(0, 10);
   const recordBase = serverLocalize(RECORD, locale);
   const typeName = (ty: string) => (TYPE_NAME[ty] ? tx(TYPE_NAME[ty].en, TYPE_NAME[ty].ar) : ty);
-  const tryAgain = tx("Try again", "حاول مرة أخرى");
+  const tryAgain = tx("Try again", "إعادة المحاولة");
   const sar = tx("SAR", "ريال");
   const failed = (
-    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")}</EmptyState>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</EmptyState>
   );
   // Invite friends (rentals 20261108160000): the account's code is made the first time it is asked for; no tile while the
   // database has none, referrals are switched off, or it cannot be read. Stats and Badges ask too: the Recruiter badge
@@ -446,7 +451,13 @@ async function drawAccount({ params, searchParams }: Props) {
           const bw = bloodTypeWords(locale);
           const blood = bt && bt.status === 200 && !emAbsent(bt) ? { label: bw.title, pick: bw.pick, unknown: bw.unknown, value: btOf(bt.data) ?? "" } : null;
           const ty = S(prof.type_preference);
-          return <AccRiding w={w} initial={{ type: ty === "Any" ? "" : ty, height: prof.height == null ? "" : String(prof.height) }} blood={blood} />;
+          return (
+            <>
+              <AccRiding w={w} initial={{ type: ty === "Any" ? "" : ty, height: prof.height == null ? "" : String(prof.height) }} blood={blood} />
+              {/* help when I arrive (card 64): what is ticked is asked for by the browser, never drawn into the page */}
+              <ArriveHelp name={acct.name} w={arriveWords(locale)} t={{ save: w.save, saved: w.saved, remove: w.remove, close: shareWords(locale).close, conn: w.errConn, busy: w.errBusy }} />
+            </>
+          );
         }
         case "sport": {
           if (!sp) return down(spR) ? failed : empty;
@@ -482,7 +493,7 @@ async function drawAccount({ params, searchParams }: Props) {
           const t = serverLocalize(WS_TRACK, locale);
           return <AccWorkshop up={jobsUp} past={pastJobs(jobs, today)} w={w} locale={locale} sarWord={sar} empty={walletWords(locale).empty}
             t={{ stages: t.stages, scheduled: t.scheduled, price: t.price, cancelled: t.cancelled, reference: tx("Reference", "رقم الطلب") }}
-            request={hidden.includes("workshop") ? null : { href: localHref("/workshop", locale), label: tx("Request a service", "اطلب صيانة") }} />;
+            request={hidden.includes("workshop") ? null : { href: localHref("/workshop", locale), label: tx("Request a service", "طلب صيانة") }} />;
         }
         case "company": {
           if (down(cochR)) return failed;
@@ -568,23 +579,16 @@ async function drawAccount({ params, searchParams }: Props) {
   // rentals 20261114082300; the booking app's F23): the card on Badges, the helper days under Rides led on Stats. Stats'
   // personal landmarks (F16): the first ride's anniversary card leads it for that week, and the kinds tried sit under By
   // event. My records (the booking app's _recHtml, 2026-11-18; lib/my-records.ts) follow Your rides on Stats.
-  const recordMain = async (p: "stats" | "badges") => {
-    const booked = await readBookings(acct);
-    // no record from bookings that could not be read: every ride badge would read as not earned
-    if (booked === null) return <section className="ac-sec" aria-label={p === "stats" ? recordBase.stats : recordBase.badges}>{failed}</section>;
-    const rows = booked;
-    const d = resolvePage(experiencesSchema, content, L).dates;
-    const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
-    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
-    const ticketText = serverLocalize(TICKET, locale);
+  // The nights booked, their sessions and every badge, read once for the strip on the card above and for these two pages
+  let recordP: Promise<Awaited<ReturnType<typeof readRecord>>> | null = null;
+  const recordRead = () => (recordP ??= readRecord());
+  async function readRecord() {
+    const [rows, badges, referralRaw] = await Promise.all([readBookings(acct!), loadBadgeData(acct!), referralP]);
+    if (rows === null) return null;
     const record = recordRows(rows);
-    const anyBikes = p === "stats" ? record.filter((r) => r.type === "Any" && r.bikeId && (r.status === "done" || r.status === "active")).map((r) => r.bikeId as string) : [];
-    const [recSessions, badges, referralRaw, helperRaw, openKinds, bikeTypes] = await Promise.all([loadRecordSessions(record.map((r) => r.sessionId), acct), loadBadgeData(acct), referralP,
-      rpcServer<unknown>("customer_helper_path", a), p === "stats" ? loadOpenKinds(today, acct) : Promise.resolve(null),
-      anyBikes.length ? loadBikeTypes(anyBikes) : Promise.resolve(new Map<string, string>())]);
-    const helper = helperPathOf(helperRaw.data);
+    const recSessions = await loadRecordSessions(record.map((r) => r.sessionId), acct!);
     badges.referralRode = referralRodeOf(referralRaw); // the Recruiter badge counts these friends
-    const allBadges = badgeList(record, recSessions, badges, today, acct.profile ?? null);
+    const allBadges = badgeList(record, recSessions, badges, today, acct!.profile ?? null);
     // the Blood Donation Visitor and Farmhouse Night badges are worded by their events' own words (content/blood-words.ts,
     // content/farm-words.ts), handed on only to one who holds them
     const recordText = { ...recordBase, names: { ...recordBase.names,
@@ -594,6 +598,39 @@ async function drawAccount({ params, searchParams }: Props) {
       ...(allBadges.some((x) => x.slug === "tee_painting" && x.on) ? { tee_painting: paintBadge(tx) } : {}),
       // the Riyadh Marathon Build Up Race's too (content/rm10k-words.ts, 2026-12-24)
       ...(allBadges.some((x) => x.slug === "rm_buildup" && x.on) ? { rm_buildup: buBadge(tx) } : {}) } };
+    return { rows, record, recSessions, badges, allBadges, recordText };
+  }
+  // The three newest badges and how many are held, along the foot of the profile card (card 65, lib/badge-strip.ts): a tap
+  // opens Badges, whose page leaves it out. No badge, or a record that could not be read: the card as it was.
+  const strip = async () => {
+    const got = await recordRead().catch(() => null);
+    const donated = new Map((got?.rows ?? []).flatMap((r) => (typeof r.donated_at === "string" && r.donated_at ? [[String(r.id), r.donated_at] as [string, string]] : [])));
+    const b = got && badgeStrip(got.allBadges, got.record, got.recSessions, got.badges, today, acct.profile ?? null, donated);
+    if (!b) return null;
+    const names = got.recordText.names as Record<string, readonly string[]>;
+    const name = (x: BadgeItem) => String((names[x.slug] && (!x.row || x.row.system !== false) ? names[x.slug][0] : (locale === "ar" && x.row?.name_ar) || x.row?.name) || x.slug);
+    return (
+      <Link href={accHref("badges")} className="acm-bd" aria-label={`${got.recordText.badges} ${b.n}/${b.of}: ${b.items.map(name).join(locale === "ar" || locale === "ur" ? "، " : ", ")}`}>
+        {b.items.map((x) => <Medal key={x.slug} icon={x.icon} color={x.color} className="acm-bd-m" />)}
+        <bdi className="acm-bd-n" dir="ltr">{b.n}/{b.of}</bdi>
+        <AccIcon name="go" size={16} className="acm-row-go" />
+      </Link>
+    );
+  };
+  const recordMain = async (p: "stats" | "badges") => {
+    const got = await recordRead();
+    // no record from bookings that could not be read: every ride badge would read as not earned
+    if (got === null) return <section className="ac-sec" aria-label={p === "stats" ? recordBase.stats : recordBase.badges}>{failed}</section>;
+    const { rows, record, recSessions, badges, allBadges, recordText } = got;
+    const d = resolvePage(experiencesSchema, content, L).dates;
+    const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
+    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
+    const ticketText = serverLocalize(TICKET, locale);
+    const anyBikes = p === "stats" ? record.filter((r) => r.type === "Any" && r.bikeId && (r.status === "done" || r.status === "active")).map((r) => r.bikeId as string) : [];
+    const [helperRaw, openKinds, bikeTypes] = await Promise.all([
+      rpcServer<unknown>("customer_helper_path", a), p === "stats" ? loadOpenKinds(today, acct) : Promise.resolve(null),
+      anyBikes.length ? loadBikeTypes(anyBikes) : Promise.resolve(new Map<string, string>())]);
+    const helper = helperPathOf(helperRaw.data);
     const dur = { h: ticketText.durH, hm: ticketText.durHM, m: ticketText.durM };
     if (p === "badges") return (allBadges.length > 0 || helper) && (
       <section className="ac-sec" aria-label={recordText.badges}>
@@ -639,6 +676,7 @@ async function drawAccount({ params, searchParams }: Props) {
     );
   };
   // the record is the slow half (every night booked, then its sessions and badges): late, it follows the card and the switch
+  const badgesFoot = view === "badges" ? null : strip().catch(() => null); // begun with the page, never what it waits for
   const main = view === "account" ? await accountMain() : await soon(recordMain(view), <WaitBlock locale={locale} />, inside(began));
   const photo = S(prof.photo);
 
@@ -648,11 +686,14 @@ async function drawAccount({ params, searchParams }: Props) {
       {notice}
       {!page && <h1 className="acm-sr">{view === "account" ? w.account : view === "stats" ? w.stats : w.badges}</h1>}
       {/* the profile card above the switch (the booking app's _accIdHtml): it opens Personal details */}
-      <Link href={accHref("personal")} className="acm-id">
-        {photo ? <img src={photo} alt="" className="acm-id-ph" width={56} height={56} decoding="async" /> : <span className="acm-id-ph acm-id-in" aria-hidden="true">{initialsOf(acct.name)}</span>}
-        <span className="acm-id-txt"><span className="acm-id-n"><bdi>{acct.name}</bdi></span><span className="acm-id-s"><bdi dir="ltr">{acct.email || acct.phone}</bdi></span></span>
-        <AccIcon name="go" size={16} className="acm-row-go" />
-      </Link>
+      <div className="acm-idc">
+        <Link href={accHref("personal")} className="acm-id">
+          {photo ? <img src={photo} alt="" className="acm-id-ph" width={56} height={56} decoding="async" /> : <span className="acm-id-ph acm-id-in" aria-hidden="true">{initialsOf(acct.name)}</span>}
+          <span className="acm-id-txt"><span className="acm-id-n"><bdi>{acct.name}</bdi></span><span className="acm-id-s"><bdi dir="ltr">{acct.email || acct.phone}</bdi></span></span>
+          <AccIcon name="go" size={16} className="acm-row-go" />
+        </Link>
+        {badgesFoot && await soon(badgesFoot, <span className="acm-bd" aria-hidden="true" />, inside(began))}
+      </div>
       <AccountParts part={view} locale={locale} t={{ account: w.account, stats: w.stats, badges: w.badges }} />
       {main}
       {/* a badge just given or earned pops up once, as the booking app's account page pops it (BadgeCelebrate) */}

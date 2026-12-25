@@ -68,8 +68,8 @@ export const SOON_WORDS: Record<Locale, SoonWords> = {
   ar: {
     days: { zero: "بعد {n} يوم", one: "بعد يوم واحد", two: "بعد يومين", few: "بعد {n} أيام", many: "بعد {n} يومًا", other: "بعد {n} يوم" },
     count: { sat: "جولتك {0} في جولات السبت", wed: "جولتك {0} في جولات الأربعاء", jcc: "مشاركتك {0} في يوم الرياضة المفتوح", ride: "جولتك {0}", session: "فعاليتك {0}" },
-    book: "احجز {0}",
-    noteBooth: "ملاحظة لفريق الكشك", payBooth: "الدفع عند الكشك", showBooth: "اعرض هذا عند الكشك",
+    book: "حجز {0}",
+    noteBooth: "ملاحظة لفريق الكشك", payBooth: "الدفع عند الكشك", showBooth: "يُرجى إظهار هذا عند الكشك",
   },
   id: {
     days: { other: "{n} hari lagi" },

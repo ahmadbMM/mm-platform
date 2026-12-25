@@ -6,11 +6,13 @@
 // row (_enforce_booking_price, _fare_now), gate the members' rides, cap the parties and the solo
 // rides and coerce a booking past capacity onto the waitlist; nothing here can make a booking
 // cheaper or let one through that the database would refuse.
+import type { NewRouteView } from "./new-route";
 import { typeOffered } from "./bike-kinds";
 import type { RideKind } from "./rides";
 import { genderOk, type SessionGender } from "./session-gender";
 import { codeKindOf } from "./tickets";
 import { toAsciiDigits } from "./rpc-client";
+import type { PastRider, UsualRider } from "./xp/party";
 
 /** A session as the wizard reads it: what lib/rides.ts reads for the cards, and the rest of the
  *  row the booking needs. Display strings (the day, the clock) are made on the server, so the
@@ -93,6 +95,9 @@ export type BookSession = {
   /** The ride asks each rider's T-shirt size (sessions.ask_shirt, lib/shirt.ts; the user, 2026-12-18): the review asks it,
    *  required, and the booking saves it to the account first (/api/booking, customer_set_shirt). */
   askShirt?: true;
+  /** A Saturday ride on a new route (lib/new-route.ts, 2026-12-25): what the Ride group step draws of it in place of the
+   *  usual turns' pop-ups, or true while there is nothing to draw (held back, or no route picked). */
+  newRoute?: NewRouteView | true;
 };
 
 /** The signed-in account, as the wizard needs it (lib/booking-server.ts bookingAccount). */
@@ -105,6 +110,8 @@ export type BookAccount = {
   house: "all" | string[] | null;
   /** Holds the community tag (community_member). */
   member: boolean;
+  /** Not a member, with an application waiting for staff: where it is read (lib/application.ts). */
+  applied?: string;
   /** May book the Friday Ride (fri_holder: holds its tag, 2026-12-10; lib/fri.ts). Absent reads as no. */
   fri?: boolean;
   /** Sessions staff turned this account down for (a booking with approval 'rejected'). */
@@ -123,6 +130,12 @@ export type BookAccount = {
   count: number;
   birth: string;
   nationality: string;
+  /** The people of the account's own past bookings but its holder, and the riders of its last circuit booking
+   *  (lib/xp/party.ts): names to tap and a form filled in. Absent, or empty, and the steps ask everything. */
+  past?: PastRider[];
+  usual?: UsualRider[];
+  /** The database keeps the other bikes a waiting rider would take (booking_wl_also). */
+  wlAlso?: true;
   /** The account's gender (customers.gender, from customer_profile), null when none is on file: a session for one
    *  gender is booked by that gender alone (the owner, 2026-10-27). */
   gender?: SessionGender | null;
@@ -295,9 +308,9 @@ export const houseSelf = (acctName: string, rider0Name: string | undefined) => {
 /** `wait`: the rider chose a full type and waits for it (waitPlan), so no place is asked for them. */
 export type Rider = { name: string; height: string; type: BikeType | "Any" | ""; wait?: true };
 /** Which rider is the account holder, whose height the account keeps (the booking app's 2026-11-11 rule): the one rider
- *  of a booking for one; else rider 1 with no name, or the rider named as the account; -1 for none. */
+ *  of a booking for one, unless it is named for somebody else (a parent who books one bike for a child, 2026-12-25); else
+ *  rider 1 with no name, or the rider named as the account; -1 for none. */
 export function holderIndex(acctName: string, riders: readonly Pick<Rider, "name">[]): number {
-  if (riders.length === 1) return 0;
   const nm = (x: string | undefined) => (x ?? "").replace(/\s+/g, " ").trim().toLowerCase();
   if (riders.length && !nm(riders[0].name)) return 0;
   const me = nm(acctName);

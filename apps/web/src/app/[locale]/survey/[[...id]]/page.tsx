@@ -1,3 +1,4 @@
+import StoreHours from "@/components/site/StoreHours";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -38,7 +39,7 @@ export default async function SurveyPage({ params }: { params: Promise<{ locale:
   const [{ content, previewing, hidden }, view] = await Promise.all([pageState(), surveyView(acct, n)]);
   const site = resolvePage(siteSchema, content, L);
   return (
-    <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+    <PageShell locale={locale} site={site} hours={<StoreHours site={site} />} preview={previewing} hidden={hidden}>
       <div className="ac ac-in">
         <Survey locale={locale} view={view} who={surveyWho(acct)} dialog={DIALOG} />
       </div>

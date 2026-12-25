@@ -12,7 +12,7 @@ import type { RideSession } from "./rides";
  *  page makes its own (app/[locale]/experiences/page.tsx toBook), less what only its date step used: it is bookable
  *  here and now, so it never opens later, is never handed elsewhere and is never closed as fully booked. `said` is how
  *  the page says it: its name, its day without the year, its times. */
-export function bookSessionOf(s: RideSession, said: { name: string; day: string; time: string; typeLeft?: Record<string, number>; struckFree?: string }): BookSession {
+export function bookSessionOf(s: RideSession, said: { name: string; day: string; time: string; typeLeft?: Record<string, number>; struckFree?: string; newRoute?: BookSession["newRoute"] }): BookSession {
   const community = s.kind !== "jcc" && s.kind !== "snd96";
   return {
     id: s.id, date: s.date, kind: s.kind, name: said.name, full: s.full, community, members: s.members, free: s.free, approval: !!s.approval,
@@ -26,6 +26,7 @@ export function bookSessionOf(s: RideSession, said: { name: string; day: string;
     description: s.kind === "event" ? s.description ?? null : null,
     gender: s.gender ?? null, closedTypes: s.closedTypes ?? [], fbk: false,
     ...(s.askShirt ? { askShirt: true as const } : {}),
+    ...(s.newRoute ? { newRoute: said.newRoute ?? true } : {}),
     ...(said.typeLeft && Object.keys(said.typeLeft).length ? { typeLeft: said.typeLeft } : {}),
     ...(s.wait ? { wait: true as const } : {}),
     // the Triathlon Youth Session's fares said crossed out, free (lib/tyouth.ts)
@@ -77,7 +78,7 @@ export function savedRidersOf(data: unknown): SavedRider[] | null {
 }
 
 /** A rider of this booking: the account holder ("You"), one of the account's saved riders, or one added in place. */
-export type XpPartyRider = PartyRider & { you?: true; sid?: string; fresh?: true };
+export type XpPartyRider = PartyRider & { you?: true; sid?: string; fresh?: true; /** The other bikes they would take while they wait for a full one. */ also?: BikeType[] };
 
 /** Whether the riders are ticked from a list: a ride with bikes that takes several riders on one account (a circuit
  *  night, the National Day ride). A members' ride takes one rider and shows no list; an event's seats and the Farm House

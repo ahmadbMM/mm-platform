@@ -1294,7 +1294,6 @@
   "Saving…": "Сохранение…",
   "This ride is over. The live map is no longer updated.": "Этот заезд завершён. Карта в реальном времени больше не обновляется.",
   "You can sign up at most 5 learners in all, including the ones you have already signed up.": "Всего можно записать не более 5 учеников, включая уже записанных.",
-  "You signed in with a temporary password from our team. Choose your own password to continue.": "Вы вошли с временным паролем от нашей команды. Чтобы продолжить, придумайте свой пароль.",
   "Your account's name needs a first and a last name. Update it in the booking app before you sign up here.": "В имени аккаунта должны быть имя и фамилия. Исправьте его в приложении для бронирования, прежде чем записываться здесь.",
   "Your sign-in has timed out. Please sign in again.": "Время входа истекло. Войдите ещё раз.",
   "Switch account?": "Сменить аккаунт?",
@@ -3563,5 +3562,7 @@
   "Simplified credit note": "Упрощённая кредит-нота",
   "This frame or serial number is on our list of stolen items. Contact our team.": "Этот номер рамы или серийный номер есть в нашем списке украденных вещей. Свяжитесь с нашей командой.",
   "Photo of the number, for our team only": "Фото номера, только для нашей команды",
-  "Add the photo of the number again.": "Добавьте фото номера ещё раз."
+  "Add the photo of the number again.": "Добавьте фото номера ещё раз.",
+  "Results, new": "Результаты, новое",
+  "Choose a password that only you know. You sign in with it from now on.": "Выберите пароль, который знаете только вы. Теперь вы будете входить с ним."
 }

@@ -103,8 +103,12 @@ a.xpl-cal-nav:hover { background: rgba(26, 25, 25, .07); }
 .xpl-cal-day.has { background: #fff; border-color: rgba(26, 25, 25, .14); font-weight: 800; }
 .xpl-cal-day.has:hover { border-color: rgba(26, 25, 25, .4); }
 .xpl-cal-day.has.on { background: #eef6f1; border-color: #077a4b; }
-.xpl-cal-dots { display: flex; justify-content: center; gap: 3px; height: 6px; }
-.xpl-cal-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--xp-k, #077a4b); }
+.xpl-cal-ics { display: flex; align-items: center; justify-content: center; gap: 1px; height: 15px; font-size: var(--mm-fs-13); }
+.xpl-cal-ics i { display: block; line-height: 0; color: var(--xp-k, var(--mm-green-ink)); }
+/* one kind chosen: the day in its tint, no icon (the plain card where the browser has no color-mix) */
+@supports (color: color-mix(in srgb, red 10%, white)) {
+  .xpl-cal-day.has.one:not(.on) { background: color-mix(in srgb, var(--xp-k) 16%, var(--mm-white)); border-color: color-mix(in srgb, var(--xp-k) 38%, var(--mm-white)); }
+}
 .xpl-cal-tick { position: absolute; inset-block-start: 2px; inset-inline-end: 2px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: #077a4b; color: #fff; }
 
 /* The session beside the list (XL10-C): not on a phone, where a row opens the date's own page and none is outlined. */

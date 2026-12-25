@@ -157,7 +157,7 @@ describe("the card", () => {
       expect(Object.keys(w).sort(), code).toEqual(keys);
       for (const [k, v] of Object.entries(w)) expect(v.trim(), `${code}.${k}`).not.toBe("");
     }
-    expect(CLAIM_WORDS.ar.claim).toBe("أكّد مكاني");
+    expect(CLAIM_WORDS.ar.claim).toBe("تأكيد مكاني");
     expect(CLAIM_WORDS.ur.doneTitle).toBe("آپ کی جگہ بک ہو گئی");
     // the six languages the booking app does not speak are translated, not left in English
     for (const code of ["id", "ms", "de", "ru", "zh", "ja"] as const) expect(CLAIM_WORDS[code].title, code).not.toBe(CLAIM_WORDS.en.title);

@@ -1,0 +1,54 @@
+/* The enhancements of 2026-12-25 on the ticket, the booked screen and My Bookings' pop-ups. In a ticket every colour is the
+   ticket's own (currentColor), as the events' tickets are white, cream or dark; logical properties, so Arabic and Urdu mirror. */
+:root { --tkp-ink-2: #4f565c; --tkp-ink-3: #6b7177; --tkp-r: 6px; }
+.tk-wait { display: grid; gap: 8px; margin: 12px 0; }
+.tk-wait .tk-btn { flex: none; width: 100%; min-width: 0; height: auto; min-height: 48px; padding: 6px 12px; box-sizing: border-box; white-space: normal; line-height: 1.3; text-align: center; font-size: var(--mm-fs-13); }
+.tk-wait .tk-btn:disabled { opacity: .6; cursor: default; }
+.tk-wait-r { display: grid; gap: 8px; }
+.tk-wait-l { margin: 4px 0 6px !important; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.4; }
+.tk-wait-ch { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-wait-ch .tk-btn { flex: 1 1 130px; width: auto; min-height: 44px; }
+.tk-wait-ch .tk-btn[aria-pressed="true"] { background: var(--mm-green-ink); border-color: var(--mm-green-ink); color: var(--mm-white) !important; }
+.tk-wait-ok { margin: 0 !important; justify-self: start; padding: 6px 14px; border: 1px solid currentColor; border-radius: var(--mm-r-pill); font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.4; }
+.tk-stc-b { min-height: 44px; background: none; border: 1px solid currentColor; font: inherit; font-size: var(--mm-fs-13); font-weight: 700; cursor: pointer; }
+.tk-stc-b svg { flex: none; }
+.tk-rs.tk-said { font-style: normal; }
+.tk-line.tk-aside { display: flex; align-items: flex-start; gap: 6px; font-weight: 600; }
+.tk-aside svg { flex: none; margin-top: 3px; }
+.tk-rider .tk-line:last-child { margin-bottom: 0 !important; }
+.tk-send { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--mm-fs-13); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tk-send-s { margin: 0; font-size: var(--mm-fs-14); line-height: 1.45; color: var(--tkp-ink-2); }
+.tk-know { display: grid; gap: 10px; margin: 12px 0; }
+.tk-know dt { margin: 0 0 4px; font-size: var(--mm-fs-12); font-weight: 700; opacity: .8; }
+.tk-know dd { display: grid; gap: 6px; margin: 0; font-size: var(--mm-fs-14); line-height: 1.45; overflow-wrap: anywhere; }
+.tk-know .imp dd { font-weight: 700; }
+.tk-swap { gap: 8px; }
+.tk-brp.tk-swap > .tk-swap-b { justify-content: flex-start; gap: 10px; padding: 8px 12px; text-align: start; }
+.tk-swap-b > span { display: grid; gap: 2px; min-width: 0; }
+.tk-swap-b > span > span { font-weight: 500; }
+.tk-swap-d { display: grid; gap: 4px; margin: 0; font-size: var(--mm-fs-15); line-height: 1.45; }
+.tk-cx .tk-cx-again { display: inline-flex; width: fit-content; max-width: 100%; height: auto; min-height: 44px; margin-top: 10px; padding: 6px 18px; box-sizing: border-box; white-space: normal; text-align: center; text-decoration: none; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); background: var(--mm-white); color: var(--mm-black); }
+/* "Who can't come?": a tick box in the cancel list's own rows */
+.mg-tick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box; border: 2px solid rgba(26, 25, 25, .4); border-radius: var(--tkp-r); background: var(--mm-white); color: transparent; }
+.mg-who-t input:checked + .mg-tick { border-color: var(--mm-green-ink); background: var(--mm-green-ink); color: var(--mm-white); }
+.tk-come button { font-variant-numeric: tabular-nums; }
+/* the booked screen's "When will you come?" */
+.xpb-come { margin: 16px 0; }
+.xpb-come .xpb-come-h { margin: 0 0 10px; font-size: var(--mm-fs-17); font-weight: 700; line-height: 1.3; }
+/* what changed on a ride, and a place from the waitlist */
+.nw-n { margin: 0; font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.nw-d { margin: 0; font-size: var(--mm-fs-14); line-height: 1.45; color: var(--tkp-ink-2); }
+.nw-n + .nw-d, .nw-d + .nw-d { margin-top: -12px; }
+.nw-b .nw-n + .nw-d, .nw-b .nw-d + .nw-d { margin-top: 2px; }
+.nw-b + .nw-b { padding-top: 14px; border-top: 1px solid var(--mm-line); }
+.nw-b h3 { margin: 0 0 6px; font-size: var(--mm-fs-15); font-weight: 700; }
+.nw-rows { display: grid; gap: 8px; margin: 10px 0 0; }
+.nw-rows > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 2px 12px; font-size: var(--mm-fs-14); line-height: 1.4; }
+.nw-rows dt { color: var(--tkp-ink-2); }
+.nw-rows dd { margin: 0; overflow-wrap: anywhere; }
+.nw-rows b { display: block; font-weight: 700; }
+.nw-rows span { color: var(--tkp-ink-3); }
+.nw-riders { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--mm-fs-14); line-height: 1.45; }
+.nw-acts { display: grid; gap: 10px; margin-top: 12px; }
+.nw-acts a { text-decoration: none; }
+ul.tk-cx-list { margin-top: 8px; }

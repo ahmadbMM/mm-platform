@@ -2,6 +2,8 @@ import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { T as BOOKING } from "@/components/experiences/Booking.text";
 import { Ic } from "@/components/experiences/BookIcons";
 import { SatRoute, type RouteWords } from "@/components/experiences/KindArt";
+import NewRoute from "@/components/experiences/NewRoute";
+import { newRouteWords } from "@/components/experiences/NewRoute.words";
 import { remindWords } from "@/components/site/Remind.words";
 import RemindBell from "@/components/site/RemindBell";
 import { serverL, serverLocalize } from "@/i18n/dicts";
@@ -14,9 +16,12 @@ import { xpSteps } from "@/lib/booking-xp";
 import { MDT_MAX, mdtOk } from "@/lib/booking-draft";
 import { remindIcsHref, remindWhen } from "@/lib/open-remind";
 import { fmtClock, fmtDayNoYear } from "@/lib/tickets";
-import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
+import type { XpFaq as Faq, XpGeneral, XpKindFacts } from "@/lib/xp/facts";
+import type { NewRouteView } from "@/lib/new-route";
+import { xpNextFree } from "@/lib/xp/home";
 import type { XpQuote } from "@/lib/xp/kind-proof";
-import { xpDateAct, xpDayHead, xpDuration, xpRides, xpWho } from "@/lib/xp/kind-view";
+import { appliedWords } from "./Applied.words";
+import { xpDateAct, xpDayHead, xpDayTile, xpDuration, xpRides, xpShortDay, xpWho } from "@/lib/xp/kind-view";
 import { xpDayLabel, xpFill, xpTime, type XpResolved, type XpSession, type XpWeather } from "@/lib/xp/session";
 import Price from "./Price";
 import StatusWord from "./StatusWord";
@@ -27,6 +32,13 @@ import XpKindCal from "./XpKindCal";
 import XpkIcon from "./XpKindIcons";
 import XpKindPhotos from "./XpKindPhotos";
 import XpMeet from "./XpMeet";
+import type { TicketPlusWords } from "@/components/booking/TicketPlus.words";
+import { bringTicks, placeView, placeWords, privacyTicks } from "@/components/booking/TicketPlusParts";
+import PlacePop from "@/components/place/PlacePop";
+import "@/components/place/place.css";
+import { isNonBike } from "@/lib/bike-kinds";
+import { bringList, type Place } from "@/lib/ticket-plus";
+import type { BringKey } from "@/lib/ticket-plus-read";
 import XpMoveIn from "./XpMoveIn";
 import XpPick, { type XpPickItem } from "./XpPick";
 import { xpPickWords } from "./XpPick.words";
@@ -34,6 +46,7 @@ import XpProof, { XpQuotes } from "./XpProof";
 import XpStepHead from "./XpStepHead";
 import XpSteps from "./XpSteps";
 import { xpBookWords } from "./XpBook.words";
+import { xpHomeMoreWords } from "./XpHomeMore.words";
 import type { XpKindWords } from "./XpKind.words";
 import type { XpWords } from "./xp.words";
 import "./XpKind.css";
@@ -56,7 +69,7 @@ export type XpKindExtra = {
   general: XpGeneral;
   /** Riyadh's day. */
   today: string;
-  viewer: { member: boolean; petromin: boolean; signedIn: boolean };
+  viewer: { member: boolean; petromin: boolean; signedIn: boolean; applied?: string };
   /** Where a kind the booking app still books is booked, for one date. */
   handoff: (s: XpSession) => string;
   /** Who the date is for, where its kind has its own words for it; else the page says it from the record. */
@@ -72,10 +85,21 @@ export type XpKindExtra = {
   weatherLate?: Promise<XpWeather | null>;
   /** The Saturday ride's two routes' words, on a Saturday ride alone. */
   satRoute: RouteWords | null;
+  /** A line and three answers for a newcomer, said where staff wrote none (content/xp-answers.ts, 2026-12-25). */
+  said?: { pitch: string; faq: readonly Faq[] } | null;
+  /** The visitor has not finished a ride of this kind yet: the line stands under the name, not in the fold. */
+  newcomer?: boolean;
+  /** What a weekly ride says in a week without a date ("Every Saturday, 6 AM"). */
+  weekly?: string;
+  /** The new route of the date the page is about (lib/new-route-server.ts), when it can be told. */
+  newRoute?: NewRouteView | null;
   /** The kind's calendar feed on this site (/api/xp/cal/<kind>), or null for a kind that has none. */
   calHref: string | null;
   /** Circuit nights are booked one at a time: paid online (lib/pay/several.ts). */
   oneByOne?: boolean;
+  /** Since 2026-12-25 (the owner's picks 28, 50, 60): the places staff wrote up, what each kind's riders usually bring, and the
+   *  words they are said with. */
+  plus?: { w: TicketPlusWords; places: ReadonlyMap<string, Place>; usual: Readonly<Record<string, BringKey[]>> };
   /** The kind's own facts, as labelled rows (a triathlon's races and entry fees, a run's distance): the booking app's
    *  Details say the same (_infoFacts). */
   own?: readonly { k: string; label: string; value: string | readonly string[] }[];
@@ -118,6 +142,11 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   const priced = !!src && (src.free || src.priceFrom != null);
   const place = src?.place?.name ? src.place : facts.placeName ? { name: facts.placeName, map: null, pin: facts.pin || null } : undefined;
   const art = hasKindArt(kind);
+  // what staff ticked for a date (or usually do for its kind), what they say of a men's or women's one, and the place they wrote up
+  const P = x.plus;
+  const bringOn = (s: XpSession | null) => { const b = P && s ? bringList({ kind, bikes: !isNonBike(kind, s.id), free: s.free, approval: !!s.approval, bring: s.bring }, P.usual, null, s.priceFrom != null) : null; return b && P ? { all: bringTicks(b.all, P.w), own: bringTicks(b.own, P.w) } : null; };
+  const bring = bringOn(src);
+  const richOf = (s: XpSession | null) => { const v = P && s?.placeId && s.place ? placeView(P.places.get(s.placeId), P.w, locale === "ar") : null; return v && P ? { p: v, w: placeWords(P.w, kw.close) } : null; };
 
   // the short block (E-B): what a rider needs before picking a date; the rest is folded below it
   const top: XpFact[] = [
@@ -132,13 +161,20 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
   ];
   const more: XpFact[] = [
     { k: "included", label: kw.included, value: facts.included },
-    { k: "bring", label: kw.bring, value: facts.bring },
+    { k: "bring", label: kw.bring, value: bring?.all && (src?.bring || !facts.bring.length) ? bring.all : facts.bring },
+    { k: "bringOwn", label: P?.w.brOwnK ?? "", value: bring?.own ?? null },
+    { k: "onDate", label: P?.w.ptLbl ?? "", value: P && picked ? privacyTicks(picked.privacy, picked.gender, P.w) : null },
   ];
   // the cancel rule is this site's own booking's: said for the kinds booked here
   const terms: XpFact[] = at.kind.here ? [{ k: "cancel", label: kw.cancel, value: x.general.cancelRow }] : [];
   // the About's {start} and friends are a date's times: with no date to read them from, a text that needs them is left out
-  const about = facts.about && (src || !/\{(?:gather|start|end|collect)\}/.test(facts.about)) ? xpFill(facts.about, src ?? { start: null, end: null }, locale) : "";
-  const hasRoute = !!(facts.route || x.satRoute);
+  const nw = newRouteWords(locale), aboutOf = (s: XpSession | null) => (s?.newRoute ? nw.body : facts.about);
+  const about = src?.newRoute ? xpFill(nw.body, src, locale) : facts.about && (src || !/\{(?:gather|start|end|collect)\}/.test(facts.about)) ? xpFill(facts.about, src ?? { start: null, end: null }, locale) : "";
+  // a date on a new route names no usual turn: its own route's drawing, or nothing while it is held back
+  const route = src?.newRoute ? "" : facts.route;
+  const hasRoute = !!(route || x.satRoute || x.newRoute);
+  const pitch = facts.pitch || x.said?.pitch || "", faq = facts.faq.length ? facts.faq : x.said?.faq ?? [];
+  const lead = x.newcomer ? pitch : "";
   const hasAbout = !!(about || picked?.description);
   // the disclosure names what it holds (the owner's pick: "Meeting point, route and about"), in the page's own words
   const moreName = [place ? kw.meet : "", hasRoute ? kw.route : "", hasAbout ? kw.about : ""].filter(Boolean).join(" · ") || details;
@@ -164,11 +200,19 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     const act = xpDateAct(s, at.kind, x.viewer, x.handoff);
     const go: XpPickItem["go"] = act.k === "book" ? (act.out ? { href: act.href, label: kw.register, out: true } : { href: act.href, label: t.cont })
       : act.k === "waitlist" ? { href: act.href, label: kw.joinWl }
-      : act.k === "join" ? { href: localHref(act.href, locale), label: kw.join }
+      : act.k === "join" ? { href: localHref(act.href, locale), label: act.waits ? appliedWords(locale).see : kw.join }
       : undefined;
+    // a Fully booked date names the next one with places, or its opening when none has any yet (2026-12-25)
+    const none = act.k !== "book" && act.k !== "waitlist" && act.k !== "join" && act.k !== "remind" && !s.held && s.status === "full";
+    const nf = none ? xpNextFree(at.dates, s, x.viewer) : null, soon = none && !nf ? xpNextFree(at.dates, s, x.viewer, true) : null;
+    const nfAct = nf ? xpDateAct(nf, at.kind, x.viewer, x.handoff) : null;
+    const bell = (d: XpSession, at: number) => <RemindBell id={d.id} at={at} when={remindWhen(at, locale)} label={`${d.name} · ${fmtDayNoYear(d.date, locale, x.today)}`} href={remindIcsHref(d.id, locale)} signedIn={x.viewer.signedIn} words={rem} />;
     const head = xpDayHead(s.date, locale, x.today, words.day);
+    const sg = kind === "jcc" && s.gender ? s.gender : null; // a night for one gender, or mixed, on its own row
     const sub = [
+      sg && <span key="g0" className={`sg-chip sg-${sg}`}>{words.gender[sg]}</span>,
       s.id === pointTo && <span key="n" className="xa-tag">{kw.nextPlaces}</span>,
+      s.newRoute && <span key="nr" className="nr-mark">{nw.mark}</span>,
       membersOnlyDate(s) && <span key="m" className="xa-tag members"><Ic name="lock" size={13} />{words.members}</span>,
       <StatusWord key="s" s={s} words={words} />,
       !sameCollect && s.collect && <bdi key="c">{xw.collect} {fmtClock(s.collect, locale)}</bdi>,
@@ -176,15 +220,17 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       !samePrice && <Price key="p" s={s} words={words} />,
     ].filter(Boolean);
     const when = [fmtDayNoYear(s.date, locale, x.today), xpTime(s, locale)].filter(Boolean).join(" · ");
-    const where = s.place?.name || facts.placeName;
+    const where = s.place?.name || facts.placeName, br = bringOn(s), pt = P ? privacyTicks(s.privacy, s.gender, P.w) : null, rich = richOf(s);
     return {
-      id: s.id, day: s.date, near: head.near, dayRest: head.rest,
+      id: s.id, day: s.date, near: head.near, dayRest: head.rest, ...(kind === "jcc" ? { tile: xpDayTile(s.date, locale) } : {}),
       time: xpTime(s, locale) || fmtDayNoYear(s.date, locale, x.today), barDay: xpDayLabel(s.date, locale, x.today, words.day),
       // the kind's drawing across the card with the date's name on it, as the app draws every themed kind but the
       // circuit, whose cards are time slots with its stripe along the foot
       band: art && kind !== "jcc" ? s.name : null,
       sub: sub.length ? <>{sub}</> : null,
-      extra: act.k === "remind" ? <RemindBell id={s.id} at={act.at} when={remindWhen(act.at, locale)} label={`${s.name} · ${fmtDayNoYear(s.date, locale, x.today)}`} href={remindIcsHref(s.id, locale)} signedIn={x.viewer.signedIn} words={rem} /> : undefined,
+      extra: act.k === "remind" ? bell(s, act.at)
+        : nf && nfAct?.k === "book" ? <a className="xa-nf" href={nfAct.href}>{fill(xpHomeMoreWords(locale).bookOn, xpShortDay(nf.date, locale, x.today))}</a>
+        : soon?.opensAt ? bell(soon, soon.opensAt) : undefined,
       go,
       info: {
         title: s.name,
@@ -192,12 +238,15 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           { k: "when", label: kw.when, value: <bdi>{when}</bdi> },
           ...(s.gather ? [{ k: "gathering", label: kw.gathering, value: clock(s.gather) }] : []),
           ...(s.collect ? [{ k: "collect", label: kw.collect, value: clock(s.collect) }] : []),
-          ...(where ? [{ k: "where", label: kw.where, value: where }] : []),
+          ...(where ? [{ k: "where", label: kw.where, value: rich ? <PlacePop p={rich.p} w={rich.w} className="xa-dlg-place">{where}</PlacePop> : where }] : []),
           ...(s.free || s.priceFrom != null ? [{ k: "price", label: kw.price, value: <Price s={s} words={words} /> }] : []),
           { k: "who", label: kw.who, value: (x.whoOf ? (s.members ? x.whoOf.members : x.whoOf.open) : x.who) || xpWho(s, { everyone: kw.everyone, members: words.members, gender: words.gender }) },
           ...(s.host ? [{ k: "host", label: kw.host, value: s.host }] : []),
+          ...(pt && P ? [{ k: "onDate", label: P.w.ptLbl, value: pt }] : []),
+          ...(br?.all && (s.bring || !facts.bring.length) ? [{ k: "bring", label: kw.bring, value: br.all }] : []),
+          ...(br?.own && P ? [{ k: "bringOwn", label: P.w.brOwnK, value: br.own }] : []),
         ],
-        text: s.description || (facts.about ? xpFill(facts.about, s, locale) : "") || undefined,
+        text: s.description || (aboutOf(s) ? xpFill(aboutOf(s), s, locale) : "") || undefined,
       },
     };
   });
@@ -228,20 +277,22 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       {x.weatherLate
         ? <Suspense fallback={room}>{x.weatherLate.then((w) => chip(w) ?? room)}</Suspense>
         : chip(x.weather)}
+      {lead && <p className="xpk-pitch xa-lead">{lead}</p>}
       <XpFacts rows={top} className="xa-facts" />
 
       <details className="xa-more" id="about">
         <summary><span>{moreName}</span><XpkIcon name="down" size={18} /></summary>
         <div className="xa-more-in xpk-rest">
-          {facts.pitch && <p className="xpk-pitch">{facts.pitch}</p>}
+          {pitch && !lead && <p className="xpk-pitch">{pitch}</p>}
           {facts.photos.length > 0 && <XpKindPhotos photos={facts.photos} words={{ photos: kw.photos, photoOf: kw.photoOf, prev: kw.prevPhoto, next: kw.nextPhoto }} />}
           <XpFacts rows={more} className="more" />
           {x.own && x.own.length > 0 && <XpFacts rows={x.own} className="more own" />}
-          <XpMeet place={place} title={kw.meet} words={kw} />
+          <XpMeet place={place} title={kw.meet} words={kw} rich={richOf(src)} />
           {hasRoute && (
             <section className="xpk-sec xpk-route">
               <h2 className="xpk-h">{kw.route}</h2>
-              {facts.route && <p className="xpk-route-line"><XpkIcon name="route" size={18} /><bdi>{facts.route}</bdi></p>}
+              {route && <p className="xpk-route-line"><XpkIcon name="route" size={18} /><bdi>{route}</bdi></p>}
+              {x.newRoute && <NewRoute v={x.newRoute} />}
               {x.satRoute && <SatRoute w={x.satRoute} rtl={rtl} />}
             </section>
           )}
@@ -254,7 +305,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
             </section>
           )}
           <XpSteps steps={facts.steps} title={kw.steps} />
-          <XpFaq items={facts.faq} title={kw.faq} />
+          <XpFaq items={faq} title={kw.faq} />
           <XpQuotes quotes={x.quotes} rides={rides} words={kw} />
           {x.calHref && <p className="xpk-foot"><XpKindCal path={x.calHref}><XpkIcon name="calPlus" size={17} />{kw.follow}</XpKindCal></p>}
         </div>
@@ -267,7 +318,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
         <XpStepHead names={steps} at={0} of={t.stepOf} />
         <h2 className="xa-h1" id="xa-pick-h">{title}</h2>
         {at.dates.length === 0
-          ? <p className="xa-none">{kw.noDates}</p>
+          ? <p className="xa-none">{x.weekly || kw.noDates}</p>
           : <>
             {meta.length > 0 && <p className="xa-meta">{meta.map((m, i) => <span key={i}>{i > 0 && " · "}{m}</span>)}</p>}
             <XpPick key={`${kind}:${pickedId ?? ""}`} items={items} picked={pickedId} kind={kind} labelledBy="xa-pick-h" rtl={rtl}

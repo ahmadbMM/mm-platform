@@ -22,7 +22,7 @@ export type XpPickWords = {
 
 export const XP_PICK_WORDS: Record<Locale, XpPickWords> = {
   en: { chooseSess: "Choose your session", one: "Your ride", oneSess: "Your session", chooseDate: "Choose this date", several: "Several dates" },
-  ar: { chooseSess: "اختر فعاليتك", one: "جولتك", oneSess: "فعاليتك", chooseDate: "اختر هذا الموعد", several: "عدة تواريخ" },
+  ar: { chooseSess: "اختيار الفعالية", one: "جولتك", oneSess: "فعاليتك", chooseDate: "اختيار هذا الموعد", several: "عدة تواريخ" },
   id: { chooseSess: "Pilih sesi Anda", one: "Perjalanan Anda", oneSess: "Sesi Anda", chooseDate: "Pilih tanggal ini", several: "Beberapa tanggal" },
   ms: { chooseSess: "Pilih sesi anda", one: "Kayuhan anda", oneSess: "Sesi anda", chooseDate: "Pilih tarikh ini", several: "Beberapa tarikh" },
   de: { chooseSess: "Wähle deine Veranstaltung", one: "Deine Fahrt", oneSess: "Deine Veranstaltung", chooseDate: "Diesen Termin wählen", several: "Mehrere Termine" },

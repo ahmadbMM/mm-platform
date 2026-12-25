@@ -29,7 +29,7 @@ export default function BuildUpHome({ locale, s, today }: { locale: string; s: X
         <span className="buh-s">{facts.map((f, i) => <Fragment key={f}>{i > 0 && <i aria-hidden="true" />}<bdi>{f}</bdi></Fragment>)}</span>
         <span className="buh-foot">
           {go && (
-            <span className="buh-cta">{wl ? tx("Join waitlist", "انضم إلى قائمة الانتظار") : words.book}
+            <span className="buh-cta">{wl ? tx("Join waitlist", "الانضمام إلى قائمة الانتظار") : words.book}
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.4 5.4L16 12l-6.4 6.6" /></svg>
             </span>
           )}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import { Link } from "@/i18n/navigation";
 import { ArrowIcon } from "@/components/site/Icons";
+import { withVia } from "@/lib/race-news";
 import { contestName, myFigures, personalBests, pick, resultDate, resultRowHref, type MyResult } from "@/lib/results";
 import { T, legName } from "./Results.text";
 
@@ -63,7 +64,7 @@ export default function MyResults({ items: items0, title }: { items: MyResult[];
           const f = myFigures(x), dt = resultDate(x.result.date, locale), wait = x.status === "claimed";
           return (
             <li key={x.link} className="rsm-li">
-              <Link className="rsm-card" href={resultRowHref(x.result.id, x.row)}>
+              <Link className="rsm-card" href={withVia(resultRowHref(x.result.id, x.row), "mine")}>
                 <span className={`rs-place${f.place !== null && f.place <= 3 ? ` p${f.place}` : ""}`} dir="ltr">{f.place ?? "—"}</span>
                 <span className="rs-row-tx">
                   <strong><bdi>{pick(locale, x.result.event, x.result.eventAr)}</bdi></strong>

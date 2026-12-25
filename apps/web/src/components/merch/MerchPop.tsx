@@ -5,10 +5,12 @@ import "./merch.css";
 import { useEffect, useRef, useState } from "react";
 import type { MerchPopWords } from "./Merch.words";
 import { markPopShown, onOtherGate, popShown, releasePage } from "@/lib/pop-once";
+import { everBooked } from "@/components/account/pending-any";
 import { MERCH_ART, MERCH_PATH, NO_LOOK, POP_QUIET_COOKIE, accentStyle, lookText, popKey, type MerchLook } from "@/lib/merch";
 
-// The MMC x KAUST pop-up on Home (the owner, 2026-12-02): centred, once per person - per device before sign-in, per
-// account after (this browser's storage, lib/merch.ts popKey) - with the collection's picture, its line, "Shop the
+// The MMC x KAUST pop-up on Home (the owner, 2026-12-02): centred, once per person (this browser's storage,
+// lib/merch.ts popKey), never to a visitor who is signed out nor before the rider's first booking (2026-12-27: a new rider
+// met it before a ride; the card on the page is there for everyone) - with the collection's picture, its line, "Shop the
 // collection" (to /merch) and "Not now"; Escape and a tap outside close it too. It is marked shown the moment it shows.
 // It waits for any other pop-up already up (a .rg-gate: the rating, the waiver ...) and gives up when one stays; a
 // browser with storage switched off never sees it (it could not be kept to once). A browser test that is not about it
@@ -20,13 +22,15 @@ const SHOWN = "1";
 export default function MerchPop({ locale, who, look = NO_LOOK, words }: { locale: string; who: string | null; look?: MerchLook; words: MerchPopWords }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
+    if (!who) return;
     const key = popKey(who);
     try {
-      if (localStorage.getItem(key) === SHOWN) return;
+      // the second key: shown on this device while signed out, as it was until 2026-12-27
+      if (localStorage.getItem(key) === SHOWN || localStorage.getItem(popKey(null)) === SHOWN) return;
       if (document.cookie.split(/;\s*/).includes(`${POP_QUIET_COOKIE}=${SHOWN}`)) return;
     } catch { return; }
-    let tries = 0;
-    const t = window.setInterval(() => {
+    let tries = 0, live = true, t: number | undefined;
+    const watch = () => { t = window.setInterval(() => {
       tries++;
       if (document.querySelector(".rg-gate")) { if (tries > 20) window.clearInterval(t); return; }
       window.clearInterval(t);
@@ -34,8 +38,9 @@ export default function MerchPop({ locale, who, look = NO_LOOK, words }: { local
       try { localStorage.setItem(key, SHOWN); } catch { return; }
       markPopShown();
       setOpen(true);
-    }, 600);
-    return () => window.clearInterval(t);
+    }, 600); };
+    void everBooked().then((yes) => { if (yes && live) watch(); });
+    return () => { live = false; window.clearInterval(t); };
   }, [who]);
   if (!open) return null;
   const giveWay = () => { try { localStorage.removeItem(popKey(who)); } catch { /* it stays marked */ } setOpen(false); };

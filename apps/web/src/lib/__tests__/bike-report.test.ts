@@ -14,7 +14,7 @@ import { serverLocalize } from "@/i18n/dicts";
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
-// "Report a bike problem" on My Account's ticket (the booking app's new features F15, 2026-11-13: _brpEnd, _brpRows,
+// "Problem with the bike" on My Account's ticket (the booking app's new features F15, 2026-11-13: _brpEnd, _brpRows,
 // _brpHtml, bike-report.js): checked in with a bike, until 3 hours after the session; a report leaves a quiet chip for
 // ten minutes.
 const M = 6e4, H = 3600e3;
@@ -82,10 +82,10 @@ describe("its words", () => {
   it("are in every language, the faults' and the booking app's own in English and Arabic", () => {
     expect(Object.keys(BIKE_REPORT_WORDS).sort()).toEqual([...LOCALE_CODES].sort());
     for (const l of LOCALE_CODES) for (const k of ["btn", "sent", "bike", "note", "send", "close", "pick", "err", ...BRP_FAULTS] as const) expect(BIKE_REPORT_WORDS[l][k], `${l}.${k}`).toMatch(/\S/);
-    expect(bikeReportWords("en")).toMatchObject({ btn: "Report a bike problem", sent: "Problem reported", tyre: "Tyre", note: "Note (optional)", send: "Send report" });
-    expect(bikeReportWords("ar").btn).toBe("الإبلاغ عن مشكلة في الدراجة");
+    expect(bikeReportWords("en")).toMatchObject({ btn: "Problem with the bike", sent: "Problem reported", tyre: "Tyre", note: "Note (optional)", send: "Send report" });
+    expect(bikeReportWords("ar").btn).toBe("مشكلة في الدراجة");
     expect(bikeReportWords("xx")).toBe(BIKE_REPORT_WORDS.en);
-    expect([...BRP_FAULTS]).toEqual(["brakes", "gears", "tyre", "chain", "saddle", "lights", "other"]);
+    expect([...BRP_FAULTS]).toEqual(["brakes", "gears", "tyre", "chain", "saddle", "lights", "small", "big", "other"]);
   });
 });
 
@@ -96,12 +96,12 @@ describe("on the ticket", () => {
   }));
   it("shows the button on the live ticket and on tonight's past card, with a centred pop-up of the faults and a note", () => {
     const html = card([entry(jcc)], END - H);
-    expect(html).toMatch(/<div class="tk-brp"><button type="button" class="tk-btn">Report a bike problem<\/button><dialog class="tk-dlg tk-brp-dlg"/);
+    expect(html).toMatch(/<div class="tk-brp"><button type="button" class="tk-btn">Problem with the bike<\/button><dialog class="tk-dlg tk-brp-dlg"/);
     for (const f of ["Brakes", "Gears", "Tyre", "Chain", "Saddle", "Lights", "Other"]) expect(html).toContain(`<span>${f}</span>`);
     expect(html).toMatch(/<textarea[^>]*maxLength="300"/);
     expect(html).toContain(">Send report</button>");
     expect(html).not.toContain(">Bike</p>"); // one bike: nothing to choose
-    expect(card([entry(jcc, { status: "done" })], END + H, { past: true })).toContain("Report a bike problem");
+    expect(card([entry(jcc, { status: "done" })], END + H, { past: true })).toContain("Problem with the bike");
     expect(card([entry(jcc)], END + AFTER)).not.toContain("tk-brp");
   });
   it("asks which bike when the booking holds more than one, by name, else by number, with the rider when several", () => {
@@ -117,11 +117,11 @@ describe("on the ticket", () => {
     const html = card([entry(jcc, { bike_report_at: new Date(at).toISOString() })], at + 5 * M);
     expect(html).toMatch(/<span class="tk-brp-ok"><svg[^>]*>.*?<\/svg>Problem reported<\/span>/);
     expect(html).not.toContain("tk-brp-dlg"); // the bike report's pop-up (the ticket's "Need help?" has its own, 2026-11-16)
-    expect(card([entry(jcc, { bike_report_at: new Date(at).toISOString() })], at + BRP_QUIET_MS)).toContain("Report a bike problem");
+    expect(card([entry(jcc, { bike_report_at: new Date(at).toISOString() })], at + BRP_QUIET_MS)).toContain("Problem with the bike");
   });
   it("speaks the page's language", () => {
     const html = card([entry(jcc)], END - H, { locale: "ur" });
-    expect(html).toContain("سائیکل کی خرابی کی اطلاع دیں");
+    expect(html).toContain("سائیکل میں خرابی");
     expect(html).toContain("<span>بریک</span>");
   });
 });
@@ -167,7 +167,7 @@ describe("api/account/bike-report", () => {
   });
   it("reads its body and the database's answer safely", () => {
     expect(bikeReportBody({ booking: "q1", fault: "lights", note: "x".repeat(400) })?.note).toHaveLength(300);
-    expect(bikeReportBody({ booking: "q1", fault: "chain", note: null, bike: null })).toEqual({ booking: "q1", fault: "chain", note: null, bike: null });
+    expect(bikeReportBody({ booking: "q1", fault: "chain", note: null, bike: null })).toEqual({ booking: "q1", fault: "chain", note: null, bike: null, swap: false });
     expect(bikeReportAnswer({ ok: true })).toEqual({ ok: true, at: null });
     expect(bikeReportAnswer(null)).toEqual({ ok: false, error: "generic" });
   });

@@ -25,9 +25,9 @@ export const CALENDAR_WORDS: Record<Locale, CalendarWords> = {
     err: "We could not do that. Please try again.", close: "Close", retry: "Try again", loading: "Loading…", cancel: "Cancel", club: "Club sessions too",
   },
   ar: {
-    row: "تقويم", title: "حجوزاتك في تقويمك", add: "أضف إلى تقويمي", copy: "نسخ العنوان", replace: "استبدال العنوان",
+    row: "تقويم", title: "حجوزاتك في تقويمك", add: "إضافة إلى تقويمي", copy: "نسخ العنوان", replace: "استبدال العنوان",
     askTitle: "استبدال العنوان؟", askBody: "سيتوقف العنوان القديم عن العمل، ولن يتحدّث أي تقويم يستخدمه بعد الآن.",
-    err: "تعذّر ذلك. يرجى المحاولة مرة أخرى.", close: "إغلاق", retry: "إعادة المحاولة", loading: "جارٍ التحميل…", cancel: "إلغاء", club: "جلسات النادي أيضًا",
+    err: "تعذّر ذلك. يُرجى المحاولة مرة أخرى.", close: "إغلاق", retry: "إعادة المحاولة", loading: "جارٍ التحميل…", cancel: "إلغاء", club: "جلسات النادي أيضًا",
   },
   id: {
     row: "Kalender", title: "Pemesanan Anda di kalender Anda", add: "Tambahkan ke kalender saya", copy: "Salin alamat", replace: "Ganti alamat",

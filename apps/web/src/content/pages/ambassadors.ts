@@ -92,7 +92,7 @@ export const ambassadorsSchema = {
         long("t1Perks", 400, "Tier 1: perks", "المستوى ١: المزايا", "Your personal {discount}% code\nPoints on every booking made with it\nEarly event invites", "كودك الخاص بخصم {discount}٪\nنقاط على كل حجز بكودك\nدعوات مبكرة للفعاليات"),
         txt("t2Name", 24, "Tier 2: name", "المستوى ٢: الاسم", "Captain", "قائد"),
         long("t2Perks", 400, "Tier 2: perks", "المستوى ٢: المزايا", "Everything in Scout\nEarly access to drops\nFree annual tune-up\nExclusive ambassador kit", "كل مزايا مستوى كشاف\nوصول مبكر للإصدارات\nضبط سنوي مجاني\nأطقم سفراء حصرية"),
-        txt("t3Name", 24, "Tier 3: name", "المستوى ٣: الاسم", "Elite", "نخبة"),
+        txt("t3Name", 24, "Tier 3: name", "المستوى ٣: الاسم", "Elite", "النخبة"),
         long("t3Perks", 400, "Tier 3: perks", "المستوى ٣: المزايا", "Everything in Captain\nFree annual service + fitting\nA community ride led under your name\nSeed product to test & review", "كل مزايا مستوى قائد\nخدمة وقياس سنوي مجاني\nركبة تقودها باسمك من المتجر\nمنتجات للتجربة والمراجعة"),
       ],
     },

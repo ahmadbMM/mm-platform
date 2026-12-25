@@ -565,6 +565,25 @@ describe("api/booking, a locker with a ride paid online", () => {
     expect(await asked({ period: "late", codes: ["7", "8", "9"] })).toEqual([["q2", "q3", "q1"], ["7", "8", "9"]]);
     expect(await asked({ period: "both", codes: [] })).toEqual([["q2"], undefined]);
   });
+  // main's other bikes for a full type (booking_wl_also, 2026-12-25) meet staging's payment: a rider seated by them holds a place
+  it("asks a rider the other bikes seated at once to pay as any other, and says it when they could not be kept", async () => {
+    const waits = { customer_create_booking: () => json([{ id: "q1", queue_num: 7, status: "waitlist", waitlist_num: 1, price: 75 }]) };
+    const asks = { ...body, locker: undefined, also: [["Hybrid"]] };
+    let calls = db({ ...starts, ...waits, booking_wl_also: () => json({ ok: true, status: "waiting", type_preference: "Hybrid", size: "L", price: 75 }) }, SESSION, ON);
+    let b = await (await post(book, "/api/booking", asks)).json();
+    expect(b.pay).toEqual({ id: PAY, url: `/pay/${PAY}` });
+    expect(calls.find((c) => c.fn === "pay_booking_start")!.body.p_ids).toEqual(["q1"]);
+    // still waiting: nothing to pay
+    calls = db({ ...starts, ...waits, booking_wl_also: () => json({ ok: true, status: "waitlist" }) }, SESSION, ON);
+    b = await (await post(book, "/api/booking", asks)).json();
+    expect(b).not.toHaveProperty("pay");
+    expect(calls.some((c) => c.fn === "pay_booking_start")).toBe(false);
+    // one rider seated and paying, the other's bikes not kept: the pay answer says so
+    const two = { ...asks, riders: [{ name: "", height: "180", type: "Road" }, { name: "Omar Ali", height: "175", type: "Road" }], also: [[], ["Hybrid"]] };
+    db({ ...starts, customer_create_booking: () => json([{ id: "q1", queue_num: 7, status: "waiting", waitlist_num: null, price: 75 }, { id: "q2", queue_num: 8, status: "waitlist", waitlist_num: 1, price: 75 }]),
+      booking_wl_also: () => json({ message: "boom" }, 500) }, SESSION, ON);
+    expect(await (await post(book, "/api/booking", two)).json()).toMatchObject({ ok: true, pay: { id: PAY }, alsoSaved: false });
+  });
   it("reserves nothing when none was picked, or where the ride is not paid online: the page does it on the tickets then", async () => {
     let calls = db(starts, SESSION, ON);
     let b = await (await post(book, "/api/booking", { ...body, locker: undefined })).json();
@@ -809,10 +828,12 @@ describe("the waiver wording (the booking app's 2026-11-v4)", () => {
 });
 
 describe("the account holder's height (the booking app's 2026-11-11 rule)", () => {
-  it("is the one rider's on a booking for one, else rider 1 unnamed or the rider named as the account, else none", async () => {
+  it("is rider 1 unnamed or the rider named as the account, else none: a booking for one in another name is somebody else's", async () => {
     const { holderIndex } = await import("../booking");
     const r = (name: string) => ({ name });
-    expect(holderIndex("Sara Haddad", [r("Lina")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("sara haddad")])).toBe(0);
+    expect(holderIndex("Sara Haddad", [r("Lina")])).toBe(-1); // one bike booked for a child: its height is not the parent's
     expect(holderIndex("Sara Haddad", [r(""), r("Lina")])).toBe(0);
     expect(holderIndex("Sara Haddad", [r("Lina"), r(" sara  haddad ")])).toBe(1);
     expect(holderIndex("Sara Haddad", [r("Lina"), r("Omar")])).toBe(-1);

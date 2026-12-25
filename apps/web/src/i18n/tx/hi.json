@@ -1294,7 +1294,6 @@
   "Saving…": "सहेजा जा रहा है…",
   "This ride is over. The live map is no longer updated.": "यह राइड समाप्त हो चुकी है। लाइव मैप अब अपडेट नहीं होता।",
   "You can sign up at most 5 learners in all, including the ones you have already signed up.": "आप कुल मिलाकर अधिकतम 5 प्रतिभागियों का साइन अप कर सकते हैं, जिनमें पहले से साइन अप किए गए प्रतिभागी भी शामिल हैं।",
-  "You signed in with a temporary password from our team. Choose your own password to continue.": "आपने हमारी टीम से मिले अस्थायी पासवर्ड से लॉग इन किया है। जारी रखने के लिए अपना खुद का पासवर्ड चुनें।",
   "Your account's name needs a first and a last name. Update it in the booking app before you sign up here.": "आपके खाते के नाम में पहला और अंतिम नाम दोनों होने चाहिए। यहाँ साइन अप करने से पहले बुकिंग ऐप में इसे अपडेट करें।",
   "Your sign-in has timed out. Please sign in again.": "आपके साइन इन का समय समाप्त हो गया है। कृपया फिर से साइन इन करें।",
   "Switch account?": "खाता बदलें?",
@@ -3563,5 +3562,7 @@
   "Simplified credit note": "सरलीकृत क्रेडिट नोट",
   "This frame or serial number is on our list of stolen items. Contact our team.": "यह फ़्रेम नंबर या सीरियल नंबर चोरी हुए सामान की हमारी सूची में है। हमारी टीम से संपर्क करें।",
   "Photo of the number, for our team only": "नंबर की फ़ोटो, सिर्फ़ हमारी टीम के लिए",
-  "Add the photo of the number again.": "नंबर की फ़ोटो फिर से जोड़ें।"
+  "Add the photo of the number again.": "नंबर की फ़ोटो फिर से जोड़ें।",
+  "Results, new": "परिणाम, नया",
+  "Choose a password that only you know. You sign in with it from now on.": "ऐसा पासवर्ड चुनें जो सिर्फ़ आप जानते हों। अब से आप इसी से साइन इन करेंगे।"
 }

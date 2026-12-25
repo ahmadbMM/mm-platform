@@ -1,9 +1,9 @@
 import { cancelBody } from "@/lib/booking-manage";
 import { cancelBooking, manageAnswer, manageGate, manageJson } from "@/lib/booking-manage-server";
 
-// POST /api/booking/cancel {booking, reason, note?}: Cancel on a ticket (the booking app's showCancelReasonModal,
+// POST /api/booking/cancel {booking, reason, note?, ids?}: Cancel on a ticket (the booking app's showCancelReasonModal,
 // confirmCancelWithReason and cancelBooking): every live row of the account's booking on that session (waiting and on
-// the waitlist) is cancelled through customer_booking_update, each carrying the reason's code (queue_entries.cancel_reason,
+// the waitlist; `ids` names some of them, one of a party who cannot come, 2026-12-25) is cancelled through customer_booking_update, each carrying the reason's code (queue_entries.cancel_reason,
 // one of the reasons Settings keeps) and Other's words (cancel_note); the add-ons of the rows that held their place go back
 // to stock (customer_addon_stock). A paid ride that is over is refused ("over": errSessionClosed) before anything is sent.
 // The id and token are the account cookie's, never the body's; only this site's pages may call it. Answers {ok: true,

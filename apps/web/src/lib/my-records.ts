@@ -1,4 +1,4 @@
-import { onBike, weekOf, type RecordSession } from "./ride-record";
+import { keptWeek, onBike, type RecordSession } from "./ride-record";
 import type { TicketRow } from "./tickets";
 
 // My records on My Account's Stats, as the booking app's Account > Stats draws them (_recHtml, rentals d971a564; the user,
@@ -49,10 +49,10 @@ export function myRecords(rows: TicketRow[], sessions: Map<string, RecordSession
   const day = (r: TicketRow) => r.date.slice(0, 10);
   // Saturdays in a row: the latest day each week held, then the longest run of weeks one after another
   const W = new Map<number, string>();
-  for (const r of N) {
-    const d = day(r);
-    if (sessions.get(r.sessionId)?.kind !== "saturday" || !/^\d{4}-\d\d-\d\d$/.test(d)) continue;
-    const w = weekOf(d), was = W.get(w);
+  const sat = N.filter((r) => sessions.get(r.sessionId)?.kind === "saturday").map(day).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d));
+  const wk = keptWeek(sat, "9999-12-31"); // a record: the ride called off on 26 December 2026 is taken out for those who came back on 2 January
+  for (const d of sat) {
+    const w = wk(d), was = W.get(w);
     if (!was || d > was) W.set(w, d);
   }
   let best = 0, end = "", run = 0, prev = Number.NaN;

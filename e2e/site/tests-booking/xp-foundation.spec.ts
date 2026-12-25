@@ -97,7 +97,7 @@ test.describe("with the switch on", () => {
   test("an old address goes to the date's own; a dead date says so with the kind's next date; an unknown kind is not found", async ({ page }) => {
     await scene(page);
     await page.goto("/experiences?ev=jcc&session=t-jcc&lang=en");
-    await expect(page).toHaveURL(new RegExp(`/experiences/open-sports-day/${day(3)}$`));
+    await expect(page).toHaveURL(new RegExp(`/experiences/open-sports-day/${day(3)}\\?lang=en$`));
     await expect(page.locator('.xa-card[aria-checked="true"]')).toHaveAttribute("data-id", "t-jcc");
     await page.goto("/experiences?ev=community&session=t-yg");
     await expect(page).toHaveURL(new RegExp(`/experiences/yoga/${day(5)}$`));

@@ -82,7 +82,7 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
         <input className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={!!busy}
           onChange={(e) => { setV(e.target.value); setBad(false); setFail(false); }} />
         {bad && <p className="wg-err" role="alert">{d.err}</p>}
-        {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. تحقق من الاتصال وحاول مجدداً.")}</p>}
+        {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>}
         <button type="submit" className="wg-btn" disabled={!!busy} aria-busy={busy === "save" || undefined}>{d.save}</button>
         </form>
         <button type="button" className="cg-none" disabled={!!busy} aria-busy={busy === "none" || undefined} onClick={() => void send(true)}>{d.none}</button>
