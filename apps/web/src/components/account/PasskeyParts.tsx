@@ -87,7 +87,7 @@ export function PasskeySignIn({ onSignedIn, onHeld }: { onSignedIn: () => void; 
     <div className="pk-signin">
       <p className="pk-or"><span>{t.or}</span></p>
       <button type="button" className="pk-btn" onClick={go} disabled={busy} aria-busy={busy}>
-        <PasskeyIcon />{busy ? t.waiting : t.signin}
+        <PasskeyIcon />{t.signin}
       </button>
       {err && <p className="ac-err" role="alert">{err}</p>}
     </div>
@@ -178,7 +178,7 @@ export function PasskeyCard() {
         </ul>
       )}
       {supported && items.length < 10 && (
-        <button type="button" className="ac-btn pk-add" onClick={add} disabled={busy}><PasskeyIcon size={18} />{busy ? t.adding : t.add}</button>
+        <button type="button" className="ac-btn pk-add" onClick={add} disabled={busy} aria-busy={busy}><PasskeyIcon size={18} />{t.add}</button>
       )}
       {ok && <p className="ac-ok" role="status">{t.added}</p>}
       {err && <p className="ac-err" role="alert">{err}</p>}
@@ -242,7 +242,7 @@ export function PasskeyOffer() {
       <h2 id="pk-offer-h">{t.offerTitle}</h2>
       {err && <p className="ac-err" role="alert">{err}</p>}
       <div className="ac-dlg-btns">
-        <button type="button" className="ac-btn" onClick={add} disabled={busy}>{busy ? t.adding : t.add}</button>
+        <button type="button" className="ac-btn" onClick={add} disabled={busy} aria-busy={busy}>{t.add}</button>
         <button type="button" className="ac-btn ac-btn-line" onClick={() => dlg.current?.close()}>{t.notNow}</button>
       </div>
     </dialog>

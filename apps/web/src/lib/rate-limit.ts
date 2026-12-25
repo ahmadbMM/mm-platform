@@ -2,13 +2,14 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { clientIp, ipNet } from "./sign-in-guard";
 
 // Requests a script could repeat without end, each costing a log line or database reads: the page
-// error reports (/api/log-error) and the pop-ups' checks every page makes for a signed-in rider
+// error reports (/api/log-error), the page speed reports (/api/vitals) and the pop-ups' checks every page makes for a signed-in rider
 // (/api/account/pending-waiver, /api/account/pending-share, /api/account/pending-rating: one count
 // for the three), and the waitlist claim page (/api/claim: a token cannot be guessed, but each try is
 // a database read), and the feedback form (/api/feedback, Care 2026-12-03: no account, so each send is counted here as
 // well as by the database's own day limits), and a Petromin registration's Wallet pass (/api/petromin-pass, "pass": no account,
 // each try a call to the booking app and a database read) and the staff preview's token (/api/preview, "preview": each
-// made-up token is a question to the database). The Origin check stops another site's pages, not a script. A connection gets 30 of
+// made-up token is a question to the database), and what browsers refused by the site's policy (/api/csp-report: a log
+// line each). The Origin check stops another site's pages, not a script. A connection gets 30 of
 // each kind a minute (Cloudflare's rate limiter, API_LIMIT in wrangler.jsonc) - far more than a
 // rider's pages ask for. With no limiter (a local run) or no address, every request goes through, as
 // the sign-in's (lib/sign-in-guard.ts).
@@ -20,7 +21,7 @@ function limiter(name: Binding = "API_LIMIT"): Limiter | undefined {
   try { return (getCloudflareContext().env as Partial<Record<Binding, Limiter>>)[name]; } catch { return undefined; }
 }
 
-export type LimitKind = "log-error" | "account-check" | "account-save" | "booking" | "live" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo" | "passkey" | "pass" | "preview";
+export type LimitKind = "log-error" | "vitals" | "account-check" | "account-save" | "booking" | "live" | "claim" | "pay" | "ask" | "feedback" | "market" | "market-photo" | "passkey" | "pass" | "preview" | "csp-report";
 /** The kinds counted per signed-in account, each with its ceiling for the connection as a whole. */
 const CEILING: Partial<Record<LimitKind, Binding>> = {
   "account-check": "API_WIDE_LIMIT", "account-save": "API_WIDE_LIMIT", booking: "API_WIDE_LIMIT", live: "API_WIDE_LIMIT", ask: "ASK_WIDE_LIMIT",

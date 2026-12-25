@@ -5,7 +5,8 @@ import { useId, useState } from "react";
 import { useTxLocale } from "@/i18n/TxProvider";
 import { EM_FIELD, EM_RELS, emBlank, type EmError, type EmFields, type EmRel } from "@/lib/emergency";
 import DialSelect from "./DialSelect";
-import { emergencyWords, type EmergencyWords } from "./Emergency.words";
+import { emergencyWords } from "./Emergency.words";
+import { emMessage } from "./emergency-message";
 
 // The emergency contact's boxes (lib/emergency.ts), in the booking app's order and words: the
 // contact's name, their mobile number (a dial code, Saudi Arabia first, and the number) and how they
@@ -17,12 +18,6 @@ export type EmLook = { block: string; head: string; sub: string; field: string; 
    *  none when left out. */
   req?: string };
 export type EmProblem = { error: EmError; which: 1 | 2 } | null;
-
-/** A problem as the rider reads it. */
-export function emMessage(w: EmergencyWords, e: EmError): string {
-  return e === "em_name" ? w.errName : e === "name_chars" ? w.errNameChars : e === "name_short" ? w.errNameShort
-    : e === "em_phone" ? w.errPhone : e === "em_self" ? w.errSelf : e === "em_same" ? w.errSame : w.errRelation;
-}
 
 export default function EmergencyFields({ one, two, onChange, offerTwo, problem, look, head = true }: {
   one: EmFields; two: EmFields;

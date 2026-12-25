@@ -45,7 +45,6 @@ html:is([lang="ar"], [lang="ur"]) .py-kind { text-transform: none; letter-spacin
 .py-agree { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 10px; padding: 14px; border: 1px solid rgba(26, 25, 25, .14); border-radius: 10px; font-size: 15px; line-height: 1.45; color: #1a1919; cursor: pointer; }
 .py-agree:has(input:checked) { border-color: #077a4b; background: #f3faf6; }
 .py-agree input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #077a4b; cursor: pointer; }
-.py-agree input:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
 .py-note { margin: 0 0 16px; font-size: 13px; line-height: 1.45; color: #6e6b63; }
 .py-form { min-height: 320px; transition: opacity .2s ease; }
 .py-form.off { opacity: .4; filter: grayscale(.6); cursor: not-allowed; }

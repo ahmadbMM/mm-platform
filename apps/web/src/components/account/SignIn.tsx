@@ -13,6 +13,7 @@ import ForgotPanel from "./ForgotPanel";
 import PasswordBox from "./PasswordBox";
 import { enterNext } from "./enter-next";
 import { forgetQuiet, forgetSignup } from "./quiet";
+import { forgetUnread } from "./pending-any";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { PasskeySignIn, offerPasskeyNext } from "./PasskeyParts";
 
@@ -42,9 +43,10 @@ export default function SignIn({ locale, passkeys = false }: { locale: string; p
   const [held, setHeld] = useState(false); // a passkey sign-in on a temporary password: choose one first
   // This page's address, for the way back from the sign-up: known once the page is up (none while it is drawn on the server).
   const page = useSyncExternalStore(never, here, () => "");
+  useEffect(() => forgetUnread(), []); // nobody is signed in here: a dot on the header's account button was the last rider's
   // Only a visitor who is signed out sees this form: the pop-ups' quiet minutes were another
   // account's (./quiet.ts).
-  useEffect(() => forgetQuiet(), []);
+  useEffect(() => forgetQuiet("form"), []);
   const signedIn = (byPassword = true) => {
     forgetQuiet();
     forgetSignup();
@@ -138,9 +140,9 @@ export function SignInBox({ locale, onSignedIn, head, autoFocus = false }: { loc
           autoComplete="current-password" dir="ltr" maxLength={200} required aria-required="true" enterKeyHint="go" {...bad("pwd")} />
         {under("pwd")}
       </div>
-      <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
+      <Turnstile locale={locale} action="signin" onToken={ck.onToken} resetKey={again} />
       {err && <p className="ac-err" role="alert">{err}</p>}
-      <button type="submit" className="ac-go" disabled={busy || ck.waiting}>{busy || ck.waiting ? t.busy : t.go}</button>
+      <button type="submit" className="ac-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{t.go}</button>
     </form>
   );
 }

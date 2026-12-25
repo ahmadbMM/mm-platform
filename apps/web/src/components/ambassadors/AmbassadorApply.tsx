@@ -69,7 +69,7 @@ export default function AmbassadorApply(p: Props) {
             <textarea className="amb-input amb-wide" {...mark("why")} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t.why} aria-label={t.why} rows={3} maxLength={1000} />
           </div>
           {err && <p id={errId} className="amb-err" role="alert">{err}</p>}
-          <button type="button" className="amb-btn amb-btn-green amb-full" onClick={send} disabled={busy}>{busy ? t.sending : p.button}</button>
+          <button type="button" className="amb-btn amb-btn-green amb-full" onClick={send} disabled={busy} aria-busy={busy || undefined}>{p.button}</button>
           <p className="amb-apply-note">{p.note}</p>
         </>
       )}

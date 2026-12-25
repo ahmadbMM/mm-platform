@@ -2,7 +2,7 @@
 // (src/i18n/tx), a sentence with values in it as its template.
 export const T = {
   en: {
-    code: "Your code", phone: "Mobile number", open: "Open my card", opening: "Opening…", card: "Ambassador card",
+    code: "Your code", phone: "Mobile number", open: "Open my card", card: "Ambassador card",
     points: "Points", pending: "Pending", uses: "Uses", copy: "Copy", copied: "Copied ✓", share: "Share your code on WhatsApp",
     toNext: (n: string, t: string) => `${n} ${n === "1" ? "pt" : "pts"} to reach ${t}`, top: "Top tier - full perks", paused: "Your code is paused - the team will be in touch.",
     ledger: "Referral ledger", ledgerEmpty: "No uses yet - share your code and every booking made with it shows up here.",
@@ -11,7 +11,7 @@ export const T = {
     errors: { not_found: "No active ambassador has that code and mobile.", throttled: "Too many tries - wait a few minutes.", item: "This reward is no longer offered.", generic: "It could not be opened. Check the connection and try again." } as Record<string, string>,
   },
   ar: {
-    code: "كودك", phone: "رقم الجوال", open: "افتح بطاقتي", opening: "جارٍ الفتح…", card: "بطاقة السفير",
+    code: "كودك", phone: "رقم الجوال", open: "افتح بطاقتي", card: "بطاقة السفير",
     points: "النقاط", pending: "قيد التأكيد", uses: "الاستخدامات", copy: "انسخ", copied: "تم النسخ ✓", share: "شارك كودك عبر واتساب",
     toNext: (n: string, t: string) => `${n} نقطة للوصول إلى ${t}`, top: "أعلى مستوى - كل المزايا", paused: "كودك موقوف مؤقتاً - سيتواصل معك الفريق.",
     ledger: "سجل الإحالات", ledgerEmpty: "لا استخدامات بعد - شارك كودك وسيظهر هنا كل حجز يُستخدم فيه.",

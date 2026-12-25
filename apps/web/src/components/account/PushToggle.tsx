@@ -149,8 +149,8 @@ export default function PushToggle({ who }: { who: string }) {
         <span className={on ? "pn-ic pn-on" : "pn-ic"}><Bell /></span>
         <div className="pn-txt"><p>{blocked && !on ? t.blocked : t.sub}</p></div>
         {!(blocked && !on) && (
-          <button type="button" className={on ? "pn-btn pn-off" : "pn-btn"} onClick={on ? turnOff : turnOn} disabled={busy} aria-pressed={on}>
-            {busy ? t.working : on ? t.off : t.on}
+          <button type="button" className={on ? "pn-btn pn-off" : "pn-btn"} onClick={on ? turnOff : turnOn} disabled={busy} aria-busy={busy} aria-pressed={on}>
+            {on ? t.off : t.on}
           </button>
         )}
         {(err || msg) && <p className={err ? "pn-msg pn-err" : "pn-msg"} role="status">{err ? t[err] : msg ? t[msg] : ""}</p>}

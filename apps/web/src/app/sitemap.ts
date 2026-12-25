@@ -1,20 +1,21 @@
 import type { MetadataRoute } from "next";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { journalSchema } from "@/content/pages/journal";
+import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { resolvePage } from "@/lib/content-core";
 import { toPosts } from "@/lib/journal";
 import { LOCALES } from "@/i18n/locales";
 import { SITE_URL, langPath, languageAlternates } from "@/lib/seo";
-import { SWITCHED_PAGES, loadJournalContent, marketplaceOn, pageOn } from "@/lib/site";
+import { SWITCHED_PAGES, loadJournalContent, loadSiteContent, marketplaceOn, pageOn } from "@/lib/site";
 import { marketPaths } from "@/lib/market/hooks";
 import { pageState } from "@/lib/page-state";
 import { tmSitemapPaths } from "@/lib/testimonials";
 import { MERCH_PATH } from "@/lib/merch";
 import { loadRides } from "@/lib/rides";
+import { loadSitemapDates, newestOf, savedAt } from "@/lib/sitemap-dates";
 import { riyadhClock } from "@/lib/workshop-days";
-import { xpSitemapPaths } from "@/lib/xp/kind-sitemap";
-import { xpV2Set } from "@/lib/xp/switch";
-import { loadCatalog, modelPath, subtypesOf, topCategories } from "@/lib/catalog";
+import { xpSitemapChanged, xpSitemapPaths } from "@/lib/xp/kind-sitemap";
+import { loadCatalog, modelPath, modelsIn, subtypesOf, topCategories, type CatalogModel } from "@/lib/catalog";
 import { loadCats, loadColls, loadStore, storeOpen } from "@/lib/store";
 import { riyadhToday } from "@/lib/store-delivery";
 import { storePaths } from "@/lib/store-site";
@@ -32,18 +33,33 @@ import { storePaths } from "@/lib/store-site";
 // addresses forward to the Salla shop and are none of this site's pages. The Marketplace's own pages once its launch switch is on
 // (lib/market/hooks.ts marketPaths).
 const PRIVATE = new Set(["account"]);
+// The pages whose words are staff's own, each dated by its last save (lib/sitemap-dates.ts). The rest say no date: what
+// Home, the Club and the Events page show is live, and no one date says when they last changed.
+const STAFF_WRITTEN = ["about", "ambassadors", "business", "gallery", "help", "journal", "routes", "terms", "workshop"];
 // Read on every request, as robots.ts is: a sitemap built once kept the build's pages, articles and
 // models (or the Coming Soon empty list) until the next deploy.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Its reader comes once an hour or less, so each read below waits for a copy past its minute to be read again (`true`,
+  // lib/memo.ts `settled`): taken as it was, the list told a search engine what was true at its last visit.
+  await loadSiteContent(fetch, Date.now(), true); // the copy pageState reads
   const { content, closed } = await pageState();
   if (closed) return [];
   const paths = ["/", "/privacy", "/returns", "/complaints", ...SWITCHED_PAGES.filter((p) => !PRIVATE.has(p) && pageOn(content, p)).map((p) => `/${p}`)];
+  // When each address last changed, for its <lastmod>: none where no true date is known (lib/sitemap-dates.ts)
+  const dates = await loadSitemapDates();
+  const now = riyadhClock(new Date());
+  const changed = new Map<string, string | undefined>([["/privacy", PRIVACY_VERSION], ["/experiences/learn", savedAt(dates, "experiences.learn.")]]);
+  for (const p of STAFF_WRITTEN) changed.set(`/${p}`, savedAt(dates, `${p}.`, `page.${p}.`));
   if (pageOn(content, "experiences") && resolvePage(experiencesSchema, content, "en").learn.on) paths.push("/experiences/learn");
   // the rebuilt Experiences' kinds, each on its own page, once staff have switched them on for everyone
-  // (lib/xp/kind-sitemap.ts); the sessions are read only then
-  if (pageOn(content, "experiences") && xpV2Set(content)) paths.push(...xpSitemapPaths(content, (await loadRides())?.sessions ?? [], riyadhClock(new Date())));
+  // (lib/xp/kind-sitemap.ts)
+  if (pageOn(content, "experiences")) {
+    const sessions = (await loadRides(fetch, Date.now(), true))?.sessions ?? [];
+    paths.push(...xpSitemapPaths(content, sessions, now));
+    for (const [path, at] of xpSitemapChanged(content, sessions, now, dates)) changed.set(path, at);
+  }
   // never race results nor the leaderboards (/results, /leaderboard): signed-in accounts only since 2026-12-08
   // the MMC x KAUST collection (anyone may open it; Home pins it while orders are open)
   paths.push(MERCH_PATH);
@@ -57,21 +73,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // The articles' addresses, read in English (and Arabic, to see which exist there) - the
     // dictionary-free reader, so this route does not carry every language's text
     // (lib/content-core.ts). Same rule as the Journal's pages.
-    const all = { ...(content ?? {}), ...((await loadJournalContent()) ?? {}) };
+    const all = { ...(content ?? {}), ...((await loadJournalContent(fetch, Date.now(), true)) ?? {}) };
     const list = (v: unknown) => (Array.isArray(v) ? v : []) as Record<string, unknown>[];
     const items = list(resolvePage(journalSchema, all, "en").posts.items);
     const inArabic = new Set(toPosts(list(resolvePage(journalSchema, all, "ar").posts.items), items).map((p) => p.slug));
     for (const p of toPosts(items, items)) {
       paths.push(`/journal/${p.slug}`);
+      if (p.date && p.date <= now.slice(0, 10)) changed.set(`/journal/${p.slug}`, p.date);
       if (!inArabic.has(p.slug)) missing.set(`/journal/${p.slug}`, ["ar"]);
     }
   }
   if (pageOn(content, "bikes")) {
     // The catalogue's own pages; a fleet bike's tag page (/bikes/42) is never listed.
-    const catalog = await loadCatalog();
+    const catalog = await loadCatalog(fetch, Date.now(), true);
     if (catalog) {
-      for (const cat of topCategories(catalog)) paths.push(`/bikes/${cat.slug}`, ...subtypesOf(catalog, cat.id).map((s) => `/bikes/${cat.slug}/${s.slug}`));
-      paths.push(...catalog.models.map((m) => modelPath(m, catalog.categories)));
+      // a page that lists models last changed when the newest of them did
+      const edited = (models: readonly CatalogModel[]) => newestOf(models.map((m) => dates?.models[m.id]));
+      const add = (path: string, models: readonly CatalogModel[]) => { paths.push(path); changed.set(path, edited(models)); };
+      changed.set("/bikes", newestOf([edited(catalog.models), savedAt(dates, "bikes.", "page.bikes.")]));
+      for (const cat of topCategories(catalog)) {
+        add(`/bikes/${cat.slug}`, modelsIn(catalog, cat));
+        for (const s of subtypesOf(catalog, cat.id)) add(`/bikes/${cat.slug}/${s.slug}`, modelsIn(catalog, s));
+      }
+      for (const m of catalog.models) add(modelPath(m, catalog.categories), [m]);
     }
   }
   if (storeOpen(content)) {
@@ -82,6 +106,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return paths.flatMap((path) => {
     const skip = missing.get(path) ?? [];
     const languages = Object.fromEntries(Object.entries(languageAlternates(path, skip)).map(([k, v]) => [k, abs(v)]));
-    return LOCALES.filter((l) => !skip.includes(l.code)).map((l) => ({ url: abs(langPath(path, l.code)), alternates: { languages } }));
+    return LOCALES.filter((l) => !skip.includes(l.code)).map((l) => ({ url: abs(langPath(path, l.code)), lastModified: changed.get(path), alternates: { languages } }));
   });
 }

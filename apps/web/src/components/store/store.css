@@ -212,7 +212,6 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .st-bra
 .st-ways-pick input[type="checkbox"] { border-radius: 6px; }
 .st-ways-pick input:checked { border-color: #077a4b; background: #077a4b; box-shadow: inset 0 0 0 4px #fff; }
 .st-ways-pick input[type="checkbox"]:checked { box-shadow: none; background: #077a4b var(--st-tick) no-repeat center / 12px 10px; }
-.st-ways-pick input:focus-visible { outline: 2.5px solid #077a4b; outline-offset: 2px; }
 .st-ways-pick span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .st-ways-pick small { color: #4a4843; font-size: 12.5px; }
 .st-ways-pick em { font-style: normal; font-weight: 700; white-space: nowrap; }
@@ -238,9 +237,8 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .st-bra
 .st-field input:hover:not(:focus), .st-field textarea:hover:not(:focus) { border-color: rgba(26, 25, 25, .32); }
 .st-field input::placeholder, .st-field textarea::placeholder { color: #a7a399; }
 .st-field textarea { resize: vertical; min-height: 84px; }
-.st-field input:focus, .st-field textarea:focus { outline: none; border-color: #077a4b; box-shadow: 0 0 0 4px rgba(7, 122, 75, .14); }
+.st-field input:focus, .st-field textarea:focus { border-color: #077a4b; }
 .st-field input[aria-invalid="true"] { border-color: #a33b2e; }
-.st-field input[aria-invalid="true"]:focus { box-shadow: 0 0 0 4px rgba(163, 59, 46, .14); }
 .st-field input[dir="ltr"]::placeholder { text-align: start; }
 [dir="rtl"] .st-field input[dir="ltr"] { text-align: left; } /* A09-B: a phone, a code or a number types and reads left to right, from the left */
 .st-fixed { margin: 0; min-height: 48px; display: flex; align-items: center; padding: 0 12px; border-radius: var(--st-r-ctl); background: var(--st-well); font-weight: 600; }
@@ -261,7 +259,6 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .st-bra
 .st-due { color: #1a1919 !important; font-weight: 700; }
 .st-co-msg { margin: 0 0 10px; }
 .st-co-msg:empty { display: none; }
-.st-co-msg:focus { outline: none; }
 .st-place { margin-top: 6px; min-height: 56px; font-size: 16px; }
 .st-oblige { margin: 8px 0 0; font-size: 12.5px; color: #4a4843; text-align: center; line-height: 1.5; }
 .st-sum .py-marks { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--st-line); justify-items: center; text-align: center; }
@@ -388,7 +385,6 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 .st-check input { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; flex: none; margin: 0; border: 1.5px solid rgba(26, 25, 25, .3); border-radius: 6px; background: #fff no-repeat center / 12px 10px; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
 .st-check:hover input:not(:checked) { border-color: rgba(26, 25, 25, .55); }
 .st-check input:checked { background-color: #1a1919; background-image: var(--st-tick); border-color: #1a1919; }
-.st-check input:focus-visible { outline: 2.5px solid #077a4b; outline-offset: 2px; }
 .st-check.on { color: #1a1919; font-weight: 600; }
 /* sizes as a row of chips, the picked ones filled (the tick box is still there for the keyboard and screen readers) */
 .st-facet.is-size { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -397,7 +393,6 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 .st-facet.is-size .st-check:hover { border-color: rgba(26, 25, 25, .4); }
 .st-facet.is-size .st-check input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 .st-facet.is-size .st-check.on { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
-.st-facet.is-size .st-check:has(input:focus-visible) { outline: 2.5px solid #077a4b; outline-offset: 2px; }
 .st-facet-dot { width: 18px; height: 18px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(26, 25, 25, .2); }
 .st-dot-none { background: repeating-linear-gradient(45deg, #fff 0 3px, #d5dbd6 3px 6px); }
 .st-pop-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
@@ -627,7 +622,6 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 .st-viewer-arrow.prev { inset-inline-start: 12px; }
 .st-viewer-arrow.next { inset-inline-end: 12px; }
 .st-viewer-arrow:disabled { visibility: hidden; }
-.st-viewer :focus-visible { outline: 2px solid #fbf9f4; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .st-viewer-stage img { transition: none; } }
 
 /* the name, the price, Tabby's line (F29) and the key specifications (F24) */
@@ -674,7 +668,6 @@ html:is([lang="ar"], [lang="ur"]) .st :is(h1, h2) { letter-spacing: 0 !important
 .st-extras li.on { border-color: #077a4b; background: var(--st-green-soft); }
 .st-extras input[type="checkbox"] { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid rgba(26, 25, 25, .3); border-radius: 6px; background: #fff no-repeat center / 12px 10px; cursor: pointer; }
 .st-extras input[type="checkbox"]:checked { background-color: #077a4b; background-image: var(--st-tick); border-color: #077a4b; }
-.st-extras input[type="checkbox"]:focus-visible { outline: 2.5px solid #077a4b; outline-offset: 2px; }
 .st-extras label { display: flex; align-items: center; gap: 10px; min-height: 48px; cursor: pointer; font-size: 14px; }
 .st-extra-img { position: relative; width: 44px; height: 44px; flex: none; border-radius: 8px; border: 1px solid rgba(26, 25, 25, .1); background: #fff; overflow: hidden; }
 .st-extra-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -729,7 +722,6 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .st-buy
 /* the radio drawn in the store's look: a ring, filled green with a white gap when picked */
 .st-ways-on input { appearance: none; -webkit-appearance: none; width: 20px; height: 20px; flex: none; margin: 0; border: 1.5px solid rgba(26, 25, 25, .3); border-radius: 50%; background: #fff; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease; }
 .st-ways-on input:checked { border-color: #077a4b; background: #077a4b; box-shadow: inset 0 0 0 4px #fff; }
-.st-ways-on input:focus-visible { outline: 2.5px solid #077a4b; outline-offset: 2px; }
 .st-ways-on label > svg { flex: none; margin-top: 1px; color: #077a4b; }
 .st-ways-on label > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .st-ways-on small { color: #4a4843; font-size: 13px; }
@@ -835,7 +827,6 @@ html:is([lang="ar"], [lang="ur"]) .st-pd-spec-g th { letter-spacing: 0; text-tra
 
 /* F10, O09-B: the comparison; four columns scroll inside the box, never the page */
 .st-pd-cmp-wrap { overflow-x: auto; margin-inline: -16px; padding: 2px 16px; scrollbar-width: thin; }
-.st-pd-cmp-wrap:focus-visible { outline: 2px solid #077a4b; outline-offset: -2px; }
 /* the columns share the width equally, so this one (the first, at the start) is tinted from the table's own background:
    a column's background would also paint the fact names that span every column */
 .st-pd-cmp { --cur: 50%; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; border: 1px solid var(--st-line); border-radius: var(--st-r-card); box-shadow: var(--st-sh-1); overflow: hidden;
@@ -883,7 +874,6 @@ html:is([lang="ar"], [lang="ur"]) .st-pd-spec-g th { letter-spacing: 0; text-tra
 .st-pd-faq details + details { border-top: 1px solid var(--st-line); }
 .st-pd-faq summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 14px 22px; cursor: pointer; font-size: 15.5px; font-weight: 600; line-height: 1.4; transition: background-color .15s ease; }
 .st-pd-faq summary:hover { background: var(--st-well); }
-.st-pd-faq summary:focus-visible { outline: 2px solid #077a4b; outline-offset: -2px; }
 .st-pd-faq summary::-webkit-details-marker, .st-pd-more > summary::-webkit-details-marker { display: none; }
 .st-pd-faq details[open] .st-pd-chev { transform: rotate(180deg); }
 .st-pd-faq-a { padding: 0 22px 16px; }
@@ -901,7 +891,6 @@ html:is([lang="ar"], [lang="ur"]) .st-pd-spec-g th { letter-spacing: 0; text-tra
 .st-co-step { padding: 18px 22px; transition: background-color .2s ease, box-shadow .2s ease; }
 .st-co-step-head { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .st-co-step-head h2 { flex: 1; min-width: 0; margin: 0; }
-.st-co-step-head h2:focus { outline: none; }
 .st-co-step-n { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 1.5px solid rgba(26, 25, 25, .2); box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #6e6b63; background: #fff; font-variant-numeric: tabular-nums; }
 .st-co-step.is-open .st-co-step-n { border-color: #1a1919; background: #1a1919; color: #fbf9f4; }
 .st-co-step.is-done .st-co-step-n { border-color: #077a4b; background: #077a4b; color: #fbf9f4; }
@@ -923,7 +912,6 @@ html:is([lang="ar"], [lang="ur"]) .st-pd-spec-g th { letter-spacing: 0; text-tra
 .st-co-pills label:hover { border-color: rgba(26, 25, 25, .35); }
 .st-co-pills label.on { border-color: #1a1919; background: #1a1919; color: #fbf9f4; }
 .st-co-pills input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.st-co-pills label:has(input:focus-visible) { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
 .st-co-pills .bk-ferr { margin-top: 8px; }
 .st-co-giftnote { margin-top: 10px; }
 .st-co-more { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #077a4b; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -1052,7 +1040,6 @@ html:is([lang="ar"], [lang="ur"]) .st-pd-spec-g th { letter-spacing: 0; text-tra
 .st-stars { border: 0; margin: 0; padding: 0; display: flex; gap: 2px; }
 .st-stars label { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--st-r-ctl); cursor: pointer; color: rgba(26, 25, 25, .32); }
 .st-stars label:hover, .st-stars label.on { color: #b98a1a; }
-.st-stars label:has(input:focus-visible) { outline: 2px solid #077a4b; outline-offset: 1px; }
 
 /* a return or an exchange: the button, then the pop-up's choices */
 .st-ret-go { margin-top: 12px; }
@@ -1070,7 +1057,6 @@ html:is([lang="ar"], [lang="ur"]) .st-pd-spec-g th { letter-spacing: 0; text-tra
 .st-ret :is(.st-ret-kind, .st-ret-why) label { position: relative; flex: none; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 14px; }
 .st-ret :is(.st-ret-kind, .st-ret-why) label.on { border-color: #077a4b; background: rgba(7, 122, 75, .08); color: #06603b; font-weight: 700; }
 .st-ret :is(.st-ret-kind, .st-ret-why) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.st-ret :is(.st-ret-kind, .st-ret-why) label:has(input:focus-visible) { outline: 2px solid #077a4b; outline-offset: 2px; }
 
 @media print {
   .st-ret-go, .st-rv, .st-ogc-meta { display: none !important; }

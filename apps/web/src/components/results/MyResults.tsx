@@ -82,7 +82,7 @@ export default function MyResults({ items: items0, title }: { items: MyResult[];
                 <bdi className="rs-time" dir="ltr">{f.time}</bdi>
                 <ArrowIcon size={14} className="rs-go" />
               </Link>
-              {wait && <button type="button" className="rsm-cancel" disabled={busy === x.link} onClick={() => void cancel(x.link)}>{w.claimCancel}</button>}
+              {wait && <button type="button" className="rsm-cancel" disabled={busy === x.link} aria-busy={busy === x.link || undefined} onClick={() => void cancel(x.link)}>{w.claimCancel}</button>}
               {wait && failed === x.link && <p className="rs-note-c bad" role="alert">{w.eFail}</p>}
             </li>
           );

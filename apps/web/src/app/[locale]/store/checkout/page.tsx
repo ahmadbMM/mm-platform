@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import { openOr404, storeState } from "@/components/store/store-data";
 import { CheckoutView } from "@/components/store/sx-b3-checkout";
@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const s = await storeState(locale);
-  return pageMeta({ path: "/store/checkout", locale, title: `${s.t.checkoutTitle} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/store/checkout", locale, title: `${s.t.checkoutTitle} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function CheckoutPage({ params, searchParams }: Props) {

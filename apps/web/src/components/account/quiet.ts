@@ -1,3 +1,5 @@
+import { sayOut } from "@/lib/ahead";
+
 // The pop-ups' quiet windows (EmergencyGateLoader, SportGateLoader, WaiverGateLoader, ShareGateLoader, RaceGateLoader, RatingGateLoader): a signed-in
 // "nothing to agree" or "nothing to rate" is kept a few minutes in this tab, so every page does not
 // ask again. It is the signed-in account's answer, and the cookie that says which account that is
@@ -5,6 +7,8 @@
 // sign-in form (it is shown only to a visitor who is signed out) and the booking app's hand-over (isQuiet). Kept, the next rider on a shared
 // tablet would have their waiting waiver, run agreement or rating hidden for up to ten minutes.
 // Nothing else changes when the gates ask.
+import { forgetDrafts } from "@/lib/booking-draft";
+
 export const EM_QUIET = "mm_em_none";
 export const SPORT_QUIET = "mm_sport_none";
 export const WAIVER_QUIET = "mm_waiver_none";
@@ -35,13 +39,41 @@ export const AUTH_GEN = "mm_auth_gen";
 export function authGen(): string {
   try { return localStorage.getItem(AUTH_GEN) || "0"; } catch { return "0"; }
 }
-// A page the browser kept whole for Back was drawn for whoever was signed in then: after a sign-in or sign-out elsewhere it
-// is loaded again, or the next person on a shared phone went Back to the last one's ticket. The same rider's Back stays
-// instant (a sign-in made in this document writes the mark down here, forgetQuiet).
-let seen = "";
-if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-  seen = authGen();
-  window.addEventListener("pageshow", (e) => { if (e.persisted && authGen() !== seen) window.location.reload(); });
+/** The part of the mark that says who is signed in on this device: "in." or "out." with a new number at every sign-in and
+ *  sign-out, and when the sign-in form shows where an account was signed in (its session had ended); "0" until the first
+ *  of them. A signed-out visitor only looking at that form changes the mark, not this. */
+export const signMark = () => authGen().split("~")[0];
+const signedOut = (m: string) => m === "0" || m.startsWith("out.");
+/** The mark the page on screen was drawn under: noted as it opens, and again by a page that takes a sign-in in place
+ *  and draws itself for it (the booking steps, BookingFlow.tsx). */
+let drawnUnder = "";
+export function noteDrawn(): void { drawnUnder = signMark(); }
+/** The server's word that nobody is signed in (EmergencyGateLoader, asked under the mark `asked`), where the mark still
+ *  says an account is: its sign-in ran out by itself, which changes no mark. The mark is put right as the page opens
+ *  (`opening`: the page was drawn signed out then), not when the rider later looks at the sign-in form, which would make
+ *  Back start again a page they had typed in. Nothing when someone signed in or out while the answer was on its way. */
+export function saidSignedOut(asked: string, opening: boolean): void {
+  if (signedOut(asked) || signMark() !== asked) return;
+  forgetQuiet("form");
+  if (opening) noteDrawn();
+}
+/** Back and Forward bring a page back whole, as it was left (lib/page-cache.ts BROWSER_CACHE), and nothing in it asks
+ *  again. When who is signed in has changed since it was drawn, it is loaded anew: a rider who went to sign in found the
+ *  signed-out page again, and on a shared phone Back could show the last rider's. One that may hold an account's own is
+ *  out of sight until then, whole: `visibility` left in sight what sets its own, a ticket's code among it. With no
+ *  connection a page drawn signed out stays as it is: it holds nobody's details, and loading it anew would put the
+ *  browser's own "no internet" page in its place. Every other page comes back at once, as before. */
+export function watchBack(): () => void {
+  noteDrawn();
+  const shown = (e: PageTransitionEvent) => {
+    const now = signMark();
+    if (!e.persisted || now === drawnUnder) return;
+    if (signedOut(now) || !signedOut(drawnUnder)) document.documentElement.style.setProperty("display", "none", "important");
+    else if (navigator.onLine === false) return;
+    window.location.reload();
+  };
+  window.addEventListener("pageshow", shown);
+  return () => window.removeEventListener("pageshow", shown);
 }
 /** A company challenge's join code kept from a link (/account/company?company=CODE, CompanyLink.tsx) until the rider is
  *  signed in: a sign-out drops it, as the booking app's Log out does (8e7d29c7). */
@@ -58,23 +90,27 @@ export const MERCH_KEPT = "mm.merch.draft";
 export const SIGNUP_KEPT = "mm-signup-draft";
 
 // A sign-in through the booking app's hand-over (api/account/handoff) lands on /account?handoff=done with no sign-in
-// form on the way, so the first look at a window on that page load forgets them all, as a sign-in does.
+// form on the way, so the first look at a window on that page load forgets them all, as a sign-in does. That address stays,
+// and the account's pages are never kept by the browser: loaded again by a reload or by Back it is no new sign-in, and a
+// new mark made every page the browser had kept load again.
 let handedOver = false;
+const loadedAgain = () => {
+  try { return ["reload", "back_forward"].includes((performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type ?? ""); } catch { return false; }
+};
 
 /** Whether `key`'s quiet window is still open in this tab: if so, the pop-up does not ask. */
 export function isQuiet(key: string): boolean {
   try {
     if (!handedOver && new URLSearchParams(window.location.search).get("handoff") === "done") {
       handedOver = true;
-      forgetQuiet();
-      forgetSignup();
-      return false;
+      if (!loadedAgain()) { forgetQuiet(); forgetSignup(); return false; }
     }
     return Number(sessionStorage.getItem(key) || 0) > Date.now();
   } catch { return false; } // storage off: just ask
 }
 
-export function forgetQuiet(): void {
+/** `now`: an account signed in ("in"), one signed out ("out"), or the sign-in form was shown ("form": nobody is signed in). */
+export function forgetQuiet(now: "in" | "out" | "form" = "in"): void {
   try {
     sessionStorage.removeItem(EM_QUIET);
     sessionStorage.removeItem(SPORT_QUIET);
@@ -89,8 +125,11 @@ export function forgetQuiet(): void {
     sessionStorage.removeItem(BDG_ASKED);
     sessionStorage.removeItem(PROF_SHORT);
   } catch { /* storage off: nothing kept */ }
-  try { localStorage.setItem(AUTH_GEN, `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`); } catch { /* storage off */ }
-  seen = authGen();
+  try {
+    const n = `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`, was = signMark();
+    localStorage.setItem(AUTH_GEN, `${now === "form" && signedOut(was) ? was : `${now === "in" ? "in" : "out"}.${n}`}~${n}`);
+  } catch { /* storage off */ }
+  sayOut(false); // links fetch nothing ahead for a signed-out visitor until the next check says there is one
 }
 
 /** The sign-up being typed in this tab is no one's any more: an account was made or signed in to, or signed out of. */
@@ -137,15 +176,17 @@ async function unlinkPush(): Promise<void> {
 /** Signs out of this site - its own cookie only; the booking app stays signed in - and draws the
  *  page again, signed out. Every sign-out button on the site goes through here. */
 export function signOut(): void {
-  forgetQuiet();
+  forgetQuiet("out");
   forgetStore();
   forgetSignup();
   try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
   try { sessionStorage.removeItem(RSG_KEPT); sessionStorage.removeItem(MERCH_KEPT); } catch { /* storage off: nothing kept */ }
+  // a booking half filled in (lib/booking-draft.ts) is never handed to the next rider on a shared phone
+  try { forgetDrafts(sessionStorage); } catch { /* storage off: nothing kept */ }
   // The unlink is sent first (its request carries the cookie) and the sign-out right behind it, without waiting for the
   // unlink's answer: on a shared phone the cookie was still good for the second and a half the unlink could take.
   unlinkPush()
     .then(() => fetch("/api/account", { method: "DELETE", keepalive: true }))
     .catch(() => null)
-    .finally(() => { forgetQuiet(); forgetStore(); window.location.reload(); });
+    .finally(() => { forgetQuiet("out"); forgetStore(); window.location.reload(); });
 }

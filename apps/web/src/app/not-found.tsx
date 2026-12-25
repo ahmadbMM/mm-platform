@@ -1,9 +1,11 @@
+import { FADE_RULE } from "@/lib/fade";
 import { cookies, headers } from "next/headers";
 import { Space_Grotesk, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { serverL } from "@/i18n/dicts";
 import { localeInfo } from "@/i18n/locales";
 import { LANG_COOKIE } from "@/i18n/routing";
 import { visitorLang } from "@/lib/lang-url";
+import { SITE_NAME } from "@/lib/seo";
 import { stagingTitle } from "@/lib/staging";
 import "./globals.css";
 import "@/components/pages/pages.css";
@@ -31,8 +33,9 @@ export default async function RootNotFound() {
   const info = localeInfo(locale);
   return (
     <html lang={info.html} dir={info.dir} className={`${grotesk.variable} ${plexAr.variable}`}>
+      <head><style dangerouslySetInnerHTML={{ __html: FADE_RULE }} /></head>
       <body className="mm-404">
-        <title>{stagingTitle(`${tx("Page not found", "الصفحة غير موجودة")} · MicroMobility`)}</title>
+        <title>{stagingTitle(`${tx("Page not found", "الصفحة غير موجودة")} · ${SITE_NAME}`)}</title>
         <main className="pg pg-missing">
           <img src="/site/logo-dark.png" alt="Micromobility" width={241} height={256} className="mm-404-logo" />
           <p className="pg-eyebrow">404</p>

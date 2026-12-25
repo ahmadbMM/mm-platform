@@ -220,7 +220,7 @@ export function FarmDrop({ open, onClose, onDropped, ctx, w }: { open: boolean; 
             {r.id === ctx.holder ? <span className="mg-fh-you">{w.fhYou}</span>
               : ask === r.id ? (
                 <span className="mg-fh-ask">
-                  <button type="button" className="mg-sm mg-red" disabled={busy} onClick={() => drop(r.id)}>{w.fhYes}</button>
+                  <button type="button" className="mg-sm mg-red" disabled={busy} aria-busy={busy || undefined} onClick={() => drop(r.id)}>{w.fhYes}</button>
                   <button type="button" className="mg-sm" onClick={() => setAsk(null)}>{w.fhNo}</button>
                 </span>
               ) : <button type="button" className="mg-sm" onClick={() => setAsk(r.id)}>{w.fhDrop}</button>}

@@ -80,12 +80,12 @@ test("switching the language keeps what was typed on the sign-in form", async ({
 test("signing out ends the session on the server: the old cookie no longer works", async ({ page, request }) => {
   await ready(page, request);
   expect((await stub(request, "/__sessions")).n).toBe(1);
-  const cookie = (await page.context().cookies()).find((c) => c.name === "mm_vendor")!;
+  const cookie = (await page.context().cookies()).find((c) => c.name === "__Host-mm_vendor")!;
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   expect((await stub(request, "/__sessions")).n).toBe(0);
   const origin = new URL(page.url()).origin;
-  const res = await request.post("/api/rpc/vendor_me", { headers: { Cookie: `mm_vendor=${cookie.value}`, Origin: origin, "Content-Type": "application/json" }, data: {} });
+  const res = await request.post("/api/rpc/vendor_me", { headers: { Cookie: `__Host-mm_vendor=${cookie.value}`, Origin: origin, "Content-Type": "application/json" }, data: {} });
   expect(res.status()).toBe(401);
 });
 
@@ -95,7 +95,8 @@ test("a confirmed breakfast inside 48 hours: the policy, a reason required, and 
   await page.getByRole("navigation").getByRole("link", { name: "My bookings" }).click();
   const card = page.locator(".booking").first();
   await expect(card.getByRole("heading", { name: "Breakfast brief" })).toBeVisible();
-  await expect(card).toContainText("12 riders booked");
+  await expect(card).toContainText("12 riders booked so far");
+  await expect(card.getByRole("link", { name: "Add to calendar" })).toHaveAttribute("href", /^\/cal\/\d+\.ics\?lang=en$/);
   await expect(card).toContainText(/Riders gather at 5:45\s?am; the ride starts at 6:15\s?am\./i);
   await expect(card).toContainText(/Expected at your venue: about 7:45\s?am to 8:45\s?am\./i);
   await expect(card.getByRole("link", { name: "+966 56 666 8818" })).toHaveAttribute("href", "tel:+966566668818");

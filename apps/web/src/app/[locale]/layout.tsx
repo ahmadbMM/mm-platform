@@ -1,3 +1,4 @@
+import { FADE_RULE } from "@/lib/fade";
 import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { notFound } from "next/navigation";
@@ -9,7 +10,10 @@ import { clientDict } from "@/i18n/dicts";
 import { TxProvider } from "@/i18n/TxProvider";
 import EmergencyGateLoader from "@/components/account/EmergencyGateLoader";
 import BirthdayConfetti from "@/components/account/BirthdayConfetti";
+import BackFresh from "@/components/account/BackFresh";
 import CountrySearch from "@/components/site/CountrySearch";
+import Vitals from "@/components/site/Vitals";
+import { AHEAD_RULES } from "@/lib/ahead";
 import { layoutTitle } from "@/lib/staging";
 import "../globals.css";
 
@@ -55,6 +59,7 @@ export default async function LocaleLayout({
   const info = localeInfo(locale);
   return (
     <html lang={info.html} dir={info.dir} className={`${grotesk.variable} ${plexAr.variable} ${arFace.variable} ${ygFace.variable} ${fhFace.variable}`}>
+      <head><style dangerouslySetInnerHTML={{ __html: FADE_RULE }} /></head>
       <body>
         <NextIntlClientProvider>
           {/* a signed-in rider's birthday week: confetti and a line, on its own beside the pop-ups (BirthdayConfetti) */}
@@ -62,6 +67,11 @@ export default async function LocaleLayout({
           <TxProvider locale={locale} dict={clientDict(locale)}>{children}<EmergencyGateLoader locale={locale} /><BirthdayConfetti /></TxProvider>
           <CountrySearch />
         </NextIntlClientProvider>
+        {/* plain links fetch their page as a visitor goes to them, only what the edge keeps (lib/ahead.ts); the site's <Link> does its own */}
+        <script type="speculationrules" dangerouslySetInnerHTML={{ __html: AHEAD_RULES }} />
+        {/* after the pop-ups, whose first look forgets the last account when a hand-over signs one in (quiet.ts isQuiet) */}
+        <BackFresh />
+        <Vitals />
         {BEACON && <Script src="https://static.cloudflareinsights.com/beacon.min.js" strategy="afterInteractive" data-cf-beacon={JSON.stringify({ token: BEACON })} />}
       </body>
     </html>

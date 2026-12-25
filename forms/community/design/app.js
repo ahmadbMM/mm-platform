@@ -314,7 +314,7 @@
     var q = norm(this.value); if (!q) return;
     var m = natMatches(this.value), exact = m.filter(function (it) { return it.keys.indexOf(q) >= 0; });
     if (exact.length === 1) natPick(exact[0].name); else if (m.length === 1) natPick(m[0].name);
-    else onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
+    else PRESS.onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
   });
 
   /* ── How they heard of us: the booking site's answers (customers.heard_from's codes), in its words ── */
@@ -509,11 +509,11 @@
   var PLUS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
-      '<input id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-rel" class="field"><label for="' + p + '-rel" data-site="emRelation"></label>' +
       '<span class="sel-wrap wide"><select id="' + p + '-rel"></select></span><p class="err" aria-live="polite"></p></div>';
   }
@@ -683,7 +683,7 @@
     return function () {
       var el = this, raw = el.value, v = raw.replace(DASHES, " "), x = v.replace(/[^\p{L}\p{M}\s.]/gu, ""), c = nameDots(x);
       if (c !== raw) { var at = Math.max(0, (el.selectionStart == null ? c.length : el.selectionStart) - (raw.length - c.length)); el.value = c; try { el.setSelectionRange(at, at); } catch (e) {} }
-      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); return; }
+      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); msgs[fieldId].err.own = true; return; }
       clearMsg(fieldId);
     };
   }
@@ -747,16 +747,11 @@
     return "";
   }
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
-  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest(".pw-eye"); if (!b) return;
-    var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
-    i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
-  });
+  // The show / hide eye on the password boxes: every form's own is forms/shared/account.js
+  var pwEyes = MMAccount.eyes(document, function (on) { return on ? tr("Hide password") : tr("Show password"); });
+  function paintEyes() { if (pwEyes) pwEyes.paint(); }
   // Emptied after an account is made or signed in to, the boxes are hidden again, for whoever types there next.
-  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
+  function hidePwds() { if (pwEyes) pwEyes.hide(); }
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, xgender = null, bikeType = null, grel = null, ack = false, xack = false, gack = false, news = false;
@@ -1051,9 +1046,7 @@
     var two = f.filter(function (s) { return SCREEN_STEP[s] === 2; });
     // No way back from the first membership screen: the account exists by then (going back would make a second).
     $("#back").hidden = gate || (step === 2 && screen === two[0]);
-    var last = screen === "password" ? [site("authSignupBtn"), tr("Creating your account...")] : screen === "check" ? [tr("Send application"), tr("Sending...")]
-      : screen === "reach" && !acct ? [tr("Continue"), tr("Checking...")] : [tr("Continue"), tr("Loading...")];
-    $("#next-label").textContent = last[0]; $("#next-busy").textContent = last[1];
+    $("#next-label").textContent = screen === "password" ? site("authSignupBtn") : screen === "check" ? tr("Send application") : tr("Continue");
     $("#birth-title").textContent = titleOf("birth");
     // what the account step left: said once, on the first membership screen
     var first2 = step === 2 && screen === two[0];
@@ -1128,6 +1121,7 @@
   // MMAccount.same is the rule. Said on the question once its answer passes the other checks.
   var SAME_FIELD = { birth_date: "f-birth", nationality: "f-nat", instagram: "f-ig", linkedin: "f-li", profession: "f-prof", workplace: "f-work",
     heard_from: "f-heard", height: "f-xheight", emergency: "f-xem-name", emergency2: "f-xem2-name", type_preference: "f-type" };
+  var SAME_AGAIN = k("This is the same as what is on your account. Please correct it.");
   function sameAgain(H) {
     var ans = {}, em = function (x) { return { name: x.name, phone: x.phone, relation: x.rel }; };
     ans.birth_date = qOn("birth_date") ? birthValue() : "";
@@ -1144,13 +1138,13 @@
     Object.keys(ans).forEach(function (x) {
       if (fixed.indexOf(x) < 0) return;
       var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : SAME_FIELD[x];
-      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [k("This is the same as what is on your account. Please correct it.")];
+      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [SAME_AGAIN];
     });
   }
   var softSeen = {}; // field -> the soft problem the applicant has already been shown there
   function setMsgs(ids, r) {
     ids.forEach(function (id) { delete msgs[id]; });
-    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false } }; });
+    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } }; });
     Object.keys(r.soft).forEach(function (id) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; });
     // an answer the account holds comes back into view when it does not pass
     Object.keys(r.hard).concat(Object.keys(r.soft)).forEach(function (id) { var el = document.getElementById(id); var sk = el && (el.hasAttribute("data-skipped") ? el : el.closest("[data-skipped]")); if (sk) { sk.hidden = false; sk.removeAttribute("data-skipped"); } });
@@ -1181,37 +1175,34 @@
     }
     return true;
   }
-  // As a box is left: its own problem shown at once (an empty box waits for Continue).
-  function hasValue(id) { var f = document.getElementById(id); return !!f && $$("input:not([type=hidden]), select", f).some(function (c) { return !c.classList.contains("cc") && c.value.trim(); }); }
+  // As a box is left: its own problem shown at once. An empty box waits for Continue, and a question of several boxes (first
+  // and last name; day, month and year) until all of them are filled in.
+  function hasValue(id) { var f = document.getElementById(id), b = f ? $$("input:not([type=hidden]), select:not(.cc)", f) : []; return b.length > 0 && b.every(function (c) { return c.value.trim(); }); }
   function blurCheck(id) {
     if (!hasValue(id) || busy) return;
-    var r = runChecks([id]);
-    delete msgs[id];
-    if (r.hard[id]) msgs[id] = { err: { k: r.hard[id][0], a: r.hard[id][1], site: r.hard[id][2] || false } };
-    else if (r.soft[id]) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; softSeen[id] = JSON.stringify(r.soft[id]); }
+    var r = runChecks([id]), h = r.hard[id], s = r.soft[id], was = msgs[id] && msgs[id].err;
+    // a flagged contact is "the same" as a whole (its name may be right, its number the wrong part): left to Continue
+    if (h && h[0] === SAME_AGAIN && /^f-xem2?-name$/.test(id)) return;
+    // nothing the page itself can see: what the server said of this answer (a wrong password) stays until the answer changes
+    if (!h && was && !was.own) return;
+    if (h) msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } };
+    else if (s) { msgs[id] = { warn: { k: s[0], a: s[1] } }; softSeen[id] = JSON.stringify(s); }
+    else if (msgs[id]) delete msgs[id]; else return;
     paintField(id); refreshSummary();
   }
-  // Pressing Continue leaves the box too, and Continue says the box's problem itself: counted here as said, "Did you mean
-  // ...?" went by unread while a mouse held the button down.
-  var pressing = false;
-  $("#next").addEventListener("pointerdown", function () { pressing = true; setTimeout(function () { pressing = false; }, 0); });
+  // Pressing Continue takes the focus out of a box too: that step's check says its problem, not the box's (PRESS.step). A
+  // box's own line waits for the mouse button to come up (PRESS.onceUp): it pushes down what is under the box, and the
+  // tile being clicked away lost its click (the first click on WhatsApp's Yes after a wrong number). forms/shared/account.js
+  var PRESS = MMAccount.press("#next");
+  // The password's eye belongs to its box: the box is left as the eye is left for somewhere else.
   $("#form").addEventListener("focusout", function (e) {
-    if (pressing) return;
-    var t = e.target; if (!t.matches || !t.matches("input:not([type=hidden]), select") || t.id === "nat-q" || t.classList.contains("cc")) return;
+    var t = e.target; if (PRESS.step() || !t.matches || !t.matches("input:not([type=hidden]), select:not(.cc), .pw-eye") || t.id === "nat-q") return;
     var f = t.closest(".field"); if (!f || !f.id) return;
-    onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
-  });
-  // Its line pushes down what is under the box: shown while the mouse button is still down, it moved the tile being
-  // clicked away and the click was lost (the first click on WhatsApp's Yes after a wrong number). It waits for the button.
-  var isDown = false, waiting = [];
-  function onceUp(fn) { setTimeout(function () { if (isDown) waiting.push(fn); else fn(); }, 0); }
-  document.addEventListener("pointerdown", function () { isDown = true; }, true);
-  ["pointerup", "pointercancel", "contextmenu", "keydown"].forEach(function (x) {
-    document.addEventListener(x, function () { if (isDown) setTimeout(function () { isDown = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); }, true);
+    PRESS.onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
   });
 
   /* ── The summary of a refused Continue ───────────────────────────────────── */
-  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null;
+  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null, sumShown = "";
   function showSummary(ids, soft, signIn) {
     sumIds = ids.slice(); sumSoft = !!soft; sumSignIn = signIn || null; errsumOn = !soft;
     paintSummary();
@@ -1219,15 +1210,18 @@
     $("#errsum").focus({ preventScroll: true });
     var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" });
   }
+  // The list is drawn again only when its lines or their words differ: drawn again as a box is left, the line under the
+  // mouse would lose its press, and a screen reader would read the whole list out again.
   function paintSummary() {
-    $(".errsum-h").textContent = sumSoft ? tr("Please check") : tr("There is a problem");
-    $("#errsum-list").innerHTML = sumIds.map(function (id) {
+    var h = sumSoft ? tr("Please check") : tr("There is a problem"), list = sumIds.map(function (id) {
       var m = msgs[id]; if (!m) return "";
       var txt = m.err ? msgText(m.err) : tr(m.warn.k, m.warn.a);
       return '<li><a href="#' + id + '" data-f="' + id + '">' + esc(txt) + "</a></li>";
     }).join("") + (sumSoft ? sumIds.map(function (id) { return msgs[id] && msgs[id].warn ? goOnText(msgs[id].warn) : ""; })
       .filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (x) { return '<li class="errsum-soft">' + esc(x) + "</li>"; }).join("") : "") +
       (sumSignIn ? '<li><button type="button" class="pv-link" id="errsum-signin">' + esc(tr("Sign in instead")) + "</button></li>" : "");
+    if (h + list === sumShown) return;
+    sumShown = h + list; $(".errsum-h").textContent = h; $("#errsum-list").innerHTML = list;
   }
   function refreshSummary() {
     if ($("#errsum").hidden) return;
@@ -1241,9 +1235,10 @@
     if (a) { e.preventDefault(); focusField(a.getAttribute("data-f")); return; }
     if (e.target.closest("#errsum-signin")) { var who = sumSignIn; hideSummary(); toLogin(who); }
   });
+  // A question's text box first, then its buttons or its tick, then its list: never the country code before a number.
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input:not([type=hidden]), select, .tile[tabindex='0'], .tile, .tick", f);
+    var el = $("input:not([type=hidden])", f) || $(".tile[tabindex='0']", f) || $(".tile, .tick", f) || $("select:not(.cc)", f);
     if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ block: "center" }); }
   }
   // A problem the server found, said on its question and in the summary, its screen brought up if it is another.
@@ -1260,7 +1255,7 @@
     setTimeout(function () {
       var r = e.target.getBoundingClientRect(), bar = $("#actions").getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var limit = Math.min(bar.top, vh) - 12;
-      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" });
+      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: MMAccount.scrollBehavior() });
     }, 60);
   });
 
@@ -1284,7 +1279,7 @@
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   /* ── Forward: Continue, Create account, Send application ─────────────────── */
   $("#form").addEventListener("submit", function (e) { e.preventDefault(); if (screen === "gate") { if (!$("#login-box").hidden) doLogin(); return; } forward(); });
@@ -1728,6 +1723,8 @@
   $("#lpw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doLogin(); } });
   // Enter in the email or mobile box moves to the password (forms/shared/account.js); it used to send an empty password
   if (MMAccount.enterNext) MMAccount.enterNext($("#login-box"));
+  // and on every screen of the form: Enter in the last box shown goes on to the next screen, as the Next button
+  if (MMAccount.enterNext) MMAccount.enterNext($("#form"));
   $("#login").addEventListener("click", function () { doLogin(); });
   // The sign-in every account form shares (MMAccount.signIn: customer_login, then customer_pwd_state), said in
   // the booking site's own words. A temporary password is changed on the booking site first.
@@ -1977,7 +1974,7 @@
     var my = ++trackSeq; trackTok = tok;
     $("#card").setAttribute("data-state", "track");
     $("#form").hidden = true; $("#success").hidden = true; $("#member").hidden = true; $("#track").hidden = false; $("#track-err").hidden = true;
-    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="spinner-dark" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
+    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="mm-ring" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
     var ok = /^[0-9a-f]{48}$/.test(tok), a = { p_token: tok };
     if (acct && acct.id && acct.token) { a.p_cid = acct.id; a.p_ctoken = acct.token; }
     var r = ok ? await rpc("community_track", a) : { data: { ok: false, error: "gone" } };

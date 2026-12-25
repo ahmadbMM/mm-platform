@@ -18,11 +18,9 @@ html:is([lang="ar"], [lang="ur"]) .wg-sec { letter-spacing: 0; font-size: 12px; 
 .wg-num { color: #077a4b; font-variant-numeric: tabular-nums; }
 /* the waiver: its own scrolling box, reachable by keyboard */
 .wg-text { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid rgba(0, 0, 0, .12); border-radius: 12px; padding: 14px 16px; background: #fff; color: #2e352f; font-size: 14px; line-height: 1.65; }
-.wg-text:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .wg-agree { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; border: 1px solid rgba(0, 0, 0, .16); border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600; line-height: 1.45; color: #1a1919; }
 .wg-agree.on { border-color: #077a4b; background: rgba(7, 122, 75, .06); }
 .wg-agree input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #077a4b; cursor: pointer; }
-.wg-agree input:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .wg-err { margin: 0; color: #b3261e; font-size: 13.5px; font-weight: 600; line-height: 1.45; }
 .wg-btn { border: 0; border-radius: 999px; min-height: 48px; background: #077a4b; color: #fbf9f4; font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
 .wg-btn:disabled { opacity: .5; cursor: default; }
@@ -30,24 +28,19 @@ html:is([lang="ar"], [lang="ur"]) .wg-sec { letter-spacing: 0; font-size: 12px; 
 .wg-out { align-self: center; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; border: 0; background: none; padding: 8px 12px; font: inherit; font-weight: 600; font-size: 14px; color: #57605a; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .wg-out:hover { color: #1a1919; }
 .wg-out:disabled { opacity: .5; cursor: default; }
-.wg-btn:focus-visible, .wg-out:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 @media (max-width: 420px) {
   .wg-sess { padding: 12px; }
   .wg-text { max-height: 180px; padding: 12px; }
 }
 /* A Run for Her runner's agreement to share their details with the race's hosts (ShareGate, the owner
    2026-10-06): the same frame and look, with the run's pink on its kicker (#a3325b for the words, as on
-   the ticket's distance chip, so 12px stays readable), the list of what is shared, and a spinner on the
-   button while it is sent. */
+   the ticket's distance chip, so 12px stays readable), the list of what is shared. */
 .sg-kicker { color: #a3325b; }
 .sg-kicker .rg-flag { background: rgba(194, 65, 110, .12); color: #c2416e; }
 .sg-list { list-style: none; margin: 0; border: 1px solid rgba(0, 0, 0, .12); border-radius: 12px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
 .sg-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; line-height: 1.4; color: #1a1919; min-width: 0; overflow-wrap: anywhere; }
 .sg-list svg { flex: none; color: #077a4b; }
 .sg-note { margin: 0; color: #57605a; font-size: 13px; line-height: 1.5; }
-.sg-spin { display: inline-block; width: 14px; height: 14px; margin-inline-end: 8px; vertical-align: -2px; box-sizing: border-box; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; animation: sg-spin .8s linear infinite; }
-@keyframes sg-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .sg-spin { animation-duration: 2.4s; } }
 @media (max-width: 420px) {
   .sg-list { padding: 10px 12px; }
 }
@@ -56,7 +49,6 @@ html:is([lang="ar"], [lang="ur"]) .wg-sec { letter-spacing: 0; font-size: 12px; 
 .ev-blood :is(.wg-kicker, .sg-kicker) { color: #0b1f16; }
 .ev-blood :is(.wg-kicker, .sg-kicker) .rg-flag { background: rgba(11, 31, 22, .1); color: #0b1f16; }
 .ev-blood :is(.wg-ln svg, .wg-num, .sg-list svg) { color: #0b1f16; }
-.ev-blood .wg-text:focus-visible, .ev-blood .wg-agree input:focus-visible, .ev-blood .wg-btn:focus-visible, .ev-blood .wg-out:focus-visible { outline-color: #0b1f16; }
 .ev-blood .wg-agree.on { border-color: #0b1f16; background: rgba(11, 31, 22, .06); }
 .ev-blood .wg-agree input { accent-color: #0b1f16; }
 .ev-blood .wg-btn { background: #0b1f16; color: #fff; }

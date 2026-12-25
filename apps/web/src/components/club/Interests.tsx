@@ -91,7 +91,7 @@ export function InterestsCard({ at }: { at: "first" | "end" }) {
       </div>
       <div className="club-int-acts">
         {x.saved && <button type="button" className="club-int-btn" disabled={c.busy} onClick={() => c.set(() => ({ edit: null, err: "", focus: "change" }))}>{w.intCancel}</button>}
-        <button type="button" className="club-int-btn club-int-save" disabled={c.busy} onClick={() => void save(draft)}>{w.intSave}</button>
+        <button type="button" className="club-int-btn club-int-save" disabled={c.busy} aria-busy={c.busy || undefined} onClick={() => void save(draft)}>{w.intSave}</button>
       </div>
       {c.err && <p className="club-int-err" role="alert">{c.err}</p>}
     </section>

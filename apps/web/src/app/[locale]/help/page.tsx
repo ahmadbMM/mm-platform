@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import JsonLd from "@/components/site/JsonLd";
 import { faqData } from "@/lib/structured-data";
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("help");
   const h = resolvePage(helpSchema, content, asLocale(locale));
-  return pageMeta({ path: "/help", locale, title: `${S(h.intro.eyebrow)} · MicroMobility`, description: S(h.intro.text), closed });
+  return pageMeta({ path: "/help", locale, title: `${S(h.intro.eyebrow)} · ${SITE_NAME}`, description: S(h.intro.text), closed });
 }
 
 export default async function HelpPage({ params }: { params: Promise<{ locale: string }> }) {

@@ -258,7 +258,7 @@ export default function ProfileForm({ locale, profile, about, typeNames }: Profi
 
       {err && <p ref={errBox} className="ac-err" role="alert">{err}</p>}
       {done && !err && <p className="ac-ok" role="status">{t.saved}</p>}
-      <button type="submit" className="ac-go ac-go-auto" disabled={busy}>{busy ? t.saving : t.save}</button>
+      <button type="submit" className="ac-go ac-go-auto" disabled={busy} aria-busy={busy}>{t.save}</button>
     </form>
   );
 }

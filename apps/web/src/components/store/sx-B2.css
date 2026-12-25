@@ -20,7 +20,6 @@
 .st-b2-share { flex: none; width: 44px; height: 44px; margin-top: 2px; padding: 0; border-radius: 50%; border: 1px solid var(--st-ctl); background: #fff; color: var(--st-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: border-color .2s ease, color .2s ease; }
 @media (hover: hover) { .st-b2-share:hover { border-color: rgba(26, 25, 25, .4); } }
 .st-b2-share.is-done { color: var(--st-green); border-color: rgba(7, 122, 75, .4); }
-.st-b2-share:focus-visible { outline: 2.5px solid var(--st-green); outline-offset: 2px; }
 
 /* P21, SM05-B: How to get it, the step before Add, at the top of the buy box */
 .st-b2-way { display: flex; flex-direction: column; gap: 10px; }

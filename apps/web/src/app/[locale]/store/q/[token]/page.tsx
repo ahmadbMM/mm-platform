@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import { openOr404, storeState } from "@/components/store/store-data";
 import { CheckoutView } from "@/components/store/sx-b3-checkout";
@@ -29,7 +29,7 @@ type Props = { params: Promise<{ locale: string; token: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, token } = await params;
-  return pageMeta({ path: `/store/q/${token}`, locale, title: `${serverLocalize(X, locale).quote} · MicroMobility`, noindex: true });
+  return pageMeta({ path: `/store/q/${token}`, locale, title: `${serverLocalize(X, locale).quote} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function QuotePage({ params }: Props) {

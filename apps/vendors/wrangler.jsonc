@@ -20,6 +20,9 @@
   "name": "micromobility-vendors",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-08-01",
+  // Source maps go up with each deploy, so an error in Workers Logs names the source file and line (Cloudflare keeps them
+  // to itself; no visitor is served one). Said here because wrangler does it by itself only from 4.150.0.
+  "upload_source_maps": true,
   // dist/ is what scripts/build.mjs writes: the page, its script and styles, the fonts.
   // run_worker_first: every answer, files included, goes through the Worker for its headers.
   // not_found_handling: an address the portal does not have answers 404 with dist/404.html (it was
@@ -32,12 +35,15 @@
   // uses namespaces 1001/1002; these are the portal's own. Bindings are not inherited by env.
   "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1101", "simple": { "limit": 10, "period": 60 } }],
   "observability": { "enabled": true },
+  // This deploy's id, for the line an error leaves in the log (src/worker/app.ts, handle).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // SECRET (not a var, never written here): VENDOR_GATE_SECRET. When set, the sign-in call sends it as
   // the x-vendor-gate header; the database refuses sign-in without it once the owner stores its sha256
   // in public.vendor_gate (rentals migration 20261004130000 has the steps). Set it with
   //   npx wrangler secret put VENDOR_GATE_SECRET               (production)
   //   npx wrangler secret put VENDOR_GATE_SECRET --env staging (staging)
   // Unset, the portal signs in as before. Secrets are per environment and survive deploys.
+  // A second one, set the same way: DISCORD_WEBHOOK, where an error is told (DEPLOY.md, "Monitoring"). Unset, nothing is sent.
   // The production database (Frankfurt). The anon key is public by design: it is the same key the
   // website and the registration forms ship to every browser. What protects the data is that the
   // portal's functions check the venue's token (the migration 20261003150000_fnb_partners.sql in the rentals
@@ -57,6 +63,7 @@
       "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
       "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1102", "simple": { "limit": 10, "period": 60 } }],
       "observability": { "enabled": true },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "vars": {
         "SUPABASE_URL": "https://jkfhiszcnuvoftvkzaye.supabase.co",
         // The staging project's legacy anon key (public by design, like production's).

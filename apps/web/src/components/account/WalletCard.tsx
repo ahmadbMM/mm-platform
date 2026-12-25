@@ -1,6 +1,7 @@
 import { sarText as sar } from "@/components/booking/Sar";
 import { fmtDayDate } from "@/lib/tickets";
 import { walletKindWord, type Wallet } from "@/lib/wallet";
+import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import { walletWords } from "./Wallet.words";
 import WalletTopUp from "@/components/pay/WalletTopUp";
 import GiftToWallet from "@/components/store/GiftToWallet";
@@ -8,7 +9,7 @@ import GiftToWallet from "@/components/store/GiftToWallet";
 // The wallet on My Account (the booking app's #cw-mine): the balance and its last ten lines. Nothing here is
 // staff's note: customer_wallet does not send it.
 // giftCard: a store gift card can be added to the wallet (N20, 2026-11-18; staff switch store.giftCardWallet.on).
-export default function WalletCard({ wallet, locale, topup = null, giftCard = false }: { wallet: Wallet; locale: string; topup?: { min: number; max: number } | null; giftCard?: boolean }) {
+export default function WalletCard({ wallet, locale, next = null, topup = null, giftCard = false }: { wallet: Wallet; locale: string; next?: EmptyNext | null; topup?: { min: number; max: number } | null; giftCard?: boolean }) {
   const t = walletWords(locale);
   return (
     <section className="ac-sec ac-wal" aria-labelledby="ac-wal-h">
@@ -25,7 +26,7 @@ export default function WalletCard({ wallet, locale, topup = null, giftCard = fa
             </li>
           ))}
         </ul>
-      ) : <p className="ac-text">{t.empty}</p>}
+      ) : <EmptyState bare next={next}>{t.empty}</EmptyState>}
     </section>
   );
 }

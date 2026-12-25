@@ -16,9 +16,20 @@ export const siteSchema = {
       fields: [
         { id: "address", type: "text", max: 120, label: bi("Store address", "عنوان المتجر"), def: bi("Thu Al-Nurayn St, Al Sharafeyah, Jeddah 23218", "شارع ذي النورين، الشرفية، جدة 23218") },
         { id: "mapsHref", type: "link", label: bi("Store directions link", "رابط اتجاهات المتجر"), def: "https://maps.app.goo.gl/zoJuVDraMQzDBD6f9" },
-        { id: "jccName", type: "text", max: 80, label: bi("Second branch name", "اسم الفرع الثاني"), def: bi("Micromobility JCC Pop-up", "متجر مايكروموبيليتي المؤقت في JCC") },
-        { id: "jccAddress", type: "text", max: 120, label: bi("Second branch address", "عنوان الفرع الثاني"), def: bi("Jeddah Corniche Circuit", "حلبة كورنيش جدة") },
+        // Each branch's Google Business Profile (its Share link): named in the company's structured data on Home, never on a page (lib/structured-data.ts)
+        { id: "googleProfile", type: "link", optional: true, label: bi("Store Google profile link", "رابط الملف التجاري للمتجر في Google"), def: "" },
+        // The two branches' pins are the places their two directions links open on Google Maps (the store's also stands on the
+        // About page's map); they and the second branch's days and hours are for search engines (lib/structured-data.ts).
+        { id: "mapsPin", type: "text", max: 40, mono: true, optional: true, label: bi("Store map pin", "موقع المتجر على الخريطة"), hint: bi("Latitude,longitude, for search engines (21.5242616,39.1902854).", "خط العرض,خط الطول، لمحركات البحث (21.5242616,39.1902854)."), def: bi("21.5242616,39.1902854", "21.5242616,39.1902854") },
+        { id: "jccName", type: "text", max: 80, optional: true, label: bi("Second branch name", "اسم الفرع الثاني"), def: bi("Micromobility JCC Pop-up", "متجر مايكروموبيليتي المؤقت في JCC") },
+        { id: "jccAddress", type: "text", max: 120, optional: true, label: bi("Second branch address", "عنوان الفرع الثاني"), def: bi("Jeddah Corniche Circuit", "حلبة كورنيش جدة") },
         { id: "jccHref", type: "link", label: bi("Second branch directions link", "رابط اتجاهات الفرع الثاني"), def: "https://maps.app.goo.gl/RgRGuy6gDT4F6Lve8" },
+        { id: "jccPin", type: "text", max: 40, mono: true, optional: true, label: bi("Second branch map pin", "موقع الفرع الثاني على الخريطة"), hint: bi("Latitude,longitude, for search engines (21.6246875,39.1068125).", "خط العرض,خط الطول، لمحركات البحث (21.6246875,39.1068125)."), def: bi("21.6246875,39.1068125", "21.6246875,39.1068125") },
+        // empty until staff name the days: the site states when the circuit's sessions run, never when the booth is open
+        { id: "jccDays", type: "text", max: 80, mono: true, optional: true, label: bi("Second branch open days", "أيام عمل الفرع الثاني"), hint: bi("For search engines, each day by its English name (Sunday, Tuesday). Empty: its hours are not said.", "لمحركات البحث، كل يوم باسمه الإنجليزي (Sunday, Tuesday). الفارغ: لا تُذكر مواعيده."), def: bi("", "") },
+        { id: "jccOpenHour", type: "number", min: 0, max: 23, step: 1, label: bi("Second branch opens at (hour, 0–23)", "الفرع الثاني يفتح الساعة (٠–٢٣)"), def: 21 },
+        { id: "jccCloseHour", type: "number", min: 1, max: 24, step: 1, label: bi("Second branch closes at (hour, 1–24)", "الفرع الثاني يغلق الساعة (١–٢٤)"), def: 23 },
+        { id: "jccGoogleProfile", type: "link", optional: true, label: bi("Second branch Google profile link", "رابط الملف التجاري للفرع الثاني في Google"), def: "" },
         { id: "email", type: "text", max: 80, mono: true, label: bi("Email", "البريد"), def: bi("info@micromobility.sa", "info@micromobility.sa") },
         { id: "phone", type: "text", max: 24, mono: true, label: bi("Phone (with +966)", "الجوال (مع ‎+966)"), def: bi("+966566668818", "+966566668818") },
         { id: "supportPhone", type: "text", max: 24, mono: true, label: bi("Tech support number (with +966)", "رقم الدعم الفني (مع ‎+966)"), def: bi("+966579543997", "+966579543997") },

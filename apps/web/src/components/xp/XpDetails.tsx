@@ -14,6 +14,7 @@ import { T as SIGNIN } from "@/components/account/SignIn.text";
 import { signupWords, type SignupWords } from "@/components/account/Signup.words";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "@/components/account/Turnstile";
 import { forgetQuiet, forgetSignup } from "@/components/account/quiet";
+import { forgetUnread } from "@/components/account/pending-any";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import { emailMeant, type Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
@@ -93,6 +94,9 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
+  // This step shows only when nobody is signed in: a dot on the header's account button was the last rider's, and the
+  // booking goes on without a page load that would drop it.
+  useEffect(() => forgetUnread(), []);
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
@@ -237,9 +241,9 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
           <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} />
           <span>{w.rideNews}</span>
         </label>
-        <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
+        <Turnstile locale={locale} action="signup" onToken={ck.onToken} resetKey={again} />
         {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
-        <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting}>{go}</button>
+        <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{go}</button>
       </form>
     </div>
   );
@@ -250,6 +254,6 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
 // in, it hands back to the booking instead of loading the page; and it leaves out the line that leads to /signup, which
 // is the form right under it.
 function SignInHere({ locale, onDone }: { locale: string; onDone: () => void }) {
-  useEffect(() => forgetQuiet(), []);
+  useEffect(() => forgetQuiet("form"), []);
   return <SignInBox locale={locale} autoFocus onSignedIn={() => { forgetQuiet(); forgetSignup(); onDone(); }} />;
 }

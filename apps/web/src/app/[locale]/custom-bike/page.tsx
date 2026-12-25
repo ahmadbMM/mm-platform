@@ -6,7 +6,7 @@ import { siteSchema } from "@/content/pages/site";
 import { serverLocalize } from "@/i18n/dicts";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import "@/components/experiences/experiences.css";
 import "@/components/experiences/booking-flow.css";
 import "@/components/store/store.css";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(T, locale);
   const { closed } = await pageState();
-  return pageMeta({ path: "/custom-bike", locale, title: `${t.title} · MicroMobility`, description: t.lead, closed, noindex: true });
+  return pageMeta({ path: "/custom-bike", locale, title: `${t.title} · ${SITE_NAME}`, description: t.lead, closed, noindex: true });
 }
 
 export default async function CustomBikePage({ params, searchParams }: Props) {

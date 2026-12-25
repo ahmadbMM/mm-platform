@@ -40,7 +40,7 @@ async function axe(page: Page) {
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
     const w = window as unknown as { axe: { run(d: Element, o: object): Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } };
-    const r = await w.axe.run(document.querySelector(".xs.bk")!, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    const r = await w.axe.run(document.querySelector(".xs.bk")!, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
     return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} x${v.nodes.length}`);
   });
 }
@@ -288,6 +288,76 @@ test("the whole path in Arabic: mirrored, Arabic words, Western digits", async (
   expect(errors).toEqual([]);
 });
 
+/** The phone's own Back, and the page's address once it stands. */
+const back = (page: Page) => page.evaluate(() => { window.setTimeout(() => window.history.back(), 0); });
+const stands = (page: Page, path: string) => expect.poll(() => new URL(page.url()).pathname).toBe(path);
+test("after a booking the phone's Back opens the date's page once and never the review that was sent, and the next is the page before", async ({ page }) => {
+  const night = JCC().replace(/\/book$/, "");
+  const book = async () => {
+    await expect(page.locator("h1")).toHaveText("Rider details");
+    await page.locator('.bk-pill[data-ty="Hybrid"]').click();
+    await page.locator(".bk-foot .bk-btn").click();
+    await expect(page.locator("h1")).toHaveText("Review and confirm");
+    await page.locator("#bk-wv-cb").check();
+    await page.locator(".bk-foot .bk-btn.grow").click();
+    await expect(page.locator("h1")).toHaveText("You’re booked");
+  };
+  // the steps opened from the list: the date's page takes their place, with the list right behind it
+  await scene(page);
+  await page.goto("/experiences?lang=en");
+  await page.goto(`${JCC()}?lang=en`);
+  await book();
+  await back(page);
+  await stands(page, night);
+  await back(page);
+  await stands(page, "/experiences");
+  // and from the date's own page, by its Continue: Back returns to it, never to a second copy in front of it
+  await scene(page);
+  await page.goto("/experiences?lang=en");
+  await page.goto(`${night}?lang=en`);
+  await page.locator('[data-bar="continue"] a.xa-go').click();
+  await book();
+  await back(page);
+  await stands(page, night);
+  await expect(page.locator(".xpk")).toBeVisible();
+  await back(page);
+  await stands(page, "/experiences");
+});
+
+test("the phone's Back goes to the step before with its answers, and with a pop-up open closes that and nothing else", async ({ page }) => {
+  await scene(page);
+  await page.goto("/experiences?lang=en");
+  await page.goto(`${JCC()}?lang=en`);
+  const pop = page.getByRole("dialog"), hybrid = page.locator('.bk-pill[data-ty="Hybrid"]');
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  await mark(page);
+  // over the first step: the pop-up closes and the steps stay
+  await page.locator(".bk-info").first().click();
+  await expect(pop).toBeVisible();
+  await back(page);
+  await expect(pop).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  await hybrid.click();
+  await page.locator(".bk-foot .bk-btn").click();
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
+  // the waiver read on the review: closed by Back, the review stays; closed by its own button, one Back is the step before
+  await page.locator("#bk-wv-l").click();
+  await expect(pop).toBeVisible();
+  await back(page);
+  await expect(pop).toHaveCount(0);
+  await expect(page.locator("h1")).toHaveText("Review and confirm");
+  await page.locator("#bk-wv-l").click();
+  await pop.locator(".bk-x").click();
+  await expect(pop).toHaveCount(0);
+  await back(page);
+  await expect(page.locator("h1")).toHaveText("Rider details");
+  await expect(page.locator(".xs.bk")).toContainText("168 cm · Hybrid"); // answered: the rider's own row, folded
+  expect(await stayed(page)).toBe(true); // no page was loaded on the way
+  await back(page);
+  await stands(page, "/experiences");
+  expect((await state(page)).writes).toEqual([]);
+});
+
 test("yoga opens straight on the review: free, so no Pay row before or after, and no cycling words", async ({ page }) => {
   await scene(page);
   await page.goto(`/experiences/yoga/${day(5)}/book?lang=en`);
@@ -389,7 +459,30 @@ test("a visitor who is not signed in makes an account inside the steps and books
   expect(await stayed(page)).toBe(true);
   st = await state(page);
   expect((await entries(page))[0]).toMatchObject({ session_id: "t-jcc", name: "Nora Hassan", type_preference: "Hybrid", height: 165 });
+
+  // a change made on the booked screen (a locker taken off its ticket, a relay team joined) draws the page again, now for a
+  // signed-in rider (the review of 2026-12-25): the screen and its ticket stay, where the steps used to start over
+  const again = page.waitForResponse((r) => new URL(r.url()).pathname === JCC() && r.request().headers().rsc === "1");
+  await page.evaluate(() => (window as unknown as { next: { router: { refresh(): void } } }).next.router.refresh());
+  await (await again).finished();
+  await page.waitForTimeout(1000); // the page drawn again is in
+  await expect(page.locator("h1")).toHaveText("You’re booked");
+  await expect(page.locator(".tk-card")).toHaveCount(1);
   expect(errors).toEqual([]);
+});
+
+test("a wait's ring turns slowly when less motion is asked for, and never stands still like a broken one", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await scene(page);
+  await page.goto(`${JCC()}?lang=en`);
+  await expect(page.locator("h1")).toBeVisible();
+  expect(await page.evaluate(() => {
+    const ring = document.createElement("span");
+    ring.className = "mm-ring";
+    document.querySelector(".xs.bk")!.append(ring);
+    const s = getComputedStyle(ring);
+    return [s.animationName, s.animationDuration, s.animationIterationCount];
+  })).toEqual(["mm-busy", "2.4s", "infinite"]);
 });
 
 test("\"Sign in\" at the top of Your details unfolds the sign-in in place, and the booking goes on without losing the address", async ({ page }) => {

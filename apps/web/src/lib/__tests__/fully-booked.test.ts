@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, isValidElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
@@ -12,6 +11,7 @@ import { resetRides } from "../rides";
 import { resetSiteContent } from "../site";
 import ExperiencesPage from "../../app/[locale]/experiences/page";
 import EventsPage from "../../app/[locale]/events/page";
+import { drawnCss } from "./css-tokens";
 
 // cookies() is a request's; here it holds the account's cookie a test sets, or none.
 const jar = vi.hoisted(() => ({ account: "" }));
@@ -257,8 +257,8 @@ describe("the Events page", () => {
     expect(fb[0]).toContain(`<p class="pg-event-fbk">${CAL}<span>`);
     // the night that may be booked keeps its Book
     expect(row(JCC.id)).toMatch(/<a href="[^"]*session=2099-11-22[^"]*">Book/);
-    // and the circuit night's full date reads as sold out to search engines
-    expect(html).toContain("https://schema.org/SoldOut");
+    // search engines read it as sold out on the date's own page (xp-kind-meta.test.ts): a list of dates carries no Event data
+    expect(html).not.toContain("ld+json");
   });
   it("says it in Arabic", async () => {
     const html = await eventsPage([SAT_FB], "ar");
@@ -295,8 +295,8 @@ describe("the words", () => {
 });
 
 describe("the look", () => {
-  const booking = readFileSync(new URL("../../components/booking/booking.css", import.meta.url), "utf8");
-  const pages = readFileSync(new URL("../../components/pages/pages.css", import.meta.url), "utf8");
+  const booking = drawnCss(new URL("../../components/booking/booking.css", import.meta.url));
+  const pages = drawnCss(new URL("../../components/pages/pages.css", import.meta.url));
   it("never greys or fades it, and takes away the pointer and the hover glow of a choice", () => {
     const fbk = booking.match(/\.sc-card\.fbk[^{]*\{[^}]*\}/g) ?? [];
     expect(fbk).toEqual([".sc-card.fbk { cursor: default; }", ".sc-card.fbk:hover { border-color: rgba(26, 25, 25, .14); box-shadow: none; }"]);

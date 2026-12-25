@@ -35,7 +35,6 @@ html:is([lang="ar"], [lang="ur"]) .bk-field input.xpb-k-in { text-align: end; }
 .xpb-k-opt { display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 52px; padding: 12px 14px; text-align: start; font: inherit; cursor: pointer; background: #fff; color: #1a1919;
   border: 1px solid rgba(26, 25, 25, .24); border-radius: 12px; }
 .xpb-k-opt.on { border-color: #1a1919; box-shadow: inset 0 0 0 1px #1a1919; }
-.xpb-k-opt:focus-visible, .xpb-k-leg:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .xpb-k-opt:disabled { cursor: default; opacity: .7; }
 .xpb-k-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(26, 25, 25, .4); }
 .xpb-k-opt.on .xpb-k-dot { box-shadow: inset 0 0 0 5px #077a4b; }

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { serverL } from "@/i18n/dicts";
 import FormPage from "@/components/forms/FormPage";
 import LockersSiteForm from "@/components/forms/LockersSiteForm";
@@ -13,7 +13,7 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const tx = serverL(locale);
-  return pageMeta({ path: "/lockers", locale, noindex: true, title: tx("Lockers | MicroMobility", "الخزائن | MicroMobility"),
+  return pageMeta({ path: "/lockers", locale, noindex: true, title: `${tx("Lockers", "الخزائن")} · ${SITE_NAME}`,
     // a shared link's card says what the page is for, as the form page it replaced did
     description: tx("Reserve a locker for your evening with MicroMobility in Jeddah.", "احجز خزانة لأمسيتك مع MicroMobility في جدة.") });
 }

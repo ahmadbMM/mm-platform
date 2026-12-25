@@ -51,6 +51,7 @@ test.describe("the list, with the switch on", () => {
     await page.goto("/experiences?lang=en");
     await expect(page.locator("h1.xh-greet")).toHaveText("Experiences");
     await expect(page).toHaveTitle("Experiences · MicroMobility");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Experiences"); // a shared link's card, without the company's name
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/experiences\?lang=en$/);
     await expect(page.locator("#mm-main")).not.toContainText(/booking app/i);
     // the list's own parts are not drawn: no chips, no List / Calendar switch, no rating line
@@ -259,7 +260,7 @@ test.describe("the list, with the switch on", () => {
 test.describe("with the switch off", () => {
   test.use({ storageState: XP_V1 });
 
-  test("/events is the page visitors have today, with its Event data; /club's links are as they were", async ({ page }) => {
+  test("/events is the page visitors have today, with no Event data (search engines take one event a page, at its own address); /club's links are as they were", async ({ page }) => {
     await scene(page);
     await page.goto("/events?lang=en");
     await expect(page.locator(".pg h1")).toBeVisible();
@@ -267,9 +268,8 @@ test.describe("with the switch off", () => {
     await expect(page.locator(".xpl-cal, .xpl-list, .xpl-chips")).toHaveCount(0);
     await expect(page).not.toHaveTitle(/Calendar/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/events\?lang=en$/);
-    // its Event data for search engines, and Book to the booking app, as today
-    const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
-    expect(ld.some((t) => /"@type":\s*"(?:Sports)?Event"/.test(t))).toBe(true);
+    // a list of dates carries no Event data (each date's own page does: xp-kind.spec.ts), and Book goes to the booking app, as today
+    await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
     await expect(page.locator('.pg-event a[href^="https://experiences.micromobility.sa/"]').first()).toBeVisible();
     // the calendar view's address means nothing to the old Experiences page
     await page.goto("/experiences?view=calendar&lang=en");

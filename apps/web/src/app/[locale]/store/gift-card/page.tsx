@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import GiftCardBuy from "@/components/store/GiftCardBuy";
 import { openOr404, storeState } from "@/components/store/store-data";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = await storeState(locale);
   const w = serverLocalize(W, locale);
   const p = giftCards(s.store.products)[0];
-  return pageMeta({ path: "/store/gift-card", locale, title: `${w.giftTitle} · MicroMobility`, description: w.giftLead, image: p?.images[0], closed: s.closed || !s.open || !p });
+  return pageMeta({ path: "/store/gift-card", locale, title: `${w.giftTitle} · ${SITE_NAME}`, description: w.giftLead, image: p?.images[0], closed: s.closed || !s.open || !p });
 }
 
 export default async function GiftCardPage({ params }: Props) {

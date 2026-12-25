@@ -88,7 +88,7 @@ export default function RatingTestimonial({ entryId, about, score, note, mine, h
           <NameChoice mine={mine} value={mode} onChange={edit(setMode)} w={t} disabled={busy} />
           <ConsentTick checked={consent} onChange={edit(setConsent)} w={t} disabled={busy} invalid={err?.field === "consent"} />
           {err && <p className="ac-err" role="alert">{t.errors[err.key] ?? t.errors.generic}</p>}
-          <button type="submit" className="rr-send" disabled={busy}>{busy ? t.sending : t.send}</button>
+          <button type="submit" className="rr-send" disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
           <button type="button" className="rg-fin-done" onClick={onDone} disabled={busy}>{t.notNow}</button>
         </>
       )}

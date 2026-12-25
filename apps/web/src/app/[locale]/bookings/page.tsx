@@ -2,8 +2,9 @@ import { Fragment } from "react";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { kindById, codeTagsOf } from "@/lib/tickets";
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
-import PageShell, { navFrom } from "@/components/site/PageShell";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
+import { navFrom } from "@/components/site/PageShell";
+import { cookies } from "next/headers";
 // the pop-up a paid ticket's Cancel opens (components/pay/TicketPay.tsx) is drawn by Experiences' rules (.bk-pop, .bk-btn):
 // first, so the ones below keep the last word wherever they share a class (staging)
 import "@/components/experiences/experiences.css";
@@ -20,7 +21,7 @@ import TicketRecap, { type Recap } from "@/components/booking/TicketRecap";
 import { bookDay, countLine, inDays, soonText, soonWords } from "@/components/booking/Soon.words";
 import { xpWords } from "@/components/xp/xp.words";
 import { TicketWake } from "@/components/booking/TicketParts";
-import RateRide from "@/components/account/RateRide";
+import RateRide from "@/components/account/RateRideOnDemand";
 import Qr from "@/components/booking/Qr";
 import { Appointment } from "@/components/account/AccLists";
 import { wsStatus } from "@/components/account/AccLists";
@@ -33,12 +34,14 @@ import { accountSchema } from "@/content/pages/account";
 import { bloodName, bloodWords, BLOOD_NAME } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
 import { isT100Id, isT100Relay, t100On } from "@/lib/t100";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { bloodRewards, isBloodId, rewardGood } from "@/lib/blood";
 import { asLocale, resolvePage } from "@/lib/content";
 import { bookingLink, localHref } from "@/lib/links";
@@ -46,7 +49,7 @@ import { pageState } from "@/lib/page-state";
 import { payReady } from "@/lib/pay/config";
 import { paySettings } from "@/lib/pay/settings";
 import { passkeysShown } from "@/lib/sx-B7-passkey-server";
-import { kindNames, loadRides, sessionName } from "@/lib/rides";
+import { kindNames, loadRides, sessionName, UNLISTED_KINDS } from "@/lib/rides";
 import { isTriRelay, ktriBike, triTeamsOf } from "@/lib/ktri";
 import { routeItems } from "@/lib/route-names";
 import { routePageOf } from "@/lib/route-track";
@@ -73,7 +76,9 @@ import { phrase } from "@/i18n/tx";
 import { bizOf } from "@/lib/biz";
 import { asksGotBooked, careMineOf } from "@/lib/care";
 import { selfCiEntry, selfCiWindow } from "@/lib/sat-selfci";
-import { ArrowIcon } from "@/components/site/Icons";
+import { soonPage } from "@/lib/soon";
+import EmptyState from "@/components/site/EmptyState";
+import { BookingsSkeleton } from "@/components/site/Skeleton";
 import AccIcon from "@/components/account/AccIcon";
 import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
 import { safetyWords } from "@/components/booking/SafetyFeedback.words";
@@ -108,16 +113,28 @@ const byWhen = (a: Ahead, b: Ahead) => Number(!!b.first) - Number(!!a.first) || 
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/bookings", locale, title: `${accWords(locale).bookings} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/bookings", locale, title: `${accWords(locale).bookings} · ${SITE_NAME}`, noindex: true });
 }
 
-export default async function BookingsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** The page as soon as it is read, or its shape within a moment with the bookings to follow (lib/soon.ts). A browser with no
+ *  account in it has nothing to wait for: its sign-in goes out whole. */
+export default async function BookingsPage(props: Props) {
+  const { locale } = await props.params;
+  const drawn = drawBookings(props); // begun before the line below waits for anything
+  drawn.catch(() => {}); // whoever waits for it answers for it
+  if (!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value)) await drawn;
+  return soonPage(drawn, <BookingsSkeleton label={serverL(locale)("Loading…", "جارٍ التحميل…")} />);
+}
+
+async function drawBookings({ params, searchParams }: Props) {
   const { locale } = await params;
   const handoffState = (await searchParams).handoff;
   const L = asLocale(locale);
   const tx = serverL(locale);
   const w = accWords(locale);
-  const [{ content, previewing, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
+  const [{ content, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
   const acct = read === "unread" ? null : read;
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(accountSchema, content, L);
@@ -126,9 +143,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const book = bookingLink(app, locale);
   const handoff = (auth?: string) => bookingLink(`${app.replace(/[?#].*$/, "")}?handoff=site${auth ? `&auth=${auth}` : ""}`, locale);
   const again = localHref("/bookings", locale);
-  const shell = (body: React.ReactNode) => <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>{body}</PageShell>;
-  if (read === "unread") return shell(unreadView(tx, again));
-  if (!acct) return shell(await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff, passkeys: passkeysShown(content) }));
+  // (the header and the footer round every view are the layout's: layout.tsx)
+  if (read === "unread") return unreadView(tx, again);
+  if (!acct) return signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff, passkeys: passkeysShown(content) });
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };
@@ -147,8 +164,8 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const payOnline = payCfg.enabled && payReady();
   const d = resolvePage(experiencesSchema, content, L).dates;
   // (the Farm House Night's name is the server's, content/farm-words.ts: on a member's own ticket)
-  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), t100r: t100Name(tx) };
-  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
+  const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
+  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
   const ticketText = serverLocalize(TICKET, locale);
   const typeName = (ty: string) => (TYPE_NAME[ty] ? tx(TYPE_NAME[ty].en, TYPE_NAME[ty].ar) : ty);
   const groups = ticketGroups(rows, today);
@@ -287,7 +304,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   };
   // Changing a booking happens in the booking app: Edit reopens its date there, as the app's own Edit does; Reschedule and
   // Cancel open its My Bookings. (Victory Lap's and Arena Heros' details change in My Bookings there.)
-  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community" };
+  const EV: Record<string, string> = { jcc: "jcc", saturday: "community", swim: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", testride: "testride" };
   const appLink = (params: Record<string, string>) => {
     try { const u = new URL(app); for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v); return bookingLink(u.toString(), locale); }
     catch { return book; }
@@ -310,7 +327,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const recaps = new Map<string, Recap>(!v2 ? [] : [...ownCounts(rows, today, (id) => sessions.get(id)?.kind)]
     .filter(([id, n]) => n.kind !== "blood" && onPage.has(id) && !unrated.has(id))
     .map(([id, n]) => {
-      const next = xpNext(bookable, xpSlug(n.kind));
+      const next = UNLISTED_KINDS.includes(n.kind) ? null : xpNext(bookable, xpSlug(n.kind)); // a test ride has no next date to offer, never the Saturday ride's (2026-12-25)
       return [id, { line: n.n ? countLine(locale, countNoun(n.kind), n.n) : null, book: next ? { href: localHref(next.href, locale), label: bookDay(locale, fmtDayShort(next.date, locale)) } : null }] as const;
     }));
 
@@ -406,12 +423,10 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const heads = items.length >= 2 ? dayHeads(items, today) : [];
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
-    <p className="ac-empty" role="alert">
-      {tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")} <a href={again}>{tryAgain} <ArrowIcon size={15} /></a>
-    </p>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")}</EmptyState>
   );
 
-  return shell(
+  return (
     <div className={`ac ac-in acm bk${v2 ? " xpt-on" : ""}`}>
       {notice}
       <header className="bk-head">
@@ -428,7 +443,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         {groups.some((g) => todayCode(g.rows, sessions.get(g.sessionId), today)) && <TicketWake />}
         {/* bookings that could not be read are said so, whatever else is ahead (a locker, a workshop appointment ...) */}
         {unread || [lockR, wsR, volR, learnR].some(down) ? failed : items.length === 0 && past.length === 0 ? (
-          <p className="ac-empty">{S(c.home.noRides)} {!hidden.includes("experiences") && <a href={localHref("/experiences", locale)}>{tx("See the dates", "المواعيد")} <ArrowIcon size={15} /></a>}</p>
+          <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{S(c.home.noRides)}</EmptyState>
         ) : null}
         {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (
           <div className="tk-grid bk-grid">
@@ -504,6 +519,6 @@ export default async function BookingsPage({ params, searchParams }: { params: P
           </ul>
         </section>
       )}
-    </div>,
+    </div>
   );
 }

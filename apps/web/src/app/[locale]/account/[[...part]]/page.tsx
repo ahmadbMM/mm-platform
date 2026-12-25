@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { payReady } from "@/lib/pay/config";
 import { paySettings } from "@/lib/pay/settings";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
-import PageShell, { navFrom } from "@/components/site/PageShell";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
+import { navFrom } from "@/components/site/PageShell";
+import { WaitBlock } from "@/components/site/PageWait";
 // the pop-ups a wallet top-up or a gift card opens (components/pay) are drawn by Experiences' rules (.bk-pop, .bk-btn), as
 // on every page that shows one: first, so the two below keep the last word wherever they share a class (staging)
 import "@/components/experiences/experiences.css";
@@ -41,6 +43,7 @@ import { accountSchema } from "@/content/pages/account";
 import { BLOOD_NAME, bloodName, bloodWords } from "@/content/blood-words";
 import { FARM_NAME, farmBadge, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { paintBadge } from "@/content/paint-words";
@@ -48,6 +51,7 @@ import { buBadge } from "@/content/rm10k-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { siteSchema } from "@/content/pages/site";
 import { readAccount, readBookings, rpcServer } from "@/lib/account";
+import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { btOf } from "@/lib/blood-type";
 import { spName, spOf, spOptionsOf } from "@/lib/sport";
 import { shirtOf } from "@/lib/shirt";
@@ -75,6 +79,7 @@ import MyRecords from "@/components/account/MyRecords";
 import { anniversaryOf, annivLine, triedKinds } from "@/lib/landmarks";
 import { helperPathOf } from "@/lib/helper-path";
 import { shareDays } from "@/lib/share-days";
+import { SOON_MS, STAY_MS, inside, movesInAccount, soon, soonPage } from "@/lib/soon";
 import { firstNameOf } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
 import { MERCH_PATH } from "@/lib/merch";
@@ -82,7 +87,7 @@ import { merchMenuRow } from "@/lib/merch-server";
 import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
-import { rideNewsOf, unreadOf, updLang, updateWhere, updatesOf } from "@/lib/account-notify";
+import { rideNewsOf, unreadCommOf, unreadOf, updLang, updateWhere, updatesOf } from "@/lib/account-notify";
 import { ladderOf } from "@/lib/learn-ladder";
 import { profilePct } from "@/lib/ride-record";
 import { fmtDayDate } from "@/lib/tickets";
@@ -90,7 +95,8 @@ import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { LOCALES, intlOf, localeInfo } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
-import { ArrowIcon } from "@/components/site/Icons";
+import EmptyState from "@/components/site/EmptyState";
+import { AccountSkeleton } from "@/components/site/Skeleton";
 import { accWords } from "@/components/account/AccountMenu.words";
 import AccMenu, { type MenuGroup, type MenuRow, type MenuTile } from "@/components/account/AccMenu";
 import AccIcon from "@/components/account/AccIcon";
@@ -100,6 +106,7 @@ import { AccAbout, AccContact, AccPersonal, AccResidence, AccRiding, type WaStat
 import { AccAmbassador, AccCompany, AccDelete, AccEmergency, AccPassword, type AmbMine, type CompanyRow, type EmRow } from "@/components/account/AccPages";
 import { AccPurchases, AccWorkshop } from "@/components/account/AccLists";
 import { AccUpdates, RideNews, UpdatesRow, type UpdView } from "@/components/account/AccNotify";
+import UnreadSeen from "@/components/account/UnreadSeen";
 import AccLearn from "@/components/account/AccLearn";
 import BadgeCelebrate from "@/components/account/BadgeCelebrate";
 import CompanyLink from "@/components/account/CompanyLink";
@@ -164,10 +171,27 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const view = route?.view ?? "account", page = route?.page ?? null;
   const name = page ? pageTitle(page, w, titlesOf(locale)) : view === "account" ? w.account : view === "stats" ? w.stats : w.badges;
   // Add to Home Screen is offered here (staging's N05, builder B4): the page names the site's manifest
-  return { ...pageMeta({ path: page ? accHref(page) : accHref(view), locale, title: `${name}${name === w.account ? "" : ` · ${w.account}`} · MicroMobility`, noindex: true }), ...APP_META };
+  return { ...pageMeta({ path: page ? accHref(page) : accHref(view), locale, title: `${name}${name === w.account ? "" : ` · ${w.account}`} · ${SITE_NAME}`, noindex: true }), ...APP_META };
 }
 
-export default async function AccountPage({ params, searchParams }: { params: Promise<{ locale: string; part?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { params: Promise<{ locale: string; part?: string[] }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** The page as soon as it is read, or its shape within a moment with the page to follow (lib/soon.ts). An address that is no
+ *  page of the account is not found before anything is sent, and a browser with no account in it has nothing to wait for:
+ *  its sign-in goes out whole. */
+export default async function AccountPage(props: Props) {
+  const { locale, part } = await props.params;
+  const route = accountRoute(part);
+  if (!route) notFound();
+  const drawn = drawAccount(props); // begun before the lines below wait for anything
+  drawn.catch(() => {}); // whoever waits for it answers for it
+  if (!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value)) await drawn;
+  return soonPage(drawn, <AccountSkeleton label={serverL(locale)("Loading…", "جارٍ التحميل…")} at={route.page ? "page" : route.view === "account" ? "menu" : "record"} />,
+    movesInAccount(await headers()) ? STAY_MS : SOON_MS); // later still for a move that starts in My Account, whose menu is on the screen
+}
+
+async function drawAccount({ params, searchParams }: Props) {
+  const began = Date.now();
   const { locale, part: seg } = await params;
   const route = accountRoute(seg);
   if (!route) notFound();
@@ -176,7 +200,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const L = asLocale(locale);
   const tx = serverL(locale);
   const w = accWords(locale);
-  const [{ content, previewing, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
+  const [{ content, hidden }, read] = await Promise.all([pageState("account"), readAccount()]);
   const acct = read === "unread" ? null : read;
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(accountSchema, content, L);
@@ -185,11 +209,11 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const here = page ? accHref(page) : accHref(view);
   const again = localHref(here, locale); // this page once more, when a read failed
   const passkeys = passkeysShown(content); // N06: site_content 'account.passkeys', off by default (staging)
-  const shell = (body: React.ReactNode) => <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>{body}</PageShell>;
 
-  if (read === "unread") return shell(unreadView(tx, again));
+  // (the header and the footer round every view are the layout's: ../layout.tsx)
+  if (read === "unread") return unreadView(tx, again);
   // signed out: a company challenge's join link keeps its code on this device for the way back in (CompanyLink)
-  if (!acct) return shell(<>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff, passkeys })}<CompanyLink signedIn={false} onPage={page === "company"} /></>);
+  if (!acct) return <>{await signedOutView({ tx, locale, expired: handoffState === "expired", signin: c.signin, handoff, passkeys })}<CompanyLink signedIn={false} onPage={page === "company"} /></>;
 
   const notice = await handoffNotice({ tx, acct, state: handoffState });
   const a = { p_id: acct.id, p_token: acct.token };
@@ -201,9 +225,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
   const tryAgain = tx("Try again", "حاول مرة أخرى");
   const sar = tx("SAR", "ريال");
   const failed = (
-    <p className="ac-empty" role="alert">
-      {tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")} <a href={again}>{tryAgain} <ArrowIcon size={15} /></a>
-    </p>
+    <EmptyState role="alert" next={{ href: again, label: tryAgain }}>{tx("Something went wrong at our end. Check your connection and try again.", "حدث خلل لدينا. تحقق من اتصالك وحاول مرة أخرى.")}</EmptyState>
   );
   // Invite friends (rentals 20261108160000): the account's code is made the first time it is asked for; no tile while the
   // database has none, referrals are switched off, or it cannot be read. Stats and Badges ask too: the Recruiter badge
@@ -403,7 +425,9 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     const delRow: MenuRow | null = del ? { ...row("delete", "trash", del.at ? { text: w.requested, add: true } : null), red: true } : null;
 
     // ── the open page ──
-    const empty = <p className="acm-card acm-empty">{walletWords(locale).empty}</p>;
+    const empty = <EmptyState>{walletWords(locale).empty}</EmptyState>;
+    // nothing bought yet, nothing in the wallet yet: the way on is the dates (Experiences), while that page is on
+    const dates = hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") };
     const pane = async (): Promise<React.ReactNode> => {
       switch (shown) {
         case "personal":
@@ -438,7 +462,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
         case "about":
           return <AccAbout w={w} aboutOn={aboutOn} initial={{ profession: S(about?.profession), workplace: S(about?.workplace), heard: S(about?.heard_from), socials: prof.socials ?? null }} />;
         case "wallet":
-          return wallet ? <div className="acm-card acm-host"><WalletCard wallet={wallet} locale={locale} topup={payOnline && payCfg.topup ? { min: payCfg.topupMin, max: payCfg.topupMax } : null}
+          return wallet ? <div className="acm-card acm-host"><WalletCard wallet={wallet} locale={locale} next={dates} topup={payOnline && payCfg.topup ? { min: payCfg.topupMin, max: payCfg.topupMax } : null}
             giftCard={payOnline && sxSettings(content).giftWallet} /></div> : down(walletR) ? failed : empty;
         case "invite":
           return referral ? <div className="acm-card acm-host"><ReferralCard r={referral} locale={locale} /></div> : down(refR) ? failed : empty;
@@ -450,7 +474,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           return (
             <>
               {orders.length > 0 && <div className="acm-card acm-host"><StoreOrders orders={orders} t={serverLocalize(STORE, locale)} w={serverLocalize(STORE_W5, locale)} today={riyadhToday()} locale={locale} /></div>}
-              {purch ? <AccPurchases rows={purch.rows} total={purch.total} w={w} locale={locale} sarWord={sar} /> : down(purR) ? failed : !orders.length && <p className="acm-card acm-empty">{w.purchEmpty}</p>}
+              {purch?.rows.length || (!orders.length && !down(purR)) ? <AccPurchases rows={purch?.rows ?? []} total={purch?.total ?? 0} w={w} locale={locale} sarWord={sar} next={dates} /> : down(purR) ? failed : null}
             </>
           );
         case "workshop": {
@@ -532,6 +556,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           <AccFocus key={`focus-${shown}`} target="acm-pg-h" />
           {await pane()}
         </section>
+        {/* the header's dot goes by the count read here, as the menu's row does; a count that was not read says nothing */}
+        {unread !== null && <UnreadSeen n={unread} comm={unreadCommOf(unR.data)} at={new Date().getTime()} />}
       </div>
     );
   };
@@ -548,8 +574,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
     if (booked === null) return <section className="ac-sec" aria-label={p === "stats" ? recordBase.stats : recordBase.badges}>{failed}</section>;
     const rows = booked;
     const d = resolvePage(experiencesSchema, content, L).dates;
-    const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), t100r: t100Name(tx) };
-    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
+    const names = { ...kindNames(d), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
+    const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
     const ticketText = serverLocalize(TICKET, locale);
     const record = recordRows(rows);
     const anyBikes = p === "stats" ? record.filter((r) => r.type === "Any" && r.bikeId && (r.status === "done" || r.status === "active")).map((r) => r.bikeId as string) : [];
@@ -612,10 +638,11 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       </>
     );
   };
-  const main = view === "account" ? await accountMain() : await recordMain(view);
+  // the record is the slow half (every night booked, then its sessions and badges): late, it follows the card and the switch
+  const main = view === "account" ? await accountMain() : await soon(recordMain(view), <WaitBlock locale={locale} />, inside(began));
   const photo = S(prof.photo);
 
-  return shell(
+  return (
     <div className={`ac ac-in acm${page ? " acm-in-pg" : ""}`}>
       <AccGuard w={w} />
       {notice}
@@ -632,7 +659,7 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
       <BadgeCelebrate locale={locale} short={profilePct({ ...prof, name: acct.name, email: acct.email, phone: acct.phone }) < 100} />
       <CompanyLink signedIn onPage={page === "company"} />
       {passkeys && <PasskeyOffer />}
-    </div>,
+    </div>
   );
 }
 

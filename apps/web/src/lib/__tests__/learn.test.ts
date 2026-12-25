@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HEARD, accountArgs, accountNameOk, accountProblems, ageOn, emailAsk, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
+import { HEARD, accountArgs, accountNameOk, accountProblems, ageOn, birthBox, birthFromParts, emailAsk, emailOk, igNorm, learnPayload, liNorm, noticeDue, PASSWORD_COMMON, passwordOk, passwordOldRuleMiss, passwordProblem, phoneOk, riyadhToday, signinIdentifier, wholeNumber, type AccountFields, type LearnFields, type LearnerFields } from "../learn";
 import { learnFrame } from "../learn-page";
 import { natOptions } from "../nationality";
 import { namePartsOk } from "../rpc-client";
@@ -142,7 +142,10 @@ describe("learnPayload", () => {
   });
 
   it("needs the person's date of birth: a real day, not in the future, at most 99 years ago", () => {
-    for (const b of ["", "1996-02-30", "1996-13-01", "2026-09-29", "1926-09-28", "96-02-10"]) expect(error({ birth: b, learners: [kid] }), b).toBe("birth_date");
+    expect(error({ birth: "", learners: [kid] })).toBe("birth_date");
+    for (const b of ["1996-02-30", "1996-13-01", "2026-09-29", "1926-09-28", "96-02-10"]) expect(error({ birth: b, learners: [kid] }), b).toBe("birth_real");
+    // a slip in the typed year still makes a date: with the boxes filled, the date is called wrong, never missing
+    for (const y of ["2078", "2987", "1908"]) expect(error({ birth: birthFromParts("3", "7", y) }), y).toBe("birth_real");
     for (const b of ["1926-09-29", "2021-09-28", "2000-02-29"]) expect(error({ birth: b, learners: [kid] }), b).toBeNull();
   });
 
@@ -336,6 +339,15 @@ describe("the nationality list", () => {
 });
 
 describe("the pieces", () => {
+  it("reads the typed date of birth as the community form does: digits of any keyboard, a part missing or a day that does not exist is bad", () => {
+    expect(birthBox("١٢a3", 2)).toBe("12");
+    expect(birthBox("۱۹۹۰5", 4)).toBe("1990");
+    expect(birthFromParts("", "", "")).toBe("");
+    expect(birthFromParts("3", "7", "1990")).toBe("1990-07-03");
+    expect(birthFromParts("29", "2", "2000")).toBe("2000-02-29");
+    for (const [d, m, y] of [["3", "", "1990"], ["31", "2", "1990"], ["3", "13", "1990"], ["3", "7", "90"], ["1", "1", "1899"]]) expect(birthFromParts(d, m, y), `${d}/${m}/${y}`).toBe("bad");
+    expect(error({ birth: "bad", learners: [kid] })).toBe("birth_real");
+  });
   it("ageOn counts whole years, the birthday itself included, and refuses a day that does not exist", () => {
     expect(ageOn("1996-02-10", "2026-02-09")).toBe(29);
     expect(ageOn("1996-02-10", "2026-02-10")).toBe(30);

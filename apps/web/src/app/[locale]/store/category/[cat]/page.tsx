@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import RecentRow from "@/components/store/RecentRow";
 import StoreGrid from "@/components/store/StoreGrid";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = categoryOf(s, cat);
   if (!c) return { robots: { index: false, follow: false } };
   const name = catName(s.cats, c.slug, locale, s.t.cats);
-  const seo = seoText(locale, c.seo, `${name} · ${s.t.store} · MicroMobility`, s.t.lead);
+  const seo = seoText(locale, c.seo, `${name} · ${s.t.store} · ${SITE_NAME}`, s.t.lead);
   return pageMeta({ path: categoryHref(c.slug), locale, title: seo.title, description: seo.description, image: c.image ?? undefined, closed: s.closed || !s.open });
 }
 

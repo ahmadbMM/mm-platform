@@ -22,14 +22,14 @@ export default function ShirtCard({ initial, asked }: { initial: ShirtSize | nul
   const [held, setHeld] = useState<ShirtSize | null>(initial);
   const [edit, setEdit] = useState(initial === null);
   const [v, setV] = useState<ShirtSize | null>(initial);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "save" | "remove">(""); // which of the two is on its way
   const [err, setErr] = useState("");
   const [ok, setOk] = useState(false);
 
   async function send(size: ShirtSize | "") {
     if (busy) return;
     setErr(""); setOk(false);
-    setBusy(true);
+    setBusy(size ? "save" : "remove");
     try {
       const r = await fetch("/api/account/shirt", {
         method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ size }),
@@ -46,7 +46,7 @@ export default function ShirtCard({ initial, asked }: { initial: ShirtSize | nul
       setErr(b?.error === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : w.failed);
     } catch {
       setErr(w.failed);
-    } finally { setBusy(false); }
+    } finally { setBusy(""); }
   }
 
   function save(e: React.FormEvent) {
@@ -70,15 +70,15 @@ export default function ShirtCard({ initial, asked }: { initial: ShirtSize | nul
     <form className="bt-card sp-card sh-form" onSubmit={save} noValidate>
       <p id="ac-sh-ask" className="sp-ask">{w.ask}</p>
       {asked ? <p className="sh-why">{w.gateText}</p> : <p className="sh-opt">{w.optional}</p>}
-      <ShirtSizes value={v} labelledBy="ac-sh-ask" disabled={busy} bad={!!err && !v} onPick={(s) => { setV(s); setErr(""); setOk(false); }} />
+      <ShirtSizes value={v} labelledBy="ac-sh-ask" disabled={!!busy} bad={!!err && !v} onPick={(s) => { setV(s); setErr(""); setOk(false); }} />
       {err && <p className="eg-err" role="alert">{err}</p>}
       {ok && <p className="bt-ok" role="status">{w.saved}</p>}
       <div className="sp-btns">
-        <button type="submit" className="ac-go bt-save" disabled={busy}>{w.save}</button>
+        <button type="submit" className="ac-go bt-save" disabled={!!busy} aria-busy={busy === "save" || undefined}>{w.save}</button>
         {held && (
           <>
-            {!asked && <button type="button" className="sp-change" disabled={busy} onClick={() => void send("")}>{w.remove}</button>}
-            <button type="button" className="sp-change" disabled={busy} onClick={() => { setV(held); setEdit(false); setErr(""); }}>{w.cancel}</button>
+            {!asked && <button type="button" className="sp-change" disabled={!!busy} aria-busy={busy === "remove" || undefined} onClick={() => void send("")}>{w.remove}</button>}
+            <button type="button" className="sp-change" disabled={!!busy} onClick={() => { setV(held); setEdit(false); setErr(""); }}>{w.cancel}</button>
           </>
         )}
       </div>

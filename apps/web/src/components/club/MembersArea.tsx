@@ -9,6 +9,7 @@ import { T } from "./MembersArea.text";
 import { T as ASK_T } from "@/components/ask/Ask.text";
 import { askText, askWhen, type AskCard } from "@/lib/ask";
 import { ArrowIcon } from "@/components/site/Icons";
+import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import OpensIn from "@/components/site/OpensIn";
 import { ShareButton } from "@/components/account/ShareImage";
 import { shareWords } from "@/components/account/BadgeShare.words";
@@ -38,6 +39,7 @@ import YearCard from "./YearCard";
 import Mentorship from "./Mentorship";
 import InviteFriend from "./InviteFriend";
 import ClubParts from "./ClubParts";
+import UnreadSeen from "@/components/account/UnreadSeen";
 import { BOARD_PATH } from "@/lib/distance-board";
 import { rsecWords } from "@/components/results/ResultsSection.words";
 
@@ -85,8 +87,9 @@ type Props = {
   bookAt: (id: string, kind: string | null) => string;
   /** Today in Riyadh, "YYYY-MM-DD". */
   today: string;
-  /** The staff text for no upcoming ride (Club > Upcoming club sessions). */
+  /** The staff text for no upcoming ride (Club > Upcoming club sessions), and where it leads. */
   empty: string;
+  emptyNext?: EmptyNext | null;
   /** Whether each upcoming ride may be booked yet (the booking window): null when it may, else the
    *  words for when it opens; a race (Victory Lap, Arena Heros) never waits for it. */
   opens?: (date: string, kind: string | null) => string | null;
@@ -136,7 +139,7 @@ type Props = {
   invite?: string | null;
 };
 
-export default function MembersArea({ locale, L, area: a, tierNames, nameOf, bookAt, today, empty, opens, opensAt, opensWords, sgOf, refusalOf, title, communityHref, chatHref, accountHref, asks, plan, month, kindName, bup, interests, suggestions, me, season, hub, recap, yearKinds, p5, mentor, invite }: Props) {
+export default function MembersArea({ locale, L, area: a, tierNames, nameOf, bookAt, today, empty, emptyNext = null, opens, opensAt, opensWords, sgOf, refusalOf, title, communityHref, chatHref, accountHref, asks, plan, month, kindName, bup, interests, suggestions, me, season, hub, recap, yearKinds, p5, mentor, invite }: Props) {
   const t = serverLocalize(T, locale);
   const ask = serverLocalize(ASK_T, locale);
   const N = (n: number) => fmtNum(n, locale);
@@ -181,7 +184,7 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
               );
             })}
           </ul>
-        ) : <p className="club-att-empty">{empty}</p>}
+        ) : <EmptyState bare next={emptyNext}>{empty}</EmptyState>}
       </section>
 
       <section className="club-att" aria-labelledby="club-att-h">
@@ -194,7 +197,7 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
               <li key={i}><span>{day(r.date, { day: "numeric", month: "short", year: "numeric" })}</span><strong>{nameOf(r.kind, r.title)}</strong>{r.rated ? <em>{t.rated}</em> : <a href={localHref("/account", locale)}>{t.rate} {arrow}</a>}</li>
             ))}
           </ul>
-        ) : <p className="club-att-empty">{t.noLast}</p>}
+        ) : <EmptyState bare>{t.noLast}</EmptyState>}
       </section>
 
       {!recap && report}
@@ -242,7 +245,7 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
               <p><span>{t.yourTitle}: </span><strong className="club-title"><bdi>{(locale === "ar" && title.title.nameAr) || title.title.name}</bdi></strong></p>
               <ShareButton className="shr-line" locale={locale} first={firstNameOf(a.firstName)} sub={titleSubject(title.title, locale, shareWords(locale).title)} />
             </>
-            : <p className="club-att-empty">{t.noTitle}</p>}
+            : <EmptyState bare>{t.noTitle}</EmptyState>}
           <p className="club-comm-links"><a href={communityHref}>{t.seeMembers} {arrow}</a> <a href={accountHref}>{t.manageTitle} {arrow}</a></p>
         </section>
       )}
@@ -289,6 +292,8 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
 
       <ClubParts parts={{ sess, goals, ...(club ? { club } : {}) }} labels={{ sess: cw.secSess, goals: cw.secGoals, club: cw.secClub }} label={t.title} />
       {chatHref && <ChatButton href={chatHref} label={memberHubWords(locale).chtTitle} />}
+      {/* reading the feed marked the Community's updates read (hub_feed): the header's dot leaves them out */}
+      {hub && <UnreadSeen at={new Date().getTime()} />}
     </div>
     </InterestsBox>
   );

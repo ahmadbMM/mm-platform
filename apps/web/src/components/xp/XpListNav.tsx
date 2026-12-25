@@ -2,6 +2,7 @@
 
 import { useEffect, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "@/i18n/navigation";
+import { moveCard, takesCard } from "@/lib/moves";
 
 // The list's one small script (the owner's picks XL10-C and XL09-A, 2026-12-01). Everything on the page is a plain link
 // that works without it; with it:
@@ -11,10 +12,13 @@ import { useRouter } from "@/i18n/navigation";
 //   - a chip, the List / Calendar switch, a day or an arrow of the calendar (data-xpl-soft) changes the list where the
 //     visitor stands, without the page jumping back to its top;
 //   - a pane address opened on a phone, where there is no pane, goes on to the session's own page (`picked`);
-//   - the chosen chip (`chip`) is brought to the middle of its row.
+//   - the chosen chip (`chip`) is brought to the middle of its row;
+//   - a card that leaves for its kind's or its date's page grows into that page's own card, where the browser can
+//     (lib/moves.ts).
 // A click with a modifier key, or with another button, is the browser's own: a new tab opens the link as written.
 
 const WIDE = "(min-width: 768px)";
+const CARD = ".xh-hero, .xh-x", NAME = ".xh-hero-t, .xh-x-t"; // XpAppHome's cards, the ones with a drawing, and their names
 const DATE_PAGE = /^\/experiences\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2}(?:-\d{1,2})?)$/;
 
 export default function XpListNav({ picked, chip, children }: { picked?: string | null; chip?: string | null; children: ReactNode }) {
@@ -45,7 +49,10 @@ export default function XpListNav({ picked, chip, children }: { picked?: string 
       }
     }
     if (!to && a.dataset.xplSoft !== undefined) to = a.getAttribute("href");
-    if (!to) return;
+    if (!to) {
+      if (a.matches(CARD) && takesCard(a.getAttribute("href"))) moveCard(a, a.querySelector<HTMLElement>(NAME));
+      return;
+    }
     e.preventDefault();
     router.push(to, { scroll: false });
   };

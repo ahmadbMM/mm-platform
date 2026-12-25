@@ -16,7 +16,7 @@
 .mk-w1-search input { unicode-bidi: plaintext; }
 .mk-w1-search input::placeholder { color: var(--mk-ink-3); }
 .mk-w1-search input:hover { border-color: var(--mk-ink-4); }
-.mk-w1-search input:focus-visible { outline: none; border-color: var(--mk-green); box-shadow: 0 0 0 3px var(--mk-green-soft); }
+.mk-w1-search input:focus-visible { border-color: var(--mk-green); }
 .mk-w1-search .mk-btn2 { flex: none; padding-inline: 18px; }
 
 /* ── The browse page's top (round 2, G07): a smaller heading, the search, ONE row (City pill, Filters, Sort, the
@@ -67,8 +67,6 @@
 /* the title is the card's link, stretched over the whole card; the heart and Message sit above it */
 .mk-w1-card-a { color: var(--mk-ink) !important; text-decoration: none; }
 .mk-w1-card-a::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
-.mk-w1-card-a:focus-visible { outline: none; }
-.mk-w1-card:has(.mk-w1-card-a:focus-visible) { outline: 2px solid var(--mk-green); outline-offset: 2px; }
 .mk-w1-card-heart { position: absolute; inset-block-start: 8px; inset-inline-end: 8px; z-index: 2; }
 .mk-w1-card-shopchip { position: absolute; inset-block-end: 10px; inset-inline-start: 10px; box-shadow: var(--mk-sh-1); }
 .mk-w1-card-fits { position: absolute; inset-block-end: 10px; inset-inline-end: 10px; }
@@ -118,7 +116,6 @@
 .mk-w1-form-acts > * { flex: 1 1 120px; padding-inline: 14px; }
 .mk-w1-side { gap: 0; padding: 20px; border-radius: var(--mk-r-card); }
 .mk .mk-w1-side .mk-pop-title { font-size: 20px; letter-spacing: 0; }
-.mk-w1-side .mk-pop-title:focus { outline: none; }
 
 /* ── Where a page sits ── */
 .mk-w1-crumbs { margin-block: -8px 12px; font-size: 13px; color: var(--mk-ink-3); }
@@ -209,7 +206,7 @@
 /* on a phone the next photo peeks in at the edge */
 .mk-w1-gal-many .mk-w1-gal-slide { flex-basis: calc(100% - 28px); }
 .mk-w1-gal-slide button { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
-.mk-w1-gal-slide button:focus-visible { outline: 2px solid var(--mk-green); outline-offset: -4px; border-radius: var(--mk-r-panel); }
+.mk-w1-gal-slide button:focus-visible { border-radius: var(--mk-r-panel); }
 /* the whole photo, never cropped, never flipped */
 .mk-w1-gal-slide img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .mk-w1-gal-arrow { position: absolute; inset-block-start: 50%; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--mk-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--mk-sh-2); }
@@ -240,7 +237,6 @@
 .mk-w1-view-arrow:disabled { visibility: hidden; }
 .mk-w1-view-prev { inset-inline-start: 12px; }
 .mk-w1-view-next { inset-inline-end: 12px; }
-.mk-w1-view :focus-visible { outline: 2px solid var(--mk-paper); outline-offset: 2px; }
 
 /* ── A listing that is no longer shown ── */
 .mk-w1-gone { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; }
@@ -289,7 +285,6 @@
   .mk-w1-gal-thumbs button { flex: none; width: 72px; height: 72px; padding: 0; border: 0; border-radius: var(--mk-r-ctl); overflow: hidden; background: var(--mk-well); cursor: pointer; box-shadow: 0 0 0 1px var(--mk-line-2); transition: box-shadow .2s ease; }
   .mk-w1-gal-thumbs button:hover { box-shadow: 0 0 0 1px var(--mk-ink-4); }
   .mk-w1-gal-thumbs button[aria-current="true"] { box-shadow: 0 0 0 2px var(--mk-ink); }
-  .mk-w1-gal-thumbs button:focus-visible { outline: 2px solid var(--mk-green); outline-offset: 2px; }
   .mk-w1-gal-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
   /* a shop: what it says about itself, and its details as a business beside it */
   .mk-w1-shop-contact { flex: 0 1 auto; }

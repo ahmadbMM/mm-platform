@@ -9,7 +9,7 @@ import { serverL, serverLocalize } from "@/i18n/dicts";
 import { Link } from "@/i18n/navigation";
 import { ASK_SHARE_IMAGE, askText, askWhen } from "@/lib/ask";
 import { askSession, readAskList } from "@/lib/ask-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/ask - "Have your say": the pages of questions that are open to this visitor (ask_list, with the
 // account cookie's session when there is one) and, for a visitor who is signed out, the sign-in and the way to an
@@ -17,7 +17,7 @@ import { pageMeta } from "@/lib/seo";
 // the site's state (proxy.ts, ASK_PAGE), is never kept at the edge (lib/page-cache.ts) and never in search results.
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/ask", locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${serverLocalize(T, locale).listTitle} · MicroMobility` });
+  return pageMeta({ path: "/ask", locale, noindex: true, image: ASK_SHARE_IMAGE, title: `${serverLocalize(T, locale).listTitle} · ${SITE_NAME}` });
 }
 
 export default async function AskListPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

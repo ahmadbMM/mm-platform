@@ -2,11 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/worker/index";
 import { ipNet, RPCS, RPC_BODY_LIMIT, type Env } from "../src/worker/app";
 import { CSP } from "../src/worker/headers";
-import { decodeSession, encodeSession, readCookie } from "../src/worker/session";
+import { decodeSession, encodeSession, OLD_COOKIE_UNTIL, readCookie, sessionOf } from "../src/worker/session";
 
 const ORIGIN = "https://vendors.example.test";
 const TOKEN = "a".repeat(48);
-const COOKIE = `mm_vendor=7~${TOKEN}`;
+const COOKIE = `__Host-mm_vendor=7~${TOKEN}`;
 
 type Call = { url: string; init: RequestInit; body: Record<string, unknown> };
 let calls: Call[] = [];
@@ -48,7 +48,56 @@ describe("session cookie values", () => {
     expect(decodeSession("7~short")).toBeNull();
     expect(decodeSession("x~" + TOKEN)).toBeNull();
     expect(decodeSession(`7~${TOKEN};evil`)).toBeNull();
-    expect(readCookie(`a=1; mm_vendor=7~${TOKEN}; b=2`, "mm_vendor")).toBe(`7~${TOKEN}`);
+    expect(readCookie(`a=1; __Host-mm_vendor=7~${TOKEN}; b=2`, "__Host-mm_vendor")).toBe(`7~${TOKEN}`);
+  });
+});
+
+describe("the session cookie's name", () => {
+  const OLD = `mm_vendor=7~${TOKEN}`, EVIL = `9~${"e".repeat(48)}`;
+  const gone = "mm_vendor=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
+  const before = OLD_COOKIE_UNTIL - 1;
+  const req = (cookie: string) => new Request(`${ORIGIN}/`, { headers: { cookie } });
+  it("is one a browser takes from this address alone: the plain one another host can set is not read beside it, nor once the change is over", () => {
+    expect(sessionOf(req(`mm_vendor=${EVIL}; ${COOKIE}`), before)?.id).toBe(7);
+    expect(sessionOf(req(OLD), before)?.id).toBe(7); // signed in before the change
+    expect(sessionOf(req(OLD), OLD_COOKIE_UNTIL)).toBeNull();
+    // a name with another kind of space in front is another name to a browser, which takes it from any host
+    expect(readCookie(`\u00a0__Host-mm_vendor=${EVIL}`, "__Host-mm_vendor")).toBeNull();
+  });
+  it("a venue signed in before the change stays signed in, and gets the new name with vendor_me alone", async () => {
+    vi.useFakeTimers({ now: before, toFake: ["Date"] });
+    try {
+      answer = dbJson({ venue: { id: 7 } });
+      const me = await worker.fetch(post("/api/rpc/vendor_me", {}, { Cookie: OLD }), env());
+      expect(calls[0].body).toEqual({ p_uid: 7, p_token: TOKEN });
+      expect(me.headers.getSetCookie()).toEqual([`__Host-mm_vendor=7~${TOKEN}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000`, gone]);
+      expect((await worker.fetch(post("/api/rpc/vendor_team", {}, { Cookie: OLD }), env())).headers.getSetCookie()).toEqual([]);
+      expect((await worker.fetch(post("/api/rpc/vendor_me", {}, { Cookie: `${OLD}; ${COOKIE}` }), env())).headers.getSetCookie()).toEqual([]);
+      // signing out takes both
+      const out = await worker.fetch(post("/api/logout", {}, { Cookie: OLD }), env());
+      expect(out.headers.getSetCookie()).toEqual(["__Host-mm_vendor=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0", gone]);
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("what a browser refused by the page's policy", () => {
+  const report = JSON.stringify([{ type: "csp-violation", body: { documentURL: `${ORIGIN}/#bookings`, effectiveDirective: "script-src-elem", blockedURL: "https://evil.example/x.js", disposition: "enforce" } }]);
+  const send = (headers: Record<string, string>) => new Request(`${ORIGIN}/api/csp-report`, { method: "POST", headers: { "Content-Type": "application/reports+json", ...headers }, body: report });
+  it("is told to this Worker and logged, from this page alone and within the connection's meter", async () => {
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(CSP).toMatch(/report-uri \/api\/csp-report; report-to csp$/);
+    // the page sends no referrer, so the browser's older reports name no origin
+    const res = await worker.fetch(send({ "Sec-Fetch-Site": "same-origin", Origin: "null" }), env());
+    expect(res.status).toBe(204);
+    expect(res.headers.get("reporting-endpoints")).toBe('csp="/api/csp-report"');
+    expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({ kind: "csp-report", page: `${ORIGIN}/`, directive: "script-src-elem", blocked: "https://evil.example/x.js", mode: "enforce" });
+    expect((await worker.fetch(send({ "Sec-Fetch-Site": "cross-site" }), env())).status).toBe(204);
+    const limit = vi.fn(async () => ({ success: false }));
+    expect((await worker.fetch(send({ "Sec-Fetch-Site": "same-origin", "cf-connecting-ip": "203.0.113.9" }), env({ LOGIN_LIMIT: { limit } }))).status).toBe(204);
+    expect(limit).toHaveBeenCalledWith({ key: "vendor-csp-report:203.0.113.9" });
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(0);
+    log.mockRestore();
   });
 });
 
@@ -61,7 +110,7 @@ describe("POST /api/login", () => {
     expect(body).toEqual({ must_change: true });
     expect(JSON.stringify(body)).not.toContain(TOKEN);
     const c = res.headers.get("set-cookie")!;
-    expect(c).toContain(`mm_vendor=7~${TOKEN}`);
+    expect(c).toContain(`__Host-mm_vendor=7~${TOKEN}`);
     for (const part of ["HttpOnly", "Secure", "SameSite=Strict", "Path=/", "Max-Age=2592000"]) expect(c).toContain(part);
     expect(c).not.toMatch(/Domain=/i);
     expect(calls[0].url).toBe("https://db.example.test/rest/v1/rpc/vendor_login");
@@ -79,9 +128,13 @@ describe("POST /api/login", () => {
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
-  it("sends a mobile login typed in Arabic digits with Western ones", async () => {
+  it.each([
+    ["Arabic", "\u0660\u0665\u0660\u0661\u0662\u0663\u06F4\u06F5\u06F6\u06F7"],
+    ["Hindi", "\u0966\u096B\u0966\u0967\u0968\u0969\u096A\u096B\u096C\u096D"],
+    ["Bengali", "\u09E6\u09EB\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED"],
+  ])("sends a mobile login typed in %s digits with Western ones", async (_, typed) => {
     answer = dbJson({ id: 7, token: TOKEN, must_change: false });
-    const res = await worker.fetch(post("/api/login", { login: " \u0660\u0665\u0660\u0661\u0662\u0663\u06F4\u06F5\u06F6\u06F7 ", password: "Secret123" }), env());
+    const res = await worker.fetch(post("/api/login", { login: ` ${typed} `, password: "Secret123" }), env());
     expect(res.status).toBe(200);
     expect(calls[0].body).toEqual({ p_login: "0501234567", p_pwd: "Secret123" });
   });
@@ -135,7 +188,7 @@ describe("POST /api/logout", () => {
     const res = await worker.fetch(post("/api/logout", {}, { Cookie: COOKIE }), env());
     expect(res.status).toBe(200);
     const c = res.headers.get("set-cookie")!;
-    expect(c).toMatch(/^mm_vendor=;/);
+    expect(c).toMatch(/^__Host-mm_vendor=;/);
     expect(c).toContain("Max-Age=0");
     expect(c).toContain("HttpOnly");
     expect(calls).toHaveLength(1);
@@ -231,7 +284,7 @@ describe("POST /api/rpc/<name>", () => {
   });
 
   it("answers vendor_me without a session as signed out, a 200 (the page asks it on every load)", async () => {
-    for (const headers of [{}, { Cookie: "mm_vendor=junk" }] as Record<string, string>[]) {
+    for (const headers of [{}, { Cookie: "__Host-mm_vendor=junk" }] as Record<string, string>[]) {
       const res = await worker.fetch(post("/api/rpc/vendor_me", {}, headers), env());
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ signedIn: false });
@@ -349,13 +402,13 @@ describe("POST /api/rpc/<name>", () => {
     answer = dbJson({ token: fresh });
     const now = await worker.fetch(post("/api/rpc/vendor_set_password", { p_new: "a long quiet morning" }, { Cookie: COOKIE }), env());
     expect(now.status).toBe(200);
-    expect(now.headers.get("set-cookie")).toContain(`mm_vendor=7~${fresh}`);
+    expect(now.headers.get("set-cookie")).toContain(`__Host-mm_vendor=7~${fresh}`);
     calls = [];
     answer = dbJson(fresh);
     const res = await worker.fetch(post("/api/rpc/vendor_set_password", { p_new: "NewPass123", p_old: "OldPass123" }, { Cookie: COOKIE }), env());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
-    expect(res.headers.get("set-cookie")).toContain(`mm_vendor=7~${fresh}`);
+    expect(res.headers.get("set-cookie")).toContain(`__Host-mm_vendor=7~${fresh}`);
     expect(calls[0].body).toEqual({ p_new: "NewPass123", p_old: "OldPass123", p_uid: 7, p_token: TOKEN });
   });
 

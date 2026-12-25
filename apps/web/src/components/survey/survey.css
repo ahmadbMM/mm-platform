@@ -16,7 +16,6 @@ html:is([lang="ar"], [lang="ur"]) .sv-kicker { letter-spacing: 0; font-size: 13p
 @supports (color: color-mix(in srgb, red 10%, white)) { .sv-go:hover { background: color-mix(in srgb, var(--sv-c) 84%, #000); } }
 .sv-ghost { background: #fff; border: 1px solid rgba(26, 25, 25, .24); color: #1a1919; }
 .sv-btn:disabled { opacity: .6; cursor: default; }
-.sv-page :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--sv-c); outline-offset: 2px; }
 
 .sv-prog { margin-bottom: -6px; }
 .sv-count { font-size: 13px; font-weight: 700; color: #57605a; font-variant-numeric: tabular-nums; }
@@ -36,7 +35,7 @@ html:is([lang="ar"], [lang="ur"]) .sv-kicker { letter-spacing: 0; font-size: 13p
 .sv-qs { min-width: 0; }
 .sv-qs-page { display: flex; flex-direction: column; gap: 30px; }
 .sv-q { min-width: 0; }
-.sv-q-l { margin: 0 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; outline: none; scroll-margin-top: 96px; overflow-wrap: anywhere; }
+.sv-q-l { margin: 0 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -.3px; line-height: 1.3; scroll-margin-top: 32px; overflow-wrap: anywhere; }
 .sv-qs-page .sv-q-l { font-size: 18px; }
 .sv-req { display: inline-block; margin-inline-start: 4px; padding: 2px 9px; border-radius: 999px; background: #f1efe9; font-size: 12px; font-weight: 700; letter-spacing: 0; color: #4a4843; vertical-align: middle; white-space: nowrap; }
 .sv-q-h { margin: 0 0 4px; font-size: 14.5px; line-height: 1.5; color: #57605a; white-space: pre-line; }
@@ -132,7 +131,6 @@ html:is([lang="ar"], [lang="ur"]) .svh-k { letter-spacing: 0; font-size: 12.5px;
 .svh-s { color: #57605a; font-size: 13.5px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .svh-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--sv-c); color: #fbf9f4; font-weight: 700; font-size: 14px; white-space: nowrap; }
 @supports (color: color-mix(in srgb, red 10%, white)) { .svh-card:hover .svh-go { background: color-mix(in srgb, var(--sv-c) 84%, #000); } }
-.svh-card:focus-visible { outline: 3px solid var(--sv-c); outline-offset: -3px; }
 .svh-done .svh-pic { background: #e9e6de; color: #4a4843; }
 :is(.svh-done, .svh-note) .svh-go { min-width: 44px; padding: 0; background: transparent; color: #4a4843; }
 :is(.svh-done, .svh-note):hover .svh-go { background: rgba(0, 0, 0, .06); }
@@ -147,7 +145,6 @@ html:is([lang="ar"], [lang="ur"]) .svh-k { letter-spacing: 0; font-size: 12.5px;
 .svh-card.svh-feat .svh-t { color: #fff; font-size: clamp(21px, 3vw, 30px); }
 .svh-feat .svh-s { font-size: 15px; }
 .svh-feat .svh-go, .svh-card.svh-feat:hover .svh-go { min-height: 48px; padding: 0 26px; background: #fff; color: #1a1919; font-size: 15.5px; font-weight: 800; }
-.svh-card.svh-feat:focus-visible { outline-color: #fff; }
 .xh-svy { margin: 0 0 16px; }
 .xh-svy .svh-card { padding-inline: 18px; border-radius: 8px; }
 @media (max-width: 640px) {
@@ -170,4 +167,3 @@ html:is([lang="ar"], [lang="ur"]) .svh-k { letter-spacing: 0; font-size: 12.5px;
 .mm-site a.rr-send.svh-pop-go { color: #fbf9f4; }
 .svh-x { position: absolute; top: 8px; inset-inline-end: 8px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #4a4843; cursor: pointer; }
 .svh-x:hover { background: rgba(0, 0, 0, .06); }
-.svh-x:focus-visible, .svh-pop-acts :focus-visible { outline: 2px solid var(--sv-c); outline-offset: 2px; }

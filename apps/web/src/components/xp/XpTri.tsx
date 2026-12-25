@@ -14,7 +14,7 @@ import { KTRI_REPORT, KT_LEGS, isTriRelay, ktriRaceOpts, triLegsOf, triLegsToggl
 import { fmtClock } from "@/lib/tickets";
 import { radioKey } from "@/lib/radio-keys";
 import { KindFacts, KindPop, type XpKindApi } from "./XpKindParts";
-import { xpKindsWords } from "./XpKinds.words";
+import type { FlowWords } from "@/components/experiences/flow-words";
 import { glide } from "@/lib/motion";
 
 // The KAUST Triathlon's own step of the booking (the owner's pick XB02-A, 2026-12-01), as the booking app asks it
@@ -27,8 +27,8 @@ import { glide } from "@/lib/motion";
 // (lib/booking-kinds.ts triEntry, triAfter). Facts are labelled rows.
 type Peek = { ok?: boolean; error?: string; team?: string; race?: TriRace | null; taken?: TriLeg[]; full?: boolean };
 
-export function useTri({ on, sel, locale, member, height, prices }: {
-  on: boolean; sel: BookSession | null; locale: string;
+export function useTri({ on, sel, locale, member, height, prices, words: { kinds: w } }: {
+  on: boolean; sel: BookSession | null; locale: string; words: Pick<FlowWords, "kinds">;
   /** A Community member: the only one offered a visitor's place. */
   member: boolean;
   /** The account's height, where the rental's starts. */
@@ -37,7 +37,6 @@ export function useTri({ on, sel, locale, member, height, prices }: {
 }): XpKindApi | null {
   const t = useLocalize(BOOK);
   const tk = useLocalize(TICKET);
-  const w = xpKindsWords(locale);
   const rtl = isRtl(locale);
   const mine = on && !!sel && kindStep(sel) === "tri";
   const [form, setForm] = useState<TriForm>({ ...TRI_EMPTY });
@@ -228,6 +227,7 @@ export function useTri({ on, sel, locale, member, height, prices }: {
         <div className="bk-pop-foot"><button type="button" className="bk-btn" onClick={() => setPop(false)}>{t.rejOk}</button></div>
       </KindPop>
     ) : null,
+    shut: () => setPop(false),
     refused: () => false,
   };
 }

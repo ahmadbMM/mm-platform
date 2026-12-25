@@ -7,9 +7,10 @@ import {
   charCount, choiceConfig, choiceRows, cloudResult, hasPending, isDrawn, isWritten, itemsResult, streamResult, numberConfig, numberResult, optionsOf, pageOpen, paletteVars, pointRows, pointsConfig, pollDelay, rankRows,
   rereadDue, resultsShown, scaleRows, scalesConfig, screenAt, screenStep, sentMarks, sentNumber, sentOrder, sentPicks, shapeChoice, shapeNumber, shapePoints, shapeRanking, shapeScales, shapeWritten,
   withMine, withVote, withoutMine, writtenConfig, ASK_TEXT_MAX, type AskFull, type AskQuestion,
-  isAskScreen, resultCount, stepAt,
+  resultCount, stepAt,
   POLL_LIVE_MS, isQuiz,
 } from "../ask";
+import { isAskScreen } from "../ask-screen";
 
 // "Ask" (micromobility.sa/ask): the logic the pages stand on (lib/ask.ts). The payloads here are made up to the
 // contract's shapes - the database's functions are read through these and nothing else.
@@ -279,7 +280,8 @@ describe("what the database answers", () => {
     // the database still sends a page's 6-digit code; no page asks for one any more, so it is not carried
     expect(ok.full?.page).not.toHaveProperty("code");
     expect(ok.full?.questions[0]).toMatchObject({ id: 11, kind: "cloud", results: "live", open: true, moderated: true, look: {} });
-    expect(ok.full?.live).toMatchObject({ ver: 7, state: "ok", open: true, stats: { answers: 3, people: 2 } });
+    expect(ok.full?.live).toMatchObject({ ver: 7, state: "ok", open: true });
+    expect(ok.full?.live).not.toHaveProperty("stats"); // the counts behind it are staff's (2026-12-25)
   });
   it("reads anything that is not a page as none: no answer, another shape, a page without its link", () => {
     for (const raw of [null, undefined, "x", 4, [], {}, { state: "weird" }, { state: "ok" }, { state: "ok", page: { id: 1, slug: "BAD SLUG" }, questions: [] }, { state: "soon" }, { state: "closed" }]) {
@@ -326,9 +328,9 @@ describe("what the database answers", () => {
     // the database's own time rides along even when nothing changed: a quiz clock counts against it
     expect(askLive({ ok: true, ver: 7, same: true, state: "ok", open: true, now: "2026-11-13T10:00:00.25+03:00" })).toEqual({ kind: "same", ver: 7, state: "ok", open: true, now: "2026-11-13T10:00:00.25+03:00" });
     expect(askLive({ ok: true, ver: 7, same: true })).toEqual({ kind: "same", ver: 7, state: null, open: null, now: null }); // a database from before the contract's section E
-    const a = askLive(live({ ver: 9, stats: undefined }));
+    const a = askLive(live({ ver: 9 }));
     expect(a.kind).toBe("full");
-    if (a.kind === "full") expect(a.live).toMatchObject({ ver: 9, state: "ok", open: true, round: 1, stats: null, q: { "11": { open: true, reveal: false, started_at: null } } });
+    if (a.kind === "full") expect(a.live).toMatchObject({ ver: 9, state: "ok", open: true, round: 1, q: { "11": { open: true, reveal: false, started_at: null } } });
   });
   it("ask_send: taken (with the viewer's answers when listed, and whether it was a repeat), or why not", () => {
     expect(askSent({ ok: true, status: "pending", score: null, mine: [mine(5)] })).toEqual({ ok: true, status: "pending", repeat: false, score: null, mine: [expect.objectContaining({ id: 5, status: "pending", body: "Kites" })] });

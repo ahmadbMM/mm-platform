@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/pages/pages.css";
 import { siteSchema } from "@/content/pages/site";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { content, closed } = await pageState("terms");
   const tx = serverL(locale);
   const t = resolvePage(termsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/terms", locale, title: `${tx("Terms & Conditions", "الشروط والأحكام")} · MicroMobility`, description: S(t.intro.text), closed });
+  return pageMeta({ path: "/terms", locale, title: `${tx("Terms & Conditions", "الشروط والأحكام")} · ${SITE_NAME}`, description: S(t.intro.text), closed });
 }
 
 export default async function TermsPage({ params }: { params: Promise<{ locale: string }> }) {

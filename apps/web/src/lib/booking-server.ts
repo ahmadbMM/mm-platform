@@ -3,7 +3,7 @@
 // app's own token-checked functions with the id and token from the account cookie only.
 import type { Session } from "./account-core";
 import {
-  EVENT_SEAT_MAX, GROUP_RIDE_MAX, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, kidsHeight, maxRiders, needsBike, needsWaiver, noCarbon, ownOffered, ownQ,
+  EVENT_SEAT_MAX, GROUP_RIDE_MAX, MDT_STOPS, RIDER_TYPES, JCC_ACCOUNT_CAP, addonCap, codeOne, genderRefused, hasRideGroups, heightOk, holderIndex, heightToSize, isRiderType, kidsHeight, maxRiders, mdtDue, needsBike, needsWaiver, noCarbon, ownOffered, ownQ,
   partyRide, pgDue, promoRows, refusalOf, rgOk, unnamedPlace, waiverKind, type AddonItem, type BookAccount, type BookSession, type PgField, type Refusal, type Rider, type RideGroup, waitPlan,
 } from "./booking";
 import { typeOffered } from "./bike-kinds";
@@ -11,6 +11,7 @@ import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runner
 import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
 import { ktbBikeAsk, ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
 import { cleanName } from "./rpc-client";
+import type { RpcCall } from "./rpc-types";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
 import {
@@ -25,7 +26,7 @@ export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: str
 /** A booking-app function called with the public key, keeping the database's refusal whole
  *  (code, message and detail: the ride rules name themselves in the detail). `more`: the headers that name the visitor
  *  (lib/account.ts visitorHeaders), for a function the database meters per address. */
-export async function rpcCall<T>(fn: string, args: Record<string, unknown>, fetchImpl: typeof fetch = fetch, more: Record<string, string> = {}): Promise<RpcAnswer<T>> {
+export async function rpcCall<T>(...[fn, args, fetchImpl = fetch, more = {}]: [...call: RpcCall, fetchImpl?: typeof fetch, more?: Record<string, string>]): Promise<RpcAnswer<T>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { status: 0, data: null, error: { message: "config" } };
@@ -130,6 +131,8 @@ export type BookInput = {
   /** A kind's own answers (lib/booking-kinds.ts: a run's distance and its runner's agreement), all unanswered for a kind
    *  that asks none. */
   kind?: KindInput;
+  /** One of several dates booked in one go (POST /api/booking `more`): a circuit night open to everyone, nothing else. */
+  several?: true;
 };
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -334,36 +337,48 @@ export type BookResult =
   /** `typeLeft`: a place refused because a bike type filled, not the ride: the places of each type as they are now. */
   | { ok: false; error: Refusal; detail?: string; typeLeft?: Record<string, number> };
 
-/** Books the ride: the checks, the booking (customer_create_booking), then the add-ons on the
- *  account holder's row and their stock (customer_booking_update, customer_addon_stock), the
- *  first height kept on the account (customer_set_height), and the rows as my_bookings has them. */
-export async function makeBooking(acct: Session & { name: string; profile?: Row }, input: BookInput, today: string, fetchImpl: typeof fetch = fetch, visitor: Record<string, string> = {}): Promise<BookResult> {
+/** What a booking is checked against, read fresh: the account's own rows (my_bookings) and the sessions booked. Several
+ *  dates share one read (makeSeveral): each booking adds the rows it made to `rows`, so the next one's checks count them,
+ *  and `height` says the account's first height is saved already. */
+type BookRead = { rows: Row[]; sess: Row[]; height?: true };
+async function bookRead(acct: Session, ids: readonly string[], fetchImpl: typeof fetch): Promise<BookRead | { error: Refusal }> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return { ok: false, error: "generic" };
-  const args = { p_id: acct.id, p_token: acct.token };
-  let rowsNow: Row[] = [];
-  let sessRow: Row | null = null;
+  if (!url || !key) return { error: "generic" };
   try {
     const [rows, sess] = await Promise.all([
-      rpcCall<Row[]>("my_bookings", args, fetchImpl),
+      rpcCall<Row[]>("my_bookings", { p_id: acct.id, p_token: acct.token }, fetchImpl),
       // read for the account (list_sessions with its token): a session for men only or women only is the
       // database's to hand out, to that gender alone or an account holding a booking on it (2026-10-27)
-      sessionRows(fetchImpl, url, key, `id=eq.${input.sessionId}`, "id,session_date,day,status,title,ride_kind,event_kind,bike_slots,open_to_all,paid_ride,capacity,needs_approval,spots,addons", Date.now(),
+      sessionRows(fetchImpl, url, key, ids.length > 1 ? `id=in.(${ids.join(",")})` : `id=eq.${ids[0]}`, "id,session_date,day,status,title,ride_kind,event_kind,bike_slots,open_to_all,paid_ride,capacity,needs_approval,spots,addons", Date.now(),
         { optional: [SESSION_COLS_GENDER, SESSION_COLS_CLOSED, SESSION_COLS_OUT, SESSION_COLS_SVC], account: acct }),
     ]);
     if (!Array.isArray(rows.data)) {
       // my_bookings answers no rows (never an error) for a token it no longer takes, and the route checked the token
       // with customer_profile: an error here is the database's or the way's, not a sign-in that ended, unless it says so
       const ended = rows.status === 401 || rows.status === 403 || /STALE_SESSION/.test(`${rows.error?.code ?? ""} ${rows.error?.message ?? ""}`);
-      return { ok: false, error: ended ? "signin" : "generic" };
+      return { error: ended ? "signin" : "generic" };
     }
-    rowsNow = rows.data;
-    sessRow = Array.isArray(sess) && sess[0] ? (sess[0] as Row) : null;
+    return { rows: rows.data, sess: Array.isArray(sess) ? (sess as Row[]) : [] };
   } catch {
-    return { ok: false, error: "generic" };
+    return { error: "generic" };
   }
+}
+
+/** Books the ride: the checks, the booking (customer_create_booking), then the add-ons on the
+ *  account holder's row and their stock (customer_booking_update, customer_addon_stock), the
+ *  first height kept on the account (customer_set_height), and the rows as my_bookings has them.
+ *  `shared`: one of several dates (makeSeveral), whose reads are made once for them all. */
+export async function makeBooking(acct: Session & { name: string; profile?: Row }, input: BookInput, today: string, fetchImpl: typeof fetch = fetch, visitor: Record<string, string> = {}, shared?: BookRead): Promise<BookResult> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) return { ok: false, error: "generic" };
+  const args = { p_id: acct.id, p_token: acct.token };
+  const read = shared ?? (await bookRead(acct, [input.sessionId], fetchImpl));
+  if ("error" in read) return { ok: false, error: read.error };
+  const rowsNow = read.rows;
+  const sessRow = (shared ? read.sess.find((r) => S(r.id) === input.sessionId) : read.sess[0]) ?? null;
   const s = sessRow ? liveSession(sessRow, today) : null;
   if (!s) return { ok: false, error: "closed" };
+  if (input.several && (s.kind !== "jcc" || s.gender || s.members || s.approval)) return { ok: false, error: "invalid" };
   const profile = acct.profile ?? {};
   const a = accountFrom(acct.name, profile, rowsNow, false, []);
   // the riders per account admins set in the booking app (Settings > Business), as _group_ride_cap reads it
@@ -483,8 +498,9 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
   // The first height a rider gives is kept on the account, so the next booking starts from it.
   const self = holderIndex(a.name, riders);
   const h0 = self >= 0 ? parseInt(riders[self]?.height ?? "", 10) : NaN;
-  if (needsBike(s) && !a.height && heightOk(h0)) {
+  if (needsBike(s) && !a.height && !read.height && heightOk(h0)) {
     await rpcCall<boolean>("customer_set_height", { ...args, p_height: h0 }, fetchImpl);
+    read.height = true;
   }
   // The KAUST Triathlon, right after the booking as the booking app does it (_ktSaveRace, _ktTeamAfter): the race on each
   // row, and on a relay the team started or joined. A write that fails undoes nothing: the ticket asks again.
@@ -498,12 +514,47 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
       tri = code ? { op: next.team.op, team: code } : { op: next.team.op, error: r.status === 0 ? "generic" : triTeamErr(`${r.error?.message ?? ""} ${r.error?.details ?? ""}`) };
     }
   }
-  let after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
-  // one more read when it failed: the confirmation draws a ticket for every row it returns (bug hunt 2026-11-10)
-  if (!Array.isArray(after.data)) after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
-  const ids = new Set(booked.map((b) => b.id));
-  const rows = (Array.isArray(after.data) ? after.data : []).filter((r) => ids.has(S(r.id)));
+  if (shared) return { ok: true, booked, rows: [], addonsSaved, session: s }; // makeSeveral reads every date's rows at once
+  const rows = await rowsOf(args, new Set(booked.map((b) => b.id)), fetchImpl);
   return { ok: true, booked, rows, addonsSaved, session: s, ...(tri ? { tri } : {}) };
+}
+/** The rows just booked as my_bookings has them, with one more read when it failed: the confirmation draws a ticket for
+ *  every row it returns (bug hunt 2026-11-10). */
+async function rowsOf(args: { p_id: string; p_token: string }, ids: ReadonlySet<string>, fetchImpl: typeof fetch): Promise<Row[]> {
+  let after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
+  if (!Array.isArray(after.data)) after = await rpcCall<Row[]>("my_bookings", args, fetchImpl);
+  return (Array.isArray(after.data) ? after.data : []).filter((r) => ids.has(S(r.id)));
+}
+
+export type SeveralFail = { id: string; error: Refusal; detail?: string; typeFull?: true };
+/** Several dates in one go, as the booking app's _mdtSubmit: one after another, each its own booking through makeBooking,
+ *  asking for a place (a date that filled meanwhile is refused, never waitlisted), with no add-ons and no code. The dates
+ *  booked stand; the others come back with their refusal. `ask`: a detail the dates themselves make due before the last of
+ *  them (lib/booking.ts mdtDue): the database would refuse from that date on, so none is booked until it is given. */
+export async function makeSeveral(acct: Session & { name: string; profile?: Row }, input: BookInput, ids: readonly string[], today: string, fetchImpl: typeof fetch = fetch): Promise<{ made: Extract<BookResult, { ok: true }>[]; failed: SeveralFail[]; ask?: PgField[] }> {
+  const made: Extract<BookResult, { ok: true }>[] = [];
+  const failed: SeveralFail[] = [];
+  const riders = input.riders.map((r): Rider => ({ name: r.name, height: r.height, type: r.type })); // nobody waits for a full type
+  const all = (error: Refusal): SeveralFail[] => ids.map((id) => ({ id, error }));
+  const read = await bookRead(acct, ids, fetchImpl);
+  if ("error" in read) return { made, failed: all(read.error) };
+  const ask = mdtDue(accountFrom(acct.name, acct.profile ?? {}, read.rows, false, []), riders.length, ids.length);
+  if (ask.length) return { made, failed: all("fix_first"), ask };
+  for (const [i, sessionId] of ids.entries()) {
+    const r = await makeBooking(acct, { ...input, sessionId, riders, addons: [], promo: null, seatOnly: true, several: true }, today, fetchImpl, {}, read);
+    if (r.ok) {
+      made.push(r);
+      read.rows.push(...r.booked.map((b): Row => ({ id: b.id, session_id: r.session.id, session_date: r.session.date, status: b.status })));
+      continue;
+    }
+    failed.push({ id: sessionId, error: r.error, ...(r.detail ? { detail: r.detail } : {}), ...(r.typeLeft ? { typeFull: true as const } : {}) });
+    if (MDT_STOPS.includes(r.error)) { for (const id of ids.slice(i + 1)) failed.push({ id, error: r.error }); break; }
+  }
+  if (made.length) {
+    const rows = await rowsOf({ p_id: acct.id, p_token: acct.token }, new Set(made.flatMap((m) => m.booked.map((b) => b.id))), fetchImpl);
+    for (const m of made) m.rows = rows.filter((r) => m.booked.some((b) => b.id === S(r.id)));
+  }
+  return { made, failed };
 }
 
 /** KAUST Triathlon Transport's pair for a date (2026-12-02 evening): its bus session and its van session, both ride_kind

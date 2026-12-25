@@ -2,6 +2,7 @@ import { getLocale } from "next-intl/server";
 import BrandField from "@/components/bikes/BrandField";
 import "@/components/bikes/bike.css";
 import { isBikeLang, tFor } from "@/lib/bike-i18n";
+import { SITE_NAME } from "@/lib/seo";
 import { stagingTitle } from "@/lib/staging";
 import SiteNotFound from "../../not-found";
 import TagOr404, { TagCode } from "./TagOr404";
@@ -15,7 +16,7 @@ export default async function BikesNotFound() {
   const t = tFor(isBikeLang(locale) ? locale : "en");
   const tag = (
     <div className="bk-root">
-      <title>{stagingTitle(`${t("unknownTitle")} · MicroMobility`)}</title>
+      <title>{stagingTitle(`${t("unknownTitle")} · ${SITE_NAME}`)}</title>
       <main className="bk-unknown">
         <BrandField />
         <h1>{t("unknownTitle")}</h1>

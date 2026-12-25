@@ -38,8 +38,8 @@ export default function Arrive({ no, k, was }: { no: number; k: string; was: Aft
           <input id="sxb-car" value={car} maxLength={30} autoComplete="off" enterKeyHint="send" onChange={(e) => { setCar(e.target.value); setErr(""); }}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); go(); } }} />
         </div>
-        <button type="button" className="bk-btn sxb-here-btn" onClick={go} disabled={busy}>
-          {busy ? <span className="bk-spin" aria-hidden="true" /> : <AfterIcon name="here" size={18} />}{t.imHere}
+        <button type="button" className="bk-btn sxb-here-btn" onClick={go} disabled={busy} aria-busy={busy}>
+          <AfterIcon name="here" size={18} />{t.imHere}
         </button>
       </div>
       {err && <p className="bk-err" role="alert">{err}</p>}

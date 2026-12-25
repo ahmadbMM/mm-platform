@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { normalizePhone, rpc } from "@/lib/rpc-client";
+import { normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { fmtSar } from "@/lib/fill";
 import { useLocalize } from "@/i18n/TxProvider";
@@ -51,10 +51,9 @@ export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { lo
   async function check() {
     setMsg(""); setRes(null); setPaying(false); setPayErr(""); setBusy(true);
     try {
-      // The reference as the database reads it ("W-0042"): Arabic and Persian digits and the
+      // The reference as the database reads it ("W-0042"): Arabic, Persian, Hindi, Nepali and Bengali digits and the
       // direction marks a phone adds around a pasted reference would never match.
-      const at = ref.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim()
-        .replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+      const at = toAsciiDigits(ref.replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, "").trim());
       const ph = normalizePhone(phone);
       const r = await rpc<Res>("workshop_track", { p_ref: at, p_phone: ph });
       if (r.ok) { setRes(r); setResPhone(ph); } else setMsg(r.error === "throttled" ? t.throttled : t.notFound);
@@ -70,7 +69,7 @@ export default function WorkshopTrack({ locale, whenFmt, payOpen = false }: { lo
       <div className="ws-track-row">
         <input className="ws-input" value={ref} onChange={(e) => setRef(e.target.value)} placeholder={t.ref} aria-label={t.ref} dir="ltr" maxLength={12} />
         <input className="ws-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} dir="ltr" inputMode="tel" maxLength={20} />
-        <button type="button" className="ws-btn ws-btn-dark" onClick={check} disabled={busy || !ref.trim() || !phone.trim()}>{busy ? t.busy : t.go}</button>
+        <button type="button" className="ws-btn ws-btn-dark" onClick={check} disabled={busy || !ref.trim() || !phone.trim()} aria-busy={busy || undefined}>{t.go}</button>
       </div>
       {msg && <p className="ws-err" role="alert">{msg}</p>}
       {res && (

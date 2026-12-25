@@ -236,7 +236,7 @@ test("in Arabic: the contests' Arabic names, right to left, and no serious acces
   await page.addScriptTag({ content: AXE });
   const bad = await page.evaluate(async () => {
     const w = window as unknown as { axe: { run(d: Element, o: object): Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } };
-    const r = await w.axe.run(document.querySelector(".rs-page")!, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    const r = await w.axe.run(document.querySelector(".rs-page")!, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
     return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} x${v.nodes.length}`);
   });
   expect(bad).toEqual([]);

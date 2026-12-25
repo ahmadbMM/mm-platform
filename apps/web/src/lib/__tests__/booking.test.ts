@@ -600,12 +600,12 @@ describe("api/booking, a locker with a ride paid online", () => {
   });
   it("is sent by the review with the booking, and never reserved by the page once the payment is priced", () => {
     const src = readFileSync(fileURLToPath(new URL("../../components/experiences/BookingFlow.tsx", import.meta.url)), "utf8");
-    expect(src).toContain("...(lk.period && !free ? { locker: { period: lk.period, codes: lk.codes } } : {})");
+    expect(src).toContain("...(lk.period && !free && !many ? { locker: { period: lk.period, codes: lk.codes } } : {})");
     const pay = src.slice(src.indexOf('b.pay.url.startsWith("/pay/")'), src.indexOf("if (b.ok && Array.isArray(b.tickets))"));
     expect(pay).toContain("window.location.assign(b.pay.url)");
     expect(pay).toContain("b.lockerRes");
     expect(pay).not.toMatch(/reserveLockers\(/);
-    expect(src).toContain("b.lockerRes ?? await reserveLockers(ids, lk)");
+    expect(src).toContain("b.lockerRes ?? (lockers ? await lockers.reserveLockers(ids, lk) : null)");
   });
 });
 

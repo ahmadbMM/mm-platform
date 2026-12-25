@@ -132,7 +132,7 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
             <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : err ? w[err] : ""}</p>
             <div className="club-int-acts">
               <button type="button" className="club-int-btn" onClick={() => { setOpen(false); setErr(""); want.current = "open"; }}>{w.rsgClose}</button>
-              <button type="button" className="club-int-btn club-int-save" disabled={busy} onClick={() => void send()}>{w.rsgSend}</button>
+              <button type="button" className="club-int-btn club-int-save" disabled={busy} aria-busy={busy || undefined} onClick={() => void send()}>{w.rsgSend}</button>
             </div>
           </div>
           {rows.length > 0 && (

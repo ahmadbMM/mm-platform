@@ -9,7 +9,8 @@ import { KTB_GATE_URL, KTB_OPTS, KTB_PRICE, ktbBikeAsk, ktbOptShut, type KtbBike
 import { isRtl } from "@/i18n/locales";
 import { radioKey, tabStop } from "@/lib/radio-keys";
 import { KindFacts, type XpKindApi } from "./XpKindParts";
-import { ktbusWords, type KtbusWords } from "./Ktbus.words";
+import type { FlowWords } from "@/components/experiences/flow-words";
+import type { KtbusWords } from "./Ktbus.words";
 import { glide } from "@/lib/motion";
 
 // KAUST Triathlon Transport's own step of the booking (2026-12-02; lib/ktbus.ts), as the booking app asks it: exactly one
@@ -27,12 +28,12 @@ export const ktbOptWords = (w: KtbusWords): Record<KtbOpt, { name: string; line:
   bus: { name: w.bus, line: w.busD }, van: { name: w.van, line: w.vanD }, both: { name: w.both, line: w.bothD },
 });
 
-export function useKtbus({ on, sel, locale, sess }: {
-  on: boolean; sel: BookSession | null; locale: string;
+export function useKtbus({ on, sel, locale, sess, words }: {
+  on: boolean; sel: BookSession | null; locale: string; words: Pick<FlowWords, "ktbus">;
   /** How the page says the date: its time ("" until staff set one) and its place. */
   sess: { time: string; day: string; place: string };
 }): XpKindApi | null {
-  const w = ktbusWords(locale);
+  const w = words.ktbus;
   const rtl = isRtl(locale);
   const mine = on && !!sel && kindStep(sel) === "ktbus";
   const [opt, setOpt] = useState<KtbOpt | null>(null);
@@ -59,7 +60,7 @@ export function useKtbus({ on, sel, locale, sess }: {
       .catch(() => { /* not known: the booking says so if it is */ });
     return () => { live = false; };
   }, [sid]);
-  if (!mine || !sel) return null;
+  if (!mine || !sel || !w) return null;
 
   const names = ktbOptWords(w);
   const askBike = ktbBikeAsk(opt);

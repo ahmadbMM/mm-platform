@@ -41,10 +41,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.mk, .mk-backdrop, .mm-site .mk-amt) { fon
 .mk .mk-head :is(h1, h2) { margin: 0; }
 .mk-head .mk-btn { min-height: 44px; padding-inline: 18px; }
 .mk :is(input, select, textarea, button, a) { -webkit-tap-highlight-color: transparent; }
-/* Every Marketplace control draws its own focus (a green edge with a soft ring; a chip or a tick its own), so the
-   site's outline (site.css, which weighs 0,4,0) is taken off it here: one ring, not two. Links and buttons keep the
-   site's ring; the site's own sign-in form inside a gated page keeps its own look. */
-.mm-site .mk-page :is(input, select, textarea):not(.mk-signin *):focus-visible { outline: none; }
+/* (the keyboard's ring is the site's: app/focus.css) */
 /* what people wrote, in its own direction; prices and sizes left to right */
 .mk-user { unicode-bidi: plaintext; overflow-wrap: anywhere; }
 .mk-amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -69,8 +66,6 @@ html:is([lang="ar"], [lang="ur"]) :is(.mk, .mk-backdrop, .mm-site .mk-amt) { fon
 .mk-btn-red:hover:not(:disabled) { border-color: var(--mk-red); background: var(--mk-red-soft); }
 :is(.mk-btn, .mk-btn2):active:not(:disabled) { transform: scale(.98); }
 :is(.mk-btn, .mk-btn2):disabled { opacity: .45; cursor: default; }
-/* a request on its way from this button */
-:is(.mk-btn, .mk-btn2)[aria-busy="true"] { opacity: .6; cursor: progress; }
 .mk-btn-wide { width: 100%; }
 /* a text button or link: an action that is not the page's main one */
 .mk-link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--mk-green) !important; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-decoration: none; }
@@ -88,7 +83,6 @@ html:is([lang="ar"], [lang="ur"]) :is(.mk, .mk-backdrop, .mm-site .mk-amt) { fon
 .mk-chip:hover { background: var(--mk-well); }
 .mk-chip:is([aria-pressed="true"], [aria-current="true"], [aria-current="page"]) { background: var(--mk-ink); border-color: var(--mk-ink); color: var(--mk-paper) !important; }
 /* while a row of chips scrolls (a phone), the site's focus ring is drawn inside a chip: outside it, the row cuts it off */
-@media (max-width: 599px) { .mm-site .mk-page .mk-chips :is(a, button):focus-visible { outline-offset: -4px; } }
 /* one choice of a few, drawn as a chip (a radio button under it: the filters' condition, how a buyer is named) */
 .mk-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .mk-opt { position: relative; display: inline-flex; max-width: 100%; cursor: pointer; }
@@ -96,7 +90,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.mk, .mk-backdrop, .mm-site .mk-amt) { fon
 .mk-opt span { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; box-sizing: border-box; padding: 0 16px; border: 1px solid var(--mk-ctl); border-radius: 999px; background: #fff; color: var(--mk-ink); font-size: 14px; font-weight: 600; transition: background-color .2s ease, border-color .2s ease; }
 .mk-opt:hover span { background: var(--mk-well); }
 .mk-opt input:checked + span { background: var(--mk-ink); border-color: var(--mk-ink); color: var(--mk-paper); }
-.mk-opt input:focus-visible + span { border-color: var(--mk-green); box-shadow: 0 0 0 3px var(--mk-green-soft); }
+.mk-opt input:focus-visible + span { border-color: var(--mk-green); }
 /* a small count on a button or a link (the filters set, a card's unread messages) */
 .mk-n { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--mk-green); color: var(--mk-paper); font-size: 12px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 
@@ -110,7 +104,7 @@ html:is([lang="ar"], [lang="ur"]) :is(.mk, .mk-backdrop, .mm-site .mk-amt) { fon
 .mk-field select { appearance: none; -webkit-appearance: none; padding-inline-end: 40px; background: #fff var(--mk-chev) no-repeat right 16px center; text-overflow: ellipsis; cursor: pointer; }
 [dir="rtl"] .mk-field select { background-position: left 16px center; }
 .mk-field :is(input, select, textarea):hover { border-color: rgba(26, 25, 25, .32); }
-.mk-field :is(input, select, textarea):focus-visible { outline: none; border-color: var(--mk-green); box-shadow: 0 0 0 3px var(--mk-green-soft); }
+.mk-field :is(input, select, textarea):focus-visible { border-color: var(--mk-green); }
 .mk-field :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--mk-red); }
 /* a number, a code or a phone is typed left to right and sits at the start of its box in Arabic too */
 .mk-field input[dir="ltr"] { text-align: start; }
@@ -119,11 +113,9 @@ html:is([lang="ar"], [lang="ur"]) :is(.mk, .mk-backdrop, .mm-site .mk-amt) { fon
 .mk-check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; box-sizing: border-box; padding-block: 10px; font-size: 15px; line-height: 1.45; color: var(--mk-ink); cursor: pointer; }
 .mk-check input { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; margin: 1px 0 0; border: 1px solid var(--mk-ctl); border-radius: 6px; background: #fff; cursor: pointer; }
 .mk-check input:checked { background: var(--mk-green) var(--mk-tick) no-repeat center; border-color: var(--mk-green); }
-.mk-check input:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mk-green-soft); }
 /* a round choice with its words beside it (a condition with its meaning, a report's reason) */
 .mk-radio { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; width: 22px; height: 22px; margin: 0; border: 1px solid var(--mk-ctl); border-radius: 50%; background: #fff; cursor: pointer; }
 .mk-radio:checked { border: 7px solid var(--mk-green); }
-.mk-radio:focus-visible { box-shadow: 0 0 0 3px var(--mk-green-soft); }
 /* a group of choices under one name */
 .mk-set { min-width: 0; margin: 0; padding: 0; border: 0; }
 .mk-set > legend { padding: 0; margin-block-end: 8px; font-size: 13px; font-weight: 700; color: var(--mk-ink-2); }
@@ -132,8 +124,8 @@ html:is([lang="ar"], [lang="ur"]) :is(.mk, .mk-backdrop, .mm-site .mk-amt) { fon
 
 /* ── Waiting: grey blocks where the content will be ── */
 .mk-skel { display: flex; flex-direction: column; gap: 12px; }
-.mk-skel span { height: 96px; border-radius: var(--mk-r-card); background: linear-gradient(100deg, var(--mk-well) 30%, var(--mk-line) 50%, var(--mk-well) 70%); background-size: 300% 100%; animation: mk-wait 1.4s ease-in-out infinite; }
-@keyframes mk-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.mk-skel { --sk: var(--mk-well); --sk-hi: var(--mk-line); }
+.mk-skel .mm-sk { height: 96px; border-radius: var(--mk-r-card); }
 
 /* ── Tags: who is selling, and "Checked by our team" ── */
 .mk-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }

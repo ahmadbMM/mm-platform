@@ -3,6 +3,7 @@ import { forVisitor, rpcServer } from "@/lib/account";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { isTrackToken, trackItems } from "@/lib/learn-track";
+import { builtCall } from "@/lib/rpc-types";
 import { jsonBody } from "@/lib/capped-body";
 
 // A Learn to ride sign-up's status page (components/learn/LearnTrack.tsx; lib/learn-track.ts).
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   if (!isTrackToken(b.track)) return json({ ok: false, error: "gone" });
   const page = typeof b.id === "string" && typeof b.token === "string" && b.id.length <= 64 && b.token.length <= 200 ? { id: b.id, token: b.token } : null;
   const acct = page ?? decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
-  const r = await rpcServer<unknown>("learn_track", forVisitor(req, { p_token: b.track, ...(acct ? { p_cid: acct.id, p_ctoken: acct.token } : {}) }));
+  const r = await rpcServer<unknown>(...forVisitor(req, ...builtCall("learn_track", { p_token: b.track, ...(acct ? { p_cid: acct.id, p_ctoken: acct.token } : {}) })));
   // learn_track's own answer, which the page reads (readLearnTrack); none at all is a server it could not reach
   return json(r.data && typeof r.data === "object" ? r.data : { ok: false, error: "network" });
 }

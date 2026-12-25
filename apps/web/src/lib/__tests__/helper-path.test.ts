@@ -17,7 +17,7 @@ const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 
 // cookies() is a request's; here it holds the account's cookie a test sets, or none (as blood.test.ts).
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 // The Helper path on My Account, as the booking app's (new features build F23, 2026-11-13; helper-path.js, _hpMineLoad;
 // rentals 20261114082300 customer_helper_path): a community member's own step (rider, helper, trainee ride leader, ride

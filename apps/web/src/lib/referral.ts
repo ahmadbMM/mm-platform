@@ -3,6 +3,7 @@
 // name. A friend who makes an account with the link and completes a paid ride at the circuit earns the rider a free
 // ride; the free rides are redeemed in the booking app, beside its other free ride codes. Since rentals 20261108200000 the
 // friend gets their own code too: pct off their own bike on their first ride (welcome), also used in the booking app.
+import { toAsciiDigits } from "./digits";
 import { BOOKING_URL } from "./links";
 
 /** The friend's own code (customer_referral's welcome, rentals 20261108200000): RW-..., pct off their own bike, until its last day. */
@@ -48,11 +49,12 @@ export function referralLink(code: string, locale: string): string {
   return `${BOOKING_URL}signup?ref=${encodeURIComponent(code)}&lang=${encodeURIComponent(locale)}`;
 }
 
-/** The body of POST /api/account/referrer: a friend's code as typed (the database reads a pasted link too). */
+/** The body of POST /api/account/referrer: a friend's code as typed, its digits in Latin as the database keeps codes (it
+ *  reads a pasted link too). */
 export function referrerBody(b: unknown): { code: string } | null {
   const c = b && typeof b === "object" ? (b as { code?: unknown }).code : null;
   if (typeof c !== "string") return null;
-  const v = c.trim();
+  const v = toAsciiDigits(c.trim());
   return v && v.length <= 60 ? { code: v } : null;
 }
 

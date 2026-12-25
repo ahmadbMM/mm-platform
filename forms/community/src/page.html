@@ -21,6 +21,18 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">
 <style>
+.mm-ring,
+:is(button, a, label, [role="button"])[aria-busy="true"]::after {
+  content: ""; display: inline-block; flex: none; align-self: center; box-sizing: border-box; width: 16px; height: 16px; vertical-align: -3px;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mm-busy .8s linear infinite;
+}
+:is(button, a, label, [role="button"])[aria-busy="true"] { column-gap: 0 !important; opacity: 1 !important; cursor: progress; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::before { content: ""; display: inline-block; flex: none; width: 0; margin-inline-start: -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::after { margin-inline: 6px -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"] > svg { margin-inline-end: 8px; } @keyframes mm-busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-ring.mm-ring, :is(button, a, label, [role="button"])[aria-busy="true"]::after { animation: mm-busy 2.4s linear infinite !important; }
+}
 /* The community form in the booking app's rider look, "Liquid" (2026-11-07; the form moved onto it 2026-11-11):
    paper and ink, one action green, 14 px controls, 26 px cards, pills for the main actions, warm soft shadows, one type
    scale (12 13 15 17 20 26 34), sentence case and no letter-spacing. Never glass on a form.
@@ -156,7 +168,7 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 @keyframes screen-in-rtl { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
 /* The error summary: every problem of a refused Continue, each a link to its question */
-.errsum { margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
+.errsum { min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
 .errsum[hidden] { display: none; }
 .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
@@ -202,7 +214,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 .field.warned .warn { display: block; }
 .field.warned input { border-color: var(--amber); }
 .fix {
-  align-self: flex-start; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
+  align-self: flex-start; max-width: 100%; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
   background: var(--go-wash); color: var(--go); font-weight: 600; font-size: 13px; text-align: start; overflow-wrap: anywhere;
 }
 .fix[hidden] { display: none; }
@@ -372,16 +384,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 }
 .submit:hover { background: var(--go-2); color: #fff; }
 .submit:active { transform: scale(0.98); }
-.submit .spinner, .submit .submit-busy { display: none; }
-.submit.loading { pointer-events: none; opacity: 0.92; }
-.submit.loading .submit-label { display: none; }
-.submit.loading .submit-busy { display: inline; }
-.submit.loading .spinner {
-  display: block; width: 18px; height: 18px; border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, 0.35); border-top-color: #fff;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
 .submit-line { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-3); }
 .submit-line:hover { background: var(--go-wash); color: var(--go-2); }
 .login-box { margin-top: 8px; }
@@ -441,7 +444,6 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .si-temp .pv-link { display: inline-block; margin-top: 8px; }
 .loading-note { display: flex; align-items: center; gap: 10px; margin: 8px 0 24px; color: var(--ink-2); font-weight: 500; }
 .loading-note[hidden] { display: none; }
-.spinner-dark { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--go); animation: spin 0.8s linear infinite; }
 .card[data-state="loading"] .step, .card[data-state="loading"] .actions, .card[data-state="loading"] .progress { display: none; }
 
 /* The emergency contact (2026-10-07): the first required, a second behind its button */
@@ -500,7 +502,8 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
   .tile, .submit, .prog-bar li { transition: none; }
   .screen, .check, .pv-box { animation: none; }
   .check path { animation: none; stroke-dashoffset: 0; }
-  .submit .spinner, .spinner-dark { animation-duration: 2s; }
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
 }
 
 </style>
@@ -543,7 +546,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
       <p id="draft-note" class="note" hidden><span data-t="Your answers are kept on this device.">Your answers are kept on this device.</span> <button type="button" id="draft-clear" class="pv-link" data-t="Start over">Start over</button></p>
       <p id="track-seen" class="note" hidden><span id="track-seen-txt"></span> <a id="track-seen-a" class="pv-link" href="#" data-t="See where it is">See where it is</a></p>
 
-      <div id="loading" class="loading-note" role="status" hidden><span class="spinner-dark" aria-hidden="true"></span><span data-t="Loading...">Loading...</span></div>
+      <div id="loading" class="loading-note" role="status" hidden><span class="mm-ring" aria-hidden="true"></span><span data-t="Loading...">Loading...</span></div>
 
       <!-- What the account step left, said once on the first membership screen. -->
       <div id="acct-made" class="acct-note" role="status" hidden>
@@ -596,9 +599,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
                 <a id="si-temp-a" class="pv-link" href="https://experiences.micromobility.sa/?handoff=community" data-t="Open the booking site">Open the booking site</a></span>
             </div>
             <button id="login" class="submit" type="button">
-              <span class="spinner" aria-hidden="true"></span>
               <span class="submit-label" data-site="authLogin">Sign in</span>
-              <span class="submit-busy" data-t="Signing in...">Signing in...</span>
             </button>
             <p class="login-alt"><a id="signin-link2" class="pv-link" href="https://experiences.micromobility.sa/?handoff=community" data-t="Forgot password?">Forgot password?</a></p>
           </div>
@@ -611,8 +612,8 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           <h2 class="screen-title" tabindex="-1" data-t="About you">About you</h2>
           <div id="f-name" class="field">
             <div class="name-row">
-              <span class="name-part"><label for="first" data-t="First name">First name</label><input id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
-              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
+              <span class="name-part"><label for="first" data-t="First name">First name</label><input enterkeyhint="next" id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
+              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input enterkeyhint="next" id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -627,7 +628,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           </div>
           <div id="f-height" class="field">
             <label for="height" data-t="Height in cm">Height in cm</label>
-            <input id="height" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
+            <input enterkeyhint="next" id="height" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
@@ -643,7 +644,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
                 <select id="cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
               </label>
-              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
+              <input enterkeyhint="next" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -666,14 +667,14 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
                 <select id="wacc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
               </label>
-              <input id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
+              <input enterkeyhint="next" id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
           <div id="f-email" class="field">
             <label for="email" data-t="Email address">Email address</label>
-            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
+            <input enterkeyhint="go" id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
             <button type="button" id="email-fix" class="fix" hidden></button>
@@ -690,7 +691,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           <h2 class="screen-title" tabindex="-1" data-t="Create a password">Create a password</h2>
           <div id="f-pwd" class="field">
             <label for="pwd" data-site="authPassword">Password</label>
-            <div class="pw-wrap" dir="ltr"><input id="pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" data-t-placeholder="At least 8 characters"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="pwd"></button></div>
+            <div class="pw-wrap" dir="ltr"><input enterkeyhint="go" id="pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" data-t-placeholder="At least 8 characters"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="pwd"></button></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-ack" class="field consent">
@@ -718,16 +719,16 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           </div>
           <div id="f-xheight" class="field" hidden>
             <label for="xheight" data-t="Height in cm">Height in cm</label>
-            <input id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
+            <input enterkeyhint="next" id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="wa-slot2"></div>
           <div id="f-birth" class="field">
             <span class="label" id="birth-label" data-t="Date of birth">Date of birth</span>
             <div class="dob-row" role="group" aria-labelledby="birth-label">
-              <span class="dob-part"><label for="birth-d" class="sub" data-site="dobDay">Day</label><input id="birth-d" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-day"></span>
-              <span class="dob-part"><label for="birth-m" class="sub" data-site="dobMonth">Month</label><input id="birth-m" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-month"></span>
-              <span class="dob-part dob-y"><label for="birth-y" class="sub" data-site="dobYear">Year</label><input id="birth-y" type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year"></span>
+              <span class="dob-part"><label for="birth-d" class="sub" data-site="dobDay">Day</label><input enterkeyhint="next" id="birth-d" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-day"></span>
+              <span class="dob-part"><label for="birth-m" class="sub" data-site="dobMonth">Month</label><input enterkeyhint="next" id="birth-m" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-month"></span>
+              <span class="dob-part dob-y"><label for="birth-y" class="sub" data-site="dobYear">Year</label><input enterkeyhint="next" id="birth-y" type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -748,7 +749,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
             <h3 class="sub-title" data-t="A parent or guardian">A parent or guardian</h3>
             <div id="f-gname" class="field">
               <label for="gname" data-t="Their full name">Their full name</label>
-              <input id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
+              <input enterkeyhint="next" id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
               <p class="err" aria-live="polite"></p>
             </div>
             <div id="f-grel" class="field">
@@ -767,7 +768,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
                   <select id="gcc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                 </label>
-                <input id="gphone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
+                <input enterkeyhint="next" id="gphone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
               </div>
               <p class="err" aria-live="polite"></p>
             </div>
@@ -809,7 +810,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           </div>
           <div id="f-spother" class="field" hidden>
             <label for="sp-other" id="sp-other-lbl"></label>
-            <input id="sp-other" type="text" maxlength="60" autocomplete="off">
+            <input enterkeyhint="go" id="sp-other" type="text" maxlength="60" autocomplete="off">
             <p class="err" aria-live="polite"></p>
           </div>
         </div>
@@ -818,25 +819,25 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           <h2 class="screen-title" tabindex="-1" data-t="Work and socials">Work and socials</h2>
           <div id="f-prof" class="field">
             <label for="prof" data-t="Profession">Profession</label>
-            <input id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
+            <input enterkeyhint="next" id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
             <datalist id="prof-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-work" class="field">
             <label for="work" data-t="Company">Company</label>
-            <input id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
+            <input enterkeyhint="next" id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
             <datalist id="work-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-ig" class="field">
             <label for="ig" data-t="Instagram">Instagram</label>
-            <div class="affix" dir="ltr"><span class="affix-at" aria-hidden="true">@</span><input id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" data-t-placeholder="username"></div>
+            <div class="affix" dir="ltr"><span class="affix-at" aria-hidden="true">@</span><input enterkeyhint="next" id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" data-t-placeholder="username"></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <button type="button" id="li-add" class="add-link"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="Add LinkedIn">Add LinkedIn</span></button>
           <div id="f-li" class="field" hidden>
             <label for="li" data-t="LinkedIn">LinkedIn</label>
-            <input id="li" name="linkedin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="200" placeholder="linkedin.com/in/your-name">
+            <input enterkeyhint="go" id="li" name="linkedin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="200" placeholder="linkedin.com/in/your-name">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-heard" class="field">
@@ -866,9 +867,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
       <div id="actions" class="actions" hidden>
         <button id="back" class="back" type="button"><svg class="back-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span data-t="Back">Back</span></button>
         <button id="next" class="submit" type="submit">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="submit-label" id="next-label" data-t="Continue">Continue</span>
-          <span class="submit-busy" id="next-busy" data-t="Creating your account...">Creating your account...</span>
         </button>
       </div>
     </form>
@@ -2163,7 +2162,6 @@ var SPORT_DATA = {"groups":[["Endurance, Cycling & Water Sports","التحمل �
    form shares with the booking site (consent boxes, date picker, gender) come from shared/shared.js. */
 var FORM_T = {
  "ar": {
-  "Signing in...": "جارٍ تسجيل الدخول...",
   "Forgot password?": "نسيت كلمة المرور؟",
   "This is the same as what is on your account. Please correct it.": "هذا مطابق لما هو مسجل في حسابك. يرجى تصحيحه.",
   "Community": "المجتمع",
@@ -2185,7 +2183,6 @@ var FORM_T = {
   "Hybrid": "هجين",
   "Mountain": "جبلي",
   "Send application": "إرسال الطلب",
-  "Sending...": "جارٍ الإرسال...",
   "MicroMobility, Jeddah": "MicroMobility، جدة",
   "Need help? WhatsApp us": "تحتاج مساعدة؟ راسلنا على WhatsApp",
   "Choose your nationality": "اختر جنسيتك",
@@ -2229,7 +2226,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "وصلت طلبات كثيرة من هذه الشبكة. يُرجى المحاولة مرة أخرى بعد بضع دقائق.",
   "Loading...": "جارٍ التحميل...",
   "Your account has been created": "تم إنشاء حسابك",
-  "Creating your account...": "جارٍ إنشاء حسابك...",
   "You are already a community member": "أنت عضو في المجتمع بالفعل",
   "Open the booking site": "افتح موقع الحجز",
   "An account with this email already exists. Sign in to apply with it.": "يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول لتقدّم طلبك به.",
@@ -2318,7 +2314,6 @@ var FORM_T = {
   "Hide password": "إخفاء كلمة المرور",
   "Show password": "إظهار كلمة المرور",
   "Step {n} of {total}": "الخطوة {n} من {total}",
-  "Checking...": "جارٍ التحقق...",
   "Error:": "خطأ:",
   "Community membership": "عضوية المجتمع",
   "Sign in instead": "سجّل الدخول بدلًا من ذلك",
@@ -2341,7 +2336,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "استخدم 8 أحرف على الأقل، منها حرف كبير ورقم."
  },
  "fr": {
-  "Signing in...": "Connexion...",
   "Forgot password?": "Mot de passe oublié ?",
   "This is the same as what is on your account. Please correct it.": "C’est identique à ce qui figure sur votre compte. Veuillez le corriger.",
   "Community": "Communauté",
@@ -2363,7 +2357,6 @@ var FORM_T = {
   "Hybrid": "Hybride",
   "Mountain": "VTT",
   "Send application": "Envoyer la demande",
-  "Sending...": "Envoi en cours...",
   "MicroMobility, Jeddah": "MicroMobility, Djeddah",
   "Need help? WhatsApp us": "Besoin d’aide ? Écrivez-nous sur WhatsApp",
   "Choose your nationality": "Choisissez votre nationalité",
@@ -2407,7 +2400,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Trop de demandes depuis ce réseau. Réessayez dans quelques minutes.",
   "Loading...": "Chargement...",
   "Your account has been created": "Votre compte a été créé",
-  "Creating your account...": "Création de votre compte...",
   "You are already a community member": "Vous êtes déjà membre de la communauté",
   "Open the booking site": "Ouvrir le site de réservation",
   "An account with this email already exists. Sign in to apply with it.": "Un compte existe déjà avec cet e-mail. Connectez-vous pour faire votre demande avec ce compte.",
@@ -2496,7 +2488,6 @@ var FORM_T = {
   "Hide password": "Masquer le mot de passe",
   "Show password": "Afficher le mot de passe",
   "Step {n} of {total}": "Étape {n} sur {total}",
-  "Checking...": "Vérification...",
   "Error:": "Erreur :",
   "Community membership": "Adhésion à la communauté",
   "Sign in instead": "Se connecter plutôt",
@@ -2519,7 +2510,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Utilisez au moins 8 caractères, dont une majuscule et un chiffre."
  },
  "es": {
-  "Signing in...": "Iniciando sesión...",
   "Forgot password?": "¿Olvidaste la contraseña?",
   "This is the same as what is on your account. Please correct it.": "Es lo mismo que figura en tu cuenta. Corrígelo, por favor.",
   "Community": "Comunidad",
@@ -2541,7 +2531,6 @@ var FORM_T = {
   "Hybrid": "Híbrida",
   "Mountain": "Montaña",
   "Send application": "Enviar solicitud",
-  "Sending...": "Enviando...",
   "MicroMobility, Jeddah": "MicroMobility, Yeda",
   "Need help? WhatsApp us": "¿Necesitas ayuda? Escríbenos por WhatsApp",
   "Choose your nationality": "Elige tu nacionalidad",
@@ -2585,7 +2574,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Demasiadas solicitudes desde esta red. Inténtalo de nuevo en unos minutos.",
   "Loading...": "Cargando...",
   "Your account has been created": "Tu cuenta se ha creado",
-  "Creating your account...": "Creando tu cuenta...",
   "You are already a community member": "Ya eres miembro de la comunidad",
   "Open the booking site": "Abrir el sitio de reservas",
   "An account with this email already exists. Sign in to apply with it.": "Ya existe una cuenta con este correo. Inicia sesión para solicitar con ella.",
@@ -2674,7 +2662,6 @@ var FORM_T = {
   "Hide password": "Ocultar contraseña",
   "Show password": "Mostrar contraseña",
   "Step {n} of {total}": "Paso {n} de {total}",
-  "Checking...": "Comprobando...",
   "Error:": "Error:",
   "Community membership": "Membresía de la comunidad",
   "Sign in instead": "Iniciar sesión en su lugar",
@@ -2697,7 +2684,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Usa al menos 8 caracteres, con una mayúscula y un número."
  },
  "pt": {
-  "Signing in...": "Entrando...",
   "Forgot password?": "Esqueceu a senha?",
   "This is the same as what is on your account. Please correct it.": "É igual ao que está na sua conta. Corrija, por favor.",
   "Community": "Comunidade",
@@ -2719,7 +2705,6 @@ var FORM_T = {
   "Hybrid": "Híbrida",
   "Mountain": "Mountain bike",
   "Send application": "Enviar solicitação",
-  "Sending...": "Enviando...",
   "MicroMobility, Jeddah": "MicroMobility, Jeddah",
   "Need help? WhatsApp us": "Precisa de ajuda? Fale com a gente no WhatsApp",
   "Choose your nationality": "Escolha sua nacionalidade",
@@ -2763,7 +2748,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Muitas solicitações a partir desta rede. Tente novamente em alguns minutos.",
   "Loading...": "Carregando...",
   "Your account has been created": "Sua conta foi criada",
-  "Creating your account...": "Criando sua conta...",
   "You are already a community member": "Você já é membro da comunidade",
   "Open the booking site": "Abrir o site de reservas",
   "An account with this email already exists. Sign in to apply with it.": "Já existe uma conta com este e-mail. Entre para se candidatar com ela.",
@@ -2852,7 +2836,6 @@ var FORM_T = {
   "Hide password": "Ocultar senha",
   "Show password": "Mostrar senha",
   "Step {n} of {total}": "Etapa {n} de {total}",
-  "Checking...": "Verificando...",
   "Error:": "Erro:",
   "Community membership": "Adesão à comunidade",
   "Sign in instead": "Entrar na conta",
@@ -2875,7 +2858,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Use pelo menos 8 caracteres, com uma letra maiúscula e um número."
  },
  "ur": {
-  "Signing in...": "سائن ان ہو رہا ہے...",
   "Forgot password?": "پاس ورڈ بھول گئے؟",
   "This is the same as what is on your account. Please correct it.": "یہ وہی ہے جو آپ کے اکاؤنٹ میں درج ہے۔ براہِ کرم اسے درست کریں۔",
   "Community": "کمیونٹی",
@@ -2897,7 +2879,6 @@ var FORM_T = {
   "Hybrid": "ہائبرڈ",
   "Mountain": "ماؤنٹین",
   "Send application": "درخواست بھیجیں",
-  "Sending...": "بھیجی جا رہی ہے...",
   "MicroMobility, Jeddah": "MicroMobility، جدہ",
   "Need help? WhatsApp us": "مدد چاہیے؟ ہمیں WhatsApp کریں",
   "Choose your nationality": "اپنی قومیت منتخب کریں",
@@ -2941,7 +2922,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "اس نیٹ ورک سے بہت زیادہ درخواستیں آئی ہیں۔ براہِ کرم چند منٹ بعد دوبارہ کوشش کریں۔",
   "Loading...": "لوڈ ہو رہا ہے...",
   "Your account has been created": "آپ کا اکاؤنٹ بن گیا ہے",
-  "Creating your account...": "آپ کا اکاؤنٹ بن رہا ہے...",
   "You are already a community member": "آپ پہلے ہی کمیونٹی کے ممبر ہیں",
   "Open the booking site": "بکنگ سائٹ کھولیں",
   "An account with this email already exists. Sign in to apply with it.": "اس ای میل سے ایک اکاؤنٹ پہلے سے موجود ہے۔ اسی سے درخواست دینے کے لیے سائن اِن کریں۔",
@@ -3030,7 +3010,6 @@ var FORM_T = {
   "Hide password": "پاس ورڈ چھپائیں",
   "Show password": "پاس ورڈ دکھائیں",
   "Step {n} of {total}": "مرحلہ {n} از {total}",
-  "Checking...": "چیک ہو رہا ہے...",
   "Error:": "غلطی:",
   "Community membership": "کمیونٹی ممبرشپ",
   "Sign in instead": "اس کے بجائے سائن اِن کریں",
@@ -3053,7 +3032,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "کم از کم 8 حروف استعمال کریں، جن میں ایک بڑا حرف اور ایک ہندسہ ہو۔"
  },
  "hi": {
-  "Signing in...": "साइन इन हो रहा है...",
   "Forgot password?": "पासवर्ड भूल गए?",
   "This is the same as what is on your account. Please correct it.": "यह वही है जो आपके खाते में पहले से है। कृपया इसे सही करें।",
   "Community": "समुदाय",
@@ -3075,7 +3053,6 @@ var FORM_T = {
   "Hybrid": "हाइब्रिड",
   "Mountain": "माउंटेन",
   "Send application": "आवेदन भेजें",
-  "Sending...": "भेजा जा रहा है...",
   "MicroMobility, Jeddah": "MicroMobility, जेद्दाह",
   "Need help? WhatsApp us": "मदद चाहिए? हमें WhatsApp करें",
   "Choose your nationality": "अपनी राष्ट्रीयता चुनें",
@@ -3119,7 +3096,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "इस नेटवर्क से बहुत सारे आवेदन आए हैं। कृपया कुछ मिनट बाद फिर से कोशिश करें।",
   "Loading...": "लोड हो रहा है...",
   "Your account has been created": "आपका खाता बन गया है",
-  "Creating your account...": "आपका खाता बन रहा है...",
   "You are already a community member": "आप पहले से समुदाय के सदस्य हैं",
   "Open the booking site": "बुकिंग साइट खोलें",
   "An account with this email already exists. Sign in to apply with it.": "इस ईमेल से एक खाता पहले से मौजूद है। उसी से आवेदन करने के लिए साइन इन करें।",
@@ -3208,7 +3184,6 @@ var FORM_T = {
   "Hide password": "पासवर्ड छिपाएँ",
   "Show password": "पासवर्ड दिखाएँ",
   "Step {n} of {total}": "चरण {n} / {total}",
-  "Checking...": "जाँच हो रही है...",
   "Error:": "त्रुटि:",
   "Community membership": "समुदाय की सदस्यता",
   "Sign in instead": "इसके बजाय साइन इन करें",
@@ -3231,7 +3206,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "कम से कम 8 अक्षर इस्तेमाल करें, जिनमें एक बड़ा अक्षर और एक अंक हो।"
  },
  "tl": {
-  "Signing in...": "Nagsa-sign in...",
   "Forgot password?": "Nakalimutan ang password?",
   "This is the same as what is on your account. Please correct it.": "Pareho ito sa nasa account mo. Pakiwasto ito.",
   "Community": "Komunidad",
@@ -3253,7 +3227,6 @@ var FORM_T = {
   "Hybrid": "Hybrid",
   "Mountain": "Mountain",
   "Send application": "Ipadala ang aplikasyon",
-  "Sending...": "Ipinapadala...",
   "MicroMobility, Jeddah": "MicroMobility, Jeddah",
   "Need help? WhatsApp us": "Kailangan ng tulong? I-WhatsApp kami",
   "Choose your nationality": "Piliin ang iyong nasyonalidad",
@@ -3297,7 +3270,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Masyadong maraming aplikasyon mula sa network na ito. Pakisubukan ulit pagkalipas ng ilang minuto.",
   "Loading...": "Naglo-load...",
   "Your account has been created": "Nagawa na ang iyong account",
-  "Creating your account...": "Ginagawa ang iyong account...",
   "You are already a community member": "Miyembro ka na ng komunidad",
   "Open the booking site": "Buksan ang booking site",
   "An account with this email already exists. Sign in to apply with it.": "May account na gamit ang email na ito. Mag-sign in para mag-apply gamit ito.",
@@ -3386,7 +3358,6 @@ var FORM_T = {
   "Hide password": "Itago ang password",
   "Show password": "Ipakita ang password",
   "Step {n} of {total}": "Hakbang {n} sa {total}",
-  "Checking...": "Sinusuri...",
   "Error:": "Error:",
   "Community membership": "Membership sa komunidad",
   "Sign in instead": "Mag-sign in na lang",
@@ -3409,7 +3380,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Gumamit ng hindi bababa sa 8 character, may isang malaking titik at isang numero."
  },
  "ne": {
-  "Signing in...": "साइन इन हुँदैछ...",
   "Forgot password?": "पासवर्ड बिर्सनुभयो?",
   "This is the same as what is on your account. Please correct it.": "यो तपाईंको खातामा भएको जस्तै हो। कृपया यसलाई सच्याउनुहोस्।",
   "Community": "समुदाय",
@@ -3431,7 +3401,6 @@ var FORM_T = {
   "Hybrid": "हाइब्रिड",
   "Mountain": "माउन्टेन",
   "Send application": "आवेदन पठाउनुहोस्",
-  "Sending...": "पठाउँदै...",
   "MicroMobility, Jeddah": "MicroMobility, जेद्दा",
   "Need help? WhatsApp us": "सहयोग चाहियो? हामीलाई WhatsApp गर्नुहोस्",
   "Choose your nationality": "आफ्नो राष्ट्रियता छान्नुहोस्",
@@ -3475,7 +3444,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "यो नेटवर्कबाट धेरै आवेदन आए। कृपया केही मिनेटपछि फेरि प्रयास गर्नुहोस्।",
   "Loading...": "लोड हुँदैछ...",
   "Your account has been created": "तपाईंको खाता बनिसकेको छ",
-  "Creating your account...": "तपाईंको खाता बन्दैछ...",
   "You are already a community member": "तपाईं पहिले नै समुदायको सदस्य हुनुहुन्छ",
   "Open the booking site": "बुकिङ साइट खोल्नुहोस्",
   "An account with this email already exists. Sign in to apply with it.": "यो इमेलबाट पहिले नै खाता छ। त्यसैबाट आवेदन दिन साइन इन गर्नुहोस्।",
@@ -3564,7 +3532,6 @@ var FORM_T = {
   "Hide password": "पासवर्ड लुकाउनुहोस्",
   "Show password": "पासवर्ड देखाउनुहोस्",
   "Step {n} of {total}": "{total} मध्ये चरण {n}",
-  "Checking...": "जाँच हुँदैछ...",
   "Error:": "त्रुटि:",
   "Community membership": "समुदायको सदस्यता",
   "Sign in instead": "बरु साइन इन गर्नुहोस्",
@@ -3587,7 +3554,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्, एउटा ठूलो अक्षर र एउटा अंकसहित।"
  },
  "bn": {
-  "Signing in...": "সাইন ইন হচ্ছে...",
   "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
   "This is the same as what is on your account. Please correct it.": "এটি আপনার অ্যাকাউন্টে যা আছে তার মতোই। অনুগ্রহ করে এটি সংশোধন করুন।",
   "Community": "কমিউনিটি",
@@ -3609,7 +3575,6 @@ var FORM_T = {
   "Hybrid": "হাইব্রিড",
   "Mountain": "মাউন্টেন",
   "Send application": "আবেদন পাঠান",
-  "Sending...": "পাঠানো হচ্ছে...",
   "MicroMobility, Jeddah": "MicroMobility, জেদ্দা",
   "Need help? WhatsApp us": "সাহায্য দরকার? আমাদের WhatsApp করুন",
   "Choose your nationality": "আপনার জাতীয়তা বেছে নিন",
@@ -3653,7 +3618,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "এই নেটওয়ার্ক থেকে অনেক বেশি আবেদন এসেছে। অনুগ্রহ করে কয়েক মিনিট পরে আবার চেষ্টা করুন।",
   "Loading...": "লোড হচ্ছে...",
   "Your account has been created": "আপনার অ্যাকাউন্ট তৈরি হয়েছে",
-  "Creating your account...": "আপনার অ্যাকাউন্ট তৈরি হচ্ছে...",
   "You are already a community member": "আপনি ইতিমধ্যেই কমিউনিটির সদস্য",
   "Open the booking site": "বুকিং সাইট খুলুন",
   "An account with this email already exists. Sign in to apply with it.": "এই ইমেইল দিয়ে আগেই একটি অ্যাকাউন্ট আছে। সেটি দিয়ে আবেদন করতে সাইন ইন করুন।",
@@ -3742,7 +3706,6 @@ var FORM_T = {
   "Hide password": "পাসওয়ার্ড লুকান",
   "Show password": "পাসওয়ার্ড দেখান",
   "Step {n} of {total}": "ধাপ {n} / {total}",
-  "Checking...": "যাচাই করা হচ্ছে...",
   "Error:": "ত্রুটি:",
   "Community membership": "কমিউনিটির সদস্যপদ",
   "Sign in instead": "বরং সাইন ইন করুন",
@@ -3765,7 +3728,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "কমপক্ষে 8টি অক্ষর ব্যবহার করুন, একটি বড় হাতের অক্ষর ও একটি সংখ্যাসহ।"
  },
  "id": {
-  "Signing in...": "Sedang masuk...",
   "Forgot password?": "Lupa kata sandi?",
   "This is the same as what is on your account. Please correct it.": "Ini sama dengan yang ada di akun Anda. Mohon perbaiki.",
   "Community": "Komunitas",
@@ -3787,7 +3749,6 @@ var FORM_T = {
   "Hybrid": "Hybrid",
   "Mountain": "Gunung",
   "Send application": "Kirim lamaran",
-  "Sending...": "Mengirim...",
   "MicroMobility, Jeddah": "MicroMobility, Jeddah",
   "Need help? WhatsApp us": "Butuh bantuan? Hubungi kami via WhatsApp",
   "Choose your nationality": "Pilih kewarganegaraan Anda",
@@ -3831,7 +3792,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Terlalu banyak pendaftaran dari jaringan ini. Silakan coba lagi dalam beberapa menit.",
   "Loading...": "Memuat...",
   "Your account has been created": "Akun Anda sudah dibuat",
-  "Creating your account...": "Membuat akun Anda...",
   "You are already a community member": "Anda sudah menjadi anggota komunitas",
   "Open the booking site": "Buka situs pemesanan",
   "An account with this email already exists. Sign in to apply with it.": "Sudah ada akun dengan email ini. Masuk untuk mendaftar dengan akun tersebut.",
@@ -3920,7 +3880,6 @@ var FORM_T = {
   "Hide password": "Sembunyikan kata sandi",
   "Show password": "Tampilkan kata sandi",
   "Step {n} of {total}": "Langkah {n} dari {total}",
-  "Checking...": "Memeriksa...",
   "Error:": "Kesalahan:",
   "Community membership": "Keanggotaan komunitas",
   "Sign in instead": "Masuk saja",
@@ -3943,7 +3902,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Gunakan minimal 8 karakter, dengan huruf kapital dan angka."
  },
  "ms": {
-  "Signing in...": "Sedang log masuk...",
   "Forgot password?": "Terlupa kata laluan?",
   "This is the same as what is on your account. Please correct it.": "Ini sama dengan yang ada dalam akaun anda. Sila betulkan.",
   "Community": "Komuniti",
@@ -3965,7 +3923,6 @@ var FORM_T = {
   "Hybrid": "Hibrid",
   "Mountain": "Gunung",
   "Send application": "Hantar permohonan",
-  "Sending...": "Menghantar...",
   "MicroMobility, Jeddah": "MicroMobility, Jeddah",
   "Need help? WhatsApp us": "Perlukan bantuan? WhatsApp kami",
   "Choose your nationality": "Pilih kewarganegaraan anda",
@@ -4009,7 +3966,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Terlalu banyak permohonan daripada rangkaian ini. Sila cuba lagi dalam beberapa minit.",
   "Loading...": "Memuatkan...",
   "Your account has been created": "Akaun anda telah dicipta",
-  "Creating your account...": "Mencipta akaun anda...",
   "You are already a community member": "Anda sudah menjadi ahli komuniti",
   "Open the booking site": "Buka laman tempahan",
   "An account with this email already exists. Sign in to apply with it.": "Akaun dengan e-mel ini sudah wujud. Log masuk untuk memohon dengannya.",
@@ -4098,7 +4054,6 @@ var FORM_T = {
   "Hide password": "Sembunyikan kata laluan",
   "Show password": "Tunjukkan kata laluan",
   "Step {n} of {total}": "Langkah {n} daripada {total}",
-  "Checking...": "Menyemak...",
   "Error:": "Ralat:",
   "Community membership": "Keahlian komuniti",
   "Sign in instead": "Log masuk sahaja",
@@ -4121,7 +4076,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Gunakan sekurang-kurangnya 8 aksara, dengan huruf besar dan nombor."
  },
  "de": {
-  "Signing in...": "Anmeldung läuft …",
   "Forgot password?": "Passwort vergessen?",
   "This is the same as what is on your account. Please correct it.": "Das ist dasselbe wie in deinem Konto. Bitte korrigiere es.",
   "Community": "Community",
@@ -4143,7 +4097,6 @@ var FORM_T = {
   "Hybrid": "Trekkingrad",
   "Mountain": "Mountainbike",
   "Send application": "Bewerbung senden",
-  "Sending...": "Wird gesendet …",
   "MicroMobility, Jeddah": "MicroMobility, Dschidda",
   "Need help? WhatsApp us": "Brauchst du Hilfe? Schreib uns auf WhatsApp",
   "Choose your nationality": "Staatsangehörigkeit wählen",
@@ -4187,7 +4140,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Zu viele Bewerbungen aus diesem Netzwerk. Bitte versuch es in ein paar Minuten erneut.",
   "Loading...": "Wird geladen …",
   "Your account has been created": "Dein Konto wurde erstellt",
-  "Creating your account...": "Dein Konto wird erstellt …",
   "You are already a community member": "Du bist schon Community-Mitglied",
   "Open the booking site": "Buchungsseite öffnen",
   "An account with this email already exists. Sign in to apply with it.": "Mit dieser E-Mail-Adresse gibt es schon ein Konto. Melde dich an, um dich damit zu bewerben.",
@@ -4276,7 +4228,6 @@ var FORM_T = {
   "Hide password": "Passwort verbergen",
   "Show password": "Passwort anzeigen",
   "Step {n} of {total}": "Schritt {n} von {total}",
-  "Checking...": "Wird geprüft …",
   "Error:": "Fehler:",
   "Community membership": "Community-Mitgliedschaft",
   "Sign in instead": "Stattdessen anmelden",
@@ -4299,7 +4250,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Verwende mindestens 8 Zeichen, darunter einen Großbuchstaben und eine Ziffer."
  },
  "ru": {
-  "Signing in...": "Входим…",
   "Forgot password?": "Забыли пароль?",
   "This is the same as what is on your account. Please correct it.": "Это совпадает с тем, что указано в вашем аккаунте. Исправьте, пожалуйста.",
   "Community": "Сообщество",
@@ -4321,7 +4271,6 @@ var FORM_T = {
   "Hybrid": "Гибрид",
   "Mountain": "Горный",
   "Send application": "Отправить заявку",
-  "Sending...": "Отправка…",
   "MicroMobility, Jeddah": "MicroMobility, Джидда",
   "Need help? WhatsApp us": "Нужна помощь? Напишите нам в WhatsApp",
   "Choose your nationality": "Выберите гражданство",
@@ -4365,7 +4314,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "Слишком много заявок из этой сети. Попробуйте снова через несколько минут.",
   "Loading...": "Загрузка…",
   "Your account has been created": "Аккаунт создан",
-  "Creating your account...": "Создаём аккаунт…",
   "You are already a community member": "Вы уже участник сообщества",
   "Open the booking site": "Открыть сайт бронирования",
   "An account with this email already exists. Sign in to apply with it.": "Аккаунт с этой эл. почтой уже существует. Войдите в него, чтобы подать заявку.",
@@ -4454,7 +4402,6 @@ var FORM_T = {
   "Hide password": "Скрыть пароль",
   "Show password": "Показать пароль",
   "Step {n} of {total}": "Шаг {n} из {total}",
-  "Checking...": "Проверяем…",
   "Error:": "Ошибка:",
   "Community membership": "Членство в сообществе",
   "Sign in instead": "Войти в аккаунт",
@@ -4477,7 +4424,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "Используйте не менее 8 символов, включая заглавную букву и цифру."
  },
  "zh": {
-  "Signing in...": "正在登录…",
   "Forgot password?": "忘记密码？",
   "This is the same as what is on your account. Please correct it.": "与您账户中的信息相同，请更正。",
   "Community": "社区",
@@ -4499,7 +4445,6 @@ var FORM_T = {
   "Hybrid": "城市休闲车",
   "Mountain": "山地车",
   "Send application": "提交申请",
-  "Sending...": "正在发送…",
   "MicroMobility, Jeddah": "MicroMobility，吉达",
   "Need help? WhatsApp us": "需要帮助？通过 WhatsApp 联系我们",
   "Choose your nationality": "选择您的国籍",
@@ -4543,7 +4488,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "来自此网络的申请过多。请几分钟后重试。",
   "Loading...": "正在加载…",
   "Your account has been created": "您的账户已创建",
-  "Creating your account...": "正在创建账户…",
   "You are already a community member": "您已是社区会员",
   "Open the booking site": "打开预订网站",
   "An account with this email already exists. Sign in to apply with it.": "该邮箱已注册账户。请登录后用该账户申请。",
@@ -4632,7 +4576,6 @@ var FORM_T = {
   "Hide password": "隐藏密码",
   "Show password": "显示密码",
   "Step {n} of {total}": "第 {n} 步，共 {total} 步",
-  "Checking...": "正在检查…",
   "Error:": "错误：",
   "Community membership": "社区会员",
   "Sign in instead": "改为登录",
@@ -4655,7 +4598,6 @@ var FORM_T = {
   "Use at least 8 characters, with an upper-case letter and a number.": "请至少使用 8 个字符，并包含一个大写字母和一个数字。"
  },
  "ja": {
-  "Signing in...": "ログイン中…",
   "Forgot password?": "パスワードをお忘れですか？",
   "This is the same as what is on your account. Please correct it.": "アカウントに登録されている内容と同じです。修正してください。",
   "Community": "コミュニティ",
@@ -4677,7 +4619,6 @@ var FORM_T = {
   "Hybrid": "クロスバイク",
   "Mountain": "マウンテンバイク",
   "Send application": "応募を送信",
-  "Sending...": "送信中…",
   "MicroMobility, Jeddah": "MicroMobility、ジェッダ",
   "Need help? WhatsApp us": "お困りですか？WhatsAppでご連絡ください",
   "Choose your nationality": "国籍を選択",
@@ -4721,7 +4662,6 @@ var FORM_T = {
   "Too many applications from this network. Please try again in a few minutes.": "このネットワークからのお申し込みが多すぎます。数分後にもう一度お試しください。",
   "Loading...": "読み込み中…",
   "Your account has been created": "アカウントが作成されました",
-  "Creating your account...": "アカウントを作成中…",
   "You are already a community member": "すでにコミュニティメンバーです",
   "Open the booking site": "予約サイトを開く",
   "An account with this email already exists. Sign in to apply with it.": "このメールアドレスのアカウントはすでにあります。ログインして、そのアカウントでお申し込みください。",
@@ -4810,7 +4750,6 @@ var FORM_T = {
   "Hide password": "パスワードを隠す",
   "Show password": "パスワードを表示",
   "Step {n} of {total}": "ステップ{n}/{total}",
-  "Checking...": "確認中…",
   "Error:": "エラー：",
   "Community membership": "コミュニティメンバーシップ",
   "Sign in instead": "ログインはこちら",
@@ -4860,6 +4799,10 @@ var FORM_T = {
                               owner, 2026-11-09: "don't allow a flagged account field to type in the same info in
                               the field again"): the form refuses it on that question
      draft(key, days)        a half-filled form kept on this device for a few days: {load, save, clear}
+     errorSummary(box, opts)  the summary of a refused step at the top of the screen (GOV.UK's error summary, the
+                              Community form's): show(items) with [{id, text}], each a link to its question; hide();
+                              refresh(items) after a box is corrected; on() while it shows (the page title starts
+                              "Error:"). opts: {focus(id), changed()}
 
    rpc(fn, body) is the form's own: it answers {data} or {error: {message, code}} and never throws. */
 var MMAccount = (function () {
@@ -5096,23 +5039,115 @@ var MMAccount = (function () {
   // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
   // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
   // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
-  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  // before. Never a tick, a search box or a list the page draws itself (role=combobox), nor a key another handler has taken.
   function enterNext(box) {
     if (!box || !box.addEventListener) return;
+    function takes(el) { return !!el && el.tagName === "INPUT" && !/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) && el.getAttribute("role") !== "combobox"; }
+    function shown() {
+      return Array.prototype.filter.call(box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'),
+        function (el) { return !el.disabled && el.getClientRects().length > 0; });
+    }
+    // A box with suggestions (list=) moves on too. After an arrow key went into them the next Enter is the browser's: it
+    // picks the one marked, which Safari does only when the page leaves that key alone (Chrome and Firefox keep it from
+    // the page).
+    var picking = null;
+    ["input", "focusin"].forEach(function (k) { box.addEventListener(k, function () { picking = null; }); });
     box.addEventListener("keydown", function (e) {
       var el = e.target;
-      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
-      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
-      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
-      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
-      var next = shown[shown.indexOf(el) + 1];
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && takes(el) && el.hasAttribute("list")) { picking = el; return; }
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !takes(el)) return;
+      if (picking === el) { picking = null; return; }
+      var all = shown(), next = all[all.indexOf(el) + 1];
       if (!next) return;
       e.preventDefault();
       next.focus();
     });
+    // The keyboard's action key says what Enter does (enhancement 2026-12-25): Next while another box follows, and
+    // in the last box shown what its page set (go, done), or Go. Set on every box shown as a finger comes down and as the
+    // focus moves: an iPhone reads the word before the box's own focusin, so set only there it showed the old word the
+    // first time. A box that is always the last of its step says Go in its own markup too.
+    function hints(e) {
+      if (e.mmHint) return; // an inner box did it already (a sign-in box inside a larger form)
+      e.mmHint = true;
+      shown().forEach(function (el, i, all) {
+        if (!takes(el)) return;
+        var now = el.getAttribute("enterkeyhint");
+        if (all[i + 1]) { if (now !== "next") el.setAttribute("enterkeyhint", "next"); }
+        else if (!now || now === "next") el.setAttribute("enterkeyhint", "go");
+      });
+    }
+    ["pointerdown", "focusin"].forEach(function (k) { box.addEventListener(k, hints); });
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
+  // Scripted smooth scrolling is not stopped by the stylesheet's reduced-motion rule: a scroll asks this instead of
+  // "smooth" (read each time, so a setting changed while the page is open counts).
+  function scrollBehavior() {
+    try { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; } catch (e) { return "smooth"; }
+  }
+
+  // The show / hide eye on a password box (the Community form's): every .pw-eye inside root, whose aria-controls names
+  // its box. words(shown) gives the button's name in the form's language. Returns {paint, hide}: paint again in a new language, hide before the page moves on.
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function eyes(root, words) {
+    var bs = root && root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll(".pw-eye")) : [];
+    function box(b) { return document.getElementById(b.getAttribute("aria-controls")); }
+    function paint() { bs.forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", words(on)); }); }
+    function hide() { bs.forEach(function (b) { var i = box(b); if (i) i.type = "password"; b.setAttribute("aria-pressed", "false"); }); paint(); }
+    bs.forEach(function (b) {
+      b.addEventListener("click", function () { var i = box(b); if (!i) return; var on = i.type === "password"; i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paint(); });
+    });
+    paint();
+    return { paint: paint, hide: hide };
+  }
+
+  // The summary of a refused step: box holds an .errsum-h heading and an .errsum-list list (the form's own words);
+  // a line is a link that brings its question up (opts.focus); opts.changed runs as it shows or goes (the title).
+  function errorSummary(box, opts) {
+    opts = opts || {};
+    var list = box && box.querySelector(".errsum-list"), ids = [], shown = "";
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function lines(items) { return items.map(function (x) { return '<li><a href="#' + esc(x.id) + '" data-f="' + esc(x.id) + '">' + esc(x.text) + "</a></li>"; }).join(""); }
+    function paint(items) { ids = items.map(function (x) { return x.id; }); shown = lines(items); list.innerHTML = shown; }
+    function on() { return !!box && !box.hidden; }
+    function hide() { if (!on()) return; box.hidden = true; ids = []; if (opts.changed) opts.changed(); }
+    function show(items) {
+      if (!box) return;
+      if (!items.length) { hide(); return; }
+      paint(items); box.hidden = false; if (opts.changed) opts.changed();
+      try { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    }
+    // The lines still wrong, in their words now (a box corrected leaves the list; the last one gone, the summary goes).
+    // While they say what is shown already the list is left alone: drawn again as a box is left, the line under the mouse
+    // would lose its press, and a screen reader would read the whole list out again.
+    function refresh(items) {
+      if (!on()) return;
+      items = items.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+      if (!items.length) hide(); else if (lines(items) !== shown) paint(items);
+    }
+    if (box) box.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-f]"); if (!a) return;
+      e.preventDefault(); if (opts.focus) opts.focus(a.getAttribute("data-f"));
+    });
+    return { show: show, hide: hide, refresh: refresh, on: on, ids: function () { return ids.slice(); } };
+  }
+
+  // The press under way, for the checks a form makes as a box is left. button: the step's own button (a selector); own: the
+  // form run's listener options ({signal}). step(): that button is being pressed. The press takes the focus out of a box
+  // too, and the step is checked at that press, not the box, or a value to confirm would count as shown the moment before.
+  // onceUp(fn): fn once no mouse button is down. A line shown under a box while it still is moved the tile being clicked
+  // away, and the click was lost.
+  function press(button, own) {
+    var o = { capture: true }, down = false, step = false, waiting = [];
+    if (own && own.signal) o.signal = own.signal;
+    function on(kinds, fn) { kinds.forEach(function (k) { document.addEventListener(k, fn, o); }); }
+    on(["pointerdown"], function (e) { down = true; step = !!(e.target.closest && e.target.closest(button)); });
+    on(["pointerup", "pointercancel", "contextmenu", "keydown"], function () { if (down) setTimeout(function () { down = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); });
+    on(["click", "pointercancel", "keydown"], function () { step = false; });
+    return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 // Search in the country pickers (the user, 2026-12-20: "add the same search to the website forms and everywhere it can
@@ -5665,7 +5700,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var q = norm(this.value); if (!q) return;
     var m = natMatches(this.value), exact = m.filter(function (it) { return it.keys.indexOf(q) >= 0; });
     if (exact.length === 1) natPick(exact[0].name); else if (m.length === 1) natPick(m[0].name);
-    else onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
+    else PRESS.onceUp(function () { if (document.activeElement !== $("#nat-q")) blurCheck("f-nat"); });
   });
 
   /* ── How they heard of us: the booking site's answers (customers.heard_from's codes), in its words ── */
@@ -5860,11 +5895,11 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var PLUS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
-      '<input id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-rel" class="field"><label for="' + p + '-rel" data-site="emRelation"></label>' +
       '<span class="sel-wrap wide"><select id="' + p + '-rel"></select></span><p class="err" aria-live="polite"></p></div>';
   }
@@ -6034,7 +6069,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     return function () {
       var el = this, raw = el.value, v = raw.replace(DASHES, " "), x = v.replace(/[^\p{L}\p{M}\s.]/gu, ""), c = nameDots(x);
       if (c !== raw) { var at = Math.max(0, (el.selectionStart == null ? c.length : el.selectionStart) - (raw.length - c.length)); el.value = c; try { el.setSelectionRange(at, at); } catch (e) {} }
-      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); return; }
+      if (x !== v) { setErr(fieldId, k("Names can only contain letters, spaces and periods.")); msgs[fieldId].err.own = true; return; }
       clearMsg(fieldId);
     };
   }
@@ -6098,16 +6133,11 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     return "";
   }
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
-  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest(".pw-eye"); if (!b) return;
-    var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
-    i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
-  });
+  // The show / hide eye on the password boxes: every form's own is forms/shared/account.js
+  var pwEyes = MMAccount.eyes(document, function (on) { return on ? tr("Hide password") : tr("Show password"); });
+  function paintEyes() { if (pwEyes) pwEyes.paint(); }
   // Emptied after an account is made or signed in to, the boxes are hidden again, for whoever types there next.
-  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
+  function hidePwds() { if (pwEyes) pwEyes.hide(); }
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, xgender = null, bikeType = null, grel = null, ack = false, xack = false, gack = false, news = false;
@@ -6402,9 +6432,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var two = f.filter(function (s) { return SCREEN_STEP[s] === 2; });
     // No way back from the first membership screen: the account exists by then (going back would make a second).
     $("#back").hidden = gate || (step === 2 && screen === two[0]);
-    var last = screen === "password" ? [site("authSignupBtn"), tr("Creating your account...")] : screen === "check" ? [tr("Send application"), tr("Sending...")]
-      : screen === "reach" && !acct ? [tr("Continue"), tr("Checking...")] : [tr("Continue"), tr("Loading...")];
-    $("#next-label").textContent = last[0]; $("#next-busy").textContent = last[1];
+    $("#next-label").textContent = screen === "password" ? site("authSignupBtn") : screen === "check" ? tr("Send application") : tr("Continue");
     $("#birth-title").textContent = titleOf("birth");
     // what the account step left: said once, on the first membership screen
     var first2 = step === 2 && screen === two[0];
@@ -6479,6 +6507,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // MMAccount.same is the rule. Said on the question once its answer passes the other checks.
   var SAME_FIELD = { birth_date: "f-birth", nationality: "f-nat", instagram: "f-ig", linkedin: "f-li", profession: "f-prof", workplace: "f-work",
     heard_from: "f-heard", height: "f-xheight", emergency: "f-xem-name", emergency2: "f-xem2-name", type_preference: "f-type" };
+  var SAME_AGAIN = k("This is the same as what is on your account. Please correct it.");
   function sameAgain(H) {
     var ans = {}, em = function (x) { return { name: x.name, phone: x.phone, relation: x.rel }; };
     ans.birth_date = qOn("birth_date") ? birthValue() : "";
@@ -6495,13 +6524,13 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     Object.keys(ans).forEach(function (x) {
       if (fixed.indexOf(x) < 0) return;
       var id = x === "whatsapp" ? (ans[x].same ? "f-wa" : "f-wanum") : SAME_FIELD[x];
-      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [k("This is the same as what is on your account. Please correct it.")];
+      if (!H[id] && MMAccount.same(x, ans[x], held)) H[id] = [SAME_AGAIN];
     });
   }
   var softSeen = {}; // field -> the soft problem the applicant has already been shown there
   function setMsgs(ids, r) {
     ids.forEach(function (id) { delete msgs[id]; });
-    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false } }; });
+    Object.keys(r.hard).forEach(function (id) { var h = r.hard[id]; msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } }; });
     Object.keys(r.soft).forEach(function (id) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; });
     // an answer the account holds comes back into view when it does not pass
     Object.keys(r.hard).concat(Object.keys(r.soft)).forEach(function (id) { var el = document.getElementById(id); var sk = el && (el.hasAttribute("data-skipped") ? el : el.closest("[data-skipped]")); if (sk) { sk.hidden = false; sk.removeAttribute("data-skipped"); } });
@@ -6532,37 +6561,34 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     }
     return true;
   }
-  // As a box is left: its own problem shown at once (an empty box waits for Continue).
-  function hasValue(id) { var f = document.getElementById(id); return !!f && $$("input:not([type=hidden]), select", f).some(function (c) { return !c.classList.contains("cc") && c.value.trim(); }); }
+  // As a box is left: its own problem shown at once. An empty box waits for Continue, and a question of several boxes (first
+  // and last name; day, month and year) until all of them are filled in.
+  function hasValue(id) { var f = document.getElementById(id), b = f ? $$("input:not([type=hidden]), select:not(.cc)", f) : []; return b.length > 0 && b.every(function (c) { return c.value.trim(); }); }
   function blurCheck(id) {
     if (!hasValue(id) || busy) return;
-    var r = runChecks([id]);
-    delete msgs[id];
-    if (r.hard[id]) msgs[id] = { err: { k: r.hard[id][0], a: r.hard[id][1], site: r.hard[id][2] || false } };
-    else if (r.soft[id]) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; softSeen[id] = JSON.stringify(r.soft[id]); }
+    var r = runChecks([id]), h = r.hard[id], s = r.soft[id], was = msgs[id] && msgs[id].err;
+    // a flagged contact is "the same" as a whole (its name may be right, its number the wrong part): left to Continue
+    if (h && h[0] === SAME_AGAIN && /^f-xem2?-name$/.test(id)) return;
+    // nothing the page itself can see: what the server said of this answer (a wrong password) stays until the answer changes
+    if (!h && was && !was.own) return;
+    if (h) msgs[id] = { err: { k: h[0], a: h[1], site: h[2] || false, own: true } };
+    else if (s) { msgs[id] = { warn: { k: s[0], a: s[1] } }; softSeen[id] = JSON.stringify(s); }
+    else if (msgs[id]) delete msgs[id]; else return;
     paintField(id); refreshSummary();
   }
-  // Pressing Continue leaves the box too, and Continue says the box's problem itself: counted here as said, "Did you mean
-  // ...?" went by unread while a mouse held the button down.
-  var pressing = false;
-  $("#next").addEventListener("pointerdown", function () { pressing = true; setTimeout(function () { pressing = false; }, 0); });
+  // Pressing Continue takes the focus out of a box too: that step's check says its problem, not the box's (PRESS.step). A
+  // box's own line waits for the mouse button to come up (PRESS.onceUp): it pushes down what is under the box, and the
+  // tile being clicked away lost its click (the first click on WhatsApp's Yes after a wrong number). forms/shared/account.js
+  var PRESS = MMAccount.press("#next");
+  // The password's eye belongs to its box: the box is left as the eye is left for somewhere else.
   $("#form").addEventListener("focusout", function (e) {
-    if (pressing) return;
-    var t = e.target; if (!t.matches || !t.matches("input:not([type=hidden]), select") || t.id === "nat-q" || t.classList.contains("cc")) return;
+    var t = e.target; if (PRESS.step() || !t.matches || !t.matches("input:not([type=hidden]), select:not(.cc), .pw-eye") || t.id === "nat-q") return;
     var f = t.closest(".field"); if (!f || !f.id) return;
-    onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
-  });
-  // Its line pushes down what is under the box: shown while the mouse button is still down, it moved the tile being
-  // clicked away and the click was lost (the first click on WhatsApp's Yes after a wrong number). It waits for the button.
-  var isDown = false, waiting = [];
-  function onceUp(fn) { setTimeout(function () { if (isDown) waiting.push(fn); else fn(); }, 0); }
-  document.addEventListener("pointerdown", function () { isDown = true; }, true);
-  ["pointerup", "pointercancel", "contextmenu", "keydown"].forEach(function (x) {
-    document.addEventListener(x, function () { if (isDown) setTimeout(function () { isDown = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); }, true);
+    PRESS.onceUp(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); });
   });
 
   /* ── The summary of a refused Continue ───────────────────────────────────── */
-  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null;
+  var errsumOn = false, sumIds = [], sumSoft = false, sumSignIn = null, sumShown = "";
   function showSummary(ids, soft, signIn) {
     sumIds = ids.slice(); sumSoft = !!soft; sumSignIn = signIn || null; errsumOn = !soft;
     paintSummary();
@@ -6570,15 +6596,18 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#errsum").focus({ preventScroll: true });
     var c = $("#card"); if (c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" });
   }
+  // The list is drawn again only when its lines or their words differ: drawn again as a box is left, the line under the
+  // mouse would lose its press, and a screen reader would read the whole list out again.
   function paintSummary() {
-    $(".errsum-h").textContent = sumSoft ? tr("Please check") : tr("There is a problem");
-    $("#errsum-list").innerHTML = sumIds.map(function (id) {
+    var h = sumSoft ? tr("Please check") : tr("There is a problem"), list = sumIds.map(function (id) {
       var m = msgs[id]; if (!m) return "";
       var txt = m.err ? msgText(m.err) : tr(m.warn.k, m.warn.a);
       return '<li><a href="#' + id + '" data-f="' + id + '">' + esc(txt) + "</a></li>";
     }).join("") + (sumSoft ? sumIds.map(function (id) { return msgs[id] && msgs[id].warn ? goOnText(msgs[id].warn) : ""; })
       .filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (x) { return '<li class="errsum-soft">' + esc(x) + "</li>"; }).join("") : "") +
       (sumSignIn ? '<li><button type="button" class="pv-link" id="errsum-signin">' + esc(tr("Sign in instead")) + "</button></li>" : "");
+    if (h + list === sumShown) return;
+    sumShown = h + list; $(".errsum-h").textContent = h; $("#errsum-list").innerHTML = list;
   }
   function refreshSummary() {
     if ($("#errsum").hidden) return;
@@ -6592,9 +6621,10 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     if (a) { e.preventDefault(); focusField(a.getAttribute("data-f")); return; }
     if (e.target.closest("#errsum-signin")) { var who = sumSignIn; hideSummary(); toLogin(who); }
   });
+  // A question's text box first, then its buttons or its tick, then its list: never the country code before a number.
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input:not([type=hidden]), select, .tile[tabindex='0'], .tile, .tick", f);
+    var el = $("input:not([type=hidden])", f) || $(".tile[tabindex='0']", f) || $(".tile, .tick", f) || $("select:not(.cc)", f);
     if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ block: "center" }); }
   }
   // A problem the server found, said on its question and in the summary, its screen brought up if it is another.
@@ -6611,7 +6641,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     setTimeout(function () {
       var r = e.target.getBoundingClientRect(), bar = $("#actions").getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var limit = Math.min(bar.top, vh) - 12;
-      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" });
+      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: MMAccount.scrollBehavior() });
     }, 60);
   });
 
@@ -6635,7 +6665,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
 
   /* ── Forward: Continue, Create account, Send application ─────────────────── */
   $("#form").addEventListener("submit", function (e) { e.preventDefault(); if (screen === "gate") { if (!$("#login-box").hidden) doLogin(); return; } forward(); });
@@ -7079,6 +7109,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   $("#lpw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doLogin(); } });
   // Enter in the email or mobile box moves to the password (forms/shared/account.js); it used to send an empty password
   if (MMAccount.enterNext) MMAccount.enterNext($("#login-box"));
+  // and on every screen of the form: Enter in the last box shown goes on to the next screen, as the Next button
+  if (MMAccount.enterNext) MMAccount.enterNext($("#form"));
   $("#login").addEventListener("click", function () { doLogin(); });
   // The sign-in every account form shares (MMAccount.signIn: customer_login, then customer_pwd_state), said in
   // the booking site's own words. A temporary password is changed on the booking site first.
@@ -7328,7 +7360,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var my = ++trackSeq; trackTok = tok;
     $("#card").setAttribute("data-state", "track");
     $("#form").hidden = true; $("#success").hidden = true; $("#member").hidden = true; $("#track").hidden = false; $("#track-err").hidden = true;
-    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="spinner-dark" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
+    $("#track-steps").innerHTML = '<li class="tk-wait"><span class="mm-ring" aria-hidden="true"></span> ' + esc(tr("Loading...")) + "</li>";
     var ok = /^[0-9a-f]{48}$/.test(tok), a = { p_token: tok };
     if (acct && acct.id && acct.token) { a.p_cid = acct.id; a.p_ctoken = acct.token; }
     var r = ok ? await rpc("community_track", a) : { data: { ok: false, error: "gone" } };

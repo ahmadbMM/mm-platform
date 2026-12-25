@@ -130,6 +130,8 @@ describe("the master search", () => {
     expect(searchText(" al ")).toBe("al");
     expect(searchText("7")).toBe("7");
     expect(searchText("٥٧")).toBe("57");
+    expect(searchText("५७")).toBe("57");
+    expect(searchText("Falcons ২")).toBe("Falcons 2");
     expect(searchText("a.")).toBe("");
     expect(searchText("سا")).toBe("سا");
     expect(searchText("x".repeat(90))).toHaveLength(60);
@@ -233,6 +235,7 @@ describe("a race's further filters", () => {
     expect(rowsAsk({ ...base, tmin: 0, st: "", tm: "" })).toEqual({ rid: 21, p: { ...p0, tmin: 0 } });
     expect(rowsAsk({ ...base, tmax: null })).toEqual({ rid: 21, p: p0 });
     expect(rowsAsk({ ...base, tm: "x".repeat(80) })?.p.tm).toHaveLength(60);
+    expect(rowsAsk({ ...base, tm: "Team २" })?.p.tm).toBe("Team 2");
     for (const bad of [{ tmin: -1 }, { tmax: 1.5 }, { pmin: "300" }, { pmax: 2000000 }, { st: "won" }]) expect(rowsAsk({ ...base, ...bad }), JSON.stringify(bad)).toBeNull();
   });
 });

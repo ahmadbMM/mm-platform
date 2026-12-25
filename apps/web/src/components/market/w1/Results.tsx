@@ -66,7 +66,7 @@ export default function Results({ items, next, filters, shop = null, locale }: {
       {err && <p className="mk-err mk-w1-more-err" role="alert">{err}</p>}
       {cursor && (
         <p className="mk-w1-more">
-          <button type="button" className="mk-btn2" onClick={more} disabled={busy} aria-busy={busy}>{busy ? w.loading : w.more}</button>
+          <button type="button" className="mk-btn2" onClick={more} disabled={busy} aria-busy={busy}>{w.more}</button>
         </p>
       )}
     </>

@@ -87,9 +87,10 @@ async function readRows(filter: string, fetchImpl: typeof fetch, prev: SiteConte
  * read). With nothing ever read, null: every caller falls back to the site's own defaults, which
  * keep the site on Coming Soon. The Journal's articles are read only by the Journal's pages
  * (loadJournalContent): they are the one part of the content that grows, and every page reads this.
+ * `settled`: wait for the refresh of a copy past its minute (the sitemap, lib/memo.ts).
  */
-export async function loadSiteContent(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<SiteContent | null> {
-  return memo<SiteContent>(`${KEY}site`, { ttl: TTL_MS, now, read: (prev) => readRows("key=not.like.journal.*", fetchImpl, prev), keep: edgeStore("site") });
+export async function loadSiteContent(fetchImpl: typeof fetch = fetch, now: number = Date.now(), settled = false): Promise<SiteContent | null> {
+  return memo<SiteContent>(`${KEY}site`, { ttl: TTL_MS, now, settled, read: (prev) => readRows("key=not.like.journal.*", fetchImpl, prev), keep: edgeStore("site") });
 }
 
 /** For tests: forget the cached copies. */
@@ -98,8 +99,8 @@ export function resetSiteContent(): void {
 }
 
 /** The Journal's own content (journal.* keys), read only by the Journal's pages, kept the same way. */
-export async function loadJournalContent(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<SiteContent | null> {
-  return memo<SiteContent>(`${KEY}journal`, { ttl: TTL_MS, now, read: (prev) => readRows("key=like.journal.*", fetchImpl, prev), keep: edgeStore("journal") });
+export async function loadJournalContent(fetchImpl: typeof fetch = fetch, now: number = Date.now(), settled = false): Promise<SiteContent | null> {
+  return memo<SiteContent>(`${KEY}journal`, { ttl: TTL_MS, now, settled, read: (prev) => readRows("key=like.journal.*", fetchImpl, prev), keep: edgeStore("journal") });
 }
 
 /** The pages staff switch on one at a time (staff page: Website > Pages; its SITE_PAGES lists

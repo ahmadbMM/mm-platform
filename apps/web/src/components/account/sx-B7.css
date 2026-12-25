@@ -6,7 +6,6 @@
 .pk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 18px; border: 1px solid rgba(0, 0, 0, .2);
   border-radius: 999px; background: #fff; color: #1a1919; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .pk-btn:disabled { opacity: .6; cursor: default; }
-.pk-btn:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 @media (hover: hover) { .pk-btn:not(:disabled):hover { background: #f4f1ea; } }
 
 .pk-list { list-style: none; margin: 4px 0 14px; padding: 0; display: flex; flex-direction: column; }

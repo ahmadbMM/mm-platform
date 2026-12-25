@@ -3,6 +3,7 @@
 import "./claim.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clockSkew, clockText, type ClaimState, type ClaimView } from "@/lib/claim";
+import { Sk } from "@/components/site/Sk";
 import type { ClaimWords } from "./ClaimCard.words";
 
 // The waitlist claim card (micromobility.sa/?claim=<token>; the booking app's #wl-claim): one card,
@@ -26,7 +27,7 @@ async function readClaim(token: string, locale: string): Promise<ClaimView | nul
 export default function ClaimCard({ token, locale, mine, words: w }: Props) {
   const [view, setView] = useState<ClaimView | null>(null);
   const [state, setState] = useState<ClaimState>("load");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "claim" | "decline">(""); // which of the two answers is on its way
   const [retry, setRetry] = useState(false);
   const [left, setLeft] = useState("");
   const skew = useRef(0);
@@ -71,7 +72,7 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
 
   async function answer(decline: boolean) {
     if (busy) return;
-    setBusy(true);
+    setBusy(decline ? "decline" : "claim");
     setRetry(false);
     lastDecline.current = decline;
     try {
@@ -82,7 +83,7 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
     } catch {
       setRetry(true);
     }
-    setBusy(false);
+    setBusy("");
   }
 
   const title = state === "done" ? w.doneTitle : state === "no" ? w.noTitle : state === "ask" || state === "net" ? w.title : w.lateTitle;
@@ -93,7 +94,7 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
     <div className="wlc-wrap">
       <div className="wlc-card" ref={box} tabIndex={-1} role="region" aria-labelledby="wlc-title" aria-busy={state === "load" || undefined}>
         {state === "load" ? (
-          <div className="wlc-skel" aria-hidden="true"><span /><span /><span /><span /></div>
+          <div className="wlc-skel" aria-hidden="true"><Sk w="40%" /><Sk w="80%" h={24} /><Sk w="65%" /><Sk h={52} kind="pill" /></div>
         ) : (
           <>
             <p className="wlc-kicker">
@@ -108,8 +109,8 @@ export default function ClaimCard({ token, locale, mine, words: w }: Props) {
               <>
                 <p className="wlc-ends">{w.ends} <b dir="ltr" role="timer" aria-live="off">{left}</b></p>
                 {retry && <p className="wlc-err" role="alert">{w.net}</p>}
-                <button type="button" className="wlc-btn" onClick={() => answer(retry ? lastDecline.current : false)} disabled={busy}>{retry ? w.retry : w.claim}</button>
-                <button type="button" className="wlc-link" onClick={() => answer(true)} disabled={busy}>{w.decline}</button>
+                <button type="button" className="wlc-btn" onClick={() => answer(retry ? lastDecline.current : false)} disabled={!!busy} aria-busy={busy === "claim" || undefined}>{retry ? w.retry : w.claim}</button>
+                <button type="button" className="wlc-link" onClick={() => answer(true)} disabled={!!busy} aria-busy={busy === "decline" || undefined}>{w.decline}</button>
               </>
             ) : (
               <>

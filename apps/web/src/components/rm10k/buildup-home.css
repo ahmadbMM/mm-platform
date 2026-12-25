@@ -3,31 +3,29 @@
    the page, as the survey's above it; on Experiences a card, as the app draws it. The drawing is kind-art.css's --art2-rmb,
    copied here so Home does not load every kind's drawings (rm10k.test.ts holds the two the same). */
 .buh { position: relative; isolation: isolate; overflow: hidden; display: block; background: #b3200f; text-align: start; }
-.mm-site a.buh { color: #fff; text-decoration: none; }
+.mm-site a.buh { color: var(--mm-white); text-decoration: none; }
 .buh-art { position: absolute; z-index: -1; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 72' preserveAspectRatio='xMaxYMid slice'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23B3200F'/%3E%3Cstop offset='.52' stop-color='%23FF5E00'/%3E%3Cstop offset='1' stop-color='%23FFB81C'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='360' height='72' fill='url(%23g)'/%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M147.2 14.6h28.9M145.3 63.2h101.4M99.4 27.5h37.3M120.2 22.4h88.1M231.2 26.2h26.1M110 26.9h67.9M118.7 36.2h58.7M134.6 13.8h63.2M223.2 34.4h33.5' stroke='%2333312F' stroke-opacity='.3' stroke-width='5'/%3E%3Cpath d='M184.3 19.3h37.6M211.4 63.3h34.1M63.8 55h43.9M181.6 39.6h20.7M126.8 54.4h66.4M86.7 54.9h24.5M104.9 25.9h53.7' stroke='%23fff' stroke-opacity='.34' stroke-width='1.6'/%3E%3Cpath d='M204 40C226 44 250 35 274 38S312 41 318 30S304 15 282 17S238 22 220 16S197 15 196 27S198 39 204 40Z' stroke='%23fff' stroke-opacity='.3' stroke-width='7'/%3E%3Cpath d='M204 40C226 44 250 35 274 38S312 41 318 30S304 15 282 17S238 22 220 16S197 15 196 27S198 39 204 40Z' stroke='%23fff' stroke-width='2.2'/%3E%3C/g%3E%3Ccircle cx='204' cy='40' r='4.2' fill='%2333312F' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") center/cover no-repeat; pointer-events: none; }
 .buh-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .82) 52%, rgba(179, 32, 15, .25) 88%); }
 [dir="rtl"] .buh-art { transform: scaleX(-1); } /* the veil turns with it: the words start at the right */
 .buh-in { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; box-sizing: border-box; min-height: 148px; padding: 22px clamp(16px, 5vw, 72px); }
-.buh-k { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: 13px; font-weight: 700; line-height: 1.35; }
+.buh-k { display: inline-flex; align-items: center; gap: 5px; min-width: 0; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.35; }
 .buh-k svg, .buh-cta svg, .buh-st svg { flex: none; }
 .buh-h { font-size: clamp(22px, 3vw, 30px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-.buh-s { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.buh-s { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; font-size: var(--mm-fs-15); font-weight: 600; font-variant-numeric: tabular-nums; }
 .buh-s i { flex: none; width: 1px; height: 12px; background: rgba(255, 255, 255, .6); }
 .buh-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; margin-top: auto; padding-top: 6px; }
-.buh-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 8px 22px; border-radius: 999px; background: #fff; color: #8f1a0c; font-size: 15px; font-weight: 800; }
+.buh-cta { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; box-sizing: border-box; padding: 8px 22px; border-radius: var(--mm-r-pill); background: var(--mm-white); color: #8f1a0c; font-size: var(--mm-fs-15); font-weight: 800; }
 .buh:hover .buh-cta { background: #ffeede; }
 [dir="rtl"] .buh-cta svg { transform: scaleX(-1); }
-.buh-st { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 700; } /* a status is a word, never a filled pill */
-/* the ring on Home's band sits inside it, in white (a ring outside would be cut off at the screen's sides); [data-session] puts
-   these above the site's own ring (site.css .mm-site :is(a, ...):focus-visible) */
-.mm-site a.buh[data-session]:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.buh-st { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: var(--mm-fs-15); font-weight: 700; } /* a status is a word, never a filled pill */
+/* the keyboard's ring (app/focus.css) in white, and on Home's band inside it: outside it would be cut off at the screen's sides */
+.buh { --mm-ring: #fff; --mm-ring-gap: -5px; }
 :is(html[lang="ar"], html[lang="ur"]) .buh-h { line-height: 1.4; }
 /* on Experiences: the app's card, its round "i" (.xh-i) at the end */
 .xh-bu { position: relative; margin: 0 0 16px; }
-.xh-bu .buh { border-radius: 14px; box-shadow: var(--xh-pl-2); }
+.xh-bu .buh { --mm-ring: var(--xh-go); --mm-ring-gap: 3px; border-radius: var(--mm-r-ctl); box-shadow: var(--xh-pl-2); }
 .xh-bu .buh-in { padding: 18px 20px; padding-inline-end: 60px; }
-.xh-bu .buh-h { font-size: 26px; }
-.mm-site .xh-bu a.buh[data-session]:focus-visible { outline-color: var(--xh-go); outline-offset: 3px; }
+.xh-bu .buh-h { font-size: var(--mm-fs-26); }
 @media (max-width: 760px) { .buh-art::after { background: linear-gradient(90deg, rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .88) 60%, rgba(179, 32, 15, .6) 100%); } } /* the words reach past the middle of the card: the veil holds to the end */
 @media (max-width: 560px) {
   .buh-s { flex-direction: column; align-items: flex-start; }

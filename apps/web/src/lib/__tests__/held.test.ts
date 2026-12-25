@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, isValidElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
@@ -14,6 +13,7 @@ import { memoSettled } from "../memo";
 import { resetSiteContent } from "../site";
 import { fmtDayDate, fmtDayNoYear, ticketCue, ticketSession, type TicketRow } from "../tickets";
 import ExperiencesPage from "../../app/[locale]/experiences/page";
+import { drawnCss } from "./css-tokens";
 
 // The read of the sessions the lists show; the read that only numbers a day's addresses (the closed and called-off ones,
 // lib/rides.ts sessionsNotShown) asks for other columns and is told apart by them.
@@ -387,7 +387,7 @@ describe("a date card's day", () => {
 });
 
 describe("the mark's look", () => {
-  const css = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const css = (p: string) => drawnCss(new URL(p, import.meta.url));
   const booking_ = css("../../components/booking/booking.css"), xp = css("../../components/experiences/experiences.css");
   const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const over = (fg: number[], a: number, bg: number[]) => fg.map((v, i) => v * a + bg[i] * (1 - a));
@@ -424,7 +424,7 @@ describe("the mark's look", () => {
     const white = rgb("#ffffff");
     // an ordinary card, and a Featured card: white
     expect(one(/\n\.sc-card \{[^}]*\n\s*background: (#fff);/)).toBe("#fff");
-    expect(xp).toMatch(/\.xs-feat-card \{[^}]*background: var\(--mm-white\);/);
+    expect(xp).toMatch(/\.xs-feat-card \{[^}]*background: #fff;/);
     for (const c of [green, amber]) expect(ratio(rgb(c), white), c).toBeGreaterThanOrEqual(4.5);
     // Defe's card: white, or its hover's, under the blush at its strongest
     const blush = one(/\.sc-card\.sc-defe \{[^}]*radial-gradient\([^)]*?rgba\((\d+, \d+, \d+), \.3\) 0%/).split(", ").map(Number);

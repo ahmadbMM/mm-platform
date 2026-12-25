@@ -40,6 +40,9 @@
   --ask-c0: #077a4b; --ask-c1: #79268b; --ask-c2: #897202; --ask-c3: #4e3baa; --ask-c4: #b04700; --ask-c5: #0050a0;
   --ask-w0: #077a4b; --ask-w1: #79268b; --ask-w2: #897202; --ask-w3: #4e3baa; --ask-w4: #b04700; --ask-w5: #0050a0;
 }
+/* the keyboard's ring (app/focus.css) in the accent of what the control stands on: a card, or the page itself */
+.ask { --mm-ring: var(--ask-accent); }
+.ask .ask-on-page { --mm-ring: var(--ask-pg-accent); }
 .ask {
   --ask-page: #fbf9f4;
   --ask-pg-ink: #1a1919;
@@ -134,8 +137,7 @@ html:is([lang="ar"], [lang="ur"]) .ask :is(h1, h2) { letter-spacing: 0; }
 
 /* one question at a time: where the reader is among them, the question, Back and Next */
 .ask-steps { display: flex; flex-direction: column; gap: 14px; }
-.ask-progress { margin: 0; display: flex; flex-direction: column; gap: 8px; color: var(--ask-pg-ink2); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; scroll-margin-top: 96px; }
-.mm-site .ask-progress:focus, .mm-site .ask-progress:focus-visible { outline: none; }
+.ask-progress { margin: 0; display: flex; flex-direction: column; gap: 8px; color: var(--ask-pg-ink2); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; scroll-margin-top: 32px; }
 .ask-progress-bar { display: block; height: 4px; border-radius: 999px; background: var(--ask-pg-track); overflow: hidden; }
 .ask-progress-bar > span { display: block; height: 100%; border-radius: 999px; background: var(--ask-pg-accent); transition: inline-size .4s ease; }
 .ask-steps-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 4px; }
@@ -150,11 +152,9 @@ html:is([lang="ar"], [lang="ur"]) .ask :is(h1, h2) { letter-spacing: 0; }
 .ask-btn.ask-on-page:hover:not(:disabled) { background: var(--ask-pg-btn-deep); }
 .ask-btn-line.ask-on-page { background: transparent; color: var(--ask-pg-ink); border: 1px solid var(--ask-pg-rim); }
 .ask-btn-line.ask-on-page:hover:not(:disabled) { background: var(--ask-pg-track); border-color: var(--ask-pg-ink); }
-.ask :is(.ask-btn, .ask-icon-btn, .ask-x, .ask-vote, .ask-create, .ask-back, .ask-open-card, .ask-scr-btn):focus-visible { outline: 2px solid var(--ask-accent); outline-offset: 3px; }
-.mm-site.ask .ask-on-page:focus-visible, .mm-site .ask .ask-on-page:focus-visible { outline-color: var(--ask-pg-accent); }
 
-.ask-input { width: 100%; min-height: 54px; box-sizing: border-box; border: 1px solid var(--ask-rim); border-radius: 16px; background: var(--ask-card); color: var(--ask-ink); font: inherit; font-size: 17px; padding: 13px 16px; outline: none; }
-.ask-input:focus { border-color: var(--ask-accent); box-shadow: 0 0 0 1px var(--ask-accent); }
+.ask-input { width: 100%; min-height: 54px; box-sizing: border-box; border: 1px solid var(--ask-rim); border-radius: 16px; background: var(--ask-card); color: var(--ask-ink); font: inherit; font-size: 17px; padding: 13px 16px; }
+.ask-input:focus { border-color: var(--ask-accent); }
 .ask-input::placeholder { color: var(--ask-ink3); font-weight: 400; }
 .ask-input:disabled { background: var(--ask-soft); color: var(--ask-ink); opacity: 1; -webkit-text-fill-color: var(--ask-ink); }
 .ask-input[aria-invalid="true"] { border-color: var(--ask-bad); box-shadow: 0 0 0 1px var(--ask-bad); }
@@ -183,15 +183,8 @@ html:is([lang="ar"], [lang="ur"]) .ask :is(h1, h2) { letter-spacing: 0; }
 .ask-write-row { display: flex; align-items: flex-start; gap: 10px; }
 .ask-field { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; border: 1px solid var(--ask-rim); border-radius: 16px; background: var(--ask-card); padding-inline-end: 14px; }
 .ask-write .ask-field { padding-inline-end: 0; }
-.ask-field:focus-within { border-color: var(--ask-accent); box-shadow: 0 0 0 1px var(--ask-accent); }
+.ask-field:focus-within { border-color: var(--ask-accent); }
 .ask-field .ask-input { flex: 1; min-width: 0; border: 0; background: none; box-shadow: none; }
-/* The keyboard's ring (site.css draws one on every box) goes round the whole field, not round the box inside it. */
-.mm-site .ask-field .ask-input:focus-visible { outline: none; }
-.ask-field:focus-within { outline: 2.5px solid var(--ask-accent); outline-offset: 3px; }
-@supports selector(:has(a)) {
-  .ask-field:focus-within { outline: none; }
-  .ask-field:has(.ask-input:focus-visible) { outline: 2.5px solid var(--ask-accent); outline-offset: 3px; }
-}
 .ask-field textarea.ask-input { resize: none; min-height: 84px; line-height: 1.45; }
 /* a written answer's box grows with what is written, to a few lines, where a browser can */
 .ask-write textarea.ask-input { field-sizing: content; max-height: min(40vh, 300px); }
@@ -218,11 +211,6 @@ html:is([lang="ar"], [lang="ur"]) .ask :is(h1, h2) { letter-spacing: 0; }
 .ask-opt.many.on .ask-opt-mark::after { content: ""; position: absolute; left: 6.5px; top: 2.5px; width: 5px; height: 10px; border: solid var(--ask-on-accent); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
 fieldset:disabled .ask-opt, fieldset:disabled .ask-mark { cursor: default; }
 fieldset:disabled .ask-opt:not(.on), .ask-opt:has(input:disabled):not(.on), fieldset:disabled .ask-mark:not(.on) { opacity: .5; }
-:is(.ask-opt, .ask-mark):focus-within { outline: 2px solid var(--ask-accent); outline-offset: 2px; }
-@supports selector(:has(a)) {
-  :is(.ask-opt, .ask-mark):focus-within { outline: none; }
-  :is(.ask-opt, .ask-mark):has(input:focus-visible) { outline: 2px solid var(--ask-accent); outline-offset: 2px; }
-}
 
 /* scales: a row of marks a statement, what the ends mean under it */
 .ask-scale { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -245,8 +233,8 @@ fieldset:disabled .ask-opt:not(.on), .ask-opt:has(input:disabled):not(.on), fiel
 .ask-points-row { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; }
 .ask-points-name { flex: 1 1 110px; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .ask-stepper { flex: none; display: flex; align-items: center; gap: 6px; }
-.ask-points-box { width: 64px; min-height: 44px; box-sizing: border-box; border: 1px solid var(--ask-rim); border-radius: 12px; background: var(--ask-card); color: var(--ask-ink); font: inherit; font-size: 17px; font-weight: 700; text-align: center; padding: 0 4px; outline: none; }
-.ask-points-box:focus { border-color: var(--ask-accent); box-shadow: 0 0 0 1px var(--ask-accent); }
+.ask-points-box { width: 64px; min-height: 44px; box-sizing: border-box; border: 1px solid var(--ask-rim); border-radius: 12px; background: var(--ask-card); color: var(--ask-ink); font: inherit; font-size: 17px; font-weight: 700; text-align: center; padding: 0 4px; }
+.ask-points-box:focus { border-color: var(--ask-accent); }
 .ask-points-box:disabled { background: var(--ask-soft); opacity: 1; -webkit-text-fill-color: var(--ask-ink); }
 .ask-send-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ask-points-left { margin: 0; color: var(--ask-ink2); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -576,7 +564,6 @@ html:is([lang="ar"], [lang="ur"]) .ask-spot-text { letter-spacing: 0; }
 .ask-qopt.on { border-color: var(--ask-accent); box-shadow: inset 0 0 0 1px var(--ask-accent); background: var(--ask-wash); }
 .ask-qopt.right { border-color: var(--ask-good); box-shadow: inset 0 0 0 1px var(--ask-good); }
 .ask-qopt.wrong { border-color: var(--ask-bad); box-shadow: inset 0 0 0 1px var(--ask-bad); background: var(--ask-bad-wash); }
-.ask :is(.ask-qopt, .ask-react, .ask-pin-area):focus-visible { outline: 2px solid var(--ask-accent); outline-offset: 3px; }
 /* under an answer: "Answer sent"; on reveal whether it was right and its points; the right answer in a line */
 .ask-own { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; color: var(--ask-ink2); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .ask-own b { color: var(--ask-ink); font-variant-numeric: tabular-nums; }
@@ -624,7 +611,6 @@ html:is([lang="ar"], [lang="ur"]) .ask-spot-text { letter-spacing: 0; }
 .ask-pin img { display: block; width: auto; max-width: 100%; height: auto; max-height: min(72vh, 680px); }
 .ask-pin-area { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: crosshair; }
 .ask-pin-area:disabled { cursor: default; }
-.mm-site .ask .ask-pin-area:focus-visible { outline-offset: -5px; }
 .ask-pin-layer { position: absolute; inset: 0; pointer-events: none; }
 .ask-pin-mark { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; box-sizing: border-box; border-radius: 50%; border: 3px solid #fff; background: var(--ask-accent); box-shadow: 0 0 0 2px rgba(26, 25, 25, .8), 0 4px 10px rgba(0, 0, 0, .35); cursor: grab; touch-action: none; }
 .ask-pin-mark::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
@@ -777,7 +763,6 @@ html:is([lang="ar"], [lang="ur"]) .ask-open-title { letter-spacing: 0; }
 .ask-scr-btn { width: 48px; height: 48px; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .34); background: transparent; color: #fbf9f4; display: grid; place-items: center; cursor: pointer; }
 .ask-scr-btn:hover:not([aria-disabled="true"]) { background: rgba(255, 255, 255, .1); }
 .ask-scr-btn[aria-disabled="true"] { opacity: .35; cursor: default; }
-.mm-site.ask-screen .ask-scr-btn:focus-visible { outline-color: #03ff89; }
 .ask-scr-prev svg, [dir="rtl"] .ask-scr-btn:not(.ask-scr-prev) svg { transform: scaleX(-1); }
 [dir="rtl"] .ask-scr-prev svg { transform: none; }
 .ask-scr-at { min-width: 4.5ch; color: #b9c0ba; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }

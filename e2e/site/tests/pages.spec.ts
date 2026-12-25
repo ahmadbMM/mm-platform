@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 
 // Every page of the site opens, in English and in Arabic: the right language and direction, one
 // heading, its search-engine tags, no script errors, and no serious accessibility problems (axe,
-// WCAG 2.1 A/AA). An unknown address gets the site's own 404.
+// WCAG 2.2 A/AA). An unknown address gets the site's own 404.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const PAGES = ["/", "/about", "/club", "/experiences", "/experiences/learn", "/workshop", "/help", "/events", "/journal", "/business", "/ambassadors", "/gallery", "/routes", "/privacy", "/terms", "/account", "/bookings", "/bikes", "/live", "/testimonials", "/testimonials/write", "/leaderboard", "/results"];
 // The account page, Bookings and the live ride map are private: no canonical address, never indexed.
@@ -24,7 +24,7 @@ async function axe(page: Page) {
   await page.addScriptTag({ content: AXE });
   return page.evaluate(async () => {
     const w = window as unknown as { axe: { run(d: Document, o: object): Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } };
-    const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+    const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
     return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} x${v.nodes.length}`);
   });
 }
@@ -41,6 +41,8 @@ for (const lang of ["en", "ar"] as const) {
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`lang=${lang}$`));
         expect(await page.locator('link[rel="alternate"][hreflang]').count()).toBe(17);
         await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/micromobility\.sa\//);
+        // a shared link's card says the page's own title, without the company's name at its end (lib/seo.ts shareTitleOf)
+        await expect(page.locator('meta[property="og:title"]')).not.toHaveAttribute("content", /[·|]\s*MicroMobility$/i);
       }
       expect(errors, "script errors").toEqual([]);
       expect(await axe(page), "serious accessibility problems").toEqual([]);
@@ -71,6 +73,17 @@ for (const lang of ["en", "ar"] as const) {
     }
   });
 }
+
+// What search engines read about the site itself (lib/structured-data.ts companyData): on Home alone.
+test("Home tells search engines the site's name, the company and its branches", async ({ page }) => {
+  await open(page, "/?lang=en");
+  await expect(page).toHaveTitle(/^(\[Staging\] )?MicroMobility /);
+  const data = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t) as Record<string, unknown>);
+  // the second branch is there while staff name it
+  expect(data.map((d) => d["@type"]).slice(0, 3)).toEqual(["WebSite", "Organization", "BikeStore"]);
+  expect(data.slice(3).map((d) => d["@type"]).filter((t) => t !== "BikeStore")).toEqual([]);
+  expect(data[0]).toMatchObject({ name: "MicroMobility", url: "https://micromobility.sa/", publisher: { "@id": data[1]["@id"] } });
+});
 
 test("the sitemap names every page in every language, and robots points to it", async ({ request }) => {
   const xml = await (await request.get("/sitemap.xml")).text();

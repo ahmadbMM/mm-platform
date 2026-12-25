@@ -73,10 +73,10 @@ export default function KtriKnow({ entryId, race, done, races, yours = "", rent 
           <p className="tk-kt-race">
             <span className="tk-kt-k">{t.raceK}</span>
             <span className="tk-kt-v"><b>{sel.name}</b> · <bdi>{sel.start}</bdi><span className="tk-kt-d">{sel.dist}</span></span>
-            {!done && <button type="button" className="tk-kt-chg" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={busy}>{t.change}</button>}
+            {!done && <button type="button" className="tk-kt-chg" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={busy} aria-busy={busy || undefined}>{t.change}</button>}
           </p>
         )}
-        {known && !sel && !done && <button type="button" className="tk-btn solid tk-kt-btn" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={busy}>{t.pick}</button>}
+        {known && !sel && !done && <button type="button" className="tk-btn solid tk-kt-btn" aria-haspopup="dialog" onClick={() => setEditing(true)} disabled={busy} aria-busy={busy || undefined}>{t.pick}</button>}
         <ManageDialog open={picking} onClose={() => setEditing(false)} title={t.pick} closeLabel={t.close} className="tk-kt-dlg" keep>
           <div className="tk-kt-pick">
             <div className="tk-kt-races" role="radiogroup" aria-label={t.pick} id={id}>

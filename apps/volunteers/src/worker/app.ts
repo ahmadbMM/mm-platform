@@ -2,7 +2,7 @@
 // that keeps the account's session token on the server side (session.ts). A volunteer is a customer
 // account, so sign-in is the booking app's own customer_login, with its own meters and locks.
 //
-//   POST /api/login       {login, password} -> customer_login; sets the mm_volunteer cookie
+//   POST /api/login       {login, password} -> customer_login; sets the session cookie
 //   POST /api/handoff     {code} -> customer_handoff_redeem: My Account's button, and the way back from
 //                         the booking app after creating an account or a forgotten password. With {ask: true}
 //                         (a code this browser did not go and fetch itself: any link can carry one) nobody is
@@ -24,16 +24,22 @@
 //                         with the code printed on it (the staff review, 2026-11-06), metered like a sign-in.
 //                         Phone notifications use the booking app's own customer_push_subscribe / _unsubscribe,
 //                         with the same session (the volunteer rework, 2026-11-09)
+//   POST /api/csp-report  what a browser refused by the page's policy (headers.ts): a line in the Worker's log
+//                         (the website's lib/csp-report.ts)
 //
 // Every POST must come from this origin's own page, as JSON, and small.
 //
 // Caching (fix 15): app-<hash>.js, app-<hash>.css and chunks/ are named by their content (scripts/build.mjs), so they
 // are kept for a year and never asked for again; the page itself and the service worker are always checked first.
 
-import { calEventOf, icsText } from "../client/ics";
+import { takeCspReport } from "../../../web/src/lib/csp-report";
+import { calEventsOf, icsText } from "../client/ics";
 import { gathers, sessionNameEn } from "../client/i18n";
 import { cacheFor, secure } from "./headers";
 import { clearCookie, dropHeldCookie, heldOf, holdCookie, sessionOf, setCookie } from "./session";
+
+// Errors are told as the website tells its own: a line in the Worker's log, and Discord once its secret is set.
+import { logDbError, tellPortalError } from "../../../web/src/lib/server-error-core";
 
 type RateLimit = { limit(o: { key: string }): Promise<{ success: boolean }> };
 type AssetFetcher = { fetch(req: Request): Promise<Response> };
@@ -48,6 +54,10 @@ export type Env = {
   /** A Worker secret (never in wrangler.jsonc), the website's own of the same name: goes with the visitor's address, which
    *  the database believes only beside a key it holds (public.site_keys). */
   MM_SITE_KEY?: string;
+  /** A Worker secret: the booking app's Discord webhook, where an error is told. Nothing is sent until it is set. */
+  DISCORD_WEBHOOK?: string;
+  /** This deploy's id, for the error's line (wrangler.jsonc "version_metadata"). */
+  CF_VERSION_METADATA?: { id?: string };
 };
 
 /** The only database functions the page may call through /api/rpc. */
@@ -87,6 +97,10 @@ export const RPCS = new Set([
   "volunteer_motive",
   // the bug hunt of 2026-11-18 (rentals migration 20261119000600): the head's counts over every booking
   "volunteer_counts",
+  // the enhancements of 2026-12-24: Report a concern, into the staff safety inbox
+  "volunteer_concern",
+  // the enhancements of 2026-12-25 (portals-7): a parent or guardian's consent for a volunteer under 18
+  "volunteer_guardian",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */
@@ -128,6 +142,12 @@ const KNOWN: Record<string, number> = {
   NOT_FOUND: 404,
   // the enhancements of 2026-11-11: an opportunity for women only or men only (decision 12)
   VOL_GENDER: 409,
+  // the enhancements of 2026-12-25: the event's arrival code at clock-in (portals-3), a parent or guardian for a volunteer
+  // under 18 (portals-7), time slots (portals-6)
+  VOL_ARRIVAL_CODE: 409,
+  VOL_GUARDIAN: 409,
+  VOL_SLOT: 400,
+  VOL_SLOT_FULL: 409,
 };
 
 /** The status a code the database raises on purpose takes, or null for any other text
@@ -187,7 +207,7 @@ export function ipNet(ip: string): string {
  *  meter of its own (the full review, 2026-12-24): volunteers at an event share one address, and their sign-ins, the
  *  hand-overs from the booking app and the public certificate checks all spent one budget of 20 a minute. A sign-in is
  *  counted per account on that address (the database locks an account itself), with a wide count over the address. */
-export async function withinTries(req: Request, env: Env, scope: "sign-in" | "handoff" | "cert-check", who = ""): Promise<boolean> {
+export async function withinTries(req: Request, env: Env, scope: "sign-in" | "handoff" | "cert-check" | "csp-report", who = ""): Promise<boolean> {
   const ip = req.headers.get("cf-connecting-ip") || "";
   if (!ip) return true;
   const net = ipNet(ip);
@@ -231,7 +251,8 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
       signal: AbortSignal.timeout(DB_TIMEOUT_MS),
     });
     text = await res.text();
-  } catch {
+  } catch (e) {
+    logDbError(name, 0, e);
     return { ok: false, status: 502, code: "UNREACHABLE" };
   }
   let data: unknown = null;
@@ -250,6 +271,7 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
   if (pg.startsWith("22") || pg.startsWith("23") || pg.startsWith("PGRST1") || pg.startsWith("PGRST2")) {
     return { ok: false, status: 400, code: "BAD_INPUT" };
   }
+  logDbError(name, res.status, err);
   // A fault that may pass (the gateway's own 5xx or 429 with no database code, or a code that says try again) is a
   // server fault, which the page sends again. Anything else the database refused for good (a trigger or a constraint
   // with other words, a permission, a broken function): answered as a refusal, so a mark is taken back and said rather
@@ -265,7 +287,9 @@ const oppsOld = new Map<string, number>();
 /** A sign-in name as the database stores it: an email in lower case, or a mobile in its +966 form
  *  (the booking app's _normPhone). A number typed without its country is read as Saudi. */
 export function normalizeLogin(raw: string): string {
-  const s = raw.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
+  // Arabic-Indic, Persian, Devanagari (hi, ne) and Bengali digits as Western ones
+  const s = raw.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x9e6));
   if (s.includes("@")) return s.toLowerCase();
   const t = s.replace(/[\s()-]/g, "");
   if (!t) return "";
@@ -374,6 +398,12 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   if (name === "volunteer_cert_issue_session") args.p_initiative = null;
   const r = await callDb(env, req, name, args);
   if (!r.ok) return fail(r.code, r.status, r.code === "VOL_TOKEN" ? clearCookie() : undefined, r.detail);
+  // A wrong arrival code (portals-3) may be answered instead of raised: a raise would undo the database's count of wrong
+  // tries, as with a wrong password. The page gets it as the refusal it is, never as an arrival.
+  if (name === "volunteer_arrive") {
+    const said = String((r.data as { error?: unknown } | null)?.error ?? ""), status = knownStatus(said);
+    if (status !== null) return fail(said, status);
+  }
   // A token that no longer opens the account answers nothing.
   if (name === "volunteer_me" && (r.data === null || r.data === undefined)) return json({ signedIn: false }, 200, clearCookie());
   return json(r.data ?? null);
@@ -399,7 +429,7 @@ async function calendar(req: Request, env: Env, id: string): Promise<Response> {
   if (!s) return back(`#o/${encodeURIComponent(id)}`);
   const r = await callDb(env, req, "volunteer_me", { p_id: s.id, p_token: s.token });
   if (!r.ok) return new Response("Please try again.", { status: r.status === 502 ? 502 : r.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-  type Shift = Parameters<typeof calEventOf>[0] & { title?: string | null; ride_kind?: string | null; event_kind?: string | null; status?: string; cancelled?: boolean };
+  type Shift = Parameters<typeof calEventsOf>[0] & { title?: string | null; ride_kind?: string | null; event_kind?: string | null; status?: string; cancelled?: boolean };
   const me = r.data as { mine?: Shift[] } | null;
   if (!me) return back(`#o/${encodeURIComponent(id)}`);
   const x = (Array.isArray(me.mine) ? me.mine : []).find((m) => m.id === id && (m.status === "accepted" || m.status === "done") && !m.cancelled);
@@ -408,7 +438,7 @@ async function calendar(req: Request, env: Env, id: string): Promise<Response> {
   const asked = [...(url.searchParams.get("name") ?? "")].map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c)).join("").trim().slice(0, 120);
   const title = asked || sessionNameEn(x);
   const file = id.replace(/[^A-Za-z0-9-]/g, "");
-  return new Response(icsText(calEventOf(x, title, gathers(x))), { headers: {
+  return new Response(icsText(calEventsOf(x, title, gathers(x))), { headers: {
     "Content-Type": "text/calendar; charset=utf-8",
     // inline: an iPhone opens it straight into its calendar; other browsers save it, as they cannot show it
     "Content-Disposition": `inline; filename="micromobility-volunteer-${file}.ics"`,
@@ -420,6 +450,7 @@ async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
     if (req.method !== "POST") return fail("METHOD", 405);
+    if (url.pathname === "/api/csp-report") return takeCspReport(req, () => withinTries(req, env, "csp-report"));
     if (!sameOrigin(req)) return fail("ORIGIN", 403);
     if (url.pathname === "/api/login") return login(req, env);
     if (url.pathname === "/api/handoff") return handoff(req, env);
@@ -437,7 +468,12 @@ async function route(req: Request, env: Env): Promise<Response> {
   return cacheFor(url.pathname, await env.ASSETS.fetch(req));
 }
 
-/** Every answer, with the security headers. */
+/** Every answer, with the security headers. An error is told, then thrown on to Cloudflare's own error page as before. */
 export async function handle(req: Request, env: Env): Promise<Response> {
-  return secure(await route(req, env));
+  try {
+    return secure(await route(req, env));
+  } catch (e) {
+    await tellPortalError("Volunteer portal", e, req, env);
+    throw e;
+  }
 }

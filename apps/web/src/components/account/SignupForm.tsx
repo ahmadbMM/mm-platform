@@ -4,8 +4,8 @@ import "./signup.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
-import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
-import { SIGNIN_PATH, nameTyped, signupCheck, signupDraft, signupProblems, type SignupDraft, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
+import { EM_EMPTY, EM_FIELD, emBlank, emStillWrong, type EmError, type EmFields } from "@/lib/emergency";
+import { SIGNIN_PATH, nameTyped, signupCheck, signupDraft, signupProblems, signupLeft, type SignupDraft, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import { emailMeant, type Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
 import DialSelect from "./DialSelect";
@@ -143,6 +143,36 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
 
   const fields = (): SignupFields => ({ first, last, gender, email, cc, phone, password, height, em1, em2: emBlank(em2) ? null : em2, privacy, news, emailKept: asked.current });
 
+  // The press under way, as the form pages' MMAccount.press: Create account's own takes the focus out of a box too, and the
+  // whole form is checked at that press; a box's line waits for the mouse button to come up, or it would move the thing
+  // being clicked away and the click be lost.
+  const press = useRef<{ down: boolean; go: boolean; wait: (() => void)[] }>({ down: false, go: false, wait: [] });
+  useEffect(() => {
+    const p = press.current, stop = new AbortController(), o = { capture: true, signal: stop.signal };
+    const up = () => { if (p.down) setTimeout(() => { p.down = false; p.wait.splice(0).forEach((f) => f()); }, 0); };
+    const done = () => { p.go = false; };
+    document.addEventListener("pointerdown", (e) => { p.down = true; p.go = e.target instanceof Element && !!e.target.closest(".su-go"); }, o);
+    for (const k of ["pointerup", "pointercancel", "contextmenu", "keydown"]) document.addEventListener(k, up, o);
+    for (const k of ["click", "pointercancel", "keydown"]) document.addEventListener(k, done, o);
+    return () => stop.abort();
+  }, []);
+
+  // A box left with a mistake in it says so at once (the booking app's _vBlur); an empty one waits for Create account. The
+  // password's eye belongs to its box: the box is left as the eye is left for somewhere else.
+  const left = (e: React.FocusEvent<HTMLFormElement>) => {
+    const box = (e.target as HTMLElement).closest(".pw-box"), el = box?.querySelector("input") ?? (e.target as HTMLElement);
+    if (el.tagName !== "INPUT" || busy || press.current.go || (box && box.contains(e.relatedTarget))) return; // on its own eye: not left yet
+    const at = el.dataset.su || el.dataset.em;
+    const p = at ? signupLeft(fields(), at as Parameters<typeof signupLeft>[1]) : null;
+    if (!p) return;
+    const say = () => {
+      if (p.error === "email_meant") asked.current = cleanIdent(email).toLowerCase(); // asked here: Create account then takes it at one press
+      if ("which" in p) setEmErr((s) => [...s.filter((x) => x.which !== p.which || EM_FIELD[x.error] !== EM_FIELD[p.error]), p]);
+      else setShown((s) => [...s.filter((x) => x.field !== p.field), p]);
+    };
+    if (press.current.down) press.current.wait.push(say); else say();
+  };
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy || ck.held()) return;
@@ -188,7 +218,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   const [before, after] = w.privacyAck.replace("{0}", SLOT).split(SLOT);
 
   return (
-    <form ref={form} className="su-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
+    <form ref={form} className="su-form" onSubmit={submit} onKeyDown={enterNext} onBlur={left} noValidate>
       <div className="su-row">
         <label className="su-field">
           <span>{w.first}</span>
@@ -235,7 +265,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <input className="su-input" data-su="height" required aria-required="true" enterKeyHint="next" value={height} onChange={(e) => { setHeight(e.target.value); edited("height"); }} inputMode="numeric" maxLength={3} placeholder={w.phHeight} {...bad("height")} />
         {under("height")}
       </label>
-      <EmergencyFields key={emKey} one={em1} two={em2} onChange={(a, b) => { setEm1(a); setEm2(b); setEmErr([]); }} offerTwo problem={emErr} look={LOOK} />
+      <EmergencyFields key={emKey} one={em1} two={em2} onChange={(a, b) => { setEmErr((s) => emStillWrong(s, [em1, em2], [a, b])); setEm1(a); setEm2(b); }} offerTwo problem={emErr} look={LOOK} />
       <label className="su-tick">
         <input type="checkbox" data-su="privacy" required checked={privacy} onChange={(e) => { setPrivacy(e.target.checked); edited("privacy"); }} aria-required="true" {...bad("privacy")} />
         <span>{before}<NoticeLink dialog={notice}>{w.privacyNotice}</NoticeLink>{after}{star}</span>
@@ -245,9 +275,9 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} />
         <span>{w.rideNews}</span>
       </label>
-      <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
+      <Turnstile locale={locale} action="signup" onToken={ck.onToken} resetKey={again} />
       {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
-      <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting}>{w.submit}</button>
+      <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{w.submit}</button>
     </form>
   );
 }

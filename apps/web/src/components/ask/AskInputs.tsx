@@ -50,7 +50,7 @@ export function WrittenInput({ q, t, busy, labelId, onSubmit }: InputProps) {
             placeholder={q.kind === "qa" ? t.yourQuestion : t.yourAnswer} aria-labelledby={labelId} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
         </div>
-        <button type="submit" className="ask-btn" disabled={busy}>{busy ? t.sending : t.send}</button>
+        <button type="submit" className="ask-btn" disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
       </div>
     </form>
   );
@@ -81,7 +81,7 @@ export function ChoiceInput({ q, locale, t, busy, labelId, state, sent, onSubmit
           );
         })}
       </fieldset>
-      {!locked && <button type="submit" className="ask-btn" disabled={busy || !picks.length || (state === "change" && same)}>{busy ? t.sending : t.send}</button>}
+      {!locked && <button type="submit" className="ask-btn" disabled={busy || !picks.length || (state === "change" && same)} aria-busy={busy || undefined}>{t.send}</button>}
     </form>
   );
 }
@@ -111,7 +111,7 @@ export function ScalesInput({ q, locale, t, busy, state, sent, onSubmit }: Input
           {(lo || hi) && <div className="ask-ends" aria-hidden="true"><span dir="auto">{lo}</span><span dir="auto">{hi}</span></div>}
         </fieldset>
       ))}
-      {!locked && <button type="submit" className="ask-btn" disabled={busy || !shapeScales(q.config, marks).ok}>{busy ? t.sending : t.send}</button>}
+      {!locked && <button type="submit" className="ask-btn" disabled={busy || !shapeScales(q.config, marks).ok} aria-busy={busy || undefined}>{t.send}</button>}
     </form>
   );
 }
@@ -151,7 +151,7 @@ export function RankingInput({ q, locale, t, busy, labelId, state, sent, onSubmi
         ))}
       </ol>
       <p className="mm-sr" role="status">{moved}</p>
-      {!locked && <button type="submit" className="ask-btn" disabled={busy}>{busy ? t.sending : t.send}</button>}
+      {!locked && <button type="submit" className="ask-btn" disabled={busy} aria-busy={busy || undefined}>{t.send}</button>}
     </form>
   );
 }
@@ -192,7 +192,7 @@ export function PointsInput({ q, locale, t, busy, state, sent, onSubmit }: Input
       {!locked && (
         <div className="ask-send-row">
           <p className="ask-points-left" role="status">{t.pointsLeft(left)}</p>
-          <button type="submit" className="ask-btn" disabled={busy || used < 1 || used > c.total}>{busy ? t.sending : t.send}</button>
+          <button type="submit" className="ask-btn" disabled={busy || used < 1 || used > c.total} aria-busy={busy || undefined}>{t.send}</button>
         </div>
       )}
     </form>
@@ -212,7 +212,7 @@ export function NumberInput({ q, locale, t, busy, labelId, state, sent, onSubmit
         <input className="ask-input ask-number-box mm-lat" type="text" inputMode={c.min < 0 ? "text" : whole ? "numeric" : "decimal"} autoComplete="off" value={text} disabled={locked || busy} aria-labelledby={labelId}
           placeholder={`${c.min} - ${c.max}`} maxLength={16} onChange={(e) => setText(latinDigits(e.target.value))} />
         {unit && <span className="ask-unit" dir="auto">{unit}</span>}
-        {!locked && <button type="submit" className="ask-btn" disabled={busy || !shapeNumber(q.config, text).ok}>{busy ? t.sending : t.send}</button>}
+        {!locked && <button type="submit" className="ask-btn" disabled={busy || !shapeNumber(q.config, text).ok} aria-busy={busy || undefined}>{t.send}</button>}
       </div>
     </form>
   );

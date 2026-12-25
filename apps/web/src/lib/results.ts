@@ -1,4 +1,5 @@
 import { intlOf } from "../i18n/locales";
+import { toAsciiDigits } from "./digits";
 
 // Race results (the user, 2026-12-01: "Add a feature to share race/competition results Like announce race arabia or
 // victory lap results or masafat maybe as an announcement when they enter the website or login and they can find it in
@@ -487,11 +488,9 @@ export function podiumSteps(shown: ShownRow[], asTeams: boolean): ShownRow[][] {
   return keys.length < 3 ? [] : keys.map((k) => ranked.filter((x) => teamKey(x.row) === k));
 }
 
-/** Text as a search reads it: lower case, no accents, Arabic-Indic digits as Latin ones. */
+/** Text as a search reads it: lower case, no accents, the digits of any keyboard (Arabic, Persian, Hindi, Nepali, Bengali) as Latin ones. */
 export function fold(s: string): string {
-  return s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase()
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+  return toAsciiDigits(s.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase());
 }
 const wordsOf = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
@@ -897,11 +896,12 @@ export function readMine(v: unknown): ResultLink[] | null {
   return out;
 }
 
-/** One of the account's results (my_results' item, results_popup's `linked`): the link, the post, the contest, the row,
- *  and how many finished the contest (n; ng, nag: of the row's gender, of its age group). */
+/** One of the account's results (my_results' item, results_popup's `linked`): the link, the post, the contest and the
+ *  row. How many finished the contest (the answer's n, ng, nag) is not read (2026-12-25): never a count of others for
+ *  riders, the owner's rule. */
 export type MyResult = ResultLink & {
   result: { id: number; event: string; eventAr: string; title: string; titleAr: string; date: string | null };
-  contest: RaceContest; rowData: RaceRow; n: number | null; ng: number | null; nag: number | null;
+  contest: RaceContest; rowData: RaceRow;
 };
 export function readMyResult(v: unknown): MyResult | null {
   if (!isObj(v) || !isObj(v.result) || !isObj(v.row)) return null;
@@ -913,7 +913,7 @@ export function readMyResult(v: unknown): MyResult | null {
   return {
     link, row: rowData.id, legs: legList(v.legs).filter((k) => rowData.legs.some((l) => l.k === k)), status,
     result: { id, event: S(v.result.event), eventAr: S(v.result.event_ar), title: S(v.result.title), titleAr: S(v.result.title_ar), date: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null },
-    contest, rowData, n: placeOf(v.n), ng: placeOf(v.ng), nag: placeOf(v.nag),
+    contest, rowData,
   };
 }
 /** my_results' answer: the account's results (linked and waiting), or null when it is not {ok: true}. */
@@ -994,15 +994,16 @@ export function askRows(d: RaceDetail, links: ResultLink[], accountName: string)
   return findMine(d, accountName).filter((r) => mayClaim(d, links, r));
 }
 
-export type ClaimError = "signin" | "gone" | "members" | "legs" | "taken" | "declined" | "limit" | "generic";
-/** result_claim's answer: {ok, status, link} or why not. */
+export type ClaimError = "signin" | "gone" | "members" | "legs" | "taken" | "declined" | "limit" | "one" | "generic";
+/** result_claim's answer: {ok, status, link} or why not ("one", 2026-12-25: the account already has a row, linked or
+ *  waiting, in that contest of individuals; rentals 20261225200200). */
 export function readClaim(raw: unknown): { ok: true; status: LinkStatus; link: number } | { ok: false; error: ClaimError } {
   if (isObj(raw) && raw.ok === true) {
     const link = int(raw.link);
     if (link !== null) return { ok: true, status: statusOf(raw.status) ?? "claimed", link };
   }
   const e = isObj(raw) ? raw.error : null;
-  return { ok: false, error: e === "signin" || e === "gone" || e === "members" || e === "legs" || e === "taken" || e === "declined" || e === "limit" ? e : "generic" };
+  return { ok: false, error: e === "signin" || e === "gone" || e === "members" || e === "legs" || e === "taken" || e === "declined" || e === "limit" || e === "one" ? e : "generic" };
 }
 /** What a page posts to /api/account/results/links: {do: "claim", rid, row, legs} | {do: "cancel" | "seen", link}; null
  *  for anything else. */
@@ -1042,7 +1043,7 @@ export function rowsAsk(b: unknown): { rid: number; p: Record<string, unknown> }
     return ids.length ? { rid, p: { ids } } : null;
   }
   if (b.q !== undefined) {
-    const q = S(b.q).slice(0, 60);
+    const q = toAsciiDigits(S(b.q)).slice(0, 60);
     return q ? { rid, p: { q, off, lim: BOARD_PAGE } } : null;
   }
   const k = S(b.k), g = S(b.g).toUpperCase(), ag = S(b.ag), natRaw = S(b.nat), sort = S(b.sort) || "finish", dir = S(b.dir) || "asc";
@@ -1056,7 +1057,7 @@ export function rowsAsk(b: unknown): { rid: number; p: Record<string, unknown> }
     if (typeof x !== "number" || !Number.isInteger(x) || x < 0 || x > 1000000) return null;
     more[key] = x;
   }
-  const st = S(b.st), tm = S(b.tm).slice(0, 60);
+  const st = S(b.st), tm = toAsciiDigits(S(b.tm)).slice(0, 60);
   if (!(st === "" || st === "fin" || st === "dnf")) return null;
   if (st) more.st = st;
   if (tm) more.tm = tm;
@@ -1147,7 +1148,7 @@ export function menuPosts<C extends MenuCard>(list: C[], m: PostMenus): C[] {
 /** What the master search may ask the database for: two letters or more, or digits alone (a bib), at most sixty
  *  characters; "" for less. Digits go in Latin. */
 export function searchText(q: unknown): string {
-  const s = S(q).slice(0, 60), f = fold(s);
+  const s = toAsciiDigits(S(q)).slice(0, 60), f = fold(s);
   if (/^\d+$/.test(f)) return f;
   return [...f.replace(/[^\p{L}\p{N}]+/gu, "")].length >= 2 ? s : "";
 }

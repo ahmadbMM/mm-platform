@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   if (typeof b.same !== "boolean") return json({ ok: false, error: "invalid" }, 400);
   const phone = b.same ? null : typeof b.phone === "string" ? b.phone.replace(/[^0-9+]/g, "").slice(0, 16) : "";
   if (!b.same && !/^\+?[0-9]{8,15}$/.test(phone ?? "")) return json({ ok: false, error: "wa" }, 400);
-  const r = await rpcServer<boolean>("customer_set_whatsapp", forVisitor(req, { p_id: w.session.id, p_token: w.session.token, p_same: b.same, p_phone: phone }));
+  const r = await rpcServer<boolean>(...forVisitor(req, "customer_set_whatsapp", { p_id: w.session.id, p_token: w.session.token, p_same: b.same, p_phone: phone }));
   if (unreachable(r)) return json({ ok: false, error: "generic" }, 502);
   if (r.status >= 400) {
     const m = `${r.message} ${r.details ?? ""}`;

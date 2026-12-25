@@ -4,14 +4,11 @@ import { useRef, useState } from "react";
 import { TickIcon } from "@/components/site/Icons";
 import { moreDrawn, moreOffers, moreRow } from "@/lib/booking-manage";
 import type { ManageWords } from "./Manage.words";
-import ManageCancel from "./ManageCancel";
-import ManageEdit, { FarmDrop } from "./ManageEdit";
-import ManageAddons from "./ManageAddons";
-import ManageMove from "./ManageMove";
-import { LockerDialog } from "./LockerPick";
+import type { ManageOpen as Open } from "./TicketManageDialogs";
 import { ManageDialog } from "./ManageDialog";
 import { TicketShare } from "./TicketParts";
-import { announce, loadManage, manageNow, useManage, useRefresh, type BookingChange } from "./manage-client";
+import { announce, loadManage, manageNow, useCode, useManage, useRefresh, type BookingChange } from "./manage-client";
+import NotFetched from "./NotFetched";
 
 // The ticket's own changes, made on the website (the user, 2026-11-19: "make sure all customers can do everything they want
 // in the booking app to do it on the main website"): the booking app's ticket actions (renderBookingTicket's cu-tk-actions)
@@ -28,6 +25,7 @@ import { announce, loadManage, manageNow, useManage, useRefresh, type BookingCha
 // event and date holding Calendar (not on a waitlist), Share, then the changes above under the rules they had, Cancel (or
 // Leave waitlist) last. A tap on a change closes the pop-up and opens its own dialog; Share stays and says Copied. The cancel
 // dialog names the booking it cancels (event, date and time, the party's names).
+// The dialogs themselves (TicketManageDialogs.tsx) are fetched as More is opened, beside the booking's read (2026-12-25).
 
 export type ManageText = { edit: string; reschedule: string; cancel: string; leaveWl: string; vlEdit: string; cancelled: string; sarWord: string;
   more: string; calendar: string; share: string; copied: string; close: string };
@@ -46,7 +44,7 @@ const Again = () => (
   </svg>
 );
 
-type Open = null | "menu" | "cancel" | "edit" | "farm" | "addons" | "move" | "locker";
+const dialogs = () => import("./TicketManageDialogs");
 
 export default function TicketManage({ sessionId, day, ids, locale, allWl, noBike, can, likely = { addons: false, locker: false }, vlEdit, t, w, typeNames, change = true, title, who = "", cal = null, share = null, cancel = null }: {
   sessionId: string; day: string; ids: string[]; locale: string; allWl: boolean; noBike: boolean;
@@ -75,7 +73,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   // read as More is pressed or reached by the keyboard, not when the ticket is drawn: most visits never open it (show()
   // waits for a late read)
   const { ctx, error, reading, reload } = useManage(sessionId, false);
-  const read = () => { if (change) void loadManage(sessionId); };
+  const read = () => { if (change) { void loadManage(sessionId); void getCode(); } };
   const [open, setOpen] = useState<Open>(null);
   const [wait, setWait] = useState<Open>(null);
   // the row pressed last in More, while its dialog waits for the read: closing More takes the press back
@@ -88,22 +86,25 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   // a locker was added from here: its dialog stays, though no row may be left to take another, so that it still says which
   // door was held in place of the one picked, and closing it gives the focus back as any dialog's does
   const [added, setAdded] = useState(false);
+  const [code, getCode, missing] = useCode(dialogs); // not fetched: said where a read that failed is, and the next tap asks again
 
   const changed = (action: BookingChange["action"]) => {
     announce({ action, session: sessionId, ids });
     router?.refresh();
     void reload();
   };
-  /** Opens a dialog once the booking's read is in (a tap before it lands waits for it). More closed meanwhile, or another row
+  /** Opens a dialog once the booking's read and the dialogs' code are in (a tap before they land waits for them). More closed meanwhile, or another row
    *  pressed: nothing opens by itself. A row the read does not offer after all leaves More open. */
   async function show(which: Exclude<Open, null>) {
     want.current = which;
     let c = ctx;
-    if (!c) {
+    if (!c || !code) {
       setWait(which);
-      await reload();
+      await Promise.all([c ? null : reload(), getCode()]);
       if (want.current !== which) return;
       setWait(null);
+    }
+    if (!c) {
       const got = manageNow(sessionId);
       if (!got.ctx) { setMissed(got.error ?? "generic"); setOpen(null); return; }
       c = got.ctx;
@@ -141,12 +142,15 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
     return { ...(s === "on" ? busy(x) : { disabled: true }), ...(s === "wait" ? { "aria-busy": true as const } : {}) };
   };
 
+  const Dialogs = code?.default;
+
   if (!change && !cal && !share) return null;
   return (
     <div className="tk-manage" ref={box}>
       <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onPointerDown={read} onFocus={read} onClick={more}><Dots />{t.more}</button>
-      {/* the booking could not be read: said under the button (nothing of it is live any more, or no answer) */}
+      {/* the booking (or the dialogs) could not be read: said under the button (nothing of it is live any more, or no answer) */}
       {lost && <p className="tk-stc-err" role="alert">{lost === "gone" ? w.notLive : lost === "signin" ? w.signin : lost === "busy" ? w.busy : w.failed}</p>}
+      {!lost && open && open !== "menu" && missing && <NotFetched why={missing} offline={w.failed} className="tk-stc-err" />}
       <ManageDialog open={open === "menu"} onClose={() => { want.current = null; setWait(null); setOpen((o) => (o === "menu" ? null : o)); }} title={title} closeLabel={t.close} className="tk-acts-dlg" keep>
         <div className="tk-acts-list">
           {cal && <a className="tk-act" href={cal.href} download={cal.download} onClick={() => setTimeout(() => setOpen(null), 0)}><CalIc /><span>{t.calendar}</span></a>}
@@ -160,19 +164,11 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
           {change && (cancel ?? <button type="button" className="tk-act tk-act-red" {...busy("cancel")} onClick={() => show("cancel")}><span>{allWl ? t.leaveWl : t.cancel}</span></button>)}
         </div>
       </ManageDialog>
-      {ctx && change && (
-        <>
-          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={allWl} noBike={noBike} what={title} who={whole || !rows.length ? who : rows.map((r) => r.name).join(", ")}
-            reasons={ctx.reasons} w={w} onDone={() => { setOpen(null); if (whole) { setDone("cancelled"); mark("cancelled"); } changed("cancel"); }} onPartial={() => changed("cancel")} />
-          {can.edit && <ManageEdit open={open === "edit"} onClose={() => setOpen(null)} ctx={ctx} reload={reload} w={w} typeNames={typeNames} sarWord={t.sarWord} locale={locale}
-            onDone={() => { setOpen(null); changed("edit"); }} onPartial={() => changed("edit")} />}
-          {can.farm && <FarmDrop open={open === "farm"} onClose={() => setOpen(null)} ctx={ctx} w={w} onDropped={() => changed("drop")} />}
-          {extras && <ManageAddons open={open === "addons"} ctx={ctx} w={w} sarWord={t.sarWord} onClose={(c) => { setOpen(null); if (c) changed("addons"); }} />}
-          {can.move && <ManageMove open={open === "move"} onClose={() => setOpen(null)} from={sessionId} locale={locale} w={w}
-            onMoved={(wl) => { setOpen(null); if (whole) { setDone(wl ? "movedWl" : "moved"); mark("moved"); } changed("move"); }} onPartial={() => changed("move")} />}
-          {(lkOn || added) && <LockerDialog open={open === "locker"} onClose={() => setOpen(null)} onDone={() => { setAdded(true); changed("locker"); }} mode={{ kind: "add", ids: free }}
-            sessionId={sessionId} day={day} locale={locale} words={w} sarWord={t.sarWord} />}
-        </>
+      {ctx && change && Dialogs && (
+        <Dialogs open={open} close={() => setOpen(null)} ctx={ctx} reload={reload} w={w} sarWord={t.sarWord} locale={locale} typeNames={typeNames} sessionId={sessionId} day={day}
+          title={title} who={whole || !rows.length ? who : rows.map((r) => r.name).join(", ")} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={allWl} noBike={noBike} can={can} extras={extras} lockerFor={lkOn || added ? free : null}
+          onCancelled={() => { setOpen(null); if (whole) { setDone("cancelled"); mark("cancelled"); } changed("cancel"); }}
+          onMoved={(wl) => { setOpen(null); if (whole) { setDone(wl ? "movedWl" : "moved"); mark("moved"); } changed("move"); }} changed={(a) => { if (a === "locker") setAdded(true); changed(a); }} />
       )}
     </div>
   );

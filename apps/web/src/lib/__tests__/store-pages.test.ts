@@ -32,8 +32,9 @@ describe("every page's title", () => {
   it("ends in the one spelling of the name, as lib/seo.ts SITE_NAME has it: the store, the pay page and the other staging-only pages too", () => {
     const app = join(__dirname, "../../app");
     const pages = readdirSync(app, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx"));
-    expect(pages.filter((f) => readFileSync(join(app, f), "utf8").includes("· MicroMobility`")).length).toBeGreaterThan(40);
+    expect(pages.filter((f) => readFileSync(join(app, f), "utf8").includes("· ${SITE_NAME}`")).length).toBeGreaterThan(40);
     expect(pages.filter((f) => readFileSync(join(app, f), "utf8").includes("· Micromobility"))).toEqual([]);
+    expect(pages.filter((f) => readFileSync(join(app, f), "utf8").includes("· MicroMobility`"))).toEqual([]);
   });
 });
 

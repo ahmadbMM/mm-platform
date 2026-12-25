@@ -29,7 +29,7 @@ export default function KtbusGate({ entryId, w, failed }: { entryId: string; w: 
       <p className="tk-ktb-q">{w.gateK}</p>
       <p>{w.gateNo}</p>
       <p><a className="tk-ktb-gate-a" href={KTB_GATE_URL} target="_blank" rel="noopener noreferrer">{w.gateLink}</a></p>
-      <button type="button" className="tk-btn tk-ktb-save" disabled={busy} onClick={have}>{w.gateHave}</button>
+      <button type="button" className="tk-btn tk-ktb-save" disabled={busy} aria-busy={busy || undefined} onClick={have}>{w.gateHave}</button>
       {err && <p className="tk-ktb-err" role="alert">{err}</p>}
     </div>
   );

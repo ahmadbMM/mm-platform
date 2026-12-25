@@ -61,8 +61,9 @@ describe("one look", () => {
     expect(market).toMatch(/\[dir="rtl"\] \.mk-field select \{\s*background-position:\s*left 16px center/);
   });
   it("draws one focus ring on a field, and a refusal in a pop-up in red", () => {
-    // site.css's ring weighs 0,4,0: this weighs 0,4,1
-    expect(market).toContain('.mm-site .mk-page :is(input, select, textarea):not(.mk-signin *):focus-visible { outline: none; }');
+    // the site's own ring (app/focus.css): the field only turns its edge green
+    expect(market).toContain('.mk-field :is(input, select, textarea):focus-visible { border-color: var(--mk-green); }');
+    expect(market).not.toMatch(/outline(?:-offset)?:/);
     expect(market.indexOf(".mk-pop .mk-err {")).toBeGreaterThan(market.indexOf(".mk-pop p {"));
   });
   it("keeps each shared piece in market.css alone", () => {

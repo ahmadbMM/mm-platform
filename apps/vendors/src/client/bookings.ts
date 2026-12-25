@@ -10,9 +10,9 @@ import { openFeedback, starRow } from "./feedback";
 import { addDays, hijriLabel, longDate, num, type Iso } from "./dates";
 import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
-import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, ratingText, reasonText, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
+import { arrivalWindow, awaitingFeedback, awaitsFeedback, barClasses, BOOKING_KEY, canCancelSeries, cancellable, canRequest, clockText, commentGroups, feedbackOf, feedbackOpen, KIND_KEY, lateCancel, overSeats, ratingText, reasonText, ridersKey, rideTimes, scoreText, sharedByBooking, sharedLows, sharedScores, staffNoteText, within48h, type CalDay, type Mine, type SharedRatings } from "./model";
 
-type Row = { day: Iso; mine: Mine; riders: number | null; ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null };
+type Row = { day: Iso; mine: Mine; riders: number | null; ride_time?: string | null; decide_by?: Iso | null; others_pending?: number | null; riders_final?: boolean | null };
 
 /** The riders' shared breakfast ratings by booking id, for the screen being drawn. */
 let shared = new Map<number, SharedRatings>();
@@ -38,7 +38,7 @@ export async function renderBookings(main: HTMLElement): Promise<void> {
     main.append(errorNote(!up.ok ? up.code : (past as { code: string }).code), button(t("retry"), { onclick: () => void renderBookings(main) }));
     return;
   }
-  const rows = (days: CalDay[]): Row[] => days.filter((d) => d.mine).map((d) => ({ day: d.day, mine: d.mine!, riders: d.riders, ride_time: d.ride_time, decide_by: d.decide_by, others_pending: d.others_pending }));
+  const rows = (days: CalDay[]): Row[] => days.filter((d) => d.mine).map((d) => ({ day: d.day, mine: d.mine!, riders: d.riders, ride_time: d.ride_time, decide_by: d.decide_by, others_pending: d.others_pending, riders_final: d.riders_final }));
   const upcoming = rows(up.data || []);
   const before = rows(past.data || []).reverse();
   // Today's breakfast sits under Upcoming, so both answers are counted.
@@ -78,7 +78,7 @@ function card(main: HTMLElement, r: Row): HTMLElement {
       h("span", { class: `chip bs-${m.status}` }, icon(BOOKING_ICON[m.status]), h("span", {}, t(BOOKING_KEY[m.status])))),
     h("p", { class: "b-meta" }, icon(m.kind === "recurring" ? "repeat" : "calendar"), h("span", {}, t(KIND_KEY[m.kind]))),
     (m.status === "confirmed" || m.status === "pending") && r.riders != null && !(m.status === "confirmed" && r.day >= today)
-      ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, tn("ridersBooked", r.riders)))
+      ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, tn(ridersKey(r, today), r.riders)))
       : null,
     m.status === "pending" && r.day >= today ? pendingInfo(r) : null,
     m.status === "confirmed" && r.day >= today ? brief(r) : null,
@@ -121,13 +121,26 @@ function brief(r: Row): HTMLElement {
         ? h("span", {}, t("briefTimes", { gather: clockText(L, times.gather), start: clockText(L, times.start) }),
           arrive ? h("span", { class: "brief-arrive" }, ` ${t("briefArrive", { from: clockText(L, arrive[0]), to: clockText(L, arrive[1]) })}`) : null)
         : h("span", {}, t("briefNoTime"))),
-      r.riders != null ? h("li", {}, icon("users"), h("span", {}, tn("ridersBooked", r.riders))) : null,
+      r.riders != null ? h("li", {}, icon("users"), h("span", {}, tn(ridersKey(r, app.me!.today), r.riders))) : null,
+      overSeats(r.riders, v.seats) ? h("li", { class: "b-late" }, icon("alert"), h("span", {}, t("overSeats", { seats: num(v.seats!, L) }))) : null,
       h("li", {}, icon("phone"), h("span", {}, `${t("briefContact")} `),
         h("a", { href: `tel:${MM_PHONE}`, dir: "ltr" }, MM_PHONE_TEXT), " · ",
         h("a", { href: waLink(waText), target: "_blank", rel: "noopener" }, t("forgotWhatsApp"))),
       h("li", {}, icon("star"), offer
         ? h("span", {}, h("strong", {}, `${t("briefOffer")} `), h("bdi", {}, offer))
-        : h("span", { class: "hint" }, t("briefNoOffer")))));
+        : h("span", { class: "hint" }, t("briefNoOffer")))),
+    // The calendar file (the Worker's /cal/<id>.ics), with reminders two days and one day before; a pattern's dates as one file.
+    h("div", { class: "actions start" },
+      h("a", { class: "btn btn-secondary btn-small", href: `/cal/${r.mine.id}.ics?lang=${L}` }, icon("calendar"), h("span", {}, t("calAdd"))),
+      r.mine.series_id != null
+        ? h("a", { class: "btn btn-secondary btn-small", href: `/cal/${r.mine.id}.ics?series=1&lang=${L}` }, icon("repeat"), h("span", {}, t("calAddSeries")))
+        : null));
+}
+
+/** MicroMobility's answer to the venue's feedback, once staff have written one. */
+function mmReply(text: string | null | undefined): HTMLElement | null {
+  const v = (text || "").trim();
+  return v ? h("p", { class: "b-note" }, h("strong", {}, `${t("fbMmReply")}: `), h("bdi", {}, v)) : null;
 }
 
 /** The feedback given, read only (a viewer's login). */
@@ -136,7 +149,8 @@ function feedbackGiven(r: Row): HTMLElement | null {
   if (!f) return null;
   return h("div", { class: "fb-given" },
     h("p", { class: "fb-rating" }, starRow(f.rating), h("span", {}, t("fbYourRating", { rating: ratingText(app.lang, f.rating) }))),
-    f.turnout != null ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, t("fbRidersCame", { n: num(f.turnout, app.lang) }))) : null);
+    f.turnout != null ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, t("fbRidersCame", { n: num(f.turnout, app.lang) }))) : null,
+    mmReply(f.staff_reply));
 }
 
 /** After the breakfast: the button asking for feedback, or the rating given (editable while open). */
@@ -151,6 +165,7 @@ function feedbackBlock(main: HTMLElement, r: Row): HTMLElement | null {
   return h("div", { class: "fb-given" },
     h("p", { class: "fb-rating" }, starRow(f.rating), h("span", {}, t("fbYourRating", { rating: ratingText(app.lang, f.rating) }))),
     f.turnout != null ? h("p", { class: "b-meta" }, icon("users"), h("span", {}, t("fbRidersCame", { n: num(f.turnout, app.lang) }))) : null,
+    mmReply(f.staff_reply),
     feedbackOpen(r.day, r.mine, today)
       ? h("div", { class: "actions" }, keyed(button(t("fbEdit"), { small: true, icon: "star", onclick: () => openFeedback(r, after) }), `fb:${r.day}`))
       : null);

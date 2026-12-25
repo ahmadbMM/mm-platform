@@ -3,6 +3,10 @@
 // src/lib/xp/kind-meta.ts xpShareImage). 1200 x 630, as public/site/og.jpg is (scripts/share-image.mjs): the kind's
 // own colour, its drawn mark and its name, once in English and once in Arabic. Built here and shipped as plain files,
 // like og.jpg: the Worker draws no pictures, so nothing is rendered when a link is shared.
+// Each card also in the two other shapes search engines ask of an event's picture, <kind>[-ar]-4x3.jpg (1200 x 900) and
+// <kind>[-ar]-1x1.jpg (1200 x 1200): the same card drawn for that shape, its name under the mark instead of beside it,
+// never cut out of the wide one, which would cut the name (src/lib/xp/kind-meta.ts xpEventImages; a public date's Event
+// data lists the three).
 // Only the kinds every visitor sees and the public texts name (src/lib/xp/kinds.ts: public, with a nameKey). A kind
 // some visitors alone see has no card, and its links show the site's own picture.
 // The names are the defaults of Experiences > Next dates (src/content/pages/experiences.ts); the colours and marks are
@@ -12,7 +16,9 @@
 import { mkdir } from "node:fs/promises";
 import sharp from "sharp";
 
-const W = 1200, H = 630;
+const W = 1200;
+/** The end of the file's name, and the card's height. */
+const SHAPES = [["", 630], ["-4x3", 900], ["-1x1", 1200]];
 
 const GLYPH = {
   people: `<circle cx="9" cy="8.6" r="3.1"/><path d="M3.4 19.4c.6-3.2 2.8-5 5.6-5s5 1.8 5.6 5M15.2 5.9a3 3 0 0 1 0 5.6M17.6 14.6c1.7.6 2.8 2.2 3.1 4.8"/>`,
@@ -59,14 +65,17 @@ const MARK = `<path d="M27.5 189 V49.75 A14.75 14.75 0 0 1 57 49.75 V170.25 A14.
 const EN_FONT = "Helvetica Neue, Helvetica, Arial, sans-serif";
 const AR_FONT = "Geeza Pro, Noto Sans Arabic, sans-serif";
 
-function card([, color, glyph, en, ar], arabic) {
+function card([, color, glyph, en, ar], arabic, H) {
   const name = arabic ? ar : en;
   const ls = lines(name, arabic ? 20 : 16);
-  const size = ls.length > 1 || name.length > 14 ? 78 : 92;
+  const tall = H > 630;
+  const size = (ls.length > 1 || name.length > 14 ? 78 : 92) * (tall ? 1.2 : 1);
   const x = arabic ? W - 72 : 72;
   const anchor = arabic ? "end" : "start";
   const font = arabic ? AR_FONT : EN_FONT;
-  const y0 = 388 - (ls.length - 1) * (size * 0.58);
+  // the wide card's name sits beside its drawn mark; a taller one's under it, in the room the height gives
+  const y0 = tall ? H - 150 - (ls.length - 1) * size * 1.16 : 388 - (ls.length - 1) * (size * 0.58);
+  const art = tall ? H - 520 : 480, artY = tall ? 160 : 90;
   const stroke = `fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
@@ -76,11 +85,11 @@ function card([, color, glyph, en, ar], arabic) {
   <rect width="${W}" height="${H}" fill="${color}"/>
   <rect width="${W}" height="${H}" fill="url(#st)"/>
   <rect width="${W}" height="${H}" fill="url(#sh)"/>
-  <g transform="translate(${arabic ? 40 : W - 520} 90) scale(20)" ${stroke} stroke-width="1.5" opacity=".2">${GLYPH[glyph]}</g>
+  <g transform="translate(${arabic ? 40 : W - 40 - art} ${artY}) scale(${art / 24})" ${stroke} stroke-width="1.5" opacity=".2">${GLYPH[glyph]}</g>
   <g transform="translate(${arabic ? W - 72 - 104 : 72} 70) scale(0.5)">${MARK}</g>
   <text x="${arabic ? W - 72 - 124 : 72 + 124}" y="136" text-anchor="${anchor}" font-family="${font}" font-weight="700" font-size="30" fill="#fff" opacity=".92">${arabic ? "تجارب مايكروموبيليتي" : "MicroMobility Experiences"}</text>
   ${ls.map((l, i) => `<text x="${x}" y="${y0 + i * size * 1.16}" text-anchor="${anchor}" font-family="${font}" font-weight="700" font-size="${size}" fill="#fff"${arabic ? "" : ` letter-spacing="-1.5"`}>${esc(l)}</text>`).join("\n  ")}
-  <text x="${x}" y="566" text-anchor="${anchor}" font-family="${EN_FONT}" font-weight="700" font-size="26" fill="#fff" opacity=".9" letter-spacing=".5">micromobility.sa/experiences</text>
+  <text x="${x}" y="${H - 64}" text-anchor="${anchor}" font-family="${EN_FONT}" font-weight="700" font-size="26" fill="#fff" opacity=".9" letter-spacing=".5">micromobility.sa/experiences</text>
 </svg>`;
 }
 
@@ -88,9 +97,11 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split("/").pop()
   await mkdir("public/share/xp", { recursive: true });
   for (const k of XP_SHARE_KINDS) {
     for (const arabic of [false, true]) {
-      const file = `public/share/xp/${k[0]}${arabic ? "-ar" : ""}.jpg`;
-      const info = await sharp(Buffer.from(card(k, arabic))).jpeg({ quality: 84, mozjpeg: true }).toFile(file);
-      console.log(`wrote ${file} (${Math.round(info.size / 1024)} KB)`);
+      for (const [end, height] of SHAPES) {
+        const file = `public/share/xp/${k[0]}${arabic ? "-ar" : ""}${end}.jpg`;
+        const info = await sharp(Buffer.from(card(k, arabic, height))).jpeg({ quality: 84, mozjpeg: true }).toFile(file);
+        console.log(`wrote ${file} (${Math.round(info.size / 1024)} KB)`);
+      }
     }
   }
 }

@@ -58,6 +58,8 @@ describe("referrals", () => {
 
   it("takes a typed code and names the database's refusals", () => {
     expect(referrerBody({ code: "  k7mq2x " })).toEqual({ code: "k7mq2x" });
+    // its digits in any script: customer_set_referrer looks the code up as it is kept
+    for (const c of ["k٧mq٢x", "k۷mq۲x", "k७mq२x", "k৭mq২x"]) expect(referrerBody({ code: c }), c).toEqual({ code: "k7mq2x" });
     expect(referrerBody({ code: "" })).toBeNull();
     expect(referrerBody({ code: "x".repeat(61) })).toBeNull();
     expect(referrerBody({ code: 7 })).toBeNull();

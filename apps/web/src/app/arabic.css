@@ -1,0 +1,64 @@
+/* Arabic and Urdu on the website (2026-12-25): no text under 12px, and room in the line. Both scripts carry marks and tails
+   well above and below the letters and read smaller than Latin at the same size (W3C alreq, Material's "tall" scripts), so
+   the chips, captions and ticket labels set small and tight for Latin came out cramped, and were cut where their box hides
+   what does not fit. Three floors, each for what a component sets under it:
+     12px        any text;
+     1.3         a label or a name, so that two of its lines never touch;
+     1.5         words that run on.
+   Paragraphs have 1.85 and titles 1.35 (Urdu 1.4) already (site.css), and a component that sets a size of its own for the
+   two languages keeps it. Numbers alone (a badge's "12/25", in the corner beside its medal), icons, the drawings' own maths
+   (the distances on the Saturday ride's route, white words in a pill of one width) and the audience screen (.ask-screen,
+   fitted to a room) are left as they are. lib/__tests__/arabic-type.test.ts finds a size under 12px that is missing here,
+   and names those it leaves. */
+
+/* ── 12px at the least ── */
+html:is(:lang(ar), :lang(ur)) :is(
+  .ac-ride em, .mr-bm-n, .badge-pop-lvn, .badge-lvl-t small, .badge-lvl-n,
+  .amb-demo > span:first-child, .amb-card-brand span, .amb-card-nums span, .amb-ledger-label small, .amb-st,
+  .ct-card-kicker, .tk-addons-h, .tk-ref, .tk-wallet-msg, .tk-rtp-map text, .sc-tag, .sc-spots,
+  .club-cardviz-brand span, .club-pill, .club-cardviz-label, .club-cardviz-foot span, .club-last em, .club-up em, .club-rsg-st,
+  .xp-kind, .xp-tags em, .xs-tags em, .sr-lb, .hm-quiz-result .lbl, .lb-you, .lb-pill, .lb-gl, .lv .maplibregl-ctrl-attrib,
+  .pg-grid figcaption span, .pg-level, .pg-stats span, .pg-elev figcaption, .pg-event-meta em, .rs-best, .mm-foot-hub small, .sv-pt-l, .tm-about,
+  .ws-stages li, .ws-stages li span, .ws-lane span, .ws-incl span, .xpl-cal-dow) { font-size: 12px; }
+/* the staging site's own */
+html:is(:lang(ar), :lang(ur)) :is(.ac-pill, .ac-fix-head span, .mk-w3-when, .mk-w3-badge) { font-size: 12px; }
+/* the ones that grow with their box keep growing */
+html:is(:lang(ar), :lang(ur)) .hm-hero-meta .hm-coord { font-size: clamp(12px, 1.1vw, 15px); }
+html:is(:lang(ar), :lang(ur)) .t1h-c span { font-size: max(12px, min(14px, 2.6cqi)); }
+html:is(:lang(ar), :lang(ur)) .ask-page .ask-pin-cell { font-size: max(12px, min(3.1cqw, 13px)); }
+html:is(:lang(ar), :lang(ur)) .ask-page :is(.ask-dist-mark, .ask-heat[data-wide] tbody td, .ask-tile-val, .ask-bub-val) { font-size: max(12px, .75em); }
+
+/* ── A label or a name: 1.3 ── */
+html:is(:lang(ar), :lang(ur)) :is(
+  .ac-pc-title, .hp-days-n, .ct-tile strong, .xpt-tile, .xs-feat-day span, .tk-btn, .tk-card.tk-card .tk-go :is(.tk-btn, .tk-acts-btn), .tk-st-l, .tk-bld-vis, .tk-btn-wallet, .hm-top-biz, .hm-hero-meta, .mm-foot-hub > span,
+  .ln-who-opt, .orm-btn, .orm-a, .sv-pt-l, .ws-stages li, .ws-lane strong, .xpk-btn2, .xpl-chip, .xa-prog-l, .xa-card-time, .xa-go, .bk-pill, .xh-d-day,
+  .ask-page .ask-chip, .ask-page .ask-col-name, .ask-page .ask-ring-mid, .ask-page .ask-step-name, .ask-page :is(.ask-grid-x, .ask-grid-y)) { line-height: 1.3; }
+/* a name set large, over one line or two */
+html:is(:lang(ar), :lang(ur)) :is(
+  .sc-defe-title, .sc-yg-title, .sc-kt-title, .sc-tp-title, .sc-fh-title, .xs-ev-title, .xs-feat-name, .xs-kt-name, .xs-fh-name, .xp-ride strong, .xp-date strong,
+  .rg-box :is(h1, h2, h3), .mm-404 h1, .xh-hero-t, .xh-mch-title, .mch-t, .svh-card .svh-t, .t1h .t1h-h, .ask-page .ask-open-title, .tk-card.tk-card .tk-num.tk-title, .tk-card.tk-card .tk-ok strong) { line-height: 1.4; }
+
+/* ── Words that run on: 1.5 ── and names kept to one line by a box that would cut their tails ── */
+html:is(:lang(ar), :lang(ur)) :is(
+  .acm-id-n, .acm-id-s, .acm-tile-v, .acm-upd-t, .ac-hint, .bdr-pick small, .badge-lvl-t small, .bdfx-hi, .eg-sub, .rr-gate .rr-note, .rg-why-l, .shr-err, .su-switch, .su-em-sub,
+  .sp-chip, .wg-agree, .sg-list li, .amb-tier li, .ct-card strong, .bk-root :is(.bk-value, .bk-notice), .sv-ta,
+  .xpt-row-sub, .tk-when, .tk-wl-note, .tk-rt-open, .tk-kt-team, .tk-vl-pay, .tk-ah-pay, .bld-sum, .tk-bld-rw, .tk-rtp-facts > div, .tk-card.tk-card .tk-wl-collect, .tk-label.tk-wl-lead,
+  .tk-card.tk-card .tk-qr-hold span, .tk-card.tk-card .tk-ok small, .tk-card.tk-card .tk-wallet-txt small, .mg-cr-opt, .vt-tk,
+  .sc-fh-meta, .sc-desc, .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic,
+  .bk-foot-sum, .bk-err.bk-err-retry, .bk-capnote, .sx6-agree-l, .club-tier li, .club-ssn-t, .club-hub-name, .club-mt-tick,
+  .xs-vl-title, .xs-ah-must, .xs-ah-title, .xs-event.ev-blood .xs-ev-meta, .xs-bld-cause, .xs-feat-meta, .xs-about, .xs-info-facts,
+  .hp-q strong, .jr-grid strong, .ln-hint, .ln-go, .mch-s, .svh-s, .mc-pic .mc-badge, .rs-item-tx strong, .rs-row-tx strong, .mm-ann-msg, .mm-search-item small, .tm-consent, .ws-lane span,
+  .xp-row-sub, .xp-row-end, .xpk-fact, .xa .xa-facts .xpk-fact, .xpk-meet-name, .xpk-faq summary, .xpl-mine-k, .xpl-mine-v, .xpl-mark, .xpl-rows a.xpl-next, .xpl-good-items strong, .xpl-private, .xpl-score,
+  .xa-more > summary, .xa-card-sub, .xa-bar-sum, .xa-dlg-rows > div, .xpb-rd-n, .xpb-rd-m, .xpb-facts > div, .xpb-next-r, .xpb-k-name, .xpb-k-d, .xh-mch-meta,
+  .ask-page :is(.ask-mine-text, .ask-opt, .ask-scale legend, .ask-ends, .ask-rank-name, .ask-points-name, .ask-key li, .ask-rest, .ask-bar-label, .ask-rank-list li, .ask-rest-list li, .ask-track-label,
+    .ask-track-ends, .ask-scale-key, .ask-heat tbody th, .ask-strip-key, .ask-qopt, .ask-ff > :is(label, legend), .ask-grid-name, .ask-grid-slide)) { line-height: 1.5; }
+
+/* the pop-ups drawn over a page, outside it, have the page's paragraphs' room too (site.css .mm-site p) */
+html:is(:lang(ar), :lang(ur)) .rg-box p { line-height: 1.6; }
+
+/* ── Boxes as tall as so many lines of Latin ── */
+/* a badge's name, two lines under its medal (account.css: 2.4em of 1.2; the volunteer's path keeps its own height) */
+html:is(:lang(ar), :lang(ur)) .mr-badge { line-height: 1.5; }
+html:is(:lang(ar), :lang(ur)) .mr-badges:not(.hp-badges) .mr-badge-nm { height: 3em; }
+/* one written answer at a time, three lines' room (ask.css: 3.75em of 1.25) */
+html:is(:lang(ar), :lang(ur)) .ask-page .ask-spot-text { min-height: 4.2em; line-height: 1.4; }

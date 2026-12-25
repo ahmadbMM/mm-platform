@@ -13,7 +13,7 @@ import { loadMarketCategories, mkSession, mkShopGet } from "@/lib/market/server"
 import { w1Cut, w1QueryOf, w1ShopFiltersOf, type W1Search } from "@/lib/market/w1";
 import { w1ShopData } from "@/lib/market/w1-seo";
 import { browseKept } from "@/lib/market/w1-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { isComingSoon, loadSiteContent, marketplaceOn, siteCanOpen } from "@/lib/site";
 import { breadcrumbData } from "@/lib/structured-data";
 
@@ -31,14 +31,14 @@ const read = cache(async (slug: string) => mkShopGet(slug));
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, slug } = await params;
   const t = serverLocalize(T, locale);
-  const none: Metadata = { title: `${t.name} · MicroMobility`, robots: { index: false, follow: false } };
+  const none: Metadata = { title: `${t.name} · ${SITE_NAME}`, robots: { index: false, follow: false } };
   if (slug.length > 40 || !SLUG.test(slug)) return none;
   const [r, content] = await Promise.all([read(slug), loadSiteContent()]);
   if (!r.ok || r.data === null) return none;
   const s = r.data;
   const closed = siteCanOpen() ? isComingSoon(content) : true;
   return pageMeta({
-    path: shopHref(s.slug), locale, title: `${mkPick(locale, s.name_en, s.name_ar)} · ${t.name} · MicroMobility`,
+    path: shopHref(s.slug), locale, title: `${mkPick(locale, s.name_en, s.name_ar)} · ${t.name} · ${SITE_NAME}`,
     description: w1Cut(mkPick(locale, s.about_en, s.about_ar) || s.sells), closed, image: mkPhotoSrc(s.logo) ?? undefined, noindex: !marketplaceOn(content),
   });
 }

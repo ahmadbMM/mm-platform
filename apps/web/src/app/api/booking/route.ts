@@ -2,13 +2,15 @@ import { visitorHeaders } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "@/lib/account-core";
 import { lockerBody } from "@/lib/booking-manage";
 import { lockerAction } from "@/lib/booking-manage-server";
-import { makeBooking, payableOnline, readInput, rpcCall } from "@/lib/booking-server";
+import { makeBooking, makeSeveral, payableOnline, readInput, rpcCall } from "@/lib/booking-server";
 import { payReady } from "@/lib/pay/config";
 import { langOf } from "@/lib/pay/http";
 import { payRpc, refusal } from "@/lib/pay/server";
 import { paySettings } from "@/lib/pay/settings";
+import { severalDates } from "@/lib/pay/several";
 import { loadSiteContent } from "@/lib/site";
 import { noteOf, saveRidersOf } from "@/lib/booking-xp";
+import { mdtIdsOf } from "@/lib/booking-draft";
 import { triTeamsOf } from "@/lib/ktri";
 import { savedRidersOn } from "@/lib/xp/riders-on";
 import { cookieValue } from "@/lib/live";
@@ -70,6 +72,9 @@ export async function POST(req: Request) {
     if (!sv.error && sv.data === false) return json({ ok: false, error: "signin" }, 401);
   }
   const today = riyadhClock(new Date()).slice(0, 10);
+  const others = mdtIdsOf((body as Record<string, unknown> | null)?.more, input.sessionId);
+  if (others.length && !severalDates(await loadSiteContent())) return json({ ok: false, error: "invalid" }, 400); // a page from before online payment was made required
+  if (others.length) return several({ ...acct, name: String(profile.name ?? ""), profile }, input, [input.sessionId, ...others], body as Record<string, unknown>, today);
   const r = await makeBooking({ ...acct, name: String(profile.name ?? ""), profile }, input, today, fetch, visitorHeaders(req));
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}), ...(r.typeLeft ? { typeLeft: r.typeLeft } : {}) }, STATUS[r.error] ?? 409);
 
@@ -180,4 +185,33 @@ export async function POST(req: Request) {
     ...(payDue ? { payDue: true } : {}),
     ...(walletPaid ? { walletPaid: true } : {}),
   });
+}
+
+/** Several dates booked in one go (`more`: the other dates' ids; the booking app's _mdtSubmit): one answer with every
+ *  ticket, each ticket's session, and the dates that were not booked with their refusals. The note goes on each date's
+ *  booking, as the booking app puts it. Refused as a single booking is only when no date was booked; `ask`: the details the
+ *  dates themselves make due (makeSeveral), given before any of them is booked. */
+async function several(acct: Parameters<typeof makeSeveral>[0], input: Parameters<typeof makeSeveral>[1], ids: string[], body: Record<string, unknown>, today: string) {
+  const { made, failed, ask } = await makeSeveral(acct, input, ids, today);
+  if (!made.length) return json({ ok: false, error: failed[0].error, ...(failed[0].detail ? { detail: failed[0].detail } : {}), failed, ...(ask ? { ask } : {}) }, STATUS[failed[0].error] ?? 409);
+  const args = { p_id: acct.id, p_token: acct.token };
+  const booked = made.flatMap((m) => m.booked.map((b) => ({ ...b, sessionId: m.session.id })));
+  const order = new Map(booked.map((b, i) => [b.id, i]));
+  let tickets = made.flatMap((m) => m.rows).map(ticketRow).filter((x): x is TicketRow => !!x).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const note = noteOf(body.note);
+  let noteSaved: boolean | undefined;
+  if (note) {
+    const saved = new Set<string>();
+    for (const m of made) {
+      const n = await rpcCall<{ ok?: boolean }>("booking_note_set", { ...args, p_booking: m.booked[0].id, p_note: note });
+      if (!n.error && n.data?.ok === true) saved.add(m.booked[0].id);
+    }
+    noteSaved = saved.size === made.length;
+    tickets = tickets.map((x) => (saved.has(x.id) ? { ...x, riderNote: note } : x));
+  }
+  if (await savedRidersOn()) for (const rider of saveRidersOf(body.saveRiders)) await rpcCall("customer_rider_save", { ...args, p_rider: rider });
+  const sessions = Object.fromEntries(await loadTicketSessions(made.map((m) => m.session.id), acct));
+  const session = sessions[made[0].session.id] ?? null;
+  const route = session ? ticketRoute(session, routeItems(await loadSiteContent(), asLocale(typeof body.lang === "string" ? body.lang : "en"))) : null;
+  return json({ ok: true, tickets, session, sessions, route, booked, addonsSaved: true, failed, ...(noteSaved === undefined ? {} : { noteSaved }) });
 }

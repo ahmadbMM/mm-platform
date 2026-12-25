@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement, isValidElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
@@ -11,6 +10,7 @@ import { CAL_VIEW_KEY, calDayLabel, calDayOf, calKey, calLong, calMonth, calMove
 import { resetRides } from "../rides";
 import { resetSiteContent } from "../site";
 import ExperiencesPage from "../../app/[locale]/experiences/page";
+import { drawnCss } from "./css-tokens";
 
 // cookies() is a request's; no account here.
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
@@ -340,7 +340,7 @@ describe.skip("the date step's calendar", () => {
 });
 
 describe("the look", () => {
-  const css = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  const css = (p: string) => drawnCss(new URL(p, import.meta.url));
   it("lays the month out as seven columns, the switch at the row's end, and turns its arrows round right to left", () => {
     const xp = css("../../components/experiences/experiences.css");
     expect(xp).toMatch(/\.xs-cal-grid \{[^}]*grid-template-columns: repeat\(7, minmax\(0, 1fr\)\);/);

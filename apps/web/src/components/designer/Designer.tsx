@@ -469,7 +469,7 @@ function Summary({ req, setReq, code, d, t, locale, money, factory, shop, factor
         <label><span>{t.phone}</span><input type="tel" inputMode="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" maxLength={20} /></label>
         <label><span>{t.notes}</span><textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={600} /></label>
         {err && <p className="cb-err" role="alert">{err}</p>}
-        <button type="submit" className="bk-btn wide" disabled={busy}>{busy ? t.sending : t.send}</button>
+        <button type="submit" className="bk-btn wide" disabled={busy} aria-busy={busy}>{t.send}</button>
       </form>
     </>
   );

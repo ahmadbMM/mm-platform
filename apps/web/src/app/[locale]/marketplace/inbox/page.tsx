@@ -10,7 +10,7 @@ import { Link } from "@/i18n/navigation";
 import { MK_HOME, MK_INBOX, mkHasId } from "@/lib/market/core";
 import { mkSession, mkThreads } from "@/lib/market/server";
 import { inboxFmt } from "@/lib/market/w3-fmt";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/marketplace/inbox: the signed-in account's Marketplace conversations, as a buyer and as a seller
 // (market_threads, read here with the account cookie's own session; the list reads itself again while it is in view).
@@ -20,7 +20,7 @@ import { pageMeta } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(T, locale);
-  return pageMeta({ path: MK_INBOX, locale, noindex: true, title: `${t.inbox} · MicroMobility` });
+  return pageMeta({ path: MK_INBOX, locale, noindex: true, title: `${t.inbox} · ${SITE_NAME}` });
 }
 
 export default async function MarketInboxPage({ params }: { params: Promise<{ locale: string }> }) {

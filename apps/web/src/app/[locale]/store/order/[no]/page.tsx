@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
 import OrderView from "@/components/store/OrderView";
 import TrackForm from "@/components/store/TrackForm";
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, no } = await params;
   const s = await storeState(locale);
   // Add to Home Screen is offered on an order's page (N05, builder B4): the page names the site's manifest
-  return { ...pageMeta({ path: `/store/order/${no}`, locale, title: `${s.t.order(`MM-${no.replace(/\D/g, "")}`)} · MicroMobility`, noindex: true }), ...APP_META };
+  return { ...pageMeta({ path: `/store/order/${no}`, locale, title: `${s.t.order(`MM-${no.replace(/\D/g, "")}`)} · ${SITE_NAME}`, noindex: true }), ...APP_META };
 }
 
 export default async function OrderPage({ params, searchParams }: Props) {

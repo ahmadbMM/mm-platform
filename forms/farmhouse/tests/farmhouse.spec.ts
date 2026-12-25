@@ -158,6 +158,15 @@ test('a good code goes on to the account question; Back shows the night, its tim
   expect(errs).toEqual([]);
 });
 
+for (const [digits, typed] of [['Hindi', 'farm२०९९'], ['Bengali', 'farm২০৯৯']] as const) {
+  test(`a code typed with ${digits} digits is read as its digits`, async ({ page }) => {
+    const { of } = await open(page);
+    await code(page, typed);
+    await expect(page.locator('#p-ask')).toBeVisible();
+    expect(of('farm_night')).toEqual([{ p_code: 'farm2099', p_id: null, p_token: null }]);
+  });
+}
+
 test('a night fully booked, or one whose bookings are over, stays on the landing with its words', async ({ page }) => {
   await open(page, '', { farm_night: nightFor({ state: 'full' }) });
   await code(page);
@@ -264,6 +273,9 @@ test('family members: up to four in all, each named by the rules a booking takes
   await expect(page.locator('#people .person')).toHaveCount(4);
   await page.click('#ppl-dec');
   await expect(page.locator('#people input[data-k]')).toHaveCount(2);
+  // the phone keyboard's key: Next, and Go on the last name, where it sends the request
+  await expect(page.locator('#pn-0')).toHaveAttribute('enterkeyhint', 'next');
+  await expect(page.locator('#pn-1')).toHaveAttribute('enterkeyhint', 'go');
   await page.click('#waiver .tick-box');
   await page.click('#book');
   await expect(page.locator('#f-pn-0 .err')).toHaveText('Enter their name');
@@ -496,7 +508,9 @@ test('a call that is never answered is given up and said; less motion asked for,
   await code(page);
   await expect(page.locator('#p-ask')).toBeVisible();
   await page.click('#ask-yes');
-  await page.click('#signin'); // both boxes empty
+  await page.click('#signin'); // both boxes empty: the summary, and a line of it goes to its box
+  await expect(page.locator('#errsum')).toBeFocused();
+  await page.locator('#errsum a').first().click();
   await expect(page.locator('#ident')).toBeFocused();
   expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).toContain('auto');
   expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).not.toContain('smooth');
@@ -652,7 +666,11 @@ test('back to the night after a lost answer that was booked: who has a place is 
 test('an email whose domain only looks like a big provider\'s is asked about once, then taken as typed; an ending that does not exist stays refused', async ({ page }) => {
   const { errs, of } = await open(page);
   await code(page);
-  await signUp(page, undefined, undefined, 'Sara@pcloud.com');
+  await signUp(page, undefined, undefined, 'sara@gmail.con');
+  await expect(page.locator('#f-email .err')).toBeVisible();
+  // straight from its box, as below: one that was left has asked already, and the button takes it at the first press
+  await page.fill('#email', 'Sara@pcloud.com');
+  await page.click('#create');
   const warn = page.locator('#f-email .warn');
   await expect(warn).toHaveText('Did you mean sara@icloud.com? If sara@pcloud.com is right, press the button again.');
   await expect(page.locator('#email-fix')).toHaveText('Use sara@icloud.com');
@@ -809,4 +827,270 @@ test('a long email in the "Did you mean ...?" line does not make a 360 px page w
     await expect(page.locator('#email-fix')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), domain).toBeLessThanOrEqual(360);
   }
+});
+
+/* ── What is kept on the phone, and what is said as a box is left (After the review of 2026-12-25) ── */
+const DRAFT = 'mm-farmhouse-draft';
+const keptAt = (page: Page) => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) || 'null') as { at: number } | null)?.at ?? null, DRAFT);
+async function toAsk(page: Page) {
+  await code(page);
+  await expect(page.locator('#p-ask')).toBeVisible();
+}
+
+test('a half-filled sign-up is put back after a reload, the page says so, and Start over empties it', async ({ page }) => {
+  const { errs } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#draft-note')).toBeHidden(); // nothing kept yet
+  await page.fill('#first', 'Huda');
+  await page.fill('#last', 'Salem');
+  await page.click('#genders .tile[data-v="female"]');
+  await page.fill('#email', 'huda.salem@gmail.com');
+  await page.fill('#phone', '0552468013');
+  await page.fill('#pwd', 'Ride2Work');
+  await page.fill('#em-name', 'Layla Salem');
+  await page.selectOption('#em-rel', 'sibling');
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) || '', DRAFT)).toContain('sibling');
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('Ride2Work');
+  // kept since yesterday: opening the page puts the answers back and never makes them a day younger
+  const at = await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)!); d.at -= 86400000; localStorage.setItem(k, JSON.stringify(d)); return d.at as number; }, DRAFT);
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#draft-note')).toContainText('Your answers are kept on this device.');
+  for (const [id, v] of [['first', 'Huda'], ['last', 'Salem'], ['email', 'huda.salem@gmail.com'], ['em-name', 'Layla Salem'], ['em-rel', 'sibling'], ['pwd', '']]) await expect(page.locator('#' + id), id).toHaveValue(v);
+  await expect(page.locator('#genders .tile[data-v="female"]')).toHaveAttribute('aria-checked', 'true');
+  expect(await keptAt(page)).toBe(at);
+  // the next person on this phone
+  await page.click('#draft-clear');
+  await expect(page.locator('#draft-note')).toBeHidden();
+  await expect(page.locator('#first')).toBeFocused();
+  for (const id of ['first', 'last', 'email', 'phone', 'em-name', 'em-phone', 'em-rel']) await expect(page.locator('#' + id), id).toHaveValue('');
+  await expect(page.locator('#genders .tile[aria-checked="true"]')).toHaveCount(0);
+  expect(await keptAt(page)).toBeNull();
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#first')).toHaveValue('');
+  expect(errs).toEqual([]);
+});
+
+test('answers kept longer than three days are gone as the page opens', async ({ page }) => {
+  await open(page);
+  await page.evaluate((k) => { for (const x of [k, k.replace('-draft', '-details')]) localStorage.setItem(x, JSON.stringify({ at: Date.now() - 4 * 86400000, data: { first: 'Huda', id: 'c-huda', v: { xheight: '150' } } })); }, DRAFT);
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#first')).toHaveValue('');
+  await expect(page.locator('#draft-note')).toBeHidden();
+  expect(await keptAt(page)).toBeNull();
+  expect(await page.evaluate((k) => localStorage.getItem(k), DRAFT.replace('-draft', '-details'))).toBeNull();
+});
+
+test('a wrong password is still said after its box is left, or its eye pressed, until it is typed again', async ({ page }) => {
+  await open(page, '', { customer_login: () => json([]) });
+  await toAsk(page);
+  await signIn(page);
+  const said = page.locator('#f-spwd .err');
+  await expect(said).toContainText('sign-in details');
+  const words = await said.textContent();
+  await page.locator('#spwd').focus();
+  await page.locator('#spwd').blur();
+  await page.waitForTimeout(50);
+  await expect(said).toHaveText(words!);
+  await page.click('#f-spwd .pw-eye');
+  await page.locator('#ident').focus();
+  await page.waitForTimeout(50);
+  await expect(said).toHaveText(words!);
+  await page.fill('#spwd', 'Another1x');
+  await expect(said).toHaveText('');
+});
+
+test('a refused sign-up names every problem at once, and a line goes to its box: the number, not its country code', async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#em-phone', '12');
+  await page.locator('#em-phone').blur();
+  await expect(page.locator('#f-em-phone .err')).not.toHaveText(''); // said at once, though the name above is empty
+  await page.click('#create');
+  await expect(page.locator('#errsum')).toBeFocused();
+  await expect(page).toHaveTitle(/^Error: /);
+  const lines = page.locator('#errsum a');
+  const ids = await lines.evaluateAll((a) => a.map((x) => x.getAttribute('data-f')));
+  expect(ids).toEqual(expect.arrayContaining(['f-name', 'f-gender', 'f-email', 'f-phone', 'f-pwd', 'f-em-name', 'f-em-phone', 'f-em-rel', 'f-ack']));
+  await page.click('#errsum a[data-f="f-phone"]');
+  await expect(page.locator('#phone')).toBeFocused();
+  // corrected, then straight to the next line with the mouse: the box is left and the press still lands
+  await page.fill('#phone', '0552468013');
+  await expect(page.locator('#errsum a[data-f="f-phone"]')).toHaveCount(0);
+  await page.click('#errsum a[data-f="f-em-phone"]');
+  await expect(page.locator('#em-phone')).toBeFocused();
+  // a letter typed in a box with nothing said of it leaves the list as it is
+  await page.evaluate(() => { const w = window as unknown as { drawn: number }; w.drawn = 0; new MutationObserver(() => { w.drawn++; }).observe(document.querySelector('.errsum-list')!, { childList: true }); });
+  await page.locator('#phone').press('End');
+  await page.locator('#phone').press('Backspace');
+  await page.locator('#phone').press('3');
+  await page.locator('#phone').blur();
+  await page.waitForTimeout(50);
+  expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(0);
+  // off the steps, the summary and the title's "Error:" go
+  await page.click('#back-land');
+  await expect(page).not.toHaveTitle(/^Error: /);
+  expect(of('customer_signup')).toEqual([]);
+});
+
+test('a question of two boxes waits for both, and the password is checked as its eye is left with the keyboard', async ({ page }) => {
+  await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#first', 'Huda');
+  await page.locator('#first').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-name .err')).toHaveText('');
+  await page.fill('#pwd', 'short');
+  await page.locator('#pwd').press('Tab');
+  await expect(page.locator('#f-pwd .pw-eye')).toBeFocused();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-pwd .err')).toHaveText('');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#f-pwd .err')).not.toHaveText('');
+});
+
+test("the details step's answers wait for the account that typed them: a foreign WhatsApp number and a whole date come back, for nobody else", async ({ page }) => {
+  let who = 'c-sara';
+  const { errs, of } = await open(page, '', {
+    customer_login: () => json([{ id: who, name: 'Sara Alharbi', email: SARA.email, phone: SARA.phone, height: 165, session_token: 'tok-in' }]),
+    customer_profile: () => json([{ ...SARA, id: who, birth_date: '2001-02-15' }]),
+    customer_whatsapp: () => json([{ phone: SARA.phone, whatsapp_same: null, whatsapp: null }]),
+    customer_fix_fields: () => json(['birth_date', 'whatsapp']),
+    customer_fix_save: () => json([]),
+  });
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-details')).toBeVisible();
+  await page.click('#was .tile[data-v="no"]');
+  await page.fill('#wa', '+971 50 248 6179');
+  await expect(page.locator('#wacc')).toHaveValue('AE+971');
+  await page.selectOption('#birth-m', '3');
+  await page.selectOption('#birth-d', '31');
+  const typed = await page.locator('#wa').inputValue();
+  // the tab is put away; another account signs in first
+  who = 'c-huda';
+  await page.reload();
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-details')).toBeVisible();
+  await expect(page.locator('#wa')).toHaveValue('');
+  await expect(page.locator('#birth-m')).toHaveValue('2');
+  who = 'c-sara';
+  await page.reload();
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-details')).toBeVisible();
+  await expect(page.locator('#wacc')).toHaveValue('AE+971');
+  await expect(page.locator('#wa')).toHaveValue(typed);
+  for (const [id, v] of [['birth-y', '2001'], ['birth-m', '3'], ['birth-d', '31']]) await expect(page.locator('#' + id), id).toHaveValue(v);
+  await page.click('#d-next');
+  await expect.poll(() => of('customer_set_whatsapp').map((b) => b.p_phone ?? b.p_whatsapp ?? b.p_number)).toEqual(['+971502486179']);
+  expect(of('customer_set_birth_nat')[0].p_birth_date).toBe('2001-03-31');
+  // saved on the account: nothing of it is kept any more, though the account still owes an answer
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), DRAFT.replace('-draft', '-details'))).toBeNull();
+  expect(errs).toEqual([]);
+});
+
+test("a flagged contact's right name is not told off as its box is left; Continue says it", async ({ page }) => {
+  await open(page, '', { customer_fix_fields: () => json(['emergency']) });
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#xem-name')).toHaveValue('Layla Alharbi');
+  await page.locator('#xem-name').focus();
+  await page.locator('#xem-name').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-xem-name .err')).toHaveText('');
+  await page.click('#d-next');
+  await expect(page.locator('#f-xem-name .err')).toHaveText('This is the same as what is on your account. Please correct it.');
+});
+
+test('a birth date is not called missing while it is still being picked', async ({ page }) => {
+  await open(page, '', { customer_fix_fields: () => json(['birth_date']), customer_profile: () => json([{ ...SARA, birth_date: null }]) });
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#f-birth')).toBeVisible();
+  await page.selectOption('#birth-d', '12');
+  await page.locator('#birth-d').focus();
+  await page.locator('#birth-d').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-birth .err')).toHaveText('');
+});
+
+test("the family members' names: checked as a box is left, one line each in the summary, gone with the person, and kept for the account until it books", async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-book')).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.click('#ppl-inc');
+  await page.fill('#pn-0', 'A1i');
+  await page.locator('#pn-0').blur();
+  await expect(page.locator('#f-pn-0 .err')).toHaveText('Use letters and spaces only, with at least two letters in each part of the name.');
+  await page.fill('#pn-0', 'Lina Alharbi');
+  await page.click('#waiver .tick-box');
+  await page.click('#book');
+  await expect(page.locator('#errsum a')).toHaveText(['3. Enter their name', '4. Enter their name']);
+  await page.click('#ppl-dec');
+  await expect(page.locator('#errsum a')).toHaveText(['Enter their name'].map((x) => '3. ' + x));
+  await page.click('#ppl-dec');
+  await expect(page.locator('#errsum')).toBeHidden();
+  await expect(page).not.toHaveTitle(/^Error: /);
+  // the tab is put away on this step: the name is there when the account signs in again, and gone once it has booked
+  await page.reload();
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#pn-0')).toHaveValue('Lina Alharbi');
+  await send(page);
+  await expect(page.locator('#done-title')).toBeVisible();
+  expect(of('farm_book').map((b) => b.p_family)).toEqual([['Lina Alharbi']]);
+  expect(await page.evaluate(() => localStorage.getItem('mm-farmhouse-family'))).toBeNull();
+});
+
+test('a long misspelt email and its suggestion stay inside a 320 px screen, in both directions', async ({ page }) => {
+  await open(page);
+  for (const lang of ['en', 'ar']) {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/farmhouse?lang=' + lang);
+    await toAsk(page);
+    await page.click('#ask-no');
+    await page.fill('#email', 'mohammed.alshehri.1990.riyadh@gmial.com');
+    await page.click('#create');
+    await expect(page.locator('#errsum')).toBeVisible();
+    await expect(page.locator('#email-fix')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), lang).toBeLessThanOrEqual(320);
+  }
+});
+
+// The names kept for a reload must not undo the look-up after a lost answer: put back whole, everyone who already has a
+// place would be sent again and given a second one.
+test('a booking whose answer never came, and the page opened again: who has a place is not put back in a box', async ({ page }) => {
+  const night = { held: [] as string[], lost: true };
+  await open(page, '', { farm_night: (b) => nightFor({}, b.p_id ? night.held : [])(b) });
+  const sent = await lossy(page, night);
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#s-book')).toBeVisible();
+  await page.click('#ppl-inc');
+  await page.fill('#pn-0', 'Lina Alharbi');
+  await send(page);
+  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await page.click('#ppl-inc');
+  await page.fill('#pn-1', 'Omar Alharbi'); // added after it was sent
+  night.lost = false;
+  await page.reload();
+  await toAsk(page);
+  await signIn(page);
+  await expect(page.locator('#held li')).toHaveText(['Sara Alharbi', 'Lina Alharbi']);
+  await expect(page.locator('#people input')).toHaveCount(1);
+  await expect(page.locator('#pn-0')).toHaveValue('Omar Alharbi');
+  await send(page);
+  await expect(page.locator('#done-title')).toBeVisible();
+  expect(sent).toEqual([['Lina Alharbi'], ['Omar Alharbi']]);
 });

@@ -6,7 +6,7 @@ import "@/components/booking/booking.css";
 import XpDetail from "@/components/experiences/XpDetail";
 import { T } from "@/components/experiences/sx-B5.text";
 import { serverL, serverLocalize } from "@/i18n/dicts";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { localHref } from "@/lib/links";
 import { isRtl } from "@/i18n/locales";
 import { bikeTypeOf, whenText, withBikeType } from "@/lib/sx-B5";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   const m = await xpSession(locale, id);
   const tx = serverL(locale);
   const path = `/experiences/s/${encodeURIComponent(id)}`;
-  if (!m.item || !m.x) return pageMeta({ path, locale, title: `${tx("Experiences", "التجارب")} · MicroMobility`, noindex: true, closed: m.closed });
+  if (!m.item || !m.x) return pageMeta({ path, locale, title: `${tx("Experiences", "التجارب")} · ${SITE_NAME}`, noindex: true, closed: m.closed });
   const t = serverLocalize(T, locale);
   const it = m.item;
   const when = whenText(it, m.x, t);

@@ -8,7 +8,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { MK_MY_SHOP } from "@/lib/market/core";
 import { mkSession } from "@/lib/market/server";
 import { w4ShopData } from "@/lib/market/w4-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/marketplace/my-shop: a signed-in account's own shop. The state of its application (waiting, open,
 // not approved, paused); staff's reason on a refusal, with the way to change the application and send it again; the
@@ -20,7 +20,7 @@ import { pageMeta } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const w = serverLocalize(T, locale);
-  return pageMeta({ path: MK_MY_SHOP, locale, noindex: true, title: `${w.myShop} · MicroMobility` });
+  return pageMeta({ path: MK_MY_SHOP, locale, noindex: true, title: `${w.myShop} · ${SITE_NAME}` });
 }
 
 export default async function MyShopPage({ params }: { params: Promise<{ locale: string }> }) {

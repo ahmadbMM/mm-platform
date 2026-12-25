@@ -10,6 +10,13 @@ import { T } from "./LiveMap.text";
 // drawn with MapLibre GL on OpenStreetMap's raster tiles - no Google Maps key. The library comes
 // from jsDelivr at a pinned version (next.config.ts allows it); a tile is ordinary image traffic.
 const MAPLIBRE = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.12.0/dist/maplibre-gl";
+// The sha384 of that version's two files, as its npm package has them: the browser refuses any other
+// copy, so a file changed on the CDN never runs on the site that holds the rider's session. A new
+// version has its own two (DEPLOY.md, Content Security Policy, says how to get them).
+const MAPLIBRE_SRI = {
+  css: "sha384-mnM9NG1099tBMNxdDQNDKIxYcn/fmqQXFJvbT5l1MsrWvzfxBEffceBsw75/cW2R",
+  js: "sha384-7+0QVD3+GoeOjaW35yTmpj0FR1K45ugw4ZUY0qEFomHSmAude6e9nB6/Xy5aPnzQ",
+};
 const TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const EVERY_MS = 10_000;
 // How long after the ride's end (lib/tickets.ts rideEndsAt) the map still asks: a ride runs late.
@@ -30,24 +37,26 @@ type MapLibre = {
 };
 declare global { interface Window { maplibregl?: MapLibre } }
 
-let loading: Promise<MapLibre> | null = null;
-function loadMapLibre(): Promise<MapLibre> {
-  if (window.maplibregl) return Promise.resolve(window.maplibregl);
-  loading ??= new Promise((resolve, reject) => {
-    if (!document.querySelector(`link[href="${MAPLIBRE}.css"]`)) {
-      const css = document.createElement("link");
-      css.rel = "stylesheet";
-      css.href = `${MAPLIBRE}.css`;
-      document.head.appendChild(css);
-    }
-    const s = document.createElement("script");
-    s.src = `${MAPLIBRE}.js`;
-    s.async = true;
-    s.onload = () => (window.maplibregl ? resolve(window.maplibregl) : reject(new Error("maplibre")));
-    s.onerror = () => { loading = null; reject(new Error("maplibre")); };
-    document.head.appendChild(s);
+// Each file is added once. One the browser refused (not the file its hash names) or could not get is
+// taken out again, so the next try asks for it afresh.
+const files: { css?: Promise<void>; js?: Promise<void> } = {};
+function addFile(kind: "css" | "js"): Promise<void> {
+  return files[kind] ??= new Promise((resolve, reject) => {
+    const el = kind === "css"
+      ? Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${MAPLIBRE}.css` })
+      : Object.assign(document.createElement("script"), { src: `${MAPLIBRE}.js`, async: true });
+    el.integrity = MAPLIBRE_SRI[kind];
+    el.crossOrigin = "anonymous"; // the browser can only check a file it is allowed to read
+    el.onload = () => resolve();
+    el.onerror = () => { files[kind] = undefined; el.remove(); reject(new Error("maplibre")); };
+    document.head.appendChild(el);
   });
-  return loading;
+}
+/** The library with its stylesheet: without that one the map draws, but its markers are out of place. */
+export async function loadMapLibre(): Promise<MapLibre> {
+  await Promise.all([addFile("css"), addFile("js")]);
+  if (!window.maplibregl) throw new Error("maplibre");
+  return window.maplibregl;
 }
 
 /** `until`: when the ride is over (epoch ms, lib/tickets.ts rideEndsAt), null when not known. */

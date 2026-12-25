@@ -1,7 +1,7 @@
 import { KTB_PRICE } from "@/lib/ktbus";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import "@/components/experiences/experiences.css";
 import "@/components/experiences/booking-flow.css";
@@ -16,7 +16,7 @@ import { asLocale, resolvePage } from "@/lib/content";
 import { fill, fmtNum, fmtSar } from "@/lib/fill";
 import { BOOKING_URL, bookingLink, localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
-import { accountBookings, communityMember, genderViewer, getAccount, rpcServer } from "@/lib/account";
+import { accountBookings, communityMember, genderViewer, readAccount, rpcServer } from "@/lib/account";
 import { storeKey } from "@/lib/badge-cheer";
 import { merchHome } from "@/lib/merch-server";
 import { surveyHome } from "@/lib/survey-server";
@@ -28,7 +28,8 @@ import { bizOf, faresOf } from "@/lib/biz";
 import { kindNames, oneTime, sessionName, timesText, upcoming, type RideKind, type RideSession } from "@/lib/rides";
 import { routeItems, routeNameOf, routeNames } from "@/lib/route-names";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
-import ExperienceSteps, { type StepEvent, type StepSession, type StepText } from "@/components/experiences/ExperienceSteps";
+import ExperienceSteps from "@/components/experiences/ExperienceStepsOnDemand";
+import type { StepEvent, StepSession, StepText } from "@/components/experiences/ExperienceSteps";
 import LearnTeaser, { learnTeaser } from "@/components/learn/LearnTeaser";
 import { riyadhClock } from "@/lib/workshop-days";
 import { DEFE_RACE_URL, dayWord, fmtClock, fmtDayNoYear, fmtDayTile, kmText, meetHeld, revealWhen, spotHeld, type TicketRow } from "@/lib/tickets";
@@ -61,7 +62,8 @@ import { FIX_PAGES } from "@/lib/fix-pages";
 import { membersFirstWords } from "@/components/experiences/MembersFirst.words";
 import { remindable, remindAt, remindWhen } from "@/lib/open-remind";
 import { remindWords } from "@/components/site/Remind.words";
-import BookingFlow, { type FlowEvent } from "@/components/experiences/BookingFlow";
+import BookingFlow from "@/components/experiences/BookingFlowOnDemand";
+import type { FlowEvent } from "@/components/experiences/BookingFlow";
 import { priceMap, type BookSession } from "@/lib/booking";
 import { bookingAddonItems, typesLeft } from "@/lib/booking-server";
 import { EVENT_OF, bookingAt } from "@/lib/event-info";
@@ -71,8 +73,7 @@ import { loadXp } from "@/lib/xp/load";
 import XpListPage, { xpListMeta } from "@/components/xp/XpListPage";
 import RiderScore from "@/components/care/RiderScore";
 import { riderScore } from "@/lib/care-server";
-import { bookMoreWords } from "@/components/experiences/BookMore.words";
-import { xpBookWords } from "@/components/xp/XpBook.words";
+import { flowWords } from "@/components/experiences/flow-words";
 
 // micromobility.sa/experiences - booking in steps (ExperienceSteps): the event, a date, then the
 // ride with its prices and rules, handed to the booking app on that event and date. The events,
@@ -183,7 +184,7 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (xp) return xpListMeta(xp, (await searchParams) ?? {});
   const { content, closed } = await pageState("experiences");
   const c = resolvePage(experiencesSchema, content, asLocale(locale));
-  return pageMeta({ path: "/experiences", locale, title: `${serverL(locale)("Experiences", "التجارب")} · MicroMobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/experiences", locale, title: `${serverL(locale)("Experiences", "التجارب")} · ${SITE_NAME}`, description: S(c.hero.text), closed });
 }
 
 // The kinds booked on this site (the user, 2026-11-19: "make sure all customers can do everything they want in the booking
@@ -207,9 +208,10 @@ export default async function ExperiencesPage({ params, searchParams }: { params
     // reads, each the one Home already makes (app/[locale]/page.tsx): the account's first name for the greeting (one
     // read, only with the account's cookie), the T100 countdown, the collection's card and pop-up, the featured survey.
     const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
-    const [account, mLook, survey] = await Promise.all([acct ? getAccount() : null, merchHome(), surveyHome(acct)]);
+    const [account, mLook, survey] = await Promise.all([acct ? readAccount() : null, merchHome(), surveyHome(acct)]);
     const app = {
-      firstName: acct ? String(account?.name ?? "").trim().split(/\s+/)[0] ?? "" : null,
+      // a session the booking app no longer takes (Log out of all devices, 2026-12-25) is no greeting: the page is a visitor's
+      firstName: account === null ? null : account === "unread" ? "" : String(account.name ?? "").trim().split(/\s+/)[0] ?? "",
       t100: t100Home(xp.content, xp.nowMs),
       t100Href: xp.hidden.includes("experiences") ? null : "/experiences/saudi-arabia-t100",
       merch: mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null,
@@ -702,7 +704,7 @@ export default async function ExperiencesPage({ params, searchParams }: { params
           // the booking steps on the date picked (BookingFlow), in place of the hero and the steps
           <div className="xp-wrap xq-flow">
             <section className="xp-sec" id="book">
-              <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={flowEvents} prices={priceMap(rides?.prices ?? [])} maxPrices={fares.max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
+              <BookingFlow locale={locale} words={flowWords(locale)} events={flowEvents} prices={priceMap(rides?.prices ?? [])} maxPrices={fares.max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax}
                 items={flowItems} start={{ ev: flowEv, session: flowSess }}
                 text={{ eventTitle: S(st.eventTitle), dateTitle: S(st.dateTitle), noDates: S(st.noDates), membersNote: S(d.membersNote), clubLink: S(d.clubLink), gather: S(d.gather), start: S(d.start) }}
                 links={{

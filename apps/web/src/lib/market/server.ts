@@ -1,3 +1,4 @@
+import { type RpcName, pickedCall } from "@/lib/rpc-types";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cookies } from "next/headers";
 import { ACCOUNT_COOKIE, decodeSession, type Session } from "../account-core";
@@ -32,8 +33,9 @@ type Opts = {
   shape?: (v: unknown) => boolean;
 };
 
-async function call<T>(fn: string, args: Record<string, unknown>, o: Opts = {}): Promise<MkResult<T>> {
-  const r = await rpcServer<unknown>(fn, o.req ? forVisitor(o.req, args) : args, o.timeout ?? 6000);
+async function call<T>(fn: RpcName, args: Record<string, unknown>, o: Opts = {}): Promise<MkResult<T>> {
+  const c = pickedCall(fn, args);
+  const r = await rpcServer<unknown>(...(o.req ? forVisitor(o.req, ...c) : c), o.timeout ?? 6000);
   if (r.status >= 200 && r.status < 300) {
     if (o.shape && !o.shape(r.data)) return { ok: false, error: "generic", detail: "", status: 502 };
     return { ok: true, data: r.data as T };

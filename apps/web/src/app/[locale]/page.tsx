@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import ComingSoon from "@/components/ComingSoon";
@@ -63,13 +63,13 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (!hasLocale(routing.locales, locale)) return {};
   const tx = serverL(locale);
   // a waitlist claim link (/?claim=<token>): its own page, never in a search engine
-  if (await claimOf(searchParams)) return pageMeta({ path: "/", locale, noindex: true, title: `${tx("Waitlist", "قائمة الانتظار")} · MicroMobility` });
+  if (await claimOf(searchParams)) return pageMeta({ path: "/", locale, noindex: true, title: `${tx("Waitlist", "قائمة الانتظار")} · ${SITE_NAME}` });
   const s = await state(locale);
   return s.showHome
     ? pageMeta({
         path: "/", locale, closed: s.closed,
         image: String(resolvePage(homeSchema, s.content, asLocale(locale)).entry.image || "") || undefined, // Home's own photo on a shared link
-        title: tx("Micromobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة"),
+        title: tx("MicroMobility - Premium Bikes, Experiences & Cycling Community in Jeddah", "مايكروموبيليتي - دراجات فاخرة وتجارب ومجتمع دراجات في جدة"),
         description: tx("Exclusive KSA distributor of Battle, Alvas, Camp & Strauss. Bike store, experiences, workshop and cycling community in Jeddah.",
           "الموزع الحصري في السعودية لـ Battle وAlvas وCamp وStrauss. متجر دراجات وتجارب وورشة ومجتمع دراجات في جدة."),
       })
@@ -98,22 +98,23 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   // The Learn to ride question, from the Experiences page's content: only while staff offer
   // lessons and Experiences is open - the sign-up it leads to lives under /experiences.
   const learn = hidden.includes("experiences") ? null : learnTeaser(resolvePage(experiencesSchema, s.content, L).learn);
-  // "What riders say" takes the featured testimonials too, once their launch switch is on (lib/testimonials.ts); while
-  // it is off nothing is read and the strip is as before
-  const featured = testimonialsOn(s.content) ? await readFeatured() : [];
-  // The MMC x KAUST collection (the owner, 2026-12-02): its card at the very top and its pop-up once, while orders are
-  // open; the pop-up is kept to once per account when signed in (the cookie's id, never checked here: it only names the mark)
+  // What Home adds from the database, asked for together: one after the other, a page drawn afresh waited for the sum of
+  // them. Each is kept a minute per Worker instance (lib/memo.ts) and answers with nothing when it cannot be read.
+  //   - "What riders say" takes the featured testimonials too, once their launch switch is on (lib/testimonials.ts);
+  //     while it is off nothing is read and the strip is as before;
+  //   - the MMC x KAUST collection (the owner, 2026-12-02): its card at the very top and its pop-up once, while orders
+  //     are open; the pop-up is kept to once per account when signed in (the cookie's id, never checked here: it only
+  //     names the mark);
+  //   - the featured survey (the user, 2026-12-07): its card under the collection's and its pop-up once per person, for
+  //     a visitor the survey is for (lib/survey-server.ts; the account's own state is asked only while there is one);
+  //   - the Riyadh Marathon Build Up Race's card under it, for a member while the race is featured (lib/rm10k-server.ts).
   const acct = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
-  const mLook = await merchHome();
+  const [featured, mLook, survey, buildUp, xp] = await Promise.all([testimonialsOn(s.content) ? readFeatured() : [], merchHome(), surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale), xpOn(s.content)]);
   const merch = mLook && (mLook.show.home_card || mLook.show.popup) ? { who: acct ? storeKey(acct.id) : null, look: mLook } : null;
-  // The featured survey (the user, 2026-12-07): its card under the collection's and its pop-up once per person, for a
-  // visitor the survey is for (lib/survey-server.ts; the account's own state is asked only while there is a survey)
-  // The Riyadh Marathon Build Up Race's card under it, for a member while the race is featured (lib/rm10k-server.ts)
-  const [survey, buildUp] = await Promise.all([surveyHome(acct), hidden.includes("experiences") ? null : buildUpHome(acct, locale)]);
   return (
     <>
       <JsonLd data={companyData(site as Record<string, Record<string, unknown>>, locale)} />
-      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} shop={storeOpen(s.content)} featured={featured} xp={await xpOn(s.content)} merch={merch} survey={survey} buildUp={buildUp} t100={t100Home(s.content, new Date().getTime())} />
+      <HomePage locale={locale} home={resolvePage(homeSchema, s.content, L)} site={site} preview={s.previewing} hidden={hidden} learn={learn} shop={storeOpen(s.content)} featured={featured} xp={xp} merch={merch} survey={survey} buildUp={buildUp} t100={t100Home(s.content, new Date().getTime())} />
     </>
   );
 }

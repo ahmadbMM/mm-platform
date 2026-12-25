@@ -6,8 +6,12 @@ import { test, expect } from '@playwright/test';
 test('the dial-code and nationality pickers search by name, English name or digits, and the form hears the pick', async ({ page }) => {
   await page.route(/supabase\.co|cloudflareinsights\.com/, (r) => r.abort());
   await page.goto('/saturday');
-  // the website's copy installs the search once its scripts are up (components/site/CountrySearch.tsx); the static page at once
-  await page.waitForFunction(() => [...document.querySelectorAll('style')].some((s) => s.textContent!.includes('.cpk-back')));
+  // the static page has the search at once; the website's copy fetches it when a field beside a picker is first reached, once
+  // its scripts are up (apps/web/src/lib/country-search-lazy.ts): reached here until the search is in
+  await expect(async () => {
+    await page.evaluate(() => document.getElementById('cc')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    expect(await page.evaluate(() => [...document.querySelectorAll('style')].some((s) => s.textContent!.includes('.cpk-back')))).toBe(true);
+  }).toPass();
   await page.evaluate(() => {
     const seen: string[] = ((window as unknown as { _seen: string[] })._seen = []);
     for (const id of ['cc', 'nat']) {

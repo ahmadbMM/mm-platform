@@ -7,6 +7,7 @@ import AccLearn from "@/components/account/AccLearn";
 import BadgeCelebrate from "@/components/account/BadgeCelebrate";
 import CompanyLink from "@/components/account/CompanyLink";
 import { AccCompany } from "@/components/account/AccPages";
+import EmptyState from "@/components/site/EmptyState";
 import { NOTIFY_WORDS } from "@/components/account/Notify.words";
 import { LEARN_WORDS } from "@/components/account/LearnLadder.words";
 import { TM_ASK_WORDS } from "@/components/account/TestimonialAsk.words";
@@ -33,7 +34,7 @@ import { GET as appSigninGet } from "../../app/api/account/app-signin/route";
 // new-badge pop-up, the one-time ask about an old comment and the company challenge's join link. Nothing real is read or
 // written: every database function is answered here.
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 const ABSENT = () => json({ code: "PGRST202", message: "Could not find the function" }, 404);
@@ -192,7 +193,7 @@ describe("Notifications and Updates", () => {
   it("says so when the list could not be read, and shows it empty for a database without it", async () => {
     const failed = await draw(["updates"], (fn) => (fn === "customer_updates" ? json({ message: "boom" }, 500) : null));
     expect(findAll(failed.p, AccUpdates)).toHaveLength(0);
-    expect(JSON.stringify(findAll(failed.p, "p").map((x) => x.props))).toContain("Something went wrong");
+    expect(findAll(failed.p, EmptyState)[0]?.props).toMatchObject({ role: "alert", children: expect.stringContaining("Something went wrong"), next: { href: "/account/updates", label: "Try again" } });
     const absent = await draw(["updates"]);
     expect((findAll(absent.p, AccUpdates)[0]?.props as { rows: unknown[] }).rows).toEqual([]);
   });
@@ -381,6 +382,7 @@ describe("the one-time ask about an old comment", () => {
 describe("the company challenge's join link", () => {
   it("keeps a code a week, cleaned as the code box cleans it", () => {
     expect(companyCode(" acme-2026! ")).toBe("ACME2026");
+    for (const c of ["acme-٢٠٢٦", "acme-२०२६", "acme-২০২৬"]) expect(companyCode(c), c).toBe("ACME2026"); // the box and the route read any digits
     expect(companyCode("x".repeat(20))).toBe("X".repeat(12));
     const now = Date.parse("2026-11-19T12:00:00Z");
     expect(companyParked(companyKept("ACME", now), now + 1000)).toBe("ACME");

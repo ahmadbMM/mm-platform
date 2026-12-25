@@ -5,6 +5,7 @@
 // way and so they can be tested. The database stays the authority (_defe_run_guard, _run_entry_guard): nothing here
 // lets a booking through that it would refuse.
 import { dobError, emailOk, joinName3, nameClean, nameError, type DobError, type NameError } from "./account-profile";
+import { toAsciiDigits } from "./digits";
 import { heightOk, heightToSize, isRun, type BikeType, type BookSession, type Refusal } from "./booking";
 import { KT_LEGS, isTriRelay, triLegsOf, triRaceOf, type TriLeg, type TriRace } from "./ktri";
 import type { EmFields } from "./emergency";
@@ -168,8 +169,8 @@ export type TriForm = {
 export const TRI_EMPTY: TriForm = { race: null, team: null, code: "", legs: [], bike: null, type: "", height: "", must: false };
 /** The bikes a member rents for the race (_ktTypes: the booking app's types but Any and Own, Road Carbon among them). */
 export const KT_TYPES: readonly BikeType[] = ["Road", "Hybrid", "Mountain", "Kids", "Road Carbon"];
-/** A team's code as a teammate types it ("kt-7qx4", "7QX4"), in capitals (_ktCodeSet). */
-export const triCodeTyped = (v: string) => v.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+/** A team's code as a teammate types it ("kt-7qx4", "7QX4"), in capitals and Latin digits (_ktCodeSet). */
+export const triCodeTyped = (v: string) => toAsciiDigits(v).toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
 export const triCodeOk = (v: string) => /^(KT-?)?[A-Z0-9]{2,12}$/.test(v);
 /** Whether the race has a bike to ask about (_ktBikeAsk): not Future Champs (a run) nor a visitor, and on a relay only
  *  for the teammate who does the bike leg. */

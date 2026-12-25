@@ -187,10 +187,32 @@
     return ok;
   };
   // The box to focus is on the step on screen: a message left on another step is not jumped to.
-  focusInvalid = function () {
-    var first = $('.step:not([hidden]) .field.invalid input:not([type=hidden]), .step:not([hidden]) .field.invalid [role=radio]');
-    if (first) first.focus();
-  };
+  // Every wrong box of that step is listed at the top, each a link to it (the summary the other forms show,
+  // forms/shared/account.js); a companion's dialog, open on what is wrong with them, keeps the focus.
+  function wrongBoxes() {
+    return Array.prototype.filter.call(document.querySelectorAll(".step:not([hidden]) .field.invalid[id]"), function (f) { return f.getClientRects().length > 0; })
+      .map(function (f) { var e = f.querySelector(".err"); return { id: f.id, text: e ? e.textContent : "" }; }).filter(function (x) { return x.text; });
+  }
+  var errPrefix = "";
+  var errsum = MMAccount.errorSummary($("#errsum"), {
+    // A question's text box (or tick) first, then its choices, then its list: never the country code before a number.
+    focus: function (id) {
+      var f = document.getElementById(id), el = f && (f.querySelector("input:not([type=hidden])") || f.querySelector("[role=radio]") || f.querySelector("select:not(.cc)")); if (!el) return;
+      el.focus({ preventScroll: true }); f.scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" });
+    },
+    // The page's title starts "Error:" while the summary shows.
+    changed: errTitle
+  });
+  function errTitle() {
+    if (errPrefix && document.title.indexOf(errPrefix) === 0) document.title = document.title.slice(errPrefix.length);
+    errPrefix = errsum.on() ? t("Error:") + " " : "";
+    if (errPrefix) document.title = errPrefix + document.title;
+  }
+  focusInvalid = function () { if (!$("#rider-dialog").open) errsum.show(wrongBoxes()); };
+  var _setErrorDesign = setError;
+  setError = function (id, on, msg, args) { _setErrorDesign(id, on, msg, args); if (errsum.on()) errsum.refresh(wrongBoxes()); };
+  stepHooks.push(function () { errsum.hide(); });
+  langHooks.push(function () { if (errsum.on()) { errsum.refresh(wrongBoxes()); errTitle(); } });
   // While a registration is on its way, nothing that changes the form underneath it can be pressed.
   var submitting = false;
   var _setLoadingDesign = setLoading;
@@ -235,6 +257,7 @@
     }
   };
   // Only the latest ask paints: an older, slower answer (boot, then Edit) never replaces a newer one.
+  var draftNight = null;
   async function loadSessions() {
     var mine = ++sessionsAsked;
     sessionsLoading++; renderSessions();
@@ -250,6 +273,9 @@
     var keep = editing && editing.session && editing.session.id === selectedSession ? selectedSession : null;
     setSessions(list);
     if (keep && !selectedSession) selectedSession = keep;
+    // The night a half-filled form was kept with (guest.js draftPut), while the calendar still lists it.
+    if (draftNight && !editing && !selectedSession && sessions.some(function (s) { return s.id === draftNight; })) { selectedSession = draftNight; renderSessions(); }
+    if (selectedSession) draftNight = null;
   }
   // The night step asks the calendar again when the last ask got no answer (a weak signal at boot).
   stepHooks.push(function (n) { if (paneAt(n) === "session" && sessionsFailed && !sessionsLoading) loadSessions(); });
@@ -511,6 +537,7 @@
   var _showSuccessDesign = showSuccess;
   showSuccess = function (d) {
     setNotice(null); // "Your booking was cancelled." is about the booking before (the cancel sets it again after)
+    errsum.hide(); // what was wrong on the form left behind (Cancel on Register another) is not about this ticket
     _showSuccessDesign(d); drawQr(current); showParty(current); paintFacts(current); paintSession(current); paintBooking(current);
     var n = $("#tk-name"); if (n) n.textContent = (current && current.name) || "";
     setNote(null); drawOthers(); paintWallet();
@@ -732,9 +759,8 @@
      the rows. */
   var editing = null;
   function setSubmitLabels(edit) {
-    var l = $("#submit .submit-label"), b = $("#submit .submit-busy");
+    var l = $("#submit .submit-label");
     l.setAttribute("data-t", edit ? "Save changes" : "Agree and register"); render(l);
-    b.setAttribute("data-t", edit ? "Saving..." : "Registering..."); render(b);
     titleKey = edit ? "Edit your booking" : null; paintLook();
     $("#cancel-edit").hidden = !(edit || another); // Cancel goes back to the confirmation on the phone
     paintAsked();
@@ -963,18 +989,18 @@
     setError("fd-f-no", !no); setError("fd-f-phone", digits.length < 9);
     if (!no) { $("#fd-no").focus(); return; }
     if (digits.length < 9) { $("#fd-phone").focus(); return; }
-    var go = $("#fd-go"); go.disabled = true; go.classList.add("loading");
+    var go = $("#fd-go"); atWork(go, true);
     var r; try { r = await lookupCall(no, ph); } catch (err) { r = { error: err }; }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     if (!r || r.error || !r.data) { fdMiss("Could not reach the server"); return; }
     var d = r.data;
     // a number the desk moved to another night: the booking under its new number, and a note saying so
     var movedNo = null;
     if (!d.ok && d.error === "moved" && d.booking_no && d.session_id) {
       movedNo = String(d.booking_no); no = movedNo;
-      go.disabled = true; go.classList.add("loading");
+      atWork(go, true);
       try { r = await lookupCall(no, ph, String(d.session_id)); } catch (err) { r = null; }
-      go.disabled = false; go.classList.remove("loading");
+      atWork(go, false);
       d = r && !r.error && r.data ? r.data : { ok: false, error: "notfound" };
     }
     if (!d.ok) { fdMiss(d.error === "throttled" ? "Too many submissions from this network" : "We could not find a booking with this number and mobile number."); return; }
@@ -982,12 +1008,12 @@
        database names the others ('more', their night ids), each is asked for by its night and kept on the phone,
        listed under the ticket. A night that is over is not shown as a ticket to change. */
     var nights = [fromLookup(d, ph)], more = (Array.isArray(d.more) ? d.more : []).slice(0, 4);
-    if (more.length) { go.disabled = true; go.classList.add("loading"); }
+    if (more.length) { atWork(go, true); }
     for (var i = 0; i < more.length; i++) {
       var x = null; try { x = await lookupCall(no, ph, more[i]); } catch (err) {}
       if (x && !x.error && x.data && x.data.ok) nights.push(fromLookup(x.data, ph));
     }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     nights = nights.filter(function (b) { return !ended(b); });
     if (!nights.length) { fdMiss("We could not find a booking with this number and mobile number."); return; }
     var found = nights[0];

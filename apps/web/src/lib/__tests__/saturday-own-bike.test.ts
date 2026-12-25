@@ -86,8 +86,9 @@ describe("the steps", () => {
     expect(flow).toContain("if (ownQ(sel)) return ownField(r, i);");
     expect(flow).toContain("{m.ownQ}");
     expect(flow).toContain('{r.type === "Any" && <p className="bk-note" id={`bk-own-n-${i}`} role="status">{m.ownNoMsg}</p>}');
-    // nothing carried from the account or another ride answers it
-    expect(flow).toContain('type: ownQ(s) ? (selId === s.id && (r.type === "Own" || r.type === "Any") ? r.type : ("" as const))');
+    // nothing carried from the account or another ride answers it; what was answered on this very date, before a reload, does
+    expect(flow).toContain("party: XpPartyRider[] = riders, same = selId === s.id) => {");
+    expect(flow).toContain('type: ownQ(s) ? (same && (r.type === "Own" || r.type === "Any") ? r.type : ("" as const))');
     // the review never says "Any"
     expect(flow).toContain('{r.type && r.type !== "Any" && <span className={`tk-type');
   });

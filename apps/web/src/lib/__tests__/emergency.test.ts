@@ -204,7 +204,9 @@ describe("api/account/emergency", () => {
   it("answers a signed-out visitor from the cookie alone", async () => {
     const fx = db({});
     vi.stubGlobal("fetch", fx);
-    expect(await (await get({})).json()).toEqual({ signedIn: false });
+    expect(await (await get({})).json()).toEqual({ signedIn: false, out: true });
+    // still a request of its own at the edge: nothing for its links to fetch ahead (lib/page-cache.ts, lib/ahead.ts)
+    for (const cookie of ["mm_acct=broken", "mm_acct=", "mm_preview=x", "NEXT_LOCALE=en; mm_acct_next=x"]) expect(await (await get({ cookie })).json(), cookie).toEqual({ signedIn: false, out: false });
     expect(fx).not.toHaveBeenCalled();
   });
   it("asks for the contact of an account without one, and says whether a second is taken", async () => {
@@ -221,7 +223,7 @@ describe("api/account/emergency", () => {
     vi.stubGlobal("fetch", db({ customer_emergency: json({ message: "boom" }, 503) }));
     expect(await (await get()).json()).toEqual({ signedIn: true, need: false });
     vi.stubGlobal("fetch", db({ customer_emergency: json([]) }));
-    expect(await (await get()).json()).toEqual({ signedIn: false });
+    expect(await (await get()).json()).toEqual({ signedIn: false, out: false }); // the ended session's cookie is still there
   });
   it("saves the first contact, then the second when it is filled, with the account's id and token", async () => {
     const fx = db({ customer_set_emergency: json(true), customer_set_emergency2: json(true) });

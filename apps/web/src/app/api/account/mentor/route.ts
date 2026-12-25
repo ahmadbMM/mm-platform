@@ -1,5 +1,6 @@
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
+import { pickedCall } from "@/lib/rpc-types";
 import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
   const call = mentorCall(await bodyOf(req));
   if (!call) return json({ ok: false, error: "refused" }, 400);
   const { id, token } = w.session;
-  const r = await rpcServer<unknown>(call.fn, { p_id: id, p_token: token, ...call.args });
+  const r = await rpcServer<unknown>(...pickedCall(call.fn, { p_id: id, p_token: token, ...call.args }));
   if (unreachable(r)) return json({ ok: false, error: "generic" }, 502);
   if (r.status >= 400) return emAbsent(r) ? json({ ok: false, error: "absent" }, 404) : json({ ok: false, error: "generic" }, 502);
   const d = r.data && typeof r.data === "object" ? (r.data as Record<string, unknown>) : null;

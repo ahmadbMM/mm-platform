@@ -1,6 +1,7 @@
 import { BLOOD_NAME, bloodName } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { experiencesSchema } from "@/content/pages/experiences";
@@ -51,8 +52,8 @@ export async function GET(req: Request) {
   // a breakfast spot for community members only is named to a member alone (bike_slots._bfm, 2026-11-13; bfForRows)
   // and a Saturday ride's only to a rider who was checked in on it, or let in by staff (2026-12-11; bfIn)
   const s = s0 ? bfForRows(s0, s0.bfMembers ? (await rpcServer<boolean>("community_member", { p_id: acct.id, p_token: acct.token })).data === true : false, rows.map(ticketRow)) : s0;
-  const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), t100r: t100Name(tx) };
-  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
+  const names = { ...kindNames(resolvePage(experiencesSchema, content, L).dates), petromin: tx("Petromin", "بترومين"), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) };
+  const enNames = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
   // a run says run, the pool, the workshop, an event and Victory Lap say session, never ride (2026-10-18)
   const word = rideWord(s?.kind, gate.sessionId);
   const noBike = ratingNoBike(gate.ownBike, s, gate.sessionId), biz = bizOf(content);

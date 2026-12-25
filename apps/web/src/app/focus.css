@@ -1,0 +1,60 @@
+/* The keyboard's focus ring, one for the whole website (2026-12-25; it was drawn some 190 times, in fourteen looks): 2px,
+   2px off the control's edge, ink green on light and neon on the dark bands and photos (WCAG 2.4.7, 1.4.11). It is drawn
+   here and nowhere else: a component never writes `outline`, nor a box-shadow for a focused control. What a component's
+   ground changes is said below, in the ring's two values:
+     --mm-ring      its colour. Inherited, so a dark surface sets it once for every control standing on it.
+     --mm-ring-gap  its distance from the edge. Negative draws it just inside, where a clipped box or the window's own edge
+                    would cut it.
+   (lib/__tests__/focus-ring.test.ts keeps it so. The registration forms draw their own: src/forms is generated.) */
+:root { --mm-ring: var(--mm-green-ink, #077a4b); --mm-ring-gap: 2px; }
+
+/* Everything the keyboard reaches; a group of choices too, when a missing answer sends the focus to it; and the switch or
+   dot drawn beside a hidden input. As specific as the site's rule was, so no component's own reset hides it. */
+:root :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="group"], [role="radiogroup"]):focus-visible,
+:root input:focus-visible + :is(.tk-wallet-box, .mg-cr-dot, .ac-calf-sw-box, .shr-sw-box) { outline: 2px solid var(--mm-ring); outline-offset: var(--mm-ring-gap); }
+
+/* A choice, a file button or a search pill whose input is unseen or has no edge of its own, and a picture that is one
+   control in a clipped frame: the whole of it wears the ring, on the page and never over the picture. */
+:root :is(.ln-opt, .ask-opt, .ask-mark, .ask-field, .tm-radios label, .tm-starpick label, .tm-file, .tk-brp-opt, .mg-ty, .mg-who-o, .vt-pick, .ck-pick, .bdr-up, .mc-up,
+  .acm-btn, .lb-find, .rs-find, .cpk-field, .xpk-photos, .ask-pin):has(:is(input, textarea, .xpk-strip, .ask-pin-area):focus-visible) { outline: 2px solid var(--mm-ring); outline-offset: var(--mm-ring-gap); }
+@supports not selector(:has(a)) {
+  :root :is(.ln-opt, .ask-opt, .ask-mark, .ask-field, .tm-radios label, .tm-starpick label, .tm-file, .tk-brp-opt, .mg-ty, .mg-who-o, .vt-pick, .ck-pick, .bdr-up, .mc-up,
+    .lb-find, .rs-find, .cpk-field, .ask-pin):focus-within { outline: 2px solid var(--mm-ring); outline-offset: var(--mm-ring-gap); }
+}
+:is(.ask-field, .lb-find, .rs-find, .cpk-field) :is(input, textarea), .xpk-strip, .ask-pin-area { --mm-ring: transparent; }
+
+/* What a script moves the focus to, to be read from there (a step's title, a "sent" message, a pop-up's box), is no control. */
+:root [tabindex="-1"]:not(a, button, input, select, textarea, summary, [role="group"], [role="radiogroup"]):focus { outline: none; }
+
+/* ── The dark surfaces ── */
+:is(.mm-ann, .mm-nav-sheet, .mm-preview-bar, .mm-foot, .cs, .bk-root, .hm-top, .hm-story, .hm-quiz-result, .hm-lightbox, .pg-lightbox,
+  .ab-jobs-card, .amb-hero, .amb-card, .amb-tier.elite, .club-hero, .club-tier.legend, .club-rides, .club-ssn-on .club-up, .hp-cta, .pg-cta, .ln-tz, .xp-hero,
+  .mch-card, .mch-x, .t1h, .svh-feat, .rs-cmpchip, .ask-scr-strip, .xs-fh-head, .xs-about.ab-arena, .xpl-hero[data-kind="t100r"],
+  .tk-card:is(.ev-jcc, .ev-arena, .ev-t100r), .tk-t1-know, .tk-lk-cab) { --mm-ring: var(--mm-green-neon, #03ff89); }
+/* the white boxes that stand on one of them */
+:is(dialog, .bk-lang-menu, .ab-jobs-form, .tk-wallet-sw, .tk-card.ev-t100r .tk-rr:not(.tk-rr-done)) { --mm-ring: var(--mm-green-ink, #077a4b); }
+/* a kind's own card, light or dark (Experiences): in the ink its words are set in there */
+:is(.xa-hero, .xh-hero-go, .xh-i) { --mm-ring: var(--ko, var(--mm-green-ink, #077a4b)); }
+
+/* ── Drawn just inside: rows that fill a clipped card, cards as wide as the window, white marks lying on a picture, and the
+   live ride's map, whose canvas fills its clipped box and takes the keyboard (the arrows move it) ── */
+:is(.acm-row, .acm-upd-row, .rsp a, .ab-faq summary, .ws-svc > button, .mm-search-list a, .xa-card, .hm-feature-img, .ct-thumbs button, .xpk-photo-nav, .sc-about, .lv-map,
+  .mch-card, .t1h, .svh-card, .orm-btn, .rs-cmpchip button) { --mm-ring-gap: -4px; }
+/* chips in a row that scrolls sideways: against the edge, the 2px the row leaves round them */
+:is(.xpl-chip, .xs-kind) { --mm-ring-gap: 0px; }
+
+/* ── The staging site's own pages: the store, the Marketplace, payments and the custom bike ──
+   A choice or a file button whose input is unseen, and a card that is one link: the whole of it wears the ring. */
+:root :is(.mk-w2-opt, .st-facet.is-size .st-check, .st-co-pills label, .st-stars label, .st-ret-kind label, .st-ret-why label, .sxb-chips label, .sxb-photo-btns label, .mk-w4-file,
+  .mk-w1-card):has(:is(input, .mk-w1-card-a):focus-visible),
+:root .mk-opt input:focus-visible + span { outline: 2px solid var(--mm-ring); outline-offset: var(--mm-ring-gap); }
+@supports not selector(:has(a)) {
+  :root :is(.mk-w2-opt, .st-facet.is-size .st-check, .st-co-pills label, .st-stars label, .st-ret-kind label, .st-ret-why label, .sxb-chips label, .sxb-photo-btns label, .mk-w4-file):focus-within { outline: 2px solid var(--mm-ring); outline-offset: var(--mm-ring-gap); }
+}
+:is(.mk-w2-opt, .st-facet.is-size .st-check, .st-co-pills, .st-stars, .st-ret-kind, .st-ret-why, .sxb-chips, .sxb-photo-btns, .mk-w4-file) input { --mm-ring: transparent; }
+@supports selector(:has(a)) { .mk-w1-card-a { --mm-ring: transparent; } }
+/* the full-screen photos, dark; and what a clipped box would cut */
+:is(.mk-w1-view, .st-viewer) { --mm-ring: var(--mm-green-neon, #03ff89); }
+:is(.mk-w1-gal-slide button, .mk-w3-row, .mk-w3-log, .st-pd-cmp-wrap, .st-pd-faq summary) { --mm-ring-gap: -4px; }
+@media (max-width: 599px) { .mk-page .mk-chips :is(a, button) { --mm-ring-gap: -4px; } }
+/* (Moyasar's card form draws its own over that library's !important rules: components/pay/pay.css) */

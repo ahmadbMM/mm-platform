@@ -3,9 +3,10 @@
 
 import { rpc } from "./api";
 import { announce, app, busy, button, errorNote, field, note, t, tn } from "./app";
+import { longDate } from "./dates";
 import { clear, h, uid } from "./dom";
 import { icon } from "./icons";
-import { canEditVenue, e164, emailOk, errorKey, KIND_KEY, passwordProblem, PW_MAX, tierName, westernDigits, type Me, type Tier } from "./model";
+import { canEditVenue, crValue, e164, emailOk, errorKey, KIND_KEY, licenceDateOk, licenceDays, passwordProblem, PW_MAX, tierName, westernDigits, type Me, type Tier } from "./model";
 import type { Key } from "./strings";
 
 /** What is typed on the details form and on the password form, kept while the page redraws (a language switch, a
@@ -23,18 +24,38 @@ export function renderVenue(main: HTMLElement, reloadMe: () => Promise<boolean>)
   clear(main);
   const name = app.lang === "ar" && v.name_ar ? v.name_ar : v.name;
   const devices = devicesCard();
+  const licence = h("div", { class: "licence-note" });
+  const paintLicence = () => { clear(licence); licence.append(...[licenceNote()].filter((x) => x !== null)); };
+  paintLicence();
   main.append(
     h("div", { class: "page-head" },
       h("div", {}, h("h1", {}, name), h("p", { class: "lede" }, `${t("planLabel")}: ${tierName(app.lang, me.tier)}`))),
+    licence,
     h("div", { class: "venue-cols" },
-      canEditVenue(me.user.role) ? profileForm(me, reloadMe) : profileFacts(me),
+      canEditVenue(me.user.role) ? profileForm(me, reloadMe, paintLicence) : profileFacts(me),
       // A new password signs every other device out too (vendor_set_password).
       h("div", {}, tierCard(me.tier), passwordForm(false, devices.onlyThis), devices.card)),
   );
 }
 
+/** The licence warning starts this many days before it expires. */
+const LICENCE_WARN_DAYS = 30;
+/** The food licence's date, said from 30 days before it expires, here and on the calendar the portal opens on; once it
+ *  has expired the database refuses new dates. Null with time left, or no date kept. */
+export function licenceNote(): HTMLElement | null {
+  const me = app.me!;
+  const left = licenceDays(me.venue.licence_expires, me.today);
+  if (left == null || left > LICENCE_WARN_DAYS) return null;
+  if (left < 0) return note("error", t("licenceExpired"));
+  return note("warn", left === 0 ? t("licenceToday") : tn("licenceSoon", left));
+}
+
 const ROLE_KEY: Record<string, Key> = { owner: "roleOwner", manager: "roleManager", viewer: "roleViewer" };
 export const roleText = (role: string) => t(ROLE_KEY[role] || "roleManager");
+
+/** The venue's name in both languages, each in a bdi of its own: in an Arabic page the two would swap sides. */
+const bothNames = (v: Me["venue"]) =>
+  [v.name, v.name_ar].filter(Boolean).flatMap((x, i) => (i ? [" / ", h("bdi", {}, x)] : [h("bdi", {}, x)]));
 
 /** The venue's details, read only: a manager's or a viewer's login. */
 function profileFacts(me: Me): HTMLElement {
@@ -46,10 +67,11 @@ function profileFacts(me: Me): HTMLElement {
     note("info", t("profileReadOnly")),
     h("p", { class: "hint" }, t("roleLine", { role: roleText(me.user.role) })),
     h("dl", { class: "facts" },
-      ...row("venueName", [v.name, v.name_ar].filter(Boolean).join(" / ")),
+      h("dt", {}, t("venueName")), h("dd", {}, ...bothNames(v)),
       ...row("mapUrl", v.map_url, "ltr"), ...row("seats", v.seats),
       ...row("contactName", v.contact_name), ...row("contactPhone", v.contact_phone, "ltr"), ...row("contactEmail", v.contact_email, "ltr"),
-      ...row("offerEn", v.offer_en, "ltr"), ...row("offerAr", v.offer_ar, "rtl")));
+      ...row("offerEn", v.offer_en, "ltr"), ...row("offerAr", v.offer_ar, "rtl"),
+      ...("licence_expires" in v ? [...row("licenceExpiry", v.licence_expires ? longDate(v.licence_expires.slice(0, 10), app.lang) : null), ...row("crNumber", v.cr_number ?? null, "ltr")] : [])));
 }
 
 /** Signs out every other device using this login (vendor_logout_others). onlyThis: the count once
@@ -83,7 +105,7 @@ function devicesCard(): { card: HTMLElement; onlyThis: () => void } {
   return { card, onlyThis };
 }
 
-function profileForm(me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
+function profileForm(me: Me, reloadMe: () => Promise<boolean>, onSaved: () => void): HTMLElement {
   const v = me.venue;
   const id = uid("prof");
   const f = {
@@ -97,20 +119,29 @@ function profileForm(me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
     offer_en: field({ label: t("offerEn"), name: "offer_en", value: v.offer_en, hint: t("offerHint"), multiline: true, maxlength: 1000, dir: "ltr" }),
     offer_ar: field({ label: t("offerAr"), name: "offer_ar", value: v.offer_ar, multiline: true, maxlength: 1000, dir: "rtl" }),
   };
+  // The food licence and the company's registration: only once the database keeps them and vendor_me names the two columns
+  // in the venue it sends (a list of names, not the whole row: model.ts, Venue).
+  const lic = "licence_expires" in v ? {
+    licence_expires: field({ label: t("licenceExpiry"), name: "licence_expires", type: "date", value: (v.licence_expires || "").slice(0, 10), dir: "ltr" }),
+    cr_number: field({ label: t("crNumber"), name: "cr_number", value: v.cr_number || "", inputmode: "numeric", maxlength: 12, dir: "ltr" }),
+  } : null;
   type Name = keyof typeof f;
   const names = Object.keys(f) as Name[];
   for (const k of names) if (profileDraft && k in profileDraft) f[k].input.value = profileDraft[k];
+  if (lic && profileDraft) for (const [k, x] of Object.entries(lic)) if (k in profileDraft) x.input.value = profileDraft[k];
   const msg = h("div", { class: "msg" });
   const save = button(t("save"), { kind: "primary", type: "submit" });
   const form = h("form", { class: "card", "aria-labelledby": id, novalidate: true },
     h("h2", { id }, t("profileTitle")),
-    h("dl", { class: "facts" }, h("dt", {}, t("venueName")), h("dd", {}, [v.name, v.name_ar].filter(Boolean).join(" / "))),
-    ...Object.values(f).map((x) => x.wrap), msg, h("div", { class: "actions" }, save));
-  form.addEventListener("input", () => { profileDraft = Object.fromEntries(names.map((k) => [k, f[k].input.value])); });
+    h("dl", { class: "facts" }, h("dt", {}, t("venueName")), h("dd", {}, ...bothNames(v))),
+    ...Object.values(f).map((x) => x.wrap), ...(lic ? [lic.licence_expires.wrap, lic.cr_number.wrap] : []), msg, h("div", { class: "actions" }, save));
+  form.addEventListener("input", () => { profileDraft = Object.fromEntries(Object.entries({ ...f, ...lic }).map(([k, x]) => [k, x.input.value])); });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     clear(msg);
     Object.values(f).forEach((x) => x.setError(""));
+    if (lic) Object.values(lic).forEach((x) => x.setError(""));
+    const cr = lic ? crValue(lic.cr_number.input.value) : "";
     const map = f.map_url.input.value.trim();
     const seats = westernDigits(f.seats.input.value.trim());
     let bad = false;
@@ -125,6 +156,13 @@ function profileForm(me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
     if (f.contact_name.input.value.trim().length > 120) { f.contact_name.setError(t("errContactName")); bad = true; }
     if (phone === null || (phone && phone.length > 20)) { f.contact_phone.setError(t("errPhone")); bad = true; }
     if (!emailOk(f.contact_email.input.value)) { f.contact_email.setError(t("errEmail")); bad = true; }
+    if (lic) {
+      // A date typed only in part reads as empty, and the save would clear the date kept; a year typed as 27 reads as
+      // 0027, and the venue would read as expired at once. Both are refused here.
+      const date = lic.licence_expires.input;
+      if (date.validity.badInput || !licenceDateOk(date.value, me.today)) { lic.licence_expires.setError(t("errDate")); bad = true; }
+      if (cr === null) { lic.cr_number.setError(t("errCr")); bad = true; }
+    }
     if (bad) { form.querySelector<HTMLElement>("[aria-invalid=true]")?.focus(); return; }
     busy(save, true, t("sending"));
     const sent = {
@@ -136,11 +174,12 @@ function profileForm(me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
       offer_en: f.offer_en.input.value.trim(),
       offer_ar: f.offer_ar.input.value.trim(),
     };
-    const r = await rpc<null>("vendor_profile_save", { p_data: sent });
+    const extra = lic ? { licence_expires: lic.licence_expires.input.value || "", cr_number: cr || "" } : {};
+    const r = await rpc<null>("vendor_profile_save", { p_data: { ...sent, ...extra } });
     busy(save, false, t("save"));
     if (!r.ok) {
       // TOO_LONG: the map link is the one field the form does not already hold to the database's length.
-      const at = r.code === "BAD_PHONE" ? f.contact_phone : r.code === "BAD_EMAIL" ? f.contact_email : r.code === "TOO_LONG" ? f.map_url : null;
+      const at = r.code === "BAD_PHONE" ? f.contact_phone : r.code === "BAD_EMAIL" ? f.contact_email : r.code === "TOO_LONG" ? f.map_url : r.code === "BAD_CR" && lic ? lic.cr_number : null;
       if (at) { at.setError(t(errorKey(r.code))); at.input.focus(); return; }
       // BAD_INPUT from vendor_profile_save is the seats count (outside 1-2000, or not a number): said
       // on that field when one was typed; otherwise the general "not valid" note below.
@@ -153,7 +192,9 @@ function profileForm(me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
     // save at once, so a failed read below never leaves the old values to be drawn, and saved, again.
     profileDraft = null;
     for (const k of names) f[k].input.value = sent[k];
-    if (app.me) Object.assign(app.me.venue, sent, { seats: seats ? Number(seats) : null });
+    if (lic) lic.cr_number.input.value = cr || "";
+    if (app.me) Object.assign(app.me.venue, sent, { seats: seats ? Number(seats) : null }, lic ? { licence_expires: extra.licence_expires || null, cr_number: extra.cr_number || null } : {});
+    onSaved();
     msg.append(note("ok", t("saved")));
     announce(t("saved"));
     await reloadMe();

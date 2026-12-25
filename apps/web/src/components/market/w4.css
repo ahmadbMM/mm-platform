@@ -6,7 +6,6 @@
 .mk-w4-wrap { display: flex; flex-direction: column; gap: 20px; }
 /* (the heading's size is a task page's, market.css .mk-narrow h1; waiting is market.css .mk-skel) */
 .mk .mk-w4-wrap h1 { margin: 0; }
-.mk-w4-wrap h1:focus { outline: none; }
 .mk .mk-w4-wrap h2 { font-size: 18px; line-height: 1.3; letter-spacing: -.2px; margin: 0; }
 .mk-w4-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 .mk-w4-acts > * { flex: 1 1 200px; }
@@ -64,7 +63,7 @@
 .mk-w4-logo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; }
 .mk-w4-file { position: relative; overflow: hidden; min-height: 44px; }
 .mk-w4-form .mk-field .mk-w4-file input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-.mk-w4-file:focus-within { border-color: var(--mk-green); box-shadow: 0 0 0 3px var(--mk-green-soft); }
+.mk-w4-file:focus-within { border-color: var(--mk-green); }
 .mk-w4-file.is-off { opacity: .45; pointer-events: none; }
 /* the end of the form: the tick with its two links, what stands in the way, the buttons */
 .mk-w4-end { gap: 14px; }
@@ -90,7 +89,7 @@
 .mk-w4-rules-body { min-width: 0; font-size: 16px; line-height: 1.65; color: var(--mk-ink-2); }
 .mk-w4-lead { margin: 0; font-size: 18px; line-height: 1.6; color: var(--mk-ink); text-wrap: pretty; }
 /* a section opens under the site's fixed header when its address is followed */
-.mk-w4-rule { margin-block-start: 28px; padding-block-start: 28px; border-block-start: 1px solid var(--mk-line-2); scroll-margin-block-start: 64px; }
+.mk-w4-rule { margin-block-start: 28px; padding-block-start: 28px; border-block-start: 1px solid var(--mk-line-2); }
 .mk .mk-w4-rule h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; font-size: clamp(20px, 2.4vw, 24px); line-height: 1.25; color: var(--mk-ink); }
 .mk-w4-n { flex: none; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--mk-green-soft); color: var(--mk-green); font-size: 14px; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .mk-w4-rule h3 { margin: 22px 0 8px; font-size: 16px; line-height: 1.35; letter-spacing: 0; color: var(--mk-ink); }

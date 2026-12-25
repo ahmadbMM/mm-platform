@@ -12,19 +12,21 @@
 // its row as "Not sent", in this page's memory only, and is sent again by itself when the connection is back.
 
 import { rpc, type Err } from "./api";
+import { latin } from "./digits";
 import { append, clear, h } from "./dom";
 import { currentLang, sessionName, t, timeLabel, whenLabel, type Key } from "./i18n";
 import { icon } from "./icons";
-import { parseTicket, startScanner, type Scanner } from "./scan";
+import { parseArrival, parseTicket, startScanner, type Scanner } from "./scan";
 import { go, load, lost, myShift, noteErr, reloadMe, render, route, S, say, sessionEnded, setNote, setQuiet, unsent, type Mine } from "./state";
-import { briefTick } from "./shift";
-import { button, chip, dialog, iconButton, link, note, skeleton, telLink } from "./ui";
+import { briefTick, conductLines, kidsBox } from "./shift";
+import { button, chip, closeAsk, dialog, iconButton, link, nm, note, skeleton, telLink } from "./ui";
+import { concernButton } from "./concern";
 
 type Booking = { id: string; name: string; number: number | null; checked_in: boolean; donated: boolean; visitor?: boolean; own: boolean; desk: string | null;
   mine_in: boolean; mine_donated: boolean; phone?: string | null; status?: string; bike?: string | null; size?: string | null; height?: string | null;
   blood_type?: string | null; club?: string | null };
 type Entered = { closes_at: string; caps: Record<string, boolean>; briefing: string | null; hours_mode: string; role: string | null; lead?: boolean;
-  clock_in?: string | null; clock_out?: string | null; clock_out_by?: string | null; counts: { booked: number; in: number; donated: number; visitors?: number } | null };
+  clock_in?: string | null; clock_out?: string | null; clock_out_by?: string | null; children?: boolean | null; counts: { booked: number; in: number; donated: number; visitors?: number } | null };
 type Mate = { shift: number; name: string; role: string | null; status: string; me: boolean; lead: boolean; clock_in: string | null; clock_out: string | null;
   clock_in_by: string | null; clock_out_by: string | null; briefed: boolean };
 
@@ -33,6 +35,8 @@ type Work = {
   /** How many of the list's rows are drawn (LIST_STEP at a time). */
   rows: number;
   team: Mate[] | null; teamMsg: string;
+  /** The children's lines were folded by hand (a session with no written briefing has no tick to fold them). */
+  folded?: boolean;
 };
 let work: Work | null = null;
 let agreeTick = false;
@@ -230,6 +234,9 @@ function viewAgree(main: HTMLElement): void {
     h("section", { class: "card form" },
       h("p", {}, t("vdAgreeIntro")),
       h("ul", { class: "rules" }, ...(["vdAgree1", "vdAgree2", "vdAgree3", "vdAgree4"] as Key[]).map((k) => h("li", {}, t(k)))),
+      // how everyone behaves, children present or not: from the agreement's version that holds these lines on. Under an
+      // older one nobody is asked to accept them, or one version would stand for two texts.
+      ...(S.me?.conduct ? [h("p", { class: "rules-h" }, t("conductHead")), h("ul", { class: "rules", id: "agree-conduct" }, ...conductLines().map((k) => h("li", {}, t(k))))] : []),
       h("label", { class: "tick", for: "agree-tick" }, tick, h("span", {}, t("vdAgreeTick"))), go2));
 }
 async function agree(): Promise<void> {
@@ -335,8 +342,13 @@ export function resetWork(): void {
 function workPage(main: HTMLElement, sh: Mine | null): void {
   const w = work!;
   const head = h("section", { class: "card whead", id: "w-head" });
-  const brief = w.ent.briefing ? h("details", { class: "card brief-card", open: !(S.prof?.briefed[w.id]) },
-    h("summary", {}, icon("doc", 18), h("span", {}, t("vdBriefing"))), h("p", { class: "brief-t" }, w.ent.briefing), briefTick(w.id)) : null;
+  const kids = w.ent.children ?? sh?.children;
+  // open until it is read: the briefing until its tick, the children's lines alone until they are folded by hand
+  const brief = w.ent.briefing || kids ? h("details", { class: "card brief-card", open: w.ent.briefing ? !(S.prof?.briefed[w.id]) : !w.folded,
+    ontoggle: ((e: Event) => { w.folded = !(e.target as HTMLDetailsElement).open; }) as EventListener },
+    h("summary", {}, icon("doc", 18), h("span", {}, t("vdBriefing"))), kidsBox({ children: kids }),
+    ...(w.ent.briefing ? [h("p", { class: "brief-t" }, w.ent.briefing), briefTick(w.id)] : [])) : null;
+  const tell = sh ? concernButton(sh, "w-concern") : null;
   const scanHost = h("div", { id: "w-scan" });
   const q = h("input", { id: "w-q", type: "search", enterkeyhint: "search", autocomplete: "off", maxlength: 40, value: w.q,
     placeholder: t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"), "aria-label": t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"),
@@ -346,7 +358,7 @@ function workPage(main: HTMLElement, sh: Mine | null): void {
   const form: HTMLFormElement = h("form", { class: "find", role: "search", onsubmit: ((e: Event) => { e.preventDefault(); if (!findBtn.disabled) void busyFind(findBtn, search(q.value)); }) as EventListener },
     h("span", { class: "find-ic" }, icon("search", 22)), q, findBtn);
   // the search as big as Scan, and first: it is what the desk uses most
-  append(main, backHome(), head, brief, h("div", { class: "desk" }, form, scanHost),
+  append(main, backHome(), head, brief, tell ? h("div", { class: "acts" }, tell) : null, h("div", { class: "desk" }, form, scanHost),
     h("p", { class: "msg", id: "w-msg", role: "status" }),
     h("div", { class: "rows", id: "w-found" }),
     w.ent.caps.list ? listPanel(sh) : null);
@@ -394,14 +406,62 @@ function headParts(blood: boolean): Node[] {
   return out;
 }
 
-async function arrive(): Promise<void> {
-  const w = work; if (!w) return;
-  const r = await rpc<{ clock_in: string | null }>("volunteer_arrive", { p_session: w.id });
-  if (!r.ok) { if (lost(r.code)) { await lostPage(w, r); return; } w.msg = say(r); paint(); return; }
+/** Clocks them in. Answers what went wrong, null once they are in: with a code, the pop-up that asked for it says it. */
+async function arrive(code: string | null = null): Promise<Err | null> {
+  const w = work; if (!w) return null;
+  // p_code only once the database asked for it: a database without arrival codes is asked as before
+  const r = await rpc<{ clock_in: string | null }>("volunteer_arrive", { p_session: w.id, ...(code ? { p_code: code } : {}) });
+  if (!r.ok) {
+    if (lost(r.code)) { await lostPage(w, r); return r; }
+    if (code) return r;
+    // the event asks for its arrival code (portals-3): scanned from staff's QR, or typed
+    if (r.code === "VOL_ARRIVAL_CODE") arrivalAsk(); else { w.msg = say(r); paint(); }
+    return r;
+  }
   w.ent.clock_in = r.data?.clock_in ?? w.ent.clock_in ?? new Date().toISOString();
   w.ent.clock_out = null; w.ent.clock_out_by = null;
   w.msg = "";
   paint();
+  return null;
+}
+/** "I have arrived" on an event with an arrival code: the camera reads staff's QR, or the code is typed. */
+function arrivalAsk(): void {
+  const w = work, r = route();
+  if (!w || r.name !== "work" || r.id !== w.id) return; // the page was left before the answer came: nothing opens over another
+  if (scanner || scanBox) { stopScan(); paintScan(); } // one camera at a time
+  const video = h("video", { playsinline: true, muted: true, class: "scan-video" });
+  const camera = h("div", { class: "scan", id: "arr-camera" }, video, h("span", { class: "scan-frame", "aria-hidden": "true" }));
+  const input = h("input", { id: "arr-code", type: "text", autocomplete: "off", autocapitalize: "characters", maxlength: 24, dir: "ltr" });
+  const msg = h("p", { class: "msg", role: "alert", id: "arr-msg" });
+  let sc: Scanner | null = null, going: Promise<Err | null> | null = null, wrong = "", againAt = 0;
+  const tryCode = async (raw: string, scanned = false): Promise<void> => {
+    const code = parseArrival(raw);
+    // A QR left in view is read again and again: one the database refused is not sent again, one that did not get
+    // through (no connection, a fault on the way) is, a little later.
+    if (scanned && (going || code === wrong || Date.now() < againAt)) return;
+    const tell = (text: string) => { if (!scanned || msg.textContent !== text) msg.textContent = text; }; // not read out at every try
+    if (!code) { tell(t("arrCodeWrong")); return; }
+    if (going) { await going; if (!box.open) return; } // typed while a scanned one is on its way: after it
+    going = arrive(code);
+    const no = await going;
+    going = null;
+    if (!no || !work) { closeAsk(box); return; }
+    if (no.code === "VOL_ARRIVAL_CODE") wrong = code; else againAt = Date.now() + (unsent(no) ? 2500 : 30000); // told to wait: longer
+    tell(say(no));
+  };
+  const box: HTMLDialogElement = dialog(t("arrCodeQ"), [camera,
+    // a form, so that Enter (the keyboard's Go) presses the main button
+    h("form", { id: "arr-form", novalidate: true, onsubmit: ((e: Event) => e.preventDefault()) as EventListener },
+      h("div", { class: "field" }, h("label", { for: "arr-code" }, t("arrCodeType")), input)),
+    msg,
+  ], [
+    button(t("close"), () => closeAsk(box), "quiet"),
+    button(t("vdArrive"), () => tryCode(input.value), "primary", { id: "arr-send", type: "submit", form: "arr-form" }, "tick"),
+  ], "ask-arrival");
+  box.dataset.for = w.id; // its session: any other page closes it (main.ts)
+  box.addEventListener("close", () => { sc?.stop(); sc = null; });
+  void startScanner(video, (txt) => { if (parseArrival(txt)) void tryCode(txt, true); }, () => { camera.remove(); msg.textContent = t("arrNoCamera"); })
+    .then((s2) => { if (box.isConnected) sc = s2; else s2.stop(); });
 }
 async function finish(): Promise<void> {
   const w = work; if (!w) return;
@@ -639,8 +699,6 @@ function overlay(b: Booking): void {
   if (prole) b.visitor = prole.args.p_role === "visitor";
 }
 
-const latin = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0));
-
 // ── the list the session lets volunteers see (caps.list) ──
 function listPanel(sh: Mine | null): HTMLElement {
   const w = work!, blood = sh?.ride_kind === "blood";
@@ -721,7 +779,7 @@ function row(r: Booking, blood: boolean): HTMLElement {
   const details = [r.bike ? t("vdBike", r.bike) : "", r.size ? t("vdSize", r.size) : "", r.height ? t("vdHeight", r.height) : "", r.blood_type ? t("vdBlood", r.blood_type) : "", r.club ? t("vdClub", r.club) : ""].filter(Boolean);
   return h("div", { class: `card row${waiting ? " is-unsent" : ""}`, "data-id": r.id },
     h("div", { class: "row-who" },
-      h("p", { class: "name" }, r.name, r.number != null ? h("span", { class: "num" }, ` #${r.number}`) : null),
+      h("p", { class: "name" }, nm(r.name), r.number != null ? h("span", { class: "num" }, ` #${r.number}`) : null),
       details.length ? h("p", { class: "meta row-details" }, details.join(" · ")) : null,
       e.caps.phone && r.phone ? telLink(r.phone, t("vdCall", r.name)) : null,
       h("div", { class: "chips" },
@@ -846,7 +904,7 @@ function mateRowWith(m: Mate, acts: Act[]): HTMLElement {
   const out = onDuty(m); // checking someone out is the quieter of the two
   return h("div", { class: `card row mate${unsentNow ? " is-unsent" : ""}`, "data-shift": m.shift },
     h("div", { class: "row-who" },
-      h("p", { class: "name" }, m.name, m.me ? h("span", { class: "num" }, ` · ${t("teamYou")}`) : null),
+      h("p", { class: "name" }, nm(m.name), m.me ? h("span", { class: "num" }, ` · ${t("teamYou")}`) : null),
       h("div", { class: "chips" }, state, m.role ? chip(m.role) : null, m.lead ? chip(t("leadMark"), "lead", "flag") : null, m.briefed ? chip(t("briefDone"), "", "doc") : null,
         unsentNow ? chip(t("notSent"), "warn", "again") : null)),
     main || rest.length ? h("div", { class: "row-acts" },

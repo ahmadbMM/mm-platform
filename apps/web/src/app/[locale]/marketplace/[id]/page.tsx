@@ -13,7 +13,7 @@ import { loadMarketCategories, mkListingGet, mkSession } from "@/lib/market/serv
 import { W1_NONE, w1Cut, w1Href, w1Indexable, w1Others, w1QueryOf, w1Stage, w1Visible } from "@/lib/market/w1";
 import { w1ProductData } from "@/lib/market/w1-seo";
 import { browseKept } from "@/lib/market/w1-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { isComingSoon, loadSiteContent, marketplaceOn, siteCanOpen } from "@/lib/site";
 import { breadcrumbData } from "@/lib/structured-data";
 
@@ -37,7 +37,7 @@ const read = cache(async (id: number) => mkListingGet(id, await mkSession()));
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { locale, id } = await params;
   const w = serverLocalize(W, locale);
-  const none: Metadata = { title: `${w.goneTitle} · MicroMobility`, robots: { index: false, follow: false } };
+  const none: Metadata = { title: `${w.goneTitle} · ${SITE_NAME}`, robots: { index: false, follow: false } };
   const n = listingIdOf(id);
   if (n === null) return none;
   const [r, content] = await Promise.all([read(n), loadSiteContent()]);
@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const l = r.data;
   const closed = siteCanOpen() ? isComingSoon(content) : true;
   return pageMeta({
-    path: listingHref(l.id), locale, title: `${l.title} · MicroMobility`, description: w1Cut(l.description), closed,
+    path: listingHref(l.id), locale, title: `${l.title} · ${SITE_NAME}`, description: w1Cut(l.description), closed,
     image: mkPhotoSrc(Array.isArray(l.photos) ? l.photos[0] : null) ?? undefined, noindex: !w1Indexable(l.status, marketplaceOn(content)),
   });
 }

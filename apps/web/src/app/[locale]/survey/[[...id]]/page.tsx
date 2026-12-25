@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import NoticeDialog from "@/components/privacy/NoticeDialog";
 import Survey from "@/components/survey/Survey";
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale, id } = await params;
   const { closed } = await pageState();
   const n = surveyIdOf(id);
-  return pageMeta({ path: surveyPath(n === false ? null : n), locale, title: `${surveyWords(locale).title} · MicroMobility`, closed, noindex: true });
+  return pageMeta({ path: surveyPath(n === false ? null : n), locale, title: `${surveyWords(locale).title} · ${SITE_NAME}`, closed, noindex: true });
 }
 
 export default async function SurveyPage({ params }: { params: Promise<{ locale: string; id?: string[] }> }) {

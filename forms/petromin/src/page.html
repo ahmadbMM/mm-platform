@@ -9,6 +9,18 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">
 <style>
+.mm-ring,
+:is(button, a, label, [role="button"])[aria-busy="true"]::after {
+  content: ""; display: inline-block; flex: none; align-self: center; box-sizing: border-box; width: 16px; height: 16px; vertical-align: -3px;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mm-busy .8s linear infinite;
+}
+:is(button, a, label, [role="button"])[aria-busy="true"] { column-gap: 0 !important; opacity: 1 !important; cursor: progress; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::before { content: ""; display: inline-block; flex: none; width: 0; margin-inline-start: -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::after { margin-inline: 6px -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"] > svg { margin-inline-end: 8px; } @keyframes mm-busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-ring.mm-ring, :is(button, a, label, [role="button"])[aria-busy="true"]::after { animation: mm-busy 2.4s linear infinite !important; }
+}
 /* The fonts come from the website itself (apps/web/public/fonts/forms, under the SIL Open Font
    License beside them), never from Google Fonts, which the page used to wait 4-5 s for.
    Text shows at once in the next face of its stack and swaps when the font arrives; each face
@@ -51,7 +63,7 @@
   --lq-2: 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
   --lq-3: 0 2px 4px rgba(64, 52, 44, .05), 0 8px 16px rgba(64, 52, 44, .06), 0 16px 32px rgba(64, 52, 44, .07), 0 32px 64px rgba(64, 52, 44, .09);
   --wash: rgba(7, 122, 75, 0.06); --wash-edge: rgba(7, 122, 75, 0.3); --ring: rgba(7, 122, 75, 0.16); --glow: rgba(7, 122, 75, 0.28);
-  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4; --on-green-dim: rgba(251, 249, 244, 0.35);
+  --green-press: var(--green); --notice: var(--green); --on-green: #fbf9f4;
   --tile-on: var(--ink); --tile-on-ink: var(--neon);
   --w7: 700; --w6: 600; --w5: 500;
   --font-latin: "Space Grotesk", system-ui, sans-serif;
@@ -221,6 +233,12 @@ input {
 }
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input::placeholder { color: var(--faint); font-weight: 400; }
+/* One password box with an eye that shows or hides it (as the other forms and the website's sign-up). */
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-inline-end: 54px; }
+.pw-eye { position: absolute; top: 3px; inset-inline-end: 3px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.pw-eye:hover { color: var(--green); }
+.pw-eye:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .phone-row { display: flex; gap: 8px; }
 .phone-row input { flex: 1; min-width: 0; }
 .cc-wrap {
@@ -286,18 +304,10 @@ input:focus-visible { outline: none; }
 }
 .submit:hover { background: var(--green-press); box-shadow: 0 10px 26px var(--glow); }
 .submit:active { transform: scale(0.98); }
-.submit .spinner, .submit .submit-busy { display: none; }
-.submit.loading { pointer-events: none; transform: none; box-shadow: none; opacity: 0.92; }
-.submit.loading .submit-label { display: none; }
-.submit.loading .submit-busy { display: inline; }
-.submit.loading .spinner {
-  display: block; width: 18px; height: 18px; border-radius: 50%;
-  border: 2.5px solid var(--on-green-dim); border-top-color: var(--on-green);
-  animation: spin 0.8s linear infinite;
-}
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
+.submit[aria-busy="true"] { pointer-events: none; transform: none; box-shadow: none; }
 .submit.danger { background: var(--red); }
 .submit.danger:hover { box-shadow: 0 10px 26px rgba(179, 38, 30, 0.25); }
-@keyframes spin { to { transform: rotate(360deg); } }
 
 /* Companions: one card each (name, height, bike), with Change and Remove. */
 .riders { display: flex; flex-direction: column; gap: 10px; }
@@ -342,7 +352,7 @@ input:focus-visible { outline: none; }
 .result { margin: 0; color: var(--muted); }
 .done-note { margin: 4px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--chip); font-size: 14.5px; font-weight: var(--w6); color: var(--ink); }
 .done-note[hidden] { display: none; }
-.card[data-state="success"] .form, .card[data-state="success"] .banner { display: none; }
+.card[data-state="success"] .form, .card[data-state="success"] .banner, .card[data-state="success"] .errsum { display: none; }
 .nw { white-space: nowrap; unicode-bidi: isolate; }
 
 /* Ways to keep the booking: Wallet, calendar, the way there. */
@@ -530,7 +540,7 @@ input:focus-visible { outline: none; }
 html[data-co="dukan"] {
   --bg: #f4f9f8; --ink: #111111; --green: #1b7563; --green-press: #004f3d; --accent: #ec2f04; --edge: #8a8a8a;
   --wash: rgba(27, 117, 99, 0.07); --wash-edge: rgba(27, 117, 99, 0.3); --ring: rgba(27, 117, 99, 0.2); --glow: rgba(27, 117, 99, 0.28);
-  --notice: #004f3d; --on-green: #fff; --on-green-dim: rgba(255, 255, 255, 0.35);
+  --notice: #004f3d; --on-green: #fff;
   --tile-on: var(--green); --tile-on-ink: #fff;
   --w7: 600; --w6: 500; --w5: 400;
   --lq-1: 0 1px 2px rgba(16, 48, 42, .06), 0 2px 6px rgba(16, 48, 42, .05);
@@ -559,9 +569,24 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 @media (prefers-reduced-motion: reduce) {
   .tile, .submit, .session, .company, .pill, .edit, .back { transition: none; }
   .check path { animation: none; stroke-dashoffset: 0; }
-  .submit .spinner { animation-duration: 2s; }
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
   .session:active, .company:active, .tile:active, .submit:active { transform: none; }
 }
+
+/* A half-filled form put back when the page opens again, with a way to start over (as the other forms). */
+.draft-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 14px; background: var(--chip); font-weight: var(--w6); font-size: 14.5px; }
+.draft-note[hidden] { display: none; }
+.draft-note .quiet { margin-top: 0; margin-block: -10px; } /* 44 px to tap, the line no taller */
+
+/* The summary of a refused step (as the other forms): every problem, each a link to its question. */
+.errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-bg); }
+.errsum[hidden] { display: none; }
+.errsum:focus { outline: none; }
+.errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: var(--w7); color: var(--red); }
+.errsum-list { margin: 0; padding-inline-start: 18px; }
+.errsum-list li { margin: 0; }
+.errsum-list a { color: var(--red); font-weight: var(--w6); text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
 
 </style>
 </head>
@@ -596,6 +621,12 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
       <img class="partner-petromin" data-img-ref="petromin-logo.png" alt="Petromin" width="150" height="62">
     </div>
 
+    <!-- Every problem of a refused step at once, at the top, each a link to its question (as the other forms). -->
+    <div id="errsum" class="errsum" role="alert" tabindex="-1" hidden>
+      <h2 class="errsum-h" data-t="There is a problem">There is a problem</h2>
+      <ul class="errsum-list"></ul>
+    </div>
+
     <div id="banner" class="banner" role="alert" tabindex="-1" hidden>
       <svg class="banner-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
       <span class="banner-text" data-t="Could not reach the server">Could not reach the server</span>
@@ -614,6 +645,8 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
         <li class="stepper-item" data-step="4"><span class="stepper-bar"></span><span class="stepper-label" data-t="Bike">Bike</span></li>
         <li class="stepper-item" data-step="5"><span class="stepper-bar"></span><span class="stepper-label" data-t="Check and agree">Check and agree</span></li>
       </ol>
+
+      <p id="draft-note" class="draft-note" hidden><span data-t="Your answers are kept on this device.">Your answers are kept on this device.</span> <button type="button" id="draft-clear" class="quiet" data-t="Start over">Start over</button></p>
 
       <!-- The first step for everyone: the company. What follows depends on it (data-pane; the script numbers the steps). -->
       <fieldset class="step" data-pane="company" data-step="1">
@@ -651,7 +684,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
           </div>
           <div id="f-ac-spwd" class="field">
             <label for="ac-spwd" data-t="Password">Password</label>
-            <input id="ac-spwd" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr" enterkeyhint="go">
+            <div class="pw-wrap" dir="ltr"><input id="ac-spwd" name="current-password" type="password" autocomplete="current-password" maxlength="72" dir="ltr" enterkeyhint="go"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="ac-spwd" aria-label="Show password"></button></div>
             <p class="err" aria-live="polite" data-t="Enter your password.">Enter your password.</p>
           </div>
           <div id="ac-temp" class="ac-note" hidden>
@@ -659,9 +692,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
             <a class="pill ac-app" href="https://experiences.micromobility.sa/" target="_blank" rel="noopener" data-t="Open the booking site">Open the booking site</a>
           </div>
           <button type="button" id="ac-signin-btn" class="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="submit-label" data-t="Sign in">Sign in</span>
-            <span class="submit-busy" data-t="Signing in...">Signing in...</span>
           </button>
           <a id="ac-forgot" class="quiet ac-app" href="https://experiences.micromobility.sa/?auth=forgot" target="_blank" rel="noopener" data-t="Forgot password?">Forgot password?</a>
           <p class="ac-switch"><span data-t="No account yet?">No account yet?</span> <button type="button" class="quiet ac-to-create" data-t="Create account">Create account</button></p>
@@ -704,13 +735,8 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
           </div>
           <div id="f-ac-pwd" class="field">
             <label for="ac-pwd" data-t="Password">Password</label>
-            <input id="ac-pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" enterkeyhint="next">
+            <div class="pw-wrap" dir="ltr"><input id="ac-pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" enterkeyhint="next"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="ac-pwd" aria-label="Show password"></button></div>
             <p class="err" aria-live="polite" data-t="Use at least 8 characters.">Use at least 8 characters.</p>
-          </div>
-          <div id="f-ac-pwd2" class="field">
-            <label for="ac-pwd2" data-t="Confirm password">Confirm password</label>
-            <input id="ac-pwd2" name="password2" type="password" autocomplete="new-password" maxlength="72" dir="ltr" enterkeyhint="next">
-            <p class="err" aria-live="polite" data-t="Passwords do not match.">Passwords do not match.</p>
           </div>
           <div id="f-ac-height" class="field">
             <label for="ac-height" data-t="Height in cm">Height in cm</label>
@@ -727,9 +753,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
             <label class="privacy-check"><input id="ac-news" type="checkbox"> <span data-t="Send me ride news and announcements by WhatsApp. I can stop at any time.">Send me ride news and announcements by WhatsApp. I can stop at any time.</span></label>
           </div>
           <button type="button" id="ac-create-btn" class="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="submit-label" data-t="Create account">Create account</span>
-            <span class="submit-busy" data-t="Creating your account...">Creating your account...</span>
           </button>
           <p class="ac-switch"><span data-t="Already have a MicroMobility account?">Already have a MicroMobility account?</span> <button type="button" class="quiet ac-to-signin" data-t="Sign in">Sign in</button></p>
         </div>
@@ -852,14 +876,10 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
           <span data-t="Back">Back</span>
         </button>
         <button id="next" class="submit" type="button">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="submit-label" data-t="Continue">Continue</span>
-          <span class="submit-busy" data-t="Saving...">Saving...</span>
         </button>
         <button id="submit" class="submit" type="submit" hidden>
-          <span class="spinner" aria-hidden="true"></span>
           <span class="submit-label" data-t="Agree and register">Agree and register</span>
-          <span class="submit-busy" data-t="Registering...">Registering...</span>
         </button>
       </div>
     </form>
@@ -1000,7 +1020,7 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
     <p id="fd-miss" class="sheet-err" role="alert" hidden></p>
     <div class="sheet-actions">
       <button type="button" id="fd-cancel" class="back" data-t="Cancel">Cancel</button>
-      <button type="submit" id="fd-go" class="submit"><span class="spinner" aria-hidden="true"></span><span class="submit-label" data-t="Find my booking">Find my booking</span></button>
+      <button type="submit" id="fd-go" class="submit"><span class="submit-label" data-t="Find my booking">Find my booking</span></button>
     </div>
   </form>
 </dialog>
@@ -3340,6 +3360,10 @@ var qrcode = function() {
                               owner, 2026-11-09: "don't allow a flagged account field to type in the same info in
                               the field again"): the form refuses it on that question
      draft(key, days)        a half-filled form kept on this device for a few days: {load, save, clear}
+     errorSummary(box, opts)  the summary of a refused step at the top of the screen (GOV.UK's error summary, the
+                              Community form's): show(items) with [{id, text}], each a link to its question; hide();
+                              refresh(items) after a box is corrected; on() while it shows (the page title starts
+                              "Error:"). opts: {focus(id), changed()}
 
    rpc(fn, body) is the form's own: it answers {data} or {error: {message, code}} and never throws. */
 var MMAccount = (function () {
@@ -3576,23 +3600,115 @@ var MMAccount = (function () {
   // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
   // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
   // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
-  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  // before. Never a tick, a search box or a list the page draws itself (role=combobox), nor a key another handler has taken.
   function enterNext(box) {
     if (!box || !box.addEventListener) return;
+    function takes(el) { return !!el && el.tagName === "INPUT" && !/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) && el.getAttribute("role") !== "combobox"; }
+    function shown() {
+      return Array.prototype.filter.call(box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'),
+        function (el) { return !el.disabled && el.getClientRects().length > 0; });
+    }
+    // A box with suggestions (list=) moves on too. After an arrow key went into them the next Enter is the browser's: it
+    // picks the one marked, which Safari does only when the page leaves that key alone (Chrome and Firefox keep it from
+    // the page).
+    var picking = null;
+    ["input", "focusin"].forEach(function (k) { box.addEventListener(k, function () { picking = null; }); });
     box.addEventListener("keydown", function (e) {
       var el = e.target;
-      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
-      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
-      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
-      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
-      var next = shown[shown.indexOf(el) + 1];
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && takes(el) && el.hasAttribute("list")) { picking = el; return; }
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !takes(el)) return;
+      if (picking === el) { picking = null; return; }
+      var all = shown(), next = all[all.indexOf(el) + 1];
       if (!next) return;
       e.preventDefault();
       next.focus();
     });
+    // The keyboard's action key says what Enter does (enhancement 2026-12-25): Next while another box follows, and
+    // in the last box shown what its page set (go, done), or Go. Set on every box shown as a finger comes down and as the
+    // focus moves: an iPhone reads the word before the box's own focusin, so set only there it showed the old word the
+    // first time. A box that is always the last of its step says Go in its own markup too.
+    function hints(e) {
+      if (e.mmHint) return; // an inner box did it already (a sign-in box inside a larger form)
+      e.mmHint = true;
+      shown().forEach(function (el, i, all) {
+        if (!takes(el)) return;
+        var now = el.getAttribute("enterkeyhint");
+        if (all[i + 1]) { if (now !== "next") el.setAttribute("enterkeyhint", "next"); }
+        else if (!now || now === "next") el.setAttribute("enterkeyhint", "go");
+      });
+    }
+    ["pointerdown", "focusin"].forEach(function (k) { box.addEventListener(k, hints); });
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
+  // Scripted smooth scrolling is not stopped by the stylesheet's reduced-motion rule: a scroll asks this instead of
+  // "smooth" (read each time, so a setting changed while the page is open counts).
+  function scrollBehavior() {
+    try { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; } catch (e) { return "smooth"; }
+  }
+
+  // The show / hide eye on a password box (the Community form's): every .pw-eye inside root, whose aria-controls names
+  // its box. words(shown) gives the button's name in the form's language. Returns {paint, hide}: paint again in a new language, hide before the page moves on.
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function eyes(root, words) {
+    var bs = root && root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll(".pw-eye")) : [];
+    function box(b) { return document.getElementById(b.getAttribute("aria-controls")); }
+    function paint() { bs.forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", words(on)); }); }
+    function hide() { bs.forEach(function (b) { var i = box(b); if (i) i.type = "password"; b.setAttribute("aria-pressed", "false"); }); paint(); }
+    bs.forEach(function (b) {
+      b.addEventListener("click", function () { var i = box(b); if (!i) return; var on = i.type === "password"; i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paint(); });
+    });
+    paint();
+    return { paint: paint, hide: hide };
+  }
+
+  // The summary of a refused step: box holds an .errsum-h heading and an .errsum-list list (the form's own words);
+  // a line is a link that brings its question up (opts.focus); opts.changed runs as it shows or goes (the title).
+  function errorSummary(box, opts) {
+    opts = opts || {};
+    var list = box && box.querySelector(".errsum-list"), ids = [], shown = "";
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function lines(items) { return items.map(function (x) { return '<li><a href="#' + esc(x.id) + '" data-f="' + esc(x.id) + '">' + esc(x.text) + "</a></li>"; }).join(""); }
+    function paint(items) { ids = items.map(function (x) { return x.id; }); shown = lines(items); list.innerHTML = shown; }
+    function on() { return !!box && !box.hidden; }
+    function hide() { if (!on()) return; box.hidden = true; ids = []; if (opts.changed) opts.changed(); }
+    function show(items) {
+      if (!box) return;
+      if (!items.length) { hide(); return; }
+      paint(items); box.hidden = false; if (opts.changed) opts.changed();
+      try { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    }
+    // The lines still wrong, in their words now (a box corrected leaves the list; the last one gone, the summary goes).
+    // While they say what is shown already the list is left alone: drawn again as a box is left, the line under the mouse
+    // would lose its press, and a screen reader would read the whole list out again.
+    function refresh(items) {
+      if (!on()) return;
+      items = items.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+      if (!items.length) hide(); else if (lines(items) !== shown) paint(items);
+    }
+    if (box) box.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-f]"); if (!a) return;
+      e.preventDefault(); if (opts.focus) opts.focus(a.getAttribute("data-f"));
+    });
+    return { show: show, hide: hide, refresh: refresh, on: on, ids: function () { return ids.slice(); } };
+  }
+
+  // The press under way, for the checks a form makes as a box is left. button: the step's own button (a selector); own: the
+  // form run's listener options ({signal}). step(): that button is being pressed. The press takes the focus out of a box
+  // too, and the step is checked at that press, not the box, or a value to confirm would count as shown the moment before.
+  // onceUp(fn): fn once no mouse button is down. A line shown under a box while it still is moved the tile being clicked
+  // away, and the click was lost.
+  function press(button, own) {
+    var o = { capture: true }, down = false, step = false, waiting = [];
+    if (own && own.signal) o.signal = own.signal;
+    function on(kinds, fn) { kinds.forEach(function (k) { document.addEventListener(k, fn, o); }); }
+    on(["pointerdown"], function (e) { down = true; step = !!(e.target.closest && e.target.closest(button)); });
+    on(["pointerup", "pointercancel", "contextmenu", "keydown"], function () { if (down) setTimeout(function () { down = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); });
+    on(["click", "pointercancel", "keydown"], function () { step = false; });
+    return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 // Search in the country pickers (the user, 2026-12-20: "add the same search to the website forms and everywhere it can
@@ -3853,7 +3969,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "جبلية",
       "Road": "طريق",
       "Register": "تسجيل",
-      "Registering...": "جارٍ التسجيل...",
       "Enter your badge number": "أدخل رقم بطاقتك",
       "Enter your full name": "أدخل اسمك الكامل",
       "Enter your height in cm (100 to 250)": "أدخل طولك بالسنتيمتر (100 إلى 250)",
@@ -3888,7 +4003,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "تعديل حجزي",
       "Edit your booking": "تعديل حجزك",
       "Save changes": "حفظ التغييرات",
-      "Saving...": "جارٍ الحفظ...",
       "Your booking was updated.": "تم تحديث حجزك.",
       "We could not find your booking. Please register again.": "لم نجد حجزك. يرجى التسجيل من جديد.",
       "You have already checked in. Ask the desk to change your booking.": "لقد سجّلت الدخول بالفعل. اطلب من المكتب تغيير حجزك.",
@@ -3964,11 +4078,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "لا، أنا جديد في MicroMobility",
       "Gender": "الجنس",
       "Email address": "البريد الإلكتروني",
-      "Creating your account...": "جارٍ إنشاء حسابك...",
       "Already have a MicroMobility account?": "لديك حساب في MicroMobility؟",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "لحسابك كلمة مرور مؤقتة. اختر كلمة مرورك في موقع الحجز، ثم عد إلى هذه الصفحة.",
       "Open the booking site": "افتح موقع الحجز",
-      "Signing in...": "جارٍ تسجيل الدخول...",
       "Forgot password?": "نسيت كلمة المرور؟",
       "No account yet?": "ليس لديك حساب بعد؟",
       "Your account has been created": "تم إنشاء حسابك",
@@ -4011,11 +4123,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "الاسم الأول",
       "Last Name": "اسم العائلة",
       "Password": "كلمة المرور",
-      "Confirm password": "تأكيد كلمة المرور",
+      "There is a problem": "هناك مشكلة",
+      "Error:": "خطأ:",
+      "Your answers are kept on this device.": "إجاباتك محفوظة على هذا الجهاز.",
+      "Start over": "ابدأ من جديد",
+      "Show password": "إظهار كلمة المرور",
+      "Hide password": "إخفاء كلمة المرور",
       "Use at least 8 characters.": "استخدم 8 أحرف على الأقل.",
       "This password is too easy to guess. Choose another.": "كلمة المرور هذه سهلة التخمين. اختر كلمة مرور أخرى.",
       "Use at least 8 characters, with an upper-case letter and a number.": "استخدم 8 أحرف على الأقل، منها حرف إنجليزي كبير (A-Z) ورقم.",
-      "Passwords do not match.": "كلمتا المرور غير متطابقتين.",
       "Too many tries from this network. Wait a few minutes and try again.": "محاولات كثيرة من هذه الشبكة. انتظر بضع دقائق ثم حاول مجدداً.",
       "Sign in": "تسجيل الدخول",
       "Create account": "إنشاء حساب",
@@ -4066,7 +4182,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "माउंटेन",
       "Road": "रोड",
       "Register": "पंजीकरण करें",
-      "Registering...": "पंजीकरण हो रहा है...",
       "Enter your badge number": "अपना बैज नंबर दर्ज करें",
       "Enter your full name": "अपना पूरा नाम दर्ज करें",
       "Enter your height in cm (100 to 250)": "अपनी ऊँचाई सेमी में दर्ज करें (100 से 250)",
@@ -4101,7 +4216,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "मेरी बुकिंग संपादित करें",
       "Edit your booking": "अपनी बुकिंग संपादित करें",
       "Save changes": "बदलाव सहेजें",
-      "Saving...": "सहेजा जा रहा है...",
       "Your booking was updated.": "आपकी बुकिंग अपडेट हो गई।",
       "We could not find your booking. Please register again.": "हमें आपकी बुकिंग नहीं मिली। कृपया फिर से पंजीकरण करें।",
       "You have already checked in. Ask the desk to change your booking.": "आप पहले ही चेक-इन कर चुके हैं। बुकिंग बदलने के लिए डेस्क से कहें।",
@@ -4177,11 +4291,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "नहीं, MicroMobility मेरे लिए नया है",
       "Gender": "लिंग",
       "Email address": "ईमेल पता",
-      "Creating your account...": "आपका खाता बन रहा है...",
       "Already have a MicroMobility account?": "क्या आपका पहले से MicroMobility खाता है?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "आपके खाते का पासवर्ड अस्थायी है। बुकिंग साइट पर अपना पासवर्ड चुनें, फिर इस पेज पर लौट आएँ।",
       "Open the booking site": "बुकिंग साइट खोलें",
-      "Signing in...": "साइन इन हो रहा है...",
       "Forgot password?": "पासवर्ड भूल गए?",
       "No account yet?": "अभी खाता नहीं है?",
       "Your account has been created": "आपका खाता बन गया है",
@@ -4224,11 +4336,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "पहला नाम",
       "Last Name": "उपनाम",
       "Password": "पासवर्ड",
-      "Confirm password": "पासवर्ड की पुष्टि करें",
+      "There is a problem": "एक समस्या है",
+      "Error:": "त्रुटि:",
+      "Your answers are kept on this device.": "आपके जवाब इसी डिवाइस पर सहेजे गए हैं।",
+      "Start over": "फिर से शुरू करें",
+      "Show password": "पासवर्ड दिखाएँ",
+      "Hide password": "पासवर्ड छिपाएँ",
       "Use at least 8 characters.": "कम से कम 8 अक्षर इस्तेमाल करें।",
       "This password is too easy to guess. Choose another.": "इस पासवर्ड का अनुमान लगाना बहुत आसान है। कोई दूसरा चुनें।",
       "Use at least 8 characters, with an upper-case letter and a number.": "कम से कम 8 अक्षर इस्तेमाल करें, जिनमें एक बड़ा अक्षर और एक अंक हो।",
-      "Passwords do not match.": "पासवर्ड मेल नहीं खाते।",
       "Too many tries from this network. Wait a few minutes and try again.": "इस नेटवर्क से बहुत ज़्यादा कोशिशें हुईं। कुछ मिनट रुककर फिर कोशिश करें।",
       "Sign in": "लॉग इन",
       "Create account": "खाता बनाएँ",
@@ -4279,7 +4395,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Mountain",
       "Road": "Road",
       "Register": "Magparehistro",
-      "Registering...": "Nagpaparehistro...",
       "Enter your badge number": "Ilagay ang iyong numero ng badge",
       "Enter your full name": "Ilagay ang iyong buong pangalan",
       "Enter your height in cm (100 to 250)": "Ilagay ang iyong taas sa cm (100 hanggang 250)",
@@ -4314,7 +4429,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "I-edit ang booking ko",
       "Edit your booking": "I-edit ang iyong booking",
       "Save changes": "I-save ang mga pagbabago",
-      "Saving...": "Sine-save...",
       "Your booking was updated.": "Na-update ang iyong booking.",
       "We could not find your booking. Please register again.": "Hindi namin nahanap ang iyong booking. Magparehistro muli.",
       "You have already checked in. Ask the desk to change your booking.": "Naka-check in ka na. Hilingin sa desk na baguhin ang iyong booking.",
@@ -4390,11 +4504,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Wala, bago ako sa MicroMobility",
       "Gender": "Kasarian",
       "Email address": "Email address",
-      "Creating your account...": "Ginagawa ang iyong account...",
       "Already have a MicroMobility account?": "May MicroMobility account ka na?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Pansamantala ang password ng account mo. Pumili ng sarili mong password sa booking site, saka bumalik sa page na ito.",
       "Open the booking site": "Buksan ang booking site",
-      "Signing in...": "Nagsa-sign in...",
       "Forgot password?": "Nakalimutan ang password?",
       "No account yet?": "Wala ka pang account?",
       "Your account has been created": "Nagawa na ang iyong account",
@@ -4437,11 +4549,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Pangalan",
       "Last Name": "Apelyido",
       "Password": "Password",
-      "Confirm password": "Kumpirmahin ang Password",
+      "There is a problem": "May problema",
+      "Error:": "Error:",
+      "Your answers are kept on this device.": "Naka-save ang mga sagot mo sa device na ito.",
+      "Start over": "Magsimula ulit",
+      "Show password": "Ipakita ang password",
+      "Hide password": "Itago ang password",
       "Use at least 8 characters.": "Gumamit ng hindi bababa sa 8 character.",
       "This password is too easy to guess. Choose another.": "Masyadong madaling hulaan ang password na ito. Pumili ng iba.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Gumamit ng hindi bababa sa 8 character, may isang malaking titik at isang numero.",
-      "Passwords do not match.": "Hindi magkatugma ang mga password.",
       "Too many tries from this network. Wait a few minutes and try again.": "Masyadong maraming subok mula sa network na ito. Maghintay ng ilang minuto at subukang muli.",
       "Sign in": "Mag-log in",
       "Create account": "Gumawa ng account",
@@ -4492,7 +4608,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Montaña",
       "Road": "Carretera",
       "Register": "Registrarse",
-      "Registering...": "Registrando...",
       "Enter your badge number": "Introduce tu número de credencial",
       "Enter your full name": "Introduce tu nombre completo",
       "Enter your height in cm (100 to 250)": "Introduce tu altura en cm (de 100 a 250)",
@@ -4527,7 +4642,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Editar mi reserva",
       "Edit your booking": "Editar tu reserva",
       "Save changes": "Guardar cambios",
-      "Saving...": "Guardando...",
       "Your booking was updated.": "Tu reserva se ha actualizado.",
       "We could not find your booking. Please register again.": "No encontramos tu reserva. Inscríbete de nuevo.",
       "You have already checked in. Ask the desk to change your booking.": "Ya has registrado tu llegada. Pide en el mostrador que cambien tu reserva.",
@@ -4603,11 +4717,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "No, es mi primera vez en MicroMobility",
       "Gender": "Género",
       "Email address": "Dirección de correo",
-      "Creating your account...": "Creando tu cuenta...",
       "Already have a MicroMobility account?": "¿Ya tienes una cuenta de MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Tu cuenta tiene una contraseña temporal. Elige la tuya en el sitio de reservas y luego vuelve a esta página.",
       "Open the booking site": "Abrir el sitio de reservas",
-      "Signing in...": "Iniciando sesión...",
       "Forgot password?": "¿Olvidaste la contraseña?",
       "No account yet?": "¿Aún no tienes cuenta?",
       "Your account has been created": "Tu cuenta se ha creado",
@@ -4650,11 +4762,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Nombre",
       "Last Name": "Apellido",
       "Password": "Contraseña",
-      "Confirm password": "Confirmar contraseña",
+      "There is a problem": "Hay un problema",
+      "Error:": "Error:",
+      "Your answers are kept on this device.": "Tus respuestas se guardan en este dispositivo.",
+      "Start over": "Empezar de nuevo",
+      "Show password": "Mostrar contraseña",
+      "Hide password": "Ocultar contraseña",
       "Use at least 8 characters.": "Usa al menos 8 caracteres.",
       "This password is too easy to guess. Choose another.": "Esta contraseña es demasiado fácil de adivinar. Elige otra.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Usa al menos 8 caracteres, con una mayúscula y un número.",
-      "Passwords do not match.": "Las contraseñas no coinciden.",
       "Too many tries from this network. Wait a few minutes and try again.": "Demasiados intentos desde esta red. Espera unos minutos e inténtalo de nuevo.",
       "Sign in": "Iniciar sesión",
       "Create account": "Crear cuenta",
@@ -4705,7 +4821,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "माउन्टेन",
       "Road": "रोड",
       "Register": "दर्ता गर्नुहोस्",
-      "Registering...": "दर्ता हुँदैछ...",
       "Enter your badge number": "आफ्नो ब्याज नम्बर लेख्नुहोस्",
       "Enter your full name": "आफ्नो पूरा नाम लेख्नुहोस्",
       "Enter your height in cm (100 to 250)": "आफ्नो उचाइ से.मी.मा लेख्नुहोस् (100 देखि 250)",
@@ -4740,7 +4855,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "मेरो बुकिङ सम्पादन गर्नुहोस्",
       "Edit your booking": "आफ्नो बुकिङ सम्पादन गर्नुहोस्",
       "Save changes": "परिवर्तनहरू सुरक्षित गर्नुहोस्",
-      "Saving...": "सुरक्षित गर्दै...",
       "Your booking was updated.": "तपाईंको बुकिङ अद्यावधिक भयो।",
       "We could not find your booking. Please register again.": "तपाईंको बुकिङ फेला परेन। कृपया फेरि दर्ता गर्नुहोस्।",
       "You have already checked in. Ask the desk to change your booking.": "तपाईं पहिले नै चेक-इन भइसक्नुभयो। बुकिङ बदल्न डेस्कलाई भन्नुहोस्।",
@@ -4816,11 +4930,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "छैन, म MicroMobility मा नयाँ हुँ",
       "Gender": "लिङ्ग",
       "Email address": "इमेल ठेगाना",
-      "Creating your account...": "तपाईंको खाता बन्दैछ...",
       "Already have a MicroMobility account?": "पहिल्यै MicroMobility खाता छ?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "तपाईंको खाताको पासवर्ड अस्थायी हो। बुकिङ साइटमा आफ्नै पासवर्ड छान्नुहोस्, अनि यो पेजमा फर्कनुहोस्।",
       "Open the booking site": "बुकिङ साइट खोल्नुहोस्",
-      "Signing in...": "साइन इन हुँदैछ...",
       "Forgot password?": "पासवर्ड बिर्सनुभयो?",
       "No account yet?": "अझै खाता छैन?",
       "Your account has been created": "तपाईंको खाता बनिसकेको छ",
@@ -4863,11 +4975,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "पहिलो नाम",
       "Last Name": "थर",
       "Password": "पासवर्ड",
-      "Confirm password": "पासवर्ड पुष्टि गर्नुहोस्",
+      "There is a problem": "एउटा समस्या छ",
+      "Error:": "त्रुटि:",
+      "Your answers are kept on this device.": "तपाईंका उत्तरहरू यही डिभाइसमा राखिएका छन्।",
+      "Start over": "फेरि सुरु गर्नुहोस्",
+      "Show password": "पासवर्ड देखाउनुहोस्",
+      "Hide password": "पासवर्ड लुकाउनुहोस्",
       "Use at least 8 characters.": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्।",
       "This password is too easy to guess. Choose another.": "यो पासवर्ड अनुमान गर्न धेरै सजिलो छ। अर्को छान्नुहोस्।",
       "Use at least 8 characters, with an upper-case letter and a number.": "कम्तीमा 8 अक्षर प्रयोग गर्नुहोस्, एउटा ठूलो अक्षर र एउटा अङ्कसहित।",
-      "Passwords do not match.": "पासवर्ड मेल खाँदैनन्।",
       "Too many tries from this network. Wait a few minutes and try again.": "यो नेटवर्कबाट धेरै प्रयास भए। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्।",
       "Sign in": "लग इन",
       "Create account": "खाता बनाउनुहोस्",
@@ -4918,7 +5034,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "VTT",
       "Road": "Route",
       "Register": "S'inscrire",
-      "Registering...": "Inscription en cours...",
       "Enter your badge number": "Saisissez votre numéro de badge",
       "Enter your full name": "Saisissez votre nom complet",
       "Enter your height in cm (100 to 250)": "Saisissez votre taille en cm (de 100 à 250)",
@@ -4953,7 +5068,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Modifier ma réservation",
       "Edit your booking": "Modifier votre réservation",
       "Save changes": "Enregistrer les modifications",
-      "Saving...": "Enregistrement...",
       "Your booking was updated.": "Votre réservation a été mise à jour.",
       "We could not find your booking. Please register again.": "Nous n'avons pas trouvé votre réservation. Veuillez vous inscrire à nouveau.",
       "You have already checked in. Ask the desk to change your booking.": "Vous avez déjà été enregistré à l'arrivée. Demandez au comptoir de modifier votre réservation.",
@@ -5029,11 +5143,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Non, je découvre MicroMobility",
       "Gender": "Genre",
       "Email address": "Adresse e-mail",
-      "Creating your account...": "Création de votre compte...",
       "Already have a MicroMobility account?": "Vous avez déjà un compte MicroMobility ?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Votre compte a un mot de passe temporaire. Choisissez le vôtre sur le site de réservation, puis revenez sur cette page.",
       "Open the booking site": "Ouvrir le site de réservation",
-      "Signing in...": "Connexion...",
       "Forgot password?": "Mot de passe oublié ?",
       "No account yet?": "Pas encore de compte ?",
       "Your account has been created": "Votre compte a été créé",
@@ -5076,11 +5188,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Prénom",
       "Last Name": "Nom",
       "Password": "Mot de passe",
-      "Confirm password": "Confirmer le mot de passe",
+      "There is a problem": "Il y a un problème",
+      "Error:": "Erreur :",
+      "Your answers are kept on this device.": "Vos réponses sont conservées sur cet appareil.",
+      "Start over": "Recommencer",
+      "Show password": "Afficher le mot de passe",
+      "Hide password": "Masquer le mot de passe",
       "Use at least 8 characters.": "Utilisez au moins 8 caractères.",
       "This password is too easy to guess. Choose another.": "Ce mot de passe est trop facile à deviner. Choisissez-en un autre.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Utilisez au moins 8 caractères, dont une majuscule et un chiffre.",
-      "Passwords do not match.": "Les mots de passe ne correspondent pas.",
       "Too many tries from this network. Wait a few minutes and try again.": "Trop de tentatives depuis ce réseau. Patientez quelques minutes et réessayez.",
       "Sign in": "Se connecter",
       "Create account": "Créer un compte",
@@ -5131,7 +5247,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Montanha",
       "Road": "Estrada",
       "Register": "Registar",
-      "Registering...": "A registar...",
       "Enter your badge number": "Introduza o número do seu crachá",
       "Enter your full name": "Introduza o seu nome completo",
       "Enter your height in cm (100 to 250)": "Introduza a sua altura em cm (100 a 250)",
@@ -5166,7 +5281,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Editar a minha reserva",
       "Edit your booking": "Editar a sua reserva",
       "Save changes": "Guardar alterações",
-      "Saving...": "A guardar...",
       "Your booking was updated.": "A sua reserva foi atualizada.",
       "We could not find your booking. Please register again.": "Não encontrámos a sua reserva. Inscreva-se novamente.",
       "You have already checked in. Ask the desk to change your booking.": "Já fez o check-in. Peça ao balcão para alterar a sua reserva.",
@@ -5242,11 +5356,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Não, é minha primeira vez na MicroMobility",
       "Gender": "Gênero",
       "Email address": "Endereço de e-mail",
-      "Creating your account...": "Criando sua conta...",
       "Already have a MicroMobility account?": "Já tem uma conta MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Sua conta tem uma senha temporária. Escolha a sua no site de reservas e depois volte para esta página.",
       "Open the booking site": "Abrir o site de reservas",
-      "Signing in...": "Entrando...",
       "Forgot password?": "Esqueceu a senha?",
       "No account yet?": "Ainda não tem conta?",
       "Your account has been created": "Sua conta foi criada",
@@ -5289,11 +5401,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Nome",
       "Last Name": "Sobrenome",
       "Password": "Senha",
-      "Confirm password": "Confirmar senha",
+      "There is a problem": "Há um problema",
+      "Error:": "Erro:",
+      "Your answers are kept on this device.": "Suas respostas ficam salvas neste dispositivo.",
+      "Start over": "Começar de novo",
+      "Show password": "Mostrar senha",
+      "Hide password": "Ocultar senha",
       "Use at least 8 characters.": "Use pelo menos 8 caracteres.",
       "This password is too easy to guess. Choose another.": "Esta senha é fácil demais de adivinhar. Escolha outra.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Use pelo menos 8 caracteres, com uma letra maiúscula e um número.",
-      "Passwords do not match.": "As senhas não coincidem.",
       "Too many tries from this network. Wait a few minutes and try again.": "Muitas tentativas desta rede. Aguarde alguns minutos e tente novamente.",
       "Sign in": "Entrar",
       "Create account": "Criar conta",
@@ -5344,7 +5460,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "মাউন্টেন",
       "Road": "রোড",
       "Register": "রেজিস্টার করুন",
-      "Registering...": "রেজিস্টার করা হচ্ছে...",
       "Enter your badge number": "আপনার ব্যাজ নম্বর লিখুন",
       "Enter your full name": "আপনার পুরো নাম লিখুন",
       "Enter your height in cm (100 to 250)": "সেন্টিমিটারে আপনার উচ্চতা লিখুন (100 থেকে 250)",
@@ -5379,7 +5494,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "আমার বুকিং সম্পাদনা করুন",
       "Edit your booking": "আপনার বুকিং সম্পাদনা করুন",
       "Save changes": "পরিবর্তন সংরক্ষণ করুন",
-      "Saving...": "সংরক্ষণ হচ্ছে...",
       "Your booking was updated.": "আপনার বুকিং হালনাগাদ হয়েছে।",
       "We could not find your booking. Please register again.": "আমরা আপনার বুকিংটি খুঁজে পাইনি। অনুগ্রহ করে আবার রেজিস্টার করুন।",
       "You have already checked in. Ask the desk to change your booking.": "আপনি আগেই চেক ইন করেছেন। বুকিং বদলাতে ডেস্কে বলুন।",
@@ -5455,11 +5569,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "না, আমি MicroMobility-তে নতুন",
       "Gender": "লিঙ্গ",
       "Email address": "ইমেইল ঠিকানা",
-      "Creating your account...": "আপনার অ্যাকাউন্ট তৈরি হচ্ছে...",
       "Already have a MicroMobility account?": "আগে থেকেই MicroMobility অ্যাকাউন্ট আছে?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "আপনার অ্যাকাউন্টের পাসওয়ার্ডটি অস্থায়ী। বুকিং সাইটে নিজের পাসওয়ার্ড বেছে নিন, তারপর এই পেজে ফিরে আসুন।",
       "Open the booking site": "বুকিং সাইট খুলুন",
-      "Signing in...": "সাইন ইন হচ্ছে...",
       "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
       "No account yet?": "এখনও অ্যাকাউন্ট নেই?",
       "Your account has been created": "আপনার অ্যাকাউন্ট তৈরি হয়েছে",
@@ -5502,11 +5614,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "নামের প্রথম অংশ",
       "Last Name": "নামের শেষ অংশ",
       "Password": "পাসওয়ার্ড",
-      "Confirm password": "পাসওয়ার্ড নিশ্চিত করুন",
+      "There is a problem": "একটি সমস্যা আছে",
+      "Error:": "ত্রুটি:",
+      "Your answers are kept on this device.": "আপনার উত্তরগুলো এই ডিভাইসে রাখা আছে।",
+      "Start over": "নতুন করে শুরু করুন",
+      "Show password": "পাসওয়ার্ড দেখান",
+      "Hide password": "পাসওয়ার্ড লুকান",
       "Use at least 8 characters.": "অন্তত 8টি অক্ষর ব্যবহার করুন।",
       "This password is too easy to guess. Choose another.": "এই পাসওয়ার্ডটি অনুমান করা খুব সহজ। অন্য একটি বেছে নিন।",
       "Use at least 8 characters, with an upper-case letter and a number.": "অন্তত 8টি অক্ষর ব্যবহার করুন, একটি বড় হাতের অক্ষর ও একটি সংখ্যাসহ।",
-      "Passwords do not match.": "পাসওয়ার্ড দুটি মেলে না।",
       "Too many tries from this network. Wait a few minutes and try again.": "এই নেটওয়ার্ক থেকে অনেক বেশি চেষ্টা হয়েছে। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
       "Sign in": "লগ ইন",
       "Create account": "অ্যাকাউন্ট তৈরি করুন",
@@ -5557,7 +5673,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "ماؤنٹین",
       "Road": "روڈ",
       "Register": "رجسٹر کریں",
-      "Registering...": "رجسٹریشن ہو رہی ہے...",
       "Enter your badge number": "اپنا بیج نمبر درج کریں",
       "Enter your full name": "اپنا پورا نام درج کریں",
       "Enter your height in cm (100 to 250)": "اپنا قد سینٹی میٹر میں درج کریں (100 سے 250 تک)",
@@ -5592,7 +5707,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "میری بکنگ میں ترمیم کریں",
       "Edit your booking": "اپنی بکنگ میں ترمیم کریں",
       "Save changes": "تبدیلیاں محفوظ کریں",
-      "Saving...": "محفوظ ہو رہا ہے...",
       "Your booking was updated.": "آپ کی بکنگ اپ ڈیٹ ہو گئی۔",
       "We could not find your booking. Please register again.": "ہمیں آپ کی بکنگ نہیں ملی۔ براہِ کرم دوبارہ رجسٹر کریں۔",
       "You have already checked in. Ask the desk to change your booking.": "آپ پہلے ہی چیک اِن کر چکے ہیں۔ اپنی بکنگ بدلنے کے لیے ڈیسک سے کہیں۔",
@@ -5668,11 +5782,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "نہیں، MicroMobility میرے لیے نیا ہے",
       "Gender": "جنس",
       "Email address": "ای میل ایڈریس",
-      "Creating your account...": "آپ کا اکاؤنٹ بن رہا ہے...",
       "Already have a MicroMobility account?": "پہلے سے MicroMobility اکاؤنٹ ہے؟",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "آپ کے اکاؤنٹ کا پاس ورڈ عارضی ہے۔ بکنگ سائٹ پر اپنا پاس ورڈ منتخب کریں، پھر اس صفحے پر واپس آئیں۔",
       "Open the booking site": "بکنگ سائٹ کھولیں",
-      "Signing in...": "سائن ان ہو رہا ہے...",
       "Forgot password?": "پاس ورڈ بھول گئے؟",
       "No account yet?": "ابھی اکاؤنٹ نہیں ہے؟",
       "Your account has been created": "آپ کا اکاؤنٹ بن گیا ہے",
@@ -5715,11 +5827,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "پہلا نام",
       "Last Name": "آخری نام",
       "Password": "پاس ورڈ",
-      "Confirm password": "پاس ورڈ کی تصدیق کریں",
+      "There is a problem": "ایک مسئلہ ہے",
+      "Error:": "غلطی:",
+      "Your answers are kept on this device.": "آپ کے جوابات اسی ڈیوائس پر محفوظ ہیں۔",
+      "Start over": "نئے سرے سے شروع کریں",
+      "Show password": "پاس ورڈ دکھائیں",
+      "Hide password": "پاس ورڈ چھپائیں",
       "Use at least 8 characters.": "کم از کم 8 حروف استعمال کریں۔",
       "This password is too easy to guess. Choose another.": "اس پاس ورڈ کا اندازہ لگانا بہت آسان ہے۔ کوئی اور منتخب کریں۔",
       "Use at least 8 characters, with an upper-case letter and a number.": "کم از کم 8 حروف استعمال کریں، جن میں ایک بڑا حرف اور ایک ہندسہ ہو۔",
-      "Passwords do not match.": "پاس ورڈ میل نہیں کھاتے۔",
       "Too many tries from this network. Wait a few minutes and try again.": "اس نیٹ ورک سے بہت زیادہ کوششیں ہوئیں۔ چند منٹ انتظار کر کے دوبارہ کوشش کریں۔",
       "Sign in": "لاگ اِن",
       "Create account": "اکاؤنٹ بنائیں",
@@ -5770,7 +5886,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Gunung",
       "Road": "Jalan raya",
       "Register": "Daftar",
-      "Registering...": "Mendaftarkan...",
       "Enter your badge number": "Masukkan nomor kartu karyawan Anda",
       "Enter your full name": "Masukkan nama lengkap Anda",
       "Enter your height in cm (100 to 250)": "Masukkan tinggi badan Anda dalam cm (100 hingga 250)",
@@ -5805,7 +5920,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Ubah pemesanan saya",
       "Edit your booking": "Ubah pemesanan Anda",
       "Save changes": "Simpan perubahan",
-      "Saving...": "Menyimpan...",
       "Your booking was updated.": "Pemesanan Anda sudah diperbarui.",
       "We could not find your booking. Please register again.": "Kami tidak dapat menemukan pemesanan Anda. Silakan daftar ulang.",
       "You have already checked in. Ask the desk to change your booking.": "Anda sudah check-in. Minta petugas loket untuk mengubah pemesanan Anda.",
@@ -5881,11 +5995,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Belum, saya baru di MicroMobility",
       "Gender": "Jenis kelamin",
       "Email address": "Alamat email",
-      "Creating your account...": "Membuat akun Anda...",
       "Already have a MicroMobility account?": "Sudah punya akun MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akun Anda memakai kata sandi sementara. Pilih kata sandi Anda sendiri di situs pemesanan, lalu kembali ke halaman ini.",
       "Open the booking site": "Buka situs pemesanan",
-      "Signing in...": "Sedang masuk...",
       "Forgot password?": "Lupa kata sandi?",
       "No account yet?": "Belum punya akun?",
       "Your account has been created": "Akun Anda sudah dibuat",
@@ -5928,11 +6040,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Nama depan",
       "Last Name": "Nama belakang",
       "Password": "Kata sandi",
-      "Confirm password": "Konfirmasi kata sandi",
+      "There is a problem": "Ada masalah",
+      "Error:": "Kesalahan:",
+      "Your answers are kept on this device.": "Jawaban Anda tersimpan di perangkat ini.",
+      "Start over": "Mulai dari awal",
+      "Show password": "Tampilkan kata sandi",
+      "Hide password": "Sembunyikan kata sandi",
       "Use at least 8 characters.": "Gunakan minimal 8 karakter.",
       "This password is too easy to guess. Choose another.": "Kata sandi ini terlalu mudah ditebak. Pilih yang lain.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Gunakan minimal 8 karakter, dengan satu huruf besar dan satu angka.",
-      "Passwords do not match.": "Kata sandi tidak cocok.",
       "Too many tries from this network. Wait a few minutes and try again.": "Terlalu banyak percobaan dari jaringan ini. Tunggu beberapa menit, lalu coba lagi.",
       "Sign in": "Masuk",
       "Create account": "Buat akun",
@@ -5983,7 +6099,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Gunung",
       "Road": "Jalan raya",
       "Register": "Daftar",
-      "Registering...": "Mendaftar...",
       "Enter your badge number": "Masukkan nombor kad pekerja anda",
       "Enter your full name": "Masukkan nama penuh anda",
       "Enter your height in cm (100 to 250)": "Masukkan ketinggian anda dalam cm (100 hingga 250)",
@@ -6018,7 +6133,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Ubah tempahan saya",
       "Edit your booking": "Ubah tempahan anda",
       "Save changes": "Simpan perubahan",
-      "Saving...": "Menyimpan...",
       "Your booking was updated.": "Tempahan anda telah dikemas kini.",
       "We could not find your booking. Please register again.": "Kami tidak dapat mencari tempahan anda. Sila daftar semula.",
       "You have already checked in. Ask the desk to change your booking.": "Anda telah mendaftar masuk. Minta petugas kaunter untuk menukar tempahan anda.",
@@ -6094,11 +6208,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Belum, saya baharu di MicroMobility",
       "Gender": "Jantina",
       "Email address": "Alamat e-mel",
-      "Creating your account...": "Mencipta akaun anda...",
       "Already have a MicroMobility account?": "Sudah ada akaun MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akaun anda menggunakan kata laluan sementara. Pilih kata laluan anda sendiri di laman tempahan, kemudian kembali ke halaman ini.",
       "Open the booking site": "Buka laman tempahan",
-      "Signing in...": "Sedang log masuk...",
       "Forgot password?": "Terlupa kata laluan?",
       "No account yet?": "Belum ada akaun?",
       "Your account has been created": "Akaun anda telah dicipta",
@@ -6141,11 +6253,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Nama pertama",
       "Last Name": "Nama akhir",
       "Password": "Kata laluan",
-      "Confirm password": "Sahkan kata laluan",
+      "There is a problem": "Terdapat masalah",
+      "Error:": "Ralat:",
+      "Your answers are kept on this device.": "Jawapan anda disimpan pada peranti ini.",
+      "Start over": "Mula semula",
+      "Show password": "Tunjukkan kata laluan",
+      "Hide password": "Sembunyikan kata laluan",
       "Use at least 8 characters.": "Gunakan sekurang-kurangnya 8 aksara.",
       "This password is too easy to guess. Choose another.": "Kata laluan ini terlalu mudah diteka. Pilih yang lain.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Gunakan sekurang-kurangnya 8 aksara, dengan satu huruf besar dan satu nombor.",
-      "Passwords do not match.": "Kata laluan tidak sepadan.",
       "Too many tries from this network. Wait a few minutes and try again.": "Terlalu banyak cubaan daripada rangkaian ini. Tunggu beberapa minit dan cuba lagi.",
       "Sign in": "Log masuk",
       "Create account": "Cipta akaun",
@@ -6196,7 +6312,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Mountainbike",
       "Road": "Rennrad",
       "Register": "Anmelden",
-      "Registering...": "Wird angemeldet …",
       "Enter your badge number": "Gib deine Badge-Nummer ein",
       "Enter your full name": "Gib deinen vollständigen Namen ein",
       "Enter your height in cm (100 to 250)": "Gib deine Körpergröße in cm ein (100 bis 250)",
@@ -6231,7 +6346,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Meine Buchung bearbeiten",
       "Edit your booking": "Deine Buchung bearbeiten",
       "Save changes": "Änderungen speichern",
-      "Saving...": "Wird gespeichert …",
       "Your booking was updated.": "Deine Buchung wurde aktualisiert.",
       "We could not find your booking. Please register again.": "Wir konnten deine Buchung nicht finden. Bitte melde dich erneut an.",
       "You have already checked in. Ask the desk to change your booking.": "Du hast schon eingecheckt. Wende dich an den Schalter, um deine Buchung zu ändern.",
@@ -6307,11 +6421,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Nein, ich bin neu bei MicroMobility",
       "Gender": "Geschlecht",
       "Email address": "E-Mail-Adresse",
-      "Creating your account...": "Dein Konto wird erstellt …",
       "Already have a MicroMobility account?": "Du hast schon ein MicroMobility-Konto?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Dein Konto hat ein vorläufiges Passwort. Wähle auf der Buchungsseite dein eigenes und komm dann auf diese Seite zurück.",
       "Open the booking site": "Buchungsseite öffnen",
-      "Signing in...": "Anmeldung läuft …",
       "Forgot password?": "Passwort vergessen?",
       "No account yet?": "Noch kein Konto?",
       "Your account has been created": "Dein Konto wurde erstellt",
@@ -6354,11 +6466,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Vorname",
       "Last Name": "Nachname",
       "Password": "Passwort",
-      "Confirm password": "Passwort bestätigen",
+      "There is a problem": "Es gibt ein Problem",
+      "Error:": "Fehler:",
+      "Your answers are kept on this device.": "Deine Antworten bleiben auf diesem Gerät gespeichert.",
+      "Start over": "Neu beginnen",
+      "Show password": "Passwort anzeigen",
+      "Hide password": "Passwort verbergen",
       "Use at least 8 characters.": "Verwende mindestens 8 Zeichen.",
       "This password is too easy to guess. Choose another.": "Dieses Passwort ist zu leicht zu erraten. Wähle ein anderes.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Verwende mindestens 8 Zeichen, mit einem Großbuchstaben und einer Zahl.",
-      "Passwords do not match.": "Die Passwörter stimmen nicht überein.",
       "Too many tries from this network. Wait a few minutes and try again.": "Zu viele Versuche aus diesem Netzwerk. Warte ein paar Minuten und versuch es dann erneut.",
       "Sign in": "Anmelden",
       "Create account": "Konto erstellen",
@@ -6409,7 +6525,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "Горный",
       "Road": "Шоссейный",
       "Register": "Зарегистрироваться",
-      "Registering...": "Регистрируем…",
       "Enter your badge number": "Введите номер пропуска",
       "Enter your full name": "Введите имя и фамилию",
       "Enter your height in cm (100 to 250)": "Укажите свой рост в см (от 100 до 250)",
@@ -6444,7 +6559,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "Изменить моё бронирование",
       "Edit your booking": "Изменить бронирование",
       "Save changes": "Сохранить изменения",
-      "Saving...": "Сохранение…",
       "Your booking was updated.": "Бронирование обновлено.",
       "We could not find your booking. Please register again.": "Не удалось найти ваше бронирование. Зарегистрируйтесь ещё раз.",
       "You have already checked in. Ask the desk to change your booking.": "Вы уже отметились по прибытии. Чтобы изменить бронирование, обратитесь на стойку.",
@@ -6520,11 +6634,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "Нет, я впервые в MicroMobility",
       "Gender": "Пол",
       "Email address": "Адрес электронной почты",
-      "Creating your account...": "Создаём аккаунт…",
       "Already have a MicroMobility account?": "Уже есть аккаунт MicroMobility?",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "У вашего аккаунта временный пароль. Придумайте свой на сайте бронирования, а затем вернитесь на эту страницу.",
       "Open the booking site": "Открыть сайт бронирования",
-      "Signing in...": "Входим…",
       "Forgot password?": "Забыли пароль?",
       "No account yet?": "Ещё нет аккаунта?",
       "Your account has been created": "Аккаунт создан",
@@ -6567,11 +6679,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "Имя",
       "Last Name": "Фамилия",
       "Password": "Пароль",
-      "Confirm password": "Повторите пароль",
+      "There is a problem": "Есть проблема",
+      "Error:": "Ошибка:",
+      "Your answers are kept on this device.": "Ваши ответы сохраняются на этом устройстве.",
+      "Start over": "Начать заново",
+      "Show password": "Показать пароль",
+      "Hide password": "Скрыть пароль",
       "Use at least 8 characters.": "Используйте не менее 8 символов.",
       "This password is too easy to guess. Choose another.": "Этот пароль слишком легко угадать. Выберите другой.",
       "Use at least 8 characters, with an upper-case letter and a number.": "Используйте не менее 8 символов, включая заглавную букву и цифру.",
-      "Passwords do not match.": "Пароли не совпадают.",
       "Too many tries from this network. Wait a few minutes and try again.": "Слишком много попыток из этой сети. Подождите несколько минут и попробуйте снова.",
       "Sign in": "Войти",
       "Create account": "Создать аккаунт",
@@ -6622,7 +6738,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "山地车",
       "Road": "公路车",
       "Register": "登记",
-      "Registering...": "正在登记…",
       "Enter your badge number": "请输入您的工牌号",
       "Enter your full name": "请输入您的完整姓名",
       "Enter your height in cm (100 to 250)": "请输入您的身高（厘米，100 到 250）",
@@ -6657,7 +6772,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "修改我的预订",
       "Edit your booking": "修改您的预订",
       "Save changes": "保存修改",
-      "Saving...": "正在保存…",
       "Your booking was updated.": "您的预订已更新。",
       "We could not find your booking. Please register again.": "找不到您的预订。请重新登记。",
       "You have already checked in. Ask the desk to change your booking.": "您已签到。如需修改预订，请联系服务台。",
@@ -6733,11 +6847,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "没有，我是 MicroMobility 新用户",
       "Gender": "性别",
       "Email address": "电子邮箱地址",
-      "Creating your account...": "正在创建账户…",
       "Already have a MicroMobility account?": "已有 MicroMobility 账户？",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "您的账户使用的是临时密码。请在预订网站上设置您自己的密码，然后返回此页面。",
       "Open the booking site": "打开预订网站",
-      "Signing in...": "正在登录…",
       "Forgot password?": "忘记密码？",
       "No account yet?": "还没有账户？",
       "Your account has been created": "您的账户已创建",
@@ -6780,11 +6892,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "名",
       "Last Name": "姓",
       "Password": "密码",
-      "Confirm password": "确认密码",
+      "There is a problem": "出现问题",
+      "Error:": "错误：",
+      "Your answers are kept on this device.": "您的回答已保存在此设备上。",
+      "Start over": "重新开始",
+      "Show password": "显示密码",
+      "Hide password": "隐藏密码",
       "Use at least 8 characters.": "请至少使用 8 个字符。",
       "This password is too easy to guess. Choose another.": "这个密码太容易被猜到，请换一个。",
       "Use at least 8 characters, with an upper-case letter and a number.": "请至少使用 8 个字符，并包含一个大写字母和一个数字。",
-      "Passwords do not match.": "两次输入的密码不一致。",
       "Too many tries from this network. Wait a few minutes and try again.": "来自此网络的尝试次数过多。请等待几分钟后重试。",
       "Sign in": "登录",
       "Create account": "创建账户",
@@ -6835,7 +6951,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Mountain": "マウンテンバイク",
       "Road": "ロードバイク",
       "Register": "登録する",
-      "Registering...": "登録中…",
       "Enter your badge number": "社員証番号を入力してください",
       "Enter your full name": "フルネームを入力してください",
       "Enter your height in cm (100 to 250)": "身長をcmで入力してください（100〜250）",
@@ -6870,7 +6985,6 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "Edit my booking": "予約を変更",
       "Edit your booking": "予約の変更",
       "Save changes": "変更を保存",
-      "Saving...": "保存中…",
       "Your booking was updated.": "予約を更新しました。",
       "We could not find your booking. Please register again.": "予約が見つかりませんでした。もう一度登録してください。",
       "You have already checked in. Ask the desk to change your booking.": "すでにチェックイン済みです。予約の変更は受付にお申し付けください。",
@@ -6946,11 +7060,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "No, I'm new to MicroMobility": "いいえ、MicroMobilityは初めてです",
       "Gender": "性別",
       "Email address": "メールアドレス",
-      "Creating your account...": "アカウントを作成中…",
       "Already have a MicroMobility account?": "すでにMicroMobilityアカウントをお持ちですか？",
       "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "アカウントに仮パスワードが設定されています。予約サイトでご自身のパスワードを設定してから、このページに戻ってください。",
       "Open the booking site": "予約サイトを開く",
-      "Signing in...": "ログイン中…",
       "Forgot password?": "パスワードをお忘れですか？",
       "No account yet?": "まだアカウントをお持ちでないですか？",
       "Your account has been created": "アカウントが作成されました",
@@ -6993,11 +7105,15 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       "First Name": "名",
       "Last Name": "姓",
       "Password": "パスワード",
-      "Confirm password": "パスワード（確認）",
+      "There is a problem": "問題があります",
+      "Error:": "エラー：",
+      "Your answers are kept on this device.": "回答はこの端末に保存されています。",
+      "Start over": "最初からやり直す",
+      "Show password": "パスワードを表示",
+      "Hide password": "パスワードを隠す",
       "Use at least 8 characters.": "8文字以上にしてください。",
       "This password is too easy to guess. Choose another.": "このパスワードは推測されやすいため、別のものにしてください。",
       "Use at least 8 characters, with an upper-case letter and a number.": "8文字以上で、大文字と数字をそれぞれ1つ以上含めてください。",
-      "Passwords do not match.": "パスワードが一致しません。",
       "Too many tries from this network. Wait a few minutes and try again.": "このネットワークからの試行回数が多すぎます。数分待ってから、もう一度お試しください。",
       "Sign in": "ログイン",
       "Create account": "アカウントを作成",
@@ -7501,7 +7617,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   }
 
   /* Loading and success */
-  function setLoading(on) { $("#submit").classList.toggle("loading", !!on); $("#submit").disabled = !!on; }
+  function atWork(b, on) { if (on) b.setAttribute("aria-busy", "true"); else b.removeAttribute("aria-busy"); b.disabled = !!on; }
+  function setLoading(on) { atWork($("#submit"), on); }
   var STORE = "mm-petromin-registration";
   /* Sequential booking numbers: pm-001, pl-001 ... The server should issue the real one; this demo counter lives on the device. */
   function bookingNumber() {
@@ -7754,10 +7871,32 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     return ok;
   };
   // The box to focus is on the step on screen: a message left on another step is not jumped to.
-  focusInvalid = function () {
-    var first = $('.step:not([hidden]) .field.invalid input:not([type=hidden]), .step:not([hidden]) .field.invalid [role=radio]');
-    if (first) first.focus();
-  };
+  // Every wrong box of that step is listed at the top, each a link to it (the summary the other forms show,
+  // forms/shared/account.js); a companion's dialog, open on what is wrong with them, keeps the focus.
+  function wrongBoxes() {
+    return Array.prototype.filter.call(document.querySelectorAll(".step:not([hidden]) .field.invalid[id]"), function (f) { return f.getClientRects().length > 0; })
+      .map(function (f) { var e = f.querySelector(".err"); return { id: f.id, text: e ? e.textContent : "" }; }).filter(function (x) { return x.text; });
+  }
+  var errPrefix = "";
+  var errsum = MMAccount.errorSummary($("#errsum"), {
+    // A question's text box (or tick) first, then its choices, then its list: never the country code before a number.
+    focus: function (id) {
+      var f = document.getElementById(id), el = f && (f.querySelector("input:not([type=hidden])") || f.querySelector("[role=radio]") || f.querySelector("select:not(.cc)")); if (!el) return;
+      el.focus({ preventScroll: true }); f.scrollIntoView({ block: "center", behavior: REDUCED ? "auto" : "smooth" });
+    },
+    // The page's title starts "Error:" while the summary shows.
+    changed: errTitle
+  });
+  function errTitle() {
+    if (errPrefix && document.title.indexOf(errPrefix) === 0) document.title = document.title.slice(errPrefix.length);
+    errPrefix = errsum.on() ? t("Error:") + " " : "";
+    if (errPrefix) document.title = errPrefix + document.title;
+  }
+  focusInvalid = function () { if (!$("#rider-dialog").open) errsum.show(wrongBoxes()); };
+  var _setErrorDesign = setError;
+  setError = function (id, on, msg, args) { _setErrorDesign(id, on, msg, args); if (errsum.on()) errsum.refresh(wrongBoxes()); };
+  stepHooks.push(function () { errsum.hide(); });
+  langHooks.push(function () { if (errsum.on()) { errsum.refresh(wrongBoxes()); errTitle(); } });
   // While a registration is on its way, nothing that changes the form underneath it can be pressed.
   var submitting = false;
   var _setLoadingDesign = setLoading;
@@ -7802,6 +7941,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     }
   };
   // Only the latest ask paints: an older, slower answer (boot, then Edit) never replaces a newer one.
+  var draftNight = null;
   async function loadSessions() {
     var mine = ++sessionsAsked;
     sessionsLoading++; renderSessions();
@@ -7817,6 +7957,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     var keep = editing && editing.session && editing.session.id === selectedSession ? selectedSession : null;
     setSessions(list);
     if (keep && !selectedSession) selectedSession = keep;
+    // The night a half-filled form was kept with (guest.js draftPut), while the calendar still lists it.
+    if (draftNight && !editing && !selectedSession && sessions.some(function (s) { return s.id === draftNight; })) { selectedSession = draftNight; renderSessions(); }
+    if (selectedSession) draftNight = null;
   }
   // The night step asks the calendar again when the last ask got no answer (a weak signal at boot).
   stepHooks.push(function (n) { if (paneAt(n) === "session" && sessionsFailed && !sessionsLoading) loadSessions(); });
@@ -8078,6 +8221,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   var _showSuccessDesign = showSuccess;
   showSuccess = function (d) {
     setNotice(null); // "Your booking was cancelled." is about the booking before (the cancel sets it again after)
+    errsum.hide(); // what was wrong on the form left behind (Cancel on Register another) is not about this ticket
     _showSuccessDesign(d); drawQr(current); showParty(current); paintFacts(current); paintSession(current); paintBooking(current);
     var n = $("#tk-name"); if (n) n.textContent = (current && current.name) || "";
     setNote(null); drawOthers(); paintWallet();
@@ -8299,9 +8443,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
      the rows. */
   var editing = null;
   function setSubmitLabels(edit) {
-    var l = $("#submit .submit-label"), b = $("#submit .submit-busy");
+    var l = $("#submit .submit-label");
     l.setAttribute("data-t", edit ? "Save changes" : "Agree and register"); render(l);
-    b.setAttribute("data-t", edit ? "Saving..." : "Registering..."); render(b);
     titleKey = edit ? "Edit your booking" : null; paintLook();
     $("#cancel-edit").hidden = !(edit || another); // Cancel goes back to the confirmation on the phone
     paintAsked();
@@ -8530,18 +8673,18 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     setError("fd-f-no", !no); setError("fd-f-phone", digits.length < 9);
     if (!no) { $("#fd-no").focus(); return; }
     if (digits.length < 9) { $("#fd-phone").focus(); return; }
-    var go = $("#fd-go"); go.disabled = true; go.classList.add("loading");
+    var go = $("#fd-go"); atWork(go, true);
     var r; try { r = await lookupCall(no, ph); } catch (err) { r = { error: err }; }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     if (!r || r.error || !r.data) { fdMiss("Could not reach the server"); return; }
     var d = r.data;
     // a number the desk moved to another night: the booking under its new number, and a note saying so
     var movedNo = null;
     if (!d.ok && d.error === "moved" && d.booking_no && d.session_id) {
       movedNo = String(d.booking_no); no = movedNo;
-      go.disabled = true; go.classList.add("loading");
+      atWork(go, true);
       try { r = await lookupCall(no, ph, String(d.session_id)); } catch (err) { r = null; }
-      go.disabled = false; go.classList.remove("loading");
+      atWork(go, false);
       d = r && !r.error && r.data ? r.data : { ok: false, error: "notfound" };
     }
     if (!d.ok) { fdMiss(d.error === "throttled" ? "Too many submissions from this network" : "We could not find a booking with this number and mobile number."); return; }
@@ -8549,12 +8692,12 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
        database names the others ('more', their night ids), each is asked for by its night and kept on the phone,
        listed under the ticket. A night that is over is not shown as a ticket to change. */
     var nights = [fromLookup(d, ph)], more = (Array.isArray(d.more) ? d.more : []).slice(0, 4);
-    if (more.length) { go.disabled = true; go.classList.add("loading"); }
+    if (more.length) { atWork(go, true); }
     for (var i = 0; i < more.length; i++) {
       var x = null; try { x = await lookupCall(no, ph, more[i]); } catch (err) {}
       if (x && !x.error && x.data && x.data.ok) nights.push(fromLookup(x.data, ph));
     }
-    go.disabled = false; go.classList.remove("loading");
+    atWork(go, false);
     nights = nights.filter(function (b) { return !ended(b); });
     if (!nights.length) { fdMiss("We could not find a booking with this number and mobile number."); return; }
     var found = nights[0];
@@ -8747,12 +8890,12 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       return { error: r.error };
     });
   }
-  function acLoading(sel, on) { acBusy = !!on; var b = $(sel); b.classList.toggle("loading", !!on); b.disabled = !!on; $("#back").disabled = !!on; }
+  function acLoading(sel, on) { acBusy = !!on; atWork($(sel), on); $("#back").disabled = !!on; }
 
   /* The panels of the step: the question, sign in, create, and (signed in) what the booking needs. Continue belongs to
      the last one alone; the others have their own button. */
   function acShow(p) {
-    acPanel = p;
+    acPanel = p; errsum.hide();
     ["ask", "signin", "create", "details"].forEach(function (k) { $("#ac-" + k).hidden = k !== p; });
     paintAcctNav();
   }
@@ -8895,24 +9038,25 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   $("#xem-slot").outerHTML = emBlock("xem", true);
   var EM_PRE = ["em", "xem"];
   function last9(v) { return String(v || "").replace(/\D/g, "").slice(-9); }
-  // A contact's three answers: {name, phone, rel}, or {err: [its box, the message]}.
+  // A contact's three answers: {name, phone, rel}, or {errs: [[its box, the message], ...]}, every problem at once.
   function emRead(p, own) {
     var n = tidyName($("#" + p + "-name").value), rel = $("#" + p + "-rel").value;
     $("#" + p + "-name").value = n;
-    if (Array.from(n).length < 2 || Array.from(n).length > 80) return { err: ["f-" + p + "-name", "Enter your contact’s name."] };
-    if (!/\p{L}/u.test(n)) return { err: ["f-" + p + "-name", NAME_CHARS] };
-    if (nameShort(n)) return { err: ["f-" + p + "-name", "Enter your contact’s name."] }; // an initial is not a name; the box's own words (they are not a rider)
+    var errs = [];
+    if (Array.from(n).length < 2 || Array.from(n).length > 80) errs.push(["f-" + p + "-name", "Enter your contact’s name."]);
+    else if (!/\p{L}/u.test(n)) errs.push(["f-" + p + "-name", NAME_CHARS]);
+    else if (nameShort(n)) errs.push(["f-" + p + "-name", "Enter your contact’s name."]); // an initial is not a name; the box's own words (they are not a rider)
     var ph = toAscii($("#" + p + "-phone").value).trim() ? toE164(ccDigitsOf($("#" + p + "-cc")), $("#" + p + "-phone").value) : "";
-    if (!/^\+?[0-9]{8,15}$/.test(ph)) return { err: ["f-" + p + "-phone", "Enter your contact’s mobile number."] };
-    if (last9(own).length === 9 && last9(ph) === last9(own)) return { err: ["f-" + p + "-phone", "Your contact’s number can’t be your own."] };
-    if (EM_RELS.indexOf(rel) < 0) return { err: ["f-" + p + "-rel", "Choose how they are related to you."] };
-    return { name: n, phone: ph, rel: rel };
+    if (!/^\+?[0-9]{8,15}$/.test(ph)) errs.push(["f-" + p + "-phone", "Enter your contact’s mobile number."]);
+    else if (last9(own).length === 9 && last9(ph) === last9(own)) errs.push(["f-" + p + "-phone", "Your contact’s number can’t be your own."]);
+    if (EM_RELS.indexOf(rel) < 0) errs.push(["f-" + p + "-rel", "Choose how they are related to you."]);
+    return errs.length ? { errs: errs } : { name: n, phone: ph, rel: rel };
   }
   var EM_DETAIL = { em_name: ["name", "Enter your contact’s name."], em_phone: ["phone", "Enter your contact’s mobile number."], em_relation: ["rel", "Choose how they are related to you."], em_self: ["phone", "Your contact’s number can’t be your own."], em_same: ["phone", "The two emergency contacts can’t have the same number."], em_required: ["name", "Enter your contact’s name."] };
   // Saves a block's contact on the signed-in account: {ok:true}, {field, key} for a refused box, {signedOut:true} or {banner}.
   async function emSave(p) {
     var c = emRead(p, acct.phone);
-    if (c.err) return { field: c.err[0], key: c.err[1] };
+    if (c.errs) return { field: c.errs[0][0], key: c.errs[0][1] };
     var r = await arpc("customer_set_emergency", { p_id: acct.id, p_token: acct.token, p_name: c.name, p_phone: c.phone, p_relation: c.rel });
     if (r.error) {
       if (absent(r.error)) return { ok: true };
@@ -8973,10 +9117,12 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     return d && m && y ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : "";
   }
   function setBirth(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return;
-    var b = iso.split("-").map(Number);
-    $("#ac-birth-y").value = String(b[0]); buildDob(); $("#ac-birth-m").value = String(b[1]); buildDob(); $("#ac-birth-d").value = String(b[2]); buildDob();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) putBirth(iso.split("-").map(Number));
   }
+  // Year, month and day together, in that order, the lists drawn again after each: a day is there to pick only once its
+  // month is, and one not given is emptied, never left from the date the boxes held.
+  var BIRTH = ["ac-birth-y", "ac-birth-m", "ac-birth-d"];
+  function putBirth(b) { BIRTH.forEach(function (id, i) { $("#" + id).value = b[i] ? String(b[i]) : ""; buildDob(); }); }
   function clearBirth() { $("#ac-birth-d").value = ""; $("#ac-birth-m").value = ""; $("#ac-birth-y").value = ""; buildDob(); }
   ["#ac-birth-d", "#ac-birth-m", "#ac-birth-y"].forEach(function (s) { $(s).addEventListener("change", function () { buildDob(); setError("f-ac-birth", false); }); });
   $("#ac-nat").addEventListener("change", function () { setError("f-ac-nat", false); });
@@ -9013,10 +9159,16 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   $("#ac-cc").addEventListener("change", function () { ccFace(this); setError("f-ac-phone", false); });
   function digitsOnly(id, field) { $("#" + id).addEventListener("input", function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; setError(field, false); }); }
   digitsOnly("ac-height", "f-ac-height"); digitsOnly("ac-xheight", "f-ac-xheight");
-  [["ac-ident", "f-ac-ident"], ["ac-spwd", "f-ac-spwd"], ["ac-pwd", "f-ac-pwd"], ["ac-pwd2", "f-ac-pwd2"], ["ac-company", "f-ac-company"]].forEach(function (x) {
+  [["ac-ident", "f-ac-ident"], ["ac-spwd", "f-ac-spwd"], ["ac-pwd", "f-ac-pwd"], ["ac-company", "f-ac-company"]].forEach(function (x) {
     $("#" + x[0]).addEventListener("input", function () { setError(x[1], false); });
   });
   $("#ac-ack").addEventListener("change", function () { setError("f-ac-ack", false); });
+  // One password box, shown or hidden by its eye: every form's own (forms/shared/account.js). Wired in this file, not in
+  // design/app.js: the build replaces what follows that file's demo submit. A box emptied is hidden again (hidePwds), so
+  // the next guest on the same phone never types a password in clear.
+  var pwEyes = MMAccount.eyes($("#form"), function (on) { return on ? t("Hide password") : t("Show password"); });
+  langHooks.push(pwEyes.paint);
+  function hidePwds() { pwEyes.hide(); }
   var acGender = null, acGenders = $("#ac-genders");
   acGenders.addEventListener("click", function (e) {
     var b = e.target.closest(".tile"); if (!b) return;
@@ -9104,7 +9256,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
         await enterDetails();
         // The account could not be read (the banner says so): not signed in yet, so the button asks again and the
         // details step never opens without what the account owes.
-        if (acct && !prof) acct = null; else $("#ac-spwd").value = "";
+        if (acct && !prof) acct = null; else { $("#ac-spwd").value = ""; hidePwds(); }
         return;
       }
       track(step, "error", "signin");
@@ -9122,7 +9274,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   /* ── Create account: every box judged at once, each message under its box ── */
   function createCheck() {
     var bad = [], fail = function (id, msg, args) { setError(id, true, msg, args); bad.push(id); };
-    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
+    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
     $("#ac-first").value = tidyName($("#ac-first").value); $("#ac-last").value = tidyName($("#ac-last").value);
     var first = $("#ac-first").value, last = $("#ac-last").value;
     var nf = !first || !last ? "Enter your first and last name" : nameFault(first + " " + last);
@@ -9140,10 +9292,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     if (mf) fail("f-ac-phone", mf[0], mf[1]);
     var pw = $("#ac-pwd").value, pf = passwordFault(pw);
     if (pf) fail("f-ac-pwd", pf);
-    else if ($("#ac-pwd2").value !== pw) fail("f-ac-pwd2", "Passwords do not match.");
     if (!heightOk($("#ac-height").value)) fail("f-ac-height");
-    var ec = emRead("em", phone);
-    if (ec.err) fail(ec.err[0], ec.err[1]);
+    (emRead("em", phone).errs || []).forEach(function (x) { fail(x[0], x[1]); });
     if (!$("#ac-ack").checked) fail("f-ac-ack");
     bad.forEach(function (id) { track(step, "error", id.replace(/^f-(ac-)?/, "").replace(/-/g, "_")); });
     return bad.length ? null : { name: fullName(), email: em, phone: phone, pwd: pw, height: heightOf($("#ac-height").value) };
@@ -9180,14 +9330,14 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
         var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
         outId = null;
       }
-      $("#ac-pwd").value = ""; $("#ac-pwd2").value = "";
+      $("#ac-pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: ACCT.PRIVACY_VERSION, p_ride_news: $("#ac-news").checked };
       var c = await arpc("customer_consents", body);
       if (c.error) await arpc("customer_consents", body);
       // Then the emergency contact typed with it. Should it not save, the next panel asks for it again.
       var em = await emSave("em");
-      if (!em.ok) { emRetry = true; ["name", "cc", "phone", "rel"].forEach(function (k) { $("#xem-" + k).value = $("#em-" + k).value; }); ccFace($("#xem-cc")); }
+      if (!em.ok) { emRetry = true; ["name", "cc", "phone", "rel"].forEach(function (k) { $("#xem-" + k).value = $("#em-" + k).value; detTouch("xem-" + k); }); ccFace($("#xem-cc")); }
       await enterDetails();
       if (acct) setNotice("Your account has been created");
       if (!em.ok && em.field) setError(em.field.replace("f-em-", "f-xem-"), true, em.key);
@@ -9214,7 +9364,9 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   // that account's company, height or emergency contact (the same person signing in again keeps what was typed).
   var outId = null;
   function guestSignedOut() {
-    if (acct) outId = acct.id;
+    // The next password is typed hidden, and the sign-up panel is empty for whoever creates an account next.
+    if (acct) { outId = acct.id; emptySignUp(); }
+    hidePwds();
     acct = null; prof = null; emRetry = false;
     if (paneAt(step) !== "account") { returnTo = step; goStep(stepOf("account")); }
     acShow("signin"); paintWho();
@@ -9263,8 +9415,10 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     $("#ac-nat").value = prof.nationality && Array.prototype.some.call($("#ac-nat").options, function (o) { return o.value === prof.nationality; }) ? prof.nationality : "";
     if (hasHeight && !$("#ac-xheight").value) $("#ac-xheight").value = String(prof.height);
     if (a.em && a.em !== "absent" && $("#xem-name").value === "") fillEm("xem", a.em.emergency_name, a.em.emergency_phone, a.em.emergency_relation);
+    draftPutDetails();
     paintDetails();
     acShow("details");
+    draftSave();
     acFocus(blocked ? "#ac-blocked" : "#ac-company");
   }
   function paintDetails() {
@@ -9283,7 +9437,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     if (owe.birth) put("birth_date", birthValue());
     if (owe.nat) put("nationality", $("#ac-nat").value);
     if (owe.height) put("height", String(heightOf($("#ac-xheight").value)));
-    if (ec && !ec.err) put("emergency", { name: ec.name, phone: ec.phone, relation: ec.rel });
+    if (ec && !ec.errs) put("emergency", { name: ec.name, phone: ec.phone, relation: ec.rel });
     return out;
   }
   var SAME_AGAIN = "This is the same as what is on your account. Please correct it.";
@@ -9295,7 +9449,7 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     if (!companyOk()) fail("f-ac-company");
     if (owe.height && !heightOk($("#ac-xheight").value)) fail("f-ac-xheight");
     var ec = owe.em ? emRead("xem", acct.phone) : null;
-    if (ec && ec.err) fail(ec.err[0], ec.err[1]);
+    if (ec && ec.errs) ec.errs.forEach(function (x) { fail(x[0], x[1]); });
     if (owe.nat && !$("#ac-nat").value) fail("f-ac-nat");
     if (owe.birth) {
       var b = birthValue();
@@ -9343,6 +9497,8 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
       }
       saved.push("height");
     }
+    // On the account now, whatever it still owes: never put back over a later answer. The company is the booking's own.
+    dTouched = dTouched["ac-company"] ? { "ac-company": 1 } : {}; draftSave();
     // What the account still owes, read again: one this page just answered, or one it cannot ask, is finished in the
     // booking app.
     var fx = await arpc("customer_fix_fields", { p_id: acct.id, p_token: acct.token });
@@ -9388,19 +9544,27 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
     $("#ac-company").value = d && d.company ? d.company : "";
     setError("f-ac-company", false);
   }
-  // The account is forgotten: Register another, or a booking of another kind brought on the screen.
-  function guestForget() {
-    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
-    ["ac-ident", "ac-spwd", "ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-pwd2", "ac-height", "ac-company", "ac-xheight", "em-name", "em-phone", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; });
-    // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
-    ["ac-nat", "em-rel", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
-    ["ac-cc", "em-cc", "xem-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
+  // The sign-up empty again, its lists, ticks and messages too: the next person on this phone never finds the last one's
+  // answers, nor saves them on their own account.
+  function emptySignUp() {
+    ["ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-height", "em-name", "em-phone", "em-rel"].forEach(function (id) { $("#" + id).value = ""; });
+    ["ac-cc", "em-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
     $("#ac-ack").checked = false; $("#ac-news").checked = false; acGender = null;
     acGenders.querySelectorAll(".tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); }); syncRoving(acGenders);
-    $("#ac-temp").hidden = true; emailFix = null; emailAsked = null; paintEmailFix();
+    emailFix = null; emailAsked = null; paintEmailFix();
+    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
+  }
+  // The account is forgotten: Register another, or a booking of another kind brought on the screen.
+  function guestForget() {
+    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false }; dTouched = {};
+    emptySignUp();
+    ["ac-ident", "ac-spwd", "ac-company", "ac-xheight", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; }); hidePwds();
+    // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
+    ["ac-nat", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
+    var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+    $("#ac-temp").hidden = true;
     // The last person's messages go with their answers (an "already exists" or a sign-in refusal stays until its own button is pressed).
-    ["f-ac-ident", "f-ac-spwd", "f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack",
-      "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
+    ["f-ac-ident", "f-ac-spwd", "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
     acShow("ask"); paintDetails();
   }
   // The account in memory belongs to the ticket on screen: a ticket of another kind, or one booked with another mobile
@@ -9485,6 +9649,87 @@ document.querySelectorAll("img[data-img-ref]").forEach(function (i) { var s = do
   }
   buildLists();
   acShow("ask");
+
+  /* ── A half-filled form kept on this phone (MMAccount.draft, as the other forms) ──
+     Three days, never a password, a tick or the session. A new registration only: an Edit, or Register another beside a
+     ticket, is not kept. Put back when the page opens again on the form, which then says so with Start over (on a shared
+     phone they may be someone else's); gone once a ticket shows. What an account's own panel asks is put back for that
+     account alone, and only the boxes touched there: the rest is what the account holds. */
+  var PDRAFT = MMAccount.draft("mm-petromin-draft", 3), drafting = false;
+  var dTouched = {}, dFor = "";
+  function detTouch(id) {
+    if (!acct) return;
+    if (dFor !== acct.id) { dTouched = {}; dFor = acct.id; }
+    dTouched[id] = 1;
+    if (id === "xem-phone") dTouched["xem-cc"] = 1; // a number typed with its country's code moves that list by script, with no event
+    if (BIRTH.indexOf(id) >= 0) BIRTH.forEach(function (x) { dTouched[x] = 1; }); // one date: never half of it over the account's
+  }
+  function detRead() { var v = draftRead("#ac-details"), out = {}; if (dFor === acct.id) Object.keys(v).forEach(function (id) { if (dTouched[id]) out[id] = v[id]; }); return out; }
+  // The password is told by its box, not its type: shown by the eye, it is a text box.
+  function draftBoxes(box) { return Array.prototype.filter.call($(box).querySelectorAll("input, select"), function (el) { return el.id && !el.closest(".pw-wrap") && !/^(password|hidden|checkbox)$/.test(el.type); }); }
+  function draftRead(box) { var v = {}; draftBoxes(box).forEach(function (el) { if (el.value) v[el.id] = el.value; }); return v; }
+  function draftWrite(box, v) {
+    draftBoxes(box).forEach(function (el) {
+      var x = v && v[el.id]; if (typeof x !== "string") return;
+      if (el.tagName === "SELECT" && !Array.prototype.some.call(el.options, function (o) { return o.value === x; })) return;
+      el.value = x; el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+    });
+  }
+  function draftSave() {
+    if (drafting || editing || another || !$("#success").hidden || !selectedCompany) return;
+    var d = { co: selectedCompany, night: selectedSession || draftNight, type: selectedType, badge: $("#badge").value, name: $("#name").value, cc: cc.value, phone: phoneIn.value, height: $("#height").value,
+      riders: companions.map(function (c) { return { name: c.name, height: c.height, type: c.type }; }) };
+    if (acct) d.det = { id: acct.id, v: detRead() };
+    else {
+      d.create = draftRead("#ac-create"); d.gender = acGender;
+      var was = PDRAFT.load(); if (was && was.det) d.det = was.det; // until that account signs in again
+    }
+    PDRAFT.save(d);
+  }
+  function draftPutDetails() {
+    var d = PDRAFT.load(); if (!d || !d.det || !acct || d.det.id !== acct.id || editing || another) return;
+    var was = drafting, v = d.det.v || {}; drafting = true;
+    try {
+      if (BIRTH.some(function (id) { return v[id]; })) { putBirth(BIRTH.map(function (id) { return v[id]; })); detTouch(BIRTH[0]); }
+      draftWrite("#ac-details", v);
+    } finally { drafting = was; }
+  }
+  function draftPut() {
+    if (!$("#success").hidden) { PDRAFT.clear(); return; }
+    var d = PDRAFT.load(); if (!d) return;
+    var str = function (x) { return typeof x === "string" ? x : ""; };
+    drafting = true;
+    try {
+      if (!Array.prototype.some.call(companies.querySelectorAll(".company"), function (b) { return b.getAttribute("data-v") === d.co; })) return;
+      draftNight = str(d.night) || null;
+      setCompany(d.co);
+      $("#badge").value = str(d.badge); $("#name").value = tidyName(str(d.name)); $("#height").value = str(d.height);
+      if (Array.prototype.some.call(cc.options, function (o) { return o.value === d.cc; })) cc.value = d.cc;
+      phoneIn.value = str(d.phone); syncPhone();
+      types.querySelectorAll(".tile").forEach(function (b) { if (b.getAttribute("data-v") === d.type && !b.hidden && !b.disabled) b.click(); });
+      if (Array.isArray(d.riders)) { companions = d.riders.filter(Boolean).slice(0, 4).map(function (c) { return { name: tidyName(str(c.name)), height: str(c.height), type: str(c.type) }; }); renderCompanions(); }
+      draftWrite("#ac-create", d.create);
+      acGenders.querySelectorAll(".tile").forEach(function (b) { if (b.getAttribute("data-v") === d.gender) b.click(); });
+      $("#draft-note").hidden = false;
+    } finally { drafting = false; }
+  }
+  // Start over: every step empty, nothing kept, back to the first question.
+  $("#draft-clear").addEventListener("click", function () {
+    if (acBusy || submitting) return;
+    draftNight = null; guestForget(); prefill({}); setSubmitLabels(false);
+    $("#privacy").checked = false; setError("f-privacy", false);
+    hideBanner(); setNotice(null); returnTo = 0; goStep(1);
+    PDRAFT.clear(); $("#draft-note").hidden = true;
+  });
+  ["input", "change"].forEach(function (x) { $("#ac-details").addEventListener(x, function (e) { if (e.target.id) detTouch(e.target.id); }); });
+  ["input", "change"].forEach(function (x) { $("#form").addEventListener(x, draftSave); });
+  // Not the tiles draftPut presses: opening the page never keeps the answers three days more.
+  $("#form").addEventListener("click", function (e) { if (!drafting && e.target.closest(".tile, .company, .session")) setTimeout(draftSave, 0); });
+  var _renderCompanionsKept = renderCompanions;
+  renderCompanions = function () { _renderCompanionsKept(); draftSave(); };
+  var _showSuccessKept = showSuccess;
+  showSuccess = function (d) { _showSuccessKept(d); PDRAFT.clear(); $("#draft-note").hidden = true; };
+  draftPut();
   window.RiderRegistration = { languages: LANGS, translations: T, applyLang: applyLang, setSessions: setSessions, goStep: goStep, getSelection: function () { return { session: selectedSession, company: selectedCompany, kind: KIND, type: selectedType, phone: phoneE164() }; }, getPhone: phoneE164, setError: setError, showBanner: showBanner, hideBanner: hideBanner, setLoading: setLoading, showSuccess: showSuccess, reset: reset, validate: validate, collect: collect, restore: restore, getSaved: function () { return current; } };
 })();
 

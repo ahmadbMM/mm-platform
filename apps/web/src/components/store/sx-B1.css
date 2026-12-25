@@ -31,7 +31,6 @@ html:is([lang="ar"], [lang="ur"]) .st .st-head .st-lead, html:is([lang="ar"], [l
 .st-fpill > span:not(.mm-sr), .st-fpill > bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-fpill .st-ic { flex: none; color: #4a4843; }
 .st-fpill-dot { width: 14px; height: 14px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(26, 25, 25, .2); }
-.st-fpill:focus-visible { outline: 2.5px solid #077a4b; outline-offset: 2px; }
 @media (hover: hover) { .st-fpill:hover { background: var(--st-well); } }
 @media (prefers-reduced-motion: reduce) { .st-fpill { transition: none; } }
 

@@ -4,6 +4,7 @@
 // this page's memory alone, a new one once a booking is made; each step counts once per attempt. The events go in one
 // call a few seconds after the last, and when the page is left; every failure is ignored (a database without the
 // function included), and nothing waits for them.
+import type { Rpcs } from "./rpc-names";
 
 export type FunnelEv = "list" | "pick" | "step2" | "step3" | "waiver" | "confirm" | "booked" | "waitlisted" | "refused" | "place_gone";
 type Item = { ev: FunnelEv; k: string; d?: string };
@@ -31,7 +32,7 @@ function send() {
     fetch(`${url}/rest/v1/rpc/reserve_funnel_add`, {
       method: "POST", keepalive: true,
       headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_src: "site", p_visit: visit, p_events: events }),
+      body: JSON.stringify({ p_src: "site", p_visit: visit, p_events: events } satisfies Rpcs["reserve_funnel_add"]),
     }).catch(() => undefined);
   } catch { /* never in the rider's way */ }
 }

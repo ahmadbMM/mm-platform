@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isRtl } from "@/i18n/locales";
 import { cloudResult } from "@/lib/ask";
 import { lookWords } from "@/lib/ask-look";
 import { layoutCloud } from "@/lib/word-cloud";
@@ -68,8 +69,8 @@ export function WordCloud({ result, t, screen, look, viz, locale }: ResultProps)
   const mixed = look.angle === "mixed";
   const laid = useMemo(() => {
     if (!width || !words.length) return null;
-    return layoutCloud(words, width, rulerFor(font, fonts), screen ? { height, mixed } : { mixed });
-  }, [words, width, height, font, fonts, screen, mixed]);
+    return layoutCloud(words, width, rulerFor(font, fonts), screen ? { height, mixed } : { mixed, least: isRtl(locale) ? 12 : undefined });
+  }, [words, width, height, font, fonts, screen, mixed, locale]);
   // the tallest the cloud has been at this width: the box under the reader only ever grows
   const [most, setMost] = useState({ width: 0, height: 0 });
   const laidHeight = laid?.height ?? 0;

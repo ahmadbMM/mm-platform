@@ -133,7 +133,7 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 @keyframes screen-in-rtl { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
 /* The error summary: every problem of a refused Continue, each a link to its question */
-.errsum { margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
+.errsum { min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--red); background: var(--red-wash); }
 .errsum[hidden] { display: none; }
 .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; overflow-wrap: anywhere; }
@@ -179,7 +179,7 @@ input:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(
 .field.warned .warn { display: block; }
 .field.warned input { border-color: var(--amber); }
 .fix {
-  align-self: flex-start; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
+  align-self: flex-start; max-width: 100%; min-height: 40px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--go);
   background: var(--go-wash); color: var(--go); font-weight: 600; font-size: 13px; text-align: start; overflow-wrap: anywhere;
 }
 .fix[hidden] { display: none; }
@@ -349,16 +349,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 }
 .submit:hover { background: var(--go-2); color: #fff; }
 .submit:active { transform: scale(0.98); }
-.submit .spinner, .submit .submit-busy { display: none; }
-.submit.loading { pointer-events: none; opacity: 0.92; }
-.submit.loading .submit-label { display: none; }
-.submit.loading .submit-busy { display: inline; }
-.submit.loading .spinner {
-  display: block; width: 18px; height: 18px; border-radius: 50%;
-  border: 2.5px solid rgba(255, 255, 255, 0.35); border-top-color: #fff;
-  animation: spin 0.8s linear infinite;
-}
-@keyframes spin { to { transform: rotate(360deg); } }
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
 .submit-line { background: var(--card); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-3); }
 .submit-line:hover { background: var(--go-wash); color: var(--go-2); }
 .login-box { margin-top: 8px; }
@@ -418,7 +409,6 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
 .si-temp .pv-link { display: inline-block; margin-top: 8px; }
 .loading-note { display: flex; align-items: center; gap: 10px; margin: 8px 0 24px; color: var(--ink-2); font-weight: 500; }
 .loading-note[hidden] { display: none; }
-.spinner-dark { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--go); animation: spin 0.8s linear infinite; }
 .card[data-state="loading"] .step, .card[data-state="loading"] .actions, .card[data-state="loading"] .progress { display: none; }
 
 /* The emergency contact (2026-10-07): the first required, a second behind its button */
@@ -477,5 +467,6 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
   .tile, .submit, .prog-bar li { transition: none; }
   .screen, .check, .pv-box { animation: none; }
   .check path { animation: none; stroke-dashoffset: 0; }
-  .submit .spinner, .spinner-dark { animation-duration: 2s; }
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
 }

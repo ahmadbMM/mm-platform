@@ -267,7 +267,7 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
                 {form.err && <p className="bdr-err" role="alert">{form.err}</p>}
                 <div className="bdr-act">
                   <button type="button" className="bdr-cancel" disabled={form.busy} onClick={() => rq.current?.close()}>{w.cancel}</button>
-                  <button type="submit" className="bdr-send" disabled={form.busy || !fc}>{form.busy ? w.sending : w.send}</button>
+                  <button type="submit" className="bdr-send" disabled={form.busy || !fc} aria-busy={form.busy || undefined}>{w.send}</button>
                 </div>
               </form>
           )}

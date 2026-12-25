@@ -9,7 +9,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { MK_MINE, mkSettings } from "@/lib/market/core";
 import { mkMyListings, mkSession } from "@/lib/market/server";
 import { drawnAt } from "@/lib/market/w2-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/marketplace/mine: the signed-in account's own listings, each with its state and what can be done
 // with it now (components/market/w2/MyListings.tsx), and the way to sell another. The listings are read on the server
@@ -18,7 +18,7 @@ import { pageMeta } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(M, locale);
-  return pageMeta({ path: MK_MINE, locale, noindex: true, title: `${t.myListings} · MicroMobility` });
+  return pageMeta({ path: MK_MINE, locale, noindex: true, title: `${t.myListings} · ${SITE_NAME}` });
 }
 
 export default async function MinePage({ params }: { params: Promise<{ locale: string }> }) {

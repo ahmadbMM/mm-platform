@@ -21,6 +21,10 @@ export function writeCountrySearchForWeb() {
     CS_SRC + '\nexport default MMCountrySearch;\n');
 }
 
+// What a button at work looks like, the website's own (packages/design-tokens/busy.css, 2026-12-25): the static pages inline
+// it before their own styles; on the website's pages of the forms the site has it already, so emitSite is not given it.
+export const BUSY_CSS = readFileSync(resolve(here, '../../packages/design-tokens/busy.css'), 'utf8').replace(/\/\*[\s\S]*?\*\/\s*/g, '');
+
 export function writeAccountForWeb() {
   writeFileSync(resolve(here, '../../apps/web/src/lib/account-shared.ts'),
     '/* eslint-disable */\n// @ts-nocheck\n' +

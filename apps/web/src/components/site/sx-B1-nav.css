@@ -13,7 +13,6 @@
 .mm-nav-sheet-lang summary bdi { font-size: 15px; font-weight: 500; color: rgba(251, 249, 244, .65); }
 .mm-nav-sheet .mm-nav-sheet-lang a { min-height: 44px; box-sizing: border-box; padding-block: 10px; padding-inline: 14px 0; font-size: 17px; font-weight: 500; }
 .mm-nav-sheet .mm-nav-sheet-lang a[aria-current="true"] { color: #03ff89; font-weight: 700; }
-.mm-nav-sheet-lang summary:focus-visible { outline: 2px solid #03ff89; outline-offset: 2px; }
 
 /* on a phone the search is a page of its own: the whole screen, its own Back at the start, the list scrolling with it */
 .mm-search-back { display: none; }

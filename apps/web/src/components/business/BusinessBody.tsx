@@ -7,19 +7,21 @@ import { bg } from "@/lib/img";
 // The service tabs and the enquiry form share one piece of state: the form notes which service
 // the visitor was reading (the tab's id, from its English name), so the staff page knows.
 export type BizService = { id: string; tab: string; image: string; title: string; text: string; points: string[] };
+/** `size`: the picture's own width and height, where the site knows it (logo-sizes.ts). */
+export type BizLogo = { name: string; logo: string; size?: readonly [width: number, height: number] };
 type Props = {
   locale: string;
   services: BizService[];
   highlights: { value: string; label: string }[];
-  clientsTitle: string; clients: { name: string; logo: string }[];
-  partnersTitle: string; partners: { name: string; logo: string }[];
+  clientsTitle: string; clients: BizLogo[];
+  partnersTitle: string; partners: BizLogo[];
   form: { eyebrow: string; title: string; text: string; button: string; doneTitle: string; doneText: string };
 };
 
-function Logos({ items }: { items: { name: string; logo: string }[] }) {
+function Logos({ items }: { items: BizLogo[] }) {
   return (
     <div className="bz-logo-row">
-      {items.map((l, i) => (l.logo ? <img key={i} src={l.logo} alt={l.name} loading="lazy" /> : <span key={i} className="mm-lat">{l.name}</span>))}
+      {items.map((l, i) => (l.logo ? <img key={i} src={l.logo} alt={l.name} width={l.size?.[0]} height={l.size?.[1]} loading="lazy" /> : <span key={i} className="mm-lat">{l.name}</span>))}
     </div>
   );
 }
@@ -76,7 +78,7 @@ export default function BusinessBody(p: Props) {
             <h2>{p.form.title}</h2>
             <p>{p.form.text}</p>
           </div>
-          <MessageForm locale={p.locale} kind="business" topic={svc ? svc.id : ""} withCompany sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
+          <MessageForm locale={p.locale} kind="business" topic={svc ? svc.id : ""} withCompany withGroup sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
         </div>
       </section>
     </>

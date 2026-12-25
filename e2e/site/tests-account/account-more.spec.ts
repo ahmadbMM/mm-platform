@@ -220,7 +220,7 @@ test("details the account owes open as a pop-up it cannot skip, whose Add detail
   await expect(page.locator(".fx-gate")).toHaveCount(0);
 });
 
-// No serious accessibility problems (axe, WCAG 2.1 A/AA) and no script errors on the new pages, in both directions.
+// No serious accessibility problems (axe, WCAG 2.2 A/AA) and no script errors on the new pages, in both directions.
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 for (const lang of ["en", "ar"]) {
   test(`the new pages: no serious accessibility problems or script errors (${lang})`, async ({ page }) => {
@@ -234,7 +234,7 @@ for (const lang of ["en", "ar"]) {
       await page.addScriptTag({ content: AXE });
       const bad = await page.evaluate(async () => {
         const w = window as unknown as { axe: { run(d: Document, o: object): Promise<{ violations: { id: string; impact: string; nodes: unknown[] }[] }> } };
-        const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } });
+        const r = await w.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
         return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id} x${v.nodes.length}`);
       });
       expect(bad, path).toEqual([]);

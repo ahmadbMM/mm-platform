@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handle, initiativeOf, ipNet, normalizeLogin, RPCS, type Env } from "../src/worker/app";
+import worker from "../src/worker/index";
+import { OLD_COOKIE_UNTIL, readCookie, sessionOf } from "../src/worker/session";
 import { parseTicket } from "../src/client/scan";
 
 // The Worker's fetch handler, run directly with a stubbed database. Nothing here reaches a real one.
 const env: Env = { SUPABASE_URL: "https://db.test", SUPABASE_ANON_KEY: "anon" };
 const ORIGIN = "https://volunteer.micromobility.sa";
-const COOKIE = "mm_volunteer=c123~tokentokentokentoken";
+const COOKIE = "__Host-mm_volunteer=c123~tokentokentokentoken";
 const post = (path: string, body: unknown = {}, headers: Record<string, string> = {}) => new Request(`${ORIGIN}${path}`, {
   method: "POST",
   headers: { "content-type": "application/json", origin: ORIGIN, ...headers },
@@ -48,7 +50,7 @@ describe("signing in", () => {
     expect(r.status).toBe(200);
     expect(calls[0]).toEqual({ name: "customer_login", args: { p_identifier: "sara@example.com", p_pwd: "pw" } });
     const cookie = r.headers.get("set-cookie") ?? "";
-    expect(cookie).toContain("mm_volunteer=c123~tokentokentokentoken");
+    expect(cookie).toContain("__Host-mm_volunteer=c123~tokentokentokentoken");
     expect(cookie).toContain("HttpOnly");
     expect(cookie).toContain("Secure");
     expect(cookie).not.toContain("Domain=");
@@ -67,7 +69,7 @@ describe("signing in", () => {
     expect(await r.json()).toEqual({ error: "LOCKED" });
   });
   it("reads a mobile however it is typed, as the booking app does", () => {
-    for (const v of ["0512345678", "512345678", "966512345678", "+966512345678", "00966512345678", "+9660512345678", "9660512345678", "009660512345678", "966 05 1234 5678", "05 1234 5678", "٠٥١٢٣٤٥٦٧٨"]) {
+    for (const v of ["0512345678", "512345678", "966512345678", "+966512345678", "00966512345678", "+9660512345678", "9660512345678", "009660512345678", "966 05 1234 5678", "05 1234 5678", "٠٥١٢٣٤٥٦٧٨", "۰۵۱۲۳۴۵۶۷۸", "०५१२३४५६७८", "০৫১২৩৪৫৬৭৮"]) {
       expect(normalizeLogin(v), v).toBe("+966512345678");
     }
     expect(normalizeLogin("+201012345678")).toBe("+201012345678");
@@ -78,7 +80,7 @@ describe("signing in", () => {
     const r = await handle(post("/api/handoff", { code }), env);
     expect(r.status).toBe(200);
     expect(calls[0]).toEqual({ name: "customer_handoff_redeem", args: { p_code: code } });
-    expect(r.headers.get("set-cookie")).toContain("mm_volunteer=c123~");
+    expect(r.headers.get("set-cookie")).toContain("__Host-mm_volunteer=c123~");
     expect((await handle(post("/api/handoff", { code: "nope" }), env)).status).toBe(400);
     db(() => ({ body: [] }));
     expect((await handle(post("/api/handoff", { code }), env)).status).toBe(400);
@@ -107,18 +109,18 @@ describe("signing in", () => {
     expect(asked.status).toBe(200);
     expect(await asked.json()).toEqual({ ok: true, ask: true, name: "Sara" });
     const held = asked.headers.get("set-cookie")!;
-    expect(held).toMatch(/^mm_volunteer_ho=c999~othertokenothertoken; HttpOnly; Secure; SameSite=Strict; Path=\/api\/handoff; Max-Age=600$/);
+    expect(held).toMatch(/^__Secure-mm_volunteer_ho=c999~othertokenothertoken; HttpOnly; Secure; SameSite=Strict; Path=\/api\/handoff; Max-Age=600$/);
     // yes: the waiting session becomes the sign-in, and stops waiting
-    const yes = await handle(post("/api/handoff/take", {}, { cookie: "mm_volunteer_ho=c999~othertokenothertoken" }), env);
+    const yes = await handle(post("/api/handoff/take", {}, { cookie: "__Secure-mm_volunteer_ho=c999~othertokenothertoken" }), env);
     expect(yes.status).toBe(200);
-    expect(yes.headers.get("set-cookie")).toContain("mm_volunteer=c999~othertokenothertoken");
-    expect(yes.headers.get("set-cookie")).toMatch(/mm_volunteer_ho=;[^,]*Max-Age=0/);
+    expect(yes.headers.get("set-cookie")).toContain("__Host-mm_volunteer=c999~othertokenothertoken");
+    expect(yes.headers.get("set-cookie")).toMatch(/__Secure-mm_volunteer_ho=;[^,]*Max-Age=0/);
     // nothing waiting: nobody is signed in
     const none = await handle(post("/api/handoff/take", {}), env);
     expect(none.status).toBe(400);
-    expect(none.headers.get("set-cookie")).not.toContain("mm_volunteer=");
+    expect(none.headers.get("set-cookie")).not.toContain("__Host-mm_volunteer=");
     // no: forgotten
-    expect((await handle(post("/api/handoff/drop", {}), env)).headers.get("set-cookie")).toMatch(/^mm_volunteer_ho=;.*Max-Age=0/);
+    expect((await handle(post("/api/handoff/drop", {}), env)).headers.get("set-cookie")).toMatch(/^__Secure-mm_volunteer_ho=;.*Max-Age=0/);
     // a used code asked about leaves whoever is signed in alone
     db(() => ({ body: [] }));
     const used = await handle(post("/api/handoff", { code, ask: true }, { cookie: COOKIE }), env);
@@ -136,6 +138,55 @@ describe("signing in", () => {
     const r = await handle(post("/api/logout", {}, { cookie: COOKIE }), env);
     expect(r.headers.get("set-cookie")).toContain("Max-Age=0");
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("the session cookie's name", () => {
+  const OLD = "mm_volunteer=c123~tokentokentokentoken";
+  const gone = "mm_volunteer=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0";
+  const before = OLD_COOKIE_UNTIL - 1;
+  const req = (cookie: string) => new Request(`${ORIGIN}/`, { headers: { cookie } });
+  it("is one a browser takes from this address alone: the plain one another host can set is not read beside it, nor once the change is over", () => {
+    expect(sessionOf(req(`mm_volunteer=evil~tokentokentokentoken; ${COOKIE}`), before)?.id).toBe("c123");
+    expect(sessionOf(req(OLD), before)?.id).toBe("c123"); // signed in before the change
+    expect(sessionOf(req(OLD), OLD_COOKIE_UNTIL)).toBeNull();
+    // a name with another kind of space in front is another name to a browser, which takes it from any host
+    expect(readCookie("\u00a0__Host-mm_volunteer=evil~tokentokentokentoken", "__Host-mm_volunteer")).toBeNull();
+  });
+  it("a volunteer signed in before the change stays signed in, and gets the new name with volunteer_me alone", async () => {
+    vi.useFakeTimers({ now: before, toFake: ["Date"] });
+    try {
+      const calls = db(() => ({ body: { me: 1 } }));
+      const me = await worker.fetch(post("/api/rpc/volunteer_me", {}, { cookie: OLD }), env);
+      expect(calls[0].args).toMatchObject({ p_id: "c123", p_token: "tokentokentokentoken" });
+      expect(me.headers.getSetCookie()).toEqual(["__Host-mm_volunteer=c123~tokentokentokentoken; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000", gone]);
+      expect((await worker.fetch(post("/api/rpc/volunteer_updates", {}, { cookie: OLD }), env)).headers.getSetCookie()).toEqual([]);
+      expect((await worker.fetch(post("/api/rpc/volunteer_me", {}, { cookie: `${OLD}; ${COOKIE}` }), env)).headers.getSetCookie()).toEqual([]);
+      // signing out takes both
+      const out = await worker.fetch(post("/api/logout", {}, { cookie: OLD }), env);
+      expect(out.headers.getSetCookie()).toEqual(["__Host-mm_volunteer=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0", gone]);
+      expect(out.headers.get("content-security-policy")).toContain("default-src 'self'");
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("what a browser refused by the page's policy", () => {
+  const report = JSON.stringify([{ type: "csp-violation", body: { documentURL: `${ORIGIN}/?signin=code`, effectiveDirective: "script-src-elem", blockedURL: "https://evil.test/x.js", disposition: "enforce" } }]);
+  const send = (headers: Record<string, string>) => new Request(`${ORIGIN}/api/csp-report`, { method: "POST", headers: { "content-type": "application/reports+json", ...headers }, body: report });
+  it("is told to this Worker and logged, from this page alone and within the connection's meter", async () => {
+    const log = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const headers = (await handle(post("/api/nope"), env)).headers;
+    expect(headers.get("content-security-policy")).toMatch(/report-uri \/api\/csp-report; report-to csp$/);
+    expect(headers.get("reporting-endpoints")).toBe('csp="/api/csp-report"');
+    // the page sends no referrer, so the browser's older reports name no origin
+    expect((await handle(send({ "sec-fetch-site": "same-origin", origin: "null" }), env)).status).toBe(204);
+    expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({ kind: "csp-report", page: `${ORIGIN}/`, directive: "script-src-elem", blocked: "https://evil.test/x.js", mode: "enforce" });
+    expect((await handle(send({ "sec-fetch-site": "cross-site" }), env)).status).toBe(204);
+    const limit = vi.fn(async () => ({ success: false }));
+    expect((await handle(send({ "sec-fetch-site": "same-origin", "cf-connecting-ip": "203.0.113.9" }), { ...env, LOGIN_LIMIT: { limit } })).status).toBe(204);
+    expect(limit).toHaveBeenCalledWith({ key: "volunteer-csp-report:203.0.113.9" });
+    expect(log).toHaveBeenCalledTimes(1);
+    log.mockRestore();
   });
 });
 
@@ -405,6 +456,18 @@ describe("the enhancements of 2026-11-11", () => {
     expect(await old.json()).toEqual({ error: "NOT_BUILT" });
   });
 
+  it("a wrong arrival code answered instead of raised is still a refusal; an arrival goes through as it came", async () => {
+    const send = () => handle(post("/api/rpc/volunteer_arrive", { p_session: "s", p_code: "AB12" }, { cookie: COOKIE }), env);
+    db(() => ({ body: { error: "VOL_ARRIVAL_CODE" } }));
+    const no = await send();
+    expect(no.status).toBe(409);
+    expect(await no.json()).toEqual({ error: "VOL_ARRIVAL_CODE" });
+    db(() => ({ body: { ok: true, clock_in: "2099-11-05T14:00:00+00:00" } }));
+    const yes = await send();
+    expect(yes.status).toBe(200);
+    expect(await yes.json()).toEqual({ ok: true, clock_in: "2099-11-05T14:00:00+00:00" });
+  });
+
   const shift = { id: "2099-11-05-bd", title: null, ride_kind: "blood", event_kind: "community", date: "2099-11-05", time: "17:00 - 23:00", starts_at: "2099-11-05T17:00:00+03:00",
     ends_at: null, location: "JCC", meet_point: "Gate 3", role: "Guide", contact_name: "Ahmad", contact_phone: "+966500000010", status: "accepted", cancelled: false };
   const get = (path: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}${path}`, { headers });
@@ -427,6 +490,13 @@ describe("the enhancements of 2026-11-11", () => {
     const out = await handle(get("/cal/2099-11-05-bd.ics"), env);
     expect(out.status).toBe(302);
     expect(out.headers.get("location")).toBe(`${ORIGIN}/#o/2099-11-05-bd`);
+  });
+  it("a shift on two time slots is two entries in its file", async () => {
+    const slots = [{ slot: "a", name: "Water", from: "2099-11-05T05:00:00Z", to: "2099-11-05T09:00:00Z" }, { slot: "b", name: "Water", from: "2099-11-06T05:00:00Z", to: "2099-11-06T09:00:00Z" }];
+    db(() => ({ body: { id: "c123", mine: [{ ...shift, slots }] } }));
+    const ics = await (await handle(get("/cal/2099-11-05-bd.ics", { cookie: COOKIE }), env)).text();
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics).toContain("DTSTART:20991106T050000Z");
   });
   it("without a name asked for, the file has the event's English name; a bad address is not a calendar", async () => {
     db(() => ({ body: { id: "c123", mine: [shift] } }));

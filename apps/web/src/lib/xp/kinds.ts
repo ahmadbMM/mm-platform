@@ -43,6 +43,8 @@ export type XpUnit = "bike" | "person";
 export type XpSeen = "all" | "members" | "petromin" | "tag";
 export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName" | "ktbusName" | "buName";
 
+export type XpAboutKey = `${"dates.about" | "events."}${string}`;
+
 export type XpKind = {
   slug: XpSlug;
   kind: RideKind;
@@ -53,19 +55,29 @@ export type XpKind = {
   public: boolean;
   here: boolean;
   nameKey: XpNameKey | null;
+  /** The field of Experiences that holds its Details text, "<section>.<field>": the kind's About while staff wrote none
+   *  (lib/xp/facts.ts). Null where the text is the server's or there is none. */
+  aboutKey: XpAboutKey | null;
   color: string;
 };
 
-const SLUG_OF: Record<RideKind, XpSlug> = {
+/** The kinds with pages of their own: every one but those no list names (lib/rides.ts UNLISTED_KINDS). */
+type ListedKind = Exclude<RideKind, "testride">;
+const SLUG_OF: Record<ListedKind, XpSlug> = {
   jcc: "open-sports-day", saturday: "saturday-ride", wed: "wednesday-ride", swim: "pool", yoga: "yoga", paint: "tee-painting", farm: "farm-night",
   ktri: "kaust-triathlon", defe5k: "defe-run", rm10k: "build-up-race", petromin: "petromin", runher: "run-for-her", vlap: "victory-lap", arena: "arena-heros",
   blood: "blood-donation", workshop: "t100", snd96: "national-day", event: "events", ktbus: "kaust-transport", fri: "friday-ride", t100r: "saudi-arabia-t100", tyouth: "triathlon-youth",
 };
-const NAME_KEY: Record<RideKind, XpNameKey | null> = {
+const NAME_KEY: Record<ListedKind, XpNameKey | null> = {
   jcc: "jccName", saturday: "satName", wed: "wedName", swim: "swimName", yoga: "yogaName", paint: "paintName", farm: null, ktri: "ktriName", defe5k: "defeName", rm10k: "buName",
   petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName", fri: null, t100r: null, tyouth: null,
 };
-const COLOR: Record<RideKind, string> = {
+const ABOUT_KEY: Record<ListedKind, XpAboutKey | null> = {
+  jcc: "dates.aboutJcc", saturday: "dates.aboutSat", petromin: "dates.aboutPetro", swim: "dates.aboutSwim", workshop: "dates.aboutWs", runher: "dates.aboutRun", vlap: "dates.aboutVl",
+  defe5k: "dates.aboutDefe", rm10k: "dates.aboutBu", arena: "dates.aboutAr", yoga: "dates.aboutYoga", ktri: "dates.aboutKtri", paint: "dates.aboutPaint", wed: "dates.aboutWed",
+  ktbus: "dates.aboutKtbus", snd96: "events.sndAbout", event: "events.evAbout", farm: null, blood: null, fri: null, t100r: null, tyouth: null,
+};
+const COLOR: Record<ListedKind, string> = {
   jcc: "#2f63ad", saturday: "#077a4b", wed: "#1f5fa8", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63", rm10k: "#c54800",
   petromin: "#a33b2e", runher: "#c2416e", vlap: "#0d0d0d", arena: "#c81e27", blood: "#0b1f16", workshop: "#0f766e", snd96: "#00894a", event: "#6d28d9", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35",
 };
@@ -88,7 +100,7 @@ const todayRiyadh = (): string => new Date(Date.now() + 3 * 3600e3).toISOString(
 
 const seenOf = (kind: RideKind): XpSeen => (kind === "petromin" ? "petromin" : TAGGED_KINDS.includes(kind) ? "tag" : MEMBERS_EYES.has(kind) ? "members" : "all");
 
-const entry = (kind: RideKind): XpKind => ({
+const entry = (kind: ListedKind): XpKind => ({
   slug: SLUG_OF[kind],
   kind,
   card: kind === "petromin" ? "petromin" : EVENT_OF[kind],
@@ -98,11 +110,12 @@ const entry = (kind: RideKind): XpKind => ({
   public: seenOf(kind) === "all",
   here: HERE.has(kind) && !(LIVE && xpHeld(kind, todayRiyadh())),
   nameKey: NAME_KEY[kind],
+  aboutKey: ABOUT_KEY[kind],
   color: COLOR[kind],
 });
 
 /** Every kind, in the order the slugs are listed (XP_SLUGS). */
-export const XP_KINDS: readonly XpKind[] = XP_SLUGS.map((slug) => entry((Object.keys(SLUG_OF) as RideKind[]).find((k) => SLUG_OF[k] === slug)!));
+export const XP_KINDS: readonly XpKind[] = XP_SLUGS.map((slug) => entry((Object.keys(SLUG_OF) as ListedKind[]).find((k) => SLUG_OF[k] === slug)!));
 
 const BY_SLUG = new Map<string, XpKind>(XP_KINDS.map((k) => [k.slug, k]));
 const BY_KIND = new Map<string, XpKind>(XP_KINDS.map((k) => [k.kind, k]));

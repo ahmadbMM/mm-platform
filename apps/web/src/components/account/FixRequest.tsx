@@ -163,7 +163,7 @@ export default function FixRequest({ locale, fields: initial, more: moreAtFirst 
         <p className="ac-hint">{t.fixNote}</p>
         {elsewhere}
         {net && <p className="ac-err" role="alert">{net}</p>}
-        <button type="submit" className="ac-go ac-go-auto" disabled={busy || photoBusy}>{busy ? t.saving : t.fixSave}</button>
+        <button type="submit" className="ac-go ac-go-auto" disabled={busy || photoBusy} aria-busy={busy}>{t.fixSave}</button>
       </form>
     </div>
   );

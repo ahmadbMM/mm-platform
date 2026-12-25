@@ -45,7 +45,6 @@
 .mk-w3-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px; color: var(--mk-ink) !important; text-decoration: none; transition: background-color .2s ease; }
 .mk-w3-row:hover { background: var(--mk-well); }
 /* the site's focus ring sits outside a control (site.css); in a list or a scrolling box that cuts it off, it goes inside */
-.mm-site .mk .mk-w3-rows .mk-w3-row:focus-visible, .mm-site .mk .mk-w3-chat .mk-w3-log:focus-visible { outline-offset: -4px; }
 .mk-w3-row-ph { flex: none; width: 60px; border-radius: var(--mk-r-ctl); }
 .mk-w3-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mk-w3-row-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
@@ -102,7 +101,7 @@ a.mk-w3-item:hover { box-shadow: var(--mk-sh-2); }
 .mk-w3-box { display: flex; align-items: flex-end; gap: 8px; }
 .mk-w3-box textarea { flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; max-height: 160px; padding: 12px 16px; border: 1px solid var(--mk-ctl); border-radius: 24px; background: #fff; color: var(--mk-ink); font: inherit; font-size: 16px; line-height: 1.4; resize: none; overflow-y: auto; transition: border-color .2s ease, box-shadow .2s ease; }
 .mk-w3-box textarea::placeholder { color: var(--mk-ink-4); }
-.mk-w3-box textarea:focus-visible { border-color: var(--mk-green); box-shadow: 0 0 0 3px var(--mk-green-soft); }
+.mk-w3-box textarea:focus-visible { border-color: var(--mk-green); }
 .mk-w3-box textarea[aria-invalid="true"] { border-color: var(--mk-red); }
 .mk-w3-go { flex: none; width: 48px; padding: 0; }
 .mk-w3-closed { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-block-start: 1px solid var(--mk-line); color: var(--mk-ink-2); font-size: 14px; line-height: 1.45; }

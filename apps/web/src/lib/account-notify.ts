@@ -31,6 +31,13 @@ export function unreadOf(raw: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 }
 
+/** The Community's part of that count (`comm`): the updates that opening The Club marks read (hub_feed), so the
+ *  header's dot leaves them out from then on, as the booking app's does (its _inbN); 0 when it did not answer. */
+export function unreadCommOf(raw: unknown): number {
+  const n = unreadOf(raw), c = isObj(raw) ? Math.floor(Number(raw.comm)) : 0;
+  return n && c > 0 ? Math.min(n, c) : 0;
+}
+
 /** customer_consents' ride-news answer: true or false, or null when it is not one (the switch is then not shown: a
  *  switch never shows a state that is not stored, the app's rule). */
 export function rideNewsOf(raw: unknown): boolean | null {

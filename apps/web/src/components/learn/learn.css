@@ -20,8 +20,8 @@
 .ln-field > span { font-size: 13.5px; color: #57605a; font-weight: 600; }
 /* Outlines at 3:1 or more on white and on the page (WCAG 1.4.11, 2026-11-10): #7d857f is 3.8:1, the focus
    green #077a4b 5.4:1; grey words at 4.5:1 or more (#6f7771). */
-.ln-input { background: #fff; border: 1px solid #7d857f; border-radius: 12px; padding: 12px 15px; color: #1a1919; font-size: 16px; outline: none; font-family: inherit; width: 100%; min-height: 48px; box-sizing: border-box; } /* 16px: iOS zooms the page into a smaller field */
-.ln-input:focus { border-color: #077a4b; box-shadow: 0 0 0 1px #077a4b; }
+.ln-input { background: #fff; border: 1px solid #7d857f; border-radius: 12px; padding: 12px 15px; color: #1a1919; font-size: 16px; font-family: inherit; width: 100%; min-height: 48px; box-sizing: border-box; } /* 16px: iOS zooms the page into a smaller field */
+.ln-input:focus { border-color: #077a4b; }
 .ln-input[aria-invalid="true"] { border-color: #b3261e; box-shadow: 0 0 0 1px #b3261e; }
 .ln-input::placeholder { color: #6f7771; }
 /* The mobile number's form, beside its label. */
@@ -35,23 +35,15 @@ textarea.ln-input { resize: vertical; min-height: 84px; }
 .ln-select.ln-ph { color: #6f7771; }
 .ln-select option { color: #1a1919; }
 .ln-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-/* The date of birth: day, month, year side by side, on a phone too (a tighter arrow). */
-.ln-dob { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; }
-.ln-dob .ln-select { padding-inline-end: 28px; background-position: right 10px center; }
-[dir="rtl"] .ln-dob .ln-select { background-position: left 10px center; }
-/* A phone of 420px or less: at 360px the Day box had 18px for its words ("Da") and the year lost its last digit; less
-   padding, a closer arrow and a point smaller keep the day, a long month name and the 4-digit year whole. */
-@media (max-width: 420px) {
-  .ln-dob { grid-template-columns: minmax(0, .9fr) minmax(0, 1.6fr) minmax(0, 1.1fr); gap: 6px; }
-  .ln-dob .ln-select { padding-inline: 10px 22px; font-size: 14px; background-position: right 6px center; }
-  [dir="rtl"] .ln-dob .ln-select { background-position: left 6px center; }
-}
+/* The date of birth: day, month and year typed in three boxes side by side, each under its word (the community
+   form's .dob-row), on a phone too. */
+.ln-dob { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 10px; max-width: 320px; }
+.ln-dob-part { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; font-weight: 500; color: #5f6862; }
+.ln-dob-part .ln-input { text-align: center; font-variant-numeric: tabular-nums; padding-inline: 8px; }
 .ln-field > .ln-label { margin: 0; }
 
 /* The learners: a card each (up to five), numbered, with a remove button once there are two. */
 .ln-learner { border: 1px solid rgba(0, 0, 0, .1); border-radius: 20px; padding: 16px 16px 18px; margin: 0 0 12px; background: #fcfcfa; }
-.ln-learner:focus { outline: none; }
-.ln-learner:focus-visible { box-shadow: 0 0 0 3px rgba(7, 122, 75, .2); }
 .ln-learner.ln-bad { border-color: #b3261e; box-shadow: 0 0 0 3px rgba(179, 38, 30, .1); }
 .ln-learner > :last-child { margin-bottom: 0; }
 .ln-learner .ln-err { margin: 14px 0 0; }
@@ -59,7 +51,6 @@ textarea.ln-input { resize: vertical; min-height: 84px; }
 .mm-site .ln-learner-head h3 { margin: 0; font-size: 15px; letter-spacing: -.2px; line-height: 1.2; }
 .ln-remove { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .06); color: #57605a; cursor: pointer; display: grid; place-items: center; }
 .ln-remove:hover { background: rgba(179, 38, 30, .1); color: #b3261e; }
-.ln-remove:focus-visible, .ln-add:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .ln-add { cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; margin: 0 0 22px; border: 1.5px dashed rgba(7, 122, 75, .45); border-radius: 16px; background: rgba(7, 122, 75, .04);
   color: #06603b; font: inherit; font-size: 14.5px; font-weight: 700; }
 .ln-add:hover { background: rgba(7, 122, 75, .08); }
@@ -85,15 +76,10 @@ textarea.ln-input { resize: vertical; min-height: 84px; }
 .ln-pill.on { background: #1a1919; color: #03ff89; border-color: #1a1919; }
 
 /* Every choice is a real radio button laid over its whole label (2026-11-10, WCAG 4.1.2): unseen, it takes the
-   tap and the keyboard; the label draws the card, pill or row. The focus ring is a solid green 2px. */
+   tap and the keyboard; the label draws the card, pill or row, and wears the keyboard's ring (app/focus.css). */
 .ln-opt { position: relative; }
 .ln-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: inherit; appearance: none; -webkit-appearance: none; border: 0; }
 .ln-opt.off { cursor: not-allowed; opacity: .4; }
-.ln-opt:focus-within { outline: 2px solid #077a4b; outline-offset: 2px; }
-@supports selector(:has(a)) {
-  .ln-opt:focus-within { outline: none; }
-  .ln-opt:has(input:focus-visible) { outline: 2px solid #077a4b; outline-offset: 2px; }
-}
 :is(.ln-pills, .ln-who, .ln-levels)[aria-invalid="true"] :is(.ln-pill, .ln-who-opt, .ln-level):not(.on) { border-color: #b3261e; }
 
 .ln-details { border-top: 1px solid rgba(0, 0, 0, .08); padding-top: 20px; margin-top: 4px; }
@@ -132,7 +118,6 @@ html:is([lang="ar"], [lang="ur"]) .ln-eyebrow { letter-spacing: 0; font-size: 13
 .ln-top .bk-lang { position: relative; flex: none; }
 .ln-top .bk-globe { width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: transparent; color: #1a1919; cursor: pointer; display: grid; place-items: center; transition: background .2s ease; }
 .ln-top .bk-globe:hover { background: rgba(0, 0, 0, .07); }
-.ln-top .bk-globe:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
 .ln-top .bk-globe svg { width: 21px; height: 21px; }
 .ln-top .bk-lang-menu { position: absolute; top: calc(100% + 6px); inset-inline-start: auto; inset-inline-end: 0; z-index: 20; width: 210px; max-height: min(70vh, 520px); overflow-y: auto; padding: 6px;
   display: flex; flex-direction: column; background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 14px; box-shadow: 0 18px 50px rgba(10, 13, 9, .16); }
@@ -179,12 +164,9 @@ html:is([lang="ar"], [lang="ur"]) .ln-eyebrow { letter-spacing: 0; font-size: 13
 .ln-go:hover { border-color: #077a4b; background: rgba(7, 122, 75, .04); }
 .ln-go svg { flex: none; color: #077a4b; }
 .ln-step-title { font-size: 17px; margin: 0 0 6px; }
-.ln-step-title:focus { outline: none; }
 .ln-back { display: block; margin: 14px auto 0; padding: 6px 10px; border: 0; background: none; color: #5f6862; font: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-:is(.ln-go, .ln-btn, .ln-back, .ln-link):focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 /* The site's header stays at the top (52px): a box the keyboard moves to is never left under it (WCAG 2.4.11). */
 html:has(.ln-grid) { scroll-padding-top: 72px; }
-.ln-step-top:focus { outline: none; }
 .ln-made { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 20px; padding: 14px 16px; border-radius: 16px; background: rgba(7, 122, 75, .07); border: 1px solid rgba(7, 122, 75, .3); }
 .ln-made-mark { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #077a4b; color: #fbf9f4; font-weight: 700; }
 .ln-made b { display: block; color: #077a4b; font-size: 16px; }
@@ -219,7 +201,6 @@ html:has(.ln-grid) { scroll-padding-top: 72px; }
 .ln-flag { color: #8a5c14; font-weight: 700; margin-top: 4px; }
 
 /* A sign-up's status (LearnTrack, ?track=) and the links to it. */
-.ln-track h2:focus { outline: none; }
 .ln-tk { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 16px; background: rgba(7, 122, 75, .08); margin: 0 0 14px; font-size: 14.5px; line-height: 1.5; }
 .ln-tk b { font-size: 16px; }
 .ln-tk-cancelled { background: rgba(0, 0, 0, .05); }

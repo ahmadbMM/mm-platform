@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
-import BusinessBody, { type BizService } from "@/components/business/BusinessBody";
+import BusinessBody, { type BizLogo, type BizService } from "@/components/business/BusinessBody";
+import { LOGO_SIZES } from "@/components/business/logo-sizes";
 import "@/components/business/business.css";
 import "@/components/site/message-form.css";
 import { businessSchema } from "@/content/pages/business";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("business");
   const b = resolvePage(businessSchema, content, asLocale(locale));
-  return pageMeta({ path: "/business", locale, title: `${S(b.hero.eyebrow)} · MicroMobility`, description: S(b.hero.text), closed, image: list(b.services.items).map((s) => S(s.image)).find(Boolean) }) // the first service's photo on a shared link;
+  return pageMeta({ path: "/business", locale, title: `${S(b.hero.eyebrow)} · ${SITE_NAME}`, description: S(b.hero.text), closed, image: list(b.services.items).map((s) => S(s.image)).find(Boolean) }) // the first service's photo on a shared link;
 }
 
 export default async function BusinessPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -36,7 +37,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
   const services: BizService[] = list(b.services.items).map((s, i) => ({
     id: slugId(S(list(en.services.items)[i]?.tab), `service-${i + 1}`), tab: S(s.tab), image: S(s.image), title: S(s.title), text: S(s.text), points: lines(s.points),
   })).filter((s) => s.tab && s.title);
-  const logos = (v: unknown) => list(v).map((x) => ({ name: S(x.name), logo: S(x.logo) })).filter((x) => x.name || x.logo);
+  const logos = (v: unknown): BizLogo[] => list(v).map((x) => ({ name: S(x.name), logo: S(x.logo), size: LOGO_SIZES[S(x.logo)] })).filter((x) => x.name || x.logo);
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <div className="bz">

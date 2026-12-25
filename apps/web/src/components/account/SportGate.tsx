@@ -94,12 +94,8 @@ export default function SportGate({ added, onDone }: { added: readonly SportOpti
             onChange={(a) => { setV(a); setErr(""); setBad(null); }} onNo={() => void send({ competes: false, feds: [], other: "" })} />
           {err && <p className="wg-err" role="alert">{err}</p>}
           {v.competes === true && (
-            <button type="submit" className="wg-btn spg-save" disabled={busy}>
-              {busy && <span className="sg-spin" aria-hidden="true" />}
-              {busy ? tx("Saving…", "جارٍ الحفظ…") : w.save}
-            </button>
+            <button type="submit" className="wg-btn spg-save" disabled={busy} aria-busy={busy || undefined}>{w.save}</button>
           )}
-          {busy && v.competes === false && <p className="spg-busy" role="status"><span className="sg-spin" aria-hidden="true" />{tx("Saving…", "جارٍ الحفظ…")}</p>}
         </form>
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

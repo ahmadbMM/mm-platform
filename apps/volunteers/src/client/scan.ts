@@ -3,6 +3,8 @@
 // ticket reads MMC-<number>-<ref>, or MMC-<ref> without a number; the live ticket (2026-12-22) adds .<window>.<mac>,
 // which the portal does not check (the desk does) and drops.
 
+import { latin } from "./digits";
+
 type Detector = { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> };
 type JsQr = (d: Uint8ClampedArray, w: number, h: number, o?: { inversionAttempts?: string }) => { data: string } | null;
 declare global {
@@ -13,6 +15,14 @@ declare global {
 export function parseTicket(txt: string): { ref: string; num: number | null } | null {
   const m = /^MMC-(?:(\d+)-)?([0-9a-zA-Z][0-9a-zA-Z-]{3,7})(?:\.[0-9a-z]+\.[0-9a-f]{8})?$/i.exec(txt.trim());
   return m ? { ref: m[2].toLowerCase(), num: m[1] == null ? null : Number(m[1]) } : null;
+}
+
+/** The event's arrival code (portals-3): staff show it as a QR on their phone or print it at the meeting point, reading
+ *  MMV-ARRIVE-<code>; typed, the code alone, in the digits of any of our languages. 4 to 12 letters and digits, in
+ *  capitals; null for anything else (a ticket). */
+export function parseArrival(txt: string): string | null {
+  const m = /^(?:MMV-ARRIVE-)?([0-9A-Za-z]{4,12})$/i.exec(latin(txt).replace(/\s+/g, ""));
+  return m ? m[1].toUpperCase() : null;
 }
 
 function loadJsQr(): Promise<JsQr> {

@@ -123,8 +123,8 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
             </div>
             <PhotoPick photos={photos} onChange={setPhotos} id="st-ret-ph" sending={busy} onAdding={setAdding} />
             {err && <p className="bk-err" role="alert">{err}</p>}
-            <button type="button" className="bk-btn wide" onClick={send} disabled={!body || busy || adding}>
-              {busy ? <><span className="bk-spin" aria-hidden="true" />{w.sending}</> : w.sendRequest}
+            <button type="button" className="bk-btn wide" onClick={send} disabled={!body || busy || adding} aria-busy={busy}>
+              {w.sendRequest}
             </button>
           </div>
         </Modal>
@@ -188,8 +188,8 @@ function ReviewRow({ no, k, lang, item }: { no: number; k: string; lang: string;
             <textarea id={`${id}-b`} value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} />
           </div>
           {err && <p className="bk-err" role="alert">{err}</p>}
-          <button type="button" className="bk-btn" onClick={send} disabled={!rating || busy}>
-            {busy ? <><span className="bk-spin" aria-hidden="true" />{w.sending}</> : w.reviewSend}
+          <button type="button" className="bk-btn" onClick={send} disabled={!rating || busy} aria-busy={busy}>
+            {w.reviewSend}
           </button>
         </>
       )}

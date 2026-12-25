@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   if (b === TOO_BIG) return json({ ok: false, error: "generic" }, 413);
   const p: unknown = b && typeof b === "object" ? (b as { p?: unknown }).p : null;
   if (!p || typeof p !== "object" || Array.isArray(p)) return json({ ok: false, error: "generic" }, 400);
-  const r = await rpcServer<Record<string, unknown>>("workshop_request", forVisitor(req, { p: { ...(p as Record<string, unknown>), customer_id: acct.id, token: acct.token } }), 15_000);
+  const r = await rpcServer<Record<string, unknown>>(...forVisitor(req, "workshop_request", { p: { ...(p as Record<string, unknown>), customer_id: acct.id, token: acct.token } }), 15_000);
   if (r.status !== 200 || !r.data || typeof r.data !== "object") return json({ ok: false, error: "generic" }, 502);
   return json(r.data);
 }

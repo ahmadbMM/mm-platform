@@ -13,8 +13,17 @@ export type Logistics = { meet_point?: string | null; meet_map?: string | null; 
   demands?: string | null };
 export type Opp = Logistics & { id: string; title: string | null; ride_kind: string | null; event_kind?: string | null; date: string; time: string | null; location: string | null;
   about: string | null; needed: number | null; roles: string[] | null; min_age: number | null; hours_mode: string; fixed_hours: number | null; signup_open: boolean;
-  opens_at: string | null; closes_at: string; accepted: number; role_needs?: { name: string; needed: number; filled: number }[];
-  partner?: string | null; partner_ar?: string | null; skills?: string | null; skills_ar?: string | null; gender?: string | null; starts_at?: string | null };
+  opens_at: string | null; closes_at: string; accepted: number; role_needs?: RoleNeed[];
+  partner?: string | null; partner_ar?: string | null; skills?: string | null; skills_ar?: string | null; gender?: string | null; starts_at?: string | null;
+  /** The database keeps a reserve (portals-5): an offer of help on a full team joins it. */
+  reserve?: boolean;
+  /** Somebody is on the reserve, so a place that opens is staff's to give: yes or no, never how many. */
+  reserve_waiting?: boolean };
+/** A role and how many it needs. With slot, from and to it is a time slot of its own (portals-6): the volunteer picks one or
+ *  more when offering help. from and to are moments (ISO); a role without them lasts the whole event. */
+export type RoleNeed = { name: string; needed: number; filled: number; slot?: string; from?: string | null; to?: string | null };
+/** A slot the volunteer took (portals-6): its role and its times. */
+export type MySlot = { slot: string; name: string; from: string | null; to: string | null };
 export type Reward = { code: string; expires_at: string | null; used: boolean };
 // cancelled: the session was called off (sessions.cancelled_at), once volunteer_me says so.
 export type Mine = Logistics & { id: string; title: string | null; ride_kind: string | null; event_kind?: string | null; date: string; time: string | null; location: string | null;
@@ -23,14 +32,22 @@ export type Mine = Logistics & { id: string; title: string | null; ride_kind: st
   // the enhancements (20261111140000)
   plan_leave?: string | null; coming_at?: string | null; withdraw_reason?: string | null; reason?: string | null;
   feedback?: { rating: number; again: string | null } | null; thanks?: { note: string; at: string } | null;
-  impact?: { checked_in: number; donated: number | null } | null; contact_name?: string | null; contact_phone?: string | null; ends_at?: string | null };
+  impact?: { checked_in: number; donated: number | null } | null; contact_name?: string | null; contact_phone?: string | null; ends_at?: string | null;
+  /** Children are at this session (staff's switch on the opportunity): the conduct lines lead its briefing. */
+  children?: boolean | null;
+  // the slots they took (portals-6)
+  slots?: MySlot[] | null };
 export type RecordRow = { id: number; hours: number; on: string; note: string | null; session_id: string | null; title: string | null; ride_kind: string | null };
 /** One event's hours, all of them (record holds only the newest 30 rows), once volunteer_me sends them. */
 export type EventHours = { session_id: string; hours: number; on: string; title: string | null; ride_kind: string | null };
 export type Me = { signedIn?: false; id: string; name: string; hours: number; account: string | null; status: string | null; profile?: boolean; agreed: boolean; unread?: number;
   mine: Mine[]; record: RecordRow[]; events?: EventHours[]; first_on: string | null; last_on: string | null; sessions: number; cert_signer: string | null; cert_title: string | null;
   // this year's hours of every volunteer together (no names, no ranks), and hours staff added with no session
-  team?: { hours: number; volunteers: number; events: number } | null; extra_hours?: { id: number; on: string; hours: number }[] | null };
+  team?: { hours: number; volunteers: number; events: number } | null; extra_hours?: { id: number; on: string; hours: number }[] | null;
+  /** The database takes a concern (volunteer_concern) and staff's inbox shows it: Report a concern is drawn. */
+  concern?: boolean | null;
+  /** The agreement's version in force holds the conduct lines: they are part of what is agreed to. */
+  conduct?: boolean | null };
 export type Prof = { status: string | null; applied_at: string | null; profile_at?: string | null; skills: string | null; days: number[]; shirt: string | null; whatsapp: string | null;
   briefed: Record<string, string>; name_ar?: string | null; gender?: string | null; auto?: boolean; birth_date?: string | null;
   emergency?: { name: string; phone: string; relation: string | null } | null; motive?: string | null; reason?: string | null };
@@ -111,7 +128,7 @@ export function say(e: Pick<Err, "code" | "detail"> & { status?: number }): stri
     // _blood_donated_apply's own refusals, in the booking app's words: trying again never helps, so never "connection"
     BLOOD_NOT_CHECKED_IN: "bldErrIn", BLOOD_CODE_USED: "bldErrUsed", BLOOD_NO_ACCOUNT: "bldErrAcct",
     BOOKING_NOT_FOUND: "volNotFound", BAD_BOOKING_STATE: "volNotFound", VOL_AGREE: "vdAgreeTitle", VOL_CERT_EMPTY: "certEmpty", BAD_DATE: "errBadDates",
-    BAD_INPUT: "errBadInput", BAD_LOGIN: "errBadLogin", LOCKED: "errLocked", RATE_LIMIT: "errRate", VOL_TOKEN: "vdSessionEnded",
+    BAD_INPUT: "errBadInput", VOL_ARRIVAL_CODE: "arrCodeWrong", VOL_GUARDIAN: "guardianNeeded", VOL_SLOT: "slotPick", VOL_SLOT_FULL: "slotFull", BAD_LOGIN: "errBadLogin", LOCKED: "errLocked", RATE_LIMIT: "errRate", VOL_TOKEN: "vdSessionEnded",
   };
   if (e.code === "VOL_ASK_DESK") {
     const desk: Record<string, Key> = { bike: "vdDeskBike", approval: "vdDeskApproval", share: "vdDeskShare", waiver: "vdDeskWaiver", waitlist: "vdDeskWaitlist" };

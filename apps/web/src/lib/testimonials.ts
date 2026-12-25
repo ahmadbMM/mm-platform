@@ -143,8 +143,9 @@ export function tmAskTitle(a: TmOldAsk, locale: string, about: Record<string, st
   return (locale === "ar" && a.titleAr) || a.title || (a.about !== "other" ? about[a.about] ?? "" : "");
 }
 /** An answer to the ask as a page posts it ({entry, yes, nameMode, consent}), read into testimonial_old_answer's
- *  arguments (without the account's id and token); null when it cannot be one. A no sends no name and no tick. */
-export function tmOldArgs(b: unknown): Record<string, unknown> | null {
+ *  arguments (without the account's id and token); null when it cannot be one. A no sends no name and no tick. Its type
+ *  is the names it returns, so the typecheck compares them with the function's (lib/rpc-types.ts builtCall). */
+export function tmOldArgs(b: unknown) {
   if (!isObj(b) || typeof b.entry !== "string" || !ENTRY.test(b.entry) || typeof b.yes !== "boolean") return null;
   const mode = TM_NAME_MODES.includes(b.nameMode as TmNameMode) ? (b.nameMode as TmNameMode) : null;
   if (b.yes && !mode) return null;

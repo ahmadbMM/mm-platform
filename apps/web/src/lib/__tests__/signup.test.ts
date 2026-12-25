@@ -3,12 +3,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as signUp } from "../../app/api/account/signup/route";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
-import { EM_EMPTY, type EmFields } from "../emergency";
+import { EM_EMPTY, emStillWrong, type EmFields } from "../emergency";
 import { emailMeant } from "../learn";
 import { normalizePhone, toAsciiDigits } from "../rpc-client";
 import {
   FORGOT_WA_SHOWN, forgotWaHref, herePath, idDialShown, joinName, nameTyped, newCustomerId, safeNext, signinIdentifier, signupCheck, signupDraft, signupFieldsOf,
-  signupProblems, signupRefusal, siteAuthHref, withNext,
+  signupLeft, signupProblems, signupRefusal, siteAuthHref, withNext,
   type SignupFields,
 } from "../signup";
 
@@ -451,5 +451,32 @@ describe("the person check", () => {
       expect(s, f).toContain("if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; }");
       expect(s, f).toContain("disabled={busy || ck.waiting}");
     }
+  });
+});
+
+describe("signupLeft", () => {
+  it("says a box's own mistake as it is left, and nothing about an empty one", () => {
+    const empty: SignupFields = { ...ok, first: "", last: "", gender: "", email: "", phone: "", password: "", height: "", em1: EM_EMPTY, privacy: false };
+    for (const at of ["first", "last", "email", "phone", "password", "height", "1-name", "1-phone", "2-name"] as const) expect(signupLeft(empty, at), at).toBeNull();
+    expect(signupLeft({ ...empty, email: "nope" }, "email")).toEqual({ error: "email_invalid", field: "email" });
+    expect(signupLeft({ ...empty, phone: "0551" }, "phone")).toEqual({ error: "phone_invalid", field: "phone" });
+    expect(signupLeft({ ...empty, height: "40" }, "height")).toEqual({ error: "height", field: "height" });
+    expect(signupLeft({ ...empty, first: "sara" }, "first")).toBeNull(); // the last name is not typed yet
+    expect(signupLeft({ ...empty, em1: { ...EM_EMPTY, name: "Huda Ali", phone: "12" } }, "1-name")).toBeNull();
+    expect(signupLeft({ ...empty, em1: { ...EM_EMPTY, name: "Huda Ali", phone: "12" } }, "1-phone")).toEqual({ error: "em_phone", which: 1 });
+  });
+  // A wrong number stopped being said once the relation below it was picked (After the review of 2026-12-25).
+  it("keeps a contact's other problems while one of its boxes is corrected", () => {
+    const one: EmFields = { name: "", cc: "+966", phone: "12", rel: "" }, two: EmFields = { ...em };
+    const shown = [{ error: "em_name", which: 1 }, { error: "em_phone", which: 1 }, { error: "em_relation", which: 1 }, { error: "em_same", which: 2 }] as const;
+    const left = (a: EmFields, b: EmFields) => emStillWrong([...shown], [one, two], [a, b]).map((p) => p.error);
+    expect(left({ ...one, rel: "friend" }, two)).toEqual(["em_name", "em_phone", "em_same"]);
+    expect(left({ ...one, name: "H" }, two)).toEqual(["em_phone", "em_relation", "em_same"]);
+    expect(left({ ...one, cc: "+971" }, two)).toEqual(["em_name", "em_relation"]); // the code is part of the number
+    expect(left(one, { ...two, phone: "0559876544" })).toEqual(["em_name", "em_phone", "em_relation"]);
+    expect(left(one, { ...two, name: "Huda" })).toEqual(["em_name", "em_phone", "em_relation", "em_same"]);
+  });
+  it("finds nothing where the box is right", () => {
+    for (const at of ["first", "last", "email", "phone", "password", "height", "1-name", "1-phone"] as const) expect(signupLeft(ok, at), at).toBeNull();
   });
 });

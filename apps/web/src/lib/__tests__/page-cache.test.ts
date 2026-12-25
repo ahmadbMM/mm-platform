@@ -24,8 +24,11 @@ describe("pageCacheKey", () => {
     expect(pageCacheKey(get("/?lang=en", "NEXT_LOCALE=en; mm_preview=tok"), "v1")).toBeNull();
     // a pending account hand-off draws that account's name on the signed-out view: never kept
     expect(pageCacheKey(get("/club?lang=en", "NEXT_LOCALE=en; mm_acct_next=c1~tok"), "v1")).toBeNull();
+    // the browser's own names for them, which the front changes before it asks here (lib/cookie-names.ts), all the same
+    for (const c of ["__Host-mm_acct=a~b", "__Host-mm_acct_next=c1~tok"]) for (const p of ["/club?lang=en", "/about?lang=en"]) expect(pageCacheKey(get(p, c), "v1"), p + c).toBeNull();
     expect(pageCacheKey(get("/club?lang=en&tag=x"), "v1")).toBeNull();
     expect(pageCacheKey(get("/club?lang=en", "", "POST"), "v1")).toBeNull();
+    expect(pageCacheKey(get("/.well-known/change-password?lang=en"), "v1")).toBeNull(); // a redirect to the password page
   });
   it("ignores tracking parameters: a shared link is the same page, under the same key", () => {
     expect(pageCacheKey(get("/club?lang=en&utm_source=ig&utm_medium=story"), "v1")).toBe("https://page-cache.micromobility.sa/club?lang=en&v=v1");
@@ -46,16 +49,34 @@ describe("pageCacheKey", () => {
   it("keeps a move inside the site (Next's ?_rsc= request) under a key of its own, by what Next's headers say", () => {
     const rsc = (path: string, tree: string, headers: Record<string, string> = {}) => new Request(SITE + path, { headers: { cookie: "NEXT_LOCALE=ar", rsc: "1", "next-router-state-tree": tree, ...headers } });
     const a = pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home"), "v1");
-    expect(a).toMatch(/^https:\/\/page-cache\.micromobility\.sa\/club\?lang=ar&v=v1&rsc=abc12\.[a-z0-9]+$/);
+    expect(a).toBe("https://page-cache.micromobility.sa/club?lang=ar&v=v1&rsc=tree-from-home%0A%0A");
     expect(a).not.toBe(pageCacheKey(get("/club", "NEXT_LOCALE=ar"), "v1")); // never the page's own copy
     expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home"), "v1")).toBe(a);
     expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-about"), "v1")).not.toBe(a); // asked from another page
     expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home", { "next-router-prefetch": "1" }), "v1")).not.toBe(a);
+    expect(pageCacheKey(rsc("/club?_rsc=abc12", "tree-from-home", { "next-router-segment-prefetch": "/_tree" }), "v1")).not.toBe(a);
+    // the page the visitor is on, and Next's sum of its headers, are not part of the answer: one copy for every page it is asked from
+    expect(pageCacheKey(rsc("/club?_rsc=zz9", "tree-from-home", { "next-url": "/ar/about" }), "v1")).toBe(a);
     expect(pageCacheKey(get("/club?_rsc=abc12", "NEXT_LOCALE=ar"), "v1")).toBeNull(); // the parameter without Next's header is another query
     expect(pageCacheKey(rsc("/club?_rsc=abc12&tag=x", "t"), "v1")).toBeNull();
-    expect(pageCacheKey(new Request(SITE + "/club?_rsc=abc12", { headers: { cookie: "NEXT_LOCALE=ar; mm_acct=a~b", rsc: "1" } }), "v1")).toBeNull(); // signed in
-    expect(pageCacheKey(rsc("/account?_rsc=abc12", "t"), "v1")).toBeNull();
-    expect(firstVisitKey(new Request(SITE + "/club", { headers: { rsc: "1" } }), "v1")).toBeNull(); // a language is never learnt from data
+  });
+  it("never keeps a move inside the site for a visitor whose page is their own, or to a page answered each time", () => {
+    const move = (path: string, cookie = "") => new Request(`${SITE}${path}?_rsc=abc12`, { headers: { rsc: "1", "next-router-state-tree": "t", ...(cookie ? { cookie } : {}) } });
+    for (const own of ["mm_acct=a~b", "mm_preview=tok", "mm_acct_next=c1~tok"]) {
+      for (const lang of ["", "NEXT_LOCALE=ar; "]) {
+        expect(pageCacheKey(move("/club", lang + own), "v1"), lang + own).toBeNull();
+        expect(firstVisitKey(move("/club", lang + own), "v1"), lang + own).toBeNull();
+      }
+    }
+    for (const p of ["/account", "/account/contact", "/bookings", "/login", "/preview", "/petromin", "/community/registration", "/ask", "/ask/farm-ideas", "/bikes/42", "/testimonials/write", "/api/account", "/en/club"]) {
+      expect(pageCacheKey(move(p, "NEXT_LOCALE=ar"), "v1"), p).toBeNull();
+      expect(firstVisitKey(move(p), "v1"), p).toBeNull();
+    }
+  });
+  it("may leave next-url out of a move's key only while no route of the site intercepts another", () => {
+    const app = resolve(__dirname, "../../app");
+    const folders = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).flatMap((e) => [e.name, ...folders(join(dir, e.name))]);
+    expect(folders(app).filter((n) => /^\(\.{1,3}\)/.test(n))).toEqual([]);
   });
   it("answers a signed-in rider from everyone's copy on a page that never reads the account, and nowhere else", () => {
     for (const p of ["/about", "/help", "/terms", "/privacy", "/journal", "/journal/chain-care", "/gallery", "/business", "/routes", "/bikes/road/carbon", "/ambassadors"]) {
@@ -133,6 +154,8 @@ describe("servePage", () => {
     const m = new Map<string, Response>();
     return { m, match: async (k: string) => m.get(k)?.clone(), put: async (k: string, r: Response) => { m.set(k, r); }, delete: async (k: string) => m.delete(k) };
   };
+  // 2026-11-09 08:00 UTC = 11:00 in Jeddah
+  const T0 = Date.UTC(2026, 10, 9, 8, 0, 0);
   const ctx = () => { const waits: Promise<unknown>[] = []; return { waits, waitUntil: (p: Promise<unknown>) => { waits.push(p); } }; };
 
   it("renders once, then answers from the copy - without anyone's cookies, asked again by the browser but kept for Back", async () => {
@@ -154,6 +177,35 @@ describe("servePage", () => {
     expect(again.headers.get("cache-control")).toBe(BROWSER_CACHE);
     expect(again.headers.get("set-cookie")).toContain("NEXT_LOCALE=ar"); // ?lang= still becomes the visitor's language
   });
+  it("keeps a page that is sent in pieces whole, sends each piece on at once, and never keeps one cut off midway", async () => {
+    // a cache that reads the copy to its end, as Cloudflare's does, and refuses one that breaks off
+    const m = new Map<string, string>();
+    const cache = { match: async (k: string) => (m.has(k) ? new Response(m.get(k), { headers: { "content-type": "text/html", "x-mm-stored": String(T0) } }) : undefined), put: async (k: string, r: Response) => { m.set(k, await r.text()); }, delete: async (k: string) => m.delete(k) };
+    const pieces = (end: (c: ReadableStreamDefaultController<Uint8Array>) => void) => {
+      let c!: ReadableStreamDefaultController<Uint8Array>;
+      const send = (t: string) => c.enqueue(new TextEncoder().encode(t));
+      const body = new ReadableStream<Uint8Array>({ start(x) { c = x; } });
+      return { body, send, end: () => end(c) };
+    };
+    const ask = async (page: ReturnType<typeof pieces>, w: ReturnType<typeof ctx>) => servePage(get("/experiences/yoga/2026-12-12?lang=en"), { CF_VERSION_METADATA: { id: "v1" } }, w, { fetch: async () => new Response(page.body, { headers: { "content-type": "text/html; charset=utf-8" } }) }, cache, T0);
+    const cut = pieces((c) => c.error(new Error("cut off"))), c1 = ctx();
+    const broken = (await ask(cut, c1)).body!.getReader();
+    cut.send("<html>frame");
+    await broken.read();
+    cut.end();
+    await expect(broken.read()).rejects.toThrow("cut off");
+    await Promise.all(c1.waits);
+    expect(m.size).toBe(0);
+    const page = pieces((c) => c.close()), c2 = ctx();
+    const visitor = (await ask(page, c2)).body!.getReader();
+    page.send("<html>frame");
+    expect(new TextDecoder().decode((await visitor.read()).value)).toBe("<html>frame"); // while the rest is still being read
+    expect(m.size).toBe(0);
+    page.send(" the late part</html>");
+    page.end();
+    await Promise.all(c2.waits);
+    expect([...m.values()]).toEqual(["<html>frame the late part</html>"]);
+  });
   it("keeps nothing but a whole HTML page, and is off with PAGE_CACHE=off", async () => {
     const cache = fakeCache();
     const redirect = { fetch: vi.fn(async () => new Response(null, { status: 307, headers: { location: "/" } })) };
@@ -170,8 +222,6 @@ describe("servePage", () => {
     const res = await servePage(get("/club?lang=ar", "mm_acct=a~b"), {}, ctx(), handler, fakeCache());
     expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
-  // 2026-11-09 08:00 UTC = 11:00 in Jeddah
-  const T0 = Date.UTC(2026, 10, 9, 8, 0, 0);
   const env = { CF_VERSION_METADATA: { id: "v1" } };
   it("after its minute, answers from the copy at once and draws a fresh one behind it, one at a time", async () => {
     const cache = fakeCache();
@@ -288,6 +338,10 @@ describe("servePage", () => {
     expect(firstVisitKey(get("/account"), "v1")).toBeNull();
     expect(firstVisitKey(get("/club", "mm_acct=x"), "v1")).toBeNull();
     expect(firstVisitKey(get("/club?tag=x"), "v1")).toBeNull();
+    // a list of languages too long to be told from another: drawn, and nothing learnt from it
+    const many = (last: string) => new Request(SITE + "/club", { headers: { "accept-language": `${"en-GB;q=0.1,".repeat(17)}${last}` } });
+    expect([firstVisitKey(many("ar"), "v1"), firstVisitKey(many("de"), "v1")]).toEqual([null, null]);
+    expect(firstVisitKey(new Request(SITE + "/club", { headers: { "accept-language": "en-GB,en;q=0.9,ar;q=0.8" } }), "v1")).toContain("?al=en-gb%2Cen%3Bq%3D0.9%2Car%3Bq%3D0.8&v=v1");
   });
   it("draws a page that will be kept without the visitor's tracking parameters, and without the account on an account-free page", async () => {
     const cache = fakeCache();
@@ -312,6 +366,29 @@ describe("servePage", () => {
     expect(about.headers.get("cache-control")).toBe(BROWSER_CACHE);
     expect((await servePage(get("/about?lang=en"), env, ctx(), handler, cache, T0 + 1000)).headers.get("x-mm-page-cache")).toBe("hit");
     expect((await servePage(get("/about?lang=en", "mm_acct=z~z"), env, ctx(), handler, cache, T0 + 1000)).headers.get("x-mm-page-cache")).toBe("hit");
+  });
+  it("answers a first visitor's move inside the site from the copy too, in the language learnt from the page, and never learns one from data", async () => {
+    const cache = fakeCache();
+    const handler = { fetch: vi.fn(async (r: Request) => (r.headers.get("rsc") === "1"
+      ? new Response(`0:data ${r.headers.get("accept-language")}`, { headers: { "content-type": "text/x-component" } })
+      : html(`<html lang="${/^ar/.test(r.headers.get("accept-language") || "") ? "ar" : "en"}">club</html>`))) };
+    // no language cookie: a first visit sets none (next-intl keeps one only for a language other than the browser's)
+    const move = (al: string, headers: Record<string, string> = {}) => new Request(`${SITE}/events?_rsc=abc12`, { headers: { rsc: "1", "next-router-state-tree": "tree", "accept-language": al, ...headers } });
+    const ask = async (req: Request) => { const c = ctx(); const res = await servePage(req, env, c, handler, cache, T0); await Promise.all(c.waits); return res; };
+    // nothing drawn yet for these languages: drawn, nothing kept and nothing learnt
+    expect((await ask(move("ar-SA,ar;q=0.9"))).headers.get("x-mm-page-cache")).toBeNull();
+    expect(cache.m.size).toBe(0);
+    await ask(new Request(`${SITE}/club`, { headers: { "accept-language": "ar-SA,ar;q=0.9" } })); // the page they opened
+    expect((await ask(move("ar-SA,ar;q=0.9"))).headers.get("x-mm-page-cache")).toBeNull(); // the first click to it is drawn, and kept
+    const again = await ask(move("ar-SA,ar;q=0.9", { "next-url": "/ar/about" })); // the next visitor's, from any page
+    expect([again.headers.get("x-mm-page-cache"), await again.text()]).toEqual(["hit", "0:data ar-SA,ar;q=0.9"]);
+    expect(again.headers.get("set-cookie")).toBeNull();
+    // the same copy as a visitor's whose cookie says Arabic; another language's is its own
+    const cookie = new Request(`${SITE}/events?_rsc=abc12`, { headers: { rsc: "1", "next-router-state-tree": "tree", cookie: "NEXT_LOCALE=ar" } });
+    expect((await ask(cookie)).headers.get("x-mm-page-cache")).toBe("hit");
+    expect((await ask(move("en-GB"))).headers.get("x-mm-page-cache")).toBeNull();
+    // a short key, however long the router's tree
+    for (const k of cache.m.keys()) expect(k.length, k).toBeLessThan(200);
   });
   it("keeps a move inside the site as its own copy: a page's data is never the answer to a request for the page", async () => {
     const cache = fakeCache();
@@ -492,6 +569,148 @@ describe("servePage", () => {
     await servePage(get("/?lang=en"), {}, c, handler, cache);
     await Promise.all(c.waits);
     expect(cache.m.size).toBe(0);
+  });
+  it("names every stylesheet of a kept page's head in its Link header, once, beside what the site sent", async () => {
+    const cache = fakeCache();
+    const page = '<html lang="en"><head><link rel="stylesheet" href="/_next/static/chunks/a.css" data-precedence="next"/><link rel="stylesheet" href="/_next/static/chunks/b.css" data-precedence="next"/></head><body><link rel="stylesheet" href="/_next/static/chunks/late.css"/></body></html>';
+    const font = '</_next/static/media/f.woff2>; rel=preload; as="font"; crossorigin=""; type="font/woff2"';
+    const handler = { fetch: vi.fn(async () => html(page, { link: `${font}, </_next/static/chunks/a.css>; rel=preload; as="style"` })) };
+    const c = ctx();
+    await servePage(get("/club?lang=en"), env, c, handler, cache, T0);
+    await Promise.all(c.waits);
+    const kept = await servePage(get("/club?lang=en"), env, ctx(), handler, cache, T0 + 1000);
+    expect(kept.headers.get("link")).toBe(`${font}, </_next/static/chunks/a.css>; rel=preload; as="style", </_next/static/chunks/b.css>; rel=preload; as="style"`);
+    expect(await kept.text()).toBe(page);
+  });
+
+  // The store every data centre shares (Workers KV, the front's PAGES_KV binding): a second fakeCache is another city.
+  const fakeStore = () => {
+    const m = new Map<string, string>();
+    return { m, get: vi.fn(async (k: string) => m.get(k) ?? null), put: vi.fn(async (k: string, v: string) => { m.set(k, v); }), delete: vi.fn(async (k: string) => { m.delete(k); }) };
+  };
+  const slow = () => new Promise<Response>(() => {}); // the site starting on a cold machine: no answer yet
+  const SECRET = { "set-cookie": "NEXT_LOCALE=ar; Path=/" };
+  /** One city draws a page at T0 with the store bound: what the store holds after. */
+  const drawnElsewhere = async (path: string, store: ReturnType<typeof fakeStore>, body = '<html lang="ar">kept</html>', headers: Record<string, string> = {}) => {
+    const c = ctx();
+    await servePage(new Request(SITE + path, { headers }), { ...env, PAGES_KV: store }, c, { fetch: async () => html(body, SECRET) }, fakeCache(), T0);
+    await Promise.all(c.waits);
+  };
+  it("answers a quiet city's first visitor from the copy another city keeps, while the page is drawn for the next", async () => {
+    const store = fakeStore();
+    await drawnElsewhere("/club?lang=ar", store);
+    expect([...store.m.keys()]).toEqual(["https://page-cache.micromobility.sa/club?lang=ar&v=v1"]);
+    expect([...store.m.values()][0]).not.toMatch(/set-cookie/i);
+    expect(store.put.mock.calls[0]).toEqual([expect.any(String), expect.any(String), { expirationTtl: PAGE_STALE }]);
+    // another city, twenty minutes on, the site cold
+    const here = fakeCache(), at = T0 + 20 * 60_000, c = ctx();
+    let answer: (r: Response) => void = () => {};
+    const handler = { fetch: vi.fn(() => new Promise<Response>((r) => { answer = r; })) };
+    const res = await servePage(get("/club?lang=ar"), { ...env, PAGES_KV: store }, c, handler, here, at);
+    expect([res.headers.get("x-mm-page-cache"), res.headers.get("cache-control"), res.headers.get("x-mm-stored"), await res.text()]).toEqual(["shared", BROWSER_CACHE, null, '<html lang="ar">kept</html>']);
+    expect(res.headers.get("set-cookie")).toContain("NEXT_LOCALE=ar"); // ?lang= still becomes the visitor's language
+    // a second visitor before the page is drawn: from this city's own copy now, and nothing more is asked of the site
+    const second = await servePage(get("/club?lang=ar"), { ...env, PAGES_KV: store }, ctx(), handler, here, at + 500);
+    expect([second.headers.get("x-mm-page-cache"), handler.fetch.mock.calls.length]).toEqual(["stale", 1]);
+    // the page arrives: kept here and for every city
+    answer(html('<html lang="ar">fresh</html>'));
+    await Promise.all(c.waits);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(await (await servePage(get("/club?lang=ar"), { ...env, PAGES_KV: store }, ctx(), handler, here, at + 5_000)).text()).toBe('<html lang="ar">fresh</html>');
+    expect([...store.m.values()][0]).toContain("fresh");
+  });
+  it("never waits for the store: the page drawn first answers, and a store that is slow, broken or empty changes nothing", async () => {
+    const stores = [
+      { get: () => new Promise<string | null>(() => {}), put: async () => {}, delete: async () => {} },
+      { get: async () => { throw new Error("KV is down"); }, put: async () => { throw new Error("KV is full"); }, delete: async () => {} },
+      { get: async () => null, put: async () => {}, delete: async () => {} },
+      { get: async () => "not a copy", put: async () => {}, delete: async () => {} },
+    ];
+    for (const store of stores) {
+      const cache = fakeCache(), c = ctx();
+      const res = await servePage(get("/club?lang=en"), { ...env, PAGES_KV: store }, c, { fetch: async () => html('<html lang="en">drawn</html>') }, cache, T0);
+      expect([res.headers.get("x-mm-page-cache"), await res.text()]).toEqual([null, '<html lang="en">drawn</html>']);
+      await Promise.all(c.waits);
+      expect(cache.m.size).toBe(1); // kept here as ever
+    }
+  });
+  it("keeps the edge's own rules on a shared copy: the deploy, six hours, the day in Jeddah, a live page's minute", async () => {
+    const visit = async (path: string, at: number, version = "v1") => {
+      const store = fakeStore();
+      await drawnElsewhere(path, store);
+      const res = await servePage(get(path), { CF_VERSION_METADATA: { id: version }, PAGES_KV: store }, ctx(), { fetch: async () => { await new Promise((r) => setTimeout(r, 5)); return html("<html>drawn</html>"); } }, fakeCache(), at);
+      return res.headers.get("x-mm-page-cache");
+    };
+    expect(await visit("/club?lang=en", T0 + 30_000)).toBe("shared");
+    expect(await visit("/club?lang=en", T0 + 5 * 3600_000)).toBe("shared");
+    expect(await visit("/club?lang=en", T0 + 5 * 3600_000, "v2")).toBeNull(); // another deploy's page names other files
+    expect(await visit("/club?lang=en", T0 + 7 * 3600_000)).toBeNull();
+    expect(await visit("/club?lang=en", T0 + 13.5 * 3600_000)).toBeNull(); // 00:30 the next day
+    expect(await visit("/experiences?lang=en", T0 + 30_000)).toBe("shared"); // live places: within their minute alone
+    expect(await visit("/experiences?lang=en", T0 + 90_000)).toBeNull();
+  });
+  it("neither reads nor writes a page that is the visitor's own, a page never kept, or anything with PAGE_CACHE=off", async () => {
+    const store = fakeStore(), handler = { fetch: async () => html() }, c = ctx();
+    for (const [path, cookie] of [["/club?lang=ar", "mm_acct=a~b"], ["/club?lang=ar", "mm_preview=tok"], ["/club?lang=ar", "mm_acct_next=c1~tok"], ["/account?lang=ar", ""], ["/ask/farm?lang=ar", ""], ["/bikes/42?lang=ar", ""], ["/media/home/x.jpg", ""], ["/club?lang=ar&tag=x", ""]]) {
+      await servePage(get(path, cookie), { ...env, PAGES_KV: store }, c, handler, fakeCache(), T0);
+    }
+    await servePage(get("/club?lang=ar"), { ...env, PAGES_KV: store, PAGE_CACHE: "off" }, c, handler, fakeCache(), T0);
+    await Promise.all(c.waits);
+    expect([store.get.mock.calls.length, store.put.mock.calls.length, store.m.size]).toEqual([0, 0, 0]);
+  });
+  it("tells a city a browser's language too, so a first visit there is answered from the shared copy", async () => {
+    const store = fakeStore(), al = { "accept-language": "ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7" };
+    await drawnElsewhere("/club", store, '<html lang="ar" dir="rtl">kept</html>', al);
+    expect(store.m.size).toBe(2); // the page, and the language those browser languages are drawn in
+    const here = fakeCache(), c = ctx();
+    const first = () => new Request(`${SITE}/club?utm_source=ig`, { headers: al });
+    const res = await servePage(first(), { ...env, PAGES_KV: store }, c, { fetch: slow }, here, T0 + 60 * 60_000);
+    expect([res.headers.get("x-mm-page-cache"), res.headers.get("set-cookie"), await res.text()]).toEqual(["shared", null, '<html lang="ar" dir="rtl">kept</html>']);
+    await new Promise((r) => setTimeout(r, 5));
+    const next = await servePage(first(), { ...env, PAGES_KV: store }, ctx(), { fetch: slow }, here, T0 + 61 * 60_000);
+    expect(next.headers.get("x-mm-page-cache")).toBe("stale"); // learnt here now, and kept here
+    // browser languages no city has seen are drawn, never guessed
+    const other = await servePage(new Request(`${SITE}/club`, { headers: { "accept-language": "ar-EG" } }), { ...env, PAGES_KV: store }, ctx(), { fetch: async () => html('<html lang="ar">drawn</html>') }, fakeCache(), T0 + 1000);
+    expect(other.headers.get("x-mm-page-cache")).toBeNull();
+  });
+  it("gives a shared copy when the site cannot answer, and takes one down everywhere when its page is gone", async () => {
+    const store = fakeStore();
+    await drawnElsewhere("/experiences?lang=en", store); // a live page: never stale while the site is well
+    for (const fail of [async (): Promise<Response> => { throw new Error("down"); }, async () => new Response("error", { status: 502 })]) {
+      const res = await servePage(get("/experiences?lang=en"), { ...env, PAGES_KV: store }, ctx(), { fetch: fail }, fakeCache(), T0 + 2 * 3600_000);
+      expect([res.status, res.headers.get("x-mm-page-cache")]).toEqual([200, "stale"]);
+    }
+    const c = ctx();
+    const gone = await servePage(get("/experiences?lang=en"), { ...env, PAGES_KV: store }, c, { fetch: async () => new Response(null, { status: 307, headers: { location: `${SITE}/` } }) }, fakeCache(), T0 + 2 * 3600_000);
+    await Promise.all(c.waits);
+    expect([gone.status, store.m.size]).toEqual([307, 0]);
+  });
+  it("takes down the copy it has just placed here when the page behind it turns out to be gone, so the next visitor gets the 404", async () => {
+    for (const status of [404, 307]) {
+      const store = fakeStore();
+      await drawnElsewhere("/journal/chain-care?lang=en", store);
+      const here = fakeCache(), c = ctx();
+      let answer: (r: Response) => void = () => {};
+      const site = { fetch: () => new Promise<Response>((r) => { answer = r; }) };
+      const first = await servePage(get("/journal/chain-care?lang=en"), { ...env, PAGES_KV: store }, c, site, here, T0 + 60_000);
+      expect([first.headers.get("x-mm-page-cache"), here.m.size]).toEqual(["shared", 1]);
+      answer(new Response(null, { status, ...(status === 307 ? { headers: { location: `${SITE}/` } } : {}) }));
+      await Promise.all(c.waits);
+      await new Promise((r) => setTimeout(r, 5));
+      expect([here.m.size, store.m.size], String(status)).toEqual([0, 0]);
+      const next = await servePage(get("/journal/chain-care?lang=en"), { ...env, PAGES_KV: store }, ctx(), { fetch: async () => new Response(null, { status }) }, here, T0 + 61_000);
+      expect(next.status).toBe(status);
+    }
+  });
+  it("keeps a long address under a name the store takes, and never answers with another page's copy", async () => {
+    const store = fakeStore(), path = `/journal/${"%D8%A7".repeat(120)}?lang=ar`;
+    await drawnElsewhere(path, store);
+    const [name] = [...store.m.keys()];
+    expect(name.length).toBeLessThanOrEqual(512);
+    const visit = (p: string) => servePage(get(p), { ...env, PAGES_KV: store }, ctx(), { fetch: async () => { await new Promise((r) => setTimeout(r, 5)); return html("<html>drawn</html>"); } }, fakeCache(), T0 + 1000);
+    expect((await visit(path)).headers.get("x-mm-page-cache")).toBe("shared");
+    store.m.set("https://page-cache.micromobility.sa/help?lang=ar&v=v1", store.m.get(name) as string); // a name that is not its own
+    expect((await visit("/help?lang=ar")).headers.get("x-mm-page-cache")).toBeNull();
   });
 });
 

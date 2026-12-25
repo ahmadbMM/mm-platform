@@ -25,6 +25,7 @@ import {
   type EditError, type EditRider, type EditType, type LkBoard, type LkOffer, type LkRental, type LockerBody, type ManageError, type ManageRow, type MoveRefusal, type RawAddon, type Reason,
 } from "./booking-manage";
 import { jsonBody } from "./capped-body";
+import { builtCall } from "./rpc-types";
 
 type Row = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
@@ -533,7 +534,7 @@ export async function lockerAction(acct: Session, b: LockerBody, f: typeof fetch
     return { ok: true, offer, board };
   }
   if (b.action === "reserve") {
-    const call = (codes: string[] | null) => rpcCall<Row>("customer_locker_reserve", { ...args(acct), p_booking_ids: b.ids, p_period: b.period, ...(codes ? { p_codes: codes } : {}) }, f);
+    const call = (codes: string[] | null) => rpcCall<Row>(...builtCall("customer_locker_reserve", { ...args(acct), p_booking_ids: b.ids, p_period: b.period, ...(codes ? { p_codes: codes } : {}) }), f);
     let r = await call(b.codes);
     let swap = false;
     if (r.error && b.codes && /LOCKER_TAKEN|LOCKER_OUT/.test(`${r.error.message ?? ""}`)) { swap = true; r = await call(null); }

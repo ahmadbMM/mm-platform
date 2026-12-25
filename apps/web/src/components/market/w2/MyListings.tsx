@@ -25,6 +25,7 @@ import ConfirmDelete from "./ConfirmDelete";
 import ShareButton from "./ShareButton";
 import { w2Get, w2Post } from "./api";
 import { w2RefusalText } from "./say";
+import { Sk } from "@/components/site/Sk";
 
 // /marketplace/mine: the account's own listings, the newest change first, each with its state as a chip and only the
 // actions that state allows (lib/market/w2.ts w2Acts): a draft is carried on with or deleted; a listing on sale is
@@ -137,7 +138,7 @@ export default function MyListings({ locale, items, next = null, error, how, now
     setPop(null);
   }
 
-  if (loading) return <div className="mk-skel" role="status" aria-busy="true"><span /><span /><span /></div>;
+  if (loading) return <div className="mk-skel" role="status" aria-busy="true"><Sk /><Sk /><Sk /></div>;
   if (!list) {
     if (why?.error === "signin") return <MkSignIn locale={locale} />;
     const absent = why?.error === "absent";
@@ -242,7 +243,7 @@ export default function MyListings({ locale, items, next = null, error, how, now
       {moreErr && <p className="mk-err mk-w1-more-err" role="alert">{moreErr}</p>}
       {more && (
         <p className="mk-w1-more">
-          <button type="button" className="mk-btn2" disabled={moreBusy} aria-busy={moreBusy || undefined} onClick={() => void showMore()}>{moreBusy ? w1.loading : w1.more}</button>
+          <button type="button" className="mk-btn2" disabled={moreBusy} aria-busy={moreBusy || undefined} onClick={() => void showMore()}>{w1.more}</button>
         </p>
       )}
 

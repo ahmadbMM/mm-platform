@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import PageShell from "@/components/site/PageShell";
+import { BookSkeleton } from "@/components/site/Skeleton";
 import "@/components/xp/xp.css";
 import "@/components/booking/booking.css";
 // "Your details" unfolds the account page's own sign-in (components/xp/XpDetails.tsx), so its styles come along.
@@ -22,13 +23,17 @@ import { FIX_PAGES } from "@/lib/fix-pages";
 import { bookingLink, localHref } from "@/lib/links";
 import { timesText } from "@/lib/rides";
 import { ridesForViewer } from "@/lib/rides-viewer";
+import { SITE_NAME } from "@/lib/seo";
+import { SOON_MS, soon } from "@/lib/soon";
 import { tyouthFree } from "@/content/tyouth-words";
 import { fmtClock } from "@/lib/tickets";
 import { loadXp } from "@/lib/xp/load";
 import { ktbOfferDate } from "@/lib/ktbus";
 import { resolveXp, xpDayLabel, xpKindShown } from "@/lib/xp/session";
-import { bookMoreWords } from "@/components/experiences/BookMore.words";
-import { xpBookWords } from "@/components/xp/XpBook.words";
+import { flowWords } from "@/components/experiences/flow-words";
+import { xpPickWords } from "@/components/xp/XpPick.words";
+import { severalDates } from "@/lib/pay/several";
+import { mdtHref, mdtIdsOf, mdtOk, mdtOnward } from "@/lib/booking-draft";
 
 // micromobility.sa/experiences/<kind>/<date>/book - the booking steps for one date (the owner's picks of 2026-12-01).
 // One set of steps (XK01-B): the date is this address', so there is no "Pick a date" step and no summary screen. A
@@ -47,19 +52,25 @@ import { xpBookWords } from "@/components/xp/XpBook.words";
 // booking app on its card and date, exactly as today's page links it, and the KAUST Triathlon for anyone but a member
 // to the race's own registration; a date that cannot be booked now (fully booked, not open yet, members book first),
 // to its own address, which says which. Never in search engines: a booking is nobody's landing page.
-type Params = { params: Promise<{ locale: string; kind: string; date: string }> };
+type Params = { params: Promise<{ locale: string; kind: string; date: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const NOTICE = "xpb-notice";
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 
-export default async function XpBookPage({ params }: Params) {
+export default async function XpBookPage({ params, searchParams }: Params) {
   const { locale, kind, date } = await params;
+  const sp = (await searchParams) ?? {};
   const xp = await loadXp(locale);
   const at = xp && resolveXp(xp.sessions, kind, date);
   if (!xp || !at || !xpKindShown(at, xp.viewer)) notFound();
   const s = at.session;
+  // (none while a paid ride must be paid online: lib/pay/several.ts)
+  // Several dates (?more=) and this address' own can no longer be one of them (filled, closed, or booked by this account
+  // in a try whose answer was lost): on to the first that still can, with the rest, so the others are never dropped
+  const asked = severalDates(xp.content) ? mdtIdsOf(sp.more, s?.id ?? "") : [], onward = asked.length && !(s && mdtOk(s)) ? mdtOnward(at.dates, asked) : null;
+  if (onward) redirect(onward);
   if (!s) redirect(`/experiences/${at.kind.slug}/${encodeURIComponent(date)}`);
   if (s.dateSlug !== date) redirect(s.href); // the day's other session (resolveXp), at a time this visitor has not chosen
   if (s.byCode) redirect(s.bookHref);
@@ -81,13 +92,24 @@ export default async function XpBookPage({ params }: Params) {
   const day = xpDayLabel(s.date, locale, xp.today, words.day);
   const time = timesText(ride.times, ride.gather, clock, said);
   // the places left of each bike type (a full one says Waitlist and can be picked, 2026-12-15; the database decides),
-  // and the add-ons the date sells (none on a free one)
-  const [typeLeft, items] = await Promise.all([ride.typePlaces ? typesLeft(ride) : {}, ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
+  // and the add-ons the date sells (none on a free one). Where this address leads is decided by now, so a signed-in rider's
+  // page goes out within a moment even when these two are late, and the steps follow (lib/soon.ts); a visitor's, which the
+  // edge may keep for the next one, goes out whole
+  const reads = Promise.all([ride.typePlaces ? typesLeft(ride) : {}, ride.free ? [] : bookingAddonItems(ride.addons ?? [])]);
   // the KAUST Triathlon's booked screen offers the transport (2026-12-02: "Need a ride to KAUST?"), to a member while a
   // transport date is open to book; its own address, as every date's
   // (lib/ktbus.ts ktbOfferDate: a member alone, the transport found by its kind, open, before the bus leaves)
   const bus = ride.kind === "ktri" ? ktbOfferDate(xp.sessions, { member: xp.viewer.member }, xp.nowMs) : null;
-  const events: FlowEvent[] = [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typeLeft, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
+  const eventsOf = (typeLeft: Record<string, number>): FlowEvent[] => [{ key: at.kind.card, title: s.name, meta: "", logo: "", note: "", sessions: [bookSessionOf(ride, { name: s.name, day, time, typeLeft, ...(ride.kind === "tyouth" ? { struckFree: tyouthFree(tx) } : {}) })] }];
+  // "Several dates" (XpPick's switch, the booking app's _mdt): the other circuit nights ticked with this one (?more=), each
+  // one this visitor could book now; any other is left out, and the server checks every one again as it books
+  const more = mdtOk(s) ? asked.flatMap((id) => {
+    const d = at.dates.find((x) => x.id === id);
+    const r = d && mdtOk(d) ? rides?.sessions.find((x) => x.id === id) : undefined;
+    return d && r ? [bookSessionOf(r, { name: d.name, day: xpDayLabel(d.date, locale, xp.today, words.day), time: timesText(r.times, r.gather, clock, said) })] : [];
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time)) : [];
+  // Change and Back: the kind's own page and the date's; with several, the kind's with each of them still ticked (?pick=)
+  const kindHref = mdtHref(`/experiences/${at.kind.slug}`, more.length ? [s.id, ...more.map((x) => x.id)] : [], "pick");
   const biz = bizOf(xp.content);
   // the bike types' names on the review and the ticket: the old page's own words (its TYPE_NAME)
   const typeNames = {
@@ -96,23 +118,29 @@ export default async function XpBookPage({ params }: Params) {
   };
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
-      <title>{`${s.name} · MicroMobility`}</title>
+      <title>{`${s.name} · ${SITE_NAME}`}</title>
       <div className="xp-page">
         <div className="xp-book xpb-col" data-session={s.id}>
-          <BookingFlow locale={locale} words={{ more: bookMoreWords(locale), book: xpBookWords(locale) }} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
+          {await soon(reads.then(([typeLeft, items]) => {
+            const events = eventsOf(typeLeft);
+            return (
+          <BookingFlow locale={locale} words={flowWords(locale, [...events[0].sessions, ...more])} events={events} prices={priceMap(rides?.prices ?? [])} maxPrices={faresOf(rides?.prices).max} jccCap={biz.jccAccountCap} seatMax={biz.eventSeatMax} groupMax={biz.groupRideMax}
             items={items} start={{ ev: at.kind.card, session: s.id }}
             text={{ eventTitle: "", noDates: "", membersNote: "", clubLink: "", gather: said.gather, start: said.start }}
             links={{ apply: localHref("/community/registration", locale), account: localHref("/bookings", locale), club: "", signup: "", place: S(xp.site.contact.jccHref) || null, fix: FIX_PAGES }}
-            today={xp.today} now={xp.nowMs} typeNames={typeNames} routes={{}} exit={s.href}
+            today={xp.today} now={xp.nowMs} typeNames={typeNames} routes={{}} exit={more.length ? kindHref : s.href}
             v2={{
-              name: s.name, day, time, kindHref: `/experiences/${at.kind.slug}`, listHref: localHref("/experiences", locale),
+              name: s.name, day, time, kindHref, listHref: localHref("/experiences", locale),
               payRow: xp.facts.general.payRow, cancelRow: xp.facts.general.cancelRow,
               collect: s.collect ? clock(s.collect) : null, gather: s.gather ? clock(s.gather) : null, ...(fw ? { gatherWord: fw.arrive } : {}),
               place: s.place?.name ? { name: s.place.name, map: s.place.map } : null,
-              notice: NOTICE,
+              notice: NOTICE, out: !xp.viewer.signedIn,
               petromin: xp.viewer.petromin, invite: ride.kind === "petromin" ? ride.invite ?? null : null,
               ...(bus ? { ktbus: localHref(bus.bookHref, locale) } : {}),
+              ...(more.length ? { several: { dates: more, label: xpPickWords(locale).several, hrefs: Object.fromEntries(at.dates.filter((d) => more.some((x) => x.id === d.id)).map((d) => [d.id, d.bookHref])) } } : {}),
             }} />
+            );
+          }), <BookSkeleton label={tx("Loading…", "جارٍ التحميل…")} />, xp.viewer.signedIn ? SOON_MS : Infinity)}
         </div>
       </div>
       <NoticeDialog id={NOTICE} locale={locale} />

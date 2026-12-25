@@ -24,8 +24,9 @@ export type XpKindApi = {
   payload: Record<string, unknown>;
   /** The answers as the review says them: labelled rows. */
   rows: { key: string; label: string; value: ReactNode }[];
-  /** The step's own pop-ups. */
+  /** The step's own pop-ups, and how the browser's Back closes the open one. */
   pop: ReactNode;
+  shut?: () => void;
   /** A question the kind asks last, on the review right before the booking is sent (KAUST Triathlon Transport's gate
    *  access, 2026-12-02), and whether it is answered: until it is, Book rests. */
   last?: ReactNode;

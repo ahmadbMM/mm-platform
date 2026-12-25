@@ -136,6 +136,7 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 .notice b { font-size: 14.5px; }
 .notice .d-btn { margin-top: 4px; }
 .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+#draft-clear { margin-block: -10px; } /* 40 px to tap, the line no taller */
 .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
 .small.start { text-align: start; }
 
@@ -147,16 +148,10 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 }
 html:is([lang="ar"], [lang="ur"]) .d-btn { font-family: var(--f-ar); font-weight: 700; letter-spacing: 0; }
 .d-btn:hover { filter: brightness(1.06); }
-.d-btn[disabled] { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
+.d-btn[disabled]:not([aria-busy="true"]) { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
 .d-btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-pill); text-transform: none; font: 600 14px var(--f-body); letter-spacing: 0; min-height: 44px; }
 html:is([lang="ar"], [lang="ur"]) .d-btn.ghost { font-family: var(--f-ar); }
-.d-btn .spinner, .d-btn .btn-busy { display: none; }
-.d-btn.loading { pointer-events: none; }
-.d-btn.loading .btn-label { display: none; }
-.d-btn.loading .btn-busy { display: inline; }
-.d-btn.loading .spinner { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; opacity: .8; animation: spin .8s linear infinite; }
-.spinner-dark { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
 
 /* The steps */
 .steps { list-style: none; display: flex; gap: 6px; margin: 4px 0 0; padding: 0 16px; }
@@ -220,7 +215,7 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.fix { justify-self: start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
+.fix { justify-self: start; max-width: 100%; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
 
 /* Choices: tiles (two across), the group and ride options and the bike pills. */
 .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -321,7 +316,10 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
   .banner { margin: 8px 28px; }
   .d-foot { padding-inline: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .spinner-dark, .d-btn.loading .spinner { animation-duration: 2s; } }
+@media (prefers-reduced-motion: reduce) {
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
+}
 
 /* The booking code on the landing. */
 #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
@@ -343,3 +341,12 @@ input.locked { background: var(--wash); color: var(--mute); }
 .wv-link { justify-self: start; text-align: start; }
 /* The done step's line above its title is on the page, not the plate: the page's own accent. */
 .done-view .eyebrow { color: var(--accent); }
+
+/* The summary of a refused step (as the Community form): every problem, each a link to its question. */
+.errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--err); background: var(--surface); }
+.errsum[hidden] { display: none; }
+.errsum:focus { outline: none; }
+.errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--err); }
+.errsum-list { margin: 0; padding-inline-start: 18px; }
+.errsum-list li { margin: 0; }
+.errsum-list a { color: var(--err); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }

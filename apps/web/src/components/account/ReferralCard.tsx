@@ -85,7 +85,7 @@ export default function ReferralCard({ r, locale }: { r: Referral; locale: strin
             <input id="ac-ref-in" type="text" dir="ltr" autoComplete="off" spellCheck={false} maxLength={60} value={code}
               aria-invalid={err ? true : undefined} aria-describedby={err ? "ac-ref-err" : undefined}
               onChange={(e) => { setCode(e.target.value); setErr(""); }} />
-            <button type="submit" className="ac-ref-copy" disabled={busy}>{w.enterBtn}</button>
+            <button type="submit" className="ac-ref-copy" disabled={busy} aria-busy={busy || undefined}>{w.enterBtn}</button>
           </div>
           {err && <p id="ac-ref-err" className="ac-ref-err" role="alert">{err}</p>}
         </form>

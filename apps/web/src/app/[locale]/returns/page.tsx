@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import ReturnsPolicy, { returnsPolicy } from "@/components/site/ReturnsPolicy";
 import LearnAlone from "@/components/learn/LearnAlone";
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { closed } = await pageState();
   const t = serverLocalize(T, locale);
-  return pageMeta({ path: "/returns", locale, title: `${t.returnsTitle} · MicroMobility`, description: t.returnsDesc, closed });
+  return pageMeta({ path: "/returns", locale, title: `${t.returnsTitle} · ${SITE_NAME}`, description: t.returnsDesc, closed });
 }
 
 export default async function ReturnsPage({ params }: { params: Promise<{ locale: string }> }) {

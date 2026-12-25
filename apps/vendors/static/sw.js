@@ -8,7 +8,7 @@
 // - The page is kept under "/" ONLY. Cloudflare answers /index.html with a redirect to "/", and a response with
 //   redirect history cannot answer a page load: a redirected answer is never stored, and "/" is stored as a fresh one.
 // - The script, the styles, the fonts and the pictures come from the network first too (their names do not change
-//   with a release), and from the cache only without one. The API is never touched.
+//   with a release), and from the cache only without one. The API and the calendar files (/cal/) are never touched.
 const CACHE = "mmx-dev";
 const SHELL = ["/"];
 
@@ -49,7 +49,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (!sameSite(url) || url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
+  if (!sameSite(url) || url.pathname === "/api" || url.pathname.startsWith("/api/") || url.pathname.startsWith("/cal/")) return;
   if (req.mode === "navigate") {
     e.respondWith((async () => {
       try {

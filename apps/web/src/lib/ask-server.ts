@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import qrcode from "qrcode-generator";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "./account-core";
 import { forVisitor, rpcServer } from "./account";
+import { type RpcName, builtCall, pickedCall } from "./rpc-types";
 import { ASK_NONE, askList, askScreen, askSlugOk, askView, type AskCard, type AskFull, type AskView } from "./ask";
 import { emAbsent } from "./emergency";
 import { cookieValue } from "./live";
@@ -34,8 +35,8 @@ const who = (s: Session | null) => (s ? { p_id: s.id, p_token: s.token } : {});
  *  error, a 5xx): the view is then "none" for a page being opened, and a page already open keeps what it shows. */
 export async function readAskPage(slug: string, session: Session | null, key: string | null, req?: Request): Promise<{ view: AskView; raw: unknown; answered: boolean }> {
   if (!askSlugOk(slug)) return { view: ASK_NONE, raw: { state: "none" }, answered: true };
-  const args: Record<string, unknown> = { p_slug: slug, ...who(session), ...(key ? { p_key: key } : {}) };
-  const r = await rpcServer<unknown>("ask_page", req ? forVisitor(req, args) : args);
+  const call = builtCall("ask_page", { p_slug: slug, ...who(session), ...(key ? { p_key: key } : {}) });
+  const r = await rpcServer<unknown>(...(req ? forVisitor(req, ...call) : call));
   if (r.status === 200) return { view: askView(r.data), raw: r.data, answered: true };
   return { view: ASK_NONE, raw: { state: "none" }, answered: r.status >= 400 && r.status < 500 };
 }
@@ -84,7 +85,7 @@ export async function askPageGet(req: Request, slug: string): Promise<Response> 
   return answered ? askJson({ ok: true, page: raw }) : askJson({ ok: false, error: "generic" }, 502);
 }
 
-type Call = { fn: string; args: (s: Session, body: Record<string, unknown>) => Record<string, unknown> | null };
+type Call = { fn: RpcName; args: (s: Session, body: Record<string, unknown>) => Record<string, unknown> | null };
 
 /** POST /api/ask/send, /unsend and /vote: one of the account's own actions, sent to its database function with the
  *  cookie's id and token. Only this site's pages may call it, signed in. Answers the function's own JSON ({ok: true,
@@ -100,7 +101,7 @@ export async function askPost(req: Request, call: Call): Promise<Response> {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const args = call.args(session, body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : {});
   if (!args) return askJson({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<unknown>(call.fn, forVisitor(req, args));
+  const r = await rpcServer<unknown>(...forVisitor(req, ...pickedCall(call.fn, args)));
   if (r.status !== 200) return askJson({ ok: false, error: "generic" }, r.status >= 400 && r.status < 500 && emAbsent(r) ? 404 : 502);
   const data = r.data && typeof r.data === "object" && !Array.isArray(r.data) ? (r.data as Record<string, unknown>) : null;
   if (!data) return askJson({ ok: false, error: "generic" }, 502);

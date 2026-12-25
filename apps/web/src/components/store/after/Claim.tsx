@@ -76,8 +76,8 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
             </div>
             <PhotoPick photos={photos} onChange={setPhotos} id="sxb-claim-ph" sending={busy} onAdding={setAdding} />
             {err && <p className="bk-err" role="alert">{err}</p>}
-            <button type="button" className="bk-btn wide" onClick={send} disabled={busy || adding}>
-              {busy ? <><span className="bk-spin" aria-hidden="true" />{t.working}</> : t.sendClaim}
+            <button type="button" className="bk-btn wide" onClick={send} disabled={busy || adding} aria-busy={busy}>
+              {t.sendClaim}
             </button>
           </div>
         </Modal>

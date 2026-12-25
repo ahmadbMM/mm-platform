@@ -79,7 +79,7 @@ export default function StockAsk({ variant, label, locale, onClose }: { variant:
           </div>
           {msg && <p className="bk-err st-nt-msg" role="alert">{msg}</p>}
           <div className="bk-pop-foot">
-            <button type="submit" className="bk-btn" disabled={busy} aria-busy={busy}>{busy ? w.sending : w.send}</button>
+            <button type="submit" className="bk-btn" disabled={busy} aria-busy={busy}>{w.send}</button>
           </div>
         </form>
       )}

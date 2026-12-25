@@ -17,6 +17,18 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">
 <style>
+.mm-ring,
+:is(button, a, label, [role="button"])[aria-busy="true"]::after {
+  content: ""; display: inline-block; flex: none; align-self: center; box-sizing: border-box; width: 16px; height: 16px; vertical-align: -3px;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mm-busy .8s linear infinite;
+}
+:is(button, a, label, [role="button"])[aria-busy="true"] { column-gap: 0 !important; opacity: 1 !important; cursor: progress; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::before { content: ""; display: inline-block; flex: none; width: 0; margin-inline-start: -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"]::after { margin-inline: 6px -11px; }
+:is(button, a, label, [role="button"])[aria-busy="true"] > svg { margin-inline-end: 8px; } @keyframes mm-busy { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mm-ring.mm-ring, :is(button, a, label, [role="button"])[aria-busy="true"]::after { animation: mm-busy 2.4s linear infinite !important; }
+}
 /* The fonts come from the website itself (apps/web/public/fonts/forms, under the SIL Open Font
    License beside them), never from Google Fonts. Rubik draws the display lines in Latin and Arabic (the Farmhouse
    Night's title face, as the booking app's farm card writes it); Space Grotesk the Latin text; IBM Plex Sans Arabic
@@ -155,6 +167,7 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 .notice b { font-size: 14.5px; }
 .notice .d-btn { margin-top: 4px; }
 .who { margin: 0; padding: 9px 12px; background: var(--wash); border: 1px solid var(--line); border-radius: var(--r-ctl); color: var(--mute); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+#draft-clear { margin-block: -10px; } /* 40 px to tap, the line no taller */
 .small { margin: 0; color: var(--mute); font-size: 13.5px; text-align: center; }
 .small.start { text-align: start; }
 
@@ -166,16 +179,10 @@ html:is([lang="ur"], [lang="hi"], [lang="ne"], [lang="bn"]) .title { font-family
 }
 html:is([lang="ar"], [lang="ur"]) .d-btn { font-family: var(--f-ar); font-weight: 700; letter-spacing: 0; }
 .d-btn:hover { filter: brightness(1.06); }
-.d-btn[disabled] { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
+.d-btn[disabled]:not([aria-busy="true"]) { background: var(--line); color: var(--mute); cursor: not-allowed; filter: none; }
 .d-btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-pill); text-transform: none; font: 600 14px var(--f-body); letter-spacing: 0; min-height: 44px; }
 html:is([lang="ar"], [lang="ur"]) .d-btn.ghost { font-family: var(--f-ar); }
-.d-btn .spinner, .d-btn .btn-busy { display: none; }
-.d-btn.loading { pointer-events: none; }
-.d-btn.loading .btn-label { display: none; }
-.d-btn.loading .btn-busy { display: inline; }
-.d-btn.loading .spinner { display: block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid currentColor; border-top-color: transparent; opacity: .8; animation: spin .8s linear infinite; }
-.spinner-dark { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+/* at work (aria-busy): the shared ring, packages/design-tokens/busy.css, which the build puts before these styles */
 
 /* The steps */
 .steps { list-style: none; display: flex; gap: 6px; margin: 4px 0 0; padding: 0 16px; }
@@ -239,7 +246,7 @@ input:focus, .sel-wrap select:focus { outline: none; border-color: var(--brand);
 .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.fix { justify-self: start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
+.fix { justify-self: start; max-width: 100%; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
 
 /* Choices: tiles (two across), the group and ride options and the bike pills. */
 .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -340,7 +347,10 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
   .banner { margin: 8px 28px; }
   .d-foot { padding-inline: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .spinner-dark, .d-btn.loading .spinner { animation-duration: 2s; } }
+@media (prefers-reduced-motion: reduce) {
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
+}
 
 /* The booking code on the landing. */
 #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
@@ -362,6 +372,15 @@ input.locked { background: var(--wash); color: var(--mute); }
 .wv-link { justify-self: start; text-align: start; }
 /* The done step's line above its title is on the page, not the plate: the page's own accent. */
 .done-view .eyebrow { color: var(--accent); }
+
+/* The summary of a refused step (as the Community form): every problem, each a link to its question. */
+.errsum { scroll-margin-top: 84px; min-width: 0; overflow-wrap: anywhere; margin: 0 0 20px; padding: 14px 16px; border-radius: var(--r-ctl); border: 2px solid var(--err); background: var(--surface); }
+.errsum[hidden] { display: none; }
+.errsum:focus { outline: none; }
+.errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--err); }
+.errsum-list { margin: 0; padding-inline-start: 18px; }
+.errsum-list li { margin: 0; }
+.errsum-list a { color: var(--err); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
 
 </style>
 </head>
@@ -591,14 +610,12 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
       <p id="land-who" class="who" hidden></p>
       <div id="f-code" class="field">
         <label for="code" data-t="Booking code">Booking code</label>
-        <input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="40">
+        <input enterkeyhint="go" id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="40">
         <p class="hint" data-t="The code MicroMobility gave you for the Farmhouse Night.">The code MicroMobility gave you for the Farmhouse Night.</p>
         <p class="err" aria-live="polite"></p>
       </div>
       <button id="go" class="d-btn" type="submit">
-        <span class="spinner" aria-hidden="true"></span>
         <span class="btn-label" id="go-label">Continue</span>
-        <span class="btn-busy" data-t="Checking the code...">Checking the code...</span>
       </button>
       <p id="see-ticket" class="small"><span data-t="Already booked?">Already booked?</span> <a id="see-ticket-a" class="d-link" href="https://experiences.micromobility.sa/?tab=bookings" data-t="Sign in to see your booking">Sign in to see your booking</a></p>
     </form>
@@ -614,6 +631,11 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
     <div class="d-body">
 
       <!-- Step 1: the account. Create one (the booking site's own sign-up) or sign in with one. -->
+      <!-- Every problem of a refused step at once, at the top, each a link to its question (as the Community form). -->
+      <div id="errsum" class="errsum" role="alert" tabindex="-1" hidden>
+        <h2 class="errsum-h" data-t="There is a problem">There is a problem</h2>
+        <ul class="errsum-list"></ul>
+      </div>
       <div id="s-account" class="step" data-step="1">
         <div id="p-ask" class="panel">
           <p id="ask-q" class="ask-q" data-t="Do you have a MicroMobility account?">Do you have a MicroMobility account?</p>
@@ -624,6 +646,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
         </div>
 
         <form id="p-create" class="panel" novalidate autocomplete="on" hidden>
+          <p id="draft-note" class="who" hidden><span data-t="Your answers are kept on this device.">Your answers are kept on this device.</span> <button type="button" id="draft-clear" class="d-link" data-t="Start over">Start over</button></p>
           <p class="lead" data-t="This is your MicroMobility account. You sign in with your email or mobile number and your password.">This is your MicroMobility account. You sign in with your email or mobile number and your password.</p>
           <div id="f-name" class="field">
             <div class="name-row">
@@ -676,9 +699,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
             <div id="news" class="tick" role="checkbox" aria-checked="false" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-t="Send me news and announcements by WhatsApp. I can stop at any time.">Send me news and announcements by WhatsApp. I can stop at any time.</span></div>
           </div>
           <button id="create" class="d-btn" type="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="btn-label" data-site="authSignupBtn">Create account</span>
-            <span class="btn-busy" data-t="Creating your account...">Creating your account...</span>
           </button>
           <p class="small"><span data-t="Already have a MicroMobility account?">Already have a MicroMobility account?</span> <button type="button" class="d-link to-signin" data-site="authLogin">Sign in</button></p>
         </form>
@@ -701,9 +722,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
             <a id="si-temp-a" class="d-btn ghost" href="https://experiences.micromobility.sa/?handoff=farmhouse" data-t="Open the booking site">Open the booking site</a>
           </div>
           <button id="signin" class="d-btn" type="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="btn-label" data-site="authLogin">Sign in</span>
-            <span class="btn-busy" data-t="Signing in...">Signing in...</span>
           </button>
           <p class="small"><a id="si-other" class="d-link" href="https://experiences.micromobility.sa/?handoff=farmhouse" data-t="Forgot password?">Forgot password?</a></p>
           <p class="small"><span data-t="No account yet?">No account yet?</span> <button type="button" class="d-link to-create" data-site="authSignupBtn">Create account</button></p>
@@ -756,29 +775,27 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
               <select id="wacc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
             </label>
-            <input id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
+            <input enterkeyhint="next" id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
           </div>
           <p class="err" aria-live="polite"></p>
           <p class="warn" aria-live="polite"></p>
         </div>
         <div id="f-ig" class="field">
           <label for="ig" data-t="Instagram">Instagram</label>
-          <input id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" placeholder="@username">
+          <input enterkeyhint="next" id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" placeholder="@username">
           <p class="hint" data-t="Your Instagram username, or a link to your profile">Your Instagram username, or a link to your profile</p>
           <p class="err" aria-live="polite"></p>
           <div id="ig-none" class="tick" role="checkbox" aria-checked="false" tabindex="0" hidden><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-site="fixNone">I don't have one</span></div>
         </div>
         <div id="f-xheight" class="field">
           <label for="xheight" data-t="Your height in cm">Your height in cm</label>
-          <input id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
+          <input enterkeyhint="next" id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
           <p class="err" aria-live="polite"></p>
           <p class="warn" aria-live="polite"></p>
         </div>
         <div id="xem-slot"></div>
         <button id="d-next" class="d-btn" type="submit">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="btn-label" data-t="Continue">Continue</span>
-          <span class="btn-busy" data-t="Saving...">Saving...</span>
         </button>
       </form>
 
@@ -813,9 +830,7 @@ l-6 60 -97 3 c-59 2 -99 -1 -103 -8z m1085 -802 c178 -60 310 -171 384 -321
           <p class="err" aria-live="polite"></p>
         </div>
         <button id="book" class="d-btn" type="submit">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="btn-label" data-t="Send my request">Send my request</span>
-          <span class="btn-busy" data-t="Booking...">Booking...</span>
         </button>
         <button type="button" id="back-book" class="d-btn ghost" data-t="Back">Back</button>
       </form>
@@ -2082,6 +2097,10 @@ mmLangs16(SHARED);
    shared.js FARM_WAIVER, the booking app's words in each language. */
 var FORM_T = {
  "ar": {
+  "There is a problem": "هناك مشكلة",
+  "Error:": "خطأ:",
+  "Your answers are kept on this device.": "إجاباتك محفوظة على هذا الجهاز.",
+  "Start over": "ابدأ من جديد",
   "Show password": "إظهار كلمة المرور",
   "Hide password": "إخفاء كلمة المرور",
   "Language": "اللغة",
@@ -2091,7 +2110,6 @@ var FORM_T = {
   "Booking needs a code": "الحجز يحتاج رمزًا",
   "Booking code": "رمز الحجز",
   "The code MicroMobility gave you for the Farmhouse Night.": "الرمز الذي أعطتك إياه MicroMobility لليلة فارم هاوس.",
-  "Checking the code...": "جارٍ التحقق من الرمز...",
   "Already booked?": "حجزت من قبل؟",
   "Sign in to see your booking": "سجّل الدخول لترى حجزك",
   "Do you have a MicroMobility account?": "هل لديك حساب في MicroMobility؟",
@@ -2105,13 +2123,11 @@ var FORM_T = {
   "Email address": "البريد الإلكتروني",
   "Mobile number": "رقم الجوال",
   "Country code": "رمز الدولة",
-  "Creating your account...": "جارٍ إنشاء حسابك...",
   "Already have a MicroMobility account?": "لديك حساب في MicroMobility؟",
   "Sign in with the account you use in the MicroMobility app.": "سجّل الدخول بالحساب الذي تستخدمه في تطبيق MicroMobility.",
   "Finish signing in on the booking site": "أكمل تسجيل الدخول في موقع الحجز",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "لحسابك كلمة مرور مؤقتة. اختر كلمة مرورك في موقع الحجز، ثم عد إلى هذه الصفحة.",
   "Open the booking site": "افتح موقع الحجز",
-  "Signing in...": "جارٍ تسجيل الدخول...",
   "Forgot password?": "نسيت كلمة المرور؟",
   "No account yet?": "ليس لديك حساب بعد؟",
   "Back": "رجوع",
@@ -2130,7 +2146,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "اسم المستخدم في Instagram، أو رابط حسابك",
   "Your height in cm": "طولك بالسنتيمتر",
   "Continue": "متابعة",
-  "Saving...": "جارٍ الحفظ...",
   "Open my booking": "افتح حجزي",
   "Already on your booking": "موجودون في حجزك",
   "Fewer people": "عدد أقل",
@@ -2138,7 +2153,6 @@ var FORM_T = {
   "Your booking": "حجزك",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "يؤكّد الفريق كل مكان في ليلة فارم هاوس، وتظهر «حجوزاتي» في تطبيق MicroMobility متى تأكدت أماكنكم.",
   "Send my request": "أرسل طلبي",
-  "Booking...": "جارٍ الحجز...",
   "Opening your booking...": "جارٍ فتح حجزك...",
   "Need help? WhatsApp us": "تحتاج مساعدة؟ راسلنا على WhatsApp",
   "If it is right, press the button again.": "إذا كان صحيحًا، فاضغط الزر مرة أخرى.",
@@ -2223,6 +2237,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "تجده في «حجوزاتي» في تطبيق MicroMobility."
  },
  "id": {
+  "There is a problem": "Ada masalah",
+  "Error:": "Kesalahan:",
+  "Your answers are kept on this device.": "Jawaban Anda tersimpan di perangkat ini.",
+  "Start over": "Mulai dari awal",
   "Show password": "Tampilkan kata sandi",
   "Hide password": "Sembunyikan kata sandi",
   "Language": "Bahasa",
@@ -2232,7 +2250,6 @@ var FORM_T = {
   "Booking needs a code": "Pemesanan memerlukan kode",
   "Booking code": "Kode pemesanan",
   "The code MicroMobility gave you for the Farmhouse Night.": "Kode yang diberikan MicroMobility kepada Anda untuk Malam Farm House.",
-  "Checking the code...": "Memeriksa kode...",
   "Already booked?": "Sudah memesan?",
   "Sign in to see your booking": "Masuk untuk melihat pemesanan Anda",
   "Do you have a MicroMobility account?": "Apakah Anda punya akun MicroMobility?",
@@ -2246,13 +2263,11 @@ var FORM_T = {
   "Email address": "Alamat email",
   "Mobile number": "Nomor ponsel",
   "Country code": "Kode negara",
-  "Creating your account...": "Membuat akun Anda...",
   "Already have a MicroMobility account?": "Sudah punya akun MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Masuk dengan akun yang Anda gunakan di aplikasi MicroMobility.",
   "Finish signing in on the booking site": "Selesaikan proses masuk di situs pemesanan",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akun Anda memakai kata sandi sementara. Pilih kata sandi Anda sendiri di situs pemesanan, lalu kembali ke halaman ini.",
   "Open the booking site": "Buka situs pemesanan",
-  "Signing in...": "Sedang masuk...",
   "Forgot password?": "Lupa kata sandi?",
   "No account yet?": "Belum punya akun?",
   "Back": "Kembali",
@@ -2271,7 +2286,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Nama pengguna Instagram Anda, atau tautan ke profil Anda",
   "Your height in cm": "Tinggi badan Anda dalam cm",
   "Continue": "Lanjutkan",
-  "Saving...": "Menyimpan...",
   "Open my booking": "Buka pemesanan saya",
   "Already on your booking": "Sudah ada di pemesanan Anda",
   "Fewer people": "Kurangi orang",
@@ -2279,7 +2293,6 @@ var FORM_T = {
   "Your booking": "Pemesanan Anda",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "Tim mengonfirmasi setiap tempat untuk Malam Farm House. “Pemesanan Saya” di aplikasi MicroMobility menunjukkan kapan tempat Anda dikonfirmasi.",
   "Send my request": "Kirim permintaan saya",
-  "Booking...": "Memesan...",
   "Opening your booking...": "Membuka pemesanan Anda...",
   "Need help? WhatsApp us": "Butuh bantuan? Hubungi kami via WhatsApp",
   "If it is right, press the button again.": "Jika sudah benar, tekan tombolnya sekali lagi.",
@@ -2364,6 +2377,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Ada di “Pemesanan Saya” pada aplikasi MicroMobility."
  },
  "ms": {
+  "There is a problem": "Terdapat masalah",
+  "Error:": "Ralat:",
+  "Your answers are kept on this device.": "Jawapan anda disimpan pada peranti ini.",
+  "Start over": "Mula semula",
   "Show password": "Tunjukkan kata laluan",
   "Hide password": "Sembunyikan kata laluan",
   "Language": "Bahasa",
@@ -2373,7 +2390,6 @@ var FORM_T = {
   "Booking needs a code": "Tempahan memerlukan kod",
   "Booking code": "Kod tempahan",
   "The code MicroMobility gave you for the Farmhouse Night.": "Kod yang diberikan oleh MicroMobility kepada anda untuk Malam di Ladang.",
-  "Checking the code...": "Menyemak kod...",
   "Already booked?": "Sudah menempah?",
   "Sign in to see your booking": "Log masuk untuk melihat tempahan anda",
   "Do you have a MicroMobility account?": "Adakah anda mempunyai akaun MicroMobility?",
@@ -2387,13 +2403,11 @@ var FORM_T = {
   "Email address": "Alamat e-mel",
   "Mobile number": "Nombor telefon",
   "Country code": "Kod negara",
-  "Creating your account...": "Mencipta akaun anda...",
   "Already have a MicroMobility account?": "Sudah ada akaun MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Log masuk dengan akaun yang anda gunakan dalam aplikasi MicroMobility.",
   "Finish signing in on the booking site": "Selesaikan log masuk di laman tempahan",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Akaun anda menggunakan kata laluan sementara. Pilih kata laluan anda sendiri di laman tempahan, kemudian kembali ke halaman ini.",
   "Open the booking site": "Buka laman tempahan",
-  "Signing in...": "Sedang log masuk...",
   "Forgot password?": "Terlupa kata laluan?",
   "No account yet?": "Belum ada akaun?",
   "Back": "Kembali",
@@ -2412,7 +2426,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Nama pengguna Instagram anda, atau pautan ke profil anda",
   "Your height in cm": "Ketinggian anda dalam cm",
   "Continue": "Teruskan",
-  "Saving...": "Menyimpan...",
   "Open my booking": "Buka tempahan saya",
   "Already on your booking": "Sudah ada dalam tempahan anda",
   "Fewer people": "Kurangkan orang",
@@ -2420,7 +2433,6 @@ var FORM_T = {
   "Your booking": "Tempahan anda",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "Pasukan kami mengesahkan setiap tempat untuk Malam di Ladang. “Tempahan Saya” dalam aplikasi MicroMobility menunjukkan bila tempat anda disahkan.",
   "Send my request": "Hantar permintaan saya",
-  "Booking...": "Menempah...",
   "Opening your booking...": "Membuka tempahan anda...",
   "Need help? WhatsApp us": "Perlukan bantuan? WhatsApp kami",
   "If it is right, press the button again.": "Jika betul, tekan butang itu sekali lagi.",
@@ -2505,6 +2517,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Ia ada di “Tempahan Saya” dalam aplikasi MicroMobility."
  },
  "de": {
+  "There is a problem": "Es gibt ein Problem",
+  "Error:": "Fehler:",
+  "Your answers are kept on this device.": "Deine Antworten bleiben auf diesem Gerät gespeichert.",
+  "Start over": "Neu beginnen",
   "Show password": "Passwort anzeigen",
   "Hide password": "Passwort verbergen",
   "Language": "Sprache",
@@ -2514,7 +2530,6 @@ var FORM_T = {
   "Booking needs a code": "Zum Buchen brauchst du einen Code",
   "Booking code": "Buchungscode",
   "The code MicroMobility gave you for the Farmhouse Night.": "Der Code, den dir MicroMobility für den Farmhaus-Abend gegeben hat.",
-  "Checking the code...": "Code wird geprüft …",
   "Already booked?": "Schon gebucht?",
   "Sign in to see your booking": "Melde dich an, um deine Buchung zu sehen",
   "Do you have a MicroMobility account?": "Hast du ein MicroMobility-Konto?",
@@ -2528,13 +2543,11 @@ var FORM_T = {
   "Email address": "E-Mail-Adresse",
   "Mobile number": "Handynummer",
   "Country code": "Ländervorwahl",
-  "Creating your account...": "Dein Konto wird erstellt …",
   "Already have a MicroMobility account?": "Du hast schon ein MicroMobility-Konto?",
   "Sign in with the account you use in the MicroMobility app.": "Melde dich mit dem Konto an, das du in der MicroMobility-App nutzt.",
   "Finish signing in on the booking site": "Schließ die Anmeldung auf der Buchungsseite ab",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Dein Konto hat ein vorläufiges Passwort. Wähle auf der Buchungsseite dein eigenes und komm dann auf diese Seite zurück.",
   "Open the booking site": "Buchungsseite öffnen",
-  "Signing in...": "Anmeldung läuft …",
   "Forgot password?": "Passwort vergessen?",
   "No account yet?": "Noch kein Konto?",
   "Back": "Zurück",
@@ -2553,7 +2566,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Dein Instagram-Benutzername oder ein Link zu deinem Profil",
   "Your height in cm": "Deine Körpergröße in cm",
   "Continue": "Weiter",
-  "Saving...": "Wird gespeichert …",
   "Open my booking": "Meine Buchung öffnen",
   "Already on your booking": "Schon in deiner Buchung",
   "Fewer people": "Weniger Personen",
@@ -2561,7 +2573,6 @@ var FORM_T = {
   "Your booking": "Deine Buchung",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "Das Team bestätigt jeden Platz für den Farmhaus-Abend. Unter „Meine Buchungen“ in der MicroMobility-App siehst du, wann deine bestätigt sind.",
   "Send my request": "Anfrage senden",
-  "Booking...": "Wird gebucht …",
   "Opening your booking...": "Deine Buchung wird geöffnet …",
   "Need help? WhatsApp us": "Brauchst du Hilfe? Schreib uns auf WhatsApp",
   "If it is right, press the button again.": "Wenn es stimmt, drück noch einmal auf den Button.",
@@ -2646,6 +2657,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Du findest sie unter „Meine Buchungen“ in der MicroMobility-App."
  },
  "es": {
+  "There is a problem": "Hay un problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Tus respuestas se guardan en este dispositivo.",
+  "Start over": "Empezar de nuevo",
   "Show password": "Mostrar contraseña",
   "Hide password": "Ocultar contraseña",
   "Language": "Idioma",
@@ -2655,7 +2670,6 @@ var FORM_T = {
   "Booking needs a code": "Para reservar necesitas un código",
   "Booking code": "Código de reserva",
   "The code MicroMobility gave you for the Farmhouse Night.": "El código que te dio MicroMobility para la Noche en la granja.",
-  "Checking the code...": "Comprobando el código...",
   "Already booked?": "¿Ya reservaste?",
   "Sign in to see your booking": "Inicia sesión para ver tu reserva",
   "Do you have a MicroMobility account?": "¿Tienes una cuenta de MicroMobility?",
@@ -2669,13 +2683,11 @@ var FORM_T = {
   "Email address": "Dirección de correo",
   "Mobile number": "Número de móvil",
   "Country code": "Código de país",
-  "Creating your account...": "Creando tu cuenta...",
   "Already have a MicroMobility account?": "¿Ya tienes una cuenta de MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Inicia sesión con la cuenta que usas en la app de MicroMobility.",
   "Finish signing in on the booking site": "Termina de iniciar sesión en el sitio de reservas",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Tu cuenta tiene una contraseña temporal. Elige la tuya en el sitio de reservas y luego vuelve a esta página.",
   "Open the booking site": "Abrir el sitio de reservas",
-  "Signing in...": "Iniciando sesión...",
   "Forgot password?": "¿Olvidaste la contraseña?",
   "No account yet?": "¿Aún no tienes cuenta?",
   "Back": "Atrás",
@@ -2694,7 +2706,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Tu usuario de Instagram o el enlace a tu perfil",
   "Your height in cm": "Tu estatura en cm",
   "Continue": "Continuar",
-  "Saving...": "Guardando...",
   "Open my booking": "Abrir mi reserva",
   "Already on your booking": "Ya en tu reserva",
   "Fewer people": "Menos personas",
@@ -2702,7 +2713,6 @@ var FORM_T = {
   "Your booking": "Tu reserva",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "El equipo confirma cada plaza de la Noche en la granja. Mis reservas, en la app de MicroMobility, muestra cuándo se confirman las tuyas.",
   "Send my request": "Enviar mi solicitud",
-  "Booking...": "Reservando...",
   "Opening your booking...": "Abriendo tu reserva...",
   "Need help? WhatsApp us": "¿Necesitas ayuda? Escríbenos por WhatsApp",
   "If it is right, press the button again.": "Si es correcto, pulsa el botón de nuevo.",
@@ -2787,6 +2797,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Está en Mis reservas, en la app de MicroMobility."
  },
  "fr": {
+  "There is a problem": "Il y a un problème",
+  "Error:": "Erreur :",
+  "Your answers are kept on this device.": "Vos réponses sont conservées sur cet appareil.",
+  "Start over": "Recommencer",
   "Show password": "Afficher le mot de passe",
   "Hide password": "Masquer le mot de passe",
   "Language": "Langue",
@@ -2796,7 +2810,6 @@ var FORM_T = {
   "Booking needs a code": "Réservation sur code",
   "Booking code": "Code de réservation",
   "The code MicroMobility gave you for the Farmhouse Night.": "Le code que MicroMobility vous a remis pour la Soirée à la ferme.",
-  "Checking the code...": "Vérification du code...",
   "Already booked?": "Déjà réservé ?",
   "Sign in to see your booking": "Connectez-vous pour voir votre réservation",
   "Do you have a MicroMobility account?": "Avez-vous un compte MicroMobility ?",
@@ -2810,13 +2823,11 @@ var FORM_T = {
   "Email address": "Adresse e-mail",
   "Mobile number": "Numéro de mobile",
   "Country code": "Indicatif du pays",
-  "Creating your account...": "Création de votre compte...",
   "Already have a MicroMobility account?": "Vous avez déjà un compte MicroMobility ?",
   "Sign in with the account you use in the MicroMobility app.": "Connectez-vous avec le compte que vous utilisez dans l’appli MicroMobility.",
   "Finish signing in on the booking site": "Terminez la connexion sur le site de réservation",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Votre compte a un mot de passe temporaire. Choisissez le vôtre sur le site de réservation, puis revenez sur cette page.",
   "Open the booking site": "Ouvrir le site de réservation",
-  "Signing in...": "Connexion...",
   "Forgot password?": "Mot de passe oublié ?",
   "No account yet?": "Pas encore de compte ?",
   "Back": "Retour",
@@ -2835,7 +2846,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Votre nom d’utilisateur Instagram, ou le lien vers votre profil",
   "Your height in cm": "Votre taille en cm",
   "Continue": "Continuer",
-  "Saving...": "Enregistrement...",
   "Open my booking": "Ouvrir ma réservation",
   "Already on your booking": "Déjà dans votre réservation",
   "Fewer people": "Moins de personnes",
@@ -2843,7 +2853,6 @@ var FORM_T = {
   "Your booking": "Votre réservation",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "L’équipe confirme chaque place de la Soirée à la ferme. Mes réservations, dans l’appli MicroMobility, indique quand les vôtres sont confirmées.",
   "Send my request": "Envoyer ma demande",
-  "Booking...": "Réservation en cours...",
   "Opening your booking...": "Ouverture de votre réservation...",
   "Need help? WhatsApp us": "Besoin d’aide ? Écrivez-nous sur WhatsApp",
   "If it is right, press the button again.": "Si c’est correct, appuyez de nouveau sur le bouton.",
@@ -2928,6 +2937,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Elle se trouve dans Mes réservations, dans l’appli MicroMobility."
  },
  "pt": {
+  "There is a problem": "Há um problema",
+  "Error:": "Erro:",
+  "Your answers are kept on this device.": "Suas respostas ficam salvas neste dispositivo.",
+  "Start over": "Começar de novo",
   "Show password": "Mostrar senha",
   "Hide password": "Ocultar senha",
   "Language": "Idioma",
@@ -2937,7 +2950,6 @@ var FORM_T = {
   "Booking needs a code": "A reserva exige um código",
   "Booking code": "Código de reserva",
   "The code MicroMobility gave you for the Farmhouse Night.": "O código que você recebeu da MicroMobility para a Noite na fazenda.",
-  "Checking the code...": "Verificando o código...",
   "Already booked?": "Já reservou?",
   "Sign in to see your booking": "Entre para ver sua reserva",
   "Do you have a MicroMobility account?": "Você tem uma conta MicroMobility?",
@@ -2951,13 +2963,11 @@ var FORM_T = {
   "Email address": "Endereço de e-mail",
   "Mobile number": "Número de celular",
   "Country code": "Código do país",
-  "Creating your account...": "Criando sua conta...",
   "Already have a MicroMobility account?": "Já tem uma conta MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Entre com a conta que você usa no app da MicroMobility.",
   "Finish signing in on the booking site": "Termine de entrar no site de reservas",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Sua conta tem uma senha temporária. Escolha a sua no site de reservas e depois volte para esta página.",
   "Open the booking site": "Abrir o site de reservas",
-  "Signing in...": "Entrando...",
   "Forgot password?": "Esqueceu a senha?",
   "No account yet?": "Ainda não tem conta?",
   "Back": "Voltar",
@@ -2976,7 +2986,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Seu nome de usuário do Instagram ou o link do seu perfil",
   "Your height in cm": "Sua altura em cm",
   "Continue": "Continuar",
-  "Saving...": "A guardar...",
   "Open my booking": "Abrir minha reserva",
   "Already on your booking": "Já na sua reserva",
   "Fewer people": "Menos pessoas",
@@ -2984,7 +2993,6 @@ var FORM_T = {
   "Your booking": "Sua reserva",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "A equipe confirma cada vaga da Noite na fazenda. Minhas reservas, no app da MicroMobility, mostra quando as suas forem confirmadas.",
   "Send my request": "Enviar meu pedido",
-  "Booking...": "Reservando...",
   "Opening your booking...": "Abrindo sua reserva...",
   "Need help? WhatsApp us": "Precisa de ajuda? Fale com a gente no WhatsApp",
   "If it is right, press the button again.": "Se estiver certo, toque no botão de novo.",
@@ -3069,6 +3077,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Está em Minhas reservas, no app da MicroMobility."
  },
  "tl": {
+  "There is a problem": "May problema",
+  "Error:": "Error:",
+  "Your answers are kept on this device.": "Naka-save ang mga sagot mo sa device na ito.",
+  "Start over": "Magsimula ulit",
   "Show password": "Ipakita ang password",
   "Hide password": "Itago ang password",
   "Language": "Wika",
@@ -3078,7 +3090,6 @@ var FORM_T = {
   "Booking needs a code": "Kailangan ng code para mag-book",
   "Booking code": "Booking code",
   "The code MicroMobility gave you for the Farmhouse Night.": "Ang code na ibinigay sa iyo ng MicroMobility para sa Farm House Night.",
-  "Checking the code...": "Sinusuri ang code...",
   "Already booked?": "Naka-book ka na?",
   "Sign in to see your booking": "Mag-sign in para makita ang booking mo",
   "Do you have a MicroMobility account?": "May MicroMobility account ka ba?",
@@ -3092,13 +3103,11 @@ var FORM_T = {
   "Email address": "Email address",
   "Mobile number": "Numero ng mobile",
   "Country code": "Country code",
-  "Creating your account...": "Ginagawa ang iyong account...",
   "Already have a MicroMobility account?": "May MicroMobility account ka na?",
   "Sign in with the account you use in the MicroMobility app.": "Mag-sign in gamit ang account na ginagamit mo sa MicroMobility app.",
   "Finish signing in on the booking site": "Tapusin ang pag-sign in sa booking site",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "Pansamantala ang password ng account mo. Pumili ng sarili mong password sa booking site, saka bumalik sa page na ito.",
   "Open the booking site": "Buksan ang booking site",
-  "Signing in...": "Nagsa-sign in...",
   "Forgot password?": "Nakalimutan ang password?",
   "No account yet?": "Wala ka pang account?",
   "Back": "Bumalik",
@@ -3117,7 +3126,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Ang iyong Instagram username, o link sa iyong profile",
   "Your height in cm": "Ang iyong taas sa cm",
   "Continue": "Magpatuloy",
-  "Saving...": "Sine-save...",
   "Open my booking": "Buksan ang booking ko",
   "Already on your booking": "Nasa booking mo na",
   "Fewer people": "Bawasan ang tao",
@@ -3125,7 +3133,6 @@ var FORM_T = {
   "Your booking": "Ang booking mo",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "Kinukumpirma ng team ang bawat puwesto para sa Farm House Night. Makikita sa Aking mga Booking sa MicroMobility app kapag nakumpirma na ang sa iyo.",
   "Send my request": "Ipadala ang request ko",
-  "Booking...": "Nagbu-book...",
   "Opening your booking...": "Binubuksan ang booking mo...",
   "Need help? WhatsApp us": "Kailangan ng tulong? I-WhatsApp kami",
   "If it is right, press the button again.": "Kung tama ito, pindutin muli ang button.",
@@ -3210,6 +3217,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Nasa Aking mga Booking ito sa MicroMobility app."
  },
  "ru": {
+  "There is a problem": "Есть проблема",
+  "Error:": "Ошибка:",
+  "Your answers are kept on this device.": "Ваши ответы сохраняются на этом устройстве.",
+  "Start over": "Начать заново",
   "Show password": "Показать пароль",
   "Hide password": "Скрыть пароль",
   "Language": "Язык",
@@ -3219,7 +3230,6 @@ var FORM_T = {
   "Booking needs a code": "Для бронирования нужен код",
   "Booking code": "Код бронирования",
   "The code MicroMobility gave you for the Farmhouse Night.": "Код, который вам выдала MicroMobility для «Вечера на ферме».",
-  "Checking the code...": "Проверяем код…",
   "Already booked?": "Уже забронировали?",
   "Sign in to see your booking": "Войдите, чтобы увидеть бронирование",
   "Do you have a MicroMobility account?": "У вас есть аккаунт MicroMobility?",
@@ -3233,13 +3243,11 @@ var FORM_T = {
   "Email address": "Адрес электронной почты",
   "Mobile number": "Номер мобильного",
   "Country code": "Код страны",
-  "Creating your account...": "Создаём аккаунт…",
   "Already have a MicroMobility account?": "Уже есть аккаунт MicroMobility?",
   "Sign in with the account you use in the MicroMobility app.": "Войдите в аккаунт, которым вы пользуетесь в приложении MicroMobility.",
   "Finish signing in on the booking site": "Завершите вход на сайте бронирования",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "У вашего аккаунта временный пароль. Придумайте свой на сайте бронирования, а затем вернитесь на эту страницу.",
   "Open the booking site": "Открыть сайт бронирования",
-  "Signing in...": "Входим…",
   "Forgot password?": "Забыли пароль?",
   "No account yet?": "Ещё нет аккаунта?",
   "Back": "Назад",
@@ -3258,7 +3266,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Ваше имя пользователя в Instagram или ссылка на профиль",
   "Your height in cm": "Ваш рост в см",
   "Continue": "Продолжить",
-  "Saving...": "Сохранение…",
   "Open my booking": "Открыть моё бронирование",
   "Already on your booking": "Уже в вашем бронировании",
   "Fewer people": "Меньше человек",
@@ -3266,7 +3273,6 @@ var FORM_T = {
   "Your booking": "Ваше бронирование",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "Команда подтверждает каждое место на «Вечер на ферме». В разделе «Мои бронирования» в приложении MicroMobility видно, когда ваши места подтверждены.",
   "Send my request": "Отправить заявку",
-  "Booking...": "Бронируем…",
   "Opening your booking...": "Открываем бронирование…",
   "Need help? WhatsApp us": "Нужна помощь? Напишите нам в WhatsApp",
   "If it is right, press the button again.": "Если всё верно, нажмите кнопку ещё раз.",
@@ -3351,6 +3357,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "Смотрите в разделе «Мои бронирования» в приложении MicroMobility."
  },
  "ur": {
+  "There is a problem": "ایک مسئلہ ہے",
+  "Error:": "غلطی:",
+  "Your answers are kept on this device.": "آپ کے جوابات اسی ڈیوائس پر محفوظ ہیں۔",
+  "Start over": "نئے سرے سے شروع کریں",
   "Show password": "پاس ورڈ دکھائیں",
   "Hide password": "پاس ورڈ چھپائیں",
   "Language": "زبان",
@@ -3360,7 +3370,6 @@ var FORM_T = {
   "Booking needs a code": "بکنگ کے لیے کوڈ درکار ہے",
   "Booking code": "بکنگ کوڈ",
   "The code MicroMobility gave you for the Farmhouse Night.": "وہ کوڈ جو MicroMobility نے آپ کو فارم ہاؤس نائٹ کے لیے دیا۔",
-  "Checking the code...": "کوڈ چیک ہو رہا ہے...",
   "Already booked?": "پہلے ہی بک کر لیا ہے؟",
   "Sign in to see your booking": "اپنی بکنگ دیکھنے کے لیے سائن اِن کریں",
   "Do you have a MicroMobility account?": "کیا آپ کا MicroMobility اکاؤنٹ ہے؟",
@@ -3374,13 +3383,11 @@ var FORM_T = {
   "Email address": "ای میل ایڈریس",
   "Mobile number": "موبائل نمبر",
   "Country code": "ملک کا کوڈ",
-  "Creating your account...": "آپ کا اکاؤنٹ بن رہا ہے...",
   "Already have a MicroMobility account?": "پہلے سے MicroMobility اکاؤنٹ ہے؟",
   "Sign in with the account you use in the MicroMobility app.": "اسی اکاؤنٹ سے سائن اِن کریں جو آپ MicroMobility ایپ میں استعمال کرتے ہیں۔",
   "Finish signing in on the booking site": "بکنگ سائٹ پر سائن اِن مکمل کریں",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "آپ کے اکاؤنٹ کا پاس ورڈ عارضی ہے۔ بکنگ سائٹ پر اپنا پاس ورڈ منتخب کریں، پھر اس صفحے پر واپس آئیں۔",
   "Open the booking site": "بکنگ سائٹ کھولیں",
-  "Signing in...": "سائن ان ہو رہا ہے...",
   "Forgot password?": "پاس ورڈ بھول گئے؟",
   "No account yet?": "ابھی اکاؤنٹ نہیں ہے؟",
   "Back": "واپس",
@@ -3399,7 +3406,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "آپ کا Instagram یوزر نیم، یا آپ کی پروفائل کا لنک",
   "Your height in cm": "آپ کا قد (سینٹی میٹر میں)",
   "Continue": "جاری رکھیں",
-  "Saving...": "محفوظ ہو رہا ہے...",
   "Open my booking": "میری بکنگ کھولیں",
   "Already on your booking": "آپ کی بکنگ میں پہلے سے شامل",
   "Fewer people": "کم افراد",
@@ -3407,7 +3413,6 @@ var FORM_T = {
   "Your booking": "آپ کی بکنگ",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "فارم ہاؤس نائٹ کی ہر جگہ کی تصدیق ٹیم کرتی ہے۔ MicroMobility ایپ میں «میری بکنگز» دکھاتی ہے کہ آپ کی جگہوں کی تصدیق کب ہوئی۔",
   "Send my request": "میری درخواست بھیجیں",
-  "Booking...": "بکنگ ہو رہی ہے...",
   "Opening your booking...": "آپ کی بکنگ کھل رہی ہے...",
   "Need help? WhatsApp us": "مدد چاہیے؟ ہمیں WhatsApp کریں",
   "If it is right, press the button again.": "اگر یہ درست ہے تو بٹن دوبارہ دبائیں۔",
@@ -3492,6 +3497,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "یہ MicroMobility ایپ میں «میری بکنگز» میں ہے۔"
  },
  "hi": {
+  "There is a problem": "एक समस्या है",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "आपके जवाब इसी डिवाइस पर सहेजे गए हैं।",
+  "Start over": "फिर से शुरू करें",
   "Show password": "पासवर्ड दिखाएँ",
   "Hide password": "पासवर्ड छिपाएँ",
   "Language": "भाषा",
@@ -3501,7 +3510,6 @@ var FORM_T = {
   "Booking needs a code": "बुकिंग के लिए कोड चाहिए",
   "Booking code": "बुकिंग कोड",
   "The code MicroMobility gave you for the Farmhouse Night.": "वह कोड जो MicroMobility ने आपको फ़ार्म हाउस नाइट के लिए दिया।",
-  "Checking the code...": "कोड जाँचा जा रहा है...",
   "Already booked?": "पहले ही बुक कर लिया है?",
   "Sign in to see your booking": "अपनी बुकिंग देखने के लिए साइन इन करें",
   "Do you have a MicroMobility account?": "क्या आपका MicroMobility खाता है?",
@@ -3515,13 +3523,11 @@ var FORM_T = {
   "Email address": "ईमेल पता",
   "Mobile number": "मोबाइल नंबर",
   "Country code": "देश कोड",
-  "Creating your account...": "आपका खाता बन रहा है...",
   "Already have a MicroMobility account?": "क्या आपका पहले से MicroMobility खाता है?",
   "Sign in with the account you use in the MicroMobility app.": "उसी खाते से साइन इन करें जो आप MicroMobility ऐप में इस्तेमाल करते हैं।",
   "Finish signing in on the booking site": "बुकिंग साइट पर साइन इन पूरा करें",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "आपके खाते का पासवर्ड अस्थायी है। बुकिंग साइट पर अपना पासवर्ड चुनें, फिर इस पेज पर लौट आएँ।",
   "Open the booking site": "बुकिंग साइट खोलें",
-  "Signing in...": "साइन इन हो रहा है...",
   "Forgot password?": "पासवर्ड भूल गए?",
   "No account yet?": "अभी खाता नहीं है?",
   "Back": "पीछे",
@@ -3540,7 +3546,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "आपका Instagram यूज़रनेम, या आपकी प्रोफ़ाइल का लिंक",
   "Your height in cm": "आपकी लंबाई (सेमी में)",
   "Continue": "आगे बढ़ें",
-  "Saving...": "सहेजा जा रहा है...",
   "Open my booking": "मेरी बुकिंग खोलें",
   "Already on your booking": "आपकी बुकिंग में पहले से",
   "Fewer people": "कम लोग",
@@ -3548,7 +3553,6 @@ var FORM_T = {
   "Your booking": "आपकी बुकिंग",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "फ़ार्म हाउस नाइट की हर जगह की पुष्टि टीम करती है। MicroMobility ऐप में “मेरी बुकिंग” बताती है कि आपकी जगहें कब पक्की हुईं।",
   "Send my request": "मेरा अनुरोध भेजें",
-  "Booking...": "बुकिंग हो रही है...",
   "Opening your booking...": "आपकी बुकिंग खुल रही है...",
   "Need help? WhatsApp us": "मदद चाहिए? हमें WhatsApp करें",
   "If it is right, press the button again.": "अगर यह सही है, तो बटन फिर से दबाएँ।",
@@ -3633,6 +3637,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "यह MicroMobility ऐप में “मेरी बुकिंग” में है।"
  },
  "ne": {
+  "There is a problem": "एउटा समस्या छ",
+  "Error:": "त्रुटि:",
+  "Your answers are kept on this device.": "तपाईंका उत्तरहरू यही डिभाइसमा राखिएका छन्।",
+  "Start over": "फेरि सुरु गर्नुहोस्",
   "Show password": "पासवर्ड देखाउनुहोस्",
   "Hide password": "पासवर्ड लुकाउनुहोस्",
   "Language": "भाषा",
@@ -3642,7 +3650,6 @@ var FORM_T = {
   "Booking needs a code": "बुकिङ गर्न कोड चाहिन्छ",
   "Booking code": "बुकिङ कोड",
   "The code MicroMobility gave you for the Farmhouse Night.": "फार्म हाउस नाइटका लागि MicroMobility ले तपाईंलाई दिएको कोड।",
-  "Checking the code...": "कोड जाँच हुँदैछ...",
   "Already booked?": "पहिल्यै बुक गर्नुभयो?",
   "Sign in to see your booking": "आफ्नो बुकिङ हेर्न साइन इन गर्नुहोस्",
   "Do you have a MicroMobility account?": "के तपाईंको MicroMobility खाता छ?",
@@ -3656,13 +3663,11 @@ var FORM_T = {
   "Email address": "इमेल ठेगाना",
   "Mobile number": "मोबाइल नम्बर",
   "Country code": "देश कोड",
-  "Creating your account...": "तपाईंको खाता बन्दैछ...",
   "Already have a MicroMobility account?": "पहिल्यै MicroMobility खाता छ?",
   "Sign in with the account you use in the MicroMobility app.": "MicroMobility एपमा प्रयोग गर्ने खाताबाट साइन इन गर्नुहोस्।",
   "Finish signing in on the booking site": "बुकिङ साइटमा साइन इन पूरा गर्नुहोस्",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "तपाईंको खाताको पासवर्ड अस्थायी हो। बुकिङ साइटमा आफ्नै पासवर्ड छान्नुहोस्, अनि यो पेजमा फर्कनुहोस्।",
   "Open the booking site": "बुकिङ साइट खोल्नुहोस्",
-  "Signing in...": "साइन इन हुँदैछ...",
   "Forgot password?": "पासवर्ड बिर्सनुभयो?",
   "No account yet?": "अझै खाता छैन?",
   "Back": "पछाडि",
@@ -3681,7 +3686,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "तपाईंको Instagram प्रयोगकर्ता नाम, वा प्रोफाइलको लिंक",
   "Your height in cm": "तपाईंको उचाइ (सेमीमा)",
   "Continue": "अगाडि बढ्नुहोस्",
-  "Saving...": "सुरक्षित गर्दै...",
   "Open my booking": "मेरो बुकिङ खोल्नुहोस्",
   "Already on your booking": "तपाईंको बुकिङमा पहिले नै",
   "Fewer people": "कम मानिस",
@@ -3689,7 +3693,6 @@ var FORM_T = {
   "Your booking": "तपाईंको बुकिङ",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "फार्म हाउस नाइटको हरेक ठाउँ टोलीले पुष्टि गर्छ। तपाईंका ठाउँ कहिले पुष्टि भए भनेर MicroMobility एपको मेरा बुकिङले देखाउँछ।",
   "Send my request": "मेरो अनुरोध पठाउनुहोस्",
-  "Booking...": "बुक हुँदैछ...",
   "Opening your booking...": "तपाईंको बुकिङ खुल्दैछ...",
   "Need help? WhatsApp us": "सहयोग चाहियो? हामीलाई WhatsApp गर्नुहोस्",
   "If it is right, press the button again.": "सही छ भने, बटन फेरि थिच्नुहोस्।",
@@ -3774,6 +3777,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "यो MicroMobility एपको मेरा बुकिङमा छ।"
  },
  "bn": {
+  "There is a problem": "একটি সমস্যা আছে",
+  "Error:": "ত্রুটি:",
+  "Your answers are kept on this device.": "আপনার উত্তরগুলো এই ডিভাইসে রাখা আছে।",
+  "Start over": "নতুন করে শুরু করুন",
   "Show password": "পাসওয়ার্ড দেখান",
   "Hide password": "পাসওয়ার্ড লুকান",
   "Language": "ভাষা",
@@ -3783,7 +3790,6 @@ var FORM_T = {
   "Booking needs a code": "বুকিং করতে কোড লাগবে",
   "Booking code": "বুকিং কোড",
   "The code MicroMobility gave you for the Farmhouse Night.": "ফার্ম হাউস নাইটের জন্য MicroMobility আপনাকে যে কোড দিয়েছে।",
-  "Checking the code...": "কোড যাচাই করা হচ্ছে...",
   "Already booked?": "আগেই বুক করেছেন?",
   "Sign in to see your booking": "আপনার বুকিং দেখতে সাইন ইন করুন",
   "Do you have a MicroMobility account?": "আপনার কি MicroMobility অ্যাকাউন্ট আছে?",
@@ -3797,13 +3803,11 @@ var FORM_T = {
   "Email address": "ইমেইল ঠিকানা",
   "Mobile number": "মোবাইল নম্বর",
   "Country code": "দেশের কোড",
-  "Creating your account...": "আপনার অ্যাকাউন্ট তৈরি হচ্ছে...",
   "Already have a MicroMobility account?": "আগে থেকেই MicroMobility অ্যাকাউন্ট আছে?",
   "Sign in with the account you use in the MicroMobility app.": "MicroMobility অ্যাপে যে অ্যাকাউন্ট ব্যবহার করেন, সেটি দিয়ে সাইন ইন করুন।",
   "Finish signing in on the booking site": "বুকিং সাইটে সাইন ইন শেষ করুন",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "আপনার অ্যাকাউন্টের পাসওয়ার্ডটি অস্থায়ী। বুকিং সাইটে নিজের পাসওয়ার্ড বেছে নিন, তারপর এই পেজে ফিরে আসুন।",
   "Open the booking site": "বুকিং সাইট খুলুন",
-  "Signing in...": "সাইন ইন হচ্ছে...",
   "Forgot password?": "পাসওয়ার্ড ভুলে গেছেন?",
   "No account yet?": "এখনও অ্যাকাউন্ট নেই?",
   "Back": "পেছনে",
@@ -3822,7 +3826,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "আপনার Instagram ইউজারনেম, অথবা প্রোফাইলের লিংক",
   "Your height in cm": "আপনার উচ্চতা (সেমি)",
   "Continue": "চালিয়ে যান",
-  "Saving...": "সংরক্ষণ হচ্ছে...",
   "Open my booking": "আমার বুকিং খুলুন",
   "Already on your booking": "আপনার বুকিংয়ে আগে থেকেই আছেন",
   "Fewer people": "কম জন",
@@ -3830,7 +3833,6 @@ var FORM_T = {
   "Your booking": "আপনার বুকিং",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "ফার্ম হাউস নাইটের প্রতিটি জায়গা টিম নিশ্চিত করে। আপনার জায়গাগুলো কখন নিশ্চিত হলো, MicroMobility অ্যাপের আমার বুকিং-এ দেখা যাবে।",
   "Send my request": "আমার অনুরোধ পাঠান",
-  "Booking...": "বুক হচ্ছে...",
   "Opening your booking...": "আপনার বুকিং খোলা হচ্ছে...",
   "Need help? WhatsApp us": "সাহায্য দরকার? আমাদের WhatsApp করুন",
   "If it is right, press the button again.": "ঠিক থাকলে বোতামটি আবার চাপুন।",
@@ -3915,6 +3917,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "এটি MicroMobility অ্যাপের আমার বুকিং-এ আছে।"
  },
  "zh": {
+  "There is a problem": "出现问题",
+  "Error:": "错误：",
+  "Your answers are kept on this device.": "您的回答已保存在此设备上。",
+  "Start over": "重新开始",
   "Show password": "显示密码",
   "Hide password": "隐藏密码",
   "Language": "语言",
@@ -3924,7 +3930,6 @@ var FORM_T = {
   "Booking needs a code": "预订需要代码",
   "Booking code": "预订代码",
   "The code MicroMobility gave you for the Farmhouse Night.": "MicroMobility 为农场之夜发给您的代码。",
-  "Checking the code...": "正在验证代码…",
   "Already booked?": "已经预订了？",
   "Sign in to see your booking": "登录查看您的预订",
   "Do you have a MicroMobility account?": "您有 MicroMobility 账户吗？",
@@ -3938,13 +3943,11 @@ var FORM_T = {
   "Email address": "电子邮箱地址",
   "Mobile number": "手机号",
   "Country code": "国家/地区代码",
-  "Creating your account...": "正在创建账户…",
   "Already have a MicroMobility account?": "已有 MicroMobility 账户？",
   "Sign in with the account you use in the MicroMobility app.": "请使用您在 MicroMobility App 中的账户登录。",
   "Finish signing in on the booking site": "请在预订网站上完成登录",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "您的账户使用的是临时密码。请在预订网站上设置您自己的密码，然后返回此页面。",
   "Open the booking site": "打开预订网站",
-  "Signing in...": "正在登录…",
   "Forgot password?": "忘记密码？",
   "No account yet?": "还没有账户？",
   "Back": "返回",
@@ -3963,7 +3966,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "您的 Instagram 用户名或个人主页链接",
   "Your height in cm": "您的身高（厘米）",
   "Continue": "继续",
-  "Saving...": "正在保存…",
   "Open my booking": "打开我的预订",
   "Already on your booking": "已在您的预订中",
   "Fewer people": "减少人数",
@@ -3971,7 +3973,6 @@ var FORM_T = {
   "Your booking": "您的预订",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "农场之夜的每个名额都由团队确认。您的名额何时确认，可在 MicroMobility App 的“我的预订”中查看。",
   "Send my request": "提交我的申请",
-  "Booking...": "正在预订…",
   "Opening your booking...": "正在打开您的预订…",
   "Need help? WhatsApp us": "需要帮助？通过 WhatsApp 联系我们",
   "If it is right, press the button again.": "如果无误，请再按一次按钮。",
@@ -4056,6 +4057,10 @@ var FORM_T = {
   "It is in My Bookings in the MicroMobility app.": "可在 MicroMobility App 的“我的预订”中查看。"
  },
  "ja": {
+  "There is a problem": "問題があります",
+  "Error:": "エラー：",
+  "Your answers are kept on this device.": "回答はこの端末に保存されています。",
+  "Start over": "最初からやり直す",
   "Show password": "パスワードを表示",
   "Hide password": "パスワードを隠す",
   "Language": "言語",
@@ -4065,7 +4070,6 @@ var FORM_T = {
   "Booking needs a code": "予約にはコードが必要です",
   "Booking code": "予約コード",
   "The code MicroMobility gave you for the Farmhouse Night.": "MicroMobilityがお渡しした、ファームハウス・ナイト用のコードです。",
-  "Checking the code...": "コードを確認中…",
   "Already booked?": "予約済みですか？",
   "Sign in to see your booking": "ログインして予約を確認",
   "Do you have a MicroMobility account?": "MicroMobilityアカウントをお持ちですか？",
@@ -4079,13 +4083,11 @@ var FORM_T = {
   "Email address": "メールアドレス",
   "Mobile number": "携帯電話番号",
   "Country code": "国番号",
-  "Creating your account...": "アカウントを作成中…",
   "Already have a MicroMobility account?": "すでにMicroMobilityアカウントをお持ちですか？",
   "Sign in with the account you use in the MicroMobility app.": "MicroMobilityアプリで使っているアカウントでログインしてください。",
   "Finish signing in on the booking site": "予約サイトでログインを完了してください",
   "Your account has a temporary password. Choose your own on the booking site, then come back to this page.": "アカウントに仮パスワードが設定されています。予約サイトでご自身のパスワードを設定してから、このページに戻ってください。",
   "Open the booking site": "予約サイトを開く",
-  "Signing in...": "ログイン中…",
   "Forgot password?": "パスワードをお忘れですか？",
   "No account yet?": "まだアカウントをお持ちでないですか？",
   "Back": "戻る",
@@ -4104,7 +4106,6 @@ var FORM_T = {
   "Your Instagram username, or a link to your profile": "Instagramのユーザー名、またはプロフィールのリンク",
   "Your height in cm": "身長（cm）",
   "Continue": "続ける",
-  "Saving...": "保存中…",
   "Open my booking": "予約を開く",
   "Already on your booking": "予約済みの方",
   "Fewer people": "人数を減らす",
@@ -4112,7 +4113,6 @@ var FORM_T = {
   "Your booking": "あなたの予約",
   "The team confirms every place for the Farmhouse Night. My Bookings in the MicroMobility app shows when yours are confirmed.": "ファームハウス・ナイトの参加枠は、すべてチームが確定します。確定したかどうかは、MicroMobilityアプリの「マイ予約」でご確認いただけます。",
   "Send my request": "申し込みを送信する",
-  "Booking...": "予約中…",
   "Opening your booking...": "予約を開いています…",
   "Need help? WhatsApp us": "お困りですか？WhatsAppでご連絡ください",
   "If it is right, press the button again.": "正しければ、もう一度ボタンを押してください。",
@@ -4224,6 +4224,10 @@ var FORM_T = {
                               owner, 2026-11-09: "don't allow a flagged account field to type in the same info in
                               the field again"): the form refuses it on that question
      draft(key, days)        a half-filled form kept on this device for a few days: {load, save, clear}
+     errorSummary(box, opts)  the summary of a refused step at the top of the screen (GOV.UK's error summary, the
+                              Community form's): show(items) with [{id, text}], each a link to its question; hide();
+                              refresh(items) after a box is corrected; on() while it shows (the page title starts
+                              "Error:"). opts: {focus(id), changed()}
 
    rpc(fn, body) is the form's own: it answers {data} or {error: {message, code}} and never throws. */
 var MMAccount = (function () {
@@ -4460,23 +4464,115 @@ var MMAccount = (function () {
   // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
   // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
   // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
-  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  // before. Never a tick, a search box or a list the page draws itself (role=combobox), nor a key another handler has taken.
   function enterNext(box) {
     if (!box || !box.addEventListener) return;
+    function takes(el) { return !!el && el.tagName === "INPUT" && !/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) && el.getAttribute("role") !== "combobox"; }
+    function shown() {
+      return Array.prototype.filter.call(box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'),
+        function (el) { return !el.disabled && el.getClientRects().length > 0; });
+    }
+    // A box with suggestions (list=) moves on too. After an arrow key went into them the next Enter is the browser's: it
+    // picks the one marked, which Safari does only when the page leaves that key alone (Chrome and Firefox keep it from
+    // the page).
+    var picking = null;
+    ["input", "focusin"].forEach(function (k) { box.addEventListener(k, function () { picking = null; }); });
     box.addEventListener("keydown", function (e) {
       var el = e.target;
-      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
-      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
-      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
-      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
-      var next = shown[shown.indexOf(el) + 1];
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && takes(el) && el.hasAttribute("list")) { picking = el; return; }
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !takes(el)) return;
+      if (picking === el) { picking = null; return; }
+      var all = shown(), next = all[all.indexOf(el) + 1];
       if (!next) return;
       e.preventDefault();
       next.focus();
     });
+    // The keyboard's action key says what Enter does (enhancement 2026-12-25): Next while another box follows, and
+    // in the last box shown what its page set (go, done), or Go. Set on every box shown as a finger comes down and as the
+    // focus moves: an iPhone reads the word before the box's own focusin, so set only there it showed the old word the
+    // first time. A box that is always the last of its step says Go in its own markup too.
+    function hints(e) {
+      if (e.mmHint) return; // an inner box did it already (a sign-in box inside a larger form)
+      e.mmHint = true;
+      shown().forEach(function (el, i, all) {
+        if (!takes(el)) return;
+        var now = el.getAttribute("enterkeyhint");
+        if (all[i + 1]) { if (now !== "next") el.setAttribute("enterkeyhint", "next"); }
+        else if (!now || now === "next") el.setAttribute("enterkeyhint", "go");
+      });
+    }
+    ["pointerdown", "focusin"].forEach(function (k) { box.addEventListener(k, hints); });
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
+  // Scripted smooth scrolling is not stopped by the stylesheet's reduced-motion rule: a scroll asks this instead of
+  // "smooth" (read each time, so a setting changed while the page is open counts).
+  function scrollBehavior() {
+    try { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; } catch (e) { return "smooth"; }
+  }
+
+  // The show / hide eye on a password box (the Community form's): every .pw-eye inside root, whose aria-controls names
+  // its box. words(shown) gives the button's name in the form's language. Returns {paint, hide}: paint again in a new language, hide before the page moves on.
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function eyes(root, words) {
+    var bs = root && root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll(".pw-eye")) : [];
+    function box(b) { return document.getElementById(b.getAttribute("aria-controls")); }
+    function paint() { bs.forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", words(on)); }); }
+    function hide() { bs.forEach(function (b) { var i = box(b); if (i) i.type = "password"; b.setAttribute("aria-pressed", "false"); }); paint(); }
+    bs.forEach(function (b) {
+      b.addEventListener("click", function () { var i = box(b); if (!i) return; var on = i.type === "password"; i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paint(); });
+    });
+    paint();
+    return { paint: paint, hide: hide };
+  }
+
+  // The summary of a refused step: box holds an .errsum-h heading and an .errsum-list list (the form's own words);
+  // a line is a link that brings its question up (opts.focus); opts.changed runs as it shows or goes (the title).
+  function errorSummary(box, opts) {
+    opts = opts || {};
+    var list = box && box.querySelector(".errsum-list"), ids = [], shown = "";
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function lines(items) { return items.map(function (x) { return '<li><a href="#' + esc(x.id) + '" data-f="' + esc(x.id) + '">' + esc(x.text) + "</a></li>"; }).join(""); }
+    function paint(items) { ids = items.map(function (x) { return x.id; }); shown = lines(items); list.innerHTML = shown; }
+    function on() { return !!box && !box.hidden; }
+    function hide() { if (!on()) return; box.hidden = true; ids = []; if (opts.changed) opts.changed(); }
+    function show(items) {
+      if (!box) return;
+      if (!items.length) { hide(); return; }
+      paint(items); box.hidden = false; if (opts.changed) opts.changed();
+      try { box.focus({ preventScroll: true }); box.scrollIntoView({ block: "nearest" }); } catch (e) {}
+    }
+    // The lines still wrong, in their words now (a box corrected leaves the list; the last one gone, the summary goes).
+    // While they say what is shown already the list is left alone: drawn again as a box is left, the line under the mouse
+    // would lose its press, and a screen reader would read the whole list out again.
+    function refresh(items) {
+      if (!on()) return;
+      items = items.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+      if (!items.length) hide(); else if (lines(items) !== shown) paint(items);
+    }
+    if (box) box.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[data-f]"); if (!a) return;
+      e.preventDefault(); if (opts.focus) opts.focus(a.getAttribute("data-f"));
+    });
+    return { show: show, hide: hide, refresh: refresh, on: on, ids: function () { return ids.slice(); } };
+  }
+
+  // The press under way, for the checks a form makes as a box is left. button: the step's own button (a selector); own: the
+  // form run's listener options ({signal}). step(): that button is being pressed. The press takes the focus out of a box
+  // too, and the step is checked at that press, not the box, or a value to confirm would count as shown the moment before.
+  // onceUp(fn): fn once no mouse button is down. A line shown under a box while it still is moved the tile being clicked
+  // away, and the click was lost.
+  function press(button, own) {
+    var o = { capture: true }, down = false, step = false, waiting = [];
+    if (own && own.signal) o.signal = own.signal;
+    function on(kinds, fn) { kinds.forEach(function (k) { document.addEventListener(k, fn, o); }); }
+    on(["pointerdown"], function (e) { down = true; step = !!(e.target.closest && e.target.closest(button)); });
+    on(["pointerup", "pointercancel", "contextmenu", "keydown"], function () { if (down) setTimeout(function () { down = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); });
+    on(["click", "pointercancel", "keydown"], function () { step = false; });
+    return { step: function () { return step; }, onceUp: function (fn) { setTimeout(function () { if (down) waiting.push(fn); else fn(); }, 0); } };
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes, errorSummary: errorSummary, press: press };
 })();
 
 // Search in the country pickers (the user, 2026-12-20: "add the same search to the website forms and everywhere it can
@@ -4791,15 +4887,26 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function site(key) { return (SH.SITE_T[lang] && SH.SITE_T[lang][key]) || SH.SITE_T.en[key] || key; }
   function langInfo(code) { for (var i = 0; i < SH.LANGS.length; i++) if (SH.LANGS[i].code === code) return SH.LANGS[i]; return SH.LANGS[0]; }
   function locale() { return langInfo(lang).locale; }
-  function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }); }
+  // Arabic-Indic, Persian, Devanagari (hi, ne) and Bengali digits as Latin ones, as forms/shared/account.js reads them.
+  function toAscii(s) { return String(s == null ? "" : s).replace(/[٠-٩]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); }).replace(/[۰-۹]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); }).replace(/[०-९]/g, function (c) { return String(c.charCodeAt(0) - 0x0966); }).replace(/[০-৯]/g, function (c) { return String(c.charCodeAt(0) - 0x09E6); }); }
   function clean(v) { return String(v == null ? "" : v).replace(/[​-‏‪-‮⁦-⁩﻿ ]/g, " ").replace(/\s+/g, " ").trim(); }
   function isolate(s) { return "⁦" + s + "⁩"; }
 
   /* ── Messages on fields ──────────────────────────────────────────────────
      Kept as keys, not text, so a language change repaints them in the new language. */
   var msgs = {};
+  var softSeen = {}; // field -> the value to confirm that the rider has been shown there already
   function setErr(id, k, a, fromSite) { (msgs[id] = msgs[id] || {}).err = { k: k, a: a, site: !!fromSite }; paintField(id); }
-  function clearMsg(id) { delete msgs[id]; paintField(id); }
+  // The answer changed: what was said of it goes, and a value to confirm is asked about again.
+  function clearMsg(id) { delete softSeen[id]; if (!msgs[id]) return; delete msgs[id]; paintField(id); refreshSummary(); }
+  // The page's title, "Error:" first while a refused step's summary shows (GOV.UK, as the Community form). On the
+  // website's page the title is that page's own: "Error:" only comes before it, and goes.
+  var errPrefix = "";
+  function paintTitle() {
+    var now = document.title, own = SITE_FORM ? (errPrefix && now.indexOf(errPrefix) === 0 ? now.slice(errPrefix.length) : now) : tr("The Farmhouse Night | MicroMobility");
+    errPrefix = errsum && errsum.on() ? tr("Error:") + " " : "";
+    if (now !== errPrefix + own) document.title = errPrefix + own;
+  }
   // What the button does after a soft problem: it takes the answer as typed. The email's question offers another address,
   // so its line says which of the two is kept ("Did you mean a@gmail.com? If a@smail.com is right, press the button again.").
   function goOnText(w) { return w.a && w.a.typed ? tr("If {typed} is right, press the button again.", w.a) : tr("If it is right, press the button again."); }
@@ -4858,7 +4965,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   });
   function paint() {
     paintEyes();
-    document.title = tr("The Farmhouse Night | MicroMobility");
+    paintTitle();
     $$("[data-t]").forEach(function (el) { el.textContent = tr(el.getAttribute("data-t")); });
     $$("[data-t-aria]").forEach(function (el) { el.setAttribute("aria-label", tr(el.getAttribute("data-t-aria"))); });
     $$("[data-site]").forEach(function (el) { el.textContent = site(el.getAttribute("data-site")); });
@@ -4872,7 +4979,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     $("#wv-open").textContent = w.title; $("#wv-title").textContent = w.title; $("#wv-body").textContent = w.body;
     $("#waiver-lbl").innerHTML = esc(w.agree) + ' <span class="req" aria-hidden="true">*</span>';
     buildNationalities(); buildDob(); buildCc(); buildEm(); paintWa();
-    $$(".field").forEach(function (f) { paintField(f.id); });
+    $$(".field").forEach(function (f) { paintField(f.id); }); refreshSummary();
     if (!$("#pv").hidden) renderNotice();
     paintLanding(); paintStep(); paintPeople(); paintReview(); paintBookState(); paintDone(); paintWho();
     if (bannerKey) showBanner(bannerKey);
@@ -4945,7 +5052,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   $("#land-form").addEventListener("submit", function (e) { e.preventDefault(); hideBanner(); if (!busy) checkCode(); });
   // The code first, before any account is made (a valid code is needed and is enough): the night it opens.
   async function checkCode() {
-    var c = toAscii(clean($("#code").value)).replace(/\s+/g, ""); // a code typed with Arabic-Indic or Persian digits
+    var c = toAscii(clean($("#code").value)).replace(/\s+/g, ""); // a code typed with Arabic-Indic, Persian, Devanagari or Bengali digits
     if (!c) { setErr("f-code", "Enter your booking code"); focusField("f-code"); return; }
     if (!/^[A-Za-z0-9_-]{3,40}$/.test(c)) { setErr("f-code", "That code doesn't work. Check the code you were given."); focusField("f-code"); return; }
     // Continue stays busy until the signed-in account's reads end too (enterDetails, then the night again): released
@@ -4983,6 +5090,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var view = "landing", step = 1;
   var STEP_TITLES = { 1: "Your account", 2: "Your details", 3: "Who is coming" };
   function showView(v) {
+    if (v !== "steps" && errsum) errsum.hide(); // off the steps, their summary and the title's "Error:" go
     view = v;
     $("#v-landing").hidden = v !== "landing";
     $("#v-steps").hidden = v !== "steps";
@@ -4990,6 +5098,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     window.scrollTo(0, 0);
   }
   function goStep(n) {
+    if (n === 3) DDRAFT.clear(); // the details are on the account now
+    if (errsum) errsum.hide();
     step = n;
     showView("steps");
     $$(".step").forEach(function (s) { s.hidden = +s.getAttribute("data-step") !== n; });
@@ -5047,7 +5157,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
   var busy = false;
-  function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
+  function setLoading(btn, on) { busy = on; if (on) $(btn).setAttribute("aria-busy", "true"); else $(btn).removeAttribute("aria-busy"); $(btn).disabled = on; }
   onStop(function () { clearTimeout(autoTimer); });
 
   /* ── Nationality: Saudi Arabia first and again in its alphabetical place (the owner, 2026-10-05) ── */
@@ -5104,10 +5214,11 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     return d && m && y ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : "";
   }
   function setBirth(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return;
-    var b = iso.split("-").map(Number);
-    $("#birth-y").value = String(b[0]); buildDob(); $("#birth-m").value = String(b[1]); buildDob(); $("#birth-d").value = String(b[2]); buildDob();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) putBirth(iso.split("-").map(Number));
   }
+  // Year, month and day together, in that order, the lists drawn again after each: a day is there to pick only once its
+  // month is, and one not given is emptied, never left from the date the boxes held.
+  function putBirth(b) { ["#birth-y", "#birth-m", "#birth-d"].forEach(function (s, i) { $(s).value = b[i] ? String(b[i]) : ""; buildDob(); }); }
   ["#birth-d", "#birth-m", "#birth-y"].forEach(function (s) { $(s).addEventListener("change", function () { buildDob(); clearMsg("f-birth"); }); });
   function ageAt(iso) {
     var p = iso.split("-").map(Number), t = todayKsa().split("-").map(Number);
@@ -5205,7 +5316,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   // country's own mobile rule takes the number with it, so it stays.
   function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
-  $("#phone").addEventListener("input", function (e) { onPhoneInput(PK, e); clearMsg("f-phone"); acked.create = null; });
+  $("#phone").addEventListener("input", function (e) { onPhoneInput(PK, e); clearMsg("f-phone"); });
   $("#cc").addEventListener("change", function () { ccFace(PK); $("#phone").placeholder = ccDigits(PK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-phone"); });
   function checkMobile(raw, p, wa) {
     var d = p.replace(/\D/g, "");
@@ -5234,13 +5345,13 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     pickWa(b.getAttribute("data-v") === "yes", !byArrow);
   });
   function pickWa(same, typed) {
-    waSame = same; acked.details = null;
+    waSame = same;
     $$("#was .tile").forEach(function (x) { x.setAttribute("aria-checked", String((x.getAttribute("data-v") === "yes") === same)); });
     rove($("#was"));
     $("#f-wanum").hidden = same; clearMsg("f-wa");
     if (same) clearMsg("f-wanum"); else if (typed) $("#wa").focus({ preventScroll: true });
   }
-  $("#wa").addEventListener("input", function (e) { onPhoneInput(WPK, e); clearMsg("f-wanum"); acked.details = null; });
+  $("#wa").addEventListener("input", function (e) { onPhoneInput(WPK, e); clearMsg("f-wanum"); });
   $("#wacc").addEventListener("change", function () { ccFace(WPK); $("#wa").placeholder = ccDigits(WPK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-wanum"); });
 
   /* ── The emergency contact (the owner, 2026-10-07: the first required, a second optional), as the
@@ -5254,7 +5365,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
-      '<input id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-rel" class="field"><label for="' + p + '-rel" data-site="emRelation"></label>' +
       '<span class="sel-wrap"><select id="' + p + '-rel"></select></span><p class="err" aria-live="polite"></p></div>';
   }
@@ -5296,29 +5407,29 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function emOpen2(pre, on) { $("#" + pre + "2-box").hidden = !on; $("#" + pre + "2-add").hidden = on; }
   function emFieldIds(pre) { var o = []; ["", "2"].forEach(function (n) { ["name", "phone", "rel"].forEach(function (k) { o.push("f-" + pre + n + "-" + k); }); }); return o; }
   function last9(v) { return String(v || "").replace(/\D/g, "").slice(-9); }
+  // One contact as typed: {name, phone, rel}; null for a second one left wholly empty; or {errs: [[field id, the site's
+  // message key], ...]}, every problem of the contact at once (as the Community form).
   function emRead(p, own, other, optional) {
     var raw = toAscii($("#" + p + "-phone").value).replace(/[^\d+]/g, "");
     var n = clean($("#" + p + "-name").value.replace(DASHES, " ")), rel = $("#" + p + "-rel").value;
     if (optional && !n && !raw && !rel) return null;
-    var nm = nameDots(n);
-    if (Array.from(nm).length < 2 || Array.from(nm).length > 80) return { err: ["f-" + p + "-name", "errEmName"] };
-    if (NAME_BAD.test(n) || n !== nm || !/\p{L}/u.test(nm)) return { err: ["f-" + p + "-name", "errNameChars"] };
-    if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); })) return { err: ["f-" + p + "-name", "errNameShort"] };
+    var errs = [], nm = nameDots(n);
+    if (Array.from(nm).length < 2 || Array.from(nm).length > 80) errs.push(["f-" + p + "-name", "errEmName"]);
+    else if (NAME_BAD.test(n) || n !== nm || !/\p{L}/u.test(nm)) errs.push(["f-" + p + "-name", "errNameChars"]);
+    else if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); })) errs.push(["f-" + p + "-name", "errNameShort"]);
     var ph = toAscii($("#" + p + "-phone").value).trim() ? toE164(emCcDigits(p), $("#" + p + "-phone").value) : "";
-    if (!/^\+?[0-9]{8,15}$/.test(ph)) return { err: ["f-" + p + "-phone", "errEmPhone"] };
-    if (last9(own).length === 9 && last9(ph) === last9(own)) return { err: ["f-" + p + "-phone", "errEmSelf"] };
-    if (last9(other).length === 9 && last9(ph) === last9(other)) return { err: ["f-" + p + "-phone", "errEmSame"] };
-    if (EM_RELS.indexOf(rel) < 0) return { err: ["f-" + p + "-rel", "errEmRelation"] };
-    return { name: nm, phone: ph, rel: rel };
+    if (!/^\+?[0-9]{8,15}$/.test(ph)) errs.push(["f-" + p + "-phone", "errEmPhone"]);
+    else if (last9(own).length === 9 && last9(ph) === last9(own)) errs.push(["f-" + p + "-phone", "errEmSelf"]);
+    else if (last9(other).length === 9 && last9(ph) === last9(other)) errs.push(["f-" + p + "-phone", "errEmSame"]);
+    if (EM_RELS.indexOf(rel) < 0) errs.push(["f-" + p + "-rel", "errEmRelation"]);
+    return errs.length ? { errs: errs } : { name: nm, phone: ph, rel: rel };
   }
   // Both contacts of a block checked into `hard`; what to save, or null. need2: the second is asked for.
   function emCheck(pre, own, hard, need2) {
-    var one = emRead(pre, own, "", false);
-    if (one.err) { hard[one.err[0]] = [one.err[1], null, true]; return null; }
-    if ($("#" + pre + "2-box").hidden) return { one: one, two: null };
-    var two = emRead(pre + "2", own, one.phone, !need2);
-    if (two && two.err) { hard[two.err[0]] = [two.err[1], null, true]; return null; }
-    return { one: one, two: two };
+    var one = emRead(pre, own, "", false), two = $("#" + pre + "2-box").hidden ? null : emRead(pre + "2", own, one.phone, !need2);
+    var bad = (one.errs || []).concat((two && two.errs) || []);
+    bad.forEach(function (x) { hard[x[0]] = [x[1], null, true]; });
+    return bad.length ? null : { one: one, two: two };
   }
   var EM_DETAIL = { em_name: ["name", "errEmName"], em_phone: ["phone", "errEmPhone"], em_relation: ["rel", "errEmRelation"], em_self: ["phone", "errEmSelf"], em_same: ["phone", "errEmSame"], em_required: ["name", "errEmName"] };
   // Saves a block's contacts on the signed-in account: {ok:true}, {field, key} for a refused box,
@@ -5389,7 +5500,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     if (emailFix) b.textContent = tr("Use {s}", { s: emailFix });
   }
   $("#email-fix").addEventListener("click", function () { if (!emailFix) return; $("#email").value = emailFix; emailFix = null; clearMsg("f-email"); $("#email").focus(); });
-  $("#email").addEventListener("input", function () { emailFix = null; clearMsg("f-email"); acked.create = null; });
+  $("#email").addEventListener("input", function () { emailFix = null; clearMsg("f-email"); });
 
   /* ── Names: letters, spaces and periods; a dash becomes a space (the owner's rule) ── */
   var NAME_BAD = /[^\p{L}\p{M}\s.]/u;
@@ -5415,8 +5526,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   function nameInput() {
     var el = this, raw = el.value, v = raw.replace(DASHES, " "), k = v.replace(/[^\p{L}\p{M}\s.]/gu, ""), c = nameDots(k);
     if (c !== raw) { var at = Math.max(0, (el.selectionStart == null ? c.length : el.selectionStart) - (raw.length - c.length)); el.value = c; try { el.setSelectionRange(at, at); } catch (e) {} }
-    if (k !== v) { setErr("f-name", "Names can only contain letters, spaces and periods."); return; }
-    clearMsg("f-name"); acked.create = null;
+    if (k !== v) { setErr("f-name", "Names can only contain letters, spaces and periods."); msgs["f-name"].err.own = true; return; }
+    clearMsg("f-name");
   }
   $("#first").addEventListener("input", nameInput);
   $("#last").addEventListener("input", nameInput);
@@ -5429,20 +5540,14 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     return v.slice(0, 100);
   }
   $("#ig").addEventListener("input", function () { clearMsg("f-ig"); });
-  function heightInput(id, step) { return function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg(id); acked[step] = null; }; }
-  $("#xheight").addEventListener("input", heightInput("f-xheight", "details"));
+  function heightInput(id) { return function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; clearMsg(id); }; }
+  $("#xheight").addEventListener("input", heightInput("f-xheight"));
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
   // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
-  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
-  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
-  $$(".pw-eye").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
-      i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
-    });
-  });
-  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
+  // The show / hide eye on the password boxes: every form's own is forms/shared/account.js
+  var pwEyes = MMAccount.eyes(document, function (on) { return on ? tr("Hide password") : tr("Show password"); });
+  function paintEyes() { if (pwEyes) pwEyes.paint(); }
+  function hidePwds() { pwEyes.hide(); }
   $("#ident").addEventListener("input", function () { clearMsg("f-ident"); });
   $("#spwd").addEventListener("input", function () { clearMsg("f-spwd"); });
 
@@ -5544,7 +5649,6 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
 
 
   /* ── Checking a step: {hard:{field:[k,a,site]}, soft:{field:[k,a]}} ─────── */
-  var acked = {};
   var FIELDS = {
     create: ["f-name", "f-gender", "f-email", "f-phone", "f-pwd"].concat(emFieldIds("em"), ["f-ack"]),
     signin: ["f-ident", "f-spwd"],
@@ -5664,17 +5768,154 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var r = check(n), hk = Object.keys(r.hard), sk = Object.keys(r.soft);
     var ids = n === "book" ? FIELDS.book.concat(famNames().map(function (v, i) { return "f-pn-" + i; })) : FIELDS[n];
     ids.forEach(function (id) { delete msgs[id]; });
-    hk.forEach(function (id) { var h = r.hard[id]; (msgs[id] = msgs[id] || {}).err = { k: h[0], a: h[1], site: !!h[2] }; });
+    hk.forEach(function (id) { var h = r.hard[id]; (msgs[id] = msgs[id] || {}).err = { k: h[0], a: h[1], site: !!h[2], own: true }; });
     sk.forEach(function (id) { (msgs[id] = msgs[id] || {}).warn = { k: r.soft[id][0], a: r.soft[id][1] }; });
     ids.forEach(paintField);
-    if (hk.length) { focusField(hk[0]); return false; }
-    var sig = JSON.stringify(r.soft);
-    if (sk.length && acked[n] !== sig) { acked[n] = sig; focusField(sk[0]); return false; }
+    if (hk.length) { errsum.show(sumItems(hk)); return false; }
+    errsum.hide();
+    // A value to confirm stops the step once: not when its box has shown it already, as it was left or at an earlier press.
+    var fresh = sk.filter(function (id) { return softSeen[id] !== JSON.stringify(r.soft[id]); });
+    sk.forEach(function (id) { softSeen[id] = JSON.stringify(r.soft[id]); });
+    if (fresh.length) { focusField(fresh[0]); return false; }
     return true;
   }
+  // A question's text box first, then its buttons or its tick, then its list: never the country code before a number.
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input:not([readonly]), select, [role=radio], .tick, .step-btn", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); }
+    var el = $("input:not([type=hidden]):not([readonly])", f) || $("[role=radio], .tick, .step-btn", f) || $("select:not(.cc)", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); }
+  }
+
+  /* ── The summary of a refused step, and a box checked as it is left (as the Community form) ─────── */
+  // A refused step lists every problem at the top, each a link to its question, and the page title says "Error:".
+  function msgText(id) { var m = msgs[id]; return m && m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) : ""; }
+  // With more than one family member, a line about a name begins with the person's number, as beside their box.
+  function whoseName(id) { var m = /^f-pn-(\d+)$/.exec(id); return m && famNames().length > 1 ? +m[1] + (holderIn() ? 2 : 1) + ". " : ""; }
+  function sumItems(ids) { return ids.filter(function (id) { return msgs[id] && msgs[id].err; }).map(function (id) { return { id: id, text: whoseName(id) + msgText(id) }; }); }
+  var errsum = MMAccount.errorSummary($("#errsum"), { focus: focusField, changed: paintTitle });
+  function refreshSummary() { if (errsum) errsum.refresh(sumItems(errsum.ids())); }
+  // As a box is left: its own problem shown at once; an empty box waits for the step's button (the booking app's rule), and a
+  // question of several boxes (first and last name; day, month and year) until all of them are filled in.
+  function stepOfField(id) { if (/^f-pn-\d+$/.test(id)) return "book"; for (var n in FIELDS) if (FIELDS[n].indexOf(id) >= 0) return n; return null; }
+  function hasValue(f) { var b = $$("input:not([type=hidden]):not([type=checkbox]), select:not(.cc)", f); return b.length > 0 && b.every(function (c) { return c.value.trim(); }); }
+  function blurCheck(id) {
+    var f = document.getElementById(id), n = stepOfField(id);
+    if (!f || !n || busy || (n === "details" && !acct) || !hasValue(f)) return;
+    var r = check(n), h = r.hard[id], s = r.soft[id], was = msgs[id] && msgs[id].err;
+    // a flagged contact is "the same" as a whole (its name may be right, its number the wrong part): left to Continue
+    if (h && h[0] === SAME_AGAIN && /^f-xem2?-name$/.test(id)) return;
+    // nothing the page itself can see: what the server said of this answer (a wrong password) stays until the answer changes
+    if (!h && was && !was.own) return;
+    if (h) msgs[id] = { err: { k: h[0], a: h[1], site: !!h[2], own: true } };
+    else if (s) { msgs[id] = { warn: { k: s[0], a: s[1] } }; softSeen[id] = JSON.stringify(s); }
+    else if (msgs[id]) delete msgs[id]; else return;
+    paintField(id); refreshSummary();
+  }
+  // Pressing the step's own button takes the focus out of a box too: the step is checked at that press then, not the box
+  // (PRESS.step), and a line waits for the mouse button to come up (PRESS.onceUp), so it never moves what is being clicked.
+  var PRESS = MMAccount.press("button[type=submit]", OWN);
+  // The password's eye belongs to its box: the box is left as the eye is left for somewhere else.
+  document.addEventListener("focusout", function (e) {
+    var t = e.target; if (gone() || PRESS.step() || !t || !t.matches || !t.matches("input:not([type=hidden]):not([type=checkbox]), select:not(.cc), .pw-eye")) return;
+    var f = t.closest(".field"); if (!f || !f.id || f.closest(".modal, [role=dialog]")) return;
+    PRESS.onceUp(function () { if (!gone() && !f.contains(document.activeElement)) blurCheck(f.id); });
+  }, OWN);
+
+  /* ── The sign-up's answers kept on this device (MMAccount.draft, as the Community form) ─────── */
+  // Three days, never the password; put back when the page opens again, gone once an account is made or signed into. The
+  // page says so above the boxes, with Start over: on a shared phone they may be someone else's.
+  var DRAFT = MMAccount.draft("mm-farmhouse-draft", 3), drafting = false;
+  // The password is told by its box, not its type: shown by the eye, it is a text box.
+  function draftBoxes() { return $$("#p-create input, #p-create select").filter(function (el) { return el.id && !el.closest(".pw-wrap") && !/^(password|hidden|checkbox)$/.test(el.type); }); }
+  function draftSave() {
+    if (drafting || acct) return;
+    var v = {}, typed = !!gender;
+    draftBoxes().forEach(function (el) { if (el.value) { v[el.id] = el.value; if (el.tagName !== "SELECT") typed = true; } });
+    if (gender) v._gender = gender;
+    if (typed) DRAFT.save(v); else DRAFT.clear();
+  }
+  function draftPut() {
+    var d = DRAFT.load(); if (!d || acct) return;
+    drafting = true;
+    try {
+      if (d["em2-name"] || d["em2-phone"] || d["em2-rel"]) { emOpen2("em", true); }
+      draftBoxes().forEach(function (el) {
+        var v = d[el.id]; if (typeof v !== "string" || (el.value && el.tagName !== "SELECT")) return;
+        if (el.tagName === "SELECT" && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
+        el.value = v; el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      });
+      var g = d._gender && $('#genders .tile[data-v="' + String(d._gender).replace(/[^a-z]/g, "") + '"]'); if (g && !gender) g.click();
+    } finally { drafting = false; }
+    $("#draft-note").hidden = false;
+  }
+  // The sign-up empty again, and nothing of it kept: Start over, and a rider signed out (the next person never finds, nor
+  // saves on their own account, the last one's answers; as the lockers page, bug hunt 2026-11-18). reset() alone could
+  // bring back a code picked before the lists were redrawn.
+  function resetSignUp() {
+    $("#p-create").reset(); hidePwds();
+    setCcDigits("966", PK); $("#phone").placeholder = "5X XXX XXXX";
+    ["em", "em2"].forEach(function (p) {
+      $("#" + p + "-name").value = ""; $("#" + p + "-phone").value = "";
+      $("#" + p + "-cc").value = "SA+966"; emCcFace(p);
+      $("#" + p + "-rel").value = ""; $("#" + p + "-rel").classList.add("ph");
+    });
+    emOpen2("em", false);
+    gender = null; ack = false; news = false; pickRadio("#genders", null);
+    $("#ack").setAttribute("aria-checked", "false"); $("#news").setAttribute("aria-checked", "false");
+    emailFix = null; paintEmailFix();
+    FIELDS.create.forEach(function (id) { clearMsg(id); });
+    DRAFT.clear(); $("#draft-note").hidden = true;
+  }
+  $("#draft-clear").addEventListener("click", function () { resetSignUp(); DDRAFT.clear(); FDRAFT.clear(); $("#first").focus(); });
+  ["input", "change"].forEach(function (x) { $("#p-create").addEventListener(x, draftSave); });
+  // The details step's answers, for the account that typed them and nobody else: only the boxes touched, put back over
+  // what the account holds when it signs in again, gone once the step is saved.
+  var DDRAFT = MMAccount.draft("mm-farmhouse-details", 3), dTouched = {}, dFor = "";
+  var BIRTH = ["birth-y", "birth-m", "birth-d"];
+  function detailsKeep(e) {
+    if (drafting || !acct) return;
+    if (dFor !== acct.id) { dTouched = {}; dFor = acct.id; }
+    var t = e.target; if (t && t.id && /^(INPUT|SELECT)$/.test(t.tagName) && t.type !== "checkbox") dTouched[t.id] = 1;
+    if (t && t.id === "wa") dTouched.wacc = 1; // a number typed with its country's code moves that list by script, with no event
+    if (t && BIRTH.indexOf(t.id) >= 0) BIRTH.forEach(function (id) { dTouched[id] = 1; }); // one date: never half of it over the account's
+    if (e.type === "click") dTouched._wa = 1;
+    var v = {};
+    Object.keys(dTouched).forEach(function (id) { var el = id !== "_wa" && document.getElementById(id); if (el && el.value) v[el.id] = el.value; });
+    if (dTouched._wa && waSame !== null) v._wa = waSame;
+    if (Object.keys(v).length) DDRAFT.save({ id: acct.id, v: v });
+  }
+  function detailsPut() {
+    var d = DDRAFT.load(); if (!d || !acct || d.id !== acct.id || !d.v) return;
+    drafting = true; dFor = acct.id; dTouched = {};
+    try {
+      if (typeof d.v._wa === "boolean" && need.wa) { pickWa(d.v._wa, false); dTouched._wa = 1; }
+      if (need.em && (d.v["xem2-name"] || d.v["xem2-phone"] || d.v["xem2-rel"])) emOpen2("xem", true);
+      if (BIRTH.some(function (id) { return d.v[id]; })) { putBirth(BIRTH.map(function (id) { return d.v[id]; })); BIRTH.forEach(function (id) { dTouched[id] = 1; }); }
+      $$("#s-details input, #s-details select").forEach(function (el) {
+        var v = el.id && d.v[el.id]; if (typeof v !== "string" || BIRTH.indexOf(el.id) >= 0) return;
+        if (el.tagName === "SELECT" && !$$("option", el).some(function (o) { return o.value === v; })) return;
+        el.value = v; dTouched[el.id] = 1;
+        el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+      });
+    } finally { drafting = false; }
+  }
+  ["input", "change"].forEach(function (x) { $("#s-details").addEventListener(x, detailsKeep); });
+  $("#was").addEventListener("click", function (e) { if (e.target.closest(".tile")) setTimeout(function () { detailsKeep(e); }, 0); });
+  // Not the tile draftPut presses: opening the page never keeps the answers three days more.
+  $("#p-create").addEventListener("click", function (e) { if (!drafting && e.target.closest(".tile")) setTimeout(draftSave, 0); });
+  // The family members' names of the last step, kept the same way for the account that typed them, until it has booked.
+  var FDRAFT = MMAccount.draft("mm-farmhouse-family", 3), famFor = "";
+  function famKeep() {
+    var list = [], n = famNames().length; for (var i = 0; i < n; i++) list.push(fam[i] || "");
+    if (acct && list.some(function (v) { return v.trim(); })) FDRAFT.save({ id: acct.id, fam: list, unsure: unsure }); else FDRAFT.clear();
+  }
+  // The step opening for an account: the names it typed before, never the ones another account typed on this page.
+  function famPut() {
+    if (!acct || famFor === acct.id) return;
+    famFor = acct.id; fam = []; ppl = 1;
+    var d = FDRAFT.load(); if (!d || d.id !== acct.id || !Array.isArray(d.fam)) return;
+    fam = d.fam.map(function (v) { return String(v || "").slice(0, 60); }); ppl = fam.length + (holderIn() ? 1 : 0);
+    // sent before the page was opened again, and never answered: who has a place since then is not put back (holdNight)
+    if (Array.isArray(d.unsure)) { unsure = d.unsure.map(String); holdNight(); famKeep(); }
   }
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
@@ -5685,6 +5926,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var accPanel = "ask";
   function openAccount(t) { setTab(t); goStep(1); }
   function setTab(t) {
+    if (errsum) errsum.hide();
     accPanel = t;
     $("#p-ask").hidden = t !== "ask";
     $("#p-create").hidden = t !== "create"; $("#p-signin").hidden = t !== "signin";
@@ -5694,8 +5936,8 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   $$(".to-signin").forEach(function (b) { b.addEventListener("click", function () { setTab("signin"); $("#ident").focus(); }); });
   $$(".to-create").forEach(function (b) { b.addEventListener("click", function () { setTab("create"); $("#first").focus(); }); });
 
-  // Enter moves to the next box on the two account panels; in the last box it sends the panel (forms/shared/account.js)
-  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); }
+  // Enter moves to the next box on the two account panels and the steps after them; in the last box it sends the panel or step (forms/shared/account.js)
+  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); MMAccount.enterNext($("#s-details")); MMAccount.enterNext($("#s-book")); }
 
   $("#p-create").addEventListener("submit", function (e) {
     e.preventDefault(); hideBanner(); if (busy) return;
@@ -5738,7 +5980,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (r.error) { signupRefused(r.error); return; }
       var tok = r.data && r.data[0] && r.data[0].session_token;
       if (!tok) { showBanner(NET); return; }
-      acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true };
+      acct = { id: id, token: tok, name: name, email: email, phone: phone, made: true }; DRAFT.clear();
       $("#pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: SH.PRIVACY_VERSION, p_ride_news: news };
@@ -5782,7 +6024,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     try {
       var r = await MMAccount.signIn(rpc, $("#ident").value, $("#spwd").value);
       if (r.row) {
-        acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false };
+        acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false }; DRAFT.clear();
         $("#spwd").value = ""; hidePwds();
         await enterDetails();
         return;
@@ -5809,12 +6051,13 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var r = await MMAccount.redeem(rpc, code);
     // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, signed out as before
     if (!r.row) { if (r.error === "network") showBanner(NET); else if (r.error !== "declined") showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
-    acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
+    acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false }; DRAFT.clear();
     return true;
   }
 
   function signedOut() {
-    acct = null; prof = null; emRetry = false; hidePwds();
+    acct = null; prof = null; emRetry = false;
+    resetSignUp(); softSeen = {};
     showBanner("You were signed out. Sign in again to book.");
     paintWho(); openAccount("signin");
   }
@@ -5907,6 +6150,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (a.em.emergency2_name) { fillEm("xem2", a.em.emergency2_name, a.em.emergency2_phone, a.em.emergency2_relation); emOpen2("xem", true); }
     }
     if (need.em2) emOpen2("xem", true);
+    detailsPut();
     paintDetails();
     goStep(2);
     if (acct.made) $("#acct-made").focus({ preventScroll: true });
@@ -5984,13 +6228,14 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (r.error) { if (/height/i.test(errText(r.error))) { setErr("f-xheight", "Enter your height in cm (100 to 250)"); focusField("f-xheight"); } else showBanner(NET); return; }
       prof.height = h; saved.push("height");
     }
+    DDRAFT.clear(); dTouched = {}; // on the account now, whatever it still owes: never put back over a later answer
     // What the account still owes, read again: one this page just answered, or one it cannot ask,
     // is finished on the booking site.
     var fx = await rpc("customer_fix_fields", { p_id: acct.id, p_token: acct.token });
     var left = !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [];
     var askNow = left.filter(function (k) { return ASKABLE.indexOf(k) >= 0 && saved.indexOf(k) < 0; });
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); return;
+      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); return;
     }
     if (askNow.length) { await enterDetails(); return; }
     await enterBook();
@@ -6030,7 +6275,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var x = await readNight(code);
     if (!x.ok) return x;
     var made = holdNight();
-    paintPeople(); paintReview();
+    paintPeople(); paintReview(); famKeep();
     return made && !fam.length ? { all: true } : null;
   }
   function holderIn() { return !heldNames.length; }
@@ -6049,6 +6294,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     SEAT_MAX = seatMaxOf(night);
     if (night.state !== "open") bookState = night.state === "full" ? "full" : "closed";
     else if (!room()) bookState = "cap";
+    famPut();
     ppl = Math.min(Math.max(ppl, pplMin()), Math.max(pplMin(), pplMax()));
     $("#b-made").hidden = !(acct && acct.made && step !== 2);
     paintPeople(); paintBookState(); paintReview();
@@ -6074,7 +6320,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       }
       var k = fi++;
       rows += '<div id="f-pn-' + k + '" class="field person"><span class="p-num" aria-hidden="true">' + (i + 1) + '</span><label for="pn-' + k + '">' + esc(tr("Family member")) + '</label>' +
-        '<input id="pn-' + k + '" data-k="' + k + '" type="text" autocomplete="off" autocapitalize="words" dir="auto" maxlength="60" value="' + esc(fam[k] || "") + '">' +
+        '<input enterkeyhint="' + (i === ppl - 1 ? "go" : "next") + '" id="pn-' + k + '" data-k="' + k + '" type="text" autocomplete="off" autocapitalize="words" dir="auto" maxlength="60" value="' + esc(fam[k] || "") + '">' +
         '<p class="err" aria-live="polite"></p></div>';
     }
     box.innerHTML = rows;
@@ -6085,12 +6331,15 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
     var el = e.target.closest("input[data-k]"); if (!el) return;
     var raw = el.value, v = raw.replace(DASHES, " ");
     if (v !== raw) el.value = v;
-    fam[+el.getAttribute("data-k")] = el.value; clearMsg("f-pn-" + el.getAttribute("data-k")); paintReview();
+    fam[+el.getAttribute("data-k")] = el.value; clearMsg("f-pn-" + el.getAttribute("data-k")); paintReview(); famKeep();
   });
   function changePeople(d) {
     var next = Math.min(Math.max(ppl + d, pplMin()), Math.max(pplMin(), pplMax()));
     if (next === ppl) return;
-    ppl = next; clearMsg("f-people"); paintPeople(); paintReview();
+    ppl = next; clearMsg("f-people");
+    // someone taken off takes what was said of their name along, its line in the summary too
+    Object.keys(msgs).forEach(function (id) { var m = /^f-pn-(\d+)$/.exec(id); if (m && +m[1] >= famNames().length) delete msgs[id]; });
+    paintPeople(); paintReview(); refreshSummary(); famKeep();
     if (d > 0) { var all = $$("#people input[data-k]"), last = all[all.length - 1]; if (last) last.focus(); }
   }
   $("#ppl-dec").addEventListener("click", function () { changePeople(-1); });
@@ -6137,15 +6386,16 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
       if (!was) r = await rpc("farm_book", body);
     }
     finally { setLoading("#book", false); }
-    if (was && was.all) { booked = { night: night, code: code, people: heldNames }; showDone(); return; }
+    if (was && was.all) { FDRAFT.clear(); booked = { night: night, code: code, people: heldNames }; showDone(); return; }
     if (was) { if (was.net) showBanner(NET); else if (was.err === "throttled") showBanner("Too many wrong codes. Wait a few minutes, then try again."); else codeRefused(was.err); return; }
     var d = !r.error && r.data && typeof r.data === "object" ? r.data : null;
     if (!d) {
-      if (!r.error || !r.error.code) unsure = heldNames; // no answer, not a refusal
+      if (!r.error || !r.error.code) { unsure = heldNames; famKeep(); } // no answer, not a refusal
       showBanner(/RATE_LIMITED/.test(errText(r.error)) ? SITE_TOO_MANY : NET); return;
     }
     if (d.ok !== true) { bookRefused(d); return; }
     booked = { night: night, code: code, people: Array.isArray(d.people) ? d.people.map(String) : [], added: d.added };
+    FDRAFT.clear();
     showDone();
   });
   // A code the database no longer takes: back to the code box.
@@ -6222,6 +6472,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   window.FarmhouseForm = { setLang: setLang, e164: function () { return e164(PK); }, loginIdent: loginIdent, checkName: checkName, famNameErr: famNameErr };
 
   setLang(pickLang(), false);
+  draftPut(); DDRAFT.load(); FDRAFT.load(); // answers older than three days go as the page opens, not at the next sign-in
   showView("landing");
   (async function start() {
     var kept = null; try { kept = sessionStorage.getItem(CODE_KEY); sessionStorage.removeItem(CODE_KEY); } catch (e) {}

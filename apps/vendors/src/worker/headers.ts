@@ -15,10 +15,14 @@ export const CSP = [
   "frame-ancestors 'none'",
   "base-uri 'none'",
   "form-action 'self'",
+  "report-uri /api/csp-report",
+  "report-to csp",
 ].join("; ");
 
 export const SECURITY_HEADERS: Record<string, string> = {
   "Content-Security-Policy": CSP,
+  // where report-to sends what a browser refused (app.ts, /api/csp-report)
+  "Reporting-Endpoints": 'csp="/api/csp-report"',
   // No includeSubDomains: one host (vendors.micromobility.sa) must not decide for its siblings.
   "Strict-Transport-Security": "max-age=31536000",
   "X-Content-Type-Options": "nosniff",

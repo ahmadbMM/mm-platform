@@ -1,3 +1,4 @@
+import { type RpcName, pickedCall } from "@/lib/rpc-types";
 import { forVisitor, rpcServer } from "@/lib/account";
 import { UUID } from "./checking";
 import { payEnv, type PayEnv } from "./config";
@@ -43,9 +44,9 @@ type RpcAnswer<T> = Awaited<ReturnType<typeof rpcServer<T>>>;
 /** A pay_* function with the server key. `from`: the shopper's request, for a function the database meters per visitor
  *  (store_stock_request, store_promo_check, store_gift_card_check: _ip_gate on x-mm-visitor-ip, rentals 20261115235500):
  *  without it every shopper shares the Worker's one address and its one meter (lib/account.ts forVisitor). */
-export function payRpc<T>(fn: string, args: Record<string, unknown>, env: PayEnv = payEnv(), from?: Request): Promise<RpcAnswer<T>> {
-  const a = { p_key: env.PAY_SERVER_KEY ?? "", ...args };
-  return rpcServer<T>(fn, from ? forVisitor(from, a) : a, 8000);
+export function payRpc<T>(fn: RpcName, args: Record<string, unknown>, env: PayEnv = payEnv(), from?: Request): Promise<RpcAnswer<T>> {
+  const c = pickedCall(fn, { p_key: env.PAY_SERVER_KEY ?? "", ...args });
+  return rpcServer<T>(...(from ? forVisitor(from, ...c) : c), 8000);
 }
 
 /** The refusal the database named (its exception text up to a colon), for the page's words. "" for any other message: an

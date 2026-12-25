@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import TrackForm from "@/components/store/TrackForm";
 import { storeState } from "@/components/store/store-data";
@@ -14,7 +14,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const s = await storeState(locale);
-  return pageMeta({ path: "/store/track", locale, title: `${s.t.trackTitle} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/store/track", locale, title: `${s.t.trackTitle} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function TrackPage({ params }: Props) {

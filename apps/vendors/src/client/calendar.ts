@@ -4,10 +4,11 @@ import { rpc, type Result } from "./api";
 import { announce, app, button, errorNote, isRtl, note, t, tn } from "./app";
 import { openBooking } from "./book";
 import { openFeedback } from "./feedback";
-import { addDays, addMonths, addMonthsSameDay, arrowStep, hijriLabel, hijriMonthTitle, longDate, monthGrid, monthRange, monthStart, monthTitle, num, shortDate, spans, type Iso } from "./dates";
+import { addDays, addMonths, addMonthsSameDay, arrowStep, CAL_SPAN, hijriLabel, hijriMonthTitle, longDate, monthGrid, monthRange, monthStart, monthTitle, num, shortDate, spans, type Iso } from "./dates";
 import { clear, h } from "./dom";
 import { icon, type IconName } from "./icons";
-import { awaitsFeedback, canRequest, dayStatus, limitsOf, reasonText, STATUS_KEY, venueOpen, type CalDay, type DayStatus, type Limits } from "./model";
+import { awaitsFeedback, canRequest, dayStatus, limitsOf, pausedKey, reasonText, ridersKey, STATUS_KEY, venueOpen, type CalDay, type DayStatus, type Limits } from "./model";
+import { licenceNote } from "./venue";
 
 export const STATUS_ICON: Record<DayStatus, IconName> = {
   available: "open",
@@ -53,8 +54,9 @@ export function invalidateCalendar(): void {
   state.loadedFor = "";
 }
 
-function ridersText(n: number): string {
-  return tn("ridersBooked", n);
+/** The riders' number as the brief words it (so far, final). */
+function ridersText(entry: CalDay): string {
+  return tn(ridersKey(entry, app.me!.today), entry.riders!);
 }
 
 /** The riders count shows on the venue's own live dates (confirmed and requested). */
@@ -154,8 +156,9 @@ function draw(main: HTMLElement): void {
   );
 
   main.append(head, toolbar);
-  // A paused venue (or a plan no longer offered): the database refuses every date, so the page says it once.
-  if (limits.paused) main.append(note("warn", t("venuePaused")));
+  // A paused venue, a plan no longer offered or an expired food licence: the database refuses every date, so the page says it once.
+  if (limits.paused) main.append(note("warn", t(pausedKey(me))));
+  else { const licence = licenceNote(); if (licence) main.append(licence); }
   if (state.error) {
     main.append(errorNote(state.error), button(t("retry"), { onclick: () => { state.loadedFor = ""; void renderCalendar(main); } }));
     return;
@@ -182,7 +185,7 @@ function grid(main: HTMLElement, today: Iso, limits: Limits): HTMLElement {
       const entry = state.days.get(day);
       const st = dayStatus(day, entry, today, app.me!.tier, limits);
       const words = statusWords(st, entry);
-      const riders = showsRiders(st, entry) ? ridersText(entry!.riders!) : "";
+      const riders = showsRiders(st, entry) ? ridersText(entry!) : "";
       const fb = !!entry && awaitsFeedback(day, entry.mine, today) && canRequest(app.me!.user.role);
       const label = [longDate(day, app.lang), words, riders, fb ? `${t("fbMarker")}: ${t("fbWaiting")}` : "", day === today ? t("today") : ""].filter(Boolean).join(", ");
       const btn = h(
@@ -254,7 +257,7 @@ function listItem(main: HTMLElement, entry: CalDay, today: Iso, limits: Limits):
   // Every row's button reads the same: each is told apart by its date, for the focus after its dialog (app.ts).
   const request = button(t("requestThis"), { small: true, kind: "primary", onclick: () => openBooking(entry.day) });
   request.dataset.focusKey = `request:${entry.day}`;
-  const riders = showsRiders(st, entry) ? ridersText(entry.riders!) : "";
+  const riders = showsRiders(st, entry) ? ridersText(entry) : "";
   const fb = awaitsFeedback(entry.day, entry.mine, today) && canRequest(app.me!.user.role);
   return h(
     "li",
@@ -273,9 +276,6 @@ function listItem(main: HTMLElement, entry: CalDay, today: Iso, limits: Limits):
         : null,
   );
 }
-
-/** The most days apart vendor_calendar's two dates may be (it answers BAD_RANGE past it). */
-export const CAL_SPAN = 400;
 
 /** How far ahead the venue's dates and bookings are read: the plan's horizon (up to 730 days), and
  *  never less than the 400 days one call covers. Bookings past 400 days were not seen, so not

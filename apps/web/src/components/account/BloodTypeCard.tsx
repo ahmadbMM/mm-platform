@@ -50,9 +50,7 @@ export default function BloodTypeCard({ initial }: { initial: BloodType | "" }) 
       </select>
       {err && <p className="eg-err" role="alert">{err}</p>}
       {ok && <p className="bt-ok" role="status">{w.saved}</p>}
-      <button type="submit" className="ac-go bt-save" disabled={busy}>
-        {busy ? tx("Saving…", "جارٍ الحفظ…") : w.save}
-      </button>
+      <button type="submit" className="ac-go bt-save" disabled={busy} aria-busy={busy || undefined}>{w.save}</button>
     </form>
   );
 }

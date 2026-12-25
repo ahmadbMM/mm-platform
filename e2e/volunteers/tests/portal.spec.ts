@@ -10,7 +10,7 @@ const NAME = "MicroMobility Blood Donation";
 const stub = (page: Page, path: string, data: unknown = {}) => page.request.post(`http://127.0.0.1:${STUB}/${path}`, { data });
 type State = { shifts: Record<string, { status: string; withdraw_reason?: string | null; plan_leave?: string | null; coming_at?: string | null }>;
   feedback: Record<string, { rating: number; again: string | null; comment: string | null }>; rider: { motive: string | null };
-  bookings: { id: string; checked_in: boolean }[]; mates: { shift: number; clock_in: string | null }[] };
+  bookings: { id: string; checked_in: boolean }[]; mates: { shift: number; clock_in: string | null }[]; concerns: { session: string; kind: string; text: string }[] };
 const state = async (page: Page) => (await (await stub(page, "__state")).json()) as State;
 
 test.beforeEach(async ({ request }, info) => {
@@ -88,6 +88,7 @@ async function atWork(page: Page, first = true): Promise<void> {
   if (first) {
     await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await expect(page.locator("#agree-conduct li")).toHaveCount(4); // the conduct rules are part of it
     await page.getByLabel("I have read this and I agree").check();
     await page.getByRole("button", { name: "Continue" }).click();
   }
@@ -98,7 +99,7 @@ async function checkCert(page: Page, code: string): Promise<void> {
   for (let i = 0; i < 3; i++) {
     await page.goto(`/#check/${code}`);
     await page.reload();
-    const said = page.locator("#check-res, main .note[role=alert]").first();
+    const said = page.locator("#check-res, main [role=alert]").first();
     await expect(said).toBeVisible();
     if (!/Too many tries/.test(await said.innerText())) return;
     await page.waitForTimeout(61_000);
@@ -127,7 +128,7 @@ test("nobody enters signed out: every address is the sign-in, the server refuses
   await page.goto("/");
   await signIn(page);
   await expect(page).toHaveURL(new RegExp(`#work/${BD}$`)); // the last work page an address named, after signing in (fix 14)
-  await expect(page.getByText("You are not on the team for this session.")).toBeVisible();
+  await expect(page.locator("main").getByText("You are not on the team for this session.")).toBeVisible();
   // the bare address is Home once signed in (fix 14)
   await page.goto("/");
   await expect(page.locator("h1.greet")).toContainText("Sara");
@@ -183,7 +184,10 @@ test("the profile first, then staff's yes: no offers until approved, and the nex
   await expect(page.locator("dialog.ask-owed")).toHaveCount(0);
   // at least one day
   await page.getByRole("button", { name: "Send my profile" }).click();
-  await expect(page.getByText("Pick at least one day.")).toBeVisible();
+  const daysSet = page.getByRole("group", { name: /days/i });
+  await expect(daysSet.getByRole("alert")).toHaveText("Pick at least one day."); // inside the days, so never read as the next field's
+  await expect(daysSet).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("button", { name: "Sunday" })).toBeFocused();
   await page.getByRole("button", { name: "Friday" }).click();
   await page.getByRole("button", { name: "Saturday" }).click();
   await expect(page.getByRole("button", { name: "Friday" })).toHaveAttribute("aria-pressed", "true");
@@ -285,7 +289,7 @@ test("approved: one tap to offer help, busy while it goes, the Home Screen how-t
   // the work page, by its address, says no
   await page.goto(`/#work/${BD}`);
   await page.reload();
-  await expect(page.getByText("This session is no longer open to volunteers.")).toBeVisible();
+  await expect(page.locator("main").getByText("This session is no longer open to volunteers.")).toBeVisible();
   await expect(page.locator("#w-q")).toHaveCount(0);
   // an offer staff have not answered goes back in one tap
   await page.goto(`/#o/${BD}`);
@@ -485,6 +489,7 @@ test("the next step through an event: Still coming? from 48 hours before, the To
   await expect(co).toContainText("Volunteer badge");
   await expect(co.getByRole("link", { name: "Badges" })).toHaveAttribute("href", "https://experiences.micromobility.sa/account/badges");
   await expect(co.locator("#co-next")).toContainText("Beach clean-up");
+  await expect(co.getByRole("button", { name: "Report a concern" })).toBeVisible();
   // how it was: optional, and Send waits for a step to be picked
   const send = co.getByRole("button", { name: "Send" });
   await expect(send).toBeDisabled();
@@ -499,6 +504,9 @@ test("the next step through an event: Still coming? from 48 hours before, the To
   // the update about it, with the note
   await tab(page, "Updates").click();
   await expect(page.locator('#updates li[data-kind="thanks"]')).toContainText("You kept the line moving all night.");
+  // the shift's own page has the way to tell staff too: another step can hold Home's place by then
+  await page.goto(`/#o/${BD}`);
+  await expect(page.locator("#opp-action").getByRole("button", { name: "Report a concern" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -555,6 +563,14 @@ test("a database from before the enhancements: every page still draws, with noth
   await expect(page.getByLabel("What time will you leave?")).toHaveCount(0);
   await page.goto("/#profile");
   await expect(page.locator("#motive")).toHaveCount(0);
+  // no conduct lines to agree to under the old agreement, and no button for a concern nobody would receive
+  await page.goto(`/#work/${BD}`);
+  await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+  await expect(page.locator("#agree-conduct")).toHaveCount(0);
+  await page.getByLabel("I have read this and I agree").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.locator("#w-q")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Report a concern" })).toHaveCount(0);
   await stub(page, "__reward", { id: BD, hours: 4 });
   await page.goto("/#cert");
   await page.reload();
@@ -629,13 +645,101 @@ test("the work page: no tab bar on a phone, arrive, the search as big as Scan ke
   await page.locator("#w-q").fill("999");
   await page.locator("#w-find").click();
   await expect(page.locator("#w-msg")).toContainText("No booking found");
+  // a concern goes to staff from here: what it is about and what happened are both needed
+  await page.locator("#w-concern").click();
+  const concern = page.locator("dialog.ask-concern");
+  await concern.getByRole("button", { name: "Send to staff" }).click();
+  await expect(concern.getByRole("group", { name: "What is it about?" }).getByRole("alert")).toHaveText("Pick what it is about.");
+  await concern.getByRole("radio", { name: "Someone's behaviour" }).check();
+  await concern.getByRole("button", { name: "Send to staff" }).click();
+  const happened = concern.getByLabel("What happened"), why = concern.getByRole("alert");
+  await expect(why).toHaveText("Say what happened.");
+  await expect(happened).toBeFocused();
+  // the box is as red as its message, the focus in it or not
+  expect(await happened.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(await why.evaluate((el) => getComputedStyle(el).color));
+  await happened.fill("A visitor shouted at the desk");
+  await concern.getByRole("button", { name: "Send to staff" }).click();
+  await expect(concern).toContainText("Sent to staff."); // in place of the form
+  await expect(concern.getByRole("button")).toHaveCount(1);
+  await expect(concern.getByRole("button", { name: "Close" })).toBeFocused();
+  await concern.getByRole("button", { name: "Close" }).click();
+  await expect(concern).toHaveCount(0);
+  expect((await state(page)).concerns).toEqual([{ session: BD, kind: "behaviour", text: "A visitor shouted at the desk" }]);
   // finishing asks first, then Home, quietly
   await page.getByRole("button", { name: "I have finished" }).click();
   await expect(ask).toContainText("Have you finished for today?");
   await ask.getByRole("button", { name: "I have finished" }).click();
   await expect(page).toHaveURL(/#me/);
-  await expect(page.locator("main [role=status].sr-only")).toHaveText("Thank you. Your finish time is saved.");
+  await expect(page.locator("#live")).toHaveText("Thank you. Your finish time is saved.");
   await expect(page.locator("nav.tabs")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a concern that did not get through is never lost in silence: the limit in its own words, closed on its way, a session that ended", async ({ page }) => {
+  const errors = watchCsp(page);
+  await accepted(page);
+  await atWork(page);
+  const concern = page.locator("dialog.ask-concern"), send = concern.getByRole("button", { name: "Send to staff" });
+  const text = "A man followed a child to the car park", call = "**/api/rpc/volunteer_concern";
+  const kept = async () => {
+    await expect(concern.getByLabel("What happened")).toHaveValue(text);
+    await expect(concern.getByRole("radio", { name: "A child's or participant's safety" })).toBeChecked();
+  };
+  const refuse = (status: number, error: string) => page.route(call, (r) => r.fulfill({ status, contentType: "application/json", body: JSON.stringify({ error }) }));
+  await page.locator("#w-concern").click();
+  await concern.getByRole("radio", { name: "A child's or participant's safety" }).check();
+  await concern.getByLabel("What happened").fill(text);
+  await page.keyboard.press("Escape");
+  await expect(concern).toHaveCount(0);
+  await page.locator("#w-concern").click();
+  await kept();
+  await refuse(429, "VOL_SLOW");
+  await send.click();
+  await expect(concern.getByRole("alert")).toHaveText("Too many reports in a short time. Wait a few minutes, or call the staff contact.");
+  await kept();
+  await page.unroute(call);
+  // closed on its way: it comes back with the reason
+  let go: () => void = () => undefined;
+  const held = new Promise<void>((r) => { go = r; });
+  await page.route(call, async (r) => { await held; await r.abort("internetdisconnected"); });
+  await send.click();
+  await concern.getByRole("button", { name: "Close" }).click();
+  await expect(concern).toHaveCount(0);
+  go();
+  await expect(concern.getByRole("alert")).toHaveText("Not sent: Connection problem. Please try again.");
+  await kept();
+  await page.unroute(call);
+  // the session had ended: the sign-in says it was not sent, and it is back once the same volunteer has signed in
+  await refuse(401, "VOL_TOKEN");
+  await send.click();
+  await expect(page.getByRole("heading", { name: "Volunteer sign-in" })).toBeVisible();
+  await expect(concern).toHaveCount(0);
+  await expect(page.locator("main [role=alert]")).toHaveText("Not sent: You were signed out. Please sign in again.");
+  await page.unroute(call);
+  await signIn(page);
+  await expect(page).toHaveURL(new RegExp(`#work/${BD}$`));
+  await kept();
+  await send.click();
+  await expect(concern).toContainText("Sent to staff.");
+  expect((await state(page)).concerns).toEqual([{ session: BD, kind: "safety", text }]);
+  expect(errors).toEqual([]);
+});
+
+test("a session with children: the conduct lines head its briefing, which stays folded once it is read", async ({ page }) => {
+  const errors = watchCsp(page);
+  await stub(page, "__opp", { id: BD, patch: { children: true } });
+  await accepted(page);
+  await expect(page.locator("#next-shift .kids li")).toHaveCount(4);
+  await atWork(page);
+  const brief = page.locator("details.brief-card");
+  await expect(brief.locator(".kids li").last()).toHaveText("If something worries you, tell the staff contact at once, or use Report a concern.");
+  await brief.getByLabel("I have read the briefing").click(); // the tick becomes a "read" mark
+  await expect(brief.locator(".kids")).toBeHidden();
+  await page.reload();
+  await expect(brief).toBeVisible();
+  await expect(brief.locator(".kids")).toBeHidden();
+  await brief.locator("summary").click(); // one tap away
+  await expect(brief.locator(".kids")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -704,6 +808,15 @@ test("the list staff let volunteers see: the one search box filters it by name, 
   await expect(tel).toBeVisible();
   await expect(tel).toHaveText("+966 50 000 0003"); // fix 16
   await expect(page.locator("#w-list")).toContainText("Blood type: O+");
+  await page.waitForTimeout(150);
+  await expect(page.locator("#live")).toHaveText(""); // no Loading… over rows already there
+  for (const nobody of ["zzz", "yyy"]) {
+    await page.locator("#w-q").fill(nobody);
+    await expect(page.locator("#live")).toHaveText("No booking found for this session."); // said each time
+    await page.locator("#w-q").fill("");
+    await expect(rows).toHaveCount(3);
+    await expect(page.locator("#live")).toHaveText("");
+  }
   await page.locator("#w-q").fill("dana");
   await expect(rows).toHaveCount(1);
   await page.locator("#w-find").click(); // a name only filters: nothing to say
@@ -912,7 +1025,7 @@ test("the cut-off ends the work page: the next action says so and leaves", async
   await stub(page, "__cutoff", { id: BD });
   await page.locator("#w-q").fill("2");
   await page.locator("#w-find").click();
-  await expect(page.getByText("This session is no longer open to volunteers.")).toBeVisible();
+  await expect(page.locator("main").getByText("This session is no longer open to volunteers.")).toBeVisible();
   await expect(page).toHaveURL(/#me/);
   await expect(page.locator("#w-q")).toHaveCount(0);
   await tab(page, "Opportunities").click();
@@ -983,6 +1096,159 @@ test("phone notifications: no switch for now (the user, 2026-11-09); the manifes
   expect((await page.request.get(`/${js}`)).headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
   expect((await page.request.get(`/${css}`)).headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
   expect(errors).toEqual([]);
+});
+
+// ── portals-3, 5, 6 and 7 (2026-12-25): the arrival code, the reserve, time slots, a parent or guardian ──
+
+/** Two slots on one day that overlap, one on the next day, one already over; the first is for `filled` of its 2. */
+const slotNeeds = (filled = 0) => {
+  const at = (h: number) => new Date(Date.UTC(2099, 10, 5, h)).toISOString();
+  return [
+    { name: "Water", needed: 2, filled: 0, slot: "old", from: "2020-04-23T05:00:00Z", to: "2020-04-23T09:00:00Z" },
+    { name: "Water", needed: 2, filled, slot: "a", from: at(5), to: at(9) },
+    { name: "Marshal", needed: 2, filled, slot: "b", from: at(7), to: at(11) },
+    { name: "Finish", needed: 2, filled, slot: "c", from: at(29), to: at(33) },
+  ];
+};
+
+test("time slots: one that is over is not offered, two that overlap cannot both be ticked, a missing or full one is said under them, and the offer keeps its times", async ({ page }) => {
+  const errors = watchCsp(page);
+  await stub(page, "__approve");
+  await stub(page, "__opp", { id: BD, patch: { role_needs: slotNeeds() } });
+  await page.goto(`/#o/${BD}`);
+  await signIn(page);
+  const slots = page.locator("#opp-slots"), water = slots.getByRole("checkbox", { name: /Water/ }), marshal = slots.getByRole("checkbox", { name: /Marshal/ }), finish = slots.getByRole("checkbox", { name: /Finish/ });
+  await expect(slots.getByRole("checkbox")).toHaveCount(3); // the one from 2020 is left out
+  await expect(page.locator(".opp-head")).toContainText("6 places left"); // the slots' own, not needed (5)
+  // nothing ticked: said under the slots, in view, with the focus on the first
+  await page.getByRole("button", { name: "I want to help" }).click();
+  const said = page.locator("#opp-slots + .err");
+  await expect(said).toBeInViewport();
+  await expect(water).toBeFocused();
+  await expect(water).toHaveAttribute("aria-describedby", (await said.getAttribute("id"))!);
+  expect((await state(page)).shifts[BD]).toBeUndefined();
+  await water.check();
+  await expect(said).toHaveCount(0);
+  await expect(marshal).toBeDisabled(); // at the same time
+  await expect(finish).toBeEnabled();
+  await finish.check();
+  // the first one fills meanwhile: the page has what the server knows, and says it there
+  const taken = slotNeeds();
+  taken[1].filled = 2;
+  await stub(page, "__opp", { id: BD, patch: { role_needs: taken } });
+  await page.getByRole("button", { name: "I want to help" }).click();
+  await expect(said).toBeInViewport();
+  await expect(water).toBeDisabled();
+  await expect(finish).toBeChecked();
+  await page.getByRole("button", { name: "I want to help" }).click();
+  await notNow(page);
+  await expect(page.locator("#opp-action")).toContainText("Interest sent");
+  await expect(page.locator("#opp-action .slot-line")).toHaveCount(1);
+  await expect(page.locator("#opp-action .slot-line")).toContainText("Finish");
+  await tab(page, "Home").click();
+  await expect(page.locator(".shift").filter({ hasText: NAME })).toContainText("Finish");
+  expect(errors).toEqual([]);
+});
+
+test("the reserve: a full team is joined on the reserve, which says no places left even when one opens", async ({ page }) => {
+  await stub(page, "__approve");
+  await stub(page, "__opp", { id: BD, patch: { reserve: true, role_needs: slotNeeds(2) } });
+  await page.goto(`/#o/${BD}`);
+  await signIn(page);
+  await expect(page.locator(".opp-head")).toContainText("Team full");
+  await page.locator("#opp-slots").getByRole("checkbox", { name: /Finish/ }).check();
+  await page.getByRole("button", { name: "Join the reserve" }).click();
+  await notNow(page);
+  await expect(page.locator("#opp-action")).toContainText("you are on the reserve");
+  await stub(page, "__opp", { id: BD, patch: { reserve_waiting: true, role_needs: slotNeeds(1) } });
+  await page.reload();
+  await expect(page.locator("#opp-action")).toContainText("you are on the reserve");
+  await expect(page.locator(".opp-head")).not.toContainText("places left");
+  await expect(page.locator(".opp-head .role-n")).toHaveCount(0);
+});
+
+test("a parent or guardian: each field says what is wrong, Enter sends, a failed save keeps the form, and leaving the page closes it", async ({ page }) => {
+  await stub(page, "__approve");
+  await stub(page, "__rider", { minor: true });
+  await page.goto(`/#o/${BD}`);
+  await signIn(page);
+  const ask = page.locator("dialog.ask-guardian"), help = page.getByRole("button", { name: "I want to help" });
+  await help.click();
+  await expect(ask).toBeVisible();
+  // the browser's Back: the pop-up goes with its page
+  await page.evaluate(() => { location.hash = "#opps"; });
+  await expect(ask).toHaveCount(0);
+  await page.goto(`/#o/${BD}`);
+  await help.click();
+  const name = ask.locator("input[type=text]"), phone = ask.locator("input[type=tel]");
+  await name.press("Enter");
+  await expect(ask.locator(".err")).toHaveCount(4);
+  await expect(name).toBeFocused();
+  await name.fill("Ahmed Al-Harbi");
+  await expect(ask.locator(".err")).toHaveCount(3);
+  await ask.getByRole("radio").first().check();
+  await phone.fill("٠٥٠١٢٣٤٥٦٧");
+  await ask.getByRole("checkbox").check();
+  await expect(ask.locator(".err")).toHaveCount(0);
+  // no way through: said in the form, which keeps what was typed
+  await page.route("**/api/rpc/volunteer_guardian", (r) => r.abort());
+  await phone.press("Enter");
+  await expect(ask.locator(".msg")).not.toBeEmpty();
+  await expect(name).toHaveValue("Ahmed Al-Harbi");
+  await page.unroute("**/api/rpc/volunteer_guardian");
+  await phone.press("Enter");
+  await notNow(page);
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator("#opp-action")).toContainText("Interest sent");
+  const rider = (await state(page)).rider as unknown as { guardian: { name: string; phone: string } };
+  expect(rider.guardian).toMatchObject({ name: "Ahmed Al Harbi", phone: "+966501234567", relation: "parent" });
+});
+
+test("the arrival code: a QR that did not get through is sent again by itself, a wrong one is not", async ({ page }) => {
+  // the phone's own QR reader, always seeing the code in window.__qr
+  await page.addInitScript(() => {
+    (window as unknown as { BarcodeDetector: unknown }).BarcodeDetector = class {
+      async detect() { const qr = (window as unknown as { __qr?: string }).__qr; return qr ? [{ rawValue: qr }] : []; }
+    };
+  });
+  const show = (code: string) => page.evaluate((c) => { (window as unknown as { __qr: string }).__qr = c; }, `MMV-ARRIVE-${code}`);
+  await accepted(page);
+  await stub(page, "__opp", { id: BD, patch: { arrival_code: "4821" } });
+  await atWork(page);
+  await page.locator("#w-arrive").click();
+  const ask = page.locator("dialog.ask-arrival");
+  await expect(ask).toBeVisible();
+  let sent = 0, cut = false;
+  await page.route("**/api/rpc/volunteer_arrive", (r) => { sent += 1; return cut ? r.abort() : r.continue(); });
+  await show("9999");
+  await expect(ask.locator("#arr-msg")).toHaveText("That is not this event's arrival code.");
+  await page.waitForTimeout(3500);
+  expect(sent).toBe(1); // still in view, not sent again
+  cut = true;
+  await show("4821");
+  await expect(ask.locator("#arr-msg")).toContainText("Connection problem");
+  cut = false;
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator("#w-head")).toContainText("You arrived");
+});
+
+test("the arrival code: typed in Arabic digits and sent with Enter; no camera leaves no black box; leaving the page closes it", async ({ page }) => {
+  await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError")); });
+  await accepted(page);
+  await stub(page, "__opp", { id: BD, patch: { arrival_code: "4821" } });
+  await atWork(page);
+  const ask = page.locator("dialog.ask-arrival");
+  await page.locator("#w-arrive").click();
+  await expect(ask.locator("#arr-msg")).toHaveText("The camera could not start. Type the code instead.");
+  await expect(ask.locator("#arr-camera")).toHaveCount(0);
+  await page.evaluate(() => { location.hash = "#me"; });
+  await expect(ask).toHaveCount(0);
+  await page.locator("#next-shift").getByRole("link", { name: "Start work" }).click();
+  await page.locator("#w-arrive").click();
+  await ask.locator("#arr-code").fill("٤٨٢١");
+  await ask.locator("#arr-code").press("Enter");
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator("#w-head")).toContainText("You arrived");
 });
 
 test.describe("offline", () => {

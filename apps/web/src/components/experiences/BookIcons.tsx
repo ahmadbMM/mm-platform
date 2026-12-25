@@ -39,5 +39,6 @@ const KIND_IC: Record<string, IconName> = {
   fri: "bike", // the Friday Ride (2026-12-06): the bike, as the booking app marks it
   t100r: "flag", // the Saudi Arabia T100 race (2026-12-09): the flag, as the booking app marks it
   tyouth: "bike", // the Triathlon Youth Session (2026-12-14): a bike ride
+  testride: "bike", // a test ride of a shop bike (2026-12-25)
 };
 export const KindIc = ({ kind }: { kind: string }) => <Ic name={KIND_IC[kind] ?? "bike"} size={14} />;

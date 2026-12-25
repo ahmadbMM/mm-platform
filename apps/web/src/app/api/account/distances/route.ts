@@ -1,5 +1,6 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
+import { type RpcName, pickedCall } from "@/lib/rpc-types";
 import { jsonCapped, TOO_BIG } from "@/lib/capped-body";
 import { claimBody, claimRefusal } from "@/lib/distance-board";
 import { readMyDistances } from "@/lib/distance-board-server";
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
   if (body === TOO_BIG) return json({ ok: false, error: "invalid" }, 413);
   const b = body && typeof body === "object" ? (body as Record<string, unknown>) : {};
   const who = { p_id: acct.id, p_token: acct.token };
-  let fn: string, args: Record<string, unknown>, slow = false;
+  let fn: RpcName, args: Record<string, unknown>, slow = false;
   if (b.action === "claim") {
     const c = claimBody(b);
     if (!c) return json({ ok: false, error: "invalid" }, 400);
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
     if (!id) return json({ ok: false, error: "invalid" }, 400);
     fn = "customer_distance_withdraw"; args = { ...who, p_claim: id };
   } else return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<unknown>(fn, args, slow ? 20_000 : 4000);
+  const r = await rpcServer<unknown>(...pickedCall(fn, args), slow ? 20_000 : 4000);
   if (r.status === 0 || r.status >= 500) return json({ ok: false, error: "generic" }, 502);
   if (r.status >= 400) {
     if (emAbsent(r)) return json({ ok: false, error: "absent" }, 404);

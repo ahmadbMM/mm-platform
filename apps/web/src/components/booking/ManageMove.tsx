@@ -6,6 +6,8 @@ import type { ManageWords } from "./Manage.words";
 import { ManageDialog, mfWhen, sayError } from "./ManageDialog";
 import { fillN, postManage } from "./manage-client";
 import Ltr from "@/components/site/Ltr";
+import EmptyState from "@/components/site/EmptyState";
+import { Sk } from "@/components/site/Sk";
 
 // Reschedule on a ticket (the booking app's showRescheduleModal and rescheduleBooking): "Move your booking", "Pick another
 // session to move all your riders to.", and the sessions it may move to (_rsTarget: another open circuit night, read on
@@ -52,7 +54,7 @@ function MoveBody({ onMoved, onPartial, from, locale, w }: Props) {
 
   return (
     <>
-      {list === null ? <p className="mg-wait" aria-busy="true" /> : list.length === 0 && !err ? <p className="mg-empty">{w.rsNone}</p> : (
+      {list === null ? <div aria-busy="true"><Sk h={96} kind="tile" /></div> : list.length === 0 && !err ? <EmptyState bare>{w.rsNone}</EmptyState> : (
         <ul className="mg-rs">
           {list.map((s) => (
             <li key={s.id}>

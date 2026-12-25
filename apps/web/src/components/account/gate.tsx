@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import SignIn from "@/components/account/SignIn";
+import SignIn from "@/components/account/SignInOnDemand";
 import SignOut from "@/components/account/SignOut";
 import { decodeSession } from "@/lib/account-core";
 import { HANDOFF_COOKIE, accountLabel, accountName, sessionProfile } from "@/lib/handoff";

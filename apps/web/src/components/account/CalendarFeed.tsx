@@ -153,7 +153,7 @@ export default function CalendarFeed({ host, lang, words: w }: { host: string; l
               )}
               <div className="tk-dlg-acts">
                 <button type="button" className="ac-calf-btn" disabled={busy} onClick={copy}>{w.copy}</button>
-                <button ref={newRef} type="button" className="ac-calf-btn" disabled={busy} onClick={() => ask.current?.showModal()}>{w.replace}</button>
+                <button ref={newRef} type="button" className="ac-calf-btn" disabled={busy} aria-busy={busy || undefined} onClick={() => ask.current?.showModal()}>{w.replace}</button>
               </div>
               <p className="ac-calf-note" role="status" dir={note ? "ltr" : undefined}>{note}</p>
               <p className="ac-calf-err" role="alert">{err}</p>

@@ -39,7 +39,7 @@ html:is([lang="ar"], [lang="ur"]) .bk-root {
 [dir="rtl"] .bk-root .bk-cta,
 [dir="rtl"] .bk-root .bk-cta2 { letter-spacing: 0; }
 [dir="rtl"] .bk-root .bk-page h1,
-[dir="rtl"] .bk-root .bk-unknown h1 { line-height: 1.25; }
+[dir="rtl"] .bk-root .bk-unknown h1 { line-height: 1.35; }
 
 .bk-root .bk-page {
   min-height: 100dvh;

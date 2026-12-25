@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { ACCOUNT_COOKIE, decodeSession, type BookingRow, type Session } from "./account-core";
 import { sessionGender, type GenderViewer } from "./session-gender";
 import { clientIp } from "./sign-in-guard";
+import type { RpcCall } from "./rpc-types";
 
 // The signed-in account on the server: the cookie set by /api/account, checked against the
 // booking app's own session (customer_profile), and the account's bookings (my_bookings).
@@ -14,7 +15,7 @@ export type Account = Session & { name: string; email: string; phone: string;
 /** A database call from the server with the public key. A refusal keeps its message (the
  *  exception's name: phone_taken, RATE_LIMITED...), PostgREST's code (PGRST202: no such function, a
  *  migration not applied yet) and, in `details`, its detail and hint (which field a BAD_INPUT is about: em_self ...). */
-export async function rpcServer<T>(fn: string, args: Record<string, unknown>, timeoutMs = 4000): Promise<{ status: number; data: T | null; message: string; code?: string; details?: string }> {
+export async function rpcServer<T>(...[fn, args, timeoutMs = 4000]: [...call: RpcCall, timeoutMs?: number]): Promise<{ status: number; data: T | null; message: string; code?: string; details?: string }> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { status: 0, data: null, message: "" };
@@ -39,16 +40,16 @@ export async function rpcServer<T>(fn: string, args: Record<string, unknown>, ti
 
 const VISITORS = new WeakMap<object, Request>();
 
-/** rpcServer's arguments for a function the database meters per address (_ip_gate: customer_set_referrer ...), sent on
- *  behalf of the visitor whose request this is: `rpcServer(fn, forVisitor(req, { ... }))`. The database counts the
+/** A call to a function the database meters per address (_ip_gate: customer_set_referrer ...), sent on behalf of the
+ *  visitor whose request this is: `rpcServer(...forVisitor(req, fn, { ... }))`. The database counts the
  *  address Cloudflare saw, and for a call from this Worker that is Cloudflare's own, so every rider of the site shared
  *  one meter: 30 friend's codes in 10 minutes, from a busy hour or one account trying codes, and every rider's code read
  *  "not found". With the site's key (the Worker secret MM_SITE_KEY) the call names the visitor's address
  *  (x-mm-visitor-ip, as Cloudflare saw it), which the database counts in place of its own once it holds the same key; it
  *  ignores the address without it. No key, or no address (a local run): nothing is added, as before. */
-export function forVisitor(req: Request, args: Record<string, unknown>): Record<string, unknown> {
-  VISITORS.set(args, req);
-  return args;
+export function forVisitor(req: Request, ...call: RpcCall): RpcCall {
+  VISITORS.set(call[1], req);
+  return call;
 }
 
 /** The visitor for forVisitor / payRpc's `from` in a server component, which has the request's headers

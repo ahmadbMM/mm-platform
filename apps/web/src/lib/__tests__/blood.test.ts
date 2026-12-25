@@ -44,7 +44,7 @@ import { GET as waiverGet, POST as waiverPost } from "../../app/api/account/pend
 
 // cookies() is a request's; here it holds the account's cookie a test sets, or none.
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 const Tx = TxProvider as FC<{ locale: string; dict: Record<string, string> | null; children?: ReactNode }>;
@@ -184,6 +184,8 @@ describe("with no session of the kind, nothing names the event", () => {
         const t = target(f, m[2]);
         if (t) walk(t);
       }
+      // what is fetched on demand comes to the browser as well
+      for (const m of s.matchAll(/\bimport\(\s*["']([^"']+)["']\s*\)/g)) { const t = target(f, m[1]); if (t) walk(t); }
     };
     for (const f of sourceFiles(SRC)) if (isClient(f)) walk(f);
     expect(seen.size).toBeGreaterThan(50);
@@ -354,11 +356,7 @@ describe("on Events, once a session exists", () => {
     const { html } = await eventsPage([BD]);
     for (const w of ["Micromobility Blood Donation", "--kind:#0b1f16", "Give blood. Ride free.", "Jeddah Corniche Circuit", "Open to everyone", "ev=blood&amp;session=2099-11-05-bd", "5 PM – 11 PM"]) expect(html, w).toContain(w);
     for (const no of ["Complimentary", "Community event", "SAR"]) expect(html, no).not.toContain(no);
-    // for search engines too: at the circuit, no price
-    const ld = /<script[^>]*ld\+json[^>]*>(.*?)<\/script>/s.exec(html)?.[1] ?? "";
-    expect(ld).toContain("Micromobility Blood Donation");
-    expect(ld).toContain("Jeddah Corniche Circuit");
-    expect(ld).not.toMatch(/"price"/);
+    expect(html).not.toContain("ld+json"); // a list carries no Event data: search engines take one event a page (lib/xp/kind-meta.ts)
   });
 });
 

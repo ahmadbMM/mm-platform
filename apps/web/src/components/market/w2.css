@@ -7,16 +7,14 @@
 .mk-w2-wrap { display: flex; flex-direction: column; gap: 20px; }
 /* (the heading's size is market.css's: a task page's on the selling form, a browsing page's on My listings) */
 .mk .mk-w2-wrap h1 { margin: 0; }
-.mk-w2-wrap :is(h1, h2):focus { outline: none; }
 /* a card or the list takes the focus only from the script, when the pop-up that closed has no opener left to give it to */
-.mk-w2-spot:focus { outline: none; }
 .mk .mk-w2-wrap h2 { font-size: 18px; letter-spacing: -.2px; margin: 0; }
 .mk-w2-wrap > .mk-head { margin-block-end: 0; }
 .mk-w2-form { display: flex; flex-direction: column; gap: 20px; }
 .mk-w2-top { display: flex; flex-direction: column; gap: 10px; }
 /* a step change brings its heading into view under the site's own header, with the bar above it */
-.mk-w2-top h1 { scroll-margin-block-start: 140px; }
-.mk-w2-done h1 { scroll-margin-block-start: 220px; }
+.mk-w2-top h1 { scroll-margin-block-start: 76px; }
+.mk-w2-done h1 { scroll-margin-block-start: 156px; }
 /* how far along: one short bar a step */
 .mk-w2-bar { display: flex; gap: 6px; }
 .mk-w2-bar span { flex: 1; height: 4px; border-radius: 999px; background: var(--mk-line-2); transition: background-color .3s var(--mk-ease); }
@@ -50,9 +48,8 @@ button.mk-w2-save { display: inline-flex; align-items: center; gap: 6px; min-hei
 .mk-w2-opt { display: flex; align-items: flex-start; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 13px 14px; border: 1px solid var(--mk-ctl); border-radius: var(--mk-r-ctl); background: #fff; cursor: pointer; transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
 .mk-w2-opt:hover { border-color: rgba(26, 25, 25, .32); }
 .mk-w2-opt:has(input:checked) { border-color: var(--mk-green); background: var(--mk-green-soft); }
-.mk-w2-opt:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--mk-green-soft); border-color: var(--mk-green); }
+.mk-w2-opt:has(input:focus-visible) { border-color: var(--mk-green); }
 /* its round mark is market.css .mk-radio; the whole option shows the focus, so the mark itself does not again */
-.mk-w2-opt .mk-radio:focus-visible { box-shadow: none; }
 .mk-w2-opt > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mk-w2-opt b { font-size: 15px; font-weight: 700; line-height: 1.45; }
 .mk-w2-def { font-size: 14px; line-height: 1.45; color: var(--mk-ink-2); }
@@ -79,7 +76,6 @@ button.mk-w2-save { display: inline-flex; align-items: center; gap: 6px; min-hei
 .mk-w2-ib-red:hover:not(:disabled) { background: var(--mk-red-soft); color: var(--mk-red); }
 .mk-w2-ib-text { padding-inline: 12px; color: var(--mk-green); }
 .mk-w2-push { margin-inline-start: auto; }
-:is(.mk-w2-ib, .mk-w2-grip, .mk-w2-slot):focus-visible { outline: none; box-shadow: 0 0 0 3px var(--mk-green-soft), 0 0 0 1px var(--mk-green); }
 /* an empty place: for a bike, the shot it is for */
 .mk-w2-tile-empty { border: 1.5px dashed var(--mk-ctl); background: none; }
 .mk-w2-slot { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 132px; padding: 12px 8px; border: 0; border-radius: inherit; background: none; color: var(--mk-ink-3); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.3; text-align: center; cursor: pointer; }
@@ -92,9 +88,8 @@ button.mk-w2-save { display: inline-flex; align-items: center; gap: 6px; min-hei
 /* a photo on its way, and one that did not arrive */
 .mk-w2-tile-work img, .mk-w2-tile-fail img { opacity: .5; }
 .mk-w2-wait, .mk-w2-failed { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
-.mk-w2-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .7); border-block-start-color: var(--mk-green); animation: mk-w2-spin .8s linear infinite; }
+.mk-w2-wait .mm-ring { width: 28px; height: 28px; border-width: 3px; color: var(--mk-green); }
 .mk-w2-failed { padding: 8px; color: var(--mk-red); font-size: 13px; font-weight: 700; text-align: center; background: rgba(255, 255, 255, .6); }
-@keyframes mk-w2-spin { to { transform: rotate(360deg); } }
 .mk-w2-add { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .mk-w2-add .mk-btn2 { gap: 6px; padding-inline: 10px; font-size: 14px; line-height: 1.2; }
 /* a mouse has no camera to open: one way in is enough */
@@ -186,7 +181,6 @@ a.mk-w2-item-top:hover .mk-w2-item-title { text-decoration: underline; }
   .mk-w2-mine .mk-w2-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mk-w2-spin { animation: none; }
   .mk-w2-tile, .mk-w2-bar span { transition: none; }
   .mk-w2-lift { transform: none; }
 }

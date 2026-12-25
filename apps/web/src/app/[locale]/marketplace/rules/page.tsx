@@ -9,7 +9,7 @@ import { intlOf } from "@/i18n/locales";
 import { fill } from "@/lib/fill";
 import { MK_RULES, mkSettings } from "@/lib/market/core";
 import { w4Rules, w4RulesDay, w4RulesLang, w4RulesOwn } from "@/lib/market/w4-rules";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { isComingSoon, siteCanOpen } from "@/lib/site";
 
 // micromobility.sa/marketplace/rules: the Marketplace's rules, for everyone, signed in or not. How the Marketplace
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const at = await marketSite(locale);
   const t = serverLocalize(M, locale), w = serverLocalize(T, locale);
   const closed = siteCanOpen() ? isComingSoon(at.content) : true;
-  return pageMeta({ path: MK_RULES, locale, title: `${t.rules} · MicroMobility`, description: w.rulesMeta, closed, noindex: !at.on });
+  return pageMeta({ path: MK_RULES, locale, title: `${t.rules} · ${SITE_NAME}`, description: w.rulesMeta, closed, noindex: !at.on });
 }
 
 export default async function RulesPage({ params }: { params: Promise<{ locale: string }> }) {

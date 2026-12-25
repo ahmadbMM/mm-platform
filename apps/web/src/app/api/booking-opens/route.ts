@@ -67,7 +67,7 @@ export async function GET(req: Request) {
   if (!s) return back(req);
   const now = Date.now();
   // who is asking, read only where the date needs it (each a bare boolean that checks the token; a failure reads as no)
-  const ask = async (fn: string) => (acct ? (await rpcServer<boolean>(fn, { p_id: acct.id, p_token: acct.token })).data === true : false);
+  const ask = async (fn: "community_member" | "petromin_member" | "vlap_member") => (acct ? (await rpcServer<boolean>(fn, { p_id: acct.id, p_token: acct.token })).data === true : false);
   const mf = mfAt(s, now);
   const member = s.members || mf > 0 || MEMBERS_EYES.has(s.kind) ? await ask("community_member") : false;
   const viewer = {

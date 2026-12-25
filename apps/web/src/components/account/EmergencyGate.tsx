@@ -104,10 +104,7 @@ export default function EmergencyGate({ two: offerTwo, onDone }: { two: boolean;
         <form onSubmit={save} noValidate className="eg-form">
           <EmergencyFields one={one} two={two} onChange={(a, b) => { setOne(a); setTwo(b); setProblem(null); setFail(""); }} offerTwo={offerTwo} problem={problem} look={LOOK} head={false} />
           {fail && <p className="wg-err" role="alert">{fail}</p>}
-          <button type="submit" className="wg-btn eg-save" disabled={busy}>
-            {busy && <span className="sg-spin" aria-hidden="true" />}
-            {busy ? tx("Saving…", "جارٍ الحفظ…") : w.save}
-          </button>
+          <button type="submit" className="wg-btn eg-save" disabled={busy} aria-busy={busy || undefined}>{w.save}</button>
         </form>
         <button type="button" className="wg-out" onClick={leave} disabled={out || busy}>{tx("Sign out", "تسجيل الخروج")}</button>
       </div>

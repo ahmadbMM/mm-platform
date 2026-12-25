@@ -25,8 +25,9 @@ export type Placed = { w: string; n: number; key: string; size: number; x: numbe
 export type CloudLayout = { height: number; items: Placed[] };
 /** `height`: a box of this height to fill (the big screen). The words shrink to fit it and it never grows.
  *  `mixed`: some words stand on their side (about one in three, never the most sent, never a long one) - while the
- *  words fit as a cloud; packed in rows they all lie flat. */
-export type CloudBox = { height?: number; mixed?: boolean };
+ *  words fit as a cloud; packed in rows they all lie flat.
+ *  `least`: the smallest a word is drawn in a box that grows, in px (FLOOR when not said; 12 in Arabic and Urdu). */
+export type CloudBox = { height?: number; mixed?: boolean; least?: number };
 
 /** How the database groups answers (ask_answers.norm): case, punctuation and spaces ignored. */
 export const cloudKey = (w: string) => w.toLocaleLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "");
@@ -125,7 +126,7 @@ export function layoutCloud(words: CloudWord[], width: number, ruler: (text: str
       const most = fixed ? (fixed * TALL - GAP_Y) / (lines.length * LINE) : Infinity;
       return { w: x.w, n: x.n, base: minSize + (maxSize - minSize) * share(x.n), wide, lines, most };
     });
-  const floor = (fixed ? 9 : FLOOR) / minSize;
+  const floor = (fixed ? 9 : box.least ?? FLOOR) / minSize;
   const H = fixed || Math.round(phone ? Math.max(300, W * 1.05) : Math.max(320, W * 0.58));
   const area = sorted.reduce((a, x) => { const size = sizeOf(x, 1, W); return a + flatOf(x, size) * highOf(x, size); }, 0);
   // The spiral, at the size that fills the box about two fifths, then a little smaller, three times at most - and only

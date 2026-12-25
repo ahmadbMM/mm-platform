@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "./account-core";
 import { forVisitor, rpcServer } from "./account";
+import { type RpcName, pickedCall } from "./rpc-types";
 import { jsonCapped, TOO_BIG } from "./capped-body";
 import { emAbsent } from "./emergency";
 import { cookieValue } from "./live";
@@ -74,7 +75,7 @@ export async function tmMineGet(req: Request): Promise<Response> {
   return tmJson({ ok: false, error: e }, e === "signin" ? 401 : 502);
 }
 
-type Call = { fn: string; max: number; timeout?: number; args: (body: unknown) => Record<string, unknown> | null };
+type Call = { fn: RpcName; max: number; timeout?: number; args: (body: unknown) => Record<string, unknown> | null };
 
 /** POST /api/testimonials/send and /delete: one of the account's own actions, sent to its function with the cookie's
  *  id and token. Only this site's pages may call it, signed in, `max` bytes of body at most. Answers the function's own
@@ -91,7 +92,7 @@ export async function tmPost(req: Request, call: Call): Promise<Response> {
   if (body === TOO_BIG) return tmJson({ ok: false, error: "invalid" }, 413);
   const args = call.args(body);
   if (!args) return tmJson({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<unknown>(call.fn, forVisitor(req, { p_id: s.id, p_token: s.token, ...args }), call.timeout);
+  const r = await rpcServer<unknown>(...forVisitor(req, ...pickedCall(call.fn, { p_id: s.id, p_token: s.token, ...args })), call.timeout);
   if (r.status === 0 || r.status >= 500) return tmJson({ ok: false, error: "generic" }, 502);
   if (r.status >= 400) return tmJson({ ok: false, error: emAbsent(r) ? "absent" : "generic" }, emAbsent(r) ? 404 : 502);
   const d = r.data && typeof r.data === "object" && !Array.isArray(r.data) ? (r.data as Record<string, unknown>) : null;

@@ -7,7 +7,7 @@ import { MkSavedListings, MkSavedSearches } from "@/components/market/saved";
 import { siteSchema } from "@/content/pages/site";
 import { serverLocalize } from "@/i18n/dicts";
 import { asLocale, resolvePage } from "@/lib/content";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { pageState } from "@/lib/page-state";
 import { storeOpen } from "@/lib/store-core";
 import "@/components/experiences/experiences.css";
@@ -24,7 +24,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/saved", locale, title: `${serverLocalize(SHOP, locale).savedTitle} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/saved", locale, title: `${serverLocalize(SHOP, locale).savedTitle} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function SavedPage({ params }: Props) {

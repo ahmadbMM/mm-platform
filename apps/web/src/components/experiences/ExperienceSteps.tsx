@@ -8,6 +8,7 @@ import { fill as fillAt } from "@/i18n/tx";
 import { bookingAt, featuredFirst, infoShown, memberOn, membersOnlyDate, membersOnlyEvent, nextOpen } from "@/lib/event-info";
 import { isNonBike, typeOffered } from "@/lib/bike-kinds";
 import { ArrowIcon, BackIcon, CalendarIcon, ClockIcon, InfoIcon, TickIcon } from "@/components/site/Icons";
+import EmptyState from "@/components/site/EmptyState";
 import { opensLine, type OpensWords } from "@/lib/opens-in";
 import { radioKey, tabStop } from "@/lib/radio-keys";
 import { YOGA_MARK, YOGA_MARK_SIZE } from "@/lib/yoga";
@@ -912,7 +913,7 @@ export default function ExperienceSteps({ locale, events, featured, prices, book
           {/* the calendar's month, over the day shown's dates */}
           {plan && monthCard(plan)}
           {ev.sessions.length === 0 ? (
-            <p className="xs-empty">{t.noDates}</p>
+            <EmptyState>{t.noDates}</EmptyState>
           ) : (
             // One date is chosen among them (the research's row 11): a radio group with one tab stop and the arrow keys,
             // which move the choice with the focus (nothing else happens until a date is tapped or Enter or Space pressed)

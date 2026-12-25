@@ -3,6 +3,9 @@
   "name": "micromobility-volunteers",
   "main": "src/worker/index.ts",
   "compatibility_date": "2026-08-01",
+  // Source maps go up with each deploy, so an error in Workers Logs names the source file and line (Cloudflare keeps them
+  // to itself; no visitor is served one). Said here because wrangler does it by itself only from 4.150.0.
+  "upload_source_maps": true,
   "assets": { "directory": "dist", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
   // Production answers on its own domain only (the full review, 2026-12-24): its workers.dev address was a second working
   // address of the live portal that no rule set on the micromobility.sa zone covers. Staging keeps workers.dev below.
@@ -18,6 +21,9 @@
     { "name": "SIGNIN_WIDE_LIMIT", "namespace_id": "1105", "simple": { "limit": 120, "period": 60 } }
   ],
   "observability": { "enabled": true },
+  // This deploy's id, for the line an error leaves in the log (src/worker/app.ts, handle). The error is told in Discord too
+  // once this Worker has the secret DISCORD_WEBHOOK (never written here; DEPLOY.md, "Monitoring").
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "vars": {
     "SUPABASE_URL": "https://qpffkzmsfyilicwcsszz.supabase.co",
     "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ"
@@ -35,6 +41,7 @@
         { "name": "SIGNIN_WIDE_LIMIT", "namespace_id": "1106", "simple": { "limit": 120, "period": 60 } }
       ],
       "observability": { "enabled": true },
+      "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "vars": {
         "SUPABASE_URL": "https://jkfhiszcnuvoftvkzaye.supabase.co",
         "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImprZmhpc3pjbnV2b2Z0dmt6YXllIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NjEyNjIsImV4cCI6MjEwNjUzNzI2Mn0.2FIh9SWxZXutONZQfPruTR95GJ5nGXosZVArnsys_bw"

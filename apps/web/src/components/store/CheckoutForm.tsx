@@ -591,7 +591,7 @@ function Checkout(props: Props & { cart: CartItem[]; onPlaced: (url: string) => 
           {/* the amount charged now, as "To pay now" above says it: the total less a gift card and the wallet (bug hunt 2026-11-18) */}
           <button type="submit" className="bk-btn wide st-place" disabled={busy || blocked} aria-busy={busy}>
             {/* P14: the amount on its own, never broken between the sign and the number at 320 px */}
-            {busy ? <><span className="bk-spin" aria-hidden="true" />{t.placing}</> : <><Ic name="lock" size={17} />{money.due > 0 ? <><span>{x.placePay}</span> <Amt className="sx3-amt">{sar(money.due)}</Amt></> : t.placeFree}</>}
+            <Ic name="lock" size={17} />{money.due > 0 ? <><span>{x.placePay}</span> <Amt className="sx3-amt">{sar(money.due)}</Amt></> : t.placeFree}
           </button>
           <p className="st-oblige">{t.oblige}</p>
           {/* P15: no "mada, Visa ... accepted" line, and the marks only where the summary stands beside the steps (on a

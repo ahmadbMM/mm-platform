@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import CategoryPage, { categoryDescription } from "@/components/bikes/CategoryPage";
 import FleetBike, { fleetBikeMeta, isFleetCode, lookupBike } from "@/components/bikes/FleetBike";
 import { bikesState, catalogOrThrow } from "@/components/bikes/catalog-data";
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!cat) return { robots: { index: false, follow: false } };
   const c = resolvePage(bikesSchema, content, asLocale(locale));
   const name = pick(locale, cat.name_en, cat.name_ar);
-  return pageMeta({ path: `/bikes/${cat.slug}`, locale, title: `${name} · ${c.hero.eyebrow} · MicroMobility`, description: categoryDescription(cat, locale, serverL(locale)), closed, image: cat.cover || undefined });
+  return pageMeta({ path: `/bikes/${cat.slug}`, locale, title: `${name} · ${c.hero.eyebrow} · ${SITE_NAME}`, description: categoryDescription(cat, locale, serverL(locale)), closed, image: cat.cover || undefined });
 }
 
 export default async function Page({ params }: { params: Params }) {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import RecentRow from "@/components/store/RecentRow";
 import StoreGrid from "@/components/store/StoreGrid";
@@ -42,7 +42,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const s = await storeState(locale);
-  const seo = seoText(locale, storeSeo(s.content), `${serverL(locale)("Store", "المتجر")} · MicroMobility`, s.t.lead);
+  const seo = seoText(locale, storeSeo(s.content), `${serverL(locale)("Store", "المتجر")} · ${SITE_NAME}`, s.t.lead);
   return pageMeta({ path: "/store", locale, title: seo.title, description: seo.description, closed: s.closed || !s.open });
 }
 

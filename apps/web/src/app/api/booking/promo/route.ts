@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   let code = "";
   try { code = String(((await jsonBody(req)) as { code?: unknown })?.code ?? "").trim(); } catch { /* empty body */ }
   if (!code || code.length > 40) return json({ ok: false, reason: "invalid" });
-  const r = await rpcServer<Record<string, unknown>>("promo_lookup", forVisitor(req, { p_code: code, p_id: acct.id, p_token: acct.token }));
+  const r = await rpcServer<Record<string, unknown>>(...forVisitor(req, "promo_lookup", { p_code: code, p_id: acct.id, p_token: acct.token }));
   if (r.status !== 200 || !r.data || typeof r.data !== "object") return json({ ok: false, reason: "generic" }, 502);
   const d = r.data;
   if (d.ok !== true) return d.reason === "busy" ? json({ ok: false, reason: "busy" }, 429) : json({ ok: false, reason: typeof d.reason === "string" ? d.reason : "invalid" });

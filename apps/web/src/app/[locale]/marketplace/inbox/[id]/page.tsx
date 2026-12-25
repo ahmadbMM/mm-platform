@@ -12,7 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { MK_INBOX, inboxHref, listingIdOf, mkErrorKey } from "@/lib/market/core";
 import { mkSession, mkThreadGet } from "@/lib/market/server";
 import { inboxFmt } from "@/lib/market/w3-fmt";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/marketplace/inbox/<thread>: one conversation of the signed-in account's (market_thread_get, read
 // here with the account cookie's own session, which also marks it read; the page then asks again by itself while it is
@@ -22,7 +22,7 @@ import { pageMeta } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(T, locale);
-  return pageMeta({ path: MK_INBOX, locale, noindex: true, title: `${t.inbox} · MicroMobility` });
+  return pageMeta({ path: MK_INBOX, locale, noindex: true, title: `${t.inbox} · ${SITE_NAME}` });
 }
 
 export default async function MarketThreadPage({ params }: { params: Promise<{ locale: string; id: string }> }) {

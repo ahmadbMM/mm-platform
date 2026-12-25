@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
+import EmptyState from "@/components/site/EmptyState";
 import ModelCard from "@/components/bikes/ModelCard";
 import { bikesState, catalogOrThrow } from "@/components/bikes/catalog-data";
 import { emptyText, modelCount } from "@/components/bikes/CategoryPage";
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("bikes");
   const c = resolvePage(bikesSchema, content, asLocale(locale));
-  return pageMeta({ path: "/bikes", locale, title: `${c.hero.eyebrow} · MicroMobility`, description: c.hero.text, closed });
+  return pageMeta({ path: "/bikes", locale, title: `${c.hero.eyebrow} · ${SITE_NAME}`, description: c.hero.text, closed });
 }
 
 export default async function BikesPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -60,7 +61,7 @@ export default async function BikesPage({ params }: { params: Promise<{ locale: 
             </div>
           </section>
         ) : (
-          <p className="pg-empty">{emptyText(tx)}</p>
+          <EmptyState>{emptyText(tx)}</EmptyState>
         )}
         {c.cta.title && (
           <div className="pg-cta ct-section">

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import StatusWord from "@/components/xp/StatusWord";
 import type { XpWords } from "@/components/xp/xp.words";
 import type { XpHeld } from "@/lib/xp/session";
+import TicketFoldBox from "./TicketFoldBox";
 
 // A booking ahead as one row that opens its whole ticket in place (the owner's pick XA02-B, 2026-12-01: "the next one
 // whole, the rest as rows"): the day as a tile, the session's name, its time, how the booking stands as a word (Booked,
@@ -9,7 +10,7 @@ import type { XpHeld } from "@/lib/xp/session";
 // A ticket is long, so it unfolds under its row rather than in a pop-up. The row is a <summary>: reached with Tab,
 // opened with Enter or Space and announced open or closed by the browser itself, with no script; at least 44 px tall;
 // laid out with logical properties, so Arabic and Urdu mirror (TicketXp.css). The ticket inside is the same card as
-// ever, drawn once on the server.
+// ever, drawn once on the server. The one thing a script adds is the move from the row to the ticket (TicketFoldBox.tsx).
 
 const Chev = () => (
   <svg className="xpt-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6" /></svg>
@@ -33,7 +34,7 @@ export default function TicketFold({ sessionId, date, tile, name, time, held, so
   children: ReactNode;
 }) {
   return (
-    <details className="xpt-fold" data-session={sessionId} open={open}>
+    <TicketFoldBox sessionId={sessionId} open={open}>
       <summary className="xpt-row">
         <span className="xpt-row-in">
           <time className="xpt-tile" dateTime={date}>
@@ -53,6 +54,6 @@ export default function TicketFold({ sessionId, date, tile, name, time, held, so
         </span>
       </summary>
       <div className="xpt-fold-body">{children}</div>
-    </details>
+    </TicketFoldBox>
   );
 }

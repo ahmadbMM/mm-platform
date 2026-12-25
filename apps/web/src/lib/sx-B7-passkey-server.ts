@@ -1,3 +1,4 @@
+import { type RpcName, pickedCall } from "@/lib/rpc-types";
 import { ACCOUNT_COOKIE, PENDING_COOKIE, PENDING_MAX_AGE, PENDING_PATH, decodeSession, encodeSession, mustChange, sameOrigin, sessionCookie, type Session } from "./account-core";
 import { forVisitor, rpcServer } from "./account";
 import { jsonCapped, TOO_BIG } from "./capped-body";
@@ -66,8 +67,8 @@ async function ready(req: Request): Promise<Ctx | null> {
   return { req, rp, key };
 }
 
-const call = <T,>(c: Ctx, fn: string, args: Record<string, unknown>) =>
-  rpcServer<T>(fn, forVisitor(c.req, { p_key: c.key, ...args }), 8000);
+const call = <T,>(c: Ctx, fn: RpcName, args: Record<string, unknown>) =>
+  rpcServer<T>(...forVisitor(c.req, ...pickedCall(fn, { p_key: c.key, ...args })), 8000);
 
 const refused = (r: Awaited<ReturnType<typeof rpcServer>>, cookies: string[] = []) => {
   const f = pkRefusal(r);

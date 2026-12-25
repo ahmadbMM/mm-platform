@@ -49,14 +49,12 @@ html:is([lang="ar"], [lang="ur"]) .xq-top h1 { letter-spacing: 0; line-height: 1
 .xq-chip .k-ic { color: var(--xq-k, #4a4843); }
 .xq-chip.on { background: #1a1919; border-color: #1a1919; color: #fbf9f4; }
 .xq-chip.on .k-ic { color: inherit; }
-.xq-chip:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 @media (hover: hover) { .xq-chip:not(.on):hover { background: #f4f1ea; } }
 
 /* List or Calendar (EF07), the month drawn with experiences.css's .xs-cal. */
 .xq-view { display: inline-flex; gap: 4px; padding: 3px; margin: 4px 0 2px; border-radius: 999px; background: #efede6; }
 .xq-vbtn { min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: #4a4843; cursor: pointer; }
 .xq-vbtn.on { background: #fff; color: #1a1919; box-shadow: 0 1px 2px rgba(26, 25, 25, .12); }
-.xq-vbtn:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 .xq-list .xs-cal { margin: 10px 0 12px; }
 .xq-list .xs-cal-mk { background: var(--xq-k, #077a4b); }
 
@@ -69,7 +67,6 @@ html:is([lang="ar"], [lang="ur"]) .xq-top h1 { letter-spacing: 0; line-height: 1
   padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid rgba(26, 25, 25, .1); border-inline-start: 4px solid var(--xq-k, #077a4b);
   box-shadow: 0 1px 2px rgba(26, 25, 25, .04); color: #1a1919; text-decoration: none; }
 .xp a.xq-row.sel { border-color: rgba(7, 122, 75, .55); border-inline-start-color: var(--xq-k, #077a4b); box-shadow: 0 0 0 2px rgba(7, 122, 75, .18); }
-.xp a.xq-row:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 @media (hover: hover) { .xp a.xq-row:hover { background: #fdfcf9; border-color: rgba(26, 25, 25, .22); border-inline-start-color: var(--xq-k, #077a4b); } }
 .xq-row-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .xq-row-start { font-size: 18px; font-weight: 700; letter-spacing: -.3px; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -109,7 +106,6 @@ html:is([lang="ar"], [lang="ur"]) .xq-top h1 { letter-spacing: 0; line-height: 1
 .xp a.xq-sdate { display: flex; flex-direction: column; gap: 2px; min-height: 52px; justify-content: center; padding: 8px 12px; border-radius: 12px; background: #fff;
   border: 1px solid rgba(26, 25, 25, .12); color: #1a1919; text-decoration: none; }
 .xp a.xq-sdate.sel { border-color: #077a4b; box-shadow: 0 0 0 2px rgba(7, 122, 75, .18); }
-.xp a.xq-sdate:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 @media (hover: hover) { .xp a.xq-sdate:hover { border-color: rgba(26, 25, 25, .3); } }
 .xq-sdate-d { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .xq-sdate-d bdi { font-weight: 600; color: #4a4843; }
@@ -174,7 +170,6 @@ html:is([lang="ar"], [lang="ur"]) .xq-title { letter-spacing: 0; line-height: 1.
 .xq-card .xq-st { font-size: 14px; }
 .xq-st-when { margin: -4px 0 0; font-size: 13px; color: #4a4843; }
 .xp a.xq-btn, .xq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: #077a4b; color: #fbf9f4; font-weight: 700; font-size: 15px; text-decoration: none; }
-.xq-btn:focus-visible, .xq-btn2:focus-visible, .xq-link:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 @media (hover: hover) { .xp a.xq-btn:hover { background: #06603b; } }
 .xp a.xq-btn2, .xq-btn2 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: #fff; border: 1px solid rgba(26, 25, 25, .24);
   color: #1a1919; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }

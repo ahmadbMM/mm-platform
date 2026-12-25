@@ -150,7 +150,7 @@ const CompareIcon = () => (
 );
 /** A note under a row's "This is me": what the ask came to. */
 type Note = { i: number; bad: boolean; msg: string };
-const CLAIM_ERR: Record<ClaimError, keyof ResultsWords> = { taken: "eTaken", declined: "eDeclined", limit: "eLimit", legs: "eLegs", gone: "gone", members: "gone", signin: "errLoad", generic: "errLoad" };
+const CLAIM_ERR: Record<ClaimError, keyof ResultsWords> = { taken: "eTaken", declined: "eDeclined", limit: "eLimit", one: "eOne", legs: "eLegs", gone: "gone", members: "gone", signin: "errLoad", generic: "errLoad" };
 /** A big race's page as the database sorted and filtered it: the view it answers (key), its rows by number so far, how many
  *  the view has, whether more are on their way and whether the last ask failed. */
 type Page = { key: string; rows: number[]; total: number; busy: boolean; bad: boolean };
@@ -591,7 +591,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         )}
         {!!page?.bad && page.rows.length > 0 && !moreBusy && <p className="rs-note" role="alert">{w.errLoad}</p>}
         {more && !loading && (
-          <button type="button" className="rs-more" disabled={moreBusy} onClick={showMore}>{moreBusy ? w.loading : w.more}</button>
+          <button type="button" className="rs-more" disabled={moreBusy} aria-busy={moreBusy || undefined} onClick={showMore}>{w.more}</button>
         )}
       </div>
       {pair && reg[pair[0]] && reg[pair[1]] && (

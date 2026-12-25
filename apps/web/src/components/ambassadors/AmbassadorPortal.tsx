@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { normalizePhone, rpc } from "@/lib/rpc-client";
+import { normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { fill, fmtNum } from "@/lib/fill";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { useLocalize } from "@/i18n/TxProvider";
@@ -74,7 +74,7 @@ export default function AmbassadorPortal(p: Props) {
     setErr(""); setBusy(true);
     let ok = false;
     try {
-      const r = await rpc<Portal>("ambassador_portal", { p_code: c.trim().toUpperCase(), p_phone: normalizePhone(ph) });
+      const r = await rpc<Portal>("ambassador_portal", { p_code: toAsciiDigits(c.trim()).toUpperCase(), p_phone: normalizePhone(ph) });
       if (r.ok) { setData(r); ok = true; } else setErr(t.errors[r.error || ""] || t.errors.generic);
     } catch { setErr(t.errors.generic); }
     setBusy(false);
@@ -84,7 +84,7 @@ export default function AmbassadorPortal(p: Props) {
     if (redeeming) return;
     setNote(""); setRedeeming(true);
     try {
-      const r = await rpc<{ ok: boolean; error?: string }>("ambassador_redeem", { p_code: code.trim().toUpperCase(), p_phone: normalizePhone(phone), p_item: i });
+      const r = await rpc<{ ok: boolean; error?: string }>("ambassador_redeem", { p_code: toAsciiDigits(code.trim()).toUpperCase(), p_phone: normalizePhone(phone), p_item: i });
       if (r.ok) {
         setNote(t.redeemed);
         // the card read again; turned away (the lookups' meter) or offline, the balance on screen still drops by the
@@ -107,7 +107,7 @@ export default function AmbassadorPortal(p: Props) {
         <div className="amb-lookup-row">
           <input ref={codeBox} className="amb-input" value={code} onChange={(e) => setCode(e.target.value)} placeholder={t.code} aria-label={t.code} dir="ltr" maxLength={20} autoCapitalize="characters" />
           <input className="amb-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} dir="ltr" inputMode="tel" maxLength={20} />
-          <button type="button" className="amb-btn amb-btn-green" onClick={() => { follow.current = true; open(); }} disabled={busy || !code.trim() || !phone.trim()}>{busy ? t.opening : t.open}</button>
+          <button type="button" className="amb-btn amb-btn-green" onClick={() => { follow.current = true; open(); }} disabled={busy || !code.trim() || !phone.trim()} aria-busy={busy || undefined}>{t.open}</button>
         </div>
         {err && <p className="amb-err" role="alert">{err}</p>}
       </div>

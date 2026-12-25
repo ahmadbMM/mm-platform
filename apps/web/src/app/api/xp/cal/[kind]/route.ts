@@ -1,4 +1,5 @@
 import { asLocale } from "@/lib/content";
+import { SITE_NAME } from "@/lib/seo";
 import { xpCalFeed, xpCalItems } from "@/lib/xp/kind-cal";
 import { xpKindOf } from "@/lib/xp/kinds";
 import { loadXp } from "@/lib/xp/load";
@@ -22,7 +23,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   const xp = await loadXp(locale);
   if (!xp || xp.closed) return none();
   const ics = xpCalFeed({
-    name: `${xp.names[kind.kind]} · MicroMobility`,
+    name: `${xp.names[kind.kind]} · ${SITE_NAME}`,
     origin: u.origin,
     lang: locale,
     items: xpCalItems(xpOfKind(xp.sessions, kind.slug)),

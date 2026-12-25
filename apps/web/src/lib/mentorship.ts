@@ -7,6 +7,8 @@
 // else; a first name and a WhatsApp number cross only an accepted match (the user's own exception to "members see nobody").
 // Plain logic, so it can be tested; components/club/Mentorship.tsx draws it.
 
+import type { RpcName } from "./rpc-types";
+
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const N = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const obj = (v: unknown): Record<string, unknown> | null => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null);
@@ -121,7 +123,7 @@ export function askYears(thisYear: number, held: number): number[] {
 const txt = (v: unknown, max: number) => S(v).trim().slice(0, max);
 const list = <T extends string>(v: unknown, all: readonly T[]) => [...new Set(arr(v).map(S).filter((k): k is T => (all as readonly string[]).includes(k)))];
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
-export function mentorCall(b: Record<string, unknown>): { fn: string; args: Record<string, unknown> } | null {
+export function mentorCall(b: Record<string, unknown>): { fn: RpcName; args: Record<string, unknown> } | null {
   switch (b.act) {
     case "ask": {
       const y = Math.round(N(b.classYear));

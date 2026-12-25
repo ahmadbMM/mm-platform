@@ -86,13 +86,13 @@ export default function PhotoPick({ photos, onChange, id, sending = false, onAdd
       {photos.length < PHOTO_MAX && (
         <div className="sxb-photo-btns">
           {/* the camera at once on a phone; a computer has none, so only "Choose photo" shows there (sx-B4.css) */}
-          <label className="bk-btn2 sxb-cam">
+          <label className="bk-btn2 sxb-cam" aria-busy={busy || undefined}>
             <input type="file" accept="image/*" capture="environment" className="sxb-file" disabled={off} onChange={(e) => pick(e.currentTarget)} />
-            <AfterIcon name="camera" size={18} />{busy ? t.adding : t.takePhoto}
+            <AfterIcon name="camera" size={18} />{t.takePhoto}
           </label>
-          <label className="bk-btn2">
+          <label className="bk-btn2" aria-busy={busy || undefined}>
             <input type="file" accept="image/*" multiple className="sxb-file" disabled={off} onChange={(e) => pick(e.currentTarget)} />
-            <AfterIcon name="image" size={18} />{busy ? t.adding : t.choosePhoto}
+            <AfterIcon name="image" size={18} />{t.choosePhoto}
           </label>
         </div>
       )}

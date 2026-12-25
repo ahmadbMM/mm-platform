@@ -65,8 +65,8 @@ export default function WalletPass({ no, k, lang }: { no: number; k: string; lan
 
   return (
     <span className="sxb-wallet">
-      <button type="button" className={art ? "sxb-wallet-art" : "sxb-wallet-btn"} onClick={add} disabled={busy} aria-label={label}>
-        {art ? <img src={art} alt="" height={44} /> : <><AfterIcon name="wallet" size={18} />{busy ? t.walletBusy : label}</>}
+      <button type="button" className={art ? "sxb-wallet-art" : "sxb-wallet-btn"} onClick={add} disabled={busy} aria-busy={busy} aria-label={label}>
+        {art ? <img src={art} alt="" height={44} /> : <><AfterIcon name="wallet" size={18} />{label}</>}
       </button>
       {msg && <span className="sxb-msg" role="status">{msg}</span>}
     </span>

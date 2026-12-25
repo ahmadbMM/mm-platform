@@ -79,7 +79,7 @@ export function QuizTextInput({ q, locale, t, busy, labelId, state, sent, onSubm
             disabled={locked || busy} onChange={(e) => setText(e.target.value)} />
           {!locked && <span className={`ask-left${left <= 5 ? " low" : ""}`}><span aria-hidden="true">{left}</span><span className="mm-sr">{t.left(left)}</span></span>}
         </div>
-        {!locked && <button type="submit" className="ask-btn" disabled={busy || !shapeQuizText(q.config, text).ok}>{busy ? t.sending : t.send}</button>}
+        {!locked && <button type="submit" className="ask-btn" disabled={busy || !shapeQuizText(q.config, text).ok} aria-busy={busy || undefined}>{t.send}</button>}
       </div>
       <QuizOwn q={q} sent={sent} late={late} locale={locale} t={t} />
     </form>
@@ -127,7 +127,7 @@ export function FormInput({ q, locale, t, busy, state, sent, onSubmit }: InputPr
       })}
       {locked
         ? sent && <p className="ask-own" role="status">{t.sent}</p>
-        : <button type="submit" className="ask-btn" disabled={busy || !shapeForm(q.config, values).ok}>{busy ? t.sending : t.send}</button>}
+        : <button type="submit" className="ask-btn" disabled={busy || !shapeForm(q.config, values).ok} aria-busy={busy || undefined}>{t.send}</button>}
     </form>
   );
 }
@@ -195,7 +195,7 @@ export function GridInput({ q, locale, t, busy, state, sent, onSubmit }: InputPr
           );
         })}
       </ol>
-      {!done && <button type="submit" className="ask-btn" disabled={busy || !shapeGrid(q.config, marks).ok}>{busy ? t.sending : t.send}</button>}
+      {!done && <button type="submit" className="ask-btn" disabled={busy || !shapeGrid(q.config, marks).ok} aria-busy={busy || undefined}>{t.send}</button>}
     </form>
   );
 }
@@ -228,7 +228,7 @@ export function PinInput({ q, t, busy, labelId, state, sent, onSubmit, target = 
         )}
       </div>
       {pin && <span id={noteId} className="mm-sr">{t.pinAt(Math.round(pin.x * 100), Math.round(pin.y * 100))}</span>}
-      {!done && <button type="submit" className="ask-btn" disabled={busy || !pin}>{busy ? t.sending : t.send}</button>}
+      {!done && <button type="submit" className="ask-btn" disabled={busy || !pin} aria-busy={busy || undefined}>{t.send}</button>}
     </form>
   );
 }

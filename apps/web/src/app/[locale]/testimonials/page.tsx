@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { askSite } from "@/components/ask/AskFrame";
+import EmptyState from "@/components/site/EmptyState";
 import Stars from "@/components/testimonials/Stars";
 import TestimonialCard from "@/components/testimonials/TestimonialCard";
 import TmFrame from "@/components/testimonials/TmFrame";
@@ -9,7 +10,7 @@ import "@/components/pages/pages.css";
 import "@/components/testimonials/testimonials.css";
 import { serverLocalize } from "@/i18n/dicts";
 import { Link } from "@/i18n/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { isComingSoon, loadSiteContent, siteCanOpen } from "@/lib/site";
 import { TM_PAGE, testimonialsOn, tmAboutParam, tmAvg, tmHref, tmPageParam, tmPills, tmTotal } from "@/lib/testimonials";
 import { readTestimonials } from "@/lib/testimonials-server";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const t = serverLocalize(T, locale);
   const content = await loadSiteContent();
   const closed = siteCanOpen() ? isComingSoon(content) : true;
-  return pageMeta({ path: "/testimonials", locale, title: `${t.title} · MicroMobility`, description: t.metaDesc, closed, noindex: !testimonialsOn(content) });
+  return pageMeta({ path: "/testimonials", locale, title: `${t.title} · ${SITE_NAME}`, description: t.metaDesc, closed, noindex: !testimonialsOn(content) });
 }
 
 export default async function TestimonialsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {
@@ -65,7 +66,7 @@ export default async function TestimonialsPage({ params, searchParams }: { param
         )}
         {list.items.length > 0
           ? <div className="tm-grid">{list.items.map((c) => <TestimonialCard key={c.id} c={c} w={t} />)}</div>
-          : <p className="tm-empty">{t.empty}</p>}
+          : <EmptyState>{t.empty}</EmptyState>}
         {(page > 1 || more) && (
           <nav className="tm-pager" aria-label={t.pages}>
             {page > 1 && <Link href={tmHref(about, page - 1)} rel="prev">{t.prev}</Link>}

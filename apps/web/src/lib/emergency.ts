@@ -31,6 +31,16 @@ export const EM_FIELD: Record<EmError, "name" | "phone" | "rel"> = {
   em_name: "name", name_chars: "name", name_short: "name", em_phone: "phone", em_self: "phone", em_same: "phone", em_relation: "rel",
 };
 
+/** What is still to be said once a contact's box was edited: that box's own problem goes, the others stay (a wrong number
+ *  while the relation is picked). "The same as the other contact's" is about both numbers: it goes with either. */
+export function emStillWrong<P extends { error: EmError; which: 1 | 2 }>(shown: P[], was: [EmFields, EmFields], now: [EmFields, EmFields]): P[] {
+  const edited = (which: 1 | 2, k: "name" | "phone" | "rel") => {
+    const a = was[which - 1], b = now[which - 1];
+    return a[k] !== b[k] || (k === "phone" && a.cc !== b.cc);
+  };
+  return shown.filter((p) => (p.error === "em_same" ? !edited(1, "phone") && !edited(2, "phone") : !edited(p.which, EM_FIELD[p.error])));
+}
+
 const DIGITS = toAsciiDigits;
 const last9 = (v: string) => v.replace(/\D/g, "").slice(-9);
 

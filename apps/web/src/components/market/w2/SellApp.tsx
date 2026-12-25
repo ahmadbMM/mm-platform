@@ -14,6 +14,7 @@ import ConfirmDelete from "./ConfirmDelete";
 import SellForm from "./SellForm";
 import { w2Get, w2Post } from "./api";
 import { W2_BIRTH_HREF, w2RefusalText } from "./say";
+import { Sk } from "@/components/site/Sk";
 
 // /marketplace/sell and /marketplace/sell/<id>, for a signed-in account: what stands between the account and the form
 // is said first, plainly, and then nothing else is offered - no birth date on file (with the way to add one), under
@@ -105,7 +106,7 @@ export default function SellApp({ locale, listingId, cats, me, mine, error }: Se
   }
 
   const title = <h1>{listingId === null ? t.sell : m.editTitle}</h1>;
-  if (!up || loading) return <>{title}<div className="mk-skel" role="status" aria-busy="true"><span /><span /><span /></div></>;
+  if (!up || loading) return <>{title}<div className="mk-skel" role="status" aria-busy="true"><Sk /><Sk /><Sk /></div></>;
   if (!data) {
     if (why?.error === "signin") return <MkSignIn locale={locale} />;
     const absent = why?.error === "absent";
@@ -159,7 +160,7 @@ export default function SellApp({ locale, listingId, cats, me, mine, error }: Se
         </>
       );
     }
-    if (!l && one === null) return <>{title}<div className="mk-skel" role="status" aria-busy="true"><span /><span /><span /></div></>;
+    if (!l && one === null) return <>{title}<div className="mk-skel" role="status" aria-busy="true"><Sk /><Sk /><Sk /></div></>;
     if (!l) return refuse(t.errors.gone, { mine: true });
     if (!w2Editable(l.status)) return refuse(m.notEditable, { status: l.status, mine: true });
     return <SellForm key={l.id} locale={locale} cats={cats} me={data.me} listing={l} />;

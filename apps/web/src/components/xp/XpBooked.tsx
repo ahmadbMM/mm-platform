@@ -30,8 +30,13 @@ export type XpBookedProps = {
   title: string;
   /** A place is held: the heading wears its tick. */
   tick: boolean;
-  /** Short lines for what did not save with the booking (the add-ons, a locker, the note). */
-  warns: string[];
+  /** Short lines for what did not save with the booking (the add-ons, a locker, the note), and each of several dates that
+   *  was not booked. */
+  warns: ReactNode[];
+  /** Of several dates, the ones that can be booked again as they are: their booking, named with their days. */
+  again?: { href: string; label: string; aria: string } | null;
+  /** Several dates booked at once: each ticket keeps its own Calendar, Directions and Wallet. */
+  each?: boolean;
   /** A line under the heading when the tickets could not be read back. */
   sub?: string | null;
   rows: XpBookedRow[];
@@ -45,7 +50,7 @@ export type XpBookedProps = {
   another: { href: string; label: string };
 };
 
-export default function XpBooked({ title, tick, warns, sub, rows, calendar, directions, wallet, children, bookings, another }: XpBookedProps) {
+export default function XpBooked({ title, tick, warns, again, each, sub, rows, calendar, directions, wallet, children, bookings, another }: XpBookedProps) {
   return (
     <section className="xpb-booked" aria-labelledby="bk-done-h">
       <div className="bk-head">
@@ -55,6 +60,7 @@ export default function XpBooked({ title, tick, warns, sub, rows, calendar, dire
         {sub && <p className="bk-sub">{sub}</p>}
       </div>
       {warns.map((w, i) => <p key={i} className="bk-warn" role="status">{w}</p>)}
+      {again && <p className="xpb-again"><a className="bk-btn2" href={again.href} aria-label={again.aria}>{again.label}</a></p>}
       {rows.length > 0 && (
         <dl className="xpb-next">
           {rows.map((r) => <div key={r.key} className="xpb-next-r" data-row={r.key}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}
@@ -67,7 +73,7 @@ export default function XpBooked({ title, tick, warns, sub, rows, calendar, dire
           {wallet && <WalletButton bookingId={wallet.bookingId} groupIds={wallet.groupIds} />}
         </div>
       )}
-      <div className="tk-grid bk-tickets xpb-tickets">{children}</div>
+      <div className={`tk-grid bk-tickets${each ? "" : " xpb-tickets"}`}>{children}</div>
       <div className="xpb-end">
         <a className="bk-btn2" href={bookings.href}>{bookings.label}</a>
         <a className="bk-btn" href={another.href}>{another.label}</a>

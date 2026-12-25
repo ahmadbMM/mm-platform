@@ -58,7 +58,7 @@ export default function SlotChange({ no, k, current }: { no: number; k: string; 
       {open && (
         <Modal title={t.changeTime} onClose={close} closeLabel={s.close}>
           <div className="sxb-slot">
-            {days === null ? <p className="sxb-wait"><span className="bk-spin" aria-hidden="true" /></p>
+            {days === null ? <p className="sxb-wait"><span className="mm-ring" aria-hidden="true" /></p>
               : days.length === 0 ? (!err && <p>{t.noTimes}</p>) : (
                 <>
                   <fieldset className="sxb-chips">
@@ -85,8 +85,8 @@ export default function SlotChange({ no, k, current }: { no: number; k: string; 
               )}
             {err && <p className="bk-err" role="alert">{err}</p>}
             {!!days?.length && (
-              <button type="button" className="bk-btn wide" onClick={save} disabled={busy || !day || !time || same}>
-                {busy ? <><span className="bk-spin" aria-hidden="true" />{t.working}</> : t.saveTime}
+              <button type="button" className="bk-btn wide" onClick={save} disabled={busy || !day || !time || same} aria-busy={busy}>
+                {t.saveTime}
               </button>
             )}
           </div>

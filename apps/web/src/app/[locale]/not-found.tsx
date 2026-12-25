@@ -5,6 +5,7 @@ import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
+import { SITE_NAME } from "@/lib/seo";
 import { stagingTitle } from "@/lib/staging";
 import { serverL } from "@/i18n/dicts";
 
@@ -19,7 +20,7 @@ export default async function NotFound() {
   const title = tx("Page not found", "الصفحة غير موجودة");
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
-      <title>{stagingTitle(`${title} · MicroMobility`)}</title>
+      <title>{stagingTitle(`${title} · ${SITE_NAME}`)}</title>
       <div className="pg pg-missing">
         <p className="pg-eyebrow">404</p>
         <h1>{title}</h1>

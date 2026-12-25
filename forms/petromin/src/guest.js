@@ -33,12 +33,12 @@
       return { error: r.error };
     });
   }
-  function acLoading(sel, on) { acBusy = !!on; var b = $(sel); b.classList.toggle("loading", !!on); b.disabled = !!on; $("#back").disabled = !!on; }
+  function acLoading(sel, on) { acBusy = !!on; atWork($(sel), on); $("#back").disabled = !!on; }
 
   /* The panels of the step: the question, sign in, create, and (signed in) what the booking needs. Continue belongs to
      the last one alone; the others have their own button. */
   function acShow(p) {
-    acPanel = p;
+    acPanel = p; errsum.hide();
     ["ask", "signin", "create", "details"].forEach(function (k) { $("#ac-" + k).hidden = k !== p; });
     paintAcctNav();
   }
@@ -181,24 +181,25 @@
   $("#xem-slot").outerHTML = emBlock("xem", true);
   var EM_PRE = ["em", "xem"];
   function last9(v) { return String(v || "").replace(/\D/g, "").slice(-9); }
-  // A contact's three answers: {name, phone, rel}, or {err: [its box, the message]}.
+  // A contact's three answers: {name, phone, rel}, or {errs: [[its box, the message], ...]}, every problem at once.
   function emRead(p, own) {
     var n = tidyName($("#" + p + "-name").value), rel = $("#" + p + "-rel").value;
     $("#" + p + "-name").value = n;
-    if (Array.from(n).length < 2 || Array.from(n).length > 80) return { err: ["f-" + p + "-name", "Enter your contact’s name."] };
-    if (!/\p{L}/u.test(n)) return { err: ["f-" + p + "-name", NAME_CHARS] };
-    if (nameShort(n)) return { err: ["f-" + p + "-name", "Enter your contact’s name."] }; // an initial is not a name; the box's own words (they are not a rider)
+    var errs = [];
+    if (Array.from(n).length < 2 || Array.from(n).length > 80) errs.push(["f-" + p + "-name", "Enter your contact’s name."]);
+    else if (!/\p{L}/u.test(n)) errs.push(["f-" + p + "-name", NAME_CHARS]);
+    else if (nameShort(n)) errs.push(["f-" + p + "-name", "Enter your contact’s name."]); // an initial is not a name; the box's own words (they are not a rider)
     var ph = toAscii($("#" + p + "-phone").value).trim() ? toE164(ccDigitsOf($("#" + p + "-cc")), $("#" + p + "-phone").value) : "";
-    if (!/^\+?[0-9]{8,15}$/.test(ph)) return { err: ["f-" + p + "-phone", "Enter your contact’s mobile number."] };
-    if (last9(own).length === 9 && last9(ph) === last9(own)) return { err: ["f-" + p + "-phone", "Your contact’s number can’t be your own."] };
-    if (EM_RELS.indexOf(rel) < 0) return { err: ["f-" + p + "-rel", "Choose how they are related to you."] };
-    return { name: n, phone: ph, rel: rel };
+    if (!/^\+?[0-9]{8,15}$/.test(ph)) errs.push(["f-" + p + "-phone", "Enter your contact’s mobile number."]);
+    else if (last9(own).length === 9 && last9(ph) === last9(own)) errs.push(["f-" + p + "-phone", "Your contact’s number can’t be your own."]);
+    if (EM_RELS.indexOf(rel) < 0) errs.push(["f-" + p + "-rel", "Choose how they are related to you."]);
+    return errs.length ? { errs: errs } : { name: n, phone: ph, rel: rel };
   }
   var EM_DETAIL = { em_name: ["name", "Enter your contact’s name."], em_phone: ["phone", "Enter your contact’s mobile number."], em_relation: ["rel", "Choose how they are related to you."], em_self: ["phone", "Your contact’s number can’t be your own."], em_same: ["phone", "The two emergency contacts can’t have the same number."], em_required: ["name", "Enter your contact’s name."] };
   // Saves a block's contact on the signed-in account: {ok:true}, {field, key} for a refused box, {signedOut:true} or {banner}.
   async function emSave(p) {
     var c = emRead(p, acct.phone);
-    if (c.err) return { field: c.err[0], key: c.err[1] };
+    if (c.errs) return { field: c.errs[0][0], key: c.errs[0][1] };
     var r = await arpc("customer_set_emergency", { p_id: acct.id, p_token: acct.token, p_name: c.name, p_phone: c.phone, p_relation: c.rel });
     if (r.error) {
       if (absent(r.error)) return { ok: true };
@@ -259,10 +260,12 @@
     return d && m && y ? y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") : "";
   }
   function setBirth(iso) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return;
-    var b = iso.split("-").map(Number);
-    $("#ac-birth-y").value = String(b[0]); buildDob(); $("#ac-birth-m").value = String(b[1]); buildDob(); $("#ac-birth-d").value = String(b[2]); buildDob();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) putBirth(iso.split("-").map(Number));
   }
+  // Year, month and day together, in that order, the lists drawn again after each: a day is there to pick only once its
+  // month is, and one not given is emptied, never left from the date the boxes held.
+  var BIRTH = ["ac-birth-y", "ac-birth-m", "ac-birth-d"];
+  function putBirth(b) { BIRTH.forEach(function (id, i) { $("#" + id).value = b[i] ? String(b[i]) : ""; buildDob(); }); }
   function clearBirth() { $("#ac-birth-d").value = ""; $("#ac-birth-m").value = ""; $("#ac-birth-y").value = ""; buildDob(); }
   ["#ac-birth-d", "#ac-birth-m", "#ac-birth-y"].forEach(function (s) { $(s).addEventListener("change", function () { buildDob(); setError("f-ac-birth", false); }); });
   $("#ac-nat").addEventListener("change", function () { setError("f-ac-nat", false); });
@@ -299,10 +302,16 @@
   $("#ac-cc").addEventListener("change", function () { ccFace(this); setError("f-ac-phone", false); });
   function digitsOnly(id, field) { $("#" + id).addEventListener("input", function () { var v = toAscii(this.value).replace(/\D/g, "").slice(0, 3); if (v !== this.value) this.value = v; setError(field, false); }); }
   digitsOnly("ac-height", "f-ac-height"); digitsOnly("ac-xheight", "f-ac-xheight");
-  [["ac-ident", "f-ac-ident"], ["ac-spwd", "f-ac-spwd"], ["ac-pwd", "f-ac-pwd"], ["ac-pwd2", "f-ac-pwd2"], ["ac-company", "f-ac-company"]].forEach(function (x) {
+  [["ac-ident", "f-ac-ident"], ["ac-spwd", "f-ac-spwd"], ["ac-pwd", "f-ac-pwd"], ["ac-company", "f-ac-company"]].forEach(function (x) {
     $("#" + x[0]).addEventListener("input", function () { setError(x[1], false); });
   });
   $("#ac-ack").addEventListener("change", function () { setError("f-ac-ack", false); });
+  // One password box, shown or hidden by its eye: every form's own (forms/shared/account.js). Wired in this file, not in
+  // design/app.js: the build replaces what follows that file's demo submit. A box emptied is hidden again (hidePwds), so
+  // the next guest on the same phone never types a password in clear.
+  var pwEyes = MMAccount.eyes($("#form"), function (on) { return on ? t("Hide password") : t("Show password"); });
+  langHooks.push(pwEyes.paint);
+  function hidePwds() { pwEyes.hide(); }
   var acGender = null, acGenders = $("#ac-genders");
   acGenders.addEventListener("click", function (e) {
     var b = e.target.closest(".tile"); if (!b) return;
@@ -390,7 +399,7 @@
         await enterDetails();
         // The account could not be read (the banner says so): not signed in yet, so the button asks again and the
         // details step never opens without what the account owes.
-        if (acct && !prof) acct = null; else $("#ac-spwd").value = "";
+        if (acct && !prof) acct = null; else { $("#ac-spwd").value = ""; hidePwds(); }
         return;
       }
       track(step, "error", "signin");
@@ -408,7 +417,7 @@
   /* ── Create account: every box judged at once, each message under its box ── */
   function createCheck() {
     var bad = [], fail = function (id, msg, args) { setError(id, true, msg, args); bad.push(id); };
-    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
+    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
     $("#ac-first").value = tidyName($("#ac-first").value); $("#ac-last").value = tidyName($("#ac-last").value);
     var first = $("#ac-first").value, last = $("#ac-last").value;
     var nf = !first || !last ? "Enter your first and last name" : nameFault(first + " " + last);
@@ -426,10 +435,8 @@
     if (mf) fail("f-ac-phone", mf[0], mf[1]);
     var pw = $("#ac-pwd").value, pf = passwordFault(pw);
     if (pf) fail("f-ac-pwd", pf);
-    else if ($("#ac-pwd2").value !== pw) fail("f-ac-pwd2", "Passwords do not match.");
     if (!heightOk($("#ac-height").value)) fail("f-ac-height");
-    var ec = emRead("em", phone);
-    if (ec.err) fail(ec.err[0], ec.err[1]);
+    (emRead("em", phone).errs || []).forEach(function (x) { fail(x[0], x[1]); });
     if (!$("#ac-ack").checked) fail("f-ac-ack");
     bad.forEach(function (id) { track(step, "error", id.replace(/^f-(ac-)?/, "").replace(/-/g, "_")); });
     return bad.length ? null : { name: fullName(), email: em, phone: phone, pwd: pw, height: heightOf($("#ac-height").value) };
@@ -466,14 +473,14 @@
         var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
         outId = null;
       }
-      $("#ac-pwd").value = ""; $("#ac-pwd2").value = "";
+      $("#ac-pwd").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: ACCT.PRIVACY_VERSION, p_ride_news: $("#ac-news").checked };
       var c = await arpc("customer_consents", body);
       if (c.error) await arpc("customer_consents", body);
       // Then the emergency contact typed with it. Should it not save, the next panel asks for it again.
       var em = await emSave("em");
-      if (!em.ok) { emRetry = true; ["name", "cc", "phone", "rel"].forEach(function (k) { $("#xem-" + k).value = $("#em-" + k).value; }); ccFace($("#xem-cc")); }
+      if (!em.ok) { emRetry = true; ["name", "cc", "phone", "rel"].forEach(function (k) { $("#xem-" + k).value = $("#em-" + k).value; detTouch("xem-" + k); }); ccFace($("#xem-cc")); }
       await enterDetails();
       if (acct) setNotice("Your account has been created");
       if (!em.ok && em.field) setError(em.field.replace("f-em-", "f-xem-"), true, em.key);
@@ -500,7 +507,9 @@
   // that account's company, height or emergency contact (the same person signing in again keeps what was typed).
   var outId = null;
   function guestSignedOut() {
-    if (acct) outId = acct.id;
+    // The next password is typed hidden, and the sign-up panel is empty for whoever creates an account next.
+    if (acct) { outId = acct.id; emptySignUp(); }
+    hidePwds();
     acct = null; prof = null; emRetry = false;
     if (paneAt(step) !== "account") { returnTo = step; goStep(stepOf("account")); }
     acShow("signin"); paintWho();
@@ -549,8 +558,10 @@
     $("#ac-nat").value = prof.nationality && Array.prototype.some.call($("#ac-nat").options, function (o) { return o.value === prof.nationality; }) ? prof.nationality : "";
     if (hasHeight && !$("#ac-xheight").value) $("#ac-xheight").value = String(prof.height);
     if (a.em && a.em !== "absent" && $("#xem-name").value === "") fillEm("xem", a.em.emergency_name, a.em.emergency_phone, a.em.emergency_relation);
+    draftPutDetails();
     paintDetails();
     acShow("details");
+    draftSave();
     acFocus(blocked ? "#ac-blocked" : "#ac-company");
   }
   function paintDetails() {
@@ -569,7 +580,7 @@
     if (owe.birth) put("birth_date", birthValue());
     if (owe.nat) put("nationality", $("#ac-nat").value);
     if (owe.height) put("height", String(heightOf($("#ac-xheight").value)));
-    if (ec && !ec.err) put("emergency", { name: ec.name, phone: ec.phone, relation: ec.rel });
+    if (ec && !ec.errs) put("emergency", { name: ec.name, phone: ec.phone, relation: ec.rel });
     return out;
   }
   var SAME_AGAIN = "This is the same as what is on your account. Please correct it.";
@@ -581,7 +592,7 @@
     if (!companyOk()) fail("f-ac-company");
     if (owe.height && !heightOk($("#ac-xheight").value)) fail("f-ac-xheight");
     var ec = owe.em ? emRead("xem", acct.phone) : null;
-    if (ec && ec.err) fail(ec.err[0], ec.err[1]);
+    if (ec && ec.errs) ec.errs.forEach(function (x) { fail(x[0], x[1]); });
     if (owe.nat && !$("#ac-nat").value) fail("f-ac-nat");
     if (owe.birth) {
       var b = birthValue();
@@ -629,6 +640,8 @@
       }
       saved.push("height");
     }
+    // On the account now, whatever it still owes: never put back over a later answer. The company is the booking's own.
+    dTouched = dTouched["ac-company"] ? { "ac-company": 1 } : {}; draftSave();
     // What the account still owes, read again: one this page just answered, or one it cannot ask, is finished in the
     // booking app.
     var fx = await arpc("customer_fix_fields", { p_id: acct.id, p_token: acct.token });
@@ -674,19 +687,27 @@
     $("#ac-company").value = d && d.company ? d.company : "";
     setError("f-ac-company", false);
   }
-  // The account is forgotten: Register another, or a booking of another kind brought on the screen.
-  function guestForget() {
-    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
-    ["ac-ident", "ac-spwd", "ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-pwd2", "ac-height", "ac-company", "ac-xheight", "em-name", "em-phone", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; });
-    // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
-    ["ac-nat", "em-rel", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
-    ["ac-cc", "em-cc", "xem-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
+  // The sign-up empty again, its lists, ticks and messages too: the next person on this phone never finds the last one's
+  // answers, nor saves them on their own account.
+  function emptySignUp() {
+    ["ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-height", "em-name", "em-phone", "em-rel"].forEach(function (id) { $("#" + id).value = ""; });
+    ["ac-cc", "em-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });
     $("#ac-ack").checked = false; $("#ac-news").checked = false; acGender = null;
     acGenders.querySelectorAll(".tile").forEach(function (x) { x.setAttribute("aria-checked", "false"); }); syncRoving(acGenders);
-    $("#ac-temp").hidden = true; emailFix = null; emailAsked = null; paintEmailFix();
+    emailFix = null; emailAsked = null; paintEmailFix();
+    ["f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack"].forEach(function (id) { setError(id, false); });
+  }
+  // The account is forgotten: Register another, or a booking of another kind brought on the screen.
+  function guestForget() {
+    acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false }; dTouched = {};
+    emptySignUp();
+    ["ac-ident", "ac-spwd", "ac-company", "ac-xheight", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; }); hidePwds();
+    // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
+    ["ac-nat", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
+    var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
+    $("#ac-temp").hidden = true;
     // The last person's messages go with their answers (an "already exists" or a sign-in refusal stays until its own button is pressed).
-    ["f-ac-ident", "f-ac-spwd", "f-ac-name", "f-ac-gender", "f-ac-email", "f-ac-phone", "f-ac-pwd", "f-ac-pwd2", "f-ac-height", "f-em-name", "f-em-phone", "f-em-rel", "f-ac-ack",
-      "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
+    ["f-ac-ident", "f-ac-spwd", "f-ac-company", "f-ac-xheight", "f-xem-name", "f-xem-phone", "f-xem-rel", "f-ac-nat", "f-ac-birth"].forEach(function (id) { if (document.getElementById(id)) setError(id, false); });
     acShow("ask"); paintDetails();
   }
   // The account in memory belongs to the ticket on screen: a ticket of another kind, or one booked with another mobile
@@ -771,3 +792,84 @@
   }
   buildLists();
   acShow("ask");
+
+  /* ── A half-filled form kept on this phone (MMAccount.draft, as the other forms) ──
+     Three days, never a password, a tick or the session. A new registration only: an Edit, or Register another beside a
+     ticket, is not kept. Put back when the page opens again on the form, which then says so with Start over (on a shared
+     phone they may be someone else's); gone once a ticket shows. What an account's own panel asks is put back for that
+     account alone, and only the boxes touched there: the rest is what the account holds. */
+  var PDRAFT = MMAccount.draft("mm-petromin-draft", 3), drafting = false;
+  var dTouched = {}, dFor = "";
+  function detTouch(id) {
+    if (!acct) return;
+    if (dFor !== acct.id) { dTouched = {}; dFor = acct.id; }
+    dTouched[id] = 1;
+    if (id === "xem-phone") dTouched["xem-cc"] = 1; // a number typed with its country's code moves that list by script, with no event
+    if (BIRTH.indexOf(id) >= 0) BIRTH.forEach(function (x) { dTouched[x] = 1; }); // one date: never half of it over the account's
+  }
+  function detRead() { var v = draftRead("#ac-details"), out = {}; if (dFor === acct.id) Object.keys(v).forEach(function (id) { if (dTouched[id]) out[id] = v[id]; }); return out; }
+  // The password is told by its box, not its type: shown by the eye, it is a text box.
+  function draftBoxes(box) { return Array.prototype.filter.call($(box).querySelectorAll("input, select"), function (el) { return el.id && !el.closest(".pw-wrap") && !/^(password|hidden|checkbox)$/.test(el.type); }); }
+  function draftRead(box) { var v = {}; draftBoxes(box).forEach(function (el) { if (el.value) v[el.id] = el.value; }); return v; }
+  function draftWrite(box, v) {
+    draftBoxes(box).forEach(function (el) {
+      var x = v && v[el.id]; if (typeof x !== "string") return;
+      if (el.tagName === "SELECT" && !Array.prototype.some.call(el.options, function (o) { return o.value === x; })) return;
+      el.value = x; el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+    });
+  }
+  function draftSave() {
+    if (drafting || editing || another || !$("#success").hidden || !selectedCompany) return;
+    var d = { co: selectedCompany, night: selectedSession || draftNight, type: selectedType, badge: $("#badge").value, name: $("#name").value, cc: cc.value, phone: phoneIn.value, height: $("#height").value,
+      riders: companions.map(function (c) { return { name: c.name, height: c.height, type: c.type }; }) };
+    if (acct) d.det = { id: acct.id, v: detRead() };
+    else {
+      d.create = draftRead("#ac-create"); d.gender = acGender;
+      var was = PDRAFT.load(); if (was && was.det) d.det = was.det; // until that account signs in again
+    }
+    PDRAFT.save(d);
+  }
+  function draftPutDetails() {
+    var d = PDRAFT.load(); if (!d || !d.det || !acct || d.det.id !== acct.id || editing || another) return;
+    var was = drafting, v = d.det.v || {}; drafting = true;
+    try {
+      if (BIRTH.some(function (id) { return v[id]; })) { putBirth(BIRTH.map(function (id) { return v[id]; })); detTouch(BIRTH[0]); }
+      draftWrite("#ac-details", v);
+    } finally { drafting = was; }
+  }
+  function draftPut() {
+    if (!$("#success").hidden) { PDRAFT.clear(); return; }
+    var d = PDRAFT.load(); if (!d) return;
+    var str = function (x) { return typeof x === "string" ? x : ""; };
+    drafting = true;
+    try {
+      if (!Array.prototype.some.call(companies.querySelectorAll(".company"), function (b) { return b.getAttribute("data-v") === d.co; })) return;
+      draftNight = str(d.night) || null;
+      setCompany(d.co);
+      $("#badge").value = str(d.badge); $("#name").value = tidyName(str(d.name)); $("#height").value = str(d.height);
+      if (Array.prototype.some.call(cc.options, function (o) { return o.value === d.cc; })) cc.value = d.cc;
+      phoneIn.value = str(d.phone); syncPhone();
+      types.querySelectorAll(".tile").forEach(function (b) { if (b.getAttribute("data-v") === d.type && !b.hidden && !b.disabled) b.click(); });
+      if (Array.isArray(d.riders)) { companions = d.riders.filter(Boolean).slice(0, 4).map(function (c) { return { name: tidyName(str(c.name)), height: str(c.height), type: str(c.type) }; }); renderCompanions(); }
+      draftWrite("#ac-create", d.create);
+      acGenders.querySelectorAll(".tile").forEach(function (b) { if (b.getAttribute("data-v") === d.gender) b.click(); });
+      $("#draft-note").hidden = false;
+    } finally { drafting = false; }
+  }
+  // Start over: every step empty, nothing kept, back to the first question.
+  $("#draft-clear").addEventListener("click", function () {
+    if (acBusy || submitting) return;
+    draftNight = null; guestForget(); prefill({}); setSubmitLabels(false);
+    $("#privacy").checked = false; setError("f-privacy", false);
+    hideBanner(); setNotice(null); returnTo = 0; goStep(1);
+    PDRAFT.clear(); $("#draft-note").hidden = true;
+  });
+  ["input", "change"].forEach(function (x) { $("#ac-details").addEventListener(x, function (e) { if (e.target.id) detTouch(e.target.id); }); });
+  ["input", "change"].forEach(function (x) { $("#form").addEventListener(x, draftSave); });
+  // Not the tiles draftPut presses: opening the page never keeps the answers three days more.
+  $("#form").addEventListener("click", function (e) { if (!drafting && e.target.closest(".tile, .company, .session")) setTimeout(draftSave, 0); });
+  var _renderCompanionsKept = renderCompanions;
+  renderCompanions = function () { _renderCompanionsKept(); draftSave(); };
+  var _showSuccessKept = showSuccess;
+  showSuccess = function (d) { _showSuccessKept(d); PDRAFT.clear(); $("#draft-note").hidden = true; };
+  draftPut();

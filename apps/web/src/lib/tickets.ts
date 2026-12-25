@@ -1131,9 +1131,9 @@ export function rowTime(s: Pick<TicketSession, "times" | "gathers"> | undefined,
 /** The kind a session's id carries (the booking app's _sessIdSuffix: '<date>-kt' the KAUST Triathlon, '-pw' a Petromin
  *  night, '-tw' the workshop, '-nd' the National Day ride, '-ev' an event, '-rh' Run for Her, '-vl' Victory Lap, '-ah'
  *  Arena Heros, '-df' the DEFE 5KM Run, '-bd' the Blood Donation event, '-yg' yoga, '-fh' the Farm House Night, '-tp' the
- *  Tee Painting Workshop, '-wc' the Wednesday Community Ride, '-fr' the Friday Ride, '-ty' the Triathlon Youth Session, '-rm' the Riyadh Marathon Build Up Race), or null: a circuit night, a Saturday ride and a pool
+ *  Tee Painting Workshop, '-wc' the Wednesday Community Ride, '-fr' the Friday Ride, '-ty' the Triathlon Youth Session, '-rm' the Riyadh Marathon Build Up Race, '-tr' a test ride), or null: a circuit night, a Saturday ride and a pool
  *  session carry none, and only the session itself tells them apart. */
-const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", rm: "rm10k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", fr: "fri", ty: "tyouth", t1: "t100r", kb: "ktbus", kv: "ktbus" };
+const ID_KIND: Record<string, RideKind> = { kt: "ktri", pw: "petromin", tw: "workshop", nd: "snd96", ev: "event", rh: "runher", vl: "vlap", ah: "arena", df: "defe5k", rm: "rm10k", bd: "blood", yg: "yoga", fh: "farm", tp: "paint", wc: "wed", fr: "fri", ty: "tyouth", t1: "t100r", kb: "ktbus", kv: "ktbus", tr: "testride" };
 const ID_MARK = /^\d{4}-\d\d-\d\d-([a-z][a-z0-9])(?:-|$)/; // a letter then a letter or a digit: '-t1' the Saudi Arabia T100 race
 export function kindById(sessionId: string | null | undefined): RideKind | null {
   return ID_KIND[ID_MARK.exec(sessionId ?? "")?.[1] ?? ""] ?? null;
@@ -1171,5 +1171,5 @@ export function ownCounts(rows: Row[], today: string, kindOf: (sessionId: string
  *  there: the owner, 2026-10-18). */
 export type CountNoun = "sat" | "wed" | "jcc" | "ride" | "session";
 export function countNoun(kind: RideKind): CountNoun {
-  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" || kind === "fri" || kind === "tyouth" ? "ride" : "session";
+  return kind === "saturday" ? "sat" : kind === "wed" ? "wed" : kind === "jcc" ? "jcc" : kind === "petromin" || kind === "snd96" || kind === "fri" || kind === "tyouth" || kind === "testride" ? "ride" : "session";
 }

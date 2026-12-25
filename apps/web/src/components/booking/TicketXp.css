@@ -10,7 +10,6 @@
 .xpt-row::-webkit-details-marker { display: none; }
 .xpt-row::marker { content: ""; }
 .xpt-row:hover { border-color: rgba(26, 25, 25, .32); }
-.xpt-row:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .xpt-row-in { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px 12px; box-sizing: border-box; }
 /* the day as a tile: short weekday, day number, short month */
 .xpt-tile { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 48px; min-height: 52px; padding: 4px 2px; box-sizing: border-box; border-radius: 10px;
@@ -43,7 +42,6 @@ html:is([lang="ar"], [lang="ur"]) .xpt-row-name { letter-spacing: 0; line-height
 .xpt-recap a.xpt-recap-go { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; box-sizing: border-box; border-radius: 999px; background: #077a4b; color: #fff;
   font-size: 14px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .xpt-recap a.xpt-recap-go:hover { background: #06603b; color: #fff; }
-.xpt-recap a.xpt-recap-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 /* on tonight's finished ticket: a block of its own above the ticket's foot */
 .tk-card > .xpt-recap { padding: 14px 18px 16px; }
 /* under a row of Past rides: the row wraps and the recap takes a line of its own */

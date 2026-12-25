@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Link } from "@/i18n/navigation";
+import EmptyState from "@/components/site/EmptyState";
 import type { UpdKind } from "@/lib/account-notify";
 import type { NotifyWords } from "./Notify.words";
 import AccIcon, { type AccIconName } from "./AccIcon";
@@ -51,7 +52,7 @@ export function RideNews({ w, initial, errConn, errBusy }: { w: NotifyWords; ini
       <h2 className="acm-rn-h" id="acm-rn-h">{w.rideNews}</h2>
       <p className={`acm-rn-state${on ? " is-on" : ""}`} role="status">{on ? w.rnOnState : w.rnOffState}</p>
       {err && <p className="acm-err" role="alert">{err}</p>}
-      <button type="button" className={`acm-btn${on ? " acm-btn-line" : ""}`} onClick={flip} aria-disabled={busy || undefined}>{on ? w.rnOffBtn : w.rnOnBtn}</button>
+      <button type="button" className={`acm-btn${on ? " acm-btn-line" : ""}`} onClick={flip} aria-disabled={busy || undefined} aria-busy={busy || undefined}>{on ? w.rnOffBtn : w.rnOnBtn}</button>
       <p className="acm-rn-foot"><Link href="/privacy">{w.privacy}</Link></p>
     </section>
   );
@@ -64,7 +65,7 @@ const KIND_IC: Record<UpdKind, AccIconName> = { reminder: "clock", change: "agai
 
 export function AccUpdates({ rows, w }: { rows: UpdView[]; w: NotifyWords }) {
   if (!rows.length) {
-    return <p className="acm-card acm-empty acm-upd-none" role="status"><AccIcon name="bell" size={22} /><strong>{w.empty}</strong></p>;
+    return <EmptyState icon={<AccIcon name="bell" size={22} />} role="status">{w.empty}</EmptyState>;
   }
   return (
     <ul className="acm-card acm-card-list acm-upd">

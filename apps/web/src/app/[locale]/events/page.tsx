@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
-import JsonLd from "@/components/site/JsonLd";
-import { eventsData } from "@/lib/structured-data";
+import EmptyState from "@/components/site/EmptyState";
 import "@/components/pages/pages.css";
 import { BLOOD_NAME, bloodName, bloodWords } from "@/content/blood-words";
 import { eventsSchema } from "@/content/pages/events";
@@ -66,7 +65,7 @@ type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 const N = (v: unknown) => (typeof v === "number" ? v : 0);
 const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
-const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", rm10k: "#c54800", arena: "#c81e27", blood: "#0b1f16", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#1f5fa8", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35" };
+const KIND_COLOUR: Record<RideKind, string> = { jcc: "#2f63ad", saturday: "#077a4b", swim: "#0d7d8f", workshop: "#0f766e", snd96: "#00894a", petromin: "#a33b2e", event: "#6d28d9", runher: "#c2416e", vlap: "#0d0d0d", defe5k: "#a22b63", rm10k: "#c54800", arena: "#c81e27", blood: "#0b1f16", yoga: "#7e3f98", farm: "#8a3f27", ktri: "#1565b4", paint: "#3d34a5", wed: "#1f5fa8", ktbus: "#1565b4", fri: "#c2410c", t100r: "#02162d", tyouth: "#006c35", testride: "#c2410c" };
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -77,14 +76,15 @@ export async function generateMetadata({ params, searchParams }: { params: Promi
   if (rebuilt) return xpListMeta(rebuilt, (await searchParams) ?? {}, "/events");
   const { content, closed } = await pageState("events");
   const c = resolvePage(eventsSchema, content, asLocale(locale));
-  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/events", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.text), closed });
 }
 
 export default async function EventsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams?: Search }) {
   const { locale } = await params;
   // The rebuilt Experiences (the owner's pick XB05-B, 2026-12-01): while their switch is on for this request, this
   // address is the calendar view of the one list of sessions (components/xp/XpListPage.tsx), booked on this site like
-  // every other date there. Off (null), the page is as it was, with its own list and its Event data.
+  // every other date there. Off (null), the page is as it was, with its own list. No Event data on a list: search engines
+  // take one event a page, at its own address, which a date's page is (experiences/[kind]/[date]/page.tsx).
   const rebuilt = await loadXp(locale);
   if (rebuilt) return <XpListPage xp={rebuilt} query={(await searchParams) ?? {}} home="/events" />;
   const L = asLocale(locale);
@@ -97,7 +97,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   const dEn = resolvePage(experiencesSchema, content, "en").dates;
   const book = bookingLink(S(c.hero.bookHref), locale);
   // Book opens the booking app on that event and date (?ev=&session=), as the Experiences steps do.
-  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community" };
+  const EVENT_OF: Record<RideKind, string> = { jcc: "jcc", saturday: "community", swim: "community", petromin: "community", workshop: "workshop", snd96: "snd96", event: "event", runher: "runher", vlap: "vlap", defe5k: "community", rm10k: "community", arena: "arena", blood: "blood", yoga: "community", farm: "community", ktri: "community", paint: "community", wed: "community", ktbus: "community", fri: "community", t100r: "community", tyouth: "community", testride: "testride" };
   const bookAt = (s: RideSession) => {
     try { const u = new URL(book); u.searchParams.set("ev", EVENT_OF[s.kind]); u.searchParams.set("session", s.id); return u.toString(); } catch { return book; }
   };
@@ -158,14 +158,6 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <div className="pg">
-        {/* The public rides, for search engines; members-only ones are not advertised, nor one for a single gender:
-            every visitor sees both, but not everyone may book them. */}
-        <JsonLd data={eventsData(sessions.filter((s) => !s.members && !s.gender).map((s) => ({
-          name: name(s), date: s.date, times: s.times, gather: s.gather, full: s.full || !!s.fbk,
-          // each ride at its own address (Book on that event and date), and an event's seat price where the list says one
-          url: bookAt(s), price: s.kind === "event" && s.price != null ? s.price : undefined,
-          place: s.kind === "jcc" || s.kind === "snd96" || s.kind === "vlap" || s.kind === "defe5k" || s.kind === "blood" ? "Jeddah Corniche Circuit" : s.kind === "runher" ? "Jeddah Yacht Club" : s.kind === "arena" ? s.location || AH_VENUE : "Jeddah",
-        })))} />
         <p className="pg-eyebrow">{S(c.hero.eyebrow)}</p>
         <h1>{S(c.hero.title)}</h1>
         {S(c.hero.text) && <p className="pg-lead">{S(c.hero.text)}</p>}
@@ -243,7 +235,7 @@ export default async function EventsPage({ params, searchParams }: { params: Pro
             ))}
           </div>
         ) : (
-          <p className="pg-empty">{S(d.empty)}</p>
+          <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{S(d.empty)}</EmptyState>
         )}
         {S(c.host.text) && (
           <div className="pg-host">

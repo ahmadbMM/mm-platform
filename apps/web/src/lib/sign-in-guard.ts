@@ -42,21 +42,40 @@ export async function withinTries(req: Request): Promise<boolean> {
   try { return (await limiter.limit({ key: `sign-in:${ipNet(ip)}` })).success; } catch { return true; }
 }
 
-/** Whether the Turnstile check passes: true when Turnstile is not set up. */
-export async function passesCheck(req: Request, token: string, fetchImpl: typeof fetch = fetch): Promise<boolean> {
+/** The form a check is drawn on (components/account/Turnstile.tsx), which Cloudflare names in its answer. */
+export type CheckAction = "signin" | "signup";
+type Verdict = { success?: boolean; hostname?: string; action?: string; "error-codes"?: string[] };
+
+/** Whether the Turnstile check passes: true when Turnstile is not set up. A token passes only on the site and the form
+ *  it was made on: one solved on another address, or on the sign-up and spent on the sign-in, is refused. */
+export async function passesCheck(req: Request, token: string, action: CheckAction, fetchImpl: typeof fetch = fetch): Promise<boolean> {
   const secret = env().TURNSTILE_SECRET_KEY || process.env.TURNSTILE_SECRET_KEY || "";
   if (!secret) return true;
   if (!token) return false;
+  const body = new FormData();
+  body.set("secret", secret);
+  body.set("response", token.slice(0, 2048));
+  body.set("idempotency_key", crypto.randomUUID()); // the second try is the same check, not a token used twice
+  const ip = clientIp(req);
+  if (ip) body.set("remoteip", ip);
+  const v = (await verdict(body, fetchImpl)) ?? (await verdict(body, fetchImpl));
+  if (v && v.success !== true) return false;
+  const host = new URL(req.url).hostname;
+  // no answer at all: refused too, as Cloudflare advises
+  const wrong = !v ? "no answer from Cloudflare" : v.hostname !== host ? `solved on ${v.hostname}, not ${host}` : v.action !== action ? `solved for ${v.action}, not ${action}` : "";
+  if (!wrong) return true;
+  // said in the log: a widget set up for another address would refuse every rider
+  console.warn(JSON.stringify({ kind: "turnstile", refused: wrong }));
+  return false;
+}
+
+/** Cloudflare's answer about a token; null when there is none: it cannot be reached, or the fault is its own. */
+async function verdict(body: FormData, fetchImpl: typeof fetch): Promise<Verdict | null> {
   try {
-    const body = new FormData();
-    body.set("secret", secret);
-    body.set("response", token.slice(0, 2048));
-    const ip = clientIp(req);
-    if (ip) body.set("remoteip", ip);
     const r = await fetchImpl("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body, signal: AbortSignal.timeout(5000) });
-    const j = (await r.json()) as { success?: boolean };
-    return j.success === true;
+    const v = (await r.json()) as Verdict;
+    return r.status >= 500 || v["error-codes"]?.includes("internal-error") ? null : v;
   } catch {
-    return false; // the check could not be made: refuse, as Cloudflare advises
+    return null;
   }
 }

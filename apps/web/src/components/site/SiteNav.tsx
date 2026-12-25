@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import SiteSearch from "@/components/site/SiteSearch";
 import { menuFocus, menuKeys } from "@/components/site/menu-keys";
@@ -20,6 +20,7 @@ import { T as SHOP } from "@/components/site/shop.text";
 import { useLocalize } from "@/i18n/TxProvider";
 import { PRE_OWNED_HREF } from "@/lib/store-r2";
 import "./shop-menu.css";
+import { onUnread, unreadNow } from "@/components/account/pending-any";
 
 type NavProps = {
   locale: string;
@@ -64,6 +65,11 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   // Stable between renders (it changes only with the page), so the effect below can depend on it.
   const setMenu = useCallback((next: Menu | ((m: Menu) => Menu)) =>
     setOpened((o) => ({ menu: typeof next === "function" ? next(o.at === path ? o.menu : "") : next, at: path })), [path]);
+  // A page of My Account gives way to another under the same header (app/[locale]/account/layout.tsx): Back on a phone, with
+  // the sheet or the search open, must not leave it lying over the page before. Whatever is open belongs to the page it was
+  // opened on, and is shut for good when that page is left (not open again on the way back to it).
+  const [on, setOn] = useState(path);
+  if (on !== path) { setOn(path); setOpen(false); setSearch(false); setOpened({ menu: "", at: "" }); }
   const bar = useRef<HTMLElement>(null);
   const shopBtn = useRef<HTMLButtonElement>(null);
   const searchBtn = useRef<HTMLButtonElement>(null);
@@ -84,6 +90,12 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
   // again; a tap or the keyboard (no hover) toggles it. A touch screen fires hover too, for the tap
   // itself, so only a mouse's hover counts - else its own button could never close the menu.
   const hovering = useRef(false);
+  // Unread updates (engagement-9): a dot on the account button, from the answer the pop-ups already ask for on every
+  // page (/api/account/pending) and from what My Account and The Club read themselves (account/pending-any.ts) - the
+  // header only listens, so it adds no request. The page's HTML never has the dot and stays the same for everyone (the
+  // edge cache, lib/page-cache.ts); a move inside the site draws a new header, and that one has it from its first paint.
+  const unread = useSyncExternalStore(onUnread, unreadNow, () => 0);
+  const dot = !accountHref && unread > 0;
   useEffect(() => {
     if (!open) return;
     // The sheet covers the page (full review 2026-12-24, web-a11y-1): while it is open the page behind it is inert, so
@@ -245,9 +257,10 @@ export default function SiteNav({ locale, hidden = [], labels = {}, booking = BO
           {(() => {
             const icon = <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c1.4-3.6 4.4-5.4 7-5.4s5.6 1.8 7 5.4" /></svg>;
             const label = tx("Account", "الحساب");
+            const named = dot ? tx("Account, new updates", "الحساب، تحديثات جديدة") : label;
             return accountHref
               ? <a href={accountHref} className="mm-nav-icon" title={label} aria-label={label}>{icon}</a>
-              : <Link href="/account" className="mm-nav-icon" title={label} aria-label={label}>{icon}</Link>;
+              : <Link href="/account" className={`mm-nav-icon${dot ? " mm-nav-unread" : ""}`} title={label} aria-label={named}>{icon}{dot && <span className="mm-nav-dot" aria-hidden="true" />}</Link>;
           })()}
           {shop && !noCart && <SavedLink />}
           {noCart ? null : shop ? <CartLink /> : (

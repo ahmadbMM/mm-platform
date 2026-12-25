@@ -8,7 +8,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { MK_SHOP_APPLY } from "@/lib/market/core";
 import { mkSession } from "@/lib/market/server";
 import { w4ShopData } from "@/lib/market/w4-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/marketplace/shops/apply: a signed-in account applies to open a shop in the Marketplace. The trade
 // name in English and Arabic, the commercial registration number and its activity, the VAT number if the shop has
@@ -24,7 +24,7 @@ type Search = Promise<Record<string, string | string[] | undefined>>;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const w = serverLocalize(T, locale);
-  return pageMeta({ path: MK_SHOP_APPLY, locale, noindex: true, title: `${w.applyTitle} · MicroMobility` });
+  return pageMeta({ path: MK_SHOP_APPLY, locale, noindex: true, title: `${w.applyTitle} · ${SITE_NAME}` });
 }
 
 export default async function ShopApplyPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {

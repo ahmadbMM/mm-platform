@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import SignupForm from "@/components/account/SignupForm";
 import NoticeDialog from "@/components/privacy/NoticeDialog";
@@ -23,7 +23,7 @@ const NOTICE = "su-notice";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/signup", locale, title: `${signupWords(locale).title} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/signup", locale, title: `${signupWords(locale).title} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function SignupPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

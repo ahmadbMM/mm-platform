@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
+import EmptyState from "@/components/site/EmptyState";
 import GalleryGrid from "@/components/gallery/GalleryGrid";
 import "@/components/pages/pages.css";
 import { gallerySchema } from "@/content/pages/gallery";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
+import { localHref } from "@/lib/links";
 import { pageState } from "@/lib/page-state";
 import { serverL } from "@/i18n/dicts";
 
@@ -18,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("gallery");
   const c = resolvePage(gallerySchema, content, asLocale(locale));
-  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.title), closed, image: list(c.photos.items).map((p) => S(p.image)).find(Boolean) }) // the first photo on a shared link;
+  return pageMeta({ path: "/gallery", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.title), closed, image: list(c.photos.items).map((p) => S(p.image)).find(Boolean) }) // the first photo on a shared link;
 }
 
 export default async function GalleryPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -37,7 +39,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ locale
         {photos.length > 0
           ? <GalleryGrid photos={photos} allLabel={S(c.hero.all)} closeLabel={tx("Close", "إغلاق")}
               photoLabel={tx("Photo {n} of {total}", "الصورة {n} من {total}")} filterLabel={tx("Filters", "عوامل التصفية")} />
-          : <p className="pg-empty">{tx("No photos yet - check back soon.", "لا توجد صور بعد، عُد قريباً.")}</p>}
+          : <EmptyState next={hidden.includes("experiences") ? null : { href: localHref("/experiences", locale), label: tx("See the dates", "المواعيد") }}>{tx("No photos yet - check back soon.", "لا توجد صور بعد، عُد قريباً.")}</EmptyState>}
       </div>
     </PageShell>
   );

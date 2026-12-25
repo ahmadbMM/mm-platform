@@ -79,7 +79,7 @@ const shut = () => act(part(step.pop, (p) => typeof p.close === "function"), "cl
 /** The step as a member of 172 cm finds it, with a race of their own that asks for a bike, and a bike to rent. */
 const rent = (locale = "en", race = "spr") => {
   hooks.cells.length = 0;
-  args = { on: true, sel: SESSION, locale, member: true, height: 172, prices: {} };
+  args = { on: true, sel: SESSION, locale, words: { kinds: xpKindsWords(locale) }, member: true, height: 172, prices: {} };
   draw();
   pick(race);
   if (race === "spr") pick("rent");

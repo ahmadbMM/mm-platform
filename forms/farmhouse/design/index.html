@@ -68,14 +68,12 @@
       <p id="land-who" class="who" hidden></p>
       <div id="f-code" class="field">
         <label for="code" data-t="Booking code">Booking code</label>
-        <input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="40">
+        <input enterkeyhint="go" id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" maxlength="40">
         <p class="hint" data-t="The code MicroMobility gave you for the Farmhouse Night.">The code MicroMobility gave you for the Farmhouse Night.</p>
         <p class="err" aria-live="polite"></p>
       </div>
       <button id="go" class="d-btn" type="submit">
-        <span class="spinner" aria-hidden="true"></span>
         <span class="btn-label" id="go-label">Continue</span>
-        <span class="btn-busy" data-t="Checking the code...">Checking the code...</span>
       </button>
       <p id="see-ticket" class="small"><span data-t="Already booked?">Already booked?</span> <a id="see-ticket-a" class="d-link" href="https://experiences.micromobility.sa/?tab=bookings" data-t="Sign in to see your booking">Sign in to see your booking</a></p>
     </form>
@@ -91,6 +89,11 @@
     <div class="d-body">
 
       <!-- Step 1: the account. Create one (the booking site's own sign-up) or sign in with one. -->
+      <!-- Every problem of a refused step at once, at the top, each a link to its question (as the Community form). -->
+      <div id="errsum" class="errsum" role="alert" tabindex="-1" hidden>
+        <h2 class="errsum-h" data-t="There is a problem">There is a problem</h2>
+        <ul class="errsum-list"></ul>
+      </div>
       <div id="s-account" class="step" data-step="1">
         <div id="p-ask" class="panel">
           <p id="ask-q" class="ask-q" data-t="Do you have a MicroMobility account?">Do you have a MicroMobility account?</p>
@@ -101,6 +104,7 @@
         </div>
 
         <form id="p-create" class="panel" novalidate autocomplete="on" hidden>
+          <p id="draft-note" class="who" hidden><span data-t="Your answers are kept on this device.">Your answers are kept on this device.</span> <button type="button" id="draft-clear" class="d-link" data-t="Start over">Start over</button></p>
           <p class="lead" data-t="This is your MicroMobility account. You sign in with your email or mobile number and your password.">This is your MicroMobility account. You sign in with your email or mobile number and your password.</p>
           <div id="f-name" class="field">
             <div class="name-row">
@@ -153,9 +157,7 @@
             <div id="news" class="tick" role="checkbox" aria-checked="false" tabindex="0"><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-t="Send me news and announcements by WhatsApp. I can stop at any time.">Send me news and announcements by WhatsApp. I can stop at any time.</span></div>
           </div>
           <button id="create" class="d-btn" type="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="btn-label" data-site="authSignupBtn">Create account</span>
-            <span class="btn-busy" data-t="Creating your account...">Creating your account...</span>
           </button>
           <p class="small"><span data-t="Already have a MicroMobility account?">Already have a MicroMobility account?</span> <button type="button" class="d-link to-signin" data-site="authLogin">Sign in</button></p>
         </form>
@@ -178,9 +180,7 @@
             <a id="si-temp-a" class="d-btn ghost" href="https://experiences.micromobility.sa/?handoff=farmhouse" data-t="Open the booking site">Open the booking site</a>
           </div>
           <button id="signin" class="d-btn" type="submit">
-            <span class="spinner" aria-hidden="true"></span>
             <span class="btn-label" data-site="authLogin">Sign in</span>
-            <span class="btn-busy" data-t="Signing in...">Signing in...</span>
           </button>
           <p class="small"><a id="si-other" class="d-link" href="https://experiences.micromobility.sa/?handoff=farmhouse" data-t="Forgot password?">Forgot password?</a></p>
           <p class="small"><span data-t="No account yet?">No account yet?</span> <button type="button" class="d-link to-create" data-site="authSignupBtn">Create account</button></p>
@@ -233,29 +233,27 @@
               <select id="wacc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
             </label>
-            <input id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
+            <input enterkeyhint="next" id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
           </div>
           <p class="err" aria-live="polite"></p>
           <p class="warn" aria-live="polite"></p>
         </div>
         <div id="f-ig" class="field">
           <label for="ig" data-t="Instagram">Instagram</label>
-          <input id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" placeholder="@username">
+          <input enterkeyhint="next" id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" placeholder="@username">
           <p class="hint" data-t="Your Instagram username, or a link to your profile">Your Instagram username, or a link to your profile</p>
           <p class="err" aria-live="polite"></p>
           <div id="ig-none" class="tick" role="checkbox" aria-checked="false" tabindex="0" hidden><span class="tick-box" aria-hidden="true"></span><span class="tick-lbl" data-site="fixNone">I don't have one</span></div>
         </div>
         <div id="f-xheight" class="field">
           <label for="xheight" data-t="Your height in cm">Your height in cm</label>
-          <input id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
+          <input enterkeyhint="next" id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off">
           <p class="err" aria-live="polite"></p>
           <p class="warn" aria-live="polite"></p>
         </div>
         <div id="xem-slot"></div>
         <button id="d-next" class="d-btn" type="submit">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="btn-label" data-t="Continue">Continue</span>
-          <span class="btn-busy" data-t="Saving...">Saving...</span>
         </button>
       </form>
 
@@ -290,9 +288,7 @@
           <p class="err" aria-live="polite"></p>
         </div>
         <button id="book" class="d-btn" type="submit">
-          <span class="spinner" aria-hidden="true"></span>
           <span class="btn-label" data-t="Send my request">Send my request</span>
-          <span class="btn-busy" data-t="Booking...">Booking...</span>
         </button>
         <button type="button" id="back-book" class="d-btn ghost" data-t="Back">Back</button>
       </form>

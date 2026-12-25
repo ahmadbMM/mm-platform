@@ -120,7 +120,6 @@ export async function guestFill(page: Page, o: { phone?: string; em?: string; em
   await page.fill('#ac-email', GUEST.email);
   await page.fill('#ac-phone', o.phone ?? '512345678');
   await page.fill('#ac-pwd', 'ridewithme9');
-  await page.fill('#ac-pwd2', 'ridewithme9');
   await page.fill('#ac-height', '170');
   await page.fill('#em-name', 'Omar Alharbi');
   if (o.emCc) await page.selectOption('#em-cc', o.emCc);

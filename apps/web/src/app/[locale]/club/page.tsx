@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell, { navFrom } from "@/components/site/PageShell";
+import { MembersSkeleton } from "@/components/site/Skeleton";
 import ClubRides from "@/components/club/ClubRides";
 import MembersArea from "@/components/club/MembersArea";
 import "@/components/club/club.css";
@@ -25,12 +26,14 @@ import { seasonKind } from "@/lib/hub-season";
 import { BLOOD_NAME, bloodName } from "@/content/blood-words";
 import { FARM_NAME, farmName } from "@/content/farm-words";
 import { FRI_NAME, friName } from "@/content/fri-words";
+import { TESTRIDE_NAME, testrideName } from "@/content/testride-words";
 import { TYOUTH_NAME, tyouthName } from "@/content/tyouth-words";
 import { T100_NAME, t100Name } from "@/content/t100-words";
 import { sessionEnded } from "@/lib/booking-manage";
 import { notOpenYet, opensAt, opensInWords, opensText, siteBookingWindow } from "@/lib/booking-window";
 import { kindNames, sessionName, sessionGenders, type RideKind } from "@/lib/rides";
 import { genderBlock, genderChip, genderText, sessionGender } from "@/lib/session-gender";
+import { SOON_MS, soon } from "@/lib/soon";
 import { riyadhClock } from "@/lib/workshop-days";
 import { DATE_STYLES, datePattern } from "@/lib/date-pattern";
 import { serverL } from "@/i18n/dicts";
@@ -57,54 +60,14 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("club");
   const c = resolvePage(clubSchema, content, asLocale(locale));
-  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed });
+  return pageMeta({ path: "/club", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.text), closed });
 }
 
 export default async function ClubPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const L = asLocale(locale);
   const tx = serverL(locale);
-  // a profile read that timed out or failed ("unread") is not a signed-out visitor: it is told the card could not be opened
-  const [{ content, previewing, hidden }, raw] = await Promise.all([pageState("club"), readAccount()]);
-  const acct = raw === "unread" ? null : raw;
-  const area = acct ? memberArea(await rpcServer<unknown>("member_area", { p_id: acct.id, p_token: acct.token })) : null;
-  // Plan my Saturdays and My month (the booking app's new features F10 and F13; lib/member-hub.ts): the member's own
-  // reads, begun here beside the reads below and awaited before the page is drawn
-  const hub = acct && area?.ok && area.member ? readMemberHub(acct, riyadhClock(new Date()).slice(0, 10)) : null;
-  // The Build-up plan (the booking app's _bupHtml, 2026-11-18; lib/buildup-plan.ts): the member's bookings and the sessions
-  // as the account sees them, begun here too; a ride's Book waits for the booking window, as the app's _bwOpen(s, 1) does
-  const bwin = siteBookingWindow(content);
-  const isMember = !!(acct && area?.ok && area.member);
-  // the member's own bookings, read once for the Build-up plan, the first five rides and the recap
-  const rowsP = acct && isMember ? readBookings(acct) : null;
-  const bupP = acct && area?.ok && area.member
-    ? readBuildup(acct, riyadhClock(new Date()).slice(0, 10), sessionGender(acct.profile?.gender), (s) => !sessionEnded(s.date, s.times, riyadhClock(new Date())) && !(bwin && notOpenYet(s.date, bwin, riyadhClock(new Date()), s.kind)), rowsP ?? undefined)
-    : null;
-  // The Community tab's own cards (lib/hub-feed.ts; the booking app's member-hub.js): its one read (hub_feed), the
-  // Mentorship programme (mentor_feed), the invitation's code (member_invite_code) and the first five rides (from the
-  // bookings above), begun here too
-  const hubP = acct && isMember ? readHubFeed(acct) : null;
-  const mtP = acct && isMember ? readMentor(acct) : null;
-  const invP = acct && isMember ? readInviteCode(acct) : null;
-  const p5P = acct && rowsP ? rowsP.then((rows) => readFirstFive(acct, rows)) : null;
-  // My interests (the booking app's _intFetch, 2026-11-18; lib/member-interests.ts), begun here too
-  const intP = acct && area?.ok && area.member ? readInterests(acct) : null;
-  // and Suggest a ride's own rows (the booking app's _rsgFetch; lib/ride-suggestions.ts)
-  const rsgP = acct && area?.ok && area.member ? readSuggestions(acct) : null;
-  // and the Ramadan season's dates (the booking app's _ssnFetch; lib/hub-season.ts)
-  const ssnP = acct && area?.ok && area.member ? readSeason(acct) : null;
-  // member_area lists every upcoming members' ride, whatever its rule, and does not say it: each ride's is read
-  // through list_sessions for the account; when that cannot be read, the rides wear no chip and keep their Book
-  // (the three reads below wait on nothing of each other: asked together)
-  const [genders, title, asks] = await Promise.all([
-    acct && area?.ok && area.member && area.upcoming.length ? sessionGenders(area.upcoming.map((r) => r.id), acct) : null,
-    acct && area?.ok && area.member ? rpcServer<unknown>("customer_my_titles", { p_id: acct.id, p_token: acct.token }).then(memberTitle) : null,
-    // the open Ask pages for this member (ask_list, as micromobility.sa/ask lists them; the booking app's Community tab shows the same)
-    acct && area?.ok && area.member ? readAskList({ id: acct.id, token: acct.token }).then((x) => x.pages) : [],
-  ]);
-  const members = area?.ok ? (area.member && genders ? { ...area, upcoming: area.upcoming.map((r) => ({ ...r, gender: genders.get(r.id) ?? null })) } : area) : null;
-  // who is looking, for the refusal: the account's gender (customer_profile, which readAccount read; null when none is on file)
-  const viewer = acct ? { gender: sessionGender(acct.profile?.gender) } : null;
+  const { content, previewing, hidden } = await pageState("club");
   const site = resolvePage(siteSchema, content, L);
   const c = resolvePage(clubSchema, content, L);
   const r = c.rules;
@@ -126,7 +89,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
   // is the server's (content/farm-words.ts): the members' area names it to a member alone; the rides listed to every
   // visitor (ClubRides) never do.
   const d = resolvePage(experiencesSchema, content, L).dates;
-  const kindName = { ...kindNames(d), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), t100r: t100Name(tx) }, enName = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, t100r: T100_NAME };
+  const kindName = { ...kindNames(d), blood: bloodName(tx), farm: farmName(tx), fri: friName(tx), tyouth: tyouthName(tx), testride: testrideName(tx), t100r: t100Name(tx) }, enName = { ...kindNames(resolvePage(experiencesSchema, content, "en").dates), blood: BLOOD_NAME, farm: FARM_NAME, fri: FRI_NAME, tyouth: TYOUTH_NAME, testride: TESTRIDE_NAME, t100r: T100_NAME };
   const asKind = (k: string | null): RideKind => (k && k in kindName ? (k as RideKind) : "saturday");
   const nameOf = (kind: string | null, title: string) => sessionName({ kind: asKind(kind), title: title || null }, kindName, enName, L !== "en");
   const bookAt = (id: string, kind: string | null) => {
@@ -135,29 +98,6 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     if (xp2) return `/experiences?ev=${ev}&session=${encodeURIComponent(id)}`;
     try { const u = new URL(bookingLink(S(c.rides.allHref), locale)); u.searchParams.set("ev", ev); u.searchParams.set("session", id); return u.toString(); } catch { return ridesHref; }
   };
-  const drawn = new Date();
-  const now = riyadhClock(drawn), today = now.slice(0, 10);
-  const { plan, month } = hub ? await hub : { plan: null, month: null };
-  const bup = bupP ? await bupP : null;
-  const interests = intP ? await intP : null;
-  const suggestions = rsgP ? await rsgP : null;
-  const season = seasonKind(ssnP ? await ssnP : null, today);
-  const [hubFeed, mentor, invite, p5, myRows] = await Promise.all([hubP, mtP, invP, p5P, rowsP]);
-  // the Saturday report of the member's own ride just finished leads the area, with nothing booked ahead (the app's recap)
-  const la = lastAndAhead(myRows ?? [], today);
-  const recap = !!myRows && recapLeads(hubFeed?.post ?? null, la.last, la.ahead, drawn.getTime());
-  // the event the Build-up plan is for, named as its ticket names it (an Arabic page by its Arabic name)
-  const bupName = bup ? sessionName({ kind: bup.ev.kind, title: bup.ev.title, titleAr: bup.ev.titleAr }, kindName, enName, L !== "en", L === "ar") : "";
-  // My month's kinds, named as My Account's Stats names them (a Petromin night, the Blood Donation event too)
-  const kindOf: Record<RideKind, string> = { ...kindName, petromin: tx("Petromin", "بترومين"), blood: bloodName(tx) };
-  // Your year's kinds tried, named as My month names them (a kind the site has no name for is left out)
-  const yearKinds = (hubFeed?.year?.kinds ?? []).filter((k) => k in kindOf && kindOf[k as RideKind]).map((k) => ({ k, name: kindOf[k as RideKind] }));
-  // a members' ride not open to book yet says when it opens, beside a clock; within a day of it, a countdown to the
-  // real window that the browser keeps up to date each minute and that turns into Book on time, as on Experiences
-  const window = siteBookingWindow(content);
-  const opens = (date: string, kind: string | null) => (window && notOpenYet(date, window, now, kind) ? opensText(date, window, locale, tx, drawn.getTime()) : null);
-  const opensWhen = (date: string) => (window ? opensAt(date, window) : null);
-  const sgWords = genderText(tx); // a members' ride's chip (men only, women only, or mixed on a pool session) and refusal
   const words = lines(S(c.hero.marquee));
   const earn = [
     { label: S(c.earn.paidLabel), value: fill(tx("{n} / SAR 10", "{n} لكل 10 ر.س"), { n: shown.perTen }), on: N(r.perTen) > 0 },
@@ -169,6 +109,95 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
     { name: tierNames[1], req: fill(tx("{n} credits", "{n} رصيد"), { n: shown.proAt }), perks: lines(F(c.tiers.t2Perks)) },
     { name: tierNames[2], req: fill(tx("{n} credits", "{n} رصيد"), { n: shown.legendAt }), perks: lines(F(c.tiers.t3Perks)) },
   ];
+  // ── The card (#card): the members' area, "not a member yet", or the way in ──
+  // Which of them it is, is known before anything is sent: only a member has more to read, so only a member's card is ever
+  // waited for behind its shape (lib/soon.ts). Anyone else would see a card on its way and then a small box, the page below
+  // jumping up; theirs, and the copy the edge keeps, goes out whole.
+  // a profile read that timed out or failed ("unread") is not a signed-out visitor: it is told the card could not be opened
+  const raw = await readAccount();
+  const acct = raw === "unread" ? null : raw;
+  const area = acct ? memberArea(await rpcServer<unknown>("member_area", { p_id: acct.id, p_token: acct.token })) : null;
+  const card = async () => {
+    // Plan my Saturdays and My month (the booking app's new features F10 and F13; lib/member-hub.ts): the member's own
+    // reads, begun here beside the reads below and awaited before the page is drawn
+    const hub = acct && area?.ok && area.member ? readMemberHub(acct, riyadhClock(new Date()).slice(0, 10)) : null;
+    // The Build-up plan (the booking app's _bupHtml, 2026-11-18; lib/buildup-plan.ts): the member's bookings and the sessions
+    // as the account sees them, begun here too; a ride's Book waits for the booking window, as the app's _bwOpen(s, 1) does
+    const bwin = siteBookingWindow(content);
+    const isMember = !!(acct && area?.ok && area.member);
+    // the member's own bookings, read once for the Build-up plan, the first five rides and the recap
+    const rowsP = acct && isMember ? readBookings(acct) : null;
+    const bupP = acct && area?.ok && area.member
+      ? readBuildup(acct, riyadhClock(new Date()).slice(0, 10), sessionGender(acct.profile?.gender), (s) => !sessionEnded(s.date, s.times, riyadhClock(new Date())) && !(bwin && notOpenYet(s.date, bwin, riyadhClock(new Date()), s.kind)), rowsP ?? undefined)
+      : null;
+    // The Community tab's own cards (lib/hub-feed.ts; the booking app's member-hub.js): its one read (hub_feed), the
+    // Mentorship programme (mentor_feed), the invitation's code (member_invite_code) and the first five rides (from the
+    // bookings above), begun here too
+    const hubP = acct && isMember ? readHubFeed(acct) : null;
+    const mtP = acct && isMember ? readMentor(acct) : null;
+    const invP = acct && isMember ? readInviteCode(acct) : null;
+    const p5P = acct && rowsP ? rowsP.then((rows) => readFirstFive(acct, rows)) : null;
+    // My interests (the booking app's _intFetch, 2026-11-18; lib/member-interests.ts), begun here too
+    const intP = acct && area?.ok && area.member ? readInterests(acct) : null;
+    // and Suggest a ride's own rows (the booking app's _rsgFetch; lib/ride-suggestions.ts)
+    const rsgP = acct && area?.ok && area.member ? readSuggestions(acct) : null;
+    // and the Ramadan season's dates (the booking app's _ssnFetch; lib/hub-season.ts)
+    const ssnP = acct && area?.ok && area.member ? readSeason(acct) : null;
+    // member_area lists every upcoming members' ride, whatever its rule, and does not say it: each ride's is read
+    // through list_sessions for the account; when that cannot be read, the rides wear no chip and keep their Book
+    // (the three reads below wait on nothing of each other: asked together)
+    const [genders, title, asks] = await Promise.all([
+      acct && area?.ok && area.member && area.upcoming.length ? sessionGenders(area.upcoming.map((r) => r.id), acct) : null,
+      acct && area?.ok && area.member ? rpcServer<unknown>("customer_my_titles", { p_id: acct.id, p_token: acct.token }).then(memberTitle) : null,
+      // the open Ask pages for this member (ask_list, as micromobility.sa/ask lists them; the booking app's Community tab shows the same)
+      acct && area?.ok && area.member ? readAskList({ id: acct.id, token: acct.token }).then((x) => x.pages) : [],
+    ]);
+    const members = area?.ok ? (area.member && genders ? { ...area, upcoming: area.upcoming.map((r) => ({ ...r, gender: genders.get(r.id) ?? null })) } : area) : null;
+    // who is looking, for the refusal: the account's gender (customer_profile, which readAccount read; null when none is on file)
+    const viewer = acct ? { gender: sessionGender(acct.profile?.gender) } : null;
+    const drawn = new Date();
+    const now = riyadhClock(drawn), today = now.slice(0, 10);
+    const { plan, month } = hub ? await hub : { plan: null, month: null };
+    const bup = bupP ? await bupP : null;
+    const interests = intP ? await intP : null;
+    const suggestions = rsgP ? await rsgP : null;
+    const season = seasonKind(ssnP ? await ssnP : null, today);
+    const [hubFeed, mentor, invite, p5, myRows] = await Promise.all([hubP, mtP, invP, p5P, rowsP]);
+    // the Saturday report of the member's own ride just finished leads the area, with nothing booked ahead (the app's recap)
+    const la = lastAndAhead(myRows ?? [], today);
+    const recap = !!myRows && recapLeads(hubFeed?.post ?? null, la.last, la.ahead, drawn.getTime());
+    // the event the Build-up plan is for, named as its ticket names it (an Arabic page by its Arabic name)
+    const bupName = bup ? sessionName({ kind: bup.ev.kind, title: bup.ev.title, titleAr: bup.ev.titleAr }, kindName, enName, L !== "en", L === "ar") : "";
+    // My month's kinds, named as My Account's Stats names them (a Petromin night, the Blood Donation event too)
+    const kindOf: Record<RideKind, string> = { ...kindName, petromin: tx("Petromin", "بترومين"), blood: bloodName(tx) };
+    // Your year's kinds tried, named as My month names them (a kind the site has no name for is left out)
+    const yearKinds = (hubFeed?.year?.kinds ?? []).filter((k) => k in kindOf && kindOf[k as RideKind]).map((k) => ({ k, name: kindOf[k as RideKind] }));
+    // a members' ride not open to book yet says when it opens, beside a clock; within a day of it, a countdown to the
+    // real window that the browser keeps up to date each minute and that turns into Book on time, as on Experiences
+    const window = siteBookingWindow(content);
+    const opens = (date: string, kind: string | null) => (window && notOpenYet(date, window, now, kind) ? opensText(date, window, locale, tx, drawn.getTime()) : null);
+    const opensWhen = (date: string) => (window ? opensAt(date, window) : null);
+    const sgWords = genderText(tx); // a members' ride's chip (men only, women only, or mixed on a pool session) and refusal
+    return members?.member ? (
+      <MembersArea hub={hubFeed} recap={recap} yearKinds={yearKinds} p5={p5} mentor={mentor} invite={invite} bup={bup ? { plan: bup, name: bupName } : null} interests={interests} suggestions={suggestions} me={acct ? storeKey(acct.id) : ""} season={season} plan={plan} month={month} kindName={(k) => kindOf[k] || enName[k] || k} asks={asks} title={title} communityHref={bookingPage("/members", navFrom(site).booking, locale)} chatHref={bookingPage("/members?hv=chat", navFrom(site).booking, locale)} accountHref={bookingPage("/account/badges", navFrom(site).booking, locale)} locale={locale} L={L} area={members} tierNames={tierNames} nameOf={nameOf} bookAt={bookAt} today={today} empty={S(c.rides.empty)} emptyNext={{ href: ridesHref, label: S(c.hero.ridesBtn) }} opens={opens} opensAt={opensWhen} opensWords={opensInWords(tx)}
+        sgOf={(r) => (r.gender === undefined ? null : genderChip(r, sgWords))} refusalOf={(r) => genderBlock(r, viewer, sgWords)} />
+    ) : members ? (
+      <div className="club-lookup">
+        <h2>{S(c.card.title)}</h2>
+        <div className="club-notmember" role="status"><span>{S(c.card.notMember)}</span><a href={applyHref}>{S(c.hero.applyBtn)}</a></div>
+      </div>
+    ) : raw === "unread" || (acct && area && !area.ok && area.error === "unavailable") ? (
+      <div className="club-lookup">
+        <h2>{S(c.card.title)}</h2>
+        <p role="status">{tx("It could not be opened. Check the connection and try again.", "تعذّر الفتح. تحقق من الاتصال وحاول مجدداً.")}</p>
+      </div>
+    ) : (
+      <div className="club-lookup">
+        <h2>{S(c.card.title)}</h2>
+        <div className="club-signin"><a className="primary" href={localHref("/account", locale)}>{tx("Sign in", "تسجيل الدخول")}</a><a href={applyHref}>{S(c.hero.applyBtn)}</a></div>
+      </div>
+    );
+  };
   return (
     <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
       <div className="club">
@@ -203,25 +232,7 @@ export default async function ClubPage({ params }: { params: Promise<{ locale: s
           </div>
         )}
         <section className="club-join" id="card">
-          {members?.member ? (
-            <MembersArea hub={hubFeed} recap={recap} yearKinds={yearKinds} p5={p5} mentor={mentor} invite={invite} bup={bup ? { plan: bup, name: bupName } : null} interests={interests} suggestions={suggestions} me={acct ? storeKey(acct.id) : ""} season={season} plan={plan} month={month} kindName={(k) => kindOf[k] || enName[k] || k} asks={asks} title={title} communityHref={bookingPage("/members", navFrom(site).booking, locale)} chatHref={bookingPage("/members?hv=chat", navFrom(site).booking, locale)} accountHref={bookingPage("/account/badges", navFrom(site).booking, locale)} locale={locale} L={L} area={members} tierNames={tierNames} nameOf={nameOf} bookAt={bookAt} today={today} empty={S(c.rides.empty)} opens={opens} opensAt={opensWhen} opensWords={opensInWords(tx)}
-              sgOf={(r) => (r.gender === undefined ? null : genderChip(r, sgWords))} refusalOf={(r) => genderBlock(r, viewer, sgWords)} />
-          ) : members ? (
-            <div className="club-lookup">
-              <h2>{S(c.card.title)}</h2>
-              <div className="club-notmember" role="status"><span>{S(c.card.notMember)}</span><a href={applyHref}>{S(c.hero.applyBtn)}</a></div>
-            </div>
-          ) : raw === "unread" || (acct && area && !area.ok && area.error === "unavailable") ? (
-            <div className="club-lookup">
-              <h2>{S(c.card.title)}</h2>
-              <p role="status">{tx("It could not be opened. Check the connection and try again.", "تعذّر الفتح. تحقق من الاتصال وحاول مجدداً.")}</p>
-            </div>
-          ) : (
-            <div className="club-lookup">
-              <h2>{S(c.card.title)}</h2>
-              <div className="club-signin"><a className="primary" href={localHref("/account", locale)}>{tx("Sign in", "تسجيل الدخول")}</a><a href={applyHref}>{S(c.hero.applyBtn)}</a></div>
-            </div>
-          )}
+          {await soon(card(), <MembersSkeleton label={tx("Loading…", "جارٍ التحميل…")} />, area?.ok && area.member ? SOON_MS : Infinity)}
           {earn.length > 0 && (
             <div className="club-earn">
               <h3>{S(c.earn.title)}</h3>

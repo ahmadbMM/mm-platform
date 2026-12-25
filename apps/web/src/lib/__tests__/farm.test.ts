@@ -29,7 +29,7 @@ import RideRecord from "@/components/account/RideRecord";
 // cookies() is a request's; here it holds the account's cookie a test sets, or none, and whether the booking app's members'
 // check (community_member) says that account is a community member.
 const jar = vi.hoisted(() => ({ account: "", member: false }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 // The steps open on the event cards (useState(1)); a test draws a later step, or an open dialog, by handing the component's
 // first states in order: the step, the event, the date, the kind, the dialog. Each render takes them once.
 const states = vi.hoisted(() => ({ queue: [] as unknown[] }));
@@ -306,8 +306,8 @@ describe("the Farm House Night on Events, to a signed-in community member", () =
     expect(html).toContain("<span>Arrival <bdi>4:30 PM</bdi> · Dinner <bdi>8:30 PM</bdi></span>");
     expect(html).toContain("<span><bdi>Little Farmhouse, Dhahban</bdi></span>");
     expect(html).toContain("ev=community&amp;session=2099-11-19-fh");
-    // a members' date is never advertised to search engines
-    expect(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)?.[1] ?? "").not.toContain("Farm");
+    // a members' date is never advertised to search engines, and a list of dates carries no Event data at all
+    expect(html).not.toContain("ld+json");
   });
 });
 

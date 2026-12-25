@@ -11,6 +11,7 @@ import { primeSaved } from "./r2/store";
 import { T } from "./saved.text";
 import ListingCard from "./w1/ListingCard";
 import { T as W } from "./w1.text";
+import { Sk } from "@/components/site/Sk";
 import "./market.css";
 import "./w1.css";
 import "./r2.css";
@@ -50,7 +51,7 @@ export function MkSavedListings({ heading = "h2" }: { heading?: "h2" | "h3" }) {
   return (
     <section className="mk-r2-saved" aria-busy={load.state === "loading" || undefined}>
       <H className="mk-r2-saved-h">{s.listings}</H>
-      {load.state === "loading" && <div className="mk-skel" role="status" aria-busy="true"><span /></div>}
+      {load.state === "loading" && <div className="mk-skel" role="status" aria-busy="true"><Sk /></div>}
       {load.state === "fail" && <p className="mk-err" role="alert">{s.loadFail}</p>}
       {load.state === "ok" && (load.data.length === 0
         ? <p className="mk-r2-saved-none">{s.noListings}</p>
@@ -87,7 +88,7 @@ export function MkSavedSearches({ heading = "h2" }: { heading?: "h2" | "h3" }) {
   return (
     <section className="mk-r2-saved" aria-busy={load.state === "loading" || undefined}>
       <H className="mk-r2-saved-h">{s.searches}</H>
-      {load.state === "loading" && <div className="mk-skel" role="status" aria-busy="true"><span /></div>}
+      {load.state === "loading" && <div className="mk-skel" role="status" aria-busy="true"><Sk /></div>}
       {load.state === "fail" && <p className="mk-err" role="alert">{s.loadFail}</p>}
       {load.state === "ok" && (load.data.length === 0 ? <p className="mk-r2-saved-none">{s.noSearches}</p> : (
         <ul className="mk-r2-searches">

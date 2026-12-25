@@ -1,5 +1,6 @@
 import { LOCALES, LOCALE_CODES } from "../i18n/locales";
 import { notChanged } from "./not-changed";
+import { withStyles } from "./early-links";
 
 // Pages kept at Cloudflare's edge for a minute (worker.js wraps the site's Worker with this).
 // Every page used to be rendered afresh for every visitor - 0.3 to 0.9 s before the first byte.
@@ -38,9 +39,12 @@ import { notChanged } from "./not-changed";
 // Since the review of 2026-12-24:
 //   - a move inside the site (Next asks for the page's data at the same address with ?_rsc= and its own headers) is
 //     kept too, under a key of its own - the address, the language, the deploy and what those headers say - and answered
-//     from it for its minute alone, never older: the headers name the page the visitor comes from, so each such pair is
-//     a copy of its own, and an old one outlived the page's own fresh drawing by hours. One that carries an error is
-//     never kept (FAILED_ROW). A page's data is never the answer to a request for the page, nor the reverse;
+//     from it for its minute alone, never older (an old one outlived the page's own fresh drawing by hours). One that
+//     carries an error is never kept (FAILED_ROW). A page's data is never the answer to a request for the page, nor the
+//     reverse. A first visitor's moves are
+//     so every click of a new visitor was drawn). Next's ?_rsc= and next-url, which say only where the visitor came
+//     from, are no part of the key, so a move fetched ahead (lib/ahead.ts) is one copy whichever page it is asked from; one
+//     that was not carries the tree of the page the visitor is on, and has a copy for each;
 //   - the request a kept page is drawn from carries no tracking parameter (a visitor's ad click id never reaches a page
 //     everyone is then given), and on a page that never reads the account (ACCOUNT_FREE) no account cookie;
 //   - on those pages a signed-in rider is answered from the same copies as everyone else;
@@ -50,6 +54,16 @@ import { notChanged } from "./not-changed";
 //     no copy a throw becomes a plain "back in a moment" page in English and Arabic, not Cloudflare's error page. A move
 //     inside the site fails as it is: Next then loads the page itself, which is answered so;
 //   - a photo the browser holds and asks about ("has it changed?") is answered 304 with no body, from the copy here too.
+//
+// A second store, shared by every data centre (2026-12-25): the copies above live in the data centre that drew them, so
+// the first visitor in a quiet city, or of a language few read, still waited for a whole page to be drawn. With a Workers
+// KV namespace bound to the front as PAGES_KV (wrangler.edge.jsonc; DEPLOY.md, "Page copies shared between data centres"),
+// every copy kept here is kept there too, under the same key and by the same rules: the same deploy, language and day in
+// Jeddah, never a page's data (good for a minute alone), a request whose cookies are its own (PRIVATE) nor a page of SKIP, and a live page (LIVE) only within its
+// minute. A page this data centre may not answer itself is asked of the shared store and drawn at the same time, and
+// whichever comes first answers - so the store never makes anyone wait, slow or empty as it may be - while the page just
+// drawn is kept for the next visitor. x-mm-page-cache says "shared" on such an answer. Without the binding nothing of
+// this runs; PAGE_CACHE = "off" stops both stores.
 
 export const PAGE_TTL = 60;
 export const PAGE_STALE = 6 * 60 * 60;
@@ -60,9 +74,13 @@ const HTML_LANG = new Map<string, string>(LOCALES.map((l) => [l.html.toLowerCase
 const LANGS = new Set<string>(LOCALE_CODES);
 // Payment pages (/pay/<id>) and the store's cart, checkout, order and tracking pages change with every payment: never kept (2026-11-10).
 // Nor a quote's link (/store/q/<token>, 2026-11-18): it says it was used the moment its order is paid.
-const SKIP = /^\/(?:api|_next|media|mkt|b|petromin|community|account|bookings|ask|preview|login|en|ar|bikes\/\d{1,6}|pay|store\/(?:cart|checkout|order|track|q)|testimonials\/write|saved|marketplace\/(?:\d+|sell|mine|inbox|my-shop|shops\/apply))(?:\/|$)/;
-// mm_acct_next: a pending account hand-off (lib/handoff.ts HANDOFF_COOKIE), whose signed-out view names the account
-const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next"];
+const SKIP = /^\/(?:\.well-known|api|_next|media|mkt|b|petromin|community|account|bookings|ask|preview|login|en|ar|bikes\/\d{1,6}|pay|store\/(?:cart|checkout|order|track|q)|testimonials\/write|saved|marketplace\/(?:\d+|sell|mine|inbox|my-shop|shops\/apply))(?:\/|$)/;
+// mm_acct_next: a pending account hand-off (lib/handoff.ts HANDOFF_COOKIE), whose signed-out view names the account.
+// The front gives the site's own names here (lib/cookie-names.ts siteCookies); the browser's are private all the same.
+const PRIVATE = ["mm_acct", "mm_preview", "mm_acct_next", "__Host-mm_acct", "__Host-mm_acct_next"];
+/** Whether a request carries one of them, whatever it holds: a session that has ended is still a request of its own here.
+ *  Who fetches pages ahead asks this same question (api/account/emergency, lib/ahead.ts sayOut). */
+export const hasPrivateCookie = (header: string | null): boolean => PRIVATE.some((n) => cookieOf(header, n) !== null);
 // A date's page and its booking steps say live places and full bike types: answered from the copy only while it is fresh
 // (PAGE_TTL), never stale - an old copy showed a date open that had filled, or a type full that had a place again.
 // The lists that lead there (/experiences, /experiences/<kind>) say the same of each date - places left, fully booked -
@@ -89,10 +107,12 @@ const ACCOUNT_FREE = new RegExp(`^/(?:${ACCOUNT_FREE_PAGES.join("|")})(?:/|$)`);
 const privateCookies = (pathname: string) => (ACCOUNT_FREE.test(pathname) ? PRIVATE.filter((n) => n !== ACCOUNT) : PRIVATE);
 /** A request with the same cookie named twice in a way that matters: the key would read one, the site the other. */
 const twice = (header: string | null, name: string) => (header || "").split(";").filter((p) => p.split("=")[0].trim() === name).length > 1;
-// Next's own headers on a move inside the site: the answer differs with each, so each is part of the key.
-const RSC_HEADERS = ["next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "next-url"];
-const isRsc = (req: Request) => req.headers.get("rsc") === "1";
-/** A short name for a long text (two 32-bit FNV-1a sums): what Next's headers say, in a key. */
+// Next's own headers on a move inside the site: the answer differs with each, so each is part of the key (they are the
+// ones its Vary names). Not next-url, the page the visitor is on: it changes an answer only where one route intercepts
+// another, and Next itself drops it everywhere else (base-server setVaryHeader); the site has no such route (a test says
+// so). Nor ?_rsc=, which is a sum of all four that Next checks itself: a wrong one is redirected, never kept.
+const RSC_HEADERS = ["next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch"];
+/** A short name for a long text (two 32-bit FNV-1a sums): the end of a long name in the shared store (nameOf). */
 function sum(s: string): string {
   let a = 0x811c9dc5, b = 0x01000193;
   for (let i = 0; i < s.length; i++) {
@@ -102,10 +122,24 @@ function sum(s: string): string {
   }
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
+const isRsc = (req: Request) => req.headers.get("rsc") === "1";
+const DATA = "&rsc=";
+/** The key as the cache holds it: what Next's headers say (the router's whole tree) in a few characters, a SHA-256 of it,
+ *  so no made-up header ever stands for another's answer. A page's own key is short already. */
+async function brief(key: string | null): Promise<string | null> {
+  const i = key ? key.indexOf(DATA) : -1;
+  if (!key || i < 0) return key;
+  try {
+    const sum = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key.slice(i + DATA.length))));
+    return key.slice(0, i + DATA.length) + [...sum].map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch { return null; } // no copy: the site draws it
+}
 
 type Cache = { match(k: string): Promise<Response | undefined>; put(k: string, r: Response): Promise<void>; delete(k: string): Promise<boolean> };
 type Ctx = { waitUntil(p: Promise<unknown>): void };
-type Env = { PAGE_CACHE?: string; CF_VERSION_METADATA?: { id?: string } };
+/** The shared store (a Workers KV namespace), the calls this file makes of it. */
+export type SharedStore = { get(k: string): Promise<string | null>; put(k: string, v: string, o: { expirationTtl: number }): Promise<void>; delete(k: string): Promise<void> };
+type Env = { PAGE_CACHE?: string; PAGES_KV?: SharedStore; CF_VERSION_METADATA?: { id?: string } };
 type Handler = { fetch(req: Request, env: never, ctx: never): Promise<Response> };
 
 /** One cookie's value from a Cookie header, or null. */
@@ -138,20 +172,23 @@ export function pageCacheKey(req: Request, version: string): string | null {
   const saved = cookieOf(cookie, LANG_COOKIE);
   const lang = asked ?? (saved && LANGS.has(saved) ? saved : null);
   if (!lang) return null;
-  const data = rsc ? `&rsc=${encodeURIComponent((url.searchParams.get("_rsc") || "").slice(0, 40))}.${sum(RSC_HEADERS.map((h) => req.headers.get(h) || "").join("\n"))}` : "";
+  const data = rsc ? DATA + encodeURIComponent(RSC_HEADERS.map((h) => req.headers.get(h) || "").join("\n")) : "";
   return `https://page-cache.micromobility.sa${url.pathname}?lang=${lang}&v=${encodeURIComponent(version)}${data}`;
 }
 
 /** Where a first visit (no ?lang, no language cookie, nothing private) learns its language: the copy of what the site
- *  drew for the same Accept-Language, or null when the request is not a first visit to a page that may be kept. */
+ *  drew for the same Accept-Language, or null when the request is not a first visit to a page that may be kept. A first
+ *  visitor's move inside the site reads it too (the site picks the same language for the same header), and never writes
+ *  it: a language is learnt from a page's own <html lang>, never from data. */
 export function firstVisitKey(req: Request, version: string): string | null {
-  if (req.method !== "GET" || isRsc(req)) return null;
+  if (req.method !== "GET") return null;
   const url = new URL(req.url);
   if (SKIP.test(url.pathname) || /\.[a-z0-9]+$/i.test(url.pathname)) return null;
-  for (const k of url.searchParams.keys()) if (!TRACKING.test(k)) return null;
+  for (const k of url.searchParams.keys()) if (!TRACKING.test(k) && !(k === "_rsc" && isRsc(req))) return null;
   const cookie = req.headers.get("cookie");
   if (privateCookies(url.pathname).some((n) => cookieOf(cookie, n) !== null) || cookieOf(cookie, LANG_COOKIE) !== null) return null;
-  const al = (req.headers.get("accept-language") || "").trim().toLowerCase().slice(0, 200);
+  const al = (req.headers.get("accept-language") || "").trim().toLowerCase();
+  if (al.length > 200) return null; // too long for a key: cut short, two languages would have shared one, and one's page been kept as the other's
   return `https://page-cache.micromobility.sa/__first-lang?al=${encodeURIComponent(al)}&v=${encodeURIComponent(version)}`;
 }
 
@@ -183,15 +220,46 @@ const gone = (r: Response) => !r.headers.has(NO_PAGE_CACHE) && ((r.status >= 300
  *  3:E{"digest":"..."}, for that visitor's browser to act on. The page's own words do not read as one (quotes escaped). */
 const FAILED_ROW = /[0-9a-f]:E\{"digest"/;
 
-function toStore(r: Response, now: number, body: BodyInit | null = r.body, keep = PAGE_STALE): Response {
+/** When a copy was kept. */
+const storedAt = (h: Headers) => Number(h.get(STORED)) || 0;
+
+function toStore(r: Response, now: number, body: string, keep = PAGE_STALE): Response {
   const h = new Headers(r.headers);
   h.delete("set-cookie");
   h.set("cache-control", `public, max-age=${keep}`);
   h.set(STORED, String(now));
+  // the stylesheets its head waits for, named ahead of the page (early-links.ts)
+  const link = (h.get("content-type") || "").startsWith("text/html") ? withStyles(h.get("link"), body) : null;
+  if (link) h.set("link", link);
   return new Response(body, { status: r.status, headers: h });
 }
 
-function fromStore(r: Response, req: Request, state: "hit" | "stale"): Response {
+// ── The shared store ─────────────────────────────────────────────────────────────────────────────
+// A copy there is one text: a line of JSON (its own key, its headers) and the page. A name in Workers KV is 512 bytes at
+// most: a longer key keeps its start and a sum of the whole, and the key on the copy itself says whether it is the one
+// asked for. Every call here is a convenience: a store that is slow, full or down is as if it were not there.
+type SharedCopy = { headers: [string, string][]; text: string };
+type Found = { k: string; copy: SharedCopy };
+const NAME_MAX = 400;
+const nameOf = (k: string) => (k.length <= NAME_MAX ? k : `${k.slice(0, NAME_MAX)}~${sum(k)}`);
+async function sharedGet(kv: SharedStore, k: string): Promise<SharedCopy | null> {
+  try {
+    const v = await kv.get(nameOf(k));
+    const cut = v ? v.indexOf("\n") : -1;
+    if (!v || cut < 0) return null;
+    const head = JSON.parse(v.slice(0, cut)) as { k?: unknown; h?: unknown };
+    return head.k === k && Array.isArray(head.h) ? { headers: head.h as [string, string][], text: v.slice(cut + 1) } : null;
+  } catch { return null; }
+}
+async function sharedPut(kv: SharedStore | null, k: string, headers: Headers | null, text: string): Promise<void> {
+  try { await kv?.put(nameOf(k), `${JSON.stringify({ k, h: headers ? [...headers] : [] })}\n${text}`, { expirationTtl: PAGE_STALE }); } catch { /* as if it were not there */ }
+}
+async function sharedDrop(kv: SharedStore | null, k: string): Promise<void> {
+  try { await kv?.delete(nameOf(k)); } catch { /* it goes by itself within six hours */ }
+}
+const copyOf = (c: SharedCopy) => new Response(c.text, { status: 200, headers: c.headers });
+
+function fromStore(r: Response, req: Request, state: "hit" | "stale" | "shared"): Response {
   const h = new Headers(r.headers);
   h.delete(STORED);
   h.set("cache-control", BROWSER_CACHE); // browsers ask again; the edge answers
@@ -209,7 +277,7 @@ function fromStore(r: Response, req: Request, state: "hit" | "stale"): Response 
 const refreshing = new Map<string, number>();
 const REFRESH_LOST_MS = 35_000;
 
-const withLang = (u: string, lang: string) => new Request(u + (u.includes("?") ? "&" : "?") + "lang=" + lang);
+const withLang = (req: Request, lang: string) => new Request(req.url + (req.url.includes("?") ? "&" : "?") + "lang=" + lang, { headers: req.headers });
 
 /** The request a page that may be kept is drawn from: no tracking parameter (the page is then everyone's, and a
  *  visitor's click id is theirs alone), and no account cookie on a page that never reads it. */
@@ -240,6 +308,15 @@ function downPage(): Response {
 }
 /** A browser asking for a page to show (not a script's fetch, a file or the API). */
 const wantsPage = (req: Request) => req.method === "GET" && !isRsc(req) && (req.headers.get("accept") || "").includes("text/html") && !/^\/(?:api|_next|media)(?:\/|$)/.test(new URL(req.url).pathname);
+
+/** Whether a browser is asking for a page that will be read in Arabic letters, as far as the request says: the language in
+ *  the address, else the visitor's saved one, else their browser's first. (The page's own dir="rtl" has the last word,
+ *  edge/front.js.) */
+export function asksInArabic(req: Request): boolean {
+  if (!wantsPage(req)) return false;
+  const said = new URL(req.url).searchParams.get("lang") ?? cookieOf(req.headers.get("cookie"), LANG_COOKIE) ?? req.headers.get("accept-language") ?? "";
+  return /^\s*(?:ar|ur)\b/i.test(said);
+}
 
 // A staff photo (app/media/[...path]/route.ts): the site's route already keeps the storage's answer at the edge for a
 // day, but the route itself - the whole site's Worker - ran for every photo of every visitor. Its answer is kept here
@@ -301,7 +378,7 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
   const media = mediaKey(req);
   if (media) return serveMedia(media, req, env, ctx, handler, cache);
   const version = env.CF_VERSION_METADATA?.id || "local";
-  let key = pageCacheKey(req, version);
+  let key = await brief(pageCacheKey(req, version));
   const first = key ? null : firstVisitKey(req, version);
   if (!key && !first) {
     if (!wantsPage(req)) return handler.fetch(req, env as never, ctx as never);
@@ -310,71 +387,126 @@ export async function servePage(req: Request, env: Env, ctx: Ctx, handler: Handl
   }
   const rsc = isRsc(req);
   const draw = toDraw(req);
+  // a move's data answers for its minute alone, sooner than the shared store has it elsewhere: whole pages only
+  const kv = rsc ? null : env.PAGES_KV ?? null;
+  const live = LIVE.test(new URL(req.url).pathname);
+  /** How a copy kept at `stored` may answer now: "hit" within its minute; "stale" for six hours of the same day in
+   *  Jeddah, never on a live page; null when it may not. */
+  const may = (stored: number): "hit" | "stale" | null =>
+    now - stored <= PAGE_TTL * 1000 ? "hit" : now - stored <= PAGE_STALE * 1000 && jeddahDay(stored) === jeddahDay(now) && !live && !rsc ? "stale" : null;
+  /** Keeps a page for everyone it may answer: in this data centre, and in the shared store for the others. */
+  const keep = async (k: string, res: Response, at: number, text: string) => {
+    const copy = toStore(res, at, text);
+    await Promise.all([sharedPut(kv, k, copy.headers, text), cache.put(k, copy)]);
+  };
+  /** Notes the language the site chose for this visitor's browser languages, for the next first visit with the same. */
+  const note = (lang: string) => cache.put(first as string, new Response(lang, { headers: { "content-type": "text/plain", "cache-control": `public, max-age=${PAGE_STALE}` } }));
+
   let hit: Response | undefined;
   try {
     if (first) {
       const learnt = await cache.match(first);
       const lang = learnt ? (await learnt.text()).trim() : "";
-      if (LANGS.has(lang)) key = pageCacheKey(withLang(req.url, lang), version);
+      if (LANGS.has(lang)) key = await brief(pageCacheKey(withLang(req, lang), version));
     }
     hit = key ? await cache.match(key) : undefined;
-    if (hit) {
-      const stored = Number(hit.headers.get(STORED)) || 0;
-      if (now - stored <= PAGE_TTL * 1000) return fromStore(hit, req, "hit");
-      // a move inside the site never gets an old copy, not even when the site then fails: Next loads the page itself
-      if (rsc) hit = undefined;
-      else if (now - stored <= PAGE_STALE * 1000 && jeddahDay(stored) === jeddahDay(now) && !LIVE.test(new URL(req.url).pathname)) {
-        const k = key as string;
-        const began = refreshing.get(k);
-        if (began === undefined || now - began > REFRESH_LOST_MS) {
-          refreshing.set(k, now);
-          ctx.waitUntil((async () => {
-            try {
-              const res = await handler.fetch(new Request(draw), env as never, ctx as never);
-              if (storable(res)) await cache.put(k, toStore(res, Date.now()));
-              // a page taken down goes from the edge too: kept, the old page was answered for the rest of the six hours
-              else if (gone(res)) await cache.delete(k);
-            } catch { /* the next visitor draws it */ } finally { if (refreshing.get(k) === now) refreshing.delete(k); }
-          })());
-        }
-        return fromStore(hit, req, "stale");
+    // a move inside the site never gets an old copy, not even when the site then fails: Next loads the page itself
+    const state = hit ? may(storedAt(hit.headers)) : null;
+    if (rsc && !state) hit = undefined;
+    if (hit && state) {
+      const k = key as string;
+      const began = refreshing.get(k);
+      if (state === "stale" && (began === undefined || now - began > REFRESH_LOST_MS)) {
+        refreshing.set(k, now);
+        ctx.waitUntil((async () => {
+          try {
+            const res = await handler.fetch(new Request(draw), env as never, ctx as never);
+            if (storable(res)) await keep(k, res, Date.now(), await res.text());
+            // a page taken down goes from the edge too: kept, the old page was answered for the rest of the six hours
+            else if (gone(res)) await Promise.all([cache.delete(k), sharedDrop(kv, k)]);
+          } catch { /* the next visitor draws it */ } finally { if (refreshing.get(k) === now) refreshing.delete(k); }
+        })());
       }
+      return fromStore(hit, req, state);
     }
   } catch { /* the edge's copy is a convenience: render */ }
-  // The site cannot answer (it threw, or a 5xx): the copy in hand is better than an error page, whatever its age (the
-  // edge holds none past six hours); with none, the site's own error page stands, and a throw gets the plain page.
-  let res: Response;
-  try {
-    res = await handler.fetch(draw, env as never, ctx as never);
-  } catch (e) {
-    if (hit && !hit.bodyUsed) return fromStore(hit, req, "stale");
-    if (rsc) throw e;
-    return downPage();
-  }
-  if (res.status >= 500 && hit && !hit.bodyUsed) return fromStore(hit, req, "stale");
-  if (!storable(res, rsc)) return res;
-  if (key && rsc) {
-    // read to its end behind the visitor's own answer, which waits for nothing, and kept only when nothing in it failed
-    const k = key, copy = res.clone();
-    ctx.waitUntil(copy.text().then((text) => (FAILED_ROW.test(text) ? undefined : cache.put(k, toStore(copy, now, text, PAGE_TTL)))).catch(() => {}));
-  } else if (key) {
-    ctx.waitUntil(cache.put(key, toStore(res.clone(), now)).catch(() => {}));
-  } else if (first) {
-    // A first visit whose Accept-Language is new here: the page is kept under the language it turns out to be in (read
-    // from the page itself), and that language noted for the header, so the two always agree.
+
+  // Nothing here may answer. The shared store is asked for another data centre's copy (and, on a first visit, for the
+  // language those browser languages are drawn in) while the page is drawn.
+  const elsewhere = (async (): Promise<Found | null> => {
+    if (!kv) return null;
+    let k = key;
+    if (!k && first) {
+      const lang = (await sharedGet(kv, first))?.text ?? "";
+      if (!LANGS.has(lang)) return null;
+      ctx.waitUntil(note(lang).catch(() => {}));
+      k = await brief(pageCacheKey(withLang(req, lang), version));
+    }
+    const copy = k ? await sharedGet(kv, k) : null;
+    return k && copy ? { k, copy } : null;
+  })().catch(() => null);
+
+  const drawn = (async (): Promise<Response> => {
+    // The site cannot answer (it threw, or a 5xx): the copy in hand is better than an error page, whatever its age (no
+    // store holds one past six hours); with none, the site's own error page stands, and a throw gets the plain page.
+    const inHand = async (): Promise<Response | null> => {
+      if (hit && !hit.bodyUsed) return hit;
+      const other = await elsewhere;
+      return other && copyOf(other.copy);
+    };
+    let res: Response;
+    try {
+      res = await handler.fetch(draw, env as never, ctx as never);
+    } catch (e) {
+      const c = await inHand();
+      if (c) return fromStore(c, req, "stale");
+      if (rsc) throw e;
+      return downPage();
+    }
+    if (res.status >= 500) {
+      const c = await inHand();
+      if (c) return fromStore(c, req, "stale");
+    }
+    if (!storable(res, rsc)) {
+      // a page taken down while only the shared store had a copy goes from there too
+      if (kv && gone(res)) ctx.waitUntil(elsewhere.then((o) => (o || key ? sharedDrop(kv, (o?.k ?? key) as string) : undefined)));
+      return res;
+    }
     const copy = res.clone();
     ctx.waitUntil((async () => {
       const text = await copy.text();
-      const lang = pageLang(text);
-      const k = lang ? pageCacheKey(withLang(req.url, lang), version) : null;
-      if (!lang || !k) return;
-      await cache.put(first, new Response(lang, { headers: { "content-type": "text/plain", "cache-control": `public, max-age=${PAGE_STALE}` } }));
-      await cache.put(k, toStore(copy, now, text));
+      if (rsc) {
+        // kept only when nothing in it failed, for its minute, in this data centre; a language is never learnt from data
+        if (key && !FAILED_ROW.test(text)) await cache.put(key, toStore(copy, now, text, PAGE_TTL));
+        return;
+      }
+      // A first visit whose Accept-Language is new here: the page is kept under the language it turns out to be in (read
+      // from the page itself), and that language noted for the header, so the two always agree.
+      const lang = key ? null : pageLang(text);
+      const k = key ?? (lang ? await brief(pageCacheKey(withLang(req, lang), version)) : null);
+      if (!k) return;
+      if (first && lang) await Promise.all([note(lang), sharedPut(kv, first, null, lang)]);
+      await keep(k, copy, now, text);
     })().catch(() => {}));
-  }
-  const h = new Headers(res.headers);
-  h.set("cache-control", BROWSER_CACHE);
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+    const h = new Headers(res.headers);
+    h.set("cache-control", BROWSER_CACHE);
+    return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+  })();
+  if (!kv) return drawn;
+
+  const soonest = await Promise.race([drawn, elsewhere.then<Response | Found>((o) => (o && may(storedAt(new Headers(o.copy.headers))) ? o : drawn))]);
+  if (soonest instanceof Response) return soonest;
+  // The copy came first. It is kept here too, for whoever comes before the page being drawn is done (the page then takes
+  // its place); this visitor's own drawing goes to nobody.
+  const { k, copy } = soonest;
+  const near = copyOf(copy);
+  near.headers.set("cache-control", `public, max-age=${Math.max(PAGE_TTL, PAGE_STALE - Math.round((now - storedAt(near.headers)) / 1000))}`);
+  refreshing.set(k, now);
+  const placed = cache.put(k, near).catch(() => {});
+  ctx.waitUntil(placed);
+  // the page turns out to have been taken down: the copy just placed here goes too, as the store's does
+  ctx.waitUntil(drawn.then(async (r) => { if (gone(r)) { await placed; await cache.delete(k); } await r.body?.cancel(); }).catch(() => {}).finally(() => { if (refreshing.get(k) === now) refreshing.delete(k); }));
+  return fromStore(copyOf(copy), req, "shared");
 }
 
 const SITE = "https://micromobility.sa";

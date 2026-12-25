@@ -93,7 +93,7 @@ export default function RaceGate({ onDone, ...w }: PendingRaceReg & { onDone: (r
 
   const leave = () => { setOut(true); signOut(); };
   const btn = (v: RaceRegAnswer, label: string) => (
-    <button type="button" aria-pressed={answer === v} disabled={busy} onClick={() => set(v)}>{label}</button>
+    <button type="button" aria-pressed={answer === v} disabled={busy} aria-busy={(busy && answer === v) || undefined} onClick={() => set(v)}>{label}</button>
   );
   const code = w.t.code ? w.t.code.split("{0}") : null;
   // only the addresses the site knows are ever linked: the organiser's page the server named, else Defe's

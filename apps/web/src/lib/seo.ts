@@ -8,7 +8,14 @@ import { LOCALES, localeInfo } from "@/i18n/locales";
 // keeps no cookie, followed the site's links in English only and never found the other languages.
 
 export const SITE_URL = "https://micromobility.sa";
+/** The company's name, spelt this one way in every title, on every shared link and in the data search engines read: Google
+ *  takes the name it shows above a result from it, and asks for the same one everywhere. */
 export const SITE_NAME = "MicroMobility";
+/** The same in Arabic, as the site's Arabic writes it. */
+export const SITE_NAME_AR = "مايكروموبيليتي";
+/** The other names people know it by, the preferred first (lib/structured-data.ts): what a search engine shows when it does
+ *  not take the name itself, and how someone searching in Arabic finds it. */
+export const SITE_ALT_NAMES: readonly string[] = ["Micromobility", SITE_NAME_AR, "MMC"];
 /** The picture a shared link shows when the page has none of its own (1200 x 630). */
 export const DEFAULT_SHARE_IMAGE = "/site/og.jpg";
 
@@ -33,12 +40,27 @@ const OG_LOCALE: Record<string, string> = {
   tl: "tl_PH", ru: "ru_RU", ur: "ur_PK", hi: "hi_IN", ne: "ne_NP", bn: "bn_BD", zh: "zh_CN", ja: "ja_JP",
 };
 
+/** A text with the company's name spelt the one way (SITE_NAME): some of staff's own words, and their translations, still
+ *  write it "Micromobility", and a title built from them would say it both ways ("The Micromobility Club · MicroMobility"). */
+export const oneName = (text: string): string => text.replace(/\bMicromobility\b/g, SITE_NAME);
+
+const BRAND_END = new RegExp(`\\s*[·|]\\s*${SITE_NAME}\\s*$`, "i");
+/** A page's title as a shared link's card says it: without the company's name at its end (" · MicroMobility", " | MicroMobility").
+ *  WhatsApp shows two lines of it and asks for "the title of the content without any branding"; the name is the card's own
+ *  og:site_name. The company's name alone, and one that opens a title (Home's), stay. */
+export const shareTitleOf = (title: string): string => title.replace(BRAND_END, "").trim() || SITE_NAME;
+
 export type PageMetaInput = {
   /** The page's address without a language: "/", "/club", "/journal/first-ride". */
   path: string;
   locale: string;
+  /** The tab's and the search result's title: "<page> · MicroMobility" (SITE_NAME). */
   title: string;
+  /** The title on a shared link's card, where it is not the page's own without the company's name (shareTitleOf). */
+  shareTitle?: string;
   description?: string;
+  /** The line on a shared link's card, where the description runs past the 80 characters or so WhatsApp shows. */
+  shareDescription?: string;
   /** Closed to visitors (Coming Soon, or a page staff have not switched on): kept out of search. */
   closed?: boolean;
   /** A picture of the page's own; else the site's. */
@@ -52,11 +74,13 @@ export type PageMetaInput = {
 
 /** The metadata every page returns: title, description, the page in every language, and how a
  *  shared link looks. */
-export function pageMeta({ path, locale, title, description, closed, image, type = "website", noindex, missing }: PageMetaInput): Metadata {
-  const url = langPath(path, localeInfo(locale).code);
+export function pageMeta({ path, locale, title, shareTitle, description, shareDescription, closed, image, type = "website", noindex, missing }: PageMetaInput): Metadata {
+  const { code } = localeInfo(locale);
+  const url = langPath(path, code);
   const images = [image || DEFAULT_SHARE_IMAGE];
+  const card = { title: oneName(shareTitle || shareTitleOf(title)), description: shareDescription || description || undefined };
   return {
-    title,
+    title: oneName(title),
     description: description || undefined,
     robots: closed || noindex ? { index: false, follow: false } : undefined,
     alternates: { canonical: url, languages: languageAlternates(path, missing) },
@@ -64,11 +88,12 @@ export function pageMeta({ path, locale, title, description, closed, image, type
       type,
       url,
       siteName: SITE_NAME,
-      title,
-      description: description || undefined,
-      locale: OG_LOCALE[locale] ?? "en_GB",
+      ...card,
+      locale: OG_LOCALE[code],
+      // the page's other languages, as its hreflang links name them
+      alternateLocale: LOCALES.filter((l) => l.code !== code && !missing?.includes(l.code)).map((l) => OG_LOCALE[l.code]),
       images,
     },
-    twitter: { card: "summary_large_image", title, description: description || undefined, images },
+    twitter: { card: "summary_large_image", ...card, images },
   };
 }

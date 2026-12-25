@@ -74,6 +74,9 @@ describe("the collection's answers", () => {
     expect(hasLiveOrder(readMerch(PUBLIC))).toBe(false);
     // the size chart: staff's free text per size, none until they fill it in
     expect(readMerch({ ...PUBLIC, size_chart: { tee: { S: "Chest 50 cm", M: "" }, hoodie: null } })!.chart).toEqual({ tee: { S: "Chest 50 cm" } });
+    // whether the database compares an order's total (2026-12-25): a copy from before says nothing
+    expect(m).not.toHaveProperty("checksTotal");
+    expect(readMerch({ ...PUBLIC, checks_total: true })!.checksTotal).toBe(true);
     // the route's answer, already read, is taken as it is
     expect(asMerch(m)).toBe(m);
     expect(asMerch(PUBLIC)).not.toBeNull();
@@ -135,7 +138,10 @@ describe("the order in the browser", () => {
 describe("the route's checks", () => {
   const ok = { lines: [{ item: "tee", color: "black", size: "M", qty: 2, unit: 1 }], pickup: "branch", proof: PDF, proofName: "receipt\u0007.pdf" };
   it("takes 1 to 20 lines of 1 to 10, a known place and a receipt, and never a price", () => {
-    expect(orderBody(ok)).toEqual({ lines: [{ item: "tee", color: "black", size: "M", qty: 2 }], pickup: "branch", proof: PDF, proofName: "receipt.pdf", ref: null });
+    expect(orderBody(ok)).toEqual({ lines: [{ item: "tee", color: "black", size: "M", qty: 2 }], pickup: "branch", proof: PDF, proofName: "receipt.pdf", ref: null, total: null });
+    // the total the page showed, posted only when the database compares it (2026-12-25)
+    expect(orderBody({ ...ok, total: 165 })?.total).toBe(165);
+    expect(orderBody({ ...ok, total: "165" })?.total).toBeNull();
     // the reference the page made for the transfer note, when it is one
     expect(orderBody({ ...ok, ref: "MK-4K7Q" })?.ref).toBe("MK-4K7Q");
     expect(orderBody({ ...ok, ref: "MK-4K0Q" })?.ref).toBeNull(); // 0 is never in one
@@ -159,6 +165,8 @@ describe("the route's checks", () => {
   it("names the database's refusals, from an answer or a raised message", () => {
     expect(merchRefusal({ ok: false, error: "token" })).toBe("signin");
     for (const e of ["closed", "stock", "proof", "reused", "ref", "pickup", "limit"]) expect(merchRefusal({ ok: false, error: e })).toBe(e);
+    expect(merchRefusal({ ok: false, error: "price", total: 190 })).toBe("price");
+    expect(merchRefusal(null, "price")).toBe("generic"); // from an answer alone
     expect(merchRefusal({ ok: false, error: "state" })).toBe("gone");
     expect(merchRefusal(null, "reused")).toBe("reused");
     expect(merchRefusal(null, "BAD_TOKEN")).toBe("signin");

@@ -2,6 +2,7 @@ import type { Purchase } from "@/lib/account-profile";
 import { fmtClock, fmtDayDate } from "@/lib/tickets";
 import type { WorkshopJob } from "@/lib/workshop-mine";
 import { Sar } from "@/components/booking/Sar";
+import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import type { AccWords } from "./AccountMenu.words";
 import AccIcon, { type AccIconName } from "./AccIcon";
 
@@ -18,8 +19,8 @@ function dayOf(iso: string | null, locale: string): string {
 // ── Purchases (the booking app's _purchHtml) ────────────────────────────────────────────────────────────────────────
 /** What the rider bought at the desk, newest first, the total of what stands at the top; a voided or refunded sale struck
  *  through and not counted; one on the house says so and costs nothing. */
-export function AccPurchases({ rows, total, w, locale, sarWord }: { rows: Purchase[]; total: number; w: AccWords; locale: string; sarWord: string }) {
-  if (!rows.length) return <p className="acm-card acm-empty">{w.purchEmpty}</p>;
+export function AccPurchases({ rows, total, w, locale, sarWord, next = null }: { rows: Purchase[]; total: number; w: AccWords; locale: string; sarWord: string; next?: EmptyNext | null }) {
+  if (!rows.length) return <EmptyState next={next}>{w.purchEmpty}</EmptyState>;
   const st = (r: Purchase) => (r.voided ? w.voided : r.refunded ? w.refunded : r.pay === "house" ? w.onHouse : r.pay === "paid" ? w.paid : r.pay === "pending" ? w.pending : "");
   return (
     <div className="acm-card acm-card-list">
@@ -69,9 +70,9 @@ function WsItem({ j, t, locale, sarWord }: { j: WorkshopJob; t: WsText; locale: 
 /** The rider's workshop appointments: those still ahead, then the earlier ones; the way to ask for another. */
 export function AccWorkshop({ up, past, w, t, locale, sarWord, request, empty }: { up: WorkshopJob[]; past: WorkshopJob[]; w: AccWords; t: WsText; locale: string; sarWord: string;
   request: { href: string; label: string } | null; empty: string }) {
+  if (!up.length && !past.length) return <EmptyState next={request}>{empty}</EmptyState>;
   return (
     <>
-      {!up.length && !past.length && <p className="acm-card acm-empty">{empty}</p>}
       {up.length > 0 && (
         <section className="acm-sub" aria-labelledby="acm-ws-up">
           <h3 id="acm-ws-up" className="acm-sub-h">{w.upcoming}</h3>

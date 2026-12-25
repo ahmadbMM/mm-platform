@@ -13,6 +13,9 @@ declare global {
     TURNSTILE_SECRET_KEY?: string;
     /** The storage's secret key (a Worker secret): the Marketplace's photo route alone writes to the `market` bucket. */
     SUPABASE_SERVICE_ROLE_KEY?: string;
+    /** Where a server error is told (src/lib/server-error.ts): the booking app's Discord webhook, a Worker secret;
+     *  nothing is sent until it is set. */
+    DISCORD_WEBHOOK?: string;
   }
 }
 

@@ -222,6 +222,9 @@ test('a new rider: the lockers, the account, the review with the desk chosen (th
   await expect(page.locator('label[for="nm-1"]')).toHaveText('Name on locker 1');
   await expect(page.locator('#nm-1')).toHaveValue('Sara Al Harbi');
   await expect(page.locator('#nm-2')).toHaveValue('');
+  // the phone keyboard's key: Next, and Go on the last name, where it sends the reservation
+  await expect(page.locator('#nm-1')).toHaveAttribute('enterkeyhint', 'next');
+  await expect(page.locator('#nm-2')).toHaveAttribute('enterkeyhint', 'go');
   await page.click('#book');
   await expect(page.locator('#f-nm-2 .err')).toHaveText('Enter a name for locker 2');
   expect(of('customer_locker_book')).toEqual([]);
@@ -805,7 +808,9 @@ test('a call that is never answered is given up and said; less motion asked for,
   await page.click('#go');
   await expect(page.locator('#p-ask')).toBeVisible();
   await page.click('#ask-yes');
-  await page.click('#signin'); // both boxes empty
+  await page.click('#signin'); // both boxes empty: the summary, and a line of it goes to its box
+  await expect(page.locator('#errsum')).toBeFocused();
+  await page.locator('#errsum a').first().click();
   await expect(page.locator('#ident')).toBeFocused();
   expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).toContain('auto');
   expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).not.toContain('smooth');
@@ -866,7 +871,11 @@ async function toAccount(page: Page) {
 test('an email whose domain only looks like a big provider\'s is asked about once, then taken as typed; an ending that does not exist stays refused', async ({ page }) => {
   const { errs, of } = await open(page);
   await toAccount(page);
-  await signUp(page, undefined, undefined, 'Sara@pcloud.com');
+  await signUp(page, undefined, undefined, 'sara@gmail.con');
+  await expect(page.locator('#f-email .err')).toBeVisible();
+  // straight from its box, as below: one that was left has asked already, and the button takes it at the first press
+  await page.fill('#email', 'Sara@pcloud.com');
+  await page.click('#create');
   const warn = page.locator('#f-email .warn');
   await expect(warn).toHaveText('Did you mean sara@icloud.com? If sara@pcloud.com is right, press the button again.');
   await expect(page.locator('#email-fix')).toHaveText('Use sara@icloud.com');
@@ -1017,5 +1026,198 @@ test('a long email in the "Did you mean ...?" line does not make a 360 px page w
     await expect(page.locator(`#f-email ${line}`)).toContainText(`Did you mean ${name}@gmail.com?`);
     await expect(page.locator('#email-fix')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth), domain).toBeLessThanOrEqual(360);
+  }
+});
+
+/* ── What is kept on the phone, and what is said as a box is left (After the review of 2026-12-25) ── */
+const DRAFT = 'mm-lockers-draft';
+const keptAt = (page: Page) => page.evaluate((k) => (JSON.parse(localStorage.getItem(k) || 'null') as { at: number } | null)?.at ?? null, DRAFT);
+async function toAsk(page: Page) {
+  await ready(page);
+  if (await door(page, 1).getAttribute('aria-pressed') !== 'true') await door(page, 1).click(); // a reload keeps the lockers picked
+  await page.click('#go');
+  await expect(page.locator('#p-ask')).toBeVisible();
+}
+
+test('a half-filled sign-up is put back after a reload, the page says so, and Start over empties it', async ({ page }) => {
+  const { errs } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#draft-note')).toBeHidden(); // nothing kept yet
+  await page.fill('#first', 'Huda');
+  await page.fill('#last', 'Salem');
+  await page.click('#genders .tile[data-v="female"]');
+  await page.fill('#email', 'huda.salem@gmail.com');
+  await page.fill('#phone', '0552468013');
+  await page.fill('#pwd', 'Ride2Work');
+  await page.fill('#em-name', 'Layla Salem');
+  await page.selectOption('#em-rel', 'sibling');
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k) || '', DRAFT)).toContain('sibling');
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('Ride2Work');
+  // kept since yesterday: opening the page puts the answers back and never makes them a day younger
+  const at = await page.evaluate((k) => { const d = JSON.parse(localStorage.getItem(k)!); d.at -= 86400000; localStorage.setItem(k, JSON.stringify(d)); return d.at as number; }, DRAFT);
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#draft-note')).toContainText('Your answers are kept on this device.');
+  for (const [id, v] of [['first', 'Huda'], ['last', 'Salem'], ['email', 'huda.salem@gmail.com'], ['em-name', 'Layla Salem'], ['em-rel', 'sibling'], ['pwd', '']]) await expect(page.locator('#' + id), id).toHaveValue(v);
+  await expect(page.locator('#genders .tile[data-v="female"]')).toHaveAttribute('aria-checked', 'true');
+  expect(await keptAt(page)).toBe(at);
+  // the next person on this phone
+  await page.click('#draft-clear');
+  await expect(page.locator('#draft-note')).toBeHidden();
+  await expect(page.locator('#first')).toBeFocused();
+  for (const id of ['first', 'last', 'email', 'phone', 'em-name', 'em-phone', 'em-rel']) await expect(page.locator('#' + id), id).toHaveValue('');
+  await expect(page.locator('#genders .tile[aria-checked="true"]')).toHaveCount(0);
+  expect(await keptAt(page)).toBeNull();
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#first')).toHaveValue('');
+  expect(errs).toEqual([]);
+});
+
+test('answers kept longer than three days are gone as the page opens', async ({ page }) => {
+  await open(page);
+  await page.evaluate((k) => { for (const x of [k, k.replace('-draft', '-details')]) localStorage.setItem(x, JSON.stringify({ at: Date.now() - 4 * 86400000, data: { first: 'Huda', id: 'c-huda', v: { xheight: '150' } } })); }, DRAFT);
+  await page.reload();
+  await toAsk(page);
+  await page.click('#ask-no');
+  await expect(page.locator('#first')).toHaveValue('');
+  await expect(page.locator('#draft-note')).toBeHidden();
+  expect(await keptAt(page)).toBeNull();
+});
+
+test('a wrong password is still said after its box is left, or its eye pressed, until it is typed again', async ({ page }) => {
+  await open(page, '', { customer_login: () => json([]) });
+  await toAsk(page);
+  await signIn(page);
+  const said = page.locator('#f-spwd .err');
+  await expect(said).toContainText('sign-in details');
+  const words = await said.textContent();
+  await page.locator('#spwd').focus();
+  await page.locator('#spwd').blur();
+  await page.waitForTimeout(50);
+  await expect(said).toHaveText(words!);
+  await page.click('#f-spwd .pw-eye');
+  await page.locator('#ident').focus();
+  await page.waitForTimeout(50);
+  await expect(said).toHaveText(words!);
+  await page.fill('#spwd', 'Another1x');
+  await expect(said).toHaveText('');
+});
+
+test('a refused sign-up names every problem at once, and a line goes to its box: the number, not its country code', async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#em-phone', '12');
+  await page.locator('#em-phone').blur();
+  await expect(page.locator('#f-em-phone .err')).not.toHaveText(''); // said at once, though the name above is empty
+  await page.click('#create');
+  await expect(page.locator('#errsum')).toBeFocused();
+  await expect(page).toHaveTitle(/^Error: /);
+  const lines = page.locator('#errsum a');
+  const ids = await lines.evaluateAll((a) => a.map((x) => x.getAttribute('data-f')));
+  expect(ids).toEqual(expect.arrayContaining(['f-name', 'f-gender', 'f-email', 'f-phone', 'f-pwd', 'f-em-name', 'f-em-phone', 'f-em-rel', 'f-ack']));
+  await page.click('#errsum a[data-f="f-phone"]');
+  await expect(page.locator('#phone')).toBeFocused();
+  // corrected, then straight to the next line with the mouse: the box is left and the press still lands
+  await page.fill('#phone', '0552468013');
+  await expect(page.locator('#errsum a[data-f="f-phone"]')).toHaveCount(0);
+  await page.click('#errsum a[data-f="f-em-phone"]');
+  await expect(page.locator('#em-phone')).toBeFocused();
+  // a letter typed in a box with nothing said of it leaves the list as it is
+  await page.evaluate(() => { const w = window as unknown as { drawn: number }; w.drawn = 0; new MutationObserver(() => { w.drawn++; }).observe(document.querySelector('.errsum-list')!, { childList: true }); });
+  await page.locator('#phone').press('End');
+  await page.locator('#phone').press('Backspace');
+  await page.locator('#phone').press('3');
+  await page.locator('#phone').blur();
+  await page.waitForTimeout(50);
+  expect(await page.evaluate(() => (window as unknown as { drawn: number }).drawn)).toBe(0);
+  // off the steps, the summary and the title's "Error:" go
+  await page.click('#back-acct');
+  await expect(page).not.toHaveTitle(/^Error: /);
+  expect(of('customer_signup')).toEqual([]);
+});
+
+test('a question of two boxes waits for both, and the password is checked as its eye is left with the keyboard', async ({ page }) => {
+  await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#first', 'Huda');
+  await page.locator('#first').blur();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-name .err')).toHaveText('');
+  await page.fill('#pwd', 'short');
+  await page.locator('#pwd').press('Tab');
+  await expect(page.locator('#f-pwd .pw-eye')).toBeFocused();
+  await page.waitForTimeout(50);
+  await expect(page.locator('#f-pwd .err')).toHaveText('');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#f-pwd .err')).not.toHaveText('');
+});
+
+test('a height to confirm, already shown as its box was left, takes one press', async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  await page.fill('#height', '132');
+  await page.locator('#height').blur();
+  await expect(page.locator('#f-height .warn')).toContainText('Is 132 cm right?');
+  for (const [id, v] of [['first', 'Sara'], ['last', 'Alharbi'], ['email', 'sara.alharbi@gmail.com'], ['phone', '0552468013'], ['pwd', 'Ride2Work'], ['em-name', 'Layla Alharbi'], ['em-phone', '0551234567']]) await page.fill('#' + id, v);
+  await page.selectOption('#em-rel', 'sibling');
+  await page.click('#genders .tile[data-v="female"]');
+  await page.click('#ack .tick-box');
+  await page.click('#create');
+  await expect.poll(() => of('customer_signup').map((b) => b.p_height)).toEqual([132]);
+});
+
+test('a height to confirm is shown once when the button is pressed straight from its box', async ({ page }) => {
+  const { of } = await open(page);
+  await toAsk(page);
+  await page.click('#ask-no');
+  for (const [id, v] of [['first', 'Sara'], ['last', 'Alharbi'], ['email', 'sara.alharbi@gmail.com'], ['phone', '0552468013'], ['pwd', 'Ride2Work'], ['em-name', 'Layla Alharbi'], ['em-phone', '0551234567']]) await page.fill('#' + id, v);
+  await page.selectOption('#em-rel', 'sibling');
+  await page.click('#genders .tile[data-v="female"]');
+  await page.click('#ack .tick-box');
+  await page.fill('#height', '132');
+  await page.click('#create');
+  await expect(page.locator('#f-height .warn')).toContainText('Is 132 cm right?');
+  expect(of('customer_signup')).toEqual([]);
+  await page.click('#create');
+  await expect.poll(() => of('customer_signup').map((b) => b.p_height)).toEqual([132]);
+});
+
+test('the last step says every missing name and the missing way to pay at one press', async ({ page }) => {
+  await open(page, '', { customer_wallet: () => json({ balance: 500, rows: [] }) });
+  await ready(page);
+  for (const n of [1, 2, 3]) await door(page, n).click();
+  await page.click('#go');
+  await signIn(page);
+  await expect(page.locator('#s-review')).toBeVisible();
+  for (const n of [1, 2, 3]) await page.fill(`#f-nm-${n} input`, '');
+  await page.click('#book');
+  await expect(page.locator('#errsum')).toBeFocused();
+  await expect(page).toHaveTitle(/^Error: /);
+  await expect(page.locator('#errsum a')).toHaveText(['Enter a name for locker 1', 'Enter a name for locker 2', 'Enter a name for locker 3', 'Choose how to pay']);
+  await page.fill('#f-nm-1 input', 'Sara Alharbi');
+  await expect(page.locator('#errsum a')).toHaveCount(3);
+  await page.click('#back-pick');
+  await expect(page).not.toHaveTitle(/^Error: /);
+});
+
+test('a long misspelt email and its suggestion stay inside a 320 px screen, in both directions', async ({ page }) => {
+  await open(page);
+  for (const lang of ['en', 'ar']) {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/lockers?lang=' + lang);
+    await toAsk(page);
+    await page.click('#ask-no');
+    await page.fill('#email', 'mohammed.alshehri.1990.riyadh@gmial.com');
+    await page.click('#create');
+    await expect(page.locator('#errsum')).toBeVisible();
+    await expect(page.locator('#email-fix')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), lang).toBeLessThanOrEqual(320);
   }
 });

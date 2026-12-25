@@ -10,6 +10,7 @@ import { storeOpen } from "./lib/store-core";
 import { NO_PAGE_CACHE } from "./lib/page-cache";
 import { apexTarget, movedStatus } from "./lib/canonical-host";
 import { SECURITY_HEADERS } from "./lib/security-headers";
+import { reportServerError } from "./lib/server-error";
 
 const intl = createMiddleware(routing);
 
@@ -176,7 +177,19 @@ export function claimTarget(pathname: string, searchParams: URLSearchParams): st
   return `/?${q.toString()}`;
 }
 
+/** Every page's address is answered here first, so an error here takes the whole site down. Next tells instrumentation.ts of a
+ *  proxy's errors only where the proxy runs on the edge runtime, and this one runs on Node: it is reported here, then
+ *  thrown on to the error page as before. */
 export default async function proxy(req: NextRequest) {
+  try {
+    return await answer(req);
+  } catch (e) {
+    reportServerError(e, req.method, { routePath: "/proxy", routeType: "proxy" });
+    throw e;
+  }
+}
+
+async function answer(req: NextRequest) {
   // The handoff spec writes the tag URL as /?bike=42; the chips carry /b/42, and the page now
   // lives at /bikes/42 (next.config redirects the chips' address there). Anything still using
   // the query form is moved over here rather than through next.config redirects, because those

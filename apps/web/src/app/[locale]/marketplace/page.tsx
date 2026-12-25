@@ -11,7 +11,7 @@ import { MK_HOME, mkCatName, mkCategoryOf, mkSettings } from "@/lib/market/core"
 import { loadMarketCategories } from "@/lib/market/server";
 import { w1FiltersOf, w1Narrowed, w1Nearby, w1QueryOf, w1SportChips, w1TypeOptions, w1Visible, w1WithoutCity, type W1Search } from "@/lib/market/w1";
 import { browseKept, shopsKept } from "@/lib/market/w1-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import { isComingSoon, loadSiteContent, marketplaceOn, siteCanOpen } from "@/lib/site";
 
 // micromobility.sa/marketplace: what people, shops and MicroMobility have on sale, newest first, 24 to a page and more
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const t = serverLocalize(T, locale), w = serverLocalize(W, locale);
   const content = await loadSiteContent();
   const closed = siteCanOpen() ? isComingSoon(content) : true;
-  return pageMeta({ path: MK_HOME, locale, title: `${t.name} · MicroMobility`, description: w.metaDesc, closed, noindex: !marketplaceOn(content) });
+  return pageMeta({ path: MK_HOME, locale, title: `${t.name} · ${SITE_NAME}`, description: w.metaDesc, closed, noindex: !marketplaceOn(content) });
 }
 
 export default async function MarketplacePage({ params, searchParams }: { params: Params; searchParams: Promise<W1Search> }) {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import { showPhone } from "@/components/site/SiteFooter";
 import { PolicyIcon } from "@/components/site/PolicyIcons";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { closed } = await pageState();
   const t = serverLocalize(T, locale);
-  return pageMeta({ path: "/complaints", locale, title: `${t.complaints} · MicroMobility`, description: t.complaintsDesc, closed });
+  return pageMeta({ path: "/complaints", locale, title: `${t.complaints} · ${SITE_NAME}`, description: t.complaintsDesc, closed });
 }
 
 export default async function ComplaintsPage({ params }: { params: Promise<{ locale: string }> }) {

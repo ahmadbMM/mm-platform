@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import CartView from "@/components/store/CartView";
 import { allWhens, openOr404, storeState } from "@/components/store/store-data";
@@ -19,7 +19,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const s = await storeState(locale);
-  return pageMeta({ path: "/store/cart", locale, title: `${s.t.cart} · MicroMobility`, noindex: true });
+  return pageMeta({ path: "/store/cart", locale, title: `${s.t.cart} · ${SITE_NAME}`, noindex: true });
 }
 
 export default async function CartPage({ params }: Props) {

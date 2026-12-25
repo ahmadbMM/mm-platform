@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const id = seenId(body);
   if (id === null) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<unknown>("result_seen", forVisitor(req, { p_id: s.id, p_token: s.token, p_rid: id }));
+  const r = await rpcServer<unknown>(...forVisitor(req, "result_seen", { p_id: s.id, p_token: s.token, p_rid: id }));
   if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
   const ok = !!r.data && typeof r.data === "object" && (r.data as { ok?: unknown }).ok === true;
   return ok ? json({ ok: true }) : json({ ok: false, error: refusalOf(r.data) }, refusalOf(r.data) === "signin" ? 401 : 409);

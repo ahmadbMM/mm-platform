@@ -7,7 +7,8 @@ import { heldState } from "@/lib/held";
 import { KTRI_REG_URL, ktriOut } from "@/lib/ktri";
 import { KTB_PRICE } from "@/lib/ktbus";
 import { mfAt } from "@/lib/members-first";
-import { oneTime, sessionName, upcoming, type RideKind, type RidePrice, type RideSession } from "@/lib/rides";
+import { oneTime, sessionName, upcoming, type RideKind, type RideOther, type RidePrice, type RideSession } from "@/lib/rides";
+import { eventCity, type EventCity } from "@/lib/structured-data";
 import { SG_KINDS } from "@/lib/session-gender";
 import { dayWord, fmtClock, fmtDayNoYear, meetHeld, type TicketRow } from "@/lib/tickets";
 import { xpKindFor, xpKindOf, xpKindsOfCard, xpSeenBy, type XpKind, type XpSlug, type XpUnit } from "./kinds";
@@ -61,8 +62,8 @@ export type XpSession = {
   gather?: string;
   collect?: string;
   /** Where it is by name, its map link, and its pin ("lat,lng") when staff gave the kind one and the date names no
-   *  place of its own. */
-  place?: { name: string; map: string | null; pin: string | null };
+   *  place of its own; and its city, when the place says one (lib/structured-data.ts eventCity). */
+  place?: { name: string; map: string | null; pin: string | null; city?: EventCity };
   /** The price said, in SAR: absent when nothing is said (a free date, or a price this visitor is not told). `from`
    *  when the bike type changes it. `unit` is what it is per; null on a free date and where no price is said. */
   priceFrom?: number;
@@ -83,6 +84,8 @@ export type XpSession = {
   bookable: boolean;
   /** A Community members' date. */
   members: boolean;
+  /** Staff approve each rider of it: booking asks for a place, it does not give one. */
+  approval?: true;
   /** Men only, women only, or mixed where that is said (the pool); absent otherwise. */
   gender?: "male" | "female" | "mixed";
   featured: boolean;
@@ -117,7 +120,7 @@ export type XpBuildInput = {
   sessions: readonly RideSession[];
   /** The sessions ahead that are not listed (closed, called off; lib/rides.ts RideData.others): they keep their place in
    *  a day's numbering, so the others' addresses stay as they were. */
-  others?: readonly Pick<RideSession, "id" | "kind" | "date" | "times">[];
+  others?: readonly RideOther[];
   prices: readonly RidePrice[];
   /** What staff say of each kind (lib/xp/facts.ts); a kind without an entry has no facts. */
   facts: Partial<Record<RideKind, XpKindInput>>;
@@ -239,6 +242,9 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
     const heldBack = meetHeld(s, c.nowMs);
     const at = heldBack ? { name: c.venue.meetingPoint, map: null } : infoPlace(s, c.venue, c.circuitMap);
     const unnamed = !s.location && !heldBack; // the date names no place of its own: the kind's may be said
+    const placeName = (unnamed && fact?.placeName) || at.name;
+    // from the place itself, as a ride that meets at a map link is named by its meeting point alone; not while it is held back
+    const city = eventCity(heldBack ? null : s.location, placeName);
     const host = s.host || fact?.host || "";
     const out = s.kind === "ktri" && ktriOut(s, member) ? KTRI_REG_URL : "";
     return {
@@ -247,11 +253,12 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       name: sessionName(s, c.names, c.enNames, c.locale !== "en", c.locale === "ar"),
       ...xpTimes(s, fact?.minutes ?? 0),
       ...(s.collect ? { collect: s.collect } : {}),
-      place: { name: (unnamed && fact?.placeName) || at.name, map: at.map, pin: unnamed && !s.meetUrl && fact?.pin ? fact.pin : null },
+      place: { name: placeName, map: at.map, pin: unnamed && !s.meetUrl && fact?.pin ? fact.pin : null, ...(city ? { city } : {}) },
       ...xpPrice(s, c.prices, c.viewer),
       ...xpStatus(s, c),
       // a Saturday ride taken by code is anyone's with a code, member or not
       members: byCode ? false : s.members,
+      ...(s.approval ? { approval: true as const } : {}),
       ...(s.gender ? { gender: s.gender } : SG_KINDS.has(s.kind) ? { gender: "mixed" as const } : {}),
       featured: !!s.featured,
       ...(host ? { host } : {}),
@@ -267,6 +274,21 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
 /** Whether a date may carry a share preview and schema.org Event data (XF01): a kind every visitor sees, on a date open
  *  to everyone. */
 export const xpPublic = (s: Pick<XpSession, "kind" | "members">): boolean => xpKindFor(s.kind).public && !s.members;
+
+/** The public dates ahead that staff called off (lib/rides.ts RideOther.off), each under the address it had while it was
+ *  listed: only for its own address to say so to search engines, never listed or booked. Only a kind the public texts
+ *  name (nameKey), so nothing here names a kind kept for some visitors. Never one whose kind still has a session on that
+ *  day at that first time, listed or closed to booking: staff made the night twice and called off the extra one, so the
+ *  night of that name, start and place is on. */
+export function xpCalledOff(c: XpBuildInput): XpSession[] {
+  const shown = new Set(c.sessions.map((s) => s.id));
+  const rest = (c.others ?? []).filter((o) => !shown.has(o.id)); // one closed as fully booked comes in both reads: counted once
+  const start = (s: Pick<RideSession, "kind" | "date" | "times">) => `${s.kind} ${s.date} ${s.times?.[0] ?? ""}`;
+  const on = new Set([...c.sessions, ...rest.filter((o) => !o.off)].map(start));
+  const off = rest.flatMap((o) => (o.off && !on.has(start(o)) ? [o.off] : []));
+  if (!off.length) return [];
+  return buildXpSessions({ ...c, sessions: off, others: [...c.sessions, ...rest] }).filter((s) => xpPublic(s) && xpKindFor(s.kind).nameKey !== null);
+}
 
 /** A kind's dates among the sessions a visitor is listed, soonest first. */
 export const xpOfKind = (sessions: readonly XpSession[], slug: string): XpSession[] => sessions.filter((s) => s.slug === slug);

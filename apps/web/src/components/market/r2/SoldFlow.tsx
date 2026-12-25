@@ -17,6 +17,7 @@ import { w2Post } from "../w2/api";
 import { w2RefusalText } from "../w2/say";
 import { T as W2 } from "../w2.text";
 import { T as W3 } from "../w3.text";
+import { Sk } from "@/components/site/Sk";
 
 // "Mark sold" (round 2, K13): the seller picks the buyer from the conversations about this listing (or "Someone
 // else"), says the price it sold for, and then a centred pop-up says "Sold! If the Marketplace helped, you can pay 1%
@@ -100,7 +101,7 @@ export default function SoldFlow({ listing, thread = null, onSold, onClose }: {
             <p className="mk-err mk-w2-poperr" role="alert">{w2RefusalText(t, m, readErr.error, readErr.detail)}</p>
             <div><button type="button" className="mk-btn2" onClick={() => { setReadErr(null); setTries((n) => n + 1); }}><MkIcon name="again" size={18} />{t.retry}</button></div>
           </>
-        ) : buyers === null ? <div className="mk-skel" role="status" aria-busy="true"><span /></div> : (
+        ) : buyers === null ? <div className="mk-skel" role="status" aria-busy="true"><Sk /></div> : (
           <fieldset className="mk-set mk-w2-fs">
             <legend>{m.soldWho}</legend>
             <div className="mk-w2-opts">

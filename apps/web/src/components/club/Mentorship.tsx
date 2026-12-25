@@ -31,6 +31,8 @@ const HELP_K: Record<MtHelp, keyof CommunityWords> = { questions: "hpQuestions",
 const LINK_K: Record<MtLink, keyof CommunityWords> = { uni: "lkUni", field: "lkField", city: "lkCity", industry: "lkIndustry", experience: "lkExperience" };
 const CHECK_K = { yes: "mtYes", not_yet: "mtNotYet", help: "mtNeedHelp" } as const;
 const RULES = ["mtR1", "mtR2", "mtR3", "mtR4", "mtR5"] as const;
+/** One write's name, so the button that sent it - and no other - shows it is on its way. */
+const doing = (act: unknown, id?: unknown, answer?: unknown) => [act, id, answer].map((x) => String(x ?? "")).join(":");
 
 /** A refusal in its own words, too many tries (429) in the site's. */
 const refusal = (e: string, w: Words, tx: L) => (e === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.") : w[mtErrKey(e)]);
@@ -80,7 +82,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
   const [open, setOpen] = useState(false);
   const [dlg, setDlg] = useState<Dlg | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(""); // which answer is on its way (doing)
   const [msg, setMsg] = useState("");
   const top = useRef<HTMLElement>(null);
   const see = useRef<HTMLButtonElement>(null);
@@ -95,10 +97,10 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
 
   async function act(body: Record<string, unknown>) {
     if (busy) return;
-    setBusy(true); setMsg("");
+    setBusy(doing(body.act, body.offer, body.answer ?? body.yes)); setMsg("");
     seq.current++;
     const a = await call(body);
-    setBusy(false);
+    setBusy("");
     if (a.ok) { setD(a.feed); return; }
     if (a.error === "saved") return;
     if (a.error === "signin") { window.location.reload(); return; }
@@ -141,8 +143,8 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
         onAnswer={(id, yes) => (yes ? void act({ act: "answer", offer: id, yes: true }) : ask("mtNotNowQ", "mtNotNow", () => void act({ act: "answer", offer: id, yes: false })))}
         onEdit={() => setDlg({ k: "ask" })} onClose={() => leave(null, "ask")} /></>}
       <h4 className="club-mt-h2">{w.mtYouMentor}</h4>
-      <MentorCard m={d.mentor} w={w} onJoin={() => setDlg({ k: "join", after: 0 })} onQuit={() => ask("mtLeaveProgQ", "mtLeaveProg", () => void act({ act: "quit" }))} />
-      {offers.length > 0 && <><h4 className="club-mt-h2">{w.mtYourOffers}</h4><ul className="club-mt-list">{offers.map((o) => <OfferRow key={o.id} o={o} w={w} onWithdraw={() => leave(o.id, "offer")} />)}</ul></>}
+      <MentorCard m={d.mentor} w={w} busy={busy} onJoin={() => setDlg({ k: "join", after: 0 })} onQuit={() => ask("mtLeaveProgQ", "mtLeaveProg", () => void act({ act: "quit" }))} />
+      {offers.length > 0 && <><h4 className="club-mt-h2">{w.mtYourOffers}</h4><ul className="club-mt-list">{offers.map((o) => <OfferRow key={o.id} o={o} w={w} busy={busy} onWithdraw={() => leave(o.id, "offer")} />)}</ul></>}
       <h4 className="club-mt-h2">{w.mtStudents}</h4>
       {d.profiles.length ? d.profiles.map((p) => <ProfileCard key={p.num} p={p} w={w} onHelp={() => offerOpen(p.num)} />) : <p className="club-hub-meta">{w.mtNone}</p>}
       {!d.ask && <button type="button" className="club-hub-btn" onClick={() => setDlg({ k: "ask" })}>{w.mtAsk}</button>}
@@ -172,7 +174,7 @@ export default function Mentorship({ feed: first, locale, w }: { feed: MtFeed; l
   );
 }
 
-function MatchCard({ x, side, o, w, busy, onCheck, onLeave }: { x: MtMatch | MtOffer; side: "student" | "mentor"; o: MtOffer | null; w: Words; busy: boolean; onCheck: (v: string) => void; onLeave: () => void }) {
+function MatchCard({ x, side, o, w, busy, onCheck, onLeave }: { x: MtMatch | MtOffer; side: "student" | "mentor"; o: MtOffer | null; w: Words; busy: string; onCheck: (v: string) => void; onLeave: () => void }) {
   const m = x as MtMatch;
   return (
     <div className="club-mt-card club-mt-match">
@@ -185,15 +187,15 @@ function MatchCard({ x, side, o, w, busy, onCheck, onLeave }: { x: MtMatch | MtO
       {x.due && (
         <div className="club-mt-check">
           <span className="club-hub-k"><bdi>{fill(w.mtCheckQ, x.name)}</bdi></span>
-          <div className="club-mt-acts">{MT_CHECKS.map((v) => <button key={v} type="button" className="club-hub-btn" disabled={busy} onClick={() => onCheck(v)}>{w[CHECK_K[v]]}</button>)}</div>
+          <div className="club-mt-acts">{MT_CHECKS.map((v) => <button key={v} type="button" className="club-hub-btn" disabled={!!busy} aria-busy={busy === doing("check", x.id, v) || undefined} onClick={() => onCheck(v)}>{w[CHECK_K[v]]}</button>)}</div>
         </div>
       )}
-      <button type="button" className="club-hub-btn" onClick={onLeave}>{w.mtStepBack}</button>
+      <button type="button" className="club-hub-btn" aria-busy={busy === doing("leave", x.id) || undefined} onClick={onLeave}>{w.mtStepBack}</button>
     </div>
   );
 }
 
-function AskCard({ a, w, locale, busy, onAnswer, onEdit, onClose }: { a: MtAsk; w: Words; locale: string; busy: boolean; onAnswer: (id: string, yes: boolean) => void; onEdit: () => void; onClose: () => void }) {
+function AskCard({ a, w, locale, busy, onAnswer, onEdit, onClose }: { a: MtAsk; w: Words; locale: string; busy: string; onAnswer: (id: string, yes: boolean) => void; onEdit: () => void; onClose: () => void }) {
   const country = useMemo(() => {
     const name = NATIONALITIES.find(([c]) => c === a.country)?.[1] ?? a.country;
     return natOptions(locale, w.palestine).find((o) => o.value === name)?.label ?? name;
@@ -214,18 +216,18 @@ function AskCard({ a, w, locale, busy, onAnswer, onEdit, onClose }: { a: MtAsk; 
           {p.summary && <p className="club-mt-goal"><bdi>{p.summary}</bdi></p>}
           <Chips list={p.links} k={LINK_K} w={w} /><Chips list={p.helps} k={HELP_K} w={w} />
           <div className="club-mt-acts">
-            <button type="button" className="club-hub-btn" disabled={busy} onClick={() => onAnswer(p.id, false)}>{w.mtNotNow}</button>
-            <button type="button" className="club-hub-btn club-hub-primary" disabled={busy} onClick={() => onAnswer(p.id, true)}>{w.mtAccept}</button>
+            <button type="button" className="club-hub-btn" disabled={!!busy} aria-busy={busy === doing("answer", p.id, false) || undefined} onClick={() => onAnswer(p.id, false)}>{w.mtNotNow}</button>
+            <button type="button" className="club-hub-btn club-hub-primary" disabled={!!busy} aria-busy={busy === doing("answer", p.id, true) || undefined} onClick={() => onAnswer(p.id, true)}>{w.mtAccept}</button>
           </div>
         </div>
       ))}
       {a.status === "pending" && <button type="button" className="club-hub-btn" onClick={onEdit}>{w.mtEdit}</button>}
-      <button type="button" className="club-hub-btn" onClick={onClose}>{w.mtCloseAsk}</button>
+      <button type="button" className="club-hub-btn" aria-busy={busy === doing("leave") || undefined} onClick={onClose}>{w.mtCloseAsk}</button>
     </div>
   );
 }
 
-function MentorCard({ m, w, onJoin, onQuit }: { m: MtMentor | null; w: Words; onJoin: () => void; onQuit: () => void }) {
+function MentorCard({ m, w, busy, onJoin, onQuit }: { m: MtMentor | null; w: Words; busy: string; onJoin: () => void; onQuit: () => void }) {
   if (!m) return <button type="button" className="club-hub-btn club-hub-primary" onClick={onJoin}>{w.mtRegMentor}</button>;
   const line = [m.work, m.places].filter(Boolean);
   return (
@@ -235,17 +237,17 @@ function MentorCard({ m, w, onJoin, onQuit }: { m: MtMentor | null; w: Words; on
       {line.length > 0 && <p className="club-hub-meta">{line.map((x, i) => <span key={i}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</p>}
       <Chips list={m.helps} k={HELP_K} w={w} />
       <button type="button" className="club-hub-btn" onClick={onJoin}>{w.mtEdit}</button>
-      <button type="button" className="club-hub-btn" onClick={onQuit}>{w.mtLeaveProg}</button>
+      <button type="button" className="club-hub-btn" aria-busy={busy === doing("quit") || undefined} onClick={onQuit}>{w.mtLeaveProg}</button>
     </div>
   );
 }
 
-function OfferRow({ o, w, onWithdraw }: { o: MtOffer; w: Words; onWithdraw: () => void }) {
+function OfferRow({ o, w, busy, onWithdraw }: { o: MtOffer; w: Words; busy: string; onWithdraw: () => void }) {
   const st = o.status === "proposed" ? w.mtStProposed : o.status === "declined" ? w.mtStDeclined : o.status === "ended" ? w.mtStEnded : w.mtStOffered;
   return (
     <li className="club-mt-row">
       <div className="club-mt-row-t"><strong>{fill(w.mtProfile, String(o.num))}</strong><span><bdi>{o.university}</bdi> · <bdi>{o.field}</bdi></span><span className="club-mt-pill">{st}</span></div>
-      {(o.status === "offered" || o.status === "proposed") && <button type="button" className="club-hub-btn club-hub-sm" onClick={onWithdraw}>{w.mtWithdraw}</button>}
+      {(o.status === "offered" || o.status === "proposed") && <button type="button" className="club-hub-btn club-hub-sm" aria-busy={busy === doing("leave", o.id) || undefined} onClick={onWithdraw}>{w.mtWithdraw}</button>}
     </li>
   );
 }
@@ -327,7 +329,7 @@ function Agree({ ok, set, err, w, id }: { ok: boolean; set: (v: boolean) => void
 function Foot({ w, busy, form }: { w: Words; busy: boolean; form: string }) {
   return <>
     <button type="button" className="club-hub-btn" onClick={(e) => e.currentTarget.closest("dialog")?.close()}>{w.cancel}</button>
-    <button type="submit" form={form} className="club-hub-btn club-hub-primary" disabled={busy}>{w.mtSend}</button>
+    <button type="submit" form={form} className="club-hub-btn club-hub-primary" disabled={busy} aria-busy={busy || undefined}>{w.mtSend}</button>
   </>;
 }
 

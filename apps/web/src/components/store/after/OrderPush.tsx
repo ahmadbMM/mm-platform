@@ -89,8 +89,8 @@ export default function OrderPush({ no, k, on: was }: { no: number; k: string; o
   }
   return (
     <span className="sxb-push">
-      <button type="button" className="bk-btn2 sxb-act" onClick={on ? turnOff : turnOn} disabled={busy} aria-pressed={on}>
-        <AfterIcon name="bell" size={18} />{busy ? t.working : on ? t.pushOff : t.pushOn}
+      <button type="button" className="bk-btn2 sxb-act" onClick={on ? turnOff : turnOn} disabled={busy} aria-busy={busy} aria-pressed={on}>
+        <AfterIcon name="bell" size={18} />{on ? t.pushOff : t.pushOn}
       </button>
       {on && !err && <span className="sxb-msg" role="status">{t.pushIsOn}</span>}
       {err && <span className="sxb-msg bk-err" role="alert">{err}</span>}

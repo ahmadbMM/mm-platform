@@ -7,7 +7,7 @@ import type { Env } from "../src/worker/app";
 // cookie goes whatever the database answers.
 const ORIGIN = "https://vendors.example.test";
 const TOKEN = "a".repeat(48);
-const COOKIE = `mm_vendor=7~${TOKEN}`;
+const COOKIE = `__Host-mm_vendor=7~${TOKEN}`;
 
 let calls: { url: string; body: Record<string, unknown> }[] = [];
 let answer: () => Response;
@@ -29,7 +29,7 @@ describe("sign out", () => {
   it("ends the token on the server with the cookie's id and token, never the body's", async () => {
     const res = await worker.fetch(post({ Cookie: COOKIE }, { p_uid: "9", p_token: "b".repeat(48) }), env());
     expect(res.status).toBe(200);
-    expect(res.headers.get("set-cookie")).toMatch(/^mm_vendor=;.*Max-Age=0/);
+    expect(res.headers.get("set-cookie")).toMatch(/^__Host-mm_vendor=;.*Max-Age=0/);
     expect(calls).toEqual([{ url: "https://db.example.test/rest/v1/rpc/vendor_logout", body: { p_uid: "7", p_token: TOKEN } }]);
   });
 
@@ -52,7 +52,7 @@ describe("sign out", () => {
     answer = () => new Response(JSON.stringify({ code: "P0001", message: "BAD_TOKEN" }), { status: 400 });
     const res = await worker.fetch(post({ Cookie: COOKIE }), env());
     expect(res.status).toBe(200);
-    expect(res.headers.get("set-cookie")).toMatch(/^mm_vendor=;.*Max-Age=0/);
+    expect(res.headers.get("set-cookie")).toMatch(/^__Host-mm_vendor=;.*Max-Age=0/);
   });
 
   it("asks the database nothing without a session cookie", async () => {

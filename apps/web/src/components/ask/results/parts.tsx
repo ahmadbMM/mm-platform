@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { isRtl } from "@/i18n/locales";
 import { askNum, askPct } from "@/lib/ask";
 import { seriesColor, type AskColors, type QuestionLook } from "@/lib/ask-look";
 
@@ -158,6 +159,9 @@ export function useFresh(names: readonly string[], ms = 3600): ReadonlySet<strin
   useEffect(() => { const all = timers.current; return () => { all.forEach(clearTimeout); all.clear(); }; }, []);
   return fresh;
 }
+
+/** The smallest a chart writes a name, in px: 12 in Arabic and Urdu, as everywhere on the site (app/arabic.css). */
+export const leastText = (locale: string): number => (isRtl(locale) ? 12 : 10.5);
 
 /** The size, in px, at which a text of this many characters fits a width (a character taken as 0.58 of its size wide -
  *  the faces the site uses run a little under), between two bounds. */

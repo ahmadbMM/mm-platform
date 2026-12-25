@@ -11,7 +11,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { MK_SELL } from "@/lib/market/core";
 import { mkSession } from "@/lib/market/server";
 import { sellData } from "@/lib/market/w2-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/marketplace/sell: a signed-in account lists an item for sale. The photos come first, then the
 // sport and product type, the facts the category asks for, the condition, the title and description, the price and
@@ -23,7 +23,7 @@ import { pageMeta } from "@/lib/seo";
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(M, locale);
-  return pageMeta({ path: MK_SELL, locale, noindex: true, title: `${t.sell} · MicroMobility` });
+  return pageMeta({ path: MK_SELL, locale, noindex: true, title: `${t.sell} · ${SITE_NAME}` });
 }
 
 export default async function SellPage({ params }: { params: Promise<{ locale: string }> }) {

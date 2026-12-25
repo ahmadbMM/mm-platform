@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Suspense, type CSSProperties, type ReactNode } from "react";
 import { T as BOOKING } from "@/components/experiences/Booking.text";
 import { Ic } from "@/components/experiences/BookIcons";
 import { SatRoute, type RouteWords } from "@/components/experiences/KindArt";
@@ -11,6 +11,7 @@ import { hasKindArt } from "@/lib/kind-theme";
 import { localHref } from "@/lib/links";
 import { membersOnlyDate } from "@/lib/event-info";
 import { xpSteps } from "@/lib/booking-xp";
+import { MDT_MAX, mdtOk } from "@/lib/booking-draft";
 import { remindIcsHref, remindWhen } from "@/lib/open-remind";
 import { fmtClock, fmtDayNoYear } from "@/lib/tickets";
 import type { XpGeneral, XpKindFacts } from "@/lib/xp/facts";
@@ -26,6 +27,7 @@ import XpKindCal from "./XpKindCal";
 import XpkIcon from "./XpKindIcons";
 import XpKindPhotos from "./XpKindPhotos";
 import XpMeet from "./XpMeet";
+import XpMoveIn from "./XpMoveIn";
 import XpPick, { type XpPickItem } from "./XpPick";
 import { xpPickWords } from "./XpPick.words";
 import XpProof, { XpQuotes } from "./XpProof";
@@ -66,10 +68,14 @@ export type XpKindExtra = {
   quotes: readonly XpQuote[];
   /** The forecast at the picked date's start (XF16), or null. */
   weather: XpWeather | null;
+  /** The same, still being asked for: the chip follows the page, its room kept meanwhile. */
+  weatherLate?: Promise<XpWeather | null>;
   /** The Saturday ride's two routes' words, on a Saturday ride alone. */
   satRoute: RouteWords | null;
   /** The kind's calendar feed on this site (/api/xp/cal/<kind>), or null for a kind that has none. */
   calHref: string | null;
+  /** Circuit nights are booked one at a time: paid online (lib/pay/several.ts). */
+  oneByOne?: boolean;
   /** The kind's own facts, as labelled rows (a triathlon's races and entry fees, a run's distance): the booking app's
    *  Details say the same (_infoFacts). */
   own?: readonly { k: string; label: string; value: string }[];
@@ -84,6 +90,8 @@ export type XpKindViewProps = {
   kw: XpKindWords;
   x: XpKindExtra;
   inPane?: boolean;
+  /** The dates the page's address names as ticked (?pick=). */
+  pick?: readonly string[];
 };
 
 /** The same value for every date, or null when they differ (the app says a shared line once above the cards). */
@@ -93,7 +101,7 @@ function shared<T>(list: readonly XpSession[], f: (s: XpSession) => T): T | null
   return list.every((s) => JSON.stringify(f(s)) === k) ? f(list[0]) : null;
 }
 
-export default function XpKindView({ at, name, facts, locale, words, kw, x, inPane = false }: XpKindViewProps) {
+export default function XpKindView({ at, name, facts, locale, words, kw, x, inPane = false, pick = [] }: XpKindViewProps) {
   const picked = at.session;
   // the date the facts are read from: the picked one; on the kind's own address its next date, never marked as picked
   const src = picked ?? at.next ?? at.dates[0] ?? null;
@@ -194,6 +202,17 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
     };
   });
   const pickedId = picked && items.some((i) => i.id === picked.id && i.go) ? picked.id : null;
+  // "Several dates" (the booking app's, circuit nights only): the dates this visitor could book now, booked here
+  const mdtIds = kind === "jcc" && at.kind.here && !x.oneByOne ? at.dates.filter((s) => mdtOk(s) && items.some((i) => i.id === s.id && i.go && !i.go.out)).map((s) => s.id) : [];
+  // MET Norway's forecast, credited where the chip is, as its licence (CC BY 4.0) asks
+  const chip = (w: XpWeather | null) => picked && w && picked.start ? (
+    <p className="xpk-chips"><span className="xpk-chip" data-weather={w.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, w.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
+  ) : null;
+  // a forecast still being asked for keeps the chip's room, with the chip's own words unseen in it so it wraps as the chip
+  // will; the room stays when the answer is that there is none, or the facts below would move under a finger
+  const room = picked?.start ? (
+    <p className="xpk-chips" style={{ visibility: "hidden" }}><span className="xpk-chip"><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, 30, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
+  ) : null;
 
   return (
     <article className={`xpk xa xa-k ev-${kind} xp-kind-page${inPane ? " pane" : ""}`} data-kind={kind} style={{ "--xpk-c": at.kind.color } as CSSProperties}>
@@ -205,10 +224,10 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
         {place?.name && <p className="xa-hero-s"><bdi>{place.name}</bdi></p>}
         <XpProof general={x.general} rating={x.rating} rides={rides} words={kw} />
       </header>
-      {picked && x.weather && picked.start && (
-        // MET Norway's forecast, credited where the chip is, as its licence (CC BY 4.0) asks
-        <p className="xpk-chips"><span className="xpk-chip" data-weather={x.weather.symbol || "1"} title={kw.wxCredit}><XpkIcon name="temp" size={15} /><bdi>{fill(kw.tempAt, x.weather.tempC, fmtClock(picked.start, locale))}</bdi></span><span className="xpk-wx-credit">{kw.wxCredit}</span></p>
-      )}
+      {!inPane && <XpMoveIn />}
+      {x.weatherLate
+        ? <Suspense fallback={room}>{x.weatherLate.then((w) => chip(w) ?? room)}</Suspense>
+        : chip(x.weather)}
       <XpFacts rows={top} className="xa-facts" />
 
       <details className="xa-more" id="about">
@@ -252,7 +271,8 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           : <>
             {meta.length > 0 && <p className="xa-meta">{meta.map((m, i) => <span key={i}>{i > 0 && " · "}{m}</span>)}</p>}
             <XpPick key={`${kind}:${pickedId ?? ""}`} items={items} picked={pickedId} kind={kind} labelledBy="xa-pick-h" rtl={rtl}
-              words={{ cont: t.cont, details, close: kw.close, chooseDate: pw.chooseDate }} />
+              words={{ cont: t.cont, details, close: kw.close, chooseDate: pw.chooseDate }}
+              {...(mdtIds.length > 1 ? { multi: { ids: mdtIds, max: MDT_MAX, label: pw.several, on: mdtIds.filter((id) => pick.includes(id)), keep: !inPane } } : {})} />
           </>}
       </div>
     </article>

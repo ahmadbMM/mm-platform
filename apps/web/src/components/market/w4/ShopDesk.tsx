@@ -13,6 +13,7 @@ import ShopFacts from "./ShopFacts";
 import ShopForm from "./ShopForm";
 import ShopState from "./ShopState";
 import { w4Get } from "./api";
+import { Sk } from "@/components/site/Sk";
 
 // The two shop pages of a signed-in account (W4):
 //   page "apply"   /marketplace/shops/apply: the application form for an account with no shop; for one that has
@@ -83,7 +84,7 @@ export default function ShopDesk({ page, locale, me, shop, error, tag, edit = fa
   }
 
   const title = <h1 ref={head} tabIndex={-1}>{page === "apply" ? w.applyTitle : w.myShop}</h1>;
-  const waiting = <div className="mk-w4-wrap">{title}<div className="mk-skel" role="status" aria-busy="true" aria-label={t.name}><span /><span /><span /></div></div>;
+  const waiting = <div className="mk-w4-wrap">{title}<div className="mk-skel" role="status" aria-busy="true" aria-label={t.name}><Sk /><Sk /><Sk /></div></div>;
   if (loading) return waiting;
   if (!data) {
     if (why?.error === "signin") return <MkSignIn locale={locale} />;

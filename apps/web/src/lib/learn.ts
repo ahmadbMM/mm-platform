@@ -63,7 +63,7 @@ export type LearnerFields = {
 };
 
 /** Step 2 as the visitor filled it in: the learners, then the person signing up. `birth` is the
- *  date of birth as YYYY-MM-DD, "" until the day, month and year are all chosen; `gender` and
+ *  date of birth as birthFromParts gives it (YYYY-MM-DD, "" or "bad"); `gender` and
  *  `height` are the account's, filled in by the form (asked only of an account without them). */
 export type LearnFields = {
   learners: readonly LearnerFields[];
@@ -89,7 +89,7 @@ export type LearnFields = {
  *  own, with their place in the list, and the sign-up's. "learners" is the list itself - none, more
  *  than five, "self" twice or the same learner twice (the form names the card for the last two). */
 export type LearnerError = "learner_who" | "learner_name" | "learner_age" | "learner_gender" | "learner_height" | "level";
-export type PersonError = "whatsapp" | "birth_date" | "birth_young" | "gender" | "nationality" | "height" | "instagram" | "linkedin" | "profession" | "workplace" | "heard_from" | "notes";
+export type PersonError = "whatsapp" | "birth_date" | "birth_real" | "birth_young" | "gender" | "nationality" | "height" | "instagram" | "linkedin" | "profession" | "workplace" | "heard_from" | "notes";
 export type LearnProblem = { error: LearnerError; index: number } | { error: "learners"; index?: number } | { error: PersonError; index?: undefined };
 
 /** One learner, as learn_apply() reads them. */
@@ -249,6 +249,18 @@ const NATIONALITY_NAMES = new Set(NATIONALITIES.map((n) => n[1]));
 /** Today in Riyadh, as YYYY-MM-DD: the day the database checks a date of birth against. Riyadh is UTC+3 all
  *  year, so it is plain arithmetic, not Intl's "en-CA" layout (an iPhone on iOS 17.2 gave 10/27/2026). */
 export const riyadhToday = (now = new Date()) => new Date(now.getTime() + 3 * 3600e3).toISOString().slice(0, 10);
+/** One box of the typed date of birth (day, month or year): the digits only, of any keyboard (Arabic-Indic and
+ *  Persian included), at most `max` of them - as the community form's three boxes take them. */
+export const birthBox = (typed: string, max: number): string => toAsciiDigits(typed).replace(/\D/g, "").slice(0, max);
+/** The date of birth typed as day, month and year (the community form's rule): "" while nothing is typed, "bad"
+ *  for a part missing or a date that is not one (31 February, a 2-digit year, before 1900), else YYYY-MM-DD. */
+export function birthFromParts(day: string, month: string, year: string): string {
+  const d = day.trim(), m = month.trim(), y = year.trim();
+  if (!d && !m && !y) return "";
+  if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(y)) return "bad";
+  const iso = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  return +y < 1900 || ageOn(iso, iso) === null ? "bad" : iso;
+}
 /** A person's age in whole years on `today` (both YYYY-MM-DD), or null for a date that is not one. */
 export function ageOn(birth: string, today: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birth), t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
@@ -315,8 +327,10 @@ export function learnPayload(f: LearnFields, lang: string, today: string = riyad
   if (f.waSame !== "yes" && f.waSame !== "no") return { error: "whatsapp" };
   const whatsapp = f.waSame === "no" ? typedPhone(f.waCc, f.whatsapp) : "";
   if (f.waSame === "no" && !phoneOk(whatsapp)) return { error: "whatsapp" };
+  if (!f.birth) return { error: "birth_date" };
   const age = ageOn(f.birth, today);
-  if (age === null || f.birth > today || age > AGE[1]) return { error: "birth_date" };
+  // Typed, but not a date (birthFromParts' "bad"), in the future or over 99 years ago (2078 for 1978): the date is what is wrong.
+  if (age === null || f.birth > today || age > AGE[1]) return { error: "birth_real" };
   if (age < ACCOUNT_MIN_AGE) return { error: "birth_young" };
   if (!oneOf(GENDERS, f.gender)) return { error: "gender" };
   if (!NATIONALITY_NAMES.has(f.nationality)) return { error: "nationality" };

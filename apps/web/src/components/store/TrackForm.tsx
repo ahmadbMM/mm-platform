@@ -37,7 +37,7 @@ export default function TrackForm({ start = "" }: { start?: string }) {
       <Field id="st-tno" label={t.orderNo} value={no} onValue={setNo} placeholder={t.orderNoPh} dir="ltr" autoComplete="off" maxLength={16} />
       <Field id="st-tphone" label={t.phone} value={phone} onValue={setPhone} type="tel" inputMode="tel" autoComplete="tel" dir="ltr" placeholder="05X XXX XXXX" maxLength={20} />
       {err && <p className="bk-err" role="alert">{err}</p>}
-      <button type="submit" className="bk-btn wide" disabled={busy}>{busy ? <><span className="bk-spin" aria-hidden="true" />{t.finding}</> : t.find}</button>
+      <button type="submit" className="bk-btn wide" disabled={busy} aria-busy={busy}>{t.find}</button>
     </form>
   );
 }

@@ -8,12 +8,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EM_EMPTY, EM_RELS, emReadBoth, emSplit, type EmFields, type EmRel } from "@/lib/emergency";
+import { companyCode } from "@/lib/company-link";
 import { passwordProblem } from "@/lib/learn";
 import { intlOf } from "@/i18n/locales";
 import type { AccWords } from "./AccountMenu.words";
-import EmergencyFields, { emMessage, type EmLook, type EmProblem } from "./EmergencyFields";
+import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
+import { emMessage } from "./emergency-message";
 import { emergencyWords } from "./Emergency.words";
 import { useTxLocale } from "@/i18n/TxProvider";
+import EmptyState from "@/components/site/EmptyState";
 import PasswordBox from "./PasswordBox";
 import { signOut } from "./quiet";
 import AccIcon from "./AccIcon";
@@ -124,7 +127,7 @@ export function AccDelete({ w, locale, requestedAt }: { w: AccWords; locale: str
       {at ? (
         <>
           <p className="acm-state" role="status">{w.delRequested.replace("{0}", day(at))}</p>
-          <button type="button" className="acm-btn acm-btn-line" onClick={() => send(false)} aria-disabled={busy || undefined}>{w.delWithdraw}</button>
+          <button type="button" className="acm-btn acm-btn-line" onClick={() => send(false)} aria-disabled={busy || undefined} aria-busy={busy || undefined}>{w.delWithdraw}</button>
         </>
       ) : (
         <>
@@ -137,7 +140,7 @@ export function AccDelete({ w, locale, requestedAt }: { w: AccWords; locale: str
         <h2 id="acm-del-dh">{w.delConfirmTitle}</h2>
         <p className="acm-text">{w.delConfirmBody}</p>
         <div className="acm-dlg-btns">
-          <button type="button" className="acm-btn acm-btn-red" onClick={() => send(true)} aria-disabled={busy || undefined}>{w.delConfirmBtn}</button>
+          <button type="button" className="acm-btn acm-btn-red" onClick={() => send(true)} aria-disabled={busy || undefined} aria-busy={busy || undefined}>{w.delConfirmBtn}</button>
           <button type="button" className="acm-btn acm-btn-line" onClick={() => dlg.current?.close()}>{w.cancel}</button>
         </div>
       </dialog>
@@ -210,7 +213,7 @@ export function AccCompany({ w, rows, open, when, empty }: { w: AccWords; rows: 
     setLinked(false);
     void send(code);
   }
-  if (!rows.length && !open && !linked) return <p className="acm-card acm-empty">{empty}</p>;
+  if (!rows.length && !open && !linked) return <EmptyState>{empty}</EmptyState>;
   return (
     <>
       {rows.map((r) => (
@@ -233,7 +236,7 @@ export function AccCompany({ w, rows, open, when, empty }: { w: AccWords; rows: 
           <div className="acm-f">
             <label htmlFor="acm-co-code">{w.coCode}</label>
             <input id="acm-co-code" className="acm-in acm-in-code" value={code} maxLength={12} autoCapitalize="characters" autoComplete="off" spellCheck={false} dir="ltr"
-              onChange={(e) => { setCode(e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase()); setLinked(false); s.edited(); }} />
+              onChange={(e) => { setCode(companyCode(e.target.value)); setLinked(false); s.edited(); }} />
           </div>
           <SaveRow state={s.state} err={s.err} w={w} label={w.coJoin} />
         </form>

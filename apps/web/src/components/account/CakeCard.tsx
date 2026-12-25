@@ -96,8 +96,8 @@ export default function CakeCard({ initial, name }: { initial: CakeAnswer; name:
       {v.choice === "pic" && (
         <div className="ck-pic">
           {v.pic && <img className="ck-preview" src={v.pic} alt={w.optPic} decoding="async" />}
-          <label className={`sp-change ck-pick${up ? " is-busy" : ""}${bad === "pic" ? " ck-bad" : ""}`}>
-            {up ? aw.saving : v.pic ? w.again : w.pick}
+          <label className={`sp-change ck-pick${bad === "pic" ? " ck-bad" : ""}`} aria-busy={up || undefined}>
+            {v.pic ? w.again : w.pick}
             <input type="file" accept="image/jpeg,image/png,image/webp,image/*" className="ck-file" onChange={pickFile} disabled={up || busy} aria-describedby="ac-ck-pichint" />
           </label>
           <p id="ac-ck-pichint" className="ck-hint">{w.picHint}</p>
@@ -111,7 +111,7 @@ export default function CakeCard({ initial, name }: { initial: CakeAnswer; name:
       )}
       {err && <p className="eg-err" role="alert">{err}</p>}
       <div className="sp-btns">
-        <button type="submit" className="ac-go bt-save" disabled={busy || up}>{busy ? aw.saving : aw.save}</button>
+        <button type="submit" className="ac-go bt-save" disabled={busy || up} aria-busy={busy || undefined}>{aw.save}</button>
         {held.choice && (
           <button type="button" className="sp-change" disabled={busy || up} onClick={() => { setV(held); setEdit(false); setErr(""); setBad(null); }}>{aw.cancel}</button>
         )}

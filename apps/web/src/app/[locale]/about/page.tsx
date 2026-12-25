@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import MapEmbed from "@/components/about/MapEmbed";
 import MessageForm from "@/components/site/MessageForm";
@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { content, closed } = await pageState("about");
   const c = resolvePage(aboutSchema, content, asLocale(locale));
-  return pageMeta({ path: "/about", locale, title: `${S(c.hero.eyebrow)} · MicroMobility`, description: S(c.hero.text), closed, image: list(c.tour.items).map((x) => S(x.image)).find(Boolean) }) // the first place's photo on a shared link;
+  return pageMeta({ path: "/about", locale, title: `${S(c.hero.eyebrow)} · ${SITE_NAME}`, description: S(c.hero.text), closed, image: list(c.tour.items).map((x) => S(x.image)).find(Boolean) }) // the first place's photo on a shared link;
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: string }> }) {

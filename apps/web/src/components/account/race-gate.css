@@ -14,7 +14,6 @@
 .rr-gate .rr-link { display: flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 16px; border-radius: 999px; text-decoration: none; background: #fff; border: 1.5px solid #a22b63; color: #a22b63; font-size: 14px; font-weight: 700; text-align: center; }
 .rr-gate .rr-link:hover { background: #fdf1f6; }
 .rr-gate .wg-btn { margin-top: 14px; background: #a22b63; }
-.rr-gate :focus-visible { outline: 2px solid #a22b63; outline-offset: 2px; }
 .rr-gate .rr-note.rr-must { font-weight: 700; color: #0f2540; } /* the KAUST Triathlon: registering and paying there is required (2026-11-22) */
 
 /* The Riyadh Marathon Build Up Race's question (2026-12-24; lib/rm10k.ts, the booking app's .bu-gate): the race's orange. */
@@ -27,7 +26,6 @@
 .rr-gate.rr-bu .rr-link { background: #c54800; border-color: #c54800; color: #fff; }
 .rr-gate.rr-bu .rr-link:hover { background: #a63c00; border-color: #a63c00; }
 .rr-gate.rr-bu .wg-btn { background: #c54800; }
-.rr-gate.rr-bu :focus-visible { outline-color: #c54800; }
 
 /* The Saudi Arabia T100 race's question (2026-12-09; lib/t100.ts): the code and the way to T100's registration first, in
    T100's navy and aqua. */

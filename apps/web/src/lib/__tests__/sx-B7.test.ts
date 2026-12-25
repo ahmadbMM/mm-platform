@@ -21,7 +21,7 @@ import { PasskeyCard, PasskeyOffer } from "@/components/account/PasskeyParts";
 // Postgres): challenges made by the database, spent once, expired after five minutes.
 
 const jar = vi.hoisted(() => ({ account: "" }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }) }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers() }));
 
 const enc = (s: string) => new TextEncoder().encode(s) as Bytes;
 const b64 = (s: string) => bytesToB64url(enc(s));

@@ -8,8 +8,9 @@ html:is([lang="ar"], [lang="ur"]) .mm-site { font-family: var(--cs-font-ar), var
 .mm-site :is(h1, h2, h3) { overflow-wrap: break-word; hyphens: manual; }
 .mm-site a { color: inherit; text-decoration: none; }
 .mm-site h1, .mm-site h2, .mm-site h3 { font-weight: 800; letter-spacing: -.5px; }
-html:is([lang="ar"], [lang="ur"]) .mm-site :is(h1, h2, h3) { letter-spacing: 0 !important; line-height: 1.15 !important; }
-/* Urdu's taller letters need more room than Arabic's: 1.15 clipped them, and the forms give their titles 1.4 */
+/* (1.15 until 2026-12-25: a title's two lines touched, and a pop-up's was cut) */
+html:is([lang="ar"], [lang="ur"]) .mm-site :is(h1, h2, h3) { letter-spacing: 0 !important; line-height: 1.35 !important; }
+/* Urdu's taller letters need more room than Arabic's, and the forms give their titles 1.4 */
 html[lang="ur"] .mm-site :is(h1, h2, h3) { line-height: 1.4 !important; }
 /* Devanagari and Bengali marks reach well above and below the line: a heading's lines would run into each other at the
    tight Latin line-heights (About's .92), as the volunteer portal found */
@@ -19,15 +20,16 @@ html:is([lang="ar"], [lang="ur"]) .mm-site p { line-height: 1.85; }
 /* The drawn icons (components/site/Icons.tsx): an arrow points the way the page reads. */
 .mm-ic { flex: none; display: inline-block; vertical-align: middle; }
 [dir="rtl"] .mm-ic-dir { transform: scaleX(-1); }
-/* Where the keyboard is: a ring on everything that can be focused (only the announcement's pause
-   button had one). Green on the light page, neon on the dark bands and photos. */
-.mm-site :is(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2.5px solid #077a4b; outline-offset: 3px; }
-.mm-site :is(.hm-top, .hm-story, .hm-split, .hm-quiz-result, .mm-foot, .mm-ann, .mm-nav-sheet, .hm-lightbox) :is(a, button, [tabindex]:not([tabindex="-1"])):focus-visible { outline-color: #03ff89; }
 .mm-skip { position: absolute; inset-inline-start: 12px; top: -48px; z-index: 100; background: #077a4b; color: #fbf9f4; padding: 10px 14px; border-radius: 8px; font-weight: 700; }
 .mm-site a.mm-skip { color: #fbf9f4; } /* .mm-site a { color: inherit } outranks the one class above */
 .mm-skip:focus { top: 8px; }
 
 /* ── Header ── */
+/* The header stays at the top (52px): whatever the keyboard, an in-page link or a scroll moves to is never left under it
+   (WCAG 2.2 Focus Not Obscured, technique C43). One rule for every page; a box that needs more adds its own
+   scroll-margin-top on top of this. On html alone, never html:has(.mm-nav): Firefox before 121 and iPhones before iOS 15.4
+   do not know :has() and would lose the gap. On a page without the header a jump only stops 64px from the top. */
+html { scroll-padding-top: 64px; }
 .mm-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
   padding: 0 clamp(16px, 4vw, 40px); background: rgba(255, 255, 255, .94); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid rgba(0, 0, 0, .08); color: #1a1919; }
@@ -49,6 +51,9 @@ html:is([lang="ar"], [lang="ur"]) .mm-site p { line-height: 1.85; }
 @keyframes mmCartPulse { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .mm-cart-n.is-new { animation: none; } }
 .mm-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+/* unread updates: a small dot on the account button (SiteNav.tsx), the green of the Updates page's own dots */
+.mm-nav-unread { position: relative; }
+.mm-nav-dot { position: absolute; top: 9px; inset-inline-end: 9px; width: 9px; height: 9px; border-radius: 50%; background: #077a4b; box-shadow: 0 0 0 2px #fff; pointer-events: none; }
 .mm-nav-globe:hover .mm-globe-spin { transform-origin: 12px 12px; animation: mmGlobe 1.2s ease-in-out; }
 @keyframes mmGlobe { to { transform: rotate(180deg); } }
 @media (prefers-reduced-motion: reduce) { .mm-nav-globe:hover .mm-globe-spin { animation: none; } }
@@ -140,7 +145,6 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-ann-pause { position: relative; flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; margin: -3px 0; border: 0; border-radius: 50%; background: transparent; color: #d5dbd6; cursor: pointer; }
 .mm-ann-pause:hover, .mm-ann-pause[aria-pressed="true"] { color: #03ff89; }
 .mm-ann-pause::after { content: ""; position: absolute; inset: -8px; }
-.mm-ann-pause:focus-visible { outline: 2px solid #03ff89; outline-offset: 1px; }
 [dir="rtl"] .mm-ann-next { transform: scaleX(-1); }
 /* The messages share one cell (AnnouncementBar): the one showing sets nothing apart, the bar keeps the longest one's height. */
 .mm-ann-msg { display: grid; min-width: 0; }
@@ -236,7 +240,7 @@ html:is([lang="ar"], [lang="ur"]) .mm-nav-sheet-group > p { letter-spacing: 0; }
 .mm-search-scrim { position: absolute; inset: 0; border: 0; background: rgba(10, 13, 9, .35); cursor: default; }
 .mm-search-box { position: relative; z-index: 1; background: #fff; border-bottom: 1px solid rgba(0, 0, 0, .08); padding: 14px clamp(16px, 4vw, 40px) 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, .12); }
 .mm-search-row { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; border-bottom: 2px solid #1a1919; padding-bottom: 8px; color: #1a1919; }
-.mm-search-row input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 20px; padding: 8px 0; background: transparent; color: #1a1919; }
+.mm-search-row input { flex: 1; min-width: 0; border: 0; font: inherit; font-size: 20px; padding: 8px 0; background: transparent; color: #1a1919; }
 .mm-search-row button { width: 44px; height: 44px; flex: none; border: 0; background: none; font-size: 28px; line-height: 1; cursor: pointer; color: #57605a; }
 .mm-search-list { max-width: 760px; margin: 10px auto 0; display: flex; flex-direction: column; max-height: 60svh; overflow-y: auto; }
 .mm-search-list a { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px; border-bottom: 1px solid rgba(0, 0, 0, .06); font-size: 16px; font-weight: 600; color: #1a1919; }

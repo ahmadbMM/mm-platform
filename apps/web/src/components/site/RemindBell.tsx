@@ -135,7 +135,7 @@ export default function RemindBell({ id, at, when, label, href, signedIn, words,
           <div className="orm-acts">
             <a className="orm-a" href={href} rel="nofollow" onClick={() => window.setTimeout(close, 0)}><CalendarIcon size={18} /><span>{words.cal}</span></a>
             {upd && !reload && (
-              <button type="button" className={`orm-a${on ? " orm-rm" : " orm-go"}`} disabled={busy} onClick={() => set(!on)}>
+              <button type="button" className={`orm-a${on ? " orm-rm" : " orm-go"}`} disabled={busy} aria-busy={busy || undefined} onClick={() => set(!on)}>
                 <Bell on={false} size={18} /><span>{on ? words.rm : words.upd}</span>
               </button>
             )}

@@ -174,7 +174,7 @@ export default function PhotoGrid({ photos, cat, m, retry, invalid, ensureId, on
             <span className="mk-w2-pic">
               <img src={p.url} alt="" draggable={false} />
               {p.state === "work"
-                ? <span className="mk-w2-wait" role="status"><span className="mk-w2-spin" aria-hidden="true" /><span className="mm-sr">{m.uploading}</span></span>
+                ? <span className="mk-w2-wait" role="status"><span className="mm-ring" aria-hidden="true" /><span className="mm-sr">{m.uploading}</span></span>
                 : <span className="mk-w2-failed">{m.notUploaded}</span>}
             </span>
             <span className="mk-w2-tile-acts">

@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/site/skeleton.css";
 import "./share-image.css";
 import { useEffect, useRef, useState } from "react";
 import Medal from "./Medal";
@@ -163,7 +164,7 @@ export default function ShareImage({ sub, first, locale, onDone }: { sub: ShareS
           {err ? (
             <div className="shr-err" role="alert"><span>{w.err}</span><button type="button" className="shr-x" onClick={again}>{w.retry}</button></div>
           ) : pic ? <img src={pic.url} width={SHARE_W} height={SHARE_H} alt={pic.alt} />
-            : <div className="shr-wait" role="status" aria-label={w.making} />}
+            : <div className="mm-sk shr-wait" role="status" aria-label={w.making} />}
         </div>
         {first && (
           <label className="shr-sw">

@@ -9,7 +9,7 @@ import { serverLocalize } from "@/i18n/dicts";
 import { listingIdOf, sellHref } from "@/lib/market/core";
 import { mkSession } from "@/lib/market/server";
 import { sellData } from "@/lib/market/w2-server";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, SITE_NAME } from "@/lib/seo";
 
 // micromobility.sa/marketplace/sell/<id>: a seller carries on with one of their own drafts, or edits one of their own
 // listings (on sale, reserved or expired), in the same form as a new one. A number that is not one of the account's
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale, id } = await params;
   const m = serverLocalize(T, locale);
   const n = listingIdOf(id);
-  return pageMeta({ path: n ? sellHref(n) : "/marketplace/sell", locale, noindex: true, title: `${m.editTitle} · MicroMobility` });
+  return pageMeta({ path: n ? sellHref(n) : "/marketplace/sell", locale, noindex: true, title: `${m.editTitle} · ${SITE_NAME}` });
 }
 
 export default async function SellEditPage({ params }: { params: Promise<{ locale: string; id: string }> }) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { cleanName, nameOk, namePartsOk, normalizePhone, rpc } from "@/lib/rpc-client";
+import { cleanName, nameOk, namePartsOk, normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { dayOptions, riyadhClock, timesFor } from "@/lib/workshop-days";
 import { fmtPattern, type DatePattern } from "@/lib/date-pattern";
 import { fmtSar } from "@/lib/fill";
@@ -116,7 +116,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
   const total = Math.max(0, Math.round(gross - off)); // an estimate: whole riyals
   async function applyCode() {
     setCodeErr("");
-    const v = codeIn.trim().replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g, (c) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+    const v = toAsciiDigits(codeIn.trim());
     if (!v || codeBusy) return;
     setCodeBusy(true);
     try {
@@ -298,13 +298,13 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       ) : (
         <div className="ws-code">
           <input className="ws-input" value={codeIn} onChange={(e) => { setCodeIn(e.target.value); setCodeErr(""); }} placeholder={t.code} aria-label={t.code} dir="ltr" maxLength={40} autoCapitalize="characters" />
-          <button type="button" className="ws-btn ws-btn-line" onClick={applyCode} disabled={!codeIn.trim() || codeBusy}>{t.apply}</button>
+          <button type="button" className="ws-btn ws-btn-line" onClick={applyCode} disabled={!codeIn.trim() || codeBusy} aria-busy={codeBusy || undefined}>{t.apply}</button>
         </div>
       )}
       {codeErr && <p className="ws-err" role="alert">{codeErr}</p>}
       <div className="ws-total"><span>{t.total}</span><strong>{money(total)}</strong></div>
       {err && <p id={errId} className="ws-err" role="alert">{err}</p>}
-      <button type="button" className="ws-btn ws-btn-green" onClick={send} disabled={busy}>{busy ? t.sending : t.send}</button>
+      <button type="button" className="ws-btn ws-btn-green" onClick={send} disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
     </div>
   );
 }

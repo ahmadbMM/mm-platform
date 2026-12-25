@@ -80,9 +80,7 @@ export default function SportCard({ initial, added }: { initial: SportAnswer; ad
         onChange={(a) => { setV(a); setErr(""); setBad(null); setOk(false); }} />
       {err && <p className="eg-err" role="alert">{err}</p>}
       <div className="sp-btns">
-        <button type="submit" className="ac-go bt-save" disabled={busy}>
-          {busy ? tx("Saving…", "جارٍ الحفظ…") : w.save}
-        </button>
+        <button type="submit" className="ac-go bt-save" disabled={busy} aria-busy={busy || undefined}>{w.save}</button>
         {held.competes !== null && (
           <button type="button" className="sp-change" disabled={busy} onClick={() => { setV(held); setEdit(false); setErr(""); setBad(null); }}>{w.cancel}</button>
         )}
