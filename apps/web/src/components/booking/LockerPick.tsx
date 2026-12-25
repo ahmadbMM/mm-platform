@@ -223,6 +223,7 @@ export function lockerSay(w: ManageWords, a: { error: ManageError | "network" },
   if (a.error === "lk_taken") return booked ? w.lkErrJustTaken : code ? fillN(w.lkPickGone, code) : w.lkErrFull;
   if (a.error === "lk_ended") return w.lkErrEnded;
   if (a.error === "lk_not_open") return w.lkErrNotOpen;
+  if (a.error === "busy" && !booked) return w.busy;
   return booked ? w.lkErrOffline : w.failed;
 }
 

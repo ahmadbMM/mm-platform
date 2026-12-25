@@ -696,7 +696,7 @@ describe("a certificate already fetched on this page", () => {
     await open({ hash: "#cert" }); // a new visit has no copy
     await share();
     expect(p.asked()).toBeNull();
-    expect(p.one("main .note")?.textContent).toBe("Too many searches. Wait a few minutes, or scan the ticket.");
+    expect(p.one("main .note")?.textContent).toBe("Ten certificates were made in the last day. Try again tomorrow.");
   });
 });
 

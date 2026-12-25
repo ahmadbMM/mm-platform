@@ -118,6 +118,8 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
   const all = ctx?.rows ?? [], mine = all.filter((r) => ids.includes(r.id));
   // none of this ticket's rows live any more: never the session's other ticket's (the cancel then asks for this ticket's own id)
   const rows = mine;
+  // the change covers every rider on the ticket: one of a party already out on the bike keeps the ticket as it is
+  const whole = rows.length === ids.length;
   // Edit, Add-ons and Add a locker, by the read (lib/booking-manage.ts moreOffers); Edit by the ticket alone until it is in
   const offers = ctx ? moreOffers(ctx, ids, can) : null;
   const editOn = offers ? offers.edit : can.farm ? ids.length > 1 : can.edit;
@@ -141,7 +143,7 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
     <div className="tk-manage" ref={box}>
       <button type="button" className="tk-btn tk-acts-btn" aria-haspopup="dialog" onPointerDown={read} onFocus={read} onClick={more}><Dots />{t.more}</button>
       {/* the booking could not be read: said under the button (nothing of it is live any more, or no answer) */}
-      {lost && <p className="tk-stc-err" role="alert">{lost === "gone" ? w.notLive : lost === "signin" ? w.signin : w.failed}</p>}
+      {lost && <p className="tk-stc-err" role="alert">{lost === "gone" ? w.notLive : lost === "signin" ? w.signin : lost === "busy" ? w.busy : w.failed}</p>}
       <ManageDialog open={open === "menu"} onClose={() => { want.current = null; setWait(null); setOpen((o) => (o === "menu" ? null : o)); }} title={title} closeLabel={t.close} className="tk-acts-dlg" keep>
         <div className="tk-acts-list">
           {cal && <a className="tk-act" href={cal.href} download={cal.download} onClick={() => setTimeout(() => setOpen(null), 0)}><CalIc /><span>{t.calendar}</span></a>}
@@ -156,14 +158,14 @@ export default function TicketManage({ sessionId, day, ids, locale, allWl, noBik
       </ManageDialog>
       {ctx && change && (
         <>
-          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={allWl} noBike={noBike} what={title} who={who}
-            reasons={ctx.reasons} w={w} onDone={() => { setOpen(null); setDone("cancelled"); mark("cancelled"); changed("cancel"); }} />
+          <ManageCancel open={open === "cancel"} onClose={() => setOpen(null)} booking={rows[0]?.id ?? ids[0]} count={rows.length || ids.length} allWl={allWl} noBike={noBike} what={title} who={whole || !rows.length ? who : rows.map((r) => r.name).join(", ")}
+            reasons={ctx.reasons} w={w} onDone={() => { setOpen(null); if (whole) { setDone("cancelled"); mark("cancelled"); } changed("cancel"); }} onPartial={() => changed("cancel")} />
           {can.edit && <ManageEdit open={open === "edit"} onClose={() => setOpen(null)} ctx={ctx} reload={reload} w={w} typeNames={typeNames} sarWord={t.sarWord} locale={locale}
             onDone={() => { setOpen(null); changed("edit"); }} onPartial={() => changed("edit")} />}
           {can.farm && <FarmDrop open={open === "farm"} onClose={() => setOpen(null)} ctx={ctx} w={w} onDropped={() => changed("drop")} />}
           {extras && <ManageAddons open={open === "addons"} ctx={ctx} w={w} sarWord={t.sarWord} onClose={(c) => { setOpen(null); if (c) changed("addons"); }} />}
           {can.move && <ManageMove open={open === "move"} onClose={() => setOpen(null)} from={sessionId} locale={locale} w={w}
-            onMoved={(wl) => { setOpen(null); setDone(wl ? "movedWl" : "moved"); mark("moved"); changed("move"); }} onPartial={() => changed("move")} />}
+            onMoved={(wl) => { setOpen(null); if (whole) { setDone(wl ? "movedWl" : "moved"); mark("moved"); } changed("move"); }} onPartial={() => changed("move")} />}
           {(lkOn || added) && <LockerDialog open={open === "locker"} onClose={() => setOpen(null)} onDone={() => { setAdded(true); changed("locker"); }} mode={{ kind: "add", ids: free }}
             sessionId={sessionId} day={day} locale={locale} words={w} sarWord={t.sarWord} />}
         </>

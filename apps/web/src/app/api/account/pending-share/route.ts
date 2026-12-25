@@ -77,7 +77,7 @@ export async function GET(req: Request) {
     signedIn: true,
     pending: {
       sessionId: first.sessionId,
-      name: sessionName(s, names, enNames, L !== "en"),
+      name: sessionName(s, names, enNames, L !== "en", L === "ar"),
       when: fmtDayDate(first.date, locale),
       time,
       venue: venueText(venueOf(s), t),

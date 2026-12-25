@@ -1,3 +1,4 @@
+import { visitorHeaders } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { runnerAccountOf, triCodeOk, triCodeTyped } from "@/lib/booking-kinds";
 import { isTriRelay, triLegsOf, triRaceOf, triTeamErr, triTeamOf } from "@/lib/ktri";
@@ -64,7 +65,7 @@ export async function POST(req: Request) {
   const sessionId = typeof p?.sessionId === "string" && ID.test(p.sessionId) ? p.sessionId : "";
   const code = typeof p?.code === "string" ? triCodeTyped(p.code) : "";
   if (!sessionId || !triCodeOk(code)) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcCall<Record<string, unknown>[]>("tri_team_peek", { p_id: s.id, p_token: s.token, p_session_id: sessionId, p_code: code });
+  const r = await rpcCall<Record<string, unknown>[]>("tri_team_peek", { p_id: s.id, p_token: s.token, p_session_id: sessionId, p_code: code }, fetch, visitorHeaders(req));
   if (r.error) {
     const e = r.status === 0 || r.status >= 500 ? "generic" : triTeamErr(`${r.error.message ?? ""} ${r.error.details ?? ""}`);
     return json({ ok: false, error: e }, e === "busy" ? 429 : e === "signin" ? 401 : e === "generic" ? 502 : 409);

@@ -60,7 +60,7 @@ export async function GET(req: Request) {
     signedIn: true,
     pending: {
       entryId: gate.entryId,
-      name: s ? sessionName(s, names, enNames, L !== "en") : word === "ride" ? tx("Ride", "جولة") : tx("Session", "الفعالية"),
+      name: s ? sessionName(s, names, enNames, L !== "en", L === "ar") : word === "ride" ? tx("Ride", "جولة") : tx("Session", "الفعالية"),
       when: fmtDayDate(gate.date, locale),
       form: ride ? formOf(s?.kind) : "social",
       part: (!ride ? "bf" : formOf(s?.kind) === "social" && !bfRateDue(gate.date, s0?.bfRate, clock) ? "ride" : null) satisfies RatingPart | null,

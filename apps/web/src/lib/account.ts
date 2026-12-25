@@ -50,7 +50,8 @@ export function forVisitor(req: Request, args: Record<string, unknown>): Record<
   return args;
 }
 
-function visitorHeaders(from?: Request): Record<string, string> {
+/** The two headers that name the visitor to the database (forVisitor), for a call not made by rpcServer. */
+export function visitorHeaders(from?: Request): Record<string, string> {
   const ip = from ? clientIp(from).trim().slice(0, 60) : "";
   if (!ip) return {};
   let site = "";

@@ -86,7 +86,7 @@ export async function GET(req: Request) {
       version: vis ? BLOOD_VISITOR_VERSION : WAIVER_VERSIONS[kind],
       kind,
       copy: vis ? bloodVisitorCopy(tx) : waiverCopy(kind, tx),
-      name: sessionName(s, names, enNames, L !== "en"),
+      name: sessionName(s, names, enNames, L !== "en", L === "ar"),
       when: fmtDayDate(first.date, locale),
       time,
       venue: venueText(venueOf(s), t),

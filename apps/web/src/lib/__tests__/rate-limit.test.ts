@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { withinLimit } from "../rate-limit";
+import { withinTries } from "../sign-in-guard";
 import { POST as logError } from "../../app/api/log-error/route";
 import { POST as book } from "../../app/api/booking/route";
 import { POST as bookingProfile } from "../../app/api/booking/profile/route";
@@ -60,10 +61,15 @@ describe("withinLimit", () => {
     const askWide = vi.fn(async () => ({ success: false }));
     expect(await withinLimit(req(), "ask", () => ({ limit }), "made-up", () => ({ limit: askWide }))).toBe(false);
     expect(askWide.mock.calls.map((c) => (c as unknown as [{ key: string }])[0].key)).toEqual(["ask:203.0.113.9"]);
-    // a connection with no account has its one count, and no ceiling to ask
+    // an Ask page read with no account counts on the Ask ceiling alone: a room of signed-out phones on one Wi-Fi
+    const thirty = vi.fn(async () => ({ success: false })), room = vi.fn(async ({ key }: { key: string }) => ({ success: key !== "" }));
+    expect(await withinLimit(req(), "ask", () => ({ limit: thirty }), "", () => ({ limit: room }))).toBe(true);
+    expect(room.mock.calls.map((c) => c[0].key)).toEqual(["ask:203.0.113.9"]);
+    expect(thirty).not.toHaveBeenCalled();
+    expect(await withinLimit(req(), "ask", () => ({ limit }), "", () => ({ limit: full }))).toBe(false);
+    // no ceiling set up: the thirty stay
+    expect(await withinLimit(req(), "ask", () => ({ limit: thirty }), "", () => undefined)).toBe(false);
     const unused = vi.fn(async () => ({ success: false }));
-    expect(await withinLimit(req(), "ask", () => ({ limit }), "", () => ({ limit: unused }))).toBe(true);
-    expect(unused).not.toHaveBeenCalled();
     // a claim is counted by the connection alone
     expect(await withinLimit(req(), "claim", () => ({ limit }), "c1", () => ({ limit: unused }))).toBe(true);
     expect(unused).not.toHaveBeenCalled();
@@ -145,12 +151,26 @@ describe("the limiters in wrangler.jsonc", () => {
   it("are the same in the preview, production and staging", () => {
     for (const b of blocks)
       expect(Object.fromEntries(b.ratelimits.map((l) => [l.name, `${l.simple.limit} in ${l.simple.period} s`]))).toEqual({
-        LOGIN_LIMIT: "10 in 60 s", API_LIMIT: "30 in 60 s", API_WIDE_LIMIT: "600 in 60 s", ASK_WIDE_LIMIT: "6000 in 60 s",
+        LOGIN_LIMIT: "10 in 60 s", LOGIN_WIDE_LIMIT: "60 in 60 s", API_LIMIT: "30 in 60 s", API_WIDE_LIMIT: "600 in 60 s", ASK_WIDE_LIMIT: "6000 in 60 s",
       });
   });
   it("each count on their own", () => {
     const ids = blocks.flatMap((b) => b.ratelimits.map((l) => l.namespace_id));
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("the sign-in's tries", () => {
+  it("are ten a minute for a connection, and sixty once the database can tell visitors apart (MM_SITE_KEY)", async () => {
+    const ten = counts(false), sixty = counts(true);
+    worker.env = { LOGIN_LIMIT: ten, LOGIN_WIDE_LIMIT: sixty };
+    expect(await withinTries(req())).toBe(false);
+    expect(keysOf(sixty)).toEqual([]);
+    worker.env = { LOGIN_LIMIT: ten, LOGIN_WIDE_LIMIT: sixty, MM_SITE_KEY: "k" };
+    expect(await withinTries(req())).toBe(true);
+    expect([keysOf(ten), keysOf(sixty)]).toEqual([["sign-in:203.0.113.9"], ["sign-in:203.0.113.9"]]);
+    worker.env = { LOGIN_LIMIT: ten, MM_SITE_KEY: "k" }; // no wider count set up: the ten stay
+    expect(await withinTries(req())).toBe(false);
   });
 });
 

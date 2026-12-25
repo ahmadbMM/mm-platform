@@ -1,3 +1,4 @@
+import { visitorHeaders } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { makeBooking, readInput, rpcCall } from "@/lib/booking-server";
 import { noteOf, saveRidersOf } from "@/lib/booking-xp";
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
     if (!sv.error && sv.data === false) return json({ ok: false, error: "signin" }, 401);
   }
   const today = riyadhClock(new Date()).slice(0, 10);
-  const r = await makeBooking({ ...acct, name: String(profile.name ?? ""), profile }, input, today);
+  const r = await makeBooking({ ...acct, name: String(profile.name ?? ""), profile }, input, today, fetch, visitorHeaders(req));
   if (!r.ok) return json({ ok: false, error: r.error, ...(r.detail ? { detail: r.detail } : {}), ...(r.typeLeft ? { typeLeft: r.typeLeft } : {}) }, STATUS[r.error] ?? 409);
 
   // The tickets as My Account draws them: my_bookings' rows, and the session as the ticket reads it.

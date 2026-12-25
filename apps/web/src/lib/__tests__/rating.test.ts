@@ -168,6 +168,18 @@ describe("api/account/rate", () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ message: "token mismatch" }, 400)));
     expect(await (await post(rate, "/api/account/rate", ok)).json()).toEqual({ ok: false, error: "signin" });
   });
+  it("says a session that ended meanwhile, for the ride and for the restaurant alone, so the form keeps what was typed", async () => {
+    const ok = { entryId: "q1", form: "rental", s: { service: 9 } };
+    /** The database's "no" to the rating, and what customer_profile then has for the account. */
+    const told = async (profile: Response) => {
+      vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).includes("/rpc/customer_profile") ? profile.clone() : json(false)));
+      const r = await post(rate, "/api/account/rate", ok);
+      return [r.status, ((await r.json()) as { error: string }).error];
+    };
+    expect(await told(json([]))).toEqual([401, "signin"]);
+    expect(await told(json([{ id: "c1", name: "Sara" }]))).toEqual([409, "refused"]);
+    expect(await told(json(null, 503))).toEqual([502, "generic"]);
+  });
   it("names the database's refusals of a booking change, each with its own words", async () => {
     const ok = { entryId: "q1", form: "rental", s: { service: 9 } };
     vi.stubGlobal("fetch", vi.fn(async () => json({ code: "P0001", message: "WAIVER_OUTDATED" }, 400)));

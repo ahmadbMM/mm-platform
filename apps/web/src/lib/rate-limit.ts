@@ -28,7 +28,8 @@ const CEILING: Partial<Record<Kind, Binding>> = {
 
 /** False once this connection has made the minute's requests of this kind. `who` counts one account on its own
  *  (the Ask pages, "ask": a room answering from one Wi-Fi shares an address, and thirty requests a minute between
- *  them would hold their answers back - each account gets the thirty, a connection with no account shares them).
+ *  them would hold their answers back - each account gets the thirty; the page read with no account, which can only
+ *  watch, counts on the Ask pages' ceiling alone).
  *  A signed-in account's other requests are counted per account too (bug hunt 2026-11-18: fifteen members on a venue's
  *  Wi-Fi used up one thirty between them, and the pop-ups a rider cannot skip were let through), each kind with counts of
  *  its own (2026-12-25), so what the pages ask by themselves never uses up what a rider presses:
@@ -49,6 +50,10 @@ export async function withinLimit(req: Request, kind: Kind, get: () => Limiter |
   if (ceiling && who) {
     const w = wide ? wide() : limiter(ceiling);
     try { if (w && !(await w.limit({ key: `${kind}:${net}` })).success) return false; } catch { /* a limiter that fails holds nobody */ }
+  }
+  if (kind === "ask" && !who) {
+    const w = wide ? wide() : limiter("ASK_WIDE_LIMIT");
+    if (w) { try { return (await w.limit({ key: `ask:${net}` })).success; } catch { return true; } }
   }
   try { return (await l.limit({ key: `${kind}:${net}${who ? `:${who}` : ""}` })).success; } catch { return true; }
 }

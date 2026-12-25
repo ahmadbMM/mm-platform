@@ -61,7 +61,7 @@ export async function GET(req: Request) {
     pending: {
       entryId: first.entryId,
       answer: first.answer,
-      name: sessionName(s, names, enNames, L !== "en"),
+      name: sessionName(s, names, enNames, L !== "en", L === "ar"),
       when: fmtDayDate(first.date, locale),
       time: timesText(s.times, s.gathers, clock, { gather: S(d.gather), start: S(d.start) }),
       venue: venueText(venueOf(s), t),

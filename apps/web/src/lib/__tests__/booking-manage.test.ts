@@ -212,6 +212,7 @@ describe("Reschedule", () => {
     expect(sayError(w, { ok: false, error: wl })).toBe(w.wlFull);
     expect(sayError(w, { ok: false, error: cap, detail: capNumber(raised) })).toBe(w.groupCap.replace("{0}", "3"));
     expect(sayError(w, { ok: false, error: other })).toBe(w.closed);
+    expect(sayError(w, { ok: false, error: "busy" })).toBe("Too many tries. Please wait a few minutes and try again.");
     for (const said of [w.wlFull, w.groupCap, w.closed]) expect(said).not.toBe(w.failed);
   });
 });

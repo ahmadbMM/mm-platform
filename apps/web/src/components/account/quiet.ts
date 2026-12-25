@@ -35,6 +35,14 @@ export const AUTH_GEN = "mm_auth_gen";
 export function authGen(): string {
   try { return localStorage.getItem(AUTH_GEN) || "0"; } catch { return "0"; }
 }
+// A page the browser kept whole for Back was drawn for whoever was signed in then: after a sign-in or sign-out elsewhere it
+// is loaded again, or the next person on a shared phone went Back to the last one's ticket. The same rider's Back stays
+// instant (a sign-in made in this document writes the mark down here, forgetQuiet).
+let seen = "";
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  seen = authGen();
+  window.addEventListener("pageshow", (e) => { if (e.persisted && authGen() !== seen) window.location.reload(); });
+}
 /** A company challenge's join code kept from a link (/account/company?company=CODE, CompanyLink.tsx) until the rider is
  *  signed in: a sign-out drops it, as the booking app's Log out does (8e7d29c7). */
 export const COMPANY_CODE = "mm_co_code";
@@ -82,6 +90,7 @@ export function forgetQuiet(): void {
     sessionStorage.removeItem(PROF_SHORT);
   } catch { /* storage off: nothing kept */ }
   try { localStorage.setItem(AUTH_GEN, `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`); } catch { /* storage off */ }
+  seen = authGen();
 }
 
 /** The sign-up being typed in this tab is no one's any more: an account was made or signed in to, or signed out of. */

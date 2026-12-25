@@ -29,6 +29,22 @@ describe("the quiet windows", () => {
     store.set(q.EM_QUIET, String(Date.now() + 60_000)); // the new account's own answer
     expect(q.isQuiet(q.EM_QUIET)).toBe(true);
   });
+  it("a page the browser kept for Back is loaded again after a sign-out elsewhere, and only then", async () => {
+    const local = new Map<string, string>(), reload = vi.fn();
+    let shown: (e: { persisted: boolean }) => void = () => {};
+    vi.stubGlobal("localStorage", { getItem: (k: string) => local.get(k) ?? null, setItem: (k: string, v: string) => void local.set(k, v), removeItem: (k: string) => void local.delete(k) });
+    vi.stubGlobal("window", { location: { search: "", reload }, addEventListener: (what: string, fn: typeof shown) => { if (what === "pageshow") shown = fn; } });
+    const q = await import("@/components/account/quiet");
+    shown({ persisted: true });
+    q.forgetQuiet(); // a sign-in in this very document
+    shown({ persisted: true });
+    expect(reload).not.toHaveBeenCalled();
+    local.set(q.AUTH_GEN, "another tab signed out");
+    shown({ persisted: false }); // an ordinary load
+    expect(reload).not.toHaveBeenCalled();
+    shown({ persisted: true });
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
   it("a sign-in or sign-out forgets the short-profile mark and changes the device's sign-in mark (bug hunt 2026-12-09)", async () => {
     const q = await import("@/components/account/quiet");
     const local = new Map<string, string>();

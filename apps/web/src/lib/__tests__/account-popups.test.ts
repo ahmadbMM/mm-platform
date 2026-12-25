@@ -228,10 +228,10 @@ describe("a survey's pop-up and an account's", () => {
       createElement("main", null, createElement("p", null, "Home"), createElement(SurveyPop, { locale: "en", data: DATA, words })), createElement(RaceGateLoader, { locale: "en" })));
     await pass(900);
     expect([survey(), locks()]).toEqual([1, ["rg-lock"]]);
-    const kept = localStorage.getItem(popKey(1, "c1"));
-    expect(readPopMark(kept).n).toBe(1);
+    expect(readPopMark(localStorage.getItem(popKey(1, "c1"))).n).toBe(1);
     await pass(1_100);
     await until(() => popups() === 1 && survey() === 0); // the gate has the page to itself
+    expect(localStorage.getItem(popKey(1, "c1"))).toBeNull(); // barely seen: a rider who leaves from the gate meets it next time
     await pass(60_000); // the runner takes a minute
     expect([survey(), popups()]).toEqual([0, 1]);
     await press("Yes");
@@ -243,10 +243,12 @@ describe("a survey's pop-up and an account's", () => {
     await pass(5_000);
     expect(survey()).toBe(0);
     await press("Yes");
-    await pass(1_800);
+    await pass(3_600);
     expect([survey(), popups(), locks()]).toEqual([1, 1, ["rg-lock"]]);
+    expect(marks(had)).toEqual(["seen"]);
+    expect(readPopMark(localStorage.getItem(popKey(1, "c1"))).n).toBe(1);
+    await pass(4_000);
     expect(marks(had)).toEqual(["seen", "pop"]);
-    expect(localStorage.getItem(popKey(1, "c1"))).toBe(kept);
     await press("Not now");
     await pass(60_000);
     expect([survey(), stuck(), locks(), vi.getTimerCount()]).toEqual([0, 0, [], 0]);
@@ -268,7 +270,7 @@ describe("a survey's pop-up and an account's", () => {
     expect([survey(), popups(), !!gate.closest("[inert]"), gate.parentElement === document.body]).toEqual([0, 1, false, true]);
     await press("Yes");
     expect([popups(), stuck(), locks()]).toEqual([0, 0, []]);
-    await pass(1_800);
+    await pass(3_600);
     expect(survey()).toBe(1);
   });
 
@@ -288,6 +290,25 @@ describe("a survey's pop-up and an account's", () => {
     expect(localStorage.getItem(merchKey("c1"))).toBeNull(); // so it is not marked shown
     await press("Yes");
     expect([popups(), stuck(), locks()]).toEqual([0, 0, []]);
+  });
+});
+
+describe("a page change under a pop-up that cannot be skipped", () => {
+  it("makes the new page inert too, leaves the country search alone, and gives all back once the pop-up closes", async () => {
+    server({ "/api/account/emergency": { signedIn: false } });
+    const { default: EmergencyGateLoader } = await import("../../components/account/EmergencyGateLoader");
+    const put = (tag: string, cls: string) => { const el = document.createElement(tag); el.setAttribute("class", cls); document.body.appendChild(el); return el; };
+    await draw(createElement(EmergencyGateLoader, { locale: "en" }));
+    const gate = put("div", "rg-gate"), page = put("div", "mm-site"), search = put("div", "cpk-back");
+    expect(page.hasAttribute("inert")).toBe(false);
+    place.path = "/club";
+    await draw(createElement(EmergencyGateLoader, { locale: "en" }));
+    expect([page, search, gate].map((el) => el.hasAttribute("inert"))).toEqual([true, false, false]);
+    gate.remove();
+    await settle();
+    expect(stuck()).toBe(0);
+    place.path = "/";
+    page.remove(); search.remove();
   });
 });
 

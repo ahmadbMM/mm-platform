@@ -164,13 +164,13 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const recapMay = v2 && [...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)].some((id) => !unrated.has(id));
   // every booked session, whatever its state now (a Petromin night, one staff closed since), read with the account's token
   // so a private ride (one its tag holders alone may see) keeps its name
-  const [sessions, walletRead, lockersRaw, wsR, volR, learnR, xp, careMine, codeTags] = await Promise.all([
+  const [sessions, walletRead, lockR, wsR, volR, learnR, xp, careMine, codeTags] = await Promise.all([
     loadTicketSessions([...groups.map((g) => g.sessionId), ...doneTonight.map((g) => g.sessionId), ...donorEarlier.map((g) => g.sessionId), ...toRate.map((r) => r.sessionId),
       ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
     // the wallet (rentals 20261102210000): no pay button while the database has none or cannot be read
     rpcServer<unknown>("customer_wallet", a).then((r) => (r.status === 200 ? walletOf(r.data) : null)),
     // the lockers (rentals 20261109120000): the period and number on a ticket's locker line, and the ones taken alone
-    rpcServer<unknown>("customer_lockers", a).then((r) => (r.status === 200 ? r.data : null)),
+    rpcServer<unknown>("customer_lockers", a),
     // the workshop appointments (customer_workshop_jobs, rentals 20261119500000): none until the function is there
     rpcServer<unknown>("customer_workshop_jobs", a),
     // the volunteer shifts (volunteer_me, rentals 20261105120000): none on a database without it
@@ -258,6 +258,9 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   }
   // a Saturday ride's code is the member's green or the usual ink, never the money's (lib/tickets.ts qrTone)
   const satMember = [...sessions.values()].some((x) => x.kind === "saturday") ? memR?.data === true : null;
+  const lockersRaw = lockR.status === 200 ? lockR.data : null;
+  // a read that did not answer (timed out, or the database failed) is said with Try again, never "nothing booked" (as My Account's)
+  const down = (r: { status: number } | null | undefined) => !!r && (r.status === 0 || r.status >= 500);
   const lockers = lockersRaw == null ? null : lockersOf(lockersRaw);
   const own = ownLockersOf(lockersRaw, today);
   const past = [...doneTonight, ...donorEarlier.filter((g) => g.rows.some((r) => rewardGood(donorRewards?.get(r.id), today)))];
@@ -266,7 +269,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const bikeOf = new Map([...groups, ...past].filter((g) => g.date === today).map((g) => [g.sessionId, bikeNames.get(firstBike(g) ?? "") ?? null] as const));
   // a session that did not load is named by what it is: never "Ride" on one without a bike (2026-10-18)
   const rideName = (s: TicketSession | undefined, sessionId: string) =>
-    (s ? sessionName(s, names, enNames, L !== "en") : isNonBike(null, sessionId) ? tx("Session", "الفعالية") : tx("Ride", "جولة"));
+    (s ? sessionName(s, names, enNames, L !== "en", L === "ar") : isNonBike(null, sessionId) ? tx("Session", "الفعالية") : tx("Ride", "جولة"));
   // "Safety feedback" (2026-11-21, lib/safety-feedback.ts): the booking app's form, for 7 days after the session ends
   const sfyLink = (rs: Pick<TicketRow, "id" | "status">[], s: TicketSession | undefined) => {
     const id = safetyEntry(rs, s, drawn);
@@ -412,7 +415,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         {/* today's code large on the page: the phone stays awake while it shows (the booking app's _wakeWant, 2026-11-10) */}
         {groups.some((g) => todayCode(g.rows, sessions.get(g.sessionId), today)) && <TicketWake />}
         {/* bookings that could not be read are said so, whatever else is ahead (a locker, a workshop appointment ...) */}
-        {unread ? failed : items.length === 0 && past.length === 0 ? (
+        {unread || [lockR, wsR, volR, learnR].some(down) ? failed : items.length === 0 && past.length === 0 ? (
           <p className="ac-empty">{S(c.home.noRides)} {!hidden.includes("experiences") && <a href={localHref("/experiences", locale)}>{tx("See the dates", "المواعيد")} <ArrowIcon size={15} /></a>}</p>
         ) : null}
         {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (

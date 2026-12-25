@@ -22,15 +22,16 @@ import { isOneRide } from "./more";
 export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string } | null };
 
 /** A booking-app function called with the public key, keeping the database's refusal whole
- *  (code, message and detail: the ride rules name themselves in the detail). */
-export async function rpcCall<T>(fn: string, args: Record<string, unknown>, fetchImpl: typeof fetch = fetch): Promise<RpcAnswer<T>> {
+ *  (code, message and detail: the ride rules name themselves in the detail). `more`: the headers that name the visitor
+ *  (lib/account.ts visitorHeaders), for a function the database meters per address. */
+export async function rpcCall<T>(fn: string, args: Record<string, unknown>, fetchImpl: typeof fetch = fetch, more: Record<string, string> = {}): Promise<RpcAnswer<T>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { status: 0, data: null, error: { message: "config" } };
   try {
     const res = await fetchImpl(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json", ...more },
       body: JSON.stringify(args),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
@@ -335,7 +336,7 @@ export type BookResult =
 /** Books the ride: the checks, the booking (customer_create_booking), then the add-ons on the
  *  account holder's row and their stock (customer_booking_update, customer_addon_stock), the
  *  first height kept on the account (customer_set_height), and the rows as my_bookings has them. */
-export async function makeBooking(acct: Session & { name: string; profile?: Row }, input: BookInput, today: string, fetchImpl: typeof fetch = fetch): Promise<BookResult> {
+export async function makeBooking(acct: Session & { name: string; profile?: Row }, input: BookInput, today: string, fetchImpl: typeof fetch = fetch, visitor: Record<string, string> = {}): Promise<BookResult> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { ok: false, error: "generic" };
   const args = { p_id: acct.id, p_token: acct.token };
@@ -491,7 +492,7 @@ export async function makeBooking(acct: Session & { name: string; profile?: Row 
     const next = triAfter(input.kind ?? NO_KIND);
     if (next.race) for (const b of booked) await rpcCall<boolean>("customer_set_tri_race", { ...args, p_entry_id: b.id, p_race: next.race }, fetchImpl);
     if (next.team) {
-      const r = await rpcCall<{ team?: unknown }>("customer_tri_team", { ...args, p_entry_id: booked[0].id, p_op: next.team.op, p_code: next.team.code, p_legs: next.team.legs }, fetchImpl);
+      const r = await rpcCall<{ team?: unknown }>("customer_tri_team", { ...args, p_entry_id: booked[0].id, p_op: next.team.op, p_code: next.team.code, p_legs: next.team.legs }, fetchImpl, visitor);
       const code = r.error ? null : triTeamOf(r.data?.team);
       tri = code ? { op: next.team.op, team: code } : { op: next.team.op, error: r.status === 0 ? "generic" : triTeamErr(`${r.error?.message ?? ""} ${r.error?.details ?? ""}`) };
     }

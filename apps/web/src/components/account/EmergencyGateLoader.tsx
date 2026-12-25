@@ -6,6 +6,7 @@ import type { EmDone } from "./EmergencyGate";
 import SportGateLoader from "./SportGateLoader";
 import { useGateCode } from "./gate-code";
 import { isAskScreen } from "@/lib/ask";
+import { releasePage } from "@/lib/pop-once";
 import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
 
 // The account's emergency contact on every page (the owner, 2026-10-07: required and unskippable for
@@ -73,6 +74,17 @@ export default function EmergencyGateLoader({ locale }: { locale: string }) {
     });
     return () => { live = false; clearTimeout(wait); };
   }, [path, need, bare, retry]);
+
+  // The page changed under a pop-up that cannot be skipped (Back, or a link tapped just before it came up): each pop-up made
+  // the page of its own moment inert, so the new one is made so here, or Tab went on behind it. It is given back once the
+  // last pop-up closes. The country search and dialogs open over a pop-up: they are left alone.
+  useEffect(() => {
+    const all = Array.from(document.body?.children ?? []);
+    if (!all.some((el) => el.matches(".rg-gate"))) return;
+    const made = all.filter((el) => !el.matches(".rg-gate, .cpk-back, dialog, script") && !el.hasAttribute("inert"));
+    for (const el of made) el.setAttribute("inert", "");
+    releasePage(null, made);
+  }, [path]);
 
   const done = (r: EmDone) => {
     if (r === "absent") off = true;

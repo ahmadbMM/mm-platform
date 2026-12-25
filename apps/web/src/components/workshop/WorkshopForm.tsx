@@ -169,10 +169,13 @@ export default function WorkshopForm(p: WorkshopFormProps) {
           bike: bike.trim(), notes: notes.trim(), lang: (p.locale === "ar" ? "ar" : "en"), code: promo ? promo.code : "",
         },
       };
-      // a rider's own code goes with their id and token (the site's server adds them from the cookie)
-      const r: Sent = promo?.mine
-        ? ((await (await fetch("/api/booking/workshop", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(ask) })).json().catch(() => null)) as Sent | null) ?? { ok: false, error: "generic" }
-        : await rpc<Sent>("workshop_request", ask);
+      // Sent through the site's server, which adds a signed-in rider's id and token from the cookie: the request is then on
+      // their account (My Bookings, My Account > Workshop), and a code of their own is known as theirs. Nobody signed in
+      // (401): the request goes to the database itself, as it always did.
+      const res = await fetch("/api/booking/workshop", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(ask) });
+      const r: Sent = res.status === 401 && !promo?.mine
+        ? await rpc<Sent>("workshop_request", ask)
+        : ((await res.json().catch(() => null)) as Sent | null) ?? { ok: false, error: "generic" };
       if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) fail(t.repeat(r.ref));
       else if (r.ok && r.ref) { shown.current.add(r.ref); setDone(r.ref); }
       else {
