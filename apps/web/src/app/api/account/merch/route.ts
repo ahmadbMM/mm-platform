@@ -6,6 +6,7 @@ import { cookieValue } from "@/lib/live";
 import { merchRefusal, orderBody, refOf, stockLines } from "@/lib/merch";
 import { readMerchFor } from "@/lib/merch-server";
 import { withinLimit } from "@/lib/rate-limit";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // The MMC x KAUST collection (micromobility.sa/merch, lib/merch.ts; rentals migration 2026120212xxxx_merch_kaust), through
 // the booking app's own functions with the account cookie's id and token, as its collection page does:
@@ -27,6 +28,8 @@ const json = (body: unknown, status = 200) =>
 const MAX_BODY = 3_200_000;
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   // signed out too, by the connection: every read here is one of the database
   if (!(await withinLimit(req, "account-check", undefined, acct?.id))) return json({ ok: false, error: "busy" }, 429);

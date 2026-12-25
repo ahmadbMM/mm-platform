@@ -33,6 +33,7 @@
 // are kept for a year and never asked for again; the page itself and the service worker are always checked first.
 
 import { takeCspReport } from "../../../web/src/lib/csp-report";
+import { publicKeyHeaders } from "../../../web/src/lib/public-key";
 import { calEventsOf, icsText } from "../client/ics";
 import { gathers, sessionNameEn } from "../client/i18n";
 import { cacheFor, secure } from "./headers";
@@ -231,8 +232,7 @@ type DbAnswer = { ok: true; data: unknown } | { ok: false; status: number; code:
 
 async function callDb(env: Env, req: Request, name: string, args: Record<string, unknown>): Promise<DbAnswer> {
   const headers: Record<string, string> = {
-    apikey: env.SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+    ...publicKeyHeaders(env.SUPABASE_ANON_KEY),
     "Content-Type": "application/json",
     Accept: "application/json",
   };

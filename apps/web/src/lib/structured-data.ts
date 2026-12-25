@@ -1,4 +1,5 @@
 import { DEFAULT_SHARE_IMAGE, SITE_ALT_NAMES, SITE_NAME, SITE_NAME_AR, SITE_URL, langPath, oneName } from "@/lib/seo";
+import { BOOKING_URL } from "@/lib/links";
 import type { CatalogModel } from "@/lib/catalog";
 import { siteSchema } from "@/content/pages/site";
 
@@ -65,7 +66,8 @@ const hoursData = (days: readonly string[], open: number, close: number): object
 export function companyData(site: Record<string, Sec>, locale: string): object[] {
   const c = site.contact ?? {}, legal = site.legal ?? {}, social = site.social ?? {};
   // its accounts elsewhere, each branch's Google Business Profile among them, so a search engine ties the map's listing to the site
-  const sameAs = [...Object.values(social), c.googleProfile, c.jccGoogleProfile].map(webLink).filter(Boolean);
+  // and the booking app, the company's other address
+  const sameAs = [...new Set([BOOKING_URL.replace(/\/$/, ""), ...[...Object.values(social), c.googleProfile, c.jccGoogleProfile].map(webLink).filter(Boolean)])];
   const web = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -87,7 +89,7 @@ export function companyData(site: Record<string, Sec>, locale: string): object[]
     email: S(c.email) || undefined,
     telephone: S(c.phone) || undefined,
     foundingDate: "2016",
-    sameAs: sameAs.length ? sameAs : undefined,
+    sameAs,
   };
   // schema.org's BikeStore: a Store, which is a LocalBusiness, the family Google reads a branch's address and hours from
   const branch = (id: string, b: { name: string; alternateName?: string; address: string; map: string; pin: object | undefined; hours: object[] | undefined }) => ({

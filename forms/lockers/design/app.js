@@ -26,7 +26,7 @@
   // function that checks the session token and throttles on the server.
   // On the website's page for it (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the site's
   // globe picked and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The page built on its own (?classic=1) uses these.
+  // {lang, db: {url, key}}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";
@@ -277,7 +277,7 @@
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
@@ -967,7 +967,7 @@
       var pw = $("#pwd").value;
       if (passwordErr(pw)) hard["f-pwd"] = [passwordErr(pw), null, true];
       var h = parseInt(toAscii($("#height").value), 10);
-      if (!(h >= 100 && h <= 250)) hard["f-height"] = ["Enter your height in cm (100 to 250)"];
+      if (!(h >= 80 && h <= 250)) hard["f-height"] = ["Enter your height in cm (80 to 250)"];
       else if (h < 140 || h > 209) soft["f-height"] = ["Is {n} cm right?", { n: h }];
       emCheck(e164(), hard);
       if (!ack) hard["f-ack"] = ["privacyAckRequired", null, true];
@@ -1122,7 +1122,7 @@
     else if (/RATE_LIMITED/.test(m)) showBanner(SITE_TOO_MANY);
     else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#pwd").value; setErr("f-pwd", !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "errPasswordOld" : "errPasswordCommon", null, true); focusField("f-pwd"); } // a database before 2026-11-11 still asks for an upper-case letter and a digit
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) { setErr("f-phone", "Enter a valid mobile number"); focusField("f-phone"); }
-    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (100 to 250)"); focusField("f-height"); }
+    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (80 to 250)"); focusField("f-height"); }
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) { setErr("f-email", "Enter a valid email address"); focusField("f-email"); }
     else showBanner(NET);
   }

@@ -13,7 +13,7 @@ import { emMessage } from "./emergency-message";
 // are related; then "Add a second contact", which opens the optional second one (all three boxes or
 // none). Used by the learn form's two steps and the account's check-up (EmergencyGate), each in its
 // own look (`look`: the class names). The problem on show sits under its box.
-export type EmLook = { block: string; head: string; sub: string; field: string; input: string; select: string; ph: string; err: string; add: string; opt: string;
+export type EmLook = { block: string; head: string; field: string; input: string; select: string; ph: string; err: string; add: string; opt: string;
   /** The required mark after each label and the first contact's title, as the booking app's sign-up draws it (cu-req);
    *  none when left out. */
   req?: string };
@@ -92,7 +92,6 @@ export default function EmergencyFields({ one, two, onChange, offerTwo, problem,
             </svg>
             <span>{w.title}{star}</span>
           </p>
-          <p className={look.sub}>{w.sub}</p>
         </>
       )}
       {fields(1)}
@@ -105,7 +104,6 @@ export default function EmergencyFields({ one, two, onChange, offerTwo, problem,
       {showTwo && (
         <div className="em-two" role="group" aria-labelledby={`${id}t2`}>
           <p className={look.head} id={`${id}t2`}><span>{w.title2}</span> <span className={look.opt}>({w.optional})</span></p>
-          <p className={look.sub}>{w.sub2}</p>
           {fields(2)}
         </div>
       )}

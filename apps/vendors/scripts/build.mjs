@@ -1,6 +1,8 @@
 // Builds dist/, the files the Worker serves (wrangler.jsonc "assets"):
 //   index.html, 404.html, robots.txt,     copied from static/ (404.html: every address the portal
 //   favicon.png                           does not have, wrangler.jsonc not_found_handling)
+//   .well-known/security.txt              where to report a security problem (its date is checked by the website's
+//                                         security-txt.test.ts)
 //   site/                                 the website's logos (copied from apps/web/public/site
 //                                         and apps/web/src/app/icon.png; never fetched from it)
 //   app.css                               @mm/design-tokens' tokens.css + static/app.css
@@ -27,6 +29,8 @@ mkdirSync(join(dist, "site"), { recursive: true });
 
 for (const f of ["index.html", "404.html", "robots.txt", "favicon.png"]) copyFileSync(join(root, "static", f), join(dist, f));
 for (const f of ["logo-mark-dark.png", "logo-dark.png", "brand-wordmark.png"]) copyFileSync(join(root, "static", "site", f), join(dist, "site", f));
+mkdirSync(join(dist, ".well-known"), { recursive: true });
+copyFileSync(join(root, "static", ".well-known", "security.txt"), join(dist, ".well-known", "security.txt"));
 
 const tokens = readFileSync(require.resolve("@mm/design-tokens/tokens.css"), "utf8");
 writeFileSync(join(dist, "app.css"), `${tokens}\n${readFileSync(join(root, "static", "app.css"), "utf8")}`);

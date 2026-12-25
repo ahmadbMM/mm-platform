@@ -20,6 +20,7 @@ import { loadTicketSessions } from "@/lib/tickets-data";
 import { SESSION_ID, SKIP_ID, WAIVER_VERSION_SHAPE, acceptAnswer, pendingWaivers, waiverKind, waiverRiders, waiverRole, waiverVersion } from "@/lib/waiver";
 import { riyadhClock } from "@/lib/workshop-days";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/pending-waiver?locale=xx[&skip=id,id]: the ride a signed-in rider must agree a
 // waiver for before anything else (lib/waiver.ts; the booking app's _pendingWaiver), for the pop-up
@@ -51,6 +52,8 @@ const json = (body: unknown, status = 200) =>
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

@@ -1,5 +1,6 @@
 import type { RpcCall } from "./rpc-types";
 import { toAsciiDigits } from "./digits";
+import { publicKeyHeaders } from "./public-key";
 /** Digits of any keyboard as ASCII: the site's one helper, lib/digits.ts. */
 export { toAsciiDigits };
 
@@ -15,7 +16,7 @@ export async function rpc<T>(...[fn, args]: RpcCall): Promise<T> {
   if (!url || !key) throw new Error("config");
   const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
     method: "POST",
-    headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: { ...publicKeyHeaders(key), "Content-Type": "application/json" },
     body: JSON.stringify(args),
     signal: giveUp(),
   });
@@ -33,7 +34,7 @@ export async function rpcResult<T>(...[fn, args]: RpcCall): Promise<{ data: T } 
   try {
     const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: { ...publicKeyHeaders(key), "Content-Type": "application/json" },
       body: JSON.stringify(args),
       signal: giveUp(),
     });

@@ -6,9 +6,8 @@ import CommunitySiteForm from "@/components/forms/CommunitySiteForm";
 
 // micromobility.sa/community/registration - the Community Membership Application as a page of the website (the user,
 // 2026-11-09): the site's header, footer and languages around the form forms/community builds, which keeps every rule
-// and message it had. ?classic=1 answers with that form's own page (app/community/registration/route.ts, proxy.ts).
+// and message it had.
 // Never in search results, as before. Its link preview is the form's own picture.
-type Search = Promise<Record<string, string | string[] | undefined>>;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -19,10 +18,10 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: tx("Join the MicroMobility community rides in Jeddah. Apply in a few minutes and our team replies on WhatsApp.", "انضم إلى رحلات مجتمع MicroMobility في جدة. قدّم طلبك في دقائق وسيرد عليك فريقنا عبر واتساب.") });
 }
 
-export default async function CommunityRegistrationPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Search }) {
+export default async function CommunityRegistrationPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   return (
-    <FormPage locale={locale} path="/community/registration" search={await searchParams}>
+    <FormPage locale={locale}>
       <CommunitySiteForm lang={locale} />
     </FormPage>
   );

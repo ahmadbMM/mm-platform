@@ -17,6 +17,17 @@ var SPORT_DATA = {"groups":[["Endurance, Cycling & Water Sports","التحمل �
 var FORM_T = {};
 
 ; window.FORM_T = FORM_T;
+// The headers a form names the database's PUBLIC key with (the website's lib/public-key.ts, the same rule): a legacy key is
+// a JWT ("eyJ...") and goes both as apikey and as the Bearer token; a publishable key ("sb_publishable_...") goes in
+// apikey alone, as the database refuses it as a Bearer token. `more` is added after them.
+function mmKeyHeaders(key, more) {
+  var h = { apikey: key };
+  if (/^eyJ/.test(key)) h.Authorization = "Bearer " + key;
+  for (var k in more || {}) h[k] = more[k];
+  return h;
+}
+
+;
 /* The account step the account forms share (the owner, 2026-10-25: "one shared sign-in and account step", so a
    fix lands on every form at once). forms/community, forms/saturday and forms/lockers inline this file (their builds read it), and
    the website's Learn to ride form imports apps/web/src/lib/account-shared.ts, which those builds write from it
@@ -207,7 +218,7 @@ var MMAccount = (function () {
     own_bike: function (me) { return typeof me.own_bike === "boolean"; },
     bike_type: function (me) { return !!bare(me.bike_type); },
     heard_from: function (me) { return !!bare(me.heard_from); },
-    height: function (me) { return typeof me.height === "number" && me.height >= 100 && me.height <= 250; },
+    height: function (me) { return typeof me.height === "number" && me.height >= 80 && me.height <= 250; },
     gender: function (me) { return me.gender === "male" || me.gender === "female"; }
   };
   // A question under another name than staff flag it by: the bike (and whether it is their own) is the account's
@@ -415,7 +426,7 @@ var MMAccount = (function () {
   // The public anon key (the same one the booking site ships): the RPCs below are SECURITY DEFINER functions that
   // check and throttle on the server. On the website (forms/shared/site-form.mjs) the page hands over its language,
   // the database it talks to itself (staging's on staging) and the booking site that reads that database:
-  // window.MM_SITE_FORM = {lang, db: {url, key}, booking}. The page built on its own (?classic=1) uses these.
+  // window.MM_SITE_FORM = {lang, db: {url, key}, booking}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";
@@ -526,7 +537,7 @@ var MMAccount = (function () {
   }
   async function loadQuestions() {
     try {
-      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.community.form", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
+      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.community.form", { headers: mmKeyHeaders(SUPABASE_KEY) });
       var rows = resp.ok ? await resp.json() : null;
       var v = rows && rows[0] && rows[0].value;
       CF = v && v.q && typeof v.q === "object" && !Array.isArray(v.q) ? v.q : {};
@@ -1666,7 +1677,7 @@ var MMAccount = (function () {
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
@@ -2161,7 +2172,7 @@ var MMAccount = (function () {
     var batch = EVQ.splice(0, 40);
     try {
       fetch(SUPABASE_URL + "/rest/v1/rpc/community_form_log", { method: "POST", keepalive: !!keep,
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify({ p_session: SID, p_events: batch }) }).catch(function () {});
     } catch (e) {}
   }

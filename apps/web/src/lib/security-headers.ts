@@ -12,8 +12,8 @@
 // shows the preview inside an iPhone-sized frame (rentals _webPhonePreview); there is no
 // X-Frame-Options, as it cannot name another host and would refuse that frame in some browsers.
 // next.config.ts sends these with every page and API answer but at the forms' addresses (/petromin,
-// /community/registration, /saturday, /lockers and /farmhouse: proxy.ts FORM_ADDRESSES), where the page on its own (?classic=1) sends its own (src/forms/headers.ts); there the
-// proxy (proxy.ts) puts these on the website's page itself, as the config cannot tell the two apart on Cloudflare.
+// /community/registration, /saturday, /lockers and /farmhouse: proxy.ts FORM_ADDRESSES), where
+// the proxy (proxy.ts) puts these on the page itself.
 const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://qpffkzmsfyilicwcsszz.supabase.co";
 const MAPLIBRE = "https://cdn.jsdelivr.net/npm/maplibre-gl@5.12.0/dist/maplibre-gl";
 // Online payments (2026-11-10): Moyasar's payment form, its two pinned files only (src/lib/pay/config.ts names
@@ -54,8 +54,16 @@ export const SECURITY_HEADERS = [
   // when they allow it (components/booking/TicketHelp.tsx), as the booking app's _headers allow (bug hunt 2026-11-18).
   // The camera for the site itself too (2026-12-13): a Saturday ride's self check-in scans the poster's code and sends
   // the rider's position with it (components/booking/TicketSelfCheckIn.tsx), as the booking app's own does.
+  // A page of another site that opened this one, or that this one opened, holds no handle on it. Nothing here needs one:
+  // the staff page's preview is a frame, or a tab opened with noopener; WhatsApp, Maps and wallet links only open.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   // unload off for every script, a third party's and a frame's included: in a browser that still runs those listeners
   // (Chrome has stopped by itself) one is enough for the page not to be kept whole for Back and Forward
   // (lib/page-cache.ts BROWSER_CACHE). The site's own use pagehide.
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), payment=(self), usb=(), geolocation=(self), unload=()" },
 ];
+// The API's data answers are for this site's own pages: no other address may load one as a picture or a script. Left at the
+// browser's default: the pictures (testimonials' and the Club's report's photos; /media is no API address), the
+// wallet passes, the public calendar and ride feeds (xp/), and the editor's schema, which the staff page reads.
+export const API_DATA = "/api/((?!testimonials/photo/|account/hub-photo$|wallet-pass$|petromin-pass$|xp/|site-schema$).*)";
+export const API_HEADERS = [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }];

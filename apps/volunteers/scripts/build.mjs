@@ -6,6 +6,8 @@
 //   icon-512.png                          before it takes a push)
 //   sw.js                                 the service worker: a push and its tap, and the app's shell for an offline
 //                                         screen; its CACHE and SHELL are written here from what was built
+//   .well-known/security.txt              where to report a security problem (its date is checked by the website's
+//                                         security-txt.test.ts)
 //   site/                                 the website's mark (never fetched from it)
 //   lang/                                 every language but English, fetched when chosen
 //   vendor/                               jsQR, for a phone with no QR reader of its own
@@ -42,6 +44,8 @@ mkdirSync(join(dist, "site"), { recursive: true });
 for (const f of ["robots.txt", "favicon.png", "boot.js", "certificate.html", "certificate.css", "manifest.webmanifest", "icon-192.png", "icon-512.png"]) {
   copyFileSync(join(root, "static", f), join(dist, f));
 }
+mkdirSync(join(dist, ".well-known"), { recursive: true });
+copyFileSync(join(root, "static", ".well-known", "security.txt"), join(dist, ".well-known", "security.txt"));
 // Rubik, variable 300-900 (SIL OFL 1.1), as the booking site serves it: Latin, Latin Extended and Arabic.
 for (const f of readdirSync(join(root, "static", "fonts"))) if (f.endsWith(".woff2")) copyFileSync(join(root, "static", "fonts", f), join(dist, "fonts", f));
 copyFileSync(join(root, "static", "site", "logo-mark-dark.png"), join(dist, "site", "logo-mark-dark.png"));

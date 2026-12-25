@@ -23,7 +23,7 @@
   // function that checks the session token and throttles on the server.
   // On the website's page for the form (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the
   // site's globe picked and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The page built on its own (?classic=1) uses these.
+  // {lang, db: {url, key}}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";
@@ -221,7 +221,7 @@
   var bw = null, bwRead = null;
   async function loadWindow() {
     try {
-      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.booking.window", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
+      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.booking.window", { headers: mmKeyHeaders(SUPABASE_KEY) });
       var rows = resp.ok ? await resp.json() : null, v = Array.isArray(rows) && rows[0] ? rows[0].value : null;
       bw = v && typeof v === "object" && /^\d+$/.test(String(v.days)) ? { days: +v.days, at: /^\d{2}:\d{2}$/.test(v.at || "") ? v.at : null } : null;
       if (!resp.ok) bwRead = null; // not read: the next read of the rides asks again
@@ -473,7 +473,7 @@
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
@@ -1049,7 +1049,7 @@
   function passwordErr(pw) { if (Array.from(pw).length < 8) return "errPasswordLen"; if (/^([\s\S])\1*$/u.test(pw) || PWD_COMMON.indexOf(pw.toLowerCase()) >= 0) return "errPasswordCommon"; return ""; }
   function heightCheck(id, val, hard, soft) {
     var h = parseInt(toAscii(val), 10);
-    if (!(h >= 100 && h <= 250)) hard[id] = ["Enter your height in cm (100 to 250)"];
+    if (!(h >= 80 && h <= 250)) hard[id] = ["Enter your height in cm (80 to 250)"];
     else if (soft && (h < 140 || h > 209)) soft[id] = ["Is {n} cm right?", { n: h }];
   }
   function check(n) {
@@ -1346,7 +1346,7 @@
     else if (/RATE_LIMITED/.test(m)) showBanner(SITE_TOO_MANY);
     else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#pwd").value; setErr("f-pwd", !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "errPasswordOld" : "errPasswordCommon", null, true); focusField("f-pwd"); } // a database before 2026-11-11 still asks for an upper-case letter and a digit
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) { setErr("f-phone", "Enter a valid mobile number"); focusField("f-phone"); }
-    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (100 to 250)"); focusField("f-height"); }
+    else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (80 to 250)"); focusField("f-height"); }
     else if (/BAD_INPUT/.test(m) && /email/.test(m)) { setErr("f-email", "Enter a valid email address"); focusField("f-email"); }
     else showBanner(NET);
   }
@@ -1574,7 +1574,7 @@
     if (h !== Number(prof.height)) {
       r = await rpc("customer_set_height", { p_id: acct.id, p_token: acct.token, p_height: h });
       if (gone(r)) { signedOut(); return; }
-      if (r.error) { if (/height/i.test(errText(r.error))) { setErr("f-xheight", "Enter your height in cm (100 to 250)"); focusField("f-xheight"); } else showBanner(NET); return; }
+      if (r.error) { if (/height/i.test(errText(r.error))) { setErr("f-xheight", "Enter your height in cm (80 to 250)"); focusField("f-xheight"); } else showBanner(NET); return; }
       prof.height = h;
     }
     saved.push("height");

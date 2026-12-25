@@ -28,7 +28,7 @@ import { glide } from "@/lib/motion";
 // race's hosts before it moves on. The emergency contact is a fact with Change while the account has one. Continue
 // saves only what changed, on the account (customer_update_profile through /api/account/profile, customer_set_emergency
 // through /api/account/emergency), then the review. Facts are labelled rows; nothing explains itself in a sentence.
-const LOOK: EmLook = { block: "xpb-k-em", head: "su-em-h", sub: "su-em-sub", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "" };
+const LOOK: EmLook = { block: "xpb-k-em", head: "su-em-h", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "" };
 const BLANK: EmFields = { ...EM_EMPTY };
 // The contact's boxes, for a runner whose account has none or who changes it: fetched then, with their words
 const EmergencyFields = dynamic<Parameters<typeof Fields>[0]>(() => import("@/components/account/EmergencyFields").catch(() => import("@/components/account/EmergencyFields")).catch(() => ({ default: Unfetched })), { ssr: false, loading: Waiting });

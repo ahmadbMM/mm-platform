@@ -7,6 +7,7 @@ import { readMyDistances } from "@/lib/distance-board-server";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // The signed-in rider's own distances on the leaderboards (rentals migration 20261127180000, the booking app's
 // distance-board.js), with the account cookie's id and token as the booking app's page sends them:
@@ -27,6 +28,8 @@ const json = (body: unknown, status = 200) =>
 const MAX_BODY = 3_200_000;
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);

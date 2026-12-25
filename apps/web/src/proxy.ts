@@ -23,11 +23,10 @@ export function formAddress(pathname: string): string | null {
   return FORM_ADDRESSES.includes(p) ? p : null;
 }
 // The forms that are pages of the website now (app/[locale]/<address>: the site's header, footer and languages around
-// the form; the user, 2026-11-09). Each still answers with the page its build writes (app/<address>/route.ts)
-// with ?classic=1, kept while the website's pages settle in. Either way a form opens whatever
-// Coming Soon says (the page itself answers with the form's own while the site is closed: components/forms/FormPage.tsx).
+// the form; the user, 2026-11-09). A form opens whatever Coming Soon says (drawn alone while the site is closed:
+// components/forms/FormPage.tsx). The page each build writes was served here too, with ?classic=1, until the owner
+// retired it on 2026-12-25: the word is not read any more, and an old link with it opens the website's page.
 export const SITE_FORMS: readonly string[] = ["/community/registration", "/petromin", "/saturday", "/lockers", "/farmhouse"];
-export const formOnSite = (form: string, params: URLSearchParams) => SITE_FORMS.includes(form) && !params.has("classic");
 
 // micromobility.sa/defe was the Defe x MicroMobility booking page for the Saturday Social Ride (2026-10-17); the user
 // turned it off on 2026-11-09 ("we don't need it anymore"). A link to it still around (Defe's posts, a shared message)
@@ -214,8 +213,6 @@ async function answer(req: NextRequest) {
   if (ask) return NextResponse.redirect(new URL(ask + req.nextUrl.search, req.url), 307);
   const form = formAddress(pathname);
   if (form && form !== pathname) return NextResponse.redirect(new URL(form + req.nextUrl.search, req.url), 301);
-  // A form's own page: nothing here applies to it (the route answers it as it is).
-  if (form && !formOnSite(form, searchParams)) return NextResponse.next();
   const store = await storeTarget(pathname, req);
   if (store) return NextResponse.redirect(store, 307);
   const staffTap = staffTapTarget(pathname, searchParams, req.cookies.get(STAFF_TAP_COOKIE)?.value);
@@ -260,8 +257,7 @@ async function answer(req: NextRequest) {
   // category's address starts with a letter (the database insists), so digits can only be a tag.
   // The Learn to ride sign-up, the Privacy Notice, the Returns and Complaints pages, the Ask pages, the testimonials' and
   // race results open the same way (LEARN_PAGE, PRIVACY_PAGE, POLICY_PAGE, ASK_PAGE, TESTIMONIALS_PAGE, RESULTS_PAGE).
-  // A form's page of the website (SITE_FORMS) carries the site's security headers from here: next.config.ts leaves its
-  // address to the form's own page (?classic=1), which sends its own.
+  // A form's page (SITE_FORMS) carries the site's security headers from here: next.config.ts leaves its address out.
   // The site's state is read before these pages too (kept a minute, so it costs nothing more): they draw themselves from
   // it (lib/page-state.ts), so one drawn with no copy of it is marked like any other and the edge never keeps it.
   const content = siteCanOpen() ? await loadSiteContent() : null;
@@ -297,5 +293,5 @@ async function answer(req: NextRequest) {
 // Only /b and /api themselves and what is under them: a bare "b" also caught /business, which
 // was a 404 once its address lost the /en in front.
 // The registration forms come here too: a form that is a page of the website is drawn through next-intl like any page
-// (whatever Coming Soon says), and one that is not - or any with ?classic=1 - is let through untouched to its own route.
+// (whatever Coming Soon says).
 export const config = { matcher: ["/((?!api/|api$|b/|b$|_next|.*\\..*).*)"] };

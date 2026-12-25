@@ -56,7 +56,7 @@ describe("Victory Lap ticket question", () => {
     expect(VL_BANK.acct).toBe("3000275159940");
     expect(vlBankWords("en")).toEqual({ name: "Sports Fitness Unit Company", bank: "Riyad Bank" });
     expect(vlBankWords("ar")).toEqual({ name: "شركة وحدة اللياقة الرياضية", bank: "بنك الرياض" });
-    expect(vlBankWords("ur").bank).toBe("بنك الرياض");
+    expect(vlBankWords("ur").bank).toBe("Riyad Bank"); // English for Urdu readers (the owner, 2026-12-25)
     expect(vlBankWords("fr").name).toBe("Sports Fitness Unit Company");
     expect(VL_BANK.pdf).toBe("/site/victory-lap-bank-letter.pdf");
     // the amount: the session's price, else the row's, else 150 SAR

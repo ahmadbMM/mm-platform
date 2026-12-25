@@ -12,6 +12,7 @@ import EmergencyGateLoader from "@/components/account/EmergencyGateLoader";
 import BirthdayConfetti from "@/components/account/BirthdayConfetti";
 import BackFresh from "@/components/account/BackFresh";
 import CountrySearch from "@/components/site/CountrySearch";
+import GoLine from "@/components/site/GoLine";
 import Vitals from "@/components/site/Vitals";
 import { AHEAD_RULES } from "@/lib/ahead";
 import { layoutTitle } from "@/lib/staging";
@@ -71,6 +72,7 @@ export default async function LocaleLayout({
         <script type="speculationrules" dangerouslySetInnerHTML={{ __html: AHEAD_RULES }} />
         {/* after the pop-ups, whose first look forgets the last account when a hand-over signs one in (quiet.ts isQuiet) */}
         <BackFresh />
+        <GoLine />
         <Vitals />
         {BEACON && <Script src="https://static.cloudflareinsights.com/beacon.min.js" strategy="afterInteractive" data-cf-beacon={JSON.stringify({ token: BEACON })} />}
       </body>

@@ -12,7 +12,9 @@ describe("the Google profiles in the company's data", () => {
   };
   it("says nothing of one until staff add it: the store's map is its directions link", () => {
     const [org, store] = nodes({});
-    expect(org.sameAs).toHaveLength(8); // the social accounts alone
+    expect(org.sameAs).toHaveLength(9); // the booking app and the social accounts alone
+    expect(org.sameAs![0]).toBe("https://experiences.micromobility.sa");
+    expect(org["@id"]).toBe("https://micromobility.sa/#organization");
     expect(org.sameAs!.join(" ")).not.toMatch(/google|goo\.gl/);
     expect(store.hasMap).toBe("https://maps.app.goo.gl/zoJuVDraMQzDBD6f9");
   });
@@ -24,7 +26,7 @@ describe("the Google profiles in the company's data", () => {
   });
   it("takes no page of the site itself for one, nor a link taken out again", () => {
     const [org, store, jcc] = nodes({ "site.contact.googleProfile": { href: "/about" }, "site.contact.jccGoogleProfile": { href: "" } });
-    expect(org.sameAs).toHaveLength(8);
+    expect(org.sameAs).toHaveLength(9);
     expect(store.hasMap).toBe("https://maps.app.goo.gl/zoJuVDraMQzDBD6f9");
     expect(jcc.hasMap).toBe("https://maps.app.goo.gl/RgRGuy6gDT4F6Lve8");
   });

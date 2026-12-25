@@ -4,7 +4,7 @@
 // @ts-nocheck
 export default function run(site) {
   window.MM_SITE_FORM = site;
-  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.4906b0af93.json","id":"id.6e82aafc4c.json","ms":"ms.cbd26b6f16.json","de":"de.0c8350aded.json","es":"es.8f1fe4dcbf.json","fr":"fr.6726baec6d.json","pt":"pt.0d16434e76.json","tl":"tl.8dca2509c9.json","ru":"ru.21b484e0c0.json","ur":"ur.ed40022b0f.json","hi":"hi.b5b9903b74.json","ne":"ne.5d0eb193ed.json","bn":"bn.df77478601.json","zh":"zh.6108f54ede.json","ja":"ja.f29b173a0e.json"}};
+  window.MM_FORM_PACKS = {"dir":"/forms/farmhouse/lang/","files":{"ar":"ar.869130e4e8.json","id":"id.cf8d1bd161.json","ms":"ms.c045a0601e.json","de":"de.09efbeb3f2.json","es":"es.f9bbd8f21e.json","fr":"fr.f7b54f102d.json","pt":"pt.9adfa02aa0.json","tl":"tl.7aa629e2cb.json","ru":"ru.45373fb3d5.json","ur":"ur.daba30a276.json","hi":"hi.fe76033d26.json","ne":"ne.e61a631bf7.json","bn":"bn.b44bd05b94.json","zh":"zh.4317388eb1.json","ja":"ja.3a0b28ad51.json"}};
   var box = document.querySelector(".mmf-farmhouse");
   function left() { return !!box && !box.isConnected; }
   var go = function (pack) {
@@ -16,6 +16,17 @@ var SHARED = {"PRIVACY_VERSION":"2026-12-08","PRIVACY_NOTICE":{"en":[{"h":"Who w
 var FORM_T = {};
 
 ; window.FORM_T = FORM_T;
+// The headers a form names the database's PUBLIC key with (the website's lib/public-key.ts, the same rule): a legacy key is
+// a JWT ("eyJ...") and goes both as apikey and as the Bearer token; a publishable key ("sb_publishable_...") goes in
+// apikey alone, as the database refuses it as a Bearer token. `more` is added after them.
+function mmKeyHeaders(key, more) {
+  var h = { apikey: key };
+  if (/^eyJ/.test(key)) h.Authorization = "Bearer " + key;
+  for (var k in more || {}) h[k] = more[k];
+  return h;
+}
+
+;
 /* The account step the account forms share (the owner, 2026-10-25: "one shared sign-in and account step", so a
    fix lands on every form at once). forms/community, forms/saturday and forms/lockers inline this file (their builds read it), and
    the website's Learn to ride form imports apps/web/src/lib/account-shared.ts, which those builds write from it
@@ -206,7 +217,7 @@ var MMAccount = (function () {
     own_bike: function (me) { return typeof me.own_bike === "boolean"; },
     bike_type: function (me) { return !!bare(me.bike_type); },
     heard_from: function (me) { return !!bare(me.heard_from); },
-    height: function (me) { return typeof me.height === "number" && me.height >= 100 && me.height <= 250; },
+    height: function (me) { return typeof me.height === "number" && me.height >= 80 && me.height <= 250; },
     gender: function (me) { return me.gender === "male" || me.gender === "female"; }
   };
   // A question under another name than staff flag it by: the bike (and whether it is their own) is the account's
@@ -418,7 +429,7 @@ var MMAccount = (function () {
   // function that checks the session token and throttles on the server.
   // On the website's page for the form (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the
   // site's globe picked and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The page built on its own (?classic=1) uses these.
+  // {lang, db: {url, key}}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";
@@ -729,7 +740,7 @@ var MMAccount = (function () {
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
@@ -1260,7 +1271,7 @@ var MMAccount = (function () {
   function passwordErr(pw) { if (Array.from(pw).length < 8) return "errPasswordLen"; if (/^([\s\S])\1*$/u.test(pw) || PWD_COMMON.indexOf(pw.toLowerCase()) >= 0) return "errPasswordCommon"; return ""; }
   function heightCheck(id, val, hard, soft) {
     var h = parseInt(toAscii(val), 10);
-    if (!(h >= 100 && h <= 250)) hard[id] = ["Enter your height in cm (100 to 250)"];
+    if (!(h >= 80 && h <= 250)) hard[id] = ["Enter your height in cm (80 to 250)"];
     else if (soft && (h < 140 || h > 209)) soft[id] = ["Is {n} cm right?", { n: h }];
   }
   // A family member's name, as the booking takes it (the database's _name_chars_ok and _name_parts_ok, the booking app's
@@ -1810,7 +1821,7 @@ var MMAccount = (function () {
       var h = parseInt(toAscii($("#xheight").value), 10);
       r = await rpc("customer_set_height", { p_id: acct.id, p_token: acct.token, p_height: h });
       if (gone(r)) { signedOut(); return; }
-      if (r.error) { if (/height/i.test(errText(r.error))) { setErr("f-xheight", "Enter your height in cm (100 to 250)"); focusField("f-xheight"); } else showBanner(NET); return; }
+      if (r.error) { if (/height/i.test(errText(r.error))) { setErr("f-xheight", "Enter your height in cm (80 to 250)"); focusField("f-xheight"); } else showBanner(NET); return; }
       prof.height = h; saved.push("height");
     }
     DDRAFT.clear(); dTouched = {}; // on the account now, whatever it still owes: never put back over a later answer

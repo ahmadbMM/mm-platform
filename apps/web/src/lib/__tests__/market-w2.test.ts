@@ -705,9 +705,9 @@ describe("the selling routes", () => {
     ]);
     expect(calls[0].body).toEqual({ ...WHO, p_for: "listing", p_ref: 7, p_ext: "jpg" });
     expect(calls[1].type).toBe("image/jpeg");
-    // the slot is asked for with the public key, the files are stored with the storage's secret one (the bucket has
+    // the slot is asked for with the public key (in apikey alone: "anon" is no JWT, lib/public-key.ts), the files are stored with the storage's secret one (the bucket has
     // no insert policy for the public key: only this route, after its checks, writes there)
-    expect(calls.map((c) => c.auth)).toEqual(["Bearer anon", "Bearer service", "Bearer service"]);
+    expect(calls.map((c) => c.auth)).toEqual(["", "Bearer service", "Bearer service"]);
     // what is stored is the picture without what described it
     const stored = calls[1].bytes ?? new Uint8Array();
     for (const gone of ["xmpmeta", "home address", "IPTC", "taken on my phone", "hidden after the end"]) expect(has(stored, gone), gone).toBe(false);

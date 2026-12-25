@@ -16,6 +16,7 @@ import { SESSION_ID, acceptAnswer } from "@/lib/waiver";
 import { riyadhClock } from "@/lib/workshop-days";
 import { vlShareItems } from "@/lib/vlap";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/pending-share?locale=xx[&skip=id,id]: the Run for Her run a signed-in runner must
 // agree for before their details go to Sela and JYC (lib/share.ts; the booking app's _pendingShare),
@@ -49,6 +50,8 @@ const json = (body: unknown, status = 200) =>
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

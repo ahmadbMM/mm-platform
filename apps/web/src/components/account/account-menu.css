@@ -13,7 +13,7 @@
   padding: 32px max(16px, 4vw) 72px; color: var(--acm-ink);
 }
 .acm > * { max-width: 1120px; margin-inline: auto; }
-.acm-sr, .acm-hide { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.acm-sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .acm-dir { flex: none; }
 [dir="rtl"] .acm-dir, :is(html[lang="ar"], html[lang="ur"]) .acm-dir { transform: scaleX(-1); }
 

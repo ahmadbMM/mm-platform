@@ -1,3 +1,4 @@
+import { publicKeyHeaders } from "@/lib/public-key";
 import { sameOrigin } from "@/lib/account-core";
 import { imageKind } from "@/lib/account-profile";
 import { readCapped } from "@/lib/capped-body";
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
   try {
     const up = await fetch(`${url}/storage/v1/object/store-claims/${path}`, {
       method: "POST",
-      headers: { apikey: anon, Authorization: `Bearer ${anon}`, "content-type": "image/jpeg", "x-upsert": "false" },
+      headers: { ...publicKeyHeaders(anon), "content-type": "image/jpeg", "x-upsert": "false" },
       body: buf as Uint8Array<ArrayBuffer>,
       signal: AbortSignal.timeout(10000),
     });

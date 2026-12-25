@@ -102,7 +102,7 @@ describe("Edit", () => {
   it("checks heights, types (no Any, a closed one only for the rider who holds it, Kids to 144 cm), added names, the cap and the waiver", () => {
     const ok = [{ name: "", height: "168", type: "Hybrid" }, { name: "", height: "180", type: "Mountain" }];
     expect(checkEdit({ ...base, riders: ok })).toBeNull();
-    expect(checkEdit({ ...base, riders: [ok[0], { ...ok[1], height: "99" }] })).toEqual({ i: 1, field: "height" });
+    expect(checkEdit({ ...base, riders: [ok[0], { ...ok[1], height: "79" }] })).toEqual({ i: 1, field: "height" });
     expect(checkEdit({ ...base, riders: [{ ...ok[0], height: "١٧٠" }, ok[1]] })).toBeNull(); // Arabic-Indic digits
     expect(checkEdit({ ...base, riders: [{ ...ok[0], type: "Any" }, ok[1]] })).toEqual({ i: 0, field: "type" });
     expect(checkEdit({ ...base, riders: [{ ...ok[0], type: "Mountain" }, ok[1]] })).toEqual({ i: 0, field: "closed" });

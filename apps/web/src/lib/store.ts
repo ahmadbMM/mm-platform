@@ -20,6 +20,7 @@
 // what the public sees (live products, and Preview ones too); the reads here ask for published rows, and on the staging
 // site for Preview ones as well, and loadStore keeps only what this site shows at this moment (lib/store-rules.ts
 // visibleProducts: never a Preview product off staging) in a category it shows.
+import { publicKeyHeaders } from "./public-key";
 import { edgeStore, memo, resetMemo } from "./memo";
 import { isStaging } from "./staging";
 import { BUILTIN_TREE, catTree, inShownCat, topOf, type CatTree } from "./store-cats";
@@ -65,7 +66,7 @@ async function readPage(table: string, query: string, fetchImpl: typeof fetch): 
   if (!url || !key) return { status: 0, code: "" };
   try {
     const res = await fetchImpl(`${url}/rest/v1/${table}?${query}`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+      headers: { ...publicKeyHeaders(key), Accept: "application/json" },
       cache: "no-store",
       signal: AbortSignal.timeout(2500),
     });
@@ -145,7 +146,7 @@ async function readBest(days: number, fetchImpl: typeof fetch): Promise<{ ids: s
   try {
     const res = await fetchImpl(`${url}/rest/v1/rpc/store_bestsellers`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json", "Content-Type": "application/json" },
+      headers: { ...publicKeyHeaders(key), Accept: "application/json", "Content-Type": "application/json" },
       body: JSON.stringify({ p_days: days, p_limit: BEST_LIMIT }),
       cache: "no-store",
       signal: AbortSignal.timeout(2500),

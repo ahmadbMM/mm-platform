@@ -1251,7 +1251,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
     const dir = ds && !multi && !meetHeld(ds, now) ? placeLink(ds, BOOTH_DIR) : null;
     const dirLabel = meetsAt(ds ?? undefined) ? tk.meetingPoint : tk.directions;
     // a pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, as the ticket's own
-    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["defe5k", "rm10k", "arena", "paint", "blood", "ktbus"].includes(ds?.kind ?? "");
+    const pass = !multi && !doneWl && done.tickets.length > 0 && codeReady(done.tickets, ds ?? undefined) && !["rm10k", "arena", "paint", "ktbus"].includes(ds?.kind ?? "");
     const triErr = done.tri?.error;
     const again = againOf(done.failed), againHref = again.length ? v2.several?.hrefs[again[0]] : undefined;
     const warns: React.ReactNode[] = [!done.addonsSaved ? t.addonsNotSaved : "", done.locker ?? "", done.noteLost ? xw.noteNotSaved : "",

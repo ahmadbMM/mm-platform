@@ -2294,6 +2294,17 @@ var qrcode = function() {
 
 
 ;
+// The headers a form names the database's PUBLIC key with (the website's lib/public-key.ts, the same rule): a legacy key is
+// a JWT ("eyJ...") and goes both as apikey and as the Bearer token; a publishable key ("sb_publishable_...") goes in
+// apikey alone, as the database refuses it as a Bearer token. `more` is added after them.
+function mmKeyHeaders(key, more) {
+  var h = { apikey: key };
+  if (/^eyJ/.test(key)) h.Authorization = "Bearer " + key;
+  for (var k in more || {}) h[k] = more[k];
+  return h;
+}
+
+;
 /* The account step the account forms share (the owner, 2026-10-25: "one shared sign-in and account step", so a
    fix lands on every form at once). forms/community, forms/saturday and forms/lockers inline this file (their builds read it), and
    the website's Learn to ride form imports apps/web/src/lib/account-shared.ts, which those builds write from it
@@ -2484,7 +2495,7 @@ var MMAccount = (function () {
     own_bike: function (me) { return typeof me.own_bike === "boolean"; },
     bike_type: function (me) { return !!bare(me.bike_type); },
     heard_from: function (me) { return !!bare(me.heard_from); },
-    height: function (me) { return typeof me.height === "number" && me.height >= 100 && me.height <= 250; },
+    height: function (me) { return typeof me.height === "number" && me.height >= 80 && me.height <= 250; },
     gender: function (me) { return me.gender === "male" || me.gender === "female"; }
   };
   // A question under another name than staff flag it by: the bike (and whether it is their own) is the account's
@@ -2690,7 +2701,7 @@ var MMAccount = (function () {
   var html = document.documentElement;
   // On the website's page for the form (apps/web/src/components/forms/SiteForm.tsx) the page speaks the language the
   // site's globe picked, and talks to the database the website does (staging's on staging): window.MM_SITE_FORM =
-  // {lang, db: {url, key}}. The form's own page (?classic=1) has its own picker and none of this.
+  // {lang, db: {url, key}}. The form's own page (src/page.html, for the specs) has its own picker and none of this.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var params = new URLSearchParams(location.search);
   var REDUCED = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -3274,7 +3285,7 @@ var MMAccount = (function () {
   function rpcFetch(fn, args) {
     var ctl = window.AbortController ? new AbortController() : null, timer = ctl ? setTimeout(function () { ctl.abort(); }, RPC_WAIT) : 0;
     var lost = function (e) { clearTimeout(timer); return { data: null, error: { message: "TypeError: " + (e && e.message || "Failed to fetch"), code: "", details: String(e), hint: "", slow: !!(ctl && ctl.signal.aborted) }, status: 0 }; };
-    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" }, body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
+    return fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST", headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }), body: JSON.stringify(args || {}), signal: ctl ? ctl.signal : undefined })
       .then(function (res) {
         return res.text().then(function (txt) {
           clearTimeout(timer);

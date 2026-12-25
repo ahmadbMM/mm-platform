@@ -138,8 +138,8 @@ export const typedPhone = (cc: string | undefined, raw: string) => (cc ? emPhone
 export type AccountError = "first" | "last" | "gender" | "email" | "phone" | "password" | "password_common" | "acct_height" | "privacy";
 /** customer_signup()'s argument, less the id the form makes. */
 export type SignupArgs = { p_name: string; p_email: string; p_phone: string; p_pwd: string; p_height: number; p_type_preference: "Any"; p_gender: Gender };
-/** The account's height rule: the booking app's sign-up (customer_signup) takes 100 to 250 cm. */
-export const ACCOUNT_HEIGHT = [100, 250] as const;
+/** The account's height rule: the booking app's sign-up (customer_signup) takes 80 to 250 cm. */
+export const ACCOUNT_HEIGHT = [80, 250] as const;
 /** Passwords too easy to guess, in lower case: the database's _pwd_common (migration 20261111130000 in the booking
  *  app's repository) and the booking app's PWD_COMMON hold the same list. */
 export const PASSWORD_COMMON: ReadonlySet<string> = new Set(

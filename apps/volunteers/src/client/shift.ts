@@ -333,7 +333,9 @@ function stepMark(n: number): SVGSVGElement {
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("class", "ic step-mark");
   const hgt = 4 + n * 3.2;
-  svg.innerHTML = `<rect x="7" y="${(21 - hgt).toFixed(1)}" width="10" height="${hgt.toFixed(1)}" rx="3"/>`; // numbers of our own, never text
+  const bar = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+  for (const [k, v] of Object.entries({ x: "7", y: (21 - hgt).toFixed(1), width: "10", height: hgt.toFixed(1), rx: "3" })) bar.setAttribute(k, v);
+  svg.append(bar);
   return svg;
 }
 export function ratingBox(x: Mine): HTMLElement | null {

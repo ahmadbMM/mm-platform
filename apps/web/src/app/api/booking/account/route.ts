@@ -2,6 +2,7 @@ import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { draftWho } from "@/lib/booking-draft";
 import { bookingAccount, rpcCall } from "@/lib/booking-server";
 import { cookieValue } from "@/lib/live";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/booking/account: the signed-in account as the booking steps need it (lib/booking-server.ts bookingAccount): its
 // name and height, the bike types staff hid on it, its house rule, the community tag, the sessions it holds or was turned
@@ -16,6 +17,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: true, signedIn: false });
   const prof = await rpcCall<Record<string, unknown>[]>("customer_profile", { p_id: s.id, p_token: s.token });

@@ -11,12 +11,19 @@ import { SITE_URL } from "@/lib/seo";
 // next deploy.
 export const dynamic = "force-dynamic";
 
+const OPEN = { allow: "/", disallow: ["/api/"] };
+// The crawlers that find and cite pages for a search or for someone's question, let in by name: a crawler obeys the group
+// that names it before the "*" one, so a line added for everyone (Cloudflare can put its own in front of this file) does
+// not shut them out by accident. The same private paths as everyone's. Crawlers that collect text for training are not
+// mentioned: that is the owner's to decide.
+const SEARCH_CRAWLERS = ["Googlebot", "Bingbot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Perplexity-User", "Claude-SearchBot", "Claude-User"];
+
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const closed = siteCanOpen() ? isComingSoon(await loadSiteContent()) : true;
   return closed
     ? { rules: { userAgent: "*", disallow: "/" } }
     : {
-        rules: { userAgent: "*", allow: "/", disallow: ["/api/"] },
+        rules: [{ userAgent: "*", ...OPEN }, { userAgent: SEARCH_CRAWLERS, ...OPEN }],
         sitemap: `${SITE_URL}/sitemap.xml`,
       };
 }

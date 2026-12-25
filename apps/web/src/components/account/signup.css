@@ -58,8 +58,7 @@ select.su-input option { color: #1a1919; }
 
 /* The emergency contact (EmergencyFields.tsx in this look) */
 .su-em { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; padding-top: 16px; border-top: 1px solid rgba(0, 0, 0, .1); }
-.su-em-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 -10px; font-size: 15px; font-weight: 700; color: #1a1919; }
-.su-em-sub { margin: 0; color: #57605a; font-size: 13px; line-height: 1.45; }
+.su-em-h { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 -4px; font-size: 15px; font-weight: 700; color: #1a1919; }
 .su-em .em-two { display: flex; flex-direction: column; gap: 14px; }
 .su-opt { color: #6b736d; font-weight: 500; font-size: 13px; }
 .su-add {

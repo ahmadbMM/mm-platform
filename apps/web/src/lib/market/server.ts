@@ -1,3 +1,4 @@
+import { publicKeyHeaders } from "../public-key";
 import { type RpcName, pickedCall } from "@/lib/rpc-types";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cookies } from "next/headers";
@@ -66,7 +67,7 @@ export async function loadMarketCategories(fetchImpl: typeof fetch = fetch, now:
       if (!url || !key) return null;
       try {
         const res = await fetchImpl(`${url}/rest/v1/market_categories?select=slug,parent,name_en,name_ar,sort,tier,needs_serial,min_photos,facts&visible=is.true&order=sort.asc`, {
-          headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(4000),
+          headers: { ...publicKeyHeaders(key), Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(4000),
         });
         if (!res.ok) {
           // no such table yet: nothing to list under. Any other refusal (the key, a throttled minute) is a read that

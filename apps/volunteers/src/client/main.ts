@@ -22,6 +22,7 @@ import { viewList, viewOpp } from "./opps";
 import { dropOwedAsk, owedAskStale, resetProfile, signOut, viewProfile } from "./profile";
 import { resetPlanSkips } from "./shift";
 import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, onSessionEnded, refresh, route, S, say, setNote, SUPPORT } from "./state";
+import { ownScript } from "./trusted";
 import { announce, button, closeAsk, closeAsks, dialog, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
 import { hasUnsent, resetWork, stopScan, viewWork } from "./work";
@@ -348,6 +349,6 @@ async function start(): Promise<void> {
   if (handed) afterSignIn(); else drawFirst();
   if (askName !== null) askHandoff(askName);
   // The app shell, kept for a clear offline screen (static/sw.js; the owner's decision 11). Push stays off.
-  if ("serviceWorker" in navigator) { try { void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined); } catch { /* not here */ } }
+  if ("serviceWorker" in navigator) { try { void navigator.serviceWorker.register(ownScript("/sw.js"), { scope: "/" }).catch(() => undefined); } catch { /* not here */ } }
 }
 void start();

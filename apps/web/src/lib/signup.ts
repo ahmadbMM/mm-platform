@@ -14,7 +14,7 @@ import { EM_EMPTY, EM_FIELD, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, 
 //   - a password of 8 characters or more that is not too easy to guess;
 //   - the first emergency contact (lib/emergency.ts), and the second when any of its boxes is filled;
 //   - the Privacy Notice box ticked (ride news may be left empty);
-//   - a height of 100 to 250 cm.
+//   - a height of 80 to 250 cm.
 // Then the server asks customer_exists twice, so the message says WHICH of the email and the mobile is taken, makes the
 // account with customer_signup under an id it makes in the booking app's uid() form, records the notice and the
 // ride-news answer (customer_consents) and saves the contacts (customer_set_emergency, customer_set_emergency2).

@@ -47,9 +47,7 @@ The rentals app writes to the old database every night. So:
     written into `forms/petromin/src/live-submit.js` and `forms/community/design/app.js`, and the
     URL again as the `preconnect` in `forms/petromin/scripts/merge-design.mjs` and
     `forms/community/scripts/build.mjs`; then `npm run build` in each form and commit the
-    `src/page.html` it writes (CI checks they match). The headers the site sends with the forms
-    take the host from `NEXT_PUBLIC_SUPABASE_URL` (`apps/web/src/forms/headers.ts`), so they
-    follow the variables below,
+    `src/page.html` it writes (CI checks they match),
   - this site (`NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`, locally and as
     repository variables).
 - Keep the old project alive for a rollback window, as was done on 4 July.

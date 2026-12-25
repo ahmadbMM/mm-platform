@@ -150,8 +150,8 @@ portal from before the change, put back, signs people out once.
 `apps/web/next.config.ts` sends it with every page. Scripts and styles from elsewhere are named one
 by one: Cloudflare's analytics beacon and Turnstile, and on the live ride map (`/live`) MapLibre's two
 files at the pinned version `components/live/LiveMap.tsx` loads (a unit test fails when the two
-differ, so a new MapLibre version changes both). The registration forms send their own policy
-(`apps/web/src/forms/headers.ts`); none of them loads a script from elsewhere (the Petromin page, `forms/petromin`, where
+differ, so a new MapLibre version changes both). The registration forms are pages
+of the site and have its policy; none of them loads a script from elsewhere (the Petromin page, `forms/petromin`, where
 Dukan's employees and Petromin's guests register too since 2026-11-13, talks to the database with plain POSTs).
 
 Both MapLibre files are asked for with their sha384 (`MAPLIBRE_SRI`, beside the version in `LiveMap.tsx`): the
@@ -185,8 +185,7 @@ switched on it only reports, and the site's own policy stays in force. To switch
    then shows `'nonce-...' 'strict-dynamic'`, another nonce each time. Look at Web Analytics the next day.
 
 Off again at once: delete the variable (it only reports again), or `STRICT_CSP` = `off` (no nonce and no strict policy at
-all). `e2e/site/tests/strict-csp.spec.ts` opens the pages under it in CI, on or off. A form on its own page (`?classic=1`)
-keeps its own policy.
+all). `e2e/site/tests/strict-csp.spec.ts` opens the pages under it in CI, on or off.
 
 ## Monitoring
 

@@ -11,7 +11,7 @@ One self-contained page that the website (`apps/web`) serves at that address, ou
 `forms/saturday` is. In the website's sixteen languages (`?lang=`; Arabic and Urdu right to left), light and dark as the
 device is set, in the night's own "Harvest Supper" look (the booking app's `--fh-*` tokens: rust, peach and cream, the
 title in Rubik, the venue's round picture `/site/farm-logo.jpg`, its fan of feathers). The website draws it as one of
-its own pages (`apps/web/src/app/[locale]/farmhouse`); `?classic=1` answers with the page built on its own.
+its own pages (`apps/web/src/app/[locale]/farmhouse`); the page built on its own is for the specs.
 
 ## What it does, in order
 
@@ -50,7 +50,7 @@ itself is a row of `farm_codes`, written on each database by hand: never in eith
   the website's six more from `apps/web/src/i18n/tx`), nationalities, calling codes, phone rules and the site's own
   strings for the account step. Re-sync whenever the site changes the notice or the farm waiver; the website's unit test
   checks the waiver is the one `content/farm-words.ts` has, in every language.
-- `src/page.html` — **generated** by `npm run build` (with `apps/web/src/forms/farmhouse-page.ts` and the website's
+- `src/page.html` — **generated** by `npm run build` (with the website's
   `apps/web/src/forms/site/farmhouse.*`). Never edit them by hand. The build refuses a page whose languages miss a
   string or keep one it no longer shows.
 

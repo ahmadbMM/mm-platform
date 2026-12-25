@@ -158,7 +158,7 @@ export const KIDS_MAX_CM = 144;
 /** Heights as typed: Arabic-Indic, Persian, Devanagari and Bengali digits read as ASCII (the booking app's _asciiDigits;
  *  the same four scripts as booking's lib/rpc-client.ts toAsciiDigits, so a height booking takes is taken here too). */
 export const digits = toAsciiDigits;
-export const heightOkCm = (v: string) => { const h = Number(digits(String(v).trim())); return Number.isInteger(h) && h >= 100 && h <= 250; };
+export const heightOkCm = (v: string) => { const h = Number(digits(String(v).trim())); return Number.isInteger(h) && h >= 80 && h <= 250; };
 /** The frame size the owner's chart gives (lib/booking.ts heightToSize, repeated here so the browser reads no server file). */
 export function sizeFor(h: number, type: string): string {
   if (!(h > 0) || h <= KIDS_MAX_CM) return "";

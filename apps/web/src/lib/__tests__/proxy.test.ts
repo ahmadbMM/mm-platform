@@ -266,13 +266,12 @@ describe("which addresses the proxy sees", () => {
 
 describe("the registration forms' addresses", () => {
   // No database here, so the site reads as Coming Soon: a form opens all the same.
-  it("lets any form with ?classic=1 through untouched to its own page", async () => {
-    for (const p of ["/lockers?classic=1", "/lockers?classic=1&lang=ar&locker=7", "/saturday?classic=1&lang=ar", "/community/registration?classic=1", "/community/registration?classic=1&lang=ar", "/petromin?classic=1", "/petromin?classic=1&lang=ar", "/farmhouse?classic=1", "/farmhouse?classic=1&lang=ur"]) {
+  it("draws the website's page for an old link with ?classic=1 (retired 2026-12-25)", async () => {
+    for (const [p, to] of [["/lockers?classic=1&lang=ar&locker=7", "/ar/lockers"], ["/saturday?classic=1", "/en/saturday"], ["/community/registration?classic=1", "/en/community/registration"], ["/petromin?classic=1&lang=ur", "/ur/petromin"], ["/farmhouse?classic=1", "/en/farmhouse"]]) {
       const res = await call(p);
-      expect(res.headers.get("x-middleware-next"), p).toBe("1");
-      expect(res.headers.get("x-middleware-rewrite"), p).toBeNull();
-      expect(res.headers.get("content-security-policy"), p).toBeNull(); // the form's own page sends its own
       expect(res.status, p).toBe(200);
+      expect(res.headers.get("x-middleware-rewrite") ?? "", p).toContain(to);
+      expect(res.headers.get("content-security-policy") ?? "", p).toContain("default-src 'self'");
     }
   });
   it("draws every form as a page of the website, whatever Coming Soon says", async () => {

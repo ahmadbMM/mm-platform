@@ -26,6 +26,7 @@ import {
 } from "./booking-manage";
 import { jsonBody } from "./capped-body";
 import { builtCall } from "./rpc-types";
+import { publicKeyHeaders } from "./public-key";
 
 type Row = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v : "");
@@ -98,7 +99,7 @@ async function inventory(ids: string[], f: typeof fetch): Promise<Map<string, Ro
   if (!url || !key || !clean.length) return new Map();
   try {
     const res = await f(`${url}/rest/v1/inventory?select=id,name,brand,photo,price,qty,category&id=in.(${clean.join(",")})`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(4000),
+      headers: { ...publicKeyHeaders(key), Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(4000),
     });
     const rows = res.ok ? ((await res.json()) as Row[]) : [];
     return new Map((Array.isArray(rows) ? rows : []).filter((r) => r && typeof r.id === "string").map((r) => [r.id as string, r]));
@@ -327,7 +328,7 @@ async function waitlistCount(sessionId: string, f: typeof fetch): Promise<number
   if (!url || !key) return null;
   try {
     const res = await f(`${url}/rest/v1/queue_public?select=id&session_id=eq.${sessionId}&status=eq.waitlist`, {
-      method: "HEAD", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "count=exact" }, cache: "no-store", signal: AbortSignal.timeout(3000),
+      method: "HEAD", headers: { ...publicKeyHeaders(key), Prefer: "count=exact" }, cache: "no-store", signal: AbortSignal.timeout(3000),
     });
     const m = /\/(\d+)$/.exec(res.headers.get("content-range") ?? "");
     return res.ok && m ? Number(m[1]) : null;

@@ -1056,10 +1056,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
       </div>}
       {/* "Safety feedback" once the session is over, for 7 days (the booking app's _sfyBtn): its form is the app's */}
       {links.safety && <div className="tk-actions tk-sfy"><a className="tk-btn" href={links.safety}><Shield />{safetyWords(locale).btn}</a></div>}
-      {/* A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and none on a race
-          (Victory Lap, Arena Heros), the DEFE 5KM Run, the blood drive, KAUST Triathlon Transport or the T100 race, which the
-          passes do not know (the booking app's _walletOk). staging: the official badges, Apple's or Google's by device (WalletBadges). */}
-      {wallet && !past && !allWl && ready && !vlap && !defe && !bu && !arena && !ktbus && !donor && s?.kind !== "t100r" && <div className="tk-actions tk-wal"><WalletBadges bookingId={wallet.bookingId} groupIds={wallet.groupIds} locale={locale} /></div>}
+      {/* A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and none on
+          the Arena Heros race, the Build Up Race, KAUST Triathlon Transport or the T100 race, which have no pass (the booking
+          app's _walletOk; Victory Lap, the DEFE run and the blood drive have theirs since 2026-12-25); staging: the official badges, Apple's or Google's by device (WalletBadges). */}
+      {wallet && !past && !allWl && ready && !bu && !arena && !ktbus && s?.kind !== "t100r" && <div className="tk-actions tk-wal"><WalletBadges bookingId={wallet.bookingId} groupIds={wallet.groupIds} locale={locale} /></div>}
     </article>
   );
 }

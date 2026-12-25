@@ -8,8 +8,8 @@ wallet now or at the desk when the key is collected. One self-contained page tha
 that address, outside Coming Soon, built the way `forms/saturday` is.
 In the website's sixteen languages (`?lang=`; Arabic and Urdu right to left), light and dark as the device is set. The
 website draws it as one of its own pages (`apps/web/src/app/[locale]/<address>`: the site's header, footer and language
-menu around it, its scripts run by the page; `forms/shared/site-form.mjs`); `?classic=1` answers with the page built on
-its own, whose header has a menu of the sixteen languages (the user, 2026-11-09).
+menu around it, its scripts run by the page; `forms/shared/site-form.mjs`); the page built on its own,
+for the specs, has a menu of the sixteen languages (the user, 2026-11-09).
 
 ## What it does, in order
 
@@ -61,7 +61,7 @@ answers.
 - `shared/shared.js` — **generated** by `npm run sync` from the booking site's source (`~/micromobilityrentals`, or
   `RENTALS_DIR`): the Privacy Notice and its version, calling codes, phone rules and the site's own strings for the
   account step. Re-sync whenever the site changes the notice.
-- `src/page.html` — **generated** by `npm run build` (with `apps/web/src/forms/lockers-page.ts`). Never edit it by
+- `src/page.html` — **generated** by `npm run build` (with the website's `apps/web/src/forms/site/lockers.*`). Never edit it by
   hand. The build refuses a page whose Arabic misses a string or has one it no longer shows.
 
 ## Change it
@@ -69,9 +69,9 @@ answers.
 cd forms/lockers
 npm install
 npm run sync      # only when the site's notice or lists changed
-npm run build     # writes src/page.html and apps/web/src/forms/lockers-page.ts
+npm run build     # writes src/page.html and the website's copy (apps/web/src/forms/site/lockers.*)
 ```
-Commit both files. CI refuses a push whose committed page is not what `npm run build` makes.
+Commit everything it writes. CI refuses a push whose committed page is not what `npm run build` makes.
 
 ## Tests
 ```bash

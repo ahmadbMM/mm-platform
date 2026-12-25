@@ -131,7 +131,7 @@ describe("the KAUST Triathlon's race step", () => {
     expect(triCheck(tri({ race: "oly_team", team: "new", legs: ["bike"] }), true)).toEqual({ at: "bike", error: "bike" });
     expect(triCheck(tri({ race: "spr" }), true)).toEqual({ at: "bike", error: "bike" });
     expect(triCheck(tri({ race: "spr", bike: "rent" }), true)).toEqual({ at: "bike", error: "bike" });
-    expect(triCheck(tri({ race: "spr", bike: "rent", type: "Road", height: "99" }), true)).toEqual({ at: "bike", error: "height" });
+    expect(triCheck(tri({ race: "spr", bike: "rent", type: "Road", height: "79" }), true)).toEqual({ at: "bike", error: "height" });
     expect(triCheck(tri({ race: "spr", bike: "rent", type: "Road", height: "168" }), true)).toEqual({ at: "must", error: "must" });
     expect(triCheck(tri({ race: "spr", bike: "own", must: true }), true)).toBeNull();
     expect(triCheck(tri({ race: "champs", must: true }), false)).toBeNull(); // a run: no bike
