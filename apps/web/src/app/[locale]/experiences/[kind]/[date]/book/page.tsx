@@ -41,7 +41,8 @@ import { xpBookWords } from "@/components/xp/XpBook.words";
 // /api/booking.
 // Here: the switch (not found while it is off, as today), the kind and the date the address names (lib/xp/session.ts
 // resolveXp), who may see the kind (xpKindShown), and where each address that is not a booking here goes instead - a
-// date that is no longer one, back to its own address, which says so with the kind's next date; a Saturday ride taken
+// date that is no longer one, back to its own address, which says so with the kind's next date; a plain date that names
+// the day's other session since its own closed or ended, to that one's page, never into its steps; a Saturday ride taken
 // by ride code, to /saturday; a kind still handed to the booking app (XB02-A is a later round: XpKind.here), to the
 // booking app on its card and date, exactly as today's page links it, and the KAUST Triathlon for anyone but a member
 // to the race's own registration; a date that cannot be booked now (fully booked, not open yet, members book first),
@@ -60,6 +61,7 @@ export default async function XpBookPage({ params }: Params) {
   if (!xp || !at || !xpKindShown(at, xp.viewer)) notFound();
   const s = at.session;
   if (!s) redirect(`/experiences/${at.kind.slug}/${encodeURIComponent(date)}`);
+  if (s.dateSlug !== date) redirect(s.href); // the day's other session (resolveXp), at a time this visitor has not chosen
   if (s.byCode) redirect(s.bookHref);
   const c = resolvePage(experiencesSchema, xp.content, xp.locale);
   // the KAUST Triathlon for anyone but a member of a members' date: the race's own registration, never these steps
