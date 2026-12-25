@@ -33,7 +33,7 @@
 // are kept for a year and never asked for again; the page itself and the service worker are always checked first.
 
 import { takeCspReport } from "../../../web/src/lib/csp-report";
-import { calEventOf, icsText } from "../client/ics";
+import { calEventsOf, icsText } from "../client/ics";
 import { gathers, sessionNameEn } from "../client/i18n";
 import { cacheFor, secure } from "./headers";
 import { clearCookie, dropHeldCookie, heldOf, holdCookie, sessionOf, setCookie } from "./session";
@@ -99,6 +99,8 @@ export const RPCS = new Set([
   "volunteer_counts",
   // the enhancements of 2026-12-24: Report a concern, into the staff safety inbox
   "volunteer_concern",
+  // the enhancements of 2026-12-25 (portals-7): a parent or guardian's consent for a volunteer under 18
+  "volunteer_guardian",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */
@@ -140,6 +142,12 @@ const KNOWN: Record<string, number> = {
   NOT_FOUND: 404,
   // the enhancements of 2026-11-11: an opportunity for women only or men only (decision 12)
   VOL_GENDER: 409,
+  // the enhancements of 2026-12-25: the event's arrival code at clock-in (portals-3), a parent or guardian for a volunteer
+  // under 18 (portals-7), time slots (portals-6)
+  VOL_ARRIVAL_CODE: 409,
+  VOL_GUARDIAN: 409,
+  VOL_SLOT: 400,
+  VOL_SLOT_FULL: 409,
 };
 
 /** The status a code the database raises on purpose takes, or null for any other text
@@ -390,6 +398,12 @@ async function rpc(req: Request, env: Env, name: string): Promise<Response> {
   if (name === "volunteer_cert_issue_session") args.p_initiative = null;
   const r = await callDb(env, req, name, args);
   if (!r.ok) return fail(r.code, r.status, r.code === "VOL_TOKEN" ? clearCookie() : undefined, r.detail);
+  // A wrong arrival code (portals-3) may be answered instead of raised: a raise would undo the database's count of wrong
+  // tries, as with a wrong password. The page gets it as the refusal it is, never as an arrival.
+  if (name === "volunteer_arrive") {
+    const said = String((r.data as { error?: unknown } | null)?.error ?? ""), status = knownStatus(said);
+    if (status !== null) return fail(said, status);
+  }
   // A token that no longer opens the account answers nothing.
   if (name === "volunteer_me" && (r.data === null || r.data === undefined)) return json({ signedIn: false }, 200, clearCookie());
   return json(r.data ?? null);
@@ -415,7 +429,7 @@ async function calendar(req: Request, env: Env, id: string): Promise<Response> {
   if (!s) return back(`#o/${encodeURIComponent(id)}`);
   const r = await callDb(env, req, "volunteer_me", { p_id: s.id, p_token: s.token });
   if (!r.ok) return new Response("Please try again.", { status: r.status === 502 ? 502 : r.status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-  type Shift = Parameters<typeof calEventOf>[0] & { title?: string | null; ride_kind?: string | null; event_kind?: string | null; status?: string; cancelled?: boolean };
+  type Shift = Parameters<typeof calEventsOf>[0] & { title?: string | null; ride_kind?: string | null; event_kind?: string | null; status?: string; cancelled?: boolean };
   const me = r.data as { mine?: Shift[] } | null;
   if (!me) return back(`#o/${encodeURIComponent(id)}`);
   const x = (Array.isArray(me.mine) ? me.mine : []).find((m) => m.id === id && (m.status === "accepted" || m.status === "done") && !m.cancelled);
@@ -424,7 +438,7 @@ async function calendar(req: Request, env: Env, id: string): Promise<Response> {
   const asked = [...(url.searchParams.get("name") ?? "")].map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c)).join("").trim().slice(0, 120);
   const title = asked || sessionNameEn(x);
   const file = id.replace(/[^A-Za-z0-9-]/g, "");
-  return new Response(icsText(calEventOf(x, title, gathers(x))), { headers: {
+  return new Response(icsText(calEventsOf(x, title, gathers(x))), { headers: {
     "Content-Type": "text/calendar; charset=utf-8",
     // inline: an iPhone opens it straight into its calendar; other browsers save it, as they cannot show it
     "Content-Disposition": `inline; filename="micromobility-volunteer-${file}.ics"`,

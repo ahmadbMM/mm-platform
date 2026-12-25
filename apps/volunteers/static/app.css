@@ -358,7 +358,7 @@ input[type="checkbox"] { width: 24px; height: 24px; margin: 0; flex: none; accen
 .role-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .role-list li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-15); }
 .role-list li:last-child { border-bottom: 0; }
-.role-n { color: var(--ink-2); font-variant-numeric: tabular-nums; font-weight: 600; }
+.role-n { white-space: nowrap; color: var(--ink-2); font-variant-numeric: tabular-nums; font-weight: 600; }
 .role-list .is-full .role-n { color: var(--go); }
 
 /* ── forms: plain, never glass ── */
@@ -384,6 +384,11 @@ fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pick-one label { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card);
   color: var(--ink); font-size: var(--fs-15); font-weight: 600; }
 .pick-one input:checked + label { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.pick-one input:disabled { cursor: default; }
+.pick-one input:disabled + label { color: var(--ink-3); border-style: dashed; background: transparent; }
+.slots .pick-one label { padding-block: 8px; border-radius: 22px; }
+.ask-arrival .scan-video { max-height: 34vh; }
+.ask-arrival form, .ask-guardian form { display: grid; gap: 12px; }
 .pick-one input:focus-visible + label { outline: 2px solid var(--go); outline-offset: 2px; }
 .form > .btn-primary, .action > .btn-primary { justify-self: stretch; }
 .form > .btn-secondary { justify-self: start; }
@@ -529,6 +534,7 @@ html.has-unsent, html.has-unsent body { overscroll-behavior-y: contain; }
 .ask-menu .ask-acts, .ask-a2hs .ask-acts { grid-template-columns: 1fr; }
 .ask .chips { margin-top: 2px; }
 .ask .menu .btn { justify-content: flex-start; }
+.ask-menu .menu .btn { padding-block: 8px; text-align: start; }
 .ask-wd .pick-one label { min-height: 40px; }
 .share-url { font-size: var(--fs-15) !important; min-height: 44px !important; color: var(--ink-2) !important; background: var(--card-2) !important; }
 .howto { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; counter-reset: step; }

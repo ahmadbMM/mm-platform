@@ -83,6 +83,12 @@ function render(): void {
   if (r.name !== "check" && lastRoute === "check") forgetCheck(); // coming back to the check page asks again
   // the owed-details pop-up belongs to Profile: leaving it (the browser's back too) closes it
   if ((r.name !== "profile" && r.name !== "apply") || !S.me) closeAsk(document.querySelector<HTMLDialogElement>("dialog.ask-owed"));
+  // as the arrival code's belongs to its session's work page and the guardian's to its opportunity: anywhere else (back,
+  // the cut-off, the session's end) they close, the camera and a parent's details with them
+  for (const [cls, page] of [["ask-arrival", "work"], ["ask-guardian", "o"]]) {
+    const ask = document.querySelector<HTMLDialogElement>(`dialog.${cls}`);
+    if (ask && (!S.me || r.name !== page || r.id !== ask.dataset.for)) closeAsk(ask);
+  }
   lastRoute = r.name;
   document.title = t("appName");
   clear(app);

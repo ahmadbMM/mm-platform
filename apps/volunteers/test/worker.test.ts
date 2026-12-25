@@ -456,6 +456,18 @@ describe("the enhancements of 2026-11-11", () => {
     expect(await old.json()).toEqual({ error: "NOT_BUILT" });
   });
 
+  it("a wrong arrival code answered instead of raised is still a refusal; an arrival goes through as it came", async () => {
+    const send = () => handle(post("/api/rpc/volunteer_arrive", { p_session: "s", p_code: "AB12" }, { cookie: COOKIE }), env);
+    db(() => ({ body: { error: "VOL_ARRIVAL_CODE" } }));
+    const no = await send();
+    expect(no.status).toBe(409);
+    expect(await no.json()).toEqual({ error: "VOL_ARRIVAL_CODE" });
+    db(() => ({ body: { ok: true, clock_in: "2099-11-05T14:00:00+00:00" } }));
+    const yes = await send();
+    expect(yes.status).toBe(200);
+    expect(await yes.json()).toEqual({ ok: true, clock_in: "2099-11-05T14:00:00+00:00" });
+  });
+
   const shift = { id: "2099-11-05-bd", title: null, ride_kind: "blood", event_kind: "community", date: "2099-11-05", time: "17:00 - 23:00", starts_at: "2099-11-05T17:00:00+03:00",
     ends_at: null, location: "JCC", meet_point: "Gate 3", role: "Guide", contact_name: "Ahmad", contact_phone: "+966500000010", status: "accepted", cancelled: false };
   const get = (path: string, headers: Record<string, string> = {}) => new Request(`${ORIGIN}${path}`, { headers });
@@ -478,6 +490,13 @@ describe("the enhancements of 2026-11-11", () => {
     const out = await handle(get("/cal/2099-11-05-bd.ics"), env);
     expect(out.status).toBe(302);
     expect(out.headers.get("location")).toBe(`${ORIGIN}/#o/2099-11-05-bd`);
+  });
+  it("a shift on two time slots is two entries in its file", async () => {
+    const slots = [{ slot: "a", name: "Water", from: "2099-11-05T05:00:00Z", to: "2099-11-05T09:00:00Z" }, { slot: "b", name: "Water", from: "2099-11-06T05:00:00Z", to: "2099-11-06T09:00:00Z" }];
+    db(() => ({ body: { id: "c123", mine: [{ ...shift, slots }] } }));
+    const ics = await (await handle(get("/cal/2099-11-05-bd.ics", { cookie: COOKIE }), env)).text();
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics).toContain("DTSTART:20991106T050000Z");
   });
   it("without a name asked for, the file has the event's English name; a bad address is not a calendar", async () => {
     db(() => ({ body: { id: "c123", mine: [shift] } }));

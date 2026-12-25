@@ -1098,6 +1098,159 @@ test("phone notifications: no switch for now (the user, 2026-11-09); the manifes
   expect(errors).toEqual([]);
 });
 
+// ── portals-3, 5, 6 and 7 (2026-12-25): the arrival code, the reserve, time slots, a parent or guardian ──
+
+/** Two slots on one day that overlap, one on the next day, one already over; the first is for `filled` of its 2. */
+const slotNeeds = (filled = 0) => {
+  const at = (h: number) => new Date(Date.UTC(2099, 10, 5, h)).toISOString();
+  return [
+    { name: "Water", needed: 2, filled: 0, slot: "old", from: "2020-04-23T05:00:00Z", to: "2020-04-23T09:00:00Z" },
+    { name: "Water", needed: 2, filled, slot: "a", from: at(5), to: at(9) },
+    { name: "Marshal", needed: 2, filled, slot: "b", from: at(7), to: at(11) },
+    { name: "Finish", needed: 2, filled, slot: "c", from: at(29), to: at(33) },
+  ];
+};
+
+test("time slots: one that is over is not offered, two that overlap cannot both be ticked, a missing or full one is said under them, and the offer keeps its times", async ({ page }) => {
+  const errors = watchCsp(page);
+  await stub(page, "__approve");
+  await stub(page, "__opp", { id: BD, patch: { role_needs: slotNeeds() } });
+  await page.goto(`/#o/${BD}`);
+  await signIn(page);
+  const slots = page.locator("#opp-slots"), water = slots.getByRole("checkbox", { name: /Water/ }), marshal = slots.getByRole("checkbox", { name: /Marshal/ }), finish = slots.getByRole("checkbox", { name: /Finish/ });
+  await expect(slots.getByRole("checkbox")).toHaveCount(3); // the one from 2020 is left out
+  await expect(page.locator(".opp-head")).toContainText("6 places left"); // the slots' own, not needed (5)
+  // nothing ticked: said under the slots, in view, with the focus on the first
+  await page.getByRole("button", { name: "I want to help" }).click();
+  const said = page.locator("#opp-slots + .err");
+  await expect(said).toBeInViewport();
+  await expect(water).toBeFocused();
+  await expect(water).toHaveAttribute("aria-describedby", (await said.getAttribute("id"))!);
+  expect((await state(page)).shifts[BD]).toBeUndefined();
+  await water.check();
+  await expect(said).toHaveCount(0);
+  await expect(marshal).toBeDisabled(); // at the same time
+  await expect(finish).toBeEnabled();
+  await finish.check();
+  // the first one fills meanwhile: the page has what the server knows, and says it there
+  const taken = slotNeeds();
+  taken[1].filled = 2;
+  await stub(page, "__opp", { id: BD, patch: { role_needs: taken } });
+  await page.getByRole("button", { name: "I want to help" }).click();
+  await expect(said).toBeInViewport();
+  await expect(water).toBeDisabled();
+  await expect(finish).toBeChecked();
+  await page.getByRole("button", { name: "I want to help" }).click();
+  await notNow(page);
+  await expect(page.locator("#opp-action")).toContainText("Interest sent");
+  await expect(page.locator("#opp-action .slot-line")).toHaveCount(1);
+  await expect(page.locator("#opp-action .slot-line")).toContainText("Finish");
+  await tab(page, "Home").click();
+  await expect(page.locator(".shift").filter({ hasText: NAME })).toContainText("Finish");
+  expect(errors).toEqual([]);
+});
+
+test("the reserve: a full team is joined on the reserve, which says no places left even when one opens", async ({ page }) => {
+  await stub(page, "__approve");
+  await stub(page, "__opp", { id: BD, patch: { reserve: true, role_needs: slotNeeds(2) } });
+  await page.goto(`/#o/${BD}`);
+  await signIn(page);
+  await expect(page.locator(".opp-head")).toContainText("Team full");
+  await page.locator("#opp-slots").getByRole("checkbox", { name: /Finish/ }).check();
+  await page.getByRole("button", { name: "Join the reserve" }).click();
+  await notNow(page);
+  await expect(page.locator("#opp-action")).toContainText("you are on the reserve");
+  await stub(page, "__opp", { id: BD, patch: { reserve_waiting: true, role_needs: slotNeeds(1) } });
+  await page.reload();
+  await expect(page.locator("#opp-action")).toContainText("you are on the reserve");
+  await expect(page.locator(".opp-head")).not.toContainText("places left");
+  await expect(page.locator(".opp-head .role-n")).toHaveCount(0);
+});
+
+test("a parent or guardian: each field says what is wrong, Enter sends, a failed save keeps the form, and leaving the page closes it", async ({ page }) => {
+  await stub(page, "__approve");
+  await stub(page, "__rider", { minor: true });
+  await page.goto(`/#o/${BD}`);
+  await signIn(page);
+  const ask = page.locator("dialog.ask-guardian"), help = page.getByRole("button", { name: "I want to help" });
+  await help.click();
+  await expect(ask).toBeVisible();
+  // the browser's Back: the pop-up goes with its page
+  await page.evaluate(() => { location.hash = "#opps"; });
+  await expect(ask).toHaveCount(0);
+  await page.goto(`/#o/${BD}`);
+  await help.click();
+  const name = ask.locator("input[type=text]"), phone = ask.locator("input[type=tel]");
+  await name.press("Enter");
+  await expect(ask.locator(".err")).toHaveCount(4);
+  await expect(name).toBeFocused();
+  await name.fill("Ahmed Al-Harbi");
+  await expect(ask.locator(".err")).toHaveCount(3);
+  await ask.getByRole("radio").first().check();
+  await phone.fill("٠٥٠١٢٣٤٥٦٧");
+  await ask.getByRole("checkbox").check();
+  await expect(ask.locator(".err")).toHaveCount(0);
+  // no way through: said in the form, which keeps what was typed
+  await page.route("**/api/rpc/volunteer_guardian", (r) => r.abort());
+  await phone.press("Enter");
+  await expect(ask.locator(".msg")).not.toBeEmpty();
+  await expect(name).toHaveValue("Ahmed Al-Harbi");
+  await page.unroute("**/api/rpc/volunteer_guardian");
+  await phone.press("Enter");
+  await notNow(page);
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator("#opp-action")).toContainText("Interest sent");
+  const rider = (await state(page)).rider as unknown as { guardian: { name: string; phone: string } };
+  expect(rider.guardian).toMatchObject({ name: "Ahmed Al Harbi", phone: "+966501234567", relation: "parent" });
+});
+
+test("the arrival code: a QR that did not get through is sent again by itself, a wrong one is not", async ({ page }) => {
+  // the phone's own QR reader, always seeing the code in window.__qr
+  await page.addInitScript(() => {
+    (window as unknown as { BarcodeDetector: unknown }).BarcodeDetector = class {
+      async detect() { const qr = (window as unknown as { __qr?: string }).__qr; return qr ? [{ rawValue: qr }] : []; }
+    };
+  });
+  const show = (code: string) => page.evaluate((c) => { (window as unknown as { __qr: string }).__qr = c; }, `MMV-ARRIVE-${code}`);
+  await accepted(page);
+  await stub(page, "__opp", { id: BD, patch: { arrival_code: "4821" } });
+  await atWork(page);
+  await page.locator("#w-arrive").click();
+  const ask = page.locator("dialog.ask-arrival");
+  await expect(ask).toBeVisible();
+  let sent = 0, cut = false;
+  await page.route("**/api/rpc/volunteer_arrive", (r) => { sent += 1; return cut ? r.abort() : r.continue(); });
+  await show("9999");
+  await expect(ask.locator("#arr-msg")).toHaveText("That is not this event's arrival code.");
+  await page.waitForTimeout(3500);
+  expect(sent).toBe(1); // still in view, not sent again
+  cut = true;
+  await show("4821");
+  await expect(ask.locator("#arr-msg")).toContainText("Connection problem");
+  cut = false;
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator("#w-head")).toContainText("You arrived");
+});
+
+test("the arrival code: typed in Arabic digits and sent with Enter; no camera leaves no black box; leaving the page closes it", async ({ page }) => {
+  await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError")); });
+  await accepted(page);
+  await stub(page, "__opp", { id: BD, patch: { arrival_code: "4821" } });
+  await atWork(page);
+  const ask = page.locator("dialog.ask-arrival");
+  await page.locator("#w-arrive").click();
+  await expect(ask.locator("#arr-msg")).toHaveText("The camera could not start. Type the code instead.");
+  await expect(ask.locator("#arr-camera")).toHaveCount(0);
+  await page.evaluate(() => { location.hash = "#me"; });
+  await expect(ask).toHaveCount(0);
+  await page.locator("#next-shift").getByRole("link", { name: "Start work" }).click();
+  await page.locator("#w-arrive").click();
+  await ask.locator("#arr-code").fill("٤٨٢١");
+  await ask.locator("#arr-code").press("Enter");
+  await expect(ask).toHaveCount(0);
+  await expect(page.locator("#w-head")).toContainText("You arrived");
+});
+
 test.describe("offline", () => {
   test.use({ serviceWorkers: "allow" });
   test("with no connection, the kept shell opens and says the portal is offline (decision 11)", async ({ page, context }) => {

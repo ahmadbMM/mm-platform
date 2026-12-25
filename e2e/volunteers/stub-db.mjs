@@ -68,7 +68,7 @@ const note = (kind, session_id = null, data = {}) => {
 // what volunteer_opportunities shows anyone: no briefing, no caps, no contact, no thanks; nothing of 20261111140000 on an old database
 const NEW_OPP = ["meet_point", "meet_map", "bring", "provided", "shirt_pickup", "demands", "partner", "partner_ar", "skills", "skills_ar", "gender"];
 const pub = (o) => {
-  const { briefing, caps, contact_name, contact_phone, thanks_note, children, ...rest } = o; void briefing; void caps; void contact_name; void contact_phone; void thanks_note; void children;
+  const { briefing, caps, contact_name, contact_phone, thanks_note, children, arrival_code, ...rest } = o; void briefing; void caps; void contact_name; void contact_phone; void thanks_note; void children; void arrival_code;
   if (db.old) for (const k of NEW_OPP) delete rest[k];
   return rest;
 };
@@ -81,7 +81,9 @@ const mine = () => [...db.shifts.entries()].map(([id, sh]) => {
     briefing: sh.status === "accepted" || sh.status === "done" ? o.briefing : null, cancelled: false,
     can_work: (sh.status === "accepted" || sh.status === "done") && db.rider.status === "active" && open,
     reward: sh.reward ?? null, cert: cert ? { serial: cert.serial, hours: cert.hours } : null,
-    ...(db.old ? {} : enhanced(o, sh)) };
+    ...(db.old ? {} : enhanced(o, sh)),
+    // the time slots taken, or asked for (portals-6): only where a role has times
+    ...(sh.slots ? { slots: sh.slots.map((k) => o.role_needs.find((n) => n.slot === k)).map(({ slot, name, from, to }) => ({ slot, name, from, to })) } : {}) };
 });
 // every key of 20261111140000 on each shift, null where it does not apply (as volunteer_me sends them)
 const enhanced = (o, sh) => {
@@ -157,6 +159,7 @@ const server = createServer((req, res) => {
     // hours with no session, an opportunity's fields, the motive, and a database from before them
     if (url.pathname === "/__date") { const o = db.opps.find((x) => x.id === body.id); o.date = ksaDay(body.days); return send(res, { ok: true, date: o.date }); }
     if (url.pathname === "/__opp") { Object.assign(db.opps.find((x) => x.id === body.id), body.patch); return send(res, { ok: true }); }
+    if (url.pathname === "/__rider") { Object.assign(db.rider, body); return send(res, { ok: true }); }
     if (url.pathname === "/__decline") {
       const sh = db.shifts.get(body.id) ?? { status: "interested" };
       sh.status = "declined"; sh.decline_reason = body.reason ?? null; sh.lead = false;
@@ -294,8 +297,14 @@ const server = createServer((req, res) => {
           if (!db.rider.birth_date) return raise(res, "VOL_DOB"); // any new offer, since 20261111140000
           if (!o.signup_open) return raise(res, "VOL_SIGNUP_CLOSED");
           if (o.gender && o.gender !== db.rider.gender) return raise(res, "VOL_GENDER");
-          const st = db.rider.auto ? "accepted" : "interested";
-          db.shifts.set(o.id, { status: st, pref_role: body.p_role, message: body.p_message });
+          if (db.rider.minor && !db.rider.guardian) return raise(res, "VOL_GUARDIAN"); // portals-7
+          // time slots (portals-6), and the reserve once every one is full (portals-5)
+          const timed = (o.role_needs ?? []).filter((n) => n.slot && Date.parse(n.to) > Date.now()), asked = timed.filter((n) => (body.p_slots ?? []).includes(n.slot));
+          const full = !!o.reserve && timed.length > 0 && timed.every((n) => n.filled >= n.needed);
+          if (timed.length && !asked.length) return raise(res, "VOL_SLOT");
+          if (!full && asked.some((n) => n.filled >= n.needed)) return raise(res, "VOL_SLOT_FULL");
+          const st = full ? "reserve" : db.rider.auto ? "accepted" : "interested";
+          db.shifts.set(o.id, { status: st, pref_role: body.p_role, message: body.p_message, ...(timed.length ? { slots: asked.map((n) => n.slot) } : {}) });
           return send(res, { ok: true, status: st });
         }
         if (!sh || sh.status === "withdrawn") return send(res, { ok: true, noop: true, status: "withdrawn" });
@@ -330,6 +339,9 @@ const server = createServer((req, res) => {
         db.feedback.set(o.id, { rating: body.p_rating, again: body.p_again ?? null, comment: body.p_comment ?? null });
         return send(res, { ok: true });
       }
+      case "volunteer_guardian": // portals-7
+        db.rider.guardian = { name: body.p_name, relation: body.p_relation, phone: body.p_phone, privacy_version: body.p_privacy };
+        return send(res, { ok: true });
       case "volunteer_agree": db.rider.agreed = true; return send(res, { ok: true });
       case "volunteer_concern":
         if (!db.shifts.get(body.p_session)) return raise(res, "VOL_NOT_ACCEPTED");
@@ -355,6 +367,9 @@ const server = createServer((req, res) => {
         if (no) return raise(res, no);
         const sh = db.shifts.get(o.id);
         if (sh.clock_out && sh.clock_out_by !== "self") return raise(res, "VOL_CHECKED_OUT");
+        // the arrival code (portals-3): asked for with a raise, a wrong one answered (its count of wrong tries is kept)
+        if (o.arrival_code && !body.p_code) return raise(res, "VOL_ARRIVAL_CODE");
+        if (o.arrival_code && body.p_code !== o.arrival_code) return send(res, { error: "VOL_ARRIVAL_CODE" });
         sh.clock_in = sh.clock_in ?? new Date().toISOString(); sh.clock_in_by ??= "self"; sh.clock_out = null; sh.clock_out_by = null;
         return send(res, { ok: true, clock_in: sh.clock_in, clock_out: null });
       }

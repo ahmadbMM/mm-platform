@@ -6,8 +6,8 @@
 import { rpc } from "./api";
 import { eventsWorked, getCert, shareCert } from "./certs";
 import { h, uid } from "./dom";
-import { currentLang, dayLabel, gathers, hoursN, ksaToday, sessionName, sessionNameEn, t, timeLabel, timesLabel, type Key } from "./i18n";
-import { calEventOf, googleCalUrl, startOf } from "./ics";
+import { currentLang, dayLabel, gathers, hoursN, ksaDay, ksaToday, sessionName, sessionNameEn, t, timeLabel, timesLabel, type Key } from "./i18n";
+import { calEventsOf, googleCalUrl, moment, shiftTimes, startOf, timed } from "./ics";
 import { icon } from "./icons";
 import { BOOKING, load, markWrite, myShift, noteErr, render, S, setQuiet, type Logistics, type Mine, type Opp, type Reward } from "./state";
 import { button, chip, copyText, dateBlock, dialog, fact, iconButton, link, metaLine, nm, pills, telLink } from "./ui";
@@ -23,13 +23,54 @@ const weekAgo = () => new Date(Date.now() + 3 * 3600000 - 7 * 86400000).toISOStr
 /** The shift's cut-off (closes_at) still ahead: a session that runs past midnight is still under way after 00:00
  *  (_vol_session_end, and volunteer_me's can_work, keep to it). */
 const windowOpen = (x: Mine) => Date.parse(x.closes_at) > Date.now();
-/** Worked: finished, or arrived on a day that is over, once its cut-off has passed too. */
-export const isDone = (x: Mine) => !x.cancelled && (x.status === "done" || (x.status === "accepted" && (!!x.clock_out || (!!x.clock_in && day(x) < ksaToday() && !windowOpen(x)))));
+
+// ── the shift's days with time slots (portals-6): the slots taken are its days, its start and its end, never the
+// session's (a two-day event is one session, dated on its first day). Without slots everything keeps to the session. ──
+type Part = { from: number; to: number };
+const dayOf = (ms: number) => ksaDay(new Date(ms).toISOString());
+/** The slots taken, the first one first; a role taken beside them without times of its own lasts the session. */
+function partsOf(x: Mine): Part[] {
+  const all = x.slots ?? [], slots: Part[] = timed(all);
+  if (!slots.length || slots.length === all.length) return slots;
+  const own = shiftTimes({ date: x.date, time: x.time, starts_at: x.starts_at, ends_at: x.ends_at, gathers: gathers(x) });
+  const from = own ? own.start.getTime() : startOf(x);
+  return Number.isFinite(from) ? [...slots, { from, to: own ? own.end.getTime() : from + 86400000 }].sort((a, b) => a.from - b.from) : slots;
+}
+/** The slots still to work: not over, and not ended by "I have finished". A finish in the first half hour of a later slot
+ *  is the end of the one before it: two back to back are not both ended by it. */
+function partsLeft(x: Mine): Part[] {
+  if (x.status === "done") return [];
+  const now = Date.now(), out = moment(x.clock_out)?.getTime() ?? -Infinity;
+  return partsOf(x).filter((p, i) => p.to > now && out < p.from + (i ? 1800000 : 0));
+}
+/** Where the shift is: today's slot, or the one still being worked; else the next one; else the last one worked. */
+function partNow(x: Mine): { part: Part; today: boolean } | null {
+  const all = partsOf(x);
+  if (!all.length) return null;
+  const left = partsLeft(x), due = left.find((p) => dayOf(p.from) <= ksaToday());
+  const last = all.filter((p) => p.from <= Date.now()).pop() ?? all[0], working = !!x.clock_in && !x.clock_out;
+  return { part: due ?? (working ? last : left[0] ?? last), today: !!due || working };
+}
+/** The day the shift is on, YYYY-MM-DD in Riyadh, and when it starts that day. */
+export const shiftDay = (x: Mine): string => { const p = partNow(x); return p ? dayOf(p.part.from) : day(x); };
+export const shiftStart = (x: Mine): number => partNow(x)?.part.from ?? startOf(x);
+/** The first start of all: a slot's, else null (the session's own). */
+const firstSlot = (x: Mine): number | null => partsOf(x)[0]?.from ?? null;
+/** Start work is theirs now: with slots only on a slot's day, as the work page is where the hours begin. */
+export const canStart = (x: Mine) => !!x.can_work && (partNow(x)?.today ?? true);
+
+/** Worked: finished (with no slot still to come), or arrived on a day that is over, once its cut-off has passed too. */
+export const isDone = (x: Mine) => !x.cancelled && (x.status === "done" || (x.status === "accepted"
+  && (x.clock_out ? !(windowOpen(x) && partsLeft(x).length) : !!x.clock_in && shiftDay(x) < ksaToday() && !windowOpen(x))));
 /** Accepted, not finished and not called off: still to come, or under way (past midnight too). */
-export const isAhead = (x: Mine) => x.status === "accepted" && !x.cancelled && !x.clock_out && windowOpen(x) && (day(x) >= ksaToday() || !!x.can_work || !!x.clock_in);
-export const isToday = (x: Mine) => isAhead(x) && day(x) <= ksaToday();
+export const isAhead = (x: Mine) => {
+  if (x.status !== "accepted" || x.cancelled || isDone(x) || !windowOpen(x)) return false;
+  const p = partNow(x);
+  return p ? p.today || partsLeft(x).length > 0 : day(x) >= ksaToday() || !!x.can_work || !!x.clock_in;
+};
+export const isToday = (x: Mine) => isAhead(x) && (partNow(x)?.today ?? day(x) <= ksaToday());
 /** Worked in the last seven days: its close-out still leads Home. */
-export const recentDone = (): Mine[] => (S.me?.mine ?? []).filter((x) => isDone(x) && day(x) >= weekAgo() && day(x) <= ksaToday()).sort((a, b) => day(b).localeCompare(day(a)));
+export const recentDone = (): Mine[] => (S.me?.mine ?? []).filter((x) => isDone(x) && shiftDay(x) >= weekAgo() && shiftDay(x) <= ksaToday()).sort((a, b) => shiftDay(b).localeCompare(shiftDay(a)));
 
 /** The next opportunity this volunteer could say yes to: open for sign-up, not yet theirs. */
 export function nextOpp(): Opp | null {
@@ -63,13 +104,18 @@ export const briefBox = (x: { id: string; briefing: string | null; children?: bo
 
 // ── the calendar: the Worker's file (with the two reminders) or Google Calendar ──
 export function calAsk(x: Mine): void {
-  const ev = calEventOf(x, sessionName(x), gathers(x));
-  const file = `/cal/${encodeURIComponent(x.id)}.ics?name=${encodeURIComponent(ev.title)}`;
+  // with time slots, an entry for each: the file holds them all, a Google Calendar link takes one, so each has its own
+  const evs = calEventsOf(x, sessionName(x), gathers(x)), many = evs.length > 1;
+  const file = `/cal/${encodeURIComponent(x.id)}.ics?name=${encodeURIComponent(sessionName(x))}`;
   const box: HTMLDialogElement = dialog(t("addToCal"), [h("div", { class: "menu" },
     link(t("calApp"), file, "secondary", "cal", { id: "cal-file" }),
-    link(t("calGoogle"), googleCalUrl(ev), "secondary", "link", { id: "cal-google", target: "_blank", rel: "noopener" }))],
+    ...evs.map((ev, i) => link(many ? `${t("calGoogle")}: ${slotLabel({ from: ev.starts_at, to: ev.ends_at }) || dayLabel(ev.date)}` : t("calGoogle"), googleCalUrl(ev), "secondary", "link",
+      { id: i ? `cal-google-${i + 1}` : "cal-google", target: "_blank", rel: "noopener" })))],
   [button(t("close"), () => box.close(), "quiet")], "ask-menu");
-  for (const a of box.querySelectorAll(".menu a")) a.addEventListener("click", () => window.setTimeout(() => { if (box.open) box.close(); }, 300));
+  for (const a of box.querySelectorAll(".menu a")) {
+    if (many && a.id !== "cal-file") continue; // the next slot's link is still to be tapped
+    a.addEventListener("click", () => window.setTimeout(() => { if (box.open) box.close(); }, 300));
+  }
 }
 export const calButton = (x: Mine, attrs: Record<string, string> = {}) => button(t("addToCal"), () => calAsk(x), "secondary", attrs, "cal");
 
@@ -102,10 +148,10 @@ export async function comingYes(x: Mine): Promise<void> {
   setQuiet(t("comingYes"));
   render();
 }
-/** Until the session starts (its time, else when volunteers may start), as volunteer_coming has it: from then on the
- *  database refuses both "Still coming?" and "I can no longer help". */
-export const beforeStart = (x: Mine) => { const at = Date.parse(x.starts_at ?? x.opens_at ?? ""); return !Number.isFinite(at) || Date.now() < at; };
-export const needsComing = (x: Mine) => isAhead(x) && "coming_at" in x && !x.coming_at && beforeStart(x) && startOf(x) - Date.now() <= 48 * 3600000;
+/** Until the first slot starts, or without slots the session (its time, else when volunteers may start), as
+ *  volunteer_coming has it: from then on the database refuses both "Still coming?" and "I can no longer help". */
+export const beforeStart = (x: Mine) => { const at = firstSlot(x) ?? Date.parse(x.starts_at ?? x.opens_at ?? ""); return !Number.isFinite(at) || Date.now() < at; };
+export const needsComing = (x: Mine) => isAhead(x) && "coming_at" in x && !x.coming_at && beforeStart(x) && (firstSlot(x) ?? startOf(x)) - Date.now() <= 48 * 3600000;
 
 // ── the plan: "What time will you leave?" (one optional question; skipped is remembered on this phone, per account
 // and session, so a second volunteer on a shared phone is still asked) ──
@@ -163,6 +209,19 @@ export function planForm(x: Mine, skip = false): HTMLFormElement {
   return form;
 }
 
+// ── the slots they took (portals-6): each with its role and its times ──
+/** A slot's day and times, the day always (a two-day event has slots on both); "" without times that can be read. */
+export const slotLabel = (n: { from?: string | null; to?: string | null }): string => {
+  const [s] = timed([n]);
+  const at = (ms: number) => timeLabel(new Date(ms).toISOString());
+  return s ? `${dayLabel(dayOf(s.from))}, ${at(s.from)} - ${at(s.to)}` : "";
+};
+/** The slot's role and its day and times; the role alone when it has none. */
+export const slotText = (n: { name: string; from?: string | null; to?: string | null }): string => [n.name, slotLabel(n)].filter(Boolean).join(", ");
+export const slotLines = (x: Mine): HTMLElement[] => (x.slots ?? []).map((n) => metaLine("clock", slotText(n), "slot-line"));
+/** The session's own times, left out when every slot taken says its own. */
+export const timeLine = (x: Mine): HTMLElement | null => (x.time && !(x.slots?.length && timed(x.slots).length === x.slots.length) ? metaLine("clock", timesLabel(x.time, gathers(x))) : null);
+
 // ── what staff wrote for the day ──
 const ar = () => currentLang() === "ar";
 export function logistics(x: Logistics & { location?: string | null; partner?: string | null; partner_ar?: string | null; skills?: string | null; skills_ar?: string | null }): HTMLElement | null {
@@ -187,19 +246,19 @@ export const contactFact = (x: Mine) => (x.contact_name || x.contact_phone
 export function todayCard(x: Mine): HTMLElement {
   const map = httpsOnly(x.meet_map);
   const acts: HTMLElement[] = [];
-  if (x.can_work) acts.push(link(t("startWork"), `#work/${encodeURIComponent(x.id)}`, "primary", "go", { id: "today-work" }));
+  if (canStart(x)) acts.push(link(t("startWork"), `#work/${encodeURIComponent(x.id)}`, "primary", "go", { id: "today-work" }));
   if (map || x.location) acts.push(link(t("directions"), map ?? mapsLink(x.location ?? ""), "secondary", "pin", { target: "_blank", rel: "noopener" }));
   return h("section", { class: "card next today", id: "next-step", "data-step": "today", "aria-labelledby": "today-h" },
-    h("div", { class: "next-top" }, dateBlock(x.date, true),
+    h("div", { class: "next-top" }, dateBlock(shiftDay(x), true),
       h("div", { class: "next-what" },
         h("p", { class: "kicker" }, t("todayKicker")),
         h("h2", { id: "today-h" }, sessionName(x)),
         h("div", { class: "chips" }, chip(t("stAccepted"), "on", "tick"), x.lead ? chip(t("leadMark"), "lead", "flag") : null))),
     h("div", { class: "metas" },
-      x.time ? metaLine("clock", timesLabel(x.time, gathers(x))) : null,
-      x.role ? metaLine("person", t("roleIs", x.role)) : null,
+      timeLine(x),
+      x.role ? metaLine("person", t("roleIs", x.role)) : null, ...slotLines(x),
       !x.meet_point && x.location ? metaLine("pin", x.location) : null,
-      x.clock_in ? metaLine("tick", t("vdArrivedAt", timeLabel(x.clock_in)), "meta-go") : null),
+      x.clock_in && !x.clock_out ? metaLine("tick", t("vdArrivedAt", timeLabel(x.clock_in)), "meta-go") : null),
     h("div", { class: "facts-list" }, x.meet_point ? fact("pin", t("lgMeet"), x.meet_point, map ? h("a", { class: "fact-link", href: map, target: "_blank", rel: "noopener" }, t("lgMap")) : null) : null,
       contactFact(x)),
     briefBox(x),
@@ -257,13 +316,13 @@ export function closeoutParts(x: Mine, withNext: boolean): HTMLElement[] {
 
 export function closeoutCard(x: Mine): HTMLElement {
   return h("section", { class: "card next closeout", id: "next-step", "data-step": "closeout", "aria-labelledby": "co-h" },
-    h("div", { class: "next-top" }, dateBlock(x.date, true),
+    h("div", { class: "next-top" }, dateBlock(shiftDay(x), true),
       h("div", { class: "next-what" }, h("p", { class: "kicker" }, t("coKicker")), h("h2", { id: "co-h" }, t("coThanks", sessionName(x))))),
     ...closeoutParts(x, true));
 }
 
 // ── How was it? Optional, never in the way of the certificate (the owner's decision 6) ──
-export const canRate = (x: Mine) => "feedback" in x && !x.cancelled && (x.status === "done" || (x.status === "accepted" && !!x.clock_in && day(x) < ksaToday() && !windowOpen(x)));
+export const canRate = (x: Mine) => "feedback" in x && !x.cancelled && (x.status === "done" || (x.status === "accepted" && !!x.clock_in && shiftDay(x) < ksaToday() && !windowOpen(x)));
 const SCALE = [1, 2, 3, 4, 5];
 /** One step of the five, drawn: a bar a little taller than the one before. */
 function stepMark(n: number): SVGSVGElement {

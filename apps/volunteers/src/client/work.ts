@@ -12,13 +12,14 @@
 // its row as "Not sent", in this page's memory only, and is sent again by itself when the connection is back.
 
 import { rpc, type Err } from "./api";
+import { latin } from "./digits";
 import { append, clear, h } from "./dom";
 import { currentLang, sessionName, t, timeLabel, whenLabel, type Key } from "./i18n";
 import { icon } from "./icons";
-import { parseTicket, startScanner, type Scanner } from "./scan";
+import { parseArrival, parseTicket, startScanner, type Scanner } from "./scan";
 import { go, load, lost, myShift, noteErr, reloadMe, render, route, S, say, sessionEnded, setNote, setQuiet, unsent, type Mine } from "./state";
 import { briefTick, conductLines, kidsBox } from "./shift";
-import { button, chip, dialog, iconButton, link, nm, note, skeleton, telLink } from "./ui";
+import { button, chip, closeAsk, dialog, iconButton, link, nm, note, skeleton, telLink } from "./ui";
 import { concernButton } from "./concern";
 
 type Booking = { id: string; name: string; number: number | null; checked_in: boolean; donated: boolean; visitor?: boolean; own: boolean; desk: string | null;
@@ -405,14 +406,62 @@ function headParts(blood: boolean): Node[] {
   return out;
 }
 
-async function arrive(): Promise<void> {
-  const w = work; if (!w) return;
-  const r = await rpc<{ clock_in: string | null }>("volunteer_arrive", { p_session: w.id });
-  if (!r.ok) { if (lost(r.code)) { await lostPage(w, r); return; } w.msg = say(r); paint(); return; }
+/** Clocks them in. Answers what went wrong, null once they are in: with a code, the pop-up that asked for it says it. */
+async function arrive(code: string | null = null): Promise<Err | null> {
+  const w = work; if (!w) return null;
+  // p_code only once the database asked for it: a database without arrival codes is asked as before
+  const r = await rpc<{ clock_in: string | null }>("volunteer_arrive", { p_session: w.id, ...(code ? { p_code: code } : {}) });
+  if (!r.ok) {
+    if (lost(r.code)) { await lostPage(w, r); return r; }
+    if (code) return r;
+    // the event asks for its arrival code (portals-3): scanned from staff's QR, or typed
+    if (r.code === "VOL_ARRIVAL_CODE") arrivalAsk(); else { w.msg = say(r); paint(); }
+    return r;
+  }
   w.ent.clock_in = r.data?.clock_in ?? w.ent.clock_in ?? new Date().toISOString();
   w.ent.clock_out = null; w.ent.clock_out_by = null;
   w.msg = "";
   paint();
+  return null;
+}
+/** "I have arrived" on an event with an arrival code: the camera reads staff's QR, or the code is typed. */
+function arrivalAsk(): void {
+  const w = work, r = route();
+  if (!w || r.name !== "work" || r.id !== w.id) return; // the page was left before the answer came: nothing opens over another
+  if (scanner || scanBox) { stopScan(); paintScan(); } // one camera at a time
+  const video = h("video", { playsinline: true, muted: true, class: "scan-video" });
+  const camera = h("div", { class: "scan", id: "arr-camera" }, video, h("span", { class: "scan-frame", "aria-hidden": "true" }));
+  const input = h("input", { id: "arr-code", type: "text", autocomplete: "off", autocapitalize: "characters", maxlength: 24, dir: "ltr" });
+  const msg = h("p", { class: "msg", role: "alert", id: "arr-msg" });
+  let sc: Scanner | null = null, going: Promise<Err | null> | null = null, wrong = "", againAt = 0;
+  const tryCode = async (raw: string, scanned = false): Promise<void> => {
+    const code = parseArrival(raw);
+    // A QR left in view is read again and again: one the database refused is not sent again, one that did not get
+    // through (no connection, a fault on the way) is, a little later.
+    if (scanned && (going || code === wrong || Date.now() < againAt)) return;
+    const tell = (text: string) => { if (!scanned || msg.textContent !== text) msg.textContent = text; }; // not read out at every try
+    if (!code) { tell(t("arrCodeWrong")); return; }
+    if (going) { await going; if (!box.open) return; } // typed while a scanned one is on its way: after it
+    going = arrive(code);
+    const no = await going;
+    going = null;
+    if (!no || !work) { closeAsk(box); return; }
+    if (no.code === "VOL_ARRIVAL_CODE") wrong = code; else againAt = Date.now() + (unsent(no) ? 2500 : 30000); // told to wait: longer
+    tell(say(no));
+  };
+  const box: HTMLDialogElement = dialog(t("arrCodeQ"), [camera,
+    // a form, so that Enter (the keyboard's Go) presses the main button
+    h("form", { id: "arr-form", novalidate: true, onsubmit: ((e: Event) => e.preventDefault()) as EventListener },
+      h("div", { class: "field" }, h("label", { for: "arr-code" }, t("arrCodeType")), input)),
+    msg,
+  ], [
+    button(t("close"), () => closeAsk(box), "quiet"),
+    button(t("vdArrive"), () => tryCode(input.value), "primary", { id: "arr-send", type: "submit", form: "arr-form" }, "tick"),
+  ], "ask-arrival");
+  box.dataset.for = w.id; // its session: any other page closes it (main.ts)
+  box.addEventListener("close", () => { sc?.stop(); sc = null; });
+  void startScanner(video, (txt) => { if (parseArrival(txt)) void tryCode(txt, true); }, () => { camera.remove(); msg.textContent = t("arrNoCamera"); })
+    .then((s2) => { if (box.isConnected) sc = s2; else s2.stop(); });
 }
 async function finish(): Promise<void> {
   const w = work; if (!w) return;
@@ -649,10 +698,6 @@ function overlay(b: Booking): void {
   if (pdo) { b.donated = pdo.args.p_on === true; b.mine_donated = b.donated; }
   if (prole) b.visitor = prole.args.p_role === "visitor";
 }
-
-/** Arabic-Indic, Persian, Devanagari (hi, ne) and Bengali digits as Western ones. */
-const latin = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0))
-  .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x9e6));
 
 // ── the list the session lets volunteers see (caps.list) ──
 function listPanel(sh: Mine | null): HTMLElement {

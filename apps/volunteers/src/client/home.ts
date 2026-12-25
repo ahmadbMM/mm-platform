@@ -7,12 +7,11 @@
 
 import { eventsWorked, extraHours, getCert } from "./certs";
 import { append, h } from "./dom";
-import { dayLabel, gathers, hoursN, sessionName, t, timeLabel, timesLabel, type Key } from "./i18n";
-import { startOf } from "./ics";
+import { dayLabel, hoursN, sessionName, t, timeLabel, type Key } from "./i18n";
 import { icon } from "./icons";
 import { ACCOUNT, owed, S, standing, type Mine } from "./state";
-import { briefBox, calAsk, calButton, closeoutCard, comingYes, impactLine, isAhead, isToday, mapsLink, needsComing, needsPlan, nextOpp, planForm,
-  recentDone, rewardBox, todayCard, withdrawAsk } from "./shift";
+import { briefBox, calAsk, calButton, canStart, closeoutCard, comingYes, impactLine, isAhead, isToday, mapsLink, needsComing, needsPlan, nextOpp, planForm,
+  recentDone, rewardBox, shiftDay, shiftStart, slotLines, slotText, timeLine, todayCard, withdrawAsk } from "./shift";
 import { button, chip, dateBlock, iconButton, link, metaLine, note, sec } from "./ui";
 
 /** The hours badges (_vol_badges): 10, 25, 50 and 100 hours. */
@@ -28,9 +27,9 @@ function greeting(name: string): string {
 export { mapsLink } from "./shift";
 
 /** Upcoming: accepted, not finished, its window not closed, not called off; the soonest first (two on one day by their
- *  start: volunteer_me sends a day's shifts in no order of time). */
+ *  start: volunteer_me sends a day's shifts in no order of time), by the slot taken where there are time slots. */
 export function upcoming(): Mine[] {
-  return (S.me?.mine ?? []).filter(isAhead).sort((a, b) => String(a.date).slice(0, 10).localeCompare(String(b.date).slice(0, 10)) || (startOf(a) || 0) - (startOf(b) || 0));
+  return (S.me?.mine ?? []).filter(isAhead).sort((a, b) => shiftDay(a).localeCompare(shiftDay(b)) || (shiftStart(a) || 0) - (shiftStart(b) || 0));
 }
 
 // ── the next-step card: one card, one action ──
@@ -55,13 +54,13 @@ function nextStep(): { el: HTMLElement; covers: string | null } | null {
   if (today) return { covers: today.id, el: todayCard(today) };
   const coming = ahead.find(needsComing);
   if (coming) {
-    return { covers: null, el: step("coming", "cal", t("comingQ", sessionName(coming), dayLabel(coming.date)),
+    return { covers: null, el: step("coming", "cal", t("comingQ", sessionName(coming), dayLabel(shiftDay(coming))),
       h("div", { class: "acts acts-pair" },
         button(t("comingYesBtn"), () => comingYes(coming), "primary", { id: "coming-yes" }, "tick"),
         button(t("comingNoBtn"), () => withdrawAsk(coming), "secondary", { id: "coming-no" }))) };
   }
   const plan = ahead.find(needsPlan);
-  if (plan) return { covers: null, el: step("plan", "clock", t("planFor", sessionName(plan), dayLabel(plan.date)), planForm(plan, true)) };
+  if (plan) return { covers: null, el: step("plan", "clock", t("planFor", sessionName(plan), dayLabel(shiftDay(plan))), planForm(plan, true)) };
   const done = recentDone()[0];
   if (done) return { covers: done.id, el: closeoutCard(done) };
   const o = nextOpp();
@@ -77,40 +76,42 @@ function nextStep(): { el: HTMLElement; covers: string | null } | null {
 function nextCard(x: Mine): HTMLElement {
   const acts: HTMLElement[] = [];
   const side: HTMLElement[] = [];
-  if (x.can_work) acts.push(link(t("startWork"), `#work/${encodeURIComponent(x.id)}`, "primary", "go"));
+  if (canStart(x)) acts.push(link(t("startWork"), `#work/${encodeURIComponent(x.id)}`, "primary", "go"));
   const map = x.meet_map && /^https:\/\//i.test(x.meet_map) ? x.meet_map : null;
   if (map || x.location) side.push(link(t("directions"), map ?? mapsLink(x.location ?? ""), "secondary", "pin", { target: "_blank", rel: "noopener" }));
   side.push(calButton(x, { id: "next-cal" }));
   return h("section", { class: "card next", id: "next-shift", "aria-labelledby": "next-h" },
-    h("div", { class: "next-top" }, dateBlock(x.date, true),
+    h("div", { class: "next-top" }, dateBlock(shiftDay(x), true),
       h("div", { class: "next-what" },
         h("p", { class: "kicker" }, t("homeNext")),
         h("h2", { id: "next-h" }, sessionName(x)),
         h("div", { class: "chips" }, chip(t("stAccepted"), "on", "tick"), x.coming_at ? chip(t("comingChip"), "on") : null, x.lead ? chip(t("leadMark"), "lead", "flag") : null))),
     h("div", { class: "metas" },
-      x.time ? metaLine("clock", timesLabel(x.time, gathers(x))) : null,
+      timeLine(x),
       x.meet_point ? metaLine("pin", x.meet_point) : x.location ? metaLine("pin", x.location) : null,
-      x.role ? metaLine("person", t("roleIs", x.role)) : null,
+      x.role ? metaLine("person", t("roleIs", x.role)) : null, ...slotLines(x),
       x.plan_leave ? metaLine("go", t("planLeave", x.plan_leave)) : null,
-      x.clock_in ? metaLine("tick", t("vdArrivedAt", timeLabel(x.clock_in)), "meta-go") : null),
+      x.clock_in && !x.clock_out ? metaLine("tick", t("vdArrivedAt", timeLabel(x.clock_in)), "meta-go") : null),
     briefBox(x),
     acts.length ? h("div", { class: "acts" }, ...acts) : null,
     h("div", { class: "acts acts-pair" }, ...side));
 }
 
-const WORDS: Record<string, Key> = { interested: "chipInterest", accepted: "stAccepted", declined: "stDeclined", withdrawn: "stWithdrawn", done: "stThanks", no_show: "stNoShow",
+const WORDS: Record<string, Key> = { interested: "chipInterest", reserve: "chipReserve", accepted: "stAccepted", declined: "stDeclined", withdrawn: "stWithdrawn", done: "stThanks", no_show: "stNoShow",
   ended: "stEnded", cancelled: "stCancelled" };
 function shiftRow(x: Mine, past: boolean): HTMLElement {
   const st = x.cancelled ? "cancelled" : x.status === "accepted" && past ? (x.clock_in ? "done" : "accepted") : x.status;
-  const tone = st === "accepted" || st === "done" ? "on" : st === "interested" ? "wait" : "";
+  const tone = st === "accepted" || st === "done" ? "on" : st === "interested" || st === "reserve" ? "wait" : "";
   const href = `#o/${encodeURIComponent(x.id)}`;
   // a row still to come carries its own Add to calendar beside the link (a link may not hold a button)
   const ahead = !past && x.status === "accepted";
   return h("div", { class: "card shift", "data-id": x.id },
-    dateBlock(x.date),
+    dateBlock(shiftDay(x)),
     h("a", { class: "shift-link", href },
       h("span", { class: "shift-what" }, h("span", { class: "ev-name" }, sessionName(x)),
         x.role ? h("span", { class: "meta" }, icon("person", 16), h("span", {}, t("roleIs", x.role))) : null,
+        // the times taken, or asked for while an offer waits (portals-6)
+        ...(past ? [] : x.slots ?? []).map((n) => h("span", { class: "meta" }, icon("clock", 16), h("span", {}, slotText(n)))),
         h("span", { class: "chips" }, chip(t(WORDS[st] ?? "stDone"), tone), x.lead ? chip(t("leadMark"), "lead", "flag") : null)),
       ahead ? null : icon("go", 18, true)),
     ahead ? iconButton("cal", t("addToCal"), () => calAsk(x), { class: "btn btn-icon shift-cal" }) : null);
@@ -186,7 +187,7 @@ export function viewHome(main: HTMLElement): void {
     if (up.length > 1) append(main, sec(t("homeLater")), h("div", { class: "list" }, ...up.slice(1).map((x) => shiftRow(x, false))));
   }
 
-  const offers = (m.mine ?? []).filter((x) => x.status === "interested" && !x.cancelled && Date.parse(x.closes_at) > Date.now());
+  const offers = (m.mine ?? []).filter((x) => (x.status === "interested" || x.status === "reserve") && !x.cancelled && Date.parse(x.closes_at) > Date.now());
   if (offers.length) append(main, sec(t("homeOffers")), h("div", { class: "list" }, ...offers.map((x) => shiftRow(x, false))));
 
   const blocks: Record<string, HTMLElement | null> = { hours: statsCard(), impact: impactCard(), team: teamCard(), skills: skillsCard(), cert: certCard() };
@@ -206,6 +207,6 @@ export function viewHome(main: HTMLElement): void {
 
   const ahead = upcoming();
   const past = (m.mine ?? []).filter((x) => !ahead.includes(x) && !offers.includes(x) && x.id !== ns?.covers)
-    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    .sort((a, b) => shiftDay(b).localeCompare(shiftDay(a)));
   if (past.length) append(main, sec(t("homePast")), h("div", { class: "list" }, ...past.map((x) => shiftRow(x, true))));
 }
