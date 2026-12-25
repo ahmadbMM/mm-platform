@@ -351,7 +351,7 @@ test("the phone's Back goes to the step before with its answers, and with a pop-
   await expect(pop).toHaveCount(0);
   await back(page);
   await expect(page.locator("h1")).toHaveText("Rider details");
-  await expect(hybrid).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".xs.bk")).toContainText("168 cm · Hybrid"); // answered: the rider's own row, folded
   expect(await stayed(page)).toBe(true); // no page was loaded on the way
   await back(page);
   await stands(page, "/experiences");

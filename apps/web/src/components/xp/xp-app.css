@@ -90,7 +90,7 @@ html:is([lang="ar"], [lang="ur"]) .xa .xa-hero-t { transform: none; line-height:
 .xa .xa-facts .xpk-fact dd { min-width: 0; font-weight: 600; text-align: end; }
 
 /* everything else, behind one disclosure */
-.xa-more { margin: 10px 0 0; border-bottom: 1px solid var(--xa-line); scroll-margin-top: 70px; } /* clear of the header when a link opens it (#about) */
+.xa-more { margin: 10px 0 0; border-bottom: 1px solid var(--xa-line); scroll-margin-top: 8px; } /* a little under the header, which the page keeps clear itself (site.css), when a link opens it (#about) */
 .xa-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 4px; list-style: none; cursor: pointer;
   font-size: var(--mm-fs-15); font-weight: 700; line-height: 1.35; color: var(--xa-ink); border-radius: var(--mm-r-chip); }
 .xa-more > summary::-webkit-details-marker { display: none; }
