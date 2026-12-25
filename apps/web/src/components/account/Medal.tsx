@@ -46,9 +46,6 @@ const RACE: Record<string, [string, [string, string, string], string, string, [s
   // Summer Splash Jeddah 2026 (the booking app, 2026-12-08; given when staff link a finisher's result): SPLASH struck on the
   // medal in summer-sea blues, on a sunny orange ribbon
   summer_splash: ["SPLASH", ["#e9fbff", "#4fd0f0", "#0a7fc2"], "#0b5f8f", "#07466b", ["#ffb21e", "#ff6a3d"]],
-  // The Riyadh Marathon Build Up Race in Jeddah (the booking app, 2026-12-24; earned by finishing the run): 10K struck on a
-  // medal in the race's own heat, yellow into its orange into red, on a ribbon in its charcoal
-  rm10k: ["10K", ["#ffe9a8", "#ff8a1f", "#d93a0a"], "#9a3412", "#4a1a05", ["#4a4744", "#33312f"]],
   // Longest Ride Gold, Silver and Bronze (the booking app, 2026-11-27, the distance leaderboards): the place struck on the
   // medal in gold, silver and bronze, on the brand green ribbon
   lr1: ["#1", ["#fff3b8", "#f3c431", "#b07c00"], "#7d5800", "#5c3f00", ["#03c46a", "#027a43"]],
@@ -80,6 +77,21 @@ export default function Medal({ icon, color, className = "" }: { icon: string; c
           ? <path className="bdg-t1l" transform="translate(9 22.6) scale(.11)" fill="#fff" d={T100_LOGO_D} />
           : <text className="bdg-rt bdg-t1t" x="20" y="28.6" fill="#fff" textAnchor="middle" fontSize={n > 3 ? 9.6 : 11} textLength={n > 3 ? 19.5 : 15.5} lengthAdjust="spacingAndGlyphs"><tspan fill={a}>T</tspan>{t1[0].slice(1)}</text>}
         <path d="M9.4 21.6a11.2 11.2 0 0 1 7.2-7.8" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.1" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  // The Riyadh Marathon Build Up Race in Jeddah (the booking app's _bdgStamp; a medal 2026-12-24, redrawn 2026-12-25 when the
+  // user picked the finisher stamp out of six drawings): a round stamp in the race's orange and charcoal, the race's name
+  // running round the ring (turned so the name sits over the top), 10K in the middle over FINISHER
+  if (icon === "rm10k") {
+    return (
+      <svg className={`bdg-m bdg-race bdg-stamp ${className}`} viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="18.4" fill="#fff" stroke="#ff5e00" strokeWidth="1.1" />
+        <circle cx="20" cy="20" r="12.4" fill="none" stroke="#ff5e00" strokeWidth=".5" />
+        <path id={`bdg${id}`} d="M5.9 20a14.1 14.1 0 1 1 28.2 0a14.1 14.1 0 1 1-28.2 0" fill="none" />
+        <text className="bdg-rt" x="20" y="22.7" fill="#ff5e00" textAnchor="middle" fontSize="10.5" textLength="14.5" lengthAdjust="spacingAndGlyphs">10K</text>
+        <text className="bdg-rt" transform="rotate(-25 20 20)" fontSize="3.2" fill="#33312f"><textPath href={`#bdg${id}`} textLength="86.5" lengthAdjust="spacing">{"RIYADH MARATHON BUILD UP RACE \u2022 JEDDAH 2026 \u2022"}</textPath></text>
+        <text className="bdg-rt" x="20" y="27" fill="#33312f" textAnchor="middle" fontSize="2.5" textLength="10.5" lengthAdjust="spacing">FINISHER</text>
       </svg>
     );
   }

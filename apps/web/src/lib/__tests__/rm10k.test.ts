@@ -529,10 +529,11 @@ describe("the Build Up 10K badge (rm_buildup)", () => {
     expect(badgeList(rows("waiting"), ses, { ...empty, catalog }, today, null).map((x) => x.slug)).not.toContain("rm_buildup");
     expect(badgeList(rows("done"), ses, { ...empty, catalog }, today, null).find((x) => x.slug === "rm_buildup")).toMatchObject({ on: true, icon: "rm10k" });
   });
-  it("is drawn as a race medal: 10K on the race's heat, a charcoal ribbon", () => {
+  it("is drawn as the finisher stamp: the race's name round an orange ring, 10K over FINISHER", () => {
     expect(BADGE_SYS.rm_buildup).toEqual(["rm10k", "orange"]);
     const html = renderToStaticMarkup(createElement(Medal, { icon: "rm10k", color: "orange" }));
-    for (const c of ["bdg-race", ">10K</text>", "#ffe9a8", "#ff8a1f", "#d93a0a", "#9a3412", "#4a1a05", "#4a4744", "#33312f"]) expect(html, c).toContain(c);
+    for (const c of ["bdg-race", "bdg-stamp", ">10K</text>", "RIYADH MARATHON BUILD UP RACE", ">FINISHER</text>", "#ff5e00", "#33312f"]) expect(html, c).toContain(c);
+    expect(html).not.toContain("linearGradient");
   });
   it("is celebrated once, within three days of the race", () => {
     expect(CHEER_ORDER).toContain("rm_buildup");
