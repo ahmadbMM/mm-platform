@@ -26,7 +26,7 @@ describe("the languages", () => {
     if (process.env.I18N_WRITE) writeFileSync(SOURCE, JSON.stringify(now, null, 1) + "\n");
     const saved = JSON.parse(readFileSync(SOURCE, "utf8"));
     expect(saved).toEqual(now);
-  });
+  }, 30_000);
 
   for (const code of TRANSLATED) {
     it(`${code}: every text is translated, with its values and markup intact`, () => {

@@ -674,8 +674,10 @@ const WRITES = {
   customer_handoff_create: () => "0123456789abcdef0123456789abcdef0123456789abcdef",
 };
 
+// asked by the page itself too (answer_suggestions, the pop-ups' words): another origin than the site's
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "GET,POST,HEAD,OPTIONS,PATCH", "Access-Control-Expose-Headers": "content-range" };
 const send = (res, status, body) => {
-  res.writeHead(status, { "Content-Type": "application/json" });
+  res.writeHead(status, { "Content-Type": "application/json", ...CORS });
   res.end(body === undefined ? "" : JSON.stringify(body));
 };
 
@@ -684,6 +686,7 @@ createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => { raw += c; });
   req.on("end", () => {
+    if (req.method === "OPTIONS") return send(res, 204);
     if (url.pathname === "/__reset") {
       let scene = "";
       try { scene = raw ? JSON.parse(raw).scene ?? "" : ""; } catch { scene = ""; }
