@@ -53,7 +53,7 @@ export type XpPage = {
 
 // The visitor's tags and bookings, each the booking app's own answer for the account's cookie (as the old page asks
 // them, app/[locale]/experiences/page.tsx): any failure, or a database without the function, reads as no.
-async function flag(fn: string): Promise<boolean> {
+async function flag(fn: "petromin_member" | "vlap_member"): Promise<boolean> {
   const s = decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   if (!s) return false;
   return (await rpcServer<boolean>(fn, { p_id: s.id, p_token: s.token })).data === true;

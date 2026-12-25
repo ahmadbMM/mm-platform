@@ -165,12 +165,18 @@ keeps its own policy.
 ## Monitoring
 
 - **Workers Logs** are on (`observability` in `apps/web/wrangler.jsonc`): dashboard > Workers & Pages >
-  micromobility-web > Logs. A page that fails in a visitor's browser is reported there too, as a
+  micromobility-web-site > Logs. A page that fails in a visitor's browser is reported there too, as a
   `page-error` line (`/api/log-error`), with the digest Next shows.
 - **Web Analytics** (named in the Privacy Notice): dashboard > Analytics & Logs > Web Analytics >
   Add a site > micromobility.sa. Either choose the automatic setup (Cloudflare adds the beacon;
   nothing else to do), or copy the site token into the repository **variable**
   `NEXT_PUBLIC_CF_BEACON_TOKEN` and push, and the site adds it itself. Not both.
+- **Server errors**: what a page, an API route or the proxy throws is a `server-error` line in those same logs
+  (`apps/web/src/lib/server-error.ts`): the route, the error, the digest and the deploy. The portals write theirs in
+  their own (micromobility-vendors, micromobility-volunteers), and a `db-error` line for a call the database failed or
+  never answered. A Worker tells its errors in Discord as well once it has the booking app's webhook as a secret:
+  `npx wrangler secret put DISCORD_WEBHOOK --env production` in `apps/web`, and the same without `--env` in
+  `apps/vendors` and in `apps/volunteers`. Each error once in ten minutes, three a minute at most.
 - **Uptime**: point a monitor (UptimeRobot's free plan, 5-minute checks, alerts by email or app)
   at `https://micromobility.sa/api/health` (200 when the site can read the database, 503 when it
   cannot), and at `/petromin` on ride nights.
@@ -179,6 +185,11 @@ keeps its own policy.
 
 ## Toolchain notes
 
+- The site's calls to the database are typed by function name and arguments (`apps/web/src/lib/rpc-names.ts`,
+  written from the booking app's migrations). When the site starts to call a new function, or one with new
+  arguments: `node scripts/rpc-names.mjs <the folder with that migration>`, and commit the file. CI writes it anew
+  from the booking app's main before the typecheck and the build, so an argument renamed there fails the run; what
+  only the committed file knows stays, and the run's log names it, until its migration is on that main.
 - Versions are pinned. Next 16 runs `src/proxy.ts` on the Node runtime; the Cloudflare adapter
   supports that from 1.20.3, marked experimental. If that ever bites, the fallback is Next 15
   with an edge `middleware.ts`.

@@ -1,6 +1,7 @@
 import { T as TM } from "@/components/testimonials/Testimonials.text";
 import { serverLocalize } from "@/i18n/dicts";
 import { forVisitor, rpcServer } from "@/lib/account";
+import { builtCall } from "@/lib/rpc-types";
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { storeKey } from "@/lib/badge-cheer";
 import { asLocale } from "@/lib/content-core";
@@ -53,7 +54,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const args = tmOldArgs(body);
   if (!args) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<unknown>("testimonial_old_answer", forVisitor(req, { p_id: s.id, p_token: s.token, ...args }));
+  const r = await rpcServer<unknown>(...forVisitor(req, ...builtCall("testimonial_old_answer", { p_id: s.id, p_token: s.token, ...args })));
   if (r.status >= 400 && emAbsent(r)) return json({ ok: false, error: "absent" }, 404);
   if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
   if (tmOldEnded(r.data)) return json({ ok: true });

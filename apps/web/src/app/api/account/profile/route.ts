@@ -1,4 +1,5 @@
 import { forVisitor, rpcServer } from "@/lib/account";
+import { type RpcCall, builtCall } from "@/lib/rpc-types";
 import { bodyOf, json, unreachable, meteredSession } from "@/lib/account-route";
 import { aboutArgs, cleanChanges, profileArgs, profileError, socialsChanged, type AboutRow, type ProfileChanges, type ProfileRow } from "@/lib/account-profile";
 
@@ -42,16 +43,16 @@ export async function POST(req: Request) {
     return json({ ok: false, error: e, ...part() }, e === "signin" ? 401 : e === "rate" ? 429 : e === "phone_taken" || e === "email_taken" ? 409 : 400);
   };
   /** A write after an earlier one went through: asked once more when the database did not answer. */
-  const write = async (fn: string, a: Record<string, unknown>) => {
-    const r = await rpcServer<boolean>(fn, a);
-    return saved.length && unreachable(r) ? rpcServer<boolean>(fn, a) : r;
+  const write = async (...call: RpcCall) => {
+    const r = await rpcServer<boolean>(...call);
+    return saved.length && unreachable(r) ? rpcServer<boolean>(...call) : r;
   };
   const aboutOn = Object.keys(c.ok.about).length > 0;
   if (aboutOn && !ab) return json({ ok: false, error: unreachable(a) ? "generic" : "signin" }, unreachable(a) ? 502 : 401);
 
   const args = profileArgs(cur, c.ok.core);
   if (args) {
-    const r = await rpcServer<boolean>("customer_update_profile", forVisitor(req, { p_id: id, p_token: token, ...args }));
+    const r = await rpcServer<boolean>(...forVisitor(req, ...builtCall("customer_update_profile", { p_id: id, p_token: token, ...args })));
     if (r.status >= 400 || r.status === 0) return fail(r);
     if (r.data !== true) return json({ ok: false, error: "signin" }, 401);
     saved.push("core");
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
   if (aboutOn && ab) {
     const aa = aboutArgs(ab, cur, c.ok.about);
     if (aa) {
-      const r = await write("customer_set_about", { p_id: id, p_token: token, ...aa });
+      const r = await write(...builtCall("customer_set_about", { p_id: id, p_token: token, ...aa }));
       if (r.status >= 400 || r.status === 0) return fail(r);
       if (r.data !== true) return json({ ok: false, error: "signin", ...part() }, 401);
     }

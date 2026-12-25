@@ -38,6 +38,9 @@ import { gathers, sessionNameEn } from "../client/i18n";
 import { cacheFor, secure } from "./headers";
 import { clearCookie, dropHeldCookie, heldOf, holdCookie, sessionOf, setCookie } from "./session";
 
+// Errors are told as the website tells its own: a line in the Worker's log, and Discord once its secret is set.
+import { logDbError, tellPortalError } from "../../../web/src/lib/server-error-core";
+
 type RateLimit = { limit(o: { key: string }): Promise<{ success: boolean }> };
 type AssetFetcher = { fetch(req: Request): Promise<Response> };
 
@@ -51,6 +54,10 @@ export type Env = {
   /** A Worker secret (never in wrangler.jsonc), the website's own of the same name: goes with the visitor's address, which
    *  the database believes only beside a key it holds (public.site_keys). */
   MM_SITE_KEY?: string;
+  /** A Worker secret: the booking app's Discord webhook, where an error is told. Nothing is sent until it is set. */
+  DISCORD_WEBHOOK?: string;
+  /** This deploy's id, for the error's line (wrangler.jsonc "version_metadata"). */
+  CF_VERSION_METADATA?: { id?: string };
 };
 
 /** The only database functions the page may call through /api/rpc. */
@@ -234,7 +241,8 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
       signal: AbortSignal.timeout(DB_TIMEOUT_MS),
     });
     text = await res.text();
-  } catch {
+  } catch (e) {
+    logDbError(name, 0, e);
     return { ok: false, status: 502, code: "UNREACHABLE" };
   }
   let data: unknown = null;
@@ -253,6 +261,7 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
   if (pg.startsWith("22") || pg.startsWith("23") || pg.startsWith("PGRST1") || pg.startsWith("PGRST2")) {
     return { ok: false, status: 400, code: "BAD_INPUT" };
   }
+  logDbError(name, res.status, err);
   // A fault that may pass (the gateway's own 5xx or 429 with no database code, or a code that says try again) is a
   // server fault, which the page sends again. Anything else the database refused for good (a trigger or a constraint
   // with other words, a permission, a broken function): answered as a refusal, so a mark is taken back and said rather
@@ -441,7 +450,12 @@ async function route(req: Request, env: Env): Promise<Response> {
   return cacheFor(url.pathname, await env.ASSETS.fetch(req));
 }
 
-/** Every answer, with the security headers. */
+/** Every answer, with the security headers. An error is told, then thrown on to Cloudflare's own error page as before. */
 export async function handle(req: Request, env: Env): Promise<Response> {
-  return secure(await route(req, env));
+  try {
+    return secure(await route(req, env));
+  } catch (e) {
+    await tellPortalError("Volunteer portal", e, req, env);
+    throw e;
+  }
 }

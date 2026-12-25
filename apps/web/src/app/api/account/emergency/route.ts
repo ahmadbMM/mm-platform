@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   // the rider's own number is the database's to compare (em_self): it is not read here
   const c = emReadBoth(one, two, "");
   if ("error" in c) return json({ ok: false, error: "refused", problem: c }, 400);
-  const calls: [string, { name: string; phone: string; rel: string }, 1 | 2][] = [["customer_set_emergency", c.first, 1]];
+  const calls: ["customer_set_emergency" | "customer_set_emergency2", { name: string; phone: string; rel: string }, 1 | 2][] = [["customer_set_emergency", c.first, 1]];
   if (c.second) calls.push(["customer_set_emergency2", c.second, 2]);
   for (const [fn, x, which] of calls) {
     const r = await rpcServer<boolean>(fn, { p_id: acct.id, p_token: acct.token, p_name: x.name, p_phone: x.phone, p_relation: x.rel });

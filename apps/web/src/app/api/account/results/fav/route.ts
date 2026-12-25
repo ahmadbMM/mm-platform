@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const a = favAsk(body);
   if (!a) return json({ ok: false, error: "invalid" }, 400);
   if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
-  const r = await rpcServer<unknown>("result_fav", forVisitor(req, { p_id: s.id, p_token: s.token, p_rid: a.rid, p_on: a.on }));
+  const r = await rpcServer<unknown>(...forVisitor(req, "result_fav", { p_id: s.id, p_token: s.token, p_rid: a.rid, p_on: a.on }));
   if (r.status >= 400 && emAbsent(r)) return json({ ok: false, error: "absent" }, 501);
   if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
   const f = readFav(r.data);

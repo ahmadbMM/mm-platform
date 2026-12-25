@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const b = await bodyOf(req);
   const code = typeof b.code === "string" ? b.code.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 12) : "";
   if (!code) return json({ ok: false, error: "code" }, 400);
-  const r = await rpcServer<{ ok?: boolean; error?: string }>("company_challenge_join", forVisitor(req, { p_id: w.session.id, p_token: w.session.token, p_code: code }));
+  const r = await rpcServer<{ ok?: boolean; error?: string }>(...forVisitor(req, "company_challenge_join", { p_id: w.session.id, p_token: w.session.token, p_code: code }));
   if (unreachable(r) || r.status >= 400 || !r.data) return json({ ok: false, error: "generic" }, 502);
   if (r.data.ok === true) return json({ ok: true });
   const e = String(r.data.error ?? "");

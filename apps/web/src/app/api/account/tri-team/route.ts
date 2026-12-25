@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = triTeamBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<{ team?: unknown; legs?: unknown; race?: unknown }>("customer_tri_team", forVisitor(req, {
+  const r = await rpcServer<{ team?: unknown; legs?: unknown; race?: unknown }>(...forVisitor(req, "customer_tri_team", {
     p_id: acct.id, p_token: acct.token, p_entry_id: b.entryId, p_op: b.op, p_code: b.code, p_legs: b.legs.length ? b.legs.join(",") : null,
   }));
   if (r.status === 0 || r.status >= 500) return json({ ok: false, error: "generic" }, 502);

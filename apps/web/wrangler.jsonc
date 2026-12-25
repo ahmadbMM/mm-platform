@@ -10,6 +10,10 @@
   "main": "worker.js",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
+  // No source maps for the site's own Worker (the front and the portals send theirs): its map leads only to the one
+  // file OpenNext generates (.open-next/.../handler.mjs), never to a source file, and on staging it would pass Cloudflare's
+  // 60 MiB limit for a map, which fails the deploy. Said here because wrangler sends them by itself from 4.150.0.
+  "upload_source_maps": false,
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "workers_dev": true,
   // A copy on a public workers.dev address, behind no Cloudflare Access: marked so the front (edge/front.js) shuts

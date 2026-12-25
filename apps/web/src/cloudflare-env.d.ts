@@ -11,6 +11,9 @@ declare global {
     API_LIMIT?: SignInLimiter;
     /** Cloudflare Turnstile's secret key (a Worker secret); the sign-in check is on once it is set. */
     TURNSTILE_SECRET_KEY?: string;
+    /** Where a server error is told (src/lib/server-error.ts): the booking app's Discord webhook, a Worker secret;
+     *  nothing is sent until it is set. */
+    DISCORD_WEBHOOK?: string;
   }
 }
 

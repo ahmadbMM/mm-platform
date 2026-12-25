@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   // As the booking app signs in: an email in lower case, a mobile in the stored +966 form. A
   // number typed 05…/5… never matched the stored one, and every try counted toward the lock.
   identifier = identifier.includes("@") ? identifier.toLowerCase() : normalizePhone(identifier);
-  const login = (id: string) => rpcServer<{ id?: string; name?: string; email?: string; session_token?: string }[]>("customer_login", forVisitor(req, { p_identifier: id, p_pwd: password }));
+  const login = (id: string) => rpcServer<{ id?: string; name?: string; email?: string; session_token?: string }[]>(...forVisitor(req, "customer_login", { p_identifier: id, p_pwd: password }));
   let r = await login(identifier);
   // A number that starts with a 0 of its own (+225 07...) is stored without it on an account made in the booking app, or
   // here until 25 December 2026: when it signs nobody in as typed, it is asked for once more that way.

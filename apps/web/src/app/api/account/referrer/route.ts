@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const b = referrerBody(body);
   if (!b) return json({ ok: false, error: "invalid" }, 400);
-  const r = await rpcServer<unknown>("customer_set_referrer", forVisitor(req, { p_id: acct.id, p_token: acct.token, p_code: b.code, p_via: "code" }));
+  const r = await rpcServer<unknown>(...forVisitor(req, "customer_set_referrer", { p_id: acct.id, p_token: acct.token, p_code: b.code, p_via: "code" }));
   if (r.status === 0 || r.status >= 500) return json({ ok: false, error: "generic" }, 502);
   if (r.status >= 400) return emAbsent(r) ? json({ ok: false, error: "absent" }, 404) : json({ ok: false, error: "generic" }, 502);
   const why = referrerReason(r.data);

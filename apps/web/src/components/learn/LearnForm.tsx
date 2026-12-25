@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { rpcResult } from "@/lib/rpc-client";
+import { builtCall } from "@/lib/rpc-types";
 import {
   ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, emailAsk, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier, typedPhone,
   type AccountError, type AccountFields, type Gender, type Heard, type LearnFields, type LearnerFields, type LearnPayload, type LearnProblem,
@@ -346,7 +347,7 @@ export default function LearnForm(p: LearnFormProps) {
   // customer_set_emergency lets the rider through; without customer_set_emergency2, the second
   // contact is left out.
   async function saveEm(who: { id: string; token: string }, first: EmContact, second: EmContact | null): Promise<true | { problem: NonNullable<EmProblem> } | { text: string; signedOut?: boolean }> {
-    const calls: [string, EmContact, 1 | 2][] = [["customer_set_emergency", first, 1]];
+    const calls: ["customer_set_emergency" | "customer_set_emergency2", EmContact, 1 | 2][] = [["customer_set_emergency", first, 1]];
     if (second && emTwo) calls.push(["customer_set_emergency2", second, 2]);
     for (const [fn, x, which] of calls) {
       const r = await rpcResult<boolean>(fn, { p_id: who.id, p_token: who.token, p_name: x.name, p_phone: x.phone, p_relation: x.rel });
@@ -491,7 +492,7 @@ export default function LearnForm(p: LearnFormProps) {
       const ex2 = await rpcResult<boolean>("customer_exists", { p_email: "", p_phone: r.args.p_phone });
       if ("data" in ex2 && ex2.data === true) return setErr({ text: t.errors.phone_taken, field: "phone" });
       const newId = uid();
-      const s = await rpcResult<{ id: string; session_token: string }[]>("customer_signup", { p_id: newId, ...r.args });
+      const s = await rpcResult<{ id: string; session_token: string }[]>(...builtCall("customer_signup", { p_id: newId, ...r.args }));
       if ("error" in s) {
         const m = `${s.error.code || ""} ${s.error.message || ""}`;
         // WEAK_PASSWORD: the database still asks the old rule (an upper-case letter and a digit), or knows it as a common one

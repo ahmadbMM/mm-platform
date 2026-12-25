@@ -10,6 +10,9 @@
   "main": "edge.js",
   "compatibility_date": "2026-08-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Source maps go up with each deploy, so an error in Workers Logs names the source file and line (Cloudflare keeps them
+  // to itself; no visitor is served one). Said here because wrangler does it by itself only from 4.150.0.
+  "upload_source_maps": true,
   "workers_dev": false,
   // A variable set by hand in the dashboard (PAGE_CACHE = "off", src/lib/page-cache.ts) stays through CI's deploys:
   // without this each deploy puts this file's variables in place of the Worker's. Here and nowhere else: wrangler reads

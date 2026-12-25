@@ -11,6 +11,8 @@ jobs:
     # runs happened to finish, so a slower run of the older commit could put it back over the newer one (and the site
     # of one with the front of the other). A run already going is never cut short in the middle of a deploy.
     concurrency: { group: "ci-build-${{ github.ref }}", cancel-in-progress: false }
+    # A run takes 20 to 25 minutes; a step that hangs held the runner, and every push waiting behind it, for GitHub's six hours.
+    timeout-minutes: 45
     env:
       # The `staging` branch builds against the staging database (STAGING_SUPABASE_*), everything
       # else against production's.
@@ -34,6 +36,18 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      # The database functions the site calls, read anew from the booking app's migrations (scripts/rpc-names.mjs), so
+      # the typecheck fails on a call whose function or argument was renamed there. A function only the committed file
+      # knows (--keep: live, its migration not on the booking app's main yet) stays, and the log names it. The build below
+      # typechecks once more, so the file stays as written here, and the check of the forms leaves it out. The committed
+      # file is used as it is when the booking app cannot be read.
+      - id: booking-app
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with: { repository: WebDevMicromobility/MicromobilityRentalsSystem, ref: main, path: .booking-app, sparse-checkout: supabase/migrations }
+      - name: The database's functions, as the booking app has them now
+        if: steps.booking-app.outcome == 'success'
+        run: node scripts/rpc-names.mjs .booking-app/supabase/migrations --keep && rm -rf .booking-app && git diff --stat -- apps/web/src/lib/rpc-names.ts
       - run: pnpm lint && pnpm typecheck
       # Unit tests never read a real database (they say so: "there is no database here"). With the
       # project's address set they read its content, and on staging - open, Coming Soon off - the
@@ -46,7 +60,7 @@ jobs:
       # build, and the forms are driven in a browser. Here, before the deploy, so a broken form
       # never reaches micromobility.sa.
       - name: Forms are built from their sources
-        run: (cd forms/community && npm run build) && (cd forms/petromin && npm run build) && (cd forms/saturday && npm run build) && (cd forms/lockers && npm run build) && (cd forms/farmhouse && npm run build) && git diff --exit-code
+        run: (cd forms/community && npm run build) && (cd forms/petromin && npm run build) && (cd forms/saturday && npm run build) && (cd forms/lockers && npm run build) && (cd forms/farmhouse && npm run build) && git diff --exit-code -- . ':(exclude)apps/web/src/lib/rpc-names.ts'
       - name: Form specs
         run: |
           npm ci --prefix forms/community --no-audit --no-fund
@@ -176,6 +190,7 @@ jobs:
   vendors:
     runs-on: ubuntu-latest
     concurrency: { group: "ci-vendors-${{ github.ref }}", cancel-in-progress: false } # as the build: the newest commit deploys last
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -217,6 +232,7 @@ jobs:
   volunteers:
     runs-on: ubuntu-latest
     concurrency: { group: "ci-volunteers-${{ github.ref }}", cancel-in-progress: false } # as the build: the newest commit deploys last
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -259,6 +275,9 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # One merge at a time: two together both started from the same staging, and the second push was refused.
+    concurrency: { group: ci-staging-follow, cancel-in-progress: false }
+    timeout-minutes: 5
     permissions: { contents: write, actions: write }
     steps:
       # The deploy key STAGING_PUSH_KEY (write, this repository only): the workflow's own token may

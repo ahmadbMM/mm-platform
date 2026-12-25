@@ -4,6 +4,7 @@ import { passesCheck, withinTries } from "@/lib/sign-in-guard";
 import { HANDOFF_COOKIE } from "@/lib/handoff";
 import { PRIVACY_VERSION } from "@/content/privacy-notice";
 import { newCustomerId, signupCheck, signupFieldsOf, signupRefusal } from "@/lib/signup";
+import { builtCall } from "@/lib/rpc-types";
 import { jsonBody } from "@/lib/capped-body";
 
 // Create account on micromobility.sa (POST, components/account/SignupForm.tsx at /signup): the booking app's own
@@ -40,18 +41,18 @@ export async function POST(req: Request) {
   if (!(await passesCheck(req, check, "signup"))) return json({ ok: false, error: "check" }, 403);
 
   // Which one is taken, each on its own. An answer that does not come is no answer: customer_signup decides.
-  const byEmail = await rpcServer<boolean>("customer_exists", forVisitor(req, { p_email: v.args.p_email, p_phone: "" }));
+  const byEmail = await rpcServer<boolean>(...forVisitor(req, "customer_exists", { p_email: v.args.p_email, p_phone: "" }));
   if (byEmail.data === true) return json({ ok: false, error: "email_taken", field: "email" }, 409);
-  const byPhone = await rpcServer<boolean>("customer_exists", forVisitor(req, { p_email: "", p_phone: v.args.p_phone }));
+  const byPhone = await rpcServer<boolean>(...forVisitor(req, "customer_exists", { p_email: "", p_phone: v.args.p_phone }));
   if (byPhone.data === true) return json({ ok: false, error: "phone_taken", field: "phone" }, 409);
 
   const id = newCustomerId();
-  let made = await rpcServer<{ id?: unknown; session_token?: unknown }[]>("customer_signup", forVisitor(req, { p_id: id, ...v.args }), 10000);
+  let made = await rpcServer<{ id?: unknown; session_token?: unknown }[]>(...forVisitor(req, ...builtCall("customer_signup", { p_id: id, ...v.args })), 10000);
   // No answer (or a server error) is not "not made": the database may have made the account and the answer been lost,
   // and the next try then read "this email already has an account" with nobody signed in and no contacts stored. One
   // sign-in with what was just typed tells: the account under the id made here is this one, and the steps below go on.
   if (down(made.status)) {
-    const back = await rpcServer<{ id?: unknown; session_token?: unknown }[]>("customer_login", forVisitor(req, { p_identifier: v.args.p_email, p_pwd: v.args.p_pwd }));
+    const back = await rpcServer<{ id?: unknown; session_token?: unknown }[]>(...forVisitor(req, "customer_login", { p_identifier: v.args.p_email, p_pwd: v.args.p_pwd }));
     if (Array.isArray(back.data) && back.data[0]?.id === id && typeof back.data[0].session_token === "string") made = back;
   }
   if (made.status < 200 || made.status >= 300) {

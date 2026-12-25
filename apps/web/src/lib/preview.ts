@@ -2,6 +2,7 @@
 // The staff page opens /<locale>/preview#t=<their access token>; that page hands the token to
 // /api/preview, which checks it with the database (is_staff) and keeps it in an HttpOnly cookie
 // for as long as the token lives (one hour). Every request re-checks it, cached for five minutes.
+import type { Rpcs } from "./rpc-names";
 
 export const PREVIEW_COOKIE = "mm_preview";
 const TTL_MS = 5 * 60_000;
@@ -20,7 +21,7 @@ export async function isStaffToken(token: string | undefined | null, fetchImpl: 
       const res = await fetchImpl(`${url}/rest/v1/rpc/is_staff`, {
         method: "POST",
         headers: { apikey: key, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: "{}",
+        body: JSON.stringify({} satisfies Rpcs["is_staff"]),
         cache: "no-store",
         signal: AbortSignal.timeout(2500),
       });

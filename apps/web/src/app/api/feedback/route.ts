@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   try { body = await jsonBody(req); } catch { /* empty body */ }
   const f = cleanFeedback(body, riyadhClock(new Date()).slice(0, 10), bizOf(await loadSiteContent()).careLow);
   if ("error" in f) return json({ ok: false, error: f.error }, 400);
-  const r = await rpcServer<unknown>("public_feedback_send", forVisitor(req, { p: f.p }));
+  const r = await rpcServer<unknown>(...forVisitor(req, "public_feedback_send", { p: f.p }));
   const a = r.status === 200 ? feedbackAnswer(r.data) : null;
   if (a === "ok") return json({ ok: true });
   if (a === "bad") return json({ ok: false, error: "bad" }, 400);

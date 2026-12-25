@@ -11,6 +11,7 @@ import { wedMeetUrl } from "./wed";
 import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
 import { loadSiteContent } from "./site";
 import { isT100Row, t100On, withoutT100, withoutT100Rows } from "./t100";
+import type { Rpcs } from "./rpc-names";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -758,7 +759,7 @@ const noFunction = (e: unknown) => e instanceof ReadError && (e.message === "404
  *  account where another visitor could see it. */
 export async function readSessions(fetchImpl: typeof fetch, url: string, key: string, query: string, account?: SessionReader | null): Promise<unknown> {
   try {
-    return await getJson(fetchImpl, `${url}/rest/v1/rpc/list_sessions?${query}`, key, { p_id: account?.id ?? null, p_token: account?.token ?? null });
+    return await getJson(fetchImpl, `${url}/rest/v1/rpc/list_sessions?${query}`, key, { p_id: account?.id ?? null, p_token: account?.token ?? null } satisfies Rpcs["list_sessions"]);
   } catch (e) {
     if (!noFunction(e)) throw e;
   }

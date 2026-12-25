@@ -11,6 +11,7 @@ import { NO_KIND, kindStep, ktbusRefusal, readKind, runEntry, runRefusal, runner
 import { triTeamErr, triTeamOf, type TriTeamErr } from "./ktri";
 import { ktbBikeAsk, ktbFullOf, ktbVehOf, type KtbVeh } from "./ktbus";
 import { cleanName } from "./rpc-client";
+import type { RpcCall } from "./rpc-types";
 import { bizOf } from "./biz";
 import { loadSiteContent } from "./site";
 import {
@@ -24,7 +25,7 @@ export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: str
 /** A booking-app function called with the public key, keeping the database's refusal whole
  *  (code, message and detail: the ride rules name themselves in the detail). `more`: the headers that name the visitor
  *  (lib/account.ts visitorHeaders), for a function the database meters per address. */
-export async function rpcCall<T>(fn: string, args: Record<string, unknown>, fetchImpl: typeof fetch = fetch, more: Record<string, string> = {}): Promise<RpcAnswer<T>> {
+export async function rpcCall<T>(...[fn, args, fetchImpl = fetch, more = {}]: [...call: RpcCall, fetchImpl?: typeof fetch, more?: Record<string, string>]): Promise<RpcAnswer<T>> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return { status: 0, data: null, error: { message: "config" } };

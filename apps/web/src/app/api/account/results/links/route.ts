@@ -30,12 +30,12 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "account-save", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);
   const who = { p_id: s.id, p_token: s.token };
   if (a.do === "claim") {
-    const r = await rpcServer<unknown>("result_claim", forVisitor(req, { ...who, p_rid: a.rid, p_row: a.row, p_legs: a.legs }));
+    const r = await rpcServer<unknown>(...forVisitor(req, "result_claim", { ...who, p_rid: a.rid, p_row: a.row, p_legs: a.legs }));
     if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
     const c = readClaim(r.data);
     return json(c, c.ok ? 200 : c.error === "signin" ? 401 : 409);
   }
-  const r = await rpcServer<unknown>(a.do === "cancel" ? "result_claim_cancel" : "result_link_seen", forVisitor(req, { ...who, p_link: a.link }));
+  const r = await rpcServer<unknown>(...forVisitor(req, a.do === "cancel" ? "result_claim_cancel" : "result_link_seen", { ...who, p_link: a.link }));
   if (r.status !== 200) return json({ ok: false, error: "generic" }, 502);
   const ok = !!r.data && typeof r.data === "object" && (r.data as { ok?: unknown }).ok === true;
   return ok ? json({ ok: true }) : json({ ok: false, error: "signin" }, 401);

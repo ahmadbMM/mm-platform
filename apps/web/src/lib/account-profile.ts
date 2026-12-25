@@ -323,8 +323,9 @@ export function cleanChanges(ch: ProfileChanges, cur: ProfileRow, today: string 
 
 /** customer_update_profile writes every column, so it gets the account as it is now with the
  *  changed fields laid over it - a box the rider left alone keeps the value on file, never the
- *  one this page showed (staff may have corrected it since). Null when nothing changed. */
-export function profileArgs(cur: ProfileRow, core: CleanChanges["core"]): Record<string, unknown> | null {
+ *  one this page showed (staff may have corrected it since). Null when nothing changed. Its type is the names it
+ *  returns, so the typecheck compares them with the function's (lib/rpc-types.ts builtCall). */
+export function profileArgs(cur: ProfileRow, core: CleanChanges["core"]) {
   const keys = Object.keys(core) as (keyof CleanChanges["core"])[];
   const changed = keys.some((k) => (core[k] ?? null) !== ((cur as Record<string, unknown>)[k] ?? null));
   if (!changed) return null;
@@ -337,8 +338,8 @@ export function profileArgs(cur: ProfileRow, core: CleanChanges["core"]): Record
 }
 
 /** customer_set_about writes profession and company as given, so it gets the ones on file for a box
- *  not changed; how they heard and gender only ever change to an answer. Null when nothing changed. */
-export function aboutArgs(ab: AboutRow, cur: ProfileRow, about: CleanChanges["about"]): Record<string, unknown> | null {
+ *  not changed; how they heard and gender only ever change to an answer. Null when nothing changed. Typed as profileArgs. */
+export function aboutArgs(ab: AboutRow, cur: ProfileRow, about: CleanChanges["about"]) {
   const prof = has(about, "profession") ? about.profession ?? "" : ab.profession ?? "";
   const wp = has(about, "workplace") ? about.workplace ?? "" : ab.workplace ?? "";
   const heard = about.heard_from && about.heard_from !== ab.heard_from ? about.heard_from : null;
