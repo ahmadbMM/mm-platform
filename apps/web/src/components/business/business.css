@@ -36,6 +36,8 @@ html:is([lang="ar"], [lang="ur"]) .bz-logos p { letter-spacing: 0; font-size: 13
 .bz-logo-row { display: flex; justify-content: center; align-items: center; gap: clamp(28px, 5vw, 64px); flex-wrap: wrap; margin-bottom: 44px; }
 .bz-logo-row img { height: 48px; width: auto; max-width: 160px; object-fit: contain; filter: grayscale(1); opacity: .75; transition: filter .3s ease, opacity .3s ease; }
 .bz-logo-row img:hover { filter: grayscale(0); opacity: 1; }
+/* a logo staff uploaded, whose size is not known here (logo-sizes.ts): a usual logo's place until it loads, then its own */
+.bz-logo-row img:not([width]) { aspect-ratio: auto 2 / 1; }
 .bz-logo-row span { font-weight: 800; font-size: 24px; letter-spacing: 3px; color: #57605a; opacity: .8; text-transform: uppercase; }
 .bz-form-wrap { padding: 0 7vw 100px; }
 .bz-form { border-radius: 40px; background: #fbf9f4; color: #1a1919; padding: clamp(30px, 5vw, 64px); display: grid; grid-template-columns: .8fr 1.2fr; gap: 50px; }

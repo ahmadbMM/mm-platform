@@ -254,6 +254,6 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
 // in, it hands back to the booking instead of loading the page; and it leaves out the line that leads to /signup, which
 // is the form right under it.
 function SignInHere({ locale, onDone }: { locale: string; onDone: () => void }) {
-  useEffect(() => forgetQuiet(), []);
+  useEffect(() => forgetQuiet("form"), []);
   return <SignInBox locale={locale} autoFocus onSignedIn={() => { forgetQuiet(); forgetSignup(); onDone(); }} />;
 }

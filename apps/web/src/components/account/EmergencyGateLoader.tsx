@@ -7,7 +7,7 @@ import SportGateLoader from "./SportGateLoader";
 import { useGateCode } from "./gate-code";
 import { isAskScreen } from "@/lib/ask";
 import { releasePage } from "@/lib/pop-once";
-import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
+import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet, saidSignedOut, signMark } from "./quiet";
 import { forgetUnread } from "./pending-any";
 
 // The account's emergency contact on every page (the owner, 2026-10-07: required and unskippable for
@@ -32,12 +32,14 @@ const loadGate = () => import("./EmergencyGate");
 const KEY = EM_QUIET;
 const QUIET_MS = 10 * 60_000;
 let off = false;
+let opening = true; // no answer yet on this page load
 
 type Need = { two: boolean };
 const OUT = "out" as const; // nobody is signed in: nothing after this pop-up asks either
 async function check(): Promise<Need | typeof BUSY | typeof OUT | null> {
   if (off) return null;
-  if (isQuiet(KEY)) return null;
+  if (isQuiet(KEY)) { opening = false; return null; }
+  const asked = signMark();
   try {
     const r = await fetch("/api/account/emergency", { cache: "no-store", credentials: "same-origin" });
     if (r.status === 429) return BUSY; // the meter is full: not an answer, asked again shortly
@@ -48,7 +50,9 @@ async function check(): Promise<Need | typeof BUSY | typeof OUT | null> {
       if (b.signedIn && !b.need) sessionStorage.setItem(KEY, String(Date.now() + QUIET_MS));
       else sessionStorage.removeItem(KEY);
     } catch { /* */ }
-    if (b.signedIn === false) return OUT;
+    const first = opening;
+    opening = false;
+    if (b.signedIn === false) { saidSignedOut(asked, first); return OUT; } // a sign-in that ran out by itself (quiet.ts)
     return b.signedIn && b.need ? { two: b.two !== false } : null;
   } catch { return null; } // offline: the next page asks again
 }

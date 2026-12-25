@@ -9,7 +9,9 @@ import { clientDict } from "@/i18n/dicts";
 import { TxProvider } from "@/i18n/TxProvider";
 import EmergencyGateLoader from "@/components/account/EmergencyGateLoader";
 import BirthdayConfetti from "@/components/account/BirthdayConfetti";
+import BackFresh from "@/components/account/BackFresh";
 import CountrySearch from "@/components/site/CountrySearch";
+import Vitals from "@/components/site/Vitals";
 import { layoutTitle } from "@/lib/staging";
 import "../globals.css";
 
@@ -62,6 +64,9 @@ export default async function LocaleLayout({
           <TxProvider locale={locale} dict={clientDict(locale)}>{children}<EmergencyGateLoader locale={locale} /><BirthdayConfetti /></TxProvider>
           <CountrySearch />
         </NextIntlClientProvider>
+        {/* after the pop-ups, whose first look forgets the last account when a hand-over signs one in (quiet.ts isQuiet) */}
+        <BackFresh />
+        <Vitals />
         {BEACON && <Script src="https://static.cloudflareinsights.com/beacon.min.js" strategy="afterInteractive" data-cf-beacon={JSON.stringify({ token: BEACON })} />}
       </body>
     </html>

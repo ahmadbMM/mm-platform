@@ -42,7 +42,7 @@ export default function SignIn({ locale }: { locale: string }) {
   useEffect(() => forgetUnread(), []); // nobody is signed in here: a dot on the header's account button was the last rider's
   // Only a visitor who is signed out sees this form: the pop-ups' quiet minutes were another
   // account's (./quiet.ts).
-  useEffect(() => forgetQuiet(), []);
+  useEffect(() => forgetQuiet("form"), []);
   const signedIn = () => {
     forgetQuiet();
     forgetSignup();

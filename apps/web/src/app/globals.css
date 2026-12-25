@@ -7,3 +7,16 @@ html:is(:lang(ar), :lang(ur), :lang(hi), :lang(ne), :lang(bn)) body :not(input) 
 /* a pop-up holds the page still behind it, as the privacy notice does (full review 2026-12-24) */
 html:has(dialog[open]:modal) { overflow: hidden; }
 dialog { overscroll-behavior: contain; }
+/* One page fades into the next where the browser loads a whole page (into and out of the forms, sign-in, a booking, Back)
+   instead of a flash of white: Chrome 126+ and Safari 18.2+, any other browser changes page as before. The header stays
+   where it is: its old picture goes at once and the new page's shows from the start. A tap reaches the page meanwhile.
+   Nothing for a visitor who asked for less motion. Moves by the site's own links (i18n/navigation.ts Link) are not page
+   loads and do not fade. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .mm-nav { view-transition-name: mm-nav; }
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(*) { animation-duration: .15s; }
+  ::view-transition-old(mm-nav) { display: none; }
+  ::view-transition-new(mm-nav) { animation: none; }
+}

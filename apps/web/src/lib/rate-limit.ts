@@ -2,7 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { clientIp, ipNet } from "./sign-in-guard";
 
 // Requests a script could repeat without end, each costing a log line or database reads: the page
-// error reports (/api/log-error) and the pop-ups' checks every page makes for a signed-in rider
+// error reports (/api/log-error), the page speed reports (/api/vitals) and the pop-ups' checks every page makes for a signed-in rider
 // (/api/account/pending-waiver, /api/account/pending-share, /api/account/pending-rating: one count
 // for the three), and the waitlist claim page (/api/claim: a token cannot be guessed, but each try is
 // a database read), and the feedback form (/api/feedback, Care 2026-12-03: no account, so each send is counted here as
@@ -21,7 +21,7 @@ function limiter(name: Binding = "API_LIMIT"): Limiter | undefined {
   try { return (getCloudflareContext().env as Partial<Record<Binding, Limiter>>)[name]; } catch { return undefined; }
 }
 
-type Kind = "log-error" | "account-check" | "account-save" | "booking" | "live" | "claim" | "ask" | "feedback" | "pass" | "preview" | "csp-report";
+type Kind = "log-error" | "vitals" | "account-check" | "account-save" | "booking" | "live" | "claim" | "ask" | "feedback" | "pass" | "preview" | "csp-report";
 /** The kinds counted per signed-in account, each with its ceiling for the connection as a whole. */
 const CEILING: Partial<Record<Kind, Binding>> = {
   "account-check": "API_WIDE_LIMIT", "account-save": "API_WIDE_LIMIT", booking: "API_WIDE_LIMIT", live: "API_WIDE_LIMIT", ask: "ASK_WIDE_LIMIT",

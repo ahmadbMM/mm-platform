@@ -85,7 +85,7 @@ once.
 
 The account sign-in (`/api/account`) allows each connection 10 tries a minute, with Cloudflare's
 rate limiter (`LOGIN_LIMIT` in `apps/web/wrangler.jsonc`; nothing to set up). The page-error reports
-(`/api/log-error`) and the signed-in pop-ups' checks (`/api/account/pending-waiver`,
+(`/api/log-error`), the page speed reports (`/api/vitals`) and the signed-in pop-ups' checks (`/api/account/pending-waiver`,
 `/api/account/pending-share`, `/api/account/pending-rating`) allow each connection 30 of each a
 minute the same way (`API_LIMIT`).
 On top of that the sign-in can ask for a Cloudflare Turnstile check, which is off until both of its
@@ -167,6 +167,25 @@ keeps its own policy.
 - **Workers Logs** are on (`observability` in `apps/web/wrangler.jsonc`): dashboard > Workers & Pages >
   micromobility-web-site > Logs. A page that fails in a visitor's browser is reported there too, as a
   `page-error` line (`/api/log-error`), with the digest Next shows.
+- **How fast the pages are for riders** (2026-12-25): built and off (`SHARE` is 0 in `components/site/Vitals.tsx`).
+  *Turning it on*: first the Privacy Notice's "From your device" line says it in every language (the booking app owns that
+  text and the owner approves it), for example: "and, on some visits, how quickly a page loaded and answered a tap, with
+  the page, the language, the type of phone and the country, kept for 7 days with nothing that says who you are". Then
+  set `SHARE` to 0.25 and deploy.
+  Once on, one page load in four is measured in the visitor's own browser and reported once, as the page is left, to `/api/vitals`. It writes one `web-vitals`
+  line a page view to the logs of `micromobility-web-site`: no cookie, no account, no query, and the page's folder name in
+  place of its address (`src/lib/vitals.ts`).
+  - *Look* once a month, and before and after a change meant to make a page faster: dashboard > Workers & Pages >
+    Observability > Query Builder; filter `kind` equals `web-vitals`; visualizations P75 of `lcp`, `inp` and `cls`, and Count;
+    group by `route`; last 7 days. Save Query keeps it. The logs are kept 7 days, so note the numbers.
+  - *Good*, at P75: `lcp` 2500 or less and `inp` 200 or less (milliseconds), `cls` 0.1 or less. A page with fewer than about
+    100 views says little.
+  - *Whose phones*: group by `os` (ios, android), `mem` (memory in GB; Chrome only), `country` or `lang`.
+  - *What to fix* is in the page's own lines. `lcp_el` is the element drawn last; its time is `lcp_ttfb` (the server) +
+    `lcp_wait` (before its file was asked for) + `lcp_load` + `lcp_draw`. `inp_el` was slow to answer a tap: `inp_wait` +
+    `inp_run` + `inp_draw`, and `inp_script` ran longest. `cls_el` jumped. `bfcache` is why Back had to draw the page again.
+  - Chrome gives every page of a visit its own line (`nav` is `soft-navigation` for a move inside the site). An iPhone gives
+    one line, for the page the visit opened on: a slow tap in it may belong to a later page (`inp_el` tells), and it has no `cls`.
 - **Web Analytics** (named in the Privacy Notice): dashboard > Analytics & Logs > Web Analytics >
   Add a site > micromobility.sa. Either choose the automatic setup (Cloudflare adds the beacon;
   nothing else to do), or copy the site token into the repository **variable**

@@ -47,6 +47,7 @@ import { useXpKind } from "@/components/xp/useXpKind";
 import { isRaceRegKind } from "@/lib/tickets";
 import type { TriTeam } from "@/lib/ktri";
 import { signupWords } from "@/components/account/Signup.words";
+import { noteDrawn } from "@/components/account/quiet";
 import "./booking-flow.css";
 import Ltr from "@/components/site/Ltr";
 import ShirtSizes from "@/components/account/ShirtSizes";
@@ -379,6 +380,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
       const b = (r.ok ? await r.json().catch(() => null) : null) as { signedIn?: boolean; need?: boolean } | null;
       if (b?.signedIn && b.need) { window.location.reload(); return; }
     } catch { /* not answered: the booking's own gates and the database still stand */ }
+    noteDrawn(); // the steps are this account's from here: Back to them, once the booking is made, does not start them again
     const a = await loadAcct();
     const s = start.session ? all.find((x) => x.id === start.session) : undefined;
     if (a && s) pick(s, a, true);

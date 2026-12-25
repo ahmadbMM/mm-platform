@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import config from "../../../next.config";
 import { SITE_FORMS } from "../../proxy";
+import { SECURITY_HEADERS } from "../security-headers";
 
 // The site's own headers (next.config.ts headers()). Of jsDelivr, the Content-Security-Policy allows
 // only the MapLibre files the live ride map loads (components/live/LiveMap.tsx), never the whole host,
@@ -109,6 +110,10 @@ describe("the site's Permissions-Policy", () => {
     const p = await policy();
     expect(p).toContain("camera=(self)");
     expect(p).not.toMatch(/camera=\*|camera=\(\)/);
+  });
+  it("lets no script add an unload listener, which would end the instant Back and Forward (2026-12-25)", async () => {
+    expect((await policy()).split(", ")).toContain("unload=()");
+    expect(SECURITY_HEADERS.find((h) => h.key === "Permissions-Policy")?.value).toBe(await policy()); // the proxy's copy, at the forms' addresses
   });
 });
 
