@@ -264,7 +264,7 @@ async function interest(id: string, on: boolean, role: string | null = null, mes
 // ── a parent or guardian (portals-7): a volunteer under 18 on the event's day names one, who agrees, before the offer of
 // help is taken. The same record as the Community form's: name, parent or guardian, mobile, the Privacy Notice's version. ──
 /** The Privacy Notice's version agreed to (apps/web/src/content/privacy-notice.ts; a test keeps the two the same). */
-export const PRIVACY_VERSION = "2026-12-08";
+export const PRIVACY_VERSION = "2026-12-27";
 const PHONE_OK = /^\+?[0-9]{8,15}$/;
 /** The mobile as the database keeps it: any language's digits, the spaces, brackets, dashes and hidden marks of a pasted
  *  number left out, and a Saudi mobile with its country code however it was typed (05..., 5..., 9665...). */
