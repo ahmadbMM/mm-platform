@@ -48,8 +48,13 @@ function onPage(id: string): boolean { const r = route(); return (r.name === "wo
 // ── "Not sent": the marks that did not reach the database, by row ──
 type Pending = { key: string; fn: string; args: Record<string, unknown>; who: string; label: Key; ok: (data: unknown) => void; undo: () => void };
 const pending = new Map<string, Pending>();
-/** Marks are still waiting as "Not sent" (main.ts says so when the session ends and they go with it). */
-export const hasUnsent = () => pending.size > 0;
+/** The pop-up on marks that were refused (tellRefused), while nobody has closed it. */
+const refusedBox = () => document.querySelector<HTMLDialogElement>("dialog.ask-refused[open]");
+/** Marks are still waiting as "Not sent", or were refused and that was not read yet (main.ts says so when the session ends
+ *  and they go with it). */
+export const hasUnsent = () => pending.size > 0 || !!refusedBox();
+// First tries still on their way, neither done nor "Not sent" yet: a sign-out waits for their answers (marksDone).
+const firsts = new Set<Promise<unknown>>();
 let retryTimer = 0;
 // Moved on by resetWork (a sign-out or a sign-in): a mark still on its way then is the last volunteer's, never put back
 // or sent again under the next sign-in.
@@ -119,7 +124,10 @@ async function flushNow(): Promise<void> {
 async function send(p: Pending, show: () => void): Promise<void> {
   pending.delete(p.key);
   const gen = epoch;
-  const r = await rpc<Record<string, unknown>>(p.fn, p.args);
+  const first = rpc<Record<string, unknown>>(p.fn, p.args);
+  firsts.add(first);
+  const r = await first;
+  firsts.delete(first);
   if (gen !== epoch) return; // signed out (and maybe someone else in) while it went out: not the next volunteer's mark
   if (r.ok) { p.ok(r.data); guard(); paint(); return; }
   if (unsent(r)) { pending.set(p.key, p); show(); armRetry(); paint(); return; }
@@ -134,36 +142,59 @@ function cancel(key: string): void {
   armRetry();
   paint();
 }
-/** A mark the database refused, always said. Its own session's page says it itself, unless the page closes with it;
- *  then, and anywhere else in the portal, a pop-up does, and the page they are on stays (again: it was waiting as "Not
- *  sent", so its row had read as done). */
+/** A mark the database refused: always said, with the person's name. One just tapped is said in the line above the rows
+ *  of its session's own page. One that was waiting as "Not sent" (again) had read as done, and the volunteer is with
+ *  somebody else by now: a pop-up says it, on that page too (the next refusal or look-up took the line away). The pop-up
+ *  also says one whose page closes with it, or is not the page on the screen, and the page they are on stays. */
 async function refused(p: Pending, r: Err, again = false): Promise<void> {
   if (sessionEnded(r)) return; // signed out: main.ts draws the sign-in, with the reason
   const id = sessOf(p), gen = epoch, gone = lost(r.code);
   const here = () => work?.id === id && onPage(id);
+  const line = !gone && !again && here();
   const rest = gone ? dropSession(id) : []; // the session's other marks would be refused the same way
-  if (gone || !here()) tellRefused([p, ...rest], say(r));
+  if (!line) tellRefused([p, ...rest], say(r));
   if (gone) {
     if (here()) await load(); // Home is where they go next
     if (gen === epoch && work?.id === id) leaveWork(say(r));
     return;
   }
   if (!work || work.id !== id) return;
-  work.msg = again ? `${t(p.label)}: ${say(r)}` : say(r);
-  work.teamMsg = work.msg;
-  if (r.code === "VOL_NOT_LEAD" && !again && here()) { work.team = null; go(`#work/${encodeURIComponent(id)}`); return; }
+  if (line) { work.msg = `${p.who}: ${say(r)}`; work.teamMsg = work.msg; } // named: a slow answer lands above another row
+  if (line && r.code === "VOL_NOT_LEAD") { work.team = null; go(`#work/${encodeURIComponent(id)}`); return; }
   paint();
 }
+/** A mark in words: the session, whose it is, and which. */
+const markLine = (p: Pending): string => { const sh = myShift(sessOf(p)); return [sh ? sessionName(sh) : "", p.who, t(p.label)].filter(Boolean).join(" · "); };
 /** Marks that were refused, in a centred pop-up that stays until it is closed: the session, whose mark, which, and why.
  *  A line at the top of the page is gone in 12 seconds (the app may be behind), and drawing it wipes a field being typed
  *  in. Ones refused while it is open join it. */
 function tellRefused(marks: Pending[], why: string): void {
-  const box: HTMLDialogElement = document.querySelector<HTMLDialogElement>("dialog.ask-refused[open]")
-    ?? dialog(t("notSent"), [], [button(t("close"), () => box.close(), "secondary")], "ask-menu ask-refused");
-  for (const p of marks) {
-    const sh = myShift(sessOf(p));
-    box.querySelector(".ask-acts")?.before(note(`${[sh ? sessionName(sh) : "", p.who, t(p.label)].filter(Boolean).join(" · ")}: ${why}`, "alert", "bad"));
-  }
+  const box: HTMLDialogElement = refusedBox() ?? dialog(t("notSent"), [], [button(t("close"), () => box.close(), "secondary")], "ask-menu ask-refused");
+  for (const p of marks) box.querySelector(".ask-acts")?.before(note(`${markLine(p)}: ${why}`, "alert", "bad"));
+  // It opens by itself, over a search being typed: the Enter meant for Find never presses Close.
+  box.setAttribute("tabindex", "-1");
+  box.focus();
+}
+/** Before the volunteer signs out by themselves, which forgets their marks: the ones on their way are waited for, and the
+ *  ones not sent go out once more. What the database refuses is said, and read, first; the ones that still cannot get
+ *  through are named, and are lost only on Sign out there. False: they stay signed in, or the session ended meanwhile. */
+export async function marksDone(): Promise<boolean> {
+  const gen = epoch;
+  await Promise.all(firsts);
+  if (gen === epoch && pending.size) await flush();
+  const told = refusedBox();
+  if (gen === epoch && told) await new Promise<void>((read) => { told.addEventListener("close", () => read()); });
+  if (gen !== epoch) return false;
+  if (!pending.size) return true;
+  if (document.querySelector("dialog.ask-unsent[open]")) return false; // asked already
+  return new Promise<boolean>((done) => {
+    let out = false;
+    const box: HTMLDialogElement = dialog(t("notSent"), [h("p", {}, t("finishUnsent")), h("ul", { class: "rec" }, ...[...pending.values()].map((p) => h("li", {}, markLine(p))))], [
+      button(t("close"), () => box.close(), "secondary"),
+      button(t("signOut"), () => { out = true; box.close(); }, "danger"),
+    ], "ask-unsent");
+    box.addEventListener("close", () => done(out));
+  });
 }
 /** A read, or "I have arrived", was refused because the page is no longer theirs. Another session's page, opened while it
  *  was on its way, is never closed for it. */
@@ -388,7 +419,7 @@ async function doFinish(): Promise<void> {
     await flush();
     if (work !== w) return; // the database said the page is no longer theirs
     if (pendingIn(w.id).length) w.msg = t("finishUnsent");
-    if (w.msg) { paint(); return; }
+    if (w.msg || refusedBox()) { paint(); return; } // refused ones are in the pop-up, to be read before the page is left
   }
   const r = await rpc("volunteer_clock_out", { p_session: w.id });
   if (!r.ok) { if (sessionEnded(r)) return; w.msg = say(r); paint(); return; }
@@ -507,13 +538,24 @@ async function search(raw: string): Promise<void> {
   }
   // A whole list on the phone (not cut at its 1,000) that holds the number or the mobile answers by itself, as it does
   // while typing: each ask of the database is one of the 30 searches in ten minutes. Someone the list still sends to the
-  // desk is asked for: the desk may have just put it right, and the list is up to a minute old.
+  // desk is asked for: the desk may have just put it right, and the list is up to a minute old. What the list has is shown
+  // first, and stays under the reason when that call fails: never the person looked for before, with their Check in.
+  let ask: Record<string, unknown> = args;
   if (!ticket && w.list && w.list.length < LIST_CAP) {
     const hits = w.list.filter((r) => ("p_number" in args ? r.number === args.p_number : (r.phone ?? "").replace(/\D/g, "").includes(digits)));
-    if (hits.length && !hits.some((r) => !r.checked_in && r.desk)) { w.found = hits.slice(0, 8); w.msg = ""; paint(); return; }
+    w.found = hits.slice(0, 8); w.msg = ""; paint();
+    if (hits.length && !hits.some((r) => !r.checked_in && r.desk)) return;
+    // Part of a mobile: the database compares whole ones only, and would say "not found" above their own row in the list.
+    // It is asked for the booking's number instead, or not at all when several have it.
+    if (hits.length && !("p_number" in args) && !hits.some((r) => mobile(r.phone) === mobile(digits))) {
+      if (hits.length > 1 || hits[0].number == null) return;
+      ask = { p_number: hits[0].number };
+    }
   }
-  await find(args, false);
+  await find(ask, false);
 }
+/** A mobile as the database compares it (_volunteer_phone): its digits, without 00966, 966 or 0 before them. */
+const mobile = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "").replace(/^(00)?(966)?/, "").replace(/^0+/, "");
 /** True when it found someone; null when the call never got through (worth asking again), false for any other answer. */
 async function find(args: Record<string, unknown>, add: boolean): Promise<boolean | null> {
   const w = work; if (!w) return false;
@@ -823,7 +865,8 @@ async function clock(m: Mate, action: "in" | "out" | "undo_in" | "undo_out"): Pr
   const before = { ...m };
   w.teamMsg = "";
   await send({
-    key: `team:${m.shift}`, fn: "volunteer_team_clock", args: { p_session: w.id, p_shift: m.shift, p_action: action }, who: m.name, label: "teamBtn",
+    key: `team:${m.shift}`, fn: "volunteer_team_clock", args: { p_session: w.id, p_shift: m.shift, p_action: action }, who: m.name,
+    label: ({ in: "checkIn", out: "teamCheckOut", undo_in: "undoCheckIn", undo_out: "teamUndoOut" } as const)[action],
     ok: (data) => {
       const d = (data ?? {}) as Partial<Mate> & { noop?: boolean };
       const x = work?.team?.find((y) => y.shift === m.shift);

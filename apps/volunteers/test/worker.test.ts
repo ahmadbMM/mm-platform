@@ -83,16 +83,22 @@ describe("signing in", () => {
     db(() => ({ body: [] }));
     expect((await handle(post("/api/handoff", { code }), env)).status).toBe(400);
   });
-  it("a hand-over that fails signs out whoever was signed in on the phone", async () => {
+  it("a hand-over that fails signs nobody out, whoever went for the code: the page asks about the account still open", async () => {
     const code = "b".repeat(48);
-    db(() => ({ body: [] }));
-    const used = await handle(post("/api/handoff", { code }, { cookie: COOKIE }), env);
-    expect(used.status).toBe(400);
-    expect(used.headers.get("set-cookie")).toContain("Max-Age=0");
-    db(() => ({ status: 400, body: { message: "BAD_CODE", code: "P0001" } }));
-    const refused = await handle(post("/api/handoff", { code }, { cookie: COOKIE }), env);
-    expect(refused.ok).toBe(false);
-    expect(refused.headers.get("set-cookie")).toContain("Max-Age=0");
+    for (const ask of [{}, { ask: true }]) {
+      db(() => ({ body: [] }));
+      const used = await handle(post("/api/handoff", { code, ...ask }, { cookie: COOKIE }), env);
+      expect(used.status).toBe(400);
+      expect(used.headers.get("set-cookie")).toBeNull();
+      db(() => ({ status: 400, body: { message: "BAD_CODE", code: "P0001" } }));
+      const refused = await handle(post("/api/handoff", { code, ...ask }, { cookie: COOKIE }), env);
+      expect(refused.ok).toBe(false);
+      expect(refused.headers.get("set-cookie")).toBeNull();
+      db(() => ({ status: 503, body: "" }));
+      const down = await handle(post("/api/handoff", { code, ...ask }, { cookie: COOKIE }), env);
+      expect(down.status).toBe(502);
+      expect(down.headers.get("set-cookie")).toBeNull();
+    }
   });
   it("a code the page did not fetch itself signs nobody in or out until the person says yes to its name", async () => {
     const code = "c".repeat(48);

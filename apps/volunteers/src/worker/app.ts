@@ -7,7 +7,8 @@
 //                         the booking app after creating an account or a forgotten password. With {ask: true}
 //                         (a code this browser did not go and fetch itself: any link can carry one) nobody is
 //                         signed in or out: the session waits in its own HttpOnly cookie and the answer names
-//                         the account, for the page to ask "Continue as <name>?" (the website's hand-back rule)
+//                         the account, for the page to ask "Continue as <name>?" (the website's hand-back rule).
+//                         A code that fails signs nobody out: the page asks about the account still open
 //   POST /api/handoff/take   yes: the waiting session becomes the sign-in
 //   POST /api/handoff/drop   no: the waiting session is forgotten
 //   POST /api/logout      clears the cookie. The token stays: it is the account's, and ending it would
@@ -310,11 +311,10 @@ async function handoff(req: Request, env: Env): Promise<Response> {
   // their own account): it signs nobody in and nobody out until the person has said yes to the account's name.
   const ask = read.body.ask === true;
   const r = await callDb(env, req, "customer_handoff_redeem", { p_code: code });
-  // A hand-over this browser started and that fails leaves nobody signed in: the last person's session on this phone
-  // is never shown to the one handed over.
-  if (!r.ok) return fail(r.code, r.status, ask ? undefined : clearCookie());
+  // A code that fails leaves whoever is signed in as they are, whoever went for it: the page asks about them.
+  if (!r.ok) return fail(r.code, r.status);
   const row = Array.isArray(r.data) ? (r.data[0] as { id?: unknown; name?: unknown; session_token?: unknown } | undefined) : undefined;
-  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400, ask ? undefined : clearCookie());
+  if (!row || !validSession(row.id, row.session_token)) return fail("BAD_CODE", 400);
   const session = { id: row.id, token: row.session_token as string };
   // the account already signed in here: nothing to ask
   if (ask && sessionOf(req)?.id !== session.id) {

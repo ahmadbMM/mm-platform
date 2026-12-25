@@ -127,14 +127,16 @@ const storage = () => {
   const kept = new Map<string, string>();
   return { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, String(v)); }, removeItem: (k: string) => { kept.delete(k); } };
 };
+/** What a browser tab keeps from one page to the next (sessionStorage). */
+export type Tab = ReturnType<typeof storage>;
 
 /** What the portal's Worker answers: a status and a body, or no answer at all. */
 export type Answer = { status?: number; body?: unknown } | "offline";
 export type Server = (name: string, args: Record<string, unknown>) => Answer | Promise<Answer>;
 
-/** Opens an empty portal page at this address. Every call to /api goes to `server` by its name ("volunteer_me",
- *  "/api/logout"), and is noted in `calls`. */
-export function openPage(server: Server, at: { search?: string; hash?: string } = {}) {
+/** Opens an empty portal page at this address, in a tab of its own or in the one a page before it left (`tab`). Every
+ *  call to /api goes to `server` by its name ("volunteer_me", "/api/logout"), and is noted in `calls`. */
+export function openPage(server: Server, at: { search?: string; hash?: string; tab?: Tab } = {}) {
   doc = new Doc();
   doc.documentElement.append(doc.body);
   const root = new El("div");
@@ -175,7 +177,8 @@ export function openPage(server: Server, at: { search?: string; hash?: string } 
   vi.stubGlobal("history", { replaceState: (_s: unknown, _t: string, url: string) => { const [path, h] = url.split("#"); hash = h ? `#${h}` : ""; place.search = path.includes("?") ? path.slice(path.indexOf("?")) : ""; } });
   vi.stubGlobal("navigator", { language: "en", userAgent: "test", platform: "", maxTouchPoints: 0 });
   vi.stubGlobal("localStorage", storage());
-  vi.stubGlobal("sessionStorage", storage());
+  const tab = at.tab ?? storage();
+  vi.stubGlobal("sessionStorage", tab);
   vi.stubGlobal("HTMLInputElement", Input);
   vi.stubGlobal("fetch", vi.fn(async (path: string, init?: RequestInit) => {
     if (!path.startsWith("/api/")) return new Response("not here", { status: 404 });
@@ -190,7 +193,7 @@ export function openPage(server: Server, at: { search?: string; hash?: string } 
 
   const all = (sel: string) => doc.querySelectorAll(sel);
   return {
-    document: doc, window: win, location: place, calls, all,
+    document: doc, window: win, location: place, calls, all, tab,
     one: (sel: string) => doc.querySelector(sel),
     /** What the page says (not what a dialog over it says). */
     text: () => root.textContent,
@@ -206,7 +209,8 @@ export function openPage(server: Server, at: { search?: string; hash?: string } 
     /** Lets every answer on its way arrive, and what it draws be drawn (a call the test holds back is not waited for). */
     settle: async () => {
       for (let quiet = 0, turn = 0; quiet < 6 && turn < 100; turn++) {
-        await new Promise((r) => { setImmediate(r); });
+        // a timer due at once still takes a millisecond, in which a fast machine makes all hundred turns
+        await new Promise<void>((r) => { if (soon.size) setTimeout(r, 1); else setImmediate(r); });
         quiet = soon.size || asking ? 0 : quiet + 1;
       }
     },

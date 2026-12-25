@@ -11,9 +11,9 @@ import { icon } from "./icons";
 import { PUSH_SWITCH, pushIsOn, pushOff, pushOn, pushSupport } from "./push";
 import { ACCOUNT, BOOKING, bumpSession, go, load, noteErr, owed, reloadMe, render, S, say, setNote, setQuiet, standing, SUPPORT } from "./state";
 import { reasonWord, resetPlanSkips } from "./shift";
-import { button, chip, closeAsk, dialog, fmtPhone, link, note, submitBusy, toggle } from "./ui";
+import { button, chip, closeAsk, closeAsks, dialog, fmtPhone, link, note, submitBusy, toggle } from "./ui";
 import { resetCerts } from "./certs";
-import { resetWork } from "./work";
+import { marksDone, resetWork } from "./work";
 
 const SHIRTS = ["XS", "S", "M", "L", "XL", "XXL"];
 // Sunday first, as the week runs in Saudi Arabia; 0 = Sunday, as the database keeps them.
@@ -32,6 +32,7 @@ export function resetProfile(): void { draft = null; saved = ""; }
 
 /** onFail: where a sign-out that did not go through is said, when the top of the page is not where it would be read. */
 export async function signOut(onFail?: (r: Err) => void): Promise<void> {
+  if (!(await marksDone())) return; // marks not sent yet go with a sign-out: they go out first, or are asked about
   // Only the Worker's answer clears the session cookie: a sign-out that never got there stays signed in, says so, and
   // can be tapped again, so a shared phone is never left looking signed out while the account is still open.
   const r = await post("/api/logout");
@@ -41,6 +42,7 @@ export async function signOut(onFail?: (r: Err) => void): Promise<void> {
   S.me = null; S.opps = null; S.prof = null; S.updates = null; draft = null; saved = "";
   resetWork(); // the work page's state, marks not sent and timers are this volunteer's, not the next one's
   resetCerts();
+  closeAsks(); // a mark refused while the sign-out went out: no rider is named on a signed-out phone
   go("#");
 }
 

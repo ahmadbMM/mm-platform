@@ -513,6 +513,7 @@ html.has-unsent, html.has-unsent body { overscroll-behavior-y: contain; }
 .ask { margin: auto; width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 22px; border: 0; border-radius: var(--r-sheet);
   background: var(--card); color: var(--ink); box-shadow: var(--lq-3); display: grid; gap: 12px; }
 .ask:not([open]) { display: none; }
+.ask:focus { outline: none; } /* a pop-up that opens by itself takes the focus itself, not its button */
 .ask::backdrop { background: var(--scrim); -webkit-backdrop-filter: var(--scrim-fx); backdrop-filter: var(--scrim-fx); }
 .ask-q { font-size: var(--fs-20); font-weight: 700; }
 .ask-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }

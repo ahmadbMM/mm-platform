@@ -21,7 +21,7 @@ import { viewList, viewOpp } from "./opps";
 import { dropOwedAsk, owedAskStale, resetProfile, signOut, viewProfile } from "./profile";
 import { resetPlanSkips } from "./shift";
 import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, onSessionEnded, refresh, route, S, say, setNote, SUPPORT } from "./state";
-import { button, closeAsk, dialog, link, note, submitBusy } from "./ui";
+import { button, closeAsk, closeAsks, dialog, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
 import { hasUnsent, resetWork, stopScan, viewWork } from "./work";
 
@@ -119,8 +119,9 @@ onRender(render);
 // sign-in is always drawn, whoever found it out (a mark sent again from another page, the minute tick, a read behind the
 // page): whoever was told may draw first, and if nobody did, the signed-out person's page would have stayed up.
 onSessionEnded(() => {
-  // marks still waiting go with the session: said beside the reason, and no rider is named on a signed-out phone
+  // marks still waiting go with the session, and so does the word on refused ones: said beside the reason
   if (hasUnsent()) setNote(`${t("notSent")}: ${t("vdSessionEnded")}`);
+  closeAsks(); // and no rider is named on a signed-out phone, by what was open over the page either
   resetWork(); resetProfile(); resetCerts(); resetPlanSkips();
   window.setTimeout(() => { if (!S.me && document.body.classList.contains("signed-in")) render(); }, 0);
 });
@@ -207,6 +208,7 @@ async function signIn(who: string, pwd: string): Promise<void> {
 /** Someone has just signed in on this tab (the form, or a hand-over they said yes to). */
 async function signedIn(): Promise<void> {
   signErr = ""; loginDraft = ""; pwdDraft = ""; showPwd = false;
+  try { sessionStorage.removeItem(HANDOFF_KEY); } catch { /* blocked storage: never noted */ } // the next code is asked about
   resetWork(); // whoever had this phone before: their work page is not this volunteer's
   resetProfile(); resetCerts(); // nor their profile form or certificates
   bumpSession(); resetPlanSkips(); // nor a read still on its way under their cookie, or their skipped questions
@@ -221,9 +223,9 @@ async function signedIn(): Promise<void> {
 
 // ── a hand-over from the booking app ──
 // A one-time code in the address signs in without a word only when this tab itself went to the booking app for it (the
-// sign-in page's own links, noted here for an hour). Any other code (My Account's button there, but also a link anyone
-// sent: every rider can make a code for their own account) is held by the Worker, and the account is named and asked
-// about first, as the website's own hand-back does; whoever is signed in stays so meanwhile.
+// sign-in page's own links, noted here for an hour, or until somebody signs in). Any other code (My Account's button
+// there, but also a link anyone sent: every rider can make a code for their own account) is held by the Worker, and the
+// account is named and asked about first, as the website's own hand-back does; whoever is signed in stays so meanwhile.
 const HANDOFF_KEY = "mm_vol_handoff";
 const markHandoff = (() => { try { sessionStorage.setItem(HANDOFF_KEY, String(Date.now())); } catch { /* blocked storage: they are asked */ } }) as EventListener;
 function ownHandoff(): boolean {
@@ -268,9 +270,9 @@ function askStay(name: string, why: string): void {
       button(t("handNo"), async () => {
         signErr = why; S.note = ""; // said once, on the form
         // a sign-out that did not go through is said in here, and can be tapped again
-        await signOut((r) => { signErr = ""; said.textContent = say(r); box.querySelector(".ask-acts")?.before(said); });
-        if (!S.me) closeAsk(box);
-      }, "quiet", { id: "hand-no" })], "ask-hand", true);
+        await signOut((r) => { said.textContent = say(r); box.querySelector(".ask-acts")?.before(said); });
+        if (S.me) signErr = ""; else closeAsk(box);
+      }, "quiet", { id: "hand-no" })], "ask-stay", true);
 }
 
 /** Back to the opportunity or the work page they came for, else Home (a work link survives a sign-in: fix 14). */
@@ -317,21 +319,13 @@ async function start(): Promise<void> {
     if (!/^[0-9a-f]{48}$/.test(code)) {
       // Not a code at all (any link can say ?signin=x): nothing is asked of the Worker and nobody is signed out.
       handFail = { r: { ok: false, code: "BAD_CODE", status: 400 }, ask: false };
-    } else if (own) {
-      const r = await post("/api/handoff", { code });
-      handed = r.ok;
-      if (!r.ok) {
-        // The hand-over this tab went for failed (a used or expired code, too many tries, no connection): whoever was
-        // signed in on this phone before is signed out rather than shown to the person handed over, and the sign-in
-        // form says why. A sign-out that fails too leaves them signed in: then their account is asked about.
-        handFail = { r, ask: true };
-        await post("/api/logout");
-      }
     } else {
-      const r = await post<{ ask?: boolean; name?: string }>("/api/handoff", { code, ask: true });
+      const r = await post<{ ask?: boolean; name?: string }>("/api/handoff", own ? { code } : { code, ask: true });
+      // One that failed (a used or expired code, too many tries, no connection) signs nobody out, not even one this tab
+      // went for: whoever is signed in by now did so after it went, and is asked about (drawFirst).
       if (!r.ok) handFail = { r, ask: true };
       else if (r.data?.ask) askName = String(r.data.name ?? "");
-      else handed = true; // the account already signed in here
+      else handed = true; // this tab's own, or the account already signed in here
     }
   }
   await Promise.all([lang, load()]);
