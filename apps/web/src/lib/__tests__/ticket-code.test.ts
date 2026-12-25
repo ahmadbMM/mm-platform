@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { createHmac, createHash, randomBytes } from "node:crypto";
 import { createElement, type ReactElement } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
@@ -42,6 +42,8 @@ describe("the live ticket code", () => {
     const plain = ticketRow(base)!, live = ticketRow({ ...base, ticket_key: KEY })!;
     expect(plain.ticketKey).toBeUndefined();
     expect(live.ticketKey).toBe(KEY);
+    vi.useFakeTimers({ now: Date.parse("2099-03-01T15:00:00Z"), toFake: ["Date"] }); // the calendar link says the second it was made
+    onTestFinished(() => { vi.useRealTimers(); });
     const card = (r: typeof plain, now: number) => renderToStaticMarkup(createElement(TicketCard, {
       locale: "en", today: "2099-03-01", rows: [r], session: s, name: "Circuit Night", cue: null, t: TICKET.en, gather: "Gathering", start: "Start", typeName: (x: string) => x,
       links: { edit: "https://book.example.test/", manage: "https://book.example.test/?tab=bookings", place: "https://dir.example.test/" }, now,

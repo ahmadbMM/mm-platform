@@ -637,19 +637,24 @@
   /* The notice a rider opens is their own kind's: the employees' (Petromin and Petrolube, also before a company is
      picked), Dukan's while Dukan's look shows, and for an invited guest, whose details are an account's, the full
      notice on the website (their account records it; the form has none of its own for them). */
-  function openPrivacy() {
-    if (KIND === "guest" && html.getAttribute("data-co") !== "dukan" && (step > 1 || $("#card").getAttribute("data-state") === "success")) { try { window.open("https://micromobility.sa/privacy", "_blank", "noopener"); } catch (e) {} return; }
+  function paintPrivacy() {
     var PV = html.getAttribute("data-co") === "dukan" ? PV_DUKAN : PV_EMP;
     var full = PV[html.lang] ? html.lang : null, body = $("#pv-body");
     body.innerHTML = PV[full || "en"];
     if (full) { body.removeAttribute("dir"); body.removeAttribute("lang"); } else { body.setAttribute("dir", "ltr"); body.setAttribute("lang", "en"); }
     $("#pv-note").hidden = !!full;
+  }
+  function openPrivacy() {
+    if (KIND === "guest" && html.getAttribute("data-co") !== "dukan" && (step > 1 || $("#card").getAttribute("data-state") === "success")) { try { window.open("https://micromobility.sa/privacy", "_blank", "noopener"); } catch (e) {} return; }
+    paintPrivacy(); var body = $("#pv-body");
     if (pvDialog.showModal) pvDialog.showModal(); else pvDialog.setAttribute("open", "");
     body.scrollTop = 0;
   }
   function closePrivacy() { if (pvDialog.close) pvDialog.close(); else pvDialog.removeAttribute("open"); }
   document.querySelectorAll("[data-privacy-open]").forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); openPrivacy(); }); });
   $("#pv-close").addEventListener("click", closePrivacy);
+  // opened while another language was still on its way: written again once it is here
+  langHooks.push(function () { if (pvDialog.open) paintPrivacy(); });
   pvDialog.addEventListener("click", function (e) { if (e.target === pvDialog) closePrivacy(); }); // a tap on the backdrop
 
   $("#privacy").addEventListener("change", function () { setError("f-privacy", false); });
