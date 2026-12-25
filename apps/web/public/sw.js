@@ -46,8 +46,9 @@ self.addEventListener("push", (e) => {
 });
 
 // A tab in the middle of something typed or timed (a payment and its hold, the checkout, a booking's steps, a sell form,
-// a form page) is never steered away by a notification: what was typed there would be lost.
-const BUSY = /^\/(?:[a-z]{2}\/)?(?:pay\/|store\/(?:checkout|cart|gift-card)|marketplace\/(?:sell|\d+\/edit)|experiences\/[^/]+\/\d{4}-\d{2}-\d{2}\/book|workshop|custom-bike|community|petromin|lockers|saturday|farmhouse|login|testimonials\/write)/;
+// a sign-up, a form page) is never steered away by a notification: what was typed there would be lost. A kind's second
+// date on one day has the address /experiences/<kind>/<day>-2, its third -3 (lib/xp/session.ts xpDateSlugs).
+const BUSY = /^\/(?:[a-z]{2}\/)?(?:pay\/|store\/(?:checkout|cart|gift-card)|marketplace\/(?:sell|\d+\/edit)|experiences\/(?:learn|[^/]+\/\d{4}-\d{2}-\d{2}(?:-\d{1,2})?\/book)|signup|workshop|custom-bike|community|petromin|lockers|saturday|farmhouse|login|testimonials\/write)/;
 const busy = (u) => { try { return BUSY.test(new URL(u).pathname); } catch { return true; } };
 
 // Tapping it brings forward a tab already on the notification's page; else a tab of this site on a plain page, moved to

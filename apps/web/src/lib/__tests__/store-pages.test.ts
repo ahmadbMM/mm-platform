@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createElement, type ReactElement, type ReactNode } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { TxProvider } from "@/i18n/TxProvider";
 import { localize } from "@/i18n/tx";
 import { storeOf } from "../store";
-import { noFilters } from "../store-listing";
 import { orderOf } from "../store-order";
 import { paySettings } from "../pay/settings";
 
@@ -16,7 +18,9 @@ import { paySettings } from "../pay/settings";
 const render = renderUntyped as (el: ReactElement) => string;
 const wrap = (locale: string, child: ReactNode) =>
   // the providers' children come as createElement's third argument (their prop types want them in the props)
-  createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
+  createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never,
+    // the page's address, without a query: the product list reads its order and filters there
+    createElement(SearchParamsContext.Provider, { value: new URLSearchParams() }, child)));
 const V = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const STORE = storeOf(
   [{ id: "p1", slug: "helmet", category: "accessories", brand: "Alvas", name_en: "Aero Helmet", name_ar: "خوذة انسيابية", price: 520, compare_at: 600, ship_ksa: true, images: ["/site/store/helmet/1.webp"], specs: [{ en: ["Weight", "280 g"], ar: ["الوزن", "280 غ"] }], sort: 1, created_at: "" },
@@ -24,10 +28,19 @@ const STORE = storeOf(
   [{ id: V(1), product_id: "p1", size: "M", stock: 2, sort: 1 }, { id: V(2), product_id: "p1", size: "L", stock: 0, sort: 2 }, { id: V(3), product_id: "p2", size: "M", stock: 1, sort: 1, price: 8935 }],
 );
 
+describe("every page's title", () => {
+  it("ends in the one spelling of the name, as lib/seo.ts SITE_NAME has it: the store, the pay page and the other staging-only pages too", () => {
+    const app = join(__dirname, "../../app");
+    const pages = readdirSync(app, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith("page.tsx"));
+    expect(pages.filter((f) => readFileSync(join(app, f), "utf8").includes("· MicroMobility`")).length).toBeGreaterThan(40);
+    expect(pages.filter((f) => readFileSync(join(app, f), "utf8").includes("· Micromobility"))).toEqual([]);
+  });
+});
+
 describe("the store's pages", () => {
   it("list the products with their prices, low stock and no former price without a licence", async () => {
     const { default: StoreGrid } = await import("@/components/store/StoreGrid");
-    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products: STORE.products, start: { sort: "featured", filters: noFilters() },
+    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products: STORE.products,
       licence: false, today: "2026-11-16", whens: { ship: null, local: null } })));
     expect(html).toContain("Aero Helmet");
     expect(html).toContain("Only 2 left");

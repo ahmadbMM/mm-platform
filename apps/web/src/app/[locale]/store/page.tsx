@@ -42,7 +42,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const s = await storeState(locale);
-  const seo = seoText(locale, storeSeo(s.content), `${serverL(locale)("Store", "المتجر")} · Micromobility`, s.t.lead);
+  const seo = seoText(locale, storeSeo(s.content), `${serverL(locale)("Store", "المتجر")} · MicroMobility`, s.t.lead);
   return pageMeta({ path: "/store", locale, title: seo.title, description: seo.description, closed: s.closed || !s.open });
 }
 
@@ -90,7 +90,7 @@ export default async function StorePage({ params, searchParams }: Props) {
         <CollSections sections={sections} locale={locale} list={list} t={t} w={w} x={x} r={r} />
         <section className="st-all" aria-label={shelf.length ? w.allProducts : undefined}>
           {sections.length > 0 && shelf.length > 0 && <h2 className="st-h2 st-all-h">{w.allProducts}</h2>}
-          <StoreGrid locale={locale} start={listStart(q, dflt)} {...list} query={typeof q.q === "string" ? q.q : ""} />
+          <StoreGrid locale={locale} {...list} search />
         </section>
         {shelf.length > 0 && (
           <>

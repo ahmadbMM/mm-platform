@@ -5,7 +5,7 @@ import PageShell from "@/components/site/PageShell";
 import RecentRow from "@/components/store/RecentRow";
 import StoreGrid from "@/components/store/StoreGrid";
 import { CategoryChips } from "@/components/store/StoreExtras";
-import { listProps, listStart } from "@/components/store/list-data";
+import { listProps } from "@/components/store/list-data";
 import { openOr404, storeState, type StoreState } from "@/components/store/store-data";
 import { StoreBannerLine } from "@/components/store/spm-parts";
 import { Link } from "@/i18n/navigation";
@@ -37,13 +37,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = categoryOf(s, cat);
   if (!c) return { robots: { index: false, follow: false } };
   const name = catName(s.cats, c.slug, locale, s.t.cats);
-  const seo = seoText(locale, c.seo, `${name} · ${s.t.store} · Micromobility`, s.t.lead);
+  const seo = seoText(locale, c.seo, `${name} · ${s.t.store} · MicroMobility`, s.t.lead);
   return pageMeta({ path: categoryHref(c.slug), locale, title: seo.title, description: seo.description, image: c.image ?? undefined, closed: s.closed || !s.open });
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { locale, cat } = await params;
-  const q = await searchParams;
+  await searchParams; // the list reads the address itself (StoreGrid, useSearchParams), which a page drawn once for everybody could not give it
   const s = await storeState(locale);
   openOr404(s);
   const c = categoryOf(s, cat);
@@ -76,7 +76,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
         {subs.length > 0 && (
           <CategoryChips cats={catChips(cats, subs, locale, t.cats)} at={c.slug === top ? null : c.slug} t={t} all={categoryHref(top)} label={name(top)} sub />
         )}
-        <StoreGrid locale={locale} start={listStart(q, s.rules.sort)} {...list} />
+        <StoreGrid locale={locale} {...list} />
         <RecentRow items={recentItems(store.products, locale)} locale={locale} />
       </div>
     </PageShell>

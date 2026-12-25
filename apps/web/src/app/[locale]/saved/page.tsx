@@ -24,7 +24,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  return pageMeta({ path: "/saved", locale, title: `${serverLocalize(SHOP, locale).savedTitle} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/saved", locale, title: `${serverLocalize(SHOP, locale).savedTitle} · MicroMobility`, noindex: true });
 }
 
 export default async function SavedPage({ params }: Props) {

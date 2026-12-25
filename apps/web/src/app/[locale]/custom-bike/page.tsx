@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = serverLocalize(T, locale);
   const { closed } = await pageState();
-  return pageMeta({ path: "/custom-bike", locale, title: `${t.title} · Micromobility`, description: t.lead, closed, noindex: true });
+  return pageMeta({ path: "/custom-bike", locale, title: `${t.title} · MicroMobility`, description: t.lead, closed, noindex: true });
 }
 
 export default async function CustomBikePage({ params, searchParams }: Props) {

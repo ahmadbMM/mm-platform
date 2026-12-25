@@ -47,6 +47,7 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
   const [sent, setSent] = useState<"" | "ok" | "nophotos">("");
   const [photos, setPhotos] = useState<Picked[]>([]); // N08 (builder B4): photos of what is wrong, shrunk on the phone
   usePhotoRelease(photos);
+  const [adding, setAdding] = useState(false); // a photo still being shrunk: Send waits for it
   if (!kinds.length || !lines.length) return null;
   if (sent) return <p className="st-ok" role="status">{sent === "nophotos" ? w.photosLost : w.requestSent}</p>;
 
@@ -120,9 +121,9 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
               <label htmlFor="st-ret-note">{t.noteLabel}<span className="bk-hint"> {t.optional}</span></label>
               <textarea id="st-ret-note" value={pick.note} maxLength={300} onChange={(e) => setPick((p) => ({ ...p, note: e.target.value }))} />
             </div>
-            <PhotoPick photos={photos} onChange={setPhotos} id="st-ret-ph" />
+            <PhotoPick photos={photos} onChange={setPhotos} id="st-ret-ph" sending={busy} onAdding={setAdding} />
             {err && <p className="bk-err" role="alert">{err}</p>}
-            <button type="button" className="bk-btn wide" onClick={send} disabled={!body || busy}>
+            <button type="button" className="bk-btn wide" onClick={send} disabled={!body || busy || adding}>
               {busy ? <><span className="bk-spin" aria-hidden="true" />{w.sending}</> : w.sendRequest}
             </button>
           </div>

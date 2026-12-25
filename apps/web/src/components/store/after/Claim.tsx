@@ -25,6 +25,7 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
   const [text, setText] = useState("");
   const [photos, setPhotos] = useState<Picked[]>([]);
   usePhotoRelease(photos);
+  const [adding, setAdding] = useState(false); // a photo still being shrunk: Send waits for it
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   // the item the claim was sent for: this row says "claim sent" only for its own (another item's row leaves with the refresh)
@@ -73,9 +74,9 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
               <label htmlFor="sxb-claim-text">{t.claimWhat}</label>
               <textarea id="sxb-claim-text" value={text} maxLength={CLAIM_MAX} rows={4} onChange={(e) => setText(e.target.value)} />
             </div>
-            <PhotoPick photos={photos} onChange={setPhotos} id="sxb-claim-ph" />
+            <PhotoPick photos={photos} onChange={setPhotos} id="sxb-claim-ph" sending={busy} onAdding={setAdding} />
             {err && <p className="bk-err" role="alert">{err}</p>}
-            <button type="button" className="bk-btn wide" onClick={send} disabled={busy}>
+            <button type="button" className="bk-btn wide" onClick={send} disabled={busy || adding}>
               {busy ? <><span className="bk-spin" aria-hidden="true" />{t.working}</> : t.sendClaim}
             </button>
           </div>

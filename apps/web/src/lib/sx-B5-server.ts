@@ -32,7 +32,9 @@ import { communityMember, getAccount, rpcServer } from "@/lib/account";
 import { cache } from "react";
 import { MEMBERS_EYES } from "@/lib/farm";
 import { pageState } from "@/lib/page-state";
-import { loadRides, upcoming } from "@/lib/rides";
+import { upcoming } from "@/lib/rides";
+import { ridesForViewer } from "@/lib/rides-viewer";
+import { BU_VENUE } from "@/lib/rm10k";
 import { riyadhClock } from "@/lib/workshop-days";
 import { siteSchema } from "@/content/pages/site";
 import { navFrom } from "@/components/site/PageShell";
@@ -109,7 +111,7 @@ export function xpItems(sessions: readonly RideSession[], ctx: XpCtx): XpItem[] 
   const near = { today: tx("Today", "اليوم"), tomorrow: tx("Tomorrow", "غداً") };
   const clock = (hm: string | null) => (hm ? fmtClock(hm, ctx.locale) : null);
   const routes = routeNames(ctx.content, L);
-  const venueWords = { meetingPoint: tk.meetingPoint, venueCircuit: tk.venueCircuit, venueJyc: tk.venueJyc, venueGymnation: tk.venueGymnation };
+  const venueWords = { meetingPoint: tk.meetingPoint, venueCircuit: tk.venueCircuit, venueJyc: tk.venueJyc, venueGymnation: tk.venueGymnation, venueProm: tk.venueProm };
 
   return sessions.map((s): XpItem => {
     // a test ride (EF23; lib/rides.ts testRide) is a kind of its own here
@@ -152,7 +154,7 @@ export function xpItems(sessions: readonly RideSession[], ctx: XpCtx): XpItem[] 
       // the session's own pin first; the kind's pin only when the session names no place of its own
       const pin = pinFromUrl(s.meetUrl) ?? (named ? null : pinOf(f.pin));
       const dir = pin && !(s.meetUrl && !pinFromUrl(s.meetUrl) && v.kind === "meet") ? dirLink(pinText(pin)) : placeLink({ approval: !!s.approval, kind: s.kind, meetUrl: s.meetUrl ?? null, location: s.location ?? null }, BOOTH_DIR);
-      const q = pin ? pinText(pin) : v.kind === "circuit" ? BOOTH_PIN : v.kind === "jyc" ? "Jeddah Yacht Club" : v.kind === "text" ? `${v.text}, Jeddah` : v.kind === "gym" ? "Gymnation Tahlia Street, Jeddah" : null;
+      const q = pin ? pinText(pin) : v.kind === "circuit" ? BOOTH_PIN : v.kind === "jyc" ? "Jeddah Yacht Club" : v.kind === "text" ? `${v.text}, Jeddah` : v.kind === "gym" ? "Gymnation Tahlia Street, Jeddah" : v.kind === "prom" ? BU_VENUE : null;
       place = { name, dir, map: q ? mapEmbed(q, ctx.locale === "ar" ? "ar" : "en") : null, held: null };
     }
 
@@ -250,8 +252,8 @@ export async function xpRatings(min: number): Promise<Map<string, { avg: number;
 
 /** The order the kind chips name the kinds in: the booking app's (lib/kind-theme.ts KIND_ORDER) and then the others. */
 export const XP_ORDER = ["saturday", "jcc", "swim", "petromin", "workshop", "event", "snd96", "yoga", "farm", "defe5k", "runher", "vlap", "arena", "blood", "testride"];
-/** Kinds whose dates only some visitors see (a Petromin tag holder, a community member): no public calendar for them. */
-const NO_FEED: ReadonlySet<string> = new Set(["petromin", "farm"]);
+/** Kinds whose dates only some visitors see (a Petromin or national team tag holder, a community member): no public calendar for them. */
+const NO_FEED: ReadonlySet<string> = new Set(["petromin", "farm", "tyouth"]);
 /** The kinds a public calendar is offered for. */
 export const feedKind = (k: string): boolean => /^[a-z0-9]{2,20}$/.test(k) && !NO_FEED.has(k);
 
@@ -293,10 +295,11 @@ export function xpExtras(items: readonly XpItem[], o: {
 
 /** Everything a session's page needs, read once per request (its metadata and its page share it): the page's state, the
  *  session as a row says it (null when it is past, unknown, or not for this visitor: a members-only kind (Farm House
- *  Night, Tee Painting, Wednesday Community Ride, KAUST transport, Friday ride) to a community member alone, a Petromin night to a Petromin tag holder alone, a test ride while staff list them), and the extras. */
+ *  Night, Tee Painting, Wednesday Community Ride, KAUST transport, Friday ride) to a community member alone, a Petromin night to a Petromin tag holder alone, a
+ *  Triathlon Youth Session to its tag's holders alone (ridesForViewer), a test ride while staff list them), and the extras. */
 export const xpSession = cache(async (locale: string, id: string) => {
   const L = asLocale(locale);
-  const [{ content, previewing, hidden, closed }, rides, signed] = await Promise.all([pageState("experiences"), loadRides(), getAccount()]);
+  const [{ content, previewing, hidden, closed }, rides, signed] = await Promise.all([pageState("experiences"), ridesForViewer(), getAccount()]);
   const site = resolvePage(siteSchema, content, L);
   const base = { content, site, previewing, hidden, closed };
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return { ...base, item: null, x: null };

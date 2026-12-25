@@ -29,7 +29,7 @@ type Props = { params: Promise<{ locale: string; token: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, token } = await params;
-  return pageMeta({ path: `/store/q/${token}`, locale, title: `${serverLocalize(X, locale).quote} · Micromobility`, noindex: true });
+  return pageMeta({ path: `/store/q/${token}`, locale, title: `${serverLocalize(X, locale).quote} · MicroMobility`, noindex: true });
 }
 
 export default async function QuotePage({ params }: Props) {

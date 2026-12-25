@@ -4,7 +4,7 @@ import { pageMeta } from "@/lib/seo";
 import PageShell from "@/components/site/PageShell";
 import RecentRow from "@/components/store/RecentRow";
 import StoreGrid from "@/components/store/StoreGrid";
-import { listProps, listStart } from "@/components/store/list-data";
+import { listProps } from "@/components/store/list-data";
 import { collCtx, openOr404, storeState, type StoreState } from "@/components/store/store-data";
 import { StoreBannerLine } from "@/components/store/spm-parts";
 import { T as SPM } from "@/components/store/spm.text";
@@ -33,13 +33,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const c = collOf(s, slug);
   if (!c) return { robots: { index: false, follow: false } };
   const name = pick(locale, c.name_en, c.name_ar);
-  const seo = seoText(locale, c.seo, `${name} · ${s.t.store} · Micromobility`, pick(locale, c.blurb_en, c.blurb_ar) || s.t.lead);
+  const seo = seoText(locale, c.seo, `${name} · ${s.t.store} · MicroMobility`, pick(locale, c.blurb_en, c.blurb_ar) || s.t.lead);
   return pageMeta({ path: collectionHref(c.slug), locale, title: seo.title, description: seo.description, image: c.image ?? undefined, closed: s.closed || !s.open });
 }
 
 export default async function CollectionPage({ params, searchParams }: Props) {
   const { locale, slug } = await params;
-  const q = await searchParams;
+  await searchParams; // the list reads the address itself (StoreGrid, useSearchParams), which a page drawn once for everybody could not give it
   const s = await storeState(locale);
   openOr404(s);
   const c = collOf(s, slug);
@@ -65,7 +65,7 @@ export default async function CollectionPage({ params, searchParams }: Props) {
           {blurb && <p className="st-lead" dir="auto">{blurb}</p>}
         </header>
         {products.length
-          ? <StoreGrid locale={locale} start={listStart(q, "featured")} {...list} dflt="featured" />
+          ? <StoreGrid locale={locale} {...list} dflt="featured" />
           : <div className="st-empty"><p>{x.collEmpty}</p><Link href="/store" className="bk-btn">{t.browse}</Link></div>}
         <RecentRow items={recentItems(store.products, locale)} locale={locale} />
       </div>

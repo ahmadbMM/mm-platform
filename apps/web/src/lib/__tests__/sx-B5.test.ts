@@ -1,5 +1,6 @@
 // staging: main's rebuilt Experiences replaced staging's older Experiences list and booking flow in the hand merge of
 // 2026-12-06 (the user's choice), so these tests of the older build are skipped; main's own tests cover the rebuild.
+// A session's own page (/experiences/s/<id>) is still this build's, and live on staging: its tests, at the end, run.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactElement } from "react";
 import { readFileSync } from "node:fs";
@@ -9,7 +10,7 @@ import {
   minutesBetween, paceChips, pinFromUrl, pinOf, ratingsOf, seriesPlan, tempAt, thisWeek, thisWeekend, timesOf, waLink, waNumber, weekday, whenText, xpFilter,
   type XpItem,
 } from "../sx-B5";
-import { feedKind, ogImageOf, xpItems, xpSettings, type XpCtx } from "../sx-B5-server";
+import { feedKind, ogImageOf, xpItems, xpSession, xpSettings, type XpCtx } from "../sx-B5-server";
 import { resetRides, toSession } from "../rides";
 import { resetSiteContent } from "../site";
 import { resetMemo } from "../memo";
@@ -26,7 +27,11 @@ import { GET as feedGET } from "../../app/api/xp/cal/[kind]/route";
 // session pages (builder B5): the plain logic (lib/sx-B5.ts), what the server makes of a session (lib/sx-B5-server.ts),
 // the page in its two modes, the public calendar feed, and the owner's rules the files must keep.
 
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }), headers: async () => new Headers() }));
+// cookies() holds the account's cookie a test sets, or none
+const jar = vi.hoisted(() => ({ account: "" }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (n: string) => (n === "mm_acct" && jar.account ? { name: n, value: jar.account } : undefined) }), headers: async () => new Headers(),
+}));
 const src = (p: string) => readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
 function findAll(n: unknown, type: unknown, out: ReactElement[] = []): ReactElement[] {
@@ -307,7 +312,7 @@ beforeEach(() => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
   resetRides(); resetSiteContent(); resetMemo();
 });
-afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); jar.account = ""; });
 
 describe.skip("/experiences", () => {
   it("opens on the list of every session, the booking steps only from a date", async () => {
@@ -393,5 +398,49 @@ describe.skip("the owner's rules", () => {
   });
   it("sets the footer's social marks four to a row (E08)", () => {
     expect(src("components/site/site.css")).toContain(".mm-foot-social { display: grid; grid-template-columns: repeat(4, max-content);");
+  });
+});
+
+// ── A session's own page, live on staging (the review of 2026-12-24) ─────────────────────────
+
+describe("a session's own page (/experiences/s/<id>)", () => {
+  const RACE = row({
+    id: "2099-12-26-rm", session_date: "2099-12-26", ride_kind: "rm10k", bike_slots: '{"_time":"05:30 - 06:00"}', needs_approval: false,
+    meet_url: "https://maps.app.goo.gl/csxRZ45CaBJQ7X1a9", reveal_at: "infinity",
+  });
+  const TY = row({
+    id: "2099-12-13-ty", session_date: "2099-12-13", ride_kind: "tyouth", title: "Triathlon Youth Session", bike_slots: '{"_time":"05:15 - 06:30"}', open_to_all: true,
+    needs_approval: false, meet_url: "https://maps.app.goo.gl/2wA81n7CxXCaJaP38", required_tag_id: "tag_tri_nt",
+  });
+  /** The database as the page asks it: the youth date comes to its tag holder's own token alone. */
+  const asked = (holder: boolean) => vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.includes("/rpc/list_sessions") && url.includes("required_tag_id=not.is.null")) {
+      return json(holder && (JSON.parse(String(init?.body ?? "{}")) as { p_id?: string | null }).p_id ? [TY] : []);
+    }
+    if (url.includes("/rpc/customer_profile")) return json([{ name: "Test", email: "", phone: "" }]);
+    return db([SAT])(url, init);
+  });
+
+  it("says where the Riyadh Marathon Build Up Race is in the page's language, with its map", () => {
+    // its row comes without a place while its breakfast stop is held; one with the place written is the same
+    for (const r of [RACE, { ...RACE, location: "Jeddah Promenade" }]) {
+      const [en] = items([r]), [ar] = items([r], { locale: "ar" });
+      expect(en.place).toMatchObject({ name: "Jeddah Promenade", held: null, map: expect.stringContaining("Jeddah%20Promenade") });
+      expect(ar.place).toMatchObject({ name: "بروميناد جدة", held: null, map: expect.stringContaining("Jeddah%20Promenade") });
+    }
+  });
+
+  it("opens a Triathlon Youth Session for its tag's holders alone, booked here, with no public calendar beside it", async () => {
+    vi.stubGlobal("fetch", asked(true));
+    expect((await xpSession("en", "2099-12-13-ty")).item).toBeNull(); // signed out
+    expect((await xpSession("en", "2099-11-21")).item?.kind).toBe("saturday");
+    jar.account = "c1~a1b2c3d4e5f6a7b8c9d0";
+    const holder = await xpSession("en", "2099-12-13-ty");
+    expect(holder.item).toMatchObject({ kind: "tyouth", act: { k: "book", href: "/experiences?ev=community&session=2099-12-13-ty#book" } });
+    expect(holder.x?.cal).toEqual({});
+    expect(feedKind("tyouth")).toBe(false);
+    vi.stubGlobal("fetch", asked(false));
+    expect((await xpSession("en", "2099-12-13-ty")).item).toBeNull(); // signed in, without the tag
+    expect((await xpSession("en", "2099-11-21")).item?.kind).toBe("saturday");
   });
 });

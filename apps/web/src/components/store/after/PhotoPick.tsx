@@ -36,9 +36,15 @@ export function usePhotoRelease(photos: Picked[]) {
   useEffect(() => () => { for (const p of live.current) URL.revokeObjectURL(p.url); }, []);
 }
 
-export default function PhotoPick({ photos, onChange, id }: { photos: Picked[]; onChange: (p: Picked[]) => void; id: string }) {
+/** `sending`: the form is being sent, its photos stored one after another. What was there at the tap is what goes, so none
+ *  is added or taken off until the answer: one removed meanwhile went to staff all the same, and one added was lost.
+ *  `onAdding`: a photo is still being shrunk. Send waits for it, or it would come in after the tap and be lost too. */
+export default function PhotoPick({ photos, onChange, id, sending = false, onAdding }: {
+  photos: Picked[]; onChange: (p: Picked[]) => void; id: string; sending?: boolean; onAdding?: (adding: boolean) => void;
+}) {
   const t = useLocalize(T);
   const [busy, setBusy] = useState(false);
+  const off = busy || sending;
   const [err, setErr] = useState("");
   const live = useRef(photos);
   useEffect(() => { live.current = photos; });
@@ -47,7 +53,7 @@ export default function PhotoPick({ photos, onChange, id }: { photos: Picked[]; 
     const files = [...(input.files ?? [])].slice(0, PHOTO_MAX - photos.length);
     input.value = "";
     if (!files.length) return;
-    setBusy(true); setErr("");
+    setBusy(true); onAdding?.(true); setErr("");
     const added: Picked[] = [];
     for (const f of files) {
       const blob = await shrinkPhoto(f);
@@ -56,6 +62,7 @@ export default function PhotoPick({ photos, onChange, id }: { photos: Picked[]; 
     }
     setBusy(false);
     if (added.length) onChange([...live.current, ...added].slice(0, PHOTO_MAX));
+    onAdding?.(false);
   }
   const remove = (i: number) => {
     const p = photos[i];
@@ -64,14 +71,14 @@ export default function PhotoPick({ photos, onChange, id }: { photos: Picked[]; 
   };
 
   return (
-    <fieldset className="sxb-photos" aria-describedby={err ? `${id}-err` : undefined}>
+    <fieldset className={`sxb-photos${sending ? " is-off" : ""}`} aria-describedby={err ? `${id}-err` : undefined}>
       <legend>{t.photos}</legend>
       {photos.length > 0 && (
         <ul className="sxb-thumbs">
           {photos.map((p, i) => (
             <li key={p.url}>
               <img src={p.url} alt={t.photoN(i + 1)} />
-              <button type="button" className="sxb-thumb-x" onClick={() => remove(i)} aria-label={`${t.removePhoto} ${i + 1}`} disabled={busy}><AfterIcon name="close" size={16} /></button>
+              <button type="button" className="sxb-thumb-x" onClick={() => remove(i)} aria-label={`${t.removePhoto} ${i + 1}`} disabled={off}><AfterIcon name="close" size={16} /></button>
             </li>
           ))}
         </ul>
@@ -80,11 +87,11 @@ export default function PhotoPick({ photos, onChange, id }: { photos: Picked[]; 
         <div className="sxb-photo-btns">
           {/* the camera at once on a phone; a computer has none, so only "Choose photo" shows there (sx-B4.css) */}
           <label className="bk-btn2 sxb-cam">
-            <input type="file" accept="image/*" capture="environment" className="sxb-file" disabled={busy} onChange={(e) => pick(e.currentTarget)} />
+            <input type="file" accept="image/*" capture="environment" className="sxb-file" disabled={off} onChange={(e) => pick(e.currentTarget)} />
             <AfterIcon name="camera" size={18} />{busy ? t.adding : t.takePhoto}
           </label>
           <label className="bk-btn2">
-            <input type="file" accept="image/*" multiple className="sxb-file" disabled={busy} onChange={(e) => pick(e.currentTarget)} />
+            <input type="file" accept="image/*" multiple className="sxb-file" disabled={off} onChange={(e) => pick(e.currentTarget)} />
             <AfterIcon name="image" size={18} />{busy ? t.adding : t.choosePhoto}
           </label>
         </div>

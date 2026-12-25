@@ -839,7 +839,7 @@ describe("asking the site's own routes", () => {
     answer(() => { throw new TypeError("Failed to fetch"); });
     expect(await w2Post("/api/market/listing/state", { id: 7, action: "renew" })).toEqual(generic);
   });
-  it("gives a request up after its time with a timer every browser has, and lets one that outlives the page run", async () => {
+  it("gives a request up after its time with a timer every browser has", async () => {
     vi.useFakeTimers();
     let signal: AbortSignal | null | undefined;
     vi.stubGlobal("fetch", vi.fn((_url: string, init: Init = {}) => new Promise<Response>((_yes, no) => {
@@ -852,26 +852,67 @@ describe("asking the site's own routes", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(signal?.aborted).toBe(true);
     expect(await waiting).toEqual({ ok: false, error: "generic", detail: "" });
-    vi.useRealTimers();
-    // the save sent as the page is put away: kept alive by the browser, never cut short by the page
-    answer(() => body({ ok: true, listing: { id: 7 } }));
-    expect(await w2Post("/api/market/listing/save", { id: 7, fields: { title: "x" } }, true)).toMatchObject({ ok: true });
-    expect(asked[0].init.keepalive).toBe(true);
-    expect(asked[0].init.signal).toBeUndefined();
-    // ... but the page that came back stops waiting for a stalled one, so the saves queued behind it go on
-    vi.useFakeTimers();
-    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => undefined)));
-    let settled: unknown = null;
-    void w2Post("/api/market/listing/save", { id: 7, fields: { title: "x" } }, true).then((r) => { settled = r; });
-    await vi.advanceTimersByTimeAsync(9_999);
-    expect(settled).toBeNull();
-    await vi.advanceTimersByTimeAsync(1);
-    expect(settled).toEqual({ ok: false, error: "generic", detail: "" });
-    vi.useRealTimers();
     // AbortSignal.timeout is not in Safari before 16: calling it there would fail every request before it was sent
     for (const f of ["api.ts", "photo-client.ts", "SellApp.tsx", "SellForm.tsx", "PhotoGrid.tsx", "MyListings.tsx", "ShareButton.tsx"]) {
       expect(readFileSync(fileURLToPath(new URL(`../../components/market/w2/${f}`, import.meta.url)), "utf8"), f).not.toMatch(/AbortSignal\.timeout\(/);
     }
+  });
+});
+
+describe("the save sent as the page is put away", () => {
+  const SAVE = ["/api/market/listing/save", { id: 7, fields: { title: "x" } }, true] as const;
+  const GENERIC = { ok: false, error: "generic", detail: "" };
+  let signal: AbortSignal | undefined;
+  let keepalive: boolean | undefined;
+  /** A connection that never answers: the request ends only when the page cuts it. */
+  const stalled = () => vi.stubGlobal("fetch", (_url: string, init: RequestInit) => new Promise<Response>((_yes, no) => {
+    signal = init.signal ?? undefined;
+    keepalive = init.keepalive;
+    signal?.addEventListener("abort", () => no(new DOMException("given up", "AbortError")));
+  }));
+  /** The page in view or put away, as the browser says it. */
+  const tab = (state: "visible" | "hidden") => {
+    const on = new Set<() => void>();
+    const doc = { visibilityState: state, addEventListener: (_: string, f: () => void) => { on.add(f); }, removeEventListener: (_: string, f: () => void) => { on.delete(f); } };
+    vi.stubGlobal("document", doc);
+    return { on, now: (next: "visible" | "hidden") => { doc.visibilityState = next; for (const f of [...on]) f(); } };
+  };
+  const send = () => { const s: { answer: unknown } = { answer: null }; void w2Post(...SAVE).then((r) => { s.answer = r; }); return s; };
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("outlives the page: kept alive by the browser, and not cut however long the page is away", async () => {
+    const page = tab("hidden");
+    stalled();
+    const s = send();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect([keepalive, signal?.aborted, s.answer]).toEqual([true, false, null]);
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ ok: true, listing: { id: 7 } })));
+    const answered = send();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(answered.answer).toEqual({ ok: true, listing: { id: 7 } });
+    expect(page.on.size).toBe(1); // the answered one left nothing behind: only the stalled one still waits for the page
+  });
+  it("is cut once the page is back, so it cannot land after a newer save and put the old values back", async () => {
+    const page = tab("hidden");
+    stalled();
+    const s = send();
+    await vi.advanceTimersByTimeAsync(30_000);
+    page.now("visible");
+    await vi.advanceTimersByTimeAsync(0);
+    expect([signal?.aborted, s.answer]).toEqual([true, GENERIC]); // the saves queued behind it go on, and nothing is left running
+    expect(page.on.size).toBe(0);
+  });
+  it("is waited for ten seconds by a page that came straight back", async () => {
+    const page = tab("hidden");
+    stalled();
+    const s = send();
+    await vi.advanceTimersByTimeAsync(2_000);
+    page.now("visible");
+    await vi.advanceTimersByTimeAsync(7_999);
+    expect([signal?.aborted, s.answer]).toEqual([false, null]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([signal?.aborted, s.answer]).toEqual([true, GENERIC]);
   });
 });
 

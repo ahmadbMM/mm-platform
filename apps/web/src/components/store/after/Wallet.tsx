@@ -3,7 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { WALLET_ART } from "@/lib/sx-B4";
-import { isApple } from "@/components/account/WalletButton";
+import { askReady, isApple } from "@/components/account/WalletButton";
 import { T } from "../sx-B4.text";
 import { AfterIcon } from "./icons";
 
@@ -16,8 +16,6 @@ import { AfterIcon } from "./icons";
 // public/site/wallet (WALLET_ART), never redrawn; until then the button is the words beside a drawn wallet.
 const never = () => () => {};
 const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "other"), () => null);
-let gReady: Promise<boolean> | null = null;
-const askGoogle = () => (gReady ??= fetch("/api/google-wallet?ready", { cache: "no-store" }).then((r) => r.ok, () => { gReady = null; return false; }));
 
 export default function WalletPass({ no, k, lang }: { no: number; k: string; lang: string }) {
   const t = useLocalize(T);
@@ -29,7 +27,7 @@ export default function WalletPass({ no, k, lang }: { no: number; k: string; lan
   useEffect(() => {
     if (device !== "other") return;
     let live = true;
-    askGoogle().then((y) => { if (live) setGOk(y); });
+    askReady().then((y) => { if (live) setGOk(y); });
     return () => { live = false; };
   }, [device]);
   if (!device || gone || (device === "other" && !gOk)) return null;

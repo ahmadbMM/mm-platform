@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
@@ -347,6 +347,38 @@ describe("the order's page", () => {
 });
 
 // ── The routes ───────────────────────────────────────────────────────────────────────────────
+
+describe("the photos of a claim or a return (N08)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type El = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
+  const parts = (n: ReactNode): El[] => (Array.isArray(n) ? n.flatMap(parts) : isValidElement(n) ? [n as El, ...parts((n as El).props.children)] : []);
+  const draw = async (x: Record<string, unknown> = {}) => {
+    const { default: PhotoPick } = await import("@/components/store/after/PhotoPick");
+    let tree: ReactNode = null;
+    const html = render(wrap("en", createElement(() => (tree = PhotoPick({ photos: [{ path: "", url: "blob:1" }], onChange: () => {}, id: "ph", ...x })))));
+    return { html, inputs: parts(tree).filter((e) => e.type === "input") };
+  };
+  const src = (f: string) => readFileSync(fileURLToPath(new URL(`../../components/store/${f}`, import.meta.url)), "utf8");
+
+  it("stay as they were at the tap while the form is being sent: none is taken off or added", async () => {
+    expect((await draw()).html).not.toContain("disabled");
+    // Remove, Take photo and Choose photo, each on its own: the pop-up's Tab loop leaves out what says `disabled` itself
+    expect((await draw({ sending: true })).html.match(/<(button|input)[^>]* disabled=""/g)?.length).toBe(3);
+    for (const f of ["after/Claim.tsx", "OrderAfter.tsx"]) expect(src(f)).toContain("sending={busy}");
+  });
+  it("are waited for by Send while one is still being shrunk, which came in after the tap and was lost", async () => {
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 40, height: 30, close() {} }));
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ drawImage() {} }), toBlob: (cb: (b: Blob) => void) => cb(new Blob(["jpeg"])) }) });
+    const said: unknown[] = [];
+    const { inputs } = await draw({ onChange: (p: unknown[]) => said.push(p.length), onAdding: (on: boolean) => said.push(on) });
+    (inputs[1].props.onChange as (e: unknown) => void)({ currentTarget: { files: [new File(["x"], "a.jpg", { type: "image/jpeg" })], value: "a.jpg" } });
+    await vi.waitFor(() => expect(said).toEqual([true, 2, false])); // the photo is in the form before Send comes back
+    for (const f of ["after/Claim.tsx", "OrderAfter.tsx"]) {
+      expect(src(f)).toContain("onAdding={setAdding}");
+      expect(src(f)).toMatch(/onClick=\{send\} disabled=\{[^}]*busy \|\| adding\}/);
+    }
+  });
+});
 
 describe("the after-the-order routes", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); resetSiteContent(); });

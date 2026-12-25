@@ -1,17 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { TxProvider } from "@/i18n/TxProvider";
 import { localize } from "@/i18n/tx";
 import { storeOf, type Store } from "../store";
 import { paySettings } from "../pay/settings";
 import {
   bySlugs, cardWhen, cardWhens, cleanFilters, facetsOf, filterCount, listOf, listProducts, listQueryOf, listQueryText, matches, noFilters,
-  quickRoom, quickVariant, recentItems, sortSizes, warrantyText, whenFor, whenText, type CardWhens,
+  quickRoom, quickVariant, recentItems, sortSizes, warrantyText, whenFor, whenText, type CardWhens, type ListFilters,
 } from "../store-listing";
 import { T as W } from "../../components/store/w2.text";
 import { T as ST } from "../../components/store/Store.text";
@@ -21,8 +22,11 @@ import { BUILTIN_TREE, catTiles } from "../store-cats";
 // delivery chip (F05), quick add (F06), Saved and Recently viewed (F07, F08), certified pre-owned (F53), and the cards and
 // pieces as the server draws them in English and Arabic.
 const render = renderUntyped as (el: ReactElement) => string;
-const wrap = (locale: string, child: ReactNode) =>
-  createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
+/** A piece as it stands on a page of this language, at an address with this query (the list reads its search, order and
+ *  filters there). */
+const wrap = (locale: string, child: ReactNode, query = "") =>
+  createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never,
+    createElement(SearchParamsContext.Provider, { value: new URLSearchParams(query) }, child)));
 const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const variant = (n: number, pid: string, x: Record<string, unknown> = {}) => ({ id: U(100 + n), product_id: pid, size: null, color_en: null, color_ar: null, color_hex: null, price: null, stock: 5, sort: n, ...x });
 const product = (id: string, slug: string, x: Record<string, unknown> = {}) => ({
@@ -181,7 +185,7 @@ describe("the lists as the server draws them", () => {
   const whens: CardWhens = { ship: { text: "Tomorrow in Jeddah", way: "jeddah" }, local: { text: "Ready tomorrow", way: "pickup" } };
   const grid = async (locale: string, licence: boolean, today = "2026-11-16") => {
     const { default: StoreGrid } = await import("@/components/store/StoreGrid");
-    return render(wrap(locale, createElement(StoreGrid, { locale, products: listProducts(STORE.products), start: { sort: "featured", filters: noFilters() }, licence, today, whens })));
+    return render(wrap(locale, createElement(StoreGrid, { locale, products: listProducts(STORE.products), licence, today, whens })));
   };
   it("draw every card with its heart, photo strip, colour dots and delivery chip, the filters beside them, and no emoji", async () => {
     const html = await grid("en", false);
@@ -209,10 +213,13 @@ describe("the lists as the server draws them", () => {
   });
   it("keep only what /store?q= asks for, said as one chip (B09-A)", async () => {
     const { default: StoreGrid } = await import("@/components/store/StoreGrid");
-    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products: listProducts(STORE.products), start: { sort: "featured", filters: noFilters() }, licence: false, today: "2026-11-16", whens, query: "helmet" })));
-    expect(html).toContain("“helmet”");
-    expect(html).toContain('aria-label="Add HELMET to cart"');
-    expect(html).not.toContain('aria-label="Save DA54"');
+    const at = (search: boolean) => render(wrap("en", createElement(StoreGrid, { locale: "en", products: listProducts(STORE.products), licence: false, today: "2026-11-16", whens, search }), "q=helmet"));
+    expect(at(true)).toContain("“helmet”");
+    expect(at(true)).toContain('aria-label="Add HELMET to cart"');
+    expect(at(true)).not.toContain('aria-label="Save DA54"');
+    // a category's and a collection's page have no search: the same query leaves their list whole
+    expect(at(false)).not.toContain("“helmet”");
+    expect(at(false)).toContain('aria-label="Save DA54"');
   });
   it("strike a former price only beside a licence and between its dates (F107)", async () => {
     expect(await grid("en", true)).toContain("st-was");
@@ -227,8 +234,7 @@ describe("the lists as the server draws them", () => {
   });
   it("say when filters keep nothing, and offer to clear them", async () => {
     const { default: StoreGrid } = await import("@/components/store/StoreGrid");
-    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products: listProducts(STORE.products), start: { sort: "featured", filters: F({ size: ["M"], colour: ["Black"] }) },
-      licence: false, today: "2026-11-16", whens })));
+    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products: listProducts(STORE.products), licence: false, today: "2026-11-16", whens }), "size=M&colour=Black"));
     expect(html).toContain("Nothing matches these filters.");
     expect(html).toContain("Clear filters");
     expect(html).toContain("Filters (2)");
@@ -260,6 +266,101 @@ describe("the lists as the server draws them", () => {
     expect(render(wrap("en", createElement(SavedList, { locale: "en", products: listProducts(STORE.products), licence: false, today: "2026-11-16", whens })))).toContain("st-cart-wait");
     expect(render(wrap("en", createElement(RecentRow, { items: recentItems(STORE.products, "en"), locale: "en" })))).toBe("");
     expect(render(wrap("en", createElement(SavedLink)))).toBe("");
+  });
+});
+
+describe("the list keeps no search, order or filters of its own: it follows the address (the review of 2026-12-24)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  type El = ReactElement<Record<string, unknown> & { children?: ReactNode }>;
+  const parts = (n: ReactNode): El[] => (Array.isArray(n) ? n.flatMap(parts) : isValidElement(n) ? [n as El, ...parts((n as El).props.children)] : []);
+  /** The store page as a browser holds it. The list is drawn at the address Next's router gives it (useSearchParams); a
+   *  rewrite of the address bar reaches the router only when it does not carry the router's own state (`__NA`: the patched
+   *  history.replaceState in next/dist/client/components/app-router.js). The page's props never change: Next hands a link to
+   *  the same page the drawing it already holds. */
+  const shop = async (address: string, x: { products?: Store["products"]; search?: boolean; groups?: readonly ("size" | "brand" | "condition")[] } = {}) => {
+    const { default: StoreGrid } = await import("@/components/store/StoreGrid");
+    const { default: FilterPanel } = await import("@/components/store/FilterPanel");
+    const props = { locale: "en", products: listProducts(x.products ?? STORE.products), licence: false, today: "2026-11-16", whens: { ship: null, local: null }, groups: x.groups, search: x.search };
+    const bar = new URL(address, "https://shop.test");
+    let router = bar.search;
+    const draw = () => {
+      let tree: ReactNode = null;
+      const page = () => (tree = StoreGrid(props));
+      const html = render(wrap("en", createElement(page), router));
+      return { html, els: parts(tree) };
+    };
+    const act = (find: (e: El) => boolean, on: "onChange" | "onClick", arg?: unknown) => {
+      const el = draw().els.find(find)!;
+      vi.stubGlobal("window", { location: bar, history: { state: { __NA: true }, replaceState: (state: { __NA?: boolean } | null, _: string, url: string) => {
+        bar.href = new URL(url, bar).href;
+        if (!state?.__NA) router = bar.search;
+      } } });
+      (el.props[on] as (a?: unknown) => void)(arg);
+      vi.unstubAllGlobals();
+    };
+    return {
+      address: () => bar.pathname + bar.search + bar.hash,
+      html: () => draw().html,
+      names: () => [...draw().html.matchAll(/aria-label="Save ([^"]+)"/g)].map((m) => m[1]),
+      order: () => draw().els.find((e) => e.type === "select")!.props.value,
+      pick: (f: Partial<ListFilters>) => act((e) => e.type === FilterPanel, "onChange", F(f)),
+      sort: (value: string) => act((e) => e.type === "select", "onChange", { target: { value } }),
+      dropSearch: () => act((e) => e.type === "button" && e.props.className === "st-fpill", "onClick"),
+      /** A link inside the site to the same page, or Back: the bar and the router move together. */
+      go: (to: string) => { bar.href = new URL(to, bar).href; router = bar.search; },
+    };
+  };
+  const ALVAS = ["DA54", "LIGHTS", "DA54-USED"];
+
+  it("a brand picked, then \"All\" or the header's Store: the whole list; Back: the brand again", async () => {
+    const s = await shop("/store");
+    const whole = s.names();
+    expect(whole).toContain("JERSEY");
+    s.pick({ brand: ["Alvas"] });
+    expect(s.address()).toBe("/store?brand=Alvas");
+    expect(s.names()).toEqual(ALVAS);
+    expect(s.html()).toContain("Filters (1)");
+    s.go("/store"); // the address the page was opened with
+    expect(s.names()).toEqual(whole);
+    expect(s.html()).not.toContain("Filters (1)");
+    s.go("/store?brand=Alvas");
+    expect(s.names()).toEqual(ALVAS);
+  });
+  it("opened on the certified ones, their pill taken off, then Pre-loved in the header again", async () => {
+    const s = await shop("/store?condition=certified", { groups: ["brand", "condition"] });
+    expect(s.names()).toEqual(["DA54-USED"]);
+    s.pick({});
+    expect(s.address()).toBe("/store");
+    expect(s.names().length).toBe(STORE.products.length);
+    s.go("/store?condition=certified");
+    expect(s.names()).toEqual(["DA54-USED"]);
+  });
+  it("the order and the search the same way, the rest of the address kept", async () => {
+    const s = await shop("/store?q=alvas&utm=x#list", { search: true });
+    const gear = () => s.names().filter((n) => ["HELMET", "LIGHTS", "JERSEY"].includes(n));
+    expect(s.names()).toEqual(ALVAS);
+    expect(s.order()).toBe("featured");
+    s.sort("price-asc");
+    expect(s.address()).toBe("/store?q=alvas&utm=x&sort=price-asc#list");
+    expect(s.order()).toBe("price-asc");
+    s.dropSearch();
+    expect(s.address()).toBe("/store?utm=x&sort=price-asc#list");
+    expect(s.html()).not.toContain("“alvas”");
+    expect(gear()).toEqual(["LIGHTS", "JERSEY", "HELMET"]);
+    s.sort("featured");
+    expect(s.address()).toBe("/store?utm=x#list");
+    expect(gear()).toEqual(["HELMET", "LIGHTS", "JERSEY"]);
+    s.go("/store?q=alvas&utm=x#list");
+    expect(s.names()).toEqual(ALVAS);
+  });
+  it("every choice of a filter can be picked, a thirteenth size too", async () => {
+    const sizes = Array.from({ length: 14 }, (_, i) => String(36 + i));
+    const shoes = storeOf([product(U(50), "shoe", { category: "apparel" }), product(U(51), "sock", { category: "apparel" })],
+      [...sizes.map((size, i) => variant(200 + i, U(50), { size })), variant(250, U(51), { size: "One" })]).products;
+    const s = await shop("/store", { products: shoes, groups: ["size"] });
+    s.pick({ size: sizes });
+    expect(s.html()).toContain("Filters (14)");
+    expect(s.names()).toEqual(["SHOE"]);
   });
 });
 

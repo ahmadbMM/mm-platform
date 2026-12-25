@@ -127,11 +127,12 @@ export function cleanFilters(f: ListFilters, facets: readonly Facet[]): ListFilt
 }
 
 /** The filters and the order a list's address asks for: ?price=500-2000&size=M&size=L&colour=Black&brand=Alvas&sort=price-asc.
- *  No order asked for: the store's own (store.sort, `dflt`). */
+ *  No order asked for: the store's own (store.sort, `dflt`). The list keeps its picks nowhere else (StoreGrid), so a pick
+ *  dropped here could not be made: 40 characters hold the longest size, colour, brand or tag, and 100 every choice of one filter. */
 export function listQueryOf(q: Record<string, string | string[] | undefined> | URLSearchParams, dflt: StoreSort = "featured"): { filters: ListFilters; sort: StoreSort } {
   const all = (k: string): string[] => {
     const v = q instanceof URLSearchParams ? q.getAll(k) : q[k];
-    return (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 12);
+    return (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).map((s) => s.trim().slice(0, 40)).filter(Boolean).slice(0, 100);
   };
   const filters = noFilters();
   for (const k of FILTER_KEYS) filters[k] = [...new Set(all(k))];

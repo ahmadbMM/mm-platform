@@ -17,17 +17,34 @@ const NONE: MkSavedState = { ready: false, signedIn: false, ids: new Set() };
 let saved: MkSavedState = NONE;
 const savedSubs = new Set<() => void>();
 let asked = false;
+/** The next try of a read that failed, and how many tries went by in a row (RETRIES at most: 3 s, then 6, 12, 24 and 48). */
+let again: ReturnType<typeof setTimeout> | null = null;
+let tries = 0;
+const RETRIES = 5;
 const setSaved = (next: MkSavedState) => { saved = next; for (const f of savedSubs) f(); };
-const onSaved = (f: () => void) => { savedSubs.add(f); return () => { savedSubs.delete(f); }; };
+/** The connection is back: hearts still waiting ask at once, their tries counted afresh. */
+const onLine = () => { tries = 0; loadSaved(); };
+const onSaved = (f: () => void) => {
+  if (!savedSubs.size) { tries = 0; window.addEventListener("online", onLine); }
+  savedSubs.add(f);
+  return () => { savedSubs.delete(f); if (!savedSubs.size) window.removeEventListener("online", onLine); };
+};
 
 /** Read the account's saved listings once for the page (a visitor reads signedIn false, with no database call). */
 export function loadSaved(force = false): void {
   if (asked && !force) return;
   asked = true;
+  if (again !== null) { clearTimeout(again); again = null; }
   void mkGet<{ signedIn?: boolean; ids?: unknown }>("/api/market/saved?ids=1").then((r) => {
     // a read that merely failed (no connection, "busy") says nothing about the account: what was known stays, the
-    // hearts wait, and the next page that uses them asks again
-    if (!r.ok && r.error !== "signin") { asked = false; return; }
+    // hearts wait, and it is asked again by itself while any of them is on the page (they were dead buttons until
+    // another page, for a visitor with no account too)
+    if (!r.ok && r.error !== "signin") {
+      asked = false;
+      if (!saved.ready && savedSubs.size && tries < RETRIES) again = setTimeout(() => { again = null; if (savedSubs.size) loadSaved(); }, 3000 * 2 ** tries++);
+      return;
+    }
+    tries = 0;
     setSaved({ ready: true, signedIn: r.ok && r.signedIn === true, ids: new Set(r.ok ? savedIds(r.ids) : []) });
   });
 }

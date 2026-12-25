@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const { locale } = await params;
   const { closed } = await pageState();
   const t = serverLocalize(T, locale);
-  return pageMeta({ path: "/returns", locale, title: `${t.returnsTitle} · Micromobility`, description: t.returnsDesc, closed });
+  return pageMeta({ path: "/returns", locale, title: `${t.returnsTitle} · MicroMobility`, description: t.returnsDesc, closed });
 }
 
 export default async function ReturnsPage({ params }: { params: Promise<{ locale: string }> }) {

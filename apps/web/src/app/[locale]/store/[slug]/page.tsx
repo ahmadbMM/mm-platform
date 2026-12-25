@@ -44,7 +44,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // a shared link's preview (N01): the product's first photo, its name, and its price with VAT before the tagline
   const { lo, hi } = priceRange(p);
   const tagline = pick(locale, p.tagline_en, p.tagline_ar) || pick(locale, p.description_en, p.description_ar).slice(0, 120);
-  const seo = seoText(locale, p.seo, `${pick(locale, p.name_en, p.name_ar)} · Micromobility`, previewText(locale, lo, lo !== hi, tagline));
+  const seo = seoText(locale, p.seo, `${pick(locale, p.name_en, p.name_ar)} · MicroMobility`, previewText(locale, lo, lo !== hi, tagline));
   // a Preview (the staging site only) is never indexed
   const meta = pageMeta({ path: `/store/${p.slug}`, locale, title: seo.title, description: seo.description, image: p.images[0], closed: s.closed || !s.open || p.preview });
   return { ...meta, other: { "product:price:amount": String(lo), "product:price:currency": "SAR" } };

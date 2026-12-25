@@ -105,6 +105,11 @@ describe("when each part shows", () => {
     const late = { ...pick({ status: "ready" }), handover: { day: "2026-11-21", at: "23:40", to: "00:20" } };
     expect(arriveOpen(late, "2026-11-22")).toBe(true);
     expect(arriveOpen(late, "2026-11-23")).toBe(false);
+    // the later slots of such an evening, wholly after 00:00, are kept under the evening's day too (_store_handover_grid)
+    const small = { ...pick({ status: "ready" }), handover: { day: "2026-11-21", at: "00:20", to: "00:40" } };
+    expect(arriveOpen(small, "2026-11-21")).toBe(true);
+    expect(arriveOpen(small, "2026-11-22")).toBe(true);
+    expect(arriveOpen(small, "2026-11-23")).toBe(false);
     expect(arriveOpen(order({ status: "ready" }), "2026-11-20")).toBe(true); // no handover booked: any day once ready
     expect(arriveOpen(pick({ status: "preparing" }), "2026-11-21")).toBe(false);
     expect(arriveOpen(jed({ status: "ready" }), "2026-11-21")).toBe(false);

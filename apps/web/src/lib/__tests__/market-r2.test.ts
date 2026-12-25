@@ -168,6 +168,68 @@ describe("the workshop check (B06) and the seller card (K09)", () => {
   });
 });
 
+describe("the hearts' read (components/market/r2/store.ts)", () => {
+  type Saved = { ready: boolean; signedIn: boolean; ids: ReadonlySet<number> };
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.doUnmock("react"); vi.resetModules(); });
+  /** A page of the Marketplace with one heart on it: what the heart knows, what it asked, the browser's `online`, and
+   *  leaving the page. `answer` is what the site says to the next read (null: no connection). */
+  async function page(first: Response | null) {
+    const net = { answer: first, asked: 0 };
+    const on = new Map<string, () => void>();
+    let know: () => Saved = () => ({ ready: false, signedIn: false, ids: new Set() });
+    let leave = () => {};
+    vi.stubGlobal("window", { addEventListener: (n: string, f: () => void) => on.set(n, f), removeEventListener: (n: string) => on.delete(n) });
+    vi.stubGlobal("fetch", async () => { net.asked++; if (!net.answer) throw new TypeError("Failed to fetch"); return net.answer.clone(); });
+    vi.resetModules();
+    vi.doMock("react", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("react")>()),
+      useSyncExternalStore: (sub: (f: () => void) => () => void, now: () => Saved) => { know = now; leave = sub(() => {}); return now(); },
+      useEffect: (run: () => void) => run(),
+    }));
+    const { useMkSaved: mount } = await import("../../components/market/r2/store");
+    mount();
+    await vi.advanceTimersByTimeAsync(0);
+    return { net, on, know: () => know(), leave: () => leave(), later: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+  }
+
+  it("is asked again by itself after one that failed, so a visitor with no account gets the way to sign in", async () => {
+    const p = await page(null);
+    expect([p.net.asked, p.know().ready]).toEqual([1, false]); // a failed read says nothing about the account (stg6-1)
+    await p.later(2_999);
+    expect(p.net.asked).toBe(1);
+    p.net.answer = json({ ok: false, error: "busy" }, 429);
+    await p.later(1);
+    expect([p.net.asked, p.know().ready]).toEqual([2, false]);
+    p.net.answer = json({ ok: true, signedIn: false, ids: [], items: [] });
+    await p.later(6_000);
+    expect([p.net.asked, p.know().ready, p.know().signedIn]).toEqual([3, true, false]);
+    await p.later(600_000);
+    expect(p.net.asked).toBe(3); // answered: no more
+  });
+  it("is asked five times more at most, then at once when the connection is back, its tries counted afresh", async () => {
+    const p = await page(null);
+    await p.later(600_000);
+    expect([p.net.asked, p.know().ready]).toEqual([6, false]);
+    p.on.get("online")!();
+    await p.later(0);
+    expect(p.net.asked).toBe(7); // said to be back a moment too early: tried again, not given up on
+    p.net.answer = json({ ok: true, signedIn: true, ids: [3] });
+    await p.later(3_000);
+    expect([p.net.asked, p.know().ready, p.know().signedIn, p.know().ids.has(3)]).toEqual([8, true, true, true]);
+    p.on.get("online")!();
+    await p.later(600_000);
+    expect(p.net.asked).toBe(8); // known: the connection coming back asks nothing
+  });
+  it("is left alone once no heart is on the page", async () => {
+    const p = await page(null);
+    p.leave();
+    expect(p.on.size).toBe(0);
+    await p.later(600_000);
+    expect(p.net.asked).toBe(1);
+  });
+});
+
 describe("the round 2 routes", () => {
   let calls: { fn: string; args: Record<string, unknown> }[] = [];
   let answer: (fn: string, args: Record<string, unknown>) => Response = () => json({});

@@ -20,7 +20,7 @@ type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const s = await storeState(locale);
-  return pageMeta({ path: "/store/checkout", locale, title: `${s.t.checkoutTitle} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/store/checkout", locale, title: `${s.t.checkoutTitle} · MicroMobility`, noindex: true });
 }
 
 export default async function CheckoutPage({ params, searchParams }: Props) {

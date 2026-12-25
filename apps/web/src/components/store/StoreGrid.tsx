@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useLocalize } from "@/i18n/TxProvider";
 import { STORE_SORTS, type StoreProduct, type StoreSort } from "@/lib/store-core";
-import { BASE_GROUPS, cleanFilters, facetsOf, filterCount, listOf, listQueryText, noFilters, type CardWhens, type FilterKey, type ListFilters } from "@/lib/store-listing";
+import { BASE_GROUPS, cleanFilters, facetsOf, filterCount, listOf, listQueryOf, listQueryText, noFilters, type CardWhens, type FilterKey, type ListFilters } from "@/lib/store-listing";
 import { activeFilters, withoutFilter } from "@/lib/sx-B1-list";
 import { T } from "./Store.text";
 import { T as W } from "./w2.text";
@@ -34,49 +35,46 @@ import type { AddedCtx } from "./list-data";
 // never mixes the bikes' wider card with the others (on a phone and a tablet every card is one cell, two to a row on a
 // phone); the cards' green Add opens the Added pop-up (`added`).
 //   The Store's own search (B09-A: the Marketplace's "Also N results in the Store" opens /store?q=<words>): the list keeps
-// the products whose name, brand or tags start with every word, said as one removable chip above the list (`query`).
-type GridProps = {
-  locale: string; products: StoreProduct[]; start: { sort: StoreSort; filters: ListFilters }; licence: boolean; today: string; whens: CardWhens;
-  groups?: readonly FilterKey[]; dflt?: StoreSort; added?: AddedCtx; query?: string;
-};
-
-/** The list starts again from the address whenever the address gives it another search, order or filters: a link inside
- *  the site to the same page (/store?q=helmet, then "All" or the header's Store) keeps this component mounted, and it
- *  kept the old search and filters under a clean address. Its own changes only rewrite the address (replaceState), which
- *  hands it no new start, so picking a filter never starts it again. */
-export default function StoreGrid(props: GridProps) {
-  return <Grid key={`${props.query ?? ""}|${props.start.sort}|${JSON.stringify(props.start.filters)}`} {...props} />;
-}
-
-function Grid({ locale, products: all, start, licence, today, whens, groups = BASE_GROUPS, dflt = "featured", added, query = "" }: GridProps) {
-  const [q, setQ] = useState(query.trim().slice(0, 80));
+// the products whose name, brand or tags start with every word, said as one removable chip above the list (`search`: only
+// /store answers ?q=).
+//   The address is the list's only state: the search, the order and the filters are read from it (useSearchParams) and a
+// pick only rewrites it. A link inside the site to the same page keeps this component mounted, so a list that kept its own
+// copy stayed filtered under a clean address (pick a brand, then "All" or the header's Store), and lost the picks on Back.
+export default function StoreGrid({ locale, products: all, licence, today, whens, groups = BASE_GROUPS, dflt = "featured", added, search = false }: {
+  locale: string; products: StoreProduct[]; licence: boolean; today: string; whens: CardWhens;
+  groups?: readonly FilterKey[]; dflt?: StoreSort; added?: AddedCtx; search?: boolean;
+}) {
+  const sp = useSearchParams();
+  const asked = useMemo(() => listQueryOf(sp, dflt), [sp, dflt]);
+  const q = search ? (sp.get("q") ?? "").trim().slice(0, 80) : "";
   const products = useMemo(() => { const words = searchWords(q); return words.length ? all.filter((p) => productMatches(p, words)) : all; }, [all, q]);
-  const dropQ = () => {
-    setQ("");
-    const u = new URLSearchParams(window.location.search);
-    u.delete("q");
-    const s = u.toString();
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${s ? `?${s}` : ""}${window.location.hash}`);
-  };
   const r = useLocalize(R2);
   const t = useLocalize(T);
   const w = useLocalize(W);
   const x = useLocalize(SPM);
   const ctx = useMemo(() => ({ licence, today }), [licence, today]);
   const facets = useMemo(() => facetsOf(products, groups, ctx), [products, groups, ctx]);
-  const [sort, setSort] = useState<StoreSort>(start.sort);
-  const [f, setF] = useState<ListFilters>(() => cleanFilters(start.filters, facets));
+  const sort = asked.sort;
+  const f = useMemo(() => cleanFilters(asked.filters, facets), [asked, facets]);
   const [open, setOpen] = useState(false);
   const { fresh, certified } = useMemo(() => listOf(products, f, sort, ctx), [products, f, sort, ctx]);
   const shown = fresh.length + certified.length;
   const active = filterCount(f);
   const on = useMemo(() => activeFilters(f, facets), [f, facets]);
 
-  const remember = (nf: ListFilters, s: StoreSort) =>
-    window.history.replaceState(window.history.state, "", `${window.location.pathname}${listQueryText(window.location.search, nf, s, dflt)}${window.location.hash}`);
-  const pickSort = (s: StoreSort) => { setSort(s); remember(f, s); };
-  const pickFilters = (nf: ListFilters) => { setF(nf); remember(nf, sort); };
+  /** The page's address with this query. The state handed over is null, not history.state: Next then takes the new address
+   *  up (useSearchParams follows it) without asking the server again, so the list redraws in place, the Filters pop-up stays
+   *  open and nothing scrolls. Given its own state back it leaves the address alone. */
+  const go = (query: string) => window.history.replaceState(null, "", `${window.location.pathname}${query}${window.location.hash}`);
+  const pickSort = (s: StoreSort) => go(listQueryText(window.location.search, f, s, dflt));
+  const pickFilters = (nf: ListFilters) => go(listQueryText(window.location.search, nf, sort, dflt));
   const clear = () => pickFilters(noFilters());
+  const dropQ = () => {
+    const u = new URLSearchParams(window.location.search);
+    u.delete("q");
+    const s = u.toString();
+    go(s ? `?${s}` : "");
+  };
 
   if (!all.length) return <p className="st-empty">{t.emptyStore}</p>;
   const card = (p: StoreProduct, i: number) => <ProductCard key={p.id} p={p} locale={locale} t={t} w={w} x={x} r={r} licence={licence} today={today} whens={whens} eager={i === 0} added={added} />;

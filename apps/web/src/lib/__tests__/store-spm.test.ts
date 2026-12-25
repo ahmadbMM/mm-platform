@@ -3,6 +3,7 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { TxProvider } from "@/i18n/TxProvider";
 import { localize } from "@/i18n/tx";
 import { bundleOf, isBike, loadBest, loadCats, loadColls, loadStore, productStock, resetStore, stockState, storeOf, variantStock, type Store } from "../store";
@@ -29,7 +30,9 @@ import { T as SPM } from "../../components/store/spm.text";
 // working as before where the database has none of it yet.
 const render = renderUntyped as (el: ReactElement) => string;
 const wrap = (locale: string, child: ReactNode) =>
-  createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
+  createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never,
+    // the page's address, without a query: the product list reads its order and filters there
+    createElement(SearchParamsContext.Provider, { value: new URLSearchParams() }, child)));
 const U = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const variant = (n: number, pid: string, x: Record<string, unknown> = {}) => ({ id: U(100 + n), product_id: pid, size: null, color_en: null, color_ar: null, color_hex: null, price: null, stock: 5, sort: n, ...x });
 const product = (id: string, slug: string, x: Record<string, unknown> = {}) => ({
@@ -389,7 +392,7 @@ describe("the pieces as the server draws them", () => {
   it("draw a card's mark, a pre-order's status line and Preview, with no quick add for either", async () => {
     const { default: StoreGrid } = await import("@/components/store/StoreGrid");
     const products = withRules(visibleProducts(STORE.products, NOW, true), storeRules({ "store.newBadge": { on: true, days: 7 } }), TODAY, NOW);
-    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products, start: { sort: "featured", filters: noFilters() }, licence: false, today: TODAY,
+    const html = render(wrap("en", createElement(StoreGrid, { locale: "en", products, licence: false, today: TODAY,
       whens: { ship: null, local: null }, groups: ["brand", "tags"] })));
     for (const s of ["st-mark is-new", "st-mark is-best", "Race day", "st-card-pre", "Pre-order", "st-mark is-preview", "<legend>Tags</legend>"]) expect(html).toContain(s);
     expect(html).not.toContain('aria-label="Add PRE to cart"');

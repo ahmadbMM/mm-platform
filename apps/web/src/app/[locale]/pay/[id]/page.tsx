@@ -42,7 +42,7 @@ export const dynamic = "force-dynamic";
 // the tab's title in the visitor's language, as the cart and the checkout have it (never indexed)
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
   const { locale } = await params;
-  return { title: `${serverLocalize(T, locale).title} · Micromobility`, robots: { index: false, follow: false } };
+  return { title: `${serverLocalize(T, locale).title} · MicroMobility`, robots: { index: false, follow: false } };
 }
 
 const S = (v: unknown) => (typeof v === "string" ? v : "");

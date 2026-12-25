@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
-import { isApple } from "@/components/account/WalletButton";
+import { askReady, isApple } from "@/components/account/WalletButton";
 import { T } from "./sx-B6.text";
 import "./sx-B6.css";
 
@@ -13,9 +13,7 @@ import "./sx-B6.css";
 // app's: Apple's through /api/apple-wallet (this site adds the account's id and token from its cookie), Google's through
 // /api/google-wallet, which is asked once per page whether it can make one at all (501 hides the button).
 const never = () => () => {};
-const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "") ? "apple" : "google"), () => null);
-let ready: Promise<boolean> | null = null;
-const googleReady = () => (ready ??= fetch("/api/google-wallet?ready", { cache: "no-store" }).then((r) => r.ok, () => { ready = null; return false; }));
+const useDevice = () => useSyncExternalStore(never, () => (isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0) ? "apple" : "google"), () => null);
 /** Whether the official artwork files are in place (public/site/wallet/add-to-apple-wallet-{en,ar}.svg and
  *  save-to-google-wallet-{en,ar}.svg, downloaded from Apple's and Google's brand pages, never redrawn): true once they
  *  are, so no ticket asks for a file that is not there; until then the plain buttons stand in. */
@@ -34,7 +32,7 @@ export default function WalletBadges({ bookingId, groupIds, locale }: { bookingI
   useEffect(() => {
     if (device !== "google") return;
     let live = true;
-    googleReady().then((y) => { if (live) setGOk(y); });
+    askReady().then((y) => { if (live) setGOk(y); });
     return () => { live = false; };
   }, [device]);
   if (!device || gone || (device === "google" && !gOk)) return null;

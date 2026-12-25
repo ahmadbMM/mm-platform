@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "../../app/api/wallet-pass/route";
 import { isApple } from "../../components/account/WalletButton";
@@ -65,5 +66,52 @@ describe("which pass a device is offered", () => {
     expect(isApple("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15")).toBe(true);
     expect(isApple("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36")).toBe(false);
     expect(isApple("Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36")).toBe(false);
+  });
+});
+
+// The Google button is drawn once GET /api/google-wallet?ready has said yes. One failed answer kept as a no hid the
+// button until the page was loaded again, on the tickets and on a store order (the review of 2026-12-24).
+describe("whether a Google Wallet pass can be made", () => {
+  const ask = async (...answers: (number | "offline")[]) => {
+    vi.resetModules(); // a page of its own: nothing kept from the test before
+    const { askReady } = await import("../../components/account/WalletButton");
+    const f = vi.fn(async () => {
+      const a = answers.shift() ?? 200;
+      if (a === "offline") throw new TypeError("Failed to fetch");
+      return new Response(null, { status: a });
+    });
+    vi.stubGlobal("fetch", f);
+    return { askReady, f };
+  };
+
+  it("is asked once per page, and a yes or a 501 (no pass of this kind) is kept", async () => {
+    const yes = await ask(200);
+    expect(await Promise.all([yes.askReady(), yes.askReady()])).toEqual([true, true]);
+    expect(await yes.askReady()).toBe(true);
+    expect(yes.f).toHaveBeenCalledTimes(1);
+    const no = await ask(501);
+    expect(await no.askReady()).toBe(false);
+    expect(await no.askReady()).toBe(false);
+    expect(no.f).toHaveBeenCalledTimes(1);
+  });
+
+  it("is asked again by the next button after an answer that is no answer, and after a lost connection", async () => {
+    for (const bad of [502, 429, "offline"] as const) {
+      const { askReady, f } = await ask(bad, 200);
+      expect(await askReady()).toBe(false);
+      expect(await askReady()).toBe(true);
+      expect(f).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("is the same question on every ticket and on a store order, and an iPad in desktop mode is asked as an Apple device", () => {
+    for (const p of ["../../components/experiences/WalletBadges.tsx", "../../components/store/after/Wallet.tsx"]) {
+      const src = readFileSync(new URL(p, import.meta.url), "utf8");
+      expect(src, p).toMatch(/import \{ askReady, isApple \} from "@\/components\/account\/WalletButton";/);
+      expect(src, p).toContain("askReady().then(");
+      expect(src, p).not.toContain('fetch("/api/google-wallet?ready"'); // no copy of its own beside it
+      expect(src, p).toContain('isApple(navigator.userAgent || "", navigator.maxTouchPoints || 0)');
+    }
+    expect(isApple("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36", 5)).toBe(true);
   });
 });

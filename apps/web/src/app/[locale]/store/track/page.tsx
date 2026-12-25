@@ -14,7 +14,7 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const s = await storeState(locale);
-  return pageMeta({ path: "/store/track", locale, title: `${s.t.trackTitle} · Micromobility`, noindex: true });
+  return pageMeta({ path: "/store/track", locale, title: `${s.t.trackTitle} · MicroMobility`, noindex: true });
 }
 
 export default async function TrackPage({ params }: Props) {
