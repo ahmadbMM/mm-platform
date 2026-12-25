@@ -71,8 +71,8 @@ const KEYS = ['privacyNotice', 'privacyUpdated', 'privacyEnArOnly', 'privacyAckO
   'tabMyRides',
   // The emergency contact (the owner, 2026-10-07: the first one required on every sign-up and form, a
   // second one optional): the booking site's own labels, relations and messages, word for word.
-  'emTitle', 'emSubAcc', 'emName', 'emPhone', 'emRelation', 'emPick', ...EM_RELS.map((c) => 'emRel_' + c),
-  'em2Title', 'em2Sub', 'em2Add', 'optionalLabel', 'errEmName', 'errEmPhone', 'errEmRelation', 'errEmSelf', 'errEmSame',
+  'emTitle', 'emName', 'emPhone', 'emRelation', 'emPick', ...EM_RELS.map((c) => 'emRel_' + c),
+  'em2Title', 'em2Add', 'optionalLabel', 'errEmName', 'errEmPhone', 'errEmRelation', 'errEmSelf', 'errEmSame',
   'errNameChars', 'errNameShort'];
 const SITE_T = {};
 for (const { code } of LANGS) {

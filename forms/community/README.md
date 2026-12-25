@@ -1,8 +1,8 @@
 # micromobility.sa/community/registration
 
 The community membership application. The website (`apps/web`) shows it as one of its own pages (its header,
-footer and sixteen languages around the form; forms/shared/site-form.mjs), and serves this folder's self-contained
-page at `?classic=1` as the fallback. It moved here from its own repo and Cloudflare Worker
+footer and sixteen languages around the form; forms/shared/site-form.mjs), and nothing else: this folder's
+self-contained page (`src/page.html`) is for the specs, no longer served since 2026-12-25. It moved here from its own repo and Cloudflare Worker
 (`~/code/community-worker`, `mm-community-register`) on 2026-09-25.
 
 **The rework of 2026-11-11** (the user, 2026-11-10: "do them all", the 25 items of the research report
@@ -102,9 +102,9 @@ the applications in the booking site: **Community > Applications**.
 cd forms/community
 npm install
 npm run sync      # only when the site's notice or lists changed
-npm run build     # writes src/page.html and apps/web/src/forms/community-page.ts
+npm run build     # writes src/page.html and the website's copy (apps/web/src/forms/site/community.*)
 ```
-Commit both files. The website serves the page from its next deploy (a merge to main), and CI
+Commit everything it writes. The website serves the page from its next deploy (a merge to main), and CI
 refuses a push whose committed page is not what `npm run build` makes. There is no deploy of
 its own any more. Then open https://micromobility.sa/community/registration (Arabic: `?lang=ar`).
 

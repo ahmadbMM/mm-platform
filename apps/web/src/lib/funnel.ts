@@ -7,6 +7,7 @@
 // circuit many phones share one address and the database limits calls by address. Every failure is ignored (a database
 // without the words included), nothing waits for them, and nothing is sent again. The booking app's _fnl does the same.
 import type { Rpcs } from "./rpc-names";
+import { publicKeyHeaders } from "./public-key";
 
 /** The booking's steps; `bikes`: the last step of a ride with bikes. */
 export type FunnelEv = "list" | "pick" | "step2" | "step3" | "waiver" | "confirm" | "booked" | "waitlisted" | "refused" | "place_gone" | "bikes";
@@ -97,7 +98,7 @@ function send() {
           // its own request: as the page closes, only one that leaves at once arrives
           fetch(`${url}/rest/v1/rpc/reserve_funnel_add`, {
             method: "POST", keepalive: true,
-            headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+            headers: { ...publicKeyHeaders(key), "Content-Type": "application/json" },
             body: JSON.stringify({ p_src: "site", p_visit: visitId, p_events: events.slice(i, i + 20) } satisfies Rpcs["reserve_funnel_add"]),
           }).catch(() => undefined);
         }

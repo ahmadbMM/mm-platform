@@ -18,7 +18,7 @@
   // The public anon key (the same one the booking site ships): the RPCs below are SECURITY DEFINER functions that
   // check and throttle on the server. On the website (forms/shared/site-form.mjs) the page hands over its language,
   // the database it talks to itself (staging's on staging) and the booking site that reads that database:
-  // window.MM_SITE_FORM = {lang, db: {url, key}, booking}. The page built on its own (?classic=1) uses these.
+  // window.MM_SITE_FORM = {lang, db: {url, key}, booking}. The page built on its own (src/page.html, for the specs) uses these.
   var SITE_FORM = window.MM_SITE_FORM || null;
   var SUPABASE_URL = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.url) || "https://qpffkzmsfyilicwcsszz.supabase.co";
   var SUPABASE_KEY = (SITE_FORM && SITE_FORM.db && SITE_FORM.db.key) || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZmZrem1zZnlpbGljd2Nzc3p6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAyNDQwODAsImV4cCI6MjEwNTgyMDA4MH0.K6qZpK0oR4MXIaFk4DRJGy-H_m6BYnJ-S31swTiHMhQ";
@@ -132,7 +132,7 @@
   }
   async function loadQuestions() {
     try {
-      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.community.form", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
+      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.community.form", { headers: mmKeyHeaders(SUPABASE_KEY) });
       var rows = resp.ok ? await resp.json() : null;
       var v = rows && rows[0] && rows[0].value;
       CF = v && v.q && typeof v.q === "object" && !Array.isArray(v.q) ? v.q : {};
@@ -1273,7 +1273,7 @@
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
@@ -1796,7 +1796,7 @@
     var batch = EVQ.splice(0, 40);
     try {
       fetch(SUPABASE_URL + "/rest/v1/rpc/community_form_log", { method: "POST", keepalive: !!keep,
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify({ p_session: SID, p_events: batch }) }).catch(function () {});
     } catch (e) {}
   }

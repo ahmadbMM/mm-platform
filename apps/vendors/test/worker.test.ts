@@ -117,7 +117,21 @@ describe("POST /api/login", () => {
     expect(calls[0].body).toEqual({ p_login: "Cafe@Example.com", p_pwd: "Secret123" });
     const h = calls[0].init.headers as Record<string, string>;
     expect(h.apikey).toBe("anon-key");
-    expect(h.Authorization).toBe("Bearer anon-key");
+  });
+
+  it("sends the public key as a Bearer token too only when it is a legacy one (a JWT)", async () => {
+    for (const [key, bearer] of [["eyJhbGciOi.eyJyb2xl.c2ln", "Bearer eyJhbGciOi.eyJyb2xl.c2ln"], ["sb_publishable_abc", undefined]] as const) {
+      calls = [];
+      answer = dbJson({ error: "BAD_LOGIN" });
+      await worker.fetch(post("/api/login", { login: "a@b.c", password: "nope" }), env({ SUPABASE_ANON_KEY: key }));
+      const h = calls[0].init.headers as Record<string, string>;
+      expect([h.apikey, h.Authorization]).toEqual([key, bearer]);
+    }
+  });
+
+  it("keeps its answers to its own pages, but not its pictures", async () => {
+    const corp = async (type: string) => (await worker.fetch(new Request(`${ORIGIN}/x`), env({ ASSETS: { fetch: async () => new Response("x", { headers: { "Content-Type": type } }) } }))).headers.get("cross-origin-resource-policy");
+    expect([await corp("text/html"), await corp("text/javascript"), await corp("image/png")]).toEqual(["same-origin", "same-origin", null]);
   });
 
   it("answers BAD_LOGIN (401, no cookie) for a wrong password", async () => {

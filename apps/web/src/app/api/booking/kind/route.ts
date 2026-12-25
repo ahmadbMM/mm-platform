@@ -6,6 +6,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { ktbFull, ktbPairOf, rpcCall } from "@/lib/booking-server";
 import { cookieValue } from "@/lib/live";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/booking/kind?for=runner: what a kind's own step of the booking reads about the signed-in account before it
 // asks anything (the owner's pick XB02-A, 2026-12-01; the booking app's _runAccLoad). A run's runner step: the name, the
@@ -27,6 +28,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: true, signedIn: false });
   const q = new URL(req.url).searchParams;

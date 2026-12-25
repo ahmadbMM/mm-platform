@@ -15,8 +15,8 @@
 //
 // Cloudflare adds its Web Analytics beacon to a page after this Worker, with the nonce of the policy in force. While this
 // one only reports there is none to copy, so it leaves 'strict-dynamic' out then: the page's own addresses count, the
-// beacon's among them, and not every page view sends a report of it. The forms on their own (?classic=1) say "public" to
-// caches, and an answer shared between visitors can have no nonce: they keep their own policy.
+// beacon's among them, and not every page view sends a report of it. An answer that
+// says "public" to caches is shared between visitors and can have no nonce: it keeps its own policy.
 
 type Element = { getAttribute(name: string): string | null; setAttribute(name: string, value: string): void };
 type Handler = { element(el: Element): void };

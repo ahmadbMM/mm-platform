@@ -255,9 +255,9 @@ describe("accountArgs", () => {
     for (const p of ["nouppercase1", "NoDigitsHere", "corniche ride", "Ride2Work"]) expect(aerr({ password: p }), p).toBeNull();
   });
 
-  it("takes a height of 100 to 250 cm, as the booking app's sign-up does", () => {
-    for (const h of ["99", "251", "", "1.65"]) expect(aerr({ height: h }), h).toBe("acct_height");
-    for (const h of ["100", "250", "١٦٥"]) expect(aerr({ height: h }), h).toBeNull();
+  it("takes a height of 80 to 250 cm, as the booking app's sign-up does", () => {
+    for (const h of ["79", "251", "", "1.65"]) expect(aerr({ height: h }), h).toBe("acct_height");
+    for (const h of ["80", "250", "١٦٥"]) expect(aerr({ height: h }), h).toBeNull();
   });
 
   it("reads a Saudi mobile typed any usual way, and another country's with its code", () => {

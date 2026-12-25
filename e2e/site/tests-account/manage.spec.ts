@@ -131,7 +131,7 @@ test("Edit: names on the booking stay read-only, heights and bike types change, 
   await expect(d.getByRole("checkbox")).toBeVisible();
   await d.getByRole("checkbox").check();
   await save.click();
-  await expect(d.getByRole("alert")).toHaveText("Enter a height between 100 and 250 cm.");
+  await expect(d.getByRole("alert")).toHaveText("Enter a height between 80 and 250 cm.");
   await heights.nth(2).fill("170");
   await d.getByRole("radiogroup").nth(2).getByRole("radio", { name: /Kids/ }).check();
   await save.click();

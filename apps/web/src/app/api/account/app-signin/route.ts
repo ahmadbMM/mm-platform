@@ -6,6 +6,7 @@ import { BOOKING_URL } from "@/lib/links";
 import { cookieValue } from "@/lib/live";
 import { loadSiteContent } from "@/lib/site";
 import { siteSchema } from "@/content/pages/site";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // The check-up's Add details (FixGate.tsx): the booking app, whose check-up asks every detail the account owes, signed in
 // there by a one-time code (customer_handoff_create: two minutes, one use; the app's ?signin=, 2026-10-17), in the
@@ -16,6 +17,8 @@ export const dynamic = "force-dynamic";
 const away = (to: string) => new Response(null, { status: 303, headers: { location: to, "cache-control": "no-store", "referrer-policy": "no-referrer" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const lang = askedLang(new URL(req.url).searchParams);
   const site = resolvePage(siteSchema, await loadSiteContent(), "en") as Record<string, Record<string, unknown> | undefined>;
   const raw = typeof site.links?.booking === "string" ? site.links.booking : "";

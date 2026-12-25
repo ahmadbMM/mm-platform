@@ -239,7 +239,6 @@
   "Enter your company.": "会社名を入力してください。",
   "Enter your email or mobile number and your password.": "メールアドレスまたは携帯電話番号と、パスワードを入力してください。",
   "Enter your first name - letters, spaces and periods only.": "名を入力してください（文字、スペース、ピリオドのみ）。",
-  "Enter your height in cm (100 to 250).": "身長をcmで入力してください（100〜250）。",
   "Enter your height in cm (80 to 250).": "身長をcmで入力してください（80〜250）。",
   "Enter your last name - letters, spaces and periods only.": "姓を入力してください（文字、スペース、ピリオドのみ）。",
   "Enter your name - letters, spaces and periods only.": "お名前を入力してください（文字、スペース、ピリオドのみ）。",
@@ -1820,7 +1819,6 @@
   "Easy to ride": "乗りやすい",
   "Electrolytes": "電解質ドリンク",
   "Energy Gels": "エナジージェル",
-  "Enter a height between 100 and 250 cm.": "身長は100〜250cmの範囲で入力してください。",
   "Enter rider's full name": "ライダーのフルネームを入力",
   "Enter your birth date to continue.": "続けるには生年月日を入力してください。",
   "Experienced road riders who want the fastest bike on the circuit.": "サーキット最速の1台を求める、経験豊富なロードライダー。",
@@ -2235,5 +2233,7 @@
   "Enter your date of birth.": "生年月日を入力してください。",
   "Enter a real date of birth.": "正しい生年月日を入力してください。",
   "Test ride": "試乗",
-  "You already have a result in this race.": "このレースにはすでにあなたの結果があります。"
+  "You already have a result in this race.": "このレースにはすでにあなたの結果があります。",
+  "Results, new": "結果、新着あり",
+  "Choose a password that only you know. You sign in with it from now on.": "ご自身だけが知るパスワードを設定してください。今後はこのパスワードでログインします。"
 }

@@ -624,7 +624,7 @@ test("a database without the riders functions: the riders are typed as they alwa
   await page.locator(".sx6-party-row").first().getByRole("button", { name: "One adult more" }).click();
   await page.locator('.bk-pill[data-ty="Road"]').first().click();
   await page.locator(".bk-foot .bk-btn").click(); // the second rider's answers are missing: their row opens
-  await expect(page.locator(".bk-ferr")).toHaveText(/height between 100 and 250 cm|full name/);
+  await expect(page.locator(".bk-ferr")).toHaveText(/height between 80 and 250 cm|full name/);
   await page.locator("#bk-name-in-1").fill("Omar Khalid");
   await page.locator("#bk-h-1").fill("180");
   await page.locator('#bk-rb-1 .bk-pill[data-ty="Mountain"]').click();

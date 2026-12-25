@@ -106,7 +106,7 @@ test("a party of two on the circuit: each rider named, and the account's cap on 
   // rider 1 is the account holder; rider 2 needs a name and a height
   await page.locator('.bk-pill[data-ty="Road"]').first().click();
   await page.locator(".bk-foot .bk-btn").click();
-  await expect(page.locator(".bk-ferr")).toHaveText(/height between 100 and 250 cm|full name/);
+  await expect(page.locator(".bk-ferr")).toHaveText(/height between 80 and 250 cm|full name/);
   await page.locator("#bk-name-in-1").fill("Omar-Ali Khalid");
   await expect(page.locator("#bk-name-in-1")).toHaveValue("Omar Ali Khalid"); // a dash becomes a space
   await page.locator("#bk-h-1").fill("١٨٠"); // Arabic-Indic digits are read

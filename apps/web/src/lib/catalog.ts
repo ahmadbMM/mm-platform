@@ -9,6 +9,7 @@
 // kept for a minute per Worker instance, the way the site's content is (lib/site.ts, lib/memo.ts):
 // a staff save shows within a minute, and a failed read keeps the last good copy.
 import { edgeStore, memo, resetMemo } from "./memo";
+import { publicKeyHeaders } from "./public-key";
 
 export type CatalogCategory = {
   id: string;
@@ -119,7 +120,7 @@ async function readTable<T>(spec: { table: string; cols: string; filter: string 
   try {
     for (let page = 0; page < MAX_PAGES; page++) {
       const res = await fetchImpl(`${url}/rest/v1/${spec.table}?select=${spec.cols}&${spec.filter}&limit=${PAGE}&offset=${page * PAGE}`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+        headers: { ...publicKeyHeaders(key), Accept: "application/json" },
         cache: "no-store",
         signal: AbortSignal.timeout(2500),
       });

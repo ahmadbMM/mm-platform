@@ -239,7 +239,6 @@
   "Enter your company.": "Introduce tu empresa.",
   "Enter your email or mobile number and your password.": "Introduce tu correo electrónico o número de móvil y tu contraseña.",
   "Enter your first name - letters, spaces and periods only.": "Introduce tu nombre: solo letras, espacios y puntos.",
-  "Enter your height in cm (100 to 250).": "Introduce tu estatura en cm (de 100 a 250).",
   "Enter your height in cm (80 to 250).": "Introduce tu estatura en cm (de 80 a 250).",
   "Enter your last name - letters, spaces and periods only.": "Introduce tu apellido: solo letras, espacios y puntos.",
   "Enter your name - letters, spaces and periods only.": "Introduce tu nombre: solo letras, espacios y puntos.",
@@ -1820,7 +1819,6 @@
   "Easy to ride": "Fácil de manejar",
   "Electrolytes": "Electrolitos",
   "Energy Gels": "Geles energéticos",
-  "Enter a height between 100 and 250 cm.": "Introduce una estatura entre 100 y 250 cm.",
   "Enter rider's full name": "Introduce el nombre completo del ciclista",
   "Enter your birth date to continue.": "Introduce tu fecha de nacimiento para continuar.",
   "Experienced road riders who want the fastest bike on the circuit.": "Ciclistas de carretera con experiencia que quieren la bici más rápida del circuito.",
@@ -2235,5 +2233,7 @@
   "Enter your date of birth.": "Introduce tu fecha de nacimiento.",
   "Enter a real date of birth.": "Introduce una fecha de nacimiento válida.",
   "Test ride": "Prueba de bicicleta",
-  "You already have a result in this race.": "Ya tienes un resultado en esta carrera."
+  "You already have a result in this race.": "Ya tienes un resultado en esta carrera.",
+  "Results, new": "Resultados, novedades",
+  "Choose a password that only you know. You sign in with it from now on.": "Elige una contraseña que solo tú conozcas. Desde ahora entrarás con ella."
 }

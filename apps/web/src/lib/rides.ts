@@ -14,6 +14,7 @@ import { ktbOneEntry, ktbTimes, ktbVehOf, type KtbVeh } from "./ktbus";
 import { loadSiteContent } from "./site";
 import { isT100Row, t100On, withoutT100, withoutT100Rows } from "./t100";
 import type { Rpcs } from "./rpc-names";
+import { publicKeyHeaders } from "./public-key";
 
 // The rides a visitor can book, read from the booking system itself: the bike prices
 // (ride_prices) and the sessions still ahead (sessions). Both are tables the booking app reads
@@ -855,7 +856,7 @@ const KEY = "rides";
 /** A PostgREST read with the public key: a GET, or a POST of `body` (a function's arguments). A
  *  refusal throws a ReadError. */
 export async function getJson(fetchImpl: typeof fetch, url: string, key: string, body?: Record<string, unknown>): Promise<unknown> {
-  const headers: Record<string, string> = { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" };
+  const headers: Record<string, string> = { ...publicKeyHeaders(key), Accept: "application/json" };
   if (body) headers["Content-Type"] = "application/json";
   const res = await fetchImpl(url, {
     ...(body ? { method: "POST", body: JSON.stringify(body) } : {}),
@@ -881,7 +882,7 @@ export async function placesTaken(fetchImpl: typeof fetch, url: string, key: str
     const out = noWaitlist ? "cancelled,removed,noshow,waitlist" : "cancelled,removed,noshow"; // a ride staff approve: a waitlisted request holds none
     const res = await fetchImpl(`${url}/rest/v1/queue_public?select=id&session_id=eq.${sessionId}&status=not.in.(${out})${own}`, {
       method: "HEAD",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "count=exact" },
+      headers: { ...publicKeyHeaders(key), Prefer: "count=exact" },
       cache: "no-store",
       signal: AbortSignal.timeout(2500),
     });
@@ -904,7 +905,7 @@ export async function typeCounts(fetchImpl: typeof fetch, url: string, key: stri
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(sessionId)) return null;
   try {
     const res = await fetchImpl(`${url}/rest/v1/queue_public?select=type_preference,status&session_id=eq.${sessionId}&status=not.in.(cancelled,removed,noshow)`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(2500),
+      headers: { ...publicKeyHeaders(key), Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(2500),
     });
     const rows: unknown = res.ok ? await res.json() : null;
     if (!Array.isArray(rows)) return null;

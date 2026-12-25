@@ -1,5 +1,6 @@
 import { edgeStore, memo, resetMemo } from "./memo";
 import { testimonialsOn } from "./testimonials";
+import { publicKeyHeaders } from "./public-key";
 
 // The public website's launch state. micromobility.sa is controlled from the staff page
 // (owner, 2026-09-24): its Website section writes public.site_content, and this file reads it.
@@ -42,7 +43,7 @@ async function readRows(filter: string, fetchImpl: typeof fetch, prev: SiteConte
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return null;
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" };
+  const headers = { ...publicKeyHeaders(key), Accept: "application/json" };
   try {
     const held = prev ? stamps().get(prev) : undefined;
     if (prev && held) {

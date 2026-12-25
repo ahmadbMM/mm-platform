@@ -6,6 +6,7 @@ import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { cakeChoice, cakeOf, cakePicOk, cakeRefusal } from "@/lib/cake";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/cake: what goes on the signed-in account's birthday cake (lib/cake.ts), read through customer_cake with
 // the account cookie's id and token: {signedIn: true, asked, choice, pic}, asked being the database's own (a live
@@ -23,6 +24,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

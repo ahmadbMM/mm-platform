@@ -3,6 +3,7 @@ import { reviewUrl } from "./care";
 import type { SiteContent } from "./site";
 import { publicSeason, type Season } from "./season";
 import { bringKeys, type BringKey } from "./ticket-plus-read";
+import { publicKeyHeaders } from "./public-key";
 
 // The business values admins change in the booking app's staff page without a deploy (Settings >
 // Business and Settings > Pricing, 2026-10-09), read here from the same two public places the
@@ -222,7 +223,7 @@ export async function loadFares(fetchImpl: typeof fetch = fetch, now: number = D
       if (!url || !key) return null;
       try {
         const res = await fetchImpl(`${url}/rest/v1/ride_prices?select=*`, {
-          headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+          headers: { ...publicKeyHeaders(key), Accept: "application/json" },
           cache: "no-store",
           signal: AbortSignal.timeout(2500),
         });

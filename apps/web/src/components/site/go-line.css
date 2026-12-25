@@ -1,0 +1,15 @@
+/* The line at the top while the next page is on its way (GoLine.tsx). It waits a moment, so a page that is there at once
+   never shows it, then runs quickly and slows down; it never reaches the end by itself. The page's reading direction is
+   the way it runs. */
+.mm-go {
+  position: fixed; inset-inline: 0; top: 0; z-index: 10100; height: 3px; pointer-events: none;
+  background: var(--mm-green-ink); box-shadow: 0 0 0 1px rgba(255, 255, 255, .7); transform-origin: left; animation: mm-goline 10s cubic-bezier(.05, .7, .1, 1) .2s both;
+}
+[dir="rtl"] .mm-go { transform-origin: right; }
+@keyframes mm-goline { from { transform: scaleX(0); } to { transform: scaleX(.9); } }
+/* less motion asked for: the whole line at once, still */
+@media (prefers-reduced-motion: reduce) {
+  .mm-go { animation: mm-goline-still 1ms linear .2s both; }
+}
+@keyframes mm-goline-still { from { opacity: 0; } to { opacity: 1; } }
+@media print { .mm-go { display: none; } }

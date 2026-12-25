@@ -20,6 +20,7 @@ import { asksGotBooked } from "@/lib/care";
 import { bfForRows, bookingRef, breakfastFor, fmtDayDate, ticketRow } from "@/lib/tickets";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/pending-rating?locale=xx: the ride a signed-in rider must rate before anything
 // else (the booking app's _pendingRatingId), for the pop-up every page shows (RatingGateLoader,
@@ -34,6 +35,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

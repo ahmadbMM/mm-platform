@@ -5,6 +5,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { isTrackToken, trackItems } from "@/lib/learn-track";
 import { builtCall } from "@/lib/rpc-types";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // A Learn to ride sign-up's status page (components/learn/LearnTrack.tsx; lib/learn-track.ts).
 //
@@ -19,6 +20,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

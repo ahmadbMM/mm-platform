@@ -33,7 +33,7 @@ import { glide } from "@/lib/motion";
 // /api/account, the temporary password's own step, Forgot password). The one difference is what happens after: the
 // page stays where it is and the booking goes on (`onDone`), where /signup and the sign-in form load a page. No rule is
 // weaker here: the emergency contact, the Privacy Notice box, the height and the password rules all stand.
-const LOOK: EmLook = { block: "su-em", head: "su-em-h", sub: "su-em-sub", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "su-req" };
+const LOOK: EmLook = { block: "su-em", head: "su-em-h", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "su-req" };
 /** Where the Privacy Notice's link goes in its sentence: a character no language's words hold. */
 const SLOT = String.fromCharCode(0);
 

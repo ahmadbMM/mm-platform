@@ -16,6 +16,7 @@ import { westernDigits, type Me } from "./model";
 import { renderPrivacy } from "./privacy";
 import { LANGS, type Key, type Lang } from "./strings";
 import { renderTeam } from "./team";
+import { workerUrl } from "./trusted";
 import { clearVenueDrafts, passwordForm, renderVenue } from "./venue";
 
 type Screen = "loading" | "signin" | "force" | "app";
@@ -381,7 +382,7 @@ async function boot(): Promise<void> {
 
 // The page kept for a load without a connection (static/sw.js), as the volunteer portal's is: the trouble card above
 // with Retry then shows in place of the browser's own error page.
-if ("serviceWorker" in navigator) { try { void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined); } catch { /* not here */ } }
+if ("serviceWorker" in navigator) { try { void navigator.serviceWorker.register(workerUrl(), { scope: "/" }).catch(() => undefined); } catch { /* not here */ } }
 
 
 void boot();

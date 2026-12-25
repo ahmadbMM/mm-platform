@@ -16,6 +16,7 @@ import { dayLabel, hoursN, ksaDay, ksaToday, sessionName, sessionNameEn, t } fro
 import { icon } from "./icons";
 import { checkUrl, qrPng } from "./qr";
 import { go, render, route, S, say, sessionEnded, setNote, unsent, type Reward } from "./state";
+import { certHtml } from "./trusted";
 import { button, card, chip, copyText, dialog, fieldError, link, nm, note } from "./ui";
 
 export type Cert = { ok: boolean; kind?: string; serial?: string; code?: string; name?: string; name_ar?: string | null; gender?: string | null;
@@ -152,7 +153,7 @@ async function printCert(win: Window, c: Cert): Promise<void> {
   if (win.closed) return; // the volunteer closed it while it was on its way
   // never a certificate without its check code: the code could not be drawn (its chunk gone after a release)
   if (c.code && !qr) { dropCertWin(win, t("certOpenErr")); return; }
-  win.document.write(fillCert(tpl, certView(c, qr)));
+  win.document.write(certHtml(fillCert(tpl, certView(c, qr))));
   win.document.close();
   win.focus();
   // The page's own Print button, wired from here: no script runs in that window.

@@ -239,7 +239,6 @@
   "Enter your company.": "आफ्नो कम्पनी लेख्नुहोस्।",
   "Enter your email or mobile number and your password.": "आफ्नो इमेल वा मोबाइल नम्बर र पासवर्ड लेख्नुहोस्।",
   "Enter your first name - letters, spaces and periods only.": "आफ्नो नाम लेख्नुहोस् — अक्षर, खाली ठाउँ र बिन्दु (.) मात्र।",
-  "Enter your height in cm (100 to 250).": "आफ्नो उचाइ सेमीमा लेख्नुहोस् (100 देखि 250)।",
   "Enter your height in cm (80 to 250).": "आफ्नो उचाइ सेमीमा लेख्नुहोस् (80 देखि 250)।",
   "Enter your last name - letters, spaces and periods only.": "आफ्नो थर लेख्नुहोस् — अक्षर, खाली ठाउँ र बिन्दु (.) मात्र।",
   "Enter your name - letters, spaces and periods only.": "आफ्नो नाम लेख्नुहोस् — अक्षर, खाली ठाउँ र बिन्दु (.) मात्र।",
@@ -1820,7 +1819,6 @@
   "Easy to ride": "चलाउन सजिलो",
   "Electrolytes": "इलेक्ट्रोलाइट",
   "Energy Gels": "एनर्जी जेल",
-  "Enter a height between 100 and 250 cm.": "100 र 250 सेमी बीचको उचाइ लेख्नुहोस्।",
   "Enter rider's full name": "राइडरको पूरा नाम लेख्नुहोस्",
   "Enter your birth date to continue.": "जारी राख्न जन्म मिति लेख्नुहोस्।",
   "Experienced road riders who want the fastest bike on the circuit.": "सर्किटको सबैभन्दा छिटो साइकल चाहने अनुभवी रोड राइडरहरू।",
@@ -2235,5 +2233,7 @@
   "Enter your date of birth.": "आफ्नो जन्म मिति लेख्नुहोस्।",
   "Enter a real date of birth.": "सही जन्म मिति लेख्नुहोस्।",
   "Test ride": "साइकलको टेस्ट राइड",
-  "You already have a result in this race.": "यस दौडमा तपाईंको नतिजा पहिले नै छ।"
+  "You already have a result in this race.": "यस दौडमा तपाईंको नतिजा पहिले नै छ।",
+  "Results, new": "नतिजा, नयाँ",
+  "Choose a password that only you know. You sign in with it from now on.": "तपाईंलाई मात्र थाहा हुने पासवर्ड छान्नुहोस्। अबदेखि तपाईं यसैले साइन इन गर्नुहुनेछ।"
 }

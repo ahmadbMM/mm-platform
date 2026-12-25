@@ -3,7 +3,7 @@ import { createElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as tickets.test.ts does).
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
-import { BRP_AFTER_MS, BRP_FAULTS, BRP_QUIET_MS, bikeReport, bikeReportAnswer, bikeReportBody, brpChipUntil, reportEnd, reportRows, rowBikes } from "../bike-report";
+import { BRP_FAULTS, BRP_QUIET_MS, bikeReport, bikeReportAnswer, bikeReportBody, brpAfterMs, brpChipUntil, reportEnd, reportRows, rowBikes } from "../bike-report";
 import { ticketRow, ticketSession, type TicketRow, type TicketSession } from "../tickets";
 import { POST } from "../../app/api/account/bike-report/route";
 import TicketCard from "@/components/booking/TicketCard";
@@ -23,6 +23,7 @@ const swim = ticketSession({ id: "2099-03-02-tw", session_date: "2099-03-02", ev
 const late = ticketSession({ id: "2099-03-03", session_date: "2099-03-03", bike_slots: '{"_time":"22:00 - 01:00"}' })!;
 // 23:00 in Riyadh on 1 March 2099: the night's last time
 const END = Date.parse("2099-03-01T20:00:00Z");
+const AFTER = brpAfterMs(jcc);
 const entry = (s: TicketSession, o: Record<string, unknown> = {}) =>
   ticketRow({ id: "q1abcdef", session_id: s.id, session_date: s.date, session_day: "Sunday", status: "active", queue_num: 4, price: 75, paid: true, name: "Ann", type_preference: "Road", assigned_bike_id: "b1", bike_report_at: null, ...o })!;
 
@@ -33,9 +34,13 @@ describe("who may report, and until when (_brpEnd, _brpRows)", () => {
     expect(reportEnd({ ...jcc, times: null })).toBe(Date.parse("2099-03-01T08:00:00Z")); // 9 to 11 without times
     expect(reportEnd({ ...jcc, times: ["19:00", "19:00"] })).toBe(Date.parse("2099-03-01T16:00:00Z")); // one time is its own end
   });
+  it("waits 6 hours on a Saturday ride and 3 on every other (the owner, 2026-12-25)", () => {
+    expect(AFTER).toBe(3 * 3600e3);
+    expect(brpAfterMs({ kind: "saturday" })).toBe(6 * 3600e3);
+  });
   it("takes rows checked in or done with a bike, until 3 hours after the last time", () => {
-    expect(reportRows([entry(jcc)], jcc, END + BRP_AFTER_MS - 1).map((r) => r.id)).toEqual(["q1abcdef"]);
-    expect(reportRows([entry(jcc)], jcc, END + BRP_AFTER_MS)).toEqual([]);
+    expect(reportRows([entry(jcc)], jcc, END + AFTER - 1).map((r) => r.id)).toEqual(["q1abcdef"]);
+    expect(reportRows([entry(jcc)], jcc, END + AFTER)).toEqual([]);
     expect(reportRows([entry(jcc, { status: "done" })], jcc, END)).toHaveLength(1);
     expect(reportRows([entry(jcc, { status: "waiting" })], jcc, END)).toEqual([]);
     expect(reportRows([entry(jcc, { assigned_bike_id: null })], jcc, END)).toEqual([]); // no bike handed over (or their own)
@@ -97,7 +102,7 @@ describe("on the ticket", () => {
     expect(html).toContain(">Send report</button>");
     expect(html).not.toContain(">Bike</p>"); // one bike: nothing to choose
     expect(card([entry(jcc, { status: "done" })], END + H, { past: true })).toContain("Problem with the bike");
-    expect(card([entry(jcc)], END + BRP_AFTER_MS)).not.toContain("tk-brp");
+    expect(card([entry(jcc)], END + AFTER)).not.toContain("tk-brp");
   });
   it("asks which bike when the booking holds more than one, by name, else by number, with the rider when several", () => {
     const party = [entry(jcc, { assigned_bike_id: '["b1","b2"]' }), entry(jcc, { id: "q2abcdef", queue_num: 5, name: "Sam", assigned_bike_id: "b3" })];

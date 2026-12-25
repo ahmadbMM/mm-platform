@@ -11,6 +11,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { fmtDayDate } from "@/lib/tickets";
 import { tmAskTitle, tmMine, tmOldArgs, tmOldAsk, tmOldEnded, tmRefusal } from "@/lib/testimonials";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // The one-time ask about an old 9 or 10 comment (the booking app's _tstAskCheck and rider-testimonial.js _tstAskRun /
 // _tstAskAnswer, dfbfba44, fbd39da1, 294f2348), for the pop-up the site's pages show once nothing else waits
@@ -30,6 +31,8 @@ const json = (body: unknown, status = 200) =>
 const sessionOf = (req: Request) => decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const s = sessionOf(req);
   if (!s) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);

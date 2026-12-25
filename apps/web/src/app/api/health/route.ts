@@ -1,3 +1,4 @@
+import { publicKeyHeaders } from "@/lib/public-key";
 // micromobility.sa/api/health, for an uptime monitor (DEPLOY.md, "Monitoring"): 200 when the site
 // answers and can read the database, 503 when it cannot. One tiny read (a single row of
 // site_content), never cached, so a monitor sees the truth.
@@ -10,7 +11,7 @@ export async function GET() {
   if (url && key) {
     try {
       const r = await fetch(`${url}/rest/v1/site_content?select=key&limit=1`, {
-        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        headers: { ...publicKeyHeaders(key) },
         cache: "no-store",
         signal: AbortSignal.timeout(4000),
       });

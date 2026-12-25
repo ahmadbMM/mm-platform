@@ -66,8 +66,8 @@ const KEYS = ['privacyNotice', 'privacyUpdated', 'privacyAckOpt', 'privacyAckReq
   'errPasswordLen', 'errPasswordCommon', 'errPasswordOld', 'errPasswordMatch', 'errTooManyTries', 'authLogin', 'authSignupBtn',
   'authIdentifier', 'errEmailOrPhone', 'errPasswordRequired', 'errInvalidCredentials', 'errLoginLocked', 'errLoginPhoneCc',
   // The emergency contact (the owner, 2026-10-07: the first one required, a second one optional).
-  'emTitle', 'emSubAcc', 'emName', 'emPhone', 'emRelation', 'emPick', ...EM_RELS.map((c) => 'emRel_' + c),
-  'em2Title', 'em2Sub', 'em2Add', 'optionalLabel', 'errEmName', 'errEmPhone', 'errEmRelation', 'errEmSelf', 'errEmSame',
+  'emTitle', 'emName', 'emPhone', 'emRelation', 'emPick', ...EM_RELS.map((c) => 'emRel_' + c),
+  'em2Title', 'em2Add', 'optionalLabel', 'errEmName', 'errEmPhone', 'errEmRelation', 'errEmSelf', 'errEmSame',
   'errNameChars', 'errNameShort'];
 const SITE_T = {};
 for (const { code } of APP_LANGS) {

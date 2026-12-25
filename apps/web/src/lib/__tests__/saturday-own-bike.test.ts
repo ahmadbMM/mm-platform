@@ -41,12 +41,12 @@ describe("the Saturday ride's question", () => {
     expect(validateRiders(sat, [r("Own")], "beg", "Sara")).toBeNull();
     expect(validateRiders(sat, [r("Any")], "beg", "Sara")).toBeNull();
     expect(validateRiders(sat, [r("Any")], null, "Sara")).toEqual({ i: -1, field: "group" }); // the group is still asked
-    expect(validateRiders(sat, [r("Any", "99")], "beg", "Sara")).toEqual({ i: 0, field: "height" }); // and the height
+    expect(validateRiders(sat, [r("Any", "79")], "beg", "Sara")).toEqual({ i: 0, field: "height" }); // and the height
     expect(riderDone(r("Any"), false)).toBe(true);
     expect(riderDone(r(""), false)).toBe(false);
     // a folded row is done only when the step's own check would pass it: a height for every rider, one's own bike too
     expect(riderDone(r("Own", ""), false)).toBe(false);
-    expect(riderDone(r("Own", "99"), false)).toBe(false);
+    expect(riderDone(r("Own", "79"), false)).toBe(false);
     expect(riderDone(r("Kids", "150"), false)).toBe(false);
     expect(riderDone(r("Own", ""), false, false)).toBe(true); // no bike, no height asked
   });

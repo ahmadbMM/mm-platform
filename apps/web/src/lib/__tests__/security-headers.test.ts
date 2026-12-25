@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import config from "../../../next.config";
 import { SITE_FORMS } from "../../proxy";
-import { SECURITY_HEADERS } from "../security-headers";
+import { API_DATA, SECURITY_HEADERS } from "../security-headers";
 
 // The site's own headers (next.config.ts headers()). Of jsDelivr, the Content-Security-Policy allows
 // only the MapLibre files the live ride map loads (components/live/LiveMap.tsx), never the whole host,
@@ -117,14 +117,26 @@ describe("the site's Permissions-Policy", () => {
   });
 });
 
-// Full review 2026-12-24: the rule named two of the five forms, so /saturday, /lockers and /farmhouse on their own
-// (?classic=1) went out under the site's headers as well as their own (src/forms/headers.ts).
-describe("the addresses the site's headers leave to the forms' own pages", () => {
+// The proxy sends the site's headers at the forms' addresses (proxy.ts), so the config leaves all five out.
+describe("the addresses the config leaves to the proxy's headers", () => {
   it("leaves out every form's address, and nothing that only looks like one", async () => {
     const source = ((await config.headers?.()) ?? [])[0]?.source ?? "";
     const re = new RegExp(`^${source}$`);
     expect(SITE_FORMS.length).toBe(5);
     for (const f of SITE_FORMS) expect(re.test(f), f).toBe(false);
     for (const p of ["/", "/en/saturday", "/ar/lockers", "/saturdays", "/lockers/r/1", "/farmhouse/x", "/community", "/api/account"]) expect(re.test(p), p).toBe(true);
+  });
+});
+
+describe("what another site may hold of ours (web-security-6, 2026-12-25)", () => {
+  it("gives no page of another site a handle on ours, at the forms' addresses too", () => {
+    expect(SECURITY_HEADERS.find((h) => h.key === "Cross-Origin-Opener-Policy")?.value).toBe("same-origin");
+  });
+  it("keeps the API's data answers to this site's own pages, and leaves pictures, passes, public feeds and the editor's schema alone", async () => {
+    const rule = ((await config.headers?.()) ?? []).find((r) => r.source === API_DATA);
+    expect(rule?.headers).toEqual([{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }]);
+    const re = new RegExp(`^${API_DATA}$`);
+    for (const p of ["/api/account", "/api/account/pending", "/api/booking", "/api/booking/riders", "/api/leaderboard", "/api/testimonials/mine", "/api/health", "/api/google-wallet"]) expect(re.test(p), p).toBe(true);
+    for (const p of ["/", "/club", "/media/home/x.jpg", "/api/testimonials/photo/7", "/api/account/hub-photo", "/api/wallet-pass", "/api/petromin-pass", "/api/xp/feed", "/api/xp/cal/saturday", "/api/site-schema"]) expect(re.test(p), p).toBe(false);
   });
 });

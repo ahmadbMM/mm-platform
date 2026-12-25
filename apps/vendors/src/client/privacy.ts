@@ -1,25 +1,22 @@
 // The privacy notice for venue logins (#privacy, linked from the footer, open signed in or out).
 //
-// DRAFT - PENDING OWNER APPROVAL (2026-10-04). Written from what the portal and its database
-// (rentals migrations 20261003150000 ... 20261004130000) actually hold. The retention periods marked
-// "proposed" are suggestions for the owner to confirm or change. Until the owner approves it the page
-// says it is a draft, and nobody is asked to accept it (no acceptance gate, on purpose).
+// Approved by the owner on 2026-12-25, the 2 years included. Written from what the portal and its database (rentals
+// migrations 20261003150000 ... 20261004130000) hold. Nobody is asked to accept it (no acceptance gate, on purpose).
+// A change to its words is the owner's to approve, and moves PRIVACY_VERSION.
 
 import { app } from "./app";
 import { MM_EMAIL } from "./contact";
 import { clear, h } from "./dom";
 import type { Lang } from "./strings";
 
-export const PRIVACY_STATUS = "draft" as const;
-export const PRIVACY_VERSION = "2026-10-04-draft";
+export const PRIVACY_VERSION = "2026-12-25";
 
 type Section = { title: string; items: string[] };
-type Notice = { title: string; draft: string; intro: string; sections: Section[]; back: string };
+type Notice = { title: string; intro: string; sections: Section[]; back: string };
 
 const NOTICE: Record<Lang, Notice> = {
   en: {
     title: "Privacy notice for venue logins",
-    draft: "Draft: this notice is waiting for MicroMobility's approval and may change.",
     intro: "MicroMobility runs this portal so cafés and restaurants can host the breakfast after our Saturday social ride. This notice explains what personal data the portal keeps about the people who sign in for a venue, why, for how long, and your rights under Saudi Arabia's Personal Data Protection Law (PDPL).",
     sections: [
       { title: "What we keep", items: [
@@ -46,7 +43,7 @@ const NOTICE: Record<Lang, Notice> = {
       { title: "How long we keep it", items: [
         "Sign-in sessions end after 30 days, or after 14 days without use, and are then deleted when you next sign in or sooner.",
         "Failed sign-in counts reset after a successful sign-in, and after a day without failures.",
-        "Logins, contact details and booking records: while your venue works with MicroMobility, then for up to 2 years for our records (proposed, to be confirmed).",
+        "Logins, contact details and booking records: while your venue works with MicroMobility, then for up to 2 years for our records.",
       ] },
       { title: "Your rights", items: [
         "Under the PDPL you may ask to be told how your data is used, to get a copy of it, to have it corrected or completed, and to have it deleted when we no longer need it.",
@@ -58,7 +55,6 @@ const NOTICE: Record<Lang, Notice> = {
   },
   ar: {
     title: "إشعار الخصوصية لحسابات المنشآت",
-    draft: "مسودة: هذا الإشعار بانتظار اعتماد مايكروموبيليتي وقد يتغيّر.",
     intro: "تدير مايكروموبيليتي هذه البوابة لتستضيف المقاهي والمطاعم فطور ما بعد جولة السبت الاجتماعية. يوضّح هذا الإشعار البيانات الشخصية التي تحفظها البوابة عن الأشخاص الذين يسجّلون الدخول باسم منشأة، وسبب ذلك، ومدته، وحقوقك بموجب نظام حماية البيانات الشخصية في المملكة العربية السعودية.",
     sections: [
       { title: "ما نحفظه", items: [
@@ -85,7 +81,7 @@ const NOTICE: Record<Lang, Notice> = {
       { title: "مدة الحفظ", items: [
         "تنتهي جلسات الدخول بعد 30 يومًا، أو بعد 14 يومًا دون استخدام، ثم تُحذف.",
         "يُصفَّر عدد المحاولات الفاشلة بعد دخول ناجح، وبعد يوم دون محاولات فاشلة.",
-        "الحسابات وبيانات التواصل وسجلات الحجز: طوال تعاون منشأتك مع مايكروموبيليتي، ثم حتى سنتين لسجلاتنا (مقترح، بانتظار التأكيد).",
+        "الحسابات وبيانات التواصل وسجلات الحجز: طوال تعاون منشأتك مع مايكروموبيليتي، ثم حتى سنتين لسجلاتنا.",
       ] },
       { title: "حقوقك", items: [
         "بموجب النظام يحق لك أن تعرف كيف تُستخدم بياناتك، وأن تحصل على نسخة منها، وأن تطلب تصحيحها أو استكمالها، وأن تطلب حذفها متى انتهت الحاجة إليها.",
@@ -97,7 +93,6 @@ const NOTICE: Record<Lang, Notice> = {
   },
   ms: {
     title: "Notis privasi untuk log masuk premis",
-    draft: "Draf: notis ini sedang menunggu kelulusan MicroMobility dan mungkin berubah.",
     intro: "MicroMobility mengendalikan portal ini supaya kafe dan restoran boleh menjadi tuan rumah sarapan selepas Kayuhan Sosial Sabtu kami. Notis ini menerangkan data peribadi yang disimpan oleh portal tentang orang yang log masuk bagi pihak premis, sebabnya, tempoh ia disimpan, dan hak anda di bawah Undang-Undang Perlindungan Data Peribadi (PDPL) Arab Saudi.",
     sections: [
       { title: "Apa yang kami simpan", items: [
@@ -124,7 +119,7 @@ const NOTICE: Record<Lang, Notice> = {
       { title: "Berapa lama kami menyimpannya", items: [
         "Sesi log masuk tamat selepas 30 hari, atau selepas 14 hari tanpa digunakan, dan kemudian dipadamkan apabila anda log masuk pada kali seterusnya, atau lebih awal.",
         "Kiraan cubaan log masuk yang gagal ditetapkan semula selepas log masuk yang berjaya, dan selepas sehari tanpa kegagalan.",
-        "Akaun log masuk, butiran hubungan dan rekod tempahan: selagi premis anda bekerjasama dengan MicroMobility, kemudian sehingga 2 tahun untuk rekod kami (dicadangkan, belum disahkan).",
+        "Akaun log masuk, butiran hubungan dan rekod tempahan: selagi premis anda bekerjasama dengan MicroMobility, kemudian sehingga 2 tahun untuk rekod kami.",
       ] },
       { title: "Hak anda", items: [
         "Di bawah PDPL, anda boleh meminta untuk dimaklumkan cara data anda digunakan, untuk mendapatkan salinannya, supaya ia dibetulkan atau dilengkapkan, dan supaya ia dipadamkan apabila kami tidak lagi memerlukannya.",
@@ -142,7 +137,6 @@ export function renderPrivacy(main: HTMLElement, signedOut: boolean): void {
   clear(main);
   main.append(h("article", { class: "card privacy", "aria-labelledby": "privacy-title", "data-version": PRIVACY_VERSION },
     h("h1", { id: "privacy-title" }, n.title),
-    PRIVACY_STATUS === "draft" ? h("p", { class: "note note-warn", role: "note" }, h("span", {}, n.draft)) : null,
     h("p", { class: "lede" }, n.intro),
     ...n.sections.flatMap((s) => [h("h2", {}, s.title), h("ul", { class: "privacy-list" }, ...s.items.map((x) => h("li", {}, x)))]),
     h("p", {}, h("a", { href: signedOut ? "#" : "#calendar", class: "btn btn-ghost btn-small" }, h("span", {}, n.back)))));

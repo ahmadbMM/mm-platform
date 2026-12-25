@@ -5,6 +5,7 @@ import { cookieValue } from "@/lib/live";
 import { savedRidersOn } from "@/lib/xp/riders-on";
 import { withinLimit } from "@/lib/rate-limit";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // The riders an account keeps (the owner's pick XK03-B, 2026-12-01: "booking = ticking who is coming"), for the booking
 // steps' Riders step: GET lists them (customer_riders_list: a name, a height and a usual bike type each, never a frame
@@ -17,6 +18,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s || !(await savedRidersOn())) return json({ ok: false });
   const r = await rpcCall<unknown>("customer_riders_list", { p_id: s.id, p_token: s.token });

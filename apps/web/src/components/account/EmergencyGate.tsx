@@ -20,7 +20,7 @@ import { signOut } from "./quiet";
 /** saved: the database has it · absent: the database cannot store it yet (let through). */
 export type EmDone = "saved" | "absent";
 
-const LOOK: EmLook = { block: "eg-block", head: "eg-h", sub: "eg-sub", field: "eg-field", input: "eg-input", select: "eg-input", ph: "eg-ph", err: "eg-err", add: "eg-add", opt: "eg-opt" };
+const LOOK: EmLook = { block: "eg-block", head: "eg-h", field: "eg-field", input: "eg-input", select: "eg-input", ph: "eg-ph", err: "eg-err", add: "eg-add", opt: "eg-opt" };
 
 export default function EmergencyGate({ two: offerTwo, onDone }: { two: boolean; onDone: (r: EmDone) => void }) {
   const tx = useL();

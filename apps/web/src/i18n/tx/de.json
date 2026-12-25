@@ -239,7 +239,6 @@
   "Enter your company.": "Gib dein Unternehmen ein.",
   "Enter your email or mobile number and your password.": "Gib deine E-Mail-Adresse oder Handynummer und dein Passwort ein.",
   "Enter your first name - letters, spaces and periods only.": "Gib deinen Vornamen ein – nur Buchstaben, Leerzeichen und Punkte.",
-  "Enter your height in cm (100 to 250).": "Gib deine Körpergröße in cm ein (100 bis 250).",
   "Enter your height in cm (80 to 250).": "Gib deine Körpergröße in cm ein (80 bis 250).",
   "Enter your last name - letters, spaces and periods only.": "Gib deinen Nachnamen ein – nur Buchstaben, Leerzeichen und Punkte.",
   "Enter your name - letters, spaces and periods only.": "Gib deinen Namen ein – nur Buchstaben, Leerzeichen und Punkte.",
@@ -1820,7 +1819,6 @@
   "Easy to ride": "Einfach zu fahren",
   "Electrolytes": "Elektrolyte",
   "Energy Gels": "Energiegels",
-  "Enter a height between 100 and 250 cm.": "Gib eine Größe zwischen 100 und 250 cm ein.",
   "Enter rider's full name": "Vollständigen Namen eingeben",
   "Enter your birth date to continue.": "Gib dein Geburtsdatum ein, um fortzufahren.",
   "Experienced road riders who want the fastest bike on the circuit.": "Erfahrene Rennradfahrer, die das schnellste Rad auf der Strecke wollen.",
@@ -2235,5 +2233,7 @@
   "Enter your date of birth.": "Gib dein Geburtsdatum ein.",
   "Enter a real date of birth.": "Gib ein gültiges Geburtsdatum ein.",
   "Test ride": "Probefahrt",
-  "You already have a result in this race.": "Du hast in diesem Rennen schon ein Ergebnis."
+  "You already have a result in this race.": "Du hast in diesem Rennen schon ein Ergebnis.",
+  "Results, new": "Ergebnisse, neu",
+  "Choose a password that only you know. You sign in with it from now on.": "Wähle ein Passwort, das nur du kennst. Ab jetzt meldest du dich damit an."
 }

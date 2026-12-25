@@ -4,6 +4,7 @@ import { emAbsent } from "@/lib/emergency";
 import { ktbDocsOf } from "@/lib/ktbus";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/kt-bus-docs: the driver's and the bus's documents for a rider on KAUST Triathlon Transport's bus (the
 // user, 2026-12-02 night: "show these for people reserving the bus"), to apply for their KAUST gate pass through their hotel.
@@ -17,6 +18,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private, max-age=0" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);

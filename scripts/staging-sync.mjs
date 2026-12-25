@@ -91,7 +91,8 @@ let storeFromLive = false;
 // as well: otherwise every run would remove staging's row.
 const STAGING_OWN = (key) => /^pay\./.test(key) || key === "store.open" || key === "marketplace.on" || key === "marketplace.blocked_words" || (!storeFromLive && /^store\./.test(key));
 
-const prodH = { apikey: PROD_ANON_KEY, Authorization: `Bearer ${PROD_ANON_KEY}` };
+// live's public key goes as a Bearer token too only when it is a legacy one, a JWT (apps/web/src/lib/public-key.ts)
+const prodH = PROD_ANON_KEY?.startsWith("eyJ") ? { apikey: PROD_ANON_KEY, Authorization: `Bearer ${PROD_ANON_KEY}` } : { apikey: PROD_ANON_KEY };
 const stgH = { apikey: STAGING_SERVICE_KEY, Authorization: `Bearer ${STAGING_SERVICE_KEY}` };
 
 class Absent extends Error {}

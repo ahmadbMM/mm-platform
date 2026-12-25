@@ -2,6 +2,7 @@ import { readCapped } from "@/lib/capped-body";
 import { rpcServer } from "@/lib/account";
 import { json, unreachable, meteredSession } from "@/lib/account-route";
 import { PHOTO_MAX_BYTES, imageKind, photoBase } from "@/lib/account-profile";
+import { publicKeyHeaders } from "@/lib/public-key";
 
 // The account's photo, as the booking app's My Account keeps it. POST: the image the page made
 // (a 256 px square JPEG, resized in the browser) goes to the public Storage bucket `photos` at
@@ -34,7 +35,7 @@ export async function POST(req: Request) {
   try {
     const up = await fetch(`${url}/storage/v1/object/photos/${path}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "content-type": TYPES[kind], "x-upsert": "false", "cache-control": "max-age=31536000" },
+      headers: { ...publicKeyHeaders(key), "content-type": TYPES[kind], "x-upsert": "false", "cache-control": "max-age=31536000" },
       body: bytes.buffer as ArrayBuffer, // readCapped hands back bytes that fill their own buffer
       signal: AbortSignal.timeout(8000),
     });

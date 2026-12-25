@@ -2,7 +2,7 @@
 // proper website pages", all four forms). The website draws the page - its header, footer and languages - and puts
 // the form inside it: the form's own markup, its stylesheet kept to the form's box, and its scripts run once the page
 // is on screen (apps/web/src/components/forms/SiteForm.tsx). Each form's build calls emitSite() beside the
-// self-contained page it already writes (src/page.html), which stays as the fallback at ?classic=1.
+// self-contained page it already writes (src/page.html), which the specs open (no longer served since 2026-12-25).
 //
 //   apps/web/src/forms/site/<name>.markup.ts   the form's body (no page header, no scripts), its pictures as /forms/<name>/...
 //   apps/web/src/forms/site/<name>.run.js      export default function run(site): the form's scripts, run in order

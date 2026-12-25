@@ -239,7 +239,6 @@
   "Enter your company.": "Укажите компанию.",
   "Enter your email or mobile number and your password.": "Введите эл. почту или номер мобильного и пароль.",
   "Enter your first name - letters, spaces and periods only.": "Введите имя — только буквы, пробелы и точки.",
-  "Enter your height in cm (100 to 250).": "Укажите свой рост в см (от 100 до 250).",
   "Enter your height in cm (80 to 250).": "Укажите свой рост в см (от 80 до 250).",
   "Enter your last name - letters, spaces and periods only.": "Введите фамилию — только буквы, пробелы и точки.",
   "Enter your name - letters, spaces and periods only.": "Введите имя — только буквы, пробелы и точки.",
@@ -1820,7 +1819,6 @@
   "Easy to ride": "Лёгкий в управлении",
   "Electrolytes": "Электролиты",
   "Energy Gels": "Энергетические гели",
-  "Enter a height between 100 and 250 cm.": "Укажите рост от 100 до 250 см.",
   "Enter rider's full name": "Введите полное имя участника",
   "Enter your birth date to continue.": "Чтобы продолжить, укажите дату рождения.",
   "Experienced road riders who want the fastest bike on the circuit.": "Опытные шоссейники, которым нужен самый быстрый велосипед на трассе.",
@@ -2235,5 +2233,7 @@
   "Enter your date of birth.": "Введите дату рождения.",
   "Enter a real date of birth.": "Введите корректную дату рождения.",
   "Test ride": "Тест-драйв велосипеда",
-  "You already have a result in this race.": "У вас уже есть результат в этой гонке."
+  "You already have a result in this race.": "У вас уже есть результат в этой гонке.",
+  "Results, new": "Результаты, новое",
+  "Choose a password that only you know. You sign in with it from now on.": "Выберите пароль, который знаете только вы. Теперь вы будете входить с ним."
 }

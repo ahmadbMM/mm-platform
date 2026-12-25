@@ -1,7 +1,7 @@
 # micromobility.sa/petromin
 
 The registration for the Petromin nights: one page that the website (`apps/web`) serves at `/petromin`, outside Coming
-Soon, as a page of the website (`app/[locale]/petromin`) and as its own page with `?classic=1` (`app/petromin/route.ts`).
+Soon, as a page of the website (`app/[locale]/petromin`). The page built on its own is for the specs.
 Since 2026-11-13 it is the one page for everyone who rides those nights (the owner: "merge the petromin page with dukan
 page all under /petromin make the first step to select the company"). `micromobility.sa/dukan` and
 `micromobility.sa/petromin-invite`, pages of their own for two days, are turned off: no page, no redirect.
@@ -49,7 +49,7 @@ made on the old page has no account behind it (`account: false`): it can be foun
 ```bash
 cd forms/petromin
 npm install
-npm run build     # writes src/page.html, apps/web/src/forms/petromin-page.ts and the website's copy (forms/site/petromin.*)
+npm run build     # writes src/page.html and the website's copy (forms/site/petromin.*)
 ```
 Commit everything it writes. The website serves the page from its next deploy (a merge to main), and CI refuses a push
 whose committed page is not what `npm run build` makes. Never edit `src/page.html` by hand. Then open

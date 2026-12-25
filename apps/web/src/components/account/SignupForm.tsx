@@ -29,7 +29,7 @@ import { glide } from "@/lib/motion";
 // says the first problem under its box; the site's server checks it all again and makes the account
 // (api/account/signup), the session going into the account cookie. Then the page goes on to `next` (a path on this
 // site) or My Account, signed in. Its words are the booking app's (Signup.words.ts); the check's line is the sign-in's.
-const LOOK: EmLook = { block: "su-em", head: "su-em-h", sub: "su-em-sub", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "su-req" };
+const LOOK: EmLook = { block: "su-em", head: "su-em-h", field: "su-field", input: "su-input", select: "su-input su-select", ph: "su-ph", err: "su-ferr", add: "su-add", opt: "su-opt", req: "su-req" };
 
 const SLOT = "\u0000";
 

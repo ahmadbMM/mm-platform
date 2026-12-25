@@ -5,6 +5,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { EM_RELS, emAbsent, emReadBoth, emRefusal, emState, type EmFields, type EmRel } from "@/lib/emergency";
 import { jsonBody } from "@/lib/capped-body";
 import { hasPrivateCookie } from "@/lib/page-cache";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/emergency: whether the signed-in account still has to give its emergency contact
 // (the owner, 2026-10-07: required and unskippable for every customer; the booking app's check-up),
@@ -29,6 +30,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false, out: !hasPrivateCookie(req.headers.get("cookie")) });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

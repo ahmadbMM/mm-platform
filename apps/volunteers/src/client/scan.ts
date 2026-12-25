@@ -4,6 +4,7 @@
 // which the portal does not check (the desk does) and drops.
 
 import { latin } from "./digits";
+import { ownScript } from "./trusted";
 
 type Detector = { detect(src: CanvasImageSource): Promise<{ rawValue: string }[]> };
 type JsQr = (d: Uint8ClampedArray, w: number, h: number, o?: { inversionAttempts?: string }) => { data: string } | null;
@@ -29,7 +30,7 @@ function loadJsQr(): Promise<JsQr> {
   if (window.jsQR) return Promise.resolve(window.jsQR);
   return new Promise((res, rej) => {
     const s = document.createElement("script");
-    s.src = "/vendor/jsqr-1.4.0.min.js";
+    s.src = ownScript("/vendor/jsqr-1.4.0.min.js");
     s.onload = () => (window.jsQR ? res(window.jsQR) : rej(new Error("jsQR")));
     s.onerror = () => rej(new Error("jsQR"));
     document.head.appendChild(s);

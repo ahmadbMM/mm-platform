@@ -18,6 +18,7 @@ import { badgeList, recordRows, type BadgeItem } from "@/lib/ride-record";
 import { loadBadgeData, loadRecordSessions } from "@/lib/ride-record-data";
 import { riyadhClock } from "@/lib/workshop-days";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/badge-new?locale=xx: what My Account's new-badge pop-up may show (components/account/BadgeCelebrate.tsx;
 // lib/badge-cheer.ts has the rules, the booking app's _bdgCelebrate, _bdgProfCheer and _plsCheer). Read with the account's
@@ -34,6 +35,8 @@ const json = (body: unknown, status = 200) =>
 const SLUG = /^[a-z0-9_]{1,64}$/;
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);

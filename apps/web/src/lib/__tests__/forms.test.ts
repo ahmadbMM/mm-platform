@@ -1,27 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
-import * as community from "../../app/community/registration/route";
-import * as petromin from "../../app/petromin/route";
-import * as saturday from "../../app/saturday/route";
-import * as lockers from "../../app/lockers/route";
-import * as farmhouse from "../../app/farmhouse/route";
-import communityPage from "../../forms/community-page";
-import petrominPage from "../../forms/petromin-page";
-import saturdayPage from "../../forms/saturday-page";
-import lockersPage from "../../forms/lockers-page";
-import farmhousePage from "../../forms/farmhouse-page";
 import { WAIVER_VERSIONS, waiverCopy } from "../../content/waivers";
 import { farmWaiverCopy } from "../../content/farm-words";
 import { serverL } from "../../i18n/dicts";
-import { formPage } from "../../forms/headers";
 
-// The website serves the registration forms exactly as their builds leave them
-// (forms/community, forms/petromin), with the headers their own Workers sent. Dukan's employees and Petromin's guests
-// had pages of their own for two days (forms/dukan, forms/petromin-invite); since 2026-11-13 they are on the Petromin page.
+// The website draws the registration forms from what their builds leave in forms/site; the pages the builds write on
+// their own (forms/*/src/page.html) are for the specs and are not served (?classic=1 until 2026-12-25).
 const forms = resolve(__dirname, "../../../../../forms");
-// The database host the site is built for (headers.ts reads it the same way).
-const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://qpffkzmsfyilicwcsszz.supabase.co";
+const NAMES = ["community", "petromin", "saturday", "lockers", "farmhouse"] as const;
 
 describe("the registration forms", () => {
   it("the Saturday page uses the website's ride waiver, word for word, at the version it stamps", () => {
@@ -47,123 +34,24 @@ describe("the registration forms", () => {
     for (const l of langs) expect(SH.FARM_WAIVER[l], l).toEqual(farmWaiverCopy(serverL(l)));
   });
 
-  it("are the pages the form builds wrote (run the form's build after changing it)", () => {
-    expect(communityPage).toBe(readFileSync(resolve(forms, "community/src/page.html"), "utf8"));
-    expect(petrominPage).toBe(readFileSync(resolve(forms, "petromin/src/page.html"), "utf8"));
-    expect(saturdayPage).toBe(readFileSync(resolve(forms, "saturday/src/page.html"), "utf8"));
-    expect(lockersPage).toBe(readFileSync(resolve(forms, "lockers/src/page.html"), "utf8"));
-    expect(farmhousePage).toBe(readFileSync(resolve(forms, "farmhouse/src/page.html"), "utf8"));
-  });
-
-  it("answer GET with the page and HEAD with its headers only", async () => {
-    for (const [route, page] of [[community, communityPage], [petromin, petrominPage], [saturday, saturdayPage], [lockers, lockersPage], [farmhouse, farmhousePage]] as const) {
-      const res = route.GET();
-      expect(res.status).toBe(200);
-      expect(await res.text()).toBe(page);
-      const head = route.HEAD();
-      expect(head.headers.get("content-type")).toBe("text/html; charset=utf-8");
-      expect(await head.text()).toBe("");
+  it("are drawn from the builds' own output, and no page of theirs is served or bundled", () => {
+    for (const n of NAMES) {
+      for (const ext of ["markup.ts", "run.js", "css"]) expect(existsSync(resolve(__dirname, `../../forms/site/${n}.${ext}`)), `${n}.${ext}`).toBe(true);
+      expect(existsSync(resolve(__dirname, `../../forms/${n}-page.ts`)), n).toBe(false);
+      expect(existsSync(resolve(__dirname, `../../app/${n === "community" ? "community/registration" : n}/route.ts`)), n).toBe(false);
     }
   });
 
-  it("keep their Workers' headers: not indexed, and only Supabase, fonts and the analytics beacon allowed", () => {
-    const c = community.GET().headers, p = petromin.GET().headers, sa = saturday.GET().headers, lk = lockers.GET().headers, fh = farmhouse.GET().headers;
-    for (const h of [c, p, sa, lk, fh]) {
-      expect(h.get("x-robots-tag")).toBe("noindex");
-      expect(h.get("cache-control")).toBe("public, max-age=300");
-      expect(h.get("content-security-policy")).toContain(`connect-src 'self' ${SUPABASE} https://cloudflareinsights.com`);
-      expect(h.get("content-security-policy")).toContain("frame-ancestors 'none'");
+  it("take their fonts from the website only, which has every file the forms name", () => {
+    for (const n of NAMES) {
+      const css = readFileSync(resolve(__dirname, `../../forms/site/${n}.css`), "utf8");
+      expect(css, n).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
+      for (const m of css.matchAll(/url\("?(\/fonts\/[A-Za-z0-9/-]+\.woff2)"?\)/g)) expect(existsSync(resolve(__dirname, "../../../public" + m[1])), `${n} ${m[1]}`).toBe(true);
     }
-    expect(c.get("content-security-policy")).not.toContain("cdn.jsdelivr.net");
-    // the Saturday page loads no script from elsewhere: its own inline script and the analytics beacon only (2026-11-08)
-    expect(sa.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;");
-    expect(saturdayPage).not.toMatch(/<script\b[^>]*\bsrc=/);
-    // and so does the lockers page (2026-11-09)
-    expect(lk.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;");
-    expect(lockersPage).not.toMatch(/<script\b[^>]*\bsrc=/);
-    // and so does the Farmhouse Night's page (2026-11-15)
-    expect(fh.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;");
-    expect(farmhousePage).not.toMatch(/<script\b[^>]*\bsrc=/);
-    // and so does the Petromin page since 2026-11-13 (Petromin's, Petrolube's and Dukan's employees and Petromin's guests on
-    // one page): its calls are plain POSTs, supabase-js is gone, and nothing of jsDelivr is allowed any more
-    expect(p.get("content-security-policy")).toContain("script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com;");
-    expect(petrominPage).not.toMatch(/<script\b[^>]*\bsrc=/);
-    for (const h of [c, p, sa, lk, fh]) expect(h.get("content-security-policy")).not.toContain("cdn.jsdelivr.net");
-    // all: HTTPS only, as the site's own pages say it; no device features; no form the browser posts itself
-    for (const h of [c, p, sa, lk, fh]) {
-      expect(h.get("strict-transport-security")).toBe("max-age=31536000");
-      expect(h.get("x-frame-options")).toBe("DENY");
-      expect(h.get("permissions-policy")).toBe("camera=(), microphone=(), geolocation=(), payment=()");
-      expect(h.get("content-security-policy")).toContain("form-action 'none'");
-    }
-  });
-
-  it("take their fonts from the website only, which has every file the pages name", () => {
-    for (const [route, page] of [[community, communityPage], [petromin, petrominPage]] as const) {
-      const csp = route.GET().headers.get("content-security-policy") || "";
-      expect(csp).toContain("font-src 'self'");
-      expect(csp).not.toMatch(/googleapis|gstatic/);
-      expect(page).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
-      const named = [...page.matchAll(/url\("\/fonts\/forms\/([a-z0-9-]+\.woff2)"\)/g)].map((m) => m[1]);
-      // the community form is in the booking app's Rubik since 2026-11-11 (one variable face a script: 8 files); Petromin keeps Space Grotesk
-      // and, once Dukan is picked on it, wears Rubik, Dukan's own face (dukan.me)
-      expect(named.length).toBeGreaterThanOrEqual(route === petromin ? 13 : 8);
-      for (const f of named) expect(existsSync(resolve(__dirname, "../../../public/fonts/forms", f)), f).toBe(true);
-    }
-    expect([...communityPage.matchAll(/url\("\/fonts\/forms\/([a-z0-9-]+\.woff2)"\)/g)].map((m) => m[1])).toContain("rubik-var-latin.woff2");
-    expect(existsSync(resolve(__dirname, "../../../public/fonts/forms/OFL-Rubik.txt"))).toBe(true);
-    // The Petromin page: its own Space Grotesk and IBM Plex Sans Arabic, Rubik for Dukan's look, and the site's riyal sign for a
-    // guest's fare (public/fonts/Riyal-*.woff2, as the lockers page and the account page's tickets draw it).
-    expect([...petrominPage.matchAll(/url\("\/fonts\/forms\/([a-z0-9-]+\.woff2)"\)/g)].map((m) => m[1])).toEqual(expect.arrayContaining(["space-grotesk-latin-400.woff2", "ibm-plex-sans-arabic-arabic-400.woff2", "rubik-var-latin.woff2", "rubik-var-arabic.woff2"]));
-    const piRiyal = [...petrominPage.matchAll(/url\("\/fonts\/(Riyal-\d+\.woff2)"\)/g)].map((m) => m[1]);
-    expect(piRiyal).toEqual(["Riyal-400.woff2", "Riyal-700.woff2"]);
-    for (const f of piRiyal) expect(existsSync(resolve(__dirname, "../../../public/fonts", f)), f).toBe(true);
-    // The Saturday page: Archivo for its display lines (under its own licence beside it), Space Grotesk, IBM Plex Sans Arabic.
-    expect(saturday.GET().headers.get("content-security-policy") || "").toContain("font-src 'self'");
-    expect(saturdayPage).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
-    const satNamed = [...saturdayPage.matchAll(/url\("\/fonts\/forms\/([a-z0-9-]+\.woff2)"\)/g)].map((m) => m[1]);
-    expect(satNamed).toContain("archivo-latin-wdth-wght.woff2");
-    expect(existsSync(resolve(__dirname, "../../../public/fonts/forms/OFL-Archivo.txt"))).toBe(true);
-    expect(satNamed.length).toBeGreaterThanOrEqual(9);
-    for (const f of satNamed) expect(existsSync(resolve(__dirname, "../../../public/fonts/forms", f)), f).toBe(true);
-    // The lockers page: the Saturday page's fonts, and the site's riyal sign (public/fonts/Riyal-*.woff2, as the
-    // tickets on the account page draw it).
-    expect(lockers.GET().headers.get("content-security-policy") || "").toContain("font-src 'self'");
-    expect(lockersPage).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
-    const lkNamed = [...lockersPage.matchAll(/url\("\/fonts\/((?:forms\/)?[A-Za-z0-9-]+\.woff2)"\)/g)].map((m) => m[1]);
-    expect(lkNamed).toContain("Riyal-400.woff2");
-    expect(lkNamed.length).toBeGreaterThanOrEqual(11);
-    for (const f of lkNamed) expect(existsSync(resolve(__dirname, "../../../public/fonts", f)), f).toBe(true);
-    // The Farmhouse Night's page: Rubik for its title (the night's own face, as the booking app writes it), Space Grotesk
-    // and IBM Plex Sans Arabic for the text, and the venue's picture from the site's own files.
-    expect(farmhouse.GET().headers.get("content-security-policy") || "").toContain("font-src 'self'");
-    expect(farmhousePage).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
-    const fhNamed = [...farmhousePage.matchAll(/url\("\/fonts\/forms\/([a-z0-9-]+\.woff2)"\)/g)].map((m) => m[1]);
-    expect(fhNamed).toEqual(expect.arrayContaining(["rubik-var-latin.woff2", "rubik-var-arabic.woff2", "space-grotesk-latin-400.woff2", "ibm-plex-sans-arabic-arabic-400.woff2"]));
-    for (const f of fhNamed) expect(existsSync(resolve(__dirname, "../../../public/fonts/forms", f)), f).toBe(true);
-    expect(farmhousePage).toContain('src="/site/farm-logo.jpg"');
-    expect(existsSync(resolve(__dirname, "../../../public/site/farm-logo.jpg"))).toBe(true);
-  });
-
-  // Staging's site is built for the staging database and its headers allow that host alone, so a page still naming
-  // production's could reach nothing there (and must never write to production).
-  it("are pointed at the database the site is built for: host and key together, production's page as built", () => {
-    const live = "https://qpffkzmsfyilicwcsszz.supabase.co";
-    for (const page of [communityPage, petrominPage, saturdayPage, lockersPage, farmhousePage]) {
-      expect(page).toContain(live);
-      expect(formPage(page, live, "other-key")).toBe(page);
-      expect(formPage(page, "https://stagingproject.supabase.co", "")).toBe(page);
-      const out = formPage(page, "https://stagingproject.supabase.co", "staging-key$&");
-      expect(out).not.toContain("qpffkzmsfyilicwcsszz");
-      expect(out).not.toContain("InFwZmZrem1zZnlpbGljd2Nzc3p6"); // the project's name inside production's key
-      expect(out).toContain("https://stagingproject.supabase.co");
-      expect(out).toContain('"staging-key$&"');
-      expect(out.length).toBeLessThan(page.length);
-    }
+    for (const f of ["OFL-Rubik.txt", "OFL-Archivo.txt"]) expect(existsSync(resolve(__dirname, "../../../public/fonts/forms", f)), f).toBe(true);
   });
 
   it("have the community form's link-preview image where its page points", () => {
-    expect(communityPage).toContain("https://micromobility.sa/community/registration/og-image.png");
     expect(existsSync(resolve(__dirname, "../../../public/community/registration/og-image.png"))).toBe(true);
   });
 

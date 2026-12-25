@@ -5,6 +5,7 @@ import { cookieValue } from "@/lib/live";
 import { pendingAny } from "@/lib/pending-any";
 import { withinLimit } from "@/lib/rate-limit";
 import { riyadhClock } from "@/lib/workshop-days";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/pending: which of the pop-ups every page asks for could have something waiting for the signed-in
 // account - a waiver, an agreement to share, the club question, a race registration, a rating (lib/pending-any.ts) -
@@ -18,6 +19,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);
