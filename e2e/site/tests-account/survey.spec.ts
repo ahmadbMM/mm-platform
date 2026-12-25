@@ -30,17 +30,22 @@ const next = (page: Page) => page.getByRole("button", { name: "Next", exact: tru
 const noPop = async (page: Page) => { await page.waitForTimeout(2200); await expect(pop(page)).toHaveCount(0); };
 
 test.describe("Home", () => {
-  test("the card and the pop-up, once, centred and skippable; then once more for the account, with its marks", async ({ page }) => {
+  test("signed out there is neither; the card and the pop-up, once, centred and skippable, with their marks", async ({ page }) => {
+    // before sign-in there is no survey (the user, 2026-12-22: "hide the survey from the sign in page")
     await start(page, { cookie: false });
+    await page.goto("/");
+    await expect(page.locator("a.mch-card")).toBeVisible();
+    await expect(card(page)).toHaveCount(0);
+    await noPop(page);
+    await start(page);
     await page.goto("/");
     await expect(card(page)).toBeVisible();
     await expect(card(page).locator(".svh-k")).toHaveText("Survey");
     await expect(card(page).locator(".svh-t")).toHaveText("Rider survey 2026");
     await expect(card(page).locator(".svh-s")).toHaveText("12 questions · about 6 min");
-    // before sign-in it leads to the sign-in, which comes back to the survey
-    await expect(card(page)).toHaveAttribute("href", "/account?next=%2Fsurvey");
-    // pinned at the top of the page, directly under the collection's card
-    expect(await page.locator("#mm-main").evaluate((m) => [m.children[0]?.className, m.children[1]?.className].join(" | "))).toMatch(/mch-card.* \| svh-card/);
+    await expect(card(page)).toHaveAttribute("href", "/survey");
+    // pinned at the top of the page, directly above the collection's card
+    expect(await page.locator("#mm-main").evaluate((m) => [m.children[0]?.className, m.children[1]?.className].join(" | "))).toMatch(/svh-card.* \| mch-card/);
     const p = page.getByRole("dialog", { name: "Rider survey 2026" });
     await expect(p).toBeVisible();
     await expect(p).toContainText("We would like to hear from you.");
@@ -57,9 +62,10 @@ test.describe("Home", () => {
     await page.reload();
     await expect(card(page)).toBeVisible();
     await noPop(page);
-    expect((await scene(page)).marks).toEqual([]); // a visitor without an account leaves no mark
+    // the database was told of the card, the pop-up and the skip; Escape skips as Not now does
+    await expect.poll(async () => [...new Set((await scene(page)).marks)].sort()).toEqual(["pop", "seen", "skip"]);
 
-    // signed in: once more, for the account; the database is told of the card, the pop-up and the skip
+    await page.evaluate(() => localStorage.clear());
     await start(page);
     await page.goto("/");
     await expect(card(page)).toHaveAttribute("href", "/survey");
@@ -162,8 +168,7 @@ test.describe("Home", () => {
     await expect(card(page)).toBeVisible();
     await noPop(page);
     // "You said, we did": the closed survey's result note, to everyone it was for
-    await start(page, { cookie: false, survey: { status: "closed", settings: { outcome_card: true } } });
-    await page.context().clearCookies({ name: "mm_acct" });
+    await start(page, { survey: { status: "closed", settings: { outcome_card: true } } });
     await page.goto("/");
     await expect(card(page)).toHaveAttribute("data-survey-card", "note");
     await expect(card(page).locator(".svh-k")).toHaveText("You said, we did");
@@ -184,7 +189,7 @@ test.describe("Home", () => {
     test.use({ storageState: MERCH_POP });
 
     test("one pop-up a visit: the collection's goes first, and the survey's waits for the next visit", async ({ page }) => {
-      await start(page, { cookie: false });
+      await start(page);
       await page.goto("/");
       const merch = page.getByRole("dialog", { name: "MMC x KAUST" });
       await expect(merch).toBeVisible();

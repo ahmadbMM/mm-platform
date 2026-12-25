@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 
 // The results board (the user, 2026-12-06, KAUST Triathlon: "show them in our website even detailed results ... show
 // original links for people ... allow people to search by name and by bib number"; rentals migration 20261206210000):
+// (The results are for signed-in accounts, so every visit here is Sara's unless it says otherwise.)
 // /results marks a post with the race's whole results (Search your result), and /results?id=7 draws it - Original results,
 // the search, the contests, the filters and the sort, the podium, each finisher's splits, and for a signed-in rider whose
 // name is in it, Your result. Against stub-account-db.mjs (the KAUST post 7, Sara Khalid sixth in the Individual Olympic).
@@ -15,7 +16,7 @@ async function visit(page: Page, o: { lang?: string; signedIn?: boolean } = {}) 
   await page.request.post(`${STUB}/__reset`);
   const base = test.info().project.use.baseURL as string;
   await page.context().addCookies([
-    ...(o.signedIn ? [{ name: "mm_acct", value: "c-test~a1b2c3d4e5f6a7b8c9d0", url: base }] : []),
+    ...(o.signedIn !== false ? [{ name: "mm_acct", value: "c-test~a1b2c3d4e5f6a7b8c9d0", url: base }] : []),
     { name: "NEXT_LOCALE", value: o.lang ?? "en", url: base },
   ]);
 }
@@ -30,12 +31,11 @@ const places = (page: Page) => rows(page).locator(".rs-place");
 const fbtn = (page: Page) => page.locator(".rs-fbtn");
 const panel = (page: Page) => page.locator(".rs-fm");
 
-test("the list marks a post with the whole results: Search your result", async ({ page }) => {
+test("the list opens the whole results of a post", async ({ page }) => {
   await visit(page);
   await page.goto("/results");
   const item = page.getByRole("link", { name: /KAUST Triathlon results/ });
-  await expect(item).toHaveAttribute("href", "/results?id=7");
-  await expect(item.locator(".rs-item-find")).toHaveText("Search your result");
+  await expect(item).toHaveAttribute("href", "/results?id=7&via=menu");
 });
 
 test("the board: Original results, the contests, the podium, the filters, the sort and a finisher's splits", async ({ page }) => {
@@ -49,17 +49,13 @@ test("the board: Original results, the contests, the podium, the filters, the so
   await expect(orig.first()).toHaveAttribute("target", "_blank");
   await expect(orig.first()).toHaveAttribute("rel", "noopener noreferrer");
   await expect(page.getByRole("link", { name: "Full results" })).toBeVisible();
-  // signed out: no Your result
-  await expect(page.locator(".rs-mine")).toHaveCount(0);
   // the first contest
   await expect(page.getByRole("tab", { name: "Individual Olympic" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator(".rs-count")).toHaveText("7 finishers");
   // the contest in numbers (2026-12-06, the fuller board)
   const stat = page.locator(".rs-stat");
-  await expect(stat.locator("span")).toHaveText(["Finishers", "Fastest", "Average finish", "Swim · Fastest", "Bike · Fastest", "Run · Fastest"]);
-  await expect(stat.locator("strong")).toHaveText(["7", "1:58:16", "2:23:51", "23:18", "1:01:36", "33:22"]);
-  await expect(stat.first().locator("small")).toHaveText("3 women · 4 men");
-  await expect(stat.nth(1).locator("small")).toHaveText("Feher Moussa");
+  await expect(stat.locator("span")).toHaveText(["Fastest", "Average finish", "Swim · Fastest", "Bike · Fastest", "Run · Fastest"]);
+  await expect(stat.locator("strong")).toHaveText(["1:58:16", "2:23:51", "23:18", "1:01:36", "33:22"]);
+  await expect(stat.first().locator("small")).toHaveText("Feher Moussa");
   // a wide screen has the list as a table with every leg's time; a phone keeps the cards
   const wide = test.info().project.name === "desktop";
   const hrow = page.locator(".rs-hrow");
@@ -95,7 +91,6 @@ test("the board: Original results, the contests, the podium, the filters, the so
   await page.locator(".rs-ag select").selectOption("F56+");
   await expect(names(page)).toHaveText(["Malgorzata Chojnacka"]);
   await expect(places(page)).toHaveText(["1"]);
-  await expect(page.locator(".rs-count")).toHaveText("1 finisher");
   await expect(fbtn(page).locator(".rs-fn")).toHaveText("2");
   // Clear filters: every filter off, the sort kept
   await panel(page).getByRole("button", { name: "Clear filters" }).click();
@@ -143,7 +138,7 @@ test("the board: Original results, the contests, the podium, the filters, the so
   await expect(jack).toHaveAttribute("aria-expanded", "true");
   const det = rows(page).nth(1).locator(".rs-det");
   await expect(det.locator(".rs-ranks dt")).toHaveText(["Overall", "Gender", "Age group", "Behind first", "Behind age group first"]);
-  await expect(det.locator(".rs-ranks dd")).toHaveText(["2/7", "2/4", "2/3", "+16:00", "+16:00"]);
+  await expect(det.locator(".rs-ranks dd")).toHaveText(["2", "2", "2", "+16:00", "+16:00"]);
   await expect(det.locator(".rs-sum")).toHaveText("Top 29% · 9:35 faster than average");
   await expect(det.locator(".rs-bar span")).toHaveCount(3);
   await expect(det.locator(".rs-legend li")).toHaveText([/^Swim \d+%$/, /^Bike \d+%$/, /^Run \d+%$/]);
@@ -219,7 +214,7 @@ test("signed in: Your result, which opens the rider's own row", async ({ page })
   const own = page.locator(".rs-row-b", { hasText: "Sara Khalid" });
   await expect(own).toHaveAttribute("aria-expanded", "true");
   await expect(own).toBeFocused();
-  await expect(page.locator(".rs-row.open .rs-ranks dd")).toHaveText(["6/7", "2/3", "2/2", "+41:29", "+11:36"]);
+  await expect(page.locator(".rs-row.open .rs-ranks dd")).toHaveText(["6", "2", "2", "+41:29", "+11:36"]);
 });
 
 test("in Arabic: the contests' Arabic names, right to left, and no serious accessibility problem", async ({ page }) => {
@@ -245,12 +240,12 @@ test("in Arabic: the contests' Arabic names, right to left, and no serious acces
 // Results linked to the account (the user, 2026-12-06: "add a way to link each account with he's/she's ranking and record
 // from the list ... people can see their rankings and previous participations from their account page"; rentals migration
 // 20261207003000).
-test("My results above the posts: personal bests, a card per result opening its row, a waiting ask taken back", async ({ page }) => {
+test("My results on My Account: personal bests, a card per result opening its row, a waiting ask taken back", async ({ page }) => {
   await visit(page, { signedIn: true });
   await rr(page, [{ link: 31, row: "rr6", legs: [], status: "linked" }, { link: 32, row: "tm9", legs: ["bike"], status: "claimed" }]);
-  await page.goto("/results");
+  await page.goto("/account/results");
   const box = page.locator(".rsm");
-  await expect(box.locator(".rsm-h").first()).toHaveText("My results");
+  await expect(box.locator(".rsm-h").first()).toHaveText("Races");
   // personal bests: the linked result only, its finish and each leg, under its distance
   await expect(box.locator(".rsm-pb h4")).toHaveText(["Olympic"]);
   await expect(box.locator(".rsm-pb .rs-stat strong")).toHaveText(["2:39:45", "37:02", "1:12:30", "50:13"]);
@@ -260,19 +255,19 @@ test("My results above the posts: personal bests, a card per result opening its 
   await expect(cards).toHaveCount(2);
   await expect(cards.first()).toContainText("Too Fit to Quit");
   await expect(cards.first()).toContainText("Bike 1:02:59");
-  await expect(cards.first()).toContainText("1/2");
+  await expect(cards.first()).toContainText("1");
   await expect(cards.first().locator(".rs-time")).toHaveText("1:02:59");
   await expect(cards.first().locator(".rs-wait")).toHaveText("Waiting for approval");
   await expect(cards.nth(1)).toContainText("Individual Olympic");
-  await expect(cards.nth(1)).toContainText("6/7");
-  await expect(cards.nth(1)).toHaveAttribute("href", "/results?id=7&row=rr6");
+  await expect(cards.nth(1)).toContainText("6");
+  await expect(cards.nth(1)).toHaveAttribute("href", "/results?id=7&row=rr6&via=mine");
   // the ask is taken back
   await box.getByRole("button", { name: "Cancel request" }).click();
   await expect(cards).toHaveCount(1);
   expect(await writes(page, "result_claim_cancel")).toEqual([expect.objectContaining({ p_link: 32 })]);
   // a card opens the post on the rider's row
   await cards.click();
-  await expect(page).toHaveURL(/\/results\?id=7&row=rr6$/);
+  await expect(page).toHaveURL(/\/results\?id=7&row=rr6(&via=mine)?$/);
   const own = page.locator(".rs-row.open");
   await expect(own).toContainText("Sara Khalid");
   await expect(own.locator(".rs-onacc")).toHaveText("On your account");
@@ -323,9 +318,9 @@ test("a refused ask says why; a signed-out visitor is offered nothing", async ({
   await expect(you.locator(".rs-time")).toHaveText("46:13");
   // signed out
   await page.context().clearCookies();
-  await visit(page);
+  await visit(page, { signedIn: false });
   await page.goto("/results?id=7");
-  await rows(page).first().locator(".rs-row-b").click();
+  await expect(page.locator("h1")).toHaveText("Welcome back"); // the results are for accounts: the sign-in
   await expect(page.getByRole("button", { name: "This is me" })).toHaveCount(0);
   await expect(page.locator(".rs-ask, .rs-mine")).toHaveCount(0);
   await page.goto("/results");
@@ -344,12 +339,10 @@ test("a big race: a hundred rows at a time from the database, sorted, filtered a
   await expect(page.locator("h1")).toHaveText("Riyadh Marathon 2026 results");
   // the contest in numbers as the database counted them; six kilometre marks: no card and no column each
   const stat = page.locator(".rs-stat");
-  await expect(stat.locator("span")).toHaveText(["Finishers", "Fastest", "Average finish", "Nationalities"]);
-  await expect(stat.first().locator("strong")).toHaveText("229");
+  await expect(stat.locator("span")).toHaveText(["Fastest", "Average finish"]);
   await expect(page.locator(".rs-c-leg")).toHaveCount(0);
   // the first hundred, and Show more for the next
   await expect(rows(page)).toHaveCount(100);
-  await expect(page.locator(".rs-count")).toHaveText("230 finishers");
   await expect(names(page).first()).toHaveText("Runner 001");
   await page.getByRole("button", { name: "Show more" }).click();
   await expect(rows(page)).toHaveCount(200);
@@ -363,7 +356,6 @@ test("a big race: a hundred rows at a time from the database, sorted, filtered a
   await page.locator(".rs-nat select").selectOption("FR");
   await expect(fbtn(page).locator(".rs-fn")).toHaveText("1");
   await expect(rows(page)).toHaveCount(58);
-  await expect(page.locator(".rs-count")).toHaveText("58 finishers");
   await expect(rows(page).first().locator(".rs-row-m")).toContainText("France");
   await expect(places(page).first()).toHaveText("1");
   // by a kilometre mark, descending: the database's order, the rows without it last
@@ -387,7 +379,7 @@ test("a big race: a hundred rows at a time from the database, sorted, filtered a
   const own = rows(page).first();
   await expect(own).toContainText("Runner 188");
   await expect(own.locator(".rs-row-b")).toHaveAttribute("aria-expanded", "true");
-  await expect(own.locator(".rs-ranks:not(.rs-facts) dd").first()).toHaveText("188/250"); // out of the organiser's own field
+  await expect(own.locator(".rs-ranks:not(.rs-facts) dd").first()).toHaveText("188");
   await expect(own.locator(".rs-facts dt")).toHaveText(["Chip time", "Gun time", "Pace", "Speed", "First half", "Second half", "Started at", "Finished at", "Nationality"]);
   await expect(own.locator(".rs-leg-n")).toHaveText(["5 km", "10 km", "21.1 km", "30 km", "40 km", "42.2 km"]);
   await expect(own.locator(".rs-leg-r").first()).toContainText("Time at this point");

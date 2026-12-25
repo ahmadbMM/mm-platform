@@ -50,7 +50,9 @@ test("Cancel asks why, says the party goes with it, needs Other's words, and can
   await expect(dialog(page)).toContainText("Omar Khalid"); // the dialog names the booking and its party
   const d = dialog(page);
   await expect(d.getByRole("heading", { name: "Why are you cancelling?" })).toBeVisible();
-  await expect(d).toContainText("This cancels the booking for all 2 riders.");
+  // the party is named, nobody ticked yet (2026-12-25): Everyone is the whole booking
+  await expect(d).toContainText("Who can’t come?");
+  await d.getByRole("checkbox", { name: "Everyone" }).check();
   await expect(d.getByRole("radio")).toHaveCount(9);
   const go = d.getByRole("button", { name: "Cancel the booking for all 2" });
   await go.click();
@@ -234,7 +236,7 @@ test("Arabic: the dialogs speak the booking app's Arabic", async ({ page }) => {
   await unfold(page);
   await act(party(page), "إلغاء");
   await expect(dialog(page).getByRole("heading", { name: "ما سبب الإلغاء؟" })).toBeVisible();
-  await expect(dialog(page)).toContainText("سيُلغى الحجز لجميع المشاركين (2).");
+  await expect(dialog(page)).toContainText("من لن يتمكن من الحضور؟");
   await expect(dialog(page).getByRole("button", { name: "إبقاء الحجز" })).toBeVisible();
 });
 
