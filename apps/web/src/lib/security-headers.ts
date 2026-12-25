@@ -48,12 +48,12 @@ export const SECURITY_HEADERS = [
   // when they allow it (components/booking/TicketHelp.tsx), as the booking app's _headers allow (bug hunt 2026-11-18).
   // The camera for the site itself too (2026-12-13): a Saturday ride's self check-in scans the poster's code and sends
   // the rider's position with it (components/booking/TicketSelfCheckIn.tsx), as the booking app's own does.
-  // unload off for every script, a third party's and a frame's included: in a browser that still runs those listeners
-  // (Chrome has stopped by itself) one is enough for the page not to be kept whole for Back and Forward
-  // (lib/page-cache.ts BROWSER_CACHE). The site's own use pagehide.
   // A page of another site that opened this one, or that this one opened, holds no handle on it. Nothing here needs one:
   // the staff page's preview is a frame, or a tab opened with noopener; WhatsApp, Maps and wallet links only open.
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // unload off for every script, a third party's and a frame's included: in a browser that still runs those listeners
+  // (Chrome has stopped by itself) one is enough for the page not to be kept whole for Back and Forward
+  // (lib/page-cache.ts BROWSER_CACHE). The site's own use pagehide.
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), payment=(), usb=(), geolocation=(self), unload=()" },
 ];
 // The API's data answers are for this site's own pages: no other address may load one as a picture or a script. Left at the
