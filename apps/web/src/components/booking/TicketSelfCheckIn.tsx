@@ -8,7 +8,9 @@ import type { SatRideWords } from "./SatRide.words";
 
 // Self check-in on a Saturday ride's ticket (lib/sat-selfci.ts; the booking app's _sr3mTkHtml and its rider part selfci,
 // 2026-12-13). Drawn by the server only for a Community member's approved place on the ride's day while the window is set;
-// here it shows Check in from the window's start to its end (a ticket opened before it appears on time). The button opens
+// here it shows Check in from the window's start (a ticket opened before it appears on time). A page drawn after the
+// window's end has none; one drawn before keeps it, as the booking app's open page does: staff may have moved the ride's
+// closing time since, and customer_sat_selfci decides (2026-12-25). The button opens
 // a centred pop-up (a native dialog: Escape and a tap outside close it, and the camera with it) that offers two ways
 // (2026-12-24, the booking app's _sr3mWays; either one is enough): Use my location (the phone's position alone; not
 // offered when no meeting point is set, `point` false) or Scan the QR code (the camera reads the poster's code:
@@ -66,22 +68,22 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
   // ask: the two ways; cam: the camera reads; work: the position and the answer; end: the last word, Done or Close
   const [mode, setMode] = useState<"ask" | "cam" | "work" | "end">("ask");
   const [done, setDone] = useState(false);
-  const [opened, setOpened] = useState(false); // the pop-up stays while open, even past the window's end
+  const [opened, setOpened] = useState(false); // the pop-up stays while open
   const dlg = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const scan = useRef<Scan>({ run: 0, stream: null, tm: null, busy: false });
   const id = useId();
 
-  // the button appears at the window's start and goes at its end, on the phone's clock (first set to it, then woken at
-  // the next edge within half a day)
+  // the button appears at the window's start, on the phone's clock (first set to it, then woken at the start when that is
+  // within half a day)
   useEffect(() => {
     const t = Date.now();
     if (Math.abs(t - clock) > 1000) { const h = setTimeout(() => setClock(t), 0); return () => clearTimeout(h); }
-    const next = clock < from ? from - clock : clock <= to ? to - clock + 1 : -1;
-    if (next < 0 || next > HALF_DAY) return;
+    const next = from - clock;
+    if (next <= 0 || next > HALF_DAY) return;
     const h = setTimeout(() => setClock(Date.now()), next + 500);
     return () => clearTimeout(h);
-  }, [clock, from, to]);
+  }, [clock, from]);
 
   // the camera goes with the ticket
   useEffect(() => { const sc = scan.current; return () => stopScan(sc, true); }, []);
@@ -195,7 +197,7 @@ export default function TicketSelfCheckIn({ booking, from, to, now, point, local
     if (done) window.location.reload();
   }
 
-  if (!done && !opened && (clock < from || clock > to)) return null;
+  if (!done && !opened && (clock < from || now > to)) return null;
   return (
     <div className="tk-sci">
       {!done && (

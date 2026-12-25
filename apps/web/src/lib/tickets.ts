@@ -9,6 +9,7 @@ import { fill as fillNamed } from "./fill";
 import { BFR_DEF, bfRateOf } from "./rating";
 import { bfMembersOf, collectTime, inviteOf, oneTime, rideKind, routeSlugOf, slotTimes, wlCollectSlot, type RideKind } from "./rides";
 import { riyadhClock } from "./workshop-days";
+import { ciwOf } from "./sat-selfci";
 import { vlCat, vlConfig, vlEntry, type VlConfig, type VlEntry } from "./vlap";
 import { AH_VENUE, ahConfig, ahEntry, ahHold, isArenaId, type AhConfig, type AhEntry } from "./arena";
 import { isBloodId } from "./blood";
@@ -191,6 +192,9 @@ export type TicketSession = {
   /** When its riders are asked about the restaurant, "HH:MM" (bike_slots._bfr, 2026-12-15; rating.ts bfRateOf). Set only
    *  when staff changed it from 10:30. */
   bfRate?: string;
+  /** Its own self check-in window, two "HH:MM" (bike_slots._ciw, 2026-12-25; sat-selfci.ts ciwOf). Set only when staff
+   *  gave the ride one. */
+  ciw?: [string, string];
   /** This visitor is not told the breakfast spot (bfFor): no stop (breakfastFor) and no "announced at" line. */
   bfOff?: boolean;
   /** A Saturday ride's breakfast spot this visitor is told once checked in at the ride (bfFor, 2026-12-11). */
@@ -520,6 +524,7 @@ export function ticketSession(r: Row): TicketSession | null {
     revealAt: Number.isFinite(Date.parse(S(r.reveal_at))) ? S(r.reveal_at) : null,
     ...(bfMembersOf(r.bike_slots) ? { bfMembers: true } : {}),
     ...(bfRateOf(r.bike_slots) !== BFR_DEF ? { bfRate: bfRateOf(r.bike_slots) } : {}),
+    ...((w) => (w ? { ciw: w } : {}))(ciwOf(r.bike_slots)),
     ...((h) => (h ? { ig: h } : {}))(igOf(r.bike_slots)),
     ...((u) => (u && rideKind(r) === "petromin" ? { invite: u } : {}))(inviteOf(r.bike_slots)),
     vl: kind === "vlap" ? vlConfig(r.vl) : null,
