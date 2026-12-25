@@ -559,7 +559,9 @@ const READS = {
     const rows = BOARD(b, g).map((r) => ({ ...r, mine: r.mine && !!a.p_id })), me = rows.find((r) => r.mine);
     return { ok: true, board: b, gender: g, rows, ...(a.p_id ? { me: { ...(me ? { r: me.r, km: me.km } : {}), member: true, gender: "female" } } : {}) };
   },
-  customer_distances: () => ({ ok: true, best: 90.5, at: day(-3), lifetime: 640, year: 410.4, member: true, medal: 2, claims: st.claims }),
+  customer_distances: () => ({ ok: true, best: 90.5, at: day(-3), lifetime: 640, year: 410.4, member: true, medal: 2, claims: st.claims, ...(st.scene.gpx ? { gpx: true } : {}) }),
+  // the pictures of the sessions she rode (rentals 20261228110000): the scene's `albums`, {session: address}
+  customer_ride_albums: () => ({ ok: true, items: st.scene.albums ?? {} }),
   customer_profile: () => [st.profile],
   customer_seen: () => null,
   customer_about: () => [st.about],

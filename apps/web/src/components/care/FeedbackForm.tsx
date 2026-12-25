@@ -67,7 +67,7 @@ export default function FeedbackForm({ today, careLow }: { today: string; careLo
     <form className="fb-card rg-form" onSubmit={send} noValidate>
       <label className="fb-field">
         <span>{f.name}</span>
-        <input id={`${id}-name`} className="fb-input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={FEEDBACK_NAME_MAX} {...bad("name")} />
+        <input dir="auto" placeholder=" " id={`${id}-name`} className="fb-input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={FEEDBACK_NAME_MAX} {...bad("name")} />
         {under("name")}
       </label>
       <div className="fb-field">
@@ -112,7 +112,7 @@ export default function FeedbackForm({ today, careLow }: { today: string; careLo
           </div>
         </div>
       )}
-      <label className="rr-note">{f.text}<textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={FEEDBACK_TEXT_MAX} rows={4} /></label>
+      <label className="rr-note">{f.text}<textarea dir="auto" placeholder=" " value={text} onChange={(e) => setText(e.target.value)} maxLength={FEEDBACK_TEXT_MAX} rows={4} /></label>
       {fail && <p className="ac-err" role="alert">{fail}</p>}
       <button type="submit" className="rr-send" disabled={busy} aria-busy={busy || undefined}>{f.send}</button>
     </form>

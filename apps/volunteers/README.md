@@ -18,9 +18,9 @@ the enhancements `20261111140000`); this page only asks.
 | `#cert`, `#check/<code>` | certificates and the volunteer record, and a certificate's check, open to anyone (`certs.ts`) |
 | `GET /cal/<session>.ics` | the volunteer's own shift as a calendar file, from the Worker (`src/worker/app.ts`) |
 
-The look is the booking app's rider "Liquid" (its `styles.css`, CUSTOMER SYSTEM and LIQUID): Rubik,
-self-hosted from `static/fonts` (copied from the booking site's `fonts/`), IBM Plex Sans Arabic for
-Urdu. No inline style or script anywhere: the page's policy (`src/worker/headers.ts`) refuses them.
+The look is the booking app's rider "Liquid" (its `styles.css`, CUSTOMER SYSTEM and LIQUID): Space
+Grotesk, self-hosted from `static/fonts` (copied from the booking site's `fonts/`), IBM Plex Sans Arabic
+for Arabic and Urdu (the website's faces, since 2026-12-25; Rubik before). No inline style or script anywhere: the page's policy (`src/worker/headers.ts`) refuses them.
 
 Online only, with a kept shell: nothing of the volunteer's is kept on the phone but the language, the
 page to come back to after a sign-in, the plan prompts skipped and the one-time Home Screen how-to.
@@ -108,8 +108,7 @@ inline style in that window, and because Cloudflare may add a script of its own 
   window should load beside a volunteer's name and report the print;
 
 - hand the template `/certificate-fonts.css` as `{{fonts}}` — **never `/app.css`**, which has a
-  `.page` of its own that would fight the certificate's 1123x794 one, and the portal's Rubik, which
-  the certificate does not use. `scripts/build.mjs` writes that sheet from its own list of the
+  `.page` of its own that would fight the certificate's 1123x794 one. `scripts/build.mjs` writes that sheet from its own list of the
   certificate's two faces (`CERT_FACES`: Space Grotesk and IBM Plex Sans Arabic);
 - fit the name itself (`fitCert`), once the window's fonts are in, and then the skills (SPEC.md,
   amendment 7: their type half a pixel smaller at a time, down to 11px, until the body ends 16px above

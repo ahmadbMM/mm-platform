@@ -157,7 +157,7 @@ function profileForm(): HTMLElement {
   const d = draft ?? (draft = { owner, days: new Set(p.days ?? []), shirt: p.shirt ?? null, skills: p.skills ?? "", wa: p.whatsapp ?? "" });
   const edited = () => { if (saved === "prof") { saved = ""; paintSaved(form); } };
   const skId = uid("skills"), waId = uid("wa");
-  const skills = h("textarea", { id: skId, rows: 3, maxlength: 300, oninput: ((e: Event) => { d.skills = (e.target as HTMLTextAreaElement).value; edited(); }) as EventListener }, d.skills);
+  const skills = h("textarea", { id: skId, dir: "auto", placeholder: " ", rows: 3, maxlength: 300, oninput: ((e: Event) => { d.skills = (e.target as HTMLTextAreaElement).value; edited(); }) as EventListener }, d.skills);
   const wa = h("input", { id: waId, type: "tel", dir: "ltr", maxlength: 20, autocomplete: "tel", value: d.wa,
     oninput: ((e: Event) => { d.wa = (e.target as HTMLInputElement).value; fieldError(wa, ""); edited(); }) as EventListener });
   // Sunday first; each a toggle chip.

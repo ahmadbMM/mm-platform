@@ -17,10 +17,11 @@ const renderToStaticMarkup = renderUntyped as (el: ReactElement) => string;
 const KEYS = ["a1", "b2", "c3"].map((x) => x.repeat(32));
 
 describe("the helpers", () => {
-  it("speaks the booking app's eleven languages to calendar_link, and keeps the stored one for the site's five others", () => {
-    expect(CALF_LANGS).toEqual(["en", "ar", "fr", "es", "pt", "ur", "hi", "tl", "ne", "bn", "ms"]);
+  it("speaks the booking app's sixteen languages to calendar_link, and keeps the stored one for anything else", () => {
+    expect(CALF_LANGS).toEqual(["en", "ar", "fr", "es", "pt", "ur", "hi", "tl", "ne", "bn", "ms", "de", "id", "ja", "ru", "zh"]);
+    expect([...CALF_LANGS].sort()).toEqual([...LOCALE_CODES].sort());
     for (const l of CALF_LANGS) expect(calfLang(l)).toBe(l);
-    for (const l of ["id", "de", "ru", "zh", "ja", "xx", "", null, undefined, 5]) expect(calfLang(l), String(l)).toBeNull();
+    for (const l of ["xx", "", null, undefined, 5]) expect(calfLang(l), String(l)).toBeNull();
   });
   it("shows the section only once peek answered ok", () => {
     expect(calfPeekOn({ status: 200, data: { ok: true, has: false } })).toBe(true);
@@ -34,7 +35,7 @@ describe("the helpers", () => {
   });
   it("reads what the pop-up posts", () => {
     expect(calfBody({ op: "get", lang: "ar" })).toEqual({ op: "get", lang: "ar" });
-    expect(calfBody({ op: "new", lang: "de" })).toEqual({ op: "new", lang: null });
+    expect(calfBody({ op: "new", lang: "xx" })).toEqual({ op: "new", lang: null });
     expect(calfBody({ op: "get" })).toEqual({ op: "get", lang: null });
     for (const b of [{ op: "peek" }, { op: "GET" }, {}, null, "get", { op: 1 }]) expect(calfBody(b), JSON.stringify(b)).toBeNull();
   });
@@ -87,7 +88,7 @@ describe("api/account/calendar", () => {
   it("replaces it with 'new'; a language the app does not speak keeps the stored one", async () => {
     const f = vi.fn(async () => json({ ok: true, key: KEYS[1] }));
     vi.stubGlobal("fetch", f);
-    expect(await (await post({ op: "new", lang: "de" })).json()).toEqual({ ok: true, key: KEYS[1], club: null });
+    expect(await (await post({ op: "new", lang: "xx" })).json()).toEqual({ ok: true, key: KEYS[1], club: null });
     const [, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toEqual({ p_id: "c1", p_token: TOKEN, p_lang: null, p_op: "new" });
   });

@@ -120,7 +120,7 @@ export function AccPersonal({ w, locale, initial }: { w: AccWords; locale: strin
 
   const nm = (k: "first" | "middle" | "last", label: string, ph: string, ac: string) => (
     <Field id={`acm-${k}`} label={label} err={errs[`acm-${k}`]}>
-      <input id={`acm-${k}`} className="acm-in" value={f[k]} placeholder={ph} autoComplete={ac} autoCapitalize="words" maxLength={60}
+      <input dir="auto" id={`acm-${k}`} className="acm-in" value={f[k]} placeholder={ph} autoComplete={ac} autoCapitalize="words" maxLength={60}
         onChange={(e) => set({ [k]: nameTyped(e.target.value) } as Partial<typeof f>)} onBlur={() => blur(`acm-${k}`)} {...errProps(`acm-${k}`, errs[`acm-${k}`])} />
     </Field>
   );
@@ -393,12 +393,12 @@ export function AccAbout({ w, initial, aboutOn }: { w: AccWords; aboutOn: boolea
       {aboutOn && (
         <div className="acm-grid">
           <Field id="acm-prof" label={w.profession} err={errs["acm-prof"]}>
-            <input id="acm-prof" className="acm-in" value={f.profession} placeholder={w.professionPh} maxLength={80} autoComplete="organization-title" autoCapitalize="words" list="acm-prof-sugg"
+            <input dir="auto" id="acm-prof" className="acm-in" value={f.profession} placeholder={w.professionPh} maxLength={80} autoComplete="organization-title" autoCapitalize="words" list="acm-prof-sugg"
               onChange={(e) => set({ profession: e.target.value })} onBlur={() => blur("acm-prof")} {...errProps("acm-prof", errs["acm-prof"])} />
             <AnswerList id="acm-prof-sugg" field="profession" />
           </Field>
           <Field id="acm-work" label={w.workplace} err={errs["acm-work"]}>
-            <input id="acm-work" className="acm-in" value={f.workplace} placeholder={w.workplacePh} maxLength={120} autoComplete="organization" autoCapitalize="words" list="acm-work-sugg"
+            <input dir="auto" id="acm-work" className="acm-in" value={f.workplace} placeholder={w.workplacePh} maxLength={120} autoComplete="organization" autoCapitalize="words" list="acm-work-sugg"
               onChange={(e) => set({ workplace: e.target.value })} onBlur={() => blur("acm-work")} {...errProps("acm-work", errs["acm-work"])} />
             <AnswerList id="acm-work-sugg" field="workplace" />
           </Field>

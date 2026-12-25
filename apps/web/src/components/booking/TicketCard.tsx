@@ -56,6 +56,7 @@ import { comingWords } from "./Coming.words";
 import { deskNoteWord } from "./DeskNote.words";
 import { bikeReportWords } from "./BikeReport.words";
 import { rideHelpWords } from "./RideHelp.words";
+import RidePhotos from "./RidePhotos";
 import { safetyWords } from "./SafetyFeedback.words";
 import { comingCancelLink, stillComing } from "@/lib/still-coming";
 import { bikeReport, bikeSwap } from "@/lib/bike-report";
@@ -157,7 +158,7 @@ import { satTkChip, satTkRoute } from "@/lib/sat-selfci";
 // under the ride day's large code; a QR named for what it is ("Check-in code to scan at the booth") and the ticket's small links 44px tall.
 // The booking app's ticket as it is drawn today (the owner, 2026-12-20: "make sure even booking cards and apple pass booking cards
 // look exactly the same"; booking.css "THE BOOKING APP'S TICKET, AS IT IS DRAWN TODAY"): every ticket in its event's colours in every
-// state, the event's mark at its head (TK_MARK) and on the white tickets the kind's drawn mark (KMARK), Rubik throughout, the code
+// state, the event's mark at its head (TK_MARK) and on the white tickets the kind's drawn mark (KMARK), the site's own faces throughout, the code
 // drawn as the booking app draws it (rounded eyes in a quiet zone, Qr look="ticket"), the status word in the code's corner (On
 // bike, Complete), a circuit rider's type, height and size on one line, the confirmed box with its line, the Total with how it
 // stands beside the word and the amount at the end, the Live map first on its own row, the buttons' marks over their words on a
@@ -183,7 +184,9 @@ type Props = {
   links: { edit: string | null; manage: string; place: string | null; live?: string | null; share?: string | null; bookings?: string | null;
     /** "Safety feedback" (lib/safety-feedback.ts): the booking app's form for this booking, while it ended under 7 days
      *  ago; null or absent for none. */
-    safety?: string | null };
+    safety?: string | null;
+    /** "Photos" (lib/ride-photos.ts): the pictures of a session the rider rode, on a past card; null or absent for none. */
+    photos?: string | null };
   /** The route the ride follows (ticketRoute): a Routes page item, or the circuit drawn; null for none. */
   route?: TicketRoute | null;
   /** The bike handed over tonight, by name, when the public key can see it. */
@@ -1143,7 +1146,10 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {links.live && <a className="tk-btn tk-map" href={links.live}><Live />{t.liveMap}</a>}
       </div>}
       {/* "Safety feedback" once the session is over, for 7 days (the booking app's _sfyBtn): its form is the app's */}
-      {links.safety && <div className="tk-actions tk-sfy"><a className="tk-btn" href={links.safety}><Shield />{safetyWords(locale).btn}</a></div>}
+      {((past && links.photos) || links.safety) && <div className="tk-actions tk-sfy">
+        {past && <RidePhotos href={links.photos} locale={locale} className="tk-btn" icon />}
+        {links.safety && <a className="tk-btn" href={links.safety}><Shield />{safetyWords(locale).btn}</a>}
+      </div>}
       {/* A pass in the phone's wallet reads as a place held: none on a waitlist or before the code is out, and none on
           the Arena Heros race, the Build Up Race, KAUST Triathlon Transport or the T100 race, which have no pass (the booking
           app's _walletOk; Victory Lap, the DEFE run and the blood drive have theirs since 2026-12-25); staging: the official badges, Apple's or Google's by device (WalletBadges). */}

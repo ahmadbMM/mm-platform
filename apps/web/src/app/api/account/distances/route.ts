@@ -13,7 +13,7 @@ import { crossSiteRead } from "@/lib/cross-site";
 // distance-board.js), with the account cookie's id and token as the booking app's page sends them:
 //   GET:  customer_distances: {ok: true, mine} (best, lifetime, this year, the switch, the medal, their distances);
 //   POST {action: "claim", kind, km, date, from?, note?, proof, proofName?}: customer_distance_claim, one ride or a total
-//         over dates with a picture or a PDF as proof, for staff to approve ({ok: true, id}, or {ok: false, error}: "km",
+//         over dates with a picture, a PDF or a GPX file as proof, for staff to approve ({ok: true, id}, or {ok: false, error}: "km",
 //         "date", "proof", "limit" as the database refused it);
 //   POST {action: "withdraw", id}: customer_distance_withdraw, takes back a waiting claim ("gone": it is no longer
 //         waiting, withdrawn already or decided by staff);

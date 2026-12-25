@@ -116,6 +116,11 @@ for (const { code } of SHARED.LANGS) {
 }
 const lean = { ...SHARED, SITE_T: { en: SHARED.SITE_T.en }, PRIVACY_NOTICE: { en: SHARED.PRIVACY_NOTICE.en }, COUNTRY_AR: {} };
 const siteShared = 'var SHARED = ' + JSON.stringify(lean) + ';\nvar SPORT_DATA = ' + JSON.stringify(SPORT_DATA) + ';\n';
-emitSite({ name: 'community', design: resolve(root, 'design'), body: siteBody, css, scripts: [siteShared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, js], images: siteImages,
+// The website loads Space Grotesk and IBM Plex Sans Arabic itself (next/font, --cs-font-en / --cs-font-ar): its copy of the
+// form uses those rather than fetching the same faces a second time (as Petromin's, merge-design.mjs).
+const siteCss = css.replace(/@font-face \{ font-family: "(Space Grotesk|IBM Plex Sans Arabic)";[^}]*\}\n/g, '')
+  .replace(/"Space Grotesk"/g, 'var(--cs-font-en)').replace(/"IBM Plex Sans Arabic"/g, 'var(--cs-font-ar)');
+if (/@font-face \{ font-family: "(Space Grotesk|IBM)/.test(siteCss)) throw new Error('the site copy still declares the site\'s own faces');
+emitSite({ name: 'community', design: resolve(root, 'design'), body: siteBody, css: siteCss, scripts: [siteShared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, js], images: siteImages,
   packs: { dir: '/forms/community/lang/', files: packFiles } });
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${SHARED.LANGS.length} languages). Commit both; the website serves the page from its next deploy.`);

@@ -223,7 +223,7 @@ export default function WorkshopForm(p: WorkshopFormProps) {
               </button>
             ))}
           </div>
-          {lane === "pickup" && <input className="ws-input" {...mark("pickup_address")} value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.pickupAddr} aria-label={t.pickupAddr} maxLength={200} />}
+          {lane === "pickup" && <input dir="auto" className="ws-input" {...mark("pickup_address")} value={addr} onChange={(e) => setAddr(e.target.value)} placeholder={t.pickupAddr} aria-label={t.pickupAddr} maxLength={200} />}
         </>
       )}
 
@@ -287,10 +287,10 @@ export default function WorkshopForm(p: WorkshopFormProps) {
       )}
 
       <div className="ws-fields">
-        <input className="ws-input" {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
+        <input dir="auto" className="ws-input" {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
         <input className="ws-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
-        <input className="ws-input" {...mark("bike")} value={bike} onChange={(e) => setBike(e.target.value)} placeholder={t.bike} aria-label={t.bike} maxLength={80} />
-        <textarea className="ws-input" {...mark("notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t.notes} aria-label={t.notes} rows={3} maxLength={600} />
+        <input dir="auto" className="ws-input" {...mark("bike")} value={bike} onChange={(e) => setBike(e.target.value)} placeholder={t.bike} aria-label={t.bike} maxLength={80} />
+        <textarea dir="auto" className="ws-input" {...mark("notes")} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t.notes} aria-label={t.notes} rows={3} maxLength={600} />
       </div>
 
       {promo ? (

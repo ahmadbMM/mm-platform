@@ -350,7 +350,7 @@ function workPage(main: HTMLElement, sh: Mine | null): void {
     ...(w.ent.briefing ? [h("p", { class: "brief-t" }, w.ent.briefing), briefTick(w.id)] : [])) : null;
   const tell = sh ? concernButton(sh, "w-concern") : null;
   const scanHost = h("div", { id: "w-scan" });
-  const q = h("input", { id: "w-q", type: "search", enterkeyhint: "search", autocomplete: "off", maxlength: 40, value: w.q,
+  const q = h("input", { id: "w-q", type: "search", dir: "auto", enterkeyhint: "search", autocomplete: "off", maxlength: 40, value: w.q,
     placeholder: t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"), "aria-label": t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"),
     // the list is drawn once the typing rests: each letter rebuilt every row
     oninput: ((e: Event) => { w.q = (e.target as HTMLInputElement).value; w.rows = LIST_STEP; window.clearTimeout(typing); typing = window.setTimeout(paintList, 120); }) as EventListener });

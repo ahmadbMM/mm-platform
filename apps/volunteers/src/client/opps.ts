@@ -183,7 +183,7 @@ function actionCard(o: Opp | null, sh: Mine | null): HTMLElement {
   for (const k of d.slots) { const n = slotBy(k); if (n && open(n) && !clash(n, kept)) kept.push(k); }
   d.slots = kept;
   const msgId = uid("msg");
-  const msg = h("textarea", { id: msgId, rows: 3, maxlength: 300, oninput: ((e: Event) => { d.msg = (e.target as HTMLTextAreaElement).value; }) as EventListener });
+  const msg = h("textarea", { id: msgId, dir: "auto", placeholder: " ", rows: 3, maxlength: 300, oninput: ((e: Event) => { d.msg = (e.target as HTMLTextAreaElement).value; }) as EventListener });
   msg.value = d.msg;
   let role: string | null = d.role;
   // time slots (portals-6): one or more, each with its role and times; a full one, or one at the time of another that is
@@ -285,7 +285,7 @@ export const guardianPhoneOk = (raw: string) => PHONE_OK.test(guardianPhone(raw)
 function guardianAsk(id: string, again: () => Promise<void>): void {
   let rel: string | null = null;
   const fid = uid("gform"), nid = uid("gname"), pid = uid("gphone"), aid = uid("gack");
-  const name: HTMLInputElement = h("input", { id: nid, type: "text", autocomplete: "off", maxlength: 80, oninput: (() => under(name, "")) as EventListener });
+  const name: HTMLInputElement = h("input", { id: nid, type: "text", dir: "auto", placeholder: " ", autocomplete: "off", maxlength: 80, oninput: (() => under(name, "")) as EventListener });
   const phone: HTMLInputElement = h("input", { id: pid, type: "tel", inputmode: "tel", autocomplete: "off", maxlength: 20, dir: "ltr", oninput: (() => under(phone, "")) as EventListener });
   const ack: HTMLInputElement = h("input", { type: "checkbox", id: aid, onchange: (() => under(tick, "")) as EventListener });
   const tick: HTMLElement = h("label", { class: "tick", for: aid }, ack, h("span", {}, t("guardianAck")));

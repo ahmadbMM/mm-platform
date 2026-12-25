@@ -172,7 +172,7 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
         {v > 0 && v <= low && (
           <>
             <label className="rg-why-l" htmlFor={`${id(k)}-w`}>{fill(t.why, v)}</label>
-            <textarea id={`${id(k)}-w`} className="rg-why" rows={2} maxLength={REASON_MAX} value={why[k] ?? ""} onChange={(ev) => reason(k, ev.target.value)} aria-invalid={e === "why" || undefined} />
+            <textarea dir="auto" placeholder=" " id={`${id(k)}-w`} className="rg-why" rows={2} maxLength={REASON_MAX} value={why[k] ?? ""} onChange={(ev) => reason(k, ev.target.value)} aria-invalid={e === "why" || undefined} />
           </>
         )}
         {e && <p className="ac-err" role="alert">{e === "why" ? t.whyErr : t.pickErr}</p>}
@@ -216,7 +216,7 @@ export default function RatingForm({ entryId, form, noBike, part, restaurant, rg
           </div>
         </div>
       )}
-      {part !== "bf" && <label className="rr-note">{t.note}<textarea value={note} onChange={(ev) => setNote(ev.target.value)} maxLength={NOTE_MAX} rows={3} /></label>}
+      {part !== "bf" && <label className="rr-note">{t.note}<textarea dir="auto" placeholder=" " value={note} onChange={(ev) => setNote(ev.target.value)} maxLength={NOTE_MAX} rows={3} /></label>}
       {fail && <p className="ac-err" role="alert">{fail}</p>}
       <button type="submit" className="rr-send" disabled={busy} aria-busy={busy || undefined}>{t.send}</button>
       {footer}

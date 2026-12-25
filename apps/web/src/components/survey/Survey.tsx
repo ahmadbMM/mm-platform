@@ -314,7 +314,7 @@ function Questionnaire({ locale, w, survey, state0, answers0, who, dialog }: { l
     </button>
   );
   const otherText = (q: Question, on: boolean) => (on
-    ? <input type="text" className="sv-in sv-other" data-fk={`t:${q.id}`} maxLength={200} autoComplete="off" aria-label={w.otherText} placeholder={w.otherText}
+    ? <input dir="auto" type="text" className="sv-in sv-other" data-fk={`t:${q.id}`} maxLength={200} autoComplete="off" aria-label={w.otherText} placeholder={w.otherText}
         defaultValue={typeof m.ans[`${q.id}:o`] === "string" ? (m.ans[`${q.id}:o`] as string) : ""} onInput={(e) => other(q, e.currentTarget.value)} />
     : null);
 
@@ -375,8 +375,8 @@ function Questionnaire({ locale, w, survey, state0, answers0, who, dialog }: { l
       );
     }
     const enter = (e: React.KeyboardEvent) => { if (e.key === "Enter" && !page) { e.preventDefault(); next(); } };
-    if (q.type === "text") return <input type="text" className="sv-in" maxLength={q.maxlen} autoComplete="off" aria-labelledby={hid} defaultValue={typeof v === "string" ? v : ""} onInput={(e) => type(q, e.currentTarget.value)} onKeyDown={enter} />;
-    if (q.type === "long") return <textarea className="sv-ta" rows={5} maxLength={q.maxlen} aria-labelledby={hid} defaultValue={typeof v === "string" ? v : ""} onInput={(e) => type(q, e.currentTarget.value)} />;
+    if (q.type === "text") return <input dir="auto" placeholder=" " type="text" className="sv-in" maxLength={q.maxlen} autoComplete="off" aria-labelledby={hid} defaultValue={typeof v === "string" ? v : ""} onInput={(e) => type(q, e.currentTarget.value)} onKeyDown={enter} />;
+    if (q.type === "long") return <textarea dir="auto" placeholder=" " className="sv-ta" rows={5} maxLength={q.maxlen} aria-labelledby={hid} defaultValue={typeof v === "string" ? v : ""} onInput={(e) => type(q, e.currentTarget.value)} />;
     if (q.type === "number") {
       return <input type="number" className="sv-in sv-num" inputMode="decimal" step="any" min={q.min ?? undefined} max={q.max ?? undefined} aria-labelledby={hid}
         defaultValue={typeof v === "number" ? String(v) : ""} onInput={(e) => type(q, e.currentTarget.value)} onKeyDown={enter} />;

@@ -93,7 +93,7 @@ export default function SportFields({ value, onChange, onNo, w, locale, id, labe
           {on.has(SP_OTHER) && (
             <div className="eg-field sp-other">
               <label htmlFor={`${id}-other`}>{w.otherLabel}</label>
-              <input ref={box} id={`${id}-other`} className="eg-input" type="text" maxLength={60} autoComplete="off" value={value.other} disabled={disabled}
+              <input dir="auto" placeholder=" " ref={box} id={`${id}-other`} className="eg-input" type="text" maxLength={60} autoComplete="off" value={value.other} disabled={disabled}
                 aria-invalid={problem === "other" ? true : undefined} onChange={(e) => onChange({ ...value, other: e.target.value })} />
             </div>
           )}

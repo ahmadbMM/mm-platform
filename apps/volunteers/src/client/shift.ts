@@ -365,7 +365,7 @@ export function ratingBox(x: Mine): HTMLElement | null {
     h("div", { class: "scale-ends", "aria-hidden": "true" }, h("span", {}, t("rate1")), h("span", {}, t("rate5"))));
   const picked = h("p", { class: "scale-picked", "aria-live": "polite" }, rating ? t(`rate${rating}` as Key) : null);
   const cid = uid("say");
-  const comment = h("textarea", { id: cid, rows: 2, maxlength: 500, oninput: (() => { d.comment = comment.value; keep(); }) as EventListener });
+  const comment = h("textarea", { id: cid, dir: "auto", placeholder: " ", rows: 2, maxlength: 500, oninput: (() => { d.comment = comment.value; keep(); }) as EventListener });
   comment.value = d.comment;
   const send = button(t("rateSend"), async () => {
     if (!rating) return;

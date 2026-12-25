@@ -1156,13 +1156,14 @@ html:not([lang="ar"], [lang="ur"]) .tk-card .tk-t1-know .tk-t1-go, html:not([lan
    later events' own looks. The values are the booking app's computed ones (its th-* colours: --night the card, --night-2
    a wash, --night-ink and --night-ink-2 the words, --night-line the rules, --neon the accent, --night-amber the money
    owed), measured on its My Bookings on phone and desktop; the rules below read them, so a state never changes a look:
-   the status line, the waitlist's dashed edge and the code say which state a ticket is in. Rubik for every word, the
-   site's Arabic face in Arabic and Urdu, as the booking app's IBM Plex Sans Arabic. */
+   the status line, the waitlist's dashed edge and the code say which state a ticket is in. The site's own
+   faces for every word, as the booking app's since 2026-12-25; the Farm House Night's and the Tee Painting Workshop's
+   number keep their designs' Rubik 800. */
 .tk-card { --night: #fff; --night-2: #F1F8F4; --night-ink: #1A1919; --night-ink-2: rgba(26,25,25,.62); --night-line: rgba(26,25,25,.12); --neon: #077A4B;
   --night-amber: #8A5300; --night-red: #B42318; --night-red-line: rgba(180,35,24,.35); }
-.tk-card.tk-card { font-family: var(--cs-font-fh), var(--cs-font-ar), sans-serif; font-size: var(--mm-fs-15); line-height: normal; color: var(--night-ink); border-radius: 36px;
+.tk-card.tk-card { font-family: var(--cs-font-en), var(--cs-font-ar), sans-serif; font-size: var(--mm-fs-15); line-height: normal; color: var(--night-ink); border-radius: 36px;
   box-shadow: 0 2px 4px rgba(64,52,44,.05), 0 8px 16px rgba(64,52,44,.06), 0 16px 32px rgba(64,52,44,.07), 0 32px 64px rgba(64,52,44,.09); }
-:is(html[lang="ar"], html[lang="ur"]) .tk-card.tk-card { font-family: var(--cs-font-ar), var(--cs-font-fh), sans-serif; }
+:is(html[lang="ar"], html[lang="ur"]) .tk-card.tk-card { font-family: var(--cs-font-ar), var(--cs-font-en), sans-serif; }
 /* the ride's day: a line in the accent drawn across the top */
 .tk-card.tk-card.tk-today::after { background: var(--neon); }
 /* jcc (the booking app's th-jcc) */
@@ -1255,6 +1256,7 @@ html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
   background: var(--tk-band, #077A4B); color: var(--mm-offwhite); }
 .tk-card.tk-card .tk-label { font-size: var(--mm-fs-13); font-weight: 600; color: var(--night-ink-2); }
 .tk-card.tk-card .tk-num.tk-num { margin-top: 8px; font-family: inherit; font-weight: 800; line-height: 1; letter-spacing: 0; color: var(--neon); }
+html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card:is(.ev-farm, .ev-paint) .tk-num.tk-num { font-family: var(--cs-font-fh), var(--cs-font-ar), sans-serif; }
 .tk-card.tk-card .tk-num.tk-title { font-size: var(--mm-fs-26); line-height: 1.15; }
 .tk-card.tk-card:is(.tk-wl, .tk-past) .tk-num { color: var(--night-ink-2); }
 .tk-card.tk-card .tk-label.wl { font-size: var(--mm-fs-17); font-weight: 800; color: var(--night-amber); }
@@ -1431,7 +1433,7 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Arc
 /* the status word in the code's corner: a dot and a word in the accent (the booking app's .status-badge) */
 .tk-status { display: inline-flex; align-items: center; gap: 7px; font-size: var(--mm-fs-12); font-weight: 700; white-space: nowrap; color: var(--neon); }
 .tk-status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-/* Arabic and Urdu: a little taller than the booking app's lines (Rubik's own 1.185), so a label's tails and marks are whole
+/* Arabic and Urdu: a little taller than the booking app's lines, so a label's tails and marks are whole
    and two lines never touch (2026-12-25); what runs on has 1.5 (app/arabic.css) */
 :is(html[lang="ar"], html[lang="ur"]) .tk-card.tk-card { line-height: 1.3; }
 /* a locker's line: the rider and the chip across the line, the amount under them at the far side (the booking app's .lk-tk) */

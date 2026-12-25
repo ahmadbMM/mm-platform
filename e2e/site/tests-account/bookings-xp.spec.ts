@@ -131,6 +131,19 @@ test.describe("with the switch on", () => {
     await expect(page).toHaveURL(new RegExp(`/experiences/saturday-ride/${day(11)}`));
   });
 
+  test("a past ride's Photos, where staff gave its session an album", async ({ page }) => {
+    await signIn(page);
+    await page.request.post(`${STUB}/__scene`, { data: { albums: { "s-satp2": "https://photos.example/album", "s-old": "http://photos.example/plain" } } });
+    await page.goto("/bookings");
+    const link = page.locator(".bk-past").getByRole("link", { name: "Photos" });
+    await expect(link).toHaveCount(1); // never an address that is not https
+    await expect(page.locator(".bk-past > li").nth(0).getByRole("link", { name: "Photos" })).toHaveAttribute("href", "https://photos.example/album");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await noSideScroll(page)).toBe(true);
+  });
+
   test("the booth, and controls at least 44 px tall", async ({ page }) => {
     await signIn(page);
     await page.goto("/bookings");

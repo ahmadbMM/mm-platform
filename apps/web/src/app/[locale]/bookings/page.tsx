@@ -97,7 +97,9 @@ import { soonPage } from "@/lib/soon";
 import EmptyState from "@/components/site/EmptyState";
 import { BookingsSkeleton } from "@/components/site/Skeleton";
 import AccIcon from "@/components/account/AccIcon";
+import { albumsOf } from "@/lib/ride-photos";
 import { safetyEntry, safetyHref } from "@/lib/safety-feedback";
+import RidePhotos from "@/components/booking/RidePhotos";
 import { safetyWords } from "@/components/booking/SafetyFeedback.words";
 import type { VolunteerMe } from "@/components/account/VolunteerCard";
 
@@ -215,7 +217,7 @@ async function drawBookings({ params, searchParams }: Props) {
   const recapMay = v2 && [...doneTonight.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId)].some((id) => !unrated.has(id));
   // every booked session, whatever its state now (a Petromin night, one staff closed since), read with the account's token
   // so a private ride (one its tag holders alone may see) keeps its name
-  const [sessions, walletRead, lockR, wsR, volR, learnR, xpRead, careMine, codeTags, rideData] = await Promise.all([
+  const [sessions, walletRead, lockR, wsR, volR, learnR, xpRead, careMine, codeTags, rideData, albums] = await Promise.all([
     loadTicketSessions([...groups.map((g) => g.sessionId), ...doneTonight.map((g) => g.sessionId), ...donorEarlier.map((g) => g.sessionId), ...toRate.map((r) => r.sessionId),
       ...(gate ? [gate.sessionId] : []), ...cancelled.map((g) => g.sessionId), ...waited.map((g) => g.sessionId), ...doneBefore.map((x) => x.sessionId), ...doneIds], acct),
     // the wallet (rentals 20261102210000): no pay button while the database has none or cannot be read
@@ -241,6 +243,9 @@ async function drawBookings({ params, searchParams }: Props) {
     // the dates open now, kept a minute for everyone: whether another night stands to move to, a waiting rider's bike types,
     // and whether a cancelled booking may be brought back
     groups.length || cancelled.some((g) => g.back) ? ridesForViewer() : null,
+    // the pictures of the sessions the account rode (rentals 20261228110000, lib/ride-photos.ts), asked only with one of them
+    // on the page; nothing on a database without the function
+    doneBefore.length || doneTonight.length || donorEarlier.length ? rpcServer<unknown>("customer_ride_albums", a).then((r) => (r.status === 200 ? albumsOf(r.data) : null)) : null,
   ]);
   // the next date is offered where nobody else gets a place, so the visitor's own list is read there too
   const xp = xpRead ?? (waited.length || groups.some((g) => g.rows.every((r) => r.status === "waitlist")) ? await loadXp(locale) : null);
@@ -553,7 +558,7 @@ async function drawBookings({ params, searchParams }: Props) {
                 <TicketCard key={g.key} past locale={locale} today={today} rows={g.rows} session={s} member={satMember}
                   name={rideName(s, g.sessionId)} xp={v2 ? { note: sw.noteBooth, recap } : null}
                   cue={null} t={ticketText} gather={S(d.gather)} start={S(d.start)} typeName={typeName}
-                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s) }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />
+                  links={{ edit: null, manage, place: null, safety: sfyLink(g.rows, s), photos: albums?.get(g.sessionId) ?? null }} route={ticketRoute(s, routes)} routePage={routePageOf(s, routes, content, L)} newRoute={newRouteFor(s, content, locale)} bikeName={bikeOf.get(g.sessionId) ?? null} now={drawn} addonItems={addonItems} lockers={lockers} vlPartners={vlPartners} blood={donor} bikeNames={bikeNames} account={acct.name} codeTags={codeTags} />
               );
             })}
           </div>
@@ -586,6 +591,7 @@ async function drawBookings({ params, searchParams }: Props) {
               return (
                 <li key={x.sessionId} className={recap ? "xpt-past" : undefined} data-session={recap ? x.sessionId : undefined}>
                   <span className="acm-line-main"><b><bdi>{rideName(s, x.sessionId)}</bdi></b><small><bdi>{fmtDayDate(x.date, locale)}</bdi></small></span>
+                  <RidePhotos href={albums?.get(x.sessionId)} locale={locale} className="bk-sfy" />
                   {sfy && <a className="bk-sfy" href={sfy}>{safetyWords(locale).btn}</a>}
                   <span className="acm-line-end"><AccIcon name="tick" size={18} className="bk-done" /></span>
                   <TicketRecap recap={recap} />

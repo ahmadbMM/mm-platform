@@ -18,11 +18,11 @@
 //   app-<hash>.js, chunks/                src/client/main.ts bundled by esbuild (ES2022, minified), named by its content;
 //                                         the certificate's QR encoder in a chunk of its own. index.html names them, and
 //                                         the Worker keeps them a year (src/worker/headers.ts cacheFor)
-//   fonts/                                self-hosted (the page's CSP allows nothing from elsewhere): Rubik, the rider
-//                                         app's face (static/fonts, from the booking site's fonts/), and IBM Plex Sans
-//                                         Arabic for Urdu; Noto Sans Devanagari (Hindi, Nepali) and Noto Sans Bengali,
+//   fonts/                                self-hosted (the page's CSP allows nothing from elsewhere): Space Grotesk, the
+//                                         website's and the rider app's face (static/fonts, variable, from the booking
+//                                         site's fonts/), and IBM Plex Sans Arabic for Arabic and Urdu; Noto Sans Devanagari (Hindi, Nepali) and Noto Sans Bengali,
 //                                         from the booking site's fonts/ too, each fetched only for its script;
-//                                         Space Grotesk 300-700 for the certificate alone
+//                                         Space Grotesk 300-700, a file a weight, for the certificate alone
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -46,7 +46,7 @@ for (const f of ["robots.txt", "favicon.png", "boot.js", "certificate.html", "ce
 }
 mkdirSync(join(dist, ".well-known"), { recursive: true });
 copyFileSync(join(root, "static", ".well-known", "security.txt"), join(dist, ".well-known", "security.txt"));
-// Rubik, variable 300-900 (SIL OFL 1.1), as the booking site serves it: Latin, Latin Extended and Arabic.
+// Space Grotesk, variable 300-700 (SIL OFL 1.1), as the booking site serves it: Latin and Latin Extended.
 for (const f of readdirSync(join(root, "static", "fonts"))) if (f.endsWith(".woff2")) copyFileSync(join(root, "static", "fonts", f), join(dist, "fonts", f));
 copyFileSync(join(root, "static", "site", "logo-mark-dark.png"), join(dist, "site", "logo-mark-dark.png"));
 // jsQR: read only when a phone without the browser's own QR reader first scans a ticket (src/client/scan.ts).
@@ -69,9 +69,8 @@ if (!notFound.includes('href="/app.css"')) throw new Error("volunteers: 404.html
 writeFileSync(join(dist, "404.html"), notFound.replace('href="/app.css"', `href="/${cssName}"`));
 
 // certificate-fonts.css: the certificate's two families and nothing else, for its own window. It may NOT be handed
-// app.css: that sheet has a .page of its own (the portal's own pages), which would fight the certificate's 1123x794 one,
-// and the portal's own face is Rubik, which the certificate does not use (certificate/SPEC.md: Space Grotesk and IBM
-// Plex Sans Arabic). One list, here, beside the files it names.
+// app.css: that sheet has a .page of its own (the portal's own pages), which would fight the certificate's 1123x794 one.
+// The certificate's faces are Space Grotesk and IBM Plex Sans Arabic (certificate/SPEC.md). One list, here, beside the files it names.
 const CERT_FACES = [
   ["Space Grotesk", 300, "space-grotesk-latin-300.woff2"],
   ["Space Grotesk", 400, "space-grotesk-latin-400.woff2"],
@@ -87,8 +86,8 @@ writeFileSync(join(dist, "certificate-fonts.css"),
     `@font-face { font-family: "${family}"; font-weight: ${weight}; font-display: swap; src: url("/fonts/${file}") format("woff2"); }`).join("\n")}\n`);
 
 const fonts = [
-  // Space Grotesk is the certificate's alone (300 is its lead and recognition lines, certificate/SPEC.md); IBM Plex Sans
-  // Arabic is the certificate's Arabic and the portal's Urdu.
+  // These Space Grotesk files are the certificate's alone (300 is its lead and recognition lines, certificate/SPEC.md); IBM
+  // Plex Sans Arabic is the certificate's Arabic and the portal's Arabic and Urdu.
   ["@fontsource/space-grotesk", "space-grotesk-latin-300-normal.woff2", "space-grotesk-latin-300.woff2"],
   ["@fontsource/space-grotesk", "space-grotesk-latin-400-normal.woff2", "space-grotesk-latin-400.woff2"],
   ["@fontsource/space-grotesk", "space-grotesk-latin-500-normal.woff2", "space-grotesk-latin-500.woff2"],
@@ -129,7 +128,7 @@ if (!html.includes('href="/app.css"') || !html.includes('src="/app.js"')) throw 
 writeFileSync(join(dist, "index.html"), html.replace('href="/app.css"', `href="/${cssName}"`).replace('src="/app.js"', `src="/${jsName}"`));
 
 // The service worker's cache is named by what it keeps, so each release starts its own and the last one is dropped.
-const shell = ["/", ...outs.map((f) => `/${f}`), `/${cssName}`, "/site/logo-mark-dark.png", "/manifest.webmanifest", "/icon-192.png", "/fonts/Rubik-var-latin.woff2"];
+const shell = ["/", ...outs.map((f) => `/${f}`), `/${cssName}`, "/site/logo-mark-dark.png", "/manifest.webmanifest", "/icon-192.png", "/fonts/SpaceGrotesk-var-latin.woff2"];
 const sw = readFileSync(join(root, "static", "sw.js"), "utf8");
 if (!sw.includes('const CACHE = "mmv-dev";') || !sw.includes('const SHELL = ["/"];')) throw new Error("volunteers: sw.js no longer has its CACHE and SHELL lines");
 writeFileSync(join(dist, "sw.js"), sw

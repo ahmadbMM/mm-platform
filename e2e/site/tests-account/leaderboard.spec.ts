@@ -138,6 +138,32 @@ test("Add a distance: the checks in the app's words, a PDF as proof, sent for ap
   expect((await state(page)).claims.some((c) => c.status === "pending")).toBe(false);
 });
 
+test("Add a distance: a GPX file fills the distance and the day, once the database reads one", async ({ page }) => {
+  const pts = Array.from({ length: 5 }, (_, i) => `<trkpt lat="${21.5 + i * 0.05}" lon="39.1"><time>2026-12-19T03:0${i}:00Z</time></trkpt>`).join("");
+  const gpx = (body: string) => ({ name: "ride.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(`<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg>${body}</trkseg></trk></gpx>`) });
+  const open = async () => { await page.goto("/leaderboard"); await page.getByRole("button", { name: "Add a distance" }).click(); return page.locator("dialog.bdr-dlg"); };
+  await signIn(page);
+  let d = await open();
+  await expect(d.locator("#lb-c-proof")).toHaveText("Proof: a picture or a PDF");
+  await d.locator('input[type="file"]').setInputFiles(gpx(pts)); // a database that reads none yet
+  await expect(d.getByRole("alert")).toHaveText("Add a picture or a PDF (2 MB at most) that shows the distance.");
+  await page.request.post(`${STUB}/__scene`, { data: { gpx: true } });
+  d = await open();
+  await expect(d.locator("#lb-c-proof")).toHaveText("Proof: a picture, a PDF or a GPX file");
+  await d.locator('input[type="file"]').setInputFiles(gpx("")); // no ride in it
+  await expect(d.getByRole("alert")).toHaveText("We could not read a ride in this GPX file.");
+  await d.locator('input[type="file"]').setInputFiles(gpx(pts));
+  await expect(d.locator(".bdr-fname")).toHaveText("ride.gpx");
+  await expect(d.getByRole("alert")).toHaveCount(0);
+  await expect(d.getByLabel("Distance (km)")).toHaveValue("22.2");
+  await expect(d.getByLabel("Day of the ride")).toHaveValue("2026-12-19");
+  await d.getByRole("button", { name: "Send for approval" }).click();
+  await expect(d).toBeHidden();
+  const w = (await state(page)).writes.find((x) => x.fn === "customer_distance_claim")!;
+  expect(w.a).toMatchObject({ p_kind: "ride", p_km: 22.2, p_date: "2026-12-19", p_proof_name: "ride.gpx" });
+  expect(String(w.a.p_proof)).toMatch(/^data:application\/gpx\+xml;base64,/);
+});
+
 test("in Arabic: the app's own words, right to left, digits in Latin", async ({ page }) => {
   await signIn(page, "ar");
   await page.goto("/leaderboard");

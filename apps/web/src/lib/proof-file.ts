@@ -1,8 +1,9 @@
 import { PDF_MAX } from "./badge-request";
 
 // A proof a rider sends with a badge request (components/account/BadgeGrid.tsx) or a distance on the leaderboards
-// (components/leaderboard/Leaderboard.tsx), read in the browser: a picture made small, or a PDF as it is.
-export type Proof = { url: string; kind: "image" | "pdf"; name: string };
+// (components/leaderboard/Leaderboard.tsx), read in the browser: a picture made small, or a PDF as it is. A distance may
+// carry a GPX file too (lib/gpx-proof.ts).
+export type Proof = { url: string; kind: "image" | "pdf" | "gpx"; name: string };
 
 // A picture made small as a receipt is (the long side 1600 px, a JPEG under ~2.5 MB); a PDF as it is, 2 MB at most,
 // once its first bytes say PDF (the booking app's _bdrFile).

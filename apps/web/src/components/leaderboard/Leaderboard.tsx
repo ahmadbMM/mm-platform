@@ -15,11 +15,12 @@ import EmptyState, { type EmptyNext } from "@/components/site/EmptyState";
 import { boardWords } from "./Leaderboard.words";
 import { fill } from "@/i18n/tx";
 import { onBackdrop } from "@/lib/backdrop";
+import { gpxDay, isGpx, readGpxProof } from "@/lib/gpx-proof";
 import { readProof, type Proof } from "@/lib/proof-file";
 import { shareDay, type ShareSubject } from "@/lib/share-picture";
 import { riyadhClock } from "@/lib/workshop-days";
 import {
-  AGES, BOARD_GROUPS, BOARD_MEDAL, boardHref, boardQuery, boardSubject, boardTop, claimProblem, figureText, isKmBoard, moveOf, nextLine, readBoard, readKm, readMine, refusalWord,
+  AGES, BOARD_GROUPS, BOARD_MEDAL, boardHref, boardQuery, boardSubject, boardTop, claimProblem, figureText, isKmBoard, kmNum, moveOf, nextLine, readBoard, readKm, readMine, refusalWord,
   type Board, type BoardAge, type BoardAnswer, type BoardGender, type BoardRow, type Claim, type MyDistances,
 } from "@/lib/distance-board";
 
@@ -174,6 +175,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
   const moved = (g === own ? 0 : 1) + (a ? 1 : 0);
   const mv = { up: rw.upA, down: rw.downA };
   const arrows = !a && g !== "all";
+  const gpxOn = mine?.gpx === true; // a GPX file is offered once the database reads one
   const medal = b === "longest" ? mine?.medal ?? null : null;
   const next = me ? nextLine(unit, me, [...(cur?.rows ?? []), ...(cur?.near ?? [])], rw) : null;
   const gName = g === "all" ? w.all : g === "female" ? w.women : w.men;
@@ -207,6 +209,11 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
     const f = el.files?.[0];
     el.value = "";
     if (!f) return;
+    if (gpxOn && isGpx(f)) { // a recorded ride: its distance and day fill the form
+      const r = await readGpxProof(f);
+      setForm((x) => x && (r ? { ...x, kind: "ride", km: kmNum(r.km), d: gpxDay(r.day, today()) ?? x.d, proof: r.proof, err: "" } : { ...x, err: w.eGpx }));
+      return;
+    }
     const p = await readProof(f);
     setForm((x) => x && (p ? { ...x, proof: p, err: "" } : { ...x, err: w.eProof }));
   };
@@ -232,7 +239,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
       void loadMine();
       return;
     }
-    const err = w[refusalWord(res.error)];
+    const err = w[refusalWord(res.error, f.proof?.kind === "gpx")];
     if (dlg.current?.open) setForm((x) => x && { ...x, busy: false, err });
     else setSaid(err); // the pop-up was closed while it sent: the refusal is said under the card
   }
@@ -334,7 +341,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
             <label className="lb-find">
               <SearchIcon size={18} />
               <span className="lb-sr">{rw.find}</span>
-              <input type="search" value={q} placeholder={rw.find} maxLength={60} autoComplete="off" onChange={(e) => setQ(e.target.value)} />
+              <input dir="auto" type="search" value={q} placeholder={rw.find} maxLength={60} autoComplete="off" onChange={(e) => setQ(e.target.value)} />
               {q && <button type="button" className="lb-x" aria-label={rw.clear} onClick={() => setQ("")}>
                 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>}
@@ -418,7 +425,7 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
                 <label className="bdr-f">{w.cDay}<input type="date" max={today()} value={form.d} disabled={form.busy} onChange={(e) => set({ d: e.target.value })} /></label>
               )}
               <div className="bdr-f">
-                <span id="lb-c-proof">{w.cProof}</span>
+                <span id="lb-c-proof">{gpxOn ? w.cProofG : w.cProof}</span>
                 {form.proof && (
                   <div className="bdr-file">
                     {form.proof.kind === "image" ? <img className="bdr-thumb" src={form.proof.url} alt="" /> : <span className="bdr-doc"><Doc /></span>}
@@ -426,12 +433,12 @@ export default function Leaderboard({ locale, b: b0, g: g0, a: a0, board, own = 
                   </div>
                 )}
                 <label className="bdr-up">
-                  <input type="file" accept="image/*,application/pdf,.pdf" className="bdr-file-in" aria-labelledby="lb-c-proof" disabled={form.busy} onChange={(e) => void file(e.currentTarget)} />
+                  <input type="file" accept={`image/*,application/pdf,.pdf${gpxOn ? ",.gpx,application/gpx+xml" : ""}`} className="bdr-file-in" aria-labelledby="lb-c-proof" disabled={form.busy} onChange={(e) => void file(e.currentTarget)} />
                   <Plus />{form.proof ? w.cChange : w.cPick}
                 </label>
               </div>
               <label className="bdr-f">{w.cNote}
-                <textarea rows={2} maxLength={300} value={form.note} disabled={form.busy} onChange={(e) => set({ note: e.target.value })} />
+                <textarea dir="auto" placeholder=" " rows={2} maxLength={300} value={form.note} disabled={form.busy} onChange={(e) => set({ note: e.target.value })} />
               </label>
               {form.err && <p className="bdr-err" role="alert">{form.err}</p>}
               <div className="bdr-act">

@@ -1,6 +1,6 @@
 /* Experiences drawn as the booking app's Home (XpAppHome.tsx; the owner, 2026-12-20, pick L-B "the app as it is").
    Every value is the app's own, read off experiences.micromobility.sa as it draws (styles.css .lq-greet, .osd-hero,
-   .hx-d, .hx-x, .hx-i, .hx-fy-row, .rides-zero-next): Rubik on the app's paper, cards 14px round with its two layered
+   .hx-d, .hx-x, .hx-i, .hx-fy-row, .rides-zero-next): the site's own face, the app's too since 2026-12-25, on the app's paper, cards 14px round with its two layered
    shadows, the kinds' colours and drawings (--kb, --ko, --k-art: the app's session themes, which experiences.css holds
    as --art2-*). Arabic and Urdu take the site's Arabic face, as the app sets them in IBM Plex Sans Arabic. */
 .xp-app-page {
@@ -15,7 +15,7 @@
   --xh-pl-2: var(--mm-sh-raised);
   background: var(--xh-bg);
   color: var(--xh-ink);
-  font-family: var(--cs-font-fh), "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-family: var(--cs-font-en), var(--cs-font-ar), system-ui, sans-serif;
   font-size: 15px;
 }
 :is(:lang(ar), :lang(ur)) .xp-app-page { font-family: var(--cs-font-ar, var(--mm-font-ar)), system-ui, sans-serif; }
