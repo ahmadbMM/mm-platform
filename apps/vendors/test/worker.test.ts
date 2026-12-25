@@ -129,6 +129,11 @@ describe("POST /api/login", () => {
     }
   });
 
+  it("keeps its answers to its own pages, but not its pictures", async () => {
+    const corp = async (type: string) => (await worker.fetch(new Request(`${ORIGIN}/x`), env({ ASSETS: { fetch: async () => new Response("x", { headers: { "Content-Type": type } }) } }))).headers.get("cross-origin-resource-policy");
+    expect([await corp("text/html"), await corp("text/javascript"), await corp("image/png")]).toEqual(["same-origin", "same-origin", null]);
+  });
+
   it("answers BAD_LOGIN (401, no cookie) for a wrong password", async () => {
     answer = dbJson({ error: "BAD_LOGIN" });
     const res = await worker.fetch(post("/api/login", { login: "a@b.c", password: "nope" }), env());

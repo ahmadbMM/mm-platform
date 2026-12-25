@@ -7,6 +7,7 @@ import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { markBody, saveBody, saveRefusal, surveyIdOf } from "@/lib/survey";
 import { surveyHome, surveyView, surveyWho } from "@/lib/survey-server";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // Surveys (micromobility.sa/survey, lib/survey.ts; rentals migration 20261208100000_surveys), through the booking app's
 // own functions with the account cookie's id and token, as its survey page does:
@@ -28,6 +29,8 @@ const json = (body: unknown, status = 200) =>
 const MAX_BODY = 80_000;
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (acct && !(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   const q = new URL(req.url).searchParams;

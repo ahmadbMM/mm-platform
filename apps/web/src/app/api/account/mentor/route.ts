@@ -6,6 +6,7 @@ import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { mentorCall, mentorFeedOf } from "@/lib/mentorship";
 import { withinLimit } from "@/lib/rate-limit";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // The Mentorship programme's reads and writes for /club (components/club/Mentorship.tsx; the booking app's _mtFetch,
 // _mtSend and _mtCall), with the account cookie's id and token, never an id the browser sends:
@@ -31,6 +32,8 @@ async function feed(id: string, token: string) {
 }
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ ok: false, error: "signin" }, 401);
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);

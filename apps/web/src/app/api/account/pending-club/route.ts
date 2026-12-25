@@ -9,6 +9,7 @@ import { fmtDayDate } from "@/lib/tickets";
 import { SESSION_ID, acceptAnswer } from "@/lib/waiver";
 import { riyadhClock } from "@/lib/workshop-days";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/pending-club?locale=xx[&skip=id,id]: the Blood Donation session a signed-in account still has to say its
 // club or community for (lib/blood.ts pendingClub; the booking app's _pendingClub), for the pop-up every page shows once no
@@ -22,6 +23,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

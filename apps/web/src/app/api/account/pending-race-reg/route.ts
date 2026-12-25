@@ -15,6 +15,7 @@ import { buRegText } from "@/lib/rm10k";
 import { T100_NAME, t100Name, t100Words } from "@/content/t100-words";
 import { loadTicketSessions } from "@/lib/tickets-data";
 import { riyadhClock } from "@/lib/workshop-days";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/pending-race-reg?locale=xx[&skip=id,id]: the DEFE 5KM Run place a signed-in runner must
 // still answer "Have you registered for the race?" for (lib/race-reg.ts pendingRaceRegs; the booking app's
@@ -31,6 +32,8 @@ const json = (body: unknown, status = 200) =>
 const S = (v: unknown) => (typeof v === "string" ? v : "");
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

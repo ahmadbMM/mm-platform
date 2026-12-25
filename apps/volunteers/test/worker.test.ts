@@ -40,7 +40,12 @@ describe("who may post", () => {
     expect(r.headers.get("permissions-policy")).toContain("camera=(self)");
     expect(r.headers.get("content-security-policy")).toContain("default-src 'self'");
     expect(r.headers.get("content-security-policy")).not.toContain("unsafe-inline");
-  });  it("sends the public key as a Bearer token too only when it is a legacy one (a JWT)", async () => {
+  });
+  it("keeps its answers to its own pages, but not its pictures", async () => {
+    const corp = async (type: string) => (await handle(new Request(`${ORIGIN}/x`), { ...env, ASSETS: { fetch: async () => new Response("x", { headers: { "content-type": type } }) } })).headers.get("cross-origin-resource-policy");
+    expect([await corp("text/html"), await corp("text/javascript"), await corp("image/png")]).toEqual(["same-origin", "same-origin", null]);
+  });
+  it("sends the public key as a Bearer token too only when it is a legacy one (a JWT)", async () => {
     for (const [key, bearer] of [["eyJhbGciOi.eyJyb2xl.c2ln", "Bearer eyJhbGciOi.eyJyb2xl.c2ln"], ["sb_publishable_abc", null]] as const) {
       db(() => ({ body: [] }));
       await handle(post("/api/login", { login: "sara@example.com", password: "pw" }), { ...env, SUPABASE_ANON_KEY: key });

@@ -35,6 +35,8 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
   "Cross-Origin-Opener-Policy": "same-origin",
+  // no other address may load the portal's answers; its pictures keep the browser's default (secure below)
+  "Cross-Origin-Resource-Policy": "same-origin",
   // Opportunities are shared by link for now; sessions can be listed here before they open to the public.
   "X-Robots-Tag": "noindex, nofollow",
 };
@@ -57,5 +59,6 @@ export function cacheFor(path: string, res: Response): Response {
 export function secure(res: Response): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  if (/^image\//i.test(out.headers.get("Content-Type") ?? "")) out.headers.delete("Cross-Origin-Resource-Policy");
   return out;
 }

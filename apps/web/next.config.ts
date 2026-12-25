@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 // The site's security headers (the proxy sends them too, on the forms' pages of the website).
-import { SECURITY_HEADERS } from "./src/lib/security-headers";
+import { API_DATA, API_HEADERS, SECURITY_HEADERS } from "./src/lib/security-headers";
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -34,7 +34,10 @@ const config: NextConfig = {
     // Every page and API answer but the forms' addresses below, which get the same headers from the proxy (proxy.ts):
     // each had a second page of its own there with other headers until 2026-12-25, and the config could not tell the two
     // apart on Cloudflare (2026-11-09).
-    return [{ source: "/((?!petromin$|community/registration$|saturday$|lockers$|farmhouse$).*)", headers: SECURITY_HEADERS }];
+    return [
+      { source: "/((?!petromin$|community/registration$|saturday$|lockers$|farmhouse$).*)", headers: SECURITY_HEADERS },
+      { source: API_DATA, headers: API_HEADERS },
+    ];
   },
 };
 

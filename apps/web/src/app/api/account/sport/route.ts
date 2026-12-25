@@ -5,6 +5,7 @@ import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
 import { SP_OTHER, spClean, spKnown, spOf, spOptionsOf, spOtherClean, spRefusal } from "@/lib/sport";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // GET /api/account/sport: whether the signed-in account competes in a sport (lib/sport.ts), read through customer_sport
 // with the account cookie's id and token, for the pop-up every page shows a Community member who has not answered
@@ -27,6 +28,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

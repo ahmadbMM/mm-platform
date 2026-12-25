@@ -51,5 +51,13 @@ export const SECURITY_HEADERS = [
   // unload off for every script, a third party's and a frame's included: in a browser that still runs those listeners
   // (Chrome has stopped by itself) one is enough for the page not to be kept whole for Back and Forward
   // (lib/page-cache.ts BROWSER_CACHE). The site's own use pagehide.
+  // A page of another site that opened this one, or that this one opened, holds no handle on it. Nothing here needs one:
+  // the staff page's preview is a frame, or a tab opened with noopener; WhatsApp, Maps and wallet links only open.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), payment=(), usb=(), geolocation=(self), unload=()" },
 ];
+// The API's data answers are for this site's own pages: no other address may load one as a picture or a script. Left at the
+// browser's default: the pictures (testimonials' and the Club's report's photos; /media is no API address), the
+// wallet passes, the public calendar and ride feeds (xp/), and the editor's schema, which the staff page reads.
+export const API_DATA = "/api/((?!testimonials/photo/|account/hub-photo$|wallet-pass$|petromin-pass$|xp/|site-schema$).*)";
+export const API_HEADERS = [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }];

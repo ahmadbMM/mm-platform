@@ -5,6 +5,7 @@ import { emAbsent } from "@/lib/emergency";
 import { withinLimit } from "@/lib/rate-limit";
 import { readPopup, refusalOf, seenId } from "@/lib/results";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 
 // Race results' pop-up (components/account/ResultsPopupLoader.tsx; the booking app's rider-results.js, rentals migration
 // 20261201130000): the newest post meant to pop up, published in the last 14 days, that the signed-in account has not
@@ -21,6 +22,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const s = sessionOf(req);
   if (!s) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ ok: false, error: "busy" }, 429);

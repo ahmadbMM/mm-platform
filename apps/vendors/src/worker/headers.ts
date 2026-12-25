@@ -30,6 +30,8 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
   "Cross-Origin-Opener-Policy": "same-origin",
+  // no other address may load the portal's answers; its pictures keep the browser's default (secure below)
+  "Cross-Origin-Resource-Policy": "same-origin",
   // A private portal: never in a search engine.
   "X-Robots-Tag": "noindex, nofollow",
 };
@@ -38,5 +40,6 @@ export const SECURITY_HEADERS: Record<string, string> = {
 export function secure(res: Response): Response {
   const out = new Response(res.body, res);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  if (/^image\//i.test(out.headers.get("Content-Type") ?? "")) out.headers.delete("Cross-Origin-Resource-Policy");
   return out;
 }
