@@ -134,12 +134,13 @@ describe("the menu", () => {
     expect(m?.groups.map((g) => g.title)).toEqual(["Your details", "Activity", "Settings"]);
     expect(m?.groups[0].rows.map((r) => r.id)).toEqual(["personal", "contact", "residence", "emergency", "riding", "about"]);
     // (Help, Club card and Write a testimonial lead to pages staff switch on: none is on here, no content being read)
-    expect(m?.groups[2].rows.map((r) => r.id)).toEqual(["language", "password", "support"]);
+    expect(m?.groups[2].rows.map((r) => r.id)).toEqual(["language", "password", "support", "community"]);
     expect(m?.logOut).toBe("Log out");
     expect(m?.del).toMatchObject({ id: "delete", red: true, href: "/account/delete" });
     expect(rowOf(p, "personal")?.value).toEqual({ text: "Add profile photo", add: true });
     expect(rowOf(p, "emergency")?.value).toEqual({ text: "Ali Saleh", add: false });
     expect(rowOf(p, "support")).toMatchObject({ href: "https://wa.me/966579543997", out: true });
+    expect(rowOf(p, "community")).toMatchObject({ href: "https://wa.me/966534423513", out: true });
     expect(m?.current).toBeNull();
   });
   it("shows a row the app shows only for some accounts only for them", async () => {

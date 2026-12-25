@@ -228,7 +228,7 @@ test('the account in four screens, the membership questions, Check your answers 
   await expect(page.locator('#result-signin')).toHaveText('You sign in with ⁦karim.mansour@gmail.com⁩ and your password.');
   await expect(page.locator('#track-link')).toBeHidden(); // no link from this database
   await expect(page.locator('#book-link')).toHaveAttribute('href', 'https://experiences.micromobility.sa/?lang=en');
-  await expect(page.locator('#wa-help')).toHaveAttribute('href', 'https://wa.me/966566668818');
+  await expect(page.locator('#wa-help')).toHaveAttribute('href', 'https://wa.me/966534423513');
   await expect(page.locator('#form')).toBeHidden();
   await expect(page).toHaveTitle(/^Application sent/);
   expect(of('customer_set_sport')).toEqual([{ p_id: su[0].p_id, p_token: 'tok-new', p_competes: false, p_federations: null, p_other: null }]);

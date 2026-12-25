@@ -134,6 +134,9 @@ const titlesOf = (locale: string): PageTitles => {
   return { calendar: calendarWords(locale).row, notifications: n.notifications, updates: n.updates, learn: learnWords(locale).title, results: rsecWords(locale).myT, shirt: shirtWords(locale).title, cake: cakeWords(locale).title };
 };
 const TECH_SHOWN = "+966 57 954 3997";
+// Community and Saturday Social Ride inquiries (the user, 2026-12-25), as the booking app's row.
+const COMMUNITY_WA = "966534423513";
+const COMMUNITY_SHOWN = "+966 53 442 3513";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; part?: string[] }> }): Promise<Metadata> {
   const { locale, part } = await params;
@@ -339,6 +342,7 @@ async function drawAccount({ params, searchParams }: Props) {
         row("password", "lock", { text: w.change, add: false }),
         ...(!hidden.includes("help") ? [{ id: "help", label: w.help, icon: "help" as const, href: localHref("/help", locale), out: true }] : []),
         { id: "support", label: w.support, icon: "chat", href: `https://wa.me/${TECH_WA}`, out: true, value: { text: TECH_SHOWN, add: false, ltr: true } },
+        { id: "community", label: w.communityAsk, icon: "chat", href: `https://wa.me/${COMMUNITY_WA}`, out: true, value: { text: COMMUNITY_SHOWN, add: false, ltr: true }, under: true },
       ] },
     ];
     const tiles: MenuTile[] = [

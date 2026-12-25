@@ -26,7 +26,7 @@
   // The booking site: where an existing account signs in (it hands the rider back here signed in). The one the page's
   // database belongs to: a hand-over code or a change link made in one database means nothing in the other.
   var BOOKING_URL = SITE_FORM && /^https:\/\/[^\s"'<>\\?#]+\/$/.test(SITE_FORM.booking || "") ? SITE_FORM.booking : "https://experiences.micromobility.sa/";
-  var HELP_WA = "https://wa.me/966566668818";
+  var HELP_WA = "https://wa.me/966534423513";
   // The website says whether a circuit night can be booked now (SITE_FORM.night): "Application sent" then offers one. The
   // page built on its own does not know, and keeps "Open the booking site".
   var NIGHT = !!(SITE_FORM && SITE_FORM.night === true);
