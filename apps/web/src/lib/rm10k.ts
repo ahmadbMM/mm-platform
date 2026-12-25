@@ -29,6 +29,12 @@ export const BU_VENUE = "Jeddah Promenade";
 /** A Riyadh Marathon Build Up Race date, by the session's kind. */
 export const isBu = (s: { kind?: string | null } | null | undefined): boolean => s?.kind === "rm10k";
 
+/** The date the race's own card on Home and on Experiences says (components/rm10k/BuildUpHome.tsx; the booking app's
+ *  _buLandSess): the soonest one featured, for a community member; null for none. The sessions come soonest first, those
+ *  ahead alone (lib/xp/session.ts buildXpSessions). */
+export const buHomeDate = <S extends { kind: string; featured: boolean }>(sessions: readonly S[], member: boolean): S | null =>
+  (member ? sessions.find((s) => isBu(s) && s.featured) : null) ?? null;
+
 /** The race question in the race's words, from the ticket's (components/booking/tickets.text.ts bu*, the booking app's
  *  buRegQ, buRegSub, buRegNoNote, buRegYesNote and defeRegLink): no discount code (`code` ""). */
 export const buRegText = (t: { buRegQ: string; buRegSub: string; buRegNoNote: string; buRegYesNote: string; defeRegLink: string }) =>

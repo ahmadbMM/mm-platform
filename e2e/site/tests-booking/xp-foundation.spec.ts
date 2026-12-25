@@ -146,7 +146,7 @@ test.describe("with the switch on", () => {
     const fh = page.locator('.xpl-list a.xp-row[data-session="t-fh"]');
     await expect(fh).toHaveAttribute("href", `/experiences/farm-night/${day(6)}`);
     await expect(fh.locator(".xp-row-name")).toHaveText("Farm House Night");
-    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(12);
+    await expect(page.locator(".xpl-list a.xp-row")).toHaveCount(13); // the 11 anyone is listed, this one and the Build Up Race
     expect((await page.goto(`/experiences/farm-night/${day(6)}?lang=en`))?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Farm House Night");
   });
