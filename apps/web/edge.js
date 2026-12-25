@@ -3,6 +3,14 @@
 // (site.js) through the SITE service binding for the rest. It starts at once on a cold machine, where the site, 23 MB,
 // took over a second before it could send even a kept page (the user, 2026-11-09).
 import { front } from "./edge/front.js";
+import { tellIndexNow } from "./src/lib/indexnow";
 
 // The binding is given the request alone (servePage hands an in-process site its env and ctx too).
-export default front((env) => ({ fetch: (request) => env.SITE.fetch(request) }));
+const site = (env) => ({ fetch: (request) => env.SITE.fetch(request) });
+
+const worker = {
+  ...front(site),
+  // Every hour, once it is switched on (wrangler.edge.jsonc "triggers"): Bing and the like are told what is new.
+  scheduled: (_event, env, ctx) => ctx.waitUntil(tellIndexNow(env, site(env))),
+};
+export default worker;

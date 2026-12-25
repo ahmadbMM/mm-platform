@@ -84,6 +84,8 @@ export type XpSession = {
   bookable: boolean;
   /** A Community members' date. */
   members: boolean;
+  /** Staff approve each rider of it: booking asks for a place, it does not give one. */
+  approval?: true;
   /** Men only, women only, or mixed where that is said (the pool); absent otherwise. */
   gender?: "male" | "female" | "mixed";
   featured: boolean;
@@ -256,6 +258,7 @@ export function buildXpSessions(c: XpBuildInput): XpSession[] {
       ...xpStatus(s, c),
       // a Saturday ride taken by code is anyone's with a code, member or not
       members: byCode ? false : s.members,
+      ...(s.approval ? { approval: true as const } : {}),
       ...(s.gender ? { gender: s.gender } : SG_KINDS.has(s.kind) ? { gender: "mixed" as const } : {}),
       featured: !!s.featured,
       ...(host ? { host } : {}),

@@ -8,6 +8,7 @@ import { resolvePage, resolveSection, type Locale } from "@/lib/content";
 import type { RideKind } from "@/lib/rides";
 import type { SiteContent } from "@/lib/site";
 import { serverL } from "@/i18n/dicts";
+import { XP_KINDS } from "./kinds";
 
 // What staff say about each kind of session and about every session (content/pages/xp.ts), read for one language and
 // typed the way the pages use it. Server code only: it reads the site's dictionaries (lib/content.ts) and the Farm House
@@ -103,12 +104,15 @@ function kindFacts(sec: Sec, about: string): XpKindFacts {
  *  of it listed (`viewer.tyouth`: its tag's holders alone are, lib/tyouth.ts). */
 export function xpFacts(content: SiteContent | null, locale: Locale, viewer: { member?: boolean; fri?: boolean; t100?: boolean; tyouth?: boolean } = {}): XpFacts {
   const x = resolvePage(experiencesSchema, content, locale);
-  const d = x.dates, e = x.events;
-  // what each kind's Details say today (lib/event-info.ts dateText's table)
+  // what each kind's Details say today (lib/event-info.ts dateText's table), by the field that holds it (lib/xp/kinds.ts
+  // aboutKey, which the sitemap reads too)
+  const own = Object.fromEntries(XP_KINDS.map((k) => {
+    const [section, field] = (k.aboutKey ?? "").split(".");
+    return [k.kind, S((x as Record<string, Sec | undefined>)[section]?.[field])];
+  })) as Record<RideKind, string>;
   const details: Record<RideKind, string> = {
-    jcc: d.aboutJcc, saturday: d.aboutSat, petromin: d.aboutPetro, swim: d.aboutSwim, workshop: d.aboutWs, runher: d.aboutRun, vlap: d.aboutVl, defe5k: d.aboutDefe, rm10k: d.aboutBu,
-    arena: d.aboutAr, yoga: d.aboutYoga, ktri: d.aboutKtri, paint: d.aboutPaint, wed: d.aboutWed, ktbus: d.aboutKtbus, snd96: e.sndAbout, event: e.evAbout,
-    farm: viewer.member ? farmWords(serverL(locale)).about : "", blood: "",
+    ...own,
+    farm: viewer.member ? farmWords(serverL(locale)).about : "",
     fri: viewer.fri ? friAbout(serverL(locale)) : "",
     // the Saudi Arabia T100 race's, the server's words too, only with a date of it listed (`viewer.t100`: staff's switch, lib/t100.ts)
     t100r: viewer.t100 ? t100About(serverL(locale)) : "",

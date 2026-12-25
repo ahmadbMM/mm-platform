@@ -183,6 +183,37 @@ keeps its own policy.
 - **CI** checks the site's pages in a browser before every deploy (`e2e/site`), and the live
   addresses after it ("The live site answers").
 
+## Telling Bing what is new
+
+Once an hour the front can tell Bing and the other IndexNow engines (indexnow.org) which of the sitemap's addresses are new
+or changed (`apps/web/src/lib/indexnow.ts`, run by `apps/web/edge.js`). It is off until the store that holds the last list
+exists. To switch it on, signed in to the Cloudflare account, from `apps/web`:
+
+1. `npx wrangler kv namespace create INDEXNOW`, and copy the id it prints.
+2. In `wrangler.edge.jsonc`, under `production`, take the comment marks off the `kv_namespaces` and `triggers` lines and
+   put the id in. Push. (Keep the id in: a binding without one makes CI's deploy try to create the store itself, which its
+   token may not do.)
+3. `https://micromobility.sa/73560a922748a3684105c137ce6d27fc.txt` answers with that same word: the proof that the site is
+   ours. It is meant to be public.
+
+The first run only keeps the list; later ones send what differs and log `indexnow: <n> addresses sent` (Workers & Pages >
+micromobility-web > Logs). A run the engines refuse shows as failed under Settings > Trigger Events > View events, and its
+addresses go again the next hour. Bing Webmaster Tools says what arrived. Off again: write `"crons": []` (a `triggers` line
+taken out leaves the hourly run in place), put the comment marks back on the `kv_namespaces` line, and push.
+
+## Google Maps and Things to do
+
+- **Profiles.** One Google Business Profile for each place (the Sharafeyah store, the Corniche Circuit rental point): its name
+  in Arabic and English, bicycle rental / bicycle shop as its category, the site's hours, and
+  `https://micromobility.sa/experiences` as its booking link. Its Share link goes in the staff page, Website > Whole site >
+  Contact and hours; the site then names it in the company's structured data on Home. Empty, nothing changes.
+- **Book links from Google.** Google's operator booking module takes bike rentals ("Equipment rental services: Bike") and
+  "Outdoor activity organizers" (checked 2026-12-25: developers.google.com/actions-center/verticals/things-to-do/guides/partner-integration/obm-eligibility),
+  so the public rides qualify; members' and tag holders' do not, as a price must be open to everyone. Google asks an
+  operator of our size to send its products through one of its connectivity partners. What to give that partner:
+  `https://micromobility.sa/api/xp/feed` (`?lang=ar` for Arabic), every ride anyone can book now with its price, VAT
+  included, and its own address (`apps/web/src/lib/xp/kind-feed.ts`).
+
 ## Toolchain notes
 
 - The site's calls to the database are typed by function name and arguments (`apps/web/src/lib/rpc-names.ts`,

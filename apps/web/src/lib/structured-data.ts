@@ -12,6 +12,8 @@ import { siteSchema } from "@/content/pages/site";
 type Sec = Record<string, unknown>;
 const S = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const N = (v: unknown) => (typeof v === "number" ? v : NaN);
+/** A link staff set, when it leads to another site; "" for anything else (a page of this one). */
+const webLink = (v: unknown) => (/^https?:\/\//.test(S(v)) ? S(v) : "");
 const abs = (u: string) => (/^https?:\/\//.test(u) ? u : `${SITE_URL}${u.startsWith("/") ? "" : "/"}${u}`);
 const hour = (h: number) => `${String(Math.min(23, Math.max(0, Math.floor(h === 24 ? 23 : h)))).padStart(2, "0")}:${h === 24 ? "59" : "00"}`;
 
@@ -62,7 +64,8 @@ const hoursData = (days: readonly string[], open: number, close: number): object
  *  names it also goes by: Google shows it above every result. */
 export function companyData(site: Record<string, Sec>, locale: string): object[] {
   const c = site.contact ?? {}, legal = site.legal ?? {}, social = site.social ?? {};
-  const sameAs = Object.values(social).map(S).filter((u) => /^https?:\/\//.test(u));
+  // its accounts elsewhere, each branch's Google Business Profile among them, so a search engine ties the map's listing to the site
+  const sameAs = [...Object.values(social), c.googleProfile, c.jccGoogleProfile].map(webLink).filter(Boolean);
   const web = {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -104,12 +107,12 @@ export function companyData(site: Record<string, Sec>, locale: string): object[]
     openingHoursSpecification: b.hours,
   });
   const store = branch("store", {
-    name: SITE_NAME, alternateName: SITE_NAME_AR, address: S(c.address), map: S(c.mapsHref), pin: pinOf(c, "mapsPin", "mapsHref"),
+    name: SITE_NAME, alternateName: SITE_NAME_AR, address: S(c.address), map: webLink(c.googleProfile) || S(c.mapsHref), pin: pinOf(c, "mapsPin", "mapsHref"),
     hours: hoursData(c.fridayClosed === true ? DAYS.filter((d) => d !== "Friday") : DAYS, N(c.openHour), N(c.closeHour)),
   });
   // the pop-up's hours only once staff have named its days: a guess would send riders to a closed booth
   const jcc = S(c.jccName) && S(c.jccAddress)
-    ? [branch("jcc", { name: oneName(S(c.jccName)), address: S(c.jccAddress), map: S(c.jccHref), pin: pinOf(c, "jccPin", "jccHref"), hours: hoursData(daysOf(S(c.jccDays)), N(c.jccOpenHour), N(c.jccCloseHour)) })]
+    ? [branch("jcc", { name: oneName(S(c.jccName)), address: S(c.jccAddress), map: webLink(c.jccGoogleProfile) || S(c.jccHref), pin: pinOf(c, "jccPin", "jccHref"), hours: hoursData(daysOf(S(c.jccDays)), N(c.jccOpenHour), N(c.jccCloseHour)) })]
     : [];
   return [web, org, store, ...jcc];
 }

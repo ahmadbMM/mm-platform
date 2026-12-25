@@ -156,10 +156,10 @@ async function readCatalog(fetchImpl: typeof fetch): Promise<Catalog | null> {
  * everyone asking at once shares the read, a copy past the minute is served while it is refreshed,
  * and a failed read keeps the last good copy - this instance's, else the edge's). Null only when
  * nothing has ever been read: the pages then fail (error.tsx, nothing cached) rather than answer
- * "not found", or an empty catalogue the edge would keep for a minute.
+ * "not found", or an empty catalogue the edge would keep for a minute. `settled`: wait for the refresh of a copy past its minute (the sitemap, lib/memo.ts).
  */
-export async function loadCatalog(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<Catalog | null> {
-  return memo<Catalog>(KEY, { ttl: TTL_MS, now, read: () => readCatalog(fetchImpl), keep: edgeStore("catalog") });
+export async function loadCatalog(fetchImpl: typeof fetch = fetch, now: number = Date.now(), settled = false): Promise<Catalog | null> {
+  return memo<Catalog>(KEY, { ttl: TTL_MS, now, settled, read: () => readCatalog(fetchImpl), keep: edgeStore("catalog") });
 }
 
 /** For tests: forget the cached copy. */

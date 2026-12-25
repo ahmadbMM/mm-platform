@@ -38,6 +38,18 @@ describe("memo", () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it("waits for the refresh of a copy past the ttl for a caller that asks to (settled), and gives the copy when it fails or is slow", async () => {
+    const read = reader([{ n: 1 }, { n: 2 }, null]);
+    const a = await memo("k", { ttl: MIN, now: 0, settled: true, read });
+    expect(await memo("k", { ttl: MIN, now: MIN - 1, settled: true, read })).toBe(a); // fresh: no read
+    expect(read).toHaveBeenCalledTimes(1);
+    const b = await memo("k", { ttl: MIN, now: MIN, settled: true, read });
+    expect(b).toEqual({ n: 2 });
+    expect(await memo("k", { ttl: MIN, now: 2 * MIN, settled: true, read })).toBe(b); // this read answers null
+    const never = () => new Promise<{ n: number } | null>(() => {});
+    expect(await memo("k", { ttl: MIN, now: 3 * MIN, settled: true, wait: 10, read: never })).toBe(b);
+  });
+
   it("asks the Worker to stay until the refresh has landed when it runs on Cloudflare", async () => {
     const waitUntil = vi.fn();
     G[CF] = { ctx: { waitUntil }, env: {}, cf: {} };

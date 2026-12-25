@@ -59,6 +59,10 @@ export type MemoOptions<T> = {
   keep?: Keep<T>;
   /** How long a read that gave nothing (null, with no copy) is held before it is tried again; the ttl when not given. */
   failTtl?: number;
+  /** Wait for the read once the copy is past the ttl, instead of taking the copy as it is: for a reader that comes once an
+   *  hour and is nobody's page load (the sitemap), which would otherwise always be given what was true an hour ago. The
+   *  copy still stands in when the read fails or takes longer than the wait. */
+  settled?: boolean;
   /** The clock, for tests. */
   now?: number;
   /** How long a caller with no copy waits for a read (WAIT_MS), for tests. */
@@ -67,7 +71,7 @@ export type MemoOptions<T> = {
 
 /**
  * The value under `key`: from memory while the copy is fresh; the copy as it is, refreshed behind
- * the caller, once it is not; read - once, shared by everyone asking at once - when there is none.
+ * the caller, once it is not (`settled`: after the refresh); read - once, shared by everyone asking at once - when there is none.
  * Null only when nothing has ever been read and neither the read nor `keep` has it; that null is
  * held for the ttl too, so an unreachable database is asked again once a minute, not on every page.
  * A caller with no copy waits for the read WAIT_MS at most (see LOST_MS above).
@@ -86,14 +90,14 @@ export async function memo<T>(key: string, o: MemoOptions<T>): Promise<T | null>
     own.since = now;
   }
   const refresh = slot.inflight as Promise<T | null>;
-  if (slot.value === null) return waitFor(slot, refresh, o);
+  if (slot.value === null || o.settled) return waitFor(slot, refresh, o);
   background(refresh);
   return slot.value;
 }
 
 const LATE: unique symbol = Symbol("late");
 
-/** The read, for a caller with nothing to show meanwhile: WAIT_MS at most, on this caller's own
+/** The read, for a caller with nothing to show meanwhile (or one that waits for it, `settled`): WAIT_MS at most, on this caller's own
  *  timer, then the edge's copy (kept in the slot for everyone after) or null. */
 async function waitFor<T>(slot: Slot<T>, refresh: Promise<T | null>, o: MemoOptions<T>): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;

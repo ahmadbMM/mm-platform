@@ -43,6 +43,8 @@ export type XpUnit = "bike" | "person";
 export type XpSeen = "all" | "members" | "petromin" | "tag";
 export type XpNameKey = "jccName" | "satName" | "swimName" | "workshopName" | "snd96Name" | "eventName" | "runHerName" | "vlName" | "defeName" | "arName" | "yogaName" | "ktriName" | "paintName" | "wedName" | "ktbusName" | "buName";
 
+export type XpAboutKey = `${"dates.about" | "events."}${string}`;
+
 export type XpKind = {
   slug: XpSlug;
   kind: RideKind;
@@ -53,6 +55,9 @@ export type XpKind = {
   public: boolean;
   here: boolean;
   nameKey: XpNameKey | null;
+  /** The field of Experiences that holds its Details text, "<section>.<field>": the kind's About while staff wrote none
+   *  (lib/xp/facts.ts). Null where the text is the server's or there is none. */
+  aboutKey: XpAboutKey | null;
   color: string;
 };
 
@@ -64,6 +69,11 @@ const SLUG_OF: Record<RideKind, XpSlug> = {
 const NAME_KEY: Record<RideKind, XpNameKey | null> = {
   jcc: "jccName", saturday: "satName", wed: "wedName", swim: "swimName", yoga: "yogaName", paint: "paintName", farm: null, ktri: "ktriName", defe5k: "defeName", rm10k: "buName",
   petromin: null, runher: "runHerName", vlap: "vlName", arena: "arName", blood: null, workshop: "workshopName", snd96: "snd96Name", event: "eventName", ktbus: "ktbusName", fri: null, t100r: null, tyouth: null,
+};
+const ABOUT_KEY: Record<RideKind, XpAboutKey | null> = {
+  jcc: "dates.aboutJcc", saturday: "dates.aboutSat", petromin: "dates.aboutPetro", swim: "dates.aboutSwim", workshop: "dates.aboutWs", runher: "dates.aboutRun", vlap: "dates.aboutVl",
+  defe5k: "dates.aboutDefe", rm10k: "dates.aboutBu", arena: "dates.aboutAr", yoga: "dates.aboutYoga", ktri: "dates.aboutKtri", paint: "dates.aboutPaint", wed: "dates.aboutWed",
+  ktbus: "dates.aboutKtbus", snd96: "events.sndAbout", event: "events.evAbout", farm: null, blood: null, fri: null, t100r: null, tyouth: null,
 };
 const COLOR: Record<RideKind, string> = {
   jcc: "#2f63ad", saturday: "#077a4b", wed: "#1f5fa8", swim: "#0d7d8f", yoga: "#7e3f98", paint: "#3d34a5", farm: "#8a3f27", ktri: "#1565b4", defe5k: "#a22b63", rm10k: "#c54800",
@@ -98,6 +108,7 @@ const entry = (kind: RideKind): XpKind => ({
   public: seenOf(kind) === "all",
   here: HERE.has(kind) && !(LIVE && xpHeld(kind, todayRiyadh())),
   nameKey: NAME_KEY[kind],
+  aboutKey: ABOUT_KEY[kind],
   color: COLOR[kind],
 });
 

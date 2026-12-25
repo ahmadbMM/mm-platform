@@ -1079,16 +1079,16 @@ async function readRides(prev: RideData | null, fetchImpl: typeof fetch, now: nu
  * minute (lib/memo.ts: everyone asking at once shares the read, a copy past the minute is served
  * while it is refreshed, and the last good copy - this instance's, else the edge's - stands in for
  * a failed read). Null only when nothing has ever been read; the page then shows its own words
- * without prices or dates.
+ * without prices or dates. `settled`: wait for the refresh of a copy past its minute (the sitemap, lib/memo.ts).
  * Only a whole read goes to the edge: one whose prices, sessions or counts did not all come back serves this instance
  * alone until its next, and the edge keeps the last whole copy with its own date. Written there dated now, it replaced
  * the good copy of every neighbour that came due within the minute (lib/memo.ts run).
  */
-export async function loadRides(fetchImpl: typeof fetch = fetch, now: number = Date.now()): Promise<RideData | null> {
+export async function loadRides(fetchImpl: typeof fetch = fetch, now: number = Date.now(), settled = false): Promise<RideData | null> {
   let whole = true;
   const edge = edgeStore<RideData>("rides");
   const data = await memo<RideData>(KEY, {
-    ttl: TTL_MS, now,
+    ttl: TTL_MS, now, settled,
     read: (prev) => readRides(prev, fetchImpl, now, () => { whole = false; }),
     keep: { ...edge, write: async (v, at) => { if (whole) await edge.write(v, at); } },
   });
