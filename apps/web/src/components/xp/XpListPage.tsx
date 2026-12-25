@@ -9,6 +9,7 @@ import { ArrowIcon } from "@/components/site/Icons";
 import PageShell from "@/components/site/PageShell";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { serverL } from "@/i18n/dicts";
+import { LOCALE_CODES } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { fill } from "@/i18n/tx";
 import { resolvePage } from "@/lib/content";
@@ -74,8 +75,10 @@ export function xpListMeta(xp: XpPage, query: Query, home: XpHome = "/experience
  *  a month or a session named in the address, ?view=list, the calendar, and /events keep the list below. */
 export default function XpListPage({ xp, query, home = "/experiences", score = null, app = null }: { xp: XpPage; query: Query; home?: XpHome; score?: RiderScoreValue | null; app?: XpAppExtras | null }) {
   const ev = ID(query.ev), session = ID(query.session);
-  const old = home === "/experiences" && (ev || session) ? xpOldAddress(xp.sessions, ev, session, xp.viewer) : null;
-  if (old) redirect(old);
+  const old = home === "/experiences" && (ev || session) ? xpOldAddress(xp.sessions, ev, session, xp.viewer, xp.today) : null;
+  // ?lang= goes along: a person's cookie carries the language, a chat app's preview keeps none
+  const lang = LOCALE_CODES.find((l) => l === ID(query.lang));
+  if (old) redirect(lang ? `${old}?lang=${lang}` : old);
   const { locale } = xp;
   const tx = serverL(locale);
   const words = xpWords(locale), own = xpListWords(locale), kw = kindThemeWords(locale);

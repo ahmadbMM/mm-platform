@@ -15,7 +15,7 @@ import { authGen } from "./quiet";
 // open: a page that read the updates itself says what it was told (UnreadSeen.tsx) - My Account its own count, none
 // once Updates has listed them and nothing at all when that read failed; The Club that the Community's part of them
 // (`comm`) is read, as opening it marks them.
-type Answer = { signedIn?: boolean; any?: Partial<PendingAny>; unread?: number | null; comm?: number };
+type Answer = { signedIn?: boolean; booked?: boolean; any?: Partial<PendingAny>; unread?: number | null; comm?: number };
 type Unread = { gen: string; n: number; comm: number };
 const ears = new Set<() => void>();
 // The last count is kept in the tab, with the sign-in it belongs to: inside the pop-ups' quiet windows a page asks
@@ -107,6 +107,9 @@ function ask(): Promise<Answer | null> {
   });
   return p;
 }
+
+/** Whether the account signed in has ever booked a place it did not cancel; false when nothing said so. */
+export const everBooked = async (): Promise<boolean> => (await ask())?.booked === true;
 
 /** For tests: forget the answer kept. */
 export function forgetPendingAny(): void { kept = null; last = null; saidAt = clubAt = drawn = 0; ears.clear(); }

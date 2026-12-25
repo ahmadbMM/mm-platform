@@ -1,4 +1,5 @@
 import { sayOut } from "@/lib/ahead";
+import { endOwn, keepOn, keepOut } from "./keep-turn";
 
 // The pop-ups' quiet windows (EmergencyGateLoader, SportGateLoader, WaiverGateLoader, ShareGateLoader, RaceGateLoader, RatingGateLoader): a signed-in
 // "nothing to agree" or "nothing to rate" is kept a few minutes in this tab, so every page does not
@@ -89,6 +90,9 @@ export const MERCH_KEPT = "mm.merch.draft";
  *  as it opens, and a look at it from the sign-up ("Already have an account?") must not empty the boxes. */
 export const SIGNUP_KEPT = "mm-signup-draft";
 
+/** The email or mobile typed on the sign-in, on its way to Create account, or back (./carry.ts). */
+export const CARRIED = "mm-carry";
+
 // A sign-in through the booking app's hand-over (api/account/handoff) lands on /account?handoff=done with no sign-in
 // form on the way, so the first look at a window on that page load forgets them all, as a sign-in does. That address stays,
 // and the account's pages are never kept by the browser: loaded again by a reload or by Back it is no new sign-in, and a
@@ -134,19 +138,24 @@ export function forgetQuiet(now: "in" | "out" | "form" = "in"): void {
 
 /** The sign-up being typed in this tab is no one's any more: an account was made or signed in to, or signed out of. */
 export function forgetSignup(): void {
-  try { sessionStorage.removeItem(SIGNUP_KEPT); } catch { /* storage off: nothing kept */ }
+  try { sessionStorage.removeItem(SIGNUP_KEPT); sessionStorage.removeItem(CARRIED); } catch { /* storage off: nothing kept */ }
 }
 
-/** Signs out of this site - its own cookie only; the booking app stays signed in - and draws the
- *  page again, signed out. Every sign-out button on the site goes through here. */
-export function signOut(): void {
+/** What this browser keeps of the account that was signed in. */
+export function forgetAccount(): void {
   forgetQuiet("out");
   forgetSignup();
   try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
   try { sessionStorage.removeItem(RSG_KEPT); sessionStorage.removeItem(MERCH_KEPT); } catch { /* storage off: nothing kept */ }
   // a booking half filled in (lib/booking-draft.ts) is never handed to the next rider on a shared phone
   try { forgetDrafts(sessionStorage); } catch { /* storage off: nothing kept */ }
-  fetch("/api/account", { method: "DELETE" })
+}
+
+/** Signs out here and in the booking app (./keep-turn.ts keepOut; other devices stay signed in) and draws the page
+ *  again, signed out. Every sign-out button on the site goes through here. */
+export function signOut(): void {
+  forgetAccount();
+  (keepOn() ? keepOut() : endOwn())
     .catch(() => null)
     .finally(() => { forgetQuiet("out"); window.location.reload(); });
 }

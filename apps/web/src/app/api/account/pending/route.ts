@@ -29,5 +29,5 @@ export async function GET(req: Request) {
   if (!rows) return json({ error: "generic" }, 502);
   const denied = (unR.data as { error?: unknown } | null)?.error === "denied";
   const unread = denied ? 0 : unR.status === 200 ? unreadOf(unR.data) : null;
-  return json({ signedIn: true, any: pendingAny(rows, riyadhClock(new Date()).slice(0, 10), acct.id), unread, comm: unreadCommOf(unR.data) });
+  return json({ signedIn: true, booked: rows.some((r) => r.status !== "cancelled"), any: pendingAny(rows, riyadhClock(new Date()).slice(0, 10), acct.id), unread, comm: unreadCommOf(unR.data) });
 }

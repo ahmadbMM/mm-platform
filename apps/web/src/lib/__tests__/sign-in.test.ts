@@ -80,7 +80,9 @@ describe("api/account", () => {
   });
   it("signs out of every cookie, the session a hand-back kept aside included", async () => {
     const res = await signOut(new Request(`${ORIGIN}/api/account`, { method: "DELETE", headers: { origin: ORIGIN } }));
-    expect(cookies(res)).toEqual(["mm_acct=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax", "mm_pwd=; Path=/api/account; Max-Age=0; HttpOnly; Secure; SameSite=Lax", "mm_acct_next=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax"]);
+    expect(cookies(res)).toEqual(["mm_acct=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax", "mm_pwd=; Path=/api/account; Max-Age=0; HttpOnly; Secure; SameSite=Lax", "mm_acct_next=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
+      // this site's kept key, and its letter (keep.test.ts)
+      "__Host-mm_keep=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax", "mm_in=; Domain=.micromobility.sa; Path=/; Max-Age=0; Secure; SameSite=Lax"]);
   });
 });
 

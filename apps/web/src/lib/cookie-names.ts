@@ -1,4 +1,4 @@
-import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, HANDOFF_START_COOKIE, PENDING_COOKIE, decodeSession } from "./account-core";
+import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, HANDOFF_START_COOKIE, OFF_COOKIE, PENDING_COOKIE, decodeSession } from "./account-core";
 
 // The names the session cookies have in a browser. A cookie whose name starts with __Host- is taken by a browser only
 // from the site's own address, over HTTPS, for the whole site; __Secure- only over HTTPS (for the two sent to a few
@@ -52,10 +52,14 @@ function oldOnes(parts: Part[], now: number): Map<string, string> {
   return out;
 }
 
+/** Logged out in the booking app, or here with no signal to tell the server (lib/account-core.ts OFF_COOKIE): whatever
+ *  session the browser still sends is no sign-in, for the page and for what the edge may answer alike. */
+const isOff = (parts: Part[]) => parts.some((p) => p.name === OFF_COOKIE && p.value === "1");
+
 /** The request as the site reads it: its own cookies under its own names, each once, and none another host could have set. */
 export function siteCookies(req: Request, now: number = Date.now()): Request {
   const header = req.headers.get("cookie") || "";
-  const parts = partsOf(header), old = oldOnes(parts, now), done = new Set<string>();
+  const parts = partsOf(header), old = oldOnes(parts, now), done = new Set<string>(isOff(parts) ? [ACCOUNT_COOKIE] : []);
   const next = parts.flatMap((p) => {
     const bare = p.name.trim();
     if (!BROWSER_NAMES.has(bare) && !SITE_NAMES.has(bare)) return [p.text];
@@ -87,7 +91,7 @@ export function browserCookies(req: Request, res: Response, now: number = Date.n
     const path = /;\s*path=([^;]*)/i.exec(line)?.[1].trim() || "/";
     return [browser + line.slice(line.indexOf("=")), ...(plain.has(name) ? [cookieLine(name, "", 0, path)] : [])];
   });
-  const session = oldOnes(parts, now).get(ACCOUNT_COOKIE);
+  const session = isOff(parts) ? undefined : oldOnes(parts, now).get(ACCOUNT_COOKIE);
   if (session && decodeSession(session) && isPage(res) && !lines.some((line) => nameOf(line) === ACCOUNT_COOKIE)) {
     next.push(cookieLine(BROWSER_NAMES.get(ACCOUNT_COOKIE) as string, session, ACCOUNT_MAX_AGE), cookieLine(ACCOUNT_COOKIE, "", 0));
   }

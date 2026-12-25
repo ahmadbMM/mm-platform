@@ -9,6 +9,9 @@ import DialSelect from "@/components/account/DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "@/components/account/EmergencyFields";
 import { enterNext } from "@/components/account/enter-next";
 import PasswordBox from "@/components/account/PasswordBox";
+import SignupFix, { likelyDials, notSaudi } from "@/components/account/SignupFix";
+import { signInFetch } from "@/components/account/keep-turn";
+import type { Carry } from "@/components/account/carry";
 import { SignInBox } from "@/components/account/SignIn";
 import { T as SIGNIN } from "@/components/account/SignIn.text";
 import { signupWords, type SignupWords } from "@/components/account/Signup.words";
@@ -16,7 +19,7 @@ import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "@/components/accou
 import { forgetQuiet, forgetSignup } from "@/components/account/quiet";
 import { forgetUnread } from "@/components/account/pending-any";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
-import { emailMeant, type Gender } from "@/lib/learn";
+import type { Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
 import { nameTyped, signupCheck, signupProblems, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
 import { glide } from "@/lib/motion";
@@ -78,6 +81,8 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const [have, setHave] = useState(false);
+  const [start, setStart] = useState<Carry | null>(null); // the email or mobile the sign-in at the top opens with
+  const top = useRef<HTMLDivElement>(null);
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [gender, setGender] = useState<Gender | "">("");
@@ -145,7 +150,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
-      const res = await fetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
+      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
       if (b.ok) {
         // Signed in: the pop-ups' quiet minutes were another account's. The booking goes on where it stands.
@@ -166,23 +171,33 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   }
 
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-  // a misspelt provider is asked about by name ("Did you mean sara@gmail.com?"): the address still stands in the box while the line shows
-  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m.fix}\u2069`) : w.errEmail; };
-  const text = (e: SignupError) => (e === "email_meant" ? meant() : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  const text = (e: SignupError) => (e === "phone_invalid" && notSaudi(cc, phone) ? w.npNotSaudi : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  const fix = (e: SignupError) => <SignupFix error={e} w={w} email={email} cc={cc} phone={phone} onSignIn={toSignIn} onEmail={(v) => { setEmail(v); edited("email"); }} />;
+  const toSignIn = (c: Carry) => { setStart(c); setHave(true); top.current?.scrollIntoView({ block: "start", behavior: glide() }); };
+  const toSignUp = (c: Carry) => {
+    setHave(false);
+    if (c.email) { setEmail(c.email); edited("email"); }
+    if (c.phone) { setPhone(c.phone); setCc(c.cc || "+966"); edited("phone"); }
+    target.current = '[data-su="first"]'; setFocusAt((n) => n + 1);
+  };
   const errId = (f: SignupField) => `${id}${f}-err`;
   const at = (f: SignupField) => shown.find((x) => x.field === f);
   const bad = (f: SignupField) => (at(f) ? { "aria-invalid": true as const, "aria-describedby": errId(f) } : {});
-  const under = (f: SignupField) => { const p = at(f); return p ? <p className="su-ferr" id={errId(f)} role="alert">{text(p.error)}</p> : null; };
+  const under = (f: SignupField) => {
+    const p = at(f), button = p && fix(p.error);
+    // "Did you mean ...?" is the button itself: one press corrects the address
+    return p ? <>{p.error === "email_meant" && button ? <div id={errId(f)} role="alert">{button}</div> : <><p className="su-ferr" id={errId(f)} role="alert">{text(p.error)}</p>{button}</>}</> : null;
+  };
   const general = shown.find((x) => !x.field);
   const star = <> <span className="su-req" aria-hidden="true">*</span></>;
   const [before, after] = w.privacyAck.replace("{0}", SLOT).split(SLOT);
 
   return (
     <div className="xpb-details">
-      <div className="xpb-have">
+      <div ref={top} className="xpb-have">
         <p className="xpb-have-l"><span>{w.have}</span>{" "}
-          <button type="button" className="xpb-have-b" aria-expanded={have} aria-controls={`${id}si`} onClick={() => setHave((o) => !o)}>{w.signIn}</button></p>
-        {have && <div id={`${id}si`} className="xpb-signin"><SignInHere locale={locale} onDone={onDone} /></div>}
+          <button type="button" className="xpb-have-b" aria-expanded={have} aria-controls={`${id}si`} onClick={() => { setStart(null); setHave((o) => !o); }}>{w.signIn}</button></p>
+        {have && <div id={`${id}si`} className="xpb-signin"><SignInHere key={start?.email || start?.phone || ""} locale={locale} start={start} onCreate={toSignUp} onDone={onDone} /></div>}
       </div>
       <form ref={form} className="su-form" onSubmit={submit} onKeyDown={enterNext} noValidate>
         <div className="su-row">
@@ -208,22 +223,22 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
           </div>
           {under("gender")}
         </div>
-        <label className="su-field">
-          <span>{w.email}{star}</span>
-          <input className="su-input" data-su="email" required aria-required="true" enterKeyHint="next" value={email} onChange={(e) => { setEmail(e.target.value); edited("email"); }} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} placeholder={w.phEmail} {...bad("email")} />
+        <div className="su-field">
+          <label htmlFor={`${id}email`}>{w.email}{star}</label>
+          <input id={`${id}email`} className="su-input" data-su="email" required aria-required="true" enterKeyHint="next" value={email} onChange={(e) => { setEmail(e.target.value); edited("email"); }} type="email" inputMode="email" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} placeholder={w.phEmail} {...bad("email")} />
           {under("email")}
-        </label>
+        </div>
         <div className="su-field">
           <label htmlFor={`${id}phone`}>{w.phone}{star}</label>
           <div className="em-phone" dir="ltr">
-            <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} value={cc} onChange={(v) => { setCc(v); edited("phone"); }} />
+            <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} first={at("phone")?.error === "phone_invalid" ? likelyDials(cc, phone) : undefined} value={cc} onChange={(v) => { setCc(v); edited("phone"); }} />
             <input id={`${id}phone`} className="su-input" data-su="phone" required aria-required="true" enterKeyHint="next" value={phone} onChange={(e) => { setPhone(e.target.value); edited("phone"); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder={w.phPhone} {...bad("phone")} />
           </div>
           {under("phone")}
         </div>
         <div className="su-field">
           <label htmlFor={`${id}pwd`}>{w.password}{star}</label>
-          <PasswordBox id={`${id}pwd`} className="su-input" data-su="password" required aria-required="true" enterKeyHint="next" value={password} onChange={(e) => { setPassword(e.target.value); edited("password"); }} autoComplete="new-password" dir="ltr" maxLength={200} placeholder={w.phPassword} {...bad("password")} />
+          <PasswordBox id={`${id}pwd`} name="new-password" className="su-input" data-su="password" required aria-required="true" enterKeyHint="next" value={password} onChange={(e) => { setPassword(e.target.value); edited("password"); }} autoComplete="new-password" dir="ltr" maxLength={200} placeholder={w.phPassword} {...bad("password")} />
           {under("password")}
         </div>
         <label className="su-field">
@@ -243,6 +258,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
         </label>
         <Turnstile locale={locale} action="signup" onToken={ck.onToken} resetKey={again} />
         {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
+        {general && fix(general.error)}
         <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{go}</button>
       </form>
     </div>
@@ -253,7 +269,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
 // picker, "Forgot password?" and its own step for a temporary password, with the same words and the same route. Signed
 // in, it hands back to the booking instead of loading the page; and it leaves out the line that leads to /signup, which
 // is the form right under it.
-function SignInHere({ locale, onDone }: { locale: string; onDone: () => void }) {
+function SignInHere({ locale, start, onCreate, onDone }: { locale: string; start: Carry | null; onCreate: (c: Carry) => void; onDone: () => void }) {
   useEffect(() => forgetQuiet("form"), []);
-  return <SignInBox locale={locale} autoFocus onSignedIn={() => { forgetQuiet(); forgetSignup(); onDone(); }} />;
+  return <SignInBox locale={locale} autoFocus start={start} onCreate={onCreate} onSignedIn={() => { forgetQuiet(); forgetSignup(); onDone(); }} />;
 }

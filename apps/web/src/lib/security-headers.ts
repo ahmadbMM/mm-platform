@@ -1,5 +1,6 @@
 // The site's security headers. The pages load nothing from elsewhere but the Google Maps embed,
-// the database (the forms and the account page call it from the browser), photos (the site's own,
+// the database (the forms and the account page call it from the browser), the booking app (the sign-in both sites share:
+// components/account/keep-turn.ts), photos (the site's own,
 // staff uploads through /media, and https images staff paste), Cloudflare Web Analytics (named in
 // the Privacy Notice), Cloudflare Turnstile (the sign-in check, once its keys are set) and, on the
 // live ride map (/live), MapLibre GL from jsDelivr with OpenStreetMap's tiles - MapLibre runs its
@@ -22,7 +23,7 @@ export const CSP = [
   `style-src 'self' 'unsafe-inline' ${MAPLIBRE}.css`,
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${SUPABASE} https://cloudflareinsights.com https://tile.openstreetmap.org`,
+  `connect-src 'self' ${SUPABASE} https://experiences.micromobility.sa https://cloudflareinsights.com https://tile.openstreetmap.org`,
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   "frame-src https://www.google.com https://challenges.cloudflare.com",

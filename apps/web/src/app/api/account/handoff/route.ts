@@ -2,6 +2,7 @@ import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, HANDOFF_NONCE, HANDOFF_NONCE_PARAM, HA
 import { rpcServer } from "@/lib/account";
 import { ASK_BACK_COOKIE, ASK_BACK_PATH, askBack } from "@/lib/ask";
 import { HANDOFF_COOKIE, HANDOFF_MAX_AGE, cookieLine, sessionProfile } from "@/lib/handoff";
+import { keepGone, keepSignIn, openKeep } from "@/lib/keep";
 import { cookieValue } from "@/lib/live";
 
 // The booking app hands a rider back here signed in: after they sign up or reset a password
@@ -28,6 +29,10 @@ import { cookieValue } from "@/lib/live";
 // it to a random nonce and puts the same nonce in the booking-app link (?hn=), which the booking app carries back. A
 // note with a nonce counts only for the hand-back whose ?hn= matches it; a hand-back with a nonce and no matching note
 // is asked about first. Until every link carries one, a hand-back with no nonce and no nonce note is judged as before.
+//
+// The sign-in this browser's own key keeps (lib/keep.ts, 2026-12-27) is opened first when nobody is signed in: a link for
+// another account then asks, as beside any account signed in here, and never takes the kept rider's place in silence. A
+// key the database did not answer about counts as somebody's.
 export const dynamic = "force-dynamic";
 
 const back = (req: Request, to: string, ...cookies: string[]) => {
@@ -48,19 +53,24 @@ export async function GET(req: Request) {
   const began = cookieValue(req.headers.get("cookie"), HANDOFF_START_COOKIE);
   const spent = [...(note === null ? [] : [clearAsk]), ...(began === null ? [] : [clearStart])];
   if (!/^[0-9a-f]{48}$/.test(code)) return back(req, "/account", ...spent);
+  let now = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE)), unsure = false;
+  const held = now ? "none" : await openKeep(req);
+  if (typeof held !== "string") now = held.session;
+  else if (held === "busy") unsure = true;
+  // what the kept key changed goes out with every answer below but a sign-in's, which sets its own
+  const kept = typeof held !== "string" ? [cookieLine(ACCOUNT_COOKIE, encodeSession(held.session), ACCOUNT_MAX_AGE), ...held.cookies] : held === "gone" ? keepGone(req) : [];
   const r = await rpcServer<{ id?: string; session_token?: string }[]>("customer_handoff_redeem", { p_code: code });
   const row = Array.isArray(r.data) ? r.data[0] : null;
-  if (!row?.id || !row.session_token) return back(req, "/account?handoff=expired", ...spent);
+  if (!row?.id || !row.session_token) return back(req, "/account?handoff=expired", ...kept, ...spent);
   const handed = encodeSession({ id: row.id, token: row.session_token });
   // another account still signed in here (or no answer about it): the account page asks first
-  const now = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
-  if (now && now.id !== row.id && (await sessionProfile(now)) !== "none") return back(req, "/account", cookieLine(HANDOFF_COOKIE, handed, HANDOFF_MAX_AGE), ...spent);
+  if (unsure || (now && now.id !== row.id && (typeof held !== "string" || (await sessionProfile(now)) !== "none"))) return back(req, "/account", cookieLine(HANDOFF_COOKIE, handed, HANDOFF_MAX_AGE), ...kept, ...spent);
   // a hand-back this browser did not ask for, signed out here: the account page names the account and asks first
   const nonce = began !== null && HANDOFF_NONCE.test(began) ? began : null, sent = q.get(HANDOFF_NONCE_PARAM);
   const asked = nonce !== null || sent !== null ? nonce !== null && sent === nonce : note !== null || began !== null;
-  if (!asked && now?.id !== row.id) return back(req, "/account", cookieLine(HANDOFF_COOKIE, handed, HANDOFF_MAX_AGE), ...spent);
+  if (!asked && now?.id !== row.id) return back(req, "/account", cookieLine(HANDOFF_COOKIE, handed, HANDOFF_MAX_AGE), ...kept, ...spent);
   const ask = askBack(note);
-  return back(req, ask ? `${ask}?handoff=done` : "/account?handoff=done", cookieLine(ACCOUNT_COOKIE, handed, ACCOUNT_MAX_AGE), clearHanded, ...spent);
+  return back(req, ask ? `${ask}?handoff=done` : "/account?handoff=done", cookieLine(ACCOUNT_COOKIE, handed, ACCOUNT_MAX_AGE), clearHanded, ...(await keepSignIn(req, { id: row.id, token: row.session_token })), ...spent);
 }
 
 /** The account page's answer (a form: do=switch, anything else stays): sign in with the account
@@ -69,6 +79,6 @@ export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return new Response("Forbidden", { status: 403, headers: { "cache-control": "no-store" } });
   const form = await req.formData().catch(() => null);
   const handed = decodeSession(cookieValue(req.headers.get("cookie"), HANDOFF_COOKIE));
-  if (form?.get("do") === "switch" && handed) return back(req, "/account?handoff=done", cookieLine(ACCOUNT_COOKIE, encodeSession(handed), ACCOUNT_MAX_AGE), clearHanded);
+  if (form?.get("do") === "switch" && handed) return back(req, "/account?handoff=done", cookieLine(ACCOUNT_COOKIE, encodeSession(handed), ACCOUNT_MAX_AGE), clearHanded, ...(await keepSignIn(req, handed)));
   return back(req, "/account", clearHanded);
 }

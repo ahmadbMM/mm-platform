@@ -15,11 +15,15 @@ type Props = Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "value" | "onCh
   locale: string;
   value: string;
   onChange: (code: string) => void;
+  /** Codes to list before the rest: the countries a number typed looks like (SignupFix.tsx likelyDials). */
+  first?: string[];
 };
 
-export default function DialSelect({ locale, value, onChange, onFocus, onBlur, ...rest }: Props) {
+export default function DialSelect({ locale, value, onChange, first, onFocus, onBlur, ...rest }: Props) {
   const onClient = useSyncExternalStore(never, () => true, () => false);
-  const dials = useMemo(() => (onClient ? dialOptions(locale) : [{ value: "+966", label: "+966", name: "", en: "", iso: "" }]), [onClient, locale]);
+  const all = useMemo(() => (onClient ? dialOptions(locale) : [{ value: "+966", label: "+966", name: "", en: "", iso: "" }]), [onClient, locale]);
+  const lead = (first ?? []).flatMap((c) => all.find((o) => o.value === c) ?? []);
+  const dials = lead.length ? [...lead, ...all.filter((o) => !lead.includes(o))] : all;
   const [named, setNamed] = useState(false);
   const on = () => setNamed(true);
   return (

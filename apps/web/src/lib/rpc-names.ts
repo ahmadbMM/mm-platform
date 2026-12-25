@@ -84,6 +84,9 @@ export type Rpcs = {
   customer_handoff_create: { p_id: unknown; p_token: unknown };
   customer_handoff_redeem: { p_code: unknown };
   customer_helper_path: { p_id: unknown; p_token: unknown };
+  customer_keep_create: { p_id: unknown; p_token: unknown; p_site?: unknown };
+  customer_keep_drop: { p_key: unknown };
+  customer_keep_open: { p_key: unknown };
   customer_kt_bus_docs: { p_id: unknown; p_token: unknown };
   customer_learn_apply: { p_id: unknown; p_token: unknown; p: unknown };
   customer_learn_track: { p_id: unknown; p_token: unknown };
@@ -95,6 +98,7 @@ export type Rpcs = {
   customer_locker_reserve: { p_id: unknown; p_token: unknown; p_booking_ids: unknown; p_period: unknown; p_codes?: unknown };
   customer_lockers: { p_id: unknown; p_token: unknown };
   customer_login: { p_identifier: unknown; p_pwd: unknown };
+  customer_login_why: { p_identifier: unknown };
   customer_merch: { p_id: unknown; p_token: unknown };
   customer_merch_cancel: { p_id: unknown; p_token: unknown; p_ref: unknown };
   customer_merch_order: { p_id: unknown; p_token: unknown; p_lines: unknown; p_pickup: unknown; p_proof: unknown; p_proof_name?: unknown; p_ref?: unknown; p_total?: unknown };

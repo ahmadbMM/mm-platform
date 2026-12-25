@@ -5,13 +5,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
 import { EM_EMPTY, EM_FIELD, emBlank, emStillWrong, type EmError, type EmFields } from "@/lib/emergency";
-import { SIGNIN_PATH, nameTyped, signupCheck, signupDraft, signupProblems, signupLeft, type SignupDraft, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
-import { emailMeant, type Gender } from "@/lib/learn";
+import { SIGNIN_PATH, nameTyped, signupCheck, signupDraft, signupProblems, signupLeft, withNext, type SignupDraft, type SignupError, type SignupField, type SignupFields, type SignupProblem } from "@/lib/signup";
+import type { Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
 import DialSelect from "./DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "./EmergencyFields";
 import { enterNext } from "./enter-next";
 import PasswordBox from "./PasswordBox";
+import SignupFix, { likelyDials, notSaudi } from "./SignupFix";
+import { signInFetch } from "./keep-turn";
+import { putCarry, takeCarry, type Carry } from "./carry";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 import { T as SIGNIN } from "./SignIn.text";
 import { SIGNUP_KEPT, forgetQuiet, forgetSignup } from "./quiet";
@@ -98,15 +101,19 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   }, [first, last, gender, email, cc, phone, height, em1, em2]);
   useEffect(() => {
     let kept: SignupDraft | null = null;
+    const c = takeCarry(); // the email or mobile the sign-in had no account for
     try { kept = signupDraft(sessionStorage.getItem(SIGNUP_KEPT)); } catch { /* storage off */ }
     if (!kept) forgetSignup(); // none, or too old
     const frame = requestAnimationFrame(() => {
       draftReady.current = true;
-      if (!kept) return;
-      putBack.current = true;
-      setFirst(kept.first); setLast(kept.last); setGender(kept.gender); setEmail(kept.email);
-      setCc(kept.cc); setPhone(kept.phone); setHeight(kept.height); setEm1(kept.em1); setEm2(kept.em2);
-      setEmKey(1); // the contacts' block opens its second contact from what it is given when it mounts
+      if (kept) {
+        putBack.current = true;
+        setFirst(kept.first); setLast(kept.last); setGender(kept.gender); setEmail(kept.email);
+        setCc(kept.cc); setPhone(kept.phone); setHeight(kept.height); setEm1(kept.em1); setEm2(kept.em2);
+        setEmKey(1); // the contacts' block opens its second contact from what it is given when it mounts
+      }
+      if (c?.email) setEmail(c.email);
+      if (c?.phone) { setPhone(c.phone); setCc(c.cc || "+966"); }
     });
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -186,7 +193,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
     if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
-      const res = await fetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
+      const res = await signInFetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
       const b = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: SignupError | EmError; field?: SignupField; which?: 1 | 2 };
       if (b.ok) {
         // Signed in: the pop-ups' quiet minutes were another account's (./quiet.ts). The button stays held while the page goes.
@@ -206,13 +213,17 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
   }
 
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
-  // a misspelt provider is asked about by name ("Did you mean sara@gmail.com?"): the address still stands in the box while the line shows
-  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m.fix}\u2069`) : w.errEmail; };
-  const text = (e: SignupError) => (e === "email_meant" ? meant() : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  const text = (e: SignupError) => (e === "phone_invalid" && notSaudi(cc, phone) ? w.npNotSaudi : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
+  const fix = (e: SignupError) => <SignupFix error={e} w={w} email={email} cc={cc} phone={phone} onSignIn={toSignIn} onEmail={(v) => { setEmail(v); edited("email"); }} />;
+  const toSignIn = (c: Carry) => { putCarry(c); window.location.assign(withNext(SIGNIN_PATH, next)); };
   const errId = (f: SignupField) => `${id}${f}-err`;
   const at = (f: SignupField) => shown.find((x) => x.field === f);
   const bad = (f: SignupField) => (at(f) ? { "aria-invalid": true as const, "aria-describedby": errId(f) } : {});
-  const under = (f: SignupField) => { const p = at(f); return p ? <p className="su-ferr" id={errId(f)} role="alert">{text(p.error)}</p> : null; };
+  const under = (f: SignupField) => {
+    const p = at(f), button = p && fix(p.error);
+    // "Did you mean ...?" is the button itself: one press corrects the address
+    return p ? <>{p.error === "email_meant" && button ? <div id={errId(f)} role="alert">{button}</div> : <><p className="su-ferr" id={errId(f)} role="alert">{text(p.error)}</p>{button}</>}</> : null;
+  };
   const general = shown.find((x) => !x.field);
   const star = <> <span className="su-req" aria-hidden="true">*</span></>;
   const [before, after] = w.privacyAck.replace("{0}", SLOT).split(SLOT);
@@ -242,22 +253,22 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
         </div>
         {under("gender")}
       </div>
-      <label className="su-field">
-        <span>{w.email}{star}</span>
-        <input className="su-input" data-su="email" required aria-required="true" enterKeyHint="next" value={email} onChange={(e) => { setEmail(e.target.value); edited("email"); }} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} placeholder={w.phEmail} {...bad("email")} />
+      <div className="su-field">
+        <label htmlFor={`${id}email`}>{w.email}{star}</label>
+        <input id={`${id}email`} className="su-input" data-su="email" required aria-required="true" enterKeyHint="next" value={email} onChange={(e) => { setEmail(e.target.value); edited("email"); }} type="email" inputMode="email" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} dir="ltr" maxLength={254} placeholder={w.phEmail} {...bad("email")} />
         {under("email")}
-      </label>
+      </div>
       <div className="su-field">
         <label htmlFor={`${id}phone`}>{w.phone}{star}</label>
         <div className="em-phone" dir="ltr">
-          <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} value={cc} onChange={(v) => { setCc(v); edited("phone"); }} />
+          <DialSelect locale={locale} className="su-input su-select em-cc" aria-label={w.dialCode} first={at("phone")?.error === "phone_invalid" ? likelyDials(cc, phone) : undefined} value={cc} onChange={(v) => { setCc(v); edited("phone"); }} />
           <input id={`${id}phone`} className="su-input" data-su="phone" required aria-required="true" enterKeyHint="next" value={phone} onChange={(e) => { setPhone(e.target.value); edited("phone"); }} type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} placeholder={w.phPhone} {...bad("phone")} />
         </div>
         {under("phone")}
       </div>
       <div className="su-field">
         <label htmlFor={`${id}pwd`}>{w.password}{star}</label>
-        <PasswordBox id={`${id}pwd`} className="su-input" data-su="password" required aria-required="true" enterKeyHint="next" value={password} onChange={(e) => { setPassword(e.target.value); edited("password"); }} autoComplete="new-password" dir="ltr" maxLength={200} placeholder={w.phPassword} {...bad("password")} />
+        <PasswordBox id={`${id}pwd`} name="new-password" className="su-input" data-su="password" required aria-required="true" enterKeyHint="next" value={password} onChange={(e) => { setPassword(e.target.value); edited("password"); }} autoComplete="new-password" dir="ltr" maxLength={200} placeholder={w.phPassword} {...bad("password")} />
         {under("password")}
       </div>
       <label className="su-field">
@@ -277,6 +288,7 @@ export default function SignupForm({ locale, next, notice }: { locale: string; n
       </label>
       <Turnstile locale={locale} action="signup" onToken={ck.onToken} resetKey={again} />
       {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
+      {general && fix(general.error)}
       <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting || undefined}>{w.submit}</button>
     </form>
   );

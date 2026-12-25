@@ -275,7 +275,7 @@ describe("a survey's pop-up and an account's", () => {
   });
 
   it("the collection's pop-up lets the race question that comes in the same moment be answered, and is left for the next visit", async () => {
-    server({ "/api/account/pending-race-reg": () => later(600, race("q1")), "/api/account/race-reg": { ok: true } });
+    server({ "/api/account/pending": { signedIn: true, booked: true }, "/api/account/pending-race-reg": () => later(600, race("q1")), "/api/account/race-reg": { ok: true } });
     document.cookie = ""; // this small page has none, and the pop-up reads it
     const kept = vi.spyOn(localStorage, "setItem");
     const { default: MerchPop } = await import("../../components/merch/MerchPop");

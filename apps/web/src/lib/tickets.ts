@@ -805,11 +805,13 @@ export function todayCode(rows: TicketRow[], s: TicketSession | undefined, today
 
 /** What a ticket's Share sends as its link (the booking app's _tkShareUrl): the booking app's page for the same date
  *  (/reserve?ev=&session=), or its front page for a ride that is not booked from a list everyone sees (a members' ride,
- *  a Petromin night, the donation event: `ev` 'community', 'petromin', 'blood' or none). Null when the app's address
- *  cannot be read. */
+ *  a Petromin night, the donation event: `ev` 'community', 'petromin', 'blood' or none). Of the community card's rides
+ *  the Saturday one, yoga, the DEFE run and the triathlon have a page anyone may open (the app's mmRide). Null when the
+ *  app's address cannot be read. */
+const OPEN_RIDE = /^\d{4}-\d\d-\d\d(?:-(?:yg|df|kt))?(?:-\d{1,2})?$/;
 export function shareLink(app: string, ev: string | undefined, sessionId: string): string | null {
   try {
-    if (!ev || ev === "community" || ev === "petromin" || ev === "blood") return new URL("/", app).toString();
+    if (!ev || (ev === "community" && !OPEN_RIDE.test(sessionId)) || ev === "petromin" || ev === "blood") return new URL("/", app).toString();
     const u = new URL("/reserve", app);
     u.searchParams.set("ev", ev);
     u.searchParams.set("session", sessionId);

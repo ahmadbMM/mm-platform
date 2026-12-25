@@ -336,10 +336,19 @@ export const xpKindShown = (at: Pick<XpResolved, "kind" | "dates">, v: Pick<XpVi
 
 /** Where an old address goes (/experiences?ev=<card>&session=<id>): the date's own address when the visitor is listed
  *  it; else, for a card that is one kind the visitor may see, that kind's page on the day the id starts with (which says
- *  the date is no longer open) or the kind's page; else null, and the list answers as it always did. */
-export function xpOldAddress(sessions: readonly XpSession[], ev: string | null | undefined, sessionId: string | null | undefined, v: Pick<XpViewer, "member" | "petromin">): string | null {
+ *  the date is no longer open) or the kind's page; else null, and the list answers as it always did. The community card is
+ *  many kinds, and the mark an id ends with says which (COMMUNITY_MARK, the ids the booking app's shared links carry):
+ *  for a day that is over, before `today`, that kind's page on that day, which says so and shows the next one. A day still
+ *  to come that is not listed is left to the list: it may be one this visitor is not to be told of. */
+const COMMUNITY_MARK: Record<string, RideKind> = { "": "saturday", "-yg": "yoga", "-df": "defe5k", "-kt": "ktri" };
+export function xpOldAddress(sessions: readonly XpSession[], ev: string | null | undefined, sessionId: string | null | undefined, v: Pick<XpViewer, "member" | "petromin">, today?: string): string | null {
   const found = sessionId ? sessions.find((s) => s.id === sessionId) : undefined;
   if (found) return found.href;
+  if (ev === "community" && today) {
+    const m = /^(\d{4}-\d\d-\d\d)(-[a-z]{2})?(?:-\d{1,2})?$/.exec(sessionId ?? ""), kind = m && COMMUNITY_MARK[m[2] ?? ""];
+    const past = m && xpDateOf(m[1]), at = kind ? xpKindFor(kind) : null;
+    return past && at && past.date < today && xpSeenBy(at, v) ? `/experiences/${at.slug}/${past.date}` : null;
+  }
   const kinds = xpKindsOfCard(ev);
   if (kinds.length !== 1 || !xpSeenBy(kinds[0], v)) return null;
   const day = xpDateOf((sessionId ?? "").slice(0, 10));

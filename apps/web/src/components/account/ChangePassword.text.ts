@@ -4,7 +4,7 @@
 export const T = {
   en: {
     title: "Choose your own password",
-    sub: "You signed in with a temporary password from our team. Choose your own password to continue.",
+    sub: "Choose a password that only you know. You sign in with it from now on.",
     pwd: "New password",
     hint: "At least 8 characters.",
     save: "Save password", back: "Back",
@@ -20,7 +20,7 @@ export const T = {
   },
   ar: {
     title: "اختر كلمة مرورك الخاصة",
-    sub: "سجّلت الدخول بكلمة مرور مؤقتة من فريقنا. اختر كلمة مرورك الخاصة للمتابعة.",
+    sub: "يُرجى اختيار كلمة مرور لا يعرفها غيرك، لاستخدامها في تسجيل الدخول من الآن.",
     pwd: "كلمة المرور الجديدة",
     hint: "8 أحرف على الأقل.",
     save: "حفظ كلمة المرور", back: "رجوع",

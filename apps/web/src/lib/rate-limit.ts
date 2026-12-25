@@ -21,7 +21,7 @@ function limiter(name: Binding = "API_LIMIT"): Limiter | undefined {
   try { return (getCloudflareContext().env as Partial<Record<Binding, Limiter>>)[name]; } catch { return undefined; }
 }
 
-type Kind = "log-error" | "vitals" | "account-check" | "account-save" | "booking" | "live" | "claim" | "ask" | "feedback" | "pass" | "preview" | "csp-report";
+type Kind = "log-error" | "vitals" | "account-check" | "account-save" | "booking" | "live" | "claim" | "ask" | "feedback" | "pass" | "preview" | "csp-report" | "keep";
 /** The kinds counted per signed-in account, each with its ceiling for the connection as a whole. */
 const CEILING: Partial<Record<Kind, Binding>> = {
   "account-check": "API_WIDE_LIMIT", "account-save": "API_WIDE_LIMIT", booking: "API_WIDE_LIMIT", live: "API_WIDE_LIMIT", ask: "ASK_WIDE_LIMIT",
@@ -52,9 +52,11 @@ export async function withinLimit(req: Request, kind: Kind, get: () => Limiter |
     const w = wide ? wide() : limiter(ceiling);
     try { if (w && !(await w.limit({ key: `${kind}:${net}` })).success) return false; } catch { /* a limiter that fails holds nobody */ }
   }
-  if (kind === "ask" && !who) {
-    const w = wide ? wide() : limiter("ASK_WIDE_LIMIT");
-    if (w) { try { return (await w.limit({ key: `ask:${net}` })).success; } catch { return true; } }
+  // the sign-in the two sites share (api/account/keep) knows no account yet, and a room's phones share an address: the
+  // wide count alone
+  if ((kind === "ask" && !who) || kind === "keep") {
+    const w = wide ? wide() : limiter(kind === "keep" ? "API_WIDE_LIMIT" : "ASK_WIDE_LIMIT");
+    if (w) { try { return (await w.limit({ key: `${kind}:${net}` })).success; } catch { return true; } }
   }
   try { return (await l.limit({ key: `${kind}:${net}${who ? `:${who}` : ""}` })).success; } catch { return true; }
 }

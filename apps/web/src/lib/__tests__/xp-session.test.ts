@@ -203,6 +203,13 @@ describe("what an address names (resolveXp)", () => {
     // the community card is many kinds: an id it does not list says nothing of which, and the list answers
     expect(xpOldAddress(xs, "community", "2026-11-01-yg", v)).toBeNull();
     expect(xpOldAddress(xs, "community", null, v)).toBeNull();
+    // but one that is over is named by the mark in its id: that kind's page says so; a day still to come is left to the list
+    const on = "2026-12-01";
+    expect(xpOldAddress(xs, "community", "2026-11-28", v, on)).toBe("/experiences/saturday-ride/2026-11-28");
+    expect(xpOldAddress(xs, "community", "2026-11-28-2", v, on)).toBe("/experiences/saturday-ride/2026-11-28");
+    expect(xpOldAddress(xs, "community", "2026-11-01-df", v, on)).toBe("/experiences/defe-run/2026-11-01");
+    expect(xpOldAddress(xs, "community", "2026-11-01-kt", v, on)).toBe("/experiences/kaust-triathlon/2026-11-01");
+    for (const id of ["2026-12-19", "2026-11-01-fr", "2026-11-01-tt", "x", null]) expect(xpOldAddress(xs, "community", id, v, on), String(id)).toBeNull();
     expect(xpOldAddress(xs, "nothing", "nothing", v)).toBeNull();
     // Petromin Days is its tag holders' alone: nobody else is sent to a page that would name it
     expect(xpOldAddress(xs, "petromin", "2026-12-09-pw", v)).toBeNull();

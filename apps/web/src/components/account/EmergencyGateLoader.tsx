@@ -6,6 +6,7 @@ import type { EmDone } from "./EmergencyGate";
 import { useGateCode } from "./gate-code";
 import { sayOut } from "@/lib/ahead";
 import { releasePage } from "@/lib/pop-once";
+import { keepIn, keepSave } from "./keep";
 import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet, saidSignedOut, signMark } from "./quiet";
 import { forgetUnread } from "./pending-any";
 import { isAskScreen } from "@/lib/ask-screen";
@@ -56,7 +57,8 @@ async function check(): Promise<Need | typeof BUSY | typeof OUT | null> {
     } catch { /* */ }
     const first = opening;
     opening = false;
-    if (b.signedIn === false) { saidSignedOut(asked, first); return OUT; } // a sign-in that ran out by itself (quiet.ts)
+    if (b.signedIn === false) { saidSignedOut(asked, first); keepIn(); return OUT; } // a sign-in that ran out by itself (quiet.ts); one kept, here or in the booking app, is opened again (keep.ts)
+    if (b.signedIn) keepSave();
     return b.signedIn && b.need ? { two: b.two !== false } : null;
   } catch { return null; } // offline: the next page asks again
 }

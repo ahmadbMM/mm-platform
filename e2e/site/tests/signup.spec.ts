@@ -38,14 +38,14 @@ const W = {
     enterName: "Enter a first and last name.", gender: "Choose your gender.", email: "That email address doesn’t look right.", pwd: "Use at least 8 characters.",
     em: "Enter your contact’s name.", privacy: "Tick to confirm you’ve read the Privacy Notice.", taken: "An account with this email already exists.",
     newTo: "New to MicroMobility?", create: "Create account", forgot: "Forgot password?", reset: "Reset your password", wa: "Message us on WhatsApp", back: "Back to sign in",
-    waText: "Hi MicroMobility, I forgot my password. Please send me a temporary one.",
+    waText: "Hi MicroMobility, I forgot my password. Please send me a link to sign in.",
   },
   ar: {
     title: "إنشاء حساب", have: "لديك حساب بالفعل؟", signIn: "تسجيل الدخول", male: "ذكر", female: "أنثى",
     enterName: "الرجاء إدخال اسمك الكامل (الاسم الأول والأخير).", gender: "الرجاء اختيار جنسك.", email: "الرجاء إدخال بريد إلكتروني صحيح.", pwd: "استخدم 8 أحرف على الأقل.",
     em: "أدخل اسم جهة الاتصال.", privacy: "يرجى تأكيد قراءتك لإشعار الخصوصية.", taken: "يوجد حساب بهذا البريد الإلكتروني مسبقاً.",
     newTo: "جديد في مايكروموبيليتي؟", create: "إنشاء حساب", forgot: "نسيت كلمة المرور؟", reset: "إعادة تعيين كلمة المرور", wa: "راسلنا على واتساب", back: "العودة لتسجيل الدخول",
-    waText: "مرحباً MicroMobility، نسيت كلمة المرور. أرجو إرسال كلمة مرور مؤقتة.",
+    waText: "مرحباً MicroMobility، نسيت كلمة المرور. أرجو إرسال رابط لتسجيل الدخول.",
   },
 } as const;
 

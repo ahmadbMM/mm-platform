@@ -11,8 +11,8 @@ import { pageState } from "@/lib/page-state";
 import { SIGNIN_PATH, safeNext } from "@/lib/signup";
 
 // micromobility.sa/forgot-password - Forgot password, as the booking app has it (no self-service reset: the owner,
-// 2026-10-07): message us on WhatsApp from the account's number, a temporary password comes back, and the rider chooses
-// their own at the next sign-in (components/account/ForgotPanel.tsx). The sign-in's own "Forgot password?" shows the
+// 2026-10-07): message us on WhatsApp from the account's number, a link that signs them in comes back, and the rider
+// chooses a new password (components/account/ForgotPanel.tsx). The sign-in's own "Forgot password?" shows the
 // same panel in place of its form; this address is where the booking app's hand-over for it (HandoffLink) leads. Back to
 // sign in goes to ?next= (the page the rider came from, a path on this site) or the sign-in at /account. Never in
 // search engines.
