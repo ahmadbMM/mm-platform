@@ -21,11 +21,12 @@ const EVENINGS = { one: 10, both: 15, evenings: [{ day: D1, kind: 'jcc' }, { day
 const SARA = { id: 'c-sara', name: 'Sara Alharbi', email: 'sara.alharbi@gmail.com', phone: '+966552468013', session_token: 'tok-in' };
 const HANDED = `?code=${'ab'.repeat(24)}`;
 
-async function open(page: Page, qs = '', answers: Answers = {}) {
+async function open(page: Page, qs = '', answers: Answers = {}, went = true) {
   // a hand-over code in the address: as after the form's own link to the booking site (forms/shared/account.js notes the
-  // tab went for it), so it signs in at once; a code nobody here went for asks "Continue as <name>?" first. The note
-  // carries the page's own time (the clock below is fixed in 2099): the real clock's would be 73 years old, not an hour.
-  if (/[?&]code=/.test(qs)) await page.addInitScript((at) => { try { sessionStorage.setItem('mm_form_handoff', String(at)); } catch (e) { /* no storage */ } }, NOW.getTime());
+  // tab went for it), so it signs in at once; a code nobody here went for (went = false) asks "Continue as <name>?" first.
+  // The note carries the page's own time (the clock below is fixed in 2099): the real clock's would be 73 years old, not
+  // an hour.
+  if (went && /[?&]code=/.test(qs)) await page.addInitScript((at) => { try { sessionStorage.setItem('mm_form_handoff', String(at)); } catch (e) { /* no storage */ } }, NOW.getTime());
   const errs: string[] = [];
   page.on('pageerror', (e) => errs.push(e.message));
   await page.clock.setFixedTime(NOW);
@@ -68,18 +69,18 @@ async function open(page: Page, qs = '', answers: Answers = {}) {
 }
 const door = (page: Page, n: number | string) => page.locator(`#cab-grid .door[data-code="${n}"]`);
 async function ready(page: Page) { await expect(door(page, 1)).toBeVisible(); }
-async function signUp(page: Page) {
+async function signUp(page: Page, phone = '0552468013', em = '0551234567') {
   await expect(page.locator('#p-ask')).toBeVisible();
   await page.click('#ask-no');
   await page.fill('#first', 'sara');
   await page.fill('#last', 'al-harbi');
   await page.click('#genders .tile[data-v="female"]');
   await page.fill('#email', 'Sara.Alharbi@Gmail.com');
-  await page.fill('#phone', '0552468013');
+  await page.fill('#phone', phone);
   await page.fill('#pwd', 'Ride2Work');
   await page.fill('#height', '165');
   await page.fill('#em-name', 'Layla Alharbi');
-  await page.fill('#em-phone', '0551234567');
+  await page.fill('#em-phone', em);
   await page.selectOption('#em-rel', 'sibling');
   await page.click('#ack .tick-box');
   await page.click('#create');
@@ -749,4 +750,72 @@ test('Arabic: the locker terms open in Arabic, the change and the desk card in A
   await page.click('#lt-open');
   await expect(page.locator('#lt-title')).toHaveText('شروط الخزائن');
   await expect(page.locator('#lt')).toContainText('تُحفظ الأغراض المتروكة 14 يوماً');
+});
+
+// The fixes of the full review of 2026-12-24 that a rebuild had erased (they had been written into the built page): each
+// has its test here, so the next build cannot lose one unseen.
+
+// Cote d'Ivoire (+225 07 ...) and Congo (+242 06 ...): the leading 0 is part of the number there (form-community-1-1).
+test('a number whose country keeps its leading 0 (+225 07 ...) is taken with it; a trunk 0 still goes', async ({ page }) => {
+  const { errs, of } = await open(page);
+  await ready(page);
+  await door(page, 1).click();
+  await page.click('#go');
+  await signUp(page, '+225 07 48 29 15 36', '055 123 4567');
+  await expect(page.locator('#s-review')).toBeVisible();
+  expect(of('customer_exists')[1]).toEqual({ p_email: '', p_phone: '+2250748291536' });
+  expect(of('customer_signup')[0].p_phone).toBe('+2250748291536');
+  expect(of('customer_set_emergency')[0].p_phone).toBe('+966551234567');
+  expect(errs).toEqual([]);
+});
+
+// A code nobody on this tab went for asks whose account it is (forms/shared/account.js); No is an answer, not a failure.
+test('a hand-over code this tab did not go for asks "Continue as ...?": Not me stays signed out with no "expired" banner', async ({ page }) => {
+  const { errs, of } = await open(page, HANDED, {}, false);
+  await expect(page.locator('#mm-ho-q')).toHaveText('Continue as Sara Alharbi?');
+  await page.click('#mm-ho-no');
+  await expect(page.locator('#mm-ho-ask')).toHaveCount(0);
+  await ready(page);
+  await expect(page.locator('#banner')).toBeHidden();
+  await expect(page.locator('#land-who')).toBeHidden();
+  expect(of('customer_wallet')).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem('mm-lockers-acct'))).toBeNull(); // nor kept on this device
+  expect(errs).toEqual([]);
+});
+
+// Every call is given up after 20 s (forms-family-7, web-resilience-3). The page asks for less motion too, so the box a
+// refusal goes to is there at once (web-a11y-9).
+test('a call that is never answered is given up and said; less motion asked for, a refused box is brought up at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __into: string[] }, f = Element.prototype.scrollIntoView;
+    w.__into = [];
+    Element.prototype.scrollIntoView = function (o?: boolean | ScrollIntoViewOptions) { w.__into.push(String((o as ScrollIntoViewOptions)?.behavior)); return f.call(this, o); };
+  });
+  // that one timer is 300 ms while the answer stays away, and itself again for the calls that are answered
+  const quick = (on: boolean) => page.evaluate((x) => {
+    const w = window as unknown as { __st?: typeof window.setTimeout }, st = (w.__st = w.__st || window.setTimeout);
+    window.setTimeout = x ? ((g: TimerHandler, ms?: number, ...a: unknown[]) => st(g, ms === 20000 ? 300 : ms, ...a)) as typeof window.setTimeout : st;
+  }, on);
+  let stalled = true;
+  await page.route('**/rest/v1/rpc/customer_login', async (r) => { if (!stalled) await r.fallback(); });
+  await ready(page);
+  await door(page, 1).click();
+  await page.click('#go');
+  await expect(page.locator('#p-ask')).toBeVisible();
+  await page.click('#ask-yes');
+  await page.click('#signin'); // both boxes empty
+  await expect(page.locator('#ident')).toBeFocused();
+  expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).toContain('auto');
+  expect(await page.evaluate(() => (window as unknown as { __into: string[] }).__into)).not.toContain('smooth');
+  await page.fill('#ident', 'sara.alharbi@gmail.com');
+  await page.fill('#spwd', 'Ride2Work');
+  await quick(true);
+  await page.click('#signin');
+  await expect(page.locator('#banner .banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(page.locator('#signin')).toBeEnabled();
+  stalled = false; await quick(false);
+  await page.click('#signin');
+  await expect(page.locator('#s-review')).toBeVisible();
 });

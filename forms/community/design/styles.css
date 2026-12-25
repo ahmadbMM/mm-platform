@@ -75,6 +75,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: inherit; font-family: system-ui, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; min-height: 42px; max-width: 140px;
 }
 .lang:focus { outline: none; }
+/* the ring goes on the pill instead, as on the dial-code pill (.cc-wrap) */
+.lang-wrap:focus-within { box-shadow: var(--lq-1), 0 0 0 3px var(--go-ring); outline: 2px solid var(--go); outline-offset: 2px; }
 
 /* Layout: one column; on a wide screen the form and, beside it, the ride and what membership gives */
 .wrap { flex: 1; width: 100%; max-width: 600px; margin: 0 auto; padding: 4px 12px 32px; }
@@ -135,8 +137,8 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 .errsum[hidden] { display: none; }
 .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
 .errsum-list { margin: 0; padding-inline-start: 18px; }
-.errsum-list li { margin: 2px 0; }
-.errsum-list a { color: var(--red); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-block; min-height: 24px; }
+.errsum-list li { margin: 0; }
+.errsum-list a { color: var(--red); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
 
 /* Banner (the server's answers that belong to no question) */
 .banner {
@@ -146,8 +148,8 @@ html[dir="rtl"] .screen { animation-name: screen-in-rtl; }
 }
 .banner[hidden] { display: none; }
 .banner-text { flex: 1; min-width: 12em; }
-.banner-close { min-height: 36px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
-.banner-act { flex: none; min-height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; }
+.banner-close { min-height: 40px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
+.banner-act { flex: none; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; }
 .banner-act[hidden] { display: none; }
 
 /* Fields */

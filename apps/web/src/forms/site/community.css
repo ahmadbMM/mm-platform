@@ -64,6 +64,7 @@ html[lang="ur"] .mmf-community { line-height: 1.9; }
   color: inherit; font-family: system-ui, sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; min-height: 42px; max-width: 140px;
 }
 .mmf-community .lang:focus { outline: none; }
+.mmf-community .lang-wrap:focus-within { box-shadow: var(--lq-1), 0 0 0 3px var(--go-ring); outline: 2px solid var(--go); outline-offset: 2px; }
 .mmf-community .wrap { flex: 1; width: 100%; max-width: 600px; margin: 0 auto; padding: 4px 12px 32px; }
 .mmf-community .layout { display: block; }
 .mmf-community .side { display: none; }
@@ -113,8 +114,8 @@ html[dir="rtl"] .mmf-community .screen { animation-name: mmf-community-screen-in
 .mmf-community .errsum[hidden] { display: none; }
 .mmf-community .errsum-h { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--red); }
 .mmf-community .errsum-list { margin: 0; padding-inline-start: 18px; }
-.mmf-community .errsum-list li { margin: 2px 0; }
-.mmf-community .errsum-list a { color: var(--red); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-block; min-height: 24px; }
+.mmf-community .errsum-list li { margin: 0; }
+.mmf-community .errsum-list a { color: var(--red); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; min-height: 40px; }
 .mmf-community .banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   margin: 0 0 20px; padding: 12px 14px; border-radius: var(--r-ctl);
@@ -122,8 +123,8 @@ html[dir="rtl"] .mmf-community .screen { animation-name: mmf-community-screen-in
 }
 .mmf-community .banner[hidden] { display: none; }
 .mmf-community .banner-text { flex: 1; min-width: 12em; }
-.mmf-community .banner-close { min-height: 36px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
-.mmf-community .banner-act { flex: none; min-height: 36px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; }
+.mmf-community .banner-close { min-height: 40px; padding: 0 14px; border: 1px solid var(--red-line); border-radius: 999px; background: transparent; color: var(--red); font-size: 13px; font-weight: 600; }
+.mmf-community .banner-act { flex: none; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; font-weight: 600; }
 .mmf-community .banner-act[hidden] { display: none; }
 .mmf-community .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
 .mmf-community .field[hidden] { display: none; }

@@ -2839,15 +2839,20 @@ var qrcode = function() {
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
+    // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
+    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in.
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
         headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal: ctl ? ctl.signal : undefined
       });
-      var data = null; try { data = await resp.json(); } catch (e) {}
+      var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
     } catch (err) { return { error: { message: "network" } }; }
+    finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own ids
@@ -3197,13 +3202,16 @@ var qrcode = function() {
   function toE164(ccd, raw) {
     var s = toAscii(raw).trim().replace(/[\s()\-]/g, "");
     if (!s) return "";
-    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
+    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0 && !zeroKept(ccd, x.slice(ccd.length))) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
     s = s.replace(/\D/g, ""); if (!s) return "";
     if (s.slice(0, 2) === "00") return "+" + s.slice(2);
     if (ccIncluded(s, ccd)) return "+" + s;
-    if (s[0] === "0") return "+" + ccd + s.slice(1);
+    if (s[0] === "0" && !zeroKept(ccd, s)) return "+" + ccd + s.slice(1);
     return "+" + ccd + s;
   }
+  // A leading 0 that is part of the number, not a trunk prefix (Cote d'Ivoire +225 07..., Congo +242 06...): the
+  // country's own mobile rule takes the number with it, so it stays.
+  function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
   $("#phone").addEventListener("input", function () { onPhoneInput(); clearMsg("f-phone"); acked.create = null; });
   $("#cc").addEventListener("change", function () { ccFace(); $("#phone").placeholder = ccDigits() === "966" ? "5X XXX XXXX" : ""; clearMsg("f-phone"); });
@@ -3539,7 +3547,7 @@ var qrcode = function() {
   }
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input, select, [role=radio]:not([disabled]), .tick", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    var el = $("input, select, [role=radio]:not([disabled]), .tick", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); }
   }
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
@@ -3632,7 +3640,8 @@ var qrcode = function() {
     var hc = MMAccount.takeCode();
     if (hc == null) return false;
     var r = await MMAccount.redeem(rpc, hc);
-    if (!r.row) { if (r.error === "network") showBanner(NET); else showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
+    // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, signed out as before
+    if (!r.row) { if (r.error === "network") showBanner(NET); else if (r.error !== "declined") showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
     acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
     keepAcct();
     return true;

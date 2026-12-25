@@ -309,15 +309,20 @@
   /* ── The database ───────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
+    // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
+    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in.
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
         headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal: ctl ? ctl.signal : undefined
       });
-      var data = null; try { data = await resp.json(); } catch (e) {}
+      var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
     } catch (err) { return { error: { message: "network" } }; }
+    finally { clearTimeout(tm); }
   }
   function errText(e) { return e ? String((e.code || "") + " " + (e.message || "") + " " + (e.details || "") + " " + (e.hint || "")) : ""; }
   function absent(e) { return !!e && (e.code === "PGRST202" || /could not find the function/i.test(String(e.message || ""))); }
@@ -458,13 +463,16 @@
   function toE164(ccd, raw) {
     var s = toAscii(raw).trim().replace(/[\s()\-]/g, "");
     if (!s) return "";
-    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
+    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0 && !zeroKept(ccd, x.slice(ccd.length))) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
     s = s.replace(/\D/g, ""); if (!s) return "";
     if (s.slice(0, 2) === "00") return "+" + s.slice(2);
     if (ccIncluded(s, ccd)) return "+" + s;
-    if (s[0] === "0") return "+" + ccd + s.slice(1);
+    if (s[0] === "0" && !zeroKept(ccd, s)) return "+" + ccd + s.slice(1);
     return "+" + ccd + s;
   }
+  // A leading 0 that is part of the number, not a trunk prefix (Cote d'Ivoire +225 07..., Congo +242 06...): the
+  // country's own mobile rule takes the number with it, so it stays.
+  function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
   $("#phone").addEventListener("input", function () { onPhoneInput(PK); clearMsg("f-phone"); acked.create = null; });
   $("#cc").addEventListener("change", function () { ccFace(PK); $("#phone").placeholder = ccDigits(PK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-phone"); });
@@ -929,7 +937,7 @@
   }
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input:not([readonly]), select, [role=radio], .tick, .step-btn", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    var el = $("input:not([readonly]), select, [role=radio], .tick, .step-btn", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); }
   }
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
@@ -1059,7 +1067,8 @@
       if (/^[A-Za-z0-9_-]{3,40}$/.test(bc)) { if (!$("#code").value) $("#code").value = bc; return false; }
     }
     var r = await MMAccount.redeem(rpc, code);
-    if (!r.row) { if (r.error === "network") showBanner(NET); else showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
+    // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, signed out as before
+    if (!r.row) { if (r.error === "network") showBanner(NET); else if (r.error !== "declined") showBanner("This sign-in link has expired. Sign in again to continue."); return false; }
     acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: "", phone: "", made: false };
     return true;
   }
@@ -1241,7 +1250,7 @@
     var left = !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [];
     var askNow = left.filter(function (k) { return ASKABLE.indexOf(k) >= 0 && saved.indexOf(k) < 0; });
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: "smooth", block: "center" }); return;
+      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); return;
     }
     if (askNow.length) { await enterDetails(); return; }
     await enterBook();
@@ -1254,6 +1263,16 @@
      family members only. */
   var bookState = null; // null, "closed", "full", "cap" (four on the account already)
   var heldNames = [], ppl = 1, fam = [];
+  // A booking sent whose answer never came (a stalled connection given up, a phone changing networks) may have been made:
+  // {held, added}, the places held before it and the ones it asked for. Book pressed again reads the night first, and the
+  // names held there say so; sent a second time, each family member would get a second place.
+  var unsure = null;
+  async function lostBooking() {
+    var x = await readNight(code), was = unsure, now = x.ok && Array.isArray(night.held) ? night.held.map(String) : [];
+    if (x.net) return { net: true };
+    unsure = null;
+    return now.length >= was.held + was.added ? { people: now, added: was.added } : null;
+  }
   function holderIn() { return !heldNames.length; }
   function room() { return Math.max(0, SEAT_MAX - heldNames.length); }
   function pplMin() { return 1; }
@@ -1261,7 +1280,7 @@
   // The family members' names typed so far (the holder is never sent: farm_book adds them when the account holds no place).
   function famNames() { var n = Math.max(0, holderIn() ? ppl - 1 : ppl), out = []; for (var i = 0; i < n; i++) out.push(fam[i] || ""); return out.map(function (v) { return titleCase(nameDots(clean(String(v || "").replace(DASHES, " ")))); }); }
   async function enterBook() {
-    bookState = null; heldNames = [];
+    bookState = null; heldNames = []; unsure = null;
     var r = await readNight(code);
     if (r.net) { showBanner(NET); return; }
     if (r.err === "throttled") { showBanner("Too many wrong codes. Wait a few minutes, then try again."); return; }
@@ -1351,12 +1370,19 @@
     if (!passStep("book")) return;
     var body = { p_id: acct.id, p_token: acct.token, p_session: night.id, p_code: code, p_family: famNames(), p_waiver: SH.FARM_WAIVER.version };
     setLoading("#book", true);
-    var r;
-    try { if (consentOwed) await sendConsents(); r = await rpc("farm_book", body); }
+    var r = null, was = null;
+    try {
+      if (consentOwed) await sendConsents();
+      if (unsure) was = await lostBooking();
+      if (!was) r = await rpc("farm_book", body);
+    }
     finally { setLoading("#book", false); }
-    if (r.error) { showBanner(/RATE_LIMITED/.test(errText(r.error)) ? SITE_TOO_MANY : NET); return; }
-    var d = r.data && typeof r.data === "object" ? r.data : null;
-    if (!d) { showBanner(NET); return; }
+    if (was) { if (was.net) { showBanner(NET); return; } booked = { night: night, code: code, people: was.people, added: was.added }; showDone(); return; }
+    var d = !r.error && r.data && typeof r.data === "object" ? r.data : null;
+    if (!d) {
+      if (!r.error || !r.error.code) unsure = { held: heldNames.length, added: (holderIn() ? 1 : 0) + body.p_family.length }; // no answer, not a refusal
+      showBanner(/RATE_LIMITED/.test(errText(r.error)) ? SITE_TOO_MANY : NET); return;
+    }
     if (d.ok !== true) { bookRefused(d); return; }
     booked = { night: night, code: code, people: Array.isArray(d.people) ? d.people.map(String) : [], added: d.added };
     showDone();

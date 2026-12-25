@@ -23,9 +23,10 @@ Two server steps (the owner, 2026-09-30: the applicant makes their account first
    then mobile, so a taken one is said there with "Sign in instead"); Emergency contact (the owner, 2026-10-07:
    required, a second one behind "Add a second contact"); Create a password (8 or more characters and not a common one,
    typed once with show/hide: the database's `_pwd_common`, migration 20261111130000; the Privacy Notice, required; ride
-   news on WhatsApp, optional). Create account calls `customer_exists` again, `customer_signup`, `customer_consents`,
-   then saves the emergency contact (`customer_set_emergency`, `customer_set_emergency2`); should that save be
-   refused, the account stays made and step 2 asks again. No way back from step 2: it would make a second account.
+   news on WhatsApp, optional). Create account calls `customer_signup` (`customer_exists` again only when the email or
+   mobile is not the pair both lookups just answered for: they are counted per network), `customer_consents`, then
+   saves the emergency contact (`customer_set_emergency`, `customer_set_emergency2`); should that save be refused, the
+   account stays made and step 2 asks again. No way back from step 2: it would make a second account.
 2. **Membership**, in screens: Birth date and nationality (three typed boxes; type to search, by the name in the
    reader's language, its English and Arabic names, its code and the usual other names; Saudi Arabia first and again
    in its place, no Israel; under 18, a parent or guardian: name, relation, mobile and their own tick of the notice,

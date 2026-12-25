@@ -69,6 +69,9 @@
   function setErr(id, key, a, from) { (msgs[id] = msgs[id] || {}).err = { k: key, a: a, site: from || false }; delete msgs[id].warn; paintField(id); }
   function clearMsg(id) { if (!msgs[id]) return; delete msgs[id]; paintField(id); refreshSummary(); }
   function msgText(m) { return m.site === "sp" ? fill(spW()[m.k] || m.k, m.a) : m.site ? fill(site(m.k), m.a) : tr(m.k, m.a); }
+  // What Continue does after a soft problem: it takes the answer as typed. The email's question offers another address,
+  // so its line says which of the two is kept ("Did you mean a@gmail.com? If a@smail.com is right, press Continue.").
+  function goOnText(w) { return w.a && w.a.typed ? tr("If {typed} is right, press Continue.", w.a) : tr("If it is right, press Continue."); }
   function paintField(id) {
     var f = document.getElementById(id); if (!f) return;
     var m = msgs[id] || {};
@@ -76,7 +79,7 @@
     f.classList.toggle("warned", !m.err && !!m.warn);
     var e = $(":scope > .err", f) || $(".err", f), w = $(":scope > .warn", f) || $(".warn", f);
     if (e) e.textContent = m.err ? msgText(m.err) : "";
-    if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + tr("If it is right, press Continue.") : "";
+    if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + goOnText(m.warn) : "";
     // a screen reader hears that the box is wrong and why, not only sees the red line
     if (e && !e.id) e.id = id + "-err";
     $$("input:not([type=hidden]), select, [role=radiogroup], .tick", f).forEach(function (c) {
@@ -415,7 +418,16 @@
       if (d.indexOf(ccd) !== 0) { var x = ccOf(d); if (x) { var was = $(pk.sel).value; setCcDigits(x, pk); ccd = x; if (pk === PK && $(pk.sel).value !== was) ccFollow(); } }
       if (d.indexOf(ccd) === 0) d = d.slice(ccd.length); else plus = true;
     } else if (ccIncluded(d, ccd)) d = d.slice(ccd.length);
-    el.value = (plus ? "+" : "") + groupNat(ccd, d.slice(0, 15));
+    var nv = (plus ? "+" : "") + groupNat(ccd, d.slice(0, 15));
+    if (nv === el.value) return;
+    // The caret stays where the rider was typing (a digit fixed in the middle), counted in digits from the end,
+    // as the name boxes keep theirs; a box filled by the page (not in focus) is only written.
+    var at = document.activeElement === el ? el.selectionStart : null;
+    var right = at == null ? 0 : toAscii(el.value).slice(at).replace(/\D/g, "").length;
+    el.value = nv;
+    if (at == null || !right) return;
+    var i = nv.length; while (i > 0 && right > 0) { i--; if (/\d/.test(nv[i])) right--; }
+    try { el.setSelectionRange(i, i); } catch (e) {}
   }
   function e164(pk) { pk = pk || PK; return toE164(ccDigits(pk), $(pk.input).value); }
   // A number typed under the dial code `ccd` (its digits), as the database stores it: the rider's
@@ -423,13 +435,16 @@
   function toE164(ccd, raw) {
     var s = toAscii(raw).trim().replace(/[\s()\-]/g, "");
     if (!s) return "";
-    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
+    if (s[0] === "+") { var x = s.slice(1).replace(/\D/g, ""); if (x.indexOf(ccd + "0") === 0 && !zeroKept(ccd, x.slice(ccd.length))) x = ccd + x.slice(ccd.length + 1); return "+" + x; }
     s = s.replace(/\D/g, ""); if (!s) return "";
     if (s.slice(0, 2) === "00") return "+" + s.slice(2);
     if (ccIncluded(s, ccd)) return "+" + s;
-    if (s[0] === "0") return "+" + ccd + s.slice(1);
+    if (s[0] === "0" && !zeroKept(ccd, s)) return "+" + ccd + s.slice(1);
     return "+" + ccd + s;
   }
+  // A leading 0 that is part of the number, not a trunk prefix (Cote d'Ivoire +225 07..., Congo +242 06...): the
+  // country's own mobile rule takes the number with it, so it stays.
+  function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
   // +966551234567 as people read it: +966 55 123 4567.
   function fmtPhone(e) { var d = String(e || "").replace(/\D/g, ""), c = callingCode(d); return c ? "+" + c + " " + groupNat(c, d.slice(c.length)) : String(e || ""); }
@@ -600,23 +615,27 @@
     return d[a.length][b.length];
   }
   var emailFix = null;
-  // {hard:[key,args], soft:[key,args], fix:'domain'} for an email; {} when it looks right.
+  // {hard:[key,args], soft:[key,args], fix:'address'} for an email; {} when it looks right.
   function checkEmail(em) {
     em = em.toLowerCase();
     var at = em.split("@");
     if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: [k("Enter a valid email address")] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: [k("Please use your own email address, not an Apple hidden (relay) address")] };
-    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0])) return { hard: [k("Please use your own, permanent email address")] };
-    var fix = null;
+    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|x{2,}|none|null|noemail|nomail)\d*$/.test(at[0])) return { hard: [k("Please use your own, permanent email address")] };
+    var fix = null, near = false;
     if (PROVIDERS.indexOf(root) >= 0) {
       if (COM_ONLY.indexOf(root) >= 0 && dom !== root + ".com") fix = root + ".com";
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (x) { return dist(root, x) <= (x.length >= 6 ? 2 : 1) || (root.indexOf(x) >= 0 && root.length <= x.length + 4); })[0];
-      if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
+      if (p) { fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join(".")); near = TLD_TYPO.indexOf(tld) < 0; }
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
+    // A domain that only looks like a provider's (smail.uni-koeln.de, umail.ucsb.edu, yahooinc.com) may be real: asked
+    // once, with the "Use ..." button, and Continue again takes the address as typed. A provider's own name with an
+    // ending it does not have stays refused.
+    if (fix && fix !== dom && near) return { soft: [k("Did you mean {s}?"), { s: at[0] + "@" + fix, typed: em }], fix: at[0] + "@" + fix };
     if (fix && fix !== dom) return { hard: [k("Did you mean {s}?"), { s: at[0] + "@" + fix }], fix: at[0] + "@" + fix };
     if (tld.length === 2 && !CCTLD[tld]) return { soft: [k("Please check the ending of your email address ({t})."), { t: "." + tld }] };
     return {};
@@ -735,20 +754,21 @@
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, xgender = null, bikeType = null, grel = null, ack = false, xack = false, gack = false, news = false;
   // A group of tiles is one radio group: one Tab stop (the picked tile, or the first), the arrow keys move and pick.
+  var tileKey = false; // a pick made with the arrow keys: focus stays in the group
   function tiles(groupSel, fieldId, onPick) {
     var g = $(groupSel);
     function rove() { var b = $$(".tile", g), on = b.filter(function (x) { return x.getAttribute("aria-checked") === "true"; })[0] || b[0]; b.forEach(function (x) { x.tabIndex = x === on ? 0 : -1; }); }
     g.addEventListener("click", function (e) {
       var b = e.target.closest(".tile"); if (!b) return;
       $$(".tile", g).forEach(function (x) { x.setAttribute("aria-checked", String(x === b)); });
-      rove(); onPick(b.getAttribute("data-v")); clearMsg(fieldId);
+      rove(); onPick(b.getAttribute("data-v"), tileKey); clearMsg(fieldId);
     });
     g.addEventListener("keydown", function (e) {
       var keys = { ArrowDown: 1, ArrowUp: -1, ArrowRight: rtl() ? -1 : 1, ArrowLeft: rtl() ? 1 : -1 };
       if (!(e.key in keys)) return;
       e.preventDefault();
       var b = $$(".tile", g), i = b.indexOf(document.activeElement), n = b[(i + keys[e.key] + b.length) % b.length];
-      n.focus(); n.click();
+      tileKey = true; try { n.focus(); n.click(); } finally { tileKey = false; }
     });
     g.rove = rove; rove();
   }
@@ -757,11 +777,12 @@
   tiles("#xgenders", "f-xgender", function (v) { xgender = v; });
   tiles("#types", "f-type", function (v) { bikeType = v; });
   tiles("#grels", "f-grel", function (v) { grel = v; });
-  tiles("#was", "f-wa", function (v) {
+  tiles("#was", "f-wa", function (v, byKey) {
     waSame = v === "yes";
     $("#f-wanum").hidden = waSame;
-    // the rider's own No opens the number box for typing; a saved answer put back on arrival does not
-    if (waSame) clearMsg("f-wanum"); else if (!prefilling) $("#wa").focus({ preventScroll: true });
+    // the rider's own tap on No opens the number box for typing; a saved answer put back on arrival does not, nor does
+    // No reached with the arrow keys (focus stays in the group; Tab goes on to the box)
+    if (waSame) clearMsg("f-wanum"); else if (!prefilling && !byKey) $("#wa").focus({ preventScroll: true });
   });
   // A tick box beside its words: the row toggles it (its Privacy Notice link opens the notice instead).
   function tick(id, get, set) {
@@ -1053,7 +1074,7 @@
     [["f-email"], function (H, S) {
       var em = clean($("#email").value).toLowerCase(); emailFix = null;
       if (!em) { H["f-email"] = [k("Enter your email address")]; return; }
-      var r = checkEmail(em); if (r.hard) { H["f-email"] = r.hard; emailFix = r.fix || null; } else if (r.soft) S["f-email"] = r.soft;
+      var r = checkEmail(em); if (r.hard) { H["f-email"] = r.hard; emailFix = r.fix || null; } else if (r.soft) { S["f-email"] = r.soft; emailFix = r.fix || null; }
     }],
     [EM_FIELDS("em"), function (H) { emCheck("em", e164(), H); }],
     [["f-pwd"], function (H) { var b = pwdBad($("#pwd").value); if (b) H["f-pwd"] = [b === "len" ? k("Use at least 8 characters.") : k("This password is too easy to guess. Choose another.")]; }],
@@ -1067,6 +1088,7 @@
       else if (b === "bad") H["f-birth"] = [k("Enter a real date of birth")];
       else if (b > todayKsa()) H["f-birth"] = ["dobErrFuture", null, true];
       else if (b > dobMax()) H["f-birth"] = ["dobErrYoung", null, true];
+      else if (ageAt(b) > 99) H["f-birth"] = [k("Enter a real date of birth")]; // the other forms' year lists end 99 years back, Learn to ride's too
       else if (ageAt(b) > 85) S["f-birth"] = [k("Please check your date of birth.")];
     }],
     [["f-nat"], function (H) { if (!$("#nat").value && qReq("nationality")) H["f-nat"] = [$("#nat-q").value.trim() ? k("Choose your nationality from the list") : k("Choose your nationality")]; }],
@@ -1162,7 +1184,12 @@
     else if (r.soft[id]) { msgs[id] = { warn: { k: r.soft[id][0], a: r.soft[id][1] } }; softSeen[id] = JSON.stringify(r.soft[id]); }
     paintField(id); refreshSummary();
   }
+  // Pressing Continue leaves the box too, and Continue says the box's problem itself: counted here as said, "Did you mean
+  // ...?" went by unread while a mouse held the button down.
+  var pressing = false;
+  $("#next").addEventListener("pointerdown", function () { pressing = true; setTimeout(function () { pressing = false; }, 0); });
   $("#form").addEventListener("focusout", function (e) {
+    if (pressing) return;
     var t = e.target; if (!t.matches || !t.matches("input:not([type=hidden]), select") || t.id === "nat-q" || t.classList.contains("cc")) return;
     var f = t.closest(".field"); if (!f || !f.id) return;
     setTimeout(function () { if (!f.contains(document.activeElement)) blurCheck(f.id); }, 0);
@@ -1183,7 +1210,8 @@
       var m = msgs[id]; if (!m) return "";
       var txt = m.err ? msgText(m.err) : tr(m.warn.k, m.warn.a);
       return '<li><a href="#' + id + '" data-f="' + id + '">' + esc(txt) + "</a></li>";
-    }).join("") + (sumSoft ? '<li class="errsum-soft">' + esc(tr("If it is right, press Continue.")) + "</li>" : "") +
+    }).join("") + (sumSoft ? sumIds.map(function (id) { return msgs[id] && msgs[id].warn ? goOnText(msgs[id].warn) : ""; })
+      .filter(function (x, i, a) { return x && a.indexOf(x) === i; }).map(function (x) { return '<li class="errsum-soft">' + esc(x) + "</li>"; }).join("") : "") +
       (sumSignIn ? '<li><button type="button" class="pv-link" id="errsum-signin">' + esc(tr("Sign in instead")) + "</button></li>" : "");
   }
   function refreshSummary() {
@@ -1217,22 +1245,27 @@
     setTimeout(function () {
       var r = e.target.getBoundingClientRect(), bar = $("#actions").getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var limit = Math.min(bar.top, vh) - 12;
-      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: "smooth" });
+      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" });
     }, 60);
   });
 
   /* ── The database ───────────────────────────────────────────────────────── */
   // One RPC with the public key: {data} when it answered, {error} when it refused or never answered.
   async function rpc(fn, body) {
+    // A stalled connection is given up after 20 s (the browser's own limit is one to five minutes, the button dead
+    // all that time): it answers as a lost one does, while its answer is awaited and while that answer comes in.
+    var ctl = typeof AbortController === "function" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
         headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal: ctl ? ctl.signal : undefined
       });
-      var data = null; try { data = await resp.json(); } catch (e) {}
+      var data = null; try { data = await resp.json(); } catch (e) { if (ctl && ctl.signal.aborted) throw e; }
       return resp.ok ? { data: data } : { error: data || { message: "HTTP " + resp.status } };
     } catch (err) { return { error: { message: "network" } }; }
+    finally { clearTimeout(tm); }
   }
   function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36); } // the booking site's own account ids
   function setLoading(btn, on) { busy = on; $(btn).classList.toggle("loading", on); $(btn).disabled = on; }
@@ -1253,14 +1286,17 @@
     goScreen(nx || "check");
   }
   // Leaving "How we reach you": an email or mobile that already has an account is said there, with a way to sign in.
+  var takenFree = ""; // the email and mobile both lookups last answered "no account" for: Create account does not ask again
   async function takenCheck() {
     var email = clean($("#email").value).toLowerCase(), phone = e164();
     setLoading("#next", true);
     try {
       var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
       if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return false; }
+      var emailFree = ex.data === false;
       ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
       if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return false; }
+      if (emailFree && ex.data === false) takenFree = email + "|" + phone;
       return true; // the lookups not answering: Create account asks again
     } finally { setLoading("#next", false); }
   }
@@ -1270,11 +1306,15 @@
     var email = clean($("#email").value).toLowerCase(), phone = e164(), name = fullName();
     setLoading("#next", true);
     try {
-      // Each on its own, so the message says which one is taken (as the sign-up page does).
-      var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
-      if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
-      ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
-      if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
+      // Each on its own, so the message says which one is taken (as the sign-up page does). Asked a moment ago for
+      // this very email and mobile (leaving "How we reach you"), they are not asked twice: the lookups are counted per
+      // network, and customer_signup refuses a taken one itself.
+      if (takenFree !== email + "|" + phone) {
+        var ex = await rpc("customer_exists", { p_email: email, p_phone: "" });
+        if (ex.data === true) { showFieldError("f-email", k("An account with this email already exists. Sign in to apply with it."), null, false, email); return; }
+        ex = await rpc("customer_exists", { p_email: "", p_phone: phone });
+        if (ex.data === true) { showFieldError("f-phone", k("An account with this mobile number already exists. Sign in to apply with it."), null, false, phone); return; }
+      }
       var id = uid();
       var r = await rpc("customer_signup", {
         p_id: id, p_name: name, p_email: email, p_phone: phone, p_pwd: $("#pwd").value,
@@ -1370,10 +1410,24 @@
     acct.pending = !!(me && me.pending);
     $("#acct-pending-a").hidden = !(me && me.pending && /^[0-9a-f]{48}$/.test(me.track || ""));
     if (me && me.track) $("#acct-pending-a").href = trackUrl(me.track);
-    prefill(me); skipKnown(me);
     // A draft typed for another account (a shared phone or tablet) never fills this one's: it is dropped, with what of
     // it was still waiting, so the other person's answers are neither shown nor sent nor kept in this one's draft.
-    if (DR && !draftMine(DR)) { clearTimeout(draftT); draftT = 0; DRAFT.clear(); DR = null; pend = null; oneLater = false; $("#draft-note").hidden = true; }
+    // What a "no account" draft had already put in the account step's boxes when the page opened goes too: the
+    // WhatsApp answer and number (asked on step 2 for a signed-in account) and the boxes a later save would keep
+    // under this account. The account's own answers are put in after.
+    if (DR && !draftMine(DR)) {
+      clearTimeout(draftT); draftT = 0; DRAFT.clear(); DR = null; pend = null; oneLater = false; $("#draft-note").hidden = true;
+      if (!acct.made) {
+        $$('#form fieldset.step[data-step="1"] input, #form fieldset.step[data-step="1"] select, #wa').forEach(function (el) {
+          if (!el.id || !touched[el.id] || el.type === "checkbox" || el.type === "hidden" || /cc$/.test(el.id)) return;
+          el.value = ""; if (el.tagName === "SELECT") el.classList.add("ph");
+        });
+        waSame = null; tileSet("#was", null); $("#f-wanum").hidden = true;
+        $("#wacc").value = "SA+966"; ccFace(WPK);
+        touched = touched["#haves"] ? { "#haves": 1 } : {};
+      }
+    }
+    prefill(me); skipKnown(me);
     if (DR && oneLater) { oneLater = false; draftPut(DR, 1); } // the account step's answers, held back until now
     if (DR) draftPut(DR, 2); // what was typed here before wins over the account's answers, in the questions still asked
     paintReq();
@@ -1533,9 +1587,16 @@
         }
       }
       // Who invited them, when they came by a member's link (member_invite_code in the booking app). A separate call:
-      // the application is already in, so a failure here costs only the "Invited by" line.
+      // the application is already in, so a failure here costs only the "Invited by" line, and the thank-you shows either way.
       var inv = knownInvite(acct.id);
-      if (inv) { try { await rpc("community_app_invited", { p_id: acct.id, p_token: acct.token, p_code: inv }); } catch (x) {} try { localStorage.removeItem(INV_KEY); } catch (x) {} }
+      // rpc() never throws: its answer is read, a failure tried once more, and the invitation is forgotten only once it is
+      // recorded (kept, sending again records it; it lapses after 30 days).
+      if (inv) {
+        var ib = { p_id: acct.id, p_token: acct.token, p_code: inv }, invOk = function (x) { return !!(x.data && typeof x.data === "object" && x.data.ok === true); };
+        var ir = await rpc("community_app_invited", ib);
+        if (!invOk(ir)) ir = await rpc("community_app_invited", ib);
+        if (invOk(ir)) { try { localStorage.removeItem(INV_KEY); } catch (x) {} }
+      }
       ev("sent"); evFlush(true);
       showSuccess({ name: acct.name, phone: acct.phone, email: acct.email, track: res.track });
     } finally { setLoading("#next", false); }
@@ -1575,7 +1636,8 @@
     $("#card").setAttribute("data-state", "loading"); $("#loading").hidden = false;
     try {
       var r = await MMAccount.redeem(rpc, code);
-      if (!r.row) { if (r.error === "network") showBanner(k("Could not reach the server. Please try again."), true); else showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
+      // "declined": the person said "Not me" to the account's name (MMAccount.redeem): nothing to say, the first screen
+      if (!r.row) { if (r.error === "network") showBanner(k("Could not reach the server. Please try again."), true); else if (r.error !== "declined") showBanner(k("This sign-in link has expired. Sign in again to continue."), true); goScreen("gate", { noFocus: true }); return; }
       await signedIn(r.row);
     } finally {
       $("#loading").hidden = true;
@@ -1920,9 +1982,15 @@
     showTrack(tok);
   }
   ["#track-link", "#acct-pending-a"].forEach(function (id) { $(id).addEventListener("click", function (e) { openTrackHere(e, this.getAttribute("href")); }); });
+  // The window outlives this form on the website, which goes from page to page without a reload: a move there is not its own.
+  var cardEl = $("#card"), HERE = location.pathname;
   window.addEventListener("popstate", function () {
-    if (!trackFrom) return;
+    if (!cardEl.isConnected || location.pathname !== HERE) return;
     var tok = new URLSearchParams(location.search).get("track"), on = !$("#track").hidden;
+    // Reloaded on an application's address, the page holds that view alone (no form, nowhere kept to return to): Back
+    // to the form's address, or to another application's, loads the page for it. So does Forward to the application's
+    // after that.
+    if (!trackFrom) { if (tok !== TRACK) location.reload(); return; }
     if (tok) { if (acct && !on) { trackFrom = viewNow(); showTrack(tok); } return; } // forward to it again
     if (!on) return;
     var f = trackFrom;
