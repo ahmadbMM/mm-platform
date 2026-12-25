@@ -16,7 +16,10 @@ export const SITE_NAME_AR = "مايكروموبيليتي";
 /** The other names people know it by, the preferred first (lib/structured-data.ts): what a search engine shows when it does
  *  not take the name itself, and how someone searching in Arabic finds it. */
 export const SITE_ALT_NAMES: readonly string[] = ["Micromobility", SITE_NAME_AR, "MMC"];
-/** The picture a shared link shows when the page has none of its own (1200 x 630). */
+/** The picture every shared link shows (WhatsApp, X, iMessage): the green mark on white, the same file as the booking app's
+ *  own og-image.png, so a link to any MicroMobility address looks the same (the user, 2026-12-25). */
+export const SHARE_LOGO = { url: "/share/logo.png", width: 1200, height: 630, type: "image/png" };
+/** The photo search engines are given for a page that has none of its own (1200 x 630, lib/structured-data.ts). */
 export const DEFAULT_SHARE_IMAGE = "/site/og.jpg";
 
 /** A page's address in one language (?lang=), or the plain one. */
@@ -63,7 +66,8 @@ export type PageMetaInput = {
   shareDescription?: string;
   /** Closed to visitors (Coming Soon, or a page staff have not switched on): kept out of search. */
   closed?: boolean;
-  /** A picture of the page's own; else the site's. */
+  /** The page's own picture. Not on a shared link's card, which is SHARE_LOGO on every page; pages still name theirs, so
+   *  that going back to them is one line in pageMeta. */
   image?: string;
   type?: "website" | "article";
   /** Never indexed, whatever the site's state (the account page). */
@@ -74,10 +78,10 @@ export type PageMetaInput = {
 
 /** The metadata every page returns: title, description, the page in every language, and how a
  *  shared link looks. */
-export function pageMeta({ path, locale, title, shareTitle, description, shareDescription, closed, image, type = "website", noindex, missing }: PageMetaInput): Metadata {
+export function pageMeta({ path, locale, title, shareTitle, description, shareDescription, closed, type = "website", noindex, missing }: PageMetaInput): Metadata {
   const { code } = localeInfo(locale);
   const url = langPath(path, code);
-  const images = [image || DEFAULT_SHARE_IMAGE];
+  const images = [SHARE_LOGO];
   const card = { title: oneName(shareTitle || shareTitleOf(title)), description: shareDescription || description || undefined };
   return {
     title: oneName(title),
