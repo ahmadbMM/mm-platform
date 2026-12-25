@@ -2238,3 +2238,154 @@ test('less motion asked for: the box being typed in is brought above the bar at 
   await expect.poll(() => page.evaluate(() => (window as unknown as { __by: string[] }).__by)).toEqual(['auto']);
   expect(await page.evaluate(() => document.getElementById('email')!.getBoundingClientRect().bottom < document.getElementById('actions')!.getBoundingClientRect().top)).toBe(true);
 });
+
+// What an independent review found in those fixes (2026-12-25), each with its test.
+
+test('an apostrophe in an email is refused at the box, as the database refuses it; an email the database refuses is said there too, not as a lost connection', async ({ page }) => {
+  const { of } = await open(page, '', { customer_signup: () => refuse({ code: '22023', message: 'BAD_INPUT', details: 'email', hint: null }) });
+  const err = page.locator('#f-email .err');
+  await fillAbout(page); await next(page, 'about');
+  await fillReach(page, { email: "karim.o'mansour@gmail.com" });
+  await page.click('#next');
+  await expect(err).toHaveText('Enter a valid email address');
+  await expect(scr(page, 'reach')).toBeVisible();
+  expect(of('customer_exists')).toEqual([]);
+  await page.fill('#email', 'karim.mansour@gmail.com');
+  await next(page, 'reach');
+  await emContact(page, 'em'); await next(page, 'emergency');
+  await fillPassword(page);
+  await page.click('#next');
+  await expect(scr(page, 'reach')).toBeVisible();
+  await expect(err).toHaveText('Enter a valid email address');
+  await expect(page.locator('#banner')).toBeHidden();
+  expect(of('customer_signup')).toHaveLength(1);
+});
+
+test('a family name of one Chinese character is taken, for the rider, the emergency contact and the guardian; an initial is not', async ({ page }) => {
+  const { of } = await open(page);
+  await fillAbout(page, { first: '小明', last: 'J' });
+  await page.click('#next');
+  await expect(page.locator('#f-name .err')).toHaveText('Write your first and last name in full, not initials');
+  await page.fill('#last', '王');
+  await next(page, 'about');
+  await fillReach(page); await next(page, 'reach');
+  await emContact(page, 'em', { name: '李 娜' }); await next(page, 'emergency');
+  await fillPassword(page); await next(page, 'password');
+  expect(of('customer_signup')[0].p_name).toBe('小明 王');
+  expect(of('customer_set_emergency')[0].p_name).toBe('李 娜');
+  await typeBirth(page, '1', '1', String(ksaYear() - 15));
+  await pickNat(page, 'China');
+  await page.fill('#gname', '李 J');
+  await page.click('#grels .tile[data-v="parent"]');
+  await page.fill('#gphone', '0551234567');
+  await page.click('#gack');
+  await page.click('#next');
+  await expect(page.locator('#f-gname .err')).toHaveText('Write their full name, not initials');
+  await page.fill('#gname', '李 娜');
+  await next(page, 'birth');
+});
+
+// A shared phone: the box emptied stayed readable, so the next password typed there showed.
+test('a password shown with the eye: its box is hidden again once it is emptied, after the sign-in and after the account is made', async ({ page }) => {
+  await open(page, '?lang=en', {
+    customer_login: () => json([{ id: 'c-karim', name: 'Karim Mansour', session_token: 'tok-in' }]),
+    customer_pwd_state: () => json(false),
+  }, null, true);
+  const hidden = async (p: Page, id: string) => {
+    await expect(p.locator('#' + id)).toHaveValue('');
+    await expect(p.locator('#' + id)).toHaveAttribute('type', 'password');
+    await expect(p.locator(`#f-${id} .pw-eye`)).toHaveAttribute('aria-pressed', 'false');
+    await expect(p.locator(`#f-${id} .pw-eye`)).toHaveAttribute('aria-label', 'Show password');
+  };
+  await page.click('#haves .tile[data-v="yes"]');
+  await page.fill('#lid', 'karim.mansour@gmail.com');
+  await page.fill('#lpw', 'Secret123');
+  await page.click('#f-lpw .pw-eye');
+  await expect(page.locator('#lpw')).toHaveAttribute('type', 'text');
+  await page.click('#login');
+  await expect(step(page, 2)).toBeVisible();
+  await hidden(page, 'lpw');
+  const p2 = await page.context().newPage();
+  await open(p2);
+  await toPassword(p2); await fillPassword(p2);
+  await p2.click('#f-pwd .pw-eye');
+  await expect(p2.locator('#pwd')).toHaveAttribute('type', 'text');
+  await next(p2, 'password');
+  await expect(step(p2, 2)).toBeVisible();
+  await hidden(p2, 'pwd');
+});
+
+// The line under a box appears as the box is left, which is while the mouse button is still down on the next one: it
+// pushed that one away and the first click was lost.
+test('a box left with a mistake in it: the mouse click that leaves it lands, and the line shows after it', async ({ page }) => {
+  await open(page);
+  await fillAbout(page); await next(page, 'about');
+  await page.fill('#phone', '0512');
+  const press = async (sel: string) => {
+    const b = (await page.locator(sel).boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + 5);
+    await page.mouse.down();
+    await page.waitForTimeout(80); // as long as a hand holds it
+    await page.mouse.up();
+  };
+  const yes = page.locator('#was .tile[data-v="yes"]');
+  await yes.scrollIntoViewIfNeeded();
+  await press('#was .tile[data-v="yes"]');
+  await expect(yes).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#f-phone .err')).toHaveText('Enter a valid Saudi mobile number (5XXXXXXXX)');
+  // the keyboard has no button to wait for: the line shows as Tab leaves the box
+  await page.fill('#email', 'karim@gmail');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('#f-email .err')).toHaveText('Enter a valid email address');
+});
+
+test('Back with the Privacy Notice open over the application\'s page closes the notice and stays there; Back once more returns to the form', async ({ page }) => {
+  const { errs } = await open(page, `?code=${CODE}&lang=en`, {
+    customer_community_me: () => json({ ...ME, pending: true, track: TRACK }),
+    community_track: () => json({ ok: true, first: 'Karim', lang: 'en', status: 'pending', sent_at: '2026-10-20T08:00:00Z', updated_at: null, decided_at: null, fix: null, fix_done_at: null, ride: null }),
+  });
+  test.skip(!(await page.locator('#pv-open-foot').count()), "the website's page has the site's footer: no notice opens there");
+  await expect(step(page, 2)).toBeVisible();
+  await page.click('#acct-pending-a');
+  await expect(page.locator('#track-title')).toHaveText('Karim, your application');
+  await page.click('#pv-open-foot');
+  await expect(page.locator('#pv')).toBeVisible();
+  await page.goBack();
+  await expect(page.locator('#pv')).toBeHidden();
+  await expect(page.locator('#track-title')).toHaveText('Karim, your application');
+  await expect(page).toHaveURL(new RegExp(`\\?track=${TRACK}&lang=en$`));
+  await page.goBack();
+  await expect(page.locator('#track')).toBeHidden();
+  await expect(step(page, 2)).toBeVisible();
+  await expect(page.locator('#pv')).toBeHidden();
+  expect(errs).toEqual([]);
+});
+
+test('a long email stays inside a 360 px page: its question, its button, the summary, the last look and the thank-you card', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  // what reaches past the screen's edge in the form's card (the form's own page has a header too, with its language pill)
+  const over = () => page.evaluate(() => [...document.querySelectorAll('#card *')].filter((el) => el.getBoundingClientRect().right > 360.5).map((el) => `${el.tagName}#${el.id}.${el.className}`));
+  const name = 'abdulrahman.alghamdi.community.riders12';
+  await fillAbout(page); await next(page, 'about');
+  await fillReach(page, { email: `${name}@gmail.con` });
+  await page.click('#next');
+  await expect(page.locator('#f-email .err')).toHaveText(`Did you mean ${name}@gmail.com?`);
+  await expect(page.locator('#email-fix')).toBeVisible();
+  await expect(page.locator('#errsum-list')).toContainText(`${name}@gmail.com`);
+  expect(await over()).toEqual([]);
+  await page.fill('#email', `${name}@smail.com`);
+  await page.click('#next', { delay: 150 });
+  await expect(page.locator('#f-email .warn')).toHaveText(`Did you mean ${name}@gmail.com? If ${name}@smail.com is right, press Continue.`);
+  await expect(page.locator('#errsum-list .errsum-soft')).toContainText(`${name}@smail.com`);
+  expect(await over()).toEqual([]);
+  await next(page, 'reach');
+  await emContact(page, 'em'); await next(page, 'emergency');
+  await fillPassword(page); await next(page, 'password');
+  expect(await over()).toEqual([]);
+  await through(page);
+  expect(await over()).toEqual([]);
+  await page.click('#next');
+  await expect(page.locator('#success')).toContainText(`${name}@smail.com`);
+  expect(await over()).toEqual([]);
+});

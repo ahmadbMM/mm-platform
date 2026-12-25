@@ -69,13 +69,13 @@ async function open(page: Page, qs = '', answers: Answers = {}, went = true) {
 }
 const door = (page: Page, n: number | string) => page.locator(`#cab-grid .door[data-code="${n}"]`);
 async function ready(page: Page) { await expect(door(page, 1)).toBeVisible(); }
-async function signUp(page: Page, phone = '0552468013', em = '0551234567') {
+async function signUp(page: Page, phone = '0552468013', em = '0551234567', email = 'Sara.Alharbi@Gmail.com') {
   await expect(page.locator('#p-ask')).toBeVisible();
   await page.click('#ask-no');
   await page.fill('#first', 'sara');
   await page.fill('#last', 'al-harbi');
   await page.click('#genders .tile[data-v="female"]');
-  await page.fill('#email', 'Sara.Alharbi@Gmail.com');
+  await page.fill('#email', email);
   await page.fill('#phone', phone);
   await page.fill('#pwd', 'Ride2Work');
   await page.fill('#height', '165');
@@ -852,4 +852,170 @@ test('Create account on a connection that never answers: one lookup is waited fo
   await page.click('#create');
   await expect(page.locator('#s-review')).toBeVisible();
   expect(of('customer_signup')).toHaveLength(1);
+});
+
+// What an independent review found in those fixes (2026-12-25), each with its test.
+async function toAccount(page: Page) {
+  await ready(page);
+  await door(page, 1).click();
+  await page.click('#go');
+  await expect(page.locator('#p-ask')).toBeVisible();
+}
+
+// pcloud.com, smail.uni-koeln.de, yahooinc.com ... are real mail domains: asked about once, as on the Community form.
+test('an email whose domain only looks like a big provider\'s is asked about once, then taken as typed; an ending that does not exist stays refused', async ({ page }) => {
+  const { errs, of } = await open(page);
+  await toAccount(page);
+  await signUp(page, undefined, undefined, 'Sara@pcloud.com');
+  const warn = page.locator('#f-email .warn');
+  await expect(warn).toHaveText('Did you mean sara@icloud.com? If sara@pcloud.com is right, press the button again.');
+  await expect(page.locator('#email-fix')).toHaveText('Use sara@icloud.com');
+  await flipLang(page);
+  await expect(warn).toHaveText('هل تقصد sara@icloud.com؟ إذا كان sara@pcloud.com صحيحًا، فاضغط الزر مرة أخرى.');
+  await flipLang(page);
+  // a misspelling is asked about the same way, each one on its own, and one tap puts it right
+  await page.fill('#email', 'sara@gmial.com');
+  await page.click('#create');
+  await expect(warn).toHaveText('Did you mean sara@gmail.com? If sara@gmial.com is right, press the button again.');
+  await page.click('#email-fix');
+  await expect(page.locator('#email')).toHaveValue('sara@gmail.com');
+  // a provider's own name with an ending it does not have: refused every time
+  await page.fill('#email', 'sara@gmail.con');
+  for (let i = 0; i < 2; i++) {
+    await page.click('#create');
+    await expect(page.locator('#f-email .err')).toHaveText('Did you mean sara@gmail.com?');
+  }
+  expect(of('customer_exists')).toEqual([]);
+  await page.fill('#email', 'sara@pcloud.com');
+  await page.click('#create');
+  await expect(warn).toBeVisible();
+  expect(of('customer_exists')).toEqual([]);
+  await page.click('#create');
+  await expect(page.locator('#s-review')).toBeVisible();
+  expect(of('customer_signup')[0].p_email).toBe('sara@pcloud.com');
+  expect(errs).toEqual([]);
+});
+
+test('mailboxes named abc, na or no are real; an apostrophe is refused at the box, as the database refuses it', async ({ page }) => {
+  const { of } = await open(page);
+  await toAccount(page);
+  await page.click('#ask-no');
+  for (const [email, says] of [['abc@outlook.com', ''], ['na@micromobility.sa', ''], ['no1@gmail.com', ''], ['sara@umail.ucsb.edu', 'warned'], ['test1@gmail.com', 'invalid'], ["sara.o'brien@outlook.com", 'invalid']]) {
+    await page.fill('#email', email);
+    await page.click('#create');
+    expect(await page.locator('#f-email').evaluate((f) => ['invalid', 'warned'].filter((c) => f.classList.contains(c)).join()), email).toBe(says);
+  }
+  await expect(page.locator('#f-email .err')).toHaveText('Enter a valid email address');
+  expect(of('customer_exists')).toEqual([]);
+});
+
+test('an email the database refuses is said on its box, not as a lost connection', async ({ page }) => {
+  await open(page, '', { customer_signup: () => json({ code: '22023', message: 'BAD_INPUT', details: 'email', hint: null }, 400) });
+  await toAccount(page);
+  await signUp(page);
+  await expect(page.locator('#f-email .err')).toHaveText('Enter a valid email address');
+  await expect(page.locator('#email')).toBeFocused();
+  await expect(page.locator('#banner')).toBeHidden();
+});
+
+test('a family name of one Chinese character is taken, the contact\'s too; an initial is not', async ({ page }) => {
+  const { of } = await open(page);
+  await toAccount(page);
+  await signUp(page, undefined, undefined, 'sara@gmail.con'); // refused: the boxes stay
+  await page.fill('#first', '小明'); await page.fill('#last', 'J');
+  await page.fill('#email', 'xiaoming@gmail.com');
+  await page.click('#create');
+  await expect(page.locator('#f-name .err')).toHaveText('Write your first and last name in full, not initials');
+  await page.fill('#last', '王');
+  await page.fill('#em-name', '李 娜');
+  await page.click('#create');
+  await expect(page.locator('#s-review')).toBeVisible();
+  expect(of('customer_signup')[0].p_name).toBe('小明 王');
+  expect(of('customer_set_emergency')[0].p_name).toBe('李 娜');
+});
+
+// The space between two groups is put back as it is deleted: the caret goes over it, or every press there does nothing.
+test('a digit fixed in the middle of the mobile keeps the caret there, and Backspace and Delete go on across a group\'s space', async ({ page }) => {
+  await open(page);
+  await toAccount(page);
+  await page.click('#ask-no');
+  const box = page.locator('#phone');
+  const from = async (digits: string, caret: number, key: string, times: number) => {
+    await box.fill(digits);
+    await box.evaluate((el, at) => (el as HTMLInputElement).setSelectionRange(at, at), caret);
+    for (let i = 0; i < times; i++) await page.keyboard.press(key);
+  };
+  await from('501234567', 4, 'Backspace', 1); // 50 1|23 4567
+  await page.keyboard.type('98');
+  await expect(box).toHaveValue('50 982 34567');
+  await from('551234567', 7, 'Backspace', 2); // 55 123 |4567: over the space, then the 3
+  await page.keyboard.type('8'); // and what is typed goes where the 3 was
+  await expect(box).toHaveValue('55 128 4567');
+  await from('551234567', 6, 'Delete', 3); // 55 123| 4567
+  await expect(box).toHaveValue('55 123 67');
+});
+
+// A shared phone: the box emptied by the sign-in stayed readable, so the next password typed there showed.
+test('a password shown with the eye: once signed in, and signed out again, its box is empty and hidden', async ({ page }) => {
+  await open(page);
+  await toAccount(page);
+  await page.click('#ask-no');
+  await page.fill('#pwd', 'Ride2Work');
+  await page.click('#f-pwd .pw-eye');
+  await expect(page.locator('#pwd')).toHaveAttribute('type', 'text');
+  await page.click('.to-signin');
+  await page.fill('#ident', SARA.email);
+  await page.fill('#spwd', 'Ride2Work');
+  await page.click('#f-spwd .pw-eye');
+  await expect(page.locator('#spwd')).toHaveAttribute('type', 'text');
+  await page.click('#signin');
+  await expect(page.locator('#s-review')).toBeVisible();
+  await expect(page.locator('#spwd')).toHaveAttribute('type', 'password');
+  await page.locator('#r-who .who-out').click();
+  await expect(page.locator('#v-landing')).toBeVisible();
+  for (const id of ['pwd', 'spwd']) {
+    await expect(page.locator('#' + id), id).toHaveValue('');
+    await expect(page.locator('#' + id), id).toHaveAttribute('type', 'password');
+    await expect(page.locator(`#f-${id} .pw-eye`), id).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator(`#f-${id} .pw-eye`), id).toHaveAttribute('aria-label', 'Show password');
+  }
+});
+
+// The message sits at the top of the page, Continue and Reserve at its foot.
+test('no answer to Continue, or to Reserve, brings its message into view', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 460 });
+  let down = false;
+  await open(page, '', {
+    locker_board: (b) => (down ? json({ message: 'upstream' }, 503) : json(board(String(b.p_day)))),
+    customer_locker_book: () => json({ message: 'upstream' }, 503),
+  });
+  await ready(page);
+  await door(page, 1).click();
+  down = true;
+  await page.click('#go');
+  const said = page.locator('#banner');
+  await expect(said.locator('.banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(said).toBeInViewport({ ratio: 1 });
+  down = false;
+  await page.click('#go');
+  await signIn(page);
+  await page.click('#pays [data-v="desk"]');
+  await page.click('#book');
+  await expect(said.locator('.banner-text')).toHaveText('Could not reach the server. Please try again.');
+  await expect(said).toBeInViewport({ ratio: 1 });
+});
+
+test('a long email in the "Did you mean ...?" line does not make a 360 px page wider', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page);
+  await toAccount(page);
+  await page.click('#ask-no');
+  const name = 'abdulrahman.alghamdi.community.riders12';
+  for (const [domain, line] of [['smail.com', '.warn'], ['gmail.con', '.err']]) {
+    await page.fill('#email', `${name}@${domain}`);
+    await page.click('#create');
+    await expect(page.locator(`#f-email ${line}`)).toContainText(`Did you mean ${name}@gmail.com?`);
+    await expect(page.locator('#email-fix')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), domain).toBeLessThanOrEqual(360);
+  }
 });

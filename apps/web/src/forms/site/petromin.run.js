@@ -2579,7 +2579,10 @@ var MMAccount = (function () {
 (function () {
   var site = window.MM_SITE_FORM || {}, files = {"ar":"/forms/petromin/t/ar.c510dc46d0.json","hi":"/forms/petromin/t/hi.87403d69d6.json","tl":"/forms/petromin/t/tl.fb5e997f15.json","es":"/forms/petromin/t/es.33eb6127c2.json","ne":"/forms/petromin/t/ne.8ceede22af.json","fr":"/forms/petromin/t/fr.31d4c4fc0c.json","pt":"/forms/petromin/t/pt.57cea5ec61.json","bn":"/forms/petromin/t/bn.6883848316.json","ur":"/forms/petromin/t/ur.487645abcc.json","id":"/forms/petromin/t/id.2213cfda97.json","ms":"/forms/petromin/t/ms.fde2a16af4.json","de":"/forms/petromin/t/de.24262315d4.json","ru":"/forms/petromin/t/ru.9b936c85da.json","zh":"/forms/petromin/t/zh.26b67302db.json","ja":"/forms/petromin/t/ja.5d2e4ec24a.json"};
   site.tBase = files;
+  var box = document.querySelector(".mmf-petromin");
+  function left() { return !!box && !box.isConnected; }
   function start(dict) {
+    if (left()) return;
     var T_SITE = {}; if (dict) T_SITE[site.lang] = dict;
 /* The Petromin bike night registration: language switching, tile selection, inline validation, state helpers.
    Replace the submit handler with the real request; everything else can stay. */
@@ -3016,7 +3019,15 @@ var MMAccount = (function () {
   ["badge", "name", "height"].forEach(function (id) {
     $("#" + id).addEventListener("input", function () { if ($("#f-" + id).classList.contains("invalid") && CHECK[id]()) setError("f-" + id, false); });
   });
-  $("#height").addEventListener("blur", function () { if (this.value.trim()) setError("f-height", !CHECK.height()); });
+  // Not while the mouse button is down: its red line moves the tiles under the box, and the press that left it, meant
+  // for one of them, landed beside it. The check waits for the button to come up and its click to land.
+  var isDown = false, waiting = [];
+  function onceUp(fn) { setTimeout(function () { if (isDown) waiting.push(fn); else fn(); }, 0); }
+  document.addEventListener("pointerdown", function () { isDown = true; }, true);
+  ["pointerup", "pointercancel", "contextmenu", "keydown"].forEach(function (x) {
+    document.addEventListener(x, function () { if (isDown) setTimeout(function () { isDown = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); }, true);
+  });
+  $("#height").addEventListener("blur", function () { onceUp(function () { if ($("#height").value.trim()) setError("f-height", !CHECK.height()); }); });
 
   // A step is judged by the pane it shows: only the boxes the picked company is asked.
   function validatePane(p) {
@@ -3473,7 +3484,7 @@ var MMAccount = (function () {
   $("#rd-name").addEventListener("input", function () { setError("rd-f-name", false); onNameInput(this); });
   $("#rd-name").addEventListener("blur", function () { onNameBlur(this); });
   $("#rd-height").addEventListener("input", function () { if ($("#rd-f-height").classList.contains("invalid") && heightOk(this.value)) setError("rd-f-height", false); });
-  $("#rd-height").addEventListener("blur", function () { if (this.value.trim()) setError("rd-f-height", !heightOk(this.value)); });
+  $("#rd-height").addEventListener("blur", function () { onceUp(function () { if ($("#rd-height").value.trim()) setError("rd-f-height", !heightOk($("#rd-height").value)); }); });
   $("#rider-form").addEventListener("submit", function (e) {
     e.preventDefault();
     if (!riderCheck()) return;
@@ -4206,7 +4217,7 @@ var MMAccount = (function () {
       if (FIELD_ERR[d.error] && !(dukan && d.error === "badge")) {
         goStep(stepOf(FIELD_PANE[d.error]) || 1);
         setError("f-" + d.error, true, FIELD_ERR[d.error]);
-        if (d.error === "session") loadSessions();
+        if (d.error === "session") { selectedSession = null; loadSessions(); } // an edit's own night too: setNights would keep it
         focusInvalid(); return;
       }
       failBanner("We could not save this. Please try again."); return;
@@ -4588,7 +4599,7 @@ var MMAccount = (function () {
   // looks like a big provider's may be a real one: {soft: ..., fix: ...}, asked once and kept if the rider says so.
   function checkEmail(em) {
     var at = em.split("@");
-    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
+    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: ["Please use your own email address, not an Apple hidden (relay) address"] };
     if (FAKE_DOMAINS.indexOf(dom) >= 0 || ((PROVIDERS.indexOf(root) >= 0 || REAL_NEAR.indexOf(root) >= 0) && /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0]))) return { hard: ["Please use your own, permanent email address"] };
@@ -4598,7 +4609,7 @@ var MMAccount = (function () {
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (q) { return dist(root, q) <= (q.length >= 6 ? 2 : 1) || (root.indexOf(q) >= 0 && root.length <= q.length + 4); })[0];
-      if (p) guess = true;
+      if (p) guess = TLD_TYPO.indexOf(tld) < 0; // an ending that does not exist is never a real domain
       if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
@@ -4745,6 +4756,7 @@ var MMAccount = (function () {
     else if (/WEAK_PASSWORD/.test(m)) setError("f-ac-pwd", true, "This password is too easy to guess. Choose another.");
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
+    else if (/BAD_INPUT/.test(m) && /email/.test(m)) setError("f-ac-email", true, "Enter a valid email address");
     else { showBanner(NET); return; }
     focusInvalid();
   }
@@ -4994,7 +5006,7 @@ var MMAccount = (function () {
       if (d.error === "company") { returnTo = STEPS; goStep(stepOf("account")); setError("f-ac-company", true); focusInvalid(); return; }
       if (d.error === "type") { returnTo = STEPS; goStep(stepOf("bike")); setError("f-type", true); focusInvalid(); return; }
       if (d.error === "type_closed" || d.error === "type_full") { returnTo = STEPS; goStep(stepOf("bike")); setError("f-type", true, TYPE_SHUT); focusInvalid(); return; }
-      if (d.error === "session") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "This session is no longer open"); loadSessions(); focusInvalid(); return; }
+      if (d.error === "session") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "This session is no longer open"); selectedSession = null; loadSessions(); focusInvalid(); return; }
       // The account already rides that night on a booking of its own (a member's, a tag holder's): no guest booking is made.
       if (d.error === "booked") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "You already have a booking on this ride."); focusInvalid(); return; }
       if (d.error === "checked_in") { failBanner("You have already checked in. Ask the desk to change your booking."); return; }
@@ -5032,7 +5044,7 @@ var MMAccount = (function () {
   }
   function stale(f) { try { var k = "mm-form-words"; if (sessionStorage.getItem(k) === f) return false; sessionStorage.setItem(k, f); location.reload(); return true; } catch (e) { return false; } }
   if (!files[site.lang] || !window.fetch) start(null);
-  else fetch(files[site.lang]).then(function (r) { if (r.status === 404 && stale(files[site.lang])) return; return (r.ok ? r.json() : Promise.resolve(null)).then(start, function () { start(null); }); }, function () { start(null); });
+  else fetch(files[site.lang]).then(function (r) { if (left()) return; if (r.status === 404 && stale(files[site.lang])) return; return (r.ok ? r.json() : Promise.resolve(null)).then(start, function () { start(null); }); }, function () { start(null); });
 })();
 
 ;

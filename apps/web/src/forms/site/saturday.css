@@ -185,10 +185,10 @@ html[dir="rtl"] .mmf-saturday .opt.choice::after { transform: rotate(-45deg); }
 .mmf-saturday input::placeholder { color: var(--mute); opacity: .7; font-weight: 400; }
 .mmf-saturday input:focus, .mmf-saturday .sel-wrap select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 30%, transparent); }
 .mmf-saturday .hint { margin: 0; font-size: 12.5px; color: var(--mute); }
-.mmf-saturday .err { display: none; margin: 0; font-size: 13px; font-weight: 600; color: var(--err); }
+.mmf-saturday .err { display: none; margin: 0; font-size: 13px; font-weight: 600; color: var(--err); overflow-wrap: anywhere; }
 .mmf-saturday .field.invalid .err { display: block; }
 .mmf-saturday .field.invalid input, .mmf-saturday .field.invalid .sel-wrap select, .mmf-saturday .field.invalid .cc-wrap, .mmf-saturday .field.invalid .tile, .mmf-saturday .field.invalid .opt, .mmf-saturday .field.invalid .pill { border-color: var(--err); }
-.mmf-saturday .warn { display: none; margin: 0; padding: 8px 10px; background: var(--amber-bg); color: var(--warn); font-size: 13px; font-weight: 600; }
+.mmf-saturday .warn { display: none; margin: 0; padding: 8px 10px; background: var(--amber-bg); color: var(--warn); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .mmf-saturday .field.warned .warn { display: block; }
 .mmf-saturday .req { color: var(--err); }
 .mmf-saturday .name-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -209,7 +209,7 @@ html[dir="rtl"] .mmf-saturday .opt.choice::after { transform: rotate(-45deg); }
 .mmf-saturday .dob-row { display: grid; grid-template-columns: .8fr 1.4fr 1fr; gap: 6px; }
 .mmf-saturday .dob-row .sel-wrap select { padding-inline: 8px 24px; }
 .mmf-saturday .dob-row .sel-wrap::after { inset-inline-end: 9px; }
-.mmf-saturday .fix { justify-self: start; min-height: 40px; padding: 0 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; }
+.mmf-saturday .fix { justify-self: start; min-height: 40px; padding: 6px 12px; border: 1px solid var(--brand); border-radius: var(--r-pill); background: var(--wash); color: var(--accent); font-weight: 700; font-size: 14px; text-align: start; overflow-wrap: anywhere; }
 .mmf-saturday .tiles.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mmf-saturday .tile { min-height: 46px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); font-weight: 600; font-size: 14.5px; }
 .mmf-saturday .tile[aria-checked="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }

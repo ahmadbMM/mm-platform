@@ -3629,7 +3629,15 @@
   ["badge", "name", "height"].forEach(function (id) {
     $("#" + id).addEventListener("input", function () { if ($("#f-" + id).classList.contains("invalid") && CHECK[id]()) setError("f-" + id, false); });
   });
-  $("#height").addEventListener("blur", function () { if (this.value.trim()) setError("f-height", !CHECK.height()); });
+  // Not while the mouse button is down: its red line moves the tiles under the box, and the press that left it, meant
+  // for one of them, landed beside it. The check waits for the button to come up and its click to land.
+  var isDown = false, waiting = [];
+  function onceUp(fn) { setTimeout(function () { if (isDown) waiting.push(fn); else fn(); }, 0); }
+  document.addEventListener("pointerdown", function () { isDown = true; }, true);
+  ["pointerup", "pointercancel", "contextmenu", "keydown"].forEach(function (x) {
+    document.addEventListener(x, function () { if (isDown) setTimeout(function () { isDown = false; waiting.splice(0).forEach(function (f) { f(); }); }, 0); }, true);
+  });
+  $("#height").addEventListener("blur", function () { onceUp(function () { if ($("#height").value.trim()) setError("f-height", !CHECK.height()); }); });
 
   // A step is judged by the pane it shows: only the boxes the picked company is asked.
   function validatePane(p) {

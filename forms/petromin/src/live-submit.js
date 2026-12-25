@@ -359,7 +359,7 @@
   $("#rd-name").addEventListener("input", function () { setError("rd-f-name", false); onNameInput(this); });
   $("#rd-name").addEventListener("blur", function () { onNameBlur(this); });
   $("#rd-height").addEventListener("input", function () { if ($("#rd-f-height").classList.contains("invalid") && heightOk(this.value)) setError("rd-f-height", false); });
-  $("#rd-height").addEventListener("blur", function () { if (this.value.trim()) setError("rd-f-height", !heightOk(this.value)); });
+  $("#rd-height").addEventListener("blur", function () { onceUp(function () { if ($("#rd-height").value.trim()) setError("rd-f-height", !heightOk($("#rd-height").value)); }); });
   $("#rider-form").addEventListener("submit", function (e) {
     e.preventDefault();
     if (!riderCheck()) return;
@@ -1092,7 +1092,7 @@
       if (FIELD_ERR[d.error] && !(dukan && d.error === "badge")) {
         goStep(stepOf(FIELD_PANE[d.error]) || 1);
         setError("f-" + d.error, true, FIELD_ERR[d.error]);
-        if (d.error === "session") loadSessions();
+        if (d.error === "session") { selectedSession = null; loadSessions(); } // an edit's own night too: setNights would keep it
         focusInvalid(); return;
       }
       failBanner("We could not save this. Please try again."); return;

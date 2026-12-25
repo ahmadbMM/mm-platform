@@ -332,7 +332,7 @@
   // looks like a big provider's may be a real one: {soft: ..., fix: ...}, asked once and kept if the rider says so.
   function checkEmail(em) {
     var at = em.split("@");
-    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
+    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: ["Please use your own email address, not an Apple hidden (relay) address"] };
     if (FAKE_DOMAINS.indexOf(dom) >= 0 || ((PROVIDERS.indexOf(root) >= 0 || REAL_NEAR.indexOf(root) >= 0) && /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0]))) return { hard: ["Please use your own, permanent email address"] };
@@ -342,7 +342,7 @@
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (q) { return dist(root, q) <= (q.length >= 6 ? 2 : 1) || (root.indexOf(q) >= 0 && root.length <= q.length + 4); })[0];
-      if (p) guess = true;
+      if (p) guess = TLD_TYPO.indexOf(tld) < 0; // an ending that does not exist is never a real domain
       if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
@@ -489,6 +489,7 @@
     else if (/WEAK_PASSWORD/.test(m)) setError("f-ac-pwd", true, "This password is too easy to guess. Choose another.");
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) setError("f-ac-phone", true, "Enter a valid mobile number");
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) setError("f-ac-height", true);
+    else if (/BAD_INPUT/.test(m) && /email/.test(m)) setError("f-ac-email", true, "Enter a valid email address");
     else { showBanner(NET); return; }
     focusInvalid();
   }
@@ -738,7 +739,7 @@
       if (d.error === "company") { returnTo = STEPS; goStep(stepOf("account")); setError("f-ac-company", true); focusInvalid(); return; }
       if (d.error === "type") { returnTo = STEPS; goStep(stepOf("bike")); setError("f-type", true); focusInvalid(); return; }
       if (d.error === "type_closed" || d.error === "type_full") { returnTo = STEPS; goStep(stepOf("bike")); setError("f-type", true, TYPE_SHUT); focusInvalid(); return; }
-      if (d.error === "session") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "This session is no longer open"); loadSessions(); focusInvalid(); return; }
+      if (d.error === "session") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "This session is no longer open"); selectedSession = null; loadSessions(); focusInvalid(); return; }
       // The account already rides that night on a booking of its own (a member's, a tag holder's): no guest booking is made.
       if (d.error === "booked") { returnTo = STEPS; goStep(stepOf("session")); setError("f-session", true, "You already have a booking on this ride."); focusInvalid(); return; }
       if (d.error === "checked_in") { failBanner("You have already checked in. Ask the desk to change your booking."); return; }

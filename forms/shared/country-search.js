@@ -188,13 +188,6 @@ var MMCountrySearch = (function () {
     });
     box.addEventListener("click", function (e) { var b = e.target.closest(".cpk-opt"); if (b) { var r = st.shown[+b.getAttribute("data-i")]; if (r) pick(r); } });
     back.addEventListener("click", function (e) { if (e.target === back || e.target.closest(".cpk-x")) close(true); });
-    // Tab stays inside the pop-up: its two stops are the search box and the close button.
-    back.addEventListener("keydown", function (e) {
-      if (e.key !== "Tab") return;
-      e.preventDefault();
-      var x = back.querySelector(".cpk-x");
-      (document.activeElement === q && x ? x : q).focus({ preventScroll: true });
-    });
     setTimeout(function () { if (cur === st) q.focus({ preventScroll: true }); }, 0);
   }
   function close(refocus) {

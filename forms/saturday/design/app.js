@@ -102,6 +102,9 @@
   var msgs = {};
   function setErr(id, k, a, fromSite) { (msgs[id] = msgs[id] || {}).err = { k: k, a: a, site: !!fromSite }; paintField(id); }
   function clearMsg(id) { delete msgs[id]; paintField(id); }
+  // What the button does after a soft problem: it takes the answer as typed. The email's question offers another address,
+  // so its line says which of the two is kept ("Did you mean a@gmail.com? If a@smail.com is right, press the button again.").
+  function goOnText(w) { return w.a && w.a.typed ? tr("If {typed} is right, press the button again.", w.a) : tr("If it is right, press the button again."); }
   // Staff's own words after a message ({en, ar}): the Arabic ones in Arabic, the English ones elsewhere, whichever there is.
   function tailOf(t) { var v = t ? (lang === "ar" ? t.ar || t.en : t.en || t.ar) : ""; return v ? " " + v : ""; }
   function paintField(id) {
@@ -111,7 +114,7 @@
     f.classList.toggle("warned", !m.err && !!m.warn);
     var e = $(".err", f), w = $(".warn", f);
     if (e) e.textContent = m.err ? (m.err.site ? fill(site(m.err.k), m.err.a) : tr(m.err.k, m.err.a)) + tailOf(m.err.tail) : "";
-    if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + tr("If it is right, press the button again.") : "";
+    if (w) w.textContent = !m.err && m.warn ? tr(m.warn.k, m.warn.a) + " " + goOnText(m.warn) : "";
     if (e && !e.id) e.id = id + "-err";
     $$("input, select, [role=radiogroup], .tick-box", f).forEach(function (c) {
       if (m.err) { c.setAttribute("aria-invalid", "true"); c.setAttribute("aria-describedby", e ? e.id : ""); }
@@ -365,12 +368,21 @@
   // history while the steps are open, taken out again when the page itself goes back to the ride or the booking is sent.
   // histIn: that entry is this page's and is the current one; histSkip: a step back this page asked for, not the rider.
   var histIn = false, histSkip = 0;
-  function histPush() { if (histIn) return; try { history.pushState({ mmSaturday: 1 }, ""); histIn = true; } catch (e) {} }
+  // The browser puts an entry's scroll back once a step back is done, after the page has gone to its own top: the booking
+  // sent opened part-way down, where the landing had been. The landing's entry does not while the steps are open; an entry
+  // takes its mode over from the one before it, so the steps' own (and the site's next pages) keep the browser's.
+  function scrollMode(m) { try { history.scrollRestoration = m; } catch (e) {} }
+  function histPush() { if (histIn) return; scrollMode("manual"); try { history.pushState({ mmSaturday: 1 }, ""); histIn = true; } catch (e) {} scrollMode("auto"); }
   function histDrop() { if (!histIn) return; histIn = false; histSkip++; try { history.back(); } catch (e) { histSkip--; } }
   window.addEventListener("popstate", function () {
+    setTimeout(function () { if (!histIn) scrollMode("auto"); }, 300); // on the landing's entry again, once the browser has looked at it
     if (histSkip) { histSkip--; return; }
     if (!histIn || gone()) return;
     histIn = false;
+    // An open pop-up (the notice, the waiver, the country search of forms/shared/country-search.js) is what Back closes:
+    // the step stays.
+    var px = document.querySelector(".cpk-back .cpk-x");
+    if (view === "steps" && (px || openModal)) { histPush(); if (px) px.click(); else closeModal(); return; }
     if (view !== "steps" || busy) { if (view === "steps") histPush(); return; } // a call is out: the step stays
     closeModal(); hideBanner();
     if (step === 1 && accPanel !== "ask") { histPush(); setTab("ask"); var h = $("#st-title"); if (h) h.focus({ preventScroll: true }); window.scrollTo(0, 0); return; }
@@ -428,7 +440,10 @@
   function showBanner(k) {
     bannerKey = k;
     $("#banner .banner-text").textContent = k.indexOf("site:") === 0 ? site(k.slice(5)) : tr(k);
-    $("#banner").hidden = false;
+    // Under the Book button of a long step it would open above the screen, unseen: the page goes to it.
+    var b = $("#banner"), was = b.hidden;
+    b.hidden = false;
+    if (was) { var at = b.getBoundingClientRect(); if (at.top < 0 || at.bottom > (window.innerHeight || document.documentElement.clientHeight)) b.scrollIntoView({ block: "center" }); }
   }
   function hideBanner() { bannerKey = null; $("#banner").hidden = true; }
   $("#banner .banner-close").addEventListener("click", hideBanner);
@@ -619,7 +634,7 @@
     if (RULES[ccd]) { if (mobileOk(ccd, d)) return false; if (mobileOk(ccd, nat)) return true; }
     return d.length >= 11 && nat.length >= 8;
   }
-  function onPhoneInput(pk) {
+  function onPhoneInput(pk, e) {
     var el = $(pk.input), raw = toAscii(el.value).trim(), d = raw.replace(/\D/g, "");
     var ccd = ccDigits(pk), intl = raw[0] === "+" || d.slice(0, 2) === "00", plus = false;
     if (d.slice(0, 2) === "00") d = d.slice(2);
@@ -630,7 +645,19 @@
     d = d.slice(0, 15);
     var g = ccd === "966" && d[0] === "5" ? [2, 5] : [3, 6];
     var out = d.length > g[1] ? d.slice(0, g[0]) + " " + d.slice(g[0], g[1]) + " " + d.slice(g[1]) : d.length > g[0] ? d.slice(0, g[0]) + " " + d.slice(g[0]) : d;
-    el.value = (plus ? "+" : "") + out;
+    var nv = (plus ? "+" : "") + out;
+    if (nv === el.value) return;
+    // The caret stays where the rider was typing (a digit fixed in the middle), counted in digits from the end; a box
+    // filled by the page (not in focus) is only written. The Community form's own.
+    var at = document.activeElement === el ? el.selectionStart : null;
+    var right = at == null ? 0 : toAscii(el.value).slice(at).replace(/\D/g, "").length;
+    el.value = nv;
+    if (at == null || !right) return;
+    var i = nv.length; while (i > 0 && right > 0) { i--; if (/\d/.test(nv[i])) right--; }
+    // Between two groups, before their space: a Backspace after it would take only the space, which is put back here,
+    // so every press did nothing. A forward Delete is the same the other way round, and stays after it.
+    if (nv[i - 1] === " " && !(e && /Forward/.test(e.inputType || ""))) i--;
+    try { el.setSelectionRange(i, i); } catch (x) {}
   }
   function e164(pk) { return toE164(ccDigits(pk), $(pk.input).value); }
   // A number typed under the dial code `ccd`, as the database stores it (the booking site's _normPhone).
@@ -648,7 +675,7 @@
   // country's own mobile rule takes the number with it, so it stays.
   function zeroKept(ccd, nat) { return !!RULES[ccd] && mobileOk(ccd, nat); }
   function callingCode(d) { for (var n = 3; n >= 1; n--) if (RULES[d.slice(0, n)] || CC_DIGITS[d.slice(0, n)]) return d.slice(0, n); return ""; }
-  $("#phone").addEventListener("input", function () { onPhoneInput(PK); clearMsg("f-phone"); acked.create = null; });
+  $("#phone").addEventListener("input", function (e) { onPhoneInput(PK, e); clearMsg("f-phone"); acked.create = null; });
   $("#cc").addEventListener("change", function () { ccFace(PK); $("#phone").placeholder = ccDigits(PK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-phone"); });
   function checkMobile(raw, p, wa) {
     var d = p.replace(/\D/g, "");
@@ -667,14 +694,14 @@
   }
 
   /* ── WhatsApp: is the account's mobile their WhatsApp number too, or which number is ── */
-  var waSame = null;
+  var waSame = null, byArrow = false; // byArrow: an arrow key is picking (arrows), so the focus stays in the group
   function paintWa() {
     var p = acct && acct.phone;
     $("#wa-label").textContent = p ? tr("Is {phone} your WhatsApp number too?", { phone: isolate(p) }) : tr("Is this mobile number your WhatsApp number too?");
   }
   $("#was").addEventListener("click", function (e) {
     var b = e.target.closest(".tile"); if (!b) return;
-    pickWa(b.getAttribute("data-v") === "yes", true);
+    pickWa(b.getAttribute("data-v") === "yes", !byArrow);
   });
   function pickWa(same, typed) {
     waSame = same; acked.details = null;
@@ -683,7 +710,7 @@
     $("#f-wanum").hidden = same; clearMsg("f-wa");
     if (same) clearMsg("f-wanum"); else if (typed) $("#wa").focus({ preventScroll: true });
   }
-  $("#wa").addEventListener("input", function () { onPhoneInput(WPK); clearMsg("f-wanum"); acked.details = null; });
+  $("#wa").addEventListener("input", function (e) { onPhoneInput(WPK, e); clearMsg("f-wanum"); acked.details = null; });
   $("#wacc").addEventListener("change", function () { ccFace(WPK); $("#wa").placeholder = ccDigits(WPK) === "966" ? "5X XXX XXXX" : ""; clearMsg("f-wanum"); });
 
   /* ── The emergency contact (the owner, 2026-10-07: the first required, a second optional), as the
@@ -745,7 +772,7 @@
     var nm = nameDots(n);
     if (Array.from(nm).length < 2 || Array.from(nm).length > 80) return { err: ["f-" + p + "-name", "errEmName"] };
     if (NAME_BAD.test(n) || n !== nm || !/\p{L}/u.test(nm)) return { err: ["f-" + p + "-name", "errNameChars"] };
-    if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2; })) return { err: ["f-" + p + "-name", "errNameShort"] };
+    if (nm.split(/[\s.]+/).some(function (w) { return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); })) return { err: ["f-" + p + "-name", "errNameShort"] };
     var ph = toAscii($("#" + p + "-phone").value).trim() ? toE164(emCcDigits(p), $("#" + p + "-phone").value) : "";
     if (!/^\+?[0-9]{8,15}$/.test(ph)) return { err: ["f-" + p + "-phone", "errEmPhone"] };
     if (last9(own).length === 9 && last9(ph) === last9(own)) return { err: ["f-" + p + "-phone", "errEmSelf"] };
@@ -805,19 +832,23 @@
   function checkEmail(em) {
     em = em.toLowerCase();
     var at = em.split("@");
-    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+'-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
+    if (at.length !== 2 || !at[0] || !/^[a-z0-9._%+-]+$/.test(at[0]) || !/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(at[1]) || em.length > 254) return { hard: ["Enter a valid email address"] };
     var dom = at[1], labels = dom.split("."), tld = labels[labels.length - 1], root = labels[0];
     if (/(^|\.)privaterelay\.appleid\.com$/.test(dom)) return { hard: ["Please use your own email address, not an Apple hidden (relay) address"] };
-    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|abc|x{2,}|none|null|noemail|nomail|na|no)\d*$/.test(at[0])) return { hard: ["Please use your own, permanent email address"] };
-    var fix = null;
+    if (FAKE_DOMAINS.indexOf(dom) >= 0 || /^(test|asdf|qwerty|x{2,}|none|null|noemail|nomail)\d*$/.test(at[0])) return { hard: ["Please use your own, permanent email address"] };
+    var fix = null, near = false;
     if (PROVIDERS.indexOf(root) >= 0) {
       if (COM_ONLY.indexOf(root) >= 0 && dom !== root + ".com") fix = root + ".com";
       else if (TLD_TYPO.indexOf(tld) >= 0 || (tld === "co" && labels.length === 2)) fix = root + ".com";
     } else if (REAL_NEAR.indexOf(root) < 0) {
       var p = PROVIDERS.filter(function (p) { return dist(root, p) <= (p.length >= 6 ? 2 : 1) || (root.indexOf(p) >= 0 && root.length <= p.length + 4); })[0];
-      if (p) fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join("."));
+      if (p) { fix = p + "." + ((COM_ONLY.indexOf(p) >= 0 || TLD_TYPO.indexOf(tld) >= 0) ? "com" : labels.slice(1).join(".")); near = TLD_TYPO.indexOf(tld) < 0; }
     }
     if (!fix && TLD_TYPO.indexOf(tld) >= 0) fix = labels.slice(0, -1).join(".") + ".com";
+    // A domain that only looks like a provider's (smail.uni-koeln.de, pcloud.com, yahooinc.com) may be real: asked once,
+    // with the "Use ..." button, and the button pressed again takes the address as typed, as on the Community form. A
+    // provider's own name with an ending it does not have stays refused.
+    if (fix && fix !== dom && near) return { soft: ["Did you mean {s}?", { s: at[0] + "@" + fix, typed: em }], fix: at[0] + "@" + fix };
     if (fix && fix !== dom) return { hard: ["Did you mean {s}?", { s: at[0] + "@" + fix }], fix: at[0] + "@" + fix };
     if (tld.length === 2 && !CCTLD[tld]) return { soft: ["Please check the ending of your email address ({t}).", { t: "." + tld }] };
     return {};
@@ -831,9 +862,11 @@
 
   /* ── Names: letters, spaces and periods; a dash becomes a space (the owner's rule) ── */
   var NAME_BAD = /[^\p{L}\p{M}\s.]/u;
+  // A word in Chinese characters, kana or Hangul may be one character: a family name often is (the database's rule too).
+  var ONE_CHAR_OK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
   var DASHES = /[-‐-―−]/g;
   function nameDots(v) { return v.replace(/\.{2,}/g, ".").replace(/(^|\s)\.+/g, "$1"); }
-  function titleCase(v) { return clean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toLocaleUpperCase(); }); }
+  function titleCase(v) { return clean(v).replace(/(^|[\s'’.])(\p{L})/gu, function (m, sep, ch) { return sep + ch.toUpperCase(); }); }
   function checkName(s) {
     if (!s) return { hard: ["Enter your first and last name"] };
     if (NAME_BAD.test(s) || /(^|[\s.])\./.test(s)) return { hard: ["Names can only contain letters, spaces and periods."] };
@@ -843,7 +876,7 @@
     var bare = function (p) { return p.replace(/[.'’-]/g, ""); };
     var cjk = parts.length === 1 && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(parts[0]);
     if (parts.length < 2 && !cjk) return { hard: ["Enter your first and last name"] };
-    if (parts.length > 1 && parts.some(function (p) { return p.split(".").some(function (w) { w = bare(w); return w && Array.from(w).length < 2; }); })) return { hard: ["Write your first and last name in full, not initials"] };
+    if (parts.length > 1 && parts.some(function (p) { return p.split(".").some(function (w) { w = bare(w); return w && Array.from(w).length < 2 && !ONE_CHAR_OK.test(w); }); })) return { hard: ["Write your first and last name in full, not initials"] };
     if (parts.some(function (p) { return /^(test|asdf|qwerty|user|admin|none|null|name|x{2,}|abc|unknown|other|guest)$/i.test(bare(p)); })) return { hard: ["Please enter your real name"] };
     if (/(\p{L})\1\1/iu.test(letters)) return { soft: ["Please check the spelling of your name."] };
     return {};
@@ -900,7 +933,7 @@
       var b = $$("[role=radio]", g), i = b.indexOf(document.activeElement); if (i < 0) return;
       e.preventDefault();
       var n = b[(i + keys[e.key] + b.length) % b.length];
-      n.focus(); n.click();
+      n.focus(); byArrow = true; n.click(); byArrow = false;
     });
     rove(g);
   }
@@ -1022,7 +1055,7 @@
       var em = clean($("#email").value).toLowerCase();
       emailFix = null;
       if (!em) hard["f-email"] = ["Enter your email address"];
-      else { r = checkEmail(em); if (r.hard) { hard["f-email"] = r.hard; emailFix = r.fix || null; } else if (r.soft) soft["f-email"] = r.soft; }
+      else { r = checkEmail(em); if (r.hard) { hard["f-email"] = r.hard; emailFix = r.fix || null; } else if (r.soft) { soft["f-email"] = r.soft; emailFix = r.fix || null; } }
       r = checkMobile($("#phone").value.replace(/\D/g, ""), e164(PK), false);
       if (r.hard) hard["f-phone"] = r.hard; else if (r.soft) soft["f-phone"] = r.soft;
       var pw = $("#pwd").value;
@@ -1187,6 +1220,7 @@
     else if (/WEAK_PASSWORD/.test(m)) { var wp = $("#pwd").value; setErr("f-pwd", !/[A-Z]/.test(wp) || !/[0-9]/.test(wp) ? "errPasswordOld" : "errPasswordCommon", null, true); focusField("f-pwd"); } // a database before 2026-11-11 still asks for an upper-case letter and a digit
     else if (/BAD_INPUT/.test(m) && /phone/.test(m)) { setErr("f-phone", "Enter a valid mobile number"); focusField("f-phone"); }
     else if (/BAD_INPUT/.test(m) && /height/.test(m)) { setErr("f-height", "Enter your height in cm (100 to 250)"); focusField("f-height"); }
+    else if (/BAD_INPUT/.test(m) && /email/.test(m)) { setErr("f-email", "Enter a valid email address"); focusField("f-email"); }
     else showBanner(NET);
   }
 
@@ -1201,7 +1235,7 @@
       var r = await MMAccount.signIn(rpc, $("#ident").value, $("#spwd").value);
       if (r.row) {
         acct = { id: r.row.id, token: r.row.session_token, name: r.row.name || "", email: r.row.email || "", phone: r.row.phone || "", made: false };
-        $("#spwd").value = "";
+        $("#spwd").value = ""; hidePwds();
         await enterDetails();
         return;
       }
@@ -1237,7 +1271,7 @@
   // The waiver is accepted by the person booking, each time they sign in: never left ticked for the next account.
   function untickWaiver() { waiverOk = false; setTick("waiver", false); clearMsg("f-waiver"); }
   function signedOut() {
-    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null; untickWaiver();
+    acct = null; prof = null; emRetry = false; shirt = null; shirtHeld = null; shirtRead = null; untickWaiver(); hidePwds();
     showBanner("You were signed out. Sign in again to book.");
     paintWho(); openAccount("signin");
   }
