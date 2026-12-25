@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { createElement, type ReactElement } from "react";
@@ -414,6 +415,16 @@ describe("the addresses", () => {
     expect(askBack(encodeURIComponent("/testimonials/write"))).toBe("/testimonials/write");
     expect(askBack("/testimonials")).toBeNull();
     expect(askBack("/testimonials/write/x")).toBeNull();
+  });
+});
+
+describe("the form's own scrolls", () => {
+  // on a form this long the thanks line and a refusal can both be out of view: each is brought into it by lib/motion.ts
+  // glide(), at once for a rider whose device asks for reduced motion (the review of 2026-12-25)
+  it("to the thanks and to a refusal alike, with no smooth glide written in", () => {
+    const scrolls = readFileSync("src/components/testimonials/TestimonialWrite.tsx", "utf8").match(/\.scrollIntoView\(\{[^}]*\}\)/g) ?? [];
+    expect(scrolls).toHaveLength(2);
+    for (const s of scrolls) expect(s).toMatch(/behavior: glide\(\)/);
   });
 });
 

@@ -57,8 +57,13 @@
 .xh .xh-hero { position: relative; isolation: isolate; overflow: hidden; flex: 1; min-width: 0; min-height: 148px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 18px 20px; padding-inline-end: 58px; border-radius: var(--xh-r); background: var(--kb); color: var(--ko); text-decoration: none; text-align: start; box-shadow: var(--xh-pl-2); }
 .xh-hero-w.has-go > .xh-hero { padding-bottom: 78px; }
 .xh-hero > .k-art, .xh-x > .k-art { position: absolute; z-index: -1; inset: 0; background: var(--k-art); pointer-events: none; }
-.xh-hero > .k-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 85%); background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
-.xh-x > .k-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 78%); background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 46%, transparent 78%); }
+/* the veil under the words: a plain one for a browser with no color-mix, the app's own behind @supports (xp-app.css says why) */
+.xh-hero > .k-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 85%); }
+.xh-x > .k-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--kb) 0, transparent 78%); }
+@supports (color: color-mix(in srgb, red 10%, white)) {
+  .xh-hero > .k-art::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 78%, transparent) 50%, transparent 85%); }
+  .xh-x > .k-art::after { background: linear-gradient(90deg, color-mix(in srgb, var(--kb) 94%, transparent) 0, color-mix(in srgb, var(--kb) 80%, transparent) 46%, transparent 78%); }
+}
 /* the drawing is mirrored in RTL with its veil (experiences.css .k-art); only the workshop's is not, so its veil alone is turned */
 [dir="rtl"] .xh .ev-workshop > .k-art::after { transform: scaleX(-1); }
 .xh-hero-t { font-size: 26px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
@@ -68,7 +73,8 @@
 @media (prefers-reduced-motion: reduce) { .xh-hero:active, .xh-x:active { transform: none; } }
 
 /* the (i) beside a card (.hx-i) */
-.xh .xh-i { position: absolute; z-index: 1; top: 50%; inset-inline-end: 8px; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; border-radius: 999px; background: var(--kb, var(--xh-card)); background: color-mix(in srgb, var(--kb, var(--xh-card)) 70%, transparent); color: var(--ko, var(--xh-ink)); }
+.xh .xh-i { position: absolute; z-index: 1; top: 50%; inset-inline-end: 8px; width: 44px; height: 44px; margin-top: -22px; display: grid; place-items: center; border-radius: 999px; background: var(--kb, var(--xh-card)); color: var(--ko, var(--xh-ink)); }
+@supports (color: color-mix(in srgb, red 10%, white)) { .xh .xh-i { background: color-mix(in srgb, var(--kb, var(--xh-card)) 70%, transparent); } }
 
 /* a member's next booking and next open ride (.rides-zero-next.land-next) */
 .xh .xh-next { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; box-sizing: border-box; min-height: 44px; margin: 0 0 14px; padding: 14px 16px; border-radius: var(--xh-r); background: var(--xh-card); box-shadow: var(--xh-pl-1); color: var(--xh-ink); text-decoration: none; text-align: start; }

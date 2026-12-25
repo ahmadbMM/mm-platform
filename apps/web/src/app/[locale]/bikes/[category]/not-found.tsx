@@ -20,7 +20,8 @@ export default async function BikesNotFound() {
         <BrandField />
         <h1>{t("unknownTitle")}</h1>
         <p className="lat">micromobility.sa/bikes/<TagCode /></p>
-        <a className="bk-cta" href="https://micromobility.sa">{t("unknownCta")}</a>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a className="bk-cta" href="/">{t("unknownCta")}</a>
       </main>
     </div>
   );

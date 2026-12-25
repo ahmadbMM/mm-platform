@@ -27,6 +27,9 @@ export type XpHeroProps = {
   words: XpWords;
 };
 
+/** One transparent pixel, a GIF. */
+const EMPTY = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
 export default function XpHero({ session: s, locale, today, words }: XpHeroProps) {
   if (!s) return null;
   const time = xpTime(s, locale);
@@ -37,9 +40,15 @@ export default function XpHero({ session: s, locale, today, words }: XpHeroProps
       style={{ "--xp-k": xpKindFor(s.kind).color } as CSSProperties}>
       <div className="xpl-hero-media">
         {s.photo
-          // lazy: a phone, where the card is in the first screen, loads it at once; a computer, where the pane replaces the
-          // card (display: none), never asks for it. Its box is kept at 4:3 before it arrives
-          ? <img src={sized(s.photo.src, 640)} srcSet={srcSet(s.photo.src)} sizes="44vw" alt={s.photo.alt} width={640} height={480} loading="lazy" decoding="async" />
+          // a phone, where the card is in the first screen, asks for it first and never lazily; from 768 px, where the pane
+          // replaces the card (XpList.css: display none), the <source> is one empty pixel in the page itself, so a computer
+          // downloads nothing. Its box is kept at 4:3 before it arrives
+          ? (
+            <picture>
+              <source media="(min-width: 768px)" srcSet={EMPTY} />
+              <img src={sized(s.photo.src, 640)} srcSet={srcSet(s.photo.src)} sizes="44vw" alt={s.photo.alt} width={640} height={480} fetchPriority="high" decoding="async" />
+            </picture>
+          )
           : <span className="xpl-hero-art" aria-hidden="true"><KindIcon kind={s.kind} size={48} /></span>}
       </div>
       <div className="xpl-hero-body">

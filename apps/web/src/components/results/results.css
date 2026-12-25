@@ -18,9 +18,10 @@
 .rs-page .rs-one-t { font-size: clamp(32px, 4.4vw, 56px); letter-spacing: -1.6px; }
 .rs-page .rs-post { max-width: 760px; }
 
-/* one post */
+/* one post. The photo's box (and a race's banner's, below) is held at the ratio before the photo arrives; `auto`: once it
+   has, its own shape sets the height, up to the max-height */
 .rs-post { display: flex; flex-direction: column; gap: 12px; }
-.rs-photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 520px; object-fit: contain; border-radius: 14px; background: #f1eee6; }
+.rs-photo { display: block; width: 100%; aspect-ratio: auto 3 / 2; max-height: 520px; object-fit: contain; border-radius: 14px; background: #f1eee6; }
 .rs-ev { margin: 0; display: flex; align-items: flex-start; gap: 8px; color: #077a4b; font-weight: 700; font-size: 14px; line-height: 1.45; }
 .rs-ev svg { flex: none; margin-top: 2px; }
 .rs-mem { color: #57605a; font-weight: 600; }
@@ -352,7 +353,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-you-k { letter-spacing: 0; font-size: 13.5
 .rs-narrow { margin-block-start: 12px; font-size: 14px; }
 
 /* the top of a race */
-.rs-banner { aspect-ratio: 16 / 9; max-height: 340px; object-fit: cover; }
+.rs-banner { aspect-ratio: auto 16 / 9; max-height: 340px; object-fit: cover; }
 .rs-top { display: flex; align-items: flex-start; gap: 10px; }
 .rs-page .rs-top h1 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .rs-star-top { flex: none; border: 1px solid rgba(0, 0, 0, .14); background: #fff; }

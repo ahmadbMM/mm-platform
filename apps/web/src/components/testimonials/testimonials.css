@@ -21,7 +21,8 @@
 .tm-pills a:focus-visible, .tm-radios label:has(input:focus-visible), .tm-starpick label:has(input:focus-visible) { outline: 2px solid #077a4b; outline-offset: 2px; }
 .tm-grid { columns: 3 300px; column-gap: 16px; }
 .tm-card { break-inside: avoid; margin: 0 0 16px; background: #fff; border: 1px solid rgba(0, 0, 0, .08); border-radius: 22px; padding: 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 60px rgba(9, 48, 26, .06); }
-.tm-photo { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 360px; object-fit: cover; border-radius: 14px; background: #eef1ec; }
+/* the box is held at 4:3 before the photo arrives; `auto`: once it has, its own shape sets the height, up to 360px */
+.tm-photo { display: block; width: 100%; height: auto; aspect-ratio: auto 4 / 3; max-height: 360px; object-fit: cover; border-radius: 14px; background: #eef1ec; }
 .tm-card blockquote { margin: 0; font-size: 16px; line-height: 1.6; color: #2b332d; white-space: pre-line; overflow-wrap: anywhere; }
 .tm-card figcaption { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 12px; }
 .tm-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
