@@ -267,7 +267,11 @@ export type RideSession = {
   veh?: KtbVeh;
 };
 /** A session from today on that no list shows (closed, called off, a draft): only what numbers a day's addresses. */
-export type RideOther = Pick<RideSession, "id" | "kind" | "date" | "times">;
+export type RideOther = Pick<RideSession, "id" | "kind" | "date" | "times"> & {
+  /** One staff called off after it was out (cancelled_at; never a draft or one waiting on its timer), as it was: its own
+   *  address tells search engines so (lib/xp/kind-meta.ts xpCancelledLd). Never listed, never booked. */
+  off?: RideSession;
+};
 /** `others`: the sessions ahead that are not listed, so a date's address (/experiences/<kind>/<date>-2) keeps its number
  *  when staff close or call off an earlier session of that kind and day (lib/xp/session.ts xpDateSlugs). */
 export type RideData = { prices: RidePrice[]; sessions: RideSession[]; others?: RideOther[] };
@@ -1014,15 +1018,24 @@ async function sessionsAhead(fetchImpl: typeof fetch, url: string, key: string, 
 // in its place has the plain date. KAUST Triathlon Transport's are left out: its bus and van are two sessions of one kind
 // and one entry (ktbOneEntry).
 const OTHERS_MAX = 200;
+const OTHERS_COLS = "id,session_date,ride_kind,event_kind,bike_slots";
+const OTHERS_COLS_OFF = "title,title_ar,open_to_all,paid_ride,price,needs_approval,closed_types,location,meet_url,reveal_at,cancelled_at,draft,opens_at";
 /** The rest of SESSION_STATUS_SHOWN but the deleted ones (a PostgREST filter); a session closed as Full, no waitlist comes
  *  in both reads and counts once (buildXpSessions). */
 export const SESSION_STATUS_NOT_SHOWN = "status=not.in.(open,full,deleted)";
 async function sessionsNotShown(fetchImpl: typeof fetch, url: string, key: string, today: string): Promise<RideOther[]> {
   // only what names a session's kind, day and times; through list_sessions as every read of the sessions
-  const rows = await readSessions(fetchImpl, url, key, `select=id,session_date,ride_kind,event_kind,bike_slots&session_date=gte.${today}&${SESSION_STATUS_NOT_SHOWN}&order=session_date.asc,id.asc&limit=${OTHERS_MAX}`);
+  const ask = (cols: string) => readSessions(fetchImpl, url, key, `select=${cols}&session_date=gte.${today}&${SESSION_STATUS_NOT_SHOWN}&order=session_date.asc,id.asc&limit=${OTHERS_MAX}`);
+  // and what says one was called off, with its name, place and price as they were (OTHERS_COLS_OFF): a database without a column of those is
+  // asked for the first five alone, so the numbering never depends on them
+  const rows = await ask(`${OTHERS_COLS},${OTHERS_COLS_OFF}`).catch((e) => { if (missingColumn(e) || (e instanceof ReadError && e.code === "42703")) return ask(OTHERS_COLS); throw e; });
   if (!Array.isArray(rows)) throw new Error("sessions");
-  return (rows as Row[]).map((r) => toSession(r, true, true)).filter((x): x is RideSession => x !== null && x.kind !== "ktbus")
-    .map((s) => ({ id: s.id, kind: s.kind, date: s.date, times: s.times }));
+  return (rows as Row[]).flatMap((r) => {
+    const s = toSession(r, true, true);
+    if (!s || s.kind === "ktbus") return [];
+    const off = r.cancelled_at != null && r.draft !== true && r.opens_at == null;
+    return [{ id: s.id, kind: s.kind, date: s.date, times: s.times, ...(off ? { off: s } : {}) }];
+  });
 }
 
 /** One read of both: the prices and the sessions from today (Riyadh) on. Each keeps the copy it

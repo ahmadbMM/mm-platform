@@ -7,7 +7,7 @@ import { xpKindWords } from "@/components/xp/XpKind.words";
 import "@/components/xp/xp.css";
 import { xpWords } from "@/components/xp/xp.words";
 import { pageMeta } from "@/lib/seo";
-import { xpDateMeta, xpEventImages, xpEventLd, xpKindMeta } from "@/lib/xp/kind-meta";
+import { xpCancelledLd, xpDateMeta, xpEventImages, xpEventLd, xpKindMeta } from "@/lib/xp/kind-meta";
 import { loadXp } from "@/lib/xp/load";
 import { resolveXp, xpKindShown } from "@/lib/xp/session";
 
@@ -28,6 +28,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!xp || !at || !xpKindShown(at, xp.viewer)) return { robots: { index: false, follow: false } };
   const words = xpWords(locale);
   const s = at.session;
+  // a public date staff called off keeps its own title and address in search until its day has passed, so its Event data
+  // can say it is cancelled (XpDatePage below); the page itself, and a link to it, say it is no longer open
+  const off = s ? null : xp.calledOff?.find((x) => x.slug === at.kind.slug && x.dateSlug === date);
+  if (off) {
+    const m = xpDateMeta(off, at.kind, { locale, today: xp.today, words });
+    return pageMeta({ path: m.path, locale, title: m.title, description: words.gone, image: m.image, closed: xp.closed || m.noindex });
+  }
   if (!s) {
     // a dead date: the kind's own title and address, never indexed under the dead one
     const m = xpKindMeta(at, { name: xp.names[at.kind.kind], facts: xp.facts.kinds[at.kind.kind], locale, today: xp.today, every: xpKindWords(locale).every, words });
@@ -45,7 +52,10 @@ export default async function XpDatePage({ params }: Params) {
   const facts = xp.facts.kinds[at.kind.kind];
   const s = at.session;
   // Event data only for a date open to everyone, on a page visitors can open (xpEventLd answers null for the rest)
-  const ld = s && !xp.closed ? xpEventLd(s, { locale, images: xpEventImages(at.kind, locale, s.photo), description: facts.pitch, at: facts }) : null;
+  // and, cancelled, for one staff called off
+  const off = s ? null : xp.calledOff?.find((x) => x.slug === at.kind.slug && x.dateSlug === date);
+  const said = s ?? off;
+  const ld = said && !xp.closed ? (off ? xpCancelledLd : xpEventLd)(said, { locale, images: xpEventImages(at.kind, locale, said.photo), description: facts.pitch, at: facts }) : null;
   return (
     <PageShell locale={locale} site={xp.site} preview={xp.previewing} hidden={xp.hidden}>
       {ld && <JsonLd data={ld} />}

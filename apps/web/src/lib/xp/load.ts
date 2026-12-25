@@ -19,7 +19,7 @@ import type { SiteContent } from "@/lib/site";
 import { riyadhClock } from "@/lib/workshop-days";
 import { serverL } from "@/i18n/dicts";
 import { xpFacts, type XpFacts } from "./facts";
-import { buildXpSessions, type XpSession, type XpViewer } from "./session";
+import { buildXpSessions, xpCalledOff, type XpBuildInput, type XpSession, type XpViewer } from "./session";
 import { xpOn } from "./switch-server";
 
 // Everything a page of the rebuilt Experiences starts from, read once for the request: the switch, the staff content,
@@ -49,6 +49,8 @@ export type XpPage = {
   names: Record<RideKind, string>;
   /** The sessions this visitor is listed, soonest first. */
   sessions: XpSession[];
+  /** The public dates ahead staff called off, for their own addresses' Event data alone (lib/xp/session.ts xpCalledOff). */
+  calledOff?: XpSession[];
 };
 
 // The visitor's tags and bookings, each the booking app's own answer for the account's cookie (as the old page asks
@@ -70,10 +72,12 @@ async function read(locale: string): Promise<XpPage | null> {
   const tx = serverL(locale);
   const [rides, member, petromin, held] = await Promise.all([ridesForViewer(), communityMember(), flag("petromin_member"), heldDates()]);
   const all = rides?.sessions ?? [];
-  // asked only while such a date is on the books, as the old page does
+  // asked only while such a date is on the books, as the old page does, and for a Saturday ride staff called off: while the
+  // rides are taken by code it was open to everyone, so it is told as cancelled (lib/xp/session.ts xpCalledOff)
+  const sat = all.some((s) => s.kind === "saturday") || rides?.others?.some((o) => o.off && o.kind === "saturday");
   const [vlap, satLink] = await Promise.all([
     all.some((s) => s.kind === "vlap") ? flag("vlap_member") : false,
-    all.some((s) => s.kind === "saturday") ? rpcServer<boolean>("saturday_link_only", {}).then((r) => r.data === true) : false,
+    sat ? rpcServer<boolean>("saturday_link_only", {}).then((r) => r.data === true) : false,
   ]);
   const signedIn = !!decodeSession((await cookies()).get(ACCOUNT_COOKIE)?.value);
   const { content } = state;
@@ -91,12 +95,13 @@ async function read(locale: string): Promise<XpPage | null> {
   const drawn = new Date();
   const now = riyadhClock(drawn);
   const viewer = { member, petromin, vlap, held, signedIn };
-  const sessions = buildXpSessions({
+  const input: XpBuildInput = {
     sessions: all, others: rides?.others, prices: rides?.prices ?? [], facts: facts.kinds, locale: L, now, nowMs: drawn.getTime(), viewer, window: siteBookingWindow(content), satLink, names, enNames,
     venue: { meetingPoint: tx("Meeting point", "نقطة التجمع"), venueCircuit: tx("Jeddah Corniche Circuit", "حلبة كورنيش جدة"), venueJyc: tx("Jeddah Yacht Club", "نادي جدة لليخوت"), venueGymnation: tx("Gymnation, Tahlia Street", "Gymnation، شارع التحلية"), venueProm: tx("Jeddah Promenade", "بروميناد جدة") },
     circuitMap: site.contact.jccHref,
-  });
-  return { locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions };
+  };
+  const sessions = buildXpSessions(input);
+  return { locale: L, content, site, closed: state.closed, previewing: state.previewing, hidden: state.hidden, now, today: now.slice(0, 10), nowMs: drawn.getTime(), viewer, facts, names, sessions, calledOff: xpCalledOff(input) };
 }
 
 /** The rebuilt Experiences for this request, or null while the switch is off for it (lib/xp/switch.ts): the caller

@@ -1,5 +1,5 @@
 import { DEFAULT_SHARE_IMAGE, langPath, SITE_NAME, SITE_URL } from "@/lib/seo";
-import { geoData } from "@/lib/structured-data";
+import { geoData, type EventCity } from "@/lib/structured-data";
 import type { XpKindFacts } from "./facts";
 import type { XpKind } from "./kinds";
 import { xpPriceText, xpShortDay, xpWhen } from "./kind-view";
@@ -84,14 +84,24 @@ export function xpDateMeta(s: XpSession, kind: XpKind, o: { locale: string; toda
 }
 
 const abs = (href: string) => (/^https?:\/\//.test(href) ? href : `${SITE_URL}${href}`);
+const CITY_AR: Record<EventCity, string> = { Jeddah: "جدة", Riyadh: "الرياض", Thuwal: "ثول" };
+const cityIn = (city: EventCity | undefined, locale: string) => city && (locale === "ar" ? CITY_AR[city] : city);
 const stamp = (date: string, hhmm: string) => `${date}T${hhmm}:00+03:00`;
 const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/** schema.org Event data for a public date staff called off, at the address it had (lib/xp/session.ts xpCalledOff), or
+ *  null: every value as it was, as search engines ask, and cancelled. Only whether a place can still be had is left out:
+ *  the row no longer says, and none can. */
+export function xpCancelledLd(s: XpSession, o: Parameters<typeof xpEventLd>[1]): Record<string, unknown> | null {
+  const ld = xpEventLd(s, o);
+  return ld && { ...ld, eventStatus: "https://schema.org/EventCancelled", offers: { ...(ld.offers as Record<string, unknown>), availability: undefined } };
+}
 
 /** schema.org Event data for a date's own address, or null: only a date of a kind every visitor sees that is open to
  *  everyone (xpPublic), with a start. Its times are Riyadh's (+03:00); an end before its start is the next day's. The
  *  offer says the price (0 on a free date; no price at all where none is said to this visitor) and whether a place
- *  can still be had, never how many. `at` is what staff say of the kind's place (lib/xp/facts.ts): its town, Jeddah when
- *  they say none, and its street, said only of a date held at that very place - one that names its own is elsewhere. */
+ *  can still be had, never how many. The city is the one the date's own place says; `at` is what staff say of the
+ *  kind's place (lib/xp/facts.ts): its town, for a place that says none, Jeddah when they say none either, and its street, said only of a date held at that very place - one that names its own is elsewhere. */
 export function xpEventLd(s: XpSession, o: { locale: string; images?: readonly string[]; description?: string; at?: Pick<XpKindFacts, "placeName" | "city" | "street"> }): Record<string, unknown> | null {
   if (!xpPublic(s) || !s.start) return null;
   const url = abs(langPath(s.href, o.locale));
@@ -110,7 +120,7 @@ export function xpEventLd(s: XpSession, o: { locale: string; images?: readonly s
     location: s.place?.name
       ? {
           "@type": "Place", name: s.place.name,
-          address: { "@type": "PostalAddress", streetAddress: street || undefined, addressLocality: o.at?.city || "Jeddah", addressCountry: "SA" },
+          address: { "@type": "PostalAddress", streetAddress: street || undefined, addressLocality: cityIn(s.place.city, o.locale) || o.at?.city || cityIn("Jeddah", o.locale), addressCountry: "SA" },
           geo: geoData(s.place.pin),
         }
       : undefined,

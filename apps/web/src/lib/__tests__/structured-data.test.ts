@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { siteSchema } from "@/content/pages/site";
 import { resolvePage, type Locale } from "../content";
-import { breadcrumbData, companyData, faqData, geoData, productData } from "../structured-data";
+import { breadcrumbData, companyData, eventCity, faqData, geoData, productData } from "../structured-data";
 import type { CatalogModel } from "../catalog";
 
 type Node = Record<string, unknown>;
@@ -115,6 +115,18 @@ describe("productData", () => {
   });
   it("is left out for a model with no ride price, which search engines would refuse", () => {
     expect(productData(model, "en", { ...x, price: null })).toBeNull();
+  });
+});
+
+// The city a session is in, for a date's own Event data (lib/xp/session.ts).
+describe("eventCity", () => {
+  it("is the one the place says, in English or Arabic, and none where it says no city", () => {
+    expect(eventCity("حديقة الرياض")).toBe("Riyadh");
+    expect(eventCity("Jeddah Corniche Circuit", null)).toBe("Jeddah");
+    expect(eventCity("Riyadh Street, Jeddah")).toBe("Jeddah");
+    expect(eventCity("الصالة الرياضية")).toBeNull(); // a sports hall, not Riyadh
+    expect(eventCity(null, "KAUST Urban Beach")).toBe("Thuwal");
+    expect(eventCity()).toBeNull();
   });
 });
 

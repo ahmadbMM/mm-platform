@@ -276,7 +276,7 @@ describe("loadRides", () => {
     expect(a?.others).toEqual([{ id: "2026-09-27-sw", kind: "swim", date: "2026-09-27", times: ["17:00", "18:00"] }]); // the transport's two vehicles are one entry: left out
     // never the ones staff deleted (empty, made by mistake: the row stays): one held the plain date, and the one made in its place got -2
     const other = f.mock.calls.map((c) => String(c[0])).find((u) => u.includes("status=not.in."));
-    expect(other).toContain("/rpc/list_sessions?select=id,session_date,ride_kind,event_kind,bike_slots&session_date=gte.2026-09-25&status=not.in.(open,full,deleted)&order=session_date.asc,id.asc&limit=200");
+    expect(other).toContain("/rpc/list_sessions?select=id,session_date,ride_kind,event_kind,bike_slots,title,title_ar,open_to_all,paid_ride,price,needs_approval,closed_types,location,meet_url,reveal_at,cancelled_at,draft,opens_at&session_date=gte.2026-09-25&status=not.in.(open,full,deleted)&order=session_date.asc,id.asc&limit=200");
     down = true;
     await loadRides(f as unknown as typeof fetch, at + 61_000);
     await memoSettled();
@@ -316,6 +316,20 @@ describe("loadRides", () => {
     resetRides();
     const cold = await read(db(75, "prices"), at);
     expect([cold?.prices, cold?.sessions.length, edge.size]).toEqual([[], 2, 0]);
+  });
+
+  it("marks one staff called off, never a draft, and still numbers the day when the database lacks those columns", async () => {
+    const J = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { "content-type": "application/json" } });
+    const row = { id: "2026-09-27-sw", session_date: "2026-09-27", ride_kind: "swim", event_kind: "community", bike_slots: "{}", open_to_all: true, paid_ride: true, draft: false, opens_at: null, cancelled_at: "2026-09-20T10:00:00Z" };
+    const others = (old: boolean) => async (url: string) => (!url.includes("status=not.in.") ? J([])
+      : old && url.includes("cancelled_at") ? J({ code: "42703", message: "column sessions.cancelled_at does not exist" }, 400) : J(old ? [{ ...row, cancelled_at: undefined }] : [row, { ...row, id: "d", draft: true }]));
+    const at = Date.parse("2026-09-24T21:30:00Z");
+    const a = await loadRides(others(false) as unknown as typeof fetch, at);
+    expect(a?.others?.map((o) => [o.id, !!o.off])).toEqual([["2026-09-27-sw", true], ["d", false]]);
+    expect(a?.others?.[0].off?.free).toBe(false); // a paid night called off is never said to have been free
+    await loadRides(others(true) as unknown as typeof fetch, at + 61_000);
+    await memoSettled();
+    expect((await loadRides(others(true) as unknown as typeof fetch, at + 62_000))?.others?.map((o) => [o.id, !!o.off])).toEqual([["2026-09-27-sw", false]]);
   });
 
   it("reads every session ahead, a page at a time, and keeps the last copy when a page fails (bug hunt 2026-11-18)", async () => {

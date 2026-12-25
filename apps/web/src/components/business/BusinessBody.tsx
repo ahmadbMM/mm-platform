@@ -76,7 +76,7 @@ export default function BusinessBody(p: Props) {
             <h2>{p.form.title}</h2>
             <p>{p.form.text}</p>
           </div>
-          <MessageForm locale={p.locale} kind="business" topic={svc ? svc.id : ""} withCompany sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
+          <MessageForm locale={p.locale} kind="business" topic={svc ? svc.id : ""} withCompany withGroup sendLabel={p.form.button} doneTitle={p.form.doneTitle} doneText={p.form.doneText} />
         </div>
       </section>
     </>

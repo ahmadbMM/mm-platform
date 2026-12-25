@@ -114,6 +114,16 @@ export function companyData(site: Record<string, Sec>, locale: string): object[]
   return [web, org, store, ...jcc];
 }
 
+export type EventCity = "Jeddah" | "Riyadh" | "Thuwal";
+/** The city a session is in, for its address in Event data, from its place as staff wrote it and as the page names it, in
+ *  English or Arabic: one that says Jeddah ("Riyadh Street, Jeddah" too), else Riyadh, else KAUST's Thuwal; null when it names none. الرياض as a word of its own: "sports" (الرياضية) starts with the same letters. */
+export function eventCity(...places: (string | null | undefined)[]): EventCity | null {
+  const p = places.filter(Boolean).join(" · ");
+  if (/jeddah|جد[ةه]/i.test(p)) return "Jeddah";
+  if (/\briyadh\b|الرياض(?![\u0621-\u064a])/i.test(p)) return "Riyadh";
+  return /\bkaust\b|\bthuwal\b|كاوست/i.test(p) ? "Thuwal" : null;
+}
+
 /** The Help page's questions and answers (FAQPage), or null when it has none. An answer is plain text: any markup in
  *  what staff wrote is left out. */
 export function faqData(items: { q: string; a: string }[]): object | null {

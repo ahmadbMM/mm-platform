@@ -11,7 +11,8 @@ import { LOCALE_CODES } from "@/i18n/locales";
 import { toSession, type RideKind, type RidePrice, type RideSession } from "../rides";
 import type { TicketRow } from "../tickets";
 import { XP_SLUGS } from "../xp/kinds";
-import { buildXpSessions, resolveXp, xpDateOf, xpDateSlugs, xpDayLabel, xpDays, xpFill, xpKindShown, xpNext, xpOldAddress, xpPrice, xpPublic, xpStatus, xpTime, xpTimes,
+import { xpCancelledLd, xpEventLd } from "../xp/kind-meta";
+import { buildXpSessions, resolveXp, xpCalledOff, xpDateOf, xpDateSlugs, xpDayLabel, xpDays, xpFill, xpKindShown, xpNext, xpOldAddress, xpPrice, xpPublic, xpStatus, xpTime, xpTimes,
   type XpBuildInput, type XpHeld, type XpSession, type XpStatus } from "../xp/session";
 import XpBookPage from "../../app/[locale]/experiences/[kind]/[date]/book/page";
 
@@ -98,6 +99,30 @@ describe("a session's address", () => {
     expect(resolveXp(after, "pool", "2026-12-05")).toMatchObject({ session: { id: "pm", href: "/experiences/pool/2026-12-05-2" }, gone: false });
     // one both listed and among the others (a copy read a moment apart) counts once
     expect(buildXpSessions(input([pm], { others: [am, { id: "pm", kind: "swim", date: "2026-12-05", times: ["21:00", "22:00"] }] })).map((s) => s.dateSlug)).toEqual(["2026-12-05-2"]);
+  });
+  it("says a public date staff called off is cancelled, at the address it had, and never a members' one", () => {
+    const pm = sess({ id: "pm", date: "2026-12-05", kind: "swim", time: "21:00 - 22:00" });
+    const off = sess({ id: "am", date: "2026-12-05", kind: "swim", time: "17:00 - 18:00" });
+    const other = (s: RideSession) => ({ id: s.id, kind: s.kind, date: s.date, times: s.times, off: s });
+    const c = input([pm], { others: [other(off), { id: "pm", kind: "swim", date: "2026-12-05", times: ["21:00", "22:00"] }] });
+    expect(xpCalledOff(c).map((s) => [s.id, s.href])).toEqual([["am", "/experiences/pool/2026-12-05"]]);
+    const ld = xpCancelledLd(xpCalledOff(c)[0], { locale: "en" });
+    expect(ld).toMatchObject({ eventStatus: "https://schema.org/EventCancelled", startDate: "2026-12-05T17:00:00+03:00" });
+    // every value as it was, but no word of whether a place can be had
+    expect(JSON.parse(JSON.stringify(ld?.offers))).toEqual({ "@type": "Offer", url: "https://micromobility.sa/experiences/pool/2026-12-05?lang=en", price: 0, priceCurrency: "SAR" });
+    expect(ld?.location).toEqual(xpEventLd(xpCalledOff(c)[0], { locale: "en" })?.location);
+    expect(xpCalledOff(input([pm], { others: [other({ ...off, members: true })] }))).toEqual([]);
+  });
+  it("never says a night made twice is cancelled while its other session is on", () => {
+    const night = { date: "2026-12-05", kind: "swim", time: "21:00 - 22:00" };
+    const extra = sess({ id: "a", ...night }), kept = sess({ id: "b", ...night });
+    const other = (s: RideSession, off: boolean) => ({ id: s.id, kind: s.kind, date: s.date, times: s.times, ...(off ? { off: s } : {}) });
+    const told = (listed: RideSession[], others: XpBuildInput["others"]) => xpCalledOff(input(listed, { others })).map((s) => s.id);
+    expect(told([kept], [other(extra, true)])).toEqual([]);
+    expect(told([], [other(extra, true), other(kept, false)])).toEqual([]); // the one that is on, closed to booking
+    expect(told([], [other(extra, true)])).toEqual(["a"]);
+    // one at another time, on another day or of another kind is another night
+    expect(told([sess({ id: "c", ...night, time: "17:00 - 18:00" }), sess({ id: "d", ...night, date: "2026-12-06" }), sess({ id: "e", ...night, kind: "yoga" })], [other(extra, true)])).toEqual(["a"]);
   });
   it("reads a date slug back, and nothing else as one", () => {
     expect(xpDateOf("2026-12-05")).toEqual({ date: "2026-12-05", n: 1 });
@@ -443,12 +468,21 @@ describe("the rest of the record", () => {
     const facts = { jcc: { minutes: 120, placeName: "The Circuit", pin: "21.624565,39.106812", host: "", photos: [] }, ktri: { minutes: 0, placeName: "KAUST Urban Beach (ar)", pin: "", host: "", photos: [] } };
     const jcc = one(sess({ id: "j", date: "2026-12-08" }), { facts });
     expect(jcc.place).toEqual({ name: "The Circuit", map: "https://maps.example/jcc", pin: "21.624565,39.106812" });
-    expect(one(sess({ id: "j", date: "2026-12-08" })).place).toEqual({ name: "Jeddah Corniche Circuit", map: "https://maps.example/jcc", pin: null });
+    expect(one(sess({ id: "j", date: "2026-12-08" })).place).toEqual({ name: "Jeddah Corniche Circuit", map: "https://maps.example/jcc", pin: null, city: "Jeddah" });
     const moved = one(sess({ id: "j", date: "2026-12-08", location: "Sharafeyah Branch" }), { facts });
     expect(moved.place).toEqual({ name: "Sharafeyah Branch", map: null, pin: null });
     expect(one(sess({ id: "k", date: "2026-12-04", kind: "ktri", time: "06:00 - 11:00" }), { facts }).place?.name).toBe("KAUST Urban Beach (ar)");
     const sat = one(sess({ id: "s", date: "2026-12-05", kind: "saturday", time: "06:00 - 06:30", needs_approval: true, meet_url: "https://maps.app.goo.gl/x" }), { facts: { saturday: { minutes: 0, placeName: "", pin: "21.5,39.1", host: "", photos: [] } } });
     expect(sat.place).toEqual({ name: "Meeting point", map: "https://maps.app.goo.gl/x", pin: null }); // its own map link, never the kind's pin
+    // its city, when it says one: from the place staff wrote, though a ride that meets at a map link is not named by it
+    const riyadh = one(sess({ id: "r", date: "2026-12-05", kind: "saturday", time: "06:00 - 06:30", needs_approval: true, meet_url: "https://maps.app.goo.gl/x", location: "Wadi Hanifa, Riyadh" }));
+    expect(riyadh.place).toMatchObject({ name: "Meeting point", city: "Riyadh" });
+    expect(xpEventLd(riyadh, { locale: "en" })).toMatchObject({ location: { address: { addressLocality: "Riyadh" } } });
+    expect(xpEventLd(riyadh, { locale: "ar" })).toMatchObject({ location: { address: { addressLocality: "الرياض" } } });
+    // before the town staff gave its kind, which stands for a place that says none
+    const town = { placeName: "", city: "Thuwal", street: "" };
+    expect(xpEventLd(one(sess({ id: "j", date: "2026-12-08", location: "Obhur, Jeddah" })), { locale: "en", at: town })).toMatchObject({ location: { address: { addressLocality: "Jeddah" } } });
+    expect(xpEventLd(moved, { locale: "en", at: town })).toMatchObject({ location: { address: { addressLocality: "Thuwal" } } });
   });
   it("who leads it: the date's own host, else its kind's usual one; the kind's first photo", () => {
     const facts = { yoga: { minutes: 90, placeName: "", pin: "", host: "Jassim Alsaady", photos: [{ src: "/site/yoga-1.jpg", alt: "Yoga at sunset" }, { src: "/site/yoga-2.jpg", alt: "" }] } };

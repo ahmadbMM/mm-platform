@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { cleanName, nameOk, namePartsOk, normalizePhone, rpc } from "@/lib/rpc-client";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { cleanName, nameOk, namePartsOk, normalizePhone, rpc, toAsciiDigits } from "@/lib/rpc-client";
 import { useLocalize } from "@/i18n/TxProvider";
+import { GROUP_LINES_ROOM, groupEmpty, groupLines, groupOf, type GroupBikes, type GroupCity } from "@/lib/group-enquiry";
+import { riyadhClock } from "@/lib/workshop-days";
 import { T } from "./MessageForm.text";
 
 // A message to the team (site_message_send): the business enquiry, the help centre's form and a
@@ -17,12 +19,16 @@ type Props = {
   topicLabel?: string;
   placeholder?: string;
   withCompany?: boolean;
+  /** A company's or group's enquiry: the wanted date, how many people, the city and whose bikes, all optional (lib/group-enquiry.ts). */
+  withGroup?: boolean;
   sendLabel: string;
   doneTitle: string;
   doneText: string;
   className?: string;
 };
 
+const never = () => () => {};
+const todayHere = () => riyadhClock(new Date()).slice(0, 10);
 
 export default function MessageForm(p: Props) {
   const t = useLocalize(T);
@@ -31,6 +37,12 @@ export default function MessageForm(p: Props) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
+  const [gDate, setGDate] = useState("");
+  const [gPeople, setGPeople] = useState("");
+  const [gCity, setGCity] = useState<GroupCity>("");
+  const [gBikes, setGBikes] = useState<GroupBikes>("");
+  // the first day the picker offers, known in the browser alone: the page itself may be a copy kept since yesterday
+  const today = useSyncExternalStore(never, todayHere, () => "");
   const [topic, setTopic] = useState(p.topics?.[0]?.id ?? p.topic);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -52,6 +64,7 @@ export default function MessageForm(p: Props) {
   // button that was pressed.
   const doneBox = useRef<HTMLDivElement>(null);
   const nameBox = useRef<HTMLInputElement>(null);
+  const dateBox = useRef<HTMLInputElement>(null);
   const again = useRef(false);
   // the references this form has shown: the server answers a message it already has (same contact, kind and text within
   // 10 minutes) with that one's reference and `repeat`, and after "Send another" that is no new message (WorkshopForm's)
@@ -70,10 +83,15 @@ export default function MessageForm(p: Props) {
     if (ph && (!/^\+[1-9]\d{7,14}$/.test(ph) || (ph.startsWith("+966") && !/^\+9665\d{8}$/.test(ph)))) return fail(t.errors.phone, "phone");
     if (!em && !ph) return fail(t.errors.contact, "contact");
     if (!message.trim()) return fail(t.errors.message, "message");
+    // a date typed in part reads as "" here, as no date does: only the box itself tells the two apart
+    if (dateBox.current?.validity.badInput) return fail(t.errors.gdate, "gdate");
+    const g = p.withGroup ? groupOf({ date: gDate, people: gPeople, city: gCity, bikes: gBikes }, todayHere()) : null;
+    if (g && !g.ok) return fail(g.error === "date" ? t.errors.gdate : t.errors.gpeople, g.error === "date" ? "gdate" : "gpeople");
+    const group = g && g.ok && !groupEmpty(g.group) ? g.group : null;
     setBusy(true);
     try {
       const r = await rpc<{ ok: boolean; ref?: string; error?: string; repeat?: boolean }>("site_message_send", {
-        p: { kind: p.kind, topic: p.topics ? topic : p.topic, name: nm, company: p.withCompany ? company.trim() : "", email: em, phone: ph, message: message.trim(), lang: (p.locale === "ar" ? "ar" : "en") },
+        p: { kind: p.kind, topic: p.topics ? topic : p.topic, name: nm, company: p.withCompany ? company.trim() : "", email: em, phone: ph, message: message.trim() + (group ? groupLines(group) : ""), ...(group ? { group } : {}), lang: (p.locale === "ar" ? "ar" : "en") },
       });
       if (r.ok && r.ref && r.repeat && shown.current.has(r.ref)) fail(t.repeat(r.ref));
       else if (r.ok && r.ref) { shown.current.add(r.ref); setDone(r.ref); }
@@ -90,7 +108,7 @@ export default function MessageForm(p: Props) {
         <strong>{p.doneTitle}</strong>
         <span>{p.doneText}</span>
         <small>{t.ref}: <b className="mm-lat">{done}</b></small>
-        <button type="button" className="mf-again" onClick={() => { again.current = true; setDone(""); setMessage(""); }}>{t.another}</button>
+        <button type="button" className="mf-again" onClick={() => { again.current = true; setDone(""); setMessage(""); setGDate(""); setGPeople(""); setGCity(""); setGBikes(""); }}>{t.another}</button>
       </div>
     );
   }
@@ -101,12 +119,41 @@ export default function MessageForm(p: Props) {
       {p.withCompany && <input className="mf-input" value={company} onChange={(e) => setCompany(e.target.value)} placeholder={t.company} aria-label={t.company} autoComplete="organization" maxLength={120} />}
       <input className="mf-input" {...mark("email")} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} aria-label={t.email} type="email" autoComplete="email" dir="ltr" maxLength={254} />
       <input className="mf-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
+      {p.withGroup && (
+        <>
+          <label className="mf-lab">
+            <span>{t.gdate}</span>
+            <input ref={dateBox} className="mf-input" {...mark("gdate")} type="date" value={gDate} min={today || undefined} onChange={(e) => setGDate(e.target.value)} dir="ltr" />
+          </label>
+          <label className="mf-lab">
+            <span>{t.gpeople}</span>
+            {/* kept as typed and read when sent (groupOf): stripped here, "5-10" became 510 */}
+            <input className="mf-input" {...mark("gpeople")} value={gPeople} onChange={(e) => setGPeople(toAsciiDigits(e.target.value))} inputMode="numeric" dir="ltr" />
+          </label>
+          <label className="mf-lab">
+            <span>{t.gcity}</span>
+            <select className="mf-input" value={gCity} onChange={(e) => setGCity(e.target.value as GroupCity)}>
+              <option value="">{t.gnone}</option>
+              <option value="jeddah">{t.jeddah}</option>
+              <option value="riyadh">{t.riyadh}</option>
+            </select>
+          </label>
+          <label className="mf-lab">
+            <span>{t.gbikes}</span>
+            <select className="mf-input" value={gBikes} onChange={(e) => setGBikes(e.target.value as GroupBikes)}>
+              <option value="">{t.gnone}</option>
+              <option value="ours">{t.bikesOurs}</option>
+              <option value="own">{t.bikesOwn}</option>
+            </select>
+          </label>
+        </>
+      )}
       {p.topics && p.topics.length > 1 && (
         <select className="mf-input mf-wide" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label={p.topicLabel || t.message}>
           {p.topics.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>
       )}
-      <textarea className="mf-input mf-wide" {...mark("message")} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={p.placeholder || (p.kind === "business" ? t.placeholderBiz : t.placeholderHelp)} aria-label={t.message} rows={p.kind === "jobs" ? 5 : 4} maxLength={2000} />
+      <textarea className="mf-input mf-wide" {...mark("message")} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={p.placeholder || (p.kind === "business" ? t.placeholderBiz : t.placeholderHelp)} aria-label={t.message} rows={p.kind === "jobs" ? 5 : 4} maxLength={p.withGroup ? 2000 - GROUP_LINES_ROOM : 2000} />
       {err && <p id={errId} className="mf-err mf-wide" role="alert">{err}</p>}
       <button type="button" className="mf-send mf-wide" onClick={send} disabled={busy}>{busy ? t.sending : p.sendLabel}</button>
     </div>
