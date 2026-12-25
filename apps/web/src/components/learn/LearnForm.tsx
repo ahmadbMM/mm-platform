@@ -4,10 +4,10 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import { rpcResult } from "@/lib/rpc-client";
 import { builtCall } from "@/lib/rpc-types";
 import {
-  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, emailAsk, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier, typedPhone,
+  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, birthBox, birthFromParts, emailAsk, learnPayload, noticeDue, passwordOldRuleMiss, signinIdentifier, typedPhone,
   type AccountError, type AccountFields, type Gender, type Heard, type LearnFields, type LearnerFields, type LearnPayload, type LearnProblem,
 } from "@/lib/learn";
-import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
+import { natOptions, type NatOption } from "@/lib/nationality";
 import { useLocalize } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
 import ChangePassword, { type PwdLook } from "@/components/account/ChangePassword";
@@ -94,12 +94,12 @@ type Me = { name?: string; email?: string; phone?: string | null; whatsapp_same?
 const KNOWN = ["whatsapp", "birth_date", "nationality", "instagram", "linkedin", "profession", "workplace", "heard_from"] as const;
 type Known = (typeof KNOWN)[number];
 // A problem on step 2 that names one of them brings it back into view.
-const KNOWN_OF: Record<string, Known> = { whatsapp: "whatsapp", birth_date: "birth_date", birth_young: "birth_date", nationality: "nationality",
+const KNOWN_OF: Record<string, Known> = { whatsapp: "whatsapp", birth_date: "birth_date", birth_real: "birth_date", birth_young: "birth_date", nationality: "nationality",
   instagram: "instagram", linkedin: "linkedin", profession: "profession", workplace: "workplace", heard_from: "heard_from" };
 // The box a problem on the lesson step is about (a learner's, with the message's index, or the person's): it is
 // marked invalid and described by the message, so a screen reader names the field with the problem (WCAG 3.3.1).
 const FIELD_OF: Record<string, string> = { learner_who: "who", learner_name: "name", learner_age: "age", learner_height: "height", learner_gender: "gender",
-  level: "level", whatsapp: "whatsapp", birth_date: "birth", birth_young: "birth", gender: "gender", nationality: "nationality", height: "height",
+  level: "level", whatsapp: "whatsapp", birth_date: "birth", birth_real: "birth", birth_young: "birth", gender: "gender", nationality: "nationality", height: "height",
   instagram: "instagram", linkedin: "linkedin", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
 const EMPTY: LearnerFields = { who: "", name: "", age: "", gender: "", height: "", level: "" };
 const NO_ACCOUNT: AccountFields = { first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", height: "", privacy: false, news: false };
@@ -163,16 +163,17 @@ export default function LearnForm(p: LearnFormProps) {
   const [ack, setAck] = useState(false);
   const ackBox = useRef<HTMLInputElement>(null);
   const [f, setF] = useState<Form>(NO_FORM);
-  // The date of birth as three pickers; the form holds it as YYYY-MM-DD once all three are chosen.
+  // The date of birth as three typed boxes (day, month, year: the community form's); the form holds it as YYYY-MM-DD
+  // once they make a date, "" while all are empty and "bad" in between (birthFromParts).
   const [bd, setBd] = useState({ d: "", m: "", y: "" });
   // The Arabic speaks to no one gender until the person's own is known (neutral wording), then to a woman in the
   // feminine (2026-11-10: nearly every learner is a woman; AR_F): her answer on the sign-up, or her account's.
   const fem = p.locale === "ar" && (stage === "lesson" ? f.gender : a.gender) === "female";
   const t = useMemo(() => (fem ? { ...t0, ...AR_F, errors: { ...t0.errors, ...AR_F.errors } } : t0), [t0, fem]);
-  // The names of the months and the countries are the browser's (see lib/nationality.ts): drawn
+  // The names of the countries are the browser's (see lib/nationality.ts): drawn
   // once the page is up, so the server's first draw and the browser's agree.
   const onClient = useSyncExternalStore(never, () => true, () => false);
-  const names = useMemo<{ months: string[]; nats: NatOption[] } | null>(() => (onClient ? { months: monthNames(p.locale), nats: natOptions(p.locale, t.palestine) } : null), [onClient, p.locale, t.palestine]);
+  const names = useMemo<{ nats: NatOption[] } | null>(() => (onClient ? { nats: natOptions(p.locale, t.palestine) } : null), [onClient, p.locale, t.palestine]);
   const [busy, setBusy] = useState(false);
   // The one message on show; a learner's carries their card's place (from 0), and `field` names the box it is about.
   const [err, setErr] = useState<{ text: string; index?: number; field?: string } | null>(null);
@@ -294,7 +295,7 @@ export default function LearnForm(p: LearnFormProps) {
     const h = typeof me?.height === "number" && me.height >= HEIGHT[0] && me.height <= HEIGHT[1] ? String(me.height) : "";
     const heard = (HEARD as readonly string[]).includes(me?.heard_from || "") ? (me?.heard_from as Heard) : "";
     const birth = /^\d{4}-\d{2}-\d{2}$/.test(me?.birth_date || "") ? me!.birth_date! : "";
-    if (birth) setBd({ y: birth.slice(0, 4), m: birth.slice(5, 7), d: birth.slice(8, 10) });
+    if (birth) setBd({ y: birth.slice(0, 4), m: String(+birth.slice(5, 7)), d: String(+birth.slice(8, 10)) });
     else if (other) setBd({ d: "", m: "", y: "" });
     const keep = <T,>(typed: T, none: T) => (other ? none : typed);
     setF((x) => ({ ...x, gender: g, height: h, birth: birth || keep(x.birth, ""), nationality: me?.nationality || keep(x.nationality, ""), instagram: me?.instagram || keep(x.instagram, ""),
@@ -391,10 +392,8 @@ export default function LearnForm(p: LearnFormProps) {
   const setBirth = (k: "d" | "m" | "y", v: string) => {
     const n = { ...bd, [k]: v };
     setBd(n);
-    setContact("birth", n.y && n.m && n.d ? `${n.y}-${n.m}-${n.d}` : "");
+    setContact("birth", birthFromParts(n.d, n.m, n.y));
   };
-  const thisYear = Number(riyadhToday().slice(0, 4));
-  const two = (n: number) => String(n).padStart(2, "0");
   const setLearner = (i: number, patch: Partial<LearnerFields>) => {
     setF((x) => ({ ...x, learners: x.learners.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
     setErr(null);
@@ -914,18 +913,12 @@ export default function LearnForm(p: LearnFormProps) {
         {!skip.includes("birth_date") && <div className="ln-field">
           <span className="ln-label" id={`${id}b`}>{t.birth}</span>
           <div className="ln-dob" role="group" aria-labelledby={`${id}b`}>
-            <select className={`ln-input ln-select${bd.d ? "" : " ln-ph"}`} aria-label={t.day} value={bd.d} onChange={(e) => setBirth("d", e.target.value)} autoComplete="bday-day" {...bad("birth")}>
-              <option value="">{t.day}</option>
-              {Array.from({ length: 31 }, (_, k) => <option key={k} value={two(k + 1)}>{k + 1}</option>)}
-            </select>
-            <select className={`ln-input ln-select${bd.m ? "" : " ln-ph"}`} aria-label={t.month} value={bd.m} onChange={(e) => setBirth("m", e.target.value)} autoComplete="bday-month" {...bad("birth")}>
-              <option value="">{t.month}</option>
-              {Array.from({ length: 12 }, (_, k) => <option key={k} value={two(k + 1)}>{names ? names.months[k] : two(k + 1)}</option>)}
-            </select>
-            <select className={`ln-input ln-select${bd.y ? "" : " ln-ph"}`} aria-label={t.year} value={bd.y} onChange={(e) => setBirth("y", e.target.value)} autoComplete="bday-year" {...bad("birth")}>
-              <option value="">{t.year}</option>
-              {Array.from({ length: AGE[1] + 1 }, (_, k) => <option key={k} value={String(thisYear - k)}>{thisYear - k}</option>)}
-            </select>
+            <label className="ln-dob-part"><span>{t.day}</span>
+              <input className="ln-input" type="text" inputMode="numeric" maxLength={2} value={bd.d} onChange={(e) => setBirth("d", birthBox(e.target.value, 2))} autoComplete="bday-day" {...bad("birth")} /></label>
+            <label className="ln-dob-part"><span>{t.month}</span>
+              <input className="ln-input" type="text" inputMode="numeric" maxLength={2} value={bd.m} onChange={(e) => setBirth("m", birthBox(e.target.value, 2))} autoComplete="bday-month" {...bad("birth")} /></label>
+            <label className="ln-dob-part"><span>{t.year}</span>
+              <input className="ln-input" type="text" inputMode="numeric" maxLength={4} value={bd.y} onChange={(e) => setBirth("y", birthBox(e.target.value, 4))} autoComplete="bday-year" {...bad("birth")} /></label>
           </div>
           {flagNote("birth_date")}
         </div>}

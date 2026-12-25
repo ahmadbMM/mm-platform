@@ -11,7 +11,13 @@ const config: NextConfig = {
     // The NFC stickers on the fleet hold micromobility.sa/b/42 and must keep working forever; the
     // page itself moved to /bikes/42 (2026-09-27, with the bike catalogue). Permanent, so a phone
     // that has tapped once keeps the new address.
-    return [{ source: "/b/:code(\\d{1,6})", destination: "/bikes/:code", permanent: true }];
+    // Password managers (Chrome, Safari, 1Password) open /.well-known/change-password when they flag a weak or reused
+    // password (W3C "A Well-Known URL for Changing Passwords"): it leads to the account's password page, which asks
+    // the visitor to sign in first. Not permanent, so the page can move.
+    return [
+      { source: "/b/:code(\\d{1,6})", destination: "/bikes/:code", permanent: true },
+      { source: "/.well-known/change-password", destination: "/account/password", permanent: false },
+    ];
   },
   async rewrites() {
     // The home-screen icon is src/app/apple-icon.png (scripts/make-icons.mjs), which Next names in

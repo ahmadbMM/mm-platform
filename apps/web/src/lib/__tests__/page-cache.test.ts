@@ -28,6 +28,7 @@ describe("pageCacheKey", () => {
     for (const c of ["__Host-mm_acct=a~b", "__Host-mm_acct_next=c1~tok"]) for (const p of ["/club?lang=en", "/about?lang=en"]) expect(pageCacheKey(get(p, c), "v1"), p + c).toBeNull();
     expect(pageCacheKey(get("/club?lang=en&tag=x"), "v1")).toBeNull();
     expect(pageCacheKey(get("/club?lang=en", "", "POST"), "v1")).toBeNull();
+    expect(pageCacheKey(get("/.well-known/change-password?lang=en"), "v1")).toBeNull(); // a redirect to the password page
   });
   it("ignores tracking parameters: a shared link is the same page, under the same key", () => {
     expect(pageCacheKey(get("/club?lang=en&utm_source=ig&utm_medium=story"), "v1")).toBe("https://page-cache.micromobility.sa/club?lang=en&v=v1");
