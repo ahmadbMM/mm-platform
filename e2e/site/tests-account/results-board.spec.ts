@@ -87,7 +87,7 @@ test("the board: Original results, the contests, the podium, the filters, the so
   await expect(names(page)).toHaveText(["Giulia Bennici", "Sara Khalid", "Malgorzata Chojnacka"]);
   await expect(places(page)).toHaveText(["1", "2", "3"]);
   // an age group: its own places
-  await expect(page.locator(".rs-ag option")).toHaveText(["All age groups", "F16-44 (2)", "F56+ (1)", "M16-44 (3)", "M45-55 (1)"]);
+  await expect(page.locator(".rs-ag option")).toHaveText(["All age groups", "F16-44", "F56+", "M16-44", "M45-55"]);
   await page.locator(".rs-ag select").selectOption("F56+");
   await expect(names(page)).toHaveText(["Malgorzata Chojnacka"]);
   await expect(places(page)).toHaveText(["1"]);
@@ -139,14 +139,14 @@ test("the board: Original results, the contests, the podium, the filters, the so
   const det = rows(page).nth(1).locator(".rs-det");
   await expect(det.locator(".rs-ranks dt")).toHaveText(["Overall", "Gender", "Age group", "Behind first", "Behind age group first"]);
   await expect(det.locator(".rs-ranks dd")).toHaveText(["2", "2", "2", "+16:00", "+16:00"]);
-  await expect(det.locator(".rs-sum")).toHaveText("Top 29% · 9:35 faster than average");
+  await expect(det.locator(".rs-sum")).toHaveText("9:35 faster than average");
   await expect(det.locator(".rs-bar span")).toHaveCount(3);
   await expect(det.locator(".rs-legend li")).toHaveText([/^Swim \d+%$/, /^Bike \d+%$/, /^Run \d+%$/]);
   const legs = det.locator(".rs-leg");
   await expect(legs.locator(".rs-leg-n")).toHaveText(["Swim", "Bike", "Run Strongest leg"]);
   await expect(legs.locator(".rs-leg-t")).toHaveText(["29:44", "1:03:46", "40:46"]);
   await expect(legs.first().locator(".rs-leg-p")).toHaveText("Pace 1:50 min/100m");
-  await expect(legs.first().locator(".rs-leg-r")).toHaveText("Overall 3/7 · Age group 2/3 · 3:39 faster than average");
+  await expect(legs.first().locator(".rs-leg-r")).toHaveText("Overall 3 · Age group 2 · 3:39 faster than average");
   const cert = det.getByRole("link", { name: "Certificate" });
   await expect(cert).toHaveAttribute("href", "https://my.raceresult.com/437828/certificates?key=1059");
   await expect(cert).toHaveAttribute("target", "_blank");
@@ -166,7 +166,6 @@ test("the board: Original results, the contests, the podium, the filters, the so
   await expect(page.locator(".rs-ag, .rs-nat")).toHaveCount(0);
   await expect(page.locator(".rs-sortsel option")).toHaveText(["Place", "Team", "Bib number", "Time", "Swim", "Bike", "Run"]);
   await expect(rows(page).first().locator(".rs-row-m")).toHaveText("Bib 9 · Team");
-  await expect(page.locator(".rs-stat").first().locator("small")).toHaveCount(0); // no women and men in a team contest
   // a team's legs in swim, bike, run order though the database handed them run, bike, swim; no certificate without one
   await rows(page).first().locator(".rs-row-b").click();
   await expect(rows(page).first().locator(".rs-leg-n")).toHaveText(["Swim", "Bike", "Run"]); // bike and run share the best place

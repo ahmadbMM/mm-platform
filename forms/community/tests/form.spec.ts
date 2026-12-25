@@ -1065,7 +1065,7 @@ test('how they heard of us: every answer the booking site knows, required, in th
   await expect(page.locator('#heard option[value="invited"]')).toHaveText('Invited by MicroMobility');
   await page.selectOption('#heard', 'passed_by');
   await setLang(page, 'ar');
-  await expect(page.locator('#f-heard label')).toHaveText(lbl('كيف عرفت عنا؟'));
+  await expect(page.locator('#f-heard label')).toHaveText(lbl('كيف سمعت عنا؟'));
   await expect(page.locator('#heard')).toHaveValue('passed_by');
   expect(errs).toEqual([]);
 });
