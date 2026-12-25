@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
 import { useDialogFocus } from "@/components/site/use-dialog-focus";
 import { Link } from "@/i18n/navigation";
+import { payElsewhere } from "@/lib/pay/checking";
 import { sar } from "@/lib/pay/money";
 import { tabbyQuarter } from "@/lib/store-checkout";
 import { useApplePay } from "@/components/store/useCode";
@@ -184,6 +185,23 @@ export default function PayScreen({ locale, pay, publishableKey, testMode, formJ
           apply_coupon: false,
           fixed_width: false,
           apple_pay: { country: "SA", label: "MicroMobility", validate_merchant_url: "https://api.moyasar.com/v1/applepay/initiate" },
+          // A ride's bill can change while this page stands open (a locker added from its ticket in another tab), and a
+          // payment short of it is refunded whole, the ride left unpaid: asked as Pay is tapped, before anything is
+          // charged, and the page moves to the payment for what is owed now (/api/pay/booking). No answer in time: it goes
+          // on as the page stands. The form takes only an async function here, and only true or false from it.
+          ...(pay.kind === "booking" ? {
+            on_initiating: async () => {
+              try {
+                const r = await fetch("/api/pay/booking", {
+                  method: "POST", headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ pay: pay.id, lang: locale }), signal: timeoutSignal(8000),
+                });
+                const to = payElsewhere(pay.id, await r.json());
+                if (to) { if (!gone) window.location.replace(to); return false; }
+              } catch { /* as the page stands */ }
+              return true;
+            },
+          } : {}),
           on_completed: async (p: { id?: string }) => {
             if (!p?.id) return;
             try {

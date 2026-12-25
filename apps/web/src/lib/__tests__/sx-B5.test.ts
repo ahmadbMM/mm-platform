@@ -15,6 +15,7 @@ import { resetRides, toSession } from "../rides";
 import { resetSiteContent } from "../site";
 import { resetMemo } from "../memo";
 import { priceMap } from "../booking";
+import { XP_KINDS } from "../xp/kinds";
 import { PAGES } from "@/content";
 import { xpSchema } from "@/content/pages/xp";
 import { T } from "@/components/experiences/sx-B5.text";
@@ -442,5 +443,22 @@ describe("a session's own page (/experiences/s/<id>)", () => {
     vi.stubGlobal("fetch", asked(false));
     expect((await xpSession("en", "2099-12-13-ty")).item).toBeNull(); // signed in, without the tag
     expect((await xpSession("en", "2099-11-21")).item?.kind).toBe("saturday");
+  });
+
+  it("offers a kind's calendar at the address its route answers, and none for a kind it answers nothing for", async () => {
+    // the rebuilt Experiences switched on, as on staging: without them the route answers nothing
+    const read = db([SAT, JCC]), on = [["site.coming_soon", false], ["page.experiences.visible", true], ["experiences.v2.on", true]].map(([key, value]) => ({ key, value }));
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => (url.includes("/rest/v1/site_content") ? json(on) : read(url, init))));
+    const sat = (await xpSession("en", "2099-11-21")).x?.cal, jcc = (await xpSession("ar", "2099-11-20")).x?.cal;
+    expect(sat).toEqual({ saturday: "/api/xp/cal/saturday-ride?lang=en" });
+    expect(jcc).toEqual({ jcc: "/api/xp/cal/open-sports-day?lang=ar" });
+    const status = async (href: string) => {
+      const u = new URL(href, "https://staging.micromobility.sa");
+      return (await feedGET(new Request(u), { params: Promise.resolve({ kind: u.pathname.split("/").pop()! }) })).status;
+    };
+    for (const href of [...Object.values(sat!), ...Object.values(jcc!)]) expect(await status(href), href).toBe(200);
+    // every kind of the list, and a test ride, which it does not know (it reads there as the Saturday ride)
+    for (const k of XP_KINDS) expect(await status(`/api/xp/cal/${k.slug}`), k.kind).toBe(feedKind(k.kind) ? 200 : 404);
+    expect(feedKind("testride")).toBe(false);
   });
 });

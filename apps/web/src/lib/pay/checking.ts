@@ -19,3 +19,13 @@ export function askAgain(pay: string, checking: unknown, by: unknown): string | 
  *  address that names no payment of ours (the return then names Home). */
 export const knownAt = (to: unknown): string | null =>
   typeof to === "string" && /^\/(?:pay|store\/order)\//.test(to) && !/[?&]checking=/.test(to) ? to : null;
+
+/** Where a ride's payment page goes instead of charging, from /api/pay/booking's answer to it ({pay}) as Pay is tapped: the
+ *  payment for what the rides owe now, or My bookings with nothing left to pay. Null: this payment is still the right one,
+ *  or there was no sure answer, and it goes on as the page stands. */
+export function payElsewhere(pay: string, answer: unknown): string | null {
+  const a = (answer && typeof answer === "object" ? answer : {}) as { ok?: unknown; paid?: unknown; pay?: unknown };
+  if (a.ok !== true) return null;
+  if (a.paid === true) return "/bookings";
+  return typeof a.pay === "string" && UUID.test(a.pay) && a.pay !== pay ? `/pay/${a.pay}` : null;
+}

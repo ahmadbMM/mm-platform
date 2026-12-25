@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addMonths, afterOf, afterSettings, APP_META, arriveOpen, bikeLines, bookedSlot, carOf, checkupDays, claimLines, claimText, fold, handoverOf, hijriDay,
-  hijriParts, hijriRange, icsText, orderPath, passOpen, photoPathOk, riyadhAt, riyadhDay, riyadhHm, shrinkSize, slotCalendarOpen, slotChangeOpen,
+  hijriParts, hijriRange, icsText, orderPath, passOpen, photoPathOk, riyadhAt, riyadhDay, riyadhHm, shrinkSize, slotCalendarOpen, slotChangeOpen, slotStartDay,
   WALLET_ART, type After,
 } from "../sx-B4";
 import { orderOf, type Order } from "../store-order";
@@ -95,6 +95,25 @@ describe("when each part shows", () => {
     expect(slotChangeOpen(pick({ status: "paid" }), now, set, 2)).toBe(false);
     expect(slotChangeOpen(pick({ status: "paid" }), now, null, 0)).toBe(false);
     expect(slotChangeOpen(jed({ status: "shipped" }), now, set, 0)).toBe(false);
+  });
+
+  it("counts a pickup slot after midnight from the day after the evening it is listed under (Ramadan)", () => {
+    const set = { hours: 24, max: 2 };
+    const night = (at: string, to: string): AfterOrder => ({ ...pick({ status: "paid" }), handover: { day: "2026-11-21", at, to } });
+    const starts = (o: AfterOrder) => { const s = bookedSlot(o)!; return riyadhAt(slotStartDay(o, s), s.from); };
+    /** Whether Change time shows a minute before the cut-off, and a minute after it. */
+    const around = (o: AfterOrder) => [-60_000, 60_000].map((ms) => slotChangeOpen(o, starts(o) - set.hours * 3600e3 + ms, set, 0));
+    expect(starts(night("00:20", "00:40"))).toBe(Date.parse("2026-11-21T21:20:00Z")); // 00:20 on the 22nd in Riyadh
+    expect(slotChangeOpen(night("00:20", "00:40"), Date.parse("2026-11-20T21:10:00Z"), set, 0)).toBe(true); // 24 h and 10 minutes before
+    expect(slotChangeOpen(night("00:20", "00:40"), Date.parse("2026-11-20T21:30:00Z"), set, 0)).toBe(false);
+    // the evening's own slots, one that ends after midnight, and the daytime's are on their day
+    expect(starts(night("23:40", "00:00"))).toBe(Date.parse("2026-11-21T20:40:00Z"));
+    expect(starts(night("23:50", "00:10"))).toBe(Date.parse("2026-11-21T20:50:00Z"));
+    expect(starts(night("10:00", "10:20"))).toBe(Date.parse("2026-11-21T07:00:00Z"));
+    for (const [at, to] of [["00:20", "00:40"], ["23:40", "00:00"], ["10:00", "10:20"]]) expect(around(night(at, to)), at).toEqual([true, false]);
+    // a delivery's window is on its own day, whatever its hours
+    const early = jed({ status: "paid", slot: { day: "2026-11-21", time: "early", from: "00:30", to: "03:00" } });
+    expect(starts(early)).toBe(Date.parse("2026-11-20T21:30:00Z"));
   });
 
   it("offers I'm here on a ready pickup's day, the pass while it is to collect, the slot's calendar while it is to come", () => {

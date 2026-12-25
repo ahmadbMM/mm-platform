@@ -8,7 +8,7 @@ import { withinLimit } from "@/lib/rate-limit";
 import { loadSiteContent } from "@/lib/site";
 import { isBike, loadStore } from "@/lib/store";
 import { orderOf } from "@/lib/store-order";
-import { afterSettings, bikeLines, bookedSlot, checkupDays, handoverOf, icsText, orderPath, slotCalendarOpen, type IcsEvent } from "@/lib/sx-B4";
+import { afterSettings, bikeLines, bookedSlot, checkupDays, handoverOf, icsText, orderPath, slotCalendarOpen, slotStartDay, type IcsEvent } from "@/lib/sx-B4";
 import { T } from "@/components/store/sx-B4.text";
 
 // GET /api/store/calendar?no=<n>&k=<key>&what=slot|checkup&lang=en|ar: Add to calendar (N03, builder B4) for a store
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
     if (!s || !slotCalendarOpen(o)) return no(404);
     const pickup = o.fulfil === "pickup";
     events.push({
-      uid: `mm-order-${o.no}-slot@micromobility.sa`, title: pickup ? t.calPickup(id) : t.calDelivery(id), day: s.day, from: s.from, to: s.to,
+      uid: `mm-order-${o.no}-slot@micromobility.sa`, title: pickup ? t.calPickup(id) : t.calDelivery(id), day: slotStartDay(o, s), from: s.from, to: s.to,
       location: pickup ? showroom : undefined, text: `${t.calOrder(id)}\n${link}`, url: link, alarms: ["-P1D", "-PT1H"],
     });
   } else {

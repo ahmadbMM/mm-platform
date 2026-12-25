@@ -10,10 +10,11 @@ import PayChecking from "@/components/pay/PayChecking";
 import PayScreen from "@/components/pay/PayScreen";
 import PayPage from "../../app/[locale]/pay/[id]/page";
 import { resetSiteContent } from "../site";
-import { askAgain, checkingPath, knownAt } from "../pay/checking";
+import { askAgain, checkingPath, knownAt, payElsewhere } from "../pay/checking";
 import { GET as moyasarReturn } from "../../app/api/pay/return/route";
 import { GET as tabbyReturn } from "../../app/api/pay/tabby/return/route";
 import { POST as attach } from "../../app/api/pay/attach/route";
+import { POST as payBooking } from "../../app/api/pay/booking/route";
 import { POST as refund } from "../../app/api/pay/refund/route";
 import { POST as webhook } from "../../app/api/pay/webhook/route";
 import { POST as appleWallet } from "../../app/api/apple-wallet/route";
@@ -24,7 +25,8 @@ import { GET as addressRoute } from "../../app/api/store/address/route";
 import { GET as calendar } from "../../app/api/store/calendar/route";
 
 // The pay and store routes as a request meets them (review of 2026-12-25): where a payment's return sends the rider while
-// its outcome is not known, whose thirty requests a minute each route counts in, and how much of a body each one reads.
+// its outcome is not known, what a ride's payment page asks before it charges, whose thirty requests a minute each route
+// counts in, and how much of a body each one reads.
 
 // Cloudflare's limiters as the Worker has them: every key counted is kept, and a key in `full` is held
 const meter = vi.hoisted(() => ({ keys: [] as string[], full: [] as string[] }));
@@ -39,12 +41,14 @@ vi.mock("@opennextjs/cloudflare", () => ({
 }));
 // cookies() is a request's; the payment page asks it for the staff preview alone
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
-// what a component leaves to run once it is on the page (nothing here is a browser): kept as it is drawn, run by a test
-const effects = vi.hoisted(() => ({ run: [] as (() => void | (() => void))[] }));
+// what a component leaves to run once it is on the page (nothing here is a browser), and the refs its parts go into: kept
+// as it is drawn, run and filled by a test
+const effects = vi.hoisted(() => ({ run: [] as (() => void | (() => void))[], refs: [] as { current: unknown }[] }));
 vi.mock("react", async (importOriginal) => {
   const R = await importOriginal<typeof import("react")>();
   const useEffect: typeof R.useEffect = (f, deps) => { effects.run.push(f); R.useEffect(f, deps); };
-  return { ...R, useEffect };
+  const useRef = ((v: unknown) => { const r = R.useRef(v); effects.refs.push(r); return r; }) as typeof R.useRef;
+  return { ...R, useEffect, useRef };
 });
 
 const SITE = "https://staging.micromobility.sa", IP = "203.0.113.9";
@@ -66,6 +70,8 @@ const net = (routes: Record<string, () => Response>) => {
 const get = (path: string, headers: Record<string, string> = {}) => new Request(`${SITE}${path}`, { headers: { "cf-connecting-ip": IP, ...headers } });
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   new Request(`${SITE}${path}`, { method: "POST", headers: { "cf-connecting-ip": IP, origin: SITE, "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+const render = renderUntyped as (el: ReactElement) => string;
+const wrap = (locale: string, child: ReactNode) => createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
 /** Our payment as pay_view gives it. */
 const view = (status: string, x: Record<string, unknown> = {}) => ({ id: PAY, kind: "booking", ref: "q1", amount: 75, currency: "SAR", description: "Ride", status, hold: true, ...x });
 
@@ -176,8 +182,6 @@ describe("a payment's return", () => {
 
 describe("the page while a payment is being confirmed", () => {
   const src = (p: string) => readFileSync(join(__dirname, "..", "..", p), "utf8");
-  const render = renderUntyped as (el: ReactElement) => string;
-  const wrap = (locale: string, child: ReactNode) => createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
   /** The payment page as the server draws it, its components undrawn, while pay_view gives `answer`. */
   const page = async (answer: () => Response, q: Record<string, string> = { checking: MID }, id = PAY) => {
     net({ "/rpc/pay_view": answer, site_content: () => json([{ key: "pay.enabled", value: true, updated_at: "2026-12-25T00:00:00Z" }]) });
@@ -267,6 +271,130 @@ describe("the page while a payment is being confirmed", () => {
       expect(replace).toHaveBeenCalledTimes(1);
       expect(asked).toHaveLength(2); // and nothing more is asked
     } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("a ride's payment page as Pay is tapped", () => {
+  const NOW_DUE = "7c9e6679-7425-40de-944b-e07fc1f90ae7"; // the payment for what the rides owe now
+  const ride = (id: string, status: string, paid = false) => ({ id, name: "Rider", type: "Road", date: "2099-11-20", title: null, kind: null, status, paid });
+  const signed = { cookie: COOKIE };
+  const ask = async (body: unknown, headers: Record<string, string> = signed) => { const r = await payBooking(post("/api/pay/booking", body, headers)); return [r.status, await r.json()]; };
+  /** What the database was asked to start a payment for. */
+  const started = () => vi.mocked(fetch).mock.calls.filter(([u]) => String(u).includes("/rpc/pay_booking_start")).map(([, i]) => JSON.parse(String(i?.body)) as Record<string, unknown>);
+
+  it("is told the payment for what its rides owe now: this one, another once the bill changed, or nothing left to pay", async () => {
+    const rides = [ride("q1", "waiting"), ride("q2", "active"), ride("q3", "cancelled"), ride("q4", "waiting", true)];
+    const now = (v: unknown) => net({ "/rpc/pay_view": () => json(view("initiated", { rides })), "/rpc/pay_booking_start": () => json(v) });
+    now(view("initiated"));
+    expect(await ask({ pay: PAY, lang: "ar" })).toEqual([200, { ok: true, pay: PAY, url: `/pay/${PAY}` }]);
+    // the rides of that payment still to pay (a paid one is the database's to skip), never holding a place or paying from the wallet
+    expect(started()).toEqual([expect.objectContaining({ p_id: "c1", p_ids: ["q1", "q2", "q4"], p_hold: false, p_wallet: false, p_lang: "ar" })]);
+    expect(calls).toHaveLength(2);
+    // a locker added from the ticket meanwhile: the database starts another payment, for the new total
+    now({ ...view("initiated"), id: NOW_DUE, amount: 100 });
+    expect(await ask({ pay: PAY, lang: "en" })).toEqual([200, { ok: true, pay: NOW_DUE, url: `/pay/${NOW_DUE}` }]);
+    now({ id: null, amount: 0, status: "paid" });
+    expect(await ask({ pay: PAY })).toEqual([200, { ok: true, paid: true }]);
+  });
+  it("is told nothing sure while that cannot be read, nor for a payment of someone else's or of no ride", async () => {
+    net({ "/rpc/pay_view": OUTAGE });
+    expect(await ask({ pay: PAY })).toEqual([400, { ok: false, error: "invalid" }]);
+    net({ "/rpc/pay_view": () => json(view("initiated", { kind: "order" })) });
+    expect(await ask({ pay: PAY })).toEqual([400, { ok: false, error: "invalid" }]);
+    expect(started()).toEqual([]);
+    net({ "/rpc/pay_view": () => json(view("initiated", { rides: [ride("q9", "waiting")] })), "/rpc/pay_booking_start": () => json({ code: "P0002", message: "NOT_FOUND" }, 500) });
+    expect(await ask({ pay: PAY })).toEqual([409, { ok: false, error: "not_found" }]);
+    net({});
+    expect(await ask({ pay: PAY }, {})).toEqual([401, { ok: false, error: "signin" }]);
+    expect(calls).toEqual([]);
+  });
+  it("still starts a ticket's own payment from its bookings' ids", async () => {
+    net({ "/rpc/pay_booking_start": () => json(view("initiated")) });
+    expect(await ask({ ids: ["q1", "../x"], lang: "en" })).toEqual([200, { ok: true, pay: PAY, url: `/pay/${PAY}` }]);
+    expect(started()).toEqual([expect.objectContaining({ p_ids: ["q1"], p_hold: false })]);
+    expect(calls.some((u) => u.includes("pay_view"))).toBe(false);
+  });
+  it("goes to that payment, or to My bookings, only on a sure answer", () => {
+    expect(payElsewhere(PAY, { ok: true, pay: PAY, url: `/pay/${PAY}` })).toBeNull();
+    expect(payElsewhere(PAY, { ok: true, pay: NOW_DUE, url: `/pay/${NOW_DUE}` })).toBe(`/pay/${NOW_DUE}`);
+    expect(payElsewhere(PAY, { ok: true, paid: true })).toBe("/bookings");
+    for (const x of [null, undefined, "", [], {}, { ok: false, error: "signin" }, { ok: false, pay: NOW_DUE }, { ok: true }, { ok: true, pay: "//evil.example" }]) expect(payElsewhere(PAY, x)).toBeNull();
+  });
+  it("charges nothing on a payment that is no longer the one for its rides, and goes on as it stands without an answer", async () => {
+    const replace = vi.fn();
+    let cfg: Record<string, unknown> = {};
+    const drawn = (kind: string) => {
+      effects.run = []; effects.refs = [];
+      const props = { locale: "en", pay: { id: PAY, kind, ref: "q1", amount: 75, description: "Ride", hold: false, leftMs: 900000 }, publishableKey: "pk_test_x", testMode: true, formJs: "/f.js", formCss: "/f.css", declined: null, tried: false };
+      render(wrap("en", createElement(PayScreen, props)));
+      const { run, refs } = effects;
+      /** Put on the page: the settings Moyasar's form is given, and the page left again. */
+      return () => {
+        for (const r of refs) if (r.current === null) r.current = { innerHTML: "", querySelector: () => null };
+        const undo = run.map((f) => f()), form = cfg;
+        return { form, pay: form.on_initiating as () => Promise<boolean>, leave: () => { for (const f of undo) if (typeof f === "function") f(); } };
+      };
+    };
+    const booking = drawn("booking"), left = drawn("booking"), order = drawn("order");
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("window", { Moyasar: { init: (c: Record<string, unknown>) => { cfg = c; } }, setTimeout, clearTimeout, setInterval, clearInterval, location: { origin: SITE, replace } });
+      vi.stubGlobal("document", { querySelector: () => ({}), addEventListener: () => undefined, removeEventListener: () => undefined });
+      const page = booking();
+      // the form refuses a handler that is no async function, and any answer but true or false
+      expect(page.pay.constructor.name).toBe("AsyncFunction");
+      const says = (v: unknown, status = 200) => { vi.stubGlobal("fetch", vi.fn(async () => json(v, status))); };
+      says({ ok: true, pay: PAY, url: `/pay/${PAY}` });
+      expect(await page.pay()).toBe(true);
+      expect(vi.mocked(fetch).mock.calls.map(([u, i]) => [u, i?.method, JSON.parse(String(i?.body))])).toEqual([["/api/pay/booking", "POST", { pay: PAY, lang: "en" }]]);
+      // signed out, not this account's, over the meter, the database out: as the page stands
+      for (const [error, status] of [["signin", 401], ["not_found", 409], ["busy", 429], ["generic", 502]] as const) { says({ ok: false, error }, status); expect(await page.pay(), error).toBe(true); }
+      vi.stubGlobal("fetch", vi.fn(async () => new Response("<html>", { status: 502 })));
+      expect(await page.pay()).toBe(true);
+      vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+      expect(await page.pay()).toBe(true);
+      // no answer in eight seconds
+      vi.stubGlobal("fetch", vi.fn((_: string, i: RequestInit) => new Promise((_ok, no) => { i.signal!.addEventListener("abort", () => no(new Error("aborted"))); })));
+      const slow = page.pay();
+      await vi.advanceTimersByTimeAsync(8000);
+      expect(await slow).toBe(true);
+      expect(replace).not.toHaveBeenCalled();
+      // another payment for the rides now, or nothing left to pay: nothing is charged here
+      says({ ok: true, pay: NOW_DUE, url: `/pay/${NOW_DUE}` });
+      expect(await page.pay()).toBe(false);
+      says({ ok: true, paid: true });
+      expect(await page.pay()).toBe(false);
+      expect(replace.mock.calls).toEqual([[`/pay/${NOW_DUE}`], ["/bookings"]]);
+      // one who has left the page is not brought to it
+      const gone = left();
+      gone.leave();
+      says({ ok: true, pay: NOW_DUE, url: `/pay/${NOW_DUE}` });
+      expect(await gone.pay()).toBe(false);
+      expect(replace).toHaveBeenCalledTimes(2);
+      // a store order's bill is its own: nothing is asked
+      expect(order().form).not.toHaveProperty("on_initiating");
+    } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("a store order's calendar entry", () => {
+  it("puts a pickup slot after midnight on the day after the evening it is listed under, and every other on its own", async () => {
+    const entry = async (x: Record<string, unknown>) => {
+      net({
+        site_content: () => json([]),
+        "/rpc/store_order_get": () => json({
+          id: "o1", no: 1042, status: "paid", fulfil: "pickup", name: "Sami", phone: "0500000000", subtotal: 100, total: 100, created_at: "2026-11-01T09:00:00Z",
+          items: [{ id: 8, name: "Bottle", variant: null, qty: 1, unit_price: 100, product_id: "acc-1", variant_id: "v2" }], ...x,
+        }),
+      });
+      const r = await calendar(get(`/api/store/calendar?no=1042&k=${KEY}&what=slot&lang=en`));
+      expect(r.status).toBe(200);
+      return (await r.text()).split("\r\n").filter((l) => /^DT(?:START|END)/.test(l));
+    };
+    const pickup = (at: string, to: string) => entry({ handover: { day: "2026-11-21", at, to } });
+    expect(await pickup("00:20", "00:40")).toEqual(["DTSTART:20261121T212000Z", "DTEND:20261121T214000Z"]); // 00:20 on the 22nd in Riyadh
+    expect(await pickup("23:40", "00:00")).toEqual(["DTSTART:20261121T204000Z", "DTEND:20261121T210000Z"]);
+    expect(await pickup("10:00", "10:20")).toEqual(["DTSTART:20261121T070000Z", "DTEND:20261121T072000Z"]);
   });
 });
 

@@ -134,22 +134,28 @@ export function bookedSlot(o: Slotted): { day: string; time: string; from: strin
   return { day: s.day, time: s.time, from: s.from, to: s.to };
 }
 
+/** The Riyadh day a booked slot starts on. The database keeps a late evening's pickup slots past midnight (Ramadan, N36)
+ *  under that evening's day (_store_handover_grid): one in the small hours starts on the day after the one it is listed
+ *  under. A delivery's window is on its own day. */
+export const slotStartDay = (o: Pick<Order, "fulfil">, s: { day: string; from: string }): string =>
+  (o.fulfil === "pickup" && s.from < "06:00" ? addDays(s.day, 1) : s.day);
+
 /** Change time (N30): an order still to come with a booked slot, more than `hours` before it starts, changed fewer than
  *  `max` times. */
 export function slotChangeOpen(o: Slotted & Pick<Order, "status">, now: number, set: AfterSettings["change"], changes: number): boolean {
   const s = bookedSlot(o);
   if (!s || !set || changes >= set.max) return false;
   if (!["paid", "preparing", "ready"].includes(o.status)) return false;
-  return riyadhAt(s.day, s.from) - now > set.hours * 3600 * 1000;
+  return riyadhAt(slotStartDay(o, s), s.from) - now > set.hours * 3600 * 1000;
 }
 
 /** "I'm here" (N14): a pickup order that is ready, on the day it is booked for (any day once ready, without a slot).
- *  The database keeps the slots of a late evening past midnight under that evening's day (_store_handover_grid), so one
- *  that runs past midnight (`to` at or before `at`), and one in the small hours, is open on the day after too. */
+ *  A slot in the small hours (slotStartDay), and one that runs past midnight (`to` at or before `at`), is open on the day
+ *  after too. */
 export function arriveOpen(o: Slotted & Pick<Order, "status">, today: string): boolean {
   if (o.fulfil !== "pickup" || o.status !== "ready") return false;
   const s = bookedSlot(o);
-  return !s || s.day === today || ((s.to <= s.from || s.from < "06:00") && addDays(s.day, 1) === today);
+  return !s || s.day === today || slotStartDay(o, s) === today || (s.to <= s.from && addDays(s.day, 1) === today);
 }
 
 /** The Wallet pickup pass (N02): a pickup order paid and not yet collected. */

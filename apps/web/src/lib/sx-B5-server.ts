@@ -41,6 +41,7 @@ import { navFrom } from "@/components/site/PageShell";
 import { localHref } from "@/lib/links";
 import { priceMap } from "@/lib/booking";
 import { siteBookingWindow } from "@/lib/booking-window";
+import { xpKindFor, xpSlug } from "@/lib/xp/kinds";
 import {
   XP_EVENT_OF, XP_HERE, dirLink, waNumber, factLines, ksaMs, mapEmbed, paceChips, pinFromUrl, pinOf, pinText, ratingsOf, tempAt, timesOf,
   type XpFact, type XpItem, type XpPlace, type XpStatus,
@@ -252,10 +253,9 @@ export async function xpRatings(min: number): Promise<Map<string, { avg: number;
 
 /** The order the kind chips name the kinds in: the booking app's (lib/kind-theme.ts KIND_ORDER) and then the others. */
 export const XP_ORDER = ["saturday", "jcc", "swim", "petromin", "workshop", "event", "snd96", "yoga", "farm", "defe5k", "runher", "vlap", "arena", "blood", "testride"];
-/** Kinds whose dates only some visitors see (a Petromin or national team tag holder, a community member): no public calendar for them. */
-const NO_FEED: ReadonlySet<string> = new Set(["petromin", "farm", "tyouth"]);
-/** The kinds a public calendar is offered for. */
-export const feedKind = (k: string): boolean => /^[a-z0-9]{2,20}$/.test(k) && !NO_FEED.has(k);
+/** The kinds a public calendar is offered for: the ones its route answers (app/api/xp/cal/[kind]), which every visitor sees
+ *  and the public texts name. A kind the list does not know (a test ride) reads there as the Saturday ride: it has none. */
+export const feedKind = (k: string): boolean => { const e = xpKindFor(k); return e.kind === k && e.public && !!e.nameKey; };
 
 /** Each kind's name on its chip (short where the booking app has a short one), the words for the gathering and the
  *  start, each kind's calendar address (webcal, on this site's host), its average rating, and the WhatsApp number. */
@@ -284,8 +284,9 @@ export function xpExtras(items: readonly XpItem[], o: {
     order: XP_ORDER,
     x: {
       kindName: names, gatherWord: o.gatherWord, startWord: o.startWord, wa: o.wa, calWords: kw.cal,
-      // the feed's path on this site: the page makes it a webcal:// address on its own host when tapped
-      cal: o.calendars ? Object.fromEntries(kinds.filter(feedKind).map((k) => [k, `/api/xp/cal/${k}?lang=${encodeURIComponent(lang)}`])) : {},
+      // the feed's path on this site, under the kind's page name (saturday-ride), the only one its route answers: the page
+      // makes it a webcal:// address on its own host when tapped
+      cal: o.calendars ? Object.fromEntries(kinds.filter(feedKind).map((k) => [k, `/api/xp/cal/${xpSlug(k)}?lang=${encodeURIComponent(lang)}`])) : {},
       rating: Object.fromEntries([...o.ratings].filter(([k]) => kinds.includes(k))),
     },
   };
