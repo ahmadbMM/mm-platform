@@ -23,14 +23,20 @@ export type Mine = Logistics & { id: string; title: string | null; ride_kind: st
   // the enhancements (20261111140000)
   plan_leave?: string | null; coming_at?: string | null; withdraw_reason?: string | null; reason?: string | null;
   feedback?: { rating: number; again: string | null } | null; thanks?: { note: string; at: string } | null;
-  impact?: { checked_in: number; donated: number | null } | null; contact_name?: string | null; contact_phone?: string | null; ends_at?: string | null };
+  impact?: { checked_in: number; donated: number | null } | null; contact_name?: string | null; contact_phone?: string | null; ends_at?: string | null;
+  /** Children are at this session (staff's switch on the opportunity): the conduct lines lead its briefing. */
+  children?: boolean | null };
 export type RecordRow = { id: number; hours: number; on: string; note: string | null; session_id: string | null; title: string | null; ride_kind: string | null };
 /** One event's hours, all of them (record holds only the newest 30 rows), once volunteer_me sends them. */
 export type EventHours = { session_id: string; hours: number; on: string; title: string | null; ride_kind: string | null };
 export type Me = { signedIn?: false; id: string; name: string; hours: number; account: string | null; status: string | null; profile?: boolean; agreed: boolean; unread?: number;
   mine: Mine[]; record: RecordRow[]; events?: EventHours[]; first_on: string | null; last_on: string | null; sessions: number; cert_signer: string | null; cert_title: string | null;
   // this year's hours of every volunteer together (no names, no ranks), and hours staff added with no session
-  team?: { hours: number; volunteers: number; events: number } | null; extra_hours?: { id: number; on: string; hours: number }[] | null };
+  team?: { hours: number; volunteers: number; events: number } | null; extra_hours?: { id: number; on: string; hours: number }[] | null;
+  /** The database takes a concern (volunteer_concern) and staff's inbox shows it: Report a concern is drawn. */
+  concern?: boolean | null;
+  /** The agreement's version in force holds the conduct lines: they are part of what is agreed to. */
+  conduct?: boolean | null };
 export type Prof = { status: string | null; applied_at: string | null; profile_at?: string | null; skills: string | null; days: number[]; shirt: string | null; whatsapp: string | null;
   briefed: Record<string, string>; name_ar?: string | null; gender?: string | null; auto?: boolean; birth_date?: string | null;
   emergency?: { name: string; phone: string; relation: string | null } | null; motive?: string | null; reason?: string | null };

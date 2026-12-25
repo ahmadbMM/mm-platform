@@ -17,14 +17,15 @@ import { currentLang, sessionName, t, timeLabel, whenLabel, type Key } from "./i
 import { icon } from "./icons";
 import { parseTicket, startScanner, type Scanner } from "./scan";
 import { go, load, lost, myShift, noteErr, reloadMe, render, route, S, say, sessionEnded, setNote, setQuiet, unsent, type Mine } from "./state";
-import { briefTick } from "./shift";
-import { button, chip, dialog, iconButton, link, note, skeleton, telLink } from "./ui";
+import { briefTick, conductLines, kidsBox } from "./shift";
+import { button, chip, dialog, iconButton, link, nm, note, skeleton, telLink } from "./ui";
+import { concernButton } from "./concern";
 
 type Booking = { id: string; name: string; number: number | null; checked_in: boolean; donated: boolean; visitor?: boolean; own: boolean; desk: string | null;
   mine_in: boolean; mine_donated: boolean; phone?: string | null; status?: string; bike?: string | null; size?: string | null; height?: string | null;
   blood_type?: string | null; club?: string | null };
 type Entered = { closes_at: string; caps: Record<string, boolean>; briefing: string | null; hours_mode: string; role: string | null; lead?: boolean;
-  clock_in?: string | null; clock_out?: string | null; clock_out_by?: string | null; counts: { booked: number; in: number; donated: number; visitors?: number } | null };
+  clock_in?: string | null; clock_out?: string | null; clock_out_by?: string | null; children?: boolean | null; counts: { booked: number; in: number; donated: number; visitors?: number } | null };
 type Mate = { shift: number; name: string; role: string | null; status: string; me: boolean; lead: boolean; clock_in: string | null; clock_out: string | null;
   clock_in_by: string | null; clock_out_by: string | null; briefed: boolean };
 
@@ -33,6 +34,8 @@ type Work = {
   /** How many of the list's rows are drawn (LIST_STEP at a time). */
   rows: number;
   team: Mate[] | null; teamMsg: string;
+  /** The children's lines were folded by hand (a session with no written briefing has no tick to fold them). */
+  folded?: boolean;
 };
 let work: Work | null = null;
 let agreeTick = false;
@@ -230,6 +233,9 @@ function viewAgree(main: HTMLElement): void {
     h("section", { class: "card form" },
       h("p", {}, t("vdAgreeIntro")),
       h("ul", { class: "rules" }, ...(["vdAgree1", "vdAgree2", "vdAgree3", "vdAgree4"] as Key[]).map((k) => h("li", {}, t(k)))),
+      // how everyone behaves, children present or not: from the agreement's version that holds these lines on. Under an
+      // older one nobody is asked to accept them, or one version would stand for two texts.
+      ...(S.me?.conduct ? [h("p", { class: "rules-h" }, t("conductHead")), h("ul", { class: "rules", id: "agree-conduct" }, ...conductLines().map((k) => h("li", {}, t(k))))] : []),
       h("label", { class: "tick", for: "agree-tick" }, tick, h("span", {}, t("vdAgreeTick"))), go2));
 }
 async function agree(): Promise<void> {
@@ -335,8 +341,13 @@ export function resetWork(): void {
 function workPage(main: HTMLElement, sh: Mine | null): void {
   const w = work!;
   const head = h("section", { class: "card whead", id: "w-head" });
-  const brief = w.ent.briefing ? h("details", { class: "card brief-card", open: !(S.prof?.briefed[w.id]) },
-    h("summary", {}, icon("doc", 18), h("span", {}, t("vdBriefing"))), h("p", { class: "brief-t" }, w.ent.briefing), briefTick(w.id)) : null;
+  const kids = w.ent.children ?? sh?.children;
+  // open until it is read: the briefing until its tick, the children's lines alone until they are folded by hand
+  const brief = w.ent.briefing || kids ? h("details", { class: "card brief-card", open: w.ent.briefing ? !(S.prof?.briefed[w.id]) : !w.folded,
+    ontoggle: ((e: Event) => { w.folded = !(e.target as HTMLDetailsElement).open; }) as EventListener },
+    h("summary", {}, icon("doc", 18), h("span", {}, t("vdBriefing"))), kidsBox({ children: kids }),
+    ...(w.ent.briefing ? [h("p", { class: "brief-t" }, w.ent.briefing), briefTick(w.id)] : [])) : null;
+  const tell = sh ? concernButton(sh, "w-concern") : null;
   const scanHost = h("div", { id: "w-scan" });
   const q = h("input", { id: "w-q", type: "search", enterkeyhint: "search", autocomplete: "off", maxlength: 40, value: w.q,
     placeholder: t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"), "aria-label": t(w.ent.caps.list ? "workSearchPhList" : "workSearchPh"),
@@ -346,7 +357,7 @@ function workPage(main: HTMLElement, sh: Mine | null): void {
   const form: HTMLFormElement = h("form", { class: "find", role: "search", onsubmit: ((e: Event) => { e.preventDefault(); if (!findBtn.disabled) void busyFind(findBtn, search(q.value)); }) as EventListener },
     h("span", { class: "find-ic" }, icon("search", 22)), q, findBtn);
   // the search as big as Scan, and first: it is what the desk uses most
-  append(main, backHome(), head, brief, h("div", { class: "desk" }, form, scanHost),
+  append(main, backHome(), head, brief, tell ? h("div", { class: "acts" }, tell) : null, h("div", { class: "desk" }, form, scanHost),
     h("p", { class: "msg", id: "w-msg", role: "status" }),
     h("div", { class: "rows", id: "w-found" }),
     w.ent.caps.list ? listPanel(sh) : null);
@@ -723,7 +734,7 @@ function row(r: Booking, blood: boolean): HTMLElement {
   const details = [r.bike ? t("vdBike", r.bike) : "", r.size ? t("vdSize", r.size) : "", r.height ? t("vdHeight", r.height) : "", r.blood_type ? t("vdBlood", r.blood_type) : "", r.club ? t("vdClub", r.club) : ""].filter(Boolean);
   return h("div", { class: `card row${waiting ? " is-unsent" : ""}`, "data-id": r.id },
     h("div", { class: "row-who" },
-      h("p", { class: "name" }, r.name, r.number != null ? h("span", { class: "num" }, ` #${r.number}`) : null),
+      h("p", { class: "name" }, nm(r.name), r.number != null ? h("span", { class: "num" }, ` #${r.number}`) : null),
       details.length ? h("p", { class: "meta row-details" }, details.join(" · ")) : null,
       e.caps.phone && r.phone ? telLink(r.phone, t("vdCall", r.name)) : null,
       h("div", { class: "chips" },
@@ -848,7 +859,7 @@ function mateRowWith(m: Mate, acts: Act[]): HTMLElement {
   const out = onDuty(m); // checking someone out is the quieter of the two
   return h("div", { class: `card row mate${unsentNow ? " is-unsent" : ""}`, "data-shift": m.shift },
     h("div", { class: "row-who" },
-      h("p", { class: "name" }, m.name, m.me ? h("span", { class: "num" }, ` · ${t("teamYou")}`) : null),
+      h("p", { class: "name" }, nm(m.name), m.me ? h("span", { class: "num" }, ` · ${t("teamYou")}`) : null),
       h("div", { class: "chips" }, state, m.role ? chip(m.role) : null, m.lead ? chip(t("leadMark"), "lead", "flag") : null, m.briefed ? chip(t("briefDone"), "", "doc") : null,
         unsentNow ? chip(t("notSent"), "warn", "again") : null)),
     main || rest.length ? h("div", { class: "row-acts" },

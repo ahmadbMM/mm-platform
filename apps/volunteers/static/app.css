@@ -82,7 +82,7 @@ html[dir="rtl"] .ic-flip { transform: scaleX(-1); }
   background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
 .skel-line.w60 { width: 60%; } .skel-line.w40 { width: 40%; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .is-hidden { display: none !important; }
 .skip { position: absolute; inset-inline-start: 12px; top: -48px; background: var(--go); color: var(--paper); padding: 8px 14px; border-radius: 999px; z-index: 80; }
 .skip:focus { top: 8px; }
@@ -152,6 +152,13 @@ a.card:active { transform: scale(.98); }
 .note { margin: 0 0 14px; padding: 12px 16px; background: var(--card-2); border-radius: var(--r-ctl); color: var(--ink); font-size: var(--fs-15); }
 .note-wait { background: var(--amber-wash); color: var(--amber); font-weight: 500; }
 .note-bad { background: var(--red-wash); color: var(--red); font-weight: 500; }
+.field-error { color: var(--red); font-size: var(--fs-13); font-weight: 500; } /* inside its .field or fieldset, whose gap sets it apart */
+fieldset[aria-invalid="true"] > legend { color: var(--red); }
+/* what a session with children asks of everyone, above its briefing */
+.kids { margin: 0 0 10px; padding: 12px 14px; background: var(--amber-wash); border-radius: 14px; display: grid; gap: 6px; }
+.kids-h { font-weight: 600; color: var(--amber); }
+.kids ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.rules-h { margin: 14px 0 6px; font-weight: 600; }
 .err { color: var(--red); font-size: var(--fs-15); font-weight: 500; }
 .warn { margin-top: 8px; padding: 8px 12px; background: var(--amber-wash); color: var(--amber); border-radius: 12px; font-size: var(--fs-15); font-weight: 500; }
 .meta { display: flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: var(--fs-15); overflow-wrap: anywhere; min-width: 0; }
@@ -361,6 +368,8 @@ label, legend { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); 
 input:not([type="checkbox"]):not([type="radio"]), select, textarea { width: 100%; min-height: 48px; padding: 10px 14px; color: var(--ink); background: var(--card);
   border: 1px solid var(--line-3); border-radius: var(--r-ctl); font-size: 16px; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--go); box-shadow: 0 0 0 3px var(--go-ring); }
+/* a refused box is red, the focus in it or not: the box's own selector, and after the focus rule, or either one wins */
+input[aria-invalid="true"]:not([type="checkbox"]):not([type="radio"]), textarea[aria-invalid="true"] { border-color: var(--red); }
 textarea { min-height: 88px; resize: vertical; }
 fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .pick { display: grid; gap: 8px; }

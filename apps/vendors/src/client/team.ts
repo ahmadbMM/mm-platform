@@ -35,7 +35,7 @@ export async function renderTeam(main: HTMLElement): Promise<void> {
     h("table", { class: "ins-table team" },
       h("thead", {}, h("tr", {}, ...(["teamName", "teamLogin", "teamRole", "teamStatus", "teamLast"] as const).map((k) => h("th", { scope: "col" }, t(k))))),
       h("tbody", {}, ...rows.map((m) => h("tr", { class: m.active ? "" : "is-off" },
-        h("th", { scope: "row" }, m.name || "-", m.me ? h("span", { class: "hint" }, ` ${t("teamYou")}`) : null),
+        h("th", { scope: "row" }, h("bdi", {}, m.name || "-"), m.me ? h("span", { class: "hint" }, ` ${t("teamYou")}`) : null),
         h("td", { dir: "ltr" }, m.login),
         h("td", {}, roleText(m.role)),
         h("td", {}, m.active ? t("teamActive") : t("teamOff")),

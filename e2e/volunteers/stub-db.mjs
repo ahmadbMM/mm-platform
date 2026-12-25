@@ -14,6 +14,7 @@ const fresh = () => ({
     emergency: { name: "Huda Haddad", phone: "+966500000009", relation: "Sister" }, records: [] },
   old: false, // a database from before 20261111140000
   feedback: new Map(), // session -> { rating, again, comment }
+  concerns: [], // what volunteers told staff (volunteer_concern)
   opps: [
     { id: "2099-11-05-bd", title: null, ride_kind: "blood", event_kind: "community", date: "2099-11-05", time: "17:00 - 23:00", location: "JCC", about: "Help donors at the door.", needed: 5,
       roles: ["Check-in", "Guide"], min_age: 18, hours_mode: "clock", fixed_hours: null, signup_open: true, opens_at: null, closes_at: soon(4), accepted: 0, briefing: "Meet at gate 3.",
@@ -67,7 +68,7 @@ const note = (kind, session_id = null, data = {}) => {
 // what volunteer_opportunities shows anyone: no briefing, no caps, no contact, no thanks; nothing of 20261111140000 on an old database
 const NEW_OPP = ["meet_point", "meet_map", "bring", "provided", "shirt_pickup", "demands", "partner", "partner_ar", "skills", "skills_ar", "gender"];
 const pub = (o) => {
-  const { briefing, caps, contact_name, contact_phone, thanks_note, ...rest } = o; void briefing; void caps; void contact_name; void contact_phone; void thanks_note;
+  const { briefing, caps, contact_name, contact_phone, thanks_note, children, ...rest } = o; void briefing; void caps; void contact_name; void contact_phone; void thanks_note; void children;
   if (db.old) for (const k of NEW_OPP) delete rest[k];
   return rest;
 };
@@ -96,7 +97,7 @@ const enhanced = (o, sh) => {
     impact: worked && over ? { checked_in: db.bookings.filter((b) => b.checked_in).length, donated: o.ride_kind === "blood" ? db.bookings.filter((b) => b.donated).length : null } : null,
     contact_name: team ? o.contact_name : null, contact_phone: team ? o.contact_phone : null, meet_point: team ? o.meet_point : null, meet_map: team ? o.meet_map : null,
     bring: team ? o.bring : null, provided: team ? o.provided : null, shirt_pickup: team ? o.shirt_pickup : null, demands: team ? o.demands : null,
-    ends_at: team && o.time ? `${o.date}T23:00:00+03:00` : null,
+    ends_at: team && o.time ? `${o.date}T23:00:00+03:00` : null, children: team ? !!o.children : null,
   };
 };
 const team = (id) => {
@@ -175,7 +176,7 @@ const server = createServer((req, res) => {
     }
     if (url.pathname === "/__old") { db.old = true; return send(res, { ok: true }); }
     if (url.pathname === "/__state") return send(res, { push: db.push, mates: db.mates, updates: db.updates, bookings: db.bookings, rider: db.rider,
-      shifts: Object.fromEntries(db.shifts), feedback: Object.fromEntries(db.feedback) });
+      shifts: Object.fromEntries(db.shifts), feedback: Object.fromEntries(db.feedback), concerns: db.concerns });
     const name = url.pathname.split("/rpc/")[1];
     const authed = body.p_id === db.rider.id && body.p_token === db.rider.session_token;
     switch (name) {
@@ -204,6 +205,8 @@ const server = createServer((req, res) => {
         if (!db.old) {
           me.team = { hours: 54 + db.rider.hours, volunteers: 10, events: 1 };
           me.extra_hours = db.rider.records.filter((r) => !r.session_id).map((r) => ({ id: r.id, on: r.on, hours: r.hours })).reverse();
+          me.concern = true; // it takes a concern, and the agreement's version holds the conduct lines
+          me.conduct = true;
         }
         return send(res, me);
       }
@@ -328,6 +331,11 @@ const server = createServer((req, res) => {
         return send(res, { ok: true });
       }
       case "volunteer_agree": db.rider.agreed = true; return send(res, { ok: true });
+      case "volunteer_concern":
+        if (!db.shifts.get(body.p_session)) return raise(res, "VOL_NOT_ACCEPTED");
+        if (!["safety", "injury", "behaviour", "other"].includes(body.p_kind) || !body.p_text) return raise(res, "BAD_INPUT");
+        db.concerns.push({ session: body.p_session, kind: body.p_kind, text: body.p_text });
+        return send(res, { ok: true, id: db.concerns.length });
       case "volunteer_brief_ack": {
         const sh = db.shifts.get(o?.id);
         if (!sh) return raise(res, "VOL_NOT_ACCEPTED");
@@ -338,7 +346,7 @@ const server = createServer((req, res) => {
         const no = gate();
         if (no) return raise(res, no);
         const sh = db.shifts.get(o.id);
-        return send(res, { ok: true, closes_at: o.closes_at, caps: o.caps, briefing: o.briefing, hours_mode: o.hours_mode, clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null,
+        return send(res, { ok: true, closes_at: o.closes_at, caps: o.caps, briefing: o.briefing, ...(db.old ? {} : { children: !!o.children }), hours_mode: o.hours_mode, clock_in: sh.clock_in ?? null, clock_out: sh.clock_out ?? null,
           clock_out_by: sh.clock_out_by ?? null, role: sh.role ?? null, lead: !!sh.lead, mine: 0,
           counts: o.caps.counts ? { booked: db.bookings.length, in: db.bookings.filter((b) => b.checked_in).length, donated: db.bookings.filter((b) => b.donated).length, visitors: db.bookings.filter((b) => b.visitor).length } : null });
       }

@@ -16,7 +16,7 @@ import { dayLabel, hoursN, ksaDay, ksaToday, sessionName, sessionNameEn, t } fro
 import { icon } from "./icons";
 import { checkUrl, qrPng } from "./qr";
 import { go, render, route, S, say, sessionEnded, setNote, unsent, type Reward } from "./state";
-import { button, card, chip, copyText, dialog, link, note } from "./ui";
+import { button, card, chip, copyText, dialog, fieldError, link, nm, note } from "./ui";
 
 export type Cert = { ok: boolean; kind?: string; serial?: string; code?: string; name?: string; name_ar?: string | null; gender?: string | null;
   words?: { lead?: string | null; recognition?: string | null; arabic_line?: string | null } | null;
@@ -286,7 +286,7 @@ export function viewCert(main: HTMLElement): void {
   ].sort((a, b) => String(b.on).localeCompare(String(a.on)));
   const rec = card("record", h("h2", { class: "sec-in", id: "record-h" }, t("certRecord")),
     h("p", { class: "big-n" }, h("b", {}, String(total)), h("span", {}, t("homeHours"))),
-    rows.length ? h("ul", { class: "rec", id: "record-rows" }, ...rows.map((r) => h("li", {}, `${r.label} · ${dayLabel(r.on)} · `, h("b", {}, hoursN(r.hours))))) : null);
+    rows.length ? h("ul", { class: "rec", id: "record-rows" }, ...rows.map((r) => h("li", {}, nm(r.label), ` · ${dayLabel(r.on)} · `, h("b", {}, hoursN(r.hours))))) : null);
   rec.id = "record";
   rec.setAttribute("aria-labelledby", "record-h");
   main.appendChild(rec);
@@ -334,14 +334,15 @@ async function makeCert(from: string, to: string): Promise<void> {
 // An answer is good for a minute, and for one visit: pressing Check again, coming back to the page from another one, or
 // a page left open asks the database again, so a certificate revoked meanwhile never keeps reading valid.
 const CHECK_FRESH_MS = 60000;
-let check: { code: string; res: Cert | null; err: string; busy: boolean; at: number } | null = null;
+let check: { code: string; res: Cert | null; err: string; busy: boolean; at: number; told?: boolean } | null = null;
 /** Forgets the last check's answer (the check page was left). */
 export function forgetCheck(): void { check = null; }
 export function viewCheck(main: HTMLElement, code: string): void {
   if (check && check.res && Date.now() - check.at > CHECK_FRESH_MS) check = null;
   const C = check && check.code === code ? check : (check = { code, res: null, err: "", busy: false, at: 0 });
   const id = uid("code");
-  const box = h("input", { id, type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: 12, dir: "ltr", value: code });
+  const box = h("input", { id, type: "text", autocomplete: "off", autocapitalize: "characters", spellcheck: "false", maxlength: 12, dir: "ltr", value: code,
+    oninput: (() => { fieldError(box, ""); }) as EventListener });
   append(main, h("h1", {}, t("checkTitle")),
     h("form", { class: "card form", onsubmit: ((e: Event) => {
       e.preventDefault();
@@ -366,7 +367,13 @@ export function viewCheck(main: HTMLElement, code: string): void {
     return;
   }
   const c = C.res;
-  if (!c.ok) { main.appendChild(note(t("checkNone"), "alert", "bad")); return; }
+  // no such certificate: said right under the code box, clear of the phone's keyboard, and the box takes the focus to be
+  // typed again (once it is on the page, and once: a redraw never takes the focus back)
+  if (!c.ok) {
+    fieldError(box, t("checkNone"));
+    if (!C.told) { C.told = true; queueMicrotask(() => box.focus()); }
+    return;
+  }
   // One event, as the printed certificate has it (certView): staff's own certificate for an initiative (custom) too.
   const sess = c.kind === "session" || c.kind === "custom";
   const hours = +(c.hours ?? 0);
@@ -376,11 +383,11 @@ export function viewCheck(main: HTMLElement, code: string): void {
     // no hours, none said: the printed certificate leaves them out too
     hours > 0 ? h("p", { class: "big-n" }, h("b", {}, String(hours)), h("span", {}, t("homeHours"))) : null,
     // A certificate for one event names it and the day it was held; one for a period, its period.
-    h("p", { class: "meta" }, sess ? `${c.initiative ?? ""} · ${dayLabel(c.event_date ?? c.from)}` : t("checkPeriod", dayLabel(c.from), dayLabel(c.to))),
+    h("p", { class: "meta" }, h("span", {}, ...(sess ? [nm(c.initiative), ` · ${dayLabel(c.event_date ?? c.from)}`] : [t("checkPeriod", dayLabel(c.from), dayLabel(c.to))]))),
     // the role and the co-issuing partner, where the certificate was stamped with them (20261111140000)
     c.role ? h("p", { class: "meta" }, icon("person", 16), h("span", {}, t("roleIs", c.role))) : null,
     c.partner ? h("p", { class: "meta" }, icon("people", 16), h("span", {}, t("withPartner", c.partner))) : null,
     // each event, its day, then the hours with their word: a bare number read as anything but hours (the owner, 2026-11-09)
-    c.sessions?.length ? h("ul", { class: "rec" }, ...c.sessions.map((x) => h("li", {}, `${sessionName(x)} · ${dayLabel(x.date)} · `, h("b", {}, hoursN(x.hours))))) : null,
+    c.sessions?.length ? h("ul", { class: "rec" }, ...c.sessions.map((x) => h("li", {}, nm(sessionName(x)), ` · ${dayLabel(x.date)} · `, h("b", {}, hoursN(x.hours))))) : null,
     h("div", { class: "chips" }, chip(h("span", { dir: "ltr" }, c.serial ?? "")), chip(t("checkIssued", dayLabel(ksaDay(c.issued_at)))))));
 }

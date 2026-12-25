@@ -10,7 +10,8 @@ import { currentLang, dayLabel, gathers, hoursN, ksaToday, sessionName, sessionN
 import { calEventOf, googleCalUrl, startOf } from "./ics";
 import { icon } from "./icons";
 import { BOOKING, load, markWrite, myShift, noteErr, render, S, setQuiet, type Logistics, type Mine, type Opp, type Reward } from "./state";
-import { button, chip, copyText, dateBlock, dialog, fact, iconButton, link, metaLine, pills, telLink } from "./ui";
+import { button, chip, copyText, dateBlock, dialog, fact, iconButton, link, metaLine, nm, pills, telLink } from "./ui";
+import { concernButton } from "./concern";
 
 export const mapsLink = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
 const httpsOnly = (u: string | null | undefined) => (u && /^https:\/\/[^\s]+$/i.test(u) ? u : null);
@@ -51,8 +52,14 @@ async function briefAck(id: string): Promise<void> {
   if (S.prof) S.prof.briefed[id] = r.data?.briefed_at || new Date().toISOString();
   render();
 }
-export const briefBox = (x: { id: string; briefing: string | null }) =>
-  x.briefing ? h("div", { class: "brief" }, h("p", { class: "brief-h" }, t("vdBriefing")), h("p", { class: "brief-t" }, x.briefing), briefTick(x.id)) : null;
+/** The conduct lines every volunteer agrees to, at the top of the briefing of a session with children. The last one sends
+ *  to Report a concern only where there is one (concernButton). */
+export const conductLines = (): Key[] => ["conduct1", "conduct2", "conduct3", S.me?.concern ? "conduct4Btn" : "conduct4"];
+export const kidsBox = (x: { children?: boolean | null }) => (x.children
+  ? h("div", { class: "kids", "data-kids": "1" }, h("p", { class: "kids-h" }, t("kidsHead")), h("ul", {}, ...conductLines().map((k) => h("li", {}, t(k))))) : null);
+export const briefBox = (x: { id: string; briefing: string | null; children?: boolean | null }) =>
+  x.briefing ? h("div", { class: "brief" }, h("p", { class: "brief-h" }, t("vdBriefing")), kidsBox(x), h("p", { class: "brief-t" }, x.briefing), briefTick(x.id))
+    : x.children ? h("div", { class: "brief" }, kidsBox(x)) : null;
 
 // ── the calendar: the Worker's file (with the two reminders) or Google Calendar ──
 export function calAsk(x: Mine): void {
@@ -174,7 +181,7 @@ export function logistics(x: Logistics & { location?: string | null; partner?: s
 }
 /** The staff contact for the day (the owner's decision 7: staff, never another volunteer). */
 export const contactFact = (x: Mine) => (x.contact_name || x.contact_phone
-  ? fact("phone", t("lgContact"), x.contact_name ?? "", x.contact_phone ? telLink(x.contact_phone, t("vdCall", x.contact_name ?? "")) : null) : null);
+  ? fact("phone", t("lgContact"), x.contact_name ? nm(x.contact_name) : null, x.contact_phone ? telLink(x.contact_phone, t("vdCall", x.contact_name ?? "")) : null) : null);
 
 // ── the Today card: everything for the day on one card ──
 export function todayCard(x: Mine): HTMLElement {
@@ -196,7 +203,8 @@ export function todayCard(x: Mine): HTMLElement {
     h("div", { class: "facts-list" }, x.meet_point ? fact("pin", t("lgMeet"), x.meet_point, map ? h("a", { class: "fact-link", href: map, target: "_blank", rel: "noopener" }, t("lgMap")) : null) : null,
       contactFact(x)),
     briefBox(x),
-    acts.length ? h("div", { class: "acts acts-pair" }, ...acts) : null);
+    acts.length ? h("div", { class: "acts acts-pair" }, ...acts) : null,
+    concernButton(x, "today-concern"));
 }
 
 // ── the close-out: thanks, what the evening did, the hours, the certificate, the badge, the free ride, the team's note,
@@ -243,6 +251,7 @@ export function closeoutParts(x: Mine, withNext: boolean): HTMLElement[] {
     ratingBox(x),
     next ? h("a", { class: "co-next", href: `#o/${encodeURIComponent(next.id)}`, id: "co-next" }, icon("hand", 18),
       h("span", {}, t("coNext", sessionName(next), dayLabel(next.date))), icon("go", 16, true)) : null,
+    concernButton(x, "closeout-concern"), // here and on the shift's own page: another step can hold Home's place
   ].filter(Boolean) as HTMLElement[];
 }
 

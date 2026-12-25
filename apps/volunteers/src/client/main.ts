@@ -12,6 +12,7 @@
 
 import { post, type Err } from "./api";
 import { forgetCheck, resetCerts, viewCert, viewCheck } from "./certs";
+import { concernBack } from "./concern";
 import { append, clear, h, uid } from "./dom";
 import { viewHome } from "./home";
 import { currentLang, LANGS, setLang, startLang, t } from "./i18n";
@@ -21,7 +22,7 @@ import { viewList, viewOpp } from "./opps";
 import { dropOwedAsk, owedAskStale, resetProfile, signOut, viewProfile } from "./profile";
 import { resetPlanSkips } from "./shift";
 import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, onSessionEnded, refresh, route, S, say, setNote, SUPPORT } from "./state";
-import { button, closeAsk, closeAsks, dialog, link, note, submitBusy } from "./ui";
+import { announce, button, closeAsk, closeAsks, dialog, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
 import { hasUnsent, resetWork, stopScan, viewWork } from "./work";
 
@@ -74,6 +75,7 @@ const skipToMain = ((e: Event) => {
   main.focus();
 }) as EventListener;
 
+let quietSaid = 0; // which "what went right" was said last: a redraw does not say it twice
 function render(): void {
   const r = route();
   if (r.name !== "work" || !S.me) stopScan(); // the camera is off everywhere but the work page
@@ -92,7 +94,8 @@ function render(): void {
     if (S.noteAct) n.append(" ", link(S.noteAct.label, S.noteAct.href, "secondary", "go", { rel: "noopener", class: "btn btn-secondary note-act" }));
     main.appendChild(n);
   } else { S.note = ""; S.noteAct = null; }
-  if (S.quiet && Date.now() - S.quietAt < 5000) main.appendChild(h("p", { class: "sr-only", role: "status" }, S.quiet)); else S.quiet = "";
+  // through the live region that is always there when it can (a region added with its words in is not read reliably)
+  if (S.quiet && Date.now() - S.quietAt < 5000) { if (!announce(S.quiet, S.quietAt !== quietSaid)) main.appendChild(h("p", { class: "sr-only", role: "status" }, S.quiet)); quietSaid = S.quietAt; } else S.quiet = "";
   // Nobody enters signed out (the owner, 2026-11-05): every address is the sign-in, and the opportunity or work page it
   // named is where they land after it.
   if (r.name === "check") viewCheck(main, r.id);
@@ -219,6 +222,7 @@ async function signedIn(): Promise<void> {
   await load();
   markRead();
   afterSignIn();
+  concernBack(); // a concern the ended session cut short, for the volunteer who typed it
 }
 
 // ── a hand-over from the booking app ──

@@ -4,6 +4,7 @@
 // who had a shift on it, from volunteer_me (every update leads to its own opportunity, fix 13), with its close-out.
 
 import { rpc } from "./api";
+import { concernButton } from "./concern";
 import { append, h, uid } from "./dom";
 import { gathers, hoursN, sessionName, t, timesLabel, whenLabel, type Key } from "./i18n";
 import { startOf } from "./ics";
@@ -11,7 +12,7 @@ import { icon } from "./icons";
 import { maybeHowTo } from "./install";
 import { load, myShift, noteErr, render, S, setQuiet, standing, type Mine, type Opp } from "./state";
 import { beforeStart, briefBox, calButton, closeoutParts, comingYes, contactFact, isAhead, isDone, logistics, mapsLink, needsComing, planForm, reasonWord, withdrawAsk } from "./shift";
-import { button, chip, dateBlock, link, metaLine, note, skeleton } from "./ui";
+import { button, chip, dateBlock, link, metaLine, nm, note, skeleton } from "./ui";
 
 const statusWords: Record<string, Key> = { interested: "chipInterest", accepted: "stAccepted", declined: "stDeclined", withdrawn: "stWithdrawn", done: "stThanks",
   no_show: "stNoShow", ended: "stEnded" };
@@ -81,7 +82,7 @@ export function viewOpp(main: HTMLElement, id: string): void {
     // How many each role needs and how many are on it (rentals 20261107130000), as lines, not chips.
     o?.role_needs?.length
       ? h("div", { class: "roles" }, h("p", { class: "roles-h" }, t("oppRoles")), h("ul", { class: "role-list" }, ...o.role_needs.map((n) =>
-          h("li", { class: n.filled >= n.needed ? "is-full" : "" }, h("span", {}, n.name), h("span", { class: "role-n" }, `${n.filled} / ${n.needed}`)))))
+          h("li", { class: n.filled >= n.needed ? "is-full" : "" }, h("span", {}, nm(n.name)), h("span", { class: "role-n" }, `${n.filled} / ${n.needed}`)))))
       : rolesLine(o?.roles)));
   main.appendChild(actionCard(o, sh));
 }
@@ -105,7 +106,8 @@ function actionCard(o: Opp | null, sh: Mine | null): HTMLElement {
       sh.role ? metaLine("person", t("roleIs", sh.role)) : null,
       contactFact(sh), briefBox(sh));
     if (sh.can_work) box.appendChild(h("div", { class: "acts" }, link(t("startWork"), `#work/${encodeURIComponent(sh.id)}`, "primary", "go")));
-    if (!isAhead(sh)) return box; // over, never arrived: nothing left to plan, confirm or give back
+    // over, never arrived or never marked finished: nothing left to plan, confirm or give back
+    if (!isAhead(sh)) { append(box, concernButton(sh, "opp-concern")); return box; }
     if (needsComing(sh)) {
       box.appendChild(h("div", { class: "coming" }, h("p", { class: "state" }, t("comingQShort")),
         h("div", { class: "acts acts-pair" },

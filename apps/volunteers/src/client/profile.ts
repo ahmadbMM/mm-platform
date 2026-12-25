@@ -5,13 +5,14 @@
 // language; signing out. A saved form says so on its own button, never in a bar.
 
 import { post, rpc, type Err } from "./api";
+import { resetConcerns } from "./concern";
 import { append, clear, h, uid } from "./dom";
 import { currentLang, LANGS, longDate, setLang, t, type Key } from "./i18n";
 import { icon } from "./icons";
 import { PUSH_SWITCH, pushIsOn, pushOff, pushOn, pushSupport } from "./push";
 import { ACCOUNT, BOOKING, bumpSession, go, load, noteErr, owed, reloadMe, render, S, say, setNote, setQuiet, standing, SUPPORT } from "./state";
 import { reasonWord, resetPlanSkips } from "./shift";
-import { button, chip, closeAsk, closeAsks, dialog, fmtPhone, link, note, submitBusy, toggle } from "./ui";
+import { button, chip, closeAsk, closeAsks, dialog, fieldError, fmtPhone, link, nm, note, submitBusy, toggle } from "./ui";
 import { resetCerts } from "./certs";
 import { marksDone, resetWork } from "./work";
 
@@ -38,7 +39,7 @@ export async function signOut(onFail?: (r: Err) => void): Promise<void> {
   const r = await post("/api/logout");
   if (!r.ok) { if (onFail) onFail(r); else { noteErr(r); render(); } return; }
   bumpSession(); // a read still on its way under the old cookie never puts this volunteer back on the page
-  resetPlanSkips();
+  resetPlanSkips(); resetConcerns();
   S.me = null; S.opps = null; S.prof = null; S.updates = null; draft = null; saved = "";
   resetWork(); // the work page's state, marks not sent and timers are this volunteer's, not the next one's
   resetCerts();
@@ -111,7 +112,7 @@ export function viewProfile(main: HTMLElement): void {
       h("div", { class: "fact", id: "fact-dob" }, h("p", { class: "fact-k" }, t("profDob")),
         p.birth_date ? h("p", { class: "fact-v" }, longDate(p.birth_date)) : h("div", { class: "fact-miss" }, chip(t("profMissing"), "warn"), fix.cloneNode(true))),
       h("div", { class: "fact", id: "fact-em" }, h("p", { class: "fact-k" }, t("profEmergency")),
-        em ? h("p", { class: "fact-v" }, em.name, h("bdi", { class: "fact-sub", dir: "ltr" }, fmtPhone(em.phone)), em.relation ? h("span", { class: "fact-sub" }, em.relation) : null)
+        em ? h("p", { class: "fact-v" }, nm(em.name), h("bdi", { class: "fact-sub", dir: "ltr" }, fmtPhone(em.phone)), em.relation ? h("span", { class: "fact-sub" }, em.relation) : null)
           : h("div", { class: "fact-miss" }, chip(t("profMissing"), "warn"), fix.cloneNode(true)))));
   }
 
@@ -119,8 +120,8 @@ export function viewProfile(main: HTMLElement): void {
   if (p) {
     const arId = uid("ar");
     const ar = h("input", { id: arId, type: "text", dir: "rtl", lang: "ar", maxlength: 120, autocomplete: "off", value: p.name_ar ?? "",
-      oninput: (() => { if (saved === "ar") { saved = ""; paintSaved(form); } }) as EventListener });
-    const form: HTMLFormElement = h("form", { class: "card form", "aria-labelledby": "ar-h", onsubmit: ((e: Event) => { e.preventDefault(); submitBusy(form, () => saveNameAr(ar.value)); }) as EventListener },
+      oninput: (() => { fieldError(ar, ""); if (saved === "ar") { saved = ""; paintSaved(form); } }) as EventListener });
+    const form: HTMLFormElement = h("form", { class: "card form", "aria-labelledby": "ar-h", onsubmit: ((e: Event) => { e.preventDefault(); submitBusy(form, () => saveNameAr(ar.value, ar)); }) as EventListener },
       h("h2", { class: "sec-in", id: "ar-h" }, t("certNameHead")),
       h("div", { class: "field" }, h("label", { for: arId }, t("certNameAr")), ar),
       saveButton("ar", "secondary"));
@@ -158,11 +159,11 @@ function profileForm(): HTMLElement {
   const skId = uid("skills"), waId = uid("wa");
   const skills = h("textarea", { id: skId, rows: 3, maxlength: 300, oninput: ((e: Event) => { d.skills = (e.target as HTMLTextAreaElement).value; edited(); }) as EventListener }, d.skills);
   const wa = h("input", { id: waId, type: "tel", dir: "ltr", maxlength: 20, autocomplete: "tel", value: d.wa,
-    oninput: ((e: Event) => { d.wa = (e.target as HTMLInputElement).value; edited(); }) as EventListener });
+    oninput: ((e: Event) => { d.wa = (e.target as HTMLInputElement).value; fieldError(wa, ""); edited(); }) as EventListener });
   // Sunday first; each a toggle chip.
   const days = [0, 1, 2, 3, 4, 5, 6].map((n) => {
     const b = h("button", { type: "button", class: "tog", "aria-pressed": d.days.has(n) ? "true" : "false", "data-day": n,
-      onclick: (() => { if (d.days.has(n)) d.days.delete(n); else d.days.add(n); b.setAttribute("aria-pressed", d.days.has(n) ? "true" : "false"); edited(); }) as EventListener }, weekday(n));
+      onclick: (() => { if (d.days.has(n)) d.days.delete(n); else d.days.add(n); b.setAttribute("aria-pressed", d.days.has(n) ? "true" : "false"); if (d.days.size) fieldError(daysSet, ""); edited(); }) as EventListener }, weekday(n));
     return b;
   });
   const shirts = SHIRTS.map((s) => {
@@ -171,10 +172,14 @@ function profileForm(): HTMLElement {
       onclick: (() => { d.shirt = d.shirt === s && !p.shirt ? null : s; for (const x of shirts) x.setAttribute("aria-pressed", x.textContent === d.shirt ? "true" : "false"); edited(); }) as EventListener }, s);
     return b;
   });
+  const daysSet = h("fieldset", { class: "pick", id: uid("days") }, h("legend", {}, t("applyDays")), h("div", { class: "chips" }, ...days));
   const first = !p.profile_at && who !== "active";
   const send = async () => {
-    if (!d.days.size) { setNote(t("profDaysNeeded")); render(); return; }
+    // the field that needs attention is marked, says why under itself and takes the focus (the form stays as typed)
+    if (!d.days.size) { fieldError(daysSet, t("profDaysNeeded"), days[0]); return; }
     const r = await rpc<{ status: string }>("volunteer_apply", { p_skills: skills.value, p_days: [...d.days].sort(), p_shirt: d.shirt, p_whatsapp: wa.value.trim() || null });
+    // the database refuses only a WhatsApp number it cannot read or a size not on the list (picked from the list here)
+    if (!r.ok && r.code === "BAD_INPUT" && wa.value.trim() && wa.isConnected) { fieldError(wa, say(r)); return; }
     if (!r.ok) { noteErr(r); render(); return; }
     draft = null;
     setQuiet(t(first ? "applySent" : "applySaved"));
@@ -187,7 +192,7 @@ function profileForm(): HTMLElement {
   sendBtn.dataset.label = first ? "applyBtn" : "applySave";
   const form: HTMLFormElement = h("form", { class: "card form", id: "prof-form", "aria-labelledby": "prof-h", onsubmit: ((e: Event) => { e.preventDefault(); submitBusy(form, send); }) as EventListener },
     h("h2", { class: "sec-in", id: "prof-h" }, t("profVolunteer")),
-    h("fieldset", { class: "pick" }, h("legend", {}, t("applyDays")), h("div", { class: "chips" }, ...days)),
+    daysSet,
     h("div", { class: "field" }, h("label", { for: skId }, t("applySkills")), skills),
     h("fieldset", { class: "pick" }, h("legend", {}, t("applyShirt")), h("div", { class: "chips" }, ...shirts)),
     h("div", { class: "field" }, h("label", { for: waId }, t("applyWa")), wa),
@@ -216,8 +221,10 @@ function motiveCard(): HTMLElement {
     })));
 }
 
-async function saveNameAr(value: string): Promise<void> {
+async function saveNameAr(value: string, box: HTMLInputElement): Promise<void> {
   const r = await rpc<{ ok: boolean; name_ar: string | null }>("volunteer_name_ar_save", { p_name_ar: value.trim() });
+  // what was typed is refused: said under the box itself, which is marked and focused (the page is not drawn again)
+  if (!r.ok && r.code === "BAD_INPUT" && box.isConnected) { fieldError(box, say(r)); return; }
   if (!r.ok) { noteErr(r); render(); return; }
   if (S.prof) S.prof.name_ar = r.data?.name_ar ?? null;
   saved = "ar";

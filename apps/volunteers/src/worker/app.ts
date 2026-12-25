@@ -97,6 +97,8 @@ export const RPCS = new Set([
   "volunteer_motive",
   // the bug hunt of 2026-11-18 (rentals migration 20261119000600): the head's counts over every booking
   "volunteer_counts",
+  // the enhancements of 2026-12-24: Report a concern, into the staff safety inbox
+  "volunteer_concern",
 ]);
 
 /** Error codes the database raises on purpose, with the status each one is answered with. */

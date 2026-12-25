@@ -36,6 +36,10 @@ export function renderVenue(main: HTMLElement, reloadMe: () => Promise<boolean>)
 const ROLE_KEY: Record<string, Key> = { owner: "roleOwner", manager: "roleManager", viewer: "roleViewer" };
 export const roleText = (role: string) => t(ROLE_KEY[role] || "roleManager");
 
+/** The venue's name in both languages, each in a bdi of its own: in an Arabic page the two would swap sides. */
+const bothNames = (v: Me["venue"]) =>
+  [v.name, v.name_ar].filter(Boolean).flatMap((x, i) => (i ? [" / ", h("bdi", {}, x)] : [h("bdi", {}, x)]));
+
 /** The venue's details, read only: a manager's or a viewer's login. */
 function profileFacts(me: Me): HTMLElement {
   const v = me.venue;
@@ -46,7 +50,7 @@ function profileFacts(me: Me): HTMLElement {
     note("info", t("profileReadOnly")),
     h("p", { class: "hint" }, t("roleLine", { role: roleText(me.user.role) })),
     h("dl", { class: "facts" },
-      ...row("venueName", [v.name, v.name_ar].filter(Boolean).join(" / ")),
+      h("dt", {}, t("venueName")), h("dd", {}, ...bothNames(v)),
       ...row("mapUrl", v.map_url, "ltr"), ...row("seats", v.seats),
       ...row("contactName", v.contact_name), ...row("contactPhone", v.contact_phone, "ltr"), ...row("contactEmail", v.contact_email, "ltr"),
       ...row("offerEn", v.offer_en, "ltr"), ...row("offerAr", v.offer_ar, "rtl")));
@@ -104,7 +108,7 @@ function profileForm(me: Me, reloadMe: () => Promise<boolean>): HTMLElement {
   const save = button(t("save"), { kind: "primary", type: "submit" });
   const form = h("form", { class: "card", "aria-labelledby": id, novalidate: true },
     h("h2", { id }, t("profileTitle")),
-    h("dl", { class: "facts" }, h("dt", {}, t("venueName")), h("dd", {}, [v.name, v.name_ar].filter(Boolean).join(" / "))),
+    h("dl", { class: "facts" }, h("dt", {}, t("venueName")), h("dd", {}, ...bothNames(v))),
     ...Object.values(f).map((x) => x.wrap), msg, h("div", { class: "actions" }, save));
   form.addEventListener("input", () => { profileDraft = Object.fromEntries(names.map((k) => [k, f[k].input.value])); });
   form.addEventListener("submit", async (e) => {

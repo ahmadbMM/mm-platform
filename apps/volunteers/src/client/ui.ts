@@ -75,7 +75,64 @@ export async function copyText(text: string, b?: HTMLButtonElement, copiedLabel?
 }
 
 export const chip = (text: Child, tone = "", ic?: string) => h("span", { class: `chip${tone ? ` chip-${tone}` : ""}` }, ic ? icon(ic, 14) : null, text);
-export const note = (text: string, role = "status", tone = "") => h("p", { class: `note${tone ? ` note-${tone}` : ""}`, role }, text);
+// ── what the page says to a screen reader ──
+type Line = { text: string; el: Element | null }; // el: where the line is on the page; none for "what went right"
+let saying: Line[] = []; // waiting to be said, together
+let told: Line[] = []; // said, and still so: a redraw with the same words says nothing again
+let eye: MutationObserver | null = null;
+const here = (x: Line) => !x.el || x.el.isConnected;
+/** Once a line it said has gone from the page the region is emptied: nothing old is left in it, and the same line is news
+ *  the next time. A line drawn again meanwhile is waiting in saying, and has not gone. */
+function unsay(live: HTMLElement, gone: (x: Line) => boolean): void {
+  const left = told.filter((x) => !gone(x));
+  if (left.length < told.length) { told = left; live.textContent = ""; }
+}
+/** Says a line through the page's one live region (static/index.html #live), which is there before its words change:
+ *  a region added with its words already in is not read out reliably (WCAG 4.1.3). Lines of one draw are said together,
+ *  and only those still on the page by then (el); a redraw with the same words says nothing again, unless they are news
+ *  (again: a second Save). False with no region. */
+export function announce(text: string, again = false, el: Element | null = null): boolean {
+  const live = document.getElementById("live");
+  if (!live) return false;
+  if (!eye) {
+    eye = new MutationObserver(() => unsay(live, (x) => !here(x) && !saying.some((y) => y.text === x.text && here(y))));
+    eye.observe(document.body, { childList: true, subtree: true });
+  }
+  if (again) { told = told.filter((x) => x.text !== text); live.textContent = ""; }
+  if (!saying.length) window.setTimeout(() => {
+    const now = saying.filter(here);
+    saying = [];
+    const news = [...new Set(now.map((x) => x.text))].filter((w) => !told.some((x) => x.text === w));
+    told = [...told.filter((x) => !now.some((y) => y.text === x.text)), ...now];
+    if (news.length) live.textContent = news.join(" ");
+    const quiet = now.filter((x) => !x.el);
+    if (quiet.length) window.setTimeout(() => unsay(live, (x) => quiet.includes(x)), 5000); // on no page: gone in a moment
+  }, 60);
+  saying.push({ text, el });
+  return true;
+}
+/** A line on the page. A refusal (role alert) is said as it appears; any other line is said through the live region. */
+export const note = (text: string, role = "status", tone = "") => {
+  const p = h("p", { class: `note${tone ? ` note-${tone}` : ""}`, role }, text);
+  if (role === "status" && announce(text, false, p)) p.removeAttribute("role");
+  return p;
+};
+/** A field that needs attention: marked invalid, pointed at its message, which sits under it (a fieldset's inside it), and
+ *  focused. The message is said each time, the focus already in the field or not. "" clears it. */
+export function fieldError(field: HTMLElement, msg: string, focusOn: HTMLElement = field): void {
+  const id = field.dataset.errId || (field.dataset.errId = `${field.id || "fld"}-err`);
+  document.getElementById(id)?.remove();
+  if (!msg) { field.removeAttribute("aria-invalid"); field.removeAttribute("aria-describedby"); return; }
+  // new each time, and an alert: #live is out of reach while a pop-up is open, and focus() on the field it is in says nothing
+  const err = h("p", { class: "field-error", id, role: "alert" }, msg);
+  if (field.tagName === "FIELDSET") field.append(err); else field.after(err);
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-describedby", id);
+  focusOn.focus();
+}
+/** A person's, role's or place's name put among other words: kept apart, so its direction never moves the numbers and
+ *  marks beside it (W3C inline bidi: text of unknown direction goes in a bdi). */
+export const nm = (text: string | null | undefined) => h("bdi", {}, text ?? "");
 export const sec = (text: string, id?: string) => h("h2", { class: "sec", id }, text);
 export const card = (cls: string, ...children: Child[]) => h("section", { class: `card ${cls}`.trim() }, ...children);
 
