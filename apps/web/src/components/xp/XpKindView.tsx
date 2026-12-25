@@ -26,6 +26,7 @@ import XpKindCal from "./XpKindCal";
 import XpkIcon from "./XpKindIcons";
 import XpKindPhotos from "./XpKindPhotos";
 import XpMeet from "./XpMeet";
+import XpMoveIn from "./XpMoveIn";
 import XpPick, { type XpPickItem } from "./XpPick";
 import { xpPickWords } from "./XpPick.words";
 import XpProof, { XpQuotes } from "./XpProof";
@@ -216,6 +217,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
         {place?.name && <p className="xa-hero-s"><bdi>{place.name}</bdi></p>}
         <XpProof general={x.general} rating={x.rating} rides={rides} words={kw} />
       </header>
+      {!inPane && <XpMoveIn />}
       {x.weatherLate
         ? <Suspense fallback={room}>{x.weatherLate.then((w) => chip(w) ?? room)}</Suspense>
         : chip(x.weather)}

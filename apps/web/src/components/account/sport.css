@@ -20,7 +20,6 @@
 .sp-x:disabled { opacity: .5; cursor: default; }
 /* Other's box, under the list once Other is picked */
 .sp-other { margin: 0; }
-.sp-yn button:focus-visible, .sp-x:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 /* the pop-up */
 .spg-ic { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(7, 122, 75, .1); color: #077a4b; }
 .spg-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
@@ -36,4 +35,3 @@
 .sp-change { flex: none; border: 1px solid rgba(0, 0, 0, .2); background: #fff; border-radius: 999px; min-height: 44px; padding: 0 18px; font: inherit; font-weight: 700; font-size: 14px; color: #1a1919; cursor: pointer; }
 .sp-btns .sp-change { min-height: 52px; margin-top: 4px; }
 .sp-change:disabled { opacity: .6; cursor: default; }
-.sp-change:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }

@@ -118,7 +118,6 @@ html:is([lang="ar"], [lang="ur"]) :is(.hm-hero-meta .hm-coord, .hm-hero-eyebrow,
 .hm-reviews-row:hover, .hm-reviews-track.is-paused .hm-reviews-row, .hm-reviews-track:focus-within .hm-reviews-row { animation-play-state: paused; }
 .hm-reviews-pause { display: grid; place-items: center; width: 44px; height: 44px; margin: 22px auto 0; border: 1px solid rgba(7, 122, 75, .3); border-radius: 50%; background: #fff; color: #077a4b; cursor: pointer; }
 .hm-reviews-pause:hover, .hm-reviews-pause[aria-pressed="true"] { background: #077a4b; color: #fff; }
-.hm-reviews-pause:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .hm-review { margin: 0; width: 360px; flex: 0 0 360px; box-sizing: border-box; border-radius: 26px; background: #fff; box-shadow: 0 18px 60px rgba(9, 48, 26, .08); padding: 30px; display: flex; flex-direction: column; gap: 16px; }
 .hm-review blockquote { margin: 0; font-size: 16.5px; line-height: 1.6; color: #2b332d; flex: 1; }
 .hm-review figcaption { display: flex; align-items: center; gap: 12px; }

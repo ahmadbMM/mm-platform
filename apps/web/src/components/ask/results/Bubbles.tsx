@@ -6,7 +6,7 @@ import { floored, packCircles } from "@/lib/ask-charts";
 import { lookWords } from "@/lib/ask-look";
 import { cloudKey, colorOf } from "@/lib/word-cloud";
 import { Total } from "./Total";
-import { fitSize, useBox, valueLine } from "./parts";
+import { fitSize, leastText, useBox, valueLine } from "./parts";
 import type { ResultProps } from "./types";
 
 // A word cloud as packed circles: a circle a word, its area the word's share of what was sent, the most sent in the
@@ -33,7 +33,7 @@ export function CloudBubbles({ result, locale, t, look, viz, screen, colors }: R
     const dx = (width - pack.width * k) / 2, dy = (height - pack.height * k) / 2;
     return pack.circles.map((c, i) => ({ word: words[i], x: dx + c.x * k, y: dy + c.y * k, r: c.r * k }));
   }, [words, width, height]);
-  const least = screen ? Math.max(11, height * 0.028) : 10.5;
+  const least = Math.max(leastText(locale), screen ? Math.max(11, height * 0.028) : 0);
   return (
     <>
       <Total n={n} t={t} show={look.total && !screen} />

@@ -121,8 +121,6 @@
 .xh-fy-row::-webkit-scrollbar { display: none; }
 .xh-fy-row > a { flex: 0 0 min(86%, 360px); width: auto; max-width: none; margin: 0; scroll-snap-align: start; }
 
-.xh-hero:focus-visible, .xh-hero-go:focus-visible, .xh-i:focus-visible, .xh-x:focus-visible, .xh-d:focus-visible, .xh-next:focus-visible, .xh-fy-row:focus-visible { outline: 3px solid var(--xh-go); outline-offset: 2px; }
-
 /* the collection's card (the app's .mch-card under For you) */
 .xh .xh-mch { display: flex; align-items: center; gap: 14px; min-width: 0; box-sizing: border-box; padding: 12px 16px 12px 12px; border-radius: 26px; background: #111311; color: #fff; text-decoration: none; text-align: start; box-shadow: var(--xh-pl-1); transition: box-shadow .2s; }
 .xh .xh-mch:hover { box-shadow: var(--xh-pl-2); }
@@ -134,4 +132,3 @@
 .xh-mch-meta { font-size: 13px; font-weight: 500; line-height: 1.35; color: rgba(255, 255, 255, .82); }
 .xh-mch-go { flex: none; color: rgba(255, 255, 255, .7); }
 [dir="rtl"] .xh-mch-go { transform: scaleX(-1); }
-.xh-mch:focus-visible { outline: 3px solid var(--xh-go); outline-offset: 2px; }

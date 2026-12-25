@@ -198,7 +198,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-rt-a, .tk-rt-open { display: inline-flex; align-items: center; min-height: 24px; }
 .tk-rt-open { justify-self: start; margin: 0; padding: 0; border: 0; background: none; font-family: inherit; line-height: 1.3; text-align: start;
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.tk-rt-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.tk-rt-open:focus-visible { border-radius: 4px; }
 .tk-rt-osm { font-size: var(--mm-fs-12); color: #a7a399; margin-top: 2px !important; }
 .tk-rt-map { flex: none; width: 30px; height: 118px; overflow: visible; }
 .tk-rt-map path { fill: none; stroke: var(--mm-green-ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
@@ -244,7 +244,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
   text-align: start; cursor: pointer; }
 .tk-rl-chip svg { flex: none; }
 .tk-rl-chip:hover { background: rgba(138, 92, 20, .14); }
-.tk-rl-chip:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .tk-rl-dlg .tk-dlg-in { padding-top: 22px; }
 /* The Saturday ride, round three (2026-12-13; the booking app's .tk-rs, .sr3w-tk-rt and .sr3m-*): the ride called off (red)
    or moved (amber) on an outlined chip beside its place; the route line (flag, distance · note, Route map); Check in, a
@@ -323,7 +322,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-rr-no { display: grid; gap: 8px; }
 .tk-rr .tk-rr-link { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill); text-decoration: none; background: #a22b63; border: 1.5px solid #a22b63; color: var(--mm-white); font-size: var(--mm-fs-14); font-weight: 700; text-align: center; }
 .tk-rr .tk-rr-link:hover { background: #861f50; border-color: #861f50; }
-.tk-rr :focus-visible { outline: 2px solid #a22b63; outline-offset: 2px; }
 .tk-rr.tk-rr-done { display: flex; align-items: center; gap: 10px; border-width: 1px; border-color: rgba(162, 43, 99, .3); background: #fdf1f6; font-size: var(--mm-fs-14); font-weight: 600; }
 .tk-rr-done > svg { color: #a22b63; flex: none; }
 .tk-rr-done > span { flex: 1 1 auto; min-width: 0; }
@@ -390,7 +388,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .ktb-offer-l .tk-amt { font-weight: 800; color: var(--kt-blue-dk); }
 .ktb-offer-go { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: var(--mm-r-pill); background: var(--kt-blue); color: var(--mm-white) !important; font-weight: 800; font-size: var(--mm-fs-14); text-decoration: none; }
 .ktb-offer-go:hover { background: var(--kt-blue-dk); }
-.ktb-offer-go:focus-visible { outline: 2px solid var(--kt-blue); outline-offset: 2px; }
 @media (max-width: 400px) { .tk-kt-k { min-width: 0; width: 100%; } }
 /* the race: its start and distances, Change, and the five to pick from (the booking app's .kt-know-race, .kt-race) */
 .tk-kt-race .tk-kt-d { display: block; font-size: var(--mm-fs-13); color: var(--kt-ink-2); }
@@ -399,7 +396,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-kt-pick, .tk-kt-races { display: grid; gap: 6px; }
 .tk-kt-opt { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 9px 12px; text-align: start; font: inherit; cursor: pointer; background: var(--mm-white); color: var(--kt-navy); border: 1px solid rgba(15, 37, 64, .16); border-radius: var(--mm-r-tile); }
 .tk-kt-opt:hover { border-color: rgba(21, 101, 180, .5); }
-.tk-kt-opt:focus-visible { outline: 2px solid var(--kt-blue); outline-offset: 2px; }
 .tk-kt-opt.on { border-color: var(--kt-blue); box-shadow: inset 0 0 0 1.5px var(--kt-blue); background: var(--kt-sky-2); }
 .tk-kt-opt:disabled { cursor: default; opacity: .7; }
 .tk-kt-dot { flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(15, 37, 64, .35); }
@@ -431,7 +427,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-kt-code-g { display: grid; gap: 4px; }
 .tk-kt-code-g label { font-weight: 800; color: var(--kt-blue-dk); }
 .tk-kt-code-g input { min-height: 44px; padding: 0 12px; border-radius: var(--mm-r-tile); border: 1px solid rgba(15, 37, 64, .25); font: inherit; font-size: var(--mm-fs-field); letter-spacing: 1px; text-transform: uppercase; color: var(--kt-navy); background: var(--mm-white); }
-.tk-kt-code-g input:focus-visible, .tk-kt-btn:focus-visible, .tk-kt-leg:focus-visible { outline: 2px solid var(--kt-blue); outline-offset: 2px; }
 /* the race question on its ticket, in its blue (the booking app's .th-ktri .defe-reg) */
 .tk-card.ev-ktri .tk-rr { border-color: var(--kt-blue); color: var(--kt-navy); }
 .tk-card.ev-ktri .tk-rr-q { color: var(--kt-blue-dk); }
@@ -535,7 +530,7 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-more { margin-top: 8px; }
 .tk-more-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 0;
   border: 0; border-top: 1px solid rgba(26, 25, 25, .14); background: transparent; font: inherit; font-size: var(--mm-fs-15); font-weight: 600; color: inherit; cursor: pointer; text-align: start; }
-.tk-more-btn:focus-visible { outline: 2px solid var(--mm-green-ink); outline-offset: 2px; border-radius: 6px; }
+.tk-more-btn:focus-visible { border-radius: 6px; }
 .tk-more-ic { flex: none; transition: transform .22s var(--mm-ease-out); }
 .tk-more.on .tk-more-ic { transform: rotate(180deg); }
 .tk-more-body { padding: 2px 0 8px; }
@@ -560,7 +555,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-dlg-acts { display: grid; gap: 10px; }
 .tk-dlg-a { display: flex; align-items: center; justify-content: center; min-height: 48px; border-radius: var(--mm-r-tile); border: 1px solid var(--mm-line-2); background: var(--mm-white);
   color: var(--mm-black) !important; font-size: var(--mm-fs-15); font-weight: 600; text-decoration: none; }
-.tk-dlg :focus-visible { outline: 2px solid var(--mm-green-ink); outline-offset: 2px; }
 /* the bike report's pop-up (TicketBikeReport): the bikes and the faults as pills two by two (real radios), the note, the
    line when something is missing, Send report and Close */
 .tk-brp-dlg { width: min(380px, calc(100vw - 32px)); }
@@ -573,7 +567,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 .tk-brp-opt:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .tk-brp-opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tk-brp-opt:has(input:checked) { border-color: var(--mm-green-ink); background: var(--mm-green-wash); font-weight: 600; }
-.tk-brp-opt:has(input:focus-visible) { outline: 2px solid var(--mm-green-ink); outline-offset: 2px; }
 .tk-brp-ta { display: block; width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); background: var(--mm-white); color: var(--mm-black);
   font: inherit; resize: vertical; box-sizing: border-box; }
 .tk-brp-err { margin: 0; font-size: var(--mm-fs-13); font-weight: 600; color: var(--mm-error); }
@@ -600,7 +593,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
    the facts, the numbered turn points, then Save GPX file, Open the map and Close */
 .tk-rtp-dlg { width: min(420px, calc(100vw - 32px)); }
 .tk-rtp-dlg .tk-dlg-t { padding-inline-end: 0; }
-.tk-rtp-in:focus { outline: none; }
 .tk-rtp-dlg .tk-rtp-k { margin: 0 0 -10px; font-size: var(--mm-fs-12); font-weight: 600; color: var(--mm-ink-3); }
 .tk-rtp-map { display: block; width: 100%; height: auto; max-height: 300px; border: 1px solid var(--mm-line); border-radius: var(--mm-r-tile); background: var(--mm-offwhite); }
 .tk-rtp-map path { fill: none; stroke: var(--mm-green-ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
@@ -651,7 +643,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
   padding: 14px 16px; padding-inline-start: 35px; min-height: 58px; font: inherit; color: var(--mm-black);
   background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); transition: border-color var(--mm-t-base), box-shadow var(--mm-t-base); }
 .sc-card:hover { border-color: rgba(7, 122, 75, .4); box-shadow: 0 0 14px rgba(7, 122, 75, .12); }
-.sc-card:focus-visible { outline: 2px solid var(--mm-green-ink); outline-offset: 2px; }
 .sc-card.full { opacity: .72; }
 /* Not open to book yet (the booking window): greyed, not gone, with when it opens on the right. */
 .sc-card.closed { opacity: .62; cursor: default; }
@@ -685,7 +676,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-ktri { --ev: #1565b4; } /* the KAUST Triathlon: the poster's blue (2026-11-22) */
 :is(.sc-card, .sc-wrap, .xs-info, .xs-feat-card, .xs-cal-mk).ev-paint { --ev: #3d34a5; } /* the Tee Painting Workshop: its indigo ink (2026-11-23) */
 .sc-card.ev-blood:hover { border-color: rgba(11, 31, 22, .4); box-shadow: 0 0 14px rgba(11, 31, 22, .12); }
-.sc-card.ev-blood:focus-visible { outline-color: #0b1f16; }
 .sc-card.ev-blood .sc-dw, .sc-card.ev-blood .sc-spots:not(.full):not(.low):not(.closed):not(.held) { color: #0b1f16; }
 /* The DEFE 5KM Run's date card (the booking app's _defeSessCard, 2026-10-18): white with Defe's blush washed in
    from the far corner (mirrored right to left), the logo (the ribbon woven into دفء, rose), the race's name in
@@ -695,7 +685,6 @@ html[dir="rtl"] .tk-card.tk-today::after { transform-origin: right; }
   border: 1px solid rgba(162, 43, 99, .3); border-inline-start: 3px solid #a22b63; }
 [dir="rtl"] .sc-card.sc-defe { background-image: radial-gradient(120% 140% at 0% 100%, rgba(215, 130, 160, .3) 0%, rgba(215, 130, 160, .12) 40%, rgba(255, 255, 255, 0) 68%); }
 .sc-card.sc-defe:hover { background-color: #fff7fa; border-color: rgba(162, 43, 99, .6); box-shadow: 0 0 14px rgba(162, 43, 99, .12); }
-.sc-card.sc-defe:focus-visible { outline-color: #a22b63; }
 .sc-defe-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .sc-defe-logo { height: 38px; width: auto; max-width: 100%; object-fit: contain; display: block; }
 .sc-defe-title { font-size: var(--mm-fs-20); font-weight: 800; letter-spacing: .6px; text-transform: uppercase; line-height: 1.15; color: #a22b63; overflow-wrap: anywhere; }
@@ -719,7 +708,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-defe-title { letter-spacing: 0; text-trans
   border: 1px solid rgba(126, 63, 152, .28); border-inline-start: 3px solid var(--yg-clay); }
 [dir="rtl"] .sc-card.sc-yoga { background-image: radial-gradient(110% 130% at 0% 100%, rgba(var(--yg-glow), .3) 0%, rgba(var(--yg-glow), .12) 38%, rgba(255, 251, 245, 0) 66%); }
 .sc-card.sc-yoga:hover { background-color: #f9f2fc; border-color: rgba(126, 63, 152, .6); box-shadow: 0 0 14px rgba(126, 63, 152, .12); }
-.sc-card.sc-yoga:focus-visible { outline-color: var(--yg-clay); }
 .sc-card.sc-yoga[aria-checked="true"] { background-color: #eeddf3; border-color: rgba(126, 63, 152, .6); border-inline-start-color: var(--yg-clay); box-shadow: inset 0 0 0 2px var(--yg-clay); }
 .sc-card.sc-yoga[aria-checked="true"] .sc-dot { background: var(--yg-clay); border-color: var(--yg-clay); }
 .sc-yg-scene { position: absolute; z-index: -1; bottom: -1px; inset-inline-end: -24px; width: 168px; height: 84px; pointer-events: none; }
@@ -745,7 +733,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-yg-title { font-family: var(--cs-font-ar),
   background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 55%, var(--mm-white) 100%);
   border: 1px solid rgba(21, 101, 180, .28); border-inline-start: 3px solid var(--kt-blue); }
 .sc-card.sc-ktri:hover { background: linear-gradient(180deg, #dcebf9 0%, var(--kt-sky-2) 60%, var(--mm-white) 100%); border-color: rgba(21, 101, 180, .6); box-shadow: 0 0 14px rgba(21, 101, 180, .12); }
-.sc-card.sc-ktri:focus-visible { outline-color: var(--kt-blue); }
 .sc-card.sc-ktri[aria-checked="true"] { border-color: rgba(21, 101, 180, .6); border-inline-start-color: var(--kt-blue); box-shadow: inset 0 0 0 2px var(--kt-blue); }
 .sc-card.sc-ktri[aria-checked="true"] .sc-dot { background: var(--kt-blue); border-color: var(--kt-blue); }
 .sc-kt-scene { position: absolute; z-index: -1; left: 0; right: 0; bottom: -1px; width: 100%; height: 26px; pointer-events: none; }
@@ -774,7 +761,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-kt-sbr { letter-spacing: 0; font-size: var
 .sc-card.sc-paint { overflow: hidden; isolation: isolate; gap: 6px; padding-top: 14px; color: var(--tp-ink); background: var(--tp-canvas);
   border: 1px solid rgba(61, 52, 165, .24); border-inline-start: 3px solid var(--tp-coral); }
 .sc-card.sc-paint:hover { background: var(--mm-white); border-color: rgba(61, 52, 165, .55); border-inline-start-color: var(--tp-coral); box-shadow: 0 0 14px rgba(61, 52, 165, .12); }
-.sc-card.sc-paint:focus-visible { outline-color: var(--tp-indigo); }
 .sc-card.sc-paint[aria-checked="true"] { background: var(--tp-wash); border-color: rgba(61, 52, 165, .6); border-inline-start-color: var(--tp-coral); box-shadow: inset 0 0 0 2px var(--tp-indigo); }
 .sc-card.sc-paint[aria-checked="true"] .sc-dot { background: var(--tp-indigo); border-color: var(--tp-indigo); }
 .sc-tp-scene { position: absolute; z-index: -1; bottom: -1px; inset-inline-end: -10px; width: 168px; height: 84px; pointer-events: none; }
@@ -806,7 +792,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-kt-sbr { letter-spacing: 0; font-size: var
   border: 1px solid rgba(110, 44, 28, .55); border-inline-start: 3px solid var(--fh-peach); }
 [dir="rtl"] .sc-card.sc-farm { background: linear-gradient(225deg, var(--fh-rust-lt) 0%, var(--fh-rust) 48%, var(--fh-rust-dk) 100%); }
 .sc-card.sc-farm:hover { filter: brightness(1.04); border-color: rgba(110, 44, 28, .55); box-shadow: 0 0 14px rgba(138, 63, 39, .18); }
-.sc-card.sc-farm:focus-visible { outline: 2px solid var(--fh-rust); outline-offset: 2px; }
 .sc-card.sc-farm[aria-checked="true"] { border-color: var(--fh-peach); border-inline-start-color: var(--fh-peach); box-shadow: inset 0 0 0 2px var(--fh-peach); }
 .sc-card.sc-farm .sc-dot { border-color: var(--fh-peach); }
 .sc-card.sc-farm[aria-checked="true"] .sc-dot { background: var(--fh-peach); border-color: var(--fh-peach); }
@@ -882,7 +867,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-wallet-box::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--mm-white); }
 .tk-wallet-sw input:checked + .tk-wallet-box { background: var(--mm-green-ink); }
 .tk-wallet-sw input:checked + .tk-wallet-box::after { inset-inline-start: 21px; }
-.tk-wallet-sw input:focus-visible + .tk-wallet-box { outline: 2px solid currentColor; outline-offset: 2px; }
 .tk-wallet-sw input:disabled + .tk-wallet-box { opacity: .5; }
 .tk-wallet-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tk-wallet-txt b { font-size: var(--mm-fs-15); font-weight: 700; }
@@ -915,7 +899,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-cr-opt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .mg-cr-dot { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(26, 25, 25, .4); background: var(--mm-white); }
 .mg-cr-opt input:checked + .mg-cr-dot { border-color: var(--mm-green-ink); box-shadow: inset 0 0 0 4px var(--mm-white); background: var(--mm-green-ink); }
-.mg-cr-opt input:focus-visible + .mg-cr-dot { outline: 2px solid var(--mm-green-ink); outline-offset: 2px; }
 .mg-cr-txt { min-width: 0; overflow-wrap: anywhere; }
 /* Edit: the stepper, then each rider */
 .mg-qty { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(26, 25, 25, .1); }
@@ -940,14 +923,12 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-unit { position: relative; display: flex; align-items: center; }
 .mg-unit > span { position: absolute; inset-inline-end: 14px; font-size: var(--mm-fs-14); color: var(--mm-ink-3); pointer-events: none; }
 .mg-tys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.mg-tys:focus { outline: none; }
 .mg-ty { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); background: var(--mm-white); cursor: pointer; }
 .mg-ty input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .mg-ty-n { font-size: var(--mm-fs-14); font-weight: 600; }
 .mg-ty-p { font-size: var(--mm-fs-13); color: #4f565c; }
 .mg-ty:has(input:checked) { border-color: var(--mm-green-ink); background: var(--mm-green-wash); }
 .mg-ty:has(input:checked) .mg-ty-n { color: var(--mm-green-press); }
-.mg-ty:has(input:focus-visible) { outline: 2px solid var(--mm-green-ink); outline-offset: 2px; }
 .mg-ty.shut { opacity: .55; cursor: default; }
 .mg-ty.shut input { cursor: default; }
 .mg-wv { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--mm-r-tile); background: #f7f5f0; }
@@ -966,7 +947,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .mg-who-o { position: relative; display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-pill); font-size: var(--mm-fs-13); font-weight: 600; cursor: pointer; }
 .mg-who-o input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .mg-who-o:has(input:checked) { border-color: var(--mm-green-ink); background: var(--mm-green-wash); color: var(--mm-green-press); }
-.mg-who-o:has(input:focus-visible) { outline: 2px solid var(--mm-green-ink); outline-offset: 2px; }
 .mg-ad-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid rgba(26, 25, 25, .1); }
 .mg-ad { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(26, 25, 25, .1); }
 .mg-ad.on { background: linear-gradient(90deg, rgba(7, 122, 75, .06), transparent); }
@@ -1011,7 +991,6 @@ html:is([lang="ar"], [lang="ur"]) .sc-fh-title { letter-spacing: 0; }
 .tk-lk-d.no { background: repeating-linear-gradient(135deg, #3b3a37 0 6px, #33322f 6px 12px); color: rgba(251, 249, 244, .35); cursor: default; }
 .tk-lk-d:disabled:not(.no) { opacity: .5; cursor: default; }
 .tk-lk-d.gap { visibility: hidden; }
-.tk-lk-d:focus-visible { outline: 3px solid var(--mm-green-neon); outline-offset: 2px; }
 .tk-lk-terms { margin: 0; font-size: var(--mm-fs-13); color: #4f565c; }
 .tk-lk-terms-a { padding: 0; border: 0; background: none; color: var(--mm-green-ink); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .tk-lk-terms-ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding-inline-start: 18px; font-size: var(--mm-fs-14); line-height: 1.5; }
@@ -1124,7 +1103,6 @@ html:not([lang="ar"], [lang="ur"]) .tk-card .tk-t1-know .tk-t1-go, html:not([lan
 .tk-t1-know .tk-t1-note { color: rgba(255, 255, 255, .86); }
 .tk-card .tk-t1-know .tk-t1-go { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: var(--mm-r-pill); text-decoration: none; background: var(--t1-aqua); color: var(--t1-navy); font-size: var(--mm-fs-14); font-weight: 800; }
 .tk-card .tk-t1-know .tk-t1-go:hover { background: var(--t1-cyan); }
-.tk-card .tk-t1-know .tk-t1-go:focus-visible { outline: 2px solid var(--t1-aqua); outline-offset: 2px; }
 @media (max-width: 400px) { .tk-t1-k { min-width: 0; width: 100%; } }
 /* the race question on its ticket, in its colours */
 .tk-card.ev-t100r .tk-rr { border-color: var(--t1-navy); color: var(--mm-black); background: var(--mm-white); }
@@ -1206,7 +1184,6 @@ html[dir="rtl"] .tk-card.tk-card.tk-card.ev-rm10k { background-image: radial-gra
 .tk-card.ev-rm10k .tk-rr-yn button[aria-pressed="true"] { background: #C54800; border-color: #C54800; color: var(--mm-white); }
 .tk-card.ev-rm10k .tk-rr .tk-rr-link { background: #C54800; border-color: #C54800; color: var(--mm-white); }
 .tk-card.ev-rm10k .tk-rr .tk-rr-link:hover { background: #A63C00; border-color: #A63C00; }
-.tk-card.ev-rm10k .tk-rr :focus-visible { outline-color: #C54800; }
 .tk-card.ev-rm10k .tk-rr.tk-rr-done { border-color: rgba(197, 72, 0, .3); background: #FFF6EC; }
 .tk-card.ev-rm10k .tk-rr-done > svg { color: #C54800; }
 .tk-card.ev-rm10k .tk-rr-done button { color: #33312F; border-color: rgba(197, 72, 0, .4); }
@@ -1315,7 +1292,6 @@ html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
 /* Details, the add-ons and the locker */
 .tk-card.tk-card .tk-more { margin-top: 8px; }
 .tk-card.tk-card .tk-more-btn { font-size: var(--mm-fs-15); font-weight: 600; color: var(--night-ink); border-top-color: var(--night-line); }
-.tk-card.tk-card .tk-more-btn:focus-visible { outline-color: var(--neon); }
 .tk-card.tk-card .tk-addons { padding: 9px 0; border-top: 1px dashed var(--night-line); border-bottom: 0; }
 .tk-card.tk-card .tk-addons-h { margin: 0; font-size: var(--mm-fs-12); font-weight: 600; color: var(--night-ink-2); }
 .tk-card.tk-card .tk-ad { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 8px; margin-top: 6px; padding: 0; }
@@ -1358,7 +1334,6 @@ html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
 .tk-card.tk-card .tk-btn svg { width: 16px; height: 16px; }
 .tk-card.tk-card .tk-go .tk-map { order: -1; flex: 1 0 100%; }
 .tk-card.tk-card .tk-go .tk-map svg { width: 18px; height: 18px; }
-.tk-card.tk-card :focus-visible { outline-color: var(--neon); }
 @media (max-width: 767px) {
   .tk-card.tk-card .tk-head { padding: 16px 14px 10px; }
 }
@@ -1379,7 +1354,6 @@ html[dir="rtl"] .tk-card.tk-card .tk-logo img { object-position: right center; }
 .tk-btn-wallet .wallet-glyph { flex: none; }
 .tk-btn-wallet:disabled { opacity: .6; cursor: default; }
 .tk-btn-wallet:active { transform: scale(.98); }
-.tk-btn-wallet:focus-visible { outline: 2px solid #00e585; outline-offset: 2px; }
 :is(html[lang="ar"], html[lang="ur"]) .tk-btn-wallet { font-family: var(--cs-font-ar), sans-serif; }
 @media (prefers-reduced-motion: reduce) { .tk-btn-wallet:active { transform: none; } }
 .tk-card.tk-card .tk-wallet-msg { color: var(--night-amber); }
@@ -1422,8 +1396,9 @@ html:not([lang="ar"], [lang="ur"]) .tk-card.tk-card.ev-t100r { font-family: "Arc
 /* the status word in the code's corner: a dot and a word in the accent (the booking app's .status-badge) */
 .tk-status { display: inline-flex; align-items: center; gap: 7px; font-size: var(--mm-fs-12); font-weight: 700; white-space: nowrap; color: var(--neon); }
 .tk-status::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-/* Arabic and Urdu: the booking app's lines keep Rubik's height (its first face) with the Arabic face's letters */
-:is(html[lang="ar"], html[lang="ur"]) .tk-card.tk-card { line-height: 1.185; }
+/* Arabic and Urdu: a little taller than the booking app's lines (Rubik's own 1.185), so a label's tails and marks are whole
+   and two lines never touch (2026-12-25); what runs on has 1.5 (app/arabic.css) */
+:is(html[lang="ar"], html[lang="ur"]) .tk-card.tk-card { line-height: 1.3; }
 /* a locker's line: the rider and the chip across the line, the amount under them at the far side (the booking app's .lk-tk) */
 .tk-card.tk-card .tk-lk-line .tk-ad-n { flex: 1 1 100%; }
 .tk-card.tk-card .tk-lk-line .tk-ad > .tk-amt { margin-inline-start: auto; }

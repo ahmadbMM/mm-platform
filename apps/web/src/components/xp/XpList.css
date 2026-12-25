@@ -14,7 +14,6 @@
 .xpl-top .xpl-mine { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; box-sizing: border-box; flex: 1 1 100%; background: #fff; border: 1.5px solid rgba(7, 122, 75, .4);
   border-radius: 12px; color: #1a1919; text-decoration: none; }
 .xpl-mine:hover { border-color: #077a4b; }
-.xpl-mine:focus-visible, .xpl-chip:focus-visible, .xpl-view a:focus-visible, .xpl-next:focus-visible, .xpl-private:focus-visible, .xpl-cal-day.has:focus-visible, a.xpl-cal-nav:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .xpl-mine > svg:first-child { flex: none; color: #077a4b; }
 .xpl-mine-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .xpl-mine-k { font-size: 12px; font-weight: 700; color: #57605a; line-height: 1.3; }

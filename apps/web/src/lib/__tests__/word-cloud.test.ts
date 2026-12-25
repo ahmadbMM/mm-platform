@@ -42,6 +42,14 @@ describe("the word cloud", () => {
       expect(best, `at ${width}`).toBeLessThan(50);
     }
   });
+  it("draws no word under the least size asked for (12px in Arabic and Urdu), however many there are", () => {
+    for (const width of [320, 760]) {
+      const laid = layoutCloud(words(200), width, ruler, { least: 12 });
+      expect(Math.min(...laid.items.map((p) => p.size)), `at ${width}`).toBeGreaterThanOrEqual(12);
+      sound(laid, width, `at ${width}`);
+    }
+    expect(Math.min(...layoutCloud(words(200), 320, ruler).items.map((p) => p.size))).toBeLessThan(12); // the others keep theirs
+  });
   it("draws an answer sent more often larger, the most sent in the middle", () => {
     const { height, items } = layoutCloud([{ w: "Face painting", n: 9 }, { w: "Pony rides", n: 3 }, { w: "Kites", n: 1 }], 900, ruler);
     const [a, b, c] = items;

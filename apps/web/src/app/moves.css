@@ -1,0 +1,27 @@
+/* The website's two moves (lib/moves.ts, 2026-12-25): a card on Experiences into its page's card, a booking's row into its
+   ticket. Drawn by the browser's View Transitions at the booking app's pace for a pass taken out (its .36s and curve).
+   Nothing here runs for a visitor whose device asks for less motion, nor in a browser without them. */
+.xh-x-t { align-self: flex-start; } /* a card's name as wide as its words, so that it grows by its letters */
+/* the tapped card's last picture: its colour, its drawing and its name, without its other lines */
+[data-moving] > :not(.k-art) { visibility: hidden; }
+[data-moving] :is(.xh-hero-t, .xh-x-t) { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  /* what is under a move can be tapped while it runs */
+  ::view-transition { pointer-events: none; }
+  ::view-transition-group(mm-xp-card), ::view-transition-group(mm-xp-name), ::view-transition-group(mm-pass) { animation-duration: .36s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+
+  /* the card: its picture fills the box as it grows, never stretched, inside the page card's corners, and the page's card
+     comes up over it; the name changes hands in the same time */
+  ::view-transition-group(mm-xp-card) { overflow: clip; border-radius: 24px; }
+  ::view-transition-old(mm-xp-card), ::view-transition-new(mm-xp-card) { height: 100%; object-fit: cover; object-position: 50% 100%; animation: none; mix-blend-mode: normal; }
+  ::view-transition-new(mm-xp-card) { animation: mm-come .16s ease-out both; }
+  ::view-transition-old(mm-xp-card):only-child { animation: mm-go .16s ease-in both; } /* a page with no card of its own to grow into */
+  ::view-transition-old(mm-xp-name), ::view-transition-new(mm-xp-name) { animation-duration: .16s; }
+
+  /* the ticket unrolls from under its row, whole and solid, as far as the box has grown (its shadow on the three other
+     sides), and rolls back into it: the row is the same in both pictures, so neither fades */
+  ::view-transition-group(mm-pass) { clip-path: inset(-40px -40px 0); }
+  ::view-transition-old(mm-pass), ::view-transition-new(mm-pass) { animation: none; mix-blend-mode: normal; }
+}
+@keyframes mm-come { from { opacity: 0; } }
+@keyframes mm-go { to { opacity: 0; } }

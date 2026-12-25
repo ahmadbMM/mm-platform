@@ -18,16 +18,14 @@
 .buh:hover .buh-cta { background: #ffeede; }
 [dir="rtl"] .buh-cta svg { transform: scaleX(-1); }
 .buh-st { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 700; } /* a status is a word, never a filled pill */
-/* the ring on Home's band sits inside it, in white (a ring outside would be cut off at the screen's sides); [data-session] puts
-   these above the site's own ring (site.css .mm-site :is(a, ...):focus-visible) */
-.mm-site a.buh[data-session]:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+/* the keyboard's ring (app/focus.css) in white, and on Home's band inside it: outside it would be cut off at the screen's sides */
+.buh { --mm-ring: #fff; --mm-ring-gap: -5px; }
 :is(html[lang="ar"], html[lang="ur"]) .buh-h { line-height: 1.4; }
 /* on Experiences: the app's card, its round "i" (.xh-i) at the end */
 .xh-bu { position: relative; margin: 0 0 16px; }
-.xh-bu .buh { border-radius: 14px; box-shadow: var(--xh-pl-2); }
+.xh-bu .buh { --mm-ring: var(--xh-go); --mm-ring-gap: 3px; border-radius: 14px; box-shadow: var(--xh-pl-2); }
 .xh-bu .buh-in { padding: 18px 20px; padding-inline-end: 60px; }
 .xh-bu .buh-h { font-size: 26px; }
-.mm-site .xh-bu a.buh[data-session]:focus-visible { outline-color: var(--xh-go); outline-offset: 3px; }
 @media (max-width: 760px) { .buh-art::after { background: linear-gradient(90deg, rgba(179, 32, 15, .95) 0, rgba(179, 32, 15, .88) 60%, rgba(179, 32, 15, .6) 100%); } } /* the words reach past the middle of the card: the veil holds to the end */
 @media (max-width: 560px) {
   .buh-s { flex-direction: column; align-items: flex-start; }

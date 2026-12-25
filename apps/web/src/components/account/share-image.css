@@ -4,7 +4,6 @@
 .shr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; }
 .shr-btn svg { flex: none; }
 .shr-line { margin-top: 8px; padding: 0 18px; border: 1px solid rgba(26, 25, 25, .24); border-radius: 999px; background: #fff; color: #1a1919; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.shr-line:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .shr-probe { position: absolute; inset-inline-start: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 .shr-probe .bdc-green { --bc: #03ff89; }
 
@@ -20,11 +19,9 @@ dialog.shr-dlg::backdrop { background: rgba(26, 25, 25, .5); }
 .shr-sw-box::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
 .shr-sw input:checked + .shr-sw-box { background: #077a4b; }
 .shr-sw input:checked + .shr-sw-box::after { inset-inline-start: 21px; }
-.shr-sw input:focus-visible + .shr-sw-box { outline: 2px solid #077a4b; outline-offset: 2px; }
 .shr-sw-txt { font-size: 14px; font-weight: 700; }
 .shr-acts { display: grid; gap: 10px; margin-top: 14px; }
 .shr-go, .shr-x { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .shr-go { border: 0; background: #077a4b; color: #fbf9f4; }
 .shr-go:disabled { opacity: .55; cursor: default; }
 .shr-x { border: 1px solid rgba(26, 25, 25, .24); background: #fff; color: #1a1919; }
-.shr-go:focus-visible, .shr-x:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }

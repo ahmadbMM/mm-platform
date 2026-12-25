@@ -27,7 +27,6 @@ html[lang="ar"] .xp-col h1 { line-height: 1.35 !important; }
 .xp-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 12px 14px; box-sizing: border-box; background: #fff; border: 1.5px solid rgba(26, 25, 25, .12);
   border-radius: 12px; color: #1a1919; text-decoration: none; transition: border-color .15s ease; }
 .xp-row:hover { border-color: rgba(26, 25, 25, .32); }
-.xp-row:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 .xp-row[aria-current="true"] { border-color: #077a4b; }
 .xp-row-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--xp-k, #077a4b); background: #eef2ee; }
 /* (behind @supports, not on a second line of the rule: xp-app.css says why) */
@@ -60,7 +59,6 @@ html:is([lang="ar"], [lang="ur"]) .xp-row-name { letter-spacing: 0; line-height:
 /* The site styles every link in its page to inherit its colour (.mm-site a); the button keeps its own. */
 .mm-site .xp-go { color: #fbf9f4; }
 .xp-go:hover { background: #06603b; }
-.xp-go:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 
 /* The Saudi Arabia T100 race (the booking app's SAUDI ARABIA T100 block, 2026-12-09; lib/t100.ts): T100's own colours -
    navy #02162d and #05274f, aqua #00ffca, cyan #00ffff, white on navy 18.5:1, aqua on navy 15.6:1 - the name heavy,
@@ -72,7 +70,6 @@ html:is([lang="ar"], [lang="ur"]) .xp-row-name { letter-spacing: 0; line-height:
 .xp-row[data-kind="t100r"] { position: relative; overflow: hidden; padding-bottom: 26px; color: #fff; border-color: var(--t1-navy);
   background: var(--t1-lines) bottom / 100% 20px no-repeat, linear-gradient(135deg, var(--t1-navy) 0%, var(--t1-navy-2) 100%); }
 .xp-row[data-kind="t100r"]:hover { border-color: var(--t1-aqua); }
-.xp-row[data-kind="t100r"]:focus-visible { outline-color: var(--t1-navy); }
 .xp-row[data-kind="t100r"][aria-current="true"] { border-color: var(--t1-aqua); }
 .xp-row[data-kind="t100r"] .xp-row-mark { color: var(--t1-navy); background: var(--t1-aqua); }
 .xp-row[data-kind="t100r"] .xp-row-name { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: 0; color: #fff; }

@@ -8,7 +8,6 @@
 .xpk-col { max-width: 1120px; margin: 0 auto; padding: 20px 16px 72px; }
 .xpk { --xpk-c: #077a4b; display: block; color: #1a1919; }
 .xpk-rest { min-width: 0; }
-.xpk :is(a, button, summary, .xpk-strip):focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; }
 
 @media (min-width: 900px) { .xpk-col { padding-top: 32px; } }
 

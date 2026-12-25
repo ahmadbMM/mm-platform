@@ -81,7 +81,6 @@ html:is([lang="ar"], [lang="ur"]) .xp-eyebrow { font-size: var(--mm-fs-13); }
 .xs-lbl { font-size: var(--mm-fs-14); font-weight: 600; color: var(--mm-n600); min-width: 0; overflow-wrap: anywhere; } /* a long label wraps, never cut (UX round 2026-12-08) */
 .xs-bar li.cur .xs-lbl { color: var(--mm-black); }
 .xs-title { font-size: clamp(var(--mm-fs-26), 3vw, 36px); letter-spacing: -1.2px; margin: 0 0 20px; line-height: 1.05; }
-.xs-title:focus { outline: none; } /* focused when its step opens (ExperienceSteps), to read on from */
 .xs-picked { margin: 0 0 6px; color: var(--mm-green-ink); font-size: var(--mm-fs-12); font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
 html:is([lang="ar"], [lang="ur"]) .xs-picked { letter-spacing: 0; font-size: var(--mm-fs-13); }
 .xs-back { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; margin: 0 0 18px; min-height: 36px; color: var(--mm-n600); font: inherit; font-weight: 700; font-size: var(--mm-fs-14); cursor: pointer; }
@@ -93,7 +92,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-picked { letter-spacing: 0; font-size: var
 .xs-events:not(:has(.xs-event.ev-blood)) { grid-auto-rows: 1fr; }
 .xs-event { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 16px; text-align: start; background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); padding: 26px 28px; min-height: 132px; cursor: pointer; font: inherit; color: var(--mm-black); transition: border-color var(--mm-t-base) var(--mm-ease-std), box-shadow var(--mm-t-base) var(--mm-ease-std); }
 .xs-event:hover { border-color: rgba(26, 25, 25, .25); box-shadow: 0 1px 3px rgba(26, 25, 25, .06); }
-.xs-event:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
 .xs-logo { height: 62px; max-width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; flex-shrink: 0; }
 .xs-logo img { height: 100%; width: auto; max-width: 100%; object-fit: contain; display: block; }
 .xs-logo.small { height: 40px; }
@@ -164,7 +162,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
   background: linear-gradient(180deg, rgba(8, 8, 10, .1) 0%, rgba(8, 8, 10, .5) 40%, rgba(8, 8, 10, .92) 76%), url(/site/arena-heros-hall.webp) center 40% / cover no-repeat, #0b0b0b;
   border: 1px solid rgba(255, 90, 97, .72); box-shadow: 0 0 0 1px rgba(227, 38, 47, .22), 0 0 22px rgba(227, 38, 47, .3); }
 .xs-event.ev-arena:hover { border-color: #ff5a61; box-shadow: 0 0 0 1px rgba(255, 90, 97, .5), 0 0 30px rgba(227, 38, 47, .45); }
-.xs-event.ev-arena:focus-visible { outline: 3px solid rgba(227, 38, 47, .55); }
 .xs-ah-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 12px; padding: 20px 22px 18px; }
 .xs-ev-wrap.has-about > .xs-event.ev-arena { padding-bottom: 0; }
 .xs-ev-wrap.has-about > .xs-event.ev-arena .xs-ah-main { padding-bottom: 58px; }
@@ -211,7 +208,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-event.ev-blood > :not(.xs-bld-pic) { position: relative; z-index: 1; }
 .xs-about.ab-blood { background: var(--mm-white); padding-inline: 4px; margin-inline-start: -4px; } /* a long translation reaches the picture */
 .xs-event.ev-blood:hover { border-color: #0b1f16; }
-.xs-event.ev-blood:focus-visible { outline-color: rgba(11, 31, 22, .45); }
 .xs-event.ev-blood .bld-plate, .xs-summary > .bld-plate, .xs-info .bld-plate { width: 100%; padding: 0; }
 .xs-summary > .bld-plate { max-width: 440px; } /* no wider than the booking app's band has it */
 .xs-event.ev-blood .xs-copy { width: 100%; }
@@ -244,7 +240,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat { margin: 0 0 34px; }
 .xs .xs-feat-h, .xs-sec-h { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; letter-spacing: 0; line-height: 1.3; color: var(--mm-black); text-align: start; }
 .xs .xs-feat-h { margin-bottom: 14px; font-size: var(--mm-fs-20); }
-.xs-feat-h:focus { outline: none; } /* focused when the first step opens again (ExperienceSteps), to read on from */
 .xs-sec-h { font-size: var(--mm-fs-17); }
 .xs-sec-h.xs-sec-rest { margin-top: 12px; }
 .xs-star { flex: none; display: inline-flex; padding: 5px; border-radius: 50%; background: var(--mm-green-neon); color: var(--mm-black); }
@@ -254,7 +249,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-card { --ev: #077a4b; position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; margin: 0; padding: 14px 16px;
   text-align: start; font: inherit; color: var(--mm-black); background: var(--mm-white); border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); cursor: pointer; transition: border-color var(--mm-t-base) var(--mm-ease-std), box-shadow var(--mm-t-base) var(--mm-ease-std); }
 .xs-feat-card:hover { border-color: rgba(26, 25, 25, .25); box-shadow: 0 1px 3px rgba(26, 25, 25, .06); }
-.xs-feat-card:focus-visible { outline: 3px solid rgba(7, 122, 75, .35); outline-offset: 2px; }
 /* the day as a calendar leaf: the weekday in white on a band of the kind's colour (4.5:1 or more on every kind's), the
    day and the month under it on a light tile */
 .xs-feat-day { flex: none; display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 56px; padding: 0 0 8px; overflow: hidden; border-radius: var(--mm-r-tile); background: #f3f1ea; line-height: 1; }
@@ -281,7 +275,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
   background-image: radial-gradient(110% 130% at 100% 100%, rgba(var(--yg-glow), .3) 0%, rgba(var(--yg-glow), .12) 38%, rgba(255, 251, 245, 0) 66%); }
 [dir="rtl"] .xs-feat-card.xs-feat-yg { background-image: radial-gradient(110% 130% at 0% 100%, rgba(var(--yg-glow), .3) 0%, rgba(var(--yg-glow), .12) 38%, rgba(255, 251, 245, 0) 66%); }
 .xs-feat-card.xs-feat-yg:hover { background-color: #f9f2fc; border-color: rgba(126, 63, 152, .6); box-shadow: 0 0 14px rgba(126, 63, 152, .12); }
-.xs-feat-card.xs-feat-yg:focus-visible { outline: 2px solid var(--yg-clay); }
 .xs-feat-yg .xs-feat-day { background: var(--yg-sand); box-shadow: inset 0 0 0 1px rgba(126, 63, 152, .18); }
 .xs-feat-yg .xs-feat-day b { color: var(--yg-ink); }
 .xs-feat-yg .xs-feat-day span { color: var(--yg-ink-2); }
@@ -299,7 +292,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
   background: linear-gradient(135deg, var(--fh-rust-lt) 0%, var(--fh-rust) 50%, var(--fh-rust-dk) 100%); }
 [dir="rtl"] .xs-feat-card.xs-feat-fh { background: linear-gradient(225deg, var(--fh-rust-lt) 0%, var(--fh-rust) 50%, var(--fh-rust-dk) 100%); }
 .xs-feat-card.xs-feat-fh:hover { filter: brightness(1.04); border-color: rgba(110, 44, 28, .55); box-shadow: 0 0 14px rgba(138, 63, 39, .18); }
-.xs-feat-card.xs-feat-fh:focus-visible { outline: 2px solid var(--fh-rust); }
 .xs-feat-fh .xs-feat-day { background: var(--fh-cream); box-shadow: inset 0 0 0 1px rgba(110, 44, 28, .3); }
 .xs-feat-fh .xs-feat-day b { color: var(--fh-ink); }
 .xs-feat-fh .xs-feat-day span { color: var(--fh-ink-2); }
@@ -315,7 +307,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
 .xs-feat-card.xs-feat-kt { position: relative; overflow: hidden; isolation: isolate; color: var(--kt-navy); padding-bottom: 22px; border-color: rgba(21, 101, 180, .3);
   background: linear-gradient(180deg, var(--kt-sky) 0%, var(--kt-sky-2) 60%, var(--mm-white) 100%); }
 .xs-feat-card.xs-feat-kt:hover { border-color: rgba(21, 101, 180, .6); box-shadow: 0 0 14px rgba(21, 101, 180, .12); }
-.xs-feat-card.xs-feat-kt:focus-visible { outline: 2px solid var(--kt-blue); }
 .xs-feat-kt .sc-kt-scene { height: 22px; }
 .xs-feat-kt .xs-feat-day { background: var(--mm-white); box-shadow: inset 0 0 0 1px rgba(21, 101, 180, .2); }
 .xs-feat-kt .xs-feat-day b { color: var(--kt-navy); }
@@ -331,7 +322,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-ev-title { text-transform: none; font-size
    the day on the wash under an indigo band, the name in indigo ink, its price in deep indigo */
 .xs-feat-card.xs-feat-tp { position: relative; overflow: hidden; isolation: isolate; color: var(--tp-ink); background: var(--tp-canvas); border-color: rgba(61, 52, 165, .28); }
 .xs-feat-card.xs-feat-tp:hover { background: var(--mm-white); border-color: rgba(61, 52, 165, .6); box-shadow: 0 0 14px rgba(61, 52, 165, .12); }
-.xs-feat-card.xs-feat-tp:focus-visible { outline: 2px solid var(--tp-indigo); }
 .xs-feat-tp .xs-feat-day { background: var(--tp-wash); box-shadow: inset 0 0 0 1px rgba(61, 52, 165, .18); }
 .xs-feat-tp .xs-feat-day b { color: var(--tp-ink); }
 .xs-feat-tp .xs-feat-day span { color: var(--tp-ink-2); }
@@ -407,7 +397,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs .xs-info.ev-yoga .xs-info-facts a { color: var(--yg-clay-dk); }
 .xs-info.ev-yoga .xs-info-go { background: var(--yg-clay); border-color: var(--yg-clay); color: var(--mm-white); }
 .xs-info.ev-yoga .xs-info-go:hover { background: var(--yg-clay-dk); border-color: var(--yg-clay-dk); }
-.xs-info.ev-yoga .xs-info-btns button:focus-visible { outline-color: rgba(126, 63, 152, .45); }
 /* The KAUST Triathlon (2026-11-22, the booking app's flow head .kt-flow-*): its summary's head is the sky plate with the sea
    along its foot, the mark, its name as the poster sets it and SWIM · BIKE · RUN; when to report and where under it; for a
    member the blue hand-over with the race step's line, for anyone else why and the race's registration website */
@@ -423,7 +412,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs .xs-info.ev-ktri .xs-info-facts a { color: var(--kt-blue-dk); }
 .xs-info.ev-ktri .xs-info-go { background: var(--kt-blue); border-color: var(--kt-blue); color: var(--mm-white); }
 .xs-info.ev-ktri .xs-info-go:hover { background: var(--kt-blue-dk); border-color: var(--kt-blue-dk); }
-.xs-info.ev-ktri .xs-info-btns button:focus-visible { outline-color: rgba(21, 101, 180, .45); }
 @media (max-width: 400px) { .xs-kt-mark { height: 34px; } }
 /* The Tee Painting Workshop (2026-11-23): its summary wears the mark and the name in indigo ink; its button and its Details'
    link and button indigo */
@@ -434,7 +422,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs .xs-info.ev-paint .xs-info-facts a { color: var(--tp-indigo-dk); }
 .xs-info.ev-paint .xs-info-go { background: var(--tp-indigo); border-color: var(--tp-indigo); color: var(--mm-white); }
 .xs-info.ev-paint .xs-info-go:hover { background: var(--tp-indigo-dk); border-color: var(--tp-indigo-dk); }
-.xs-info.ev-paint .xs-info-btns button:focus-visible { outline-color: rgba(61, 52, 165, .45); }
 /* The Farm House Night (2026-11-13, the booking app's flow head .fh-flow-*): its summary's head is the venue's rust plate,
    the mark, its name in Rubik 800 peach, when in cream and who it is for under it; its button and its Details' link and
    button in rust */
@@ -450,7 +437,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 /* the venue's Instagram on the plate (the booking app's .fh-flow-ig, 2026-11-14): milk on the rust, underlined, the mark in peach */
 .xs-fh-head .xs-fh-ig { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin-top: 4px; font-size: var(--mm-fs-13); font-weight: 700; color: var(--fh-milk); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .xs-fh-head .xs-fh-ig .xs-ig-ic { flex: none; color: var(--fh-peach); }
-.xs-fh-head .xs-fh-ig:focus-visible { outline: 2px solid var(--fh-peach); outline-offset: 2px; border-radius: 4px; }
+.xs-fh-head .xs-fh-ig:focus-visible { border-radius: 4px; }
 .xs .xs-go.ev-farm { background: var(--fh-rust); color: var(--mm-white); }
 .xs .xs-go.ev-farm:hover { background: var(--fh-rust-dk); }
 .xs .xs-info.ev-farm .xs-info-facts a { color: var(--fh-rust); }
@@ -459,12 +446,10 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs-ig-ic { flex: none; }
 .xs-info.ev-farm .xs-info-go { background: var(--fh-rust); border-color: var(--fh-rust); color: var(--mm-white); }
 .xs-info.ev-farm .xs-info-go:hover { background: var(--fh-rust-dk); border-color: var(--fh-rust-dk); }
-.xs-info.ev-farm .xs-info-btns button:focus-visible { outline-color: rgba(138, 63, 39, .45); }
 .xs-about.ab-petromin { color: #d6202a; } /* Petromin Days: Petromin's red, as on its date cards (2026-10-12) */
 .xs-about.ab-blood { color: #0b1f16; } /* the donation event: its crimson, where every plain card has its link (2026-11-03) */
 .xs-about.ab-vlap { color: #0d0d0d; max-width: calc(100% - 100px); inset-inline-start: 25px; } /* Victory Lap: clear of the flag, under its words (the card's edge and .xs-vl-main's padding) */
-.xs-about:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 2px; }
-.sc-about:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.xs-about:focus-visible { border-radius: 2px; }
 
 /* The one dialog both open (a native <dialog>, shown modal): centred on every screen, a phone's too,
    and scrolling inside when it is taller than the screen. Its top edge and kicker take the kind's
@@ -477,7 +462,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-summary .xs-yg-name { font-family: var(--c
 .xs-info-kick { margin: 0 0 6px; color: var(--ev); font-size: var(--mm-fs-12); font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; }
 html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: var(--mm-fs-13); }
 .xs-info .xs-info-title { margin: 0; font-size: 22px; letter-spacing: -.4px; line-height: 1.2; }
-.xs-info-title:focus { outline: none; } /* focused as the dialog opens, to read on from */
 .xs-info-text { margin: 10px 0 0; color: var(--mm-n700); font-size: var(--mm-fs-15); line-height: 1.6; text-wrap: pretty; }
 .xs-info-extra { margin: 10px 0 0; color: var(--mm-n700); font-size: var(--mm-fs-14); line-height: 1.55; overflow-wrap: anywhere; }
 /* The facts as two columns, the labels' as wide as the widest label up to two fifths of the dialog. */
@@ -493,16 +477,13 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .xs-info-close:hover { background: #f3f1ea; }
 .xs-info-go { background: var(--mm-green-ink); color: var(--mm-offwhite); border: 1.5px solid var(--mm-green-ink); }
 .xs-info-go:hover { background: var(--mm-green-press); }
-.xs-info-btns button:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 /* The donation event's poster, in the same dialog (2026-11-03): the plate, Arabic or English, its sections, the PDF. */
 .xs-info.ev-blood .xs-info-go { background: #0b1f16; border-color: #0b1f16; color: var(--mm-white); }
 .xs-info.ev-blood .xs-info-go:hover { background: #173a2a; border-color: #173a2a; }
-.xs-info.ev-blood .xs-info-btns button:focus-visible { outline-color: rgba(11, 31, 22, .45); }
 .xs-info .bld-plate { margin-top: 12px; }
 .xs-bld-lang { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
 .xs-bld-lang button { min-height: 40px; padding: 0 12px; border-radius: var(--mm-r-pill); font: inherit; font-size: var(--mm-fs-14); font-weight: 700; cursor: pointer; background: var(--mm-white); color: #0b1f16; border: 1px solid rgba(11, 31, 22, .28); }
 .xs-bld-lang button[aria-pressed="true"] { background: #0b1f16; border-color: #0b1f16; color: var(--mm-white); }
-.xs-bld-lang button:focus-visible { outline: 3px solid rgba(11, 31, 22, .45); outline-offset: 2px; }
 .xs-bld-poster { margin-top: 8px; font-size: var(--mm-fs-14); line-height: 1.6; text-align: start; overflow-wrap: anywhere; }
 .xs-bld-sec { padding: 10px 0; border-top: 1px solid rgba(11, 31, 22, .12); }
 .xs-bld-sec:first-child { border-top: 0; }
@@ -589,7 +570,6 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .xs-kind .k-ic { flex: none; color: var(--k-ink, #4a4843); }
 .xs-kind[aria-pressed="true"] { background: var(--mm-black); border-color: var(--mm-black); color: var(--mm-offwhite); }
 .xs-kind[aria-pressed="true"] .k-ic { color: currentColor; }
-.xs-kind:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 /* A named date (B2): its kind's mark on its tint before the name (the kind's own tint, else its colour washed into
    white), and its kind's motif along the foot. */
 .sc-chip.has-ic { gap: 8px; font-size: var(--mm-fs-13); }
@@ -643,13 +623,11 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 .xs-views { flex: none; display: inline-flex; gap: 2px; margin-inline-start: auto; padding: 3px; border-radius: var(--mm-r-pill); border: 1px solid var(--mm-line-2); background: var(--mm-white); }
 .xs-view { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--mm-r-pill); background: transparent; color: var(--mm-ink-2); cursor: pointer; }
 .xs-view[aria-pressed="true"] { background: var(--mm-black); color: var(--mm-offwhite); }
-.xs-view:focus-visible { outline: 3px solid rgba(7, 122, 75, .4); outline-offset: 2px; }
 .xs-cal { margin: 0 0 18px; padding: 12px 12px 14px; border: 1px solid rgba(26, 25, 25, .14); border-radius: var(--mm-r-tile); background: var(--mm-white); }
 .xs-cal-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
 .xs .xs-cal-t { flex: 1; min-width: 0; margin: 0; text-align: center; font-size: var(--mm-fs-17); font-weight: 700; letter-spacing: 0; line-height: 1.3; color: var(--mm-black); }
 .xs-cal-nav { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--mm-r-tile); background: var(--mm-sand); color: var(--mm-black); cursor: pointer; }
 .xs-cal-nav:disabled { background: transparent; color: var(--mm-n300); cursor: default; }
-.xs-cal-nav:focus-visible, .xs-cal-day:focus-visible { outline: 2px solid var(--mm-green-ink); outline-offset: 1px; }
 .xs-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .xs-cal-dows { display: contents; }
 .xs-cal-dow { padding: 2px 0 6px; text-align: center; font-size: var(--mm-fs-12); font-weight: 600; line-height: 1.3; color: var(--mm-n600); }

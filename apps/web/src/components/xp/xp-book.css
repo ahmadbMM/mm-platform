@@ -21,7 +21,7 @@ html:is([lang="ar"], [lang="ur"]) .xpb h1.bk-title { line-height: 1.4 !important
 .xpb-sess-t strong { font-weight: 700; color: #1a1919; }
 .xpb-sess-t .bk-wl-chip { margin-inline-start: 0; }
 .xpb-change { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px 0 10px; font-size: 13px; font-weight: 700; color: #05603b; text-decoration: underline; text-underline-offset: 3px; }
-.xpb-change:focus-visible, .xpb-have-b:focus-visible, .xpb-map:focus-visible, .xpb-rd-open:focus-visible, .xpb-rd-rm:focus-visible, .xpb-rd-add:focus-visible { outline: 2px solid #077a4b; outline-offset: 2px; border-radius: 8px; }
+.xpb-change:focus-visible, .xpb-have-b:focus-visible, .xpb-map:focus-visible, .xpb-rd-open:focus-visible, .xpb-rd-rm:focus-visible, .xpb-rd-add:focus-visible { border-radius: 8px; }
 /* the review's Change beside the date is a link here (the kind's own page), in the button's look */
 .xpb a.bk-change { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 

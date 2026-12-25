@@ -48,7 +48,6 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), v
 
 /* ── The event page (E-B): one centred column at every width, as the app's own on a computer ── */
 .xpk.xa, .xpk.xa:not(.pane) { display: block; max-width: 680px; margin-inline: auto; color: var(--xa-ink); }
-.xa :is(a, button, summary):focus-visible { outline: 3px solid var(--xa-go); outline-offset: 2px; }
 
 /* the way back, as the app's Back over a step */
 .xpk.xa .xa-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 8px; padding-inline: 0 6px; color: var(--xa-ink-2);
@@ -134,7 +133,6 @@ html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) .xa-h1 { line-height: 1.4 !impo
 .xa-card.on { background: var(--xa-go-wash); }
 .xa-card[aria-disabled="true"] { cursor: default; }
 .xa-card[aria-disabled="true"] .xa-card-time { color: var(--xa-ink-2); }
-.xa-card:focus-visible { outline: 3px solid var(--xa-go); outline-offset: -3px; }
 @media (hover: hover) { .xa-card:not(.on):not([aria-disabled="true"]):hover { background: #f8f6f0; } }
 .xa-card-head { display: flex; align-items: center; gap: 10px; }
 .xa-card-time { flex: 1; min-width: 0; font-family: var(--xa-fh); font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.2px; }

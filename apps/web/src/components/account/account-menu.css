@@ -28,7 +28,6 @@
 .acm-row-go { color: var(--acm-ink-3); }
 /* The switch under it (AccountParts' .acp, set closer here) */
 .acm .acp { margin-block: 14px 16px; margin-inline: max(0px, calc((100% - 1120px) / 2)) auto; }
-.acm .acp a:focus-visible, .acm a:focus-visible, .acm button:focus-visible, .acm summary:focus-visible { outline: 2px solid var(--acm-go); outline-offset: 2px; }
 
 /* Menu and page */
 .acm-split { display: block; }
@@ -51,7 +50,6 @@
   border: 0; border-radius: 0; background: transparent; color: var(--acm-ink); font: inherit; font-size: 15px; font-weight: 400; text-align: start; text-decoration: none; cursor: pointer; }
 .acm :is(a, button).acm-row:hover { background: var(--acm-card-2); }
 .acm :is(a, button).acm-row:active { background: var(--acm-card-3); }
-.acm :is(a, button).acm-row:focus-visible { outline-offset: -2px; }
 .acm a.acm-row[aria-current="page"] { background: var(--acm-go-wash); }
 .acm-row-ic { display: inline-flex; flex: none; width: 24px; justify-content: center; color: var(--acm-ink-2); }
 .acm-row-t { flex: 1 1 auto; min-width: 0; max-width: 100%; font-weight: 500; overflow-wrap: anywhere; } /* a menu label wraps, never cut (UX round 2026-12-08) */
@@ -62,7 +60,6 @@
 
 .acm-pane { display: none; min-width: 0; }
 .acm .acm-pg-h { margin: 4px 0 16px; font-size: 26px; font-weight: 700; letter-spacing: -.5px; line-height: 1.15; color: var(--acm-ink); }
-.acm-pg-h:focus { outline: none; }
 .acm a.acm-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: 0 0 4px; padding: 0 4px; color: var(--acm-ink-2); font-size: 15px; font-weight: 600; text-decoration: none; }
 .acm a.acm-back:hover { color: var(--acm-ink); }
 
@@ -100,7 +97,7 @@
   box-sizing: border-box; width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--acm-line-2); border-radius: var(--acm-r-ctl); background-color: #fff; color: var(--acm-ink); font: inherit; font-size: 16px; }
 .acm .acm-in-short { max-width: 12rem; }
 .acm .acm-in-code { max-width: 16rem; text-transform: uppercase; letter-spacing: .08em; }
-.acm :where(.acm-in, .acm-f select, .acm-f input):focus { outline: none; border-color: var(--acm-go); box-shadow: 0 0 0 3px rgba(7, 122, 75, .16); }
+.acm :where(.acm-in, .acm-f select, .acm-f input):focus { border-color: var(--acm-go); }
 .acm :where(.acm-in, .acm-f input)[aria-invalid="true"] { border-color: var(--acm-red); }
 .acm .acm-f select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-inline-end: 36px;
   background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235b635d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; }
@@ -206,7 +203,6 @@
 .acm-upd > li + li { border-top: 1px solid var(--acm-line); }
 .acm :is(a, div).acm-upd-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 18px; color: var(--acm-ink); text-decoration: none; }
 .acm a.acm-upd-row:hover { background: var(--acm-card-2); }
-.acm a.acm-upd-row:focus-visible { outline-offset: -2px; }
 .acm-upd-ic { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; background: var(--acm-card-2); color: var(--acm-ink-2); }
 .acm-upd-row.is-unread .acm-upd-ic { background: var(--acm-go-wash); color: var(--acm-go); }
 .acm-upd-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -286,7 +282,7 @@
 .bk-done { color: var(--acm-go); }
 /* "Safety feedback" on a past ride, for 7 days after it (lib/safety-feedback.ts): a link to the booking app's form, 44px tall */
 .bk-past > li .bk-sfy { margin-inline-start: auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--acm-go); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.bk-past > li .bk-sfy:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 4px; }
+.bk-past > li .bk-sfy:focus-visible { border-radius: 4px; }
 .mm-nav-tk[aria-current="page"] { background: rgba(7, 122, 75, .1); }
 /* a missing detail's whole phrase, for a screen reader only (the row shows a plain "Add") */
 .acm-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

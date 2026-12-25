@@ -2,7 +2,7 @@
    for a visitor who asked for less motion: site.css stops everything on the site), at the sizes of a kind's card with its
    facts (xp-app.css). */
 .mm-wait-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-.mm-wait-b { position: relative; border-radius: 22px; background: #ece8df; animation: mm-wait-breathe 1.6s ease-in-out infinite; }
+.mm-wait-b { position: relative; border-radius: 22px; background: var(--mm-track); animation: mm-wait-breathe 1.6s ease-in-out infinite; }
 @keyframes mm-wait-breathe { 50% { opacity: .55; } }
 .mm-wait { min-height: 100svh; max-width: 680px; margin: 52px auto 0; } /* 52px: the way back's line */
 .mm-wait-hero { height: 148px; }

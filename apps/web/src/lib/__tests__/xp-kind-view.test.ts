@@ -319,6 +319,10 @@ describe("the page (XpKindView)", () => {
     expect(html).toContain('href="https://g.example/reviews"');
     expect(html).toContain("4.8 on Google (312)");
   });
+  it("takes in the card tapped on Experiences right after its own card, and only on its own page (lib/moves.ts)", () => {
+    expect(page()).toMatch(/<\/header><style media="not all">@view-transition\{navigation:auto\}[^<]*<\/style><script>/);
+    expect(page({ inPane: true })).not.toContain("view-transition");
+  });
   it("says a dead address' line above the title, with no date picked and the kind's dates listed", () => {
     const html = page({ at: at("jcc", jcc, null, true) });
     expect(html.indexOf('data-gone="1"')).toBeGreaterThan(-1);
