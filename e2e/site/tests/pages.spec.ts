@@ -40,7 +40,7 @@ for (const lang of ["en", "ar"] as const) {
       if (!PRIVATE.has(path)) {
         await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`lang=${lang}$`));
         expect(await page.locator('link[rel="alternate"][hreflang]').count()).toBe(17);
-        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /^https:\/\/micromobility\.sa\//);
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://micromobility.sa/share/logo.png");
         // a shared link's card says the page's own title, without the company's name at its end (lib/seo.ts shareTitleOf)
         await expect(page.locator('meta[property="og:title"]')).not.toHaveAttribute("content", /[·|]\s*MicroMobility$/i);
       }
