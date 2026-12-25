@@ -3,10 +3,11 @@
 import "./merch.css";
 import { useEffect, useRef, useState } from "react";
 import { Sar, riyalNum } from "@/components/booking/Sar";
+import { MERCH_KEPT } from "@/components/account/quiet";
 import { localeInfo } from "@/i18n/locales";
 import { readProof, type Proof } from "@/lib/proof-file";
 import {
-  DRAFT_KEY, MERCH_PATH, MERCH_WA, MERCH_WA_SHOWN, SIZES, addLine, addRefused, cartTotal, colorLeft, colorsOf, ibanGroups, inStockAt, sizesFor, itemLeft, lookText, merchImg, photosOf, pickupsFor, priceOf,
+  MERCH_PATH, MERCH_WA, MERCH_WA_SHOWN, SIZES, addLine, addRefused, cartTotal, colorLeft, colorsOf, ibanGroups, inStockAt, sizesFor, itemLeft, lookText, merchImg, photosOf, pickupsFor, priceOf,
   readDraft, setQty, soldOutLines, tierKind, asMerch, newRef, type CartLine, type Color, type Merch as MerchData, type MerchItem, type MerchOrder, type Pickup, type Size,
 } from "@/lib/merch";
 import { merchWords } from "./Merch.words";
@@ -35,9 +36,10 @@ const PLUS = "M12 6.5v11M6.5 12h11", MINUS = "M6.5 12h11", COPY = "M9 9h9.5v11H9
   BIN = "M5 7h14M10 7V4.6h4V7M7 7l.8 12.4h8.4L17 7", DOC = "M14 3.4H7.2a1.8 1.8 0 0 0-1.8 1.8v13.6a1.8 1.8 0 0 0 1.8 1.8h9.6a1.8 1.8 0 0 0 1.8-1.8V8zM14 3.4V8h4.6",
   CHAT = "M4.5 19.5l1.2-3.6A7.5 7.5 0 1 1 8.6 18.6z";
 
-/** `legal`: the seller's legal name and its VAT and CR numbers from the site's settings (site.legal), as the footer shows them;
+/** `who`: the signed-in account's key in this browser (lib/badge-cheer.ts storeKey), for the order kept across a sign-in.
+ *  `legal`: the seller's legal name and its VAT and CR numbers from the site's settings (site.legal), as the footer shows them;
  *  each line is left out while its setting is empty. */
-export default function Merch({ locale, merch, signedIn: signedIn0, legal = { name: "", vat: "", cr: "" } }: { locale: string; merch: MerchData | null; signedIn: boolean; legal?: { name: string; vat: string; cr: string } }) {
+export default function Merch({ locale, merch, signedIn: signedIn0, who = "", legal = { name: "", vat: "", cr: "" } }: { locale: string; merch: MerchData | null; signedIn: boolean; who?: string; legal?: { name: string; vat: string; cr: string } }) {
   const w = merchWords(locale), intl = localeInfo(locale).intl, ar = locale === "ar";
   const [m, setM] = useState<MerchData | null>(merch);
   const [signedIn, setSignedIn] = useState(signedIn0);
@@ -61,18 +63,18 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
   const sentBox = useRef<HTMLDivElement>(null);
   // back from signing in again (the sign-in ran out at Send, and the way back is a full page load): the order kept in
   // this tab is taken back once - its lines, the place, the receipt and the SAME reference, which may already be in a
-  // transfer's note (full review 2026-12-24, web-components14-5)
+  // transfer's note (full review 2026-12-24, web-components14-5) - by the account that wrote it; anyone else's drops it
   useEffect(() => {
     if (!signedIn0) return;
     let d: ReturnType<typeof readDraft> = null;
-    try { d = readDraft(sessionStorage.getItem(DRAFT_KEY)); sessionStorage.removeItem(DRAFT_KEY); } catch { return; }
+    try { d = readDraft(sessionStorage.getItem(MERCH_KEPT), who); sessionStorage.removeItem(MERCH_KEPT); } catch { return; }
     if (!d) return;
     const lines = d.lines.filter((l) => merch?.items.some((it) => it.id === l.item));
     if (!lines.length) return;
     const ref0 = d.ref || newRef(), place0 = d.pickup, proof0 = d.proof;
     const id = requestAnimationFrame(() => { setCart(lines); setPickup(place0); setRef(ref0); setProof(proof0); });
     return () => cancelAnimationFrame(id);
-  }, [signedIn0, merch]);
+  }, [signedIn0, who, merch]);
 
   const own = (t: Parameters<typeof lookText>[0]) => lookText(t, locale);
   const itemName = (id: string) => {
@@ -181,7 +183,7 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
     if (res.ok && res.ref) {
       setSent({ ref: res.ref, total: Number(res.total) || total });
       setCart([]); setProof(null); setPickup(null); setRef("");
-      try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* nothing kept */ }
+      try { sessionStorage.removeItem(MERCH_KEPT); } catch { /* nothing kept */ }
       void reload();
       requestAnimationFrame(() => sentBox.current?.focus({ preventScroll: false }));
       return;
@@ -192,9 +194,9 @@ export default function Merch({ locale, merch, signedIn: signedIn0, legal = { na
     if (e2 === "ref") { setRef(newRef()); setErr(w.eRef); return; }
     // the sign-in ran out: the order waits in this tab for the way back from signing in (the receipt too when it fits)
     if (e2 === "signin") {
-      const draft = { lines: cart, pickup: place, ref };
-      try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...draft, proof })); }
-      catch { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* no storage: the order is put together again */ } }
+      const draft = { who, at: Date.now(), lines: cart, pickup: place, ref };
+      try { sessionStorage.setItem(MERCH_KEPT, JSON.stringify({ ...draft, proof })); }
+      catch { try { sessionStorage.setItem(MERCH_KEPT, JSON.stringify(draft)); } catch { /* no storage: the order is put together again */ } }
     }
     // a place refused that is not the KAUST Triathlon's: staff stopped offering it (look.pickups), so pick another
     setErr(e2 === "proof" ? w.eProof : e2 === "stock" ? w.eStock : e2 === "reused" ? w.eReused : e2 === "limit" ? w.eLimit : e2 === "pickup" ? (place === "ktri" ? w.ePickup : w.ePlace)

@@ -20,12 +20,13 @@ type Words = Pick<MemberHubWords, "err" | "rsgTitle" | "rsgGo" | "rsgKindQ" | "r
 
 const KIND_WORD: Record<RsgKind, keyof Words> = { route: "rsgKRoute", breakfast: "rsgKBreakfast", idea: "rsgKIdea", other: "rsgKOther" };
 // What was being written when the sign-in turned out to have ended: kept in this tab for a quarter of an hour, so the
-// reload to the sign-in does not lose it; a sign-out drops it (quiet.ts), and so does sending it.
+// reload to the sign-in does not lose it; a sign-out drops it (quiet.ts). It is given back once, and to the member who
+// wrote it only (`me`, their key in this browser): someone else who signs in on the tab drops it unseen.
 const KEEP_MS = 15 * 60_000;
-function kept(): { kind: RsgKind | ""; text: string } | null {
+export function kept(me: string): { kind: RsgKind | ""; text: string } | null {
   try {
-    const v = JSON.parse(sessionStorage.getItem(RSG_KEPT) || "null") as { kind?: unknown; text?: unknown; at?: unknown } | null;
-    if (!v || typeof v.text !== "string" || typeof v.at !== "number" || Date.now() - v.at > KEEP_MS) { sessionStorage.removeItem(RSG_KEPT); return null; }
+    const v = JSON.parse(sessionStorage.getItem(RSG_KEPT) || "null") as { me?: unknown; kind?: unknown; text?: unknown; at?: unknown } | null;
+    if (!v || !me || v.me !== me || typeof v.text !== "string" || typeof v.at !== "number" || Date.now() - v.at > KEEP_MS) { sessionStorage.removeItem(RSG_KEPT); return null; }
     return { kind: (RSG_KINDS as readonly string[]).includes(v.kind as string) ? (v.kind as RsgKind) : "", text: v.text.slice(0, 500) };
   } catch { return null; }
 }
@@ -45,7 +46,8 @@ function KindMark({ kind }: { kind: RsgKind }) {
   );
 }
 
-export default function SuggestRide({ locale, rows: first, words: w }: { locale: string; rows: RsgRow[]; words: Words }) {
+/** `me`: the member's key in this browser (lib/badge-cheer.ts storeKey), for the suggestion kept across a sign-in. */
+export default function SuggestRide({ locale, me, rows: first, words: w }: { locale: string; me: string; rows: RsgRow[]; words: Words }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState(first);
@@ -65,11 +67,14 @@ export default function SuggestRide({ locale, rows: first, words: w }: { locale:
     el?.focus({ preventScroll: true });
   });
   useEffect(() => {
-    const k = kept();
+    const k = kept(me);
     if (!k) return;
-    const id = setTimeout(() => { setKind(k.kind); setText(k.text); setOpen(true); }, 0);
+    const id = setTimeout(() => {
+      try { sessionStorage.removeItem(RSG_KEPT); } catch { /* storage off */ } // back in the box: closed or cleared, it does not come again
+      setKind(k.kind); setText(k.text); setOpen(true);
+    }, 0);
     return () => clearTimeout(id);
-  }, []);
+  }, [me]);
   const day = (d: string) => {
     try { return new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`)); }
     catch { return d; }
@@ -90,7 +95,7 @@ export default function SuggestRide({ locale, rows: first, words: w }: { locale:
     } catch { /* said below */ }
     setBusy(false);
     if (!a.ok && a.error === "signin") {
-      try { sessionStorage.setItem(RSG_KEPT, JSON.stringify({ kind, text, at: Date.now() })); } catch { /* storage off: the reload loses it */ }
+      try { sessionStorage.setItem(RSG_KEPT, JSON.stringify({ me, kind, text, at: Date.now() })); } catch { /* storage off: the reload loses it */ }
       window.location.reload();
       return;
     }

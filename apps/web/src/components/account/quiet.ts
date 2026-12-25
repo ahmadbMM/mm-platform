@@ -41,6 +41,13 @@ export const COMPANY_CODE = "mm_co_code";
 /** A ride suggestion being written when the sign-in turned out to have ended (SuggestRide.tsx): kept in the tab across
  *  the reload to the sign-in; a sign-out drops it. */
 export const RSG_KEPT = "mm_rsg_kept";
+/** A merch order whose Send found the sign-in ended (Merch.tsx), the bank receipt with it: kept in the tab for the way
+ *  back from signing in, for the account that wrote it only; a sign-out drops it. */
+export const MERCH_KEPT = "mm.merch.draft";
+/** The boxes of a sign-up still being typed (SignupForm.tsx: a name, an email, a mobile, two people to call), kept in the
+ *  tab across a reload. A sign-in and a sign-out drop them (forgetSignup), never forgetQuiet(): the sign-in form runs that
+ *  as it opens, and a look at it from the sign-up ("Already have an account?") must not empty the boxes. */
+export const SIGNUP_KEPT = "mm-signup-draft";
 
 // A sign-in through the booking app's hand-over (api/account/handoff) lands on /account?handoff=done with no sign-in
 // form on the way, so the first look at a window on that page load forgets them all, as a sign-in does.
@@ -52,6 +59,7 @@ export function isQuiet(key: string): boolean {
     if (!handedOver && new URLSearchParams(window.location.search).get("handoff") === "done") {
       handedOver = true;
       forgetQuiet();
+      forgetSignup();
       return false;
     }
     return Number(sessionStorage.getItem(key) || 0) > Date.now();
@@ -76,12 +84,18 @@ export function forgetQuiet(): void {
   try { localStorage.setItem(AUTH_GEN, `${Date.now()}.${Math.random().toString(36).slice(2, 8)}`); } catch { /* storage off */ }
 }
 
+/** The sign-up being typed in this tab is no one's any more: an account was made or signed in to, or signed out of. */
+export function forgetSignup(): void {
+  try { sessionStorage.removeItem(SIGNUP_KEPT); } catch { /* storage off: nothing kept */ }
+}
+
 /** Signs out of this site - its own cookie only; the booking app stays signed in - and draws the
  *  page again, signed out. Every sign-out button on the site goes through here. */
 export function signOut(): void {
   forgetQuiet();
+  forgetSignup();
   try { localStorage.removeItem(COMPANY_CODE); } catch { /* storage off: nothing kept */ }
-  try { sessionStorage.removeItem(RSG_KEPT); } catch { /* storage off: nothing kept */ }
+  try { sessionStorage.removeItem(RSG_KEPT); sessionStorage.removeItem(MERCH_KEPT); } catch { /* storage off: nothing kept */ }
   fetch("/api/account", { method: "DELETE" })
     .catch(() => null)
     .finally(() => { forgetQuiet(); window.location.reload(); });

@@ -37,6 +37,14 @@ describe("stylesheets that must not leak", () => {
     for (const sel of selectors(css("components/booking/booking.css").replace(/@media[^{]*\{/g, "")))
       for (const one of sel.split(/,(?![^(]*\))/)) if (/\.tk-note/.test(one)) expect(one, sel).toMatch(/\.tk-card/);
   });
+  // the dial code's row is left to right on an Arabic page too, so each look that moves its arrow to the left there puts it
+  // back on the right for that row (after the review of 2026-12-25: Learn to ride's was drawn over "+966")
+  it("a dial code's arrow stays clear of the code on an Arabic page, in every look that dresses it", () => {
+    for (const [f, sel] of [["components/account/emergency.css", "eg-input"], ["components/account/signup.css", "su-input"], ["components/learn/learn.css", "ln-select"]]) {
+      expect(css(f), f).toMatch(new RegExp(`\\[dir="rtl"\\] (select)?\\.${sel} \\{ background-position: left`));
+      expect(css(f), f).toContain(`.em-phone > select.${sel} { background-position: right 8px center; padding-inline-end: 26px; }`);
+    }
+  });
   it("form pop-ups inside the site sit above the fixed header, and the forms' script cannot leave body.modal-open behind", () => {
     expect(css("components/forms/forms.css")).toMatch(/\.modal,\s*\.mmf-page \.mmf-community \.pv-backdrop \{ z-index: 80; \}/);
     expect(readFileSync(join("src", "components/forms/SiteForm.tsx"), "utf8")).toMatch(/classList\.remove\("modal-open"\)/);

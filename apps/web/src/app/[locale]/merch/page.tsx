@@ -7,6 +7,7 @@ import { merchWords } from "@/components/merch/Merch.words";
 import "@/components/account/account.css";
 import { siteSchema } from "@/content/pages/site";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
+import { storeKey } from "@/lib/badge-cheer";
 import { asLocale, resolvePage } from "@/lib/content";
 import { MERCH_ART, MERCH_PATH, NO_LOOK, accentStyle, lookText } from "@/lib/merch";
 import { merchLook, readMerchFor } from "@/lib/merch-server";
@@ -49,7 +50,7 @@ export default async function MerchPage({ params }: { params: Promise<{ locale: 
           <p className="mc-kicker">{w.kicker}</p>
           <h1>{T("title", w.title)}</h1>
           <p className="mc-lead">{T("intro", w.lead)}</p>
-          <Merch locale={locale} merch={merch} signedIn={signedIn} legal={legalOf(site.legal)} />
+          <Merch locale={locale} merch={merch} signedIn={signedIn} who={acct ? storeKey(acct.id) : ""} legal={legalOf(site.legal)} />
         </div>
       </div>
     </PageShell>

@@ -2,7 +2,7 @@
 
 import "@/components/account/signup.css";
 import "./xp-book.css";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useLocalize, useTxLocale } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
 import DialSelect from "@/components/account/DialSelect";
@@ -12,8 +12,8 @@ import PasswordBox from "@/components/account/PasswordBox";
 import { SignInBox } from "@/components/account/SignIn";
 import { T as SIGNIN } from "@/components/account/SignIn.text";
 import { signupWords, type SignupWords } from "@/components/account/Signup.words";
-import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/account/Turnstile";
-import { forgetQuiet } from "@/components/account/quiet";
+import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "@/components/account/Turnstile";
+import { forgetQuiet, forgetSignup } from "@/components/account/quiet";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import { emailMeant, type Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
@@ -92,9 +92,7 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   const [shown, setShown] = useState<Shown[]>([]);
   const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
-  const [check, setCheck] = useState("");
   const [again, setAgain] = useState(0);
-  const onToken = useCallback((tok: string) => setCheck(tok), []);
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);
@@ -106,15 +104,20 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
     el.focus({ preventScroll: true });
   }, [focusAt]);
 
+  // The address "Did you mean ...?" was shown for: sent again as it is, one that may be right is kept (lib/signup.ts emailKept).
+  const asked = useRef("");
   // Every problem at once, each beside its own box (the booking app's UX round, 2026-12-08: three mistakes used to cost
   // three tries); the first one's box, the top-most, is brought into view with the keyboard on it.
   const show = (ps: SignupProblem[]) => {
+    if (ps.some((p) => p.error === "email_meant")) asked.current = cleanIdent(email).toLowerCase();
     setEmErr(ps.filter((p): p is NonNullable<EmProblem> => "which" in p));
     setShown(ps.filter((p): p is Shown => !("which" in p)));
     const p = ps[0];
     target.current = !p ? "" : "which" in p ? `[data-em="${p.which}-${EM_FIELD[p.error]}"]` : p.field ? `[data-su="${p.field}"]` : "[data-su=err]";
     setFocusAt((n) => n + 1);
   };
+  // the check's token; a submit made before it came waits for it and goes by itself (Turnstile.tsx useCheckToken)
+  const ck = useCheckToken(form, () => show([{ error: "check" }]));
   /** An edit clears the problem shown under that box. */
   const edited = (f: SignupField) => setShown((s) => s.filter((x) => x.field !== f));
   const nameBox = (f: "first" | "last", set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -123,18 +126,19 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
     if (dropped) setShown((s) => [...s.filter((x) => x.field !== f), { error: "name_chars", field: f }]);
     else edited(f);
   };
-  const fields = (): SignupFields => ({ first, last, gender, email, cc, phone, password, height, em1, em2: emBlank(em2) ? null : em2, privacy, news });
+  const fields = (): SignupFields => ({ first, last, gender, email, cc, phone, password, height, em1, em2: emBlank(em2) ? null : em2, privacy, news, emailKept: asked.current });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || ck.held()) return;
     const f = fields();
     const all = signupProblems(f);
     if (all.length) return show(all);
     const r = signupCheck(f);
     if ("error" in r) return show([r]);
     setShown([]); setEmErr([]);
-    if (TURNSTILE_SITE_KEY && !check) return show([{ error: "check" }]);
+    const check = ck.token();
+    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
       const res = await fetch("/api/account/signup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, check }) });
@@ -142,23 +146,24 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
       if (b.ok) {
         // Signed in: the pop-ups' quiet minutes were another account's. The booking goes on where it stands.
         forgetQuiet();
+        forgetSignup();
         onDone();
         return;
       }
       if (b.which === 1 || b.which === 2) show([{ error: b.error as EmError, which: b.which }]);
       else show([{ error: (b.error as SignupError) || "connection", field: b.field }]);
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
     } catch {
       show([{ error: "connection" }]);
       // the request may have reached the server, which spent the token: the next try waits for a new one
-      if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); }
+      if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); }
     }
     setBusy(false);
   }
 
   const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
   // a misspelt provider is asked about by name ("Did you mean sara@gmail.com?"): the address still stands in the box while the line shows
-  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m}\u2069`) : w.errEmail; };
+  const meant = (): string => { const m = emailMeant(cleanIdent(email).toLowerCase()); return m ? w.errEmailMeant.replace("{0}", `\u2068${m.fix}\u2069`) : w.errEmail; };
   const text = (e: SignupError) => (e === "email_meant" ? meant() : e === "connection" && offline() ? w.errOffline : signupMessage(w, e, signin.errors.check));
   const errId = (f: SignupField) => `${id}${f}-err`;
   const at = (f: SignupField) => shown.find((x) => x.field === f);
@@ -232,9 +237,9 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
           <input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} />
           <span>{w.rideNews}</span>
         </label>
-        <Turnstile locale={locale} onToken={onToken} resetKey={again} />
+        <Turnstile locale={locale} onToken={ck.onToken} resetKey={again} />
         {general && <p className="ac-err" role="alert" data-su="err" tabIndex={-1}>{text(general.error)}</p>}
-        <button type="submit" className="ac-go su-go" disabled={busy} aria-busy={busy}>{go}</button>
+        <button type="submit" className="ac-go su-go" disabled={busy || ck.waiting} aria-busy={busy || ck.waiting}>{go}</button>
       </form>
     </div>
   );
@@ -246,5 +251,5 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
 // is the form right under it.
 function SignInHere({ locale, onDone }: { locale: string; onDone: () => void }) {
   useEffect(() => forgetQuiet(), []);
-  return <SignInBox locale={locale} autoFocus onSignedIn={() => { forgetQuiet(); onDone(); }} />;
+  return <SignInBox locale={locale} autoFocus onSignedIn={() => { forgetQuiet(); forgetSignup(); onDone(); }} />;
 }

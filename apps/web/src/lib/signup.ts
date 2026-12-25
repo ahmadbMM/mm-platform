@@ -1,4 +1,4 @@
-import { ACCOUNT_HEIGHT, GENDERS, emailMeant, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
+import { ACCOUNT_HEIGHT, GENDERS, emailAsk, emailOk, passwordOldRuleMiss, passwordProblem, phoneOk, wholeNumber, type Gender } from "./learn";
 import { toAsciiDigits } from "./rpc-client";
 import { EM_EMPTY, EM_RELS, emBlank, emPhone, emProblems, emReadBoth, type EmContact, type EmError, type EmFields, type EmRel } from "./emergency";
 
@@ -35,6 +35,9 @@ export type SignupFields = {
   em2: EmFields | null;
   privacy: boolean;
   news: boolean;
+  /** The address "Did you mean ...?" was already shown for, lower-cased: a domain that only looks like a provider's is
+   *  asked about once, and the same address sent again is kept (lib/learn.ts emailAsk). */
+  emailKept?: string;
 };
 
 /** Which box a problem sits under. */
@@ -124,7 +127,7 @@ export function signupCheck(f: SignupFields): SignupProblem | SignupReady {
   if (!email) return { error: "email_required", field: "email" };
   // The booking app's own test, then the database's (an address it would refuse, or Apple's hidden relay).
   if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) return { error: "email_invalid", field: "email" };
-  if (emailMeant(email)) return { error: "email_meant", field: "email" };
+  if (emailAsk(email, f.emailKept)) return { error: "email_meant", field: "email" };
   const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
   if (!typed) return { error: "phone_required", field: "phone" };
   if (typed.length < 8) return { error: "phone_invalid", field: "phone" };
@@ -167,7 +170,7 @@ export function signupProblems(f: SignupFields): SignupProblem[] {
   const email = cleanIdent(f.email).toLowerCase();
   if (!email) put("email_required", "email");
   else if (!/^[^\s@<>"'()]+@[^\s@<>"'()]+\.[^\s@<>"'()]+$/.test(email) || !emailOk(email) || email.endsWith("@privaterelay.appleid.com")) put("email_invalid", "email");
-  else if (emailMeant(email)) put("email_meant", "email");
+  else if (emailAsk(email, f.emailKept)) put("email_meant", "email");
   const typed = DIGITS(cleanIdent(f.phone)).replace(/\D/g, "");
   const phone = typed ? signupPhone(f.cc, f.phone) : "";
   if (!typed) put("phone_required", "phone");
@@ -214,8 +217,25 @@ export function signupFieldsOf(body: unknown): SignupFields {
   return {
     first: str(b.first, 80), last: str(b.last, 80), gender: (GENDERS as readonly string[]).includes(g) ? (g as Gender) : "",
     email: str(b.email, 300), cc: str(b.cc, 6) || "+966", phone: str(b.phone, 30), password: str(b.password, 200), height: str(b.height, 10),
-    em1: emOf(b.em1) ?? EM_EMPTY, em2: emOf(b.em2), privacy: b.privacy === true, news: b.news === true,
+    em1: emOf(b.em1) ?? EM_EMPTY, em2: emOf(b.em2), privacy: b.privacy === true, news: b.news === true, emailKept: str(b.emailKept, 300),
   };
+}
+
+/** The boxes /signup keeps in the tab while they are typed (components/account/SignupForm.tsx), never the password nor
+ *  the two ticks. */
+export type SignupDraft = Pick<SignupFields, "first" | "last" | "gender" | "email" | "cc" | "phone" | "height" | "em1"> & { em2: EmFields };
+/** Kept half an hour from the last edit: a reload, or a phone that put the page away, finds them; the next person on a
+ *  shared tablet does not (a sign-in and a sign-out drop them sooner, components/account/quiet.ts). */
+const DRAFT_KEEP_MS = 30 * 60_000;
+/** The kept boxes read back; null for none, another shape, one with no time on it or one kept too long ago. */
+export function signupDraft(text: string | null, now: number = Date.now()): SignupDraft | null {
+  let d: unknown = null;
+  try { d = JSON.parse(text || "null"); } catch { return null; }
+  const at = d && typeof d === "object" ? (d as { at?: unknown }).at : null;
+  if (typeof at !== "number" || now - at > DRAFT_KEEP_MS) return null;
+  const { first, last, gender, email, cc, phone, height, em1, em2 } = signupFieldsOf(d);
+  const dial = (v: string) => (/^\+\d{1,4}$/.test(v) ? v : EM_EMPTY.cc);
+  return { first, last, gender, email, cc: dial(cc), phone, height, em1: { ...em1, cc: dial(em1.cc) }, em2: em2 ? { ...em2, cc: dial(em2.cc) } : EM_EMPTY };
 }
 
 type Answer = { status: number; message?: string; code?: string; details?: string };

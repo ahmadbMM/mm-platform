@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { rpcResult } from "@/lib/rpc-client";
 import {
-  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, emailMeant, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier, typedPhone,
+  ACCOUNT_HEIGHT, AGE, HEARD, HEIGHT, LEVELS, MAX_LEARNERS, WHO, accountArgs, accountNameOk, accountProblems, emailAsk, learnPayload, noticeDue, passwordOldRuleMiss, riyadhToday, signinIdentifier, typedPhone,
   type AccountError, type AccountFields, type Gender, type Heard, type LearnFields, type LearnerFields, type LearnPayload, type LearnProblem,
 } from "@/lib/learn";
 import { monthNames, natOptions, type NatOption } from "@/lib/nationality";
@@ -11,8 +11,9 @@ import { useLocalize } from "@/i18n/TxProvider";
 import NoticeLink from "@/components/privacy/NoticeLink";
 import ChangePassword, { type PwdLook } from "@/components/account/ChangePassword";
 import PasswordBox from "@/components/account/PasswordBox";
-import Turnstile, { TURNSTILE_SITE_KEY } from "@/components/account/Turnstile";
+import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "@/components/account/Turnstile";
 import { enterNext } from "@/components/account/enter-next";
+import { forgetSignup } from "@/components/account/quiet";
 import DialSelect from "@/components/account/DialSelect";
 import EmergencyFields, { type EmLook, type EmProblem } from "@/components/account/EmergencyFields";
 import AnswerList from "@/components/account/AnswerList";
@@ -101,6 +102,7 @@ const FIELD_OF: Record<string, string> = { learner_who: "who", learner_name: "na
   instagram: "instagram", linkedin: "linkedin", profession: "profession", workplace: "workplace", heard_from: "heard", notes: "notes" };
 const EMPTY: LearnerFields = { who: "", name: "", age: "", gender: "", height: "", level: "" };
 const NO_ACCOUNT: AccountFields = { first: "", last: "", gender: "", email: "", cc: "+966", phone: "", password: "", height: "", privacy: false, news: false };
+const NO_FORM: Form = { learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" };
 // The box each of the sign-up step's problems sits under.
 const ACCT_BOX = (e: AccountError) => (e === "password_common" ? "password" : e);
 // Where the Privacy Notice's name goes in the translated sentence (LearnForm.text.ts, privacy).
@@ -126,10 +128,7 @@ export default function LearnForm(p: LearnFormProps) {
   const [acct, setAcct] = useState<Acct | null>(null);
   const [a, setA] = useState<AccountFields>(NO_ACCOUNT);
   const [si, setSi] = useState({ id: "", password: "" });
-  // The sign-in's Turnstile check (once its keys are set), one token a try.
-  const [check, setCheck] = useState("");
-  const [again, setAgain] = useState(0);
-  const onToken = useCallback((tok: string) => setCheck(tok), []);
+  const [again, setAgain] = useState(0); // a new Turnstile check after a failed sign-in
   // An account made here whose Privacy Notice and ride-news answers could not be saved yet: the
   // next press of Create account saves only those (the account exists - making it again would only
   // say the email is taken).
@@ -162,7 +161,7 @@ export default function LearnForm(p: LearnFormProps) {
   const held = useRef<Record<string, unknown>>({});
   const [ack, setAck] = useState(false);
   const ackBox = useRef<HTMLInputElement>(null);
-  const [f, setF] = useState<Form>({ learners: [{ key: 0, ...EMPTY }], birth: "", gender: "", nationality: "", height: "", instagram: "", linkedin: "", profession: "", workplace: "", heard: "", notes: "", waSame: "", whatsapp: "", waCc: "+966" });
+  const [f, setF] = useState<Form>(NO_FORM);
   // The date of birth as three pickers; the form holds it as YYYY-MM-DD once all three are chosen.
   const [bd, setBd] = useState({ d: "", m: "", y: "" });
   // The Arabic speaks to no one gender until the person's own is known (neutral wording), then to a woman in the
@@ -184,6 +183,12 @@ export default function LearnForm(p: LearnFormProps) {
   const bad = (field: string, index?: number) => (err && err.field === field && err.index === index ? { "aria-invalid": true as const, "aria-describedby": errId }
     : index === undefined && probAt(field) ? { "aria-invalid": true as const, "aria-describedby": `${errId}-${field}` } : {});
   const signupForm = useRef<HTMLFormElement>(null);
+  const signinForm = useRef<HTMLFormElement>(null);
+  // The sign-in's Turnstile check (once its keys are set), one token a try; a submit made before it came waits for it and
+  // goes by itself (Turnstile.tsx useCheckToken). Said late only while the sign-in still shows (Back leaves it).
+  const ck = useCheckToken(signinForm, () => { if (signinForm.current) setErr({ text: t.errors.check }); });
+  // The address "Did you mean ...?" was shown for: sent again as it is, one that may be right is kept (lib/learn.ts emailAsk).
+  const emailAsked = useRef("");
   // A step's heading, which takes the keyboard when the step opens (the fields it brings are read from there).
   const stageTop = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -280,6 +285,7 @@ export default function LearnForm(p: LearnFormProps) {
     // in on the same page): nothing of the first account's stays - its answers, its date of birth, its contacts.
     const other = lastId.current !== null && lastId.current !== who.id;
     lastId.current = who.id;
+    forgetSignup(); // boxes left half-typed on /signup in this tab go, as at any sign-in
     if (other) { setEm1(EM_EMPTY); setEm2(EM_EMPTY); setEmErr(null); }
     const waSame = me?.whatsapp_same === true ? "yes" : me?.whatsapp_same === false ? "no" : "";
     const g = me?.gender === "male" || me?.gender === "female" ? me.gender : "";
@@ -432,6 +438,24 @@ export default function LearnForm(p: LearnFormProps) {
   }
   const [before, after] = t.privacy(SLOT).split(SLOT);
 
+  // "No, I'm new" on a page another account was used on (its session ended): nothing of that account's is left in the
+  // boxes - the sign-up it was made with, its contacts, its answers. Cleared before anything is typed, so step 2 keeps
+  // what the new person typed (toLesson sees no other account).
+  function startNew() {
+    setErr(null);
+    if (lastId.current !== null) {
+      lastId.current = null;
+      made.current = null;
+      emailAsked.current = "";
+      setKept(false);
+      setA(NO_ACCOUNT); setProbs([]);
+      setEm1(EM_EMPTY); setEm2(EM_EMPTY); setEmErr(null);
+      setBd({ d: "", m: "", y: "" });
+      setF({ ...NO_FORM, learners: [{ key: next.current++, ...EMPTY }] });
+    }
+    setStage("signup");
+  }
+
   // Step 1, new: the booking app's sign-up, then straight on to the lesson.
   async function createAccount(e: React.FormEvent) {
     e.preventDefault();
@@ -449,9 +473,12 @@ export default function LearnForm(p: LearnFormProps) {
     }
     const r = accountArgs(a);
     if ("error" in r) return;
-    // a misspelt mail provider (gmial.com), asked about as /signup and the forms ask (lib/learn.ts emailMeant)
-    const meant = emailMeant(r.args.p_email);
-    if (meant) return setErr({ text: signupWords(p.locale).errEmailMeant.replace("{0}", `\u2068${meant}\u2069`), field: "email" });
+    // a misspelt mail provider (gmial.com), asked about as /signup and the forms ask
+    const meant = emailAsk(r.args.p_email, emailAsked.current);
+    if (meant) {
+      emailAsked.current = r.args.p_email;
+      return setErr({ text: signupWords(p.locale).errEmailMeant.replace("{0}", `\u2068${meant}\u2069`), field: "email" });
+    }
     if ("error" in ec) return emShow(ec);
     setBusy(true);
     try {
@@ -505,11 +532,12 @@ export default function LearnForm(p: LearnFormProps) {
   // replaced first (the "pwd" step).
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || ck.held()) return;
     setErr(null);
     const ident = signinIdentifier(si.id);
     if (!ident || !si.password) return setErr({ text: t.errors.signin_empty, field: "signin" });
-    if (TURNSTILE_SITE_KEY && !check) return setErr({ text: t.errors.check });
+    const check = ck.token();
+    if (TURNSTILE_SITE_KEY && !check) { setAgain((n) => n + 1); ck.hold(); return; } // a check that never loaded is fetched again; one still working is waited for
     setBusy(true);
     try {
       let b: { ok?: boolean; error?: string; id?: unknown; token?: unknown; name?: unknown; email?: unknown } = {};
@@ -519,19 +547,19 @@ export default function LearnForm(p: LearnFormProps) {
       } catch { /* offline: the generic message below */ }
       if (b.error === "must_change") {
         setSi({ id: "", password: "" });
-        setCheck("");
+        ck.clear();
         setStage("pwd");
         return;
       }
       if (!b.ok || typeof b.id !== "string" || typeof b.token !== "string") {
-        if (TURNSTILE_SITE_KEY) { setCheck(""); setAgain((n) => n + 1); } // a token is good for one try
+        if (TURNSTILE_SITE_KEY) { ck.clear(); setAgain((n) => n + 1); } // a token is good for one try
         const m = t.errors;
         return setErr({ text: b.error === "wrong" ? m.signin_bad : b.error === "locked" ? m.signin_locked : b.error === "slow" ? m.slow
           : b.error === "check" ? m.check : b.error === "missing" ? m.signin_empty : m.generic,
           field: b.error === "wrong" || b.error === "missing" ? "signin" : undefined });
       }
       setSi({ id: "", password: "" });
-      setCheck(""); // spent: a sign-in again later (the session ended at step 2) waits for a new token
+      ck.clear(); // spent: a sign-in again later (the session ended at step 2) waits for a new token
       await enter(b.id, b.token, typeof b.name === "string" ? b.name : "", typeof b.email === "string" ? b.email : "");
     } finally { setBusy(false); }
   }
@@ -653,7 +681,8 @@ export default function LearnForm(p: LearnFormProps) {
   const openSeen = open && (
     <p className="ln-who-am ln-open">{t.openSeen(sentDay(open))} <a className="ln-link" href={trackPath(open.track, p.locale)} onClick={(e) => openTrack(e, open.track)}>{t.trackOpen}</a></p>
   );
-  const back = <button type="button" className="ln-back" onClick={() => { setErr(null); setStage("ask"); }}>{t.back}</button>;
+  // (the sign-in's check is drawn again with its form, so the token it had goes)
+  const back = <button type="button" className="ln-back" onClick={() => { setErr(null); ck.clear(); setStage("ask"); }}>{t.back}</button>;
   const head = (
     <>
       <h2>{p.formTitle}</h2>
@@ -673,7 +702,7 @@ export default function LearnForm(p: LearnFormProps) {
             {/* Each answer opens its step at once, so they are buttons, not radio buttons. */}
             <div className="ln-have" role="group" aria-labelledby={`${id}have`}>
               <button type="button" className="ln-go" onClick={() => { setErr(null); setStage("signin"); }}><span>{t.haveYes}</span><ArrowIcon size={18} /></button>
-              <button type="button" className="ln-go" onClick={() => { setErr(null); setStage("signup"); }}><span>{t.haveNo}</span><ArrowIcon size={18} /></button>
+              <button type="button" className="ln-go" onClick={startNew}><span>{t.haveNo}</span><ArrowIcon size={18} /></button>
             </div>
           </>
         )}
@@ -683,7 +712,7 @@ export default function LearnForm(p: LearnFormProps) {
 
   if (stage === "signin") {
     return (
-      <form className="ln-card" onSubmit={signIn} onKeyDown={enterNext} noValidate>
+      <form className="ln-card" ref={signinForm} onSubmit={signIn} onKeyDown={enterNext} noValidate>
         {head}
         <h3 className="ln-step-title" ref={stageTop} tabIndex={-1}>{t.signinTitle}</h3>
         <label className="ln-field">
@@ -694,9 +723,9 @@ export default function LearnForm(p: LearnFormProps) {
           <span>{t.password}</span>
           <input className="ln-input" type="password" value={si.password} onChange={(e) => { setSi((x) => ({ ...x, password: e.target.value })); setErr(null); }} autoComplete="current-password" dir="ltr" maxLength={72} enterKeyHint="go" {...bad("signin")} />
         </label>
-        <Turnstile locale={p.locale} onToken={onToken} resetKey={again} />
+        <Turnstile locale={p.locale} onToken={ck.onToken} resetKey={again} />
         {problem(undefined)}
-        <button type="submit" className="ln-btn ln-btn-green" disabled={busy}>{busy ? t.signingIn : t.signin}</button>
+        <button type="submit" className="ln-btn ln-btn-green" disabled={busy || ck.waiting}>{busy || ck.waiting ? t.signingIn : t.signin}</button>
         {back}
       </form>
     );

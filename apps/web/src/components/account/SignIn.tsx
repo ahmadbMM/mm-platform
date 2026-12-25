@@ -12,7 +12,7 @@ import DialSelect from "./DialSelect";
 import ForgotPanel from "./ForgotPanel";
 import PasswordBox from "./PasswordBox";
 import { enterNext } from "./enter-next";
-import { forgetQuiet } from "./quiet";
+import { forgetQuiet, forgetSignup } from "./quiet";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 
 // Sign in with a Micromobility account: email or mobile, and the password. The page reloads
@@ -43,6 +43,7 @@ export default function SignIn({ locale }: { locale: string }) {
   useEffect(() => forgetQuiet(), []);
   const signedIn = () => {
     forgetQuiet();
+    forgetSignup();
     const next = safeNext(new URLSearchParams(window.location.search).get("next"));
     if (next) window.location.assign(next);
     else window.location.reload();

@@ -6,7 +6,8 @@ import { RSG_ERR, rsgAnswer, rsgRow, rsgRows, rsgText } from "../ride-suggestion
 import { readSuggestions } from "../member-hub-server";
 import { memberArea } from "../members";
 import { POST } from "../../app/api/account/suggestions/route";
-import SuggestRide from "../../components/club/SuggestRide";
+import SuggestRide, { kept } from "../../components/club/SuggestRide";
+import { RSG_KEPT } from "../../components/account/quiet";
 import { MEMBER_HUB_WORDS, suggestWords } from "../../components/club/MemberHub.words";
 import { LOCALES } from "../../i18n/locales";
 
@@ -95,13 +96,32 @@ describe("api/account/suggestions", () => {
   });
 });
 
+// After the review of 2026-12-25: the next member to sign in on the tab found the form open with someone else's words.
+describe("a suggestion kept while the sign-in had ended", () => {
+  const store = new Map<string, string>();
+  beforeEach(() => { store.clear(); vi.stubGlobal("sessionStorage", { getItem: (k: string) => store.get(k) ?? null, removeItem: (k: string) => void store.delete(k) }); });
+  afterEach(() => vi.unstubAllGlobals());
+  const put = (x: object) => void store.set(RSG_KEPT, JSON.stringify({ me: "k1", kind: "route", text: "The north loop", at: Date.now(), ...x }));
+  it("comes back to the member who wrote it, within a quarter of an hour, and is dropped for anyone else", () => {
+    put({});
+    expect(kept("k1")).toEqual({ kind: "route", text: "The north loop" });
+    expect(kept("k2")).toBeNull();
+    expect(store.has(RSG_KEPT)).toBe(false);
+    for (const [who, x] of [["", {}], ["", { me: "" }], ["k1", { me: undefined }], ["k1", { at: Date.now() - 16 * 60_000 }]] as const) {
+      put(x);
+      expect(kept(who), JSON.stringify([who, x])).toBeNull();
+      expect(store.has(RSG_KEPT)).toBe(false);
+    }
+  });
+});
+
 describe("the card", () => {
   it("is its name and its button until opened", () => {
-    const html = renderToStaticMarkup(createElement(SuggestRide, { locale: "en", rows: [rsgRow(ROW)!], words: suggestWords("en") }));
+    const html = renderToStaticMarkup(createElement(SuggestRide, { locale: "en", me: "k1", rows: [rsgRow(ROW)!], words: suggestWords("en") }));
     expect(html).toMatch(/<h3 id="[^"]+-h"><svg[^]*?<\/svg> Suggest a ride<\/h3>/);
     expect(html).toContain('<button type="button" class="club-int-btn club-rsg-open" aria-expanded="false">Make a suggestion</button>');
     expect(html).not.toContain("<textarea"); // the form and the list open on the tap
-    expect(renderToStaticMarkup(createElement(SuggestRide, { locale: "ar", rows: [], words: suggestWords("ar") }))).toContain("اقترح جولة</h3>");
+    expect(renderToStaticMarkup(createElement(SuggestRide, { locale: "ar", me: "k1", rows: [], words: suggestWords("ar") }))).toContain("اقترح جولة</h3>");
   });
   it("stands in the Club part, after the Sessions part's announcements and interests (2026-11-20)", async () => {
     const { default: MembersArea } = await import("@/components/club/MembersArea");

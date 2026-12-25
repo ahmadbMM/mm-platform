@@ -195,13 +195,24 @@ describe("an order that takes no more, and an order kept across a sign-in (full 
   });
   it("reads a kept order back whole, with the same reference, and nothing from a text that is not one", async () => {
     const { readDraft, newRef: mk } = await import("../merch");
-    const ref = mk(), proof = { url: "data:image/jpeg;base64,AAAA", kind: "image", name: "r.jpg" };
-    const d = readDraft(JSON.stringify({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "branch", ref, proof }));
-    expect(d).toEqual({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "branch", ref, proof });
-    expect(readDraft(JSON.stringify({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "moon", ref: "X", proof: { url: "javascript:1" } })))
+    const ref = mk(), proof = { url: "data:image/jpeg;base64,AAAA", kind: "image", name: "r.jpg" }, at = Date.UTC(2026, 11, 25, 9);
+    const text = (x: object) => JSON.stringify({ who: "k1", at, lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "branch", ref, proof, ...x });
+    expect(readDraft(text({}), "k1", at + 5_000)).toEqual({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: "branch", ref, proof });
+    expect(readDraft(text({ pickup: "moon", ref: "X", proof: { url: "javascript:1" } }), "k1", at))
       .toEqual({ lines: [{ item: "tee", color: "black", size: "M", qty: 3 }], pickup: null, ref: "", proof: null });
-    for (const bad of [null, "", "{", "[]", JSON.stringify({ lines: [] }), JSON.stringify({ lines: [{ item: "tee", color: "black", size: "M", qty: 11 }] }), JSON.stringify({ lines: [{ item: "tee", color: "pink", size: "M", qty: 1 }] })]) {
-      expect(readDraft(bad), String(bad)).toBeNull();
+    for (const bad of [null, "", "{", "[]", text({ lines: [] }), text({ lines: [{ item: "tee", color: "black", size: "M", qty: 11 }] }), text({ lines: [{ item: "tee", color: "pink", size: "M", qty: 1 }] })]) {
+      expect(readDraft(bad, "k1", at), String(bad)).toBeNull();
     }
+  });
+  // After the review of 2026-12-25: whoever signed in next on the tab was given the order, with a stranger's bank receipt.
+  it("gives a kept order back only to the account that wrote it, and only within the hour", async () => {
+    const { readDraft } = await import("../merch");
+    const at = Date.UTC(2026, 11, 25, 9);
+    const text = (x: object) => JSON.stringify({ who: "k1", at, lines: [{ item: "tee", color: "black", size: "M", qty: 1 }], pickup: "branch", ref: "", ...x });
+    expect(readDraft(text({}), "k1", at + 60 * 60_000)?.lines).toHaveLength(1);
+    expect(readDraft(text({}), "k1", at + 60 * 60_000 + 1)).toBeNull();
+    expect(readDraft(text({}), "k2", at)).toBeNull();
+    expect(readDraft(text({ who: "" }), "", at)).toBeNull();
+    for (const old of [text({ who: undefined }), text({ at: undefined })]) expect(readDraft(old, "k1", at), old).toBeNull(); // kept by the page before this
   });
 });
