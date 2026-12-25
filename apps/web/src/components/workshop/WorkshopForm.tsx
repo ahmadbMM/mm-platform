@@ -127,11 +127,13 @@ export default function WorkshopForm(p: WorkshopFormProps) {
         if (res.status >= 500) throw new Error(`http ${res.status}`);
         const b = (await res.json().catch(() => null)) as Look | null;
         if (b?.ok === true) { r = b; mine = true; }
+        else if (res.status === 429) r = { ok: false, reason: "busy" };
       }
       // A code limited to one rental bike type (applies_to), one session (session_id) or one kind of session (ride_kind,
       // "workshop" included: a workshop session in the booking app) is for those bookings, never a workshop job.
       if (r.ok && r.code && (r.applies_to || r.session_id || r.ride_kind)) { setPromo(null); setCodeErr(t.errors.code); }
       else if (r.ok && r.code) setPromo({ code: r.code, kind: r.kind || "percent", value: Number(r.value) || 0, mine });
+      else if (r.reason === "busy") setCodeErr(t.errors.throttled); // a meter is full (promo_lookup's own, or the route's 429): the code was not looked at
       else { setPromo(null); setCodeErr(t.codeBad); }
     } catch { setCodeErr(t.codeFail); } // the lookup did not get through: not a verdict on the code
     setCodeBusy(false);

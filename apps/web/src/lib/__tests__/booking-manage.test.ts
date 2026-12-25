@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  addonStep, cancelBody, cancelPatch, cancelReasons, checkEdit, cleanRiderName, digits, editBody, editPlan, holderOf, liveRows, lkBoard, lkDoors, lkOffer, lkRefusal,
-  lkRentals, lkTaken, lockerBody, manageRow, moveRefusal, paidLock, paidOver, rawAddons, riderNameOk, rsTarget, sessionEnded, sizeFor, stockBack, stockChunks, titleCase, heightOkCm,
+  addonStep, cancelBody, cancelPatch, cancelReasons, capNoted, capNumber, checkEdit, cleanRiderName, digits, editBody, editPlan, holderOf, liveRows, lkBoard, lkDoors, lkOffer, lkOpen, lkRefusal,
+  lkRentals, lkTaken, lockerBody, manageRow, moreDrawn, moreOffers, moreRow, moveRefusal, paidLock, paidOver, rawAddons, riderNameOk, rsTarget, sessionEnded, sizeFor, stockBack, stockChunks, titleCase, heightOkCm,
   type EditType, type ManageRow,
 } from "../booking-manage";
 import { typeShort } from "../booking-manage-server";
+import { partyRide } from "../booking";
+import { FEATURE_OK } from "../rides";
 import { POST as cancelPOST } from "../../app/api/booking/cancel/route";
 import { POST as updatePOST } from "../../app/api/booking/update/route";
 import { POST as addonsPOST } from "../../app/api/booking/addons/route";
@@ -12,6 +14,8 @@ import { POST as lockerPOST } from "../../app/api/booking/locker/route";
 import { POST as movePOST } from "../../app/api/booking/move/route";
 import { POST as managePOST } from "../../app/api/booking/manage/route";
 import { MANAGE_WORDS } from "@/components/booking/Manage.words";
+import { sayError } from "@/components/booking/ManageDialog";
+import { loadManage, manageNow } from "@/components/booking/manage-client";
 import { LOCALE_CODES } from "@/i18n/locales";
 import { riyadhClock } from "../workshop-days";
 
@@ -147,6 +151,13 @@ describe("Edit", () => {
     expect(editBody({ session: "s1", key: ["e 1"], riders: [{}] })).toBeNull();
     expect(holderOf([live({ id: "a", name: "Omar" }), live({ id: "b", name: " sara khalid" })], "Sara Khalid")).toBe("b");
   });
+  // the Wednesday Community Ride's stepper stopped at two and said an account books up to three, the circuit night's cap
+  it("says the account's cap when the stepper stops, but not on a ride that holds a party to a limit of its own", () => {
+    const own = FEATURE_OK.filter((kind) => partyRide({ community: true, kind }));
+    expect(own).toEqual(expect.arrayContaining(["petromin", "wed", "event", "farm"]));
+    for (const kind of own) expect(capNoted(kind), kind).toBe(false);
+    expect([capNoted("jcc"), capNoted("workshop")]).toEqual([true, true]);
+  });
 });
 
 describe("add-ons", () => {
@@ -190,6 +201,19 @@ describe("Reschedule", () => {
     expect(moveRefusal({ message: "TYPE_FULL" })).toBe("type_full");
     expect(moveRefusal(null)).toBe("generic");
   });
+  // past the checks made before anything moves, each as the database raises it (PostgREST's code, message and details)
+  it("says a waitlist full there, the riders one account may book there and the other gender's session by name, never as a failure", () => {
+    const wl = moveRefusal({ code: "P0001", message: "WAITLIST_FULL", details: "WAITLIST_FULL" });
+    const raised = { code: "P0001", message: "Up to 3 riders per booking on this ride.", details: "GROUP_CAP" };
+    const cap = moveRefusal(raised), other = moveRefusal({ code: "P0001", message: "GENDER_ONLY", details: "GENDER_ONLY" });
+    expect([wl, cap, other]).toEqual(["waitlist_full", "cap", "closed"]);
+    expect([capNumber(raised), capNumber({ message: "WAITLIST_FULL" }), capNumber(null)]).toEqual(["3", undefined, undefined]);
+    const w = MANAGE_WORDS.en;
+    expect(sayError(w, { ok: false, error: wl })).toBe(w.wlFull);
+    expect(sayError(w, { ok: false, error: cap, detail: capNumber(raised) })).toBe(w.groupCap.replace("{0}", "3"));
+    expect(sayError(w, { ok: false, error: other })).toBe(w.closed);
+    for (const said of [w.wlFull, w.groupCap, w.closed]) expect(said).not.toBe(w.failed);
+  });
 });
 
 describe("lockers", () => {
@@ -204,6 +228,16 @@ describe("lockers", () => {
     expect([...lkTaken(board, "late", { period: "late", code: "7" })]).toEqual(["2"]);
     expect(lkBoard({ kind: "" })).toBeNull();
   });
+  // at 8:30 PM the early time is over, and "both" (which ends with the late one) was still offered at the price of two
+  it("offers the times still to come, both only while the early one is; a locker held for both keeps them", () => {
+    const over = (...gone: string[]) => (p: string) => gone.includes(p);
+    expect(lkOpen("jcc", over())).toEqual(["early", "late", "both"]);
+    expect(lkOpen("jcc", over("early"))).toEqual(["late"]);
+    expect(lkOpen("jcc", over("early"), "late")).toEqual(["late"]);
+    expect(lkOpen("jcc", over("early"), "both")).toEqual(["late", "both"]);
+    expect(lkOpen("jcc", over("early", "late", "both"), "both")).toEqual([]);
+    expect([lkOpen("pm", over()), lkOpen("pm", over("pm")), lkOpen("", over())]).toEqual([["pm"], [], []]);
+  });
   it("says the server's refusals (_lkRiderSay), reads the rentals and the route's bodies", () => {
     expect(lkRefusal({ message: "LOCKERS_FULL" })).toBe("full");
     expect(lkRefusal({ message: "LOCKER_TAKEN: 7" })).toBe("taken");
@@ -217,6 +251,67 @@ describe("lockers", () => {
     expect(lockerBody({ action: "change", rental: "0b0e8c1e-5a7d-4f6e-9b1a-1c2d3e4f5a60", period: "both", code: "5" })).toMatchObject({ action: "change", code: "5" });
     expect(lockerBody({ action: "change", rental: "r1", period: "both", code: "5" })).toBeNull();
     expect(lockerBody({ action: "board", session: "s1", day: "2099-03-01" })).toEqual({ action: "board", session: "s1", day: "2099-03-01" });
+  });
+});
+
+describe("More", () => {
+  const can = { edit: true, farm: false, extras: true };
+  const jccLk = { kind: "jcc", offer: { ended: { early: true, late: false, both: false, pm: false } }, rentals: [] as { bookingId: string | null; status: string }[] };
+  const ctx = { session: { bike: true }, party: true, rows: [{ id: "e1", paid: false }, { id: "e2", paid: true }, { id: "e3", paid: false }], addons: [{ id: "gel" }], lockers: jccLk };
+  it("offers Edit, Add-ons and Add a locker by the booking's read, for this ticket's own rows", () => {
+    expect(moreOffers(ctx, ["e1", "e2"], can)).toEqual({ edit: true, addons: true, locker: true, free: ["e1"] }); // e2 has paid, e3 is another ticket's
+    // a row that holds one takes no other; a locker given up is none held
+    expect(moreOffers({ ...ctx, lockers: { ...jccLk, rentals: [{ bookingId: "e1", status: "reserved" }] } }, ["e1", "e2"], can)).toMatchObject({ locker: false, free: [] });
+    expect(moreOffers({ ...ctx, lockers: { ...jccLk, rentals: [{ bookingId: "e1", status: "cancelled" }] } }, ["e1"], can)).toMatchObject({ locker: true, free: ["e1"] });
+    // every time over, or a session that rents none
+    expect(moreOffers({ ...ctx, lockers: { ...jccLk, offer: { ended: { early: true, late: true, both: true, pm: false } } } }, ["e1"], can).locker).toBe(false);
+    expect(moreOffers({ ...ctx, lockers: { kind: "", offer: null, rentals: [] } }, ["e1"], can).locker).toBe(false);
+    expect(moreOffers({ ...ctx, addons: [] }, ["e1"], can).addons).toBe(false);
+    expect(moreOffers(ctx, ["e1"], { ...can, extras: false }).addons).toBe(false);
+    // Edit: a bike or a party to change; on the Farm House Night, family to take off
+    expect(moreOffers({ ...ctx, session: { bike: false }, party: false }, ["e1"], can).edit).toBe(false);
+    expect(moreOffers({ ...ctx, session: { bike: false }, party: true }, ["e1"], can).edit).toBe(true);
+    expect(moreOffers(ctx, ["e1"], { edit: false, farm: true, extras: false }).edit).toBe(true);
+    expect(moreOffers({ ...ctx, rows: [ctx.rows[0]] }, ["e1"], { edit: false, farm: true, extras: false }).edit).toBe(false);
+  });
+  it("keeps a row's place while the booking is read, so none comes or goes above Cancel under the finger", () => {
+    // [the read's word on the row (null: no read yet), the ticket expects it, a read is on its way] as the pop-up opens
+    expect(moreDrawn(null, true, true)).toBe(true);
+    expect(moreDrawn(null, false, true)).toBe(false);
+    expect(moreDrawn(null, true, false)).toBe(true); // the last read failed
+    expect(moreDrawn(true, false, false)).toBe(true);
+    expect(moreDrawn(false, true, false)).toBe(false); // read, and not offered
+    expect(moreDrawn(false, true, true)).toBe(true); // read again after a change
+    // then the same row: greyed while it waits, to press once offered, greyed where it stood when it is not after all
+    expect([moreRow(null, true), moreRow(true, false), moreRow(false, false)]).toEqual(["wait", "on", "off"]);
+    expect(moreRow(true, true)).toBe("on"); // a read again takes nothing away
+    expect(moreRow(null, false)).toBe("on"); // the read failed: a tap reads again, and says so when it cannot
+  });
+  it("shares one read among the parts of a ticket, and says while it is on its way", async () => {
+    let land: (r: Response) => void = () => {}, lose: () => void = () => {};
+    const f = vi.fn(() => new Promise<Response>((ok, no) => { land = ok; lose = () => no(new Error("offline")); }));
+    vi.stubGlobal("fetch", f);
+    try {
+      expect(manageNow("t-more")).toEqual({ ctx: null, error: null, reading: false });
+      const press = loadManage("t-more"), tap = loadManage("t-more"); // the finger down on More, then the tap
+      expect(manageNow("t-more")).toEqual({ ctx: null, error: null, reading: true });
+      lose();
+      await Promise.all([press, tap]);
+      expect(f).toHaveBeenCalledTimes(1);
+      expect(manageNow("t-more")).toEqual({ ctx: null, error: "network", reading: false });
+      const again = loadManage("t-more"); // nothing was read: the next press reads
+      land(json({ ok: true, name: "Sara Khalid" }));
+      await again;
+      expect(manageNow("t-more")).toMatchObject({ ctx: { name: "Sara Khalid" }, error: null, reading: false });
+      await loadManage("t-more");
+      expect(f).toHaveBeenCalledTimes(2); // read already
+      // after a change: what was read stands until the new read lands, and still does when that one is refused
+      const after = loadManage("t-more", true);
+      expect(manageNow("t-more")).toMatchObject({ ctx: { name: "Sara Khalid" }, reading: true });
+      land(json({ ok: false, error: "busy" }, 429));
+      await after;
+      expect(manageNow("t-more")).toMatchObject({ ctx: { name: "Sara Khalid" }, error: "busy", reading: false });
+    } finally { vi.unstubAllGlobals(); }
   });
 });
 
@@ -348,6 +443,23 @@ describe("the routes", () => {
     expect(calls.map((c) => c.fn).filter((fn) => fn.startsWith("customer_create_booking"))).toEqual(["customer_create_booking_checked", "customer_create_booking"]);
   });
 
+  it("update: a rider who could not be taken off says how many of the changes were saved, so the form and the ticket are read again", async () => {
+    const three = ["e1", "e2", "e3"].map((id, i) => row({ id, queue_num: 4 + i, name: ["Sara Khalid", "Omar Khalid", "Lina Khalid"][i], session_date: day(3) }));
+    const run = async (keep: { height: string }[], refuse: (b: Record<string, unknown>) => unknown) => {
+      db({ customer_profile: PROFILE, my_bookings: three, list_sessions: [SESSION], customer_booking_update: refuse, customer_addon_stock: true });
+      return (await updatePOST(req("update", { session: "s1", key: ["e1", "e2", "e3"], riders: keep.map((r) => ({ name: "", type: "Hybrid", ...r })), waiver: false }))).json();
+    };
+    const off = (b: Record<string, unknown>) => (b.p_patch as Row).status === "cancelled";
+    // the first rider's height was saved, then a rider's removal refused: one of the three writes
+    expect(await run([{ height: "180" }], (b) => !off(b))).toEqual({ ok: false, error: "generic", moved: 1, of: 3 });
+    // nothing to change on the riders kept, one of the two taken off: their row is gone from the booking
+    expect(await run([{ height: "168" }], (b) => b.p_entry_id !== "e3")).toEqual({ ok: false, error: "generic", moved: 1, of: 2 });
+    // nothing saved: nothing to read again
+    expect(await run([{ height: "168" }], () => false)).toEqual({ ok: false, error: "generic" });
+    // the session ended in between
+    expect(await run([{ height: "180" }], (b) => (off(b) ? json({ code: "42501", message: "NOT_AUTHORIZED" }, 401) : true))).toEqual({ ok: false, error: "signin", moved: 1, of: 3 });
+  });
+
   it("update {drop}: a family member off the Farm House Night, never the holder", async () => {
     const rows = [row({ name: "Sara Khalid" }), row({ id: "e2", queue_num: 5, name: "Lina Khalid" })];
     let calls = db({ customer_profile: PROFILE, my_bookings: rows, customer_booking_update: true });
@@ -438,6 +550,26 @@ describe("the routes", () => {
     expect(await run([row({ session_date: day(3), paid: true, price: 57.5 })], { ...to, event_kind: "community", ride_kind: "saturday", needs_approval: true })).toEqual({ ok: false, error: "closed" });
     expect(await run([row({ session_date: day(3) })], { ...to, status: "full" })).toEqual({ ok: false, error: "closed" });
     expect(await run([row({ session_date: day(3) })], { ...to, session_date: day(-1) })).toEqual({ ok: false, error: "closed" });
+  });
+
+  it("move: a refusal the database makes there is said by its name, with the riders who moved", async () => {
+    const run = async (refused: Record<string, unknown>) => {
+      const to = { ...SESSION, id: "s2", session_date: day(5) };
+      let n = 0;
+      vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        const fn = /\/rest\/v1\/rpc\/([a-z_]+)/.exec(url)?.[1] ?? "";
+        if (fn === "list_sessions") return json([url.includes("id=eq.s2") ? to : SESSION]);
+        if (fn === "customer_profile") return json(PROFILE);
+        if (fn === "my_bookings") return json([row({ session_date: day(3) }), row({ id: "e2", queue_num: 5, session_date: day(3) })]);
+        if (fn === "customer_booking_update") return ++n === 1 ? json(true) : json({ code: "P0001", hint: null, ...refused }, 400);
+        return fn ? json({ code: "PGRST202" }, 404) : json([]);
+      }));
+      return (await movePOST(req("move", { from: "s1", to: "s2" }))).json();
+    };
+    expect(await run({ message: "WAITLIST_FULL", details: "WAITLIST_FULL" })).toEqual({ ok: false, error: "waitlist_full", moved: 1, of: 2 });
+    expect(await run({ message: "Up to 3 riders per booking on this ride.", details: "GROUP_CAP" })).toEqual({ ok: false, error: "cap", detail: "3", moved: 1, of: 2 });
+    expect(await run({ message: "TYPE_FULL", details: "TYPE_FULL" })).toEqual({ ok: false, error: "type_full", moved: 1, of: 2 });
   });
 
   it("manage: what the dialogs read, and the waiver in the page's language when asked", async () => {

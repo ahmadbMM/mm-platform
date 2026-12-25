@@ -47,7 +47,7 @@ export function workshopJobsOf(data: unknown): WorkshopJob[] {
 /** A bike handed in: in the workshop, waiting for parts or ready to collect. Its day is the day it was booked for, which
  *  has passed by nature, so it stays among the upcoming ones until it is finished. */
 const WS_IN = ["in_workshop", "awaiting_parts", "ready"];
-const wsIn = (j: Pick<WorkshopJob, "status">) => WS_IN.includes(j.status);
+export const wsIn = (j: Pick<WorkshopJob, "status">) => WS_IN.includes(j.status);
 
 /** Still ahead: not finished nor cancelled, and on today or later (or with no day yet), or a bike already handed in
  *  whatever its day. The bikes handed in first, then soonest first; those with no day last. */

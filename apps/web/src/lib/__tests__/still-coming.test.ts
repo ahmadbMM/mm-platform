@@ -131,6 +131,23 @@ describe("the booking and session as the ticket reads them", () => {
     resetSessionColumns();
     vi.unstubAllEnvs();
   });
+  it("asks it for what the session sells and whether it rents lockers too, for the ticket's More, and does without on a database that lacks them", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    const night = { id: "j1", session_date: "2099-03-01", bike_slots: '{"_time":"21:00 - 23:00"}' };
+    const read = async (lacks: boolean) => {
+      resetSessionColumns();
+      const f = vi.fn(async (u: string) => (lacks && u.includes("lockers")
+        ? new Response(JSON.stringify({ code: "42703", message: "column sessions.lockers does not exist" }), { status: 400 })
+        : new Response(JSON.stringify([u.includes("lockers") ? { ...night, addons: '["gel"]', lockers: true } : night]), { status: 200 })));
+      return (await loadTicketSessions(["j1"], { id: "c1", token: "t" }, f as unknown as typeof fetch)).get("j1");
+    };
+    expect(await read(false)).toMatchObject({ sells: true, lockers: true });
+    const old = await read(true);
+    expect([old?.id, old && "sells" in old]).toEqual(["j1", false]); // the ticket is drawn all the same
+    resetSessionColumns();
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("Can't come", () => {

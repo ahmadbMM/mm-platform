@@ -30,8 +30,9 @@ export function announce(change: BookingChange) {
   try { window.dispatchEvent(new CustomEvent<BookingChange>("mm:booking-changed", { detail: change })); } catch { /* no window */ }
 }
 
-type Snap = { ctx: ManageCtx | null; error: string | null };
-const NONE: Snap = { ctx: null, error: null };
+/** The booking's read as it stands: what came last, why the last one failed, and whether one is on its way. */
+type Snap = { ctx: ManageCtx | null; error: string | null; reading: boolean };
+const NONE: Snap = { ctx: null, error: null, reading: false };
 type Entry = { snap: Snap; busy: Promise<void> | null; subs: Set<() => void> };
 const store = new Map<string, Entry>();
 const entryOf = (id: string): Entry => {
@@ -49,21 +50,25 @@ export function loadManage(session: string, force = false): Promise<void> {
   e.busy = (async () => {
     const a = await postManage<Omit<ManageCtx, "ok">>("/api/booking/manage", { session });
     // a new snapshot each time, so the store's readers see the change
-    e.snap = a.ok ? { ctx: a as unknown as ManageCtx, error: null } : { ctx: a.error === "gone" ? null : e.snap.ctx, error: a.error };
+    e.snap = a.ok ? { ctx: a as unknown as ManageCtx, error: null, reading: false } : { ctx: a.error === "gone" ? null : e.snap.ctx, error: a.error, reading: false };
     e.busy = null;
     tell(e);
   })();
+  e.snap = { ...e.snap, reading: true };
+  tell(e);
   return e.busy;
 }
+/** The booking's read now, for a tap that waited for it (what it was drawn with is older). */
+export const manageNow = (session: string): Snap => store.get(session)?.snap ?? NONE;
 
 /** The booking's read as it stands (null until it lands), read once when `on` (a ticket with something to change). */
-export function useManage(session: string, on: boolean): { ctx: ManageCtx | null; error: string | null; reload: () => Promise<void> } {
+export function useManage(session: string, on: boolean): Snap & { reload: () => Promise<void> } {
   const sub = useCallback((f: () => void) => { const e = entryOf(session); e.subs.add(f); return () => { e.subs.delete(f); }; }, [session]);
-  const snap = useCallback(() => store.get(session)?.snap ?? NONE, [session]);
+  const snap = useCallback(() => manageNow(session), [session]);
   const e = useSyncExternalStore(sub, snap, () => NONE);
   useEffect(() => { if (on) void loadManage(session); }, [session, on]);
   const reload = useCallback(() => loadManage(session, true), [session]);
-  return { ctx: e.ctx, error: e.error, reload };
+  return { ...e, reload };
 }
 
 /** {0}, {1}... filled in order (the booking app's .replace('{0}', ...)). */

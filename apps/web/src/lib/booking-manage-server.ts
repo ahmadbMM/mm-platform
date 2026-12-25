@@ -20,7 +20,7 @@ import { riyadhClock } from "./workshop-days";
 import { vlCat, vlEntry } from "./vlap";
 import { isArenaId } from "./arena";
 import {
-  activeCount, addonStep, cancelPatch, cancelReasons, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
+  activeCount, addonStep, cancelPatch, cancelReasons, capNumber, checkEdit, editPlan, holderOf, ID, liveRows, lkBoard, lkOffer, lkRefusal, lkRentals,
   manageRow, moveRefusal, paidOver, rawAddons, rsTarget, sessionEnded, stockBack, stockChunks, LOCKER_LINE,
   type EditError, type EditRider, type EditType, type LkBoard, type LkOffer, type LkRental, type LockerBody, type ManageError, type ManageRow, type MoveRefusal, type RawAddon, type Reason,
 } from "./booking-manage";
@@ -310,8 +310,9 @@ export async function editBooking(acct: Session, body: { session: string; key: s
   }
   // the removed rows whose cancel landed and that held their place give their add-ons back
   await moveStock(acct, stockBack(plan.removed.filter((_, i) => wrote(rRes[i]))), f);
-  const rBad = rRes.find((r) => !wrote(r));
-  if (rBad) return fail(ended(rBad) ? "signin" : "generic");
+  // a cancel refused after changes were saved, or after another rider's landed, says how many did (the form reads the booking again)
+  const rBad = rRes.find((r) => !wrote(r)), kept = saved + rRes.filter(wrote).length;
+  if (rBad) return fail(ended(rBad) ? "signin" : "generic", kept > 0 ? { moved: kept, of: plan.patches.length + plan.removed.length } : {});
   if (made && made.error) return fail(made.status === 0 ? "generic" : editRefusal(refusalOf(made.error)), { detail: S(made.error.details) || undefined, ...partial });
   const added = Array.isArray(made?.data) ? made.data : [];
   return { ok: true, added: added.length, waitlisted: added.some((x) => x && x.status === "waitlist") };
@@ -504,7 +505,7 @@ export async function moveBooking(acct: Session, body: { from: string; to: strin
     const r = res[bad];
     const moved = res.filter(wrote).length;
     const why: MoveRefusal = r.error ? moveRefusal(r.error) : "generic";
-    return fail(r.error && ended(r) ? "signin" : why === "no_room" ? "no_room" : why, { moved, of: c.moving.length });
+    return fail(r.error && ended(r) ? "signin" : why === "no_room" ? "no_room" : why, { moved, of: c.moving.length, ...(why === "cap" ? { detail: capNumber(r.error) } : {}) });
   }
   return { ok: true, waitlisted: anyWl };
 }

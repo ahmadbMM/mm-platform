@@ -48,7 +48,7 @@ import { tmAboutOfKind } from "@/lib/testimonials";
 import { isNonBike } from "@/lib/bike-kinds";
 import { loadAddonItems } from "@/lib/ticket-addons";
 import { BOOTH_DIR, bfForRows, bloodDone, breakfastFor, cancelledGroups, countNoun, doneToday, fmtClock, fmtDayDate, fmtDayShort, fmtDayTile, lockersOf, lockerStart, lockerText, ownCounts, ownLockersOf, placeLink, rowTime,
-  shareLink, soonOf, dayHeading, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
+  shareLink, soonOf, dayHeads, ticketRow, type TicketRow, type TicketSession, ticketCue, ticketGroups, ticketRoute, todayCode, wholeTickets } from "@/lib/tickets";
 import { heldState } from "@/lib/held";
 import { stillComing } from "@/lib/still-coming";
 import { xpSlug } from "@/lib/xp/kinds";
@@ -60,7 +60,7 @@ import { bikeReport } from "@/lib/bike-report";
 import { loadBikeNames } from "@/lib/ride-record-data";
 import { walletOf } from "@/lib/wallet";
 import { riyadhClock } from "@/lib/workshop-days";
-import { riyadhParts, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
+import { riyadhParts, upcomingJobs, workshopJobsOf, wsIn } from "@/lib/workshop-mine";
 import { serverL, serverLocalize } from "@/i18n/dicts";
 import { phrase } from "@/i18n/tx";
 import { bizOf } from "@/lib/biz";
@@ -91,11 +91,13 @@ const TYPE_NAME: Record<string, { en: string; ar: string }> = {
 };
 /** One booking among those ahead, for the soonest-first order: its day and time (HH:MM, "" when not known). */
 type Ahead = { key: string; date: string; time: string; node: React.ReactNode;
+  /** A bike already handed in to the workshop: before every day, under no heading (the day it was booked for has gone by). */
+  first?: boolean;
   /** A ride or session ticket, as its row says it when it is not the one drawn whole (XA02-B). */
   row?: { sessionId: string; name: string; time: string; held: XpHeld; soon: string; open: boolean } };
 const HELD: Record<"ok" | "wl" | "rsv", XpHeld> = { ok: "booked", wl: "waitlist", rsv: "reserved" };
 const UNDATED = "9999-12-31"; // sorts after every dated one
-const byWhen = (a: Ahead, b: Ahead) => a.date.localeCompare(b.date) || (a.time || "99").localeCompare(b.time || "99") || a.key.localeCompare(b.key);
+const byWhen = (a: Ahead, b: Ahead) => Number(!!b.first) - Number(!!a.first) || a.date.localeCompare(b.date) || (a.time || "99").localeCompare(b.time || "99") || a.key.localeCompare(b.key);
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -350,7 +352,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const wsT = serverLocalize(WS_TRACK, locale);
   const wsText = { stages: wsT.stages, scheduled: wsT.scheduled, price: wsT.price, cancelled: wsT.cancelled, reference: tx("Reference", "رقم الطلب") };
   for (const j of upcomingJobs(wsR.status === 200 ? workshopJobsOf(wsR.data) : [], today)) {
-    items.push({ key: `w-${j.id}`, date: j.date ?? UNDATED, time: j.time ?? "", node: (
+    items.push({ key: `w-${j.id}`, date: j.date ?? UNDATED, time: j.time ?? "", first: wsIn(j), node: (
       <Appointment key={`w-${j.id}`} kind={tx("Workshop", "الورشة")} icon="wrench" title={j.service || j.ref}
         when={[j.date ? fmtDayDate(j.date, locale) : "", j.time ? fmtClock(j.time, locale) : "", j.ref].filter(Boolean).join(" · ")}
         status={wsStatus(j, wsText)} href={localHref("/account/workshop", locale)} hrefLabel={w.workshop} />
@@ -386,7 +388,7 @@ export default async function BookingsPage({ params, searchParams }: { params: P
   const whole = wholeTickets(items.filter((x) => x.row), today);
   // the bookings ahead under Today / Tomorrow / This week / Later (bk9 item 16), with two or more ahead; each keeps its date
   const dayWords = { today: ticketText.today, tomorrow: ticketText.tomorrow, week: ticketText.hdWeek, later: ticketText.hdLater };
-  const headed = items.length >= 2;
+  const heads = items.length >= 2 ? dayHeads(items, today) : [];
   const shown = new Set<string>(); // a session with two tickets tonight (Victory Lap's Singles and Doubles) recaps once
   const failed = (
     <p className="ac-empty" role="alert">
@@ -416,10 +418,10 @@ export default async function BookingsPage({ params, searchParams }: { params: P
         {(items.length > 0 || past.length > 0 || cancelled.length > 0) && (
           <div className="tk-grid bk-grid">
             {items.map((x, i) => {
-              const hd = dayHeading(x.date, today);
+              const hd = heads[i];
               return (
                 <Fragment key={x.key}>
-                  {headed && (i === 0 || dayHeading(items[i - 1].date, today) !== hd) && <h3 className="bk-day">{dayWords[hd]}</h3>}
+                  {hd && <h3 className="bk-day">{dayWords[hd]}</h3>}
                   {!x.row || whole.has(x.key) ? x.node : (
                     <TicketFold sessionId={x.row.sessionId} date={x.date} tile={fmtDayTile(x.date, locale)} name={x.row.name} time={x.row.time} held={x.row.held} soon={x.row.soon} words={xw} open={x.row.open}>
                       {x.node}

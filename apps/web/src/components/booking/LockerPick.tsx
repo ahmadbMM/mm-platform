@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { isLkPeriod, LK_TIMES, lkDoors, lkFee, lkPeriods, lkTaken, type LkBoard, type LkOffer, type LkPeriod, type ManageError } from "@/lib/booking-manage";
+import { isLkPeriod, LK_TIMES, lkDoors, lkFee, lkOpen, lkPeriods, lkTaken, type LkBoard, type LkOffer, type LkPeriod, type ManageError } from "@/lib/booking-manage";
 import { fmtClock } from "@/lib/tickets";
 import { riyadhClock } from "@/lib/workshop-days";
 import { lkTerms, type ManageWords } from "./Manage.words";
@@ -116,7 +116,7 @@ export default function LockerPick({ sessionId, day, locale, max, value, onChang
 
   const o = read?.offer;
   if (!o) return !dialog || (read && !failed) ? null : failed ? <p className="tk-brp-err" role="alert">{w.failed}</p> : <p className="mg-wait" aria-busy="true" />;
-  const ps = lkPeriods(o.kind).filter((q) => !over(o, day, q)); // tonight's times already over are not offered
+  const ps = lkOpen(o.kind, (q) => over(o, day, q), current?.period); // tonight's times already over are not offered, nor both once the early one is
   if (!ps.length) return null;
   const p = value.period && ps.includes(value.period) ? value.period : "";
   const b = p ? read?.board ?? null : null;
