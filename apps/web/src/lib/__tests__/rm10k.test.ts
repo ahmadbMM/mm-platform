@@ -405,13 +405,13 @@ describe("the race registration question", () => {
 describe("its ticket (My Account)", () => {
   const s = ticketSession(HELD)!;
   const base = { id: "q1abcdef", session_id: s.id, session_date: s.date, session_day: "Saturday", status: "waiting", queue_num: 4, price: 0, paid: false, type_preference: "None", name: "Sara Haddad", run_km: 10, race_reg: null as string | null };
-  const card = (o: Record<string, unknown> = {}, sess = s, ar = false) => {
+  const card = (o: Record<string, unknown> = {}, sess = s, ar = false, more: { past?: boolean; today?: string } = {}) => {
     const rows: TicketRow[] = [ticketRow({ ...base, ...o })!];
     return renderToStaticMarkup(createElement(TicketCard, {
       locale: ar ? "ar" : "en", today: "2026-12-24", rows, session: sess, name: ar ? "السباق التحضيري لماراثون الرياض" : "Riyadh Marathon Build Up Race", cue: ticketCue(rows, sess, null), t: ar ? TICKET.ar : TICKET.en,
       gather: "Gathering", start: "Start", typeName: (x: string) => x,
       links: { edit: null, manage: "https://book.example.test/?tab=bookings", place: placeLink(sess, "https://dir.example.test/jcc") },
-      now: NOW, balance: 500, wallet: { bookingId: "q1abcdef", groupIds: ["q1abcdef"] },
+      now: NOW, balance: 500, wallet: { bookingId: "q1abcdef", groupIds: ["q1abcdef"] }, ...more,
     })).replace(/^(<link [^>]*>)+/, "");
   };
   it("keeps the runner's 10 km", () => {
@@ -446,6 +446,11 @@ describe("its ticket (My Account)", () => {
     const html = card({}, ticketSession(SHOWN)!);
     expect(html).toContain("Eataly - Jeddah Vibes");
     expect(html).not.toMatch(/announced|Invalid Date/);
+    // checked in, so done: still on the race day's card, no longer on a later day's, and never while it is held
+    const done = { status: "done", checked_in_at: "2026-12-26T02:40:00Z" };
+    expect(card(done, ticketSession(SHOWN)!, false, { past: true, today: s.date })).toContain("Eataly - Jeddah Vibes");
+    expect(card(done, ticketSession(SHOWN)!, false, { past: true, today: "2026-12-27" })).not.toContain("Eataly");
+    expect(card(done, s, false, { past: true, today: s.date })).not.toMatch(/Eataly|Breakfast/);
   });
   it("keeps a line of the answer: Yes with Change, No with the way to the official page and no code; unanswered, the pop-up asks", () => {
     const yes = card({ race_reg: "yes" });
