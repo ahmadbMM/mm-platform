@@ -154,6 +154,8 @@ export function miniPage() {
   const g = {
     window: globalThis, document: new MiniDocument(), HTMLElement: MiniElement, HTMLIFrameElement: class {}, MutationObserver: MiniObserver,
     localStorage: storage(), sessionStorage: storage(), location: { search: "", reload: () => {} }, IS_REACT_ACT_ENVIRONMENT: true,
+    // what a file listens for on the window itself (the browser's install prompt, a page shown again) never happens here
+    addEventListener: () => {}, removeEventListener: () => {},
   };
   for (const [k, v] of Object.entries(g)) vi.stubGlobal(k, v);
 }
