@@ -68,16 +68,16 @@
 /* the Build Up Race's: its own course (kind-art.css --rt-rmb), clear of the words and the (i) */
 .xh .xh-x.ev-rm10k > .k-art::after { background: var(--rt-rmb) var(--bu-side) 58px center / min(150px, 100% - 276px) auto no-repeat, linear-gradient(var(--bu-turn), rgba(179, 32, 15, .94) 0, rgba(179, 32, 15, .8) 46%, rgba(179, 32, 15, 0) 78%); }
 .xh-hero-t { font-size: 26px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
-.xh-hero-s { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; }
+.xh-hero-s { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: var(--mm-fs-15); font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; }
 /* a full night, in words (.osd-hero-st); the bikes of last time (.osd-hero-ag) */
-.xh-hero-st { padding: 3px 10px; border-radius: 999px; background: #ffc53d; color: #14181f; font-size: 13px; font-weight: 700; line-height: 1.3; }
-.xh-hero-ag { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.xh-hero-st { padding: 3px 10px; border-radius: var(--mm-r-pill); background: #ffc53d; color: #14181f; font-size: var(--mm-fs-13); font-weight: 700; line-height: 1.3; }
+.xh-hero-ag { display: flex; align-items: center; gap: 8px; font-size: var(--mm-fs-15); font-weight: 600; overflow-wrap: anywhere; }
 .xh-hero-ag svg { flex: none; }
 /* Book, and on a full night its waitlist and the next night with places (.osd-hero-gos): over the card, whose own unseen
    copy of them keeps their room however their words wrap */
 .xh-hero-gos { position: absolute; z-index: 1; inset-inline: 20px 58px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; }
 .xh-hero-gos.ghost { position: static; visibility: hidden; margin-top: 10px; }
-.xh :is(.xh-hero-go, .xh-hero-gh) { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 22px; border-radius: 999px; background: var(--ko); color: var(--kb); font-size: 15px; font-weight: 800; line-height: 1.3; text-decoration: none; pointer-events: auto; }
+.xh :is(.xh-hero-go, .xh-hero-gh) { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: 0 22px; border-radius: var(--mm-r-pill); background: var(--ko); color: var(--kb); font-size: var(--mm-fs-15); font-weight: 800; line-height: 1.3; text-decoration: none; pointer-events: auto; }
 .xh .xh-hero-go.g2 { border: 1.5px solid var(--ko); background: var(--kb); color: var(--ko); }
 @supports (color: color-mix(in srgb, red 10%, white)) { .xh .xh-hero-go.g2 { border-color: color-mix(in srgb, var(--ko) 70%, transparent); background: color-mix(in srgb, var(--kb) 72%, transparent); } }
 .xh-hero:active, .xh-x:active { transform: scale(.99); }

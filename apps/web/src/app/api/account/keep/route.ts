@@ -1,3 +1,4 @@
+import { crossSiteRead } from "@/lib/cross-site";
 import { ACCOUNT_COOKIE, ACCOUNT_MAX_AGE, PENDING_COOKIE, PENDING_PATH, decodeSession, encodeSession, sameOrigin, type Session } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
 import { jsonCapped } from "@/lib/capped-body";
@@ -31,7 +32,7 @@ const no = (error: string, status: number, app = false, cookies: string[] = []) 
 const isApp = (req: Request) => keepsHere(req) && req.headers.get("origin") === APP_ORIGIN;
 const signedIn = (s: Session) => cookieLine(ACCOUNT_COOKIE, encodeSession(s), ACCOUNT_MAX_AGE);
 
-export function GET() { return answer({ ok: false, error: "bad" }, 405, false, [], { allow: "POST, OPTIONS" }); }
+export function GET(req: Request) { return crossSiteRead(req) ?? answer({ ok: false, error: "bad" }, 405, false, [], { allow: "POST, OPTIONS" }); }
 
 export function OPTIONS(req: Request) {
   if (!isApp(req)) return no("origin", 403);

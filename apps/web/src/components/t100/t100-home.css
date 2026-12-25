@@ -23,9 +23,9 @@ html:not([lang="ar"], [lang="ur"]) .t1h-cta { text-transform: uppercase; letter-
 .t1h-mine { position: relative; }
 .t1h-hit::after { content: ""; position: absolute; inset: 0; }
 .t1h a.t1h-hit { color: #02162d; text-decoration: none; }
-.t1h-tr { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 10px 14px; color: #fff; text-decoration: none; background: rgba(0, 255, 202, .13); border: 1px solid rgba(0, 255, 202, .35); }
+.t1h-tr { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 10px 14px; color: var(--mm-white); text-decoration: none; background: rgba(0, 255, 202, .13); border: 1px solid rgba(0, 255, 202, .35); }
 .t1h-tr:hover { background: rgba(0, 255, 202, .2); }
-.t1h-tr-c { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.t1h-tr-c { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; font-size: var(--mm-fs-14); line-height: 1.35; overflow-wrap: anywhere; }
 .t1h-tr-k { flex-basis: 100%; font-size: 12.5px; font-weight: 700; color: #00ffca; }
 .t1h-tr .t1h-arw { flex: none; }
 @media (max-width: 480px) { .t1h-logo { height: 32px; } .t1h-cd { gap: 6px; } .t1h-cta { width: 100%; justify-content: center; box-sizing: border-box; } }

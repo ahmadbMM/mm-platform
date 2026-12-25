@@ -2,6 +2,7 @@ import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
 import { rpcServer } from "@/lib/account";
 import { helpAsk, readHelp } from "@/lib/arrive-help";
 import { jsonBody } from "@/lib/capped-body";
+import { crossSiteRead } from "@/lib/cross-site";
 import { emAbsent } from "@/lib/emergency";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
@@ -16,6 +17,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const s = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!s) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, s.id))) return json({ error: "busy" }, 429);

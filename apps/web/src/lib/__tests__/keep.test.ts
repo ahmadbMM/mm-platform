@@ -72,7 +72,7 @@ describe("who may ask", () => {
     expect((await ask("{", {})).status).toBe(400);
     expect((await ask({ do: "delete" })).status).toBe(400);
     expect((await ask({ do: "open", x: "y".repeat(5_000) })).status).toBe(400);
-    expect(KEEP_GET().status).toBe(405);
+    expect(KEEP_GET(new Request("https://micromobility.sa/api/account/keep")).status).toBe(405);
   });
   it("answers the app's preflight, and nobody else's", async () => {
     const pre = (origin: string) => OPTIONS(new Request(`${SITE}/api/account/keep`, { method: "OPTIONS", headers: { origin } }));

@@ -7,6 +7,7 @@ import { accountBookings, rpcServer } from "@/lib/account";
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
 import { newsRows, newsSaid, newsVenue, placeNews } from "@/lib/booking-news";
 import { asLocale } from "@/lib/content";
+import { crossSiteRead } from "@/lib/cross-site";
 import { localHref } from "@/lib/links";
 import { cookieValue } from "@/lib/live";
 import { withinLimit } from "@/lib/rate-limit";
@@ -32,6 +33,8 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const NONE = { places: [], news: [] };
 
 export async function GET(req: Request) {
+  const foreign = crossSiteRead(req);
+  if (foreign) return foreign;
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json(NONE);
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);

@@ -1116,10 +1116,10 @@ html:not([lang="ar"], [lang="ur"]) .tk-card .tk-t1-know .tk-t1-go, html:not([lan
 .t1b-note { margin: 0; font-size: var(--mm-fs-13); line-height: 1.45; color: var(--mm-ink-2); }
 .t1b-h { display: grid; gap: 6px; font-weight: 700; }
 .t1b-hi { display: flex; align-items: center; gap: 8px; font-weight: 400; }
-.t1b-hi input { width: 96px; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--mm-line-2); border-radius: 12px; font: inherit; font-size: 16px; }
-.t1b-err { margin: 0; color: var(--mm-error); font-size: 14px; font-weight: 600; }
+.t1b-hi input { width: 96px; min-height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--mm-line-2); border-radius: var(--mm-r-tile); font: inherit; font-size: var(--mm-fs-field); }
+.t1b-err { margin: 0; color: var(--mm-error); font-size: var(--mm-fs-14); font-weight: 600; }
 .t1b-err:empty { display: none; }
-.t1b-save { min-height: 48px; border: 0; border-radius: 999px; background: var(--mm-green-ink); color: var(--mm-white); font: inherit; font-weight: 700; cursor: pointer; }
+.t1b-save { min-height: 48px; border: 0; border-radius: var(--mm-r-pill); background: var(--mm-green-ink); color: var(--mm-white); font: inherit; font-weight: 700; cursor: pointer; }
 .t1b-save:disabled { opacity: .55; cursor: default; }
 /* the race question on its ticket, in its colours */
 .tk-card.ev-t100r .tk-rr { border-color: var(--t1-navy); color: var(--mm-black); background: var(--mm-white); }

@@ -44,7 +44,7 @@ html:is([lang="ar"], [lang="ur"]) .rs-tab th { letter-spacing: 0; font-size: 13p
 .rs-race-shr { gap: 8px; }
 .rs-race-md { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; overflow-wrap: anywhere; }
 .rs-race-md strong { font-size: 18px; }
-.rs-race-md span { color: #57605a; font-size: 14px; }
+.rs-race-md span { color: var(--mm-n600); font-size: var(--mm-fs-14); }
 .rs-race-ic { width: 92px; height: 92px; }
 @media (max-width: 640px) {
   .rs-item { padding: 12px 14px; }

@@ -57,7 +57,7 @@ export const swapArea = (type: string, area?: string | null): BikeAsk["area"] =>
 /** The riders who may ask, each once with their first bike or its type, the requests on now, and when all of it ends; null
  *  where the database has no such column or nobody is out on a bike. */
 export function bikeSwap(rows: TicketRow[], s: TicketSession | undefined, now: number): { options: BrpOption[]; asks: BikeAsk[]; reported: Record<string, number>; until: number } | null {
-  if (!s || !(now < reportEnd(s) + BRP_AFTER_MS)) return null;
+  if (!s || !(now < reportEnd(s) + brpAfterMs(s))) return null;
   const L = rows.filter((r) => r.status === "active" && r.bikeProblem !== undefined && (rowBikes(r).length > 0 || (s.bikes && !!r.type && r.type !== "Own" && r.type !== "None")));
   if (!L.length) return null;
   const until = reportEnd(s) + SWAP_AFTER_MS, reported: Record<string, number> = {};
