@@ -82,6 +82,7 @@
 .sxb-photo-btns label { position: relative; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .sxb-photo-btns label:has(input:focus-visible) { outline: 2px solid var(--st-green); outline-offset: 2px; }
 .sxb-photos.is-off :is(.sxb-photo-btns label, .sxb-thumb-x) { opacity: .45; cursor: default; } /* the form is being sent: as .bk-btn2:disabled */
+.st-ret .st-ways-pick input:disabled ~ span, .st-ret textarea:disabled { opacity: .6; } /* its choices and words are off too, and still read */
 .sxb-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .sxb-cam { display: none !important; }
 @media (pointer: coarse) { .sxb-cam { display: inline-flex !important; } }

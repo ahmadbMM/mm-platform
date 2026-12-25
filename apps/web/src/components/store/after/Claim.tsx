@@ -26,7 +26,7 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
   const [photos, setPhotos] = useState<Picked[]>([]);
   usePhotoRelease(photos);
   const [adding, setAdding] = useState(false); // a photo still being shrunk: Send waits for it
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); // being sent: what stood at the tap is what goes, so every field is off until the answer
   const [err, setErr] = useState("");
   // the item the claim was sent for: this row says "claim sent" only for its own (another item's row leaves with the refresh)
   const [sent, setSent] = useState<number | null>(null);
@@ -58,7 +58,7 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
                 <legend>{t.claimItem}</legend>
                 {lines.map((l) => (
                   <label key={l.id} className={item === l.id ? "on" : undefined}>
-                    <input type="radio" name="sxb-claim-item" checked={item === l.id} onChange={() => setItem(l.id)} />
+                    <input type="radio" name="sxb-claim-item" checked={item === l.id} disabled={busy} onChange={() => setItem(l.id)} />
                     <span className="st-mini-img">{l.image ? <img src={sized(l.image, 640)} alt="" loading="lazy" /> : <NoPhoto />}</span>
                     <span><b>{l.name}</b>{l.variant && <small>{l.variant}</small>}</span>
                   </label>
@@ -72,7 +72,7 @@ export default function ClaimStart({ no, k, line, lines }: { no: number; k: stri
             )}
             <div className="bk-field st-field">
               <label htmlFor="sxb-claim-text">{t.claimWhat}</label>
-              <textarea id="sxb-claim-text" value={text} maxLength={CLAIM_MAX} rows={4} onChange={(e) => setText(e.target.value)} />
+              <textarea id="sxb-claim-text" value={text} maxLength={CLAIM_MAX} rows={4} disabled={busy} onChange={(e) => setText(e.target.value)} />
             </div>
             <PhotoPick photos={photos} onChange={setPhotos} id="sxb-claim-ph" sending={busy} onAdding={setAdding} />
             {err && <p className="bk-err" role="alert">{err}</p>}

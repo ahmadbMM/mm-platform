@@ -378,6 +378,45 @@ describe("the photos of a claim or a return (N08)", () => {
       expect(src(f)).toMatch(/onClick=\{send\} disabled=\{[^}]*busy \|\| adding\}/);
     }
   });
+  it("go with the words and choices of the tap: none of those can be changed either while the form is being sent", async () => {
+    const { default: PhotoPick } = await import("@/components/store/after/PhotoPick");
+    const { default: ClaimStart } = await import("@/components/store/after/Claim");
+    const { ReturnStart } = await import("@/components/store/OrderAfter");
+    const sent: unknown[] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      if (url.startsWith("/api/store/claim-photo?")) return new Response(JSON.stringify({ ok: true, path: "o1042/1.jpg" }));
+      sent.push([url, JSON.parse(String(init.body))]);
+      return new Response(JSON.stringify({ ok: false, error: "busy" }));
+    });
+    // a form after these taps, each on what the one before left: a state set while the server draws is drawn again
+    type Tap = (all: El[]) => void;
+    const tap = (type: unknown, n: number, on: string, arg?: unknown): Tap => (all) => (all.filter((e) => e.type === type).at(n)!.props[on] as (x?: unknown) => void)(arg);
+    const after = (form: () => ReactNode, taps: Tap[]) => {
+      const left = [...taps];
+      return render(wrap("en", createElement(() => { const tree = form(); left.shift()?.(parts(tree)); return tree; })));
+    };
+    // what can still be used, by its class
+    const live = (html: string) => [...html.matchAll(/<(?:button|input|textarea)\b[^>]*>/g)].map((m) => m[0]).filter((x) => !x.includes(' disabled=""')).map((x) => /class="([^"]*)"/.exec(x)?.[1] ?? x);
+    const line = (id: number, name: string) => ({ id, name, variant: null, image: null });
+    const photo = tap(PhotoPick, 0, "onChange", [{ path: "", url: "blob:1", blob: new Blob(["jpeg"]) }]);
+    const send = tap("button", -1, "onClick");
+
+    const claim = () => ClaimStart({ no: 1042, k: KEY, line: 7, lines: [{ ...line(7, "DA54"), until: "2027-11-12" }, { ...line(8, "Aero Helmet"), until: "2027-11-12" }] });
+    // opened, the second item, what is wrong, a photo
+    const claimed = [tap("button", 0, "onClick"), tap("input", 1, "onChange"), tap("textarea", 0, "onChange", { target: { value: "The strap broke on the second ride" } }), photo];
+    expect(after(claim, claimed)).not.toContain("disabled");
+    expect(live(after(claim, [...claimed, send]))).toEqual(["bk-btn2 sxb-claim-btn", "st-x"]); // the page's button, under the pop-up, and Close
+    await vi.waitFor(() => expect(sent).toEqual([["/api/store/claim", { no: 1042, key: KEY, item: 8, text: "The strap broke on the second ride", photos: ["o1042/1.jpg"] }]]));
+
+    sent.length = 0;
+    const back = () => ReturnStart({ no: 1042, k: KEY, ret: true, exchange: true, lines: [{ ...line(7, "DA54"), max: 1 }, { ...line(8, "Aero Helmet"), max: 3 }] });
+    // opened, Return, the second item and one more of it, the first reason, a note, a photo
+    const asked = [tap("button", 0, "onClick"), tap("input", 0, "onChange"), tap("input", 3, "onChange", { target: { checked: true } }), tap("button", 2, "onClick"),
+      tap("input", 4, "onChange"), tap("textarea", 0, "onChange", { target: { value: "Too big" } }), photo];
+    expect(after(back, asked)).not.toContain("disabled");
+    expect(live(after(back, [...asked, send]))).toEqual(["bk-btn2 st-ret-btn", "st-x"]);
+    await vi.waitFor(() => expect(sent).toEqual([["/api/store/return", { no: 1042, key: KEY, kind: "return", items: [{ item: 8, qty: 2 }], reason: "wrong_size", note: "Too big", photos: ["o1042/1.jpg"] }]]));
+  });
 });
 
 describe("the after-the-order routes", () => {

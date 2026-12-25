@@ -42,7 +42,7 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
   const fresh = (): ReturnPick => ({ kind: kinds.length === 1 ? kinds[0] : null, items: lines.length === 1 ? { [lines[0].id]: 1 } : {}, reason: null, note: "" });
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<ReturnPick>(fresh);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false); // being sent: what stood at the tap is what goes, so every field is off until the answer
   const [err, setErr] = useState("");
   const [sent, setSent] = useState<"" | "ok" | "nophotos">("");
   const [photos, setPhotos] = useState<Picked[]>([]); // N08 (builder B4): photos of what is wrong, shrunk on the phone
@@ -80,7 +80,7 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
                 <legend>{w.kindLabel}</legend>
                 {kinds.map((kd) => (
                   <label key={kd} className={pick.kind === kd ? "on" : undefined}>
-                    <input type="radio" name="st-ret-kind" checked={pick.kind === kd} onChange={() => setPick((p) => ({ ...p, kind: kd }))} />
+                    <input type="radio" name="st-ret-kind" checked={pick.kind === kd} disabled={busy} onChange={() => setPick((p) => ({ ...p, kind: kd }))} />
                     <span><b>{kd === "return" ? w.kindReturn : w.kindExchange}</b></span>
                   </label>
                 ))}
@@ -93,15 +93,15 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
                 return (
                   <div key={l.id} className={`st-ret-line${q > 0 ? " on" : ""}`}>
                     <label>
-                      <input type="checkbox" checked={q > 0} onChange={(e) => setQty(l.id, e.target.checked ? 1 : 0)} />
+                      <input type="checkbox" checked={q > 0} disabled={busy} onChange={(e) => setQty(l.id, e.target.checked ? 1 : 0)} />
                       <span className="st-mini-img">{l.image ? <img src={sized(l.image, 640)} alt="" loading="lazy" /> : <NoPhoto />}</span>
                       <span><b>{l.name}</b>{l.variant && <small>{l.variant}</small>}</span>
                     </label>
                     {q > 0 && l.max > 1 && (
                       <div className="st-qty sm" role="group" aria-label={`${t.qty}: ${l.name}`}>
-                        <button type="button" onClick={() => setQty(l.id, Math.max(1, q - 1))} disabled={q <= 1} aria-label={t.less}><Ic name="minus" size={16} /></button>
+                        <button type="button" onClick={() => setQty(l.id, Math.max(1, q - 1))} disabled={busy || q <= 1} aria-label={t.less}><Ic name="minus" size={16} /></button>
                         <output aria-live="polite">{q}</output>
-                        <button type="button" onClick={() => setQty(l.id, Math.min(l.max, q + 1))} disabled={q >= l.max} aria-label={t.more}><Ic name="plus" size={16} /></button>
+                        <button type="button" onClick={() => setQty(l.id, Math.min(l.max, q + 1))} disabled={busy || q >= l.max} aria-label={t.more}><Ic name="plus" size={16} /></button>
                       </div>
                     )}
                   </div>
@@ -112,14 +112,14 @@ export function ReturnStart({ no, k, lines, ret, exchange }: { no: number; k: st
               <legend>{w.why}</legend>
               {RETURN_REASONS.map((r: ReturnReason) => (
                 <label key={r} className={pick.reason === r ? "on" : undefined}>
-                  <input type="radio" name="st-ret-why" checked={pick.reason === r} onChange={() => setPick((p) => ({ ...p, reason: r }))} />
+                  <input type="radio" name="st-ret-why" checked={pick.reason === r} disabled={busy} onChange={() => setPick((p) => ({ ...p, reason: r }))} />
                   <span>{w.reasons[r]}</span>
                 </label>
               ))}
             </fieldset>
             <div className="bk-field st-field">
               <label htmlFor="st-ret-note">{t.noteLabel}<span className="bk-hint"> {t.optional}</span></label>
-              <textarea id="st-ret-note" value={pick.note} maxLength={300} onChange={(e) => setPick((p) => ({ ...p, note: e.target.value }))} />
+              <textarea id="st-ret-note" value={pick.note} maxLength={300} disabled={busy} onChange={(e) => setPick((p) => ({ ...p, note: e.target.value }))} />
             </div>
             <PhotoPick photos={photos} onChange={setPhotos} id="st-ret-ph" sending={busy} onAdding={setAdding} />
             {err && <p className="bk-err" role="alert">{err}</p>}
