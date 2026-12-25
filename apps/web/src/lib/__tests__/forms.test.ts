@@ -166,4 +166,22 @@ describe("the registration forms", () => {
     expect(communityPage).toContain("https://micromobility.sa/community/registration/og-image.png");
     expect(existsSync(resolve(__dirname, "../../../public/community/registration/og-image.png"))).toBe(true);
   });
+
+  // "Pay by card now" on a held locker's row is switched off by its tap and stays off while the browser leaves for the payment
+  // page. A page the browser kept and shows again draws an unchanged list no second time, so its handler switches it on again
+  // (review of 2026-12-25). The handler is run as the page and the site's own copy of its script hold it.
+  it("let a held locker be paid again on a lockers page shown again after the payment page", () => {
+    for (const src of [lockersPage, readFileSync(resolve(__dirname, "../../forms/site/lockers.run.js"), "utf8")]) {
+      const shown = /window\.addEventListener\("pageshow", function \(e\) \{\n([\s\S]*?)\n {2}\}, OWN\);/.exec(src)?.[1] ?? "";
+      const run = new Function("e", "gone", "$", "$$", "setLoading", "view", "step", "picked", "backToPick", "paintReview", "loadMine", "loadWallet", "day", "loadBoard", shown);
+      const back = (persisted: boolean, gone: boolean) => {
+        const pay = [{ disabled: true }, { disabled: true }], no = () => undefined;
+        run({ persisted }, () => gone, () => ({ classList: { contains: () => false } }), (s: string) => (s === ".mine-pay" ? pay : []), no, "pick", 1, [], no, no, no, no, "", no);
+        return pay.map((x) => x.disabled);
+      };
+      expect(back(true, false)).toEqual([false, false]);
+      expect(back(false, false)).toEqual([true, true]); // a first load draws its own rows
+      expect(back(true, true)).toEqual([true, true]); // a page left for another of the site's
+    }
+  });
 });

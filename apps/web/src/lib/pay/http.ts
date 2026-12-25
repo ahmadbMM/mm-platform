@@ -11,6 +11,15 @@ import { refusal } from "./server";
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store, private" } });
 
+/** Where a payment's return sends the rider: there, or, for the payment page asking again while the payment is being
+ *  confirmed (components/pay/PayChecking.tsx, which asks for JSON), the address alone. */
+export const go = (req: Request, path: string) =>
+  req.headers.get("accept") === "application/json" ? json({ to: path }) : Response.redirect(new URL(path, req.url).toString(), 303);
+
+/** Whose thirty a minute a pay or store request counts in (withinLimit's `who`, lib/rate-limit.ts): the signed-in account's;
+ *  "" without one, which shares the connection's. */
+export const payWho = (req: Request): string => decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE))?.id ?? "";
+
 /** The most a pay or store route's JSON body may be: a cart of twenty lines with its address and notes is a few KB. */
 const BODY_MAX = 64_000;
 

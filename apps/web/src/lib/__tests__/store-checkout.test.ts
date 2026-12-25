@@ -330,6 +330,62 @@ describe("the server's calls (gift cards, the address lookup, Tabby)", () => {
     expect(calls.some((c) => c.url.endsWith("/pay_settle"))).toBe(false);
   });
 
+  it("asks the database again when an outage answered for it, in PostgREST's own words, and never after a refusal it named", async () => {
+    const { tabbySettle } = await import("../pay/tabby");
+    const { unsettled } = await import("../pay/server");
+    const held = (url: string) => (url.endsWith(`/payments/${TID}`)
+      ? new Response(JSON.stringify({ id: TID, status: "CLOSED", amount: "400.00", currency: "SAR", order: { reference_id: PAY }, captures: [{ amount: "400.00" }] }), { status: 200 }) : null);
+    const settles = (calls: { url: string }[]) => calls.filter((c) => c.url.endsWith("/pay_settle")).length;
+    for (const [status, message] of [[503, "Could not query the database for the schema cache. Retrying."], [504, "Timed out acquiring connection from connection pool."]] as const) {
+      const calls = db({}, (url) => held(url) ?? (url.endsWith("/pay_settle") ? new Response(JSON.stringify({ message }), { status }) : null));
+      const s = await tabbySettle(PAY, TID, "webhook", view as never, TB);
+      expect(s.error, message).toBe("gateway");
+      expect(unsettled(s), message).toBe(true); // the webhook answers 503 and is sent again
+      expect(settles(calls), message).toBe(3);
+    }
+    // the outage over at the second asking: the capture is recorded
+    let asked = 0;
+    let calls = db({}, (url) => held(url) ?? (url.endsWith("/pay_settle") ? (asked++ ? new Response(JSON.stringify({ ok: true, status: "paid", refund: null }), { status: 200 })
+      : new Response(JSON.stringify({ message: "Timed out acquiring connection from connection pool." }), { status: 504 })) : null));
+    expect(await tabbySettle(PAY, TID, "webhook", view as never, TB)).toEqual({ ok: true, status: "paid", error: undefined });
+    expect(settles(calls)).toBe(2);
+    calls = db({}, (url) => held(url) ?? (url.endsWith("/pay_settle") ? new Response(JSON.stringify({ message: "NOT_FOUND" }), { status: 500 }) : null));
+    expect((await tabbySettle(PAY, TID, "webhook", view as never, TB)).error).toBe("NOT_FOUND");
+    expect(settles(calls)).toBe(1);
+  });
+
+  it("lets go of an approval for an order that ran out and can no longer be filled, and captures one that still can (pay_can_apply)", async () => {
+    const { tabbySettle } = await import("../pay/tabby");
+    const tabby = (url: string) => {
+      if (url.endsWith(`/payments/${TID}`)) return new Response(JSON.stringify({ id: TID, status: "AUTHORIZED", amount: "400.00", currency: "SAR", order: { reference_id: PAY } }), { status: 200 });
+      if (url.endsWith("/captures")) return new Response(JSON.stringify({ id: TID, status: "CLOSED", amount: "400.00", currency: "SAR", order: { reference_id: PAY }, captures: [{ amount: "400.00" }] }), { status: 200 });
+      if (url.endsWith("/close")) return new Response(JSON.stringify({ id: TID, status: "CLOSED" }), { status: 200 });
+      return null;
+    };
+    const did = (calls: { url: string; body: Record<string, unknown> }[]) => ({
+      asked: calls.filter((c) => c.url.endsWith("/pay_can_apply")).map((c) => c.body.p_pay), captured: calls.some((c) => c.url.endsWith("/captures")),
+      closed: calls.some((c) => c.url.endsWith("/close")), settled: calls.filter((c) => c.url.endsWith("/pay_settle")).map((c) => c.body.p_status),
+    });
+    for (const status of ["expired", "cancelled"]) {
+      const calls = db({ pay_can_apply: false, pay_settle: { ok: true, status, refund: null } }, tabby);
+      expect(await tabbySettle(PAY, TID, "webhook", { ...view, status } as never, TB), status).toEqual({ ok: false, status, error: "closed" });
+      expect(did(calls), status).toEqual({ asked: [PAY], captured: false, closed: true, settled: ["failed"] });
+    }
+    // still there: taken, as before
+    let calls = db({ pay_can_apply: true, pay_settle: { ok: true, status: "paid", refund: null } }, tabby);
+    expect((await tabbySettle(PAY, TID, "webhook", { ...view, status: "expired" } as never, TB)).ok).toBe(true);
+    expect(did(calls)).toEqual({ asked: [PAY], captured: true, closed: false, settled: ["captured"] });
+    // no answer, or a database without the function: taken as before, never let go on a guess
+    calls = db({ pay_settle: { ok: true, status: "paid", refund: null } }, (url) =>
+      (url.endsWith("/pay_can_apply") ? new Response(JSON.stringify({ code: "PGRST202", message: "Could not find the function public.pay_can_apply(p_key, p_pay) in the schema cache" }), { status: 404 }) : tabby(url)));
+    expect((await tabbySettle(PAY, TID, "webhook", { ...view, status: "expired" } as never, TB)).ok).toBe(true);
+    expect(did(calls)).toMatchObject({ captured: true, closed: false });
+    // an open payment is not asked about
+    calls = db({ pay_can_apply: false, pay_settle: { ok: true, status: "paid", refund: null } }, tabby);
+    expect((await tabbySettle(PAY, TID, "return", view as never, TB)).ok).toBe(true);
+    expect(did(calls)).toEqual({ asked: [], captured: true, closed: false, settled: ["captured"] });
+  });
+
   it("captures an approved Tabby payment of the right amount and settles it, and closes one of another amount", async () => {
     const { tabbySettle } = await import("../pay/tabby");
     const tabby = (status: string, amount = "400.00") => (url: string, init?: RequestInit) => {

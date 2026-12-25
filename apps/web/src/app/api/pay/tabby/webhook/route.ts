@@ -1,3 +1,4 @@
+import { jsonBody } from "@/lib/capped-body";
 import { payView, unsettled } from "@/lib/pay/server";
 import { isTabbyId, TABBY_HOOK_HEADER, tabbyHookOk, tabbySettle } from "@/lib/pay/tabby";
 import { storeEnv } from "@/lib/store-api";
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const env = storeEnv();
   if (!tabbyHookOk(req.headers.get(TABBY_HOOK_HEADER), env)) return new Response("forbidden", { status: 401 });
   let h: Hook = {};
-  try { h = (await req.json()) as Hook; } catch { return new Response("bad request", { status: 400 }); }
+  try { h = (await jsonBody(req)) as Hook; } catch { return new Response("bad request", { status: 400 }); }
   const id = typeof h.id === "string" ? h.id : "";
   const pay = typeof h.order?.reference_id === "string" ? h.order.reference_id : "";
   if (isTabbyId(id) && /^[0-9a-f-]{36}$/i.test(pay) && /^(authorized|closed)$/i.test(String(h.status ?? ""))) {

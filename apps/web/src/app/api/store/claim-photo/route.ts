@@ -2,7 +2,7 @@ import { sameOrigin } from "@/lib/account-core";
 import { imageKind } from "@/lib/account-profile";
 import { readCapped } from "@/lib/capped-body";
 import { payReady } from "@/lib/pay/config";
-import { json } from "@/lib/pay/http";
+import { json, payWho } from "@/lib/pay/http";
 import { payRpc, refusal } from "@/lib/pay/server";
 import { withinLimit } from "@/lib/rate-limit";
 import { orderOf } from "@/lib/store-order";
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
   if (!payReady()) return json({ ok: false, error: "pay_off" }, 503);
-  if (!(await withinLimit(req, "pay"))) return json({ ok: false, error: "busy" }, 429);
+  if (!(await withinLimit(req, "pay", undefined, payWho(req)))) return json({ ok: false, error: "busy" }, 429);
   const q = new URL(req.url).searchParams;
   const no = Number(q.get("no")), key = (q.get("k") ?? "").toLowerCase();
   if (!Number.isInteger(no) || no < 1 || no > 999999999 || !/^[0-9a-f]{32}$/.test(key)) return json({ ok: false, error: "invalid" }, 400);

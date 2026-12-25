@@ -1,4 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { jsonBody } from "@/lib/capped-body";
 import { payEnv, payMode } from "@/lib/pay/config";
 import { MOYASAR_ID, safeEqual, verifyWebhook } from "@/lib/pay/moyasar";
 import { settleById } from "@/lib/pay/server";
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   const env = payEnv();
   const secret = env.MOYASAR_WEBHOOK_SECRET ?? "";
   let e: Event = {};
-  try { e = (await req.json()) as Event; } catch { return new Response("bad request", { status: 400 }); }
+  try { e = (await jsonBody(req)) as Event; } catch { return new Response("bad request", { status: 400 }); }
   if (!secret || typeof e.secret_token !== "string" || !safeEqual(e.secret_token, secret)) return new Response("forbidden", { status: 401 });
   if (typeof e.live === "boolean" && e.live !== (payMode(env) === "live")) return new Response("ok");
   if (e.type === "webhook_verification") {

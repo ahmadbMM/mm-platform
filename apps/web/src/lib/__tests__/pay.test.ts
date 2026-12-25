@@ -6,7 +6,7 @@ import { NOT_PAID_ONLINE, deliveryFee, paySettings, refundable } from "../pay/se
 import { payableOnline } from "../booking-server";
 import { sar } from "../pay/money";
 import { payError, refusedVariant } from "../pay/http";
-import { confirmRefunds, holdsGiftCard, sendRefund, unsettled, type PendingRefund } from "../pay/server";
+import { confirmRefunds, holdsGiftCard, refusal, sendRefund, settle, unsettled, type PendingRefund } from "../pay/server";
 
 // Online payments (2026-11-10, rentals 20261110150000): the parts that are plain logic.
 
@@ -240,6 +240,39 @@ describe("a settle whose outcome is not known (the return routes, Tabby's webhoo
     for (const error of ["gateway", "generic", "config"]) expect(unsettled({ ok: false, status: "unknown", error }), error).toBe(true);
     for (const error of ["not_paid", "rejected", "expired", "closed", "amount", "metadata", "not_found"]) expect(unsettled({ ok: false, status: "initiated", error }), error).toBe(false);
     expect(unsettled({ ok: true, status: "paid" })).toBe(false);
+  });
+  // PostgREST and the gateway say an outage in a sentence: its first letter read as a refusal the database named (review of
+  // 2026-12-25), so a payment already taken was told as one that did not go through
+  const OUTAGES = [
+    "Could not query the database for the schema cache. Retrying.", "Timed out acquiring connection from connection pool.", "Database connection error. Retrying the connection.",
+    "Could not find the function public.pay_settle(p_key, p_pay) in the schema cache", "An invalid response was received from the upstream server", "JWT expired", "API rate limit exceeded",
+    "canceling statement due to statement timeout", "",
+  ];
+  it("reads a refusal only from a code the database names, never from a sentence", () => {
+    for (const message of OUTAGES) expect(refusal({ message }), message).toBe("");
+    expect(refusal({ message: "NOT_FOUND" })).toBe("NOT_FOUND");
+    expect(refusal({ message: "PAY_TOO_SMALL" })).toBe("PAY_TOO_SMALL");
+    expect(refusal({ message: "STORE_STOCK: 00000000-0000-4000-8000-0000000000a1" })).toBe("STORE_STOCK");
+    expect(refusal({ message: "LOCKER_TAKEN: 7" })).toBe("LOCKER_TAKEN");
+  });
+  it("is one the database could not record for an outage, and never one it refused by name", async () => {
+    const env = { MOYASAR_SECRET_KEY: "sk_test_x", PAY_SERVER_KEY: "k".repeat(40) }, PAY = "0f8fad5b-d9cb-469f-a165-70867728950e";
+    const taken = { id: "760878ec-d1d3-5f72-9056-191683f55872", status: "paid", amount: 7500, currency: "SAR", metadata: { pay_id: PAY } };
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.test"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    const says = (status: number, message: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ message }), { status })));
+    try {
+      for (const [i, message] of OUTAGES.entries()) {
+        says(i % 2 ? 504 : 503, message);
+        const s = await settle(PAY, taken, "return", env);
+        expect(s, message).toEqual({ ok: false, status: "unknown", error: "generic" });
+        expect(unsettled(s), message).toBe(true);
+      }
+      // NOT_FOUND is raised with errcode P0002, which PostgREST answers 500: named, so final
+      says(500, "NOT_FOUND");
+      const named = await settle(PAY, taken, "return", env);
+      expect(named.error).toBe("NOT_FOUND");
+      expect(unsettled(named)).toBe(false);
+    } finally { vi.unstubAllEnvs(); vi.unstubAllGlobals(); }
   });
 });
 

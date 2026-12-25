@@ -1,3 +1,5 @@
+import { checkingPath } from "@/lib/pay/checking";
+import { go } from "@/lib/pay/http";
 import { payView, unsettled } from "@/lib/pay/server";
 import { isTabbyId, tabbySettle } from "@/lib/pay/tabby";
 import { storeEnv } from "@/lib/store-api";
@@ -9,11 +11,10 @@ import { withinLimit } from "@/lib/rate-limit";
 // payment is read first: an address naming none never reaches Tabby, and the settles are metered per connection as the
 // other pay routes are (bug hunt 2026-11-18); over the meter, the payment page, and the webhook settles it. Each
 // payment's return is counted on its own, and one whose settle was skipped or could not reach Tabby or the database
-// lands on ?checking=1 (the page says the payment is being confirmed), not on "Tabby didn't approve" (full review
-// 2026-12-24).
+// lands on ?checking=<Tabby's>&by=tabby (the page says the payment is being confirmed and asks here again:
+// lib/pay/checking.ts), not on "Tabby didn't approve" (full review 2026-12-24), nor on an order that reads as never paid
+// (review of 2026-12-25).
 export const dynamic = "force-dynamic";
-
-const go = (req: Request, path: string) => Response.redirect(new URL(path, req.url).toString(), 303);
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -31,7 +32,8 @@ export async function GET(req: Request) {
     await new Promise((r) => setTimeout(r, 1500));
     v = (await payView(pay)) ?? v;
   }
-  const unknown = asked && unsettled(settled);
+  const unpaid = v.status === "initiated" || v.status === "expired" || v.status === "cancelled";
+  if (asked && unpaid && unsettled(settled)) return go(req, checkingPath(pay, id, "tabby"));
   if (v.kind === "order" && v.order_no && v.order_key && v.status !== "initiated") return go(req, `/store/order/${v.order_no}?k=${v.order_key}`);
-  return go(req, `/pay/${pay}${v.status === "initiated" ? (unknown ? "?checking=1" : "?tabby=fail") : ""}`);
+  return go(req, `/pay/${pay}${v.status === "initiated" ? "?tabby=fail" : ""}`);
 }

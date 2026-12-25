@@ -2,6 +2,7 @@ import { siteSchema } from "@/content/pages/site";
 import { serverLocalize } from "@/i18n/dicts";
 import { intlOf } from "@/i18n/locales";
 import { asLocale, resolvePage } from "@/lib/content";
+import { payWho } from "@/lib/pay/http";
 import { payRpc } from "@/lib/pay/server";
 import { withinLimit } from "@/lib/rate-limit";
 import { loadSiteContent } from "@/lib/site";
@@ -20,7 +21,7 @@ export const dynamic = "force-dynamic";
 const no = (status: number) => new Response(null, { status, headers: { "cache-control": "no-store, private" } });
 
 export async function GET(req: Request) {
-  if (!(await withinLimit(req, "pay"))) return no(429);
+  if (!(await withinLimit(req, "pay", undefined, payWho(req)))) return no(429);
   const q = new URL(req.url).searchParams;
   const n = Number(q.get("no")), key = (q.get("k") ?? "").toLowerCase(), what = q.get("what"), lang = q.get("lang") === "ar" ? "ar" : "en";
   if (!Number.isInteger(n) || n < 1 || n > 999999999 || !/^[0-9a-f]{32}$/.test(key) || (what !== "slot" && what !== "checkup")) return no(400);

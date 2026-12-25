@@ -1,3 +1,4 @@
+import { jsonBody } from "@/lib/capped-body";
 import { loadSiteContent } from "@/lib/site";
 import { smsaLabel } from "@/lib/store-api";
 import { storeSwitches } from "@/lib/store-settings";
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!/^[A-Za-z0-9._-]{20,4096}$/.test(jwt)) return json(origin, { ok: false, error: "signin" }, 401);
   let b: Record<string, unknown> = {};
-  try { b = (await req.json()) as Record<string, unknown>; } catch { /* empty */ }
+  try { b = ((await jsonBody(req)) ?? {}) as Record<string, unknown>; } catch { /* empty */ }
   const order = typeof b.order === "string" && UUID.test(b.order) ? b.order.toLowerCase() : null;
   if (!order) return json(origin, { ok: false, error: "invalid" }, 400);
 

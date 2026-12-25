@@ -1,4 +1,5 @@
 import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
+import { jsonBody } from "@/lib/capped-body";
 import { cookieValue } from "@/lib/live";
 import { ENTRY_ID, WALLET_ORIGIN, relayStatus } from "@/lib/rating";
 import { withinLimit } from "@/lib/rate-limit";
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ ok: false, error: "busy" }, 429);
   let bookingId = "", lang = "en";
   try {
-    const b = (await req.json()) as Record<string, unknown>;
+    const b = (await jsonBody(req)) as Record<string, unknown>;
     bookingId = typeof b.bookingId === "string" ? b.bookingId : "";
     if (typeof b.lang === "string" && LANG.test(b.lang)) lang = b.lang;
   } catch { /* empty body */ }

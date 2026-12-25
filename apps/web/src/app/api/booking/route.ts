@@ -1,4 +1,6 @@
-import { ACCOUNT_COOKIE, decodeSession, sameOrigin } from "@/lib/account-core";
+import { ACCOUNT_COOKIE, decodeSession, sameOrigin, type Session } from "@/lib/account-core";
+import { lockerBody } from "@/lib/booking-manage";
+import { lockerAction } from "@/lib/booking-manage-server";
 import { makeBooking, payableOnline, readInput, rpcCall } from "@/lib/booking-server";
 import { payReady } from "@/lib/pay/config";
 import { langOf } from "@/lib/pay/http";
@@ -30,6 +32,19 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 const STATUS: Record<string, number> = { signin: 401, origin: 403, invalid: 400, generic: 502 };
+
+/** The locker picked on the review ({period, codes}), reserved on the rows just booked: one for each door picked, one with
+ *  no door when none was, as the page's own reserveLockers (components/booking/LockerPick.tsx) does it, the places being
+ *  paid now before the waitlisted ones. Null when none was picked. */
+async function lockerFor(acct: Session, picked: unknown, booked: { id: string; status: string }[]) {
+  if (!picked || typeof picked !== "object") return null;
+  const { period, codes } = picked as { period?: unknown; codes?: unknown };
+  const doors = Array.isArray(codes) ? codes : [];
+  const ids = [...booked.filter((b) => b.status !== "waitlist"), ...booked.filter((b) => b.status === "waitlist")].filter((b) => b.status !== "active").map((b) => b.id);
+  const n = Math.min(ids.length, Math.max(1, doors.length));
+  const b = lockerBody({ action: "reserve", ids: ids.slice(0, n), period, codes: doors.length >= n ? doors.slice(0, n) : null });
+  return b ? lockerAction(acct, b) : { ok: false, error: "invalid" };
+}
 
 export async function POST(req: Request) {
   if (!sameOrigin(req.headers.get("origin"), req.url)) return json({ ok: false, error: "origin" }, 403);
@@ -80,17 +95,23 @@ export async function POST(req: Request) {
   const seated = r.booked.filter((b) => b.status !== "waitlist").map((b) => b.id);
   let payDue = false;
   let rows = r.rows, walletPaid = false;
+  let lockerRes: Awaited<ReturnType<typeof lockerFor>> = null;
   if (ps.enabled && payReady() && ps.bookings !== "off" && payableOnline(r.session) && seated.length
       && (ps.bookings === "required" || input.payNow)) {
+    // The locker first: its fee is a line of the booking's add-ons, and pay_booking_start freezes what each place owes. One
+    // reserved after it (as the page did) made the booking owe more than the card then paid, and the whole payment was
+    // refunded with the ride left unpaid (review of 2026-12-25). A locker that could not be had changes nothing else: the
+    // ride is still booked and paid, and the page says it (lockerRes, in the pay answer and the tickets' alike).
+    lockerRes = await lockerFor(acct, more.locker, r.booked);
     const p = await payRpc<{ id: string | null }>("pay_booking_start", {
       p_id: acct.id, p_token: acct.token, p_ids: seated, p_hold: true, p_wallet: input.wallet, p_lang: langOf((body as Record<string, unknown> | null)?.lang),
     });
     // The pay answer carries what the booking's other answer does about the rows just made (full review 2026-12-24): the
-    // rows themselves (the page reserves the locker picked on them before it leaves for the payment page), add-ons that
-    // did not save, a relay team that could not be started or joined. They were lost, and the rider never told.
+    // locker, add-ons that did not save, a relay team that could not be started or joined. They were lost, and the rider
+    // never told. Never the rows themselves: a page opened before 2026-12-25 reserves the locker on them, after the price.
     if (p.status === 200 && p.data?.id) {
       return json({
-        ok: true, pay: { id: p.data.id, url: `/pay/${p.data.id}` }, booked: r.booked, addonsSaved: r.addonsSaved,
+        ok: true, pay: { id: p.data.id, url: `/pay/${p.data.id}` }, addonsSaved: r.addonsSaved, ...(lockerRes ? { lockerRes } : {}),
         ...(noteSaved === undefined ? {} : { noteSaved }), ...(r.tri ? { tri: r.tri } : {}),
       });
     }
@@ -148,6 +169,8 @@ export async function POST(req: Request) {
     booked: r.booked,
     addonsSaved: r.addonsSaved,
     ...(r.lockerSay ? { locker: r.lockerSay } : {}),
+    // the locker asked for above already, before a payment that turned out not to be needed or could not start
+    ...(lockerRes ? { lockerRes } : {}),
     ...(noteSaved === undefined ? {} : { noteSaved }),
     // a KAUST Triathlon relay: the team started or joined with the booking, or why it was not (the ticket asks again)
     ...(r.tri ? { tri: r.tri } : {}),

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addonCap, addonCatRank, addonsCost, asciiDigits, birthOk, codeOne, eventSteps, fromPrice, genderRefused, heightToSize, maxRiders, nextStep, pgDue, prevStep, priceMap, promoDiscount, promoRows, refusalOf,
@@ -6,6 +8,7 @@ import {
 import { accountFrom, asksOf, bookingEntries, checkBooking, liveSession, readInput, waitlistRefused, waiverVersionFor } from "../booking-server";
 import { waitlistCap, addonIds, type RideKind } from "../rides";
 import { rideGroupKm as groupKm } from "../kind-theme";
+import { resetSiteContent } from "../site";
 import { POST as book } from "../../app/api/booking/route";
 import { POST as promoRoute } from "../../app/api/booking/promo/route";
 import { POST as workshopRoute } from "../../app/api/booking/workshop/route";
@@ -354,7 +357,7 @@ const future = (() => { const d = new Date(Date.now() + 5 * 864e5); return d.toI
 const SESSION = { id: future, session_date: future, day: "Tuesday", status: "open", capacity: 40, bike_slots: '{"_time":"21:00 - 23:00"}', event_kind: null, ride_kind: null, needs_approval: false, addons: '["g1"]' };
 
 type Call = { fn: string; body: Record<string, unknown> };
-function db(over: Record<string, (body: Record<string, unknown>) => Response> = {}, session: Record<string, unknown> = SESSION) {
+function db(over: Record<string, (body: Record<string, unknown>) => Response> = {}, session: Record<string, unknown> = SESSION, content: unknown = true) {
   const calls: Call[] = [];
   const f = vi.fn(async (url: string, init?: RequestInit) => {
     const u = String(url);
@@ -365,6 +368,7 @@ function db(over: Record<string, (body: Record<string, unknown>) => Response> = 
     const fn = /\/rpc\/([a-z_]+)/.exec(u)?.[1] ?? "";
     const body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : {};
     calls.push({ fn, body });
+    if (u.includes("/rest/v1/site_content")) return json(content);
     if (over[fn]) return over[fn](body);
     if (fn === "customer_profile") return json([{ id: "c1", name: "Sara Ali", height: null }]);
     if (fn === "my_bookings") return json(calls.some((c) => c.fn === "customer_create_booking")
@@ -482,6 +486,119 @@ describe("api/booking", () => {
     expect(b.session).not.toHaveProperty("bfMembers");
     expect(b.session).toMatchObject({ bfOff: true, bfLater: true });
     expect(calls.some((c) => c.fn === "community_member")).toBe(false);
+  });
+});
+
+// A locker picked on the review of a ride paid online (staging; review of 2026-12-25). Its fee is a line of the booking's
+// add-ons and pay_booking_start freezes what the booking owes, so the server reserves it first: the page did it after, the
+// booking then owed more than the card paid, and the whole payment was refunded with the ride left unpaid.
+describe("api/booking, a locker with a ride paid online", () => {
+  const PAY = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const ON = [{ key: "pay.enabled", value: true }];
+  beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    vi.stubEnv("MOYASAR_PUBLISHABLE_KEY", "pk_test_x"); vi.stubEnv("MOYASAR_SECRET_KEY", "sk_test_x");
+    vi.stubEnv("PAY_SERVER_KEY", "k".repeat(40)); vi.stubEnv("MOYASAR_WEBHOOK_SECRET", "whsec-token");
+    resetSiteContent();
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); resetSiteContent(); });
+  const body = {
+    sessionId: future, riders: [{ name: "", height: "180", type: "Road" }], group: null, addons: [], promo: null, waiver: true, payNow: false, wallet: false, seatOnly: false,
+    locker: { period: "late", codes: ["7"] } as unknown,
+  };
+  const starts = { pay_booking_start: () => json({ id: PAY, status: "initiated" }) };
+  const reserved = (...rows: [string, string][]) => () => json({ ok: true, lockers: rows.map(([booking_id, code]) => ({ booking_id, code })) });
+  const says = (message: string) => json({ code: "P0001", message }, 400);
+  const steps = (calls: Call[]) => calls.map((c) => c.fn).filter((f) => /^(customer_create_booking|customer_locker_\w+|pay_booking_\w+)$/.test(f));
+
+  it("reserves it on the rows just booked before the payment is priced, once, and answers what it holds", async () => {
+    const calls = db({ ...starts, customer_locker_reserve: reserved(["q1", "7"]) }, SESSION, ON);
+    const b = await (await post(book, "/api/booking", body)).json();
+    expect(b).toMatchObject({ ok: true, pay: { id: PAY, url: `/pay/${PAY}` }, lockerRes: { ok: true, swap: false, lockers: [{ bookingId: "q1", code: "7" }] } });
+    expect(steps(calls)).toEqual(["customer_create_booking", "customer_locker_reserve", "pay_booking_start"]);
+    expect(calls.find((c) => c.fn === "customer_locker_reserve")!.body).toEqual({ p_id: "c1", p_token: TOKEN, p_booking_ids: ["q1"], p_period: "late", p_codes: ["7"] });
+    expect(calls.find((c) => c.fn === "pay_booking_start")!.body).toMatchObject({ p_ids: ["q1"], p_hold: true });
+    // a page opened before this reserves on the rows the pay answer names, after the price: it is given none
+    expect(b).not.toHaveProperty("booked");
+  });
+  it("books and pays the ride all the same when the locker cannot be had, and says so", async () => {
+    let calls = db({ ...starts, customer_locker_reserve: () => says("LOCKERS_FULL") }, SESSION, ON);
+    let b = await (await post(book, "/api/booking", body)).json();
+    expect(b).toMatchObject({ ok: true, pay: { id: PAY }, lockerRes: { ok: false, error: "lk_full" } });
+    expect(steps(calls)).toEqual(["customer_create_booking", "customer_locker_reserve", "pay_booking_start"]);
+    // the door went to someone else: a free one is held instead, still before the price
+    calls = db({ ...starts, customer_locker_reserve: (q) => (q.p_codes ? says("LOCKER_TAKEN: 7") : reserved(["q1", "9"])()) }, SESSION, ON);
+    b = await (await post(book, "/api/booking", body)).json();
+    expect(b.lockerRes).toEqual({ ok: true, swap: true, lockers: [{ bookingId: "q1", code: "9" }] });
+    expect(steps(calls)).toEqual(["customer_create_booking", "customer_locker_reserve", "customer_locker_reserve", "pay_booking_start"]);
+    // no answer from the database for it: the ride is still paid
+    calls = db({ ...starts, customer_locker_reserve: () => json({ message: "Could not query the database for the schema cache. Retrying." }, 503) }, SESSION, ON);
+    b = await (await post(book, "/api/booking", body)).json();
+    expect(b).toMatchObject({ ok: true, pay: { id: PAY }, lockerRes: { ok: false, error: "generic" } });
+    // a body that names no locker of ours reaches nothing
+    for (const locker of [{ period: "night", codes: ["7"] }, { period: "late", codes: ["7; drop"] }, { codes: ["7"] }]) {
+      calls = db(starts, SESSION, ON);
+      b = await (await post(book, "/api/booking", { ...body, locker })).json();
+      expect(b).toMatchObject({ ok: true, pay: { id: PAY }, lockerRes: { ok: false, error: "invalid" } });
+      expect(steps(calls)).toEqual(["customer_create_booking", "pay_booking_start"]);
+    }
+  });
+  it("reserves one for each door picked, on the places being paid before the waitlisted ones, and one with no door when none was", async () => {
+    const made = [{ id: "q1", queue_num: 7, status: "waitlist", waitlist_num: 1, price: 75 }, { id: "q2", queue_num: 8, status: "waiting", waitlist_num: null, price: 75 }, { id: "q3", queue_num: 9, status: "waiting", waitlist_num: null, price: 75 }];
+    const three = { ...body, riders: [{ name: "", height: "180", type: "Road" }, { name: "Omar Ali", height: "175", type: "Road" }, { name: "Lina Ali", height: "170", type: "Road" }] };
+    const asked = async (locker: unknown) => {
+      const calls = db({ ...starts, customer_create_booking: () => json(made), customer_locker_reserve: reserved() }, SESSION, ON);
+      const b = await (await post(book, "/api/booking", { ...three, locker })).json();
+      expect(b.pay).toEqual({ id: PAY, url: `/pay/${PAY}` });
+      expect(calls.find((c) => c.fn === "pay_booking_start")!.body.p_ids).toEqual(["q2", "q3"]);
+      const q = calls.find((c) => c.fn === "customer_locker_reserve")!.body;
+      return [q.p_booking_ids, q.p_codes];
+    };
+    expect(await asked({ period: "late", codes: ["7", "8"] })).toEqual([["q2", "q3"], ["7", "8"]]);
+    expect(await asked({ period: "late", codes: ["7", "8", "9"] })).toEqual([["q2", "q3", "q1"], ["7", "8", "9"]]);
+    expect(await asked({ period: "both", codes: [] })).toEqual([["q2"], undefined]);
+  });
+  it("reserves nothing when none was picked, or where the ride is not paid online: the page does it on the tickets then", async () => {
+    let calls = db(starts, SESSION, ON);
+    let b = await (await post(book, "/api/booking", { ...body, locker: undefined })).json();
+    expect(b.pay).toEqual({ id: PAY, url: `/pay/${PAY}` });
+    expect(b).not.toHaveProperty("lockerRes");
+    expect(steps(calls)).toEqual(["customer_create_booking", "pay_booking_start"]);
+    for (const content of [[], [...ON, { key: "pay.bookings", value: "off" }], [...ON, { key: "pay.bookings", value: "optional" }]]) {
+      resetSiteContent();
+      calls = db(starts, SESSION, content);
+      b = await (await post(book, "/api/booking", body)).json();
+      expect(b.tickets).toHaveLength(1);
+      expect(b).not.toHaveProperty("lockerRes");
+      expect(steps(calls)).toEqual(["customer_create_booking"]);
+    }
+  });
+  it("answers it with the tickets too, when there was nothing left to pay online: the page never asks a second time", async () => {
+    const locker = { customer_locker_reserve: reserved(["q1", "7"]) }, held = { ok: true, swap: false, lockers: [{ bookingId: "q1", code: "7" }] };
+    // the wallet paid the ride and its locker
+    db({ ...locker, pay_booking_start: () => json({ id: null, amount: 0, status: "paid" }) }, SESSION, ON);
+    let b = await (await post(book, "/api/booking", { ...body, wallet: true })).json();
+    expect(b).toMatchObject({ ok: true, walletPaid: true, lockerRes: held });
+    expect(b.tickets).toHaveLength(1);
+    // under the card's 1 SAR: paid at the desk
+    db({ ...locker, pay_booking_start: () => says("PAY_TOO_SMALL") }, SESSION, ON);
+    b = await (await post(book, "/api/booking", body)).json();
+    expect(b).toMatchObject({ ok: true, lockerRes: held });
+    expect(b.tickets).toHaveLength(1);
+    // a payment that cannot start undoes the booking, and the database lets the locker go with it
+    const calls = db({ ...locker, pay_booking_start: () => json({ message: "Timed out acquiring connection from connection pool." }, 504) }, SESSION, ON);
+    const res = await post(book, "/api/booking", body);
+    expect([res.status, (await res.json()).error]).toEqual([502, "pay_start"]);
+    expect(steps(calls)).toEqual(["customer_create_booking", "customer_locker_reserve", "pay_booking_start", "pay_booking_cancel"]);
+  });
+  it("is sent by the review with the booking, and never reserved by the page once the payment is priced", () => {
+    const src = readFileSync(fileURLToPath(new URL("../../components/experiences/BookingFlow.tsx", import.meta.url)), "utf8");
+    expect(src).toContain("...(lk.period && !free ? { locker: { period: lk.period, codes: lk.codes } } : {})");
+    const pay = src.slice(src.indexOf('b.pay.url.startsWith("/pay/")'), src.indexOf("if (b.ok && Array.isArray(b.tickets))"));
+    expect(pay).toContain("window.location.assign(b.pay.url)");
+    expect(pay).toContain("b.lockerRes");
+    expect(pay).not.toMatch(/reserveLockers\(/);
+    expect(src).toContain("b.lockerRes ?? await reserveLockers(ids, lk)");
   });
 });
 

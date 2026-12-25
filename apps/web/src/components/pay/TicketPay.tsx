@@ -50,13 +50,16 @@ export function TicketPayCancel({ ids, amount, refundable, refundDays, amountTex
   const box = useRef<HTMLDivElement>(null);
   // the keyboard stays inside the pop-up and goes back to Cancel after, as the payment page's pop-up does
   useDialogFocus(box, open);
+  // While the cancel is on its way the pop-up stays, as the plain Cancel's does (components/booking/ManageCancel.tsx):
+  // Keep, Escape or a tap beside it closed it as if the booking was kept, and a refusal was then said to nobody.
+  const close = () => { if (!busy) setOpen(false); };
   useEffect(() => {
     if (!open) return;
     // Escape closes this pop-up only: left to the browser it also closed the More pop-up this one stands in
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); setOpen(false); } };
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); if (!busy) setOpen(false); } };
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
-  }, [open]);
+  }, [open, busy]);
   async function go() {
     if (busy) return;
     setBusy(true); setErr("");
@@ -73,7 +76,7 @@ export function TicketPayCancel({ ids, amount, refundable, refundDays, amountTex
       {/* a row of the ticket's More list, as the plain Cancel is drawn there (components/booking/TicketManage.tsx) */}
       <button type="button" className="tk-act tk-act-red" onClick={() => setOpen(true)} aria-haspopup="dialog"><span>{label ?? t.cancel}</span></button>
       {open && (
-        <div className="bk-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
+        <div className="bk-backdrop" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
           <div ref={box} className="bk-pop" role="dialog" aria-modal="true" aria-labelledby="tkp-h">
             <div className="bk-pop-body">
               <div className="bk-pop-head"><h2 id="tkp-h" className="bk-pop-title">{t.cancelTitle}</h2></div>
@@ -88,7 +91,7 @@ export function TicketPayCancel({ ids, amount, refundable, refundDays, amountTex
               ) : null}
               {err && <p className="bk-err" role="alert">{err}</p>}
               <div className="bk-pop-foot">
-                <button type="button" className="bk-btn2" onClick={() => setOpen(false)}>{t.keep}</button>
+                <button type="button" className="bk-btn2" disabled={busy} onClick={close}>{t.keep}</button>
                 <button type="button" className="bk-btn" disabled={busy} aria-busy={busy} onClick={() => void go()}>{t.confirm}</button>
               </div>
             </div>

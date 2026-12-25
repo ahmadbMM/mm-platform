@@ -1,3 +1,5 @@
+import { checkingPath } from "@/lib/pay/checking";
+import { go } from "@/lib/pay/http";
 import { MOYASAR_ID } from "@/lib/pay/moyasar";
 import { payView, settleById, unsettled } from "@/lib/pay/server";
 import { withinLimit } from "@/lib/rate-limit";
@@ -10,12 +12,11 @@ import { withinLimit } from "@/lib/rate-limit";
 // naming none never reaches Moyasar (each settle is a call with the secret key), and the settles are metered per
 // connection as the other pay routes are; a rider over the meter lands on the payment page all the same, and the webhook
 // or the reconcile settles it (bug hunt 2026-11-18). Each payment's return is counted on its own (lib/rate-limit.ts), and
-// a return whose settle was skipped or could not reach the gateway or the database lands on ?checking=1, where the page
-// says the payment is being confirmed and reads it again, never on "it didn't go through" for a rider who may well have
-// paid (full review 2026-12-24).
+// a return whose settle was skipped or could not reach the gateway or the database lands on ?checking=<Moyasar's>, where the
+// page says the payment is being confirmed and asks here again (lib/pay/checking.ts), never on "it didn't go through" for a
+// rider who may well have paid (full review 2026-12-24), nor, when our payment ran out or was cancelled meanwhile, on
+// "Nothing was charged" (review of 2026-12-25).
 export const dynamic = "force-dynamic";
-
-const go = (req: Request, path: string) => Response.redirect(new URL(path, req.url).toString(), 303);
 
 export async function GET(req: Request) {
   const u = new URL(req.url);
@@ -27,9 +28,10 @@ export async function GET(req: Request) {
   const asked = MOYASAR_ID.test(id);
   const settled = asked && (await withinLimit(req, "pay", undefined, pay.toLowerCase())) ? await settleById(id, "return", pay) : null;
   const v = settled ? (await payView(pay)) ?? first : first;
-  const unknown = asked && unsettled(settled);
+  const unpaid = v.status === "initiated" || v.status === "expired" || v.status === "cancelled";
+  if (asked && unpaid && unsettled(settled)) return go(req, checkingPath(pay, id));
   if (v.kind === "order" && v.order_no && v.order_key && v.status !== "initiated") {
     return go(req, `/store/order/${v.order_no}?k=${v.order_key}`);
   }
-  return go(req, `/pay/${pay}${v.status === "initiated" ? (unknown ? "?checking=1" : "?tried=1") : ""}`);
+  return go(req, `/pay/${pay}${v.status === "initiated" ? "?tried=1" : ""}`);
 }

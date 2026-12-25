@@ -109,8 +109,8 @@ export const isTabbyId = (s: string) => TABBY_ID.test(s);
 
 /** Settles one Tabby payment for our payment `payId`: read from Tabby (the address or the webhook is never believed),
  *  captured while it is only approved, then given to the database (pay_settle, provider "tabby"). A payment of another
- *  amount, or one for a payment of ours already paid some other way, is closed at Tabby, never captured. A refund the
- *  database answers (no longer held, paid twice) is sent through Tabby. */
+ *  amount, one for a payment of ours already paid some other way, or one whose order can no longer be filled, is closed at
+ *  Tabby, never captured. A refund the database answers (no longer held, paid twice) is sent through Tabby. */
 export async function tabbySettle(payId: string, tabbyId: string, source: "return" | "webhook", view: PayView | null, env: TabbyEnv, f: typeof fetch = fetch): Promise<Settled> {
   if (!env.TABBY_SECRET_KEY || !isTabbyId(tabbyId)) return { ok: false, status: "unknown", error: "config" };
   const sk = env.TABBY_SECRET_KEY;
@@ -141,6 +141,18 @@ export async function tabbySettle(payId: string, tabbyId: string, source: "retur
       await call(sk, `/payments/${tabbyId}/close`, { method: "POST", body: {} }, f);
       await settle("failed", halalas(p.amount), "closed");
       return { ok: false, status: view.status, error: "amount" };
+    }
+    // ours ran out or was cancelled meanwhile: the database says whether the order can still be filled (its stock may be
+    // sold), and one it surely cannot is let go at Tabby, not captured only to be refunded (pay_can_apply, review of
+    // 2026-12-25). Any other answer (no answer, a database without the function) captures: a late payment that no longer
+    // fits is refunded by the settle below, as it always was.
+    if (view.status === "expired" || view.status === "cancelled") {
+      const can = await payRpc<boolean>("pay_can_apply", { p_pay: payId });
+      if (can.status === 200 && can.data === false) {
+        await call(sk, `/payments/${tabbyId}/close`, { method: "POST", body: {} }, f);
+        await settle("failed", halalas(p.amount), "closed");
+        return { ok: false, status: view.status, error: "closed" };
+      }
     }
     const asked = halalas(p.amount);
     const cap = await call<TabbyPayment>(sk, `/payments/${tabbyId}/captures`, { method: "POST", body: { amount: p.amount, reference_id: `cap-${payId}` } }, f);

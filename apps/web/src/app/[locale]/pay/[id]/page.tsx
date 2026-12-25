@@ -12,6 +12,7 @@ import "@/components/pay/pay.css";
 import { siteSchema } from "@/content/pages/site";
 import { asLocale, resolvePage } from "@/lib/content";
 import { pageState } from "@/lib/page-state";
+import { askAgain } from "@/lib/pay/checking";
 import { MOYASAR_FORM_CSS, MOYASAR_FORM_JS, payEnv, payMode, payReady } from "@/lib/pay/config";
 import { sar } from "@/lib/pay/money";
 import { holdsGiftCard, payView, type PayView } from "@/lib/pay/server";
@@ -58,6 +59,9 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const s = paySettings(content);
   const kind = v.kind;
   const open = v.status === "initiated" && payReady(env) && s.enabled;
+  // Back from the bank or Tabby with the outcome not known yet: said in the form's place, whatever became of our payment
+  // meanwhile. One that ran out or was cancelled read "Nothing was charged" to a rider who may have paid (review of 2026-12-25).
+  const again = askAgain(v.id, q.checking, q.by);
   const s6 = serverLocalize(SX6, locale);
   // EF14 (2026-11-18): a ride's refund rule said with its last day, as the review said it ("Cancel by Fri 20 Nov for a
   // full refund..."); booked after that day, the rule as before. A gift or a pack (kind xp) states none here: their terms
@@ -111,7 +115,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
     );
   } else if (v.status === "refunded") {
     body = <div className="py-done"><h1 className="bk-title">{t.refundedTitle}</h1><p className="bk-sub">{t.refundedSub}</p><Link className="bk-btn2" href="/">{t.home}</Link></div>;
-  } else if (v.status === "expired" || v.status === "cancelled") {
+  } else if ((v.status === "expired" || v.status === "cancelled") && !again) {
     body = (
       <div className="py-done">
         <h1 className="bk-title">{v.status === "expired" ? t.expiredTitle : t.cancelledTitle}</h1>
@@ -151,8 +155,8 @@ export default async function PayPage({ params, searchParams }: { params: Promis
               <span><b>{merchant}</b><span>{t.where}</span></span></p>
           </section>
           <section className="py-pay" aria-label={t.title}>
-            {open && q.checking ? (
-              <PayChecking id={v.id} />
+            {again ? (
+              <PayChecking again={again} />
             ) : open ? (
               <PayScreen locale={locale} publishableKey={env.MOYASAR_PUBLISHABLE_KEY!} testMode={payMode(env) === "test"} formJs={MOYASAR_FORM_JS} formCss={MOYASAR_FORM_CSS}
                 pay={{ id: v.id, kind, ref: v.ref, amount: v.amount, description: v.description, hold: v.hold, leftMs: Number.isFinite(leftMs) ? leftMs : 0 }}

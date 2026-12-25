@@ -1,34 +1,46 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useLocalize } from "@/i18n/TxProvider";
-import { useRouter } from "@/i18n/navigation";
+import { knownAt } from "@/lib/pay/checking";
 import { T } from "./Pay.text";
 
-// The payment page for a rider just back from the bank or Tabby whose payment could not be read yet (/pay/<id>?checking=1,
-// full review 2026-12-24: the return route's settle was skipped or could not reach the gateway). The money may have been
-// taken, so the form is not drawn and nothing says the payment failed: the page reads the payment again every few
-// seconds (the webhook or the reconcile run settles it; once paid the page says so), and Reload reads it at once. When
-// it is still open after the last reading, the payment page as it is (with its form) takes over.
+// The payment page for a rider just back from the bank or Tabby whose payment could not be read yet
+// (/pay/<id>?checking=<the gateway's payment id>, full review 2026-12-24: the return route's settle was skipped or could
+// not reach the gateway or the database). The money may have been taken, so the form is not drawn and nothing says the
+// payment failed. `again` is the return's own address (lib/pay/checking.ts askAgain): asked every five seconds, after the
+// first readings every twenty, and by Reload at once, it settles the payment with its gateway and answers where the rider
+// goes once the outcome is known. Until then the page stays as it is. It used to read our own payment only and to give way
+// to the empty form after fifty seconds, before the reconcile run could have settled it (review of 2026-12-25).
 const EVERY_MS = 5000;
-const TIMES = 9;
+const QUICK = 9;
 
-export default function PayChecking({ id }: { id: string }) {
+export default function PayChecking({ again }: { again: string }) {
   const t = useLocalize(T);
-  const router = useRouter();
-  const n = useRef(0);
+  const asking = useRef(false);
+  const ask = useCallback(async () => {
+    if (asking.current) return;
+    asking.current = true;
+    const stop = new AbortController(), timer = window.setTimeout(() => stop.abort(), 40000);
+    try {
+      const r = await fetch(again, { headers: { accept: "application/json" }, cache: "no-store", signal: stop.signal });
+      const to = r.ok ? knownAt(((await r.json()) as { to?: unknown }).to) : null;
+      if (to) { window.location.replace(to); return; }
+    } catch { /* offline, or no answer in time: asked again */ } finally { window.clearTimeout(timer); }
+    asking.current = false;
+  }, [again]);
   useEffect(() => {
+    let n = 0;
     const h = window.setInterval(() => {
-      n.current += 1;
-      if (n.current > TIMES) { window.clearInterval(h); router.replace(`/pay/${id}`); return; }
-      router.refresh();
+      n += 1;
+      if (!document.hidden && (n <= QUICK || n % 4 === 0)) void ask();
     }, EVERY_MS);
     return () => window.clearInterval(h);
-  }, [id, router]);
+  }, [ask]);
   return (
     <div className="py-box" role="status">
       <p className="py-msg">{t.checking}</p>
-      <button type="button" className="bk-btn2" onClick={() => router.refresh()}>{t.reload}</button>
+      <button type="button" className="bk-btn2" onClick={() => void ask()}>{t.reload}</button>
     </div>
   );
 }

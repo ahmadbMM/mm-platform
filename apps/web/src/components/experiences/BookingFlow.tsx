@@ -724,26 +724,28 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
           ...(v2 ? { note: note.trim(), saveRiders: ticks ? ridersToSave(riders) : [] } : {}),
           ...(kind ? { kind: kind.payload } : {}),
           ...(sel.askShirt && shirt ? { shirt } : {}),
+          // the locker picked: where the ride is paid online the server reserves it before the payment is priced
+          ...(lk.period && !free ? { locker: { period: lk.period, codes: lk.codes } } : {}),
         }),
       });
       const b = (await res.json().catch(() => ({}))) as {
         ok?: boolean; error?: string; detail?: string; tickets?: TicketRow[]; booked?: { id: string; status: string; price?: number | null }[]; session?: TicketSession | null; addonsSaved?: boolean; route?: TicketRoute | null;
         typeLeft?: Record<string, number>;
         noteSaved?: boolean; tri?: { op: "new" | "join"; team?: string; error?: string }; triTeams?: ({ entryId: string } & TriTeam)[];
-        pay?: { id: string; url: string }; walletPaid?: boolean;
+        pay?: { id: string; url: string }; walletPaid?: boolean; lockerRes?: Awaited<ReturnType<typeof reserveLockers>>;
       };
       // paying online where staff made it required (staging): the places are booked and held while the rider pays on
       // /pay/<id> (bug hunt 2026-12-09: this answer has no tickets and was read as a refusal)
       if (b.ok && typeof b.pay?.url === "string" && b.pay.url.startsWith("/pay/")) {
         funnel("booked", fk()); funnelDone();
-        // The locker picked on the review is reserved on the rows just booked before the page leaves, as the other
-        // answer's is; a locker refused or swapped is said in a pop-up before the payment page, where the booking stands
+        // The locker picked on the review was reserved by the server before it priced the payment (lockerRes), never here:
+        // a fee added now would not be in the amount the card pays, and the whole payment would be refunded (review of
+        // 2026-12-25). A locker refused or swapped is said in a pop-up before the payment page, where the booking stands
         // as it is, and what else did not save (the add-ons, the note, a relay team) is kept for the payment page to
         // say (components/pay/PayScreen.tsx), which the rider used never to be told (full review 2026-12-24).
-        const heldRows = Array.isArray(b.booked) ? b.booked.filter((x) => x && typeof x.id === "string") : [];
         let lockerSaid = "";
-        if (lk.period && !free && heldRows.length) {
-          const got = await reserveLockers(heldRows.filter((x) => x.status !== "active").map((x) => x.id), lk);
+        if (lk.period && !free) {
+          const got = b.lockerRes ?? { ok: false as const, error: "network" as const };
           lockerSaid = got.ok ? (got.swap ? fillN(mw.lkGotOther, got.lockers.map((x) => x.code).filter(Boolean).join(", ")) : "") : lockerSay(mw, got, true);
         }
         const te = b.tri?.error;
@@ -764,7 +766,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         let lockerPaid = 0;
         if (lk.period && !free) {
           const ids = (bookedRows.length ? bookedRows : b.tickets).filter((x) => x.status !== "active").map((x) => x.id);
-          const got = await reserveLockers(ids, lk);
+          const got = b.lockerRes ?? await reserveLockers(ids, lk); // asked for once: by the server where the ride is paid online
           lockerLine = got.ok ? (got.swap ? fillN(mw.lkGotOther, got.lockers.map((x) => x.code).filter(Boolean).join(", ")) : undefined) : lockerSay(mw, got, true);
           if (got.ok) lockerPaid = lkFee;
         }

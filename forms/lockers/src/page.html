@@ -8869,6 +8869,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   window.addEventListener("pageshow", function (e) {
     if (!e.persisted || gone()) return; // this run's page only, as the board's poll and the document's listeners
     if ($("#book").classList.contains("loading")) setLoading("#book", false);
+    $$(".mine-pay").forEach(function (x) { x.disabled = false; }); // payRow left it off, and an unchanged list is not drawn again
     if (view === "steps" && step === 2 && !picked.length) backToPick(); else paintReview();
     loadMine(); loadWallet();
     if (day) loadBoard();

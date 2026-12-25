@@ -47,8 +47,11 @@ export function payRpc<T>(fn: string, args: Record<string, unknown>, env: PayEnv
   return rpcServer<T>(fn, from ? forVisitor(from, a) : a, 8000);
 }
 
-/** The refusal the database named (its exception text up to a colon), for the page's words. */
-export const refusal = (r: { message: string }) => (/^[A-Z_]+/.exec(r.message ?? "")?.[0] ?? "");
+/** The refusal the database named (its exception text up to a colon), for the page's words. "" for any other message: an
+ *  outage is said in a sentence, and its first letter was read as a refusal ("Timed out acquiring connection from
+ *  connection pool." as T, "JWT expired" as JWT), so a payment already taken read as one that did not go through (review of
+ *  2026-12-25). */
+export const refusal = (r: { message: string }) => (/^[A-Z][A-Z_]{2,}(?=:|\s*$)/.exec(r.message ?? "")?.[0] ?? "");
 
 export async function payView(id: string, env?: PayEnv): Promise<PayView | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

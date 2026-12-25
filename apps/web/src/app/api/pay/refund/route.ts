@@ -1,5 +1,6 @@
+import { jsonBody } from "@/lib/capped-body";
 import { payEnv } from "@/lib/pay/config";
-import { sendRefund } from "@/lib/pay/server";
+import { refusal, sendRefund } from "@/lib/pay/server";
 import { tabbyRefundHeld } from "@/lib/pay/tabby";
 import { storeEnv } from "@/lib/store-api";
 
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!/^[A-Za-z0-9._-]{20,4096}$/.test(jwt)) return json(origin, { ok: false, error: "signin" }, 401);
   let b: Record<string, unknown> = {};
-  try { b = (await req.json()) as Record<string, unknown>; } catch { /* empty */ }
+  try { b = ((await jsonBody(req)) ?? {}) as Record<string, unknown>; } catch { /* empty */ }
   const uuid = (v: unknown) => (typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v) ? v : null);
   const dest = b.dest === "card" || b.dest === "wallet" ? b.dest : null;
   const amount = b.amount == null ? null : Number(b.amount);
@@ -61,7 +62,7 @@ export async function POST(req: Request) {
   }).catch(() => null);
   if (!res) return json(origin, { ok: false, error: "generic" }, 502);
   const out = (await res.json().catch(() => null)) as { id?: string; status?: string; dest?: string; amount?: number; provider_id?: string | null; message?: string } | null;
-  if (!res.ok || !out) return json(origin, { ok: false, error: /^[A-Z_]+/.exec(out?.message ?? "")?.[0] ?? "generic" }, res.status === 401 ? 401 : 409);
+  if (!res.ok || !out) return json(origin, { ok: false, error: refusal({ message: out?.message ?? "" }) || "generic" }, res.status === 401 ? 401 : 409);
   if (out.dest === "card" && out.status === "pending" && out.id) {
     // a Tabby-paid order's refund goes to Tabby (Moyasar does not know its payment)
     const sent = await sendRefund({ id: out.id, provider_id: out.provider_id ?? null, amount: Number(out.amount) }, payEnv(), (rf) => tabbyRefundHeld(rf, storeEnv()));
