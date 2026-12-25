@@ -15,9 +15,9 @@ import { pageState } from "@/lib/page-state";
 import { askAgain } from "@/lib/pay/checking";
 import { MOYASAR_FORM_CSS, MOYASAR_FORM_JS, payEnv, payMode, payReady } from "@/lib/pay/config";
 import { sar } from "@/lib/pay/money";
-import { holdsGiftCard, payView, type PayView } from "@/lib/pay/server";
+import { holdsGiftCard, readPay, type PayView } from "@/lib/pay/server";
 import { paySettings } from "@/lib/pay/settings";
-import { serverLocalize } from "@/i18n/dicts";
+import { serverL, serverLocalize } from "@/i18n/dicts";
 import { fill } from "@/i18n/tx";
 import { POLICY } from "@/lib/store-policy";
 import { storeEnv } from "@/lib/store-api";
@@ -52,16 +52,37 @@ export default async function PayPage({ params, searchParams }: { params: Promis
   const L = asLocale(locale);
   const t = serverLocalize(T, locale);
   const w = serverLocalize(W, locale);
-  const [{ content, previewing, hidden }, v] = await Promise.all([pageState(), payView(id)]);
-  if (!v) notFound();
+  const [{ content, previewing, hidden }, v] = await Promise.all([pageState(), readPay(id)]);
   const site = resolvePage(siteSchema, content, L);
+  // Back from the bank or Tabby with the outcome not known yet: said in the form's place, whatever became of our payment
+  // meanwhile. One that ran out or was cancelled read "Nothing was charged" to a rider who may have paid (review of 2026-12-25).
+  const again = askAgain(id.toLowerCase(), q.checking, q.by);
+  // Our payment could not be read, the database still out: that rider, perhaps charged, still reads that it is being
+  // confirmed, and any other is asked to try again. "Page not found" is for a payment that does not exist.
+  if (v === "unread") {
+    const tx = serverL(locale);
+    return (
+      <PageShell locale={locale} site={site} preview={previewing} hidden={hidden}>
+        <div className="xs bk py">
+          <div className="py-done">
+            <h1 className="bk-title">{again ? t.title : tx("Something went wrong", "حدث خطأ ما")}</h1>
+            {again ? <PayChecking again={again} /> : (
+              <>
+                <p className="bk-sub" role="alert">{tx("Please try again in a moment.", "يرجى المحاولة مرة أخرى بعد قليل.")}</p>
+                {/* this page once more, with what its address says (?tried=1 ...) */}
+                <a className="bk-btn2" href="">{tx("Try again", "حاول مرة أخرى")}</a>
+              </>
+            )}
+          </div>
+        </div>
+      </PageShell>
+    );
+  }
+  if (!v) notFound();
   const env = payEnv();
   const s = paySettings(content);
   const kind = v.kind;
   const open = v.status === "initiated" && payReady(env) && s.enabled;
-  // Back from the bank or Tabby with the outcome not known yet: said in the form's place, whatever became of our payment
-  // meanwhile. One that ran out or was cancelled read "Nothing was charged" to a rider who may have paid (review of 2026-12-25).
-  const again = askAgain(v.id, q.checking, q.by);
   const s6 = serverLocalize(SX6, locale);
   // EF14 (2026-11-18): a ride's refund rule said with its last day, as the review said it ("Cancel by Fri 20 Nov for a
   // full refund..."); booked after that day, the rule as before. A gift or a pack (kind xp) states none here: their terms

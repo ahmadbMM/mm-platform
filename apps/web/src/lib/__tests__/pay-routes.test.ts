@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { createElement, type ReactElement, type ReactNode } from "react";
+import { createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 // @ts-expect-error -- react-dom/server ships without type declarations here
 import { renderToStaticMarkup as renderUntyped } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { TxProvider } from "@/i18n/TxProvider";
 import PayChecking from "@/components/pay/PayChecking";
+import PayScreen from "@/components/pay/PayScreen";
+import PayPage from "../../app/[locale]/pay/[id]/page";
 import { resetSiteContent } from "../site";
 import { askAgain, checkingPath, knownAt } from "../pay/checking";
 import { GET as moyasarReturn } from "../../app/api/pay/return/route";
@@ -35,6 +37,15 @@ vi.mock("@opennextjs/cloudflare", () => ({
     ctx: { waitUntil: () => undefined },
   }),
 }));
+// cookies() is a request's; the payment page asks it for the staff preview alone
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+// what a component leaves to run once it is on the page (nothing here is a browser): kept as it is drawn, run by a test
+const effects = vi.hoisted(() => ({ run: [] as (() => void | (() => void))[] }));
+vi.mock("react", async (importOriginal) => {
+  const R = await importOriginal<typeof import("react")>();
+  const useEffect: typeof R.useEffect = (f, deps) => { effects.run.push(f); R.useEffect(f, deps); };
+  return { ...R, useEffect };
+});
 
 const SITE = "https://staging.micromobility.sa", IP = "203.0.113.9";
 const PAY = "0f8fad5b-d9cb-469f-a165-70867728950e", MID = "760878ec-d1d3-5f72-9056-191683f55872", KEY = "a".repeat(32);
@@ -55,6 +66,8 @@ const net = (routes: Record<string, () => Response>) => {
 const get = (path: string, headers: Record<string, string> = {}) => new Request(`${SITE}${path}`, { headers: { "cf-connecting-ip": IP, ...headers } });
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   new Request(`${SITE}${path}`, { method: "POST", headers: { "cf-connecting-ip": IP, origin: SITE, "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+/** Our payment as pay_view gives it. */
+const view = (status: string, x: Record<string, unknown> = {}) => ({ id: PAY, kind: "booking", ref: "q1", amount: 75, currency: "SAR", description: "Ride", status, hold: true, ...x });
 
 beforeEach(() => {
   meter.keys = []; meter.full = [];
@@ -67,7 +80,6 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); resetSiteContent(); });
 
 describe("a payment's return", () => {
-  const view = (status: string, x: Record<string, unknown> = {}) => ({ id: PAY, kind: "booking", ref: "q1", amount: 75, currency: "SAR", description: "Ride", status, hold: true, ...x });
   const order = { kind: "order", order_no: 1042, order_key: KEY };
   const at = async (fn: (r: Request) => Promise<Response>, path: string) => {
     const res = await fn(get(path));
@@ -123,9 +135,39 @@ describe("a payment's return", () => {
     net({ "/rpc/pay_view": () => json(view("initiated")), "api.tabby.ai": () => json({ id: MID, status: "REJECTED", amount: "75.00", currency: "SAR", order: { reference_id: PAY } }), "/rpc/pay_settle": () => json({ ok: true, status: "initiated", refund: null }) });
     expect(await at(tabbyReturn, tb)).toBe(`/pay/${PAY}?tabby=fail`);
   });
+  it("says so too when our own payment could not be read, before the settle or after it: Home is for an address that names none", async () => {
+    const tb = `/api/pay/tabby/return?pay=${PAY}&payment_id=${MID}`, confirming = `/pay/${PAY}?checking=${MID}`;
+    // the database out, or out of reach, from the start: the gateway is not asked
+    const outages: Record<string, () => Response>[] = [{ "/rpc/pay_view": OUTAGE }, {}];
+    for (const routes of outages) {
+      net(routes);
+      expect(await at(moyasarReturn, back)).toBe(confirming);
+      expect(await at(tabbyReturn, tb)).toBe(`${confirming}&by=tabby`);
+      expect(calls.filter((u) => !u.includes("/rpc/pay_view"))).toEqual([]);
+    }
+    // settled, and our payment not read again: what it was before the settle is no outcome
+    const once = (v: unknown) => { let n = 0; return () => (n++ ? OUTAGE() : json(v)); };
+    const paid = () => json({ ok: true, status: "paid", refund: null });
+    net({ "/rpc/pay_view": once(view("initiated")), "api.moyasar.com": card("paid"), "/rpc/pay_settle": paid });
+    expect(await at(moyasarReturn, back)).toBe(confirming);
+    net({ "/rpc/pay_view": once(view("initiated")), "api.tabby.ai": () => json({ id: MID, status: "CLOSED", amount: "75.00", currency: "SAR", captures: [{ amount: "75.00" }], order: { reference_id: PAY } }), "/rpc/pay_settle": paid });
+    expect(await at(tabbyReturn, tb)).toBe(`${confirming}&by=tabby`);
+    // one that was paid already is
+    net({ "/rpc/pay_view": once(view("paid", order)), "api.moyasar.com": card("paid"), "/rpc/pay_settle": paid });
+    expect(await at(moyasarReturn, back)).toBe(`/store/order/1042?k=${KEY}`);
+    // no such payment (the database answers null), or no gateway's payment in the address to ask about
+    net({ "/rpc/pay_view": () => json(null) });
+    expect(await at(moyasarReturn, back)).toBe("/");
+    expect(await at(tabbyReturn, tb)).toBe("/");
+    net({ "/rpc/pay_view": OUTAGE });
+    expect(await at(moyasarReturn, `/api/pay/return?pay=${PAY}&id=x`)).toBe("/");
+    expect(await at(tabbyReturn, `/api/pay/tabby/return?pay=${PAY}`)).toBe("/");
+  });
   it("answers the address alone to the page that asks again while it waits", async () => {
     const ask = async (path: string) => { const r = await moyasarReturn(get(path, { accept: "application/json" })); return [r.status, await r.json()]; };
     net({ "/rpc/pay_view": () => json(view("initiated")), "api.moyasar.com": () => json({}, 503) });
+    expect(await ask(back)).toEqual([200, { to: `/pay/${PAY}?checking=${MID}` }]);
+    net({ "/rpc/pay_view": OUTAGE });
     expect(await ask(back)).toEqual([200, { to: `/pay/${PAY}?checking=${MID}` }]);
     net({ "/rpc/pay_view": () => json(view("paid", order)), "api.moyasar.com": card("paid"), "/rpc/pay_settle": () => json({ ok: true, status: "paid", refund: null }) });
     expect(await ask(back)).toEqual([200, { to: `/store/order/1042?k=${KEY}` }]);
@@ -134,6 +176,21 @@ describe("a payment's return", () => {
 
 describe("the page while a payment is being confirmed", () => {
   const src = (p: string) => readFileSync(join(__dirname, "..", "..", p), "utf8");
+  const render = renderUntyped as (el: ReactElement) => string;
+  const wrap = (locale: string, child: ReactNode) => createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
+  /** The payment page as the server draws it, its components undrawn, while pay_view gives `answer`. */
+  const page = async (answer: () => Response, q: Record<string, string> = { checking: MID }, id = PAY) => {
+    net({ "/rpc/pay_view": answer, site_content: () => json([{ key: "pay.enabled", value: true, updated_at: "2026-12-25T00:00:00Z" }]) });
+    return PayPage({ params: Promise.resolve({ locale: "en", id }), searchParams: Promise.resolve(q) });
+  };
+  const findAll = (n: unknown, type: unknown, out: ReactElement[] = []): ReactElement[] => {
+    if (Array.isArray(n)) { for (const x of n) findAll(x, type, out); return out; }
+    if (!isValidElement(n)) return out;
+    if (n.type === type) out.push(n);
+    return findAll((n.props as { children?: unknown }).children, type, out);
+  };
+  const words = (n: unknown): string[] =>
+    typeof n === "string" ? [n] : Array.isArray(n) ? n.flatMap(words) : isValidElement(n) ? words((n.props as { children?: unknown }).children) : [];
   it("asks the return it came from, and goes on only once the outcome is known", () => {
     expect(checkingPath(PAY, MID)).toBe(`/pay/${PAY}?checking=${MID}`);
     expect(checkingPath(PAY, MID, "tabby")).toBe(`/pay/${PAY}?checking=${MID}&by=tabby`);
@@ -142,21 +199,74 @@ describe("the page while a payment is being confirmed", () => {
     // an older address, or one that names no payment of a gateway's: the payment page as it is
     for (const x of [undefined, "1", "", "../payments", [MID, MID]]) expect(askAgain(PAY, x, undefined)).toBeNull();
     for (const to of [`/pay/${PAY}`, `/pay/${PAY}?tried=1`, `/pay/${PAY}?tabby=fail`, `/store/order/1042?k=${KEY}`]) expect(knownAt(to)).toBe(to);
-    // still being confirmed, our own payment not read (Home), no answer, or somewhere else altogether
+    // still being confirmed, no payment of ours (Home), no answer, or somewhere else altogether
     for (const to of [checkingPath(PAY, MID), checkingPath(PAY, MID, "tabby"), "/", undefined, null, "https://evil.example/pay/x", "//evil.example/pay/x"]) expect(knownAt(to)).toBeNull();
   });
-  it("draws the confirming words in the form's place, also for a payment that ran out or was cancelled meanwhile", () => {
-    const render = renderUntyped as (el: ReactElement) => string;
-    const wrap = (locale: string, child: ReactNode) => createElement(NextIntlClientProvider, { locale, messages: {} } as never, createElement(TxProvider, { locale, dict: null } as never, child));
+  it("draws the confirming words in the form's place, also for a payment that ran out or was cancelled meanwhile", async () => {
     const html = render(wrap("en", createElement(PayChecking, { again: askAgain(PAY, MID, undefined)! })));
     expect(html).toContain("confirming your payment");
     expect(html).toContain(">Reload<");
-    const page = src("app/[locale]/pay/[id]/page.tsx");
-    expect(page).toContain("const again = askAgain(v.id, q.checking, q.by);");
-    expect(page).toContain('(v.status === "expired" || v.status === "cancelled") && !again');
-    expect(page).toMatch(/\{again \? \(\s*<PayChecking again=\{again\} \/>\s*\) : open \? \(/);
+    for (const status of ["initiated", "expired", "cancelled"]) {
+      const p = await page(() => json(view(status)));
+      expect(findAll(p, PayChecking).map((x) => x.props), status).toEqual([{ again: askAgain(PAY, MID, undefined) }]);
+      expect(findAll(p, PayScreen), status).toHaveLength(0);
+      expect(words(p), status).not.toContain("Nothing was charged.");
+    }
+    // the form without it, and what became of a payment once that is known
+    expect(findAll(await page(() => json(view("initiated")), {}), PayScreen)).toHaveLength(1);
+    expect(words(await page(() => json(view("expired")), {}))).toContain("Nothing was charged.");
+    const paid = await page(() => json(view("paid")));
+    expect(findAll(paid, PayChecking)).toHaveLength(0);
+    expect(words(paid)).toContain("Payment received");
     // it never gives way to the form by itself: only the return's answer takes the rider on
     expect(src("components/pay/PayChecking.tsx")).not.toMatch(/router\.|useRouter/);
+  });
+  it("draws them alone while the database is still out, and says Page not found only for a payment that does not exist", async () => {
+    const asks: Record<string, string>[] = [{ checking: MID }, { checking: MID, by: "tabby" }];
+    for (const q of asks) {
+      const p = await page(OUTAGE, q);
+      expect(findAll(p, PayChecking).map((x) => x.props)).toEqual([{ again: askAgain(PAY, MID, q.by) }]);
+      expect(words(p)).toEqual(["Payment"]);
+    }
+    // nothing to confirm (the payment page as it was opened, or once the outcome was known): asked to try again
+    const other = await page(OUTAGE, { tried: "1" });
+    expect([findAll(other, PayChecking), findAll(other, PayScreen)]).toEqual([[], []]);
+    expect(words(other)).toEqual(["Something went wrong", "Please try again in a moment.", "Try again"]);
+    // the database's answer for none, and an address that names none, which it is not asked about
+    const missing = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
+    await expect(page(() => json(null))).rejects.toMatchObject(missing);
+    await expect(page(OUTAGE, { checking: MID }, "-".repeat(36))).rejects.toMatchObject(missing);
+    expect(calls.some((u) => u.includes("pay_view"))).toBe(false);
+  });
+  it("takes on a rider who waits, and never brings back one who has gone to another page", async () => {
+    const again = askAgain(PAY, MID, undefined)!, known = { ok: true, json: async () => ({ to: `/pay/${PAY}` }) };
+    const drawn = () => { effects.run = []; render(wrap("en", createElement(PayChecking, { again }))); expect(effects.run).toHaveLength(1); return effects.run[0] as () => () => void; };
+    const waiting = drawn(), leaving = drawn();
+    const asked: { url: string; signal: AbortSignal; answer: (r: unknown) => void }[] = [], replace = vi.fn();
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("window", { setTimeout, clearTimeout, setInterval, clearInterval, location: { replace } });
+      vi.stubGlobal("document", { hidden: false });
+      vi.stubGlobal("fetch", (url: string, init: { signal: AbortSignal }) => new Promise((answer) => { asked.push({ url, signal: init.signal, answer }); }));
+      waiting()(); // run, undone and run again, as React does in development: still on the page
+      const end = waiting();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(asked.map((x) => x.url)).toEqual([again]);
+      asked[0].answer(known);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(replace.mock.calls).toEqual([[`/pay/${PAY}`]]);
+      end();
+      // gone to Bookings while the answer is on its way: the request is left to finish its settle, and its answer goes nowhere
+      const leave = leaving();
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(asked).toHaveLength(2);
+      leave();
+      expect(asked[1].signal.aborted).toBe(false);
+      asked[1].answer(known);
+      await vi.advanceTimersByTimeAsync(60000);
+      expect(replace).toHaveBeenCalledTimes(1);
+      expect(asked).toHaveLength(2); // and nothing more is asked
+    } finally { vi.useRealTimers(); }
   });
 });
 

@@ -1,7 +1,7 @@
 import { checkingPath } from "@/lib/pay/checking";
 import { go } from "@/lib/pay/http";
 import { MOYASAR_ID } from "@/lib/pay/moyasar";
-import { payView, settleById, unsettled } from "@/lib/pay/server";
+import { payView, readPay, settleById, unsettled } from "@/lib/pay/server";
 import { withinLimit } from "@/lib/rate-limit";
 
 // GET /api/pay/return?pay=<ours>&id=<Moyasar's>&status=&message=: Moyasar's callback_url, where the
@@ -15,7 +15,8 @@ import { withinLimit } from "@/lib/rate-limit";
 // a return whose settle was skipped or could not reach the gateway or the database lands on ?checking=<Moyasar's>, where the
 // page says the payment is being confirmed and asks here again (lib/pay/checking.ts), never on "it didn't go through" for a
 // rider who may well have paid (full review 2026-12-24), nor, when our payment ran out or was cancelled meanwhile, on
-// "Nothing was charged" (review of 2026-12-25).
+// "Nothing was charged" (review of 2026-12-25). So does one whose own payment could not be read, before the settle (it was
+// sent Home) or after it: Home is for an address that names no payment.
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
@@ -23,13 +24,15 @@ export async function GET(req: Request) {
   const pay = u.searchParams.get("pay") ?? "";
   const id = u.searchParams.get("id") ?? "";
   if (!/^[0-9a-f-]{36}$/i.test(pay)) return go(req, "/");
-  const first = await payView(pay);
-  if (!first) return go(req, "/");
   const asked = MOYASAR_ID.test(id);
+  const first = await readPay(pay);
+  if (first === "unread" && asked) return go(req, checkingPath(pay, id));
+  if (!first || first === "unread") return go(req, "/");
   const settled = asked && (await withinLimit(req, "pay", undefined, pay.toLowerCase())) ? await settleById(id, "return", pay) : null;
-  const v = settled ? (await payView(pay)) ?? first : first;
+  const after = settled ? await payView(pay) : first; // null: not read again, and `first` is from before the settle
+  const v = after ?? first;
   const unpaid = v.status === "initiated" || v.status === "expired" || v.status === "cancelled";
-  if (asked && unpaid && unsettled(settled)) return go(req, checkingPath(pay, id));
+  if (asked && unpaid && (!after || unsettled(settled))) return go(req, checkingPath(pay, id));
   if (v.kind === "order" && v.order_no && v.order_key && v.status !== "initiated") {
     return go(req, `/store/order/${v.order_no}?k=${v.order_key}`);
   }

@@ -1,4 +1,5 @@
 import { forVisitor, rpcServer } from "@/lib/account";
+import { UUID } from "./checking";
 import { payEnv, type PayEnv } from "./config";
 import { fetchPayment, paymentsFor, refundPayment, sourceInfo, toHalalas, type MoyasarPayment } from "./moyasar";
 
@@ -53,10 +54,21 @@ export function payRpc<T>(fn: string, args: Record<string, unknown>, env: PayEnv
  *  2026-12-25). */
 export const refusal = (r: { message: string }) => (/^[A-Z][A-Z_]{2,}(?=:|\s*$)/.exec(r.message ?? "")?.[0] ?? "");
 
-export async function payView(id: string, env?: PayEnv): Promise<PayView | null> {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+/** Our payment as the database has it: null when there is none (pay_view answers 200 with null, and an id of another form
+ *  names none), "unread" when it could not be read just now (a timeout, an outage). The payment page and a payment's return
+ *  tell the two apart: a rider back from the bank while the database was out, perhaps charged, read "Page not found" or was
+ *  sent Home (review of 2026-12-25). */
+export async function readPay(id: string, env?: PayEnv): Promise<PayView | null | "unread"> {
+  if (!UUID.test(id)) return null;
   const r = await payRpc<PayView | null>("pay_view", { p_pay: id }, env);
-  return r.status === 200 && r.data && typeof r.data === "object" ? r.data : null;
+  if (r.status !== 200) return "unread";
+  return r.data && typeof r.data === "object" ? r.data : null;
+}
+
+/** The payment alone, for a caller that does the same without one as with one it could not read: null for both. */
+export async function payView(id: string, env?: PayEnv): Promise<PayView | null> {
+  const v = await readPay(id, env);
+  return v === "unread" ? null : v;
 }
 
 /** Sends a refund the database wrote 'pending' to Moyasar and records the answer. Moyasar documents no
