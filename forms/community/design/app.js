@@ -129,7 +129,7 @@
   }
   async function loadQuestions() {
     try {
-      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.community.form", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
+      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.community.form", { headers: mmKeyHeaders(SUPABASE_KEY) });
       var rows = resp.ok ? await resp.json() : null;
       var v = rows && rows[0] && rows[0].value;
       CF = v && v.q && typeof v.q === "object" && !Array.isArray(v.q) ? v.q : {};
@@ -1269,7 +1269,7 @@
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });
@@ -1764,7 +1764,7 @@
     var batch = EVQ.splice(0, 40);
     try {
       fetch(SUPABASE_URL + "/rest/v1/rpc/community_form_log", { method: "POST", keepalive: !!keep,
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify({ p_session: SID, p_events: batch }) }).catch(function () {});
     } catch (e) {}
   }

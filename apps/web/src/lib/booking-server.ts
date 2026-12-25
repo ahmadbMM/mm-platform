@@ -19,6 +19,7 @@ import {
 } from "./rides";
 import { sessionGender } from "./session-gender";
 import { isOneRide } from "./more";
+import { publicKeyHeaders } from "./public-key";
 
 export type RpcAnswer<T> = { status: number; data: T | null; error: { code?: string; message?: string; details?: string } | null };
 
@@ -32,7 +33,7 @@ export async function rpcCall<T>(...[fn, args, fetchImpl = fetch, more = {}]: [.
   try {
     const res = await fetchImpl(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json", ...more },
+      headers: { ...publicKeyHeaders(key), "Content-Type": "application/json", Accept: "application/json", ...more },
       body: JSON.stringify(args),
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
@@ -303,7 +304,7 @@ async function counts(sessionId: string, fetchImpl: typeof fetch): Promise<{ tak
   const wl = async () => {
     try {
       const res = await fetchImpl(`${url}/rest/v1/queue_public?select=id&session_id=eq.${sessionId}&status=eq.waitlist`, {
-        method: "HEAD", headers: { apikey: key, Authorization: `Bearer ${key}`, Prefer: "count=exact" }, cache: "no-store", signal: AbortSignal.timeout(3000),
+        method: "HEAD", headers: { ...publicKeyHeaders(key), Prefer: "count=exact" }, cache: "no-store", signal: AbortSignal.timeout(3000),
       });
       const m = /\/(\d+)$/.exec(res.headers.get("content-range") ?? "");
       return res.ok && m ? Number(m[1]) : null;
@@ -600,7 +601,7 @@ export async function bookingAddonItems(ids: string[], fetchImpl: typeof fetch =
   if (!url || !key || !clean.length) return [];
   try {
     const res = await fetchImpl(`${url}/rest/v1/inventory?select=id,name,brand,photo,price,qty,category,nutrition,flavour,volume_ml&id=in.(${clean.join(",")})`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(2500),
+      headers: { ...publicKeyHeaders(key), Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(2500),
     });
     if (!res.ok) return [];
     const rows = (await res.json()) as Row[];

@@ -8,6 +8,10 @@ const here = import.meta.dirname;
 export const ACCOUNT_JS = readFileSync(resolve(here, 'account.js'), 'utf8');
 new Function(ACCOUNT_JS + ';return MMAccount;')(); // it parses, and names MMAccount
 
+// The headers a form names the database's public key with (forms/shared/public-key.js), put in front of the account step.
+export const KEY_JS = readFileSync(resolve(here, 'public-key.js'), 'utf8');
+new Function(KEY_JS + ';return mmKeyHeaders;')(); // it parses, and names mmKeyHeaders
+
 // The search in the country pickers (forms/shared/country-search.js): what the static pages inline, installed with the
 // booking app's dial codes when the page has them (shared.js), and the website's copy of it (lib/country-search-shared.ts).
 const CS_SRC = readFileSync(resolve(here, 'country-search.js'), 'utf8');

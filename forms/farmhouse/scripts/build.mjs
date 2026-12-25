@@ -3,7 +3,7 @@
 // Usage: npm run build (in forms/farmhouse). Never edit src/page.html (or the website's copy) by hand.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, KEY_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
 import { emitSite, langPacks } from '../../shared/site-form.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -93,7 +93,7 @@ html = html.replace(/(src|href)="([^"]+\.(png|svg|webp))"/g, (m, attr, file, ext
 html = html.replace('<link rel="stylesheet" href="styles.css">',
   () => '<meta name="robots" content="noindex">\n<link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">\n<style>\n' + BUSY_CSS + css + '\n</style>');
 html = html.replace('<script src="shared.js"></script>\n<script src="i18n.js"></script>\n<script src="app.js"></script>',
-  () => '<script>\n' + shared + '\n' + i18n + '\n' + ACCOUNT_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
+  () => '<script>\n' + shared + '\n' + i18n + '\n' + KEY_JS + ACCOUNT_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
 if (/href="styles\.css"|src="(app|i18n|shared)\.js"/.test(html)) { console.error('could not inline the styles or scripts'); process.exit(1); }
 new Function(js); new Function(i18n); // syntax
 writeFileSync(resolve(root, 'src/page.html'), html);
@@ -108,5 +108,5 @@ const siteImages = [...new Set([...siteBody.matchAll(/(?:src|href)="([^":#]+\.(?
 // The website's page carries English only; every other language is a file of its own, fetched by the page that needs
 // it, as the Community form's (full review 2026-12-24: this page shipped all sixteen in its script).
 const lang = langPacks({ name: 'farmhouse', SHARED, FORM_T });
-emitSite({ name: 'farmhouse', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', ACCOUNT_JS, js], images: siteImages, packs: lang.packs });
+emitSite({ name: 'farmhouse', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, js], images: siteImages, packs: lang.packs });
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${SHARED.LANGS.length} languages), and the website's page for it (apps/web/src/forms/site/farmhouse.*). Commit them all; the website serves them from its next deploy.`);

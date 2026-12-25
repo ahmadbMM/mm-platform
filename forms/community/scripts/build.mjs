@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, KEY_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
 import { emitSite } from '../../shared/site-form.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -90,7 +90,7 @@ html = html.replace(/(src|href)="([^"]+\.(png|svg|webp))"/g, (m, attr, file, ext
 html = html.replace('<link rel="stylesheet" href="styles.css">',
   () => '<meta name="robots" content="noindex">\n<link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">\n<style>\n' + BUSY_CSS + css + '\n</style>');
 html = html.replace('<script src="shared.js"></script>\n<script src="i18n.js"></script>\n<script src="app.js"></script>',
-  () => '<script>\n' + shared + '\n' + i18n + '\n' + ACCOUNT_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
+  () => '<script>\n' + shared + '\n' + i18n + '\n' + KEY_JS + ACCOUNT_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
 if (/href="styles\.css"|src="(app|i18n|shared)\.js"/.test(html)) { console.error('could not inline the styles or scripts'); process.exit(1); }
 new Function(js); new Function(i18n); // syntax
 writeFileSync(resolve(root, 'src/page.html'), html);
@@ -116,6 +116,6 @@ for (const { code } of SHARED.LANGS) {
 }
 const lean = { ...SHARED, SITE_T: { en: SHARED.SITE_T.en }, PRIVACY_NOTICE: { en: SHARED.PRIVACY_NOTICE.en }, COUNTRY_AR: {} };
 const siteShared = 'var SHARED = ' + JSON.stringify(lean) + ';\nvar SPORT_DATA = ' + JSON.stringify(SPORT_DATA) + ';\n';
-emitSite({ name: 'community', design: resolve(root, 'design'), body: siteBody, css, scripts: [siteShared, 'var FORM_T = {};\n', ACCOUNT_JS, js], images: siteImages,
+emitSite({ name: 'community', design: resolve(root, 'design'), body: siteBody, css, scripts: [siteShared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, js], images: siteImages,
   packs: { dir: '/forms/community/lang/', files: packFiles } });
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${SHARED.LANGS.length} languages). Commit both; the website serves the page from its next deploy.`);

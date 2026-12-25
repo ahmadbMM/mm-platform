@@ -5,6 +5,7 @@ import { emAbsent } from "@/lib/emergency";
 import { withinLimit } from "@/lib/rate-limit";
 import { CAKE_MAX_BYTES, cakeOf, cakePicPath } from "@/lib/cake";
 import { readCapped } from "@/lib/capped-body";
+import { publicKeyHeaders } from "@/lib/public-key";
 
 // POST /api/account/cake/picture: the picture for the account's birthday cake (lib/cake.ts), as the page made it (a JPEG
 // of at most 1600 px, under 1,000,000 bytes, shrunk in the browser as the booking app does), stored as the account's
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
   try {
     const up = await fetch(`${url}/storage/v1/object/photos/${path}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "content-type": TYPES[kind], "x-upsert": "false", "cache-control": "max-age=31536000" },
+      headers: { ...publicKeyHeaders(key), "content-type": TYPES[kind], "x-upsert": "false", "cache-control": "max-age=31536000" },
       body: bytes.buffer as ArrayBuffer, // readCapped's own array: the whole of its buffer
       signal: AbortSignal.timeout(10000),
     });

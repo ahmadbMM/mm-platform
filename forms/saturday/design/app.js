@@ -221,7 +221,7 @@
   var bw = null, bwRead = null;
   async function loadWindow() {
     try {
-      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.booking.window", { headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY } });
+      var resp = await fetch(SUPABASE_URL + "/rest/v1/site_content?select=value&key=eq.booking.window", { headers: mmKeyHeaders(SUPABASE_KEY) });
       var rows = resp.ok ? await resp.json() : null, v = Array.isArray(rows) && rows[0] ? rows[0].value : null;
       bw = v && typeof v === "object" && /^\d+$/.test(String(v.days)) ? { days: +v.days, at: /^\d{2}:\d{2}$/.test(v.at || "") ? v.at : null } : null;
       if (!resp.ok) bwRead = null; // not read: the next read of the rides asks again
@@ -473,7 +473,7 @@
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });

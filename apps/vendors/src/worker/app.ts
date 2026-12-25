@@ -24,6 +24,7 @@ import { secure } from "./headers";
 import { breakfastIcs, breakfastsOf } from "./ics";
 import { clearCookie, sessionOf, setCookie } from "./session";
 import { takeCspReport } from "../../../web/src/lib/csp-report";
+import { publicKeyHeaders } from "../../../web/src/lib/public-key";
 
 // Errors are told as the website tells its own: a line in the Worker's log, and Discord once its secret is set.
 import { logDbError, tellPortalError } from "../../../web/src/lib/server-error-core";
@@ -163,8 +164,7 @@ type DbAnswer = { ok: true; data: unknown } | { ok: false; status: number; code:
 
 async function callDb(env: Env, req: Request, name: string, args: Record<string, unknown>): Promise<DbAnswer> {
   const headers: Record<string, string> = {
-    apikey: env.SUPABASE_ANON_KEY,
-    Authorization: `Bearer ${env.SUPABASE_ANON_KEY}`,
+    ...publicKeyHeaders(env.SUPABASE_ANON_KEY),
     "Content-Type": "application/json",
     Accept: "application/json",
   };

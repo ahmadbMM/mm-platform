@@ -40,6 +40,13 @@ describe("who may post", () => {
     expect(r.headers.get("permissions-policy")).toContain("camera=(self)");
     expect(r.headers.get("content-security-policy")).toContain("default-src 'self'");
     expect(r.headers.get("content-security-policy")).not.toContain("unsafe-inline");
+  });  it("sends the public key as a Bearer token too only when it is a legacy one (a JWT)", async () => {
+    for (const [key, bearer] of [["eyJhbGciOi.eyJyb2xl.c2ln", "Bearer eyJhbGciOi.eyJyb2xl.c2ln"], ["sb_publishable_abc", null]] as const) {
+      db(() => ({ body: [] }));
+      await handle(post("/api/login", { login: "sara@example.com", password: "pw" }), { ...env, SUPABASE_ANON_KEY: key });
+      const h = new Headers(vi.mocked(fetch).mock.calls[0][1]?.headers);
+      expect([h.get("apikey"), h.get("authorization")]).toEqual([key, bearer]);
+    }
   });
 });
 

@@ -8,6 +8,7 @@
 export { filled } from "./filled";
 import { faresOf, type Fares } from "./biz";
 import { filled } from "./filled";
+import { publicKeyHeaders } from "./public-key";
 
 const PUBLIC_COLS = [
   "name", "size", "type", "status", "brand", "model", "groupset", "speeds",
@@ -85,7 +86,7 @@ export async function getBikeByNumber(code: string): Promise<BikeLookup> {
   let res: Response;
   try {
     res = await fetch(endpoint, {
-      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" },
+      headers: { ...publicKeyHeaders(key), Accept: "application/json" },
       // A bike's status changes as it goes out and comes back, so the page is never cached.
       cache: "no-store",
       // Eight seconds: a rider is standing at the bike. Past that the page says the fleet could not

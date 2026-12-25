@@ -16,6 +16,17 @@ var SHARED = {"PRIVACY_VERSION":"2026-12-08","PRIVACY_NOTICE":{"en":[{"h":"Who w
 var FORM_T = {};
 
 ; window.FORM_T = FORM_T;
+// The headers a form names the database's PUBLIC key with (the website's lib/public-key.ts, the same rule): a legacy key is
+// a JWT ("eyJ...") and goes both as apikey and as the Bearer token; a publishable key ("sb_publishable_...") goes in
+// apikey alone, as the database refuses it as a Bearer token. `more` is added after them.
+function mmKeyHeaders(key, more) {
+  var h = { apikey: key };
+  if (/^eyJ/.test(key)) h.Authorization = "Bearer " + key;
+  for (var k in more || {}) h[k] = more[k];
+  return h;
+}
+
+;
 /* The account step the account forms share (the owner, 2026-10-25: "one shared sign-in and account step", so a
    fix lands on every form at once). forms/community, forms/saturday and forms/lockers inline this file (their builds read it), and
    the website's Learn to ride form imports apps/web/src/lib/account-shared.ts, which those builds write from it
@@ -2963,7 +2974,7 @@ var qrcode = function() {
     try {
       var resp = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + fn, {
         method: "POST",
-        headers: { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" },
+        headers: mmKeyHeaders(SUPABASE_KEY, { "Content-Type": "application/json" }),
         body: JSON.stringify(body),
         signal: ctl ? ctl.signal : undefined
       });

@@ -4,6 +4,7 @@ import { ACCOUNT_COOKIE, decodeSession, type BookingRow, type Session } from "./
 import { sessionGender, type GenderViewer } from "./session-gender";
 import { clientIp } from "./sign-in-guard";
 import type { RpcCall } from "./rpc-types";
+import { publicKeyHeaders } from "./public-key";
 
 // The signed-in account on the server: the cookie set by /api/account, checked against the
 // booking app's own session (customer_profile), and the account's bookings (my_bookings).
@@ -21,7 +22,7 @@ export async function rpcServer<T>(...[fn, args, timeoutMs = 4000]: [...call: Rp
   try {
     const res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
       method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json", ...visitorHeaders(VISITORS.get(args)) },
+      headers: { ...publicKeyHeaders(key), "Content-Type": "application/json", Accept: "application/json", ...visitorHeaders(VISITORS.get(args)) },
       body: JSON.stringify(args),
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),

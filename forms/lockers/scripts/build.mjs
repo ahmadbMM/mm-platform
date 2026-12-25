@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
+import { ACCOUNT_JS, BUSY_CSS, COUNTRY_SEARCH_JS, KEY_JS, writeAccountForWeb, writeCountrySearchForWeb, sameNoticeAsSite } from '../../shared/emit.mjs';
 import { emitSite, langPacks } from '../../shared/site-form.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -97,7 +97,7 @@ html = html.replace(/(src|href)="([^"]+\.(png|svg|webp))"/g, (m, attr, file, ext
 html = html.replace('<link rel="stylesheet" href="styles.css">',
   () => '<meta name="robots" content="noindex">\n<link rel="preconnect" href="https://qpffkzmsfyilicwcsszz.supabase.co">\n<style>\n' + BUSY_CSS + css + '\n</style>');
 html = html.replace('<script src="shared.js"></script>\n<script src="i18n.js"></script>\n<script src="app.js"></script>',
-  () => '<script>\n' + shared + '\n' + i18n + '\n' + ACCOUNT_JS + '\n' + QR_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
+  () => '<script>\n' + shared + '\n' + i18n + '\n' + KEY_JS + ACCOUNT_JS + '\n' + QR_JS + '\n' + COUNTRY_SEARCH_JS + '\n</script>\n<script>\n' + js + '\n</script>');
 if (/href="styles\.css"|src="(app|i18n|shared)\.js"/.test(html)) { console.error('could not inline the styles or scripts'); process.exit(1); }
 new Function(js); new Function(i18n); // syntax
 writeFileSync(resolve(root, 'src/page.html'), html);
@@ -116,5 +116,5 @@ const lang = langPacks({ name: 'lockers', SHARED, FORM_T });
 // as forms/petromin/scripts/merge-design.mjs leaves it out (the page on its own keeps the file as it ships).
 const qrSite = QR_JS.replace(/\n\(function \(factory\) \{[\s\S]*\}\(function \(\) \{\s*return qrcode;\s*\}\)\);\s*$/, '\n');
 if (qrSite === QR_JS) { console.error('the QR generator changed shape: its module wrapper was not found'); process.exit(1); }
-emitSite({ name: 'lockers', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', ACCOUNT_JS, qrSite, js], images: siteImages, packs: lang.packs });
+emitSite({ name: 'lockers', design: resolve(root, 'design'), body: siteBody, css, scripts: [lang.shared, 'var FORM_T = {};\n', KEY_JS, ACCOUNT_JS, qrSite, js], images: siteImages, packs: lang.packs });
 console.log(`src/page.html written (${(html.length / 1024).toFixed(0)} KB, ${keys.size} strings x ${SHARED.LANGS.length} languages), and the website's page for it (apps/web/src/forms/site/lockers.*). Commit them all; the website serves them from its next deploy.`);
