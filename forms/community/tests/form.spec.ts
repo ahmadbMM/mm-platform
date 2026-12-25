@@ -2147,6 +2147,8 @@ test('Back out of an application\'s address after a reload brings the form back,
   await expect(page.locator('#form')).toBeVisible();
   await expect(scr(page, 'gate')).toBeVisible();
   await expect(page.locator('#track')).toBeHidden();
+  // on the website's page the form's markup shows before its script runs
+  await page.waitForFunction(() => 'CommunityForm' in window);
   await page.goForward();
   await expect(page.locator('#track-title')).toHaveText('Karim, your application');
 });
