@@ -42,7 +42,7 @@ import { KTRI_MARK, KTRI_REG_URL, KTRI_REPORT, ktriBike, ktriBikeText, ktriRaceO
 import { igUrl } from "@/lib/instagram";
 import { genderChip } from "@/lib/session-gender";
 import BuBib from "@/components/rm10k/BuBib";
-import { BU_MAP_URL, BU_RACE_URL, buRegText } from "@/lib/rm10k";
+import { BU_MAP_URL, BU_RACE_URL, buRegText, isBu } from "@/lib/rm10k";
 import { DEFE_RACE_URL, raceRegAsked, rowCodes, type CodeKind, addonLines, addonsCost, lockerText, type TicketLocker, type OwnLocker, bookingRef, ticketTypeShown, bfIn, breakfastFor, cdLine, codeReady, qrTone, countdownMoments, dayWord, fmtClock, icsFor, icsPin, icsPlace, kmText, meetsAt, partnerPlace, meetHeld, moreLikely, queueNumbers, revealWhen, spotHeld, ticketLook, wlCollectTime, ticketStages, venueOf, venueText, type AddonItem, type Cue, type TicketRoute, type TicketRow, type TicketSession, satNumOk, BOOTH_APPLE, BOOTH_DIR, todayCode, lockerChip } from "@/lib/tickets";
 import { TickIcon } from "@/components/site/Icons";
 import { Sar, sarText } from "./Sar";
@@ -732,8 +732,9 @@ export default function TicketCard({ locale, today, rows, session: s, name, cue,
         {(() => {
           // The Saturday ride's (and Run for Her's) breakfast stop, as the booking app's card shows it (_commInfoHtml).
           // On a Saturday ride it is the rider's pass at the restaurant's door (2026-12-11; the booking app's bfp): framed,
-          // headed "Breakfast pass" with the rider's name, and kept on the day's card after the bike is back.
-          const bf = past && !(bfPass && primary.date === today) ? null : breakfastFor(s, locale);
+          // headed "Breakfast pass" with the rider's name, and kept on the day's card after the bike is back. The Build Up
+          // Race's is told at 8 AM, when its runners are checked in and so done: it is on the day's card too (2026-12-25).
+          const bf = past && !((bfPass || isBu(s)) && primary.date === today) ? null : breakfastFor(s, locale);
           return bf && (
             <div className={`tk-rt tk-bf${bfPass ? " tk-bfp" : ""}`}>
               {bfPass && <p className="tk-bfp-h"><Cup /><span>{t.bfPass}</span>{bfNames && <bdi className="tk-bfp-nm">{bfNames}</bdi>}</p>}
