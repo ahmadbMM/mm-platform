@@ -272,18 +272,51 @@ describe("a survey's pop-up and an account's", () => {
 });
 
 describe("a rating the server refuses", () => {
+  const RIDE = { entryId: "q1", name: "Circuit", when: "Thu 24 Dec", form: "rental", noBike: true };
+  const ratings = (had: { path: string }[]) => had.map((h) => h.path).filter((p) => /rat/.test(p));
+  const send = async () => {
+    await press("9");
+    await act(async () => { document.querySelector("form")!.requestSubmit(); });
+    await settle();
+  };
+
   it("lets the rider go: the pop-up leaves, and what waits is asked again", async () => {
-    let waits: unknown = { entryId: "q1", name: "Circuit", when: "Thu 24 Dec", form: "rental", noBike: true };
+    let waits: unknown = RIDE;
     const had = server({
       "/api/account/pending": { signedIn: true, any: { rating: true } }, "/api/account/pending-rating": () => ({ signedIn: true, pending: waits }),
       "/api/account/rate": () => { waits = null; return { ok: false, error: "refused" }; },
     });
     await draw(createElement((await import("../../components/account/RatingGateLoader")).default, { locale: "en" }));
     await until(() => popups() === 1);
-    await press("9");
-    await act(async () => { document.querySelector("form")!.requestSubmit(); });
-    await settle();
+    await send();
     expect([popups(), stuck()]).toEqual([0, 0]);
-    expect(had.map((h) => h.path).filter((p) => /rat/.test(p))).toEqual(["/api/account/pending-rating", "/api/account/rate", "/api/account/pending-rating"]);
+    expect(ratings(had)).toEqual(["/api/account/pending-rating", "/api/account/rate", "/api/account/pending-rating"]);
+  });
+  it("lets the rider go when the ride goes on waiting too: its pop-up does not come back, the next ones have their turn, and another ride's still comes", async () => {
+    let waits = RIDE; // a rule of the database refuses the row itself: nothing is saved, so the ride is named every time
+    const had = server({
+      "/api/account/pending": { signedIn: true, any: { rating: true } }, "/api/account/pending-rating": () => ({ signedIn: true, pending: waits }),
+      "/api/account/rate": { ok: false, error: "refused" },
+    });
+    const { default: Loader } = await import("../../components/account/RatingGateLoader");
+    const page = async (path: string) => { place.path = path; await draw(createElement(Loader, { locale: "en" })); await settle(); };
+    await page("/");
+    await until(() => popups() === 1);
+    await send();
+    expect([popups(), stuck()]).toEqual([0, 0]);
+    expect(ratings(had)).toEqual(["/api/account/pending-rating", "/api/account/rate", "/api/account/pending-rating"]);
+    expect(had.map((h) => h.path)).toContain("/api/account/pending-fix");
+    await page("/club");
+    await pass(9 * 60_000);
+    await page("/");
+    expect([ratings(had).length, popups()]).toEqual([3, 0]); // nothing more is asked for ten minutes
+    await pass(2 * 60_000);
+    await draw(createElement("p")); // an earlier pop-up came up and took this loader down
+    await page("/club");
+    expect([ratings(had).length, popups()]).toEqual([4, 0]); // asked, and the same ride is not put up again
+    waits = { ...RIDE, entryId: "q2" };
+    await pass(11 * 60_000);
+    await page("/");
+    await until(() => popups() === 1);
   });
 });

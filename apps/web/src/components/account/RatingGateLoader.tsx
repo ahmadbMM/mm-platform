@@ -36,6 +36,11 @@ type Pending = {
 const loadGate = () => import("./RatingGate");
 const KEY = RATE_QUIET;
 const QUIET_MS = 10 * 60_000;
+// For this page load: the ratings the server refused. Nothing was saved, so such a ride can go on waiting (a rule of the
+// database may refuse the booking itself), and its pop-up came straight back, empty, every time (second reading
+// 2026-12-25): it is not put up again until the page is loaded again, and the tab is quiet as when nothing waits.
+const refused = new Set<string>();
+const rideKey = (p: Pending) => `${p.entryId}-${p.part ?? ""}`;
 
 async function check(locale: string): Promise<Pending | typeof BUSY | null> {
   if (isQuiet(KEY)) return null;
@@ -46,11 +51,12 @@ async function check(locale: string): Promise<Pending | typeof BUSY | null> {
     if (r.status === 429) return BUSY; // the meter is full: not an answer, asked again shortly
     if (!r.ok) return null;
     const b = (await r.json()) as { signedIn?: boolean; pending?: Pending | null };
+    const p = b.pending && !refused.has(rideKey(b.pending)) ? b.pending : null;
     try {
-      if (b.signedIn && !b.pending) sessionStorage.setItem(KEY, String(Date.now() + QUIET_MS));
+      if (b.signedIn && !p) sessionStorage.setItem(KEY, String(Date.now() + QUIET_MS));
       else sessionStorage.removeItem(KEY);
     } catch { /* */ }
-    return b.pending ?? null;
+    return p;
   } catch { return null; } // offline: the next page asks again
 }
 
@@ -75,6 +81,8 @@ export default function RatingGateLoader({ locale }: { locale: string }) {
     return () => { live = false; clearTimeout(wait); };
   }, [path, locale, pending, round, retry]);
 
+  const done = () => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); };
+
   if (!pending) return clear ? <FixGateLoader locale={locale} /> : null;
-  return gate && <gate.default key={`${pending.entryId}-${pending.part ?? ""}`} {...pending} onDone={() => { try { sessionStorage.removeItem(KEY); } catch { /* */ } setPending(null); setRound((n) => n + 1); }} />;
+  return gate && <gate.default key={rideKey(pending)} {...pending} onDone={done} onStale={() => { refused.add(rideKey(pending)); done(); }} />;
 }
