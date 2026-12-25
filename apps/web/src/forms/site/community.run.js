@@ -279,23 +279,69 @@ var MMAccount = (function () {
   // Enter as the keyboard's Next on a sign-in or create-account panel (the website's enter-next.ts and the booking
   // app's _authNext; full review 2026-12-24: on these pages Enter in the first box sent the step with every other box
   // empty). Enter in any box but the last shown moves to the next one; in the last, the browser sends the form as
-  // before. Never a tick, a search box or a box with a list of its own, nor a key another handler has taken.
+  // before. Never a tick, a search box or a list the page draws itself (role=combobox), nor a key another handler has taken.
   function enterNext(box) {
     if (!box || !box.addEventListener) return;
+    function takes(el) { return !!el && el.tagName === "INPUT" && !/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) && el.getAttribute("role") !== "combobox"; }
+    function shown() {
+      return Array.prototype.filter.call(box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'),
+        function (el) { return !el.disabled && el.getClientRects().length > 0; });
+    }
+    // A box with suggestions (list=) moves on too. After an arrow key went into them the next Enter is the browser's: it
+    // picks the one marked, which Safari does only when the page leaves that key alone (Chrome and Firefox keep it from
+    // the page).
+    var picking = null;
+    ["input", "focusin"].forEach(function (k) { box.addEventListener(k, function () { picking = null; }); });
     box.addEventListener("keydown", function (e) {
       var el = e.target;
-      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !el || el.tagName !== "INPUT") return;
-      if (/^(checkbox|radio|hidden|search|submit|button|file)$/.test(el.type) || el.getAttribute("role") === "combobox" || el.hasAttribute("list")) return;
-      var all = box.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])'), shown = [], i;
-      for (i = 0; i < all.length; i++) if (!all[i].disabled && all[i].getClientRects().length) shown.push(all[i]);
-      var next = shown[shown.indexOf(el) + 1];
+      if ((e.key === "ArrowDown" || e.key === "ArrowUp") && takes(el) && el.hasAttribute("list")) { picking = el; return; }
+      if (e.key !== "Enter" || e.isComposing || e.defaultPrevented || !takes(el)) return;
+      if (picking === el) { picking = null; return; }
+      var all = shown(), next = all[all.indexOf(el) + 1];
       if (!next) return;
       e.preventDefault();
       next.focus();
     });
+    // The keyboard's action key says what Enter does (enhancement 2026-12-25): Next while another box follows, and
+    // in the last box shown what its page set (go, done), or Go. Set on every box shown as a finger comes down and as the
+    // focus moves: an iPhone reads the word before the box's own focusin, so set only there it showed the old word the
+    // first time. A box that is always the last of its step says Go in its own markup too.
+    function hints(e) {
+      if (e.mmHint) return; // an inner box did it already (a sign-in box inside a larger form)
+      e.mmHint = true;
+      shown().forEach(function (el, i, all) {
+        if (!takes(el)) return;
+        var now = el.getAttribute("enterkeyhint");
+        if (all[i + 1]) { if (now !== "next") el.setAttribute("enterkeyhint", "next"); }
+        else if (!now || now === "next") el.setAttribute("enterkeyhint", "go");
+      });
+    }
+    ["pointerdown", "focusin"].forEach(function (k) { box.addEventListener(k, hints); });
   }
 
-  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext };
+  // Scripted smooth scrolling is not stopped by the stylesheet's reduced-motion rule: a scroll asks this instead of
+  // "smooth" (read each time, so a setting changed while the page is open counts).
+  function scrollBehavior() {
+    try { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"; } catch (e) { return "smooth"; }
+  }
+
+  // The show / hide eye on a password box (the Community form's): every .pw-eye inside root, whose aria-controls names
+  // its box. words(shown) gives the button's name in the form's language. Returns {paint, hide}: paint again in a new language, hide before the page moves on.
+  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+  function eyes(root, words) {
+    var bs = root && root.querySelectorAll ? Array.prototype.slice.call(root.querySelectorAll(".pw-eye")) : [];
+    function box(b) { return document.getElementById(b.getAttribute("aria-controls")); }
+    function paint() { bs.forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", words(on)); }); }
+    function hide() { bs.forEach(function (b) { var i = box(b); if (i) i.type = "password"; b.setAttribute("aria-pressed", "false"); }); paint(); }
+    bs.forEach(function (b) {
+      b.addEventListener("click", function () { var i = box(b); if (!i) return; var on = i.type === "password"; i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paint(); });
+    });
+    paint();
+    return { paint: paint, hide: hide };
+  }
+
+  return { ident: ident, signIn: signIn, takeCode: takeCode, redeem: redeem, plan: plan, has: function (me, k) { return !!me && !!HAS[k] && HAS[k](me); }, same: same, draft: draft, enterNext: enterNext, scrollBehavior: scrollBehavior, eyes: eyes };
 })();
 
 ; window.MMAccount = MMAccount;
@@ -810,11 +856,11 @@ var MMAccount = (function () {
   var PLUS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
-      '<input id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-rel" class="field"><label for="' + p + '-rel" data-site="emRelation"></label>' +
       '<span class="sel-wrap wide"><select id="' + p + '-rel"></select></span><p class="err" aria-live="polite"></p></div>';
   }
@@ -1048,16 +1094,11 @@ var MMAccount = (function () {
     return "";
   }
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
-  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
-  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
-  document.addEventListener("click", function (e) {
-    var b = e.target.closest(".pw-eye"); if (!b) return;
-    var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
-    i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
-  });
+  // The show / hide eye on the password boxes: every form's own is forms/shared/account.js
+  var pwEyes = MMAccount.eyes(document, function (on) { return on ? tr("Hide password") : tr("Show password"); });
+  function paintEyes() { if (pwEyes) pwEyes.paint(); }
   // Emptied after an account is made or signed in to, the boxes are hidden again, for whoever types there next.
-  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
+  function hidePwds() { if (pwEyes) pwEyes.hide(); }
 
   /* ── Tiles and tick boxes ───────────────────────────────────────────────── */
   var gender = null, xgender = null, bikeType = null, grel = null, ack = false, xack = false, gack = false, news = false;
@@ -1561,7 +1602,7 @@ var MMAccount = (function () {
     setTimeout(function () {
       var r = e.target.getBoundingClientRect(), bar = $("#actions").getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
       var limit = Math.min(bar.top, vh) - 12;
-      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth" });
+      if (r.bottom > limit && r.top > 0) window.scrollBy({ top: r.bottom - limit, behavior: MMAccount.scrollBehavior() });
     }, 60);
   });
 
@@ -2029,6 +2070,8 @@ var MMAccount = (function () {
   $("#lpw").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); doLogin(); } });
   // Enter in the email or mobile box moves to the password (forms/shared/account.js); it used to send an empty password
   if (MMAccount.enterNext) MMAccount.enterNext($("#login-box"));
+  // and on every screen of the form: Enter in the last box shown goes on to the next screen, as the Next button
+  if (MMAccount.enterNext) MMAccount.enterNext($("#form"));
   $("#login").addEventListener("click", function () { doLogin(); });
   // The sign-in every account form shares (MMAccount.signIn: customer_login, then customer_pwd_state), said in
   // the booking site's own words. A temporary password is changed on the booking site first.

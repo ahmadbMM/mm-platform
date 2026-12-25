@@ -409,5 +409,6 @@ html[dir="rtl"] .mmf-community .back-arrow { transform: scaleX(-1); }
 .mmf-community .tile, .mmf-community .submit, .mmf-community .prog-bar li { transition: none; }
 .mmf-community .screen, .mmf-community .check, .mmf-community .pv-box { animation: none; }
 .mmf-community .check path { animation: none; stroke-dashoffset: 0; }
-.mmf-community .submit .spinner, .mmf-community .spinner-dark { animation-duration: 2s; }
+.mmf-community .submit .spinner, .mmf-community .spinner-dark { animation-duration: 2s !important; }
+.mmf-community, .mmf-community *, .mmf-community::before, .mmf-community *::before, .mmf-community::after, .mmf-community *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
 }

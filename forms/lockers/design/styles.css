@@ -307,7 +307,11 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
   .banner { margin: 8px 28px; }
   .d-foot { padding-inline: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .spinner-dark, .d-btn.loading .spinner { animation-duration: 2s; } }
+@media (prefers-reduced-motion: reduce) {
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
+  .spinner-dark, .d-btn.loading .spinner { animation-duration: 2s !important; }
+}
 
 /* The cabinet, drawn as it stands: a steel case, three doors across and six down, numbered across the rows (1-2-3 on
    top). Left to right in Arabic too, as the real one is. Each door has its vent and its handle; a door picked is

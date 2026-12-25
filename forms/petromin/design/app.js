@@ -5,6 +5,8 @@
   var RTL = { ar: true, ur: true };
   var T = {
     ar: {
+      "Show password": "إظهار كلمة المرور",
+      "Hide password": "إخفاء كلمة المرور",
       "Your registration for {d} is confirmed.": "تم تأكيد تسجيلك لجلسة {d}.",
       "Booking": "الحجز",
       "Enter a valid mobile number": "أدخل رقم جوال صحيح",
@@ -218,6 +220,8 @@
       "Enter your company": "أدخل اسم شركتك"
     },
     hi: {
+      "Show password": "पासवर्ड दिखाएँ",
+      "Hide password": "पासवर्ड छिपाएँ",
       "Your registration for {d} is confirmed.": "{d} के लिए आपका पंजीकरण पक्का हो गया है।",
       "Booking": "बुकिंग",
       "Enter a valid mobile number": "मान्य मोबाइल नंबर दर्ज करें",
@@ -431,6 +435,8 @@
       "Enter your company": "अपनी कंपनी का नाम लिखें"
     },
     tl: {
+      "Show password": "Ipakita ang password",
+      "Hide password": "Itago ang password",
       "Your registration for {d} is confirmed.": "Kumpirmado ang iyong rehistro para sa {d}.",
       "Booking": "Booking",
       "Enter a valid mobile number": "Maglagay ng wastong numero ng mobile",
@@ -644,6 +650,8 @@
       "Enter your company": "Ilagay ang iyong kumpanya"
     },
     es: {
+      "Show password": "Mostrar contraseña",
+      "Hide password": "Ocultar contraseña",
       "Your registration for {d} is confirmed.": "Tu registro para el {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduce un número de móvil válido",
@@ -857,6 +865,8 @@
       "Enter your company": "Escribe tu empresa"
     },
     ne: {
+      "Show password": "पासवर्ड देखाउनुहोस्",
+      "Hide password": "पासवर्ड लुकाउनुहोस्",
       "Your registration for {d} is confirmed.": "{d} का लागि तपाईंको दर्ता पक्का भयो।",
       "Booking": "बुकिङ",
       "Enter a valid mobile number": "मान्य मोबाइल नम्बर लेख्नुहोस्",
@@ -1070,6 +1080,8 @@
       "Enter your company": "आफ्नो कम्पनीको नाम लेख्नुहोस्"
     },
     fr: {
+      "Show password": "Afficher le mot de passe",
+      "Hide password": "Masquer le mot de passe",
       "Your registration for {d} is confirmed.": "Votre inscription pour le {d} est confirmée.",
       "Booking": "Réservation",
       "Enter a valid mobile number": "Saisissez un numéro de mobile valide",
@@ -1283,6 +1295,8 @@
       "Enter your company": "Indiquez votre entreprise"
     },
     pt: {
+      "Show password": "Mostrar senha",
+      "Hide password": "Ocultar senha",
       "Your registration for {d} is confirmed.": "O seu registo para {d} está confirmado.",
       "Booking": "Reserva",
       "Enter a valid mobile number": "Introduza um número de telemóvel válido",
@@ -1496,6 +1510,8 @@
       "Enter your company": "Indique a sua empresa"
     },
     bn: {
+      "Show password": "পাসওয়ার্ড দেখান",
+      "Hide password": "পাসওয়ার্ড লুকান",
       "Your registration for {d} is confirmed.": "{d} সেশনের জন্য আপনার রেজিস্ট্রেশন নিশ্চিত হয়েছে।",
       "Booking": "বুকিং",
       "Enter a valid mobile number": "একটি সঠিক মোবাইল নম্বর লিখুন",
@@ -1709,6 +1725,8 @@
       "Enter your company": "আপনার কোম্পানির নাম লিখুন"
     },
     ur: {
+      "Show password": "پاس ورڈ دکھائیں",
+      "Hide password": "پاس ورڈ چھپائیں",
       "Your registration for {d} is confirmed.": "{d} کے لیے آپ کی رجسٹریشن کی تصدیق ہو گئی ہے۔",
       "Booking": "بکنگ",
       "Enter a valid mobile number": "درست موبائل نمبر درج کریں",
@@ -1922,6 +1940,8 @@
       "Enter your company": "اپنی کمپنی کا نام لکھیں"
     },
     id: {
+      "Show password": "Tampilkan kata sandi",
+      "Hide password": "Sembunyikan kata sandi",
       "Your registration for {d} is confirmed.": "Pendaftaran Anda untuk {d} sudah dikonfirmasi.",
       "Booking": "Pemesanan",
       "Enter a valid mobile number": "Masukkan nomor ponsel yang valid",
@@ -2135,6 +2155,8 @@
       "Enter your company": "Masukkan nama perusahaan Anda"
     },
     ms: {
+      "Show password": "Tunjukkan kata laluan",
+      "Hide password": "Sembunyikan kata laluan",
       "Your registration for {d} is confirmed.": "Pendaftaran anda untuk {d} telah disahkan.",
       "Booking": "Tempahan",
       "Enter a valid mobile number": "Masukkan nombor telefon yang sah",
@@ -2348,6 +2370,8 @@
       "Enter your company": "Masukkan nama syarikat anda"
     },
     de: {
+      "Show password": "Passwort anzeigen",
+      "Hide password": "Passwort verbergen",
       "Your registration for {d} is confirmed.": "Deine Anmeldung für {d} ist bestätigt.",
       "Booking": "Buchung",
       "Enter a valid mobile number": "Gib eine gültige Handynummer ein",
@@ -2561,6 +2585,8 @@
       "Enter your company": "Gib dein Unternehmen an"
     },
     ru: {
+      "Show password": "Показать пароль",
+      "Hide password": "Скрыть пароль",
       "Your registration for {d} is confirmed.": "Ваша регистрация подтверждена: {d}.",
       "Booking": "Бронирование",
       "Enter a valid mobile number": "Введите корректный номер мобильного",
@@ -2774,6 +2800,8 @@
       "Enter your company": "Укажите вашу компанию"
     },
     zh: {
+      "Show password": "显示密码",
+      "Hide password": "隐藏密码",
       "Your registration for {d} is confirmed.": "您在 {d} 的登记已确认。",
       "Booking": "预订",
       "Enter a valid mobile number": "请输入有效的手机号",
@@ -2987,6 +3015,8 @@
       "Enter your company": "请输入您的公司名称"
     },
     ja: {
+      "Show password": "パスワードを表示",
+      "Hide password": "パスワードを隠す",
       "Your registration for {d} is confirmed.": "{d}の登録が確定しました。",
       "Booking": "予約",
       "Enter a valid mobile number": "有効な携帯電話番号を入力してください",

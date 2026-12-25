@@ -273,6 +273,9 @@ test('family members: up to four in all, each named by the rules a booking takes
   await expect(page.locator('#people .person')).toHaveCount(4);
   await page.click('#ppl-dec');
   await expect(page.locator('#people input[data-k]')).toHaveCount(2);
+  // the phone keyboard's key: Next, and Go on the last name, where it sends the request
+  await expect(page.locator('#pn-0')).toHaveAttribute('enterkeyhint', 'next');
+  await expect(page.locator('#pn-1')).toHaveAttribute('enterkeyhint', 'go');
   await page.click('#waiver .tick-box');
   await page.click('#book');
   await expect(page.locator('#f-pn-0 .err')).toHaveText('Enter their name');

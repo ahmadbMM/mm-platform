@@ -725,7 +725,7 @@
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +
-      '<input id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
+      '<input enterkeyhint="next" id="' + p + '-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX"></div><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-rel" class="field"><label for="' + p + '-rel" data-site="emRelation"></label>' +
       '<span class="sel-wrap"><select id="' + p + '-rel"></select></span><p class="err" aria-live="polite"></p></div>';
   }
@@ -904,16 +904,10 @@
   $("#xheight").addEventListener("input", heightInput("f-xheight", "details"));
   $("#pwd").addEventListener("input", function () { clearMsg("f-pwd"); });
   // One password box, shown or hidden by its eye (as the Community form and the website's sign-up; no second box).
-  var EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-  var EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c1.6 0 3 .4 4.2 1M22 12s-3.6 7-10 7c-1.6 0-3-.4-4.2-1"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
-  function paintEyes() { $$(".pw-eye").forEach(function (b) { var on = b.getAttribute("aria-pressed") === "true"; b.innerHTML = on ? EYE_OFF : EYE; b.setAttribute("aria-label", on ? tr("Hide password") : tr("Show password")); }); }
-  $$(".pw-eye").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var i = document.getElementById(b.getAttribute("aria-controls")), on = i.type === "password";
-      i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", String(on)); paintEyes();
-    });
-  });
-  function hidePwds() { $$(".pw-eye").forEach(function (b) { document.getElementById(b.getAttribute("aria-controls")).type = "password"; b.setAttribute("aria-pressed", "false"); }); paintEyes(); }
+  // The show / hide eye on the password boxes: every form's own is forms/shared/account.js
+  var pwEyes = MMAccount.eyes(document, function (on) { return on ? tr("Hide password") : tr("Show password"); });
+  function paintEyes() { if (pwEyes) pwEyes.paint(); }
+  function hidePwds() { pwEyes.hide(); }
   $("#ident").addEventListener("input", function () { clearMsg("f-ident"); });
   $("#spwd").addEventListener("input", function () { clearMsg("f-spwd"); });
 
@@ -1135,7 +1129,7 @@
   }
   function focusField(id) {
     var f = document.getElementById(id); if (!f) return;
-    var el = $("input, select, [role=radio], .tick-box", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); }
+    var el = $("input, select, [role=radio], .tick-box", f); if (el) { el.focus({ preventScroll: true }); f.scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); }
   }
 
   /* ── Step 1: the account ───────────────────────────────────────────────── */
@@ -1155,8 +1149,8 @@
   $$(".to-signin").forEach(function (b) { b.addEventListener("click", function () { setTab("signin"); $("#ident").focus(); }); });
   $$(".to-create").forEach(function (b) { b.addEventListener("click", function () { setTab("create"); $("#first").focus(); }); });
 
-  // Enter moves to the next box on the two account panels; in the last box it sends the panel (forms/shared/account.js)
-  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); }
+  // Enter moves to the next box on the two account panels and the steps after them; in the last box it sends the panel or step (forms/shared/account.js)
+  if (MMAccount.enterNext) { MMAccount.enterNext($("#p-create")); MMAccount.enterNext($("#p-signin")); MMAccount.enterNext($("#s-details")); MMAccount.enterNext($("#s-book")); }
 
   $("#p-create").addEventListener("submit", function (e) {
     e.preventDefault(); hideBanner(); if (busy) return;
@@ -1456,7 +1450,7 @@
     var left = !fx.error && Array.isArray(fx.data) ? fx.data.map(String) : [];
     var askNow = left.filter(function (k) { return ASKABLE.indexOf(k) >= 0 && saved.indexOf(k) < 0; });
     if (left.some(function (k) { return ASKABLE.indexOf(k) < 0 || saved.indexOf(k) >= 0; })) {
-      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) ? "auto" : "smooth", block: "center" }); return;
+      blocked = true; paintDetails(); $("#d-blocked").scrollIntoView({ behavior: MMAccount.scrollBehavior(), block: "center" }); return;
     }
     if (askNow.length) { await enterDetails(); return; }
     enterBook();

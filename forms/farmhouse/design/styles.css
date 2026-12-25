@@ -321,7 +321,11 @@ html[dir="rtl"] .opt { padding: 11px 12px 11px 40px; }
   .banner { margin: 8px 28px; }
   .d-foot { padding-inline: 28px; }
 }
-@media (prefers-reduced-motion: reduce) { .spinner-dark, .d-btn.loading .spinner { animation-duration: 2s; } }
+@media (prefers-reduced-motion: reduce) {
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
+  .spinner-dark, .d-btn.loading .spinner { animation-duration: 2s !important; }
+}
 
 /* The booking code on the landing. */
 #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }

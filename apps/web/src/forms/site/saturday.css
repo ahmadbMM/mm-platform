@@ -308,7 +308,8 @@ html:is([lang="ar"], [lang="ur"]) .mmf-saturday .landing .title { font-size: cla
 .mmf-saturday .d-foot { padding-inline: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-.mmf-saturday .spinner-dark, .mmf-saturday .d-btn.loading .spinner { animation-duration: 2s; }
+.mmf-saturday, .mmf-saturday *, .mmf-saturday::before, .mmf-saturday *::before, .mmf-saturday::after, .mmf-saturday *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
+.mmf-saturday .spinner-dark, .mmf-saturday .d-btn.loading .spinner { animation-duration: 2s !important; }
 }
 .mmf-saturday #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .mmf-saturday #land-form #code::placeholder { text-transform: none; letter-spacing: 0; }

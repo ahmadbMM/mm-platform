@@ -222,6 +222,9 @@ test('a new rider: the lockers, the account, the review with the desk chosen (th
   await expect(page.locator('label[for="nm-1"]')).toHaveText('Name on locker 1');
   await expect(page.locator('#nm-1')).toHaveValue('Sara Al Harbi');
   await expect(page.locator('#nm-2')).toHaveValue('');
+  // the phone keyboard's key: Next, and Go on the last name, where it sends the reservation
+  await expect(page.locator('#nm-1')).toHaveAttribute('enterkeyhint', 'next');
+  await expect(page.locator('#nm-2')).toHaveAttribute('enterkeyhint', 'go');
   await page.click('#book');
   await expect(page.locator('#f-nm-2 .err')).toHaveText('Enter a name for locker 2');
   expect(of('customer_locker_book')).toEqual([]);

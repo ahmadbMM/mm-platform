@@ -261,7 +261,8 @@ html:is([lang="ar"], [lang="ur"]) .mmf-lockers .landing .title { font-size: clam
 .mmf-lockers .d-foot { padding-inline: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-.mmf-lockers .spinner-dark, .mmf-lockers .d-btn.loading .spinner { animation-duration: 2s; }
+.mmf-lockers, .mmf-lockers *, .mmf-lockers::before, .mmf-lockers *::before, .mmf-lockers::after, .mmf-lockers *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
+.mmf-lockers .spinner-dark, .mmf-lockers .d-btn.loading .spinner { animation-duration: 2s !important; }
 }
 .mmf-lockers .cab {
   direction: ltr; position: relative; width: 100%; max-width: 420px; margin: 4px auto 0; padding: 10px 10px 0;

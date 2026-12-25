@@ -1029,6 +1029,29 @@ test('company: required, beside the profession, and in the page language', async
   expect(errs).toEqual([]);
 });
 
+test('Work and socials: Enter goes box to box, the ones with suggestions too, and the last box shown says Go', async ({ page }) => {
+  const lists: Record<string, string[]> = { profession: ['Engineer', 'Doctor'], workplace: ['Saudi Aramco', 'KAUST'] };
+  const { errs } = await open(page, '', { answer_suggestions: (b) => json(lists[String(b.p_field)] || []) });
+  await accountStep(page);
+  await through(page, {}, 'work');
+  await expect(page.locator('#prof')).toHaveAttribute('enterkeyhint', 'next');
+  await expect(page.locator('#work')).toHaveAttribute('enterkeyhint', 'next');
+  await expect(page.locator('#ig')).toHaveAttribute('enterkeyhint', 'go'); // LinkedIn waits behind its button
+  await page.locator('#prof').pressSequentially('Eng'); // part of a suggestion, none picked
+  await page.press('#prof', 'Enter');
+  await expect(page.locator('#work')).toBeFocused();
+  await page.press('#work', 'Enter');
+  await expect(page.locator('#ig')).toBeFocused();
+  await expect(page.locator('#errsum')).toBeHidden(); // the screen was not sent
+  await page.click('#li-add');
+  await expect(page.locator('#li')).toBeFocused();
+  await expect(page.locator('#li')).toHaveAttribute('enterkeyhint', 'go');
+  await expect(page.locator('#ig')).toHaveAttribute('enterkeyhint', 'next');
+  await page.press('#li', 'Enter'); // the last box is Continue
+  await expect(page.locator('#f-work .err')).toHaveText('Enter your company');
+  expect(errs).toEqual([]);
+});
+
 test('how they heard of us: every answer the booking site knows, required, in the page language', async ({ page }) => {
   const { errs } = await open(page);
   await accountStep(page);

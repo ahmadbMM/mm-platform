@@ -126,8 +126,8 @@
           <h2 class="screen-title" tabindex="-1" data-t="About you">About you</h2>
           <div id="f-name" class="field">
             <div class="name-row">
-              <span class="name-part"><label for="first" data-t="First name">First name</label><input id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
-              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
+              <span class="name-part"><label for="first" data-t="First name">First name</label><input enterkeyhint="next" id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
+              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input enterkeyhint="next" id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -142,7 +142,7 @@
           </div>
           <div id="f-height" class="field">
             <label for="height" data-t="Height in cm">Height in cm</label>
-            <input id="height" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
+            <input enterkeyhint="next" id="height" name="height" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
@@ -158,7 +158,7 @@
                 <select id="cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
               </label>
-              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
+              <input enterkeyhint="next" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="5X XXX XXXX">
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -181,14 +181,14 @@
                 <select id="wacc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
               </label>
-              <input id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
+              <input enterkeyhint="next" id="wa" name="whatsapp" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
           </div>
           <div id="f-email" class="field">
             <label for="email" data-t="Email address">Email address</label>
-            <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
+            <input enterkeyhint="go" id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="254" placeholder="name@example.com">
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
             <button type="button" id="email-fix" class="fix" hidden></button>
@@ -205,7 +205,7 @@
           <h2 class="screen-title" tabindex="-1" data-t="Create a password">Create a password</h2>
           <div id="f-pwd" class="field">
             <label for="pwd" data-site="authPassword">Password</label>
-            <div class="pw-wrap" dir="ltr"><input id="pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" data-t-placeholder="At least 8 characters"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="pwd"></button></div>
+            <div class="pw-wrap" dir="ltr"><input enterkeyhint="go" id="pwd" name="password" type="password" autocomplete="new-password" maxlength="72" dir="ltr" data-t-placeholder="At least 8 characters"><button type="button" class="pw-eye" aria-pressed="false" aria-controls="pwd"></button></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-ack" class="field consent">
@@ -233,16 +233,16 @@
           </div>
           <div id="f-xheight" class="field" hidden>
             <label for="xheight" data-t="Height in cm">Height in cm</label>
-            <input id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
+            <input enterkeyhint="next" id="xheight" name="xheight" type="text" inputmode="numeric" maxlength="3" placeholder="175" autocomplete="off" class="short">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="wa-slot2"></div>
           <div id="f-birth" class="field">
             <span class="label" id="birth-label" data-t="Date of birth">Date of birth</span>
             <div class="dob-row" role="group" aria-labelledby="birth-label">
-              <span class="dob-part"><label for="birth-d" class="sub" data-site="dobDay">Day</label><input id="birth-d" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-day"></span>
-              <span class="dob-part"><label for="birth-m" class="sub" data-site="dobMonth">Month</label><input id="birth-m" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-month"></span>
-              <span class="dob-part dob-y"><label for="birth-y" class="sub" data-site="dobYear">Year</label><input id="birth-y" type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year"></span>
+              <span class="dob-part"><label for="birth-d" class="sub" data-site="dobDay">Day</label><input enterkeyhint="next" id="birth-d" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-day"></span>
+              <span class="dob-part"><label for="birth-m" class="sub" data-site="dobMonth">Month</label><input enterkeyhint="next" id="birth-m" type="text" inputmode="numeric" maxlength="2" autocomplete="bday-month"></span>
+              <span class="dob-part dob-y"><label for="birth-y" class="sub" data-site="dobYear">Year</label><input enterkeyhint="next" id="birth-y" type="text" inputmode="numeric" maxlength="4" autocomplete="bday-year"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -263,7 +263,7 @@
             <h3 class="sub-title" data-t="A parent or guardian">A parent or guardian</h3>
             <div id="f-gname" class="field">
               <label for="gname" data-t="Their full name">Their full name</label>
-              <input id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
+              <input enterkeyhint="next" id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
               <p class="err" aria-live="polite"></p>
             </div>
             <div id="f-grel" class="field">
@@ -282,7 +282,7 @@
                   <select id="gcc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>
                   <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
                 </label>
-                <input id="gphone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
+                <input enterkeyhint="next" id="gphone" type="tel" inputmode="tel" autocomplete="off" placeholder="5X XXX XXXX">
               </div>
               <p class="err" aria-live="polite"></p>
             </div>
@@ -324,7 +324,7 @@
           </div>
           <div id="f-spother" class="field" hidden>
             <label for="sp-other" id="sp-other-lbl"></label>
-            <input id="sp-other" type="text" maxlength="60" autocomplete="off">
+            <input enterkeyhint="go" id="sp-other" type="text" maxlength="60" autocomplete="off">
             <p class="err" aria-live="polite"></p>
           </div>
         </div>
@@ -333,25 +333,25 @@
           <h2 class="screen-title" tabindex="-1" data-t="Work and socials">Work and socials</h2>
           <div id="f-prof" class="field">
             <label for="prof" data-t="Profession">Profession</label>
-            <input id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
+            <input enterkeyhint="next" id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
             <datalist id="prof-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-work" class="field">
             <label for="work" data-t="Company">Company</label>
-            <input id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
+            <input enterkeyhint="next" id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
             <datalist id="work-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-ig" class="field">
             <label for="ig" data-t="Instagram">Instagram</label>
-            <div class="affix" dir="ltr"><span class="affix-at" aria-hidden="true">@</span><input id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" data-t-placeholder="username"></div>
+            <div class="affix" dir="ltr"><span class="affix-at" aria-hidden="true">@</span><input enterkeyhint="next" id="ig" name="instagram" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="120" data-t-placeholder="username"></div>
             <p class="err" aria-live="polite"></p>
           </div>
           <button type="button" id="li-add" class="add-link"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-t="Add LinkedIn">Add LinkedIn</span></button>
           <div id="f-li" class="field" hidden>
             <label for="li" data-t="LinkedIn">LinkedIn</label>
-            <input id="li" name="linkedin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="200" placeholder="linkedin.com/in/your-name">
+            <input enterkeyhint="go" id="li" name="linkedin" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" maxlength="200" placeholder="linkedin.com/in/your-name">
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-heard" class="field">

@@ -188,6 +188,35 @@ test('sign-in says what is wrong: nothing typed, the wrong details, too many tri
   await expect(page.locator('.step[data-step="1"]')).toBeVisible();
 });
 
+test('the eye shows a password and hides it, named for what it does, and the box is hidden again once signed in', async ({ page }) => {
+  await nights(page);
+  await stubAccount(page);
+  await page.goto('/petromin?lang=en');
+  await pickCompany(page, 'Guest');
+  // Every one is drawn and named (the build once cut away the line that does it: blank buttons that did nothing).
+  const eyes = await page.locator('#form .pw-eye').evaluateAll((bs) => bs.map((b) => `${b.querySelectorAll('svg').length} ${b.getAttribute('aria-label')}`));
+  expect([...new Set(eyes)]).toEqual(['1 Show password']);
+  await page.click('#ac-yes');
+  const box = page.locator('#ac-spwd'), eye = page.locator('#f-ac-spwd .pw-eye');
+  await page.fill('#ac-ident', GUEST.email); await page.fill('#ac-spwd', 'ridewithme9');
+  await eye.click();
+  await expect(box).toHaveAttribute('type', 'text');
+  await expect(eye).toHaveAttribute('aria-label', 'Hide password');
+  await setLang(page, 'ar');
+  await expect(eye).toHaveAttribute('aria-label', 'إخفاء كلمة المرور');
+  await eye.click();
+  await expect(box).toHaveAttribute('type', 'password');
+  await expect(eye).toHaveAttribute('aria-label', 'إظهار كلمة المرور');
+  // Shown once more, then signed in: the next guest on the same phone finds the box hidden.
+  await eye.click();
+  await expect(box).toHaveAttribute('type', 'text');
+  await page.click('#ac-signin-btn');
+  await expect(page.locator('#ac-details')).toBeVisible();
+  await expect(box).toHaveAttribute('type', 'password');
+  await expect(box).toHaveValue('');
+  await expect(eye).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('creating an account is checked as the booking site checks it', async ({ page }) => {
   await nights(page);
   const acct = await stubAccount(page, { exists: 'phone' });

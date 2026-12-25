@@ -210,6 +210,11 @@ input {
 }
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 input::placeholder { color: var(--faint); font-weight: 400; }
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-inline-end: 50px; }
+.pw-eye { position: absolute; top: 3px; inset-inline-end: 3px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.pw-eye:hover { color: var(--green); }
+.pw-eye:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .phone-row { display: flex; gap: 8px; }
 .phone-row input { flex: 1; min-width: 0; }
 .cc-wrap {
@@ -548,6 +553,8 @@ html[data-co="dukan"] .privacy-dialog::backdrop, html[data-co="dukan"] .sheet::b
 @media (prefers-reduced-motion: reduce) {
   .tile, .submit, .session, .company, .pill, .edit, .back { transition: none; }
   .check path { animation: none; stroke-dashoffset: 0; }
-  .submit .spinner { animation-duration: 2s; }
+  .submit .spinner { animation-duration: 2s !important; }
+  /* as the booking app (styles.css): every other animation and transition near zero; 1e-5s, not .01ms (clean-css) */
+  *, *::before, *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
   .session:active, .company:active, .tile:active, .submit:active { transform: none; }
 }

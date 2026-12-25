@@ -169,6 +169,11 @@ html[dir="rtl"] .mmf-petromin .back-arrow { transform: scaleX(-1); }
 }
 .mmf-petromin input::-webkit-outer-spin-button, .mmf-petromin input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .mmf-petromin input::placeholder { color: var(--faint); font-weight: 400; }
+.mmf-petromin .pw-wrap { position: relative; }
+.mmf-petromin .pw-wrap input { padding-inline-end: 50px; }
+.mmf-petromin .pw-eye { position: absolute; top: 3px; inset-inline-end: 3px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-ctl); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.mmf-petromin .pw-eye:hover { color: var(--green); }
+.mmf-petromin .pw-eye:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .mmf-petromin .phone-row { display: flex; gap: 8px; }
 .mmf-petromin .phone-row input { flex: 1; min-width: 0; }
 .mmf-petromin .cc-wrap {
@@ -460,6 +465,7 @@ html[data-co="dukan"] .mmf-petromin .privacy-dialog::backdrop, html[data-co="duk
 @media (prefers-reduced-motion: reduce) {
 .mmf-petromin .tile, .mmf-petromin .submit, .mmf-petromin .session, .mmf-petromin .company, .mmf-petromin .pill, .mmf-petromin .edit, .mmf-petromin .back { transition: none; }
 .mmf-petromin .check path { animation: none; stroke-dashoffset: 0; }
-.mmf-petromin .submit .spinner { animation-duration: 2s; }
+.mmf-petromin .submit .spinner { animation-duration: 2s !important; }
+.mmf-petromin, .mmf-petromin *, .mmf-petromin::before, .mmf-petromin *::before, .mmf-petromin::after, .mmf-petromin *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
 .mmf-petromin .session:active, .mmf-petromin .company:active, .mmf-petromin .tile:active, .mmf-petromin .submit:active { transform: none; }
 }

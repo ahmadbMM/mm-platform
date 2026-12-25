@@ -273,7 +273,8 @@ html:is([lang="ar"], [lang="ur"]) .mmf-farmhouse .landing .title { font-size: cl
 .mmf-farmhouse .d-foot { padding-inline: 28px; }
 }
 @media (prefers-reduced-motion: reduce) {
-.mmf-farmhouse .spinner-dark, .mmf-farmhouse .d-btn.loading .spinner { animation-duration: 2s; }
+.mmf-farmhouse, .mmf-farmhouse *, .mmf-farmhouse::before, .mmf-farmhouse *::before, .mmf-farmhouse::after, .mmf-farmhouse *::after { animation-duration: 1e-5s !important; transition-duration: 1e-5s !important; }
+.mmf-farmhouse .spinner-dark, .mmf-farmhouse .d-btn.loading .spinner { animation-duration: 2s !important; }
 }
 .mmf-farmhouse #land-form #code { font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .mmf-farmhouse #land-form #code::placeholder { text-transform: none; letter-spacing: 0; }

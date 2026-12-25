@@ -303,6 +303,12 @@
     $("#" + x[0]).addEventListener("input", function () { setError(x[1], false); });
   });
   $("#ac-ack").addEventListener("change", function () { setError("f-ac-ack", false); });
+  // The show / hide eye on the password boxes, every form's own (forms/shared/account.js). Wired in this file, not in
+  // design/app.js: the build replaces what follows that file's demo submit. A box emptied is hidden again (hidePwds), so
+  // the next guest on the same phone never types a password in clear.
+  var pwEyes = MMAccount.eyes($("#form"), function (on) { return on ? t("Hide password") : t("Show password"); });
+  langHooks.push(pwEyes.paint);
+  function hidePwds() { pwEyes.hide(); }
   var acGender = null, acGenders = $("#ac-genders");
   acGenders.addEventListener("click", function (e) {
     var b = e.target.closest(".tile"); if (!b) return;
@@ -390,7 +396,7 @@
         await enterDetails();
         // The account could not be read (the banner says so): not signed in yet, so the button asks again and the
         // details step never opens without what the account owes.
-        if (acct && !prof) acct = null; else $("#ac-spwd").value = "";
+        if (acct && !prof) acct = null; else { $("#ac-spwd").value = ""; hidePwds(); }
         return;
       }
       track(step, "error", "signin");
@@ -466,7 +472,7 @@
         var xcc = $("#xem-cc"); xcc.value = "SA+966"; ccFace(xcc);
         outId = null;
       }
-      $("#ac-pwd").value = ""; $("#ac-pwd2").value = "";
+      $("#ac-pwd").value = ""; $("#ac-pwd2").value = ""; hidePwds();
       // The notice they confirmed and their ride-news answer, recorded the moment the account exists.
       var body = { p_id: id, p_token: tok, p_privacy: ACCT.PRIVACY_VERSION, p_ride_news: $("#ac-news").checked };
       var c = await arpc("customer_consents", body);
@@ -501,7 +507,7 @@
   var outId = null;
   function guestSignedOut() {
     if (acct) outId = acct.id;
-    acct = null; prof = null; emRetry = false;
+    acct = null; prof = null; emRetry = false; hidePwds();
     if (paneAt(step) !== "account") { returnTo = step; goStep(stepOf("account")); }
     acShow("signin"); paintWho();
     showBanner("You were signed out. Sign in again to book.");
@@ -678,6 +684,7 @@
   function guestForget() {
     acct = null; outId = null; prof = null; emRetry = false; blocked = false; owe = { height: false, em: false, nat: false, birth: false };
     ["ac-ident", "ac-spwd", "ac-first", "ac-last", "ac-email", "ac-phone", "ac-pwd", "ac-pwd2", "ac-height", "ac-company", "ac-xheight", "em-name", "em-phone", "xem-name", "xem-phone"].forEach(function (id) { $("#" + id).value = ""; });
+    hidePwds();
     // The lists too: the next person never sees the last one's birth date, nationality, relations or calling codes.
     ["ac-nat", "em-rel", "xem-rel"].forEach(function (id) { $("#" + id).value = ""; }); clearBirth();
     ["ac-cc", "em-cc", "xem-cc"].forEach(function (id) { var sel = $("#" + id); sel.value = "SA+966"; ccFace(sel); });

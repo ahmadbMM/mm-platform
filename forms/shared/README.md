@@ -21,6 +21,11 @@ lands on every form at once). It has no page of its own; each form draws its box
   refuses it on that question. The booking app's rule: words with their spaces tidied, an email in any case, a number
   by its last nine digits, a handle in any case without its @, the rest exactly; an empty answer never.
 - `MMAccount.draft(key, days)`: a half-filled form kept on the device (`load`, `save`, `clear`).
+- `MMAccount.enterNext(box)`: Enter moves to the next box shown, and the phone keyboard's key says Next, or Go in the last.
+  A box that is always the last of its step says `enterkeyhint="go"` in its own markup too (an iPhone reads the word before
+  the focus).
+- `MMAccount.eyes(root, words)`: the show / hide button (`.pw-eye`) on the password boxes. `{paint, hide}`.
+- `MMAccount.scrollBehavior()`: "smooth", or "auto" when the phone asks for reduced motion.
 
 Who uses it:
 - `forms/community`, `forms/saturday`, `forms/lockers` and `forms/farmhouse` inline it (their `scripts/build.mjs`, through
