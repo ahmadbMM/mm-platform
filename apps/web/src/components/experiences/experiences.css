@@ -539,7 +539,7 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-runher { --k-tint:var(--k-run-tint); --k-ink:var(--k-run-ink); --k-art:var(--art2-run); --k-motif:var(--motif2-run); --kb:#C2416E; --ko:#FFFFFF; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-vlap { --k-tint:var(--k-vl-tint); --k-ink:var(--k-vl-ink); --k-art:var(--art2-vl); --k-motif:var(--motif2-vl); --kb:#0D0D0D; --ko:#FFFFFF; --k-tr:uppercase; --k-fst:italic; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-defe5k { --k-tint:var(--k-defe-tint); --k-ink:var(--k-defe-ink); --k-art:var(--art2-defe); --k-motif:var(--motif2-defe); --kb:#FBEAF2; --ko:#4A1230; }
-:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-rm10k { --k-tint:var(--k-rmb-tint); --k-ink:var(--k-rmb-ink); --k-art:var(--art2-rmb); --k-motif:var(--motif2-rmb); --kb:#B3200F; --ko:#FFFFFF; }
+:is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-rm10k { --k-tint:var(--k-rmb-tint); --k-ink:var(--k-rmb-ink); --k-art:var(--art2-rmb),var(--bu-heat); --k-motif:var(--motif2-rmb); --kb:#B3200F; --ko:#FFFFFF; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-ktri { --k-tint:var(--k-ktri-tint); --k-ink:var(--k-ktri-ink); --k-art:var(--art2-ktri); --k-motif:var(--motif2-ktri); --kb:#F8FAFC; --ko:#0B2F57; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-jcc { --k-tint:var(--k-jcc-tint); --k-ink:var(--k-jcc-ink); --k-art:var(--art2-jcc); --k-motif:var(--motif2-jcc); --kb:#0B1B3F; --ko:#FFFFFF; --k-tr:uppercase; }
 :is(.sc-card, .xs-info, .xs-mk, .xs-kind).ev-t100r { --k-tint:var(--k-race-tint); --k-ink:var(--k-race-ink); --k-art:var(--art2-race); --k-motif:var(--motif2-race); --kb:#02162D; --ko:#FFFFFF; --k-tr:uppercase; }
@@ -603,10 +603,17 @@ html:is([lang="ar"], [lang="ur"]) .xs-info-kick { letter-spacing: 0; font-size: 
 :is([lang="ar"], [lang="ur"]) .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { font-size: var(--mm-fs-17); transform: none; }
 .sc-card.has-motif:not(.ev-jcc) > .sc-kicker .sc-tag { flex: none; background: rgba(255, 255, 255, .9); color: var(--mm-black); }
 .sc-card > .sc-motif { position: absolute; inset: auto 0 0 0; height: 7px; background: var(--k-motif); pointer-events: none; }
+/* the Build Up Race's band is taller: its whole course over the heat, its name under it on the band's red (kind-art.css --rt-rmb) */
+.sc-card.has-motif.ev-rm10k:not(.ev-jcc) { padding-top: 134px; }
+.sc-card.ev-rm10k:not(.ev-jcc) > .sc-motif, .sc-card.has-motif.ev-rm10k:not(.ev-jcc) > .sc-kicker { height: 120px; }
+.sc-card.ev-rm10k:not(.ev-jcc):has(> .sc-kicker) > .sc-motif::after { background: var(--rt-rmb) var(--bu-side) 16px top 10px / min(226px, 100% - 60px) auto no-repeat, linear-gradient(0deg, rgba(179, 32, 15, .96) 0, rgba(179, 32, 15, .86) 32%, rgba(179, 32, 15, 0) 58%); }
+.sc-card.has-motif.ev-rm10k:not(.ev-jcc) > .sc-kicker .sc-chip.has-ic { white-space: normal; }
+.sc-wrap.ev-rm10k:has(> .sc-card.has-motif:not(.ev-jcc)) > .sc-about { top: calc(50% + 60px); }
 /* A date's Details (C3, D1): its kind's drawing across the top, under the dialog's own edge; the Saturday ride's dawn
    shows its pink band, the sea and the lamps. Its two routes above the facts. */
 .xs-info.has-art { border-top: 1px solid var(--mm-line); }
 .xs-info > .xs-info-art { display: block; height: 72px; background: var(--k-art); }
+.xs-info.ev-rm10k > .xs-info-art { height: 124px; background: var(--rt-rmb) center / auto 88px no-repeat, var(--k-art); }
 .sr-route { display: block; width: 100%; height: auto; margin: 14px 0 2px; overflow: visible; }
 .sr-ln { fill: none; stroke: var(--k-sat); stroke-width: 3; stroke-linecap: round; }
 .sr-back { fill: none; stroke: var(--k-sat); stroke-width: 1.4; stroke-dasharray: 2 5; stroke-linecap: round; opacity: .55; }

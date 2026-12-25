@@ -19,3 +19,4 @@ import "@/components/site/empty-state.css";
 import "./sx-B6.css";
 import "./booking-flow.css";
 import "@/components/account/shirt.css";
+import "@/components/rm10k/bib.css";

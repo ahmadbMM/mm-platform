@@ -85,7 +85,7 @@ test("Experiences says its date on the card alone, with an i that opens its Deta
   await expect(page.locator(".xh-bu > a.xh-i")).toHaveAttribute("aria-label", "Details · Riyadh Marathon Build Up Race");
   await page.locator(".xh-bu > a.xh-i").click();
   await expect(page).toHaveURL(/\/experiences\/build-up-race.*#about$/);
-  // the fold is opened by the link, and brought up under the header: the race pack is read without a tap
+  // the fold is opened by the link, and brought up under the header: where the bib is collected is read without a tap
   await expect(page.locator("details#about")).toHaveAttribute("open", "");
   await expect(page.locator("#about .own")).toBeInViewport();
   const top = await page.locator("#about").evaluate((e) => e.getBoundingClientRect().top);

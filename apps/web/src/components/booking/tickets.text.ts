@@ -137,10 +137,11 @@ export const T = {
     defeRegCode: "Use discount code {0} for 50% off, for the first 50 members.",
     defeRegLink: "Register for the race",
     defeRegYesNote: "You told us you are registered for the race through Defe website.",
-    // the Riyadh Marathon Build Up Race (2026-12-24; lib/rm10k.ts): where it is, when the race pack goes out and the race
-    // starts, and the race question in its words, with no discount code (the booking app's venueProm, buKitTxt, buRaceTxt,
+    // the Riyadh Marathon Build Up Race (2026-12-24; lib/rm10k.ts): where it is, when the bib and the kit go out and the race
+    // starts, and the race question in its words, with no discount code (the booking app's venueProm, buKitLabel, buKitTxt, buRaceTxt,
     // buRegQ, buRegSub, buRegNoNote, buRegYesNote, infoMap)
     venueProm: "Jeddah Promenade",
+    buKitLabel: "Bib and kit collection",
     buKitTxt: "Race Village, Jeddah Promenade · Fri 25 Dec · 2–10 PM",
     buRaceTxt: "Jeddah Promenade · Sat 26 Dec · waves from 6:00 to 6:40 AM",
     buRegQ: "Have you registered for the race on its official page?",
@@ -418,6 +419,7 @@ export const T = {
     defeRegLink: "سجّل في السباق",
     defeRegYesNote: "أخبرتنا أنك مسجّل في السباق عبر موقع دفء.",
     venueProm: "بروميناد جدة",
+    buKitLabel: "استلام رقم السباق والعُدّة",
     buKitTxt: "قرية السباق، بروميناد جدة · الجمعة 25 ديسمبر · 2–10 م",
     buRaceTxt: "بروميناد جدة · السبت 26 ديسمبر · الانطلاق على دفعات من 6:00 إلى 6:40 ص",
     buRegQ: "هل سجّلت في السباق عبر صفحته الرسمية؟",

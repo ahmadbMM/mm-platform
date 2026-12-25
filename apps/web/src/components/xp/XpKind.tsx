@@ -10,7 +10,7 @@ import { loadRides, type RideKind } from "@/lib/rides";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import { fmtSar } from "@/lib/fill";
 import { RUN_KMS } from "@/lib/booking-kinds";
-import { BU_KM } from "@/lib/rm10k";
+import { BU_KM, buKitParts } from "@/lib/rm10k";
 import { KTRI_RACES, KTRI_REPORT } from "@/lib/ktri";
 import { T100_RACES } from "@/lib/t100";
 import { t100Words } from "@/content/t100-words";
@@ -137,7 +137,7 @@ async function extra(at: XpResolved, locale: string): Promise<XpKindExtra> {
  *  Triathlon's report time, bike collection, races with their starts, race entry fees (paid on the organiser's site: the
  *  place in the group never says a price), when entries close and the gate pass; the DEFE run's distance, kit collection
  *  and race; Run for Her's distances. */
-function ownFacts(kind: RideKind, locale: string): { k: string; label: string; value: string }[] {
+function ownFacts(kind: RideKind, locale: string): { k: string; label: string; value: string | readonly string[] }[] {
   const tx = serverL(locale);
   if (kind === "ktri") {
     const clock = (v: string) => fmtClock(v, locale), sar = (n: number) => fmtSar(n, locale);
@@ -173,9 +173,9 @@ function ownFacts(kind: RideKind, locale: string): { k: string; label: string; v
     ];
   }
   if (kind === "rm10k") {
-    // the Riyadh Marathon Build Up Race (2026-12-24): its one distance, the race pack and the race, as its ticket says them
-    const t = serverLocalize(TICKET, locale), w = xpKindsWords(locale);
-    return [{ k: "distance", label: w.distance, value: t.rtKm(String(BU_KM)) }, { k: "kit", label: t.defeKitLabel, value: t.buKitTxt }, { k: "race", label: t.defeRaceLabel, value: t.buRaceTxt }];
+    // the Riyadh Marathon Build Up Race (2026-12-24): its one distance, the bib and kit collection and the race, as its ticket says them
+    const t = serverLocalize(TICKET, locale), w = xpKindsWords(locale), [place, ...when] = buKitParts(t.buKitTxt);
+    return [{ k: "distance", label: w.distance, value: t.rtKm(String(BU_KM)) }, { k: "kit", label: t.buKitLabel, value: [place, when.join(" · ")] }, { k: "race", label: t.defeRaceLabel, value: t.buRaceTxt }];
   }
   if (kind === "defe5k" || kind === "runher") {
     const t = serverLocalize(TICKET, locale), w = xpKindsWords(locale);
