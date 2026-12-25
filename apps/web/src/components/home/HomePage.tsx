@@ -17,6 +17,8 @@ import MerchHome from "@/components/merch/MerchHome";
 import type { MerchLook } from "@/lib/merch";
 import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
 import type { SurveyHomeData } from "@/lib/survey";
+import BuildUpHome from "@/components/rm10k/BuildUpHome";
+import type { XpSession } from "@/lib/xp/session";
 import T100Home from "@/components/t100/T100Home";
 import type { T100HomeData } from "@/lib/t100";
 import "@/components/site/site.css";
@@ -50,7 +52,9 @@ const list = (v: unknown) => (Array.isArray(v) ? (v as Sec[]) : []);
  *  while orders are open (the owner, 2026-12-02); `who` is the signed-in account's key in this browser, else null. */
 /** `survey`: the featured survey's card, pinned directly under the collection's, and its once-only pop-up
  *  (components/survey/SurveyHome.tsx; the user, 2026-12-07), for a visitor the survey is for; null for none. */
-export default function HomePage({ locale, home, site, preview, hidden = [], learn = null, featured = [], xp = false, merch = null, survey = null, t100 = null }: { t100?: T100HomeData | null; locale: string; home: Record<string, Sec>; site: Record<string, Sec>; preview: boolean; hidden?: string[]; learn?: LearnTeaserText | null; featured?: TmCard[]; xp?: boolean; merch?: { who: string | null; look: MerchLook } | null; survey?: SurveyHomeData | null }) {
+/** `buildUp`: the Riyadh Marathon Build Up Race's date, for a community member while it is featured (lib/rm10k-server.ts):
+ *  its own card right under the survey (the user, 2026-12-24); null for anyone else. */
+export default function HomePage({ locale, home, site, preview, hidden = [], learn = null, featured = [], xp = false, merch = null, survey = null, buildUp = null, t100 = null }: { t100?: T100HomeData | null; buildUp?: { s: XpSession; today: string } | null; locale: string; home: Record<string, Sec>; site: Record<string, Sec>; preview: boolean; hidden?: string[]; learn?: LearnTeaserText | null; featured?: TmCard[]; xp?: boolean; merch?: { who: string | null; look: MerchLook } | null; survey?: SurveyHomeData | null }) {
   const tx = serverL(locale);
   // A button to a page staff have switched off would only reload Home (the proxy sends it back
   // here): a ride page opens the booking app instead, and any other button is left out - it used to
@@ -100,6 +104,8 @@ export default function HomePage({ locale, home, site, preview, hidden = [], lea
       <main id="mm-main" style={{ paddingTop: 52 }}>
         {/* a survey still to answer leads the page, above the T100 countdown (the user, 2026-12-24) */}
         {survey && surveyFeatured(survey) && <SurveyHome locale={locale} data={survey} />}
+        {/* then the Riyadh Marathon Build Up Race, a member's (the user, 2026-12-24: "feature the build up race under the survey") */}
+        {buildUp && <BuildUpHome locale={locale} s={buildUp.s} today={buildUp.today} />}
         {/* then the T100 countdown, as the booking app's home (the user, 2026-12-09) */}
         {t100 && <T100Home locale={locale} data={t100} href={hidden.includes("experiences") ? null : localHref(xp ? "/experiences/saudi-arabia-t100" : "/experiences", locale)} />}
         {merch && <MerchHome locale={locale} who={merch.who} look={merch.look} />}

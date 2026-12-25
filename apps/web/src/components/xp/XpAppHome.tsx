@@ -5,17 +5,19 @@ import { KindIcon } from "@/components/experiences/KindArt";
 import MerchPop from "@/components/merch/MerchPop";
 import { merchPopWords } from "@/components/merch/Merch.words";
 import SurveyHome, { surveyFeatured } from "@/components/survey/SurveyHome";
+import BuildUpHome from "@/components/rm10k/BuildUpHome";
 import T100Home from "@/components/t100/T100Home";
 import { intlOf } from "@/i18n/locales";
 import { Link } from "@/i18n/navigation";
 import { hasKindArt } from "@/lib/kind-theme";
 import { MERCH_PATH, lookText, type MerchLook } from "@/lib/merch";
+import { buHomeDate } from "@/lib/rm10k";
 import type { SurveyHomeData } from "@/lib/survey";
 import type { T100HomeData } from "@/lib/t100";
-import { fmtClock } from "@/lib/tickets";
 import { xpBookHref, xpNextBooking } from "@/lib/xp-list";
 import type { XpPage } from "@/lib/xp/load";
 import { xpDayLabel, xpTime, type XpSession } from "@/lib/xp/session";
+import { xpWhen } from "@/lib/xp/when";
 import "@/components/experiences/experiences.css";
 import "./xp-home.css";
 import { xpAppHomeWords, xpGreeting } from "./XpAppHome.words";
@@ -26,7 +28,9 @@ import { xpWords } from "./xp.words";
 // micromobility.sa/experiences to look exactly like experiences.micromobility.sa"; their pick L-B, the app as it is, in
 // the site's header and footer). Top to bottom, as app.src.html renderLandingAvail draws a signed-in rider's Home:
 //   the greeting by the hour and the first name (_lqGreetHtml), or "Experiences" before sign-in;
-//   the Saudi Arabia T100 countdown while staff have it on (_t1LandHtml; the site's own T100Home, already the app's card);
+//   a survey still to answer (_svyLandHtml; SurveyHome), then, for a member, the Riyadh Marathon Build Up Race while it is
+//     featured (_buLandHtml; BuildUpHome), then the Saudi Arabia T100 countdown while staff have it on (_t1LandHtml; the
+//     site's own T100Home, already the app's card);
 //   for anyone outside the community, Open Sports Day as its own large card with its next open date and Book
 //     (_osdHeroHtml); a member instead gets their next booking and the next open ride (_todayCardHtml, _landNextHtml);
 //   Coming up: the next three dates this visitor can book now, not one they hold nor the one the card above names (_hxUpHtml);
@@ -47,7 +51,7 @@ export type XpAppExtras = {
 };
 
 /** The kinds only members are shown on Home (the app's HX_MEM): anyone else does not see their row. */
-const HX_MEM = new Set(["farm", "paint", "wed"]);
+const HX_MEM = new Set(["farm", "paint", "wed", "rm10k"]);
 const open = (s: XpSession) => s.bookable && (s.status === "open" || s.status === "few") && !s.held;
 const kindHref = (s: XpSession) => s.href.replace(/\/[^/]+$/, "");
 
@@ -92,16 +96,6 @@ export function xpAppUp(sessions: readonly XpSession[], rows: readonly Row[], me
   return sessions.filter((s) => open(s) && s.id !== but?.id && s.kind !== "t100r" && (s.kind === "jcc" || ks.has(s.kind)) && (member || !s.members)).slice(0, 3);
 }
 
-/** A day and a start as the app says them on a card (_hxWhen): Today, Tomorrow, else "Tue 22 Dec"; then the start. */
-function when(s: XpSession, locale: string, today: string, w: { today: string; tomorrow: string }): string {
-  const near = xpDayLabel(s.date, locale, today, w);
-  let day = near.split(" · ")[0];
-  if (near === day || !(day === w.today || day === w.tomorrow)) {
-    try { day = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : intlOf(locale), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${s.date}T12:00:00Z`)).replace(",", ""); } catch { day = s.date; }
-  }
-  return s.start ? `${day} · ${fmtClock(s.start, locale)}` : day;
-}
-
 function dayBlock(date: string, locale: string): { wd: string; dn: string } {
   const d = new Date(`${date}T12:00:00Z`), f = (o: Intl.DateTimeFormatOptions) => { try { return new Intl.DateTimeFormat(locale === "en" ? "en-US" : intlOf(locale), { ...o, timeZone: "UTC" }).format(d); } catch { return ""; } };
   return { wd: f({ weekday: "short" }), dn: f({ day: "numeric" }) || date.slice(8) };
@@ -119,8 +113,13 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
   // the next circuit date that can be booked now (the app's _hxNext), and the card's date when none can
   const nx = sessions.find((s) => s.kind === "jcc" && open(s)) ?? null;
   const heroS = nx ?? sessions.find((s) => s.kind === "jcc") ?? null;
-  const rows = xpAppRows(sessions, member, xp.names, osd);
-  const up = xpAppUp(sessions, rows, member, nx);
+  // The Riyadh Marathon Build Up Race's own large card, under the survey and above the T100 countdown (the booking app's
+  // _buLandHtml; the user, 2026-12-24: "feature the build up race under the survey"). Its date is said there alone: it
+  // leaves Coming up and the Experiences rows, as Open Sports Day's and the T100 race's do for their cards.
+  const bu = buHomeDate(sessions, member);
+  const listed = bu ? sessions.filter((s) => s.id !== bu.id) : sessions;
+  const rows = xpAppRows(listed, member, xp.names, osd);
+  const up = xpAppUp(listed, rows, member, nx);
   const mine = member ? xpNextBooking(sessions) : null;
   const greet = extras.firstName === null ? null : xpGreeting(w, extras.firstName, xp.nowMs);
   // the price as the app's card says it: "from ⃁ 57.50" where the bike type changes it, the amount alone otherwise, Free
@@ -130,10 +129,6 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
     const [before, after = ""] = (s.from ? words.price.from : "{0}").split("{0}");
     return <>{before}<Sar n={s.priceFrom} word={words.sar} />{after}</>;
   };
-  // The Riyadh Marathon Build Up Race: its own large card under the survey and above the T100 countdown, for the members
-  // (the date is theirs alone to see) while it is featured (the booking app's _buLandHtml; the user, 2026-12-24:
-  // "feature the build up race under the survey").
-  const bu = member ? (sessions.find((s) => s.kind === "rm10k" && s.featured) ?? null) : null;
   const svyTop = surveyFeatured(extras.survey); // a survey still to answer: first on the page, above the T100 countdown (2026-12-24)
   const fy = !!(extras.merch?.look.show.home_card || (extras.survey && !svyTop));
 
@@ -144,7 +139,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
         <Link className="xh-next" href="/bookings" data-session={mine.id}>
           <span className="xh-next-k">{own.yourNext}</span>
           <span className="xh-next-t"><bdi>{mine.name}</bdi></span>
-          <span className="xh-next-m"><bdi>{when(mine, locale, today, words.day)}</bdi></span>
+          <span className="xh-next-m"><bdi>{xpWhen(mine, locale, today, words.day, mine.gather ?? mine.start)}</bdi></span>
         </Link>
       )}
       {!osd && nx && (
@@ -185,14 +180,9 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
       {greet ? <h1 className="xh-greet"><bdi>{greet}</bdi></h1> : <h1 className="xh-greet">{title}</h1>}
       {extras.survey && svyTop && <div className="xh-svy"><SurveyHome locale={locale} data={extras.survey} /></div>}
       {bu && (
-        <div className="xh-hero-w xh-bu ev-rm10k">
-          <a className="xh-hero ev-rm10k" href={bu.href} data-session={bu.id}>
-            {hasKindArt("rm10k") && <span className="k-art" aria-hidden="true" />}
-            <span className="xh-mo"><Ic name="lock" size={13} />{words.members}</span>
-            <span className="xh-hero-t">{bu.name}</span>
-            <span className="xh-hero-s"><bdi>{when(bu, locale, today, words.day)}</bdi>{bu.place?.name && bu.place.name !== bu.name && <> · <bdi>{bu.place.name}</bdi></>}</span>
-            <span className="xh-bu-go">{bu.held ? words.held[bu.held] : bu.status === "waitlist" ? words.status.waitlist : bu.status === "full" ? words.status.full : words.book}</span>
-          </a>
+        <div className="xh-bu">
+          <BuildUpHome locale={locale} s={bu} today={today} />
+          <a className="xh-i ev-rm10k" href={`${kindHref(bu)}#about`} aria-label={`${w.details} · ${bu.name}`}><Info /></a>
         </div>
       )}
       {extras.t100 && <div className="xh-t1"><T100Home locale={locale} data={extras.t100} href={extras.t100Href} /></div>}
@@ -201,9 +191,9 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
           <a className="xh-hero ev-jcc" href={kindHref(heroS)} data-session={heroS.id}>
             {hasKindArt("jcc") && <span className="k-art" aria-hidden="true" />}
             <span className="xh-hero-t">{heroS.name}</span>
-            <span className="xh-hero-s"><bdi>{when(heroS, locale, today, words.day)}</bdi>{nx && price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
+            <span className="xh-hero-s"><bdi>{xpWhen(heroS, locale, today, words.day)}</bdi>{nx && price(nx) && <> · <bdi>{price(nx)}</bdi></>}</span>
           </a>
-          {nx && <a className="xh-hero-go" href={xpBookHref(nx)} aria-label={`${words.book} · ${heroS.name} · ${when(nx, locale, today, words.day)}`}>{words.book}</a>}
+          {nx && <a className="xh-hero-go" href={xpBookHref(nx)} aria-label={`${words.book} · ${heroS.name} · ${xpWhen(nx, locale, today, words.day)}`}>{words.book}</a>}
           <a className="xh-i" href={`${kindHref(heroS)}#about`} aria-label={`${w.details} · ${heroS.name}`}><Info /></a>
         </div>
       )}
@@ -221,7 +211,7 @@ export default function XpAppHome({ xp, extras, title }: { xp: XpPage; extras: X
                       <span className="xh-x-t">{r.name}</span>
                       {(r.s && !r.lock) || r.s?.members ? (
                         <span className="xh-x-s">
-                          {r.s && !r.lock && <bdi>{when(r.s, locale, today, words.day)}</bdi>}
+                          {r.s && !r.lock && <bdi>{xpWhen(r.s, locale, today, words.day)}</bdi>}
                           {r.s?.members && r.kind !== "fri" && <span className="xh-mo"><Ic name="lock" size={13} />{words.members}</span>}
                         </span>
                       ) : null}

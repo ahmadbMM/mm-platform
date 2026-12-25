@@ -269,6 +269,8 @@ describe("the page (XpKindView)", () => {
       '<details class="xa-more"', 'data-fact="included"', "xpk-meet", "xpk-route", 'data-fact="cancel"', "xpk-about", 'class="xa-step"', "Step 1 of 4", "Choose your ride", 'role="radiogroup"', 'data-bar="continue"']);
     expect(pos.map((p, i) => (p >= 0 ? '' : String(i))).join('')).toBe('');
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+    // the fold is where the Experiences home's round "i" leads (XpFoldOpen.tsx opens it)
+    expect(html).toContain('<details class="xa-more" id="about">');
     // one way to pick a date: the cards, never a Book button a row, and no second dates card
     expect(html).not.toContain("xpk-book");
     expect(html.match(/data-card=/g)).toHaveLength(1);

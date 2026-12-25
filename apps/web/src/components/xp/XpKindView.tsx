@@ -21,6 +21,7 @@ import Price from "./Price";
 import StatusWord from "./StatusWord";
 import XpFacts, { type XpFact } from "./XpFacts";
 import XpFaq from "./XpFaq";
+import XpFoldOpen from "./XpFoldOpen";
 import XpKindCal from "./XpKindCal";
 import XpkIcon from "./XpKindIcons";
 import XpKindPhotos from "./XpKindPhotos";
@@ -210,7 +211,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
       )}
       <XpFacts rows={top} className="xa-facts" />
 
-      <details className="xa-more">
+      <details className="xa-more" id="about">
         <summary><span>{moreName}</span><XpkIcon name="down" size={18} /></summary>
         <div className="xa-more-in xpk-rest">
           {facts.pitch && <p className="xpk-pitch">{facts.pitch}</p>}
@@ -238,6 +239,7 @@ export default function XpKindView({ at, name, facts, locale, words, kw, x, inPa
           <XpQuotes quotes={x.quotes} rides={rides} words={kw} />
           {x.calHref && <p className="xpk-foot"><XpKindCal path={x.calHref}><XpkIcon name="calPlus" size={17} />{kw.follow}</XpKindCal></p>}
         </div>
+        <XpFoldOpen />
       </details>
 
       {/* drawn as boxes of the article's own (display: contents), so the Continue bar floats over the whole page from its

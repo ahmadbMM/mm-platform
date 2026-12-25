@@ -1,4 +1,7 @@
+import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { createElement, type ReactElement } from "react";
 // The site has no @types/react-dom; this test needs one function of it (as rating.test.ts does).
 // @ts-expect-error -- react-dom/server ships without type declarations here
@@ -7,7 +10,10 @@ import TicketCard from "@/components/booking/TicketCard";
 import Medal from "@/components/account/Medal";
 import { T as TICKET } from "@/components/booking/tickets.text";
 import { T as RECORD } from "@/components/account/RideRecord.text";
+import BuildUpHome from "@/components/rm10k/BuildUpHome";
+import XpAppHome from "@/components/xp/XpAppHome";
 import { XP_LIST_WORDS, xpListWords } from "@/components/xp/XpList.words";
+import { xpWords } from "@/components/xp/xp.words";
 import { buBadge } from "@/content/rm10k-words";
 import { experiencesSchema } from "@/content/pages/experiences";
 import { XP_FACT_KINDS } from "@/content/pages/xp";
@@ -26,14 +32,16 @@ import { pendingRaceRegs } from "../race-reg";
 import { isRun, ratingNoBike, rideWord, formOf } from "../rating";
 import { BADGE_SYS, HELD_ONLY, badgeList, recordRows, type BadgeData, type RecordSession } from "../ride-record";
 import { FEATURE_OK, FEATURED_KINDS, featuredOf, kindNames, rideKind, toSession } from "../rides";
-import { BU_KM, BU_MAP_URL, BU_RACE_URL, BU_VENUE, buRegText, isBu } from "../rm10k";
+import { BU_KM, BU_MAP_URL, BU_RACE_URL, BU_VENUE, buHomeDate, buRegText, isBu } from "../rm10k";
 import { comingMoments, lateFrom } from "../still-coming";
+import { homeData, readMine, readPublic } from "../survey";
 import { DEFE_RACE_CODE, DEFE_RACE_URL, breakfastFor, hasBreakfast, icsFor, icsPlace, isRaceRegKind, kindById, meetHeld, meetsAt, placeLink, raceRegAsked, raceRegLink, raceRegUrl, revealWhen, spotHeld, ticketCue, ticketRow, ticketSession, venueOf, venueText, type TicketRow } from "../tickets";
 import { KTRI_REG_URL } from "../ktri";
 import { T100_REG_URL } from "../t100";
 import { xpKindFor, xpKindOf, xpSeenBy } from "../xp/kinds";
 import { xpDateAct } from "../xp/kind-view";
-import { buildXpSessions, xpKindShown, resolveXp, xpPublic } from "../xp/session";
+import type { XpPage } from "../xp/load";
+import { buildXpSessions, xpKindShown, resolveXp, xpPublic, type XpBuildInput } from "../xp/session";
 
 // The Riyadh Marathon Build Up Race - Jeddah (the booking app, 2026-12-24; lib/rm10k.ts): ride_kind 'rm10k', the DEFE
 // 5KM Run's sibling. A 10 km run for community members' eyes alone, featured as made, booked in the booking app; it
@@ -142,6 +150,121 @@ describe("for community members' eyes alone", () => {
     const [s] = build(true);
     const act = xpDateAct(s, xpKindFor("rm10k"), { member: true, petromin: false }, (x) => `https://experiences.micromobility.sa/?ev=community&session=${x.id}`);
     expect(act).toEqual({ k: "book", href: "https://experiences.micromobility.sa/?ev=community&session=2026-12-26-rm", out: false });
+  });
+});
+
+// The race's own large card, on Home and on Experiences alike: under the survey, above the T100 countdown (the user,
+// 2026-12-24: "feature the build up race under the survey"; the booking app's _buLandHtml).
+describe("its own large card on Home and on Experiences", () => {
+  const names = (l: "en" | "ar") => kindNames(resolvePage(experiencesSchema, null, l).dates);
+  const list = (rows: Record<string, unknown>[], o: Partial<XpBuildInput> = {}, member = true) => buildXpSessions({
+    sessions: rows.map((r) => toSession(r)!), prices: [], facts: {}, locale: "en", now: "2026-12-24T21:00", nowMs: NOW, viewer: { member, petromin: false, vlap: false, held: new Map() },
+    window: null, satLink: false, names: names("en"), enNames: names("en"), venue: VENUE, circuitMap: "https://dir.example.test/jcc", ...o,
+  });
+  const MINE = { member: true, petromin: false, vlap: false };
+  const mine = (status: TicketRow["status"]) => ({ viewer: { ...MINE, held: new Map([[HELD.id, [{ status, approval: null, partner: null, sessionId: HELD.id } as TicketRow]]]) } });
+  const card = (row: Record<string, unknown>, o: Partial<XpBuildInput> = {}, locale = "en") =>
+    renderToStaticMarkup(createElement(BuildUpHome, { locale, s: buHomeDate(list([row], o), true)!, today: "2026-12-24" }));
+  const words = (html: string) => html.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  const cta = (html: string) => /class="buh-cta">([^<]*)</.exec(html)?.[1] ?? null;
+  const said = (html: string) => { const m = /class="buh-st">([\s\S]*?)<\/span>/.exec(html); return m ? words(m[1]) : null; };
+
+  it("says the soonest date featured, to a member alone; none once staff switch Featured off", () => {
+    const two = [{ ...HELD, id: "2027-01-09-rm", session_date: "2027-01-09" }, HELD];
+    expect(buHomeDate(list(two), true)?.id).toBe("2026-12-26-rm");
+    expect(buHomeDate(list(two), false)).toBeNull();
+    expect(buHomeDate(list([{ ...HELD, bike_slots: '{"_time":"05:30 - 06:00","_feat":0}' }, two[0]]), true)?.id).toBe("2027-01-09-rm");
+    expect(buHomeDate(list([{ ...HELD, ride_kind: "defe5k", id: "2026-12-26-df" }]), true)).toBeNull();
+    expect(buHomeDate([], true)).toBeNull();
+  });
+  it("is one link to the date's page, with who it is for, the day, the meeting time, the place and 10 km", () => {
+    const html = card(HELD);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).toContain('href="/experiences/build-up-race/2026-12-26"');
+    expect(words(html)).toBe("Community members, 17 and over Riyadh Marathon Build Up Race Sat 26 Dec · 5:30 AM Jeddah Promenade 10 km Book");
+    // and in Arabic, its own name and words
+    const ar = card(HELD, { locale: "ar", names: names("ar"), venue: { ...VENUE, venueProm: "بروميناد جدة" } }, "ar");
+    expect(words(ar)).toContain("السباق التحضيري لماراثون الرياض");
+    expect(words(ar)).toContain("أعضاء المجتمع ممن أتموا 17 عامًا");
+    expect(words(ar)).toContain("10 كم");
+  });
+  it("has a button only while the date can be booked: Book, or Join waitlist; its state in a word otherwise", () => {
+    const w = xpWords("en");
+    expect([cta(card(HELD)), said(card(HELD))]).toEqual([w.book, null]);
+    const few = card({ ...HELD, bike_slots: '{"_time":"05:30 - 06:00","_few":1}' });
+    expect([cta(few), said(few)]).toEqual([w.book, w.status.few]);
+    const wl = card({ ...HELD, status: "full" });
+    expect([cta(wl), said(wl)]).toEqual(["Join waitlist", null]);
+    const full = card({ ...HELD, status: "closed", cancelled_at: null, draft: false, opens_at: null, bike_slots: '{"_time":"05:30 - 06:00","_fbk":1}' });
+    expect([cta(full), said(full)]).toEqual([null, w.status.full]);
+    const soon = card(HELD, { window: { days: 1, at: "18:00" } });
+    expect([cta(soon), said(soon)]).toEqual([null, w.status.notOpen]);
+    // what the member holds comes first, whatever the date's own state
+    for (const row of [HELD, { ...HELD, status: "full" }]) {
+      expect([cta(card(row, mine("waiting"))), said(card(row, mine("waiting")))]).toEqual([null, w.held.booked]);
+      expect([cta(card(row, mine("waitlist"))), said(card(row, mine("waitlist")))]).toEqual([null, w.held.waitlist]);
+    }
+    for (const html of [card(HELD), few, wl, full, soon]) expect(words(html)).not.toMatch(/\d+\s+(spots?|places?|left|going)/i); // never a count
+  });
+  it("its waitlist button never reads as already waiting, in any language", () => {
+    for (const l of LOCALE_CODES) {
+      const b = cta(card({ ...HELD, status: "full" }, {}, l));
+      expect(b, l).toBeTruthy();
+      expect(b, l).not.toBe(xpWords(l).held.waitlist);
+    }
+  });
+  // Experiences drawn whole, as a signed-in member (or not) opens it, with a survey to answer and the T100 countdown on
+  const SURVEY = homeData(readPublic({ id: 7, title: { en: "Rider survey 2026", ar: "" }, est_min: 3, est_member: 3, est_other: 3, n_member: 9, n_other: 9, closes_at: null, audience: "all", signed_out: true, card_after: true }),
+    readMine({ ok: true, id: 7, state: "new", eligible: true, version: "other" }), true, null);
+  const home = (rows: Record<string, unknown>[], o: Partial<XpBuildInput> = {}, member = true) => {
+    const xp = { locale: "en", today: "2026-12-24", nowMs: NOW, viewer: { ...MINE, member, held: o.viewer?.held ?? new Map(), signedIn: true }, names: names("en"), sessions: list(rows, o, member) };
+    return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "en", messages: {} } as never, createElement(XpAppHome, { xp: xp as unknown as XpPage, title: "Experiences",
+      extras: { firstName: "Sara", t100: { at: Date.parse("2027-04-23T03:00:00Z"), now: NOW, open: false }, t100Href: null, merch: null, survey: SURVEY } })));
+  };
+  const comingUp = (html: string) => [...html.matchAll(/<a class="xh-d [^>]*data-session="([^"]*)"/g)].map((m) => m[1]);
+  const rowsOf = (html: string) => [...html.matchAll(/<a class="xh-x [^>]*data-kind="([^"]*)"[\s\S]*?<\/a>/g)].map((m) => `${m[1]}: ${words(m[0])}`);
+  const second = { ...HELD, id: "2027-01-09-rm", session_date: "2027-01-09" };
+  const yoga = { ...HELD, id: "2026-12-27-yg", session_date: "2026-12-27", ride_kind: "yoga", open_to_all: true, reveal_at: null };
+
+  it("on Experiences: under the survey and above the T100 countdown, its date in no list", () => {
+    const html = home([HELD, yoga]);
+    const at = ["svh-card", 'class="buh"', 'class="t1h"', 'class="xh-cols'].map((c) => html.indexOf(c));
+    expect(at.every((x) => x > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(html.match(/data-buildup-card/g)).toHaveLength(1);
+    expect(comingUp(html)).toEqual(["2026-12-27-yg"]);
+    expect(rowsOf(html).map((r) => r.split(":")[0])).toEqual(["yoga"]);
+    // its "i" opens the race page's Details (XpFoldOpen.tsx)
+    expect(html).toContain('href="/experiences/build-up-race#about" aria-label="Details · Riyadh Marathon Build Up Race"');
+  });
+  it("a second date of it stays in Coming up and the rows", () => {
+    const html = home([HELD, yoga, second]);
+    expect(html).toContain('data-session="2026-12-26-rm" data-buildup-card="open"');
+    expect(comingUp(html)).toEqual(["2026-12-27-yg", "2027-01-09-rm"]);
+    expect(rowsOf(html).find((r) => r.startsWith("rm10k:"))).toContain("Sat 9 Jan");
+  });
+  it("Featured off: no card, its date back in Coming up and the rows", () => {
+    const html = home([{ ...HELD, bike_slots: '{"_time":"05:30 - 06:00","_feat":0}' }, yoga]);
+    expect(html).not.toContain("data-buildup-card");
+    expect(comingUp(html)).toEqual(["2026-12-26-rm", "2026-12-27-yg"]);
+    expect(rowsOf(html).map((r) => r.split(":")[0])).toEqual(["rm10k", "yoga"]);
+  });
+  it("booked: Your next booking says the meeting time, as the card does", () => {
+    const html = home([HELD, yoga], mine("waiting"));
+    expect(words(/<a class="xh-next"[\s\S]*?<\/a>/.exec(html)![0])).toBe("Your next booking Riyadh Marathon Build Up Race Sat 26 Dec · 5:30 AM");
+    expect([cta(html), said(html)]).toEqual([null, "Booked"]);
+    expect(comingUp(html)).toEqual(["2026-12-27-yg"]);
+  });
+  it("nothing of it on Experiences for anyone else", () => {
+    const html = home([HELD, yoga], {}, false);
+    expect(html).not.toContain("data-buildup-card");
+    expect(html).not.toContain("Build Up Race");
+  });
+  it("draws the race's own picture, the one its row and its page wear", () => {
+    const css = (p: string) => readFileSync(fileURLToPath(new URL(`../../components/${p}`, import.meta.url)), "utf8");
+    const art = /--art2-rmb:(url\("[^"]*"\) center\/cover no-repeat);/.exec(css("experiences/kind-art.css"))?.[1];
+    expect(art).toBeTruthy();
+    expect(css("rm10k/buildup-home.css")).toContain(`background: ${art};`);
   });
 });
 
