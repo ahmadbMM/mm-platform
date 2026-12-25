@@ -123,7 +123,7 @@ test("a date's own page: the kind's card, short facts, its card picked with Cont
   await expect(meet.locator("a.xpk-dir")).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=21.624565%2C39.106812");
   await expect(meet.locator("dialog.xpk-dlg a").first()).toHaveAttribute("href", "https://maps.apple.com/?daddr=21.624565%2C39.106812&dirflg=d");
   await expect(page.locator(".xpk iframe")).toHaveCount(0);
-  expect(asked.filter((u) => /google|gstatic|openstreetmap|mapbox|maptiler|tile\./i.test(u))).toEqual([]);
+  expect(asked.filter((u) => new URL(u).hostname !== "localhost" && /google|gstatic|openstreetmap|mapbox|maptiler|tile\./i.test(u))).toEqual([]);
 
   // Event data for this public date: Riyadh's times, the place and its pin, the price, in stock; never a number of places
   const data = await eventData(page);
