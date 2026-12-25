@@ -8,6 +8,7 @@ import { useGateCode } from "./gate-code";
 import { isAskScreen } from "@/lib/ask";
 import { releasePage } from "@/lib/pop-once";
 import { EM_QUIET, BUSY, BUSY_RETRY_MS, isQuiet } from "./quiet";
+import { forgetUnread } from "./pending-any";
 
 // The account's emergency contact on every page (the owner, 2026-10-07: required and unskippable for
 // every customer; the booking app's check-up), before every other pop-up: this loader holds a
@@ -68,7 +69,7 @@ export default function EmergencyGateLoader({ locale }: { locale: string }) {
     check().then((n) => {
       if (!live) return;
       if (n === BUSY) { wait = setTimeout(() => setRetry((k) => k + 1), BUSY_RETRY_MS); return; } // the next pop-ups keep waiting
-      if (n === OUT) { setClear(false); return; }
+      if (n === OUT) { forgetUnread(); setClear(false); return; } // nothing after this asks for the header's dot: it goes here
       if (n) setNeed(n);
       setClear(!n);
     });

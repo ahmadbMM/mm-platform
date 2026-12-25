@@ -1,5 +1,6 @@
 import { ACCOUNT_COOKIE, decodeSession } from "@/lib/account-core";
-import { readBookings } from "@/lib/account";
+import { readBookings, rpcServer } from "@/lib/account";
+import { unreadCommOf, unreadOf } from "@/lib/account-notify";
 import { cookieValue } from "@/lib/live";
 import { pendingAny } from "@/lib/pending-any";
 import { withinLimit } from "@/lib/rate-limit";
@@ -20,7 +21,13 @@ export async function GET(req: Request) {
   const acct = decodeSession(cookieValue(req.headers.get("cookie"), ACCOUNT_COOKIE));
   if (!acct) return json({ signedIn: false });
   if (!(await withinLimit(req, "account-check", undefined, acct.id))) return json({ error: "busy" }, 429);
-  const rows = await readBookings(acct);
+  // beside the bookings, the unread updates' count (one light read, as the account menu's Notifications row has it):
+  // the header's account button shows a dot from it (`comm`: the Community's part, read once The Club is opened); null
+  // when the database did not say (it never holds the pop-ups' answer longer than 1.5 s), and 0 when it refused the
+  // session: the cookie is there and nobody is signed in with it any more, so nothing is unread
+  const [rows, unR] = await Promise.all([readBookings(acct), rpcServer<unknown>("customer_updates_unread", { p_id: acct.id, p_token: acct.token }, 1500)]);
   if (!rows) return json({ error: "generic" }, 502);
-  return json({ signedIn: true, any: pendingAny(rows, riyadhClock(new Date()).slice(0, 10), acct.id) });
+  const denied = (unR.data as { error?: unknown } | null)?.error === "denied";
+  const unread = denied ? 0 : unR.status === 200 ? unreadOf(unR.data) : null;
+  return json({ signedIn: true, any: pendingAny(rows, riyadhClock(new Date()).slice(0, 10), acct.id), unread, comm: unreadCommOf(unR.data) });
 }

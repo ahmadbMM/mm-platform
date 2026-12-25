@@ -13,6 +13,7 @@ import ForgotPanel from "./ForgotPanel";
 import PasswordBox from "./PasswordBox";
 import { enterNext } from "./enter-next";
 import { forgetQuiet, forgetSignup } from "./quiet";
+import { forgetUnread } from "./pending-any";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "./Turnstile";
 
 // Sign in with a Micromobility account: email or mobile, and the password. The page reloads
@@ -38,6 +39,7 @@ export default function SignIn({ locale }: { locale: string }) {
   const w = signupWords(useTxLocale());
   // This page's address, for the way back from the sign-up: known once the page is up (none while it is drawn on the server).
   const page = useSyncExternalStore(never, here, () => "");
+  useEffect(() => forgetUnread(), []); // nobody is signed in here: a dot on the header's account button was the last rider's
   // Only a visitor who is signed out sees this form: the pop-ups' quiet minutes were another
   // account's (./quiet.ts).
   useEffect(() => forgetQuiet(), []);

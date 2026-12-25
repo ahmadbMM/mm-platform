@@ -14,6 +14,7 @@ import { T as SIGNIN } from "@/components/account/SignIn.text";
 import { signupWords, type SignupWords } from "@/components/account/Signup.words";
 import Turnstile, { TURNSTILE_SITE_KEY, useCheckToken } from "@/components/account/Turnstile";
 import { forgetQuiet, forgetSignup } from "@/components/account/quiet";
+import { forgetUnread } from "@/components/account/pending-any";
 import { EM_EMPTY, EM_FIELD, emBlank, type EmError, type EmFields } from "@/lib/emergency";
 import { emailMeant, type Gender } from "@/lib/learn";
 import { cleanIdent } from "@/lib/account-profile";
@@ -93,6 +94,9 @@ export default function XpDetails({ locale, notice, go, onDone }: XpDetailsProps
   const [emErr, setEmErr] = useState<NonNullable<EmProblem>[]>([]);
   const [busy, setBusy] = useState(false);
   const [again, setAgain] = useState(0);
+  // This step shows only when nobody is signed in: a dot on the header's account button was the last rider's, and the
+  // booking goes on without a page load that would drop it.
+  useEffect(() => forgetUnread(), []);
   // A new problem's box, brought into view with the keyboard on it.
   const target = useRef("");
   const [focusAt, setFocusAt] = useState(0);

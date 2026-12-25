@@ -66,7 +66,7 @@ import { merchMenuRow } from "@/lib/merch-server";
 import { purchasesOf } from "@/lib/account-profile";
 import { pastJobs, upcomingJobs, workshopJobsOf } from "@/lib/workshop-mine";
 import { ACC_DEFAULT_PAGE, accHref, accountRoute, detailValues, initialsOf, lcLabel, pageTitle, parentOf, shortDay, type AccPage, type PageTitles, type RowValue } from "@/lib/account-menu";
-import { rideNewsOf, unreadOf, updLang, updateWhere, updatesOf } from "@/lib/account-notify";
+import { rideNewsOf, unreadCommOf, unreadOf, updLang, updateWhere, updatesOf } from "@/lib/account-notify";
 import { ladderOf } from "@/lib/learn-ladder";
 import { profilePct } from "@/lib/ride-record";
 import { fmtDayDate } from "@/lib/tickets";
@@ -84,6 +84,7 @@ import { AccAbout, AccContact, AccPersonal, AccResidence, AccRiding, type WaStat
 import { AccAmbassador, AccCompany, AccDelete, AccEmergency, AccPassword, type AmbMine, type CompanyRow, type EmRow } from "@/components/account/AccPages";
 import { AccPurchases, AccWorkshop } from "@/components/account/AccLists";
 import { AccUpdates, RideNews, UpdatesRow, type UpdView } from "@/components/account/AccNotify";
+import UnreadSeen from "@/components/account/UnreadSeen";
 import AccLearn from "@/components/account/AccLearn";
 import BadgeCelebrate from "@/components/account/BadgeCelebrate";
 import CompanyLink from "@/components/account/CompanyLink";
@@ -440,6 +441,8 @@ export default async function AccountPage({ params, searchParams }: { params: Pr
           <AccFocus key={`focus-${shown}`} target="acm-pg-h" />
           {await pane()}
         </section>
+        {/* the header's dot goes by the count read here, as the menu's row does; a count that was not read says nothing */}
+        {unread !== null && <UnreadSeen n={unread} comm={unreadCommOf(unR.data)} at={new Date().getTime()} />}
       </div>
     );
   };

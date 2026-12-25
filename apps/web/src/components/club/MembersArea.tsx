@@ -38,6 +38,7 @@ import YearCard from "./YearCard";
 import Mentorship from "./Mentorship";
 import InviteFriend from "./InviteFriend";
 import ClubParts from "./ClubParts";
+import UnreadSeen from "@/components/account/UnreadSeen";
 import { BOARD_PATH } from "@/lib/distance-board";
 import { rsecWords } from "@/components/results/ResultsSection.words";
 
@@ -289,6 +290,8 @@ export default function MembersArea({ locale, L, area: a, tierNames, nameOf, boo
 
       <ClubParts parts={{ sess, goals, ...(club ? { club } : {}) }} labels={{ sess: cw.secSess, goals: cw.secGoals, club: cw.secClub }} label={t.title} />
       {chatHref && <ChatButton href={chatHref} label={memberHubWords(locale).chtTitle} />}
+      {/* reading the feed marked the Community's updates read (hub_feed): the header's dot leaves them out */}
+      {hub && <UnreadSeen at={new Date().getTime()} />}
     </div>
     </InterestsBox>
   );
