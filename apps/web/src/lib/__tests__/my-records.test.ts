@@ -32,6 +32,9 @@ describe("myRecords", () => {
     const R = ["2026-09-05", "2026-09-12", "2026-09-19", "2026-10-17", "2026-10-24", "2026-10-31", "2026-11-14"].map((d) => row(d, "done"));
     expect(myRecords(R, S)?.sat).toEqual({ n: 3, end: "2026-09-19" }); // two runs of 3: the first
     expect(myRecords([...R, row("2026-11-07", "done")], new Map([...S, sat("2026-11-07")]))?.sat).toEqual({ n: 5, end: "2026-11-14" });
+    // the ride called off on 26 December 2026 breaks no run of those who rode on 2 January
+    const T = ["2026-12-12", "2026-12-19", "2027-01-02"];
+    expect(myRecords(T.map((d) => row(d, "done")), new Map(T.map((d) => sat(d))))?.sat).toEqual({ n: 3, end: "2027-01-02" });
     // a circuit night is no Saturday ride, and one Saturday is no run
     expect(myRecords([row("2026-11-07", "done"), row("2026-11-11", "done")], new Map([sat("2026-11-07"), jcc("2026-11-11")]))?.sat).toBeNull();
   });

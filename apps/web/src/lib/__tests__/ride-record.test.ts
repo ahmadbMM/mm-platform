@@ -41,6 +41,16 @@ describe("week runs", () => {
     // two quiet weeks in a row (4 and 5) still end it
     expect(weekRuns([1, 2, 3, 6, 7, 8, 9, 10, 11].map(wk), today)).toEqual({ best: 6, bestS: 6, curS: 6 });
   });
+  it("the Saturday ride called off on 26 December 2026 breaks nothing for whoever rides on 2 January", () => {
+    const three = ["2026-12-05", "2026-12-12", "2026-12-19"], back = [...three, "2027-01-02"];
+    for (const d of ["2026-12-26", "2026-12-27", "2027-01-02"]) expect(weekStreak(three, d)).toBe(3); // kept until that ride is over
+    expect(weekStreak(three, "2027-01-03")).toBe(0);
+    expect(weekStreak(back, "2027-01-02")).toBe(4);
+    expect(weekStreak(back, "2027-01-08")).toBe(4);
+    expect(weekRuns(back, "2027-01-08")).toEqual({ best: 4, bestS: 4, curS: 4 });
+    expect(weekStreak([...three, "2027-01-01"], "2027-01-05")).toBe(1); // another day of that week does not bring it back
+    expect(weekStreak([...three, "2026-12-23", "2027-01-02"], "2027-01-03")).toBe(5); // ridden on another day: counted as ever
+  });
 });
 
 describe("dated badges and perfect weeks", () => {
