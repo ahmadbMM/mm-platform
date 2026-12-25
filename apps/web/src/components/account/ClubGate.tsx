@@ -79,7 +79,7 @@ export default function ClubGate({ onDone, ...w }: PendingClub & { onDone: (r: C
         <p id={`${id}-sub`} className="wg-sub">{d.sub}</p>
         {/* a form, as the other pop-ups a rider cannot skip: Enter, or the phone keyboard's Go, saves */}
         <form className="cg-form" noValidate onSubmit={(e) => { e.preventDefault(); void send(false); }}>
-        <input className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={!!busy}
+        <input dir="auto" className="cg-in" type="text" maxLength={80} autoComplete="off" enterKeyHint="send" value={v} placeholder={d.ph} aria-label={d.q} disabled={!!busy}
           onChange={(e) => { setV(e.target.value); setBad(false); setFail(false); }} />
         {bad && <p className="wg-err" role="alert">{d.err}</p>}
         {fail && <p className="wg-err" role="alert">{tx("It could not be sent. Check the connection and try again.", "تعذّر الإرسال. يُرجى التحقق من الاتصال والمحاولة مرة أخرى.")}</p>}

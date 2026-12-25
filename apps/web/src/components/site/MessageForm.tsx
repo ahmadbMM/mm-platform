@@ -115,8 +115,8 @@ export default function MessageForm(p: Props) {
 
   return (
     <div ref={fields} className={`mf-fields ${p.className || ""}`}>
-      <input ref={nameBox} className={`mf-input${p.withCompany ? "" : " mf-wide"}`} {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
-      {p.withCompany && <input className="mf-input" value={company} onChange={(e) => setCompany(e.target.value)} placeholder={t.company} aria-label={t.company} autoComplete="organization" maxLength={120} />}
+      <input dir="auto" ref={nameBox} className={`mf-input${p.withCompany ? "" : " mf-wide"}`} {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
+      {p.withCompany && <input dir="auto" className="mf-input" value={company} onChange={(e) => setCompany(e.target.value)} placeholder={t.company} aria-label={t.company} autoComplete="organization" maxLength={120} />}
       <input className="mf-input" {...mark("email")} value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} aria-label={t.email} type="email" autoComplete="email" dir="ltr" maxLength={254} />
       <input className="mf-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
       {p.withGroup && (
@@ -153,7 +153,7 @@ export default function MessageForm(p: Props) {
           {p.topics.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>
       )}
-      <textarea className="mf-input mf-wide" {...mark("message")} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={p.placeholder || (p.kind === "business" ? t.placeholderBiz : t.placeholderHelp)} aria-label={t.message} rows={p.kind === "jobs" ? 5 : 4} maxLength={p.withGroup ? 2000 - GROUP_LINES_ROOM : 2000} />
+      <textarea dir="auto" className="mf-input mf-wide" {...mark("message")} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={p.placeholder || (p.kind === "business" ? t.placeholderBiz : t.placeholderHelp)} aria-label={t.message} rows={p.kind === "jobs" ? 5 : 4} maxLength={p.withGroup ? 2000 - GROUP_LINES_ROOM : 2000} />
       {err && <p id={errId} className="mf-err mf-wide" role="alert">{err}</p>}
       <button type="button" className="mf-send mf-wide" onClick={send} disabled={busy} aria-busy={busy || undefined}>{p.sendLabel}</button>
     </div>

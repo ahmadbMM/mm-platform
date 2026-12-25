@@ -754,12 +754,12 @@ export default function LearnForm(p: LearnFormProps) {
         <div className="ln-row">
           <label className="ln-field">
             <span>{t.first}</span>
-            <input className="ln-input" value={a.first} onChange={(e) => setAcc("first", dashless(e.target.value))} autoComplete="given-name" autoCapitalize="words" maxLength={60} readOnly={kept} enterKeyHint="next" {...bad("first")} />
+            <input dir="auto" placeholder=" " className="ln-input" value={a.first} onChange={(e) => setAcc("first", dashless(e.target.value))} autoComplete="given-name" autoCapitalize="words" maxLength={60} readOnly={kept} enterKeyHint="next" {...bad("first")} />
             {under("first")}
           </label>
           <label className="ln-field">
             <span>{t.last}</span>
-            <input className="ln-input" value={a.last} onChange={(e) => setAcc("last", dashless(e.target.value))} autoComplete="family-name" autoCapitalize="words" maxLength={60} readOnly={kept} enterKeyHint="next" {...bad("last")} />
+            <input dir="auto" placeholder=" " className="ln-input" value={a.last} onChange={(e) => setAcc("last", dashless(e.target.value))} autoComplete="family-name" autoCapitalize="words" maxLength={60} readOnly={kept} enterKeyHint="next" {...bad("last")} />
             {under("last")}
           </label>
         </div>
@@ -846,7 +846,7 @@ export default function LearnForm(p: LearnFormProps) {
             {(c.who === "child" || c.who === "other") && (
               <label className="ln-field">
                 <span>{c.who === "child" ? t.childName : t.otherName}</span>
-                <input className="ln-input" value={c.name} onChange={(e) => setLearner(i, { name: dashless(e.target.value) })} autoComplete="off" maxLength={60} {...bad("name", i)} />
+                <input dir="auto" placeholder=" " className="ln-input" value={c.name} onChange={(e) => setLearner(i, { name: dashless(e.target.value) })} autoComplete="off" maxLength={60} {...bad("name", i)} />
                 {c.who === "child" && <small className="ln-hint">{t.childNameHint}</small>}
               </label>
             )}
@@ -959,13 +959,13 @@ export default function LearnForm(p: LearnFormProps) {
         </label>}
         {!skip.includes("profession") && <label className="ln-field">
           <span>{t.profession}</span>
-          <input className="ln-input" value={f.profession} onChange={(e) => setContact("profession", e.target.value)} autoComplete="organization-title" autoCapitalize="words" list={`${id}-prof-sugg`} maxLength={80} placeholder={t.professionPh} {...bad("profession")} />
+          <input dir="auto" className="ln-input" value={f.profession} onChange={(e) => setContact("profession", e.target.value)} autoComplete="organization-title" autoCapitalize="words" list={`${id}-prof-sugg`} maxLength={80} placeholder={t.professionPh} {...bad("profession")} />
           <AnswerList id={`${id}-prof-sugg`} field="profession" />
           {flagNote("profession")}
         </label>}
         {!skip.includes("workplace") && <label className="ln-field">
           <span>{t.workplace}</span>
-          <input className="ln-input" value={f.workplace} onChange={(e) => setContact("workplace", e.target.value)} autoComplete="organization" autoCapitalize="words" list={`${id}-work-sugg`} maxLength={120} {...bad("workplace")} />
+          <input dir="auto" placeholder=" " className="ln-input" value={f.workplace} onChange={(e) => setContact("workplace", e.target.value)} autoComplete="organization" autoCapitalize="words" list={`${id}-work-sugg`} maxLength={120} {...bad("workplace")} />
           <AnswerList id={`${id}-work-sugg`} field="workplace" />
           <small className="ln-hint">{t.workplaceHint}</small>
           {flagNote("workplace")}
@@ -979,7 +979,7 @@ export default function LearnForm(p: LearnFormProps) {
         </label>}
         <label className="ln-field">
           <span>{t.notes}</span>
-          <textarea className="ln-input" value={f.notes} onChange={(e) => setContact("notes", e.target.value)} rows={3} maxLength={600} {...bad("notes")} />
+          <textarea dir="auto" placeholder=" " className="ln-input" value={f.notes} onChange={(e) => setContact("notes", e.target.value)} rows={3} maxLength={600} {...bad("notes")} />
         </label>
       </div>
       {/* An account without an emergency contact (or one the account step could not save) gives it here. */}

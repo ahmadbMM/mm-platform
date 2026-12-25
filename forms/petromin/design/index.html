@@ -120,8 +120,8 @@
           <h2 class="ac-h" data-t="Create account">Create account</h2>
           <div id="f-ac-name" class="field">
             <div class="name-row">
-              <span class="name-part"><label for="ac-first" data-t="First Name">First Name</label><input id="ac-first" name="first" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" maxlength="60" enterkeyhint="next"></span>
-              <span class="name-part"><label for="ac-last" data-t="Last Name">Last Name</label><input id="ac-last" name="last" type="text" autocomplete="family-name" autocapitalize="words" spellcheck="false" maxlength="60" enterkeyhint="next"></span>
+              <span class="name-part"><label for="ac-first" data-t="First Name">First Name</label><input dir="auto" placeholder=" " id="ac-first" name="first" type="text" autocomplete="given-name" autocapitalize="words" spellcheck="false" maxlength="60" enterkeyhint="next"></span>
+              <span class="name-part"><label for="ac-last" data-t="Last Name">Last Name</label><input dir="auto" placeholder=" " id="ac-last" name="last" type="text" autocomplete="family-name" autocapitalize="words" spellcheck="false" maxlength="60" enterkeyhint="next"></span>
             </div>
             <p class="err" aria-live="polite" data-t="Enter your first and last name">Enter your first and last name</p>
           </div>
@@ -185,7 +185,7 @@
           </div>
           <div id="f-ac-company" class="field">
             <label for="ac-company" data-t="Your company">Your company</label>
-            <input id="ac-company" name="organization" type="text" autocomplete="organization" autocapitalize="words" maxlength="120" enterkeyhint="next" dir="auto">
+            <input placeholder=" " id="ac-company" name="organization" type="text" autocomplete="organization" autocapitalize="words" maxlength="120" enterkeyhint="next" dir="auto">
             <p class="err" aria-live="polite" data-t="Enter your company">Enter your company</p>
           </div>
           <div id="f-ac-xheight" class="field" hidden>
@@ -228,7 +228,7 @@
         </div>
         <div id="f-name" class="field">
           <label for="name" data-t="Full name">Full name</label>
-          <input id="name" name="name" type="text" autocomplete="name" autocapitalize="words" spellcheck="false" maxlength="120" enterkeyhint="next">
+          <input dir="auto" placeholder=" " id="name" name="name" type="text" autocomplete="name" autocapitalize="words" spellcheck="false" maxlength="120" enterkeyhint="next">
           <p class="err" aria-live="polite" data-t="Enter your full name">Enter your full name</p>
         </div>
         <div id="f-phone" class="field">
@@ -392,7 +392,7 @@
     <h2 id="rd-title" class="pv-title" data-t="Rider {n}" data-args='{"n":2}'>Rider 2</h2>
     <div id="rd-f-name" class="field rider-name">
       <label for="rd-name" data-t="Full name">Full name</label>
-      <input id="rd-name" type="text" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">
+      <input dir="auto" placeholder=" " id="rd-name" type="text" maxlength="120" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">
       <p class="err" id="rd-name-err" aria-live="polite" data-t="Enter the rider's full name">Enter the rider's full name</p>
     </div>
     <div id="rd-f-height" class="field rider-height">

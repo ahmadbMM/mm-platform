@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
 
 // The fonts are the website's own files (apps/web/public/fonts/forms), never Google Fonts, which the page used to wait
-// 4-5 s for. Latin and Arabic are Rubik (one variable file a script), Urdu IBM Plex Sans Arabic, Hindi Noto Sans
+// 4-5 s for. Latin is Space Grotesk, Arabic and Urdu IBM Plex Sans Arabic (Rubik until 2026-12-25), Hindi Noto Sans
 // Devanagari and Bengali Noto Sans Bengali. The page asks the database for the admins' settings, the sports staff added
 // and its anonymous counts as it opens: all stubbed, so nothing reaches it.
 for (const [lang, family, file] of [
-  ['en', 'Rubik', 'rubik-var-latin.woff2'],
-  ['ar', 'Rubik', 'rubik-var-arabic.woff2'],
+  ['en', 'Space Grotesk', 'space-grotesk-latin-'],
+  ['ar', 'IBM Plex Sans Arabic', 'ibm-plex-sans-arabic-arabic-'],
   ['ur', 'IBM Plex Sans Arabic', 'ibm-plex-sans-arabic-arabic-'],
   ['hi', 'Noto Sans Devanagari', 'noto-sans-devanagari-'],
   ['bn', 'Noto Sans Bengali', 'noto-sans-bengali-'],

@@ -1543,7 +1543,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
             <div key={i} className="bk-field" id={`bk-name-${i}`}>
               <label htmlFor={`bk-name-in-${i}`}>{farm ? (i === 0 ? m.you : `${m.fam} ${i}`) : `${t.fullName} ${i + 1}`}</label>
               {i > 0 && namePicks(i)}
-              <input id={`bk-name-in-${i}`} type="text" autoComplete={i === 0 ? "name" : "off"} dir="auto" autoCapitalize="words" maxLength={60}
+              <input id={`bk-name-in-${i}`} type="text" autoComplete={i === 0 ? "name" : "off"} dir="auto" placeholder=" " autoCapitalize="words" maxLength={60}
                 value={i === 0 && !r.name && acctNow && !seat1Edit ? acctNow.name : r.name} readOnly={farm && i === 0}
                 onBlur={i === 0 ? () => setSeat1Edit(false) : undefined}
                 onChange={(e) => { if (i === 0) setSeat1Edit(true); setRider(i, { name: e.target.value.replace(/[-‐-―]/g, " ") }); }} aria-invalid={fieldErr?.key === `name-${i}` || undefined} aria-describedby={fDesc(`name-${i}`)} />
@@ -1865,7 +1865,7 @@ export default function BookingFlow({ locale, words, events, prices, maxPrices, 
         {v2 && !isAlready && (noteOpen || !!note) && (
           <div className="bk-card xpb-panel" id="xpb-p-nt"><div className="bk-promo xpb-note">
             <label htmlFor="bk-note-in">{xw.note}</label>
-            <textarea id="bk-note-in" className="sx6-ta" rows={2} maxLength={NOTE_MAX} dir="auto" value={note} onChange={(e) => setNote(e.target.value)} />
+            <textarea id="bk-note-in" className="sx6-ta" rows={2} maxLength={NOTE_MAX} dir="auto" placeholder=" " value={note} onChange={(e) => setNote(e.target.value)} />
           </div></div>
         )}
         {kind?.last && <div className="bk-card xpb-last" id="xpb-last">{kind.last}</div>}

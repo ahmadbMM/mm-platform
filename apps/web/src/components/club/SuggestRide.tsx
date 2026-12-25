@@ -127,7 +127,7 @@ export default function SuggestRide({ locale, me, rows: first, words: w }: { loc
               ))}
             </div>
             <label className="club-rsg-lbl" htmlFor={`${id}-t`}>{w.rsgText}</label>
-            <textarea ref={box} id={`${id}-t`} className="club-rsg-text" maxLength={500} rows={4} value={text} aria-invalid={err === "rsgShort" ? true : undefined}
+            <textarea dir="auto" placeholder=" " ref={box} id={`${id}-t`} className="club-rsg-text" maxLength={500} rows={4} value={text} aria-invalid={err === "rsgShort" ? true : undefined}
               onChange={(e) => { setText(e.target.value); if (err) setErr(""); }} />
             <p className="club-rsg-msg" role="alert">{err === "busy" ? tx("Too many tries. Please wait a few minutes and try again.", "محاولات كثيرة. يُرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.") : err ? w[err] : ""}</p>
             <div className="club-int-acts">

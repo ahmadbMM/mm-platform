@@ -6,7 +6,7 @@ self-contained page (`src/page.html`) is for the specs, no longer served since 2
 (`~/code/community-worker`, `mm-community-register`) on 2026-09-25.
 
 **The rework of 2026-11-11** (the user, 2026-11-10: "do them all", the 25 items of the research report
-"Community form enhancement" in the booking app's repo): the booking app's rider look ("Liquid": Rubik, 14 px controls,
+"Community form enhancement" in the booking app's repo): the booking app's rider look ("Liquid": the website's faces, Space Grotesk and IBM Plex Sans Arabic, since 2026-12-25; 14 px controls,
 26 px cards, pill buttons, warm shadows), short screens with Back and a progress bar, every problem of a screen at
 once (on the questions and in a summary at the top that takes focus), each box checked as it is left, no hint or
 introduction lines, a red star on required questions and nothing that says "optional", the code-only phone pickers

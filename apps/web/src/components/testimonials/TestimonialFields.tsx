@@ -56,7 +56,7 @@ export function Words({ value, onChange, w, disabled, invalid }: { value: string
   return (
     <div className="tm-field">
       <label className="tm-q" htmlFor={`${id}-w`}>{w.wordsQ}</label>
-      <textarea id={`${id}-w`} className="tm-words" dir="auto" rows={5} maxLength={TM_BODY_MAX} value={value} disabled={disabled}
+      <textarea id={`${id}-w`} className="tm-words" dir="auto" placeholder=" " rows={5} maxLength={TM_BODY_MAX} value={value} disabled={disabled}
         aria-describedby={`${id}-n`} aria-invalid={invalid || undefined} onChange={(e) => onChange(e.currentTarget.value)} />
       <span id={`${id}-n`} className="tm-count" dir="ltr">{value.trim().length} / {TM_BODY_MAX}</span>
     </div>

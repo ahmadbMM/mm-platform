@@ -150,7 +150,7 @@ export default function RacesList({ list, w, rw, sports, via = "menu" }: { list:
       <label className="rs-find">
         <SearchIcon size={18} />
         <span className="rs-sr">{rework ? rw.findAll : w.find}</span>
-        <input type="search" value={q} placeholder={rework ? rw.findAll : w.find} maxLength={80} autoComplete="off" spellCheck={false} enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />
+        <input dir="auto" type="search" value={q} placeholder={rework ? rw.findAll : w.find} maxLength={80} autoComplete="off" spellCheck={false} enterKeyHint="search" onChange={(e) => setQ(e.target.value)} />
       </label>
       {tabs && (
         <div className="rs-seg rs-stabs" role="group" aria-label={rework ? rw.findAll : w.find}>

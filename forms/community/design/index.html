@@ -124,8 +124,8 @@
           <h2 class="screen-title" tabindex="-1" data-t="About you">About you</h2>
           <div id="f-name" class="field">
             <div class="name-row">
-              <span class="name-part"><label for="first" data-t="First name">First name</label><input enterkeyhint="next" id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
-              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input enterkeyhint="next" id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
+              <span class="name-part"><label for="first" data-t="First name">First name</label><input dir="auto" enterkeyhint="next" id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
+              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input dir="auto" enterkeyhint="next" id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -248,7 +248,7 @@
           <div id="f-nat" class="field">
             <label for="nat-q" data-t="Nationality">Nationality</label>
             <div class="combo">
-              <input id="nat-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nat-list" autocomplete="off" autocapitalize="words" spellcheck="false" data-t-placeholder="Type to search">
+              <input dir="auto" id="nat-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nat-list" autocomplete="off" autocapitalize="words" spellcheck="false" data-t-placeholder="Type to search">
               <input id="nat" type="hidden" name="nationality">
               <svg class="combo-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
               <ul id="nat-list" class="combo-list" role="listbox" data-t-aria="Nationality" aria-label="Nationality" hidden></ul>
@@ -261,7 +261,7 @@
             <h3 class="sub-title" data-t="A parent or guardian">A parent or guardian</h3>
             <div id="f-gname" class="field">
               <label for="gname" data-t="Their full name">Their full name</label>
-              <input enterkeyhint="next" id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
+              <input dir="auto" placeholder=" " enterkeyhint="next" id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
               <p class="err" aria-live="polite"></p>
             </div>
             <div id="f-grel" class="field">
@@ -322,7 +322,7 @@
           </div>
           <div id="f-spother" class="field" hidden>
             <label for="sp-other" id="sp-other-lbl"></label>
-            <input enterkeyhint="go" id="sp-other" type="text" maxlength="60" autocomplete="off">
+            <input dir="auto" placeholder=" " enterkeyhint="go" id="sp-other" type="text" maxlength="60" autocomplete="off">
             <p class="err" aria-live="polite"></p>
           </div>
         </div>
@@ -331,13 +331,13 @@
           <h2 class="screen-title" tabindex="-1" data-t="Work and socials">Work and socials</h2>
           <div id="f-prof" class="field">
             <label for="prof" data-t="Profession">Profession</label>
-            <input enterkeyhint="next" id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
+            <input dir="auto" enterkeyhint="next" id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
             <datalist id="prof-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-work" class="field">
             <label for="work" data-t="Company">Company</label>
-            <input enterkeyhint="next" id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
+            <input dir="auto" enterkeyhint="next" id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
             <datalist id="work-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>

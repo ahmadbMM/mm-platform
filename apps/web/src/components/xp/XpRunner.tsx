@@ -208,13 +208,13 @@ export function useRunner({ on, sel, locale, today, sess, onName, words: { kinds
           <div className="xpb-k-row2">
             <div className="bk-field" id="xpb-run-first">
               <label htmlFor="xpb-run-first-in">{su.first}</label>
-              <input id="xpb-run-first-in" type="text" autoComplete="given-name" autoCapitalize="words" dir="auto" maxLength={60} value={form.first} disabled={busy}
+              <input id="xpb-run-first-in" type="text" autoComplete="given-name" autoCapitalize="words" dir="auto" placeholder=" " maxLength={60} value={form.first} disabled={busy}
                 onChange={(e) => set({ first: nameTyped(e.target.value) })} aria-invalid={err?.field === "first" || undefined} />
               {fe("first")}
             </div>
             <div className="bk-field" id="xpb-run-last">
               <label htmlFor="xpb-run-last-in">{su.last}</label>
-              <input id="xpb-run-last-in" type="text" autoComplete="family-name" autoCapitalize="words" dir="auto" maxLength={60} value={form.last} disabled={busy}
+              <input id="xpb-run-last-in" type="text" autoComplete="family-name" autoCapitalize="words" dir="auto" placeholder=" " maxLength={60} value={form.last} disabled={busy}
                 onChange={(e) => set({ last: nameTyped(e.target.value) })} aria-invalid={err?.field === "last" || undefined} />
               {fe("last")}
             </div>

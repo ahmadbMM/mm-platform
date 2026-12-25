@@ -59,7 +59,7 @@ export function concernAsk(x: Mine, why = ""): void {
   d.cut = false;
   const keep = () => { drafts.set(key, d); };
   const tid = uid("concern");
-  const text = h("textarea", { id: tid, rows: 4, maxlength: CONCERN_MAX, oninput: (() => { d.text = text.value; keep(); fieldError(text, ""); }) as EventListener });
+  const text = h("textarea", { id: tid, dir: "auto", placeholder: " ", rows: 4, maxlength: CONCERN_MAX, oninput: (() => { d.text = text.value; keep(); fieldError(text, ""); }) as EventListener });
   text.value = d.text;
   const kinds = pills(uid("ck"), t("concernKindQ"), CONCERN_KINDS.map((k) => ({ value: k, label: t(WORD[k]) })), d.kind, (v) => { d.kind = v; keep(); fieldError(kinds, ""); });
   kinds.id = uid("ckset");

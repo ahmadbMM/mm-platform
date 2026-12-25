@@ -476,7 +476,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
         <div className="rs-search">
           <label htmlFor={`${uid}q`} className="rs-vh">{w.search}</label>
           <SearchIcon />
-          <input id={`${uid}q`} type="search" value={q} onChange={(e) => { setQ(e.target.value); setLim(BOARD_PAGE); }} placeholder={w.search}
+          <input dir="auto" id={`${uid}q`} type="search" value={q} onChange={(e) => { setQ(e.target.value); setLim(BOARD_PAGE); }} placeholder={w.search}
             autoComplete="off" spellCheck={false} enterKeyHint="search" maxLength={60} />
         </div>
         {cmpRow && (
@@ -523,7 +523,7 @@ export default function ResultsBoard({ detail, rid, links: links0 = null, ask = 
               {has.tm && (
                 <label className="rs-fl rs-sel rs-tm">
                   <span className="rs-fk">{rw.teamClub}</span>
-                  <input type="search" value={flt.tm} maxLength={60} autoComplete="off" spellCheck={false} onChange={(e) => typeFlt({ tm: e.target.value })} />
+                  <input dir="auto" placeholder=" " type="search" value={flt.tm} maxLength={60} autoComplete="off" spellCheck={false} onChange={(e) => typeFlt({ tm: e.target.value })} />
                 </label>
               )}
               {has.time && range(rw.finTime, "tmin", "tmax", "1:30:00")}

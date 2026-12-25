@@ -342,7 +342,7 @@ function AskForm({ a, locale, w, onClose, onDone }: { a: MtAsk | null; locale: s
   const codeOf = useMemo(() => Object.fromEntries(NATIONALITIES.map(([c, n]) => [n, c])), []);
   const nats = useMemo(() => natOptions(locale, w.palestine).filter((o) => codeOf[o.value]), [locale, w.palestine, codeOf]);
   const submit = (e: FormEvent) => { e.preventDefault(); void send(checkAsk(v), { act: "ask", ...v }, onClose); };
-  const inp = (k: "university" | "field" | "city", max: number, ac?: string) => <input id={`${id}-${k}`} type="text" maxLength={max} autoComplete={ac} value={v[k]} onChange={(e) => set(k, e.target.value)} />;
+  const inp = (k: "university" | "field" | "city", max: number, ac?: string) => <input dir="auto" placeholder=" " id={`${id}-${k}`} type="text" maxLength={max} autoComplete={ac} value={v[k]} onChange={(e) => set(k, e.target.value)} />;
   return (
     <Dialog title={w.mtAsk} onClose={onClose} foot={<Foot w={w} busy={busy} form={`${id}-f`} />}>
       <form id={`${id}-f`} className="club-mt-form" noValidate onSubmit={submit}><div ref={box}>
@@ -359,7 +359,7 @@ function AskForm({ a, locale, w, onClose, onDone }: { a: MtAsk | null; locale: s
           <select id={`${id}-year`} value={v.classYear} onChange={(e) => set("classYear", Number(e.target.value))}>{askYears(y, a?.classYear ?? 0).map((x) => <option key={x} value={x}>{x}</option>)}</select>
         </Field>
         <Field k="want" label={w.mtWantQ} err={err} w={w}><ChipGroup id={`${id}-want`} keys={MT_HELPS} k={HELP_K} on={v.helps} set={(x) => set("helps", x)} w={w} label={w.mtWantQ} /></Field>
-        <Field k="goal" label={w.mtGoal} err={err} w={w} htmlFor={`${id}-goal`}><textarea id={`${id}-goal`} maxLength={200} rows={3} value={v.goal} onChange={(e) => set("goal", e.target.value)} /></Field>
+        <Field k="goal" label={w.mtGoal} err={err} w={w} htmlFor={`${id}-goal`}><textarea dir="auto" placeholder=" " id={`${id}-goal`} maxLength={200} rows={3} value={v.goal} onChange={(e) => set("goal", e.target.value)} /></Field>
         <Field k="pref" label={w.mtPref} err={err} w={w} htmlFor={`${id}-pref`}>
           <select id={`${id}-pref`} value={v.genderPref} onChange={(e) => set("genderPref", e.target.value)}>
             <option value="any">{w.mtPrefAny}</option><option value="female">{w.mtPrefF}</option><option value="male">{w.mtPrefM}</option>
@@ -378,7 +378,7 @@ function JoinForm({ m, w, onClose, onDone }: { m: MtMentor | null; w: Words; onC
   const [v, setV] = useState({ university: m?.university ?? "", field: m?.field ?? "", work: m?.work ?? "", places: m?.places ?? "", helps: (m?.helps ?? []) as MtHelp[], about: m?.about ?? "", ok: false });
   const key = { university: "muni", field: "mfield", work: "mwork", places: "mplaces", helps: "mhelps", about: "mabout", ok: "ok" } as const;
   const set = (k: keyof typeof v, x: unknown) => { setV((p) => ({ ...p, [k]: x })); clear(key[k]); };
-  const inp = (k: "university" | "field" | "work" | "places", max: number, ac?: string) => <input id={`${id}-${k}`} type="text" maxLength={max} autoComplete={ac} value={v[k]} onChange={(e) => set(k, e.target.value)} />;
+  const inp = (k: "university" | "field" | "work" | "places", max: number, ac?: string) => <input dir="auto" placeholder=" " id={`${id}-${k}`} type="text" maxLength={max} autoComplete={ac} value={v[k]} onChange={(e) => set(k, e.target.value)} />;
   const submit = (e: FormEvent) => { e.preventDefault(); void send(checkJoin(v), { act: "join", ...v }, onClose); };
   return (
     <Dialog title={w.mtRegMentor} onClose={onClose} foot={<Foot w={w} busy={busy} form={`${id}-f`} />}>
@@ -388,7 +388,7 @@ function JoinForm({ m, w, onClose, onDone }: { m: MtMentor | null; w: Words; onC
         <Field k="mwork" label={w.mtMWork} err={err} w={w} htmlFor={`${id}-work`}>{inp("work", 120, "organization-title")}</Field>
         <Field k="mplaces" label={w.mtMPlaces} err={err} w={w} htmlFor={`${id}-places`}>{inp("places", 160)}</Field>
         <Field k="mhelps" label={w.mtHelpsQ} err={err} w={w}><ChipGroup id={`${id}-helps`} keys={MT_HELPS} k={HELP_K} on={v.helps} set={(x) => set("helps", x)} w={w} label={w.mtHelpsQ} /></Field>
-        <Field k="mabout" label={w.mtMAbout} err={err} w={w} htmlFor={`${id}-about`}><textarea id={`${id}-about`} maxLength={500} rows={4} value={v.about} onChange={(e) => set("about", e.target.value)} /></Field>
+        <Field k="mabout" label={w.mtMAbout} err={err} w={w} htmlFor={`${id}-about`}><textarea dir="auto" placeholder=" " id={`${id}-about`} maxLength={500} rows={4} value={v.about} onChange={(e) => set("about", e.target.value)} /></Field>
         <Agree ok={v.ok} set={(x) => set("ok", x)} err={err} w={w} id={`${id}-ok`} />
         {msg && <p className="club-hub-err" role="alert">{msg}</p>}
       </div></form>
@@ -408,7 +408,7 @@ function OfferForm({ p, helps, w, onClose, onDone }: { p: MtProfile; helps: MtHe
         <p className="club-mt-sum"><strong><bdi>{p.university}</bdi></strong><span><bdi>{p.field}</bdi></span></p>
         <Field k="links" label={w.mtLinksQ} err={err} w={w}><ChipGroup id={`${id}-links`} keys={MT_OFFER_LINKS} k={LINK_K} on={v.links} set={(x) => set("links", x)} w={w} label={w.mtLinksQ} /></Field>
         <Field k="helps" label={w.mtHelpsQ} err={err} w={w}><ChipGroup id={`${id}-helps`} keys={MT_HELPS} k={HELP_K} on={v.helps} set={(x) => set("helps", x)} w={w} label={w.mtHelpsQ} /></Field>
-        <Field k="note" label={w.mtNoteQ} err={err} w={w} htmlFor={`${id}-note`}><textarea id={`${id}-note`} maxLength={500} rows={4} value={v.note} onChange={(e) => set("note", e.target.value)} /></Field>
+        <Field k="note" label={w.mtNoteQ} err={err} w={w} htmlFor={`${id}-note`}><textarea dir="auto" placeholder=" " id={`${id}-note`} maxLength={500} rows={4} value={v.note} onChange={(e) => set("note", e.target.value)} /></Field>
         {msg && <p className="club-hub-err" role="alert">{msg}</p>}
       </div></form>
     </Dialog>

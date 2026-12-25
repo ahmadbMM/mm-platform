@@ -63,10 +63,10 @@ export default function AmbassadorApply(p: Props) {
       ) : (
         <>
           <div ref={fields} className="amb-fields">
-            <input className="amb-input" {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―−]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
+            <input dir="auto" className="amb-input" {...mark("name")} value={name} onChange={(e) => setName(e.target.value.replace(/[-‐-―−]/g, " "))} placeholder={t.name} aria-label={t.name} autoComplete="name" maxLength={120} />
             <input className="amb-input" {...mark("phone")} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={t.phone} aria-label={t.phone} inputMode="tel" autoComplete="tel" dir="ltr" maxLength={20} />
             <input className="amb-input amb-wide" {...mark("instagram")} value={insta} onChange={(e) => setInsta(e.target.value)} placeholder={t.insta} aria-label={t.insta} dir="ltr" maxLength={60} />
-            <textarea className="amb-input amb-wide" {...mark("why")} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t.why} aria-label={t.why} rows={3} maxLength={1000} />
+            <textarea dir="auto" className="amb-input amb-wide" {...mark("why")} value={why} onChange={(e) => setWhy(e.target.value)} placeholder={t.why} aria-label={t.why} rows={3} maxLength={1000} />
           </div>
           {err && <p id={errId} className="amb-err" role="alert">{err}</p>}
           <button type="button" className="amb-btn amb-btn-green amb-full" onClick={send} disabled={busy} aria-busy={busy || undefined}>{p.button}</button>

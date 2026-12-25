@@ -90,8 +90,8 @@ test.describe("the list, with the switch on", () => {
     // locked rows come after the ones with a date
     const locked = await page.locator("a.xh-x").evaluateAll((els) => els.map((e) => e.classList.contains("lock")));
     expect(locked.indexOf(true)).toBeGreaterThan(locked.lastIndexOf(false));
-    // in the app's look: Rubik, 14 px round, the kind's colour behind white words
-    expect(await sat.evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/Rubik/);
+    // in the site's own face, as the app's since 2026-12-25; 14 px round, the kind's colour behind white words
+    expect(await sat.evaluate((e) => getComputedStyle(e).fontFamily)).toMatch(/^"?Space Grotesk/);
     expect(await sat.evaluate((e) => getComputedStyle(e).borderRadius)).toBe("14px");
     expect(await hero.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(255, 255, 255)");
 

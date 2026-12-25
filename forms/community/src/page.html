@@ -37,13 +37,16 @@
    paper and ink, one action green, 14 px controls, 26 px cards, pills for the main actions, warm soft shadows, one type
    scale (12 13 15 17 20 26 34), sentence case and no letter-spacing. Never glass on a form.
    The fonts come from the website itself (apps/web/public/fonts/forms, under the SIL Open Font License beside them),
-   never from Google Fonts. Rubik is the face for Latin and Arabic, as in the booking app; Urdu keeps IBM Plex Sans
-   Arabic (Rubik lacks eight Urdu letters); Hindi and Nepali take Noto Sans Devanagari, Bengali Noto Sans Bengali.
+   never from Google Fonts. The website's own faces, as in the booking app since 2026-12-25 (Rubik before): Space Grotesk for
+   Latin, whose heaviest weight is 700, IBM Plex Sans Arabic for Arabic and Urdu; Hindi and Nepali take Noto Sans
+   Devanagari, Bengali Noto Sans Bengali.
    Each face covers its own script, so a page fetches only what its words need. */
-@font-face { font-family: "Rubik"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/fonts/forms/rubik-var-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Rubik"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/fonts/forms/rubik-var-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "Rubik"; font-style: normal; font-weight: 300 900; font-display: swap; src: url("/fonts/forms/rubik-var-arabic.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/forms/space-grotesk-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/forms/space-grotesk-latin-500.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/forms/space-grotesk-latin-600.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Space Grotesk"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/forms/space-grotesk-latin-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/forms/ibm-plex-sans-arabic-arabic-400.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/forms/ibm-plex-sans-arabic-arabic-500.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EEFF; }
 @font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/forms/ibm-plex-sans-arabic-arabic-600.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
 @font-face { font-family: "IBM Plex Sans Arabic"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/forms/ibm-plex-sans-arabic-arabic-700.woff2") format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
 @font-face { font-family: "Noto Sans Devanagari"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("/fonts/forms/noto-sans-devanagari-devanagari-wght.woff2") format("woff2"); unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF; }
@@ -63,10 +66,10 @@
   --lq-2: 0 1px 2px rgba(64, 52, 44, 0.05), 0 4px 10px rgba(64, 52, 44, 0.06), 0 12px 28px rgba(64, 52, 44, 0.07);
   --lq-3: 0 2px 4px rgba(64, 52, 44, 0.05), 0 8px 16px rgba(64, 52, 44, 0.06), 0 16px 32px rgba(64, 52, 44, 0.07), 0 32px 64px rgba(64, 52, 44, 0.09);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --font: "Rubik", system-ui, sans-serif;
-  --font-urdu: "IBM Plex Sans Arabic", "Rubik", system-ui, sans-serif;
-  --font-devanagari: "Noto Sans Devanagari", "Rubik", system-ui, sans-serif;
-  --font-bengali: "Noto Sans Bengali", "Rubik", system-ui, sans-serif;
+  --font: "Space Grotesk", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Space Grotesk", system-ui, sans-serif;
+  --font-devanagari: "Noto Sans Devanagari", "Space Grotesk", system-ui, sans-serif;
+  --font-bengali: "Noto Sans Bengali", "Space Grotesk", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -77,7 +80,7 @@ body {
   font-family: var(--font); font-size: 15px; line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
-html[lang="ur"] body { font-family: var(--font-urdu); }
+html[lang="ar"] body, html[lang="ur"] body { font-family: var(--font-arabic); }
 html[lang="hi"] body, html[lang="ne"] body { font-family: var(--font-devanagari); }
 html[lang="bn"] body { font-family: var(--font-bengali); }
 /* Taller lines where the script needs them (Arabic and Urdu Nastaliq, Devanagari, Bengali). */
@@ -136,6 +139,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .title:focus, .screen-title:focus, .errsum:focus { outline: none; }
 .screen-title { font-weight: 600; font-size: 20px; line-height: 1.3; margin: 0 0 18px; }
 .q-title { font-weight: 600; font-size: 17px; line-height: 1.35; margin: 0 0 4px; }
+/* IBM Plex Sans Arabic stands taller than Latin: two lines of a title or a choice never touch */
+html:is([lang="ar"], [lang="ur"]) .title { line-height: 1.4; }
+html:is([lang="ar"], [lang="ur"]) :is(.screen-title, .q-title) { line-height: 1.5; }
 .note { margin: 0 0 16px; padding: 10px 14px; border-radius: var(--r-ctl); background: var(--card-2); font-size: 13px; font-weight: 500; color: var(--ink-2); }
 .note[hidden] { display: none; }
 
@@ -612,8 +618,8 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           <h2 class="screen-title" tabindex="-1" data-t="About you">About you</h2>
           <div id="f-name" class="field">
             <div class="name-row">
-              <span class="name-part"><label for="first" data-t="First name">First name</label><input enterkeyhint="next" id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
-              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input enterkeyhint="next" id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
+              <span class="name-part"><label for="first" data-t="First name">First name</label><input dir="auto" enterkeyhint="next" id="first" name="first" type="text" autocomplete="given-name" autocapitalize="words" maxlength="60" data-site-placeholder="phFirstName"></span>
+              <span class="name-part"><label for="last" data-t="Last name">Last name</label><input dir="auto" enterkeyhint="next" id="last" name="last" type="text" autocomplete="family-name" autocapitalize="words" maxlength="60" data-site-placeholder="phLastName"></span>
             </div>
             <p class="err" aria-live="polite"></p>
             <p class="warn" aria-live="polite"></p>
@@ -736,7 +742,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           <div id="f-nat" class="field">
             <label for="nat-q" data-t="Nationality">Nationality</label>
             <div class="combo">
-              <input id="nat-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nat-list" autocomplete="off" autocapitalize="words" spellcheck="false" data-t-placeholder="Type to search">
+              <input dir="auto" id="nat-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nat-list" autocomplete="off" autocapitalize="words" spellcheck="false" data-t-placeholder="Type to search">
               <input id="nat" type="hidden" name="nationality">
               <svg class="combo-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
               <ul id="nat-list" class="combo-list" role="listbox" data-t-aria="Nationality" aria-label="Nationality" hidden></ul>
@@ -749,7 +755,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
             <h3 class="sub-title" data-t="A parent or guardian">A parent or guardian</h3>
             <div id="f-gname" class="field">
               <label for="gname" data-t="Their full name">Their full name</label>
-              <input enterkeyhint="next" id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
+              <input dir="auto" placeholder=" " enterkeyhint="next" id="gname" type="text" autocomplete="off" autocapitalize="words" maxlength="80">
               <p class="err" aria-live="polite"></p>
             </div>
             <div id="f-grel" class="field">
@@ -810,7 +816,7 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           </div>
           <div id="f-spother" class="field" hidden>
             <label for="sp-other" id="sp-other-lbl"></label>
-            <input enterkeyhint="go" id="sp-other" type="text" maxlength="60" autocomplete="off">
+            <input dir="auto" placeholder=" " enterkeyhint="go" id="sp-other" type="text" maxlength="60" autocomplete="off">
             <p class="err" aria-live="polite"></p>
           </div>
         </div>
@@ -819,13 +825,13 @@ html[dir="rtl"] .back-arrow { transform: scaleX(-1); }
           <h2 class="screen-title" tabindex="-1" data-t="Work and socials">Work and socials</h2>
           <div id="f-prof" class="field">
             <label for="prof" data-t="Profession">Profession</label>
-            <input enterkeyhint="next" id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
+            <input dir="auto" enterkeyhint="next" id="prof" name="profession" type="text" autocomplete="organization-title" autocapitalize="words" list="prof-sugg" maxlength="80" placeholder="Engineer" data-t-placeholder="e.g. Engineer">
             <datalist id="prof-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
           <div id="f-work" class="field">
             <label for="work" data-t="Company">Company</label>
-            <input enterkeyhint="next" id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
+            <input dir="auto" enterkeyhint="next" id="work" name="workplace" type="text" autocomplete="organization" autocapitalize="words" list="work-sugg" maxlength="120" data-t-placeholder="Where you work">
             <datalist id="work-sugg"></datalist>
             <p class="err" aria-live="polite"></p>
           </div>
@@ -5895,7 +5901,7 @@ MMCountrySearch.install(typeof SHARED !== "undefined" && SHARED.COUNTRY_CODES ||
   var PLUS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   function emFields(p) {
     return '<div id="f-' + p + '-name" class="field"><label for="' + p + '-name" data-site="emName"></label>' +
-      '<input enterkeyhint="next" id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
+      '<input dir="auto" placeholder=" " enterkeyhint="next" id="' + p + '-name" type="text" autocomplete="off" autocapitalize="words" maxlength="80"><p class="err" aria-live="polite"></p></div>' +
       '<div id="f-' + p + '-phone" class="field"><label for="' + p + '-phone" data-site="emPhone"></label><div class="phone-row" dir="ltr">' +
       '<label class="cc-wrap"><span class="cc-face" aria-hidden="true"><span id="' + p + '-cc-code">+966</span></span>' +
       '<select id="' + p + '-cc" class="cc" aria-label="Country code" data-t-aria="Country code"></select>' + CHEVRON + '</label>' +

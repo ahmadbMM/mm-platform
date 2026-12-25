@@ -138,7 +138,7 @@ export default function TicketBikeReport({ options, reported: first, now: drawn,
           </div>
           <div className="tk-brp-sec">
             <label className="tk-brp-lbl" htmlFor={`${id}-n`}>{words.note}</label>
-            <textarea ref={ta} id={`${id}-n`} className="tk-brp-ta" maxLength={BRP_NOTE_MAX} rows={2} />
+            <textarea dir="auto" placeholder=" " ref={ta} id={`${id}-n`} className="tk-brp-ta" maxLength={BRP_NOTE_MAX} rows={2} />
           </div>
           {err && <p className="tk-brp-err" role="alert">{err}</p>}
           <div className="tk-dlg-acts">

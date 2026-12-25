@@ -76,7 +76,7 @@ export default function SiteSearch({ locale, hidden, labels = {}, onClose, back 
       <div className="mm-search-box">
         <div className="mm-search-row">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.8-3.8" /></svg>
-          <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search the site", "ابحث في الموقع")} aria-label={tx("Search the site", "ابحث في الموقع")} />
+          <input dir="auto" ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("Search the site", "ابحث في الموقع")} aria-label={tx("Search the site", "ابحث في الموقع")} />
           <button type="button" onClick={onClose} aria-label={tx("Close", "إغلاق")}><CloseIcon size={20} /></button>
         </div>
         <div className="mm-search-list">

@@ -53,7 +53,7 @@ export default function EmergencyFields({ one, two, onChange, offerTwo, problem,
       <>
         <label className={look.field}>
           <span>{w.name}{star}</span>
-          <input className={look.input} value={v.name} maxLength={80} autoComplete="off" autoCapitalize="words" data-em={`${which}-name`} enterKeyHint="next" {...req}
+          <input dir="auto" placeholder=" " className={look.input} value={v.name} maxLength={80} autoComplete="off" autoCapitalize="words" data-em={`${which}-name`} enterKeyHint="next" {...req}
             aria-invalid={!!badAt("name") || undefined} aria-describedby={described("name")}
             onChange={(e) => set({ name: e.target.value.replace(/[-‐-―−]/g, " ") })} />
           {err("name")}

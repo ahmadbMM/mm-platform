@@ -70,7 +70,7 @@ export default function ManageCancel({ open, onClose, onDone, onPartial, booking
         ))}
       </div>
       {pick === CANCEL_OTHER && (
-        <textarea id={`${id}-o`} className="tk-brp-ta" rows={3} maxLength={NOTE_MAX} placeholder={w.crOtherPh} aria-label={w.crOtherPh}
+        <textarea dir="auto" id={`${id}-o`} className="tk-brp-ta" rows={3} maxLength={NOTE_MAX} placeholder={w.crOtherPh} aria-label={w.crOtherPh}
           value={note} onChange={(e) => { setNote(e.target.value); setErr(""); }} />
       )}
       {err && <p className="tk-brp-err" role="alert">{err}</p>}

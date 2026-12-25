@@ -246,7 +246,7 @@ export default function BadgeGrid({ items, t, ask = null, share = null }: { item
                 {fc && <div className="bdr-pick"><Medal icon={fc.icon} color={fc.color} /><span><b>{fc.name}</b>{fc.how && <small>{fc.how}</small>}</span></div>}
                 {fWas?.status === "pending" && <p className="bdr-was">{fill(w.againNote, day(fWas.at))}</p>}
                 <label className="bdr-f"><span>{w.comment} <span className="bdr-opt">({w.optional})</span></span>
-                  <textarea rows={3} maxLength={500} placeholder={w.commentPh} value={form.note} disabled={form.busy}
+                  <textarea dir="auto" rows={3} maxLength={500} placeholder={w.commentPh} value={form.note} disabled={form.busy}
                     onChange={(e) => { const v = e.target.value; setForm((x) => x && { ...x, note: v }); }} />
                 </label>
                 <div className="bdr-f">

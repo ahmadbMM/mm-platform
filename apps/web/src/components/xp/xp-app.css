@@ -5,8 +5,8 @@
    event page, S-A the booking steps). Every class here starts xa-. The values are the app's own (rentals styles.css,
    its round-two tokens): paper #fbf9f4, ink #1a1919 / #4a4843 / #6e6b63, the action green #077a4b (#06603b pressed),
    the bar's track #ece8df, cards 26px round with its ring-and-drop shadow (--pl-1), controls 14px, buttons a pill, the
-   floating bar 32px over its layered shadow (--lq-2). Everything is set in Rubik, the app's face (the site loads
-   it as --cs-font-fh, the variable face, since 2026-12-20), at the app's own weights: headings and times 700.
+   floating bar 32px over its layered shadow (--lq-2). Everything is set in the site's own face, Space Grotesk, which is
+   the app's too since 2026-12-25 (Rubik before), at the app's own weights: headings and times 700, its heaviest.
    Arabic and Urdu take the site's Arabic face. Logical properties throughout, so Arabic and Urdu mirror with no rule of
    their own; the kind's drawing turns round as an empty element (.k-art), never a word. */
 
@@ -17,7 +17,7 @@
   --xa-pl-1: var(--mm-sh-card);
   --xa-pl-2: var(--mm-sh-raised);
   --xa-lq-2: 0 0 0 1px rgba(26, 25, 25, .08), 0 1px 2px rgba(64, 52, 44, .05), 0 4px 10px rgba(64, 52, 44, .06), 0 12px 28px rgba(64, 52, 44, .07);
-  --xa-fh: var(--cs-font-fh), var(--cs-font-en), sans-serif;
+  --xa-fh: var(--cs-font-en), var(--cs-font-ar), sans-serif;
   font-family: var(--xa-fh);
 }
 html:is([lang="ar"], [lang="ur"]) :is(.xa, .xpb) { --xa-fh: var(--cs-font-ar), var(--cs-font-en), sans-serif; }
