@@ -26,6 +26,9 @@ export type Env = {
   LOGIN_LIMIT?: RateLimit;
   /** A Worker secret (never in wrangler.jsonc): sent with vendor_login only, as x-vendor-gate. */
   VENDOR_GATE_SECRET?: string;
+  /** A Worker secret too, the website's own of the same name: goes with the visitor's address, which the database believes
+   *  only beside a key it holds (public.site_keys). */
+  MM_SITE_KEY?: string;
 };
 
 /** The only database functions the page may call through /api/rpc. */
@@ -146,9 +149,10 @@ async function callDb(env: Env, req: Request, name: string, args: Record<string,
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-  // The venue's own address, for the database's per-network meter where it is honoured.
-  const ip = req.headers.get("cf-connecting-ip");
-  if (ip) headers["X-Forwarded-For"] = ip;
+  // The venue's own address, named with the site's key as the website does (visitorHeaders, apps/web/src/lib/account.ts):
+  // it is what the database believes in place of Cloudflare's. Without the key nothing is sent.
+  const ip = (req.headers.get("cf-connecting-ip") || "").trim().slice(0, 60);
+  if (ip && env.MM_SITE_KEY) { headers["x-mm-visitor-ip"] = ip; headers["x-mm-site-key"] = env.MM_SITE_KEY; }
   // The device's own description, for the venue's list of signed-in devices.
   const ua = req.headers.get("user-agent");
   if (ua) headers["User-Agent"] = ua.slice(0, 300);

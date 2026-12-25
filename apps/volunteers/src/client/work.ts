@@ -16,7 +16,7 @@ import { append, clear, h } from "./dom";
 import { currentLang, sessionName, t, timeLabel, whenLabel, type Key } from "./i18n";
 import { icon } from "./icons";
 import { parseTicket, startScanner, type Scanner } from "./scan";
-import { go, load, lost, myShift, noteErr, reloadMe, render, route, S, say, setNote, setQuiet, unsent, type Mine } from "./state";
+import { go, load, lost, myShift, noteErr, reloadMe, render, route, S, say, sessionEnded, setNote, setQuiet, unsent, type Mine } from "./state";
 import { briefTick } from "./shift";
 import { button, chip, dialog, iconButton, link, note, skeleton, telLink } from "./ui";
 
@@ -46,8 +46,10 @@ let paused = false;
 function onPage(id: string): boolean { const r = route(); return (r.name === "work" || r.name === "team") && r.id === id; }
 
 // ── "Not sent": the marks that did not reach the database, by row ──
-type Pending = { key: string; fn: string; args: Record<string, unknown>; label: Key; ok: (data: unknown) => void; undo: () => void };
+type Pending = { key: string; fn: string; args: Record<string, unknown>; who: string; label: Key; ok: (data: unknown) => void; undo: () => void };
 const pending = new Map<string, Pending>();
+/** Marks are still waiting as "Not sent" (main.ts says so when the session ends and they go with it). */
+export const hasUnsent = () => pending.size > 0;
 let retryTimer = 0;
 // Moved on by resetWork (a sign-out or a sign-in): a mark still on its way then is the last volunteer's, never put back
 // or sent again under the next sign-in.
@@ -57,7 +59,10 @@ const isPending = (key: string) => pending.has(key);
 // never count, close or hold up the page now open.
 const sessOf = (p: Pending) => String(p.args.p_session ?? "");
 const pendingIn = (id: string) => [...pending.values()].filter((p) => sessOf(p) === id);
-const dropSession = (id: string) => { for (const p of pendingIn(id)) pending.delete(p.key); guard(); };
+// The waiting mark on its way right now: its own answer is coming, so another mark's refusal never speaks for it.
+let sending: Pending | null = null;
+/** Takes out the session's marks still waiting. */
+const dropSession = (id: string): Pending[] => { const out = pendingIn(id).filter((p) => p !== sending); for (const p of out) pending.delete(p.key); guard(); return out; };
 window.addEventListener("online", () => void flush());
 // Marks not sent live in this page's memory only (the owner: nothing is kept on the phone), so closing or reloading the
 // page loses them. While there are any: the browser asks before leaving (where it can: not on an iPhone), a pull down
@@ -93,25 +98,18 @@ async function flushNow(): Promise<void> {
   const gen = epoch;
   for (const p of [...pending.values()]) {
     if (pending.get(p.key) !== p) continue; // taken back, or its session's marks dropped, while the others went out
+    sending = p;
     const r = await rpc<Record<string, unknown>>(p.fn, p.args);
+    sending = null;
     if (gen !== epoch) return; // signed out (and maybe someone else in) while it went out
     if (!r.ok && unsent(r)) break; // still no way through: try again later
+    if (!r.ok && sessionEnded(r)) return; // signed out: the sign-in says so, and that marks were waiting (main.ts)
     if (pending.get(p.key) === p) pending.delete(p.key); // not a newer tap on the same row made while this one went out
     if (r.ok) p.ok(r.data);
     else {
       p.undo();
-      if (lost(r.code)) {
-        dropSession(sessOf(p));
-        if (work?.id === sessOf(p)) {
-          await load();
-          if (gen !== epoch) return; // signed out while it read
-          leaveWork(say(r));
-          armRetry(); // the other sessions' marks keep going out
-          return;
-        }
-      }
-      // said on its own session's page only: on another one it read as that page's mark refused
-      if (work && work.id === sessOf(p)) { work.msg = `${t(p.label)}: ${say(r)}`; work.teamMsg = work.msg; }
+      await refused(p, r, true);
+      if (gen !== epoch) return; // signed out while it read
     }
   }
   armRetry();
@@ -125,7 +123,7 @@ async function send(p: Pending, show: () => void): Promise<void> {
   if (gen !== epoch) return; // signed out (and maybe someone else in) while it went out: not the next volunteer's mark
   if (r.ok) { p.ok(r.data); guard(); paint(); return; }
   if (unsent(r)) { pending.set(p.key, p); show(); armRetry(); paint(); return; }
-  await refused(r);
+  await refused(p, r);
 }
 /** Takes back a mark that was never sent: the row goes back to what the database has. */
 function cancel(key: string): void {
@@ -136,11 +134,43 @@ function cancel(key: string): void {
   armRetry();
   paint();
 }
-async function refused(r: Err): Promise<void> {
-  if (lost(r.code)) { await load(); leaveWork(say(r)); return; }
-  if (work) { work.msg = say(r); work.teamMsg = work.msg; }
-  if (r.code === "VOL_NOT_LEAD" && work) { work.team = null; go(`#work/${encodeURIComponent(work.id)}`); return; }
+/** A mark the database refused, always said. Its own session's page says it itself, unless the page closes with it;
+ *  then, and anywhere else in the portal, a pop-up does, and the page they are on stays (again: it was waiting as "Not
+ *  sent", so its row had read as done). */
+async function refused(p: Pending, r: Err, again = false): Promise<void> {
+  if (sessionEnded(r)) return; // signed out: main.ts draws the sign-in, with the reason
+  const id = sessOf(p), gen = epoch, gone = lost(r.code);
+  const here = () => work?.id === id && onPage(id);
+  const rest = gone ? dropSession(id) : []; // the session's other marks would be refused the same way
+  if (gone || !here()) tellRefused([p, ...rest], say(r));
+  if (gone) {
+    if (here()) await load(); // Home is where they go next
+    if (gen === epoch && work?.id === id) leaveWork(say(r));
+    return;
+  }
+  if (!work || work.id !== id) return;
+  work.msg = again ? `${t(p.label)}: ${say(r)}` : say(r);
+  work.teamMsg = work.msg;
+  if (r.code === "VOL_NOT_LEAD" && !again && here()) { work.team = null; go(`#work/${encodeURIComponent(id)}`); return; }
   paint();
+}
+/** Marks that were refused, in a centred pop-up that stays until it is closed: the session, whose mark, which, and why.
+ *  A line at the top of the page is gone in 12 seconds (the app may be behind), and drawing it wipes a field being typed
+ *  in. Ones refused while it is open join it. */
+function tellRefused(marks: Pending[], why: string): void {
+  const box: HTMLDialogElement = document.querySelector<HTMLDialogElement>("dialog.ask-refused[open]")
+    ?? dialog(t("notSent"), [], [button(t("close"), () => box.close(), "secondary")], "ask-menu ask-refused");
+  for (const p of marks) {
+    const sh = myShift(sessOf(p));
+    box.querySelector(".ask-acts")?.before(note(`${[sh ? sessionName(sh) : "", p.who, t(p.label)].filter(Boolean).join(" · ")}: ${why}`, "alert", "bad"));
+  }
+}
+/** A read, or "I have arrived", was refused because the page is no longer theirs. Another session's page, opened while it
+ *  was on its way, is never closed for it. */
+async function lostPage(w: Work, r: Err): Promise<void> {
+  if (sessionEnded(r)) return; // signed out: main.ts draws the sign-in, with the reason
+  await load();
+  if (work === w) leaveWork(say(r));
 }
 
 // ── entering ──
@@ -184,7 +214,7 @@ async function enterWork(id: string): Promise<void> {
   // signed out (and maybe someone else in) while it went out: the last volunteer's role, arrival and caps are never the
   // next one's work page, and its refusal is not said to them
   if (gen !== epoch) return;
-  if (!r.ok) { noteErr(r); await reloadMe(); go("#me"); return; }
+  if (!r.ok) { noteErr(r); if (S.me) await reloadMe(); go("#me"); return; } // signed out: the sign-in at once, not after a wait
   work = { id, ent: r.data, found: [], list: null, q: "", show: "all", sort: "number", msg: "", scanning: false, rows: LIST_STEP, team: null, teamMsg: "" };
   paused = false;
   armTick();
@@ -217,7 +247,7 @@ async function tick(): Promise<void> {
   await reloadMe();
   if (!work || work.id !== id) return;
   const sh = myShift(id);
-  if (!sh?.can_work) { await load(); leaveWork(t("volClosed")); return; }
+  if (!sh?.can_work) { const w = work; await load(); if (work === w) leaveWork(t("volClosed")); return; }
   // Staff can move the cut-off while the page is open: the page keeps to the one the database has now ("Open until",
   // and when to ask next; kept, a later cut-off had it asking every 15 seconds).
   if (sh.closes_at && sh.closes_at !== work.ent.closes_at) {
@@ -232,17 +262,19 @@ async function tick(): Promise<void> {
   else if (work.ent.caps.list) void loadList(); // a list whose first read failed too: it said "Loading…" for good
 }
 
-/** Leaving the page by itself: the cut-off, or the database saying it is no longer theirs. */
+/** Leaving the page by itself: the cut-off, or the database saying it is no longer theirs. Its marks not sent are never
+ *  dropped here without a word: they go out again at once, and the database takes each or refuses it (refused() says so). */
 export function leaveWork(text: string, quiet = false): void {
-  // On another page by now (a mark sent again, or a read, answered after the page was left): the work page is dropped
-  // without a word, and the page they are on stays.
-  const here = !work || onPage(work.id);
+  if (!work) return;
+  const id = work.id;
   window.clearTimeout(timer);
   paused = false;
   stopScan();
-  if (work) dropSession(work.id);
   work = null;
-  if (!here) return;
+  if (pendingIn(id).length) void flush();
+  // On another page by now (a mark sent again, or a read, answered after the page was left): the work page is dropped
+  // without a word, and the page they are on stays.
+  if (!onPage(id)) return;
   if (quiet) setQuiet(text); else setNote(text);
   go("#me");
 }
@@ -334,7 +366,7 @@ function headParts(blood: boolean): Node[] {
 async function arrive(): Promise<void> {
   const w = work; if (!w) return;
   const r = await rpc<{ clock_in: string | null }>("volunteer_arrive", { p_session: w.id });
-  if (!r.ok) { if (lost(r.code)) { await load(); leaveWork(say(r)); return; } w.msg = say(r); paint(); return; }
+  if (!r.ok) { if (lost(r.code)) { await lostPage(w, r); return; } w.msg = say(r); paint(); return; }
   w.ent.clock_in = r.data?.clock_in ?? w.ent.clock_in ?? new Date().toISOString();
   w.ent.clock_out = null; w.ent.clock_out_by = null;
   w.msg = "";
@@ -359,9 +391,9 @@ async function doFinish(): Promise<void> {
     if (w.msg) { paint(); return; }
   }
   const r = await rpc("volunteer_clock_out", { p_session: w.id });
-  if (!r.ok) { w.msg = say(r); paint(); return; }
+  if (!r.ok) { if (sessionEnded(r)) return; w.msg = say(r); paint(); return; }
   await reloadMe();
-  leaveWork(t("vdFinished"), true);
+  if (work === w) leaveWork(t("vdFinished"), true);
 }
 
 /** Find, busy while the database looks (the search box keeps its text). */
@@ -423,7 +455,9 @@ function paintScan(): void {
       last = txt; lastAt = now;
       if (same && now - askedAt < 30000) return;
       askedAt = now;
-      void scanned(txt);
+      // A look-up that never got through is asked for again 2.5 seconds later while the ticket is still held there; one
+      // that was answered (not found, or too many searches) keeps the 30.
+      void scanned(txt).then((hit) => { if (hit === null && txt === last) askedAt = Date.now() - 27500; });
     }, () => { if (scanBox !== box) return; stopScan(); if (work) work.msg = t("scanNoCamera"); paintScan(); paint(); })
       .then((sc) => {
         if (!(work?.scanning && scanBox === box)) { sc.stop(); return; }
@@ -445,13 +479,15 @@ function paintScan(): void {
   if (v && v.paused && v.srcObject) void v.play().catch(() => undefined); // moved back into the page after a redraw
 }
 
-async function scanned(txt: string): Promise<void> {
-  const w = work; if (!w) return;
+/** True when the ticket found someone, null when the look-up never got through (find()). */
+async function scanned(txt: string): Promise<boolean | null> {
+  const w = work; if (!w) return false;
   const p = parseTicket(txt);
-  if (!p) { w.msg = t("volNotFound"); paint(); return; }
+  if (!p) { w.msg = t("volNotFound"); paint(); return false; }
   const hit = await find({ p_ref: p.ref, p_ref_num: p.num }, true);
   if (hit) beep();
   try { navigator.vibrate?.(40); } catch { /* no buzz */ }
+  return hit;
 }
 
 /** The search box's Find: a ticket, a booking number or a mobile asks the database; a name only filters the list. */
@@ -470,17 +506,23 @@ async function search(raw: string): Promise<void> {
     w.found = []; w.msg = t("volSearchHint"); paint(); return;
   }
   // A whole list on the phone (not cut at its 1,000) that holds the number or the mobile answers by itself, as it does
-  // while typing: each ask of the database is one of the 30 searches in ten minutes.
+  // while typing: each ask of the database is one of the 30 searches in ten minutes. Someone the list still sends to the
+  // desk is asked for: the desk may have just put it right, and the list is up to a minute old.
   if (!ticket && w.list && w.list.length < LIST_CAP) {
     const hits = w.list.filter((r) => ("p_number" in args ? r.number === args.p_number : (r.phone ?? "").replace(/\D/g, "").includes(digits)));
-    if (hits.length) { w.found = hits.slice(0, 8); w.msg = ""; paint(); return; }
+    if (hits.length && !hits.some((r) => !r.checked_in && r.desk)) { w.found = hits.slice(0, 8); w.msg = ""; paint(); return; }
   }
   await find(args, false);
 }
-async function find(args: Record<string, unknown>, add: boolean): Promise<boolean> {
+/** True when it found someone; null when the call never got through (worth asking again), false for any other answer. */
+async function find(args: Record<string, unknown>, add: boolean): Promise<boolean | null> {
   const w = work; if (!w) return false;
   const r = await rpc<Booking[]>("volunteer_find", { p_session: w.id, ...args });
-  if (!r.ok) { if (lost(r.code)) { await load(); leaveWork(say(r)); return false; } w.msg = say(r); paint(); return false; }
+  if (!r.ok) {
+    if (lost(r.code)) { await lostPage(w, r); return false; }
+    w.msg = say(r); paint();
+    return unsent(r) ? null : false;
+  }
   const hits = Array.isArray(r.data) ? r.data : [];
   for (const b of hits) { fromList(b); overlay(b); }
   // A scan adds its booking at the top and keeps the ones before it; a search shows what it found.
@@ -493,7 +535,7 @@ async function loadList(): Promise<void> {
   const w = work; if (!w) return;
   const r = await rpc<Booking[]>("volunteer_list", { p_session: w.id });
   if (!r.ok) {
-    if (lost(r.code)) { await load(); leaveWork(say(r)); return; }
+    if (lost(r.code)) { await lostPage(w, r); return; }
     if (!unsent(r)) w.msg = say(r);
     else if (work === w && !w.list) {
       // Never read yet: the panel says so instead of "Loading…", and the minute tick reads it again.
@@ -676,7 +718,7 @@ async function mark(kind: "in" | "do", r: Booking, on: boolean): Promise<void> {
   const set = (v: boolean) => each(r.id, (x) => { if (kind === "in") { x.checked_in = v; x.mine_in = v; } else { x.donated = v; x.mine_donated = v; } });
   w.msg = "";
   await send({
-    key: `${kind}:${r.id}`, fn, args: { p_session: w.id, p_entry_id: r.id, p_on: on }, label: kind === "in" ? (on ? "checkIn" : "undoCheckIn") : (on ? "markDonated" : "volUndoDonated"),
+    key: `${kind}:${r.id}`, fn, args: { p_session: w.id, p_entry_id: r.id, p_on: on }, who: r.name, label: kind === "in" ? (on ? "checkIn" : "undoCheckIn") : (on ? "markDonated" : "volUndoDonated"),
     ok: (data) => {
       const c = work === w ? w.ent.counts : null; // landed after another session was opened: not that page's count
       if (c && !(data && (data as { noop?: boolean }).noop) && was !== on) { if (kind === "in") c.in += on ? 1 : -1; else c.donated += on ? 1 : -1; }
@@ -690,7 +732,7 @@ async function setRole(r: Booking, role: "donor" | "visitor"): Promise<void> {
   const to = role === "visitor", was = !!r.visitor;
   w.msg = "";
   await send({
-    key: `role:${r.id}`, fn: "volunteer_blood_role", args: { p_session: w.id, p_entry_id: r.id, p_role: role }, label: to ? "makeVisitor" : "makeDonor",
+    key: `role:${r.id}`, fn: "volunteer_blood_role", args: { p_session: w.id, p_entry_id: r.id, p_role: role }, who: r.name, label: to ? "makeVisitor" : "makeDonor",
     ok: (data) => {
       // What the database had before, when it says (the row shown may be stale: someone else switched the person);
       // a switch that changed nothing is not counted.
@@ -719,8 +761,8 @@ async function loadTeam(): Promise<void> {
   const w = work; if (!w) return;
   const r = await rpc<Mate[]>("volunteer_team", { p_session: w.id });
   if (!r.ok) {
-    if (lost(r.code)) { await load(); leaveWork(say(r)); return; }
-    if (r.code === "VOL_NOT_LEAD") { setNote(say(r)); w.team = null; go(`#work/${encodeURIComponent(w.id)}`); return; }
+    if (lost(r.code)) { await lostPage(w, r); return; }
+    if (r.code === "VOL_NOT_LEAD") { w.team = null; if (work === w && onPage(w.id)) { setNote(say(r)); go(`#work/${encodeURIComponent(w.id)}`); } return; }
     w.teamMsg = say(r); paintTeam(); return;
   }
   w.team = Array.isArray(r.data) ? r.data : [];
@@ -781,7 +823,7 @@ async function clock(m: Mate, action: "in" | "out" | "undo_in" | "undo_out"): Pr
   const before = { ...m };
   w.teamMsg = "";
   await send({
-    key: `team:${m.shift}`, fn: "volunteer_team_clock", args: { p_session: w.id, p_shift: m.shift, p_action: action }, label: "teamBtn",
+    key: `team:${m.shift}`, fn: "volunteer_team_clock", args: { p_session: w.id, p_shift: m.shift, p_action: action }, who: m.name, label: "teamBtn",
     ok: (data) => {
       const d = (data ?? {}) as Partial<Mate> & { noop?: boolean };
       const x = work?.team?.find((y) => y.shift === m.shift);

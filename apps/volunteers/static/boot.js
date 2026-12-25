@@ -1,8 +1,11 @@
-// Runs before the app's own script (index.html): when that script never starts (its download failed on a weak signal,
+// Runs beside the app's own script (index.html): when that script never starts (its download failed on a weak signal,
 // or an old browser could not read it), the loading skeleton stayed for good with nothing to tap. This says so, in
 // English and Arabic as the page's other fixed words are, with a way to try again. A file of its own, not inline: the
 // page's policy allows no inline script (src/worker/headers.ts). The app marks <html data-app> as it starts
 // (src/client/main.ts), so a slow first read of an app that did start is left alone.
+// Loaded with async, never plain or defer: the service worker does not keep this file, and the page and the app, which
+// it does keep, would wait for the network to bring it. Arriving late loses nothing: the timer below catches a failure
+// that came before it.
 (function () {
   var shown = false;
   function say() {

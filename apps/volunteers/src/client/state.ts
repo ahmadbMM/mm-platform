@@ -5,7 +5,7 @@
 //
 // Every field the enhancements added is optional here: a database without them (old data) draws the page as before.
 
-import { rpc, type Err } from "./api";
+import { rpc, type Err, type Result } from "./api";
 import { t, type Key } from "./i18n";
 
 /** What staff wrote for the day (20261111140000): where to meet, what to bring, what is provided, the T-shirt, the demands. */
@@ -84,16 +84,18 @@ export const noteErr = (e: Pick<Err, "code" | "detail"> & { status?: number }) =
 // cookie already, so the page signs out too, whichever button was told: kept, it showed the last person's name,
 // contact, shifts and code with every button live under the note. ──
 let onEnded: () => void = () => undefined;
-/** What else a sign-out forgets (main.ts: the work page, the profile form, the certificates, the drafts). */
+/** What else a sign-out forgets (main.ts: the work page, the profile form, the certificates, the drafts), and the
+ *  sign-in drawn in place of the page it finds up. */
 export const onSessionEnded = (fn: () => void) => { onEnded = fn; };
 function endSession(): void {
+  bumpSession(); // a read still on its way under the dead cookie never lands
+  if (S.me) setNote(t("vdSessionEnded")); // why the sign-in came up, whoever found it (a read behind the page says nothing)
   S.me = null; S.prof = null; S.opps = null; S.updates = null; S.err = "";
   onEnded();
 }
-/** True when the answer says the session has ended: the page is signed out, and the next draw is the sign-in. */
+/** True when the answer says the session has ended: the page is signed out, and the sign-in is drawn (main.ts). */
 export function sessionEnded(e: { code?: string }): boolean {
   if (e.code !== "VOL_TOKEN") return false;
-  bumpSession(); // a read still on its way under the dead cookie never lands
   endSession();
   return true;
 }
@@ -128,13 +130,16 @@ export const unsent = (e: Err) => e.code === "NETWORK" || e.code === "UNREACHABL
 const asProf = (d: unknown): Prof | null => (d && typeof d === "object" ? d as Prof : null);
 /** A "who am I" asked before the Updates page marked everything read is out of date on that one count. */
 const unreadSince = (asked: number) => { if (S.me && S.seenAt > asked) S.me.unread = 0; };
+/** "Who am I" says the session is over: refused, or nobody signed in while this page still shows somebody (the cookie
+ *  goes with the first call that is refused, or with a sign-out in another tab, and the next read finds none). */
+const overNow = (m: Result<Me>): boolean => (m.ok ? !!S.me && (!m.data || m.data.signedIn === false) : m.code === "VOL_TOKEN");
 export async function reloadMe(): Promise<boolean> {
   const asked = Date.now();
   const g = gen, w = writes;
   const [m, p] = await Promise.all([rpc<Me>("volunteer_me"), rpc<Prof | null>("volunteer_profile")]);
   if (g !== gen) return false; // signed out (or someone else in) while it read: not this page's answer
   if (w !== writes) return reloadMe(); // an answer was saved meanwhile: this read may be from before it
-  if (!m.ok && m.code === "VOL_TOKEN") { endSession(); return false; }
+  if (overNow(m)) { endSession(); return false; }
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
   if (!S.me) S.prof = null; else if (p.ok) S.prof = asProf(p.data);
   return m.ok;
@@ -147,7 +152,7 @@ export async function load(): Promise<void> {
   const [m, p, o] = await Promise.all([rpc<Me>("volunteer_me"), rpc<Prof | null>("volunteer_profile"), rpc<Opp[]>("volunteer_opportunities")]);
   if (g !== gen) return; // signed out (or someone else in) while it read: the last volunteer's answer never comes back
   if (w !== writes) return load(); // an answer was saved meanwhile: this read may be from before it
-  if (!m.ok && m.code === "VOL_TOKEN") { endSession(); S.boot = ""; return; } // the sign-in, not "a fault on our side"
+  if (overNow(m)) { endSession(); S.boot = ""; return; } // the sign-in, not "a fault on our side"
   if (m.ok) { S.me = m.data && m.data.signedIn !== false ? m.data : null; unreadSince(asked); }
   S.boot = m.ok || S.me ? "" : m.code === "NETWORK" || m.status === 0 ? "offline" : "server";
   if (!S.me) { S.prof = null; S.opps = null; S.err = ""; return; }

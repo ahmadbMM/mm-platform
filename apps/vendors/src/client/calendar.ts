@@ -80,9 +80,13 @@ export async function renderCalendar(main: HTMLElement): Promise<void> {
     main.append(h("p", { class: "loading", role: "status" }, t("loading")));
     const month = state.month;
     const { from, to } = monthRange(month);
-    const r = await rpc<CalDay[]>("vendor_calendar", { p_from: from, p_to: addDays(to, AHEAD_DAYS) });
-    // Moved to another month while this one loaded: that month's own call draws the page.
-    if (month !== state.month) return;
+    // What may be holding the venue back (a pause, its plan's monthly limit) is read again beside the dates: staff can
+    // lift it while the page is open, and vendor_calendar answers dates only. A read that fails keeps what is there.
+    const held = !venueOpen(me) || me.tier.max_per_month != null;
+    const [r] = await Promise.all([rpc<CalDay[]>("vendor_calendar", { p_from: from, p_to: addDays(to, AHEAD_DAYS) }), held ? app.reloadMe() : null]);
+    // Moved to another month while this one loaded: that month's own call draws the page. Signed out, and another venue
+    // in, while it did: these are not its dates.
+    if (month !== state.month || app.me?.user.id !== me.user.id) return;
     state.days = new Map();
     state.error = "";
     if (r.ok) {

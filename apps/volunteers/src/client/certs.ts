@@ -15,7 +15,7 @@ import { append, h, uid } from "./dom";
 import { dayLabel, hoursN, ksaDay, ksaToday, sessionName, sessionNameEn, t } from "./i18n";
 import { icon } from "./icons";
 import { checkUrl, qrPng } from "./qr";
-import { go, noteErr, render, route, S, say, setNote, unsent, type Reward } from "./state";
+import { go, noteErr, render, route, S, say, sessionEnded, setNote, unsent, type Reward } from "./state";
 import { button, card, chip, copyText, dialog, link, note } from "./ui";
 
 export type Cert = { ok: boolean; kind?: string; serial?: string; code?: string; name?: string; name_ar?: string | null; gender?: string | null;
@@ -138,9 +138,11 @@ export function certView(c: Cert, qr = ""): Record<string, string> {
 function openCertWin(): Window | null {
   try { return window.open("", "_blank", "width=1180,height=880"); } catch { return null; }
 }
-function dropCertWin(win: Window, msg: string): void {
+/** code: what the database refused it with, when it did; a session that has ended signs the page out, as noteErr does. */
+function dropCertWin(win: Window, msg: string, code = ""): void {
   try { win.close(); } catch { /* already gone */ }
   setNote(msg);
+  sessionEnded({ code });
   render();
 }
 async function printCert(win: Window, c: Cert): Promise<void> {
@@ -197,8 +199,9 @@ export function extraHours(): { id: number; on: string; hours: number }[] {
 let busy = false;
 // Each event's certificate, as the database last gave it. Every Get certificate and Share asks again (the database answers
 // the one it has and issues nothing new), so a certificate staff revoked and reissued never keeps printing the old
-// serial and code in an app left open for days; this copy only answers when the call never got there. Kept per volunteer:
-// on a phone people share, the next one to sign in never gets the last one's certificate.
+// serial and code in an app left open for days; this copy only answers when the call never got there, or when the
+// database counted ten certificates today before it looked (VOL_SLOW). Kept per volunteer: on a phone people share, the
+// next one to sign in never gets the last one's certificate.
 const certs = new Map<string, Cert>();
 // The "certificate for dates" form's picks, with whose they are (viewCert).
 let period: { owner: string; span: string; from: string; to: string } | null = null;
@@ -208,7 +211,7 @@ export function resetCerts(): void { certs.clear(); busy = false; period = null;
 async function issueFor(session: string, initiative: string): Promise<Cert | { err: string; code: string }> {
   const key = certKey(session);
   const r = await rpc<Cert>("volunteer_cert_issue_session", { p_session: session, p_initiative: initiative });
-  if (!r.ok) return (unsent(r) ? certs.get(key) : undefined) ?? { err: say(r), code: r.code };
+  if (!r.ok) return (unsent(r) || r.code === "VOL_SLOW" ? certs.get(key) : undefined) ?? { err: say(r), code: r.code };
   if (!r.data || !r.data.ok) return { err: t("certEmpty"), code: "VOL_CERT_EMPTY" };
   certs.set(key, r.data);
   return r.data;
@@ -223,7 +226,7 @@ export async function getCert(session: string, initiative: string): Promise<void
   void certTemplate().catch(() => undefined); // fetched while the database answers; printCert waits on the same one
   const c = await issueFor(session, initiative);
   busy = false;
-  if ("err" in c) { dropCertWin(win, c.err); return; }
+  if ("err" in c) { dropCertWin(win, c.err, c.code); return; }
   await printCert(win, c);
 }
 
@@ -321,7 +324,7 @@ async function makeCert(from: string, to: string): Promise<void> {
   void certTemplate().catch(() => undefined);
   const r = await rpc<Cert>("volunteer_cert_issue", { p_from: from, p_to: to });
   busy = false;
-  if (!r.ok) { dropCertWin(win, r.status === 400 && r.code === "BAD_INPUT" ? t("errBadDates") : say(r)); return; }
+  if (!r.ok) { dropCertWin(win, r.status === 400 && r.code === "BAD_INPUT" ? t("errBadDates") : say(r), r.code); return; }
   if (r.data && r.data.ok) await printCert(win, r.data); else dropCertWin(win, t("certEmpty"));
 }
 

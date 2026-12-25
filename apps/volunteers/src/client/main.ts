@@ -10,7 +10,7 @@
 // first three calls go at once; a list comes back to where it was scrolled; the service worker keeps the app's shell for
 // a clear offline screen (static/sw.js).
 
-import { post } from "./api";
+import { post, type Err } from "./api";
 import { forgetCheck, resetCerts, viewCert, viewCheck } from "./certs";
 import { append, clear, h, uid } from "./dom";
 import { viewHome } from "./home";
@@ -18,12 +18,12 @@ import { currentLang, LANGS, setLang, startLang, t } from "./i18n";
 import { icon } from "./icons";
 import { watchInstall } from "./install";
 import { viewList, viewOpp } from "./opps";
-import { dropOwedAsk, owedAskStale, resetProfile, viewProfile } from "./profile";
+import { dropOwedAsk, owedAskStale, resetProfile, signOut, viewProfile } from "./profile";
 import { resetPlanSkips } from "./shift";
 import { AFTER_KEY, BOOKING, bumpSession, go, load, markRead, onRender, onSessionEnded, refresh, route, S, say, setNote, SUPPORT } from "./state";
 import { button, closeAsk, dialog, link, note, submitBusy } from "./ui";
 import { forgetUpdates, viewUpdates } from "./updates";
-import { resetWork, stopScan, viewWork } from "./work";
+import { hasUnsent, resetWork, stopScan, viewWork } from "./work";
 
 const app = document.getElementById("app")!;
 let signErr = "";
@@ -115,8 +115,15 @@ function render(): void {
   append(app, h("a", { class: "skip", href: "#main", onclick: skipToMain }, t("skipToContent")), header(), main);
 }
 onRender(render);
-// A session ended on the server forgets what a sign-out forgets: the next volunteer on this phone gets none of it.
-onSessionEnded(() => { resetWork(); resetProfile(); resetCerts(); resetPlanSkips(); });
+// A session ended on the server forgets what a sign-out forgets: the next volunteer on this phone gets none of it. And the
+// sign-in is always drawn, whoever found it out (a mark sent again from another page, the minute tick, a read behind the
+// page): whoever was told may draw first, and if nobody did, the signed-out person's page would have stayed up.
+onSessionEnded(() => {
+  // marks still waiting go with the session: said beside the reason, and no rider is named on a signed-out phone
+  if (hasUnsent()) setNote(`${t("notSent")}: ${t("vdSessionEnded")}`);
+  resetWork(); resetProfile(); resetCerts(); resetPlanSkips();
+  window.setTimeout(() => { if (!S.me && document.body.classList.contains("signed-in")) render(); }, 0);
+});
 
 /** Draws the page again after a read behind it, unless that would get in the way: the work page draws itself, and a
  *  field being typed in or a question being answered is never wiped. */
@@ -141,7 +148,7 @@ function viewBootErr(main: HTMLElement): void {
     h("span", { class: "boot-ic", "aria-hidden": "true" }, icon(off ? "offline" : "again", 28)),
     h("h1", {}, t(off ? "offTitle" : "srvTitle")),
     h("p", {}, t(off ? "errConnection" : "errServer")),
-    button(t("retry"), () => load().then(render), "primary", { id: "boot-retry" }, "again")));
+    button(t("retry"), () => load().then(drawFirst), "primary", { id: "boot-retry" }, "again")));
 }
 
 // ── signing in ──
@@ -203,6 +210,10 @@ async function signedIn(): Promise<void> {
   resetWork(); // whoever had this phone before: their work page is not this volunteer's
   resetProfile(); resetCerts(); // nor their profile form or certificates
   bumpSession(); resetPlanSkips(); // nor a read still on its way under their cookie, or their skipped questions
+  // nor what the page knows of them, or was telling them: a read that fails keeps what is there, and a hand-over said yes
+  // to over their open page showed them under this volunteer's session. Emptied, it is "could not connect" with Try again.
+  S.me = null; S.prof = null; S.opps = null; S.updates = null; S.err = "";
+  S.note = ""; S.noteAct = null; S.quiet = "";
   await load();
   markRead();
   afterSignIn();
@@ -224,14 +235,42 @@ function ownHandoff(): boolean {
 }
 /** "Continue as <name>?", centred: yes signs that account in; no forgets it and leaves the page as it is. */
 function askHandoff(name: string): void {
+  const no = button(t("handNo"), async () => { await post("/api/handoff/drop"); closeAsk(box); }, "quiet", { id: "hand-no" });
   const box: HTMLDialogElement = dialog(t("handAsk", name), [],
     [button(t("vdAgreeBtn"), async () => {
+      no.disabled = true;
       const r = await post("/api/handoff/take");
+      if (r.ok) await signedIn(); // the question stays up meanwhile: the page under it is still the last person's
       closeAsk(box);
-      if (!r.ok) { if (S.me) { setNote(r.code === "BAD_CODE" ? t("vdHandoffFailed") : say(r)); } else signErr = r.code === "BAD_CODE" ? t("vdHandoffFailed") : say(r); render(); return; }
-      await signedIn();
-    }, "primary", { id: "hand-yes" }),
-    button(t("handNo"), async () => { await post("/api/handoff/drop"); closeAsk(box); }, "quiet", { id: "hand-no" })], "ask-hand", true);
+      if (!r.ok) { if (S.me) setNote(handWhy(r)); handFail = { r, ask: true }; drawFirst(); }
+    }, "primary", { id: "hand-yes" }), no], "ask-hand", true);
+}
+// A hand-over that failed, kept until a read says who is here: what it was answered, and whether somebody's account open
+// on this phone is asked about (not for a link that carried no code at all).
+let handFail: { r: Err; ask: boolean } | null = null;
+const handWhy = (r: Err) => (r.code === "BAD_CODE" ? t("vdHandoffFailed") : say(r));
+/** Draws the page after a first read, with what a failed hand-over left to say: the sign-in form says why, and with
+ *  somebody's account open that account is asked about. */
+function drawFirst(): void {
+  const f = S.boot ? null : handFail; // nobody known yet: kept for the next try
+  if (f) handFail = null;
+  if (f && !S.me) signErr = handWhy(f.r);
+  render();
+  if (f?.ask && S.me) askStay(S.me.name, handWhy(f.r));
+}
+/** A hand-over that failed over somebody's open account: the person it was for may not be them (a shared phone), and the
+ *  page said nothing. "Continue as <name>?": yes leaves everything as it is; no signs that account out, and the sign-in
+ *  form says why it came up. Nobody is signed out unasked: any link can carry a code that fails. */
+function askStay(name: string, why: string): void {
+  const said = note("", "alert", "bad");
+  const box: HTMLDialogElement = dialog(t("handAsk", name), [],
+    [button(t("vdAgreeBtn"), () => closeAsk(box), "primary", { id: "hand-yes" }),
+      button(t("handNo"), async () => {
+        signErr = why; S.note = ""; // said once, on the form
+        // a sign-out that did not go through is said in here, and can be tapped again
+        await signOut((r) => { signErr = ""; said.textContent = say(r); box.querySelector(".ask-acts")?.before(said); });
+        if (!S.me) closeAsk(box);
+      }, "quiet", { id: "hand-no" })], "ask-hand", true);
 }
 
 /** Back to the opportunity or the work page they came for, else Home (a work link survives a sign-in: fix 14). */
@@ -268,7 +307,6 @@ async function start(): Promise<void> {
   // Handed over from the booking app with a one-time code (My Account, or back from its sign-in): the code first, so the
   // reads after it go with the new cookie; the language meanwhile.
   let handed = false;
-  let handFail: Awaited<ReturnType<typeof post>> | null = null;
   let askName: string | null = null; // a hand-over nobody here asked for: the account's name, asked about once the page is up
   const lang = setLang(startLang());
   if (code !== null) {
@@ -278,33 +316,32 @@ async function start(): Promise<void> {
     const own = ownHandoff();
     if (!/^[0-9a-f]{48}$/.test(code)) {
       // Not a code at all (any link can say ?signin=x): nothing is asked of the Worker and nobody is signed out.
-      handFail = { ok: false, code: "BAD_CODE", status: 400 };
+      handFail = { r: { ok: false, code: "BAD_CODE", status: 400 }, ask: false };
     } else if (own) {
       const r = await post("/api/handoff", { code });
       handed = r.ok;
       if (!r.ok) {
         // The hand-over this tab went for failed (a used or expired code, too many tries, no connection): whoever was
         // signed in on this phone before is signed out rather than shown to the person handed over, and the sign-in
-        // form says why.
-        handFail = r;
+        // form says why. A sign-out that fails too leaves them signed in: then their account is asked about.
+        handFail = { r, ask: true };
         await post("/api/logout");
       }
     } else {
       const r = await post<{ ask?: boolean; name?: string }>("/api/handoff", { code, ask: true });
-      if (!r.ok) handFail = r;
+      if (!r.ok) handFail = { r, ask: true };
       else if (r.data?.ask) askName = String(r.data.name ?? "");
       else handed = true; // the account already signed in here
     }
   }
   await Promise.all([lang, load()]);
-  if (handFail && !handFail.ok && !S.me) signErr = handFail.code === "BAD_CODE" ? t("vdHandoffFailed") : say(handFail);
   markRead();
   window.addEventListener("hashchange", onHash);
   // back to the front: read again (with push off, opening the app is the only way news arrives)
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") readAgain(); });
   window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) readAgain(); });
-  window.addEventListener("online", () => { if (!S.me && S.boot) void load().then(render); });
-  if (handed) afterSignIn(); else render();
+  window.addEventListener("online", () => { if (!S.me && S.boot) void load().then(drawFirst); });
+  if (handed) afterSignIn(); else drawFirst();
   if (askName !== null) askHandoff(askName);
   // The app shell, kept for a clear offline screen (static/sw.js; the owner's decision 11). Push stays off.
   if ("serviceWorker" in navigator) { try { void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined); } catch { /* not here */ } }

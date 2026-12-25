@@ -113,6 +113,16 @@ describe("POST /api/login", () => {
     expect(res2.status).toBe(401);
   });
 
+  it("names the visitor's address beside the site's key, and never without it", async () => {
+    answer = dbJson({ error: "BAD_LOGIN" });
+    const ip = { "cf-connecting-ip": "203.0.113.9" }, key = { MM_SITE_KEY: "site-key-0123456789" };
+    await worker.fetch(post("/api/login", { login: "a@b.c", password: "x" }, ip), env(key));
+    await worker.fetch(post("/api/login", { login: "a@b.c", password: "x" }, ip), env());
+    await worker.fetch(post("/api/login", { login: "a@b.c", password: "x" }), env(key));
+    const sent = calls.map((c) => { const h = new Headers(c.init.headers); return [h.get("x-mm-visitor-ip"), h.get("x-mm-site-key"), h.get("x-forwarded-for")]; });
+    expect(sent).toEqual([["203.0.113.9", "site-key-0123456789", null], [null, null, null], [null, null, null]]);
+  });
+
   it("answers a database it cannot reach as 502", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("network"); }));
     const res = await worker.fetch(post("/api/login", { login: "a@b.c", password: "x" }), env());
